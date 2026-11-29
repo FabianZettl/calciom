@@ -546,9 +546,11 @@ impl Career {
                 if self.world.players[p].ps.sperre.iter().any(|s| s.0 == format!("pool:{tid}") && abs < s.1) { continue; }
                 // a row in the dressing room or a late arrival is an event, not a state: the same theme comes back in the
                 // whole squad only after its lock time
-                if self.pool_zuletzt.iter().any(|z| z.0 == tid && abs < z.1 + th["sperre_tage"].as_u64().unwrap_or(21) as u32) { continue; }
+                // less drama, longer quiet (drama.rs): the lock time grows as the factor shrinks
+                let sperre = th["sperre_tage"].as_u64().unwrap_or(21) as f32 / self.drama_thema(tid).min(1.0);
+                if self.pool_zuletzt.iter().any(|z| z.0 == tid && abs < z.1 + sperre as u32) { continue; }
                 let wurf = zufall(&[&abs.to_string(), tid, &pid, &self.salz]);
-                if wurf >= th["haeufigkeit"].as_f64().unwrap_or(1.0) as f32 * neigung { continue; }
+                if wurf >= th["haeufigkeit"].as_f64().unwrap_or(1.0) as f32 * neigung * self.drama_thema(tid) { continue; }
                 // one candidate per player: the most urgent theme that holds, among equals the luckiest roll (before, the
                 // alphabetically first theme always won)
                 let d = th["dringlichkeit"].as_i64().unwrap_or(1);
@@ -567,11 +569,12 @@ impl Career {
         for (_, _, tid, p) in kand {
             if neu >= platz { break; }
             if themen_heute.contains(&tid) { continue; }
-            let wichtig = stufe(&tid, crate::id("wichtig"));
+            // below "Absolutes Drama" the important dressing-room themes share the quota too; transfer and contract themes never
+            let wichtig = stufe(&tid, crate::id("wichtig")) && (self.drama >= 2 || self.drama_thema(&tid) >= 1.0);
             if !wichtig {
                 let tag = self.mensch.anliegen.iter().filter(|&&d| d == abs).count();
                 let rauschen = stufe(&tid, crate::id("rauschen")) && self.pool_rauschen.iter().any(|&d| abs < d + 7);
-                if tag >= r_d("deckel.tag") || self.mensch.anliegen.len() >= r_d("deckel.woche") || rauschen { continue; }
+                if tag >= r_d("deckel.tag") || self.mensch.anliegen.len() >= self.drama_woche() || rauschen { continue; }
             }
             if self.pool_starten(p, &tid) {
                 neu += 1;

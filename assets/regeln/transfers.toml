@@ -209,3 +209,13 @@ anfrage_leihliste = 0.35     # steht auf seiner Leihliste
 anfrage_pflicht = 0.25       # Kaufpflicht macht die Leihe für den Verein attraktiv
 anfrage_option = 0.05
 anfrage_lang_je_jahr = -0.08 # je Jahr über eins (der Verein will ihn zurück)
+
+# Spieler handeln selbst (Fabian 29.11., wechselwunsch.rs): Vertragsfrist eines Leistungsträgers, Reaktion auf Angebote
+[forderungen]
+frist_ab_monaten = 12           # Vertrag läuft in so vielen Monaten oder weniger aus
+frist_staerke_unter = 3         # nur Spieler mit Stärke >= Vereinsniveau minus das
+frist_chance_woche = 0.15       # Chance je Woche und Kandidat (höchstens eine Frist je Woche)
+frist_tage = 28                 # so lange gibt er dem Trainer Zeit
+sperre_tage = 90                # nach verstrichener Frist keine Verlängerungsgespräche
+wechselbereitschaft_plus = 20
+moral_minus = 6

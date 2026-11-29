@@ -283,7 +283,7 @@ impl Career {
                 }
             }
         }
-        if zeilen.is_empty() { return; }
+        if zeilen.is_empty() || !self.co_bericht_woche() { return; }
         let co = self.co_name.clone();
         let text = format!("{}\n\n{}", crate::inhalt::t("ui.st.co.einleitung"), zeilen.iter().map(|z| format!("• {z}")).collect::<Vec<_>>().join(crate::id("\n")));
         self.msg(1, &co, crate::inhalt::t("ui.st.co.titel"), &text, Action::None);

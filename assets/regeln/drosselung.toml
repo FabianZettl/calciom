@@ -29,3 +29,13 @@ sperre_tage = 45
 [gruppe.rolle]
 themen = ["rolle", "spielzeit", "perspektive", "reservist_unzufrieden", "talent_wartet_auf_einsatz", "positionswunsch"]
 sperre_tage = 45
+
+# Wie viel Drama (Fabian 29.11.: zu viel Drama, deutlich runter). Einstellungen › Features: 0 Realistisch (neue Basis),
+# 1 Mehr, 2 Absolutes Drama (der Stand vor dem 29.11. und etwas darüber). Der Faktor wirkt auf die Chance von
+# Spieler-Gesprächen (Pool), Kabinenstreit, Disziplin-Vorfällen, Geschichten, Familie; Wechsel- und Vertragsthemen sind
+# ausgenommen (die sollen eher öfter kommen). Wochendeckel = neue normale Anliegen je 7 Tage.
+[drama]
+faktor = [0.35, 0.7, 1.2]
+woche = [1, 2, 3]
+co_berichte_alle_wochen = [2, 1, 1]   # Wochenberichte von Co-Trainer und Entwicklung: jede wievielte Woche
+ausgenommen = ["wechselgedanken", "wechselwunsch_leistungstraeger", "auslaufend", "vertrag_laeuft_aus", "verhandlung_verlaengerung", "verhandlung_gehalt"]

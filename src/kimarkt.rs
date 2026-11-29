@@ -381,6 +381,7 @@ impl Career {
                     let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone());
                     let body = format!("{}\n\n{}", crate::tf!("ui.dl.gebot_text", cn, money(fee), nm, money(value), 8 + h as u32), self.haltung_text(p, c));
                     self.msg(2, &cn, &crate::tf!("ui.dl.gebot_titel", nm), &body, Action::TransferOffer { pid: p, club: c, fee });
+                    self.angebot_reaktion(p, c);
                     let abs = self.abs(); self.world.players[p].ps.angebote.push(abs);
                 }
             }

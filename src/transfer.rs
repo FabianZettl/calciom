@@ -132,6 +132,7 @@ impl Career {
             let wort = if wunsch { crate::inhalt::t("ui.transfer.er_selbst_will_wechseln") } else { "" };
             let body = format!("{}\n\n{}", crate::tf!("ui.transfer.bietet_fuer_sein_marktwert_liegt", cn, money(fee), nm, money(value), ampel, wort, self.frist_text(self.frist(7))), self.haltung_text(p, c));
             self.msg(2, &cn, &crate::tf!("fenster.angebot.titel", nm), &body, Action::TransferOffer { pid: p, club: c, fee });
+            self.angebot_reaktion(p, c);
             self.world.players[p].ps.angebote.push(abs);
             // medien.toml [fremd]: from 2 Mio. the papers pick it up as a rumour
             // the papers only pick it up when it is a story: a key player, a big club or big money, and not again within weeks

@@ -56,7 +56,7 @@ fn standard(sider: &Path, team: u32) -> Vec<Trikot> {
     let wurzeln = crate::fl27::aktive_wurzeln(sider);
     let lose = |rel: &str| wurzeln.iter().find_map(|w| teil_pfad(w, rel)).map(Quelle::Datei);
     let finden = |rel: String| lose(&rel).or_else(|| idx.get(&rel).cloned());
-    ["1st", "2nd", "3rd", "4th"].iter().filter_map(|n| {
+    [crate::id("1st"), crate::id("2nd"), crate::id("3rd"), crate::id("4th")].iter().filter_map(|n| {
         let b = finden(format!("{TEAM_DIR}/{team}/{team}_def_{n}_realuni.bin"))?.lesen()?;
         let rgb = |o: usize| b.get(o..o + 3).map(|x| u32::from_be_bytes([0, x[0], x[1], x[2]]));
         let name: String = b.get(0x28..0x38)?.iter().take_while(|&&c| c != 0).map(|&c| c as char).collect();
@@ -72,8 +72,8 @@ fn cpk_index(sider: &Path) -> std::sync::Arc<HashMap<String, Quelle>> {
     if let Some((p, i)) = c.as_ref() { if p == sider { return i.clone(); } }
     let spiel = sider.parent().map(Path::to_path_buf).unwrap_or_default();
     let mut archive: Vec<PathBuf> = vec![];
-    for sub in ["Data", "download"] {
-        let mut v: Vec<PathBuf> = std::fs::read_dir(spiel.join(sub)).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().map_or(false, |e| e.eq_ignore_ascii_case("cpk"))).collect()).unwrap_or_default();
+    for sub in [crate::id("Data"), crate::id("download")] {
+        let mut v: Vec<PathBuf> = std::fs::read_dir(spiel.join(sub)).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().map_or(false, |e| e.eq_ignore_ascii_case(crate::id("cpk")))).collect()).unwrap_or_default();
         v.sort();
         archive.extend(v);
     }
@@ -81,7 +81,7 @@ fn cpk_index(sider: &Path) -> std::sync::Arc<HashMap<String, Quelle>> {
     for a in &archive {
         let Ok(k) = pesm_coaching_zone::cpk::Cpk::open(a) else { continue };
         for (n, e) in k.files {
-            if (n.starts_with(TEAM_DIR) && n.ends_with("_realuni.bin")) || (n.starts_with(TEX_DIR) && n.ends_with(".ftex")) {
+            if (n.starts_with(TEAM_DIR) && n.ends_with("_realuni.bin")) || (n.starts_with(TEX_DIR) && n.ends_with(crate::id(".ftex"))) {
                 idx.insert(n, Quelle::Cpk(a.clone(), (e.offset, e.size, e.extract_size)));
             }
         }

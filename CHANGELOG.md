@@ -4,6 +4,19 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 0.7.1 – 29.11.2026
+- **Fix:** a possible crash after the SmokePatch logo: the home stadium rule first checks that the stadium tables exist (a stadiums.lua from another pack may lack them) and otherwise leaves the stadium to FL27.
+- **Mod store** in Settings › Packs: CalcioM itself ships without real data (names of club officials, coaches, competitions, journalists). You load the packs you want in the mod store; the first visit asks which ones. The start screen points to the mod store at the first start of each new version.
+- **CONMEBOL Libertadores and Sudamericana:** places from last season's table and cups, eight groups of four, then two-legged knockout rounds.
+- **How much happens** (Settings › Features): Realistic (new default), More or Full drama. Player talks, dressing-room rows, discipline and stories follow the level; transfer and contract topics always come. Players act on their future: a key player with less than a year left sets a deadline for a new offer, and unhappy players ask to leave sooner.
+- **Report a bug** (Settings › Save): shows the whole report first (version, system, what CalcioM found of FL27, the last log lines, with your home folder, user name and e-mail addresses removed), then opens a prefilled GitHub issue or copies it for Discord. After a crash the next start offers to send the report. Anonymous statistics are off by default and currently sent nowhere.
+- **Line-up:** set the bench by hand (drag a bench card onto a reserve card or back).
+- **Newspaper texts** in the voice of each paper (tabloid, quality paper, local paper, fan forum, ticker), only from real events: your match report, long injuries, the day's biggest transfer, the table on Mondays, the top scorer on Thursdays.
+- A career started without a club no longer looks like a start at a small club: the side bar says no club, club pages stay hidden until you take a job, and the start opens the inbox with the offers.
+- Player photos show again in careers saved before the game folder moved.
+- AI pass photos are painted only once per player.
+- Clubs without an original crest get a drawn crest in their club colours.
+
 ## 0.7.0 – 29.11.2026
 - **National teams have their own menu group** with National teams and U21 national teams. Each has a Teams tab built like the club page (stadium, coach, squad by lines; U21 with its own coach) and a Competitions tab with a dropdown: World Cup, Euros, Nations League, Copa América, Africa Cup, Asian Cup, Gold Cup, OFC Nations Cup (U21: U21 Euros, U23 Asian Cup, Olympics). It shows the next edition with its drawn groups (or the field as it stands today) and the winners so far.
 - The national coaches nominate their A and U21 squads right at the career start (also in existing saves), no waiting for the first international break.

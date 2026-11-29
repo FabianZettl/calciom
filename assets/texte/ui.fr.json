@@ -4929,5 +4929,16 @@
  "ui.nt.u21_name": "%1 espoirs",
  "ui.nt.u21_trainer": "Sélectionneur espoirs",
  "ui.nt.u21_philosophie": "Sélectionne selon le niveau et le potentiel, jusqu'à 21 ans, ceux qui ne sont pas chez les A.",
- "ui.nt.gruppe_kurz": "Groupe %1"
+ "ui.nt.gruppe_kurz": "Groupe %1",
+ "ui.bericht.knopf": "Signaler un bug",
+ "ui.bericht.titel": "Signaler un bug",
+ "ui.bericht.text": "Voici tout ce que contient le rapport : version, système, l'état de FL27 et la fin du journal. Ton dossier personnel, ton nom d'utilisateur et les adresses e-mail sont retirés. Rien n'est envoyé tant que tu ne le fais pas toi-même : GitHub ouvre un ticket prérempli, Discord copie le texte pour #bug-reports. Ajoute s'il te plaît ce que tu faisais juste avant.",
+ "ui.bericht.absturz_titel": "CalcioM a planté la dernière fois. Envoyer un rapport ?",
+ "ui.bericht.absturz_text": "Ci-dessous figure tout ce que contient le rapport, sans ton dossier personnel, ton nom d'utilisateur ni tes adresses e-mail. Il ne part que si tu l'envoies toi-même.",
+ "ui.bericht.github": "Ouvrir sur GitHub",
+ "ui.bericht.discord": "Copier pour Discord",
+ "ui.bericht.schliessen": "Fermer",
+ "ui.bericht.nein": "Non, merci",
+ "ui.bericht.statistik": "Envoyer des statistiques anonymes",
+ "ui.bericht.statistik_hinweis": "Désactivé par défaut. Une fois par jour : version, système, si FL27 a été lancé, quels domaines sont activés. Aucun nom, aucune carrière, aucun identifiant."
 }

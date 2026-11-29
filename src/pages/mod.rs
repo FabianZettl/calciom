@@ -88,6 +88,7 @@ use zentrale::*;
 
 // ================================================================ dispatch
 pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    if c.fired && nur_mit_verein(v.page) { v.page = Page::Posteingang; }
     match v.page {
         Page::Uebersicht => uebersicht(ui, v, c),
         Page::Posteingang => posteingang(ui, v, c),

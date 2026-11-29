@@ -142,6 +142,9 @@ impl Career {
         let erste = self.spieler_ms.is_none();
         let mut erreicht = self.spieler_ms.take().unwrap_or_default();
         let abs = self.abs();
+        // the squad at the career start has played here before (the world has no history of it): no debut and no first
+        // goal for each of them after the first match (Fabian 29.11.: too many messages); newcomers still get them
+        if erste { for p in self.squad() { for ms in ["debuet", "erstes_tor"] { erreicht.push((self.world.players[p].id, ms.to_string(), abs)); } } } // roh
         for p in self.squad() {
             let id = self.world.players[p].id;
             for (ms, zaehlt, ziel, feier) in &liste {
@@ -266,14 +269,26 @@ mod tests {
         c.world.players[p].profil.laufbahn.clear();
         c.spieler_meilensteine();
         assert!(c.spieler_ms.is_some());
-        let name = c.world.players[p].name.clone();
-        let zahl = |c: &Career| c.inbox.iter().filter(|m| m.title.contains(&name)).count();
-        let n0 = zahl(&c);
+        let zaehlen = |c: &Career, p: usize| { let name = c.world.players[p].name.clone(); c.inbox.iter().filter(|m| m.title.contains(&name)).count() };
         c.world.players[p].apps = 1;
         c.spieler_meilensteine();
-        assert_eq!(zahl(&c), n0 + 1, "debut");
+        assert_eq!(zaehlen(&c, p), 0, "the squad at the start makes no debut (Fabian 29.11.)");
+        // a newcomer does
+        let q = c.world.clubs[1].squad[0];
+        c.world.clubs[1].squad.retain(|&x| x != q);
+        c.world.clubs[0].squad.push(q);
+        c.world.players[q].team = 0;
+        c.world.players[q].apps = 0;
+        c.world.players[q].profil.laufbahn.clear();
         c.spieler_meilensteine();
-        assert_eq!(zahl(&c), n0 + 1, "once");
+        let n0 = zaehlen(&c, q);
+        c.world.players[q].apps = 1;
+        c.spieler_meilensteine();
+        assert_eq!(zaehlen(&c, q), n0 + 1, "debut");
+        c.spieler_meilensteine();
+        assert_eq!(zaehlen(&c, q), n0 + 1, "once");
+        let name = c.world.players[p].name.clone();
+        let zahl = |c: &Career| c.inbox.iter().filter(|m| m.title.contains(&name)).count();
         c.world.noten_woche.push((p, 8.5, 3));
         c.spieler_meilensteine();
         assert!(c.feiern.iter().any(|f| f.spieler == Some(p)), "hat-trick celebrated");

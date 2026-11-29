@@ -4929,5 +4929,16 @@
  "ui.nt.u21_name": "%1 sub-21",
  "ui.nt.u21_trainer": "Seleccionador sub-21",
  "ui.nt.u21_philosophie": "Convoca por calidad y potencial, hasta 21 años, a quien no está en la absoluta.",
- "ui.nt.gruppe_kurz": "Grupo %1"
+ "ui.nt.gruppe_kurz": "Grupo %1",
+ "ui.bericht.knopf": "Informar de un error",
+ "ui.bericht.titel": "Informar de un error",
+ "ui.bericht.text": "Esto es todo lo que contiene el informe: versión, sistema, el estado de FL27 y el final del registro. Se quitan tu carpeta de usuario, tu nombre de usuario y las direcciones de correo. No se envía nada hasta que lo hagas tú: GitHub abre una incidencia ya rellenada, Discord copia el texto para #bug-reports. Añade, por favor, lo que hiciste justo antes.",
+ "ui.bericht.absturz_titel": "CalcioM se cerró por un error la última vez. ¿Enviar un informe?",
+ "ui.bericht.absturz_text": "Abajo está todo lo que contiene el informe, sin tu carpeta de usuario, nombre de usuario ni direcciones de correo. Solo se envía si lo mandas tú.",
+ "ui.bericht.github": "Abrir en GitHub",
+ "ui.bericht.discord": "Copiar para Discord",
+ "ui.bericht.schliessen": "Cerrar",
+ "ui.bericht.nein": "No, gracias",
+ "ui.bericht.statistik": "Enviar estadísticas anónimas",
+ "ui.bericht.statistik_hinweis": "Desactivado por defecto. Una vez al día: versión, sistema, si se inició FL27 y qué áreas están activas. Sin nombre, sin carrera, sin identificador."
 }

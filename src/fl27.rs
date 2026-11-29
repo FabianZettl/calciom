@@ -1074,11 +1074,11 @@ pub fn module_pruefen(s: &Path, assets: &Path, karriere: &Path, reparieren: bool
     }
     out
 }
-/// An older CalcioM pesm_stadion (before 29.11.) replaced by the current one (home stadium without a preset); None when
+/// An older CalcioM pesm_stadion (before 29.11.b: without the checks for a stadiums.lua of another pack) replaced by the current one (home stadium without a preset); None when
 /// it is current already or not found.
 pub fn stadion_auffrischen(t: &str) -> Option<String> {
     let nl = if t.contains("\r\n") { "\r\n" } else { "\n" };
-    if t.contains("CalcioM 29.11.") { return None; }
+    if t.contains("CalcioM 29.11.b") { return None; }
     let z: Vec<&str> = t.split(nl).collect();
     let von = z.iter().position(|l| l.starts_with("-- CalcioM: Stadion-Vorgabe"))?;
     let bis = von + z[von..].iter().position(|l| *l == "end")?;
@@ -1091,7 +1091,7 @@ pub fn stadion_auffrischen(t: &str) -> Option<String> {
 /// The CalcioM stadium preset put into any stadiums.lua at its anchors: the function before get_new_stadium_path and
 /// the exhibition branch (tid 65535) in both places that pick the stadium. None when an anchor is missing.
 fn stadion_einsetzen_funk(nl: &str) -> String {
-    ["-- CalcioM: Stadion-Vorgabe fuer Freundschaftsspiele aus flw\\stadion.txt.", "-- CalcioM 29.11.: ohne Vorgabe immer das Heimstadion des Heimteams aus map_teams.txt.", "local function pesm_stadion(ctx)", "    local f = io.open((ctx.sider_dir or \"\") .. \"flw\\\\stadion.txt\", \"r\")", "    if f then", "        local t = trim(f:read(\"*l\") or \"\")", "        f:close()", "        if t ~= \"\" then", "            local s = string.lower(t)", "            for i, row in ipairs(all_stadiums_map) do", "                if string.lower(row[2] or \"\") == s or string.lower(row[3] or \"\") == s then", "                    return i", "                end", "            end", "            log(\"CalcioM: Stadion-Vorgabe nicht gefunden: \" .. t)", "        end", "    end", "    local h = ctx.home_team and team_assignment_map[ctx.home_team]", "    h = h and (h[random_num_team or 1] or h[1])", "    if not h then return nil end", "    for i, row in ipairs(all_stadiums_map) do", "        if string.lower(row[3] or \"\") == string.lower(h[3] or \"\") then", "            return i", "        end", "    end", "    return nil", "end", "", ""].join(nl) // roh
+    ["-- CalcioM: Stadion-Vorgabe fuer Freundschaftsspiele aus flw\\stadion.txt.", "-- CalcioM 29.11.b: ohne Vorgabe immer das Heimstadion des Heimteams aus map_teams.txt (fehlt eine Tabelle: normale Wahl).", "local function pesm_stadion(ctx)", "    local f = io.open((ctx.sider_dir or \"\") .. \"flw\\\\stadion.txt\", \"r\")", "    if f then", "        local t = trim(f:read(\"*l\") or \"\")", "        f:close()", "        if t ~= \"\" then", "            local s = string.lower(t)", "            for i, row in ipairs(all_stadiums_map) do", "                if string.lower(row[2] or \"\") == s or string.lower(row[3] or \"\") == s then", "                    return i", "                end", "            end", "            log(\"CalcioM: Stadion-Vorgabe nicht gefunden: \" .. t)", "        end", "    end", "    local tam = type(team_assignment_map) == \"table\" and team_assignment_map or nil", "    local h = ctx.home_team and tam and tam[ctx.home_team]", "    if type(h) ~= \"table\" or type(all_stadiums_map) ~= \"table\" then return nil end", "    h = h[type(random_num_team) == \"number\" and random_num_team or 1] or h[1]", "    for i, row in ipairs(all_stadiums_map) do", "        if string.lower(row[3] or \"\") == string.lower(h[3] or \"\") then", "            return i", "        end", "    end", "    return nil", "end", "", ""].join(nl) // roh
 }
 pub fn stadion_einsetzen(t: &str) -> Option<String> {
     let nl = if t.contains("\r\n") { "\r\n" } else { "\n" };

@@ -110,6 +110,8 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let karten: Vec<Rect> = spots.iter().map(|&(sx, sy)| { let (cx, cy) = (pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0)); Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0) }).collect();
     let bank_rect = { let rx = mid_x + mw + 14.0; Rect::new(rx, Y0, breite() - 18.0 - rx, hoehe() - Y0 - 16.0) };
     let mut auf_bank: Option<usize> = None;
+    // a click without moving opens the profile, as on the bench (mbomb5810 29.11.: the same everywhere)
+    let klick = v.tafel_zug.filter(|(_, s)| is_mouse_button_released(MouseButton::Left) && ui.mouse.distance(*s) <= 8.0).map(|z| z.0);
     if let Some((i, _)) = gezogen {
         if is_mouse_button_released(MouseButton::Left) {
             if let Some(j) = karten.iter().position(|k| k.contains(ui.mouse)).filter(|&j| j != i) { swap = Some((i, j)); }
@@ -152,20 +154,25 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.smiley(cx, r.y + 85.0, 6.0, pl.morale);
         if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 6.0, r.y + 89.0, 11.0, Theme::note(f)); }
         draw_rectangle(r.x + 8.0, r.y + r.h - 4.0, (r.w - 16.0) * pl.fit / 100.0, 2.0, if pl.fit > 75.0 { Theme::gut() } else { Theme::achtung() });
-        if gezogen.is_none() && ui.hit(r) {
-            if let Some(a) = v.pick { if a != i { swap = Some((a, i)); } v.pick = None; } else { v.pick = Some(i); }
-        }
+        if klick == Some(i) && r.contains(ui.mouse) { v.modal = Modal::Player(*p); v.pick = None; }
     }
     if c.frei.len() == 11 && ui.button(Rect::new(pitch.x + pitch.w - 200.0, pitch.y + 10.0, 190.0, 28.0), crate::inhalt::t("ui.taktik.frei_zurueck"), false) { c.frei.clear(); c.auto_lineup(); }
     ui.text(&crate::tf!("ui.pages.abwehrlinie_kompaktheit_pressing", c.tactic.linie, c.tactic.kompakt, if c.tactic.breite == 0 { crate::inhalt::t("ui.wort.breit") } else { crate::inhalt::t("ui.wort.eng") }, if c.tactic.pressing == 0 { crate::inhalt::t("ui.wort.hart") } else { crate::inhalt::t("ui.wort.ruhig") }), mid_x + 8.0, pitch.y + pitch.h + 22.0, 15.0, Theme::text2());
-    ui.text(crate::inhalt::t("ui.taktik.frei_hinweis"), mid_x + 8.0, pitch.y + pitch.h + 42.0, 14.0, Theme::gedaempft());
+    ui.text(&ui.fit(crate::inhalt::t("ui.taktik.frei_hinweis"), 13.0, mw - 16.0), mid_x + 8.0, pitch.y + pitch.h + 42.0, 13.0, Theme::gedaempft());
     let mut cur: Vec<usize> = xi.iter().map(|x| x.1).collect();
     if let Some((a, b)) = swap { cur.swap(a, b); c.xi = cur.clone(); c.co_lineup = false; }
     // a bench player dropped on a card comes in for that player
     let bank_gezogen = v.bank_zug.filter(|(_, s)| ui.mouse.distance(*s) > 8.0);
     if is_mouse_button_released(MouseButton::Left) {
         if let Some((p, _)) = bank_gezogen {
-            if let Some(j) = karten.iter().position(|k| k.contains(ui.mouse)) { if j < cur.len() && c.world.players[p].available() { cur[j] = p; c.xi = cur.clone(); c.co_lineup = false; } }
+            if let Some(j) = karten.iter().position(|k| k.contains(ui.mouse)) {
+                if j < cur.len() && c.world.players[p].available() {
+                    // the one coming off takes the bench place of the one coming on
+                    let mut bank = c.bank_fuer(&cur);
+                    if let Some(b) = bank.iter_mut().find(|b| **b == p) { *b = cur[j]; c.bank = bank; }
+                    cur[j] = p; c.xi = cur.clone(); c.co_lineup = false;
+                }
+            }
         }
     }
     // right: bench and co-trainer
@@ -176,12 +183,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.title(crate::inhalt::t("ui.pages.bank_und_reserve"), rr.x + 12.0, rr.y + 28.0, 20.0, Theme::text());
     // bench and reserve apart, each by keeper, defence, midfield and attack, as cards like on the pitch (Fabian 24.11.):
     // the bench is the best available keeper and the best others up to the matchday bench size, the reserve the rest
+    // the bench is the coach's (dragged there) or else the best available; the reserve the rest
     let others: Vec<usize> = c.squad().into_iter().filter(|p| !cur.contains(p)).collect();
-    let bank_n = crate::regeln::f_oder("kaderregeln", "spieltag.bank", 9.0) as usize;
-    let mut frei: Vec<usize> = others.iter().copied().filter(|&p| c.world.players[p].available()).collect();
-    frei.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
-    let mut bank: Vec<usize> = frei.iter().copied().filter(|&p| c.world.players[p].pos == "GK").take(1).collect(); // roh
-    for &p in &frei { if bank.len() >= bank_n { break; } if !bank.contains(&p) { bank.push(p); } }
+    let bank = c.bank_fuer(&cur);
+    let bank_vorher = bank.clone();
     let reserve: Vec<usize> = others.iter().copied().filter(|p| !bank.contains(p)).collect();
     let ordnen = |v: &mut Vec<usize>| v.sort_by(|a, b| { let (p, q) = (&c.world.players[*a], &c.world.players[*b]); crate::world::part_of(&p.pos).cmp(&crate::world::part_of(&q.pos)).then(q.ovr.partial_cmp(&p.ovr).unwrap()) });
     let (mut bank, mut reserve) = (bank, reserve);
@@ -229,7 +234,20 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     ui.text(&format!("{:.0}%", pl.fit), r.x + 5.0, r.y + 82.0, 10.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
                     ui.smiley(cx, r.y + 78.0, 5.0, pl.morale);
                     if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 5.0, r.y + 82.0, 10.0, Theme::note(f)); }
-                    if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) { if i < cur.len() && pl.available() { cur[i] = p; c.xi = cur.clone(); c.co_lineup = false; } }
+                    if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {
+                        if i < cur.len() && pl.available() {
+                            let mut nb = bank_vorher.clone();
+                            if let Some(b) = nb.iter_mut().find(|b| **b == p) { *b = cur[i]; c.bank = nb; }
+                            cur[i] = p; c.xi = cur.clone(); c.co_lineup = false;
+                        }
+                    }
+                    // a bench player dropped on a reserve card (or the other way round) swaps the two (mbomb5810 29.11.)
+                    if let Some((q, _)) = bank_gezogen.filter(|(q, _)| *q != p && is_mouse_button_released(MouseButton::Left) && r.contains(ui.mouse)) {
+                        let (raus, rein) = if bank_vorher.contains(&q) { (q, p) } else { (p, q) };
+                        if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.players[rein].available() {
+                            c.bank = bank_vorher.iter().map(|&b| if b == raus { rein } else { b }).collect();
+                        }
+                    }
                     if ui.hit(r) { v.bank_zug = Some((p, ui.mouse)); }
                     // a click without moving: as before (swap with the picked card, else the profile)
                     if is_mouse_button_released(MouseButton::Left) && bank_gezogen.is_none() && v.bank_zug.map_or(false, |b| b.0 == p) && r.contains(ui.mouse) {

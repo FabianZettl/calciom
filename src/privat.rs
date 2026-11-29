@@ -132,7 +132,7 @@ impl Career {
                 self.privat.kinder.push((n.clone(), abs));
                 self.stress(-8.0, crate::id("kind"));
                 self.feiern.push(crate::meilensteine::Feier { art: "privat".into(), titel: crate::tf!("ui.privat.kind_titel", n.clone()), text: crate::tf!("ui.privat.kind_text", self.privat.partner.clone(), n), spieler: None, club: Some(self.own), stimmen: vec![], ..Default::default() }); // roh
-            } else if zufall(&[crate::id("familie"), &s]) < f("familie.ereignis_je_woche") {
+            } else if zufall(&[crate::id("familie"), &s]) < f("familie.ereignis_je_woche") * self.drama() {
                 let opts = vec![(crate::id("ja").to_string(), crate::inhalt::t("ui.privat.zeit_ja").to_string()), (crate::id("nein").to_string(), crate::inhalt::t("ui.privat.zeit_nein").to_string())];
                 let v = self.vkey("ui.privat.zeit_text", &s);
                 self.msg(1, &self.privat.partner.clone(), crate::inhalt::t("ui.privat.zeit_titel"), &crate::tf!(&v, self.privat.partner.clone()), Action::Wahl { art: "privat:zeit".into(), bezug: vec![], optionen: opts }); // roh

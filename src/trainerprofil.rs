@@ -67,6 +67,8 @@ impl Career {
     /// A career that starts without a club: the coach waits for offers.
     pub fn ohne_verein_starten(&mut self) {
         self.fired = true;
+        // the save is named after the coach, not after the club the career is parked at
+        self.save_name = format!("CalcioM{}01", self.coach.chars().filter(|c| c.is_alphanumeric()).take(16).collect::<String>());
         self.inbox.clear();
         self.history.clear();
         self.msg(5, t("tp.absender"), t("tp.ohne_titel"), t("tp.ohne_text"), Action::None);
@@ -91,5 +93,6 @@ mod tests {
         let angebote: Vec<usize> = c.inbox.iter().filter_map(|m| if let Action::JobOffer { club, .. } = m.action { Some(club) } else { None }).collect();
         assert!(!angebote.is_empty() && angebote.iter().all(|&k| c.world.clubs[k].league == liga), "offers only from the chosen league");
         assert!(c.erfahrung_monate() >= 48.0);
+        assert_eq!(c.save_name, "CalcioMTest01", "the save is named after the coach, not the parked club");
     }
 }

@@ -640,7 +640,7 @@ impl Career {
         }
         let gelernt = self.wege_woche();
         if !gelernt.is_empty() { woche.push((usize::MAX, 0.0, 0, gelernt)); }
-        self.ent_wochenbericht(&woche);
+        if self.co_bericht_woche() { self.ent_wochenbericht(&woche); }
         if (abs / 7) % 4 == 0 { self.ent_monatsbericht(); }
         if (abs / 7) % 4 == 0 { self.mentor_spezial(); self.mentor_vorschlaege(); self.akademie_bericht(); }
     }

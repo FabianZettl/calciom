@@ -4,7 +4,7 @@ use super::*;
 pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // Fabian 23.11.: one area per topic instead of everything on one card
     let t = crate::inhalt::t;
-    tabs(ui, v, &[t("ui.einst.reiter.spielstand"), t("ui.einst.reiter.anzeige"), t("ui.einst.reiter.klang"), t("ui.einst.reiter.spiel"), t("ui.einst.reiter.fl27"), t("ui.einst.reiter.features"), t("ui.einst.reiter.handy")]);
+    tabs(ui, v, &[t("ui.einst.reiter.spielstand"), t("ui.einst.reiter.anzeige"), t("ui.einst.reiter.klang"), t("ui.einst.reiter.spiel"), t("ui.einst.reiter.fl27"), t("ui.einst.reiter.features"), t("ui.einst.reiter.handy"), t("ui.einst.reiter.pakete")]);
     let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
     match v.tab {
         0 => {
@@ -45,6 +45,11 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let schlank = crate::fl27::sicherung_schlank();
             if ui.button(Rect::new(r.x + 16.0, r.y + 520.0, 420.0, 34.0), t("ui.sicherung.schlank"), schlank) { crate::fl27::sicherung_schlank_setzen(!schlank); }
             ui.paragraph(t("ui.sicherung.schlank_hinweis"), r.x + 450.0, r.y + 528.0, 13.0, 460.0, Theme::text2());
+            // bug report with the text shown first, and the anonymous statistics, off unless switched on (bericht.rs)
+            if ui.button(Rect::new(r.x + 660.0, r.y + 434.0, 240.0, 36.0), t("ui.bericht.knopf"), false) { crate::bericht::zeigen(); }
+            let stat = crate::bericht::statistik_an();
+            if ui.button(Rect::new(r.x + 16.0, r.y + 568.0, 420.0, 34.0), t("ui.bericht.statistik"), stat) { crate::bericht::statistik_setzen(!stat); }
+            ui.paragraph(t("ui.bericht.statistik_hinweis"), r.x + 450.0, r.y + 576.0, 13.0, 460.0, Theme::text2());
         }
         1 => {
             ui.card_titled(r, t("ui.einst.reiter.anzeige"), Theme::akzent());
@@ -223,8 +228,13 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text_semi(t(&format!("ui.features.{f}")), r.x + 212.0, y + 14.0, 16.0, Theme::text());
                 ui.text(t(&format!("ui.features.{f}.info")), r.x + 212.0, y + 32.0, 12.0, Theme::text2());
             }
+            // how much drama (Fabian 29.11.): Realistisch is the new default
+            let y = r.y + 100.0 + crate::game::FEATURES.len() as f32 * 56.0 + 8.0;
+            ui.text_semi(t("ui.drama.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
+            ui.text(t("ui.drama.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
+            if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.drama.0"), t("ui.drama.1"), t("ui.drama.2")], c.drama.min(2) as usize) { c.drama = k as u8; }
             // AI pass photos for academy graduates (kifoto.rs): optional, a one-off download nobody gets unasked
-            let y = r.y + 100.0 + crate::game::FEATURES.len() as f32 * 56.0 + 16.0;
+            let y = y + 92.0;
             ui.text_semi(t("ui.kifoto.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.paragraph(t("ui.kifoto.info"), r.x + 16.0, y + 34.0, 12.0, r.w - 32.0, Theme::text2());
             let knopf = Rect::new(r.x + 16.0, y + 84.0, 240.0, 34.0);
@@ -239,6 +249,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 if let Some(e) = crate::kifoto::ladefehler() { ui.text(&crate::tf!("ui.kifoto.fehler", e), knopf.x + 256.0, knopf.y + 22.0, 13.0, Theme::achtung()); }
             }
         }
+        7 => pakete(ui, v, r),
         _ => {
             ui.card_titled(r, t("ui.einst.reiter.handy"), Theme::akzent());
     // phone access (konzepte/mobile-ansicht.md): switch, address, pairing code with QR, paired phones
@@ -269,6 +280,103 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
 }
+/// Einstellungen › Pakete: the mod store (src/pakete.rs). The first visit asks which packs to load.
+fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
+    use crate::pakete as p;
+    let t = crate::inhalt::t;
+    if !p::STORE.lock().unwrap().geladen { p::katalog_laden(); }
+    let (angebote, fehler, laedt, gerade) = { let s = p::STORE.lock().unwrap(); (s.angebote.clone(), s.fehler.clone(), s.laedt, s.installiert_gerade.clone()) };
+    let inst = p::installiert();
+    let haken = |ui: &mut Ui, x: f32, y: f32, an: bool| -> bool {
+        let b = Rect::new(x, y, 24.0, 24.0);
+        rrect_line(b.x, b.y, b.w, b.h, 5.0, Theme::text2());
+        if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
+        ui.hit(b)
+    };
+    // the first-time window: every pack with its licence and note, nothing ticked (Fabian 28.11.: users choose actively)
+    if !p::gefragt() {
+        let (w, h) = (breite(), hoehe());
+        draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
+        let hoch = (220.0 + 104.0 * angebote.len().max(1) as f32).min(h - 40.0);
+        let f = Rect::new(w / 2.0 - 460.0, h / 2.0 - hoch / 2.0, 920.0, hoch);
+        ui.card_titled(f, t("ui.pakete.frage_titel"), Theme::akzent());
+        let mut y = ui.paragraph(t("ui.pakete.frage_text"), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
+        if laedt { ui.text(t("ui.pakete.laedt"), f.x + 20.0, y + 20.0, 15.0, Theme::text2()); }
+        if !laedt && angebote.is_empty() { ui.paragraph(&crate::tf!("ui.pakete.offline", fehler.join(" · ")), f.x + 20.0, y + 20.0, 14.0, f.w - 40.0, Theme::achtung()); }
+        let mut wahl = WAHL.lock().unwrap();
+        for a in &angebote {
+            let an = wahl.contains(&a.id);
+            if haken(ui, f.x + 20.0, y + 8.0, an) { if an { wahl.retain(|x| x != &a.id); } else { wahl.push(a.id.clone()); } }
+            ui.text_semi(&format!("{}  ·  {}", a.name, groesse(a.groesse)), f.x + 58.0, y + 26.0, 16.0, Theme::text());
+            ui.text_passend(&a.beschreibung, f.x + 58.0, y + 48.0, 13.0, f.w - 80.0, 1, Theme::text2());
+            ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), f.x + 58.0, y + 68.0, 12.0, f.w - 80.0, 1, Theme::text2());
+            ui.text_passend(&a.hinweis, f.x + 58.0, y + 86.0, 12.0, f.w - 80.0, 2, Theme::gedaempft());
+            y += 104.0;
+        }
+        let k = f.y + f.h - 60.0;
+        if ui.button_gold(Rect::new(f.x + 20.0, k, 320.0, 44.0), t("ui.pakete.auswahl_laden")) && !wahl.is_empty() {
+            p::installieren(angebote.iter().filter(|a| wahl.contains(&a.id)).cloned().collect());
+            p::gefragt_setzen();
+        }
+        if ui.button(Rect::new(f.x + 360.0, k + 4.0, 320.0, 36.0), t("ui.pakete.ohne"), false) { p::gefragt_setzen(); }
+        return;
+    }
+    ui.card_titled(r, t("ui.einst.reiter.pakete"), Theme::akzent());
+    let mut y = ui.paragraph(t("ui.pakete.einleitung"), r.x + 16.0, r.y + 64.0, 13.0, r.w - 32.0, Theme::text2()) - 10.0;
+    // installed: on/off and remove
+    ui.text_semi(t("ui.pakete.installiert"), r.x + 16.0, y + 20.0, 17.0, Theme::text());
+    y += 32.0;
+    if inst.is_empty() { ui.text(t("ui.pakete.keine"), r.x + 16.0, y + 18.0, 14.0, Theme::text2()); y += 30.0; }
+    for i in &inst {
+        let an = p::an(&i.id);
+        if haken(ui, r.x + 16.0, y, an) { p::setzen(&i.id, !an); v.toast(t("ui.pakete.neustart"), true); }
+        ui.text(&format!("{}  {}", i.name, i.version), r.x + 52.0, y + 18.0, 15.0, Theme::text());
+        let neuer = angebote.iter().find(|a| a.id == i.id && crate::update::neuer(&a.version, &i.version));
+        if let Some(a) = neuer { if ui.button(Rect::new(r.x + r.w - 340.0, y - 4.0, 150.0, 30.0), t("ui.pakete.aktualisieren"), true) { p::installieren(vec![a.clone()]); } }
+        // the local data repo (tests, development) is never removed from here
+        if i.ordner.starts_with(crate::fl27::datenordner()) && ui.button(Rect::new(r.x + r.w - 176.0, y - 4.0, 160.0, 30.0), t("ui.pakete.entfernen"), false) { p::entfernen(&i.id); v.toast(t("ui.pakete.neustart"), true); }
+        y += 36.0;
+    }
+    // the store: offered packs not installed yet
+    y += 16.0;
+    ui.text_semi(t("ui.pakete.store"), r.x + 16.0, y + 20.0, 17.0, Theme::text());
+    if ui.button(Rect::new(r.x + r.w - 176.0, y, 160.0, 30.0), t("ui.pakete.neu_laden"), false) && !laedt { p::STORE.lock().unwrap().fehler.clear(); p::katalog_laden(); }
+    y += 32.0;
+    let status = if let Some(g) = &gerade { crate::tf!("ui.pakete.installiert_gerade", g) } else if laedt { t("ui.pakete.laedt").to_string() } else { String::new() };
+    if !status.is_empty() { ui.text(&status, r.x + 16.0, y + 16.0, 14.0, Theme::akzent()); y += 26.0; }
+    for a in angebote.iter().filter(|a| !inst.iter().any(|i| i.id == a.id)) {
+        ui.text(&format!("{}  {}  ·  {}  ·  {}", a.name, a.version, groesse(a.groesse), a.quelle_name), r.x + 16.0, y + 18.0, 15.0, Theme::text());
+        ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), r.x + 16.0, y + 38.0, 12.0, r.w - 220.0, 1, Theme::text2());
+        if ui.button(Rect::new(r.x + r.w - 176.0, y, 160.0, 30.0), t("ui.pakete.laden"), true) && gerade.is_none() { p::installieren(vec![a.clone()]); }
+        y += 52.0;
+    }
+    for e in &fehler { y = ui.paragraph(e, r.x + 16.0, y + 16.0, 13.0, r.w - 32.0, Theme::achtung()) - 12.0; }
+    // sources: the official one and own ones; a foreign source needs a confirmed warning (MODSTORE.md 2)
+    y += 20.0;
+    ui.text_semi(t("ui.pakete.quellen"), r.x + 16.0, y + 20.0, 17.0, Theme::text());
+    y += 32.0;
+    for q in p::quellen() {
+        ui.text(&ui.fit(&q, 13.0, r.w - 220.0), r.x + 16.0, y + 18.0, 13.0, Theme::text2());
+        if ui.button(Rect::new(r.x + r.w - 176.0, y, 160.0, 28.0), t("ui.pakete.entfernen"), false) { p::quelle_weg(&q); p::STORE.lock().unwrap().geladen = false; }
+        y += 34.0;
+    }
+    let mut neu = NEUE_QUELLE.lock().unwrap();
+    if let Some(url) = neu.clone() {
+        y = ui.paragraph(&crate::tf!("ui.pakete.fremd_warnung", url), r.x + 16.0, y + 16.0, 14.0, r.w - 32.0, Theme::achtung()) - 12.0;
+        if ui.button(Rect::new(r.x + 16.0, y + 24.0, 220.0, 34.0), t("ui.pakete.fremd_ja"), true) { if !p::quelle_dazu(&url) { v.toast(t("ui.pakete.keine_quelle"), false); } *neu = None; p::STORE.lock().unwrap().geladen = false; }
+        if ui.button(Rect::new(r.x + 250.0, y + 24.0, 160.0, 34.0), t("ui.pakete.abbrechen"), false) { *neu = None; }
+    } else {
+        if ui.button(Rect::new(r.x + 16.0, y + 4.0, 360.0, 34.0), t("ui.pakete.quelle_einfuegen"), false) {
+            let url = macroquad::miniquad::window::clipboard_get().unwrap_or_default().trim().to_string();
+            if url.starts_with(crate::id("http")) || url.starts_with(crate::id("file://")) { *neu = Some(url); } else { v.toast(t("ui.pakete.keine_quelle"), false); }
+        }
+        if !p::quellen().iter().any(|q| q == p::OFFIZIELL) && ui.button(Rect::new(r.x + 390.0, y + 4.0, 300.0, 34.0), t("ui.pakete.offiziell"), false) { p::quelle_dazu(p::OFFIZIELL); p::STORE.lock().unwrap().geladen = false; }
+    }
+}
+fn groesse(b: u64) -> String { if b < 100_000 { format!("{} KB", b.div_ceil(1000)) } else { format!("{:.1} MB", b as f64 / 1e6) } }
+/// Ticked packs in the first-time window, and a source waiting for the warning to be confirmed.
+static WAHL: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+static NEUE_QUELLE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The career copy running in the background (Einstellungen › Spielstand).
 static KOPIE: std::sync::Mutex<Option<std::sync::mpsc::Receiver<Result<usize, String>>>> = std::sync::Mutex::new(None);
 

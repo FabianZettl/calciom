@@ -35,6 +35,11 @@ CalcioM itself ships no licensed data, which keeps the door open for a Steam or 
 - Built: own menu group, A and U21 teams with coach and squad, competitions with dropdown, squads from the career start.
 - Planned: play the U21 tournaments (U21 Euros, U23 Asian Cup, Olympics); today the squads and the field are shown, the tournaments are not played yet.
 
+## More life in the career (from the community, Reddit)
+- Built, next release: **how much happens** can be chosen in Settings › Features: Realistic (the new default, clearly less drama from players, assistant coach and dressing room), More, or Full drama.
+- Built, next release: unhappy players **ask for a transfer** sooner, a key player with a short contract **sets a deadline** for a new offer (no offer in time: no talks for a while), and a player **answers an offer** for him in his own words when he clearly wants to go or to stay.
+- Planned: **kit sponsors** whose logo is on the shirt in FL27, and sponsor deals you negotiate actively (amount, length, bonuses).
+
 ## Also planned
 - Entrance animation before kick-off in the direct start.
 - A test of the Windows build on a real PC.

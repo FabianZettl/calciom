@@ -232,11 +232,13 @@ impl World {
                 self.shuffle_pub(&mut m);
                 if m.len() % 2 == 1 { m.push(usize::MAX); }
                 let n = m.len();
-                for rd in 0..r.spiele.max(1).min(n - 1) {
+                // more games than opponents (Libertadores: 6 in a group of 4): a second round with home and away swapped
+                for rd in 0..r.spiele.max(1).min(2 * (n - 1)) {
                     for i in 0..n / 2 {
                         let (a, b) = (m[i], m[n - 1 - i]);
                         if a == usize::MAX || b == usize::MAX { continue; }
-                        let (h, x) = if (rd + i + gi) % 2 == 0 { (a, b) } else { (b, a) };
+                        let rueck = rd >= n - 1;
+                        let (h, x) = if ((rd % (n - 1)) + i + gi + rueck as usize) % 2 == 0 { (a, b) } else { (b, a) };
                         let d = tag(self, slot0 + rd);
                         self.add_fx(ci, busy, h, x, d, rd as u8, 0, false);
                     }
@@ -274,10 +276,12 @@ impl World {
         paare.extend(teams.chunks(2).filter(|p| p.len() == 2).map(|p| (p[0], p[1])));
         let finale = m == 1 && byes.is_empty();
         let ko_nr = self.cups[ci].lauf.as_ref().unwrap().ko_nr;
-        let stage = if finale { 34 } else if r.hin_rueck { 33 } else { (20 + ko_nr).min(29) };
+        // 33 only for two-legged semi-finals: earlier two-legged rounds (Libertadores) count on like single ones, so
+        // every round has a stage of its own
+        let stage = if finale { 34 } else if r.hin_rueck && n == 4 { 33 } else { (20 + ko_nr).min(29) };
         {
             let l = self.cups[ci].lauf.as_mut().unwrap();
-            if !finale && !r.hin_rueck { l.ko_nr += 1; }
+            if !finale && stage != 33 { l.ko_nr += 1; }
             if r.elfmeter && !l.ohne_vl.contains(&stage) { l.ohne_vl.push(stage); }
         }
         for (a, b) in paare {

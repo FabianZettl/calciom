@@ -43,8 +43,14 @@ pub fn haupt_von(p: Page) -> Option<(usize, Haupt)> {
     for (g, (_, hs)) in MENU.iter().enumerate() { for h in hs.iter() { if h.1.iter().any(|x| x.0 == p) { return Some((g, *h)); } } }
     EINSTELLUNGEN.1.iter().any(|x| x.0 == p).then_some((MENU.len(), EINSTELLUNGEN))
 }
-/// The tabs shown for a main page (the second team only when the club has one).
-pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
+/// Pages of the own club, hidden while the coach has no club: the career is only parked at a club then (Dabifu 28.11.:
+/// a start without a club looked like a start at Real Sociedad B, the smallest club of the world).
+pub fn nur_mit_verein(p: Page) -> bool {
+    matches!(p, Page::Zentrale | Page::Uebersicht | Page::Spieltag | Page::Kabine | Page::Praesidium | Page::Ziele | Page::Klima | Page::Geschichte | Page::Finanzen | Page::Stadion | Page::Marken)
+        || haupt_von(p).is_some_and(|(g, _)| (1..=3).contains(&g))
+}
+/// The tabs shown for a main page (the second team only when the club has one, no club pages without a club).
+pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| !(c.fired && nur_mit_verein(x.0))).filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
 /// Counters at a menu item and its tab: unread mail, open negotiations.
 pub fn zaehler(p: Page, c: &Career) -> usize {
     match p { Page::Posteingang => c.unread(), Page::Verhandlungen => c.negs.iter().filter(|n| n.state == crate::game::NegState::Counter && n.stage < 2).count(), _ => 0 }

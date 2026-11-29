@@ -610,11 +610,12 @@ impl Career {
         let unz: Vec<u32> = self.squad().iter().filter(|&&p| self.world.players[p].ps.unzufrieden).map(|&p| self.world.players[p].id).collect();
         let mentoren: Vec<(u32, u32)> = self.squad().iter().filter_map(|&p| self.world.players[p].ps.mentor.map(|m| (m, self.world.players[p].id))).collect();
         let mut neu = vec![];
+        let drama = self.drama();
         for b in self.mensch.beziehungen.iter_mut() {
             if unz.contains(&b.a) || unz.contains(&b.b) { b.w += k("beziehung_unzufrieden"); }
             if mentoren.iter().any(|m| (m.0 == b.a && m.1 == b.b) || (m.0 == b.b && m.1 == b.a)) { b.w += k("beziehung_mentor_je_tag"); }
             b.w -= b.w * k("beziehung_zur_mitte");
-            if b.w < k("konflikt_unter") && zufall(&["2026", crate::id("konflikt"), &b.a.to_string(), &b.b.to_string(), &abs.to_string(), &self.salz]) < k("konflikt_chance") { neu.push((b.a, b.b)); }
+            if b.w < k("konflikt_unter") && zufall(&["2026", crate::id("konflikt"), &b.a.to_string(), &b.b.to_string(), &abs.to_string(), &self.salz]) < k("konflikt_chance") * drama { neu.push((b.a, b.b)); }
         }
         for (a, b) in neu {
             if self.mensch.konflikte.iter().any(|x| (x.a == a && x.b == b) || (x.a == b && x.b == a)) { continue; }
@@ -670,7 +671,7 @@ impl Career {
         let abs = self.abs();
         if self.world.players[p].ps.sperre.iter().any(|s| s.0 == thema && abs < s.1) { return; }
         self.mensch.anliegen.retain(|&d| abs < d + 7);
-        if !wichtig && (self.mensch.anliegen.iter().any(|&d| d == abs) || self.mensch.anliegen.len() >= 3) { return; }
+        if !wichtig && (self.mensch.anliegen.iter().any(|&d| d == abs) || self.mensch.anliegen.len() >= self.drama_woche()) { return; }
         self.mensch.anliegen.push(abs);
         let n = self.world.players[p].name.clone();
         let sperre = f("gespraeche", "motor.sperre_tage") as u32;
@@ -887,7 +888,7 @@ impl Career {
         let abs = self.abs();
         // own decision: incidents share the throttle of normal concerns (drosselung.toml: 1 per day, 3 per week)
         self.mensch.anliegen.retain(|&x| abs < x + 7);
-        if self.mensch.anliegen.iter().any(|&x| x == abs) || self.mensch.anliegen.len() >= 3 { return; }
+        if self.mensch.anliegen.iter().any(|&x| x == abs) || self.mensch.anliegen.len() >= self.drama_woche() { return; }
         // Fabian 23.11.: far too many — at most one incident in the whole squad within the club quiet time
         if abs < self.ruhe_bis { return; }
         let (letzt, letzte_art) = self.vorfall_zuletzt.clone();
@@ -896,7 +897,7 @@ impl Career {
             let pl = &self.world.players[p];
             if pl.youth > 0 || (pl.ps.vorfall > 0 && abs < pl.ps.vorfall + d("vorfall_sperre_tage") as u32) { continue; }
             let (pr, te) = (cw(pl, PROF) / 100.0, cw(pl, TEMPERAMENT) / 100.0);
-            let chance = d("vorfall_je_tag") * (1.5 - pr * 1.5).max(0.0) * (1.0 + (50.0 - pl.morale) / 100.0) * (1.0 + te - 0.5);
+            let chance = d("vorfall_je_tag") * self.drama() * (1.5 - pr * 1.5).max(0.0) * (1.0 + (50.0 - pl.morale) / 100.0) * (1.0 + te - 0.5);
             let id = pl.id.to_string();
             if zufall(&["2026", crate::id("vorfall"), &id, &abs.to_string(), &self.salz]) >= chance { continue; }
             // the kind fits the person, and never the same kind twice in a row
@@ -1003,6 +1004,7 @@ impl Career {
             "story" => self.story_antwort(sub, bezug, key),
             "befoerderung" | "eltern" => self.akademie_antwort(kind, bezug[0], key),
             "mentor" => self.mentor_antwort(bezug[0], bezug[1], key),
+            "vfrist" => self.vfrist_antwort(bezug[0], key),
             "dl" => self.dl_antwort(sub.parse().unwrap_or(usize::MAX), bezug[0], key),
             "leihe" => self.leihe_antwort(sub, bezug[0], key),
             "abschluss" => self.abschluss_antwort(bezug[0], key),

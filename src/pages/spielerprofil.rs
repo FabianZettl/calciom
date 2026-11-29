@@ -124,7 +124,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let eigen = pl.youth == 0 && (c.world.eigen.contains_key(&pl.id) || c.world.gesichter.contains_key(&pl.id)) && crate::kifoto::werkzeug().is_some();
     if pl.team == c.own as i32 && (crate::kifoto::hat_foto(c, pl.id) || eigen) {
         let warte = c.ki_fotos.contains(&pl.id);
-        if ui.button(Rect::new(fr.x + 4.0, fr.y + fr.h - 22.0, fr.w - 8.0, 18.0), crate::inhalt::t(if warte { "ui.kifoto.wird_gemalt" } else { "ui.kifoto.neues_foto" }), false) && !warte { c.ki_fotos.push(pl.id); }
+        if ui.button(Rect::new(fr.x + 4.0, fr.y + fr.h - 22.0, fr.w - 8.0, 18.0), crate::inhalt::t(if warte { "ui.kifoto.wird_gemalt" } else { "ui.kifoto.neues_foto" }), false) && !warte { crate::kifoto::neu_malen(c, pl.id); }
     }
     let teile: Vec<&str> = pl.name.split_whitespace().collect();
     let (vor, nach) = if teile.len() > 1 { (teile[..teile.len() - 1].join(" "), teile[teile.len() - 1].to_string()) } else { (String::new(), pl.name.clone()) };

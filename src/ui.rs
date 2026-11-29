@@ -719,12 +719,11 @@ impl Ui {
             self.crest(cx, cy, r, c1, on(c1), short);
         }
     }
-    /// The main colour of a club's crest (world folder first, then assets/wappen), or None without a coloured crest.
+    /// The main colour of a club's crest (world folder first, then assets/wappen and wappen_eigen), or None without a coloured crest.
     pub fn wappen_farbe(&self, id: u32) -> Option<u32> {
         *self.wappen_farben.borrow_mut().entry(id).or_insert_with(|| {
             let bytes = self.bilder.verein.get(&id).and_then(|q| q.lesen()).or_else(|| {
-                let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_default();
-                [std::path::PathBuf::from(format!("assets/wappen/{id}.png")), exe.join(format!("../../assets/wappen/{id}.png")), exe.join(format!("assets/wappen/{id}.png"))].iter().find_map(|p| std::fs::read(p).ok())
+                wappen_pfade(id).iter().find_map(|p| std::fs::read(p).ok())
             })?;
             let img = Image::from_file_with_format(&bytes, None).ok()?;
             hauptfarbe(&img.bytes)
@@ -1029,17 +1028,18 @@ pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
 }
 /// A picture from a world folder; a broken file gives None (then the next source) instead of a crash.
 fn png_tex(b: &[u8]) -> Option<Texture2D> { let i = Image::from_file_with_format(b, None).ok()?; let t = Texture2D::from_image(&i); t.set_filter(FilterMode::Linear); Some(t) }
-fn load_crest(welt: Option<Vec<u8>>, id: u32) -> Option<Texture2D> {
-    // the world's own crest first (fl27::bilder_index), then assets/wappen, then the drawn crest (caller)
-    if let Some(t) = welt.and_then(|b| png_tex(&b)) { return Some(t); }
+/// The crest files shipped with the game: the original crests (assets/wappen, not in the public version), then our own
+/// drawn ones (assets/wappen_eigen, 800 clubs), each next to the working folder or the program.
+fn wappen_pfade(id: u32) -> Vec<std::path::PathBuf> {
     let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_default();
+    [crate::id("wappen"), "wappen_eigen"].iter().flat_map(|d| [std::path::PathBuf::from(format!("assets/{d}/{id}.png")), exe.join(format!("../../assets/{d}/{id}.png")), exe.join(format!("assets/{d}/{id}.png"))]).collect()
+}
+fn load_crest(welt: Option<Vec<u8>>, id: u32) -> Option<Texture2D> {
+    // the world's own crest first (fl27::bilder_index), then assets/wappen and wappen_eigen, then the drawn crest (caller)
+    if let Some(t) = welt.and_then(|b| png_tex(&b)) { return Some(t); }
     let home = std::env::var("HOME").unwrap_or_default();
-    let cands = [
-        std::path::PathBuf::from(format!("assets/wappen/{id}.png")),
-        exe.join(format!("../../assets/wappen/{id}.png")),
-        exe.join(format!("assets/wappen/{id}.png")),
-        std::path::PathBuf::from(format!("{home}/.cache/fl-world/bilder/verein/{id}.png")),
-    ];
+    let mut cands = wappen_pfade(id);
+    cands.push(std::path::PathBuf::from(format!("{home}/.cache/fl-world/bilder/verein/{id}.png")));
     let bytes = cands.iter().find_map(|p| std::fs::read(p).ok())?;
     let t = Texture2D::from_file_with_format(&bytes, None);
     t.set_filter(FilterMode::Linear);

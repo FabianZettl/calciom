@@ -2,6 +2,10 @@
 /// An identifier in the code (compared, stored, looked up), never shown and never translated.
 pub const fn id(s: &'static str) -> &'static str { s }
 mod update;
+mod bericht;
+mod redaktion;
+mod drama;
+mod wechselwunsch;
 mod pakete;
 mod marke;
 mod netzbilder;
@@ -394,11 +398,16 @@ impl App {
         self.ui.bilder_fuer_welt(welt);
         if let Some(c) = &self.career { crate::gesichter::spender_setzen(&c.world.gesichter); }
         self.handy_bearbeiten();
+        // a bug report on screen (bericht.rs) takes the clicks; the page below is still drawn
+        let (bericht, klick, rad) = (bericht::offen(), self.ui.clicked, self.ui.wheel);
+        if bericht { self.ui.clicked = false; self.ui.wheel = 0.0; }
         match self.screen {
             Screen::Splash(_) => self.splash(),
             Screen::Start => { self.start_screen(); self.ui.nachweise_zeichnen(); }
             Screen::Game => self.game_screen(),
         }
+        if bericht { self.ui.clicked = klick; self.ui.wheel = rad; bericht::fenster(&mut self.ui); }
+        if let Some(c) = &self.career { bericht::statistik(c); }
         self.ui.flush_sounds();
         // a match running: FL27's reader sees a live score, or CalcioM's own match plays live
         let spiel = (self.v.fl27.is_some() && self.v.fl27_live.is_some()) || self.v.mv.as_ref().map(|m| m.phase == 1).unwrap_or(false);
@@ -503,9 +512,11 @@ impl App {
             let _ = c.save();
             fl27::log(&format!("Karriere gestartet: {}", c.save_name));
             self.last_inbox = c.inbox.len();
+            let ohne = c.fired;
             self.career = Some(c);
             self.screen = Screen::Game;
             self.v = View::new();
+            if ohne { self.v.go(Page::Posteingang); }
             self.ui.play(crate::id("titel"));
         }
     }
@@ -537,6 +548,14 @@ impl App {
             rrect(r.x, r.y, r.w, r.h, 10.0, alpha(Theme::akzent(), 0.18));
             ui.text_semi(&crate::tf!("ui.update.neu", tag, update::VERSION), r.x + 16.0, r.y + 32.0, 16.0, Theme::text());
             if ui.button(Rect::new(r.x + r.w - 130.0, r.y + 10.0, 118.0, 32.0), crate::inhalt::t("ui.update.ansehen"), true) { update::oeffnen(url); }
+        }
+        // the mod store, at the first start and the first start of a new version (Fabian 29.11.)
+        if crate::pakete::hinweis_offen() {
+            let r = Rect::new(screen_width() - 720.0, if matches!(update::NEUER.get(), Some(Some(_))) { 88.0 } else { 24.0 }, 690.0, 84.0);
+            rrect(r.x, r.y, r.w, r.h, 10.0, alpha(Theme::akzent(), 0.18));
+            ui.text_semi(crate::inhalt::t("ui.pakete.hinweis_titel"), r.x + 16.0, r.y + 26.0, 16.0, Theme::text());
+            ui.paragraph(crate::inhalt::t("ui.pakete.hinweis_text"), r.x + 16.0, r.y + 50.0, 14.0, r.w - 160.0, Theme::text2());
+            if ui.button(Rect::new(r.x + r.w - 130.0, r.y + 26.0, 118.0, 32.0), crate::inhalt::t("ui.pakete.hinweis_ok"), true) { crate::pakete::hinweis_gesehen(); }
         }
         let s = &mut self.start;
         // background stripes
@@ -1003,9 +1022,11 @@ impl App {
             }
             let _ = c.save();
             self.last_inbox = c.inbox.len();
+            let ohne = c.fired;
             self.career = Some(c);
             self.screen = Screen::Game;
             self.v = View::new();
+            if ohne { self.v.go(Page::Posteingang); }
             self.ui.play(crate::id("titel"));
         }
         if let Some(p) = load {
@@ -1301,10 +1322,11 @@ impl App {
         for k in 0..6 { draw_circle(34.0, 40.0, 23.0 + k as f32 * 2.5, alpha(Theme::verein(), 0.38 - k as f32 * 0.06)); }
         // a light disc under the crest: a red crest on the red glow disappeared (Liverpool, screenshots 26.11.)
         draw_circle(34.0, 40.0, 24.0, Theme::flaeche());
-        ui.club_crest(34.0, 40.0, 23.0, cl.id, Theme::verein(), &cl.short);
-        let nm = ui.fit(&cl.name, 19.0, sw - 74.0);
+        // without a club: no crest and no club name (the club the career is parked at is not ours)
+        if !c.fired { ui.club_crest(34.0, 40.0, 23.0, cl.id, Theme::verein(), &cl.short); }
+        let nm = ui.fit(if c.fired { crate::inhalt::t("tp.ohne_titel") } else { &cl.name }, 19.0, sw - 74.0);
         ui.title(&nm, 66.0, 38.0, 19.0, Theme::text());
-        ui.text(&c.world.leagues[cl.league].name, 66.0, 56.0, 14.0, Theme::text2());
+        ui.text(if c.fired { &c.coach } else { &c.world.leagues[cl.league].name }, 66.0, 56.0, 14.0, Theme::text2());
         // fold the bar in, open all groups
         if ui.button(Rect::new(sw - 38.0, 68.0, 28.0, 24.0), "<", false) { SEITENLEISTE_ZU.store(true, std::sync::atomic::Ordering::Relaxed); }
         if ui.button(Rect::new(10.0, 68.0, sw - 56.0, 24.0), crate::inhalt::t(if v.menu_alle { "ui.main.menue_zu" } else { "ui.main.menue_alle" }), v.menu_alle) { v.menu_alle = !v.menu_alle; }
@@ -1313,6 +1335,7 @@ impl App {
         let (zh, zf) = if v.menu_alle { (26.0, 16.0) } else { (34.0, 18.0) };
         let aktiv = haupt_von(v.page).map(|(g, h)| (g, h.0));
         for (gi, (g, hs)) in MENU.iter().enumerate() {
+            if hs.iter().all(|h| reiter(*h, c).is_empty()) { continue; }
             let open = v.menu_alle || aktiv.map_or(false, |a| a.0 == gi);
             let hr = Rect::new(8.0, y - 6.0, sw - 16.0, 22.0);
             let badge = match gi { 0 => c.unread(), 1 => c.squad().iter().filter(|&&p| c.world.players[p].unhappy_days > 0).count(), 2 => zaehler(Page::Verhandlungen, c), _ => 0 };
@@ -1327,6 +1350,7 @@ impl App {
             y += 22.0;
             if open {
                 for h in hs.iter() {
+                    if reiter(*h, c).is_empty() { continue; }
                     let r = Rect::new(8.0, y, sw - 16.0, zh - 2.0);
                     let sel = aktiv.map_or(false, |a| a.1 == h.0);
                     if sel { ui_gradient(r, Theme::verein_tief()); draw_rectangle(r.x, r.y, 3.0, r.h, Theme::verein()); } else if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung()); }
@@ -1353,7 +1377,7 @@ impl App {
             ui.text(crate::inhalt::t("ui.musik.jetzt"), 46.0, y + 10.0, 11.0, Theme::gedaempft());
             ui.text(&ui.fit(if t.is_empty() { "…" } else { &t }, 14.0, sw - 56.0), 46.0, y + 26.0, 14.0, Theme::text2());
         }
-        if c.today_match().is_some() {
+        if c.today_match().is_some() && !c.fired {
             let r = Rect::new(10.0, hoehe() - if musik_an { 182.0 } else { 150.0 }, sw - 20.0, 44.0);
             rrect(r.x, r.y, r.w, r.h, 12.0, Theme::verein());
             ui.title(crate::inhalt::t("ui.main.heute_spieltag"), r.x + 14.0, r.y + 29.0, 20.0, Theme::verein_auf());
@@ -1364,7 +1388,7 @@ impl App {
             let r = Rect::new(8.0, hoehe() - 86.0 + i as f32 * 34.0, sw - 16.0, 30.0);
             if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung()); }
             ui.text(label, 38.0, r.y + 21.0, 17.0, Theme::text2());
-            if ui.hit(r) { v.go(*p); }
+            if ui.hit(r) && !(c.fired && nur_mit_verein(*p)) { v.go(*p); }
         }
     }
 
@@ -1372,10 +1396,11 @@ impl App {
     fn sidebar_zu(ui: &mut Ui, v: &mut View, c: &mut Career, sw: f32) {
         let cl = c.club().clone();
         let mx = sw / 2.0;
-        ui.club_crest(mx, 32.0, 18.0, cl.id, Theme::verein(), &cl.short);
+        if !c.fired { ui.club_crest(mx, 32.0, 18.0, cl.id, Theme::verein(), &cl.short); }
         if ui.button(Rect::new(mx - 14.0, 60.0, 28.0, 24.0), ">", false) { SEITENLEISTE_ZU.store(false, std::sync::atomic::Ordering::Relaxed); }
         let aktiv = haupt_von(v.page).map(|(g, _)| g);
         for (gi, (g, hs)) in MENU.iter().enumerate() {
+            if hs.iter().all(|h| reiter(*h, c).is_empty()) { continue; }
             let r = Rect::new(6.0, 100.0 + gi as f32 * 46.0, sw - 12.0, 40.0);
             let sel = aktiv == Some(gi);
             if sel { rrect(r.x, r.y, r.w, r.h, 8.0, Theme::verein_tief()); draw_rectangle(r.x, r.y, 3.0, r.h, Theme::verein()); } else if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung()); }
@@ -1398,7 +1423,7 @@ impl App {
             if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung()); }
             let label = crate::inhalt::t(if i == 0 { "bereich.system" } else { "bereich.spieltag" });
             ui.text_center(&label.chars().take(2).collect::<String>(), mx, r.y + 23.0, 15.0, if i == 1 && c.today_match().is_some() { Theme::verein() } else { Theme::text2() });
-            if ui.hit(r) { v.go(*p); }
+            if ui.hit(r) && !(c.fired && nur_mit_verein(*p)) { v.go(*p); }
         }
     }
 
@@ -1518,6 +1543,9 @@ async fn main() {
     if !cfg!(test) { fl27::umzug(); }
     // one line at every start, so calciom.log always exists for bug reports (Discord 24.11.: not found on Windows)
     if !cfg!(test) && !args.iter().any(|a| a == "--screenshot") { fl27::log(&format!("CalcioM {} gestartet ({})", env!("CARGO_PKG_VERSION"), std::env::consts::OS)); } // roh
+    // a crash leaves a report, the next start asks whether to send it
+    if !cfg!(test) && !args.iter().any(|a| a == "--screenshot") { bericht::absturz_pruefen(); bericht::absturz_haken(); }
+    if std::env::var("CALCIOM_DIALOG").is_ok_and(|d| d == crate::id("bericht")) { bericht::zeigen(); } // preview
     let arg = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
     let shot = arg(crate::id("--screenshot"));
     // --vorschau: the preview career of CALCIOM_WELT / CALCIOM_VEREIN / CALCIOM_PAGE, but the program keeps running (phone test)

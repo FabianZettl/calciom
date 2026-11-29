@@ -162,7 +162,7 @@ impl Career {
                 // player and by anyone at most once in the rule's long quiet time (einmal_tage, default 120)
                 if self.mensch.story_erzaehlt.iter().any(|x| x.0 == id && (p.map_or(false, |p| x.2 == self.world.players[p].id) || abs < x.1 + r["einmal_tage"].as_u64().unwrap_or(120) as u32)) { continue; }
                 let u = zufall(&["2026", id, &key, &abs.to_string(), crate::id("ausloesen")]);
-                if u < self.story_chance(r, p) { kand.push((prio(r), r, p)); }
+                if u < self.story_chance(r, p) * self.drama() { kand.push((prio(r), r, p)); }
             }
         }
         kand.sort_by_key(|k| k.0);

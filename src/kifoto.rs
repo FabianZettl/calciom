@@ -109,7 +109,22 @@ pub fn ins_spiel(karriere: &Path, cpk: &str) {
     }
 }
 
-thread_local! { static LAUF: std::cell::RefCell<Option<(u32, Receiver<Result<Vec<u8>, String>>)>> = const { std::cell::RefCell::new(None) }; }
+thread_local! {
+    static LAUF: std::cell::RefCell<Option<(u32, Receiver<Result<Vec<u8>, String>>)>> = const { std::cell::RefCell::new(None) };
+    /// Players whose "New photo" was pressed: only they are painted again over an existing photo.
+    static NEU: std::cell::RefCell<std::collections::HashSet<u32>> = std::cell::RefCell::new(Default::default());
+}
+/// "New photo" on the profile: paint this player again although he has a photo.
+pub fn neu_malen(c: &mut Career, id: u32) { NEU.with(|n| n.borrow_mut().insert(id)); if !c.ki_fotos.contains(&id) { c.ki_fotos.push(id); } }
+/// The next player to paint: one who has a photo already is dropped from the queue unless "New photo" asked for him
+/// (29.11.: the log showed one player painted nine times in a row).
+fn naechster(c: &mut Career) -> Option<u32> {
+    while let Some(&id) = c.ki_fotos.first() {
+        if hat_foto(c, id) && !NEU.with(|n| n.borrow().contains(&id)) { c.ki_fotos.remove(0); continue; }
+        return Some(id);
+    }
+    None
+}
 
 /// Once per frame, after passfoto::vorbereiten: takes the next waiting player, or picks up a finished photo.
 /// Returns the id and the game file of a photo that just got finished (the UI then shows it).
@@ -121,6 +136,7 @@ pub fn takt(c: &mut Career) -> Option<(u32, PathBuf)> {
             let erg = match rx.try_recv() { Err(TryRecvError::Empty) => return None, Ok(e) => e, Err(TryRecvError::Disconnected) => Err("abgebrochen".into()) }; // roh
             *lauf = None;
             c.ki_fotos.retain(|&x| x != id); // a failed photo is not tried again and again; "New photo" asks again
+            NEU.with(|n| n.borrow_mut().remove(&id));
             return match erg.and_then(|dds| {
                 let k = karriere_datei(c, id);
                 std::fs::create_dir_all(k.parent().unwrap()).map_err(|e| e.to_string())?;
@@ -134,7 +150,7 @@ pub fn takt(c: &mut Career) -> Option<(u32, PathBuf)> {
                 Err(e) => { crate::fl27::log(&format!("KI-Passfoto {id} fehlgeschlagen: {e}")); None } // roh
             };
         }
-        let &id = c.ki_fotos.first()?;
+        let id = naechster(c)?;
         let (sd, modell) = werkzeug()?;
         let Some(p) = c.world.players.iter().position(|p| p.id == id) else { c.ki_fotos.remove(0); return None };
         let pl = &c.world.players[p];
@@ -255,6 +271,23 @@ pub fn dds_dxt5(b: &image::RgbaImage) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// 29.11.: a player with a photo is not painted again by the queue, only after "New photo".
+    #[test]
+    fn nur_einmal_malen() {
+        if std::env::var_os("CALCIOM_KARRIEREN").is_none() { return; } // writes a photo file: only in a test folder
+        let mut c = Career::new(crate::world::testwelt(4), 0, "Test"); // roh
+        c.save_name = format!("kifoto-test-{}", std::process::id()); // roh
+        let k = karriere_datei(&c, 7);
+        std::fs::create_dir_all(k.parent().unwrap()).unwrap();
+        std::fs::write(&k, b"dds").unwrap();
+        c.ki_fotos = vec![7, 8, 7];
+        assert_eq!(naechster(&mut c), Some(8), "the one with a photo is skipped");
+        assert_eq!(c.ki_fotos, vec![8, 7]);
+        c.ki_fotos.clear();
+        neu_malen(&mut c, 7);
+        assert_eq!(naechster(&mut c), Some(7), "New photo paints him again");
+        let _ = std::fs::remove_dir_all(c.karriere_dir());
+    }
     /// Cut free real model outputs: `KIFOTO_PROBE=<folder> cargo test --release kifoto_probe -- --ignored` turns every
     /// out*.png there into <name>.dds and <name>.cut.png.
     #[test]
