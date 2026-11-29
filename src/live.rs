@@ -79,7 +79,7 @@ mod tests {
 
     /// A career on MyWorld in a temporary HOME, with the original backup and the career copy like after the start.
     fn karriere(tmp: &std::path::Path) -> Option<(Career, std::path::PathBuf)> {
-        let welt = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26MyWorld");
+        let welt = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26MyWorld");
         if !fl27::echte_welt(&welt) { return None; }
         std::env::set_var("CALCIOM_KARRIEREN", tmp.join("karrieren"));
         let w = World::from_pesdb(&welt.join("common/etc/pesdb"), 3).unwrap();

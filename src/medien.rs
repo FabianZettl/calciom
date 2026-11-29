@@ -798,7 +798,7 @@ mod fach_tests {
         let mut c = crate::game::Career::new(w, 0, "Test");
         c.world.day = 3;
         let lvl = c.club().level;
-        let kand: Vec<usize> = (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; pl.team >= 0 && pl.team != c.own as i32 && pl.ovr >= lvl + 4.0 }).collect();
+        let kand: Vec<usize> = (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; pl.team >= 0 && pl.team != c.own as i32 && pl.ovr >= lvl + 1.0 && c.abgabe_kader_verstoss(p, pl.team as usize).is_none() }).collect();
         let (p, i) = kand.into_iter().find_map(|p| c.open_neg(p).ok().map(|i| (p, i))).expect("one is for sale");
         c.verhandlungstempo = 1;
         c.submit_neg(i);

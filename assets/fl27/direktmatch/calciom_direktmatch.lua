@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.29" }
+local m = { version = "1.31" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -84,9 +84,12 @@ local function flow_key(ctx, filename)
     -- Trikotwahl aus CalcioM (26.11.): der Spieltag-Bildschirm setzt die Kit-Felder beim Aufbau auf Trikot 0 zurueck
     -- (gelesen: S+0x120 = team<<14 | 0 trotz Wahl 2). Nach dem Aufbau nachgesetzt, zeigt die Vorschau die Wahl (mit
     -- Fabian im Spiel bestaetigt): status_frame setzt sie 15 s lang wieder, sobald der Bildschirm sie zuruecksetzt.
+    -- 1.30 (Fabian 29.11.): mit "kit=0" waehlt der Spieler die Trikots im Spiel, das Modul setzt keine.
+    -- 1.31: Spieldauer und Schwierigkeit legt CalcioM vor dem Spieltag-Bildschirm fest, danach sind sie im Spiel
+    -- aenderbar (die MatchSetup-Fabrik schreibt sie nicht mehr, wenn die fruehe Stelle sie schon gesetzt hat)
     if MENUE and bereich == "Exhibition" and name == "ExhibiMatchMenu" then
         MENUE.trikot_bis = os.time() + 15
-        trikots_nachsetzen()
+        if REGELN.kit ~= 0 then trikots_nachsetzen() end
     end
     if false and MENUE and not MENUE.gesetzt and bereich == "Exhibition" and name == "ExhibiChangeCompeDesignKind" then
         MENUE.faellig = true   -- nicht hier (Datei-Lader), sondern im naechsten display_frame
@@ -136,13 +139,33 @@ function trikots_nachsetzen()
         log(string.format("pesm_direktmatch: TRIKOTS am Spieltag-Bildschirm gesetzt %d/%d", MENUE.kh, MENUE.kg))
     end
 end
+-- Spieldauer (S+0x1c, u8) und Schwierigkeit (S+0x18, u32) aus CalcioM, falls der Spieltag-Bildschirm sie beim Aufbau
+-- zuruecksetzt (nur in den ersten 15 s, danach gilt, was der Spieler im Spiel einstellt)
+function vorgaben_nachsetzen()
+    local g = ffi.cast("uint64_t*", 0x143705e10)[0]
+    if g == 0 then return end
+    local sp = ffi.cast("uint64_t*", g + 0x50)[0]
+    if sp == 0 then return end
+    local s = sp + 0x35960
+    if MENUE.minuten and MENUE.minuten > 0 and ffi.cast("uint8_t*", s + 0x1c)[0] ~= MENUE.minuten % 256 then
+        ffi.cast("uint8_t*", s + 0x1c)[0] = MENUE.minuten % 256
+        log("pesm_direktmatch: SPIELDAUER am Spieltag-Bildschirm gesetzt " .. tostring(MENUE.minuten))
+    end
+    if REGELN.sk and ffi.cast("uint32_t*", s + 0x18)[0] ~= REGELN.sk then
+        ffi.cast("uint32_t*", s + 0x18)[0] = REGELN.sk
+        log("pesm_direktmatch: SCHWIERIGKEIT am Spieltag-Bildschirm gesetzt " .. tostring(REGELN.sk))
+    end
+end
 local function status_frame(ctx)
     if MENUE and MENUE.faellig and not MENUE.gesetzt then
         MENUE.faellig = false
         menue_teams_setzen()
     end
     if MENUE and MENUE.trikot_bis then
-        if os.time() <= MENUE.trikot_bis then trikots_nachsetzen() else MENUE.trikot_bis = nil end
+        if os.time() <= MENUE.trikot_bis then
+            if REGELN.kit ~= 0 then trikots_nachsetzen() end
+            if MENUE.frueh then vorgaben_nachsetzen() end
+        else MENUE.trikot_bis = nil end
     end
     local t = os.clock()
     if t - letzt_schreiben < 1.0 then return end
@@ -195,7 +218,7 @@ end
 
 REGELN = {}
 -- Spielregeln in S (Siders MATCH_INFO): +0x10 match_info (53 = Finale), +0x2c Verlaengerung, +0x2f Elfmeterschiessen
-local function regel_code()
+local function regel_code(mit_sk)
     local function b1(x) return string.char(x) end
     local function d(x) return memory.pack("u32", x) end
     local c = ""
@@ -207,7 +230,7 @@ local function regel_code()
     if REGELN.vl then c = c .. "\xc6\x80" .. d(0x35960 + 0x2c) .. b1(REGELN.vl) end
     if REGELN.em then c = c .. "\xc6\x80" .. d(0x35960 + 0x2f) .. b1(REGELN.em) end
     -- Schwierigkeit der CPU (S+0x18, u32; 0 Anfaenger ... 6 Legende), CalcioM 26.11.
-    if REGELN.sk then c = c .. "\xc7\x80" .. d(0x35960 + 0x18) .. d(REGELN.sk) end
+    if mit_sk and REGELN.sk then c = c .. "\xc7\x80" .. d(0x35960 + 0x18) .. d(REGELN.sk) end
     return c
 end
 function lese_teams(p)
@@ -257,7 +280,7 @@ function menue_hoehlen(erstmals)
     local function q64(x) return memory.pack("u32", x % 4294967296) .. memory.pack("u32", math.floor(x / 4294967296)) end
     local cave = MENUE.cave
     local h, g = MENUE.heim * 16384 + MENUE.kh, MENUE.gast * 16384 + MENUE.kg
-    local function nutzlast(mit_teams, mit_trikots)
+    local function nutzlast(mit_teams, mit_trikots, mit_vorgaben)
         local c = ""
         if mit_teams then
             c = c .. "\xb9" .. d32(MENUE.heim * 16384) .. "\x31\xd2\x45\x31\xc0" .. b(0x48) .. b(0xb8) .. q64(0x141522c30) .. "\xff\xd0"
@@ -269,8 +292,8 @@ function menue_hoehlen(erstmals)
                 c = c .. "\xc7\x80" .. d32(0x35960 + f[1]) .. d32(f[2])
             end
         end
-        if MENUE.minuten and MENUE.minuten > 0 then c = c .. "\xc6\x80" .. d32(0x35960 + 0x1c) .. b(MENUE.minuten % 256) end
-        c = c .. regel_code()
+        if mit_vorgaben and MENUE.minuten and MENUE.minuten > 0 then c = c .. "\xc6\x80" .. d32(0x35960 + 0x1c) .. b(MENUE.minuten % 256) end
+        c = c .. regel_code(mit_vorgaben)
         c = c .. "\x48\x8d\x88" .. d32(0x35960 + 0x70) .. "\x48\x89\xca"
             .. b(0x49) .. b(0xbb) .. q64(0x1414c07b0) .. "\x41\xff\xd3"
         return c
@@ -279,7 +302,7 @@ function menue_hoehlen(erstmals)
     if erstmals then MENUE.frueh = memory.read(fe, 6) == "\x40\x53\x48\x83\xec\x30" and REGELN.nofrueh ~= 1 end
     if MENUE.frueh then
         local c4 = cave + 0x600
-        local code = "\x51\x52\x48\x83\xec\x28" .. nutzlast(true, true) .. "\x48\x83\xc4\x28\x5a\x59"
+        local code = "\x51\x52\x48\x83\xec\x28" .. nutzlast(true, REGELN.kit ~= 0, true) .. "\x48\x83\xc4\x28\x5a\x59"
             .. "\x40\x53\x48\x83\xec\x30" .. b(0x48) .. b(0xb8) .. q64(fe + 6) .. "\xff\xe0"
         ffi.copy(ffi.cast("void*", c4), code, #code)
         if erstmals then memory.write(fe, b(0xe9) .. memory.pack("i32", c4 - (fe + 5)) .. "\x90") end
@@ -293,7 +316,7 @@ function menue_hoehlen(erstmals)
     end
     if MENUE.setup_ok then
         local c3 = cave + 0x400
-        local code = "\x51\x52\x48\x83\xec\x28" .. nutzlast(not MENUE.frueh, true)
+        local code = "\x51\x52\x48\x83\xec\x28" .. nutzlast(not MENUE.frueh, REGELN.kit ~= 0, not MENUE.frueh)
             .. "\x48\x83\xc4\x28\x5a\x59" .. b(0x48) .. b(0xb8) .. q64(0x1412f38f0) .. "\xff\xe0"
         ffi.copy(ffi.cast("void*", c3), code, #code)
         if erstmals then memory.write(sj + 1, memory.pack("i32", c3 - (sj + 5))) end
@@ -347,7 +370,7 @@ local function trikots_haken(addr, heim, gast, kh, kg, minuten)
     end
     -- Spieldauer: S+0x1c (u8, Minuten). Setter im Spiel 0x1414c1d00 (mov [rcx+1c],dl), den der Direktstart nicht ruft;
     -- Siders match.minutes patcht nur diesen Setter und wirkt darum im Direktstart nicht.
-    body = body .. regel_code()
+    body = body .. regel_code(true)
     if minuten and minuten > 0 then
         body = body .. "\xc6\x80" .. d32(0x35960 + 0x1c) .. b(minuten % 256)        -- mov byte [rax+S+1c], minuten
     end

@@ -469,7 +469,7 @@ mod t {
     #[test]
     fn megapack_16_bit() {
         // the FL_MegaPack has 726 competitions: ids above 255 must not merge leagues (Competition.bin byte 5 | byte 7 << 8)
-        let w = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        let w = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
         if !fl27::echte_welt(&w) { return; }
         let p = w.join("common/etc/pesdb");
         let d = read_world(&p).unwrap();
@@ -520,7 +520,7 @@ mod t {
     }
     #[test]
     fn ligennamen_aus_der_welt() {
-        let base = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk");
+        let base = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk");
         let my = base.join("_FL26MyWorld");
         if fl27::echte_welt(&my) {
             let d = read_world(&my.join("common/etc/pesdb")).unwrap();
@@ -547,7 +547,7 @@ mod t {
         };
         if fl27::echte_welt(&my) { pruef(&my, &[("3. Liga", "Deutschland"), ("Sky Bet League One", "England"), ("Trendyol 1. Lig", "Türkei")]); }
         if let Some(w) = def() { pruef(&w, &[("EFL League One", "England"), ("Russian First League", "Russland"), ("Meiji Yasuda J2 League", "Japan")]); }
-        let mp = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        let mp = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
         if fl27::echte_welt(&mp) { pruef(&mp, &[("Regionalliga Bayern", "Deutschland"), ("Scottish League Two", "Schottland"), ("Serie C Girone A", "Italien")]); }
         if fl27::echte_welt(&mp) {
             let d = read_world(&mp.join("common/etc/pesdb")).unwrap();
@@ -556,7 +556,7 @@ mod t {
     }
     #[test]
     fn teamsuche() {
-        let base = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk");
+        let base = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk");
         if let Some(w) = def() {
             let w = crate::world::World::from_pesdb(&w.join("common/etc/pesdb"), 7).unwrap();
             let idx = w.such_index();

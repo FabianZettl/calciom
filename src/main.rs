@@ -34,6 +34,8 @@ mod trainerbank;
 mod realdaten;
 mod meilensteine;
 mod kimarkt;
+mod kaderschutz;
+mod weltgeschehen;
 mod berater;
 mod altimport;
 mod mlimport;
@@ -167,7 +169,10 @@ fn stage_text(v: &View) -> (&'static str, &'static str, &'static str) {
         Page::Awards => (crate::inhalt::t("ui.award.seite"), crate::inhalt::t("ui.preis.ballon_seite"), crate::inhalt::t("ui.award.unter")),
         Page::TheBest => (crate::inhalt::t("ui.award.seite"), crate::inhalt::t("ui.preis.best_seite"), crate::inhalt::t("ui.preis.best_unter")),
         Page::LigaPreise => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("ui.preis.liga_seite"), crate::inhalt::t("ui.preis.liga_unter")),
-        Page::Nationalteams => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("ui.nt.seite"), crate::inhalt::t("ui.nt.seite_unter")),
+        Page::Nationalteams => (crate::inhalt::t("ui.pages.national"), crate::inhalt::t("ui.nt.seite"), crate::inhalt::t("ui.nt.seite_unter")),
+        Page::NtWettbewerbe => (crate::inhalt::t("ui.pages.national"), crate::inhalt::t("ui.nt.wb_seite"), crate::inhalt::t("ui.nt.wb_unter")),
+        Page::U21Teams => (crate::inhalt::t("ui.pages.national"), crate::inhalt::t("ui.nt.u21_seite"), crate::inhalt::t("ui.nt.u21_unter")),
+        Page::U21Wettbewerbe => (crate::inhalt::t("ui.pages.national"), crate::inhalt::t("ui.nt.u21_wb_seite"), crate::inhalt::t("ui.nt.wb_unter")),
         Page::Vereine => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("menu.vereine_und_spieler.titel"), crate::inhalt::t("ui.main.wer_spielt_wo")),
         Page::Vereinswelt => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("ui.main.vereinswelt"), crate::inhalt::t("ui.main.was_passiert_in_der_welt")),
         Page::Portal => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("md.pool.typ.portal"), crate::inhalt::t("ui.main.die_fl_welt_im_ueberblick")),
@@ -1316,8 +1321,8 @@ impl App {
             ui.text_semi(&format!("{}", gi + 1), sw - 24.0, y + 10.0, 13.0, Theme::gedaempft());
             let ziel = |v: &View, h: &Haupt| v.reiter_merk.get(h.0).copied().filter(|p| reiter(*h, c).iter().any(|x| x.0 == *p)).unwrap_or(h.1[0].0);
             if ui.hit(hr) { let p = ziel(v, &hs[0]); v.go(p); }
-            // keys 1 to 7 open the groups
-            let key = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5, KeyCode::Key6, KeyCode::Key7][gi];
+            // keys 1 to 8 open the groups
+            let key = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5, KeyCode::Key6, KeyCode::Key7, KeyCode::Key8][gi];
             if is_key_pressed(key) && v.modal == Modal::None && !v.market_focus && v.page != Page::Posteingang && v.page != Page::Presse && v.page != Page::Spieltag && v.page != Page::Kabine { let p = ziel(v, &hs[0]); v.go(p); }
             y += 22.0;
             if open {
@@ -1609,11 +1614,11 @@ async fn main() {
         // CALCIOM_THEMA=1: the "per competition" theme on; CALCIOM_BIS_SPIELTAG=1: on to the next matchday (not played)
         if std::env::var("CALCIOM_THEMA").is_ok() { app.career.as_mut().unwrap().thema_wettbewerb = true; }
         if std::env::var("CALCIOM_BIS_SPIELTAG").is_ok() { let c = app.career.as_mut().unwrap(); for _ in 0..14 { if c.today_match().is_some() { break; } let _ = c.end_day(); } }
-        let p = match pg.as_str() { "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "vertraege" => Page::Vertraege, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "entwicklung" => Page::Entwicklung, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, _ => Page::Uebersicht };
+        let p = match pg.as_str() { "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "vertraege" => Page::Vertraege, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "entwicklung" => Page::Entwicklung, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, _ => Page::Uebersicht };
         app.v.go(p);
         if p == Page::Tabellen || p == Page::Ranglisten { app.v.table_league = app.career.as_ref().unwrap().world.cups.iter().position(|c| c.kind == 1).map(|i| 1000 + i); }
         // CALCIOM_LIGA=eigene|<Liganame>: that league's table instead of the Champions League
-        if let (true, Ok(n)) = (p == Page::Tabellen, std::env::var("CALCIOM_LIGA")) { let c = app.career.as_ref().unwrap(); app.v.table_league = if n == crate::id("eigene") { Some(c.league()) } else { c.world.leagues.iter().position(|l| l.name == n).or_else(|| c.world.cups.iter().position(|x| x.name == n).map(|i| 1000 + i)) }; }
+        if let (true, Ok(n)) = (matches!(p, Page::Tabellen | Page::Spielplan), std::env::var("CALCIOM_LIGA")) { let c = app.career.as_ref().unwrap(); app.v.table_league = if n == crate::id("eigene") { Some(c.league()) } else { c.world.leagues.iter().position(|l| l.name == n).or_else(|| c.world.cups.iter().position(|x| x.name == n).map(|i| 1000 + i)) }; }
         if p == Page::Transfermarkt { app.v.sel_player = app.career.as_ref().unwrap().world.players.iter().position(|x| x.name.contains("Wirtz")); } // roh
         // CALCIOM_SPIELER=<Name>: that player; CALCIOM_REITER=<n>: that tab
         if let Ok(n) = std::env::var("CALCIOM_SPIELER") { app.v.sel_player = app.career.as_ref().unwrap().world.players.iter().position(|x| x.name.contains(&n)); }

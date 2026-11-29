@@ -94,6 +94,51 @@ impl World {
     /// format gruppen_ko, by rhythm). Qualification by ranking within the confederation, groups of four seeded by pots,
     /// the best go to the knock-out rounds. Returns the tournaments played today with the own club's traces.
     /// shortcut: qualification by ranking instead of qualifying groups, U21/U23/Olympia not yet; build the qualifiers after.
+    /// The draw of the coming big tournaments, six months before their start (Fabian 26.11.: "draws for the World Cup
+    /// and the Euros too"): the qualified teams by ranking into groups of four by pots. Returns (name, year, groups).
+    pub fn turnier_auslosungen_tag(&mut self) -> Vec<(String, i32, Vec<Vec<u16>>)> {
+        let (jahr, monat, tag) = crate::date::ymd(self.season, self.day);
+        if tag != k("turnier_starttag") as u32 { return vec![]; }
+        let liste = crate::regeln::wert("nationalwettbewerbe", crate::id("wettbewerb")).as_array().cloned().unwrap_or_default();
+        let mut out = vec![];
+        for w in liste {
+            if w["format"].as_str() != Some("gruppen_ko") { continue; }
+            let kz = w["kuerzel"].as_str().unwrap_or("");
+            if kz.starts_with(crate::id("u2")) || kz == "olympia" { continue; }
+            let m0: i32 = w["monate"].as_array().and_then(|a| a.first()).and_then(|x| x.as_str()).and_then(|x| x.parse().ok()).unwrap_or(6);
+            // six months before: same year from July on, else December–May of the year before
+            let (y, md) = if m0 > 6 { (jahr, m0 - 6) } else { (jahr + 1, m0 + 6) };
+            if monat as i32 != md { continue; }
+            let (erst, rh) = (w["erstes_jahr"].as_i64().unwrap_or(0) as i32, w["rhythmus"].as_i64().unwrap_or(4).max(1) as i32);
+            if y < erst || (y - erst) % rh != 0 { continue; }
+            let name = w["name"].as_str().unwrap_or(kz).to_string();
+            if self.turnier_lose.iter().any(|x| x.0 == name && x.1 == y) { continue; }
+            let Some(teiln) = self.turnier_teilnehmer(&w) else { continue };
+            let gruppen = self.gruppen_ziehen(&teiln);
+            self.turnier_lose.push((name.clone(), y, gruppen.clone()));
+            out.push((name, y, gruppen));
+        }
+        out
+    }
+    /// Groups of four from teams sorted by ranking: the pots by ranking, each pot drawn at random over the groups.
+    pub fn gruppen_ziehen(&mut self, teiln: &[u16]) -> Vec<Vec<u16>> {
+        let g = (teiln.len() / 4).max(1);
+        let mut gruppen: Vec<Vec<u16>> = vec![vec![]; g];
+        for topf in teiln.chunks(g) {
+            let mut t = topf.to_vec();
+            self.shuffle_pub(&mut t);
+            for (j, n) in t.into_iter().enumerate() { gruppen[j].push(n); }
+        }
+        gruppen
+    }
+    fn turnier_teilnehmer(&self, w: &serde_json::Value) -> Option<Vec<u16>> {
+        let vb = w["verband"].as_str().unwrap_or(crate::id("FIFA"));
+        let mut teiln: Vec<u16> = self.nationalteams.iter().map(|t| t.nat).filter(|&n| vb == "FIFA" || verband(n) == vb).collect();
+        teiln.sort_by(|a, b| self.fifa_punkte(*b).partial_cmp(&self.fifa_punkte(*a)).unwrap());
+        let soll = w["teams"].as_u64().unwrap_or(16) as usize;
+        teiln.truncate(soll.min(teiln.len() / 4 * 4));
+        (teiln.len() >= 4).then_some(teiln)
+    }
     pub fn turniere_tag(&mut self) -> Vec<(String, Vec<TurnierSpur>, u16)> {
         let (jahr, monat, tag) = crate::date::ymd(self.season, self.day);
         let liste = crate::regeln::wert("nationalwettbewerbe", crate::id("wettbewerb")).as_array().cloned().unwrap_or_default();
@@ -106,14 +151,13 @@ impl World {
             if jahr < erst || (jahr - erst) % rh != 0 { continue; }
             let m0: u32 = w["monate"].as_array().and_then(|a| a.first()).and_then(|x| x.as_str()).and_then(|x| x.parse().ok()).unwrap_or(6);
             if monat != m0 || tag != k("turnier_starttag") as u32 { continue; }
-            let vb = w["verband"].as_str().unwrap_or(crate::id("FIFA"));
-            let mut teiln: Vec<u16> = self.nationalteams.iter().map(|t| t.nat).filter(|&n| vb == "FIFA" || verband(n) == vb).collect();
-            teiln.sort_by(|a, b| self.fifa_punkte(*b).partial_cmp(&self.fifa_punkte(*a)).unwrap());
-            let soll = w["teams"].as_u64().unwrap_or(16) as usize;
-            teiln.truncate(soll.min(teiln.len() / 4 * 4));
-            if teiln.len() < 4 { continue; }
             let name = w["name"].as_str().unwrap_or(kz).to_string();
-            let (sieger, zweiter, spur) = self.turnier_spielen(&teiln);
+            // drawn before: played in those groups; else drawn now
+            let gruppen = match self.turnier_lose.iter().position(|x| x.0 == name && x.1 == jahr) {
+                Some(i) => self.turnier_lose.remove(i).2,
+                None => { let Some(t) = self.turnier_teilnehmer(&w) else { continue }; self.gruppen_ziehen(&t) }
+            };
+            let (sieger, zweiter, spur) = self.turnier_spielen(&gruppen);
             let mut eigen: Vec<TurnierSpur> = vec![];
             for (p, n, stufe) in spur.iter().copied() {
                 let tore = self.turnier_tore.get(&p).copied().unwrap_or(0);
@@ -126,15 +170,13 @@ impl World {
         out
     }
     /// Plays one tournament: groups of four (pots by ranking), top two and the best thirds into the knock-out rounds.
-    fn turnier_spielen(&mut self, teiln: &[u16]) -> (u16, u16, Vec<(usize, u16, u8)>) {
-        let g = teiln.len() / 4;
-        let mut gruppen: Vec<Vec<u16>> = vec![vec![]; g];
-        for (i, &n) in teiln.iter().enumerate() { let topf = i / g; let j = if topf % 2 == 0 { i % g } else { g - 1 - i % g }; gruppen[j].push(n); }
+    fn turnier_spielen(&mut self, gruppen: &[Vec<u16>]) -> (u16, u16, Vec<(usize, u16, u8)>) {
+        let teiln: Vec<u16> = gruppen.iter().flatten().copied().collect();
         let mut stufe: std::collections::HashMap<u16, u8> = teiln.iter().map(|&n| (n, 0u8)).collect();
         let mut spur: Vec<(usize, u16)> = vec![];
         let mut dritte: Vec<(u16, i32, i32)> = vec![];
         let mut weiter: Vec<u16> = vec![];
-        for gr in &gruppen {
+        for gr in gruppen.iter() {
             let mut tab: Vec<(u16, i32, i32)> = gr.iter().map(|&n| (n, 0, 0)).collect();
             for i in 0..gr.len() { for j in i + 1..gr.len() {
                 let (a, b) = self.laenderspiel(gr[i], gr[j], k("elo_turnier"), &mut spur);
@@ -224,10 +266,24 @@ impl World {
     /// Returns per own-club-relevant player what happened: (player, first call-up, called up, dropped, injured days, goals).
     pub fn laenderspielfenster(&mut self, day: u32) -> Vec<(usize, bool, bool, bool, u16, u16)> {
         if !INTL_BREAKS.iter().any(|(a, _)| *a == day) { return vec![]; }
+        let mut out: Vec<(usize, bool, bool, bool, u16, u16)> = vec![];
+        let (nats, mut staerke) = self.nominieren(&mut out, true);
+        self.laenderspiele_im_fenster(day, &nats, &mut staerke, &mut out);
+        out
+    }
+    /// Career start (Fabian 26.11.: "the squads stand from the beginning"): every coach nominates his A and U21 squad
+    /// at once, and the Nations League is drawn; no matches, no caps.
+    pub fn kader_zum_start(&mut self) {
+        if !self.nationalteams.is_empty() { return; }
+        let (nats, _) = self.nominieren(&mut vec![], false);
+        if self.nl.is_empty() { self.nl_auslosen(&nats); }
+    }
+    /// Every nation with enough players nominates (A squad by its coach's philosophy, U21 by strength and potential).
+    /// Returns the nations and their strength; `out` gets who was called up or dropped.
+    fn nominieren(&mut self, out: &mut Vec<(usize, bool, bool, bool, u16, u16)>, ermuedung: bool) -> (Vec<u16>, Vec<(u16, f32)>) {
         let pools = self.pools();
         let mut nats: Vec<u16> = pools.iter().filter(|(_, v)| v.len() >= k("pool_mindestens") as usize).map(|(n, _)| *n).collect();
         nats.sort();
-        let mut out: Vec<(usize, bool, bool, bool, u16, u16)> = vec![];
         let mut staerke: Vec<(u16, f32)> = vec![];
         for &n in &nats {
             let ph = trainer(self, n);
@@ -243,16 +299,19 @@ impl World {
             let mut jung: Vec<usize> = pools[&n].iter().copied().filter(|&p| self.players[p].age <= k("u21_alter") as u8 && !kader.contains(&p)).collect();
             jung.sort_by(|a, b| (self.players[*b].ovr + self.players[*b].pot * 0.5).partial_cmp(&(self.players[*a].ovr + self.players[*a].pot * 0.5)).unwrap());
             jung.truncate(k("u21_kader") as usize);
-            for &p in &jung { let pl = &mut self.players[p]; pl.fit = (pl.fit - k("fitness_je_spiel")).max(20.0); }
+            if ermuedung { for &p in &jung { let pl = &mut self.players[p]; pl.fit = (pl.fit - k("fitness_je_spiel")).max(20.0); } }
             match self.nationalteams.iter_mut().find(|t| t.nat == n) {
                 Some(t) => { let alt = std::mem::replace(&mut t.kader, kader); t.frueher.push(alt); if t.frueher.len() > 6 { t.frueher.remove(0); } t.u21 = jung; }
                 None => self.nationalteams.push(Nationalteam { nat: n, kader, u21: jung, ..Default::default() }),
             }
         }
+        (nats, staerke)
+    }
+    fn laenderspiele_im_fenster(&mut self, day: u32, nats: &[u16], staerke: &mut Vec<(u16, f32)>, out: &mut Vec<(usize, bool, bool, bool, u16, u16)>) {
         // the Nations League in the autumn windows (Fabian 24.11., Teil 4): UEFA nations play their group's matchdays
         let fenster = INTL_BREAKS.iter().position(|(a, _)| *a == day).unwrap_or(9);
         let st: std::collections::HashMap<u16, f32> = staerke.iter().copied().collect();
-        if fenster == 0 && (self.nl_saison != self.season + 1 || self.nl.is_empty()) { self.nl_auslosen(&nats); }
+        if fenster == 0 && (self.nl_saison != self.season + 1 || self.nl.is_empty()) { self.nl_auslosen(nats); }
         let mut in_nl: Vec<u16> = vec![];
         if fenster < 3 {
             for runde in [fenster * 2, fenster * 2 + 1] {
@@ -261,7 +320,7 @@ impl World {
                         let sp = self.nl[g].spiele[s_i].clone();
                         if sp.runde as usize != runde || sp.hg >= 0 { continue; }
                         let (Some(&sa), Some(&sb)) = (st.get(&sp.h), st.get(&sp.a)) else { continue };
-                        let (ga, gb) = self.laenderspiel_spielen(sp.h, sa, sp.a, sb, &mut out);
+                        let (ga, gb) = self.laenderspiel_spielen(sp.h, sa, sp.a, sb, out);
                         let x = &mut self.nl[g].spiele[s_i];
                         (x.hg, x.ag) = (ga as i16, gb as i16);
                         in_nl.extend([sp.h, sp.a]);
@@ -276,11 +335,10 @@ impl World {
             let mut i = 0;
             while i + 1 < staerke.len() {
                 let ((na, sa), (nb, sb)) = (staerke[i], staerke[i + 1]);
-                self.laenderspiel_spielen(na, sa, nb, sb, &mut out);
+                self.laenderspiel_spielen(na, sa, nb, sb, out);
                 i += 2;
             }
         }
-        out
     }
     /// One international between `na` and `nb` (strengths `sa`, `sb`): goals, ranking points, caps, scorers, injuries.
     fn laenderspiel_spielen(&mut self, na: u16, sa: f32, nb: u16, sb: f32, out: &mut Vec<(usize, bool, bool, bool, u16, u16)>) -> (u16, u16) {
@@ -425,6 +483,35 @@ impl crate::game::Career {
 mod tests {
     use super::*;
     /// Fabian 24.11.: the Nations League: leagues of 16, groups of four, six matchdays, a table.
+    /// Fabian 26.11.: the national squads stand from the career start, without a match or a cap.
+    #[test]
+    fn kader_ab_karrierestart() {
+        let mut w = crate::world::testwelt(4);
+        for (i, p) in w.players.iter_mut().enumerate() { p.nat = 1 + (i % 48) as u16 * 5; }
+        let c = crate::game::Career::new(w, 3, "Test");
+        assert!(!c.world.nationalteams.is_empty() && c.world.nationalteams.iter().all(|t| !t.kader.is_empty()), "squads from the start");
+        assert!(c.world.players.iter().all(|p| p.profil.laenderspiele == 0), "no caps yet");
+    }
+    /// Fabian 26.11.: the big tournaments are drawn half a year before and then played in exactly those groups.
+    #[test]
+    fn turniere_vorher_ausgelost() {
+        let mut w = crate::game::Career::new(crate::world::testwelt(4), 3, "Test").world;
+        // the test world has no nationalities: 48 nations from the numbers the game uses
+        for (i, p) in w.players.iter_mut().enumerate() { p.nat = 1 + (i % 48) as u16 * 5; }
+        let s0 = w.season;
+        let (mut gezogen, mut gespielt) = (vec![], 0);
+        for s in s0..s0 + 4 { for d in 0..crate::date::SEASON_DAYS {
+            w.season = s; w.day = d;
+            let _ = w.laenderspielfenster(d);
+            for x in w.turnier_auslosungen_tag() { assert!(x.2.iter().all(|g| g.len() == 4), "groups of four"); gezogen.push((x.0, x.1)); }
+            let n = w.turnier_lose.len();
+            for (name, _, _) in w.turniere_tag() {
+                let (jahr, _, _) = crate::date::ymd(s, d);
+                if gezogen.contains(&(name.clone(), jahr)) { gespielt += 1; assert!(w.turnier_lose.len() < n, "played as drawn"); }
+            }
+        } }
+        assert!(!gezogen.is_empty() && gespielt > 0, "a tournament was drawn and then played ({gezogen:?})");
+    }
     #[test]
     fn nations_league_auslosung() {
         let mut w = crate::world::testwelt(4);
@@ -465,7 +552,7 @@ mod tests {
         for (i, p) in w.players.iter_mut().enumerate() { p.nat = [210, 208, 204, 200][i % 4]; }
         w.laenderspielfenster(INTL_BREAKS[1].0);
         let p0 = w.fifa_punkte(210);
-        let (sieger, zweiter, spur) = w.turnier_spielen(&[210, 208, 204, 200]);
+        let (sieger, zweiter, spur) = w.turnier_spielen(&[vec![210, 208, 204, 200]]);
         assert!([210, 208, 204, 200].contains(&sieger) && sieger != zweiter && zweiter != 0);
         assert!(spur.iter().any(|x| x.2 == 5));
         assert!(w.fifa_punkte(210) != p0);

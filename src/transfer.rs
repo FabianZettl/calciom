@@ -72,6 +72,8 @@ impl Career {
     pub fn verkaufsbereitschaft(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
         if pl.team < 0 { return 1.0; }
+        // first a replacement: no AI club sells below its minimum squad or its last cover of a position (kaderschutz.rs)
+        if self.abgabe_kader_verstoss(p, pl.team as usize).is_some() { return 0.05; }
         if pl.listed { return 0.9; }
         if pl.ps.wunsch { return 0.8; }
         let rang = self.world.clubs[pl.team as usize].squad.iter().filter(|&&q| self.world.players[q].ovr > pl.ovr).count();
@@ -94,7 +96,7 @@ impl Career {
         let pl = &self.world.players[p];
         if pl.team < 0 || pl.team == self.own as i32 { return 0.0; }
         let c = pl.team as usize;
-        let mut v = self.abloese_forderung(p) * (1.0 + (0.5 - self.verkaufsbereitschaft(p)) as f64 * 0.3);
+        let mut v = self.abloese_forderung(p) * (1.0 + (0.5 - self.verkaufsbereitschaft(p)) as f64 * 0.3) * self.wg_preisfaktor(p);
         if self.mensch.vereine.iter().any(|x| x.0 == c && x.1 < 0.0) { v *= 1.06; }
         if self.world.clubs[c].squad.len() <= 20 && self.kaderrolle(p) == 0 { v *= 1.1; }
         round_money(v.max(50000.0))

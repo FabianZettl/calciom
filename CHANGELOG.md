@@ -4,6 +4,27 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 0.7.0 – 29.11.2026
+- **National teams have their own menu group** with National teams and U21 national teams. Each has a Teams tab built like the club page (stadium, coach, squad by lines; U21 with its own coach) and a Competitions tab with a dropdown: World Cup, Euros, Nations League, Copa América, Africa Cup, Asian Cup, Gold Cup, OFC Nations Cup (U21: U21 Euros, U23 Asian Cup, Olympics). It shows the next edition with its drawn groups (or the field as it stands today) and the winners so far.
+- The national coaches nominate their A and U21 squads right at the career start (also in existing saves), no waiting for the first international break.
+- Fixture list: at the start of each season your league's fixtures arrive as a message (every matchday with date, home or away) and the opening match is in the news.
+- World Cup, Euros and the other big tournaments are drawn half a year before they start: the groups come as news and a message (your players' nations marked) and the tournament is played in exactly those groups.
+- Draws: "Draw all" now shows the remaining ties at once instead of starting the draw again. The European league phase (Champions League, Europa League, Conference League) has its own draw moment with your opponents by pot.
+- **More going on in the world.** AI clubs now have events with consequences, and they show up in the news: a relegated club holds a fire sale (its best players cheaper), an investor buys into a club that then goes shopping, a new coach clears out older players and changes the style, a club deep in debt has to sell two good players, and the star of a smaller club asks to leave. All of it stays inside the squad rules.
+- **Livelier league news** on two news days a week: a new league leader, winning runs and crises, a coach under pressure, the surprise player and the flop of the league, and derby previews. At most six such stories a week, so nothing spams. (Spanish and French show these in English for now.)
+- **Smarter AI transfers.** AI clubs no longer make silly moves: they never sell or loan out below 21 players or their last two fit goalkeepers (or the last cover of any position), never take a fifth keeper or overfill a position, never go above 32 players, and do not pay more than 2.5 times a player's value or more than they can afford (fees and wages). They no longer sell far below value or let their best player of a position go without an equal replacement (unless the offer is big), and they skip signings that would not improve a full position (young talents excepted). At the season change every AI club fills its missing positions first. The same minimum applies when you bid: a club with no cover for a position will not sell.
+- Kit choice is switched off in CalcioM for now, because FL27's standard teams keep their kits in the game's own archives. Kits can be changed in FL27 again, as before.
+- Stadium: every friendly in FL27 is played at the home team's own stadium, set by the stadium module itself.
+- Match length and difficulty are set by CalcioM before the match and can still be changed in FL27.
+- European matches through FL27 start again: players not registered for the competition leave the eleven and the bench before the match (your assistant fills the places and tells you).
+- No more crash on a cup's fixtures page when the cup has amateur clubs (Carabao Cup, FA Cup).
+- Linux: FL27 starts through its Steam shortcut when there is one (Steam Input, overlay), otherwise through Lutris as before.
+- After each match CalcioM removes its presets (stadium, weather, competition, match rules) right away, not only when FL27 closes: a friendly played next in a still open FL27 no longer gets your home stadium.
+- Possession read from FL27 is no longer always 50/50.
+- FL27 plays a match by day or night from its kick-off time and the month's sunset (a Champions League evening match was played in daylight).
+- Spanish and French: every conversation topic has its title in the language.
+- The built-in media pool has only invented papers, stations and reporters; the real ones come from the real-data pack.
+
 ## 0.6.0 – 26.11.2026
 
 **Before the match**

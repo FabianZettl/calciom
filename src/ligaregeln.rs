@@ -789,7 +789,7 @@ mod tests {
     #[test]
     fn jede_staffel_hat_zuordnung_oder_hinweis() {
         for welt in ["_FL26Megapack", "_FL26-27-Def", "_FL26MyWorld"] {
-            let p = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk").join(welt);
+            let p = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk").join(welt);
             if !crate::fl27::echte_welt(&p) { continue; }
             let w = World::from_pesdb(&p.join("common/etc/pesdb"), 3).unwrap();
             for o in 0..w.leagues.len() {

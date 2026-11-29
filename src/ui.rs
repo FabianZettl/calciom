@@ -860,8 +860,8 @@ impl Ui {
     /// A kit's shirt as a small 2D picture in `r` (Fabian 26.11.): sleeves and front cut from the kitserver texture,
     /// flat colours when there is none. The cut-outs follow the game's kit layout (front bottom centre, sleeves top left).
     pub fn trikot(&self, r: Rect, k: &crate::trikots::Trikot) {
-        let tex = k.textur.as_ref().and_then(|p| self.trikots.borrow_mut().entry(p.clone()).or_insert_with(|| {
-            let (w, h, mut px) = crate::trikots::ftex_rgba(&std::fs::read(p).ok()?, 512)?;
+        let tex = k.textur.as_ref().and_then(|p| self.trikots.borrow_mut().entry(std::path::PathBuf::from(format!("{p:?}"))).or_insert_with(|| {
+            let (w, h, mut px) = crate::trikots::ftex_rgba(&p.lesen()?, 512)?;
             // transparent parts take the shirt colour, as in the game (dark kits are mostly transparent)
             let [_, r0, g0, b0] = k.farben[0].to_be_bytes();
             for q in px.chunks_exact_mut(4) { let a = q[3] as u32; for (c, f) in q[..3].iter_mut().zip([r0, g0, b0]) { *c = ((*c as u32 * a + f as u32 * (255 - a)) / 255) as u8; } q[3] = 255; }

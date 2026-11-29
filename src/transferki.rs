@@ -137,6 +137,7 @@ impl Career {
                     let pl = &self.world.players[p];
                     if pl.team < 0 || pl.team as usize == kaeufer || pl.youth > 0 || pl.leihe.is_some() || (pl.ovr - niveau).abs() > 5.0 { continue; }
                     if self.world.players[p].team == self.own as i32 || self.verkauf_gesperrt(p).is_some() { continue; }
+                    if self.ki_wechsel_verstoss(p, Some(pl.team as usize), kaeufer, pl.value * 0.9, false).is_some() { continue; }
                     let g = faktor(&self.world, p, kaeufer);
                     if g <= 0.0 { continue; }
                     let wert = g * (1.0 - (pl.ovr - niveau).abs() / 10.0);

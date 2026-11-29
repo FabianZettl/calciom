@@ -346,9 +346,9 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     let tag = c.today_match().map(|t| c.fixture(t).day).unwrap_or(c.world.day);
                     let mut nr = c.trikot_nr(tag);
                     let mut neu = false;
-                    let mit = [h, a].iter().any(|&x| !crate::trikots::von_team(c.world.clubs[x].id).is_empty());
+                    let mit = crate::fl27::TRIKOTWAHL && [h, a].iter().any(|&x| !crate::trikots::von_team(c.world.clubs[x].id).is_empty());
                     if mit { ui.text(crate::inhalt::t("ui.fl27.trikots"), r2.x + 14.0, y + 62.0, 15.0, Theme::text2()); }
-                    for (k, club) in [h, a].into_iter().enumerate() {
+                    for (k, club) in [h, a].into_iter().enumerate().filter(|_| mit) {
                         let liste = crate::trikots::von_team(c.world.clubs[club].id);
                         if liste.is_empty() { continue; }
                         let x = r2.x + 200.0 + k as f32 * 200.0;
@@ -393,18 +393,19 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             if v.fl27.is_none() && v.fl27_laeuft && v.fl27_ende.is_none() && c.fl27_bestaetigt && ui.button(Rect::new(r2.x + r2.w - 174.0, r2.y + 8.0, 160.0, 28.0), crate::inhalt::t("ui.main.fl27_beenden"), false) { fl27_beenden_klick(v); }
             // reader messages
-            let mut fertig = None;
+            let (mut fertig, mut ende) = (None, false);
             if let Some(b) = &v.fl27 {
                 while let Ok(m) = b.rx.try_recv() {
                     match m {
                         crate::fl27::Meldung::Status(t) => v.fl27_status = t,
                         crate::fl27::Meldung::Live(h, a) => v.fl27_live = Some((h, a)),
                         crate::fl27::Meldung::Ansicht(m) => v.fl27_ansicht = Some(*m),
-                        crate::fl27::Meldung::Fertig(d) => { fertig = Some(d); v.fl27_live = None; }
-                        crate::fl27::Meldung::Abgebrochen(d) => { v.fl27_abgebrochen = Some(d); v.fl27_live = None; ui.play(crate::id("angebot")); }
+                        crate::fl27::Meldung::Fertig(d) => { fertig = Some(d); v.fl27_live = None; ende = true; }
+                        crate::fl27::Meldung::Abgebrochen(d) => { v.fl27_abgebrochen = Some(d); v.fl27_live = None; ui.play(crate::id("angebot")); ende = true; }
                     }
                 }
             }
+            if ende { if let Some(e) = c.vorgaben_nach_spiel() { v.toast(&e, false); } }
             // FL27 closed mid-match (Discord 26.11.): the last figures only count when the person says so
             if let Some(d) = &v.fl27_abgebrochen {
                 let q = Rect::new(r2.x + 10.0, r2.y + 196.0, r2.w - 20.0, 170.0);
@@ -442,6 +443,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 match r {
                     Ok(t) => {
                         v.toast(&t, true);
+                        if let Some(e) = c.vorgaben_nach_spiel() { v.toast(&e, false); }
                         if let Some(r) = &c.last_result { v.fl27_uebernommen = Some(format!("{} {}:{} {}", c.world.clubs[r.h].name, r.hg, r.ag, c.world.clubs[r.a].name)); }
                         // optional: end FL27 30 s after the final whistle, the protocol is saved by now
                         if aus_fl27 && c.fl27_auto_ende && !c.direktstart { v.fl27_auto_t = Some(get_time() as f32 + 30.0); }

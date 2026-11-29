@@ -1,5 +1,5 @@
 {
- "_hinweis": "Medienpool der Pressetribüne (Stand Mitte 2026; Zugehörigkeiten von Reportern können sich ändern). Herkunft „pool“: aus dem Pool übernommen; „erfunden“: ergänzt, wo der Pool Lücken hat. „medium“: das Haus eines echten Reporters, am 24.11.2026 geprüft; „unsicher“: kein gesichertes Medium, wird nicht als echte Person eingesetzt.",
+ "_hinweis": "Neutraler Medienpool: alle Medien und Reporter erfunden, ohne Vorbild unter echtem Namen. Das Paket echte-daten bringt die echten Häuser mit. Felder wie im Paket.",
  "toene": [
   "boulevard",
   "serioes",
@@ -12,430 +12,430 @@
  "medien": [
   {
    "id": "p001",
-   "name": "kicker",
+   "name": "Torlinie",
    "typ": "magazin",
    "land": "DE",
    "groesse": 5,
-   "reichweite": "Print + Portal, Millionen Nutzer/Monat",
-   "stil": "Das Fachblatt seit 1920. Sachlich, faktenlastig, eigene Noten (1–6) und Elf des Tages. Sonderhefte zum Saisonstart sind Kult.",
+   "reichweite": "Magazin, landesweit, sehr große Reichweite",
+   "stil": "Das Fachblatt: sachlich, viele Zahlen, eigene Noten nach jedem Spieltag und eine Elf der Woche.",
    "tags": [
     "seriös",
     "Noten",
     "Statistik"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p002",
-   "name": "BILD / SPORT BILD",
+   "name": "SPORTBLITZ",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 5,
-   "reichweite": "Größte Boulevardmarke Deutschlands",
-   "stil": "Laute Schlagzeilen, Exklusiv-Gerüchte, Kabinen-Interna, harte Noten. Personalisiert und zuspitzend, oft erste Quelle bei Trainer- und Transfergeschichten.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Laute Schlagzeilen, Exklusivgeschichten aus der Kabine, harte Noten. Spitzt zu und ist oft als Erster dran.",
    "tags": [
     "Boulevard",
     "Gerüchte",
     "Insider"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p003",
-   "name": "Süddeutsche Zeitung – Sport",
+   "name": "Landesanzeiger – Sport",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Überregionale Qualitätszeitung",
-   "stil": "Feuilletonistisch, elegante Sprache, lange Analysen und Porträts. Kritisch gegenüber FIFA, DFB und Kommerz.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Überregionale Zeitung mit Rechercheteam: Geldflüsse, Verträge, Machtfragen im Verein.",
    "tags": [
     "seriös",
     "Essay",
     "kritisch"
    ],
    "ton": "investigativ",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p004",
-   "name": "FAZ – Sport",
+   "name": "Mainzeitung – Sport",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Überregionale Qualitätszeitung",
-   "stil": "Nüchtern und gründlich, viel Sportpolitik und Hintergrund. Eher bürgerlich-konservativer Ton.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Ruhig, gründlich, lange Analysen am Montag. Wenig Gerüchte, viel Einordnung.",
    "tags": [
     "seriös",
     "Sportpolitik"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p005",
-   "name": "DER SPIEGEL – Sport",
+   "name": "Der Abpfiff – Recherche",
    "typ": "magazin",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Nachrichtenmagazin, große Online-Reichweite",
-   "stil": "Investigativ (Football Leaks), Geld, Macht und Gesellschaft. Weniger Spielbericht, mehr Enthüllung.",
+   "reichweite": "Magazin, landesweit",
+   "stil": "Nachrichtenmagazin, das gern hinter die Kulissen schaut: Berater, Vorstände, Finanzen.",
    "tags": [
     "investigativ",
     "Geld"
    ],
    "ton": "investigativ",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p006",
-   "name": "11FREUNDE",
+   "name": "Stehplatz",
    "typ": "magazin",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Monatsmagazin mit treuer Leserschaft",
-   "stil": "Fußballkultur statt Tabelle: Fankurven, Nostalgie, Anekdoten, Ironie. Klar gegen Ausverkauf und Event-Fußball.",
+   "reichweite": "Magazin, treue Leserschaft",
+   "stil": "Monatsheft für Leute aus der Kurve: Fankultur, Vereinsgeschichte, Kritik am Kommerz.",
    "tags": [
     "Fankultur",
     "Nostalgie",
     "Humor"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p007",
-   "name": "ZEIT ONLINE – Sport",
+   "name": "Feuilleton Online – Sport",
    "typ": "portal",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Qualitätsportal",
-   "stil": "Essayistisch und gesellschaftlich: Fußball als Spiegel von Politik und Kultur.",
+   "reichweite": "Online-Portal, treue Leserschaft",
+   "stil": "Qualitätsportal mit Essays und Hintergründen, liest Fußball als Gesellschaft.",
    "tags": [
     "Essay",
     "Gesellschaft"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p008",
-   "name": "Sport1",
+   "name": "Sportkanal Eins",
    "typ": "tv_radio",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Free-TV + Portal",
-   "stil": "Schnelle News, Clickbait-nahe Überschriften, Talkrunde ‚Doppelpass' mit Stammtischcharakter am Sonntag.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Frei empfangbarer Sender mit Talkrunden am Sonntagmittag. Viel Meinung, viele Gäste.",
    "tags": [
     "Talk",
     "Stammtisch",
     "News"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p009",
-   "name": "Sky Sport Deutschland",
+   "name": "Arena TV",
    "typ": "tv_radio",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Pay-TV, große Social-Reichweite",
-   "stil": "Glänzende Live-Produktion, Experten-Analyse, dazu ein Transfer-Ressort mit Eilmeldungen im Minutentakt.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Bezahlsender mit Taktiktafel in der Halbzeit und Reportern am Spielfeldrand.",
    "tags": [
     "Live",
     "Transfers",
     "Analyse"
    ],
    "ton": "taktik",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p010",
-   "name": "ARD Sportschau",
+   "name": "Die Fußballschau",
    "typ": "tv_radio",
    "land": "DE",
    "groesse": 5,
-   "reichweite": "Öffentlich-rechtlich, Samstagsinstitution",
-   "stil": "Traditionell und sachlich. Zusammenfassungen, Reportagen und solide Recherche, z. B. zu Doping oder Katar.",
+   "reichweite": "Sender, landesweit, sehr große Reichweite",
+   "stil": "Die Samstagssendung mit allen Toren des Tages. Für viele ein fester Termin.",
    "tags": [
     "Tradition",
     "seriös"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p011",
-   "name": "ZDF – das aktuelle sportstudio",
+   "name": "Flutlicht – Die Abendsendung",
    "typ": "tv_radio",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Öffentlich-rechtlich",
-   "stil": "Studio-Gespräch mit Gast, Torwandschießen, gediegen-unterhaltsam.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Abendsendung mit Studiogast, Torwand und dem Spiel des Tages.",
    "tags": [
     "Tradition",
     "Talk"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p012",
-   "name": "DAZN Deutschland",
+   "name": "Streamfeld",
    "typ": "tv_radio",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Streaming",
-   "stil": "Jünger und lockerer im Ton, viel Social-Content, Kommentatoren mit mehr Freiheit.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Streamingdienst mit Livespielen, kurzen Analysen und Interviews nach Abpfiff.",
    "tags": [
     "Streaming",
     "jung"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p013",
-   "name": "Transfermarkt",
+   "name": "Ablöse-Radar",
    "typ": "daten_app",
    "land": "DE",
    "groesse": 5,
-   "reichweite": "Weltweit eine der meistbesuchten Fußballseiten",
-   "stil": "Datenbank mit Marktwerten, Kadern, Verträgen. Dazu ein riesiges Gerüchte-Forum. Marktwerte werden selbst zur Nachricht.",
+   "reichweite": "App und Datenportal, landesweit, sehr große Reichweite",
+   "stil": "Datenbank für Marktwerte, Kader und Vertragslaufzeiten, dazu ein großes Gerüchteforum. Marktwerte werden selbst zur Nachricht.",
    "tags": [
     "Daten",
     "Marktwerte",
     "Gerüchte"
    ],
    "ton": "geruechte",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p014",
-   "name": "OneFootball",
+   "name": "Kickfeed",
    "typ": "daten_app",
    "land": "DE",
    "groesse": 5,
-   "reichweite": "Globale App aus Berlin",
-   "stil": "News-Aggregator, Liveticker und Clips. Neutral, schnell, wenig Meinung.",
+   "reichweite": "App und Datenportal, landesweit, sehr große Reichweite",
+   "stil": "App mit Liveticker, Aufstellungen und Kurznachrichten aus allen Ligen.",
    "tags": [
     "App",
     "News"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p015",
-   "name": "WAZ / Reviersport",
+   "name": "Revierecho",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Regional, Ruhrgebiet",
-   "stil": "Nah an Schalke, BVB, Bochum. Kumpelhaft, sehr gut vernetzt in die Vereine.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Regionalzeitung nah an den Vereinen der Gegend, kennt jeden Platzwart.",
    "tags": [
     "regional",
     "Revier"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p016",
-   "name": "tz / Münchner Merkur",
+   "name": "Isarbote",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Regional, München",
-   "stil": "Bayern- und 1860-Berichterstattung mit Boulevard-Einschlag, viele Säbener-Straße-Interna.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Lokalblatt mit Trainingsberichten und Stimmen aus dem Umfeld.",
    "tags": [
     "regional",
     "Bayern"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p017",
-   "name": "Abendzeitung München",
+   "name": "Abendblitz",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 2,
-   "reichweite": "Regional",
-   "stil": "Münchner Boulevard, Meinungskommentare zu Bayern und Löwen.",
+   "reichweite": "Tageszeitung, Nische",
+   "stil": "Kleines Boulevardblatt der Stadt, gern mit Gerüchten am Abend.",
    "tags": [
     "regional",
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p018",
-   "name": "Stuttgarter Zeitung / Stuttgarter Nachrichten",
+   "name": "Neckartaler Zeitung",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Regional, Baden-Württemberg",
-   "stil": "Ruhig und informiert rund um den VfB und die Kickers. Lange Hintergrundstücke zu Vereinspolitik und Stadion.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Regionalzeitung mit treuer Leserschaft, fair und nah an den Fans.",
    "tags": [
     "regional",
     "VfB"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p019",
-   "name": "Express (Köln)",
+   "name": "Rheinischer Abendruf",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Regional, Rheinland",
-   "stil": "Kölscher Boulevard mit Herz für den FC. Emotional, schnell beleidigt, schnell begeistert.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Lautes Lokalblatt: Schlagzeilen, Schulnoten und Stimmung aus der Stadt.",
    "tags": [
     "regional",
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p020",
-   "name": "Hamburger Abendblatt / MOPO",
+   "name": "Hafenkante Abendpost",
    "typ": "zeitung",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Regional, Hamburg",
-   "stil": "HSV-Drama und St.-Pauli-Kiezgefühl. MOPO deutlich boulevardiger als das Abendblatt.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Regionalzeitung im Norden, viel Vereinsgeschichte und Fanstimmen.",
    "tags": [
     "regional"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p021",
-   "name": "Spielverlagerung.de",
+   "name": "Raumdeckung.de",
    "typ": "portal",
    "land": "DE",
    "groesse": 2,
-   "reichweite": "Nische, sehr einflussreich",
-   "stil": "Taktikanalysen mit Grafiken und Fachbegriffen. Nerdig, tief, ohne Gerüchte.",
+   "reichweite": "Online-Portal, Nische",
+   "stil": "Taktikblog mit Grafiken und langen Spielanalysen. Klein, aber in der Szene viel gelesen.",
    "tags": [
     "Taktik",
     "Analyse"
    ],
    "ton": "taktik",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p022",
-   "name": "Miasanrot",
+   "name": "Kurvenkompass",
    "typ": "portal",
    "land": "DE",
    "groesse": 2,
-   "reichweite": "Fanblog FC Bayern",
-   "stil": "Analytischer Fanblog: Taktik, Kaderplanung, Daten. Klar parteiisch, aber reflektiert.",
+   "reichweite": "Online-Portal, Nische",
+   "stil": "Fanblog mit Taktik und Kaderplanung aus Sicht der Anhänger.",
    "tags": [
     "Fanblog",
     "Taktik"
    ],
    "ton": "taktik",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p023",
-   "name": "Rasenfunk",
+   "name": "Halbraum-Funk",
    "typ": "podcast",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Hörerfinanziert, treue Community",
-   "stil": "Ausführliche Spieltagsanalyse mit Gästen aus Fanszenen und Journalismus. Ruhig, gründlich, unabhängig.",
+   "reichweite": "Podcast, treue Leserschaft",
+   "stil": "Hörerfinanzierter Podcast, der jeden Spieltag durchgeht. Ruhig und genau.",
    "tags": [
     "Analyse",
     "unabhängig"
    ],
    "ton": "taktik",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p024",
-   "name": "Collinas Erben",
+   "name": "Pfeifenkunde",
    "typ": "podcast",
    "land": "DE",
    "groesse": 2,
-   "reichweite": "Spezialpodcast",
-   "stil": "Schiedsrichter- und Regelkunde. Strittige Szenen und VAR werden sachlich zerlegt.",
+   "reichweite": "Podcast, Nische",
+   "stil": "Podcast über Schiedsrichter und Regeln: jede strittige Szene erklärt.",
    "tags": [
     "Schiedsrichter",
     "Regeln"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p025",
-   "name": "Copa TS",
+   "name": "Kabinenquatsch",
    "typ": "podcast",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Großer Comedy-Talk",
-   "stil": "Lockerer Talk mit Profis und Promis, viel Humor, wenig Taktik.",
+   "reichweite": "Podcast, landesweit",
+   "stil": "Comedy-Talk über Fußball, mit Anekdoten und ehemaligen Profis.",
    "tags": [
     "Comedy",
     "Talk"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p026",
-   "name": "Einfach mal Luppen",
+   "name": "Lange Bälle",
    "typ": "podcast",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Sehr große Hörerschaft",
-   "stil": "Toni und Felix Kroos plaudern aus der Spielerperspektive: Kabine, Training, Profialltag.",
+   "reichweite": "Podcast, landesweit",
+   "stil": "Sehr großer Podcast zweier Ex-Profis, offen und direkt.",
    "tags": [
     "Spielersicht",
     "locker"
    ],
    "ton": "taktik",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p027",
-   "name": "Phrasenmäher",
+   "name": "Schlagzeilen-Schnack",
    "typ": "podcast",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "BILD-Podcast",
-   "stil": "Laute Meinungen, Insiderwissen der BILD-Reporter, Gäste aus der Bundesliga.",
+   "reichweite": "Podcast, treue Leserschaft",
+   "stil": "Podcast eines Boulevardhauses: Gerüchte der Woche, laut diskutiert.",
    "tags": [
     "Boulevard",
     "Talk"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p028",
-   "name": "Bohndesliga",
+   "name": "Bolzplatz Live",
    "typ": "youtube",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Twitch/YouTube-Show",
-   "stil": "Fan-Show mit Witz und Chat-Beteiligung. Spaß am Spieltag statt seriöser Analyse.",
+   "reichweite": "Videokanal, treue Leserschaft",
+   "stil": "Livestream-Show mit Chat, Spielen und viel Fanhumor.",
    "tags": [
     "Fans",
     "Stream",
     "Humor"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p029",
@@ -443,8 +443,8 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "Sky Sport, große Social-Reichweite",
-   "stil": "Transfer-Insider mit Eilmeldungen und Vertragsdetails. Stark in Bundesliga, besonders Bayern.",
+   "reichweite": "Reporter, landesweit",
+   "stil": "Meldet Transfers Schritt für Schritt, schnell und meist verlässlich.",
    "tags": [
     "Transfers",
     "Breaking"
@@ -458,11 +458,11 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 4,
-   "reichweite": "BILD",
-   "stil": "Bayern-Insider mit eigenem Podcast. Interna aus Vorstand und Kabine, gern zugespitzt.",
+   "reichweite": "Reporter, landesweit",
+   "stil": "Nah an Vorstand und Kabine, meldet erst, wenn es sicher ist.",
    "tags": [
-    "Bayern",
-    "Insider"
+    "Insider",
+    "verlässlich"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
@@ -473,11 +473,11 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Deutsch-englische Brücke",
-   "stil": "Erklärt deutschen Fußball für die englische Welt und umgekehrt. Analytisch, gut vernetzt, Buchautor.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Erklärt Taktik in klarer Sprache, ruhig und genau.",
    "tags": [
-    "Analyse",
-    "international"
+    "Taktik",
+    "Analyse"
    ],
    "ton": "taktik",
    "herkunft": "erfunden"
@@ -488,11 +488,11 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 2,
-   "reichweite": "Autor, Taktikexperte",
-   "stil": "Taktik verständlich erklärt, Buchautor zur Taktikgeschichte. Sachlich und didaktisch.",
+   "reichweite": "Reporter, Nische",
+   "stil": "Schreibt Bücher über Spielideen und ordnet historisch ein.",
    "tags": [
     "Taktik",
-    "Bücher"
+    "Geschichte"
    ],
    "ton": "taktik",
    "herkunft": "erfunden"
@@ -503,7 +503,7 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 2,
-   "reichweite": "11FREUNDE",
+   "reichweite": "Reporter, Nische",
    "stil": "Kolumnist mit Fanperspektive, spitz gegen Funktionäre und Kommerz.",
    "tags": [
     "Kolumne",
@@ -518,11 +518,11 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "Kommentator und Experte",
-   "stil": "Pointiert, meinungsstark, gern provokant. Klassische TV-Stimme.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Nüchtern und faktenorientiert, gründliche Interviews.",
    "tags": [
-    "Meinung",
-    "TV"
+    "seriös",
+    "Interviews"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -533,417 +533,417 @@
    "typ": "reporter",
    "land": "DE",
    "groesse": 3,
-   "reichweite": "TV-Kommentator",
-   "stil": "Euphorisch, Wortspiele, große Bilder. Kommentar als Show.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Laut, meinungsstark, gern provokant. Klassische TV-Stimme.",
    "tags": [
-    "Kommentar",
-    "Wortspiel"
+    "Meinung",
+    "TV"
    ],
    "ton": "boulevard",
    "herkunft": "erfunden"
   },
   {
    "id": "p036",
-   "name": "Kronen Zeitung – Sport",
+   "name": "Alpenblick – Sport",
    "typ": "zeitung",
    "land": "AT",
    "groesse": 4,
-   "reichweite": "Größte Zeitung Österreichs",
-   "stil": "Boulevard, Rapid-gegen-Austria-Emotionen, viel Nationalteam.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Größte Zeitung des Landes, Boulevard mit Schlagzeilen und Stammtischnähe.",
    "tags": [
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p037",
-   "name": "ballesterer",
+   "name": "Gstettn",
    "typ": "magazin",
    "land": "AT",
    "groesse": 2,
-   "reichweite": "Wiener Fußballmagazin",
-   "stil": "Fankultur, Politik, Geschichte. Kritisch und links, mit Hang zur Langreportage.",
+   "reichweite": "Magazin, Nische",
+   "stil": "Unabhängiges Magazin über Fußball und Fankultur, gern abseits der großen Klubs.",
    "tags": [
     "Fankultur",
     "Politik"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p038",
-   "name": "LAOLA1",
+   "name": "Rot-Weiß-Rot Sport",
    "typ": "portal",
    "land": "AT",
    "groesse": 3,
-   "reichweite": "Österreichs Sportportal",
-   "stil": "Schnelle News und Liveticker zur Bundesliga und zu Legionären.",
+   "reichweite": "Online-Portal, treue Leserschaft",
+   "stil": "Sportportal mit Livetickern und schnellen Meldungen aus der Liga.",
    "tags": [
     "News"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p039",
-   "name": "Blick – Sport",
+   "name": "Zack! Sport",
    "typ": "zeitung",
    "land": "CH",
    "groesse": 4,
-   "reichweite": "Größte Boulevardmarke der Schweiz",
-   "stil": "Zugespitzt, Super League und Nati, Gerüchte aus dem Transfermarkt.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Boulevardmarke mit Schlagzeilen, Noten und Exklusivgeschichten.",
    "tags": [
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p040",
-   "name": "NZZ – Sport",
+   "name": "Helvetia Tagblatt – Sport",
    "typ": "zeitung",
    "land": "CH",
    "groesse": 3,
-   "reichweite": "Qualitätszeitung",
-   "stil": "Distanziert-elegant, viel Hintergrund zu Verbänden und Geld.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Seriöse Zeitung, nüchtern, mit Blick auf Geld und Verbände.",
    "tags": [
     "seriös",
     "Sportpolitik"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p041",
-   "name": "BBC Sport",
+   "name": "National Sport Network",
    "typ": "tv_radio",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Weltweit eine der größten Sportseiten",
-   "stil": "Neutral, verlässlich, Match of the Day als nationale Institution. Live-Texte mit Leserkommentaren.",
+   "reichweite": "Sender, landesweit, sehr große Reichweite",
+   "stil": "Öffentlicher Sender mit Highlightshow am Samstagabend und großer Website.",
    "tags": [
     "seriös",
     "Tradition"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p042",
-   "name": "Sky Sports",
+   "name": "Pitchside TV",
    "typ": "tv_radio",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Pay-TV, Premier-League-Rechte",
-   "stil": "Hochglanz, Super Sunday, Deadline Day mit gelbem Laufband. Experten am Touchscreen.",
+   "reichweite": "Sender, landesweit, sehr große Reichweite",
+   "stil": "Bezahlsender mit Livespielen, Reportern an jedem Trainingsgelände und Eilmeldungen.",
    "tags": [
     "Live",
     "Show",
     "Transfers"
    ],
    "ton": "insider",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p043",
-   "name": "The Athletic",
+   "name": "The Long Ball",
    "typ": "portal",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Abo-Plattform der NYT, global",
-   "stil": "Langform, Insider-Reports, Datengrafiken. Pro Verein ein eigener Reporter. Ruhiger Ton, hohe Verlässlichkeit.",
+   "reichweite": "Online-Portal, landesweit, sehr große Reichweite",
+   "stil": "Abo-Portal mit einem Reporter pro Verein, langen Insider-Berichten und Datengrafiken. Ruhig im Ton, sehr verlässlich.",
    "tags": [
     "Abo",
     "Insider",
     "Langform"
    ],
    "ton": "insider",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p044",
-   "name": "The Guardian – Football",
+   "name": "The Chronicle – Football",
    "typ": "zeitung",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Globale Online-Reichweite",
-   "stil": "Liberal, klug, gern selbstironisch. Live-Blogs mit Witz, Newsletter ‚The Fiver' mit schwarzem Humor.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Große Zeitung mit Liveblogs, Kolumnen und Fanstimmen.",
    "tags": [
     "seriös",
     "Humor"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p045",
-   "name": "The Times / Sunday Times",
+   "name": "The Ledger",
    "typ": "zeitung",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Qualitätszeitung",
-   "stil": "Gediegene Kolumnen, starke Chefreporter, Fokus auf Premier League und Nationalteam.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Seriöses Blatt mit Chefreportern und gründlichen Interviews.",
    "tags": [
     "seriös",
     "Kolumne"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p046",
-   "name": "The Telegraph – Football",
+   "name": "The Dispatch – Football",
    "typ": "zeitung",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Qualitätszeitung",
-   "stil": "Konservativ, gut vernetzt, viele Exklusivgeschichten zu Trainerwechseln.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Qualitätszeitung mit gut vernetzten Klubreportern.",
    "tags": [
     "seriös",
     "Insider"
    ],
    "ton": "insider",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p047",
-   "name": "Daily Mail / MailOnline",
+   "name": "Daily Splash",
    "typ": "zeitung",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Eine der meistgelesenen Seiten weltweit",
-   "stil": "Boulevard mit Bildergalerien, Spielerfrauen, Gerüchte, viele Exklusivmeldungen. Klickgetrieben.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Boulevard mit riesiger Online-Reichweite, viel Privates und viele Gerüchte.",
    "tags": [
     "Boulevard",
     "Gerüchte"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p048",
-   "name": "The Sun – Sport",
+   "name": "The Scoop",
    "typ": "zeitung",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Größtes Boulevardblatt UK",
-   "stil": "Wortspiele in Schlagzeilen, England-Fieber, Skandale.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Lautes Boulevardblatt: Exklusivgeschichten, Wortspiele, harte Urteile.",
    "tags": [
     "Boulevard",
     "Wortspiel"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p049",
-   "name": "Daily Mirror – Sport",
+   "name": "Daily Flash",
    "typ": "zeitung",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Boulevard",
-   "stil": "Boulevard mit Arbeiterklassen-Ton, viel Man United und Liverpool.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Boulevard mit Transfergeschichten und Kabinengeflüster.",
    "tags": [
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p050",
-   "name": "talkSPORT",
+   "name": "TerraceTalk Radio",
    "typ": "tv_radio",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Sportradio",
-   "stil": "Phone-ins, Hot Takes, Streit als Format. Laut und meinungsfreudig.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Sportradio mit Anrufern, Streit und heißen Meinungen rund um die Uhr.",
    "tags": [
     "Radio",
     "Hot Takes"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p051",
-   "name": "Football365",
+   "name": "Football Fix",
    "typ": "portal",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Online-Portal",
-   "stil": "Ironisch und frech. Rubrik ‚Mediawatch' nimmt andere Medien auseinander.",
+   "reichweite": "Online-Portal, treue Leserschaft",
+   "stil": "Online-Portal mit spitzen Kolumnen und Medienkritik.",
    "tags": [
     "Satire",
     "Medienkritik"
    ],
    "ton": "investigativ",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p052",
-   "name": "FourFourTwo",
+   "name": "Sixyard",
    "typ": "magazin",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Monatsmagazin",
-   "stil": "Interviews, Ranglisten, Retro-Stücke. Unterhaltsam, nicht tagesaktuell.",
+   "reichweite": "Magazin, treue Leserschaft",
+   "stil": "Monatsmagazin mit Porträts, Ranglisten und Hintergründen.",
    "tags": [
     "Magazin",
     "Retro"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p053",
-   "name": "When Saturday Comes",
+   "name": "Half-Time Oranges",
    "typ": "magazin",
    "land": "GB",
    "groesse": 2,
-   "reichweite": "Unabhängiges Fanzine",
-   "stil": "Fanperspektive aus allen Ligen, auch tief unten. Trocken-britisch, kritisch gegenüber Kommerz.",
+   "reichweite": "Magazin, Nische",
+   "stil": "Unabhängiges Fanzine mit Witz und Herz für die unteren Ligen.",
    "tags": [
     "Fankultur",
     "unabhängig"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p054",
-   "name": "WhoScored",
+   "name": "ScoutGrid",
    "typ": "daten_app",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Datenportal",
-   "stil": "Spielerbewertungen nach Zahlen, Heatmaps, Statistiken. Liefert Diskussionsstoff in Foren.",
+   "reichweite": "App und Datenportal, landesweit",
+   "stil": "Datenportal mit Spielerwerten, Heatmaps und Noten aus Zahlen.",
    "tags": [
     "Daten",
     "Ratings"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p055",
-   "name": "The Rest Is Football",
+   "name": "The Final Whistle Pod",
    "typ": "podcast",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Einer der größten Fußballpodcasts",
-   "stil": "Gary Lineker mit Ex-Profis. Freundliches Gespräch, Anekdoten, leichte Analyse.",
+   "reichweite": "Podcast, landesweit, sehr große Reichweite",
+   "stil": "Einer der größten Podcasts, drei ehemalige Profis und Trainer reden offen.",
    "tags": [
     "Ex-Profis",
     "Talk"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p056",
-   "name": "Football Weekly",
+   "name": "Matchday Weekly",
    "typ": "podcast",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Guardian-Podcast",
-   "stil": "Journalistenrunde mit viel Witz und Insiderwissen aus ganz Europa.",
+   "reichweite": "Podcast, landesweit",
+   "stil": "Wöchentlicher Podcast einer großen Zeitung, Spieltag und Gerüchte mit Humor.",
    "tags": [
     "Humor",
     "Europa"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p057",
-   "name": "The Totally Football Show",
+   "name": "Total Turf Show",
    "typ": "podcast",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Etablierter Podcast",
-   "stil": "James Richardson mit Experten zu allen großen Ligen. Wortgewandt, verspielt.",
+   "reichweite": "Podcast, treue Leserschaft",
+   "stil": "Etablierter Podcast, der Europa im Blick hat.",
    "tags": [
     "Europa",
     "Humor"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p058",
-   "name": "The Overlap / Stick to Football",
+   "name": "The Dugout Show",
    "typ": "youtube",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "Millionen Abonnenten",
-   "stil": "Gary Neville, Jamie Carragher und Co. diskutieren wie unter Kumpels. Direkt, persönlich, viel Kabine.",
+   "reichweite": "Videokanal, landesweit, sehr große Reichweite",
+   "stil": "Videoformat ehemaliger Nationalspieler mit Millionen Zuschauern.",
    "tags": [
     "Ex-Profis",
     "Debatte"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p059",
-   "name": "AFTV",
+   "name": "Terrace TV",
    "typ": "youtube",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "Großer Fan-Kanal",
-   "stil": "Arsenal-Fans vor dem Stadion, emotional, Wutreden, oft viral.",
+   "reichweite": "Videokanal, landesweit",
+   "stil": "Großer Fankanal mit Stimmen direkt nach dem Spiel, oft hitzig.",
    "tags": [
     "Fans",
     "Emotion"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p060",
-   "name": "The United Stand",
+   "name": "The Away End",
    "typ": "youtube",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Fan-Kanal Man United",
-   "stil": "Lange Livestreams, Frust und Hoffnung, Fan-Debatten.",
+   "reichweite": "Videokanal, treue Leserschaft",
+   "stil": "Fankanal mit Reaktionen, Watchalongs und Kaderdebatten.",
    "tags": [
     "Fans",
     "Stream"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p061",
-   "name": "Tifo Football",
+   "name": "Chalkboard",
    "typ": "youtube",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Teil von The Athletic",
-   "stil": "Animierte Erklärvideos zu Taktik, Geld und Geschichte. Klar, grafisch, didaktisch.",
+   "reichweite": "Videokanal, treue Leserschaft",
+   "stil": "Erklärvideos zu Taktik und Spielideen, sauber animiert.",
    "tags": [
     "Taktik",
     "Erklärvideo"
    ],
    "ton": "taktik",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p062",
-   "name": "COPA90",
+   "name": "Kickabout Collective",
    "typ": "youtube",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Jugendlicher Kultkanal",
-   "stil": "Fankultur weltweit, Dokus, Derbys, Stil und Lifestyle.",
+   "reichweite": "Videokanal, treue Leserschaft",
+   "stil": "Junger Kultkanal über Fankultur, Straßenfußball und Derbys.",
    "tags": [
     "Fankultur",
     "Doku"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p063",
@@ -951,11 +951,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 5,
-   "reichweite": "The Athletic",
-   "stil": "Leise, präzise, extrem verlässlich. Meldet erst, wenn es sicher ist. Gilt als Goldstandard bei Premier-League-Transfers.",
+   "reichweite": "Reporter, landesweit, sehr große Reichweite",
+   "stil": "Klubreporter mit Draht zu Beratern und Spielern.",
    "tags": [
-    "Transfers",
-    "verlässlich"
+    "Insider",
+    "Transfers"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
@@ -966,11 +966,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "The Telegraph",
-   "stil": "Chelsea- und England-Insider, klassischer Zeitungsreporter.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Kennt die Vereinsführung gut, Interna gern zugespitzt.",
    "tags": [
     "Insider",
-    "Chelsea"
+    "Interna"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
@@ -981,11 +981,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "BBC Sport",
-   "stil": "Manchester-United-Korrespondent, nüchtern und faktenorientiert.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Erklärt die Liga für ein internationales Publikum, ruhig und fundiert.",
    "tags": [
-    "Man Utd",
-    "seriös"
+    "international",
+    "Experte"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -996,11 +996,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Autor, Kolumnist",
-   "stil": "Taktikhistoriker (‚Inverting the Pyramid'). Intellektuell, historisch eingeordnet.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Erklärt Taktik in klarer Sprache, ruhig und genau.",
    "tags": [
     "Taktik",
-    "Geschichte"
+    "Analyse"
    ],
    "ton": "taktik",
    "herkunft": "erfunden"
@@ -1011,10 +1011,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "The Athletic, Zonal Marking",
-   "stil": "Taktikanalyse in klarer Sprache, Buchautor.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Schreibt Bücher über Spielideen und ordnet historisch ein.",
    "tags": [
-    "Taktik"
+    "Taktik",
+    "Geschichte"
    ],
    "ton": "taktik",
    "herkunft": "erfunden"
@@ -1025,10 +1026,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Autor und Kolumnist",
-   "stil": "Essayistisch und warm geschrieben, oft über Fußball als Industrie und Kultur.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Kolumnist mit Erfahrung, wägt ab, bevor er urteilt.",
    "tags": [
-    "Essay"
+    "Kolumne",
+    "seriös"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1039,8 +1041,8 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Kolumnist",
-   "stil": "Pathos, England-Liebe, Respekt vor Tradition. Emotionale Matchreports.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Emotionale Spielberichte mit viel Respekt vor Tradition.",
    "tags": [
     "Kolumne",
     "Emotion"
@@ -1054,11 +1056,11 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 4,
-   "reichweite": "TV-Experte",
-   "stil": "Leidenschaftlich, laut, scharfe Kritik an Spielern, Duelle mit Gary Neville.",
+   "reichweite": "Reporter, landesweit",
+   "stil": "Nüchtern und faktenorientiert, gründliche Interviews.",
    "tags": [
-    "Experte",
-    "Meinung"
+    "seriös",
+    "Interviews"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1069,165 +1071,165 @@
    "typ": "reporter",
    "land": "GB",
    "groesse": 3,
-   "reichweite": "Transfer-Reporter",
-   "stil": "Viel Social Media, Fokus auf Klub-Eigentümer, Saudi-Investitionen und Transfers.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Nah an Vorstand und Kabine, meldet erst, wenn es sicher ist.",
    "tags": [
-    "Transfers",
-    "Geld"
+    "Insider",
+    "verlässlich"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
   },
   {
    "id": "p072",
-   "name": "Daily Record",
+   "name": "The Clarion",
    "typ": "zeitung",
    "land": "SC",
    "groesse": 4,
-   "reichweite": "Größtes Boulevard Schottlands",
-   "stil": "Old-Firm-Fieber, Celtic gegen Rangers jeden Tag. Laut und parteiisch empfunden, je nach Lager.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Größtes Boulevardblatt des Landes, Derbys auf der Titelseite.",
    "tags": [
     "Boulevard",
     "Derby"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p073",
-   "name": "MARCA",
+   "name": "DIARIO GOL",
    "typ": "zeitung",
    "land": "ES",
    "groesse": 5,
-   "reichweite": "Meistgelesene Zeitung Spaniens",
-   "stil": "Madrid-nah, emotionale Titelseiten, Real-Madrid-Hymnen und Gerüchte.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Meistgelesene Sportzeitung des Landes: große Titelseiten, Transfers, Lager.",
    "tags": [
     "Boulevard",
     "Real Madrid"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p074",
-   "name": "AS",
+   "name": "EL CRACK",
    "typ": "zeitung",
    "land": "ES",
    "groesse": 5,
-   "reichweite": "Sporttageszeitung",
-   "stil": "Ebenfalls Madrid-nah, plakativ, viele Exklusivgeschichten zu Transfers.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Sporttageszeitung mit Schlagzeilen und Gerüchten aus der Hauptstadt.",
    "tags": [
     "Boulevard",
     "Real Madrid"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p075",
-   "name": "Mundo Deportivo",
+   "name": "Crónica Mediterránea",
    "typ": "zeitung",
    "land": "ES",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung Barcelona",
-   "stil": "Barça-nah, ausführliche Kaderthemen, Katalonien-Perspektive.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sporttageszeitung an der Küste, nah an den Vereinen der Region.",
    "tags": [
     "Barça",
     "regional"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p076",
-   "name": "SPORT (Diario Sport)",
+   "name": "Diario Ondas",
    "typ": "zeitung",
    "land": "ES",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung Barcelona",
-   "stil": "Noch boulevardiger als Mundo Deportivo, Barça-Leidenschaft auf jeder Seite.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Lautes Sportblatt mit Exklusivgeschichten und klarer Haltung.",
    "tags": [
     "Barça",
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p077",
-   "name": "El País – Deportes",
+   "name": "El Observador – Deportes",
    "typ": "zeitung",
    "land": "ES",
    "groesse": 4,
-   "reichweite": "Qualitätszeitung",
-   "stil": "Literarisch und analytisch, Fußball als Kultur und Politik.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Seriöse Tageszeitung mit Analysen und Interviews.",
    "tags": [
     "seriös",
     "Essay"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p078",
-   "name": "El Chiringuito de Jugones",
+   "name": "La Tertulia de Medianoche",
    "typ": "tv_radio",
    "land": "ES",
    "groesse": 5,
-   "reichweite": "Kult-Talkshow, riesige Social-Reichweite",
-   "stil": "Nachtshow mit Geschrei, Lagerkämpfen Madrid gegen Barça, Exklusiv-Fanfare. Fußball als Seifenoper.",
+   "reichweite": "Sender, landesweit, sehr große Reichweite",
+   "stil": "Nächtliche Talkshow mit Geschrei, Exklusivmeldungen und riesiger Social-Reichweite.",
    "tags": [
     "Talk",
     "Drama",
     "Gerüchte"
    ],
    "ton": "geruechte",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p079",
-   "name": "Cadena SER – El Larguero",
+   "name": "Onda Fútbol – La Noche",
    "typ": "tv_radio",
    "land": "ES",
    "groesse": 4,
-   "reichweite": "Nationales Radio",
-   "stil": "Nächtliche Radiosendung mit Interviews und Debatten, gut vernetzt.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Nationales Radio, Spätsendung mit Gästen aus den Vereinen.",
    "tags": [
     "Radio",
     "Talk"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p080",
-   "name": "COPE – Tiempo de Juego",
+   "name": "Radio Tribuna – Tiempo de Gol",
    "typ": "tv_radio",
    "land": "ES",
    "groesse": 4,
-   "reichweite": "Nationales Radio",
-   "stil": "Live-Radiokommentar mit großer Emotion, Tor-Schreie inklusive.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Nationales Radio mit Konferenz am Spieltag.",
    "tags": [
     "Radio",
     "Live"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p081",
-   "name": "Panenka",
+   "name": "Rabona",
    "typ": "magazin",
    "land": "ES",
    "groesse": 2,
-   "reichweite": "Kulturmagazin",
-   "stil": "Spaniens Gegenstück zu 11FREUNDE: Erzählungen, Nostalgie, schöne Gestaltung.",
+   "reichweite": "Magazin, Nische",
+   "stil": "Kulturmagazin über Fußball, Geschichte und Menschen.",
    "tags": [
     "Fankultur",
     "Langform"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p082",
@@ -1235,11 +1237,11 @@
    "typ": "reporter",
    "land": "ES",
    "groesse": 3,
-   "reichweite": "Brite in Madrid",
-   "stil": "Erklärt La Liga für die englischsprachige Welt. Humorvoll, historisch fundiert.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Erklärt die Liga für ein internationales Publikum, ruhig und fundiert.",
    "tags": [
     "international",
-    "Essay"
+    "Experte"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1250,11 +1252,11 @@
    "typ": "reporter",
    "land": "ES",
    "groesse": 3,
-   "reichweite": "Spanien-Experte im britischen TV",
-   "stil": "Biograf großer Spieler und Trainer, ruhig-erklärend.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Kolumnist mit Erfahrung, wägt ab, bevor er urteilt.",
    "tags": [
-    "Experte",
-    "Bücher"
+    "Kolumne",
+    "seriös"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1265,11 +1267,11 @@
    "typ": "reporter",
    "land": "ES",
    "groesse": 3,
-   "reichweite": "MARCA",
-   "stil": "Real-Madrid-Insider, nah an der Vereinsführung.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Klubreporter mit Draht zu Beratern und Spielern.",
    "tags": [
-    "Real Madrid",
-    "Insider"
+    "Insider",
+    "Transfers"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
@@ -1280,11 +1282,11 @@
    "typ": "reporter",
    "land": "ES",
    "groesse": 3,
-   "reichweite": "Streamer, Twitch",
-   "stil": "Barça-Insider im Livestream. Sehr nah an Fans, Trefferquote schwankt.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Nüchtern und faktenorientiert, gründliche Interviews.",
    "tags": [
-    "Barça",
-    "Stream"
+    "seriös",
+    "Interviews"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1295,11 +1297,11 @@
    "typ": "reporter",
    "land": "ES",
    "groesse": 3,
-   "reichweite": "The Athletic",
-   "stil": "Real-Madrid-Korrespondent, sachlich und gut informiert.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Erklärt die Liga für ein internationales Publikum, ruhig und fundiert.",
    "tags": [
-    "Real Madrid",
-    "seriös"
+    "international",
+    "Experte"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1310,119 +1312,119 @@
    "typ": "reporter",
    "land": "ES",
    "groesse": 2,
-   "reichweite": "TV-Talkshows",
-   "stil": "Madridista im Studio, enge Kontakte zu Spielern. Klar parteiisch.",
+   "reichweite": "Reporter, Nische",
+   "stil": "Kolumnist mit Erfahrung, wägt ab, bevor er urteilt.",
    "tags": [
-    "Real Madrid",
-    "Talk"
+    "Kolumne",
+    "seriös"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
   },
   {
    "id": "p088",
-   "name": "La Gazzetta dello Sport",
+   "name": "Il Quotidiano del Pallone",
    "typ": "zeitung",
    "land": "IT",
    "groesse": 5,
-   "reichweite": "Größte Sportzeitung Italiens",
-   "stil": "Das rosa Blatt aus Mailand. Pagelle (Noten), Taktik-Grafiken, große Titelseiten zu Milan und Inter.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Größte Sportzeitung des Landes, Noten, Taktik und Mercato.",
    "tags": [
     "Noten",
     "Tradition"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p089",
-   "name": "Corriere dello Sport",
+   "name": "Il Romano Sport",
    "typ": "zeitung",
    "land": "IT",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung Rom",
-   "stil": "Römisch geprägt, Roma und Lazio im Fokus, hitzige Kommentare.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sporttageszeitung der Hauptstadt, laut und parteiisch.",
    "tags": [
     "regional",
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p090",
-   "name": "Tuttosport",
+   "name": "Torino Sport Sera",
    "typ": "zeitung",
    "land": "IT",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung Turin",
-   "stil": "Juve-nah, vergibt den Golden Boy Award. Gern Gerüchte.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sporttageszeitung aus dem Norden, viel Mercato.",
    "tags": [
     "Juventus",
     "Gerüchte"
    ],
    "ton": "geruechte",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p091",
-   "name": "Sky Sport Italia",
+   "name": "Stadio TV Italia",
    "typ": "tv_radio",
    "land": "IT",
    "groesse": 4,
-   "reichweite": "Pay-TV",
-   "stil": "Lange Studioanalysen, Mercato-Sendungen am Deadline Day.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Bezahlsender mit Reportern an jedem Trainingszentrum.",
    "tags": [
     "Live",
     "Transfers"
    ],
    "ton": "insider",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p092",
-   "name": "Calciomercato.com",
+   "name": "MercatoLive",
    "typ": "portal",
    "land": "IT",
    "groesse": 4,
-   "reichweite": "Großes Transferportal",
-   "stil": "Mercato rund um die Uhr, viele Spekulationen, jedes Gerücht wird zur Nachricht.",
+   "reichweite": "Online-Portal, landesweit",
+   "stil": "Großes Transferportal, Gerüchte im Minutentakt.",
    "tags": [
     "Gerüchte",
     "Transfers"
    ],
    "ton": "geruechte",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p093",
-   "name": "TuttoMercatoWeb",
+   "name": "Voci di Mercato",
    "typ": "portal",
    "land": "IT",
    "groesse": 3,
-   "reichweite": "Transferportal",
-   "stil": "Schnelle Kurznachrichten zu allen Serie-A-Klubs, inklusive niederer Ligen.",
+   "reichweite": "Online-Portal, treue Leserschaft",
+   "stil": "Transferportal mit Kontakten zu Beratern.",
    "tags": [
     "Transfers",
     "News"
    ],
    "ton": "insider",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p094",
-   "name": "Rivista Undici",
+   "name": "Trequartista",
    "typ": "magazin",
    "land": "IT",
    "groesse": 2,
-   "reichweite": "Kulturmagazin",
-   "stil": "Stilvoll, intellektuell, Fußball als Popkultur.",
+   "reichweite": "Magazin, Nische",
+   "stil": "Kulturmagazin über Fußball, Design und Geschichte.",
    "tags": [
     "Fankultur",
     "Essay"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p095",
@@ -1430,12 +1432,11 @@
    "typ": "reporter",
    "land": "IT",
    "groesse": 5,
-   "reichweite": "Globaler Social-Media-Star",
-   "stil": "‚Here we go!' als Markenzeichen. Meldet Transfers weltweit Schritt für Schritt, schnell und meist verlässlich.",
+   "reichweite": "Reporter, landesweit, sehr große Reichweite",
+   "stil": "Viele Transfermeldungen in hoher Taktung, die Trefferquote schwankt.",
    "tags": [
     "Transfers",
-    "Breaking",
-    "global"
+    "Gerüchte"
    ],
    "ton": "geruechte",
    "herkunft": "erfunden"
@@ -1446,11 +1447,11 @@
    "typ": "reporter",
    "land": "IT",
    "groesse": 4,
-   "reichweite": "Sky Sport Italia",
-   "stil": "Altmeister des Mercato in Italien, eigene Website, seriöser als viele Kollegen.",
+   "reichweite": "Reporter, landesweit",
+   "stil": "Kennt die Vereinsführung gut, Interna gern zugespitzt.",
    "tags": [
-    "Transfers",
-    "verlässlich"
+    "Insider",
+    "Interna"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
@@ -1461,11 +1462,11 @@
    "typ": "reporter",
    "land": "IT",
    "groesse": 3,
-   "reichweite": "Social Media",
-   "stil": "Viele Transfermeldungen in hoher Taktung, gemischte Trefferquote.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Meldet Transfers Schritt für Schritt, schnell und meist verlässlich.",
    "tags": [
     "Transfers",
-    "Gerüchte"
+    "Breaking"
    ],
    "ton": "geruechte",
    "herkunft": "erfunden"
@@ -1476,8 +1477,113 @@
    "typ": "reporter",
    "land": "IT",
    "groesse": 3,
-   "reichweite": "Transferreporter",
-   "stil": "Erfahrener Mercato-Journalist, besonders bei Serie-A-Kaderdetails.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Nah an Vorstand und Kabine, meldet erst, wenn es sicher ist.",
+   "tags": [
+    "Insider",
+    "verlässlich"
+   ],
+   "ton": "insider",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p099",
+   "name": "Le Sportif",
+   "typ": "zeitung",
+   "land": "FR",
+   "groesse": 5,
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Größte Sportzeitung des Landes, seriös, mit Noten und Reportagen.",
+   "tags": [
+    "Noten",
+    "seriös"
+   ],
+   "ton": "serioes",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p100",
+   "name": "Le Vestiaire Magazine",
+   "typ": "magazin",
+   "land": "FR",
+   "groesse": 3,
+   "reichweite": "Magazin, treue Leserschaft",
+   "stil": "Traditionsmagazin mit Porträts und großen Interviews.",
+   "tags": [
+    "Tradition",
+    "Awards"
+   ],
+   "ton": "fankultur",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p101",
+   "name": "Radio Tribune – Après-Match",
+   "typ": "tv_radio",
+   "land": "FR",
+   "groesse": 4,
+   "reichweite": "Sender, landesweit",
+   "stil": "Talkradio am Abend, laut und meinungsstark.",
+   "tags": [
+    "Radio",
+    "Hot Takes"
+   ],
+   "ton": "boulevard",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p102",
+   "name": "Canal Terrain",
+   "typ": "tv_radio",
+   "land": "FR",
+   "groesse": 4,
+   "reichweite": "Sender, landesweit",
+   "stil": "Bezahlsender mit Taktikstudio und Gästen aus der Liga.",
+   "tags": [
+    "Analyse",
+    "TV"
+   ],
+   "ton": "taktik",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p103",
+   "name": "Le Francilien – Sport",
+   "typ": "zeitung",
+   "land": "FR",
+   "groesse": 4,
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Große Regionalzeitung mit Insidern beim Hauptstadtklub.",
+   "tags": [
+    "PSG",
+    "Insider"
+   ],
+   "ton": "insider",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p104",
+   "name": "Crampons",
+   "typ": "magazin",
+   "land": "FR",
+   "groesse": 3,
+   "reichweite": "Magazin, treue Leserschaft",
+   "stil": "Magazin und Portal mit Witz, Reportagen und Fankultur.",
+   "tags": [
+    "Humor",
+    "Fankultur"
+   ],
+   "ton": "fankultur",
+   "herkunft": "erfunden"
+  },
+  {
+   "id": "p105",
+   "name": "Mercato Express",
+   "typ": "portal",
+   "land": "FR",
+   "groesse": 3,
+   "reichweite": "Online-Portal, treue Leserschaft",
+   "stil": "Transferportal mit Draht zu Beratern.",
    "tags": [
     "Transfers"
    ],
@@ -1485,120 +1591,16 @@
    "herkunft": "erfunden"
   },
   {
-   "id": "p099",
-   "name": "L'Équipe",
-   "typ": "zeitung",
-   "land": "FR",
-   "groesse": 5,
-   "reichweite": "Größte Sportzeitung Frankreichs",
-   "stil": "Noten von 1 bis 10, kritisch mit PSG und Équipe de France. Seriös, aber mit Biss.",
-   "tags": [
-    "Noten",
-    "seriös"
-   ],
-   "ton": "serioes",
-   "herkunft": "pool"
-  },
-  {
-   "id": "p100",
-   "name": "France Football",
-   "typ": "magazin",
-   "land": "FR",
-   "groesse": 3,
-   "reichweite": "Traditionsmagazin",
-   "stil": "Organisator des Ballon d'Or, Interviews und Ranglisten.",
-   "tags": [
-    "Tradition",
-    "Awards"
-   ],
-   "ton": "fankultur",
-   "herkunft": "pool"
-  },
-  {
-   "id": "p101",
-   "name": "RMC Sport – After Foot",
-   "typ": "tv_radio",
-   "land": "FR",
-   "groesse": 4,
-   "reichweite": "Talkradio",
-   "stil": "Abendliche Streitrunde, provokant und polemisch.",
-   "tags": [
-    "Radio",
-    "Hot Takes"
-   ],
-   "ton": "boulevard",
-   "herkunft": "pool"
-  },
-  {
-   "id": "p102",
-   "name": "Canal+ – Canal Football Club",
-   "typ": "tv_radio",
-   "land": "FR",
-   "groesse": 4,
-   "reichweite": "Pay-TV",
-   "stil": "Sonntagsmagazin mit Analyse und Expertenrunde, gehobener Ton.",
-   "tags": [
-    "Analyse",
-    "TV"
-   ],
-   "ton": "taktik",
-   "herkunft": "pool"
-  },
-  {
-   "id": "p103",
-   "name": "Le Parisien – Sport",
-   "typ": "zeitung",
-   "land": "FR",
-   "groesse": 4,
-   "reichweite": "Regionale Großzeitung",
-   "stil": "Engster Draht zu PSG, Kabinengeschichten aus Paris.",
-   "tags": [
-    "PSG",
-    "Insider"
-   ],
-   "ton": "insider",
-   "herkunft": "pool"
-  },
-  {
-   "id": "p104",
-   "name": "So Foot",
-   "typ": "magazin",
-   "land": "FR",
-   "groesse": 3,
-   "reichweite": "Magazin + Portal",
-   "stil": "Ironisch, frech, kultig. Wortspiele, Fanblick, Absurditäten des Fußballs.",
-   "tags": [
-    "Humor",
-    "Fankultur"
-   ],
-   "ton": "fankultur",
-   "herkunft": "pool"
-  },
-  {
-   "id": "p105",
-   "name": "Foot Mercato",
-   "typ": "portal",
-   "land": "FR",
-   "groesse": 3,
-   "reichweite": "Transferportal",
-   "stil": "Exklusivmeldungen zum Markt, besonders zu Frankreich und Afrika.",
-   "tags": [
-    "Transfers"
-   ],
-   "ton": "insider",
-   "herkunft": "pool"
-  },
-  {
    "id": "p106",
    "name": "Elias Varga",
    "typ": "reporter",
    "land": "FR",
    "groesse": 3,
-   "reichweite": "Franzose in britischen Medien",
-   "stil": "Lebhaft, gut gelaunt, erklärt Ligue 1 und PSG für England.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Nüchtern und faktenorientiert, gründliche Interviews.",
    "tags": [
-    "international",
-    "Experte"
+    "seriös",
+    "Interviews"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1609,9 +1611,10 @@
    "typ": "reporter",
    "land": "FR",
    "groesse": 3,
-   "reichweite": "RMC",
-   "stil": "Transfer-Reporter mit Fokus Frankreich und PSG.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Klubreporter mit Draht zu Beratern und Spielern.",
    "tags": [
+    "Insider",
     "Transfers"
    ],
    "ton": "insider",
@@ -1623,10 +1626,11 @@
    "typ": "reporter",
    "land": "FR",
    "groesse": 3,
-   "reichweite": "Foot Mercato",
-   "stil": "Transferinsider mit Draht zu Beratern, besonders bei französischen Spielern.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Kennt die Vereinsführung gut, Interna gern zugespitzt.",
    "tags": [
-    "Transfers"
+    "Insider",
+    "Interna"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
@@ -1637,7 +1641,7 @@
    "typ": "reporter",
    "land": "FR",
    "groesse": 3,
-   "reichweite": "RMC",
+   "reichweite": "Reporter, treue Leserschaft",
    "stil": "Polemiker vom Dienst, spitze Kritik an Trainern und Verband.",
    "tags": [
     "Meinung",
@@ -1648,48 +1652,48 @@
   },
   {
    "id": "p110",
-   "name": "Voetbal International",
+   "name": "Voetbal Vakblad",
    "typ": "magazin",
    "land": "NL",
    "groesse": 4,
-   "reichweite": "Fachmagazin + Portal",
-   "stil": "Das kicker der Niederlande. Sachlich, Noten, Hintergründe zur Eredivisie.",
+   "reichweite": "Magazin, landesweit",
+   "stil": "Fachmagazin mit Kaderanalysen und Interviews.",
    "tags": [
     "seriös",
     "Noten"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p111",
-   "name": "De Telegraaf – Sport",
+   "name": "Het Ochtendnieuws – Sport",
    "typ": "zeitung",
    "land": "NL",
    "groesse": 4,
-   "reichweite": "Größte Zeitung der Niederlande",
-   "stil": "Boulevard mit Insider-Geschichten, viel Ajax und Oranje.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Größte Zeitung des Landes, Boulevard mit Exklusivgeschichten.",
    "tags": [
     "Boulevard",
     "Insider"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p112",
-   "name": "NOS Studio Sport",
+   "name": "Studio Zaterdag",
    "typ": "tv_radio",
    "land": "NL",
    "groesse": 4,
-   "reichweite": "Öffentlich-rechtlich",
-   "stil": "Nüchterne Zusammenfassungen und Reportagen.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Öffentliche Sendung mit allen Toren und ruhiger Analyse.",
    "tags": [
     "seriös",
     "Tradition"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p113",
@@ -1697,206 +1701,206 @@
    "typ": "reporter",
    "land": "NL",
    "groesse": 3,
-   "reichweite": "De Telegraaf",
-   "stil": "Ajax-Insider mit Interna aus der Vereinsführung.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Nah an Vorstand und Kabine, meldet erst, wenn es sicher ist.",
    "tags": [
-    "Ajax",
-    "Insider"
+    "Insider",
+    "verlässlich"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
   },
   {
    "id": "p114",
-   "name": "Sporza",
+   "name": "Sportkanaal",
    "typ": "tv_radio",
    "land": "BE",
    "groesse": 4,
-   "reichweite": "Öffentlich-rechtlich (Flandern)",
-   "stil": "Ruhige Analyse, viel Fokus auf die belgische Nationalmannschaft.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Öffentlicher Sender, sachlich, mit Livespielen und Studio.",
    "tags": [
     "seriös"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p115",
-   "name": "Het Nieuwsblad",
+   "name": "De Dagkrant",
    "typ": "zeitung",
    "land": "BE",
    "groesse": 3,
-   "reichweite": "Flämische Tageszeitung",
-   "stil": "Volksnah, Jupiler Pro League und Rote Teufel.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Tageszeitung nah an den Fans und den Vereinen der Region.",
    "tags": [
     "regional"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p116",
-   "name": "A Bola",
+   "name": "A Baliza",
    "typ": "zeitung",
    "land": "PT",
    "groesse": 4,
-   "reichweite": "Traditionsreichste Sportzeitung Portugals",
-   "stil": "Lissabon-geprägt, große Rivalitäten Benfica, Sporting, Porto.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Traditionsreiche Sportzeitung, nah an den großen Klubs.",
    "tags": [
     "Tradition"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p117",
-   "name": "Record",
+   "name": "Golo Diário",
    "typ": "zeitung",
    "land": "PT",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung",
-   "stil": "Transfers, Ronaldo und Nationalteam, viele Exklusivmeldungen.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sporttageszeitung mit Gerüchten und Schlagzeilen.",
    "tags": [
     "Transfers",
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p118",
-   "name": "O Jogo",
+   "name": "Norte Desportivo",
    "typ": "zeitung",
    "land": "PT",
    "groesse": 3,
-   "reichweite": "Sporttageszeitung Porto",
-   "stil": "Porto-nah, Gegenpol zur Lissabonner Presse.",
+   "reichweite": "Tageszeitung, treue Leserschaft",
+   "stil": "Sporttageszeitung aus dem Norden, nah an der Kurve.",
    "tags": [
     "regional",
     "Porto"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p119",
-   "name": "Fanatik",
+   "name": "Taraftar",
    "typ": "zeitung",
    "land": "TR",
    "groesse": 4,
-   "reichweite": "Große Sportzeitung",
-   "stil": "Laut, farbig, Galatasaray–Fenerbahçe–Beşiktaş-Rivalität als Dauerthema.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Große Sportzeitung, laut und parteiisch.",
    "tags": [
     "Boulevard",
     "Derby"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p120",
-   "name": "Fotomaç",
+   "name": "Gol Manşet",
    "typ": "zeitung",
    "land": "TR",
    "groesse": 4,
-   "reichweite": "Sportboulevard",
-   "stil": "Schrille Titelseiten, Gerüchte, Lagerdenken.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sportboulevard mit großen Schlagzeilen.",
    "tags": [
     "Boulevard",
     "Gerüchte"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p121",
-   "name": "beIN Sports Türkiye",
+   "name": "Saha TV",
    "typ": "tv_radio",
    "land": "TR",
    "groesse": 4,
-   "reichweite": "Pay-TV",
-   "stil": "Süper-Lig-Rechte, lange Studiodebatten mit Ex-Profis und Schiedsrichter-Analysen.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Bezahlsender mit Livespielen und Studioanalyse.",
    "tags": [
     "Live",
     "Talk"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p122",
-   "name": "ge (Globo Esporte)",
+   "name": "Bola Brasil",
    "typ": "portal",
    "land": "BR",
    "groesse": 5,
-   "reichweite": "Größtes Sportportal Brasiliens",
-   "stil": "Volle Abdeckung aller Staatsligen, TV-Verknüpfung mit Globo. Volksnah und emotional.",
+   "reichweite": "Online-Portal, landesweit, sehr große Reichweite",
+   "stil": "Größtes Sportportal des Landes, News rund um die Uhr.",
    "tags": [
     "News",
     "Live"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p123",
-   "name": "Lance!",
+   "name": "Chute!",
    "typ": "portal",
    "land": "BR",
    "groesse": 4,
-   "reichweite": "Sportmarke",
-   "stil": "Schnell, jung, viel Social Media, Fokus auf die großen Rio- und São-Paulo-Klubs.",
+   "reichweite": "Online-Portal, landesweit",
+   "stil": "Sportmarke mit Portal und Videos.",
    "tags": [
     "News",
     "Social"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p124",
-   "name": "ESPN Brasil",
+   "name": "Canal Arquibancada",
    "typ": "tv_radio",
    "land": "BR",
    "groesse": 4,
-   "reichweite": "Pay-TV",
-   "stil": "Lange Debattenshows, europäischer Fußball mit brasilianischem Blick.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Sportsender mit Debatten und Livespielen.",
    "tags": [
     "Talk",
     "Europa"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p125",
-   "name": "Olé",
+   "name": "¡Golazo!",
    "typ": "zeitung",
    "land": "AR",
    "groesse": 5,
-   "reichweite": "Größte Sportzeitung Argentiniens",
-   "stil": "Ikonische Wortspiel-Titelseiten, Boca gegen River, pure Leidenschaft.",
+   "reichweite": "Tageszeitung, landesweit, sehr große Reichweite",
+   "stil": "Größte Sportzeitung des Landes, Leidenschaft auf der Titelseite.",
    "tags": [
     "Boulevard",
     "Wortspiel"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p126",
-   "name": "TyC Sports",
+   "name": "Canal Hinchada",
    "typ": "tv_radio",
    "land": "AR",
    "groesse": 4,
-   "reichweite": "Sportsender",
-   "stil": "Nah an der Selección, emotionaler Kommentar, Talkrunden.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Sportsender mit Liga, Nationalteam und langen Debatten.",
    "tags": [
     "Live",
     "Selección"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p127",
@@ -1904,11 +1908,11 @@
    "typ": "reporter",
    "land": "AR",
    "groesse": 3,
-   "reichweite": "TyC Sports",
-   "stil": "Reporter nah an Messi und der Nationalmannschaft, Interviews direkt nach dem Spiel.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Erklärt die Liga für ein internationales Publikum, ruhig und fundiert.",
    "tags": [
-    "Selección",
-    "Interviews"
+    "international",
+    "Experte"
    ],
    "ton": "serioes",
    "herkunft": "erfunden"
@@ -1919,9 +1923,10 @@
    "typ": "reporter",
    "land": "AR",
    "groesse": 3,
-   "reichweite": "Transferreporter",
-   "stil": "Südamerikas Transferstimme, Wechsel nach Europa und innerhalb Südamerikas.",
+   "reichweite": "Reporter, treue Leserschaft",
+   "stil": "Klubreporter mit Draht zu Beratern und Spielern.",
    "tags": [
+    "Insider",
     "Transfers"
    ],
    "ton": "insider",
@@ -1929,48 +1934,48 @@
   },
   {
    "id": "p129",
-   "name": "ESPN FC",
+   "name": "Soccer Central",
    "typ": "tv_radio",
    "land": "US",
    "groesse": 5,
-   "reichweite": "Globale Show + Portal",
-   "stil": "Debattenshow mit internationalen Ex-Profis, Ranglisten, Meinungen.",
+   "reichweite": "Sender, landesweit, sehr große Reichweite",
+   "stil": "Große Show mit Portal, erklärt Fußball für ein breites Publikum.",
    "tags": [
     "Talk",
     "global"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p130",
-   "name": "CBS Sports Golazo",
+   "name": "Midweek Match Show",
    "typ": "youtube",
    "land": "US",
    "groesse": 4,
-   "reichweite": "Champions-League-Rechte USA",
-   "stil": "Lockeres Studio mit Kate Abdo, Thierry Henry, Jamie Carragher und Micah Richards. Viral, viel Gelächter.",
+   "reichweite": "Videokanal, landesweit",
+   "stil": "Studioformat zu den Europapokalabenden, locker und schnell.",
    "tags": [
     "Show",
     "Humor"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p131",
-   "name": "Men in Blazers",
+   "name": "Pitch & Pint",
    "typ": "podcast",
    "land": "US",
    "groesse": 3,
-   "reichweite": "Podcast und Medienmarke",
-   "stil": "Premier League für Amerikaner, voller britischer Selbstironie und Popkultur.",
+   "reichweite": "Podcast, treue Leserschaft",
+   "stil": "Podcast und Medienmarke mit Witz und Liebe zum Spiel.",
    "tags": [
     "Humor",
     "Popkultur"
    ],
    "ton": "fankultur",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p132",
@@ -1978,131 +1983,131 @@
    "typ": "reporter",
    "land": "US",
    "groesse": 2,
-   "reichweite": "MLS-Reporter",
-   "stil": "MLS-Transfers und Ligainterna, sachlich.",
+   "reichweite": "Reporter, Nische",
+   "stil": "Kennt die Vereinsführung gut, Interna gern zugespitzt.",
    "tags": [
-    "MLS",
-    "Transfers"
+    "Insider",
+    "Interna"
    ],
    "ton": "insider",
    "herkunft": "erfunden"
   },
   {
    "id": "p133",
-   "name": "TUDN",
+   "name": "Canal Cancha",
    "typ": "tv_radio",
    "land": "MX",
    "groesse": 4,
-   "reichweite": "Spanischsprachiger Sportsender",
-   "stil": "Liga MX und El Tri, spanischsprachiger Markt in den USA, emotionaler Kommentar.",
+   "reichweite": "Sender, landesweit",
+   "stil": "Spanischsprachiger Sportsender mit Liga und Nationalteam.",
    "tags": [
     "Live"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p134",
-   "name": "Récord",
+   "name": "Marcador",
    "typ": "zeitung",
    "land": "MX",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung",
-   "stil": "Boulevardesk, América gegen Chivas, starke Bildsprache.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sporttageszeitung mit großen Titelseiten.",
    "tags": [
     "Boulevard"
    ],
    "ton": "boulevard",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p135",
-   "name": "beIN SPORTS (MENA)",
+   "name": "Gulf Sports Network",
    "typ": "tv_radio",
    "land": "ME",
    "groesse": 5,
-   "reichweite": "Pay-TV mit riesigem Rechtepaket",
-   "stil": "Arabischer Kommentar mit legendären Torschreien, Studios mit internationalen Experten.",
+   "reichweite": "Sender, landesweit, sehr große Reichweite",
+   "stil": "Bezahlsender mit großem Rechtepaket in der Region.",
    "tags": [
     "Live",
     "Kommentar"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p136",
-   "name": "Nikkan Sports",
+   "name": "Hinode Sports",
    "typ": "zeitung",
    "land": "JP",
    "groesse": 4,
-   "reichweite": "Sporttageszeitung",
-   "stil": "J-League und Japaner in Europa, detailverliebt, sehr respektvoller Ton.",
+   "reichweite": "Tageszeitung, landesweit",
+   "stil": "Sporttageszeitung mit Berichten über Spieler des Landes in Europa.",
    "tags": [
     "Legionäre",
     "seriös"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p137",
-   "name": "GOAL",
+   "name": "WorldKick",
    "typ": "portal",
    "land": "INT",
    "groesse": 5,
-   "reichweite": "Globales Portal in vielen Sprachen",
-   "stil": "Listicles, Rankings, schnelle Gerüchte, Social-optimiert.",
+   "reichweite": "Online-Portal, landesweit, sehr große Reichweite",
+   "stil": "Globales Portal in vielen Sprachen.",
    "tags": [
     "Clicks",
     "Rankings"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p138",
-   "name": "FBref",
+   "name": "StatsBank",
    "typ": "daten_app",
    "land": "INT",
    "groesse": 4,
-   "reichweite": "Statistikdatenbank",
-   "stil": "Erweiterte Statistiken für Analysten und Nerds. Keine Meinung, nur Zahlen.",
+   "reichweite": "App und Datenportal, landesweit",
+   "stil": "Statistikdatenbank mit Tabellen zu jedem Spieler.",
    "tags": [
     "Daten"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p139",
-   "name": "FotMob",
+   "name": "Pulse Ticker",
    "typ": "daten_app",
    "land": "INT",
    "groesse": 5,
-   "reichweite": "Globale Liveticker-App",
-   "stil": "Spielerratings, xG, Liveticker. Ratings werden selbst zum Gesprächsthema.",
+   "reichweite": "App und Datenportal, landesweit, sehr große Reichweite",
+   "stil": "Globale Liveticker-App.",
    "tags": [
     "App",
     "Ratings"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "p140",
-   "name": "Sofascore",
+   "name": "MatchMeter",
    "typ": "daten_app",
    "land": "INT",
    "groesse": 5,
-   "reichweite": "Globale Liveticker-App",
-   "stil": "Heatmaps und Noten pro Spiel, beliebt bei Fans für Argumente.",
+   "reichweite": "App und Datenportal, landesweit, sehr große Reichweite",
+   "stil": "Globale Liveticker-App mit Noten aus Zahlen.",
    "tags": [
     "App",
     "Ratings"
    ],
    "ton": "serioes",
-   "herkunft": "pool"
+   "herkunft": "erfunden"
   },
   {
    "id": "e001",

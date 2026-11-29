@@ -92,8 +92,8 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let col = if gg > ga { Theme::gut() } else if gg == ga { Theme::achtung() } else { Theme::problem() };
         rrect(er.x + 14.0, y - 14.0, 40.0, 19.0, 4.0, col);
         ui.text_center(&format!("{gg}:{ga}"), er.x + 34.0, y + 1.0, 13.0, hex(0xffffff));
-        ui.club_crest(er.x + 72.0, y - 4.0, 8.0, c.world.clubs[geg].id, club_color(c, geg).0, &c.world.clubs[geg].short);
-        ui.text(&ui.fit(&format!("{} {}", if heim { t("ui.duell.gegen") } else { "@" }, c.world.clubs[geg].name), 13.0, er.w - 110.0), er.x + 88.0, y + 1.0, 13.0, Theme::text()); // roh
+        ui.club_crest(er.x + 72.0, y - 4.0, 8.0, c.world.club(geg).id, club_color(c, geg).0, &c.world.club(geg).short);
+        ui.text(&ui.fit(&format!("{} {}", if heim { t("ui.duell.gegen") } else { "@" }, c.world.club(geg).name), 13.0, er.w - 110.0), er.x + 88.0, y + 1.0, 13.0, Theme::text()); // roh
     }
     // right: the assistant's assessment in his words, then his suggestions to apply
     let rr = Rect::new(r.x + r.w - sw, r.y, sw, r.h);

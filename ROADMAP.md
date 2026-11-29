@@ -27,6 +27,14 @@ CalcioM itself ships no licensed data, which keeps the door open for a Steam or 
 - Send a young first-team player back to the U19 (built, next release)
 - Windows: the app sometimes stops responding (being looked into)
 
+## Draws
+- Built: the draw ceremony for every knock-out round we are in (domestic cups, European play-offs to the final, Supercup), and now also the European league phase (our opponents by pot).
+- Planned: watch every draw of a competition, even one we are not in (from its page), and the UEFA knock-out bracket as in reality (league-phase places decide the path, seeded against unseeded, no new draw in later rounds).
+
+## National teams
+- Built: own menu group, A and U21 teams with coach and squad, competitions with dropdown, squads from the career start.
+- Planned: play the U21 tournaments (U21 Euros, U23 Asian Cup, Olympics); today the squads and the field are shown, the tournaments are not played yet.
+
 ## Also planned
 - Entrance animation before kick-off in the direct start.
 - A test of the Windows build on a real PC.

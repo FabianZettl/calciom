@@ -2,6 +2,11 @@
 
 Short notes on how things work under the hood, newest first. Player-facing changes are in [CHANGELOG.md](CHANGELOG.md).
 
+## Next release
+
+- **World events and league stories** (`src/weltgeschehen.rs`, numbers in `assets/regeln/weltgeschehen.toml`). The events put players into `Career.wg.abgabe` (reason, price factor, until). The weekly market review lists them with that reason, and `ki_forderung` and `ask_price` take the factor. An investor marks the club in `wg.shopping` (double budget, two more needs). The league stories come from `World.berichte` (form), the table, pressure against patience, and the season grades. Each story is told once (`wg.gemeldet`) and the week has a cap (`deckel.je_woche`). Coaches are never named in made-up pressure stories.
+- **Squad protection** (`src/kaderschutz.rs`, numbers in `assets/regeln/kaderschutz.toml`). `abgabe_verstoss` (seller: minimum squad, healthy cover per position group, price floor, best player) and `zugang_verstoss` (buyer: maximum squad and per group, price ceiling, cash, wage quota, improvement, foreigner rules) give a reason code. Every AI path runs through them: the detailed market (search and closing), loans, the summary flow, the weekly market round and release clauses. `verkaufsbereitschaft` answers our bids with "not for sale" when the seller would lose its last cover. At the season change `kader_auffuellen` fills missing groups first (free agents of that group, else a new young player), then up to 22. Test `kaderschutz::tests::kader_ueber_saisons` runs two seasons of the world.
+
 ## 26.11.2026 – CalcioM 0.6.0
 
 - **Kit choice.** `src/trikots.rs` reads the kitserver's `content/kits/map.txt` and order lists, decodes the `.ftex` atlases (BGRA8, BC2, BC3, BC7) and draws a 2D kit. The numbers go into `flw/direktmatch.txt`; module 1.28 sets them again for 15 s after FL27's match day screen resets them. Module 1.29 skips `Edit/Load` (`edit=0`), so EDIT00000000 cannot overwrite the career database.

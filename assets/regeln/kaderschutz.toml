@@ -1,0 +1,28 @@
+# Kaderschutz der KI-Vereine (Fabian 26.11.2026: "ein Verein darf keine dummen Entscheidungen treffen").
+# Jeder KI-Kauf, -Verkauf und jede KI-Leihe läuft durch transfer-Prüfung kaderschutz::pruefen. Alle Werte geschätzt und änderbar.
+# Gruppen wie in kimarkt.rs: 0 Torwart, 1 Innenverteidiger, 2 Außenverteidiger, 3 zentrales Mittelfeld (DMF/CMF),
+# 4 offensive Außen und Zehner (LMF/RMF/AMF/LWF/RWF), 5 Sturm.
+
+[kader]
+min = 21          # ein Verkauf oder eine Leihe darf den Profikader nicht darunter drücken (erst Ersatz holen)
+max = 32          # ein Kauf darf den Kader nicht darüber heben
+auffuellen = 22   # zum Saisonwechsel füllen die KI-Vereine bis hierhin auf (erst fehlende Positionen)
+
+[gruppe]
+# so viele gesunde Spieler (Verletzung unter 60 Tagen) muss eine Gruppe nach einem Abgang noch haben
+min = [2, 3, 2, 3, 3, 2]
+# mehr nimmt kein Käufer in eine Gruppe auf
+max = [4, 7, 6, 8, 8, 5]
+
+[preis]
+min_anteil = 0.5      # unter so viel vom Marktwert verkauft kein KI-Verein (Transferliste und Leihe ausgenommen)
+max_anteil = 2.5      # über so viel vom Marktwert kauft kein KI-Verein
+bester_ab_anteil = 1.5 # den Besten einer Gruppe ohne gleichwertigen Ersatz gibt ein Verein nur für so viel ab
+bester_abstand = 4.0   # "gleichwertig" = höchstens so viele Stärkepunkte schwächer
+
+[geld]
+reserve_umsatz = 0.1   # Ablöse höchstens Kasse plus dieser Anteil vom Umsatz
+gehalt_quote = 0.9     # Gehälter nach dem Kauf höchstens dieser Anteil vom Umsatz (sonst nur, wenn es nicht schlechter wird)
+
+[verbesserung]
+jung_bis = 21          # junge Spieler mit Luft nach oben dürfen auch ohne sofortige Verbesserung kommen

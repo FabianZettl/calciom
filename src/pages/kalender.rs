@@ -71,8 +71,8 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let opp = if home { f.a } else { f.h };
             let (c1, c2) = club_color(c, opp);
             let _ = c2;
-            ui.club_crest(r.x + 26.0, r.y + 48.0, 15.0, c.world.clubs[opp].id, c1, &c.world.clubs[opp].short);
-            let nm = ui.fit(&c.world.clubs[opp].name, 15.0, r.w - 56.0);
+            ui.club_crest(r.x + 26.0, r.y + 48.0, 15.0, c.world.club(opp).id, c1, &c.world.club(opp).short);
+            let nm = ui.fit(&c.world.club(opp).name, 15.0, r.w - 56.0);
             ui.text(&nm, r.x + 48.0, r.y + 46.0, 15.0, Theme::text());
             let what = match fx.iter().find(|x| x.1.day == d).map(|x| x.0) { Some(Wo::Pokal(ci)) => c.world.cups[ci].name.clone(), _ => if home { crate::inhalt::t("zentrale.k.heim").into() } else { crate::inhalt::t("zentrale.k.auswaerts").into() } };
             let what = ui.fit(&what, 14.0, r.w - 56.0);

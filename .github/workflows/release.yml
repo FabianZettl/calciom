@@ -17,7 +17,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # pinned Rust version so the same tag always builds the same program; raise it on purpose
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.0"
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libx11-dev libxi-dev libgl1-mesa-dev libasound2-dev
       - run: cargo build --release --locked
@@ -36,6 +39,8 @@ jobs:
             chmod +x $P/calciom.sh
             tar czf $P.tar.gz $P
           fi
+          sha256sum $P.zip $P.tar.gz 2>/dev/null > $P.sha256 || true
+          test -s $P.sha256
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
@@ -43,3 +48,4 @@ jobs:
           files: |
             calciom-*.zip
             calciom-*.tar.gz
+            calciom-*.sha256

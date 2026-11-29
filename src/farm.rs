@@ -549,8 +549,8 @@ mod tests {
         c.leihangebote_tag();
         assert!(c.inbox.iter().filter(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with(&format!("leihe:{partner}:")))).count() == 1, "not again while the offer is open ({n})");
     }
-    const MEGA: &str = "/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack";
-    const MY: &str = "/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26MyWorld";
+    const MEGA: &str = "/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack";
+    const MY: &str = "/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26MyWorld";
     fn club(w: &World, n: &str) -> usize { w.clubs.iter().position(|c| c.name == n).unwrap_or_else(|| panic!("{n} fehlt")) }
 
     #[test]

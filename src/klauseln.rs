@@ -189,8 +189,10 @@ impl Career {
             if a <= 0.0 || team < 0 || team == self.own as i32 || a > value * f("ausstieg.zieh_bis") as f64 { continue; }
             if crate::mensch::zufall(&[crate::id("ausstieg_ki"), &id.to_string(), &woche]) >= f("ki.chance_woche") { continue; }
             let von = team as usize;
+            // a clause cannot be refused, so the buyer does not pull it when the seller would be left without cover
+            if self.abgabe_kader_verstoss(p, von).is_some() { continue; }
             let lv = self.world.clubs[von].level;
-            let Some(k) = (0..self.world.clubs.len()).filter(|&k| k != self.own && k != von && self.world.erste_von(k).is_none() && self.world.clubs[k].level > lv && self.world.clubs[k].balance >= a && (self.world.clubs[k].level - ovr).abs() <= 6.0 && self.world.clubs[k].squad.len() < 32)
+            let Some(k) = (0..self.world.clubs.len()).filter(|&k| k != self.own && k != von && self.world.erste_von(k).is_none() && self.world.clubs[k].level > lv && self.world.clubs[k].balance >= a && (self.world.clubs[k].level - ovr).abs() <= 6.0 && self.world.clubs[k].squad.len() < 32 && self.zugang_verstoss(p, k, a, false).is_none())
                 .max_by(|x, y| self.world.clubs[*x].level.partial_cmp(&self.world.clubs[*y].level).unwrap()) else { continue };
             self.weiterverkauf_abrechnen(p, von, a);
             self.world.clubs[von].squad.retain(|&x| x != p);

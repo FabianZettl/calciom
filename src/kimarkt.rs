@@ -12,6 +12,10 @@ use serde::{Deserialize, Serialize};
 pub const GRUPPEN: [&str; 6] = [crate::id("tw"), crate::id("iv"), crate::id("av"), crate::id("zm"), crate::id("off"), crate::id("st")];
 /// (regulars, back-ups) per group (konzept 1.2 b).
 const SOLL: [(usize, usize); 6] = [(1, 1), (2, 2), (2, 1), (3, 2), (3, 2), (2, 1)];
+/// Planned players of a group, regulars plus back-ups.
+pub fn soll(g: usize) -> usize { SOLL[g].0 + SOLL[g].1 }
+/// One position per group for a new player of that group (kaderschutz.rs).
+pub const POS_JE_GRUPPE: [&str; 6] = [crate::id("GK"), crate::id("CB"), crate::id("LB"), crate::id("CMF"), crate::id("AMF"), crate::id("CF")];
 
 pub fn gruppe(pos: &str) -> usize {
     match pos { "GK" => 0, "CB" => 1, "LB" | "RB" => 2, "DMF" | "CMF" => 3, "LMF" | "RMF" | "AMF" | "LWF" | "RWF" => 4, _ => 5 }
@@ -93,7 +97,7 @@ impl Career {
         out.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         let winter = self.in_window().map_or(false, |(a, _)| (100..250).contains(&a));
         if winter { out.retain(|x| x.1 >= 70.0); }
-        let max = if self.world.clubs[c].rep >= 80.0 { 2 } else if self.world.clubs[c].balance < 0.0 { 4 } else { 3 };
+        let max = if self.world.clubs[c].rep >= 80.0 { 2 } else if self.world.clubs[c].balance < 0.0 { 4 } else { 3 } + if self.wg_shopping(c) { 2 } else { 0 };
         out.truncate(max);
         out
     }
@@ -117,8 +121,11 @@ impl Career {
                     let pl = &self.world.players[p];
                     if pl.leihe.is_some() { continue; }
                     let top = stark.iter().position(|&x| x == p).unwrap_or(99) < 3;
+                    let ereignis = self.wg_abgabe(p).and_then(|a| crate::weltgeschehen::GRUENDE.iter().copied().find(|g| *g == a.grund));
                     let (status, grund, gewicht): (Status, &'static str, f32) =
-                        if top && pl.contract_end > season { (Status::Unverkaeuflich, "", 0.0) }
+                        // a world event put him up for sale (sell-off, clear-out, money trouble, wish to leave)
+                        if let Some(g) = ereignis { (Status::Transferliste, g, 5.0) }
+                        else if top && pl.contract_end > season { (Status::Unverkaeuflich, "", 0.0) }
                         else if rang < SOLL[i].0 { (Status::Stamm, "", 0.0) }
                         // young players behind the starters go out on loan for minutes, from the summer on (Fabian 24.11.:
                         // "after two weeks only one player on the loan list"): no waiting for half a season
@@ -231,7 +238,7 @@ impl Career {
     /// Asking price of the seller by status (konzept 1.5): transfer list 85 %, open 100 %, regular 130 % of the value.
     fn ki_forderung(&self, p: usize, st: Option<Status>) -> f64 {
         let f = match st { Some(Status::Transferliste) => 0.85, Some(Status::Stamm) => 1.3, Some(Status::Unverkaeuflich) => 3.0, _ => 1.0 };
-        (self.world.players[p].value * f / 50_000.0).round() * 50_000.0
+        (self.world.players[p].value * f * self.wg_preisfaktor(p) / 50_000.0).round() * 50_000.0
     }
 
     /// One day of the AI market in the window: every detailed AI club with a need looks at its best candidate (only
@@ -264,7 +271,7 @@ impl Career {
             for (gr, dringend, bedarf_grund) in self.bedarf(c) {
             // financial fair play: a season's fees at most a share of the revenue (plus what the club really has)
             let ffp = self.world.revenue(c) * crate::regeln::f("transfers", "ffp.anteil_umsatz") as f64 + self.world.clubs[c].balance.max(0.0) * crate::regeln::f("transfers", "ffp.anteil_kasse") as f64 - self.world.ki_ausgaben.get(&c).copied().unwrap_or(0.0);
-            let budget = (self.world.clubs[c].balance * 0.5 + self.world.revenue(c) * 0.1).min(ffp).max(0.0);
+            let budget = (self.world.clubs[c].balance * 0.5 + self.world.revenue(c) * 0.1).min(ffp).max(0.0) * if self.wg_shopping(c) { 2.0 } else { 1.0 };
             let g = self.gruppen(c);
             let ziel = g[gr].iter().take(SOLL[gr].0).map(|&x| self.world.players[x].ovr).fold(0.0f32, f32::max).max(self.world.clubs[c].level);
             let ph = self.philosophie(c).0;
@@ -279,7 +286,7 @@ impl Career {
                 if !pl.listed && zufall(&["2026", crate::id("blick"), &c.to_string(), &pl.id.to_string()]) > self.bekannt(c, von) { continue; }
                 let st = status.get(&p).copied();
                 let preis = self.ki_forderung(p, st);
-                if let Some(s) = self.passung_mit(c, p, preis, budget, ziel, ph, st) { if best.map_or(true, |b| s > b.0) { best = Some((s, p, preis)); } }
+                if let Some(s) = self.passung_mit(c, p, preis, budget, ziel, ph, st) { if best.map_or(true, |b| s > b.0) && self.ki_wechsel_verstoss(p, Some(von), c, preis, false).is_none() { best = Some((s, p, preis)); } }
             }
             let Some((s, p, preis)) = best else { continue };
             if s < 45.0 || dringend < 30.0 { continue; }
@@ -342,7 +349,7 @@ impl Career {
         self.anbahnung = rest;
         for a in faellig {
             let pl = &self.world.players[a.p];
-            let geht = pl.team == a.von as i32 && self.world.clubs[a.nach].balance + self.world.revenue(a.nach) * 0.1 >= a.preis;
+            let geht = pl.team == a.von as i32 && self.world.clubs[a.nach].balance + self.world.revenue(a.nach) * 0.1 >= a.preis && self.ki_wechsel_verstoss(a.p, Some(a.von), a.nach, a.preis, false).is_none();
             let platzt = zufall(&["platzt", &a.p.to_string(), &a.fertig.to_string()]) < crate::regeln::f("transfers", "realismus.platzt"); // roh
             if geht && !platzt { self.ki_wechsel(a.p, a.von, a.nach, a.preis, &a.grund); }
             else if geht && platzt && a.fertig > abs.saturating_sub(1) {
@@ -447,10 +454,12 @@ impl Career {
             let land = self.world.leagues[self.world.clubs[von].league].land.clone();
             let gr = gruppe(&pl.pos);
             let ovr = pl.ovr;
+            let gebuehr = (pl.value * 0.15 / 10_000.0).round() * 10_000.0;
+            if self.abgabe_verstoss(p, von, gebuehr, true).is_some() { continue; }
             let partner: Vec<usize> = self.world.koops.iter().filter(|k| k.haupt == von).map(|k| k.partner).collect();
             let mut best: Option<(f32, usize)> = None;
             for n in 0..self.world.clubs.len() {
-                if n == von || n == self.own || self.world.clubs[n].squad.len() >= 30 { continue; }
+                if n == von || n == self.own || self.world.clubs[n].squad.len() >= 30 || self.zugang_verstoss(p, n, gebuehr, true).is_some() { continue; }
                 let gleich = !land.is_empty() && self.world.leagues[self.world.clubs[n].league].land == land;
                 if !gleich && !partner.contains(&n) { continue; }
                 let g = self.gruppen(n);
@@ -460,7 +469,6 @@ impl Career {
                 if best.map_or(true, |b| s > b.0) { best = Some((s, n)); }
             }
             let Some((_, nach)) = best else { continue };
-            let gebuehr = (self.world.players[p].value * 0.15 / 10_000.0).round() * 10_000.0;
             self.world.clubs[nach].balance -= gebuehr;
             self.world.clubs[von].balance += gebuehr;
             self.world.clubs[von].squad.retain(|&x| x != p);

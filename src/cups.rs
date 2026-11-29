@@ -602,6 +602,32 @@ impl World {
 #[cfg(test)]
 mod t {
     use super::*;
+    /// Fabian 26.11.: "your fixture list has been published": once a season, every league matchday of ours listed.
+    #[test]
+    fn spielplan_wird_bekanntgegeben() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(3), 3, "Test");
+        let n = c.inbox.len();
+        c.spielplan_melden();
+        assert_eq!(c.inbox.len(), n + 1);
+        let eigene = c.world.leagues[c.league()].fixtures.iter().filter(|f| f.h == c.own || f.a == c.own).count();
+        assert_eq!(c.inbox.iter().map(|m| m.body.matches('\n').count()).max().unwrap_or(0), eigene + 1, "one line per matchday");
+        c.spielplan_melden();
+        assert_eq!(c.inbox.len(), n + 1, "once a season");
+    }
+    /// Fabian 26.11.: the Champions League league phase has a draw too: once, with our eight opponents.
+    #[test]
+    fn ligaphase_hat_eine_auslosung() {
+        let c0 = crate::game::Career::new(crate::world::testwelt(3), 0, "Test");
+        let cl = c0.world.cups.iter().find(|x| x.kind == 1).expect("a Champions League at the start");
+        let mut c = crate::game::Career::new(crate::world::testwelt(3), cl.teams[0], "Test");
+        let ci = c.world.cups.iter().position(|x| x.kind == 1 && x.teams.contains(&c.own)).expect("we play in it");
+        c.auslosungen_pruefen();
+        assert!(c.auslosungen.contains(&(ci, 0)), "the league phase draw is shown");
+        let n = c.auslosungen.len();
+        c.auslosungen_pruefen();
+        assert_eq!(c.auslosungen.len(), n, "only once");
+        assert_eq!(c.world.cups[ci].fx.iter().filter(|f| f.stage < 10 && (f.f.h == c.own || f.f.a == c.own)).count(), 8, "eight opponents");
+    }
     /// Fabian 23.11.: the knock-out view showed odd pairings and semi-finals as finals. Over a whole season every cup:
     /// no club twice in a round, every club of a round won the one before (or had a bye), the last round is one tie.
     #[test]

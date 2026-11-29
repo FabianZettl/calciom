@@ -238,7 +238,7 @@ fn cup_view(ui: &mut Ui, c: &Career, ci: usize, x: f32, tw: f32) {
     let status = match cup.winner { Some(w) => crate::tf!("ui.pages.sieger", c.world.club(w).name), None => crate::tf!("ui.pages.laeuft", if cup.stage < 10 { crate::inhalt::t("ui.pages.ligaphase").to_string() } else { crate::cups::stage_name(cup.stage, cup.kind) }) };
     // more about the competition (Fabian 23.11.): title holder, clubs in it, where the final is played
     let mut info = vec![status];
-    if let Some(&t) = c.world.titelverteidiger.get(&cup.name) { info.push(crate::tf!("ui.cup.titelverteidiger", c.world.clubs[t].name.clone())); }
+    if let Some(&t) = c.world.titelverteidiger.get(&cup.name) { info.push(crate::tf!("ui.cup.titelverteidiger", c.world.club(t).name.clone())); }
     info.push(crate::tf!("ui.cup.teilnehmer", cup.teams.len()));
     if let Some(o) = crate::regeln::wert("pokalnamen", "finale").get(&cup.name).and_then(|x| x.as_str()) { info.push(crate::tf!("ui.cup.finalort", o)); } // roh
     let status = info.join(" · ");
@@ -467,7 +467,7 @@ pub(super) fn spielplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let eigen = f.h == c.own || f.a == c.own;
             if eigen { rrect(area.x + 8.0, y - 19.0, area.w - 16.0, rh - 2.0, 5.0, alpha(Theme::akzent(), 0.16)); }
             let mx = area.x + area.w / 2.0;
-            let (hc, ac) = (&c.world.clubs[f.h], &c.world.clubs[f.a]);
+            let (hc, ac) = (c.world.club(f.h), c.world.club(f.a));
             ui.text_right(&ui.fit(&hc.name, 15.0, area.w / 2.0 - 90.0), mx - 46.0, y, 15.0, Theme::text());
             ui.club_crest(mx - 30.0, y - 5.0, 9.0, hc.id, hex(hc.c1), &hc.short);
             let erg = if f.hg >= 0 { format!("{}:{}", f.hg, f.ag) } else { "–:–".into() };

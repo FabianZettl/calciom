@@ -22,6 +22,10 @@ pub fn name_anzeige(w: &World, n: u16) -> String { anzeige(&name(w, n)) }
 /// (assets/geo/laender.json) plus the home nations; unknown names stay as they are.
 pub fn anzeige(de: &str) -> String {
     if crate::inhalt::sprache() == crate::inhalt::Sprache::De { return de.to_string(); }
+    englisch(de)
+}
+/// The English name of a country (for picture searches, whatever the interface language).
+pub fn englisch(de: &str) -> String {
     static T: std::sync::OnceLock<std::collections::HashMap<String, String>> = std::sync::OnceLock::new();
     let t = T.get_or_init(|| {
         let v: serde_json::Value = serde_json::from_str(include_str!("../assets/geo/laender.json")).unwrap_or_default();

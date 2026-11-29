@@ -317,17 +317,33 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let Some(&(ci, st)) = c.auslosungen.first() else { return };
     if ci >= c.world.cups.len() { c.auslosungen.remove(0); return; }
     let t = get_time() as f32;
-    if v.auslosung_t0 <= 0.0 { v.auslosung_t0 = t; ui.play(crate::id("meilenstein")); }
+    // 0.0 = not started; "draw all" moves the start far back (negative is fine), so it never starts again
+    if v.auslosung_t0 == 0.0 { v.auslosung_t0 = t; ui.play(crate::id("meilenstein")); }
     let dt = t - v.auslosung_t0;
     let cup = &c.world.cups[ci];
     let mut paare: Vec<(usize, usize)> = vec![];
-    for f in cup.fx.iter().filter(|f| f.stage == st) { if !paare.iter().any(|p| (p.0 == f.f.h && p.1 == f.f.a) || (p.0 == f.f.a && p.1 == f.f.h)) { paare.push((f.f.h, f.f.a)); } }
+    // European league phase: our opponents, sorted by pot (the pots by strength, as at the draw, cups.rs setup_cups)
+    let liga = (1..=3).contains(&cup.kind) && st < 10;
+    let mut toepfe: Vec<usize> = vec![];
+    if liga {
+        let mut order = cup.teams.clone();
+        order.sort_by(|a, b| c.world.clubs[*b].level.partial_cmp(&c.world.clubs[*a].level).unwrap());
+        let n_topf = if cup.kind == 3 { 6 } else { 4 };
+        let m = (order.len() / n_topf).max(1);
+        let topf = |t: usize| order.iter().position(|&x| x == t).unwrap_or(0) / m + 1;
+        let mut eigene: Vec<(usize, usize, usize)> = cup.fx.iter().filter(|f| f.stage < 10 && (f.f.h == c.own || f.f.a == c.own)).map(|f| (topf(if f.f.h == c.own { f.f.a } else { f.f.h }), f.f.h, f.f.a)).collect();
+        eigene.sort();
+        toepfe = eigene.iter().map(|x| x.0).collect();
+        paare = eigene.into_iter().map(|x| (x.1, x.2)).collect();
+    } else {
+        for f in cup.fx.iter().filter(|f| f.stage == st) { if !paare.iter().any(|p| (p.0 == f.f.h && p.1 == f.f.a) || (p.0 == f.f.a && p.1 == f.f.h)) { paare.push((f.f.h, f.f.a)); } }
+    }
     let (w, h) = (breite(), hoehe());
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.8));
     let r = Rect::new(w / 2.0 - 420.0, 60.0, 840.0, h - 120.0);
     rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, Theme::gold());
     rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
-    let runde = crate::cups::runden_name(st, cup.kind, paare.len());
+    let runde = if liga { crate::inhalt::t("ui.losung.ligaphase").to_string() } else { crate::cups::runden_name(st, cup.kind, paare.len()) };
     ui.text_center(&crate::inhalt::t("ui.losung.titel").to_uppercase(), r.x + r.w / 2.0, r.y + 40.0, 15.0, Theme::gold());
     ui.title(&ui.fit(&format!("{} · {runde}", cup.name), 30.0, r.w - 40.0), r.x + 24.0, r.y + 80.0, 30.0, Theme::text());
     // the bowl: balls moving in a circle, fewer as ties come out
@@ -343,7 +359,8 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let x = r.x + 24.0 + sp as f32 * sw;
         let y = r.y + 130.0 + z as f32 * 34.0;
         let unser = *a == c.own || *b == c.own;
-        if unser { rrect(x - 6.0, y - 4.0, sw - 12.0, 30.0, 8.0, alpha(Theme::gold(), 0.25)); }
+        if unser && !liga { rrect(x - 6.0, y - 4.0, sw - 12.0, 30.0, 8.0, alpha(Theme::gold(), 0.25)); }
+        if let Some(tp) = toepfe.get(k) { ui.text(&crate::tf!("ui.losung.topf", tp), x - 2.0, y - 2.0, 11.0, Theme::text2()); }
         for (j, club) in [*a, *b].iter().enumerate() {
             let cl = c.world.club(*club);
             let xx = x + j as f32 * (sw / 2.0);
@@ -354,7 +371,7 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let fertig = gezogen >= paare.len();
     if ui.button_gold(Rect::new(r.x + r.w / 2.0 - 120.0, r.y + r.h - 60.0, 240.0, 44.0), crate::inhalt::t(if fertig { "ui.losung.weiter" } else { "ui.losung.schneller" })) {
-        if fertig { c.auslosungen.remove(0); v.auslosung_t0 = 0.0; } else { v.auslosung_t0 -= 1000.0; }
+        if fertig { c.auslosungen.remove(0); v.auslosung_t0 = 0.0; } else { v.auslosung_t0 = t - 100_000.0; }
     }
 }
 /// A gold trophy at (cx, cy), height h (Fabian 25.11.: football motifs instead of the sun).

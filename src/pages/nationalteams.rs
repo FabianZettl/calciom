@@ -1,77 +1,120 @@
 use super::*;
 
-/// Konzept Nationalteams Teil 7: our internationals, the FIFA ranking and the tournaments (past and coming).
-pub(super) fn nationalteams_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let t = crate::inhalt::t;
-    tabs(ui, v, &[t("ui.nt.reiter.ueberblick"), t("ui.nt.reiter.laender"), t("ui.nl.seite")]);
-    if v.tab == 1 { return nation_seite(ui, v, c); }
-    if v.tab == 2 { return nl_seite(ui, v, c); }
-    let w3 = (cbreite() - 24.0) / 3.0;
-    let h = hoehe() - Y0 - 16.0;
-    let (l, m, r) = (Rect::new(x0() + 4.0, Y0, w3, h), Rect::new(x0() + 16.0 + w3, Y0, w3, h), Rect::new(x0() + 28.0 + 2.0 * w3, Y0, w3, h));
-    ui.card_titled(l, t("ui.nt.unsere"), Theme::verein());
-    let mut eigene: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].nat > 0).collect();
-    eigene.sort_by_key(|&p| (c.world.nat_status(p).unwrap_or(9), std::cmp::Reverse(c.world.players[p].profil.laenderspiele)));
-    let mut y = l.y + 60.0;
-    let mut klick = None;
-    for p in eigene.into_iter().take(((l.h - 70.0) / 26.0) as usize) {
-        let pl = &c.world.players[p];
-        let rr = Rect::new(l.x + 8.0, y - 18.0, l.w - 16.0, 24.0);
-        if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::ueberlagerung()); }
-        ui.text(&ui.fit(&pl.name, 14.0, l.w * 0.42), l.x + 14.0, y, 14.0, Theme::text());
-        ui.text(&ui.fit(&crate::nationen::name_anzeige(&c.world, pl.nat), 13.0, l.w * 0.24), l.x + l.w * 0.46, y, 13.0, Theme::text2());
-        let st = c.world.nat_status(p).map(|s| t(&format!("ui.nt.kurz.{s}"))).unwrap_or("–");
-        ui.text(st, l.x + l.w * 0.70, y, 13.0, Theme::akzent());
-        ui.text_right(&format!("{}", pl.profil.laenderspiele), l.x + l.w - 14.0, y, 13.0, Theme::text2());
-        if ui.hit(rr) { klick = Some(p); }
-        y += 26.0;
-    }
-    if let Some(p) = klick { v.modal = Modal::Player(p); }
-    // the ranking: the nations with a team, by points
-    ui.card_titled(m, t("ui.nt.rangliste"), Theme::gold());
-    let mut nats: Vec<u16> = c.world.nationalteams.iter().map(|x| x.nat).filter(|&n| !crate::nationen::name(&c.world, n).is_empty()).collect();
-    nats.sort_by(|a, b| c.world.fifa_punkte(*b).partial_cmp(&c.world.fifa_punkte(*a)).unwrap());
-    if nats.is_empty() { ui.paragraph(t("ui.nt.noch_keine"), m.x + 14.0, m.y + 60.0, 14.0, m.w - 28.0, Theme::text2()); }
-    let eigen_land = c.world.land_nat(c.league());
-    for (i, n) in nats.iter().take(((m.h - 70.0) / 22.0) as usize).enumerate() {
-        let y = m.y + 60.0 + i as f32 * 22.0;
-        let col = if *n == eigen_land { Theme::gold() } else { Theme::text() };
-        ui.text(&format!("{}.", i + 1), m.x + 14.0, y, 13.0, Theme::gedaempft());
-        ui.text(&ui.fit(&crate::nationen::name_anzeige(&c.world, *n), 14.0, m.w * 0.55), m.x + 48.0, y, 14.0, col);
-        ui.text_right(&format!("{:.0}", c.world.fifa_punkte(*n)), m.x + m.w - 14.0, y, 13.0, Theme::text2());
-    }
-    // tournaments: the coming ones from the cycle, then the history
-    ui.card_titled(r, t("ui.nt.turniere"), Theme::akzent());
-    let (jahr, _, _) = crate::date::ymd(c.world.season, c.world.day);
-    let mut kommend: Vec<(i32, String)> = vec![];
-    for w in crate::regeln::wert("nationalwettbewerbe", crate::id("wettbewerb")).as_array().cloned().unwrap_or_default() {
+/// Nationalteams › Teams (Fabian 26.11.: own menu group, built like the club page): the nations on the left, the chosen
+/// one on the right with its stadium, coach and squad.
+pub(super) fn nationalteams_seite(ui: &mut Ui, v: &mut View, c: &mut Career) { nation_seite(ui, v, c, false) }
+/// U21 › Teams: the same for the U21 squads.
+pub(super) fn u21_seite(ui: &mut Ui, v: &mut View, c: &mut Career) { nation_seite(ui, v, c, true) }
+
+/// The U21 coach of a nation: an invented name from the nation's own players (first name of one, surname of another),
+/// fixed per nation.
+fn u21_trainer(c: &Career, n: u16) -> String {
+    let namen: Vec<&str> = c.world.players.iter().filter(|p| p.nat == n).map(|p| p.name.as_str()).filter(|x| x.contains(' ')).collect();
+    if namen.len() < 2 { return String::new(); }
+    let a = namen[(n as usize * 7) % namen.len()].split_whitespace().next().unwrap_or("");
+    let b = namen[(n as usize * 13 + 5) % namen.len()].split_whitespace().last().unwrap_or("");
+    format!("{a} {b}")
+}
+
+/// The competitions of the A teams (or the U21): from nationalwettbewerbe.toml, the tournaments and the Nations League.
+fn wettbewerbe(u21: bool) -> Vec<serde_json::Value> {
+    crate::regeln::wert("nationalwettbewerbe", crate::id("wettbewerb")).as_array().cloned().unwrap_or_default().into_iter().filter(|w| {
         let kz = w["kuerzel"].as_str().unwrap_or("");
-        if w["format"].as_str() != Some("gruppen_ko") || kz.starts_with(crate::id("u2")) || kz == "olympia" { continue; }
-        let (e, rh) = (w["erstes_jahr"].as_i64().unwrap_or(0) as i32, w["rhythmus"].as_i64().unwrap_or(4).max(1) as i32);
-        let mut j = e.max(jahr);
-        while (j - e) % rh != 0 { j += 1; }
-        if c.world.turniere.iter().any(|x| x.jahr == j && Some(x.name.as_str()) == w["name"].as_str()) { j += rh; }
-        kommend.push((j, w["name"].as_str().unwrap_or("").to_string()));
+        let jung = kz.starts_with(crate::id("u2")) || kz == "olympia";
+        let fmt = w["format"].as_str().unwrap_or("");
+        jung == u21 && (fmt == "gruppen_ko" || kz == "nations_league")
+    }).collect()
+}
+
+/// Nationalteams › Wettbewerbe (and the same for the U21): a dropdown with the tournaments; the next edition with its
+/// groups once drawn (or the teams it would take today), and the winners so far. The Nations League shows its groups.
+pub(super) fn nt_wettbewerbe(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
+    let t = crate::inhalt::t;
+    let liste = wettbewerbe(u21);
+    if liste.is_empty() { return; }
+    let k = u21 as usize;
+    let wahl = v.nt_wb[k].min(liste.len() - 1);
+    let felder = vec![Auswahl { r: Rect::new(x0() + 4.0, Y0, 420.0, 40.0), titel: t("zentrale.wettbewerbe").into(), items: liste.iter().map(|w| w["name"].as_str().unwrap_or("").to_string()).collect(), sel: wahl }];
+    if let Some((_, i)) = auswahl_vorher(ui, v, &felder) { v.nt_wb[k] = i; }
+    let w = liste[v.nt_wb[k].min(liste.len() - 1)].clone();
+    let name = w["name"].as_str().unwrap_or("").to_string();
+    let kz = w["kuerzel"].as_str().unwrap_or("");
+    let top = Y0 + 54.0;
+    if kz == "nations_league" { nl_seite(ui, v, c, top); auswahl_zeichnen(ui, v, &felder); return; }
+    let h = hoehe() - top - 16.0;
+    let lw = cbreite() * 0.62;
+    let (l, r) = (Rect::new(x0() + 4.0, top, lw, h), Rect::new(x0() + lw + 16.0, top, cbreite() - lw - 12.0, h));
+    // the next edition
+    let (jahr, _, _) = crate::date::ymd(c.world.season, c.world.day);
+    let (erst, rh) = (w["erstes_jahr"].as_i64().unwrap_or(0) as i32, w["rhythmus"].as_i64().unwrap_or(4).max(1) as i32);
+    let mut j = erst.max(jahr);
+    while (j - erst) % rh != 0 { j += 1; }
+    if c.world.turniere.iter().any(|x| x.jahr == j && x.name == name) { j += rh; }
+    let vb = w["verband"].as_str().unwrap_or("FIFA").to_string(); // roh
+    let teams = w["teams"].as_u64().unwrap_or(16) as usize;
+    ui.card_titled(l, &crate::tf!("ui.nt.wb_naechste", name.clone(), j), Theme::akzent());
+    ui.text(&crate::tf!("ui.nt.wb_fakten", vb.clone(), teams, rh), l.x + 16.0, l.y + 62.0, 14.0, Theme::text2());
+    let eigene: Vec<u16> = c.squad().into_iter().map(|p| c.world.players[p].nat).collect();
+    let gruppen: Option<Vec<Vec<u16>>> = c.world.turnier_lose.iter().find(|x| x.0 == name && x.1 == j).map(|x| x.2.clone());
+    let nat_zeile = |ui: &Ui, n: u16, x: f32, y: f32, w: f32| {
+        if eigene.contains(&n) { rrect(x - 4.0, y - 16.0, w, 22.0, 5.0, alpha(Theme::akzent(), 0.16)); }
+        ui.text(&ui.fit(&crate::nationen::name_anzeige(&c.world, n), 14.0, w - 10.0), x, y, 14.0, Theme::text());
+    };
+    match gruppen {
+        Some(g) => {
+            // the drawn groups, four columns
+            let sp = 4usize;
+            let gw = (l.w - 32.0) / sp as f32;
+            for (i, gr) in g.iter().enumerate() {
+                let (gx, gy) = (l.x + 16.0 + (i % sp) as f32 * gw, l.y + 96.0 + (i / sp) as f32 * 118.0);
+                if gy > l.y + l.h - 100.0 { break; }
+                ui.text_semi(&crate::tf!("ui.nt.gruppe_kurz", ((b'A' + i as u8) as char).to_string()), gx, gy, 13.0, Theme::akzent());
+                for (z, &n) in gr.iter().enumerate() { nat_zeile(ui, n, gx, gy + 22.0 + z as f32 * 22.0, gw - 8.0); }
+            }
+        }
+        None => {
+            // not drawn yet: who would be there today, by ranking (A) or by the U21 squads' strength
+            ui.paragraph(t("ui.nt.wb_noch_nicht"), l.x + 16.0, l.y + 92.0, 14.0, l.w - 32.0, Theme::text2());
+            let mut nats: Vec<(u16, f32)> = c.world.nationalteams.iter().map(|x| x.nat).filter(|&n| (vb == "FIFA" || crate::nationalteams::verband(n) == vb) && !crate::nationen::name(&c.world, n).is_empty()).map(|n| (n, if u21 { u21_staerke(c, n) } else { c.world.fifa_punkte(n) })).collect();
+            nats.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+            nats.truncate(teams);
+            let sp = 3usize;
+            let zeilen = nats.len().div_ceil(sp).max(1);
+            let cw = (l.w - 32.0) / sp as f32;
+            for (i, (n, _)) in nats.iter().enumerate() {
+                let (x, y) = (l.x + 16.0 + (i / zeilen) as f32 * cw, l.y + 140.0 + (i % zeilen) as f32 * 22.0);
+                if y > l.y + l.h - 10.0 { continue; }
+                ui.text(&format!("{}.", i + 1), x, y, 12.0, Theme::gedaempft());
+                nat_zeile(ui, *n, x + 30.0, y, cw - 36.0);
+            }
+        }
     }
-    kommend.sort();
-    let mut y = r.y + 60.0;
-    ui.text_semi(t("ui.nt.kommend"), r.x + 14.0, y, 14.0, Theme::akzent());
-    y += 22.0;
-    for (j, n) in kommend.iter().take(6) { ui.text(&format!("{j} · {n}"), r.x + 14.0, y, 14.0, Theme::text()); y += 20.0; }
-    y += 14.0;
-    ui.text_semi(t("ui.nt.geschichte"), r.x + 14.0, y, 14.0, Theme::akzent());
-    y += 22.0;
-    if c.world.turniere.is_empty() { ui.text(t("ui.cup.keine"), r.x + 14.0, y, 14.0, Theme::gedaempft()); }
-    for x in c.world.turniere.iter().rev() {
+    if u21 { ui.paragraph(t("ui.nt.u21_noch_nicht_gespielt"), l.x + 16.0, l.y + l.h - 30.0, 13.0, l.w - 32.0, Theme::gedaempft()); }
+    // the winners so far
+    ui.card_titled(r, t("ui.nt.geschichte"), Theme::gold());
+    let mut y = r.y + 62.0;
+    let sieger: Vec<_> = c.world.turniere.iter().rev().filter(|x| x.name == name).collect();
+    if sieger.is_empty() { ui.text(t("ui.cup.keine"), r.x + 16.0, y, 14.0, Theme::gedaempft()); }
+    for x in sieger {
         if y > r.y + r.h - 12.0 { break; }
-        ui.text(&ui.fit(&crate::tf!("ui.nt.sieger_zeile", x.jahr, x.name.clone(), crate::nationen::name_anzeige(&c.world, x.sieger)), 14.0, r.w - 28.0), r.x + 14.0, y, 14.0, Theme::text());
-        y += 20.0;
+        ui.text_semi(&format!("{}", x.jahr), r.x + 16.0, y, 14.0, Theme::akzent());
+        ui.text(&ui.fit(&crate::nationen::name_anzeige(&c.world, x.sieger), 14.0, r.w * 0.45), r.x + 70.0, y, 14.0, Theme::text());
+        if x.zweiter > 0 { ui.text(&ui.fit(&crate::tf!("ui.nt.wb_finale_gegen", crate::nationen::name_anzeige(&c.world, x.zweiter)), 12.0, r.w * 0.4), r.x + r.w * 0.58, y, 12.0, Theme::text2()); }
+        y += 24.0;
     }
+    auswahl_zeichnen(ui, v, &felder);
+}
+/// The strength of a nation's U21 squad: the mean of its best eleven.
+fn u21_staerke(c: &Career, n: u16) -> f32 {
+    let Some(t) = c.world.nationalteams.iter().find(|x| x.nat == n) else { return 0.0 };
+    let mut o: Vec<f32> = t.u21.iter().map(|&p| c.world.players[p].ovr).collect();
+    o.sort_by(|a, b| b.partial_cmp(a).unwrap());
+    o.iter().take(11).sum::<f32>() / 11.0f32.min(o.len().max(1) as f32)
 }
 
 /// Nationalteams › Länder, built like the club page (Fabian 23.11.): the ranking on the left, on the right the nation's
 /// hero with facts, the coach and his philosophy, titles and the squad by lines.
-fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
+fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     let t = crate::inhalt::t;
     let h = hoehe() - Y0 - 16.0;
     let lw = (cbreite() * 0.30).max(280.0);
@@ -111,15 +154,18 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.card(r);
     let farbe = macroquad::color::hsl_to_rgb((wahl as f32 * 0.137).fract(), 0.55, 0.32);
     let hero = Rect::new(r.x, r.y, r.w, 170.0);
-    gradient_h(hero.x, hero.y, hero.w, hero.h, farbe, alpha(farbe, 0.7));
+    // the home ground of the national team, like the club page (Wikidata: the team's home venue)
+    let bild = ui.stadion_bild(hero, 0xFFFF_0000 | wahl as u32, &format!("{} national football team", crate::nationen::englisch(&crate::nationen::name(&c.world, wahl)))); // roh
+    gradient_h(hero.x, hero.y, hero.w, hero.h, alpha(farbe, if bild { 0.96 } else { 1.0 }), alpha(farbe, if bild { 0.25 } else { 0.7 }));
     let weiss = hex(0xffffff);
     let name = crate::nationen::name_anzeige(&c.world, wahl);
     let rang = weltrang[&wahl];
-    ui.title(&ui.fit(&name, 36.0, hero.w - 40.0), hero.x + 24.0, hero.y + 62.0, 36.0, weiss);
+    let titel_name = if u21 { crate::tf!("ui.nt.u21_name", name.clone()) } else { name.clone() };
+    ui.title(&ui.fit(&titel_name, 36.0, hero.w - 40.0), hero.x + 24.0, hero.y + 62.0, 36.0, weiss);
     let team = c.world.nationalteams.iter().find(|x| x.nat == wahl).cloned().unwrap_or_default();
     ui.text(&crate::tf!("ui.nt.held_zeile", crate::nationalteams::verband(wahl), rang, format!("{:.0}", c.world.fifa_punkte(wahl)), stufe_wort(c.world.nat_staerke(wahl))), hero.x + 24.0, hero.y + 92.0, 17.0, alpha(weiss, 0.9));
     let titel = c.world.turniere.iter().filter(|x| x.sieger == wahl).count();
-    let chips = [crate::tf!("ui.nt.chip_bilanz", team.spiele, team.siege, team.remis, team.spiele.saturating_sub(team.siege + team.remis)), crate::tf!("ui.nt.chip_titel", titel), crate::tf!("ui.nt.chip_kader", team.kader.len())];
+    let chips = [crate::tf!("ui.nt.chip_bilanz", team.spiele, team.siege, team.remis, team.spiele.saturating_sub(team.siege + team.remis)), crate::tf!("ui.nt.chip_titel", titel), crate::tf!("ui.nt.chip_kader", if u21 { team.u21.len() } else { team.kader.len() })];
     let mut cx = hero.x + 24.0;
     for ch in chips { let w = ui.measure(&ch, 14.0) + 20.0; rrect(cx, hero.y + 114.0, w, 26.0, 13.0, alpha(BLACK, 0.35)); ui.text(&ch, cx + 10.0, hero.y + 132.0, 14.0, weiss); cx += w + 8.0; }
     let sp = r.w * 0.42;
@@ -128,10 +174,12 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the coach and what he looks for (Teil 2.2)
     let tr = crate::nationalteams::trainer(&c.world, wahl);
     let mut y = links.y;
-    ui.text_semi(&t("ui.verein.trainer").to_uppercase(), links.x, y + 12.0, 13.0, Theme::akzent());
-    ui.text_semi(if tr.name.is_empty() { t("ui.nt.trainer_unbekannt") } else { &tr.name }, links.x, y + 36.0, 16.0, Theme::text());
+    ui.text_semi(&t(if u21 { "ui.nt.u21_trainer" } else { "ui.verein.trainer" }).to_uppercase(), links.x, y + 12.0, 13.0, Theme::akzent());
+    let tn = if u21 { u21_trainer(c, wahl) } else { tr.name.clone() };
+    ui.text_semi(if tn.is_empty() { t("ui.nt.trainer_unbekannt") } else { &tn }, links.x, y + 36.0, 16.0, Theme::text());
     y += 50.0;
-    for (k, w) in [("treue", tr.treue), ("form", tr.form), ("spielzeit", tr.spielzeit), ("jugend", tr.jugend), ("liga", tr.liga), ("disziplin", tr.disziplin)] { // roh
+    if u21 { y = ui.paragraph(t("ui.nt.u21_philosophie"), links.x, y + 12.0, 13.0, links.w, Theme::text2()); }
+    for (k, w) in if u21 { vec![] } else { vec![("treue", tr.treue), ("form", tr.form), ("spielzeit", tr.spielzeit), ("jugend", tr.jugend), ("liga", tr.liga), ("disziplin", tr.disziplin)] } { // roh
         ui.text(t(&format!("ui.nt.phil.{k}")), links.x, y + 12.0, 13.0, Theme::text2());
         ui.bar(links.x + links.w * 0.45, y + 4.0, links.w * 0.55, 8.0, w, Theme::akzent());
         y += 22.0;
@@ -144,8 +192,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     for x in erfolge { if y > links.y + links.h - 20.0 { break; } ui.text(&ui.fit(&crate::tf!(if x.sieger == wahl { "ui.nt.erfolg_sieg" } else { "ui.nt.erfolg_finale" }, x.jahr, x.name.clone()), 14.0, links.w), links.x, y + 6.0, 14.0, Theme::text()); y += 20.0; }
     // the squad by lines, own players marked; a click opens the profile
     ui.text_semi(&t("ui.nt.aktueller_kader").to_uppercase(), rechts.x, rechts.y + 12.0, 13.0, Theme::akzent());
-    if let Some(i) = ui.segment(Rect::new(rechts.x + rechts.w - 200.0, rechts.y - 4.0, 200.0, 26.0), &[t("ui.nt.a_team"), t("ui.nt.u21")], v.nt_u21) { v.nt_u21 = i; }
-    let mut kader = if v.nt_u21 == 1 { team.u21.clone() } else { team.kader.clone() };
+    let mut kader = if u21 { team.u21.clone() } else { team.kader.clone() };
     kader.sort_by(|a, b| (part_of(&c.world.players[*a].pos), -(c.world.players[*a].ovr as i32)).cmp(&(part_of(&c.world.players[*b].pos), -(c.world.players[*b].ovr as i32))));
     if kader.is_empty() { ui.paragraph(t("ui.nt.kein_kader"), rechts.x, rechts.y + 40.0, 14.0, rechts.w, Theme::text2()); }
     // column heads, and a gap with the line's name between keepers, defence, midfield and attack
@@ -179,9 +226,9 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 /// The Nations League (Fabian 24.11.): every group of the chosen league with its table and the results by matchday;
 /// nations with our players marked, their squad of the last window as faces.
-fn nl_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
+fn nl_seite(ui: &mut Ui, v: &mut View, c: &mut Career, top: f32) {
     use crate::inhalt::t;
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, top, cbreite(), hoehe() - top - 16.0);
     if c.world.nl.is_empty() { ui.card_titled(r, t("ui.nl.seite"), Theme::akzent()); ui.text(t("ui.nl.noch_nicht"), r.x + 16.0, r.y + 64.0, 15.0, Theme::text2()); return; }
     let ligen = ["A", "B", "C", "D"];
     let n_ligen = c.world.nl.iter().map(|g| g.liga as usize + 1).max().unwrap_or(1);

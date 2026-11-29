@@ -1051,12 +1051,20 @@ pub fn module_pruefen(s: &Path, assets: &Path, karriere: &Path, reparieren: bool
     for (rel, name) in MODULE {
         let p = s.join(rel);
         let Ok(b) = std::fs::read(&p) else { out.push(format!("{rel} fehlt")); continue };
-        if crate::fl27::von_uns(&String::from_utf8_lossy(&b)) { continue; }
+        if crate::fl27::von_uns(&String::from_utf8_lossy(&b)) {
+            // an older CalcioM addition: the function gets the home stadium fallback (29.11.), the rest stays
+            if let Some(t) = (name == "stadiums").then(|| stadion_auffrischen(&String::from_utf8_lossy(&b))).flatten() { // roh
+                let sich = karriere.join("sicherungen").join(format!("{name}.lua.{}", stamp()));
+                let ok = reparieren && std::fs::create_dir_all(sich.parent().unwrap()).and_then(|_| std::fs::write(&sich, &b)).is_ok() && atomic_write(&p, t.as_bytes()).is_ok();
+                out.push(if ok { format!("{rel}: Heimstadion-Regel ergänzt") } else { format!("{rel}: Heimstadion-Regel fehlt") });
+            }
+            continue;
+        }
         let orig = std::fs::read_to_string(assets.join(format!("module/{name}.lua.orig.sha256"))).unwrap_or_default();
         // beta 23.11.: other packs ship a different stadiums.lua; the public release has no copy of the original at all
         // (export.sh): the addition goes in at its anchors either way, the copy is only the last resort
         let angepasst = (name == "stadiums").then(|| stadion_einsetzen(&String::from_utf8_lossy(&b))).flatten(); // roh
-        if sha256_hex(&b) != orig.trim() && angepasst.is_none() { out.push(format!("{rel}: Ergänzung fehlt und die Datei weicht ab; die Partie startet normal, nur ohne PES-M-Vorgabe")); continue; }
+        if sha256_hex(&b) != orig.trim() && angepasst.is_none() { out.push(format!("{rel}: Ergänzung fehlt und die Datei weicht ab; die Partie startet normal, nur ohne CalcioM-Vorgabe")); continue; }
         if !reparieren { out.push(format!("{rel}: Ergänzung fehlt")); continue; }
         let sich = karriere.join("sicherungen").join(format!("{name}.lua.{}", stamp()));
         let neu = match angepasst { Some(t) => Ok(t.into_bytes()), None => std::fs::read(assets.join(format!("module/{name}.lua"))).map_err(|e| e.to_string()) };
@@ -1066,13 +1074,28 @@ pub fn module_pruefen(s: &Path, assets: &Path, karriere: &Path, reparieren: bool
     }
     out
 }
+/// An older CalcioM pesm_stadion (before 29.11.) replaced by the current one (home stadium without a preset); None when
+/// it is current already or not found.
+pub fn stadion_auffrischen(t: &str) -> Option<String> {
+    let nl = if t.contains("\r\n") { "\r\n" } else { "\n" };
+    if t.contains("CalcioM 29.11.") { return None; }
+    let z: Vec<&str> = t.split(nl).collect();
+    let von = z.iter().position(|l| l.starts_with("-- CalcioM: Stadion-Vorgabe"))?;
+    let bis = von + z[von..].iter().position(|l| *l == "end")?;
+    let neu = stadion_einsetzen_funk(nl);
+    let mut o: Vec<String> = z[..von].iter().map(|s| s.to_string()).collect();
+    o.extend(neu.split(nl).map(str::to_string).take(neu.split(nl).count() - 2));
+    o.extend(z[bis + 1..].iter().map(|s| s.to_string()));
+    Some(o.join(nl))
+}
 /// The CalcioM stadium preset put into any stadiums.lua at its anchors: the function before get_new_stadium_path and
 /// the exhibition branch (tid 65535) in both places that pick the stadium. None when an anchor is missing.
+fn stadion_einsetzen_funk(nl: &str) -> String {
+    ["-- CalcioM: Stadion-Vorgabe fuer Freundschaftsspiele aus flw\\stadion.txt.", "-- CalcioM 29.11.: ohne Vorgabe immer das Heimstadion des Heimteams aus map_teams.txt.", "local function pesm_stadion(ctx)", "    local f = io.open((ctx.sider_dir or \"\") .. \"flw\\\\stadion.txt\", \"r\")", "    if f then", "        local t = trim(f:read(\"*l\") or \"\")", "        f:close()", "        if t ~= \"\" then", "            local s = string.lower(t)", "            for i, row in ipairs(all_stadiums_map) do", "                if string.lower(row[2] or \"\") == s or string.lower(row[3] or \"\") == s then", "                    return i", "                end", "            end", "            log(\"CalcioM: Stadion-Vorgabe nicht gefunden: \" .. t)", "        end", "    end", "    local h = ctx.home_team and team_assignment_map[ctx.home_team]", "    h = h and (h[random_num_team or 1] or h[1])", "    if not h then return nil end", "    for i, row in ipairs(all_stadiums_map) do", "        if string.lower(row[3] or \"\") == string.lower(h[3] or \"\") then", "            return i", "        end", "    end", "    return nil", "end", "", ""].join(nl) // roh
+}
 pub fn stadion_einsetzen(t: &str) -> Option<String> {
     let nl = if t.contains("\r\n") { "\r\n" } else { "\n" };
-    let funk = ["-- CalcioM: Stadion-Vorgabe fuer Freundschaftsspiele aus flw\\stadion.txt.", "local function pesm_stadion(ctx)", "    local f = io.open((ctx.sider_dir or \"\") .. \"flw\\\\stadion.txt\", \"r\")", "    if not f then return nil end",
-        "    local t = trim(f:read(\"*l\") or \"\")", "    f:close()", "    if t == \"\" then return nil end", "    local s = string.lower(t)", "    for i, row in ipairs(all_stadiums_map) do",
-        "        if string.lower(row[2] or \"\") == s or string.lower(row[3] or \"\") == s then", "            return i", "        end", "    end", "    log(\"CalcioM: Stadion-Vorgabe nicht gefunden: \" .. t)", "    return nil", "end", "", ""].join(nl); // roh
+    let funk = stadion_einsetzen_funk(nl);
     let anker = "local function get_new_stadium_path(ctx)"; // roh
     if t.matches(anker).count() != 1 || !t.contains("trim(") { return None; } // roh
     // the two places: "if tid == 65535 then" followed by the manual-selection line
@@ -1196,11 +1219,16 @@ pub fn flow_umleiten(t: &str, ev: &str, to: &str) -> Option<String> {
 /// the rules: vl/em (extra time, penalties), finale=1 or mi=52 (semi-final: the mods' final look and full stands),
 /// ast=1 (the players press "Kick-off" themselves; the side selection stays for the controllers anyway).
 /// The module marks it "# benutzt" after the start, so the next plain start goes to the main menu.
+/// CalcioM's kit choice before the match (kick-off screen, direct start): off until it works for every team (Fabian 29.11.).
+pub const TRIKOTWAHL: bool = false;
 pub fn direktmatch_zeile(heim: u32, gast: u32, kits: (u8, u8), minuten: u8, vl: bool, em: bool, runde: Option<u8>, schnell: bool) -> String {
     let r = match runde { Some(53) => " finale=1".to_string(), Some(m) => format!(" mi={m}"), None => String::new() }; // roh
     let s = if schnell { " schnell=1" } else { "" }; // roh
     // edit=0: FL27 starts without its edit data, so the career database is what it plays with (Fabian 26.11.)
-    format!("{heim} {gast} {} {} {minuten} menue vl={} em={}{r} ast=1 edit=0{s}", kits.0, kits.1, vl as u8, em as u8) // roh
+    // kit=0 (Fabian 29.11.): the kits are picked in FL27 again, the module leaves them alone (standard teams' kits are
+    // not in the kitserver); with CalcioM's kit choice back on, kit=1
+    let k = if TRIKOTWAHL { "" } else { " kit=0" }; // roh
+    format!("{heim} {gast} {} {} {minuten} menue vl={} em={}{r} ast=1 edit=0{s}{k}", kits.0, kits.1, vl as u8, em as u8) // roh
 }
 /// Quick start: FL27 waits at the side selection, so its window comes to the front once the next match is written.
 pub fn fenster_nach_vorne() {
@@ -1362,8 +1390,76 @@ pub fn spiel_starten() -> Result<&'static str, String> {
         los(exe)?;
         return Ok("FL27 startet über sider.exe …");
     }
+    // Linux (Fabian 28.11.): through the Steam shortcut when there is one (Steam Input, overlay), else Lutris directly.
+    // CALCIOM_FL27_START=lutris or =steam overrides the choice.
     #[allow(unreachable_code)]
-    lutris_starten().map(|_| "FL27 startet über Lutris …")
+    {
+        let wahl = std::env::var("CALCIOM_FL27_START").unwrap_or_default().to_ascii_lowercase();
+        if wahl != "lutris" {
+            match steam_verknuepfung() {
+                Some(id) => match steam_starten(id) { Ok(()) => return Ok("FL27 startet über Steam …"), Err(e) => log(&e) },
+                None if wahl == "steam" => log("Keine Steam-Verknüpfung für FL27 gefunden, Start über Lutris"),
+                None => {}
+            }
+        }
+        lutris_starten().map(|_| "FL27 startet über Lutris …")
+    }
+}
+/// The appid of a Steam shortcut ("non-Steam game") that starts FL27: name "Football Life 27/2027", or the game's exe or its
+/// Lutris game in the target or launch options. Read from every userdata/*/config/shortcuts.vdf.
+pub fn steam_verknuepfung() -> Option<u32> {
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    let slug = lutris_slug();
+    for basis in [".local/share/Steam/userdata", ".steam/steam/userdata"] {
+        for u in std::fs::read_dir(home.join(basis)).into_iter().flatten().flatten() {
+            let Ok(d) = std::fs::read(u.path().join("config/shortcuts.vdf")) else { continue };
+            if let Some(id) = shortcuts_vdf(&d).into_iter().find(|e| ist_fl27_verknuepfung(e, slug.as_deref())).map(|e| e.0) { return Some(id); }
+        }
+    }
+    None
+}
+/// (appid, AppName, Exe, LaunchOptions) of each entry of a binary shortcuts.vdf (0x00 map, 0x01 string, 0x02 u32, 0x08 end).
+pub fn shortcuts_vdf(d: &[u8]) -> Vec<(u32, String, String, String)> {
+    let mut out = vec![];
+    let (mut i, mut tiefe) = (0usize, 0usize);
+    let mut e = (0u32, String::new(), String::new(), String::new());
+    let cstr = |i: &mut usize| -> Option<String> { let n = d.get(*i..)?.iter().position(|&b| b == 0)?; let s = String::from_utf8_lossy(&d[*i..*i + n]).into_owned(); *i += n + 1; Some(s) };
+    while i < d.len() {
+        let t = d[i];
+        i += 1;
+        if t == 0x08 { if tiefe == 2 { out.push(std::mem::take(&mut e)); } tiefe = tiefe.saturating_sub(1); continue; }
+        let Some(k) = cstr(&mut i) else { break };
+        match t {
+            0x00 => tiefe += 1,
+            0x01 => { let Some(v) = cstr(&mut i) else { break }; if tiefe == 2 { match k.to_ascii_lowercase().as_str() { "appname" => e.1 = v, "exe" => e.2 = v, "launchoptions" => e.3 = v, _ => {} } } }
+            0x02 => { let Some(b) = d.get(i..i + 4) else { break }; if tiefe == 2 && k.eq_ignore_ascii_case("appid") { e.0 = u32::from_le_bytes([b[0], b[1], b[2], b[3]]); } i += 4; }
+            _ => break,
+        }
+    }
+    out
+}
+fn ist_fl27_verknuepfung(e: &(u32, String, String, String), slug: Option<&str>) -> bool {
+    let n = e.1.to_ascii_lowercase();
+    let ziel = format!("{} {}", e.2, e.3).to_ascii_lowercase();
+    e.0 != 0 && ((n.contains("football life") && (n.contains("27") || n.contains("2027"))) || ziel.contains(&EXE.to_ascii_lowercase())
+        || ziel.contains(&format!("rungameid/{LUTRIS_ID}")) || slug.map_or(false, |s| ziel.contains(&format!("rungame/{s}"))))
+}
+/// FL27's Lutris slug: the file name of its games/*.yml without the trailing "-<number>".
+fn lutris_slug() -> Option<String> {
+    let dir = PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".local/share/lutris/games");
+    let spiel = spielordner();
+    std::fs::read_dir(dir).ok()?.flatten().find_map(|e| {
+        let (_, wd, exe, _) = lutris_yml(&std::fs::read_to_string(e.path()).ok()?);
+        let passt = wd.as_deref().map_or(false, |w| Path::new(w) == spiel) || exe.as_deref().map_or(false, |x| Path::new(x).starts_with(&spiel));
+        passt.then(|| { let n = e.path().file_stem()?.to_string_lossy().into_owned(); Some(n.rsplit_once('-').filter(|(_, z)| z.chars().all(|c| c.is_ascii_digit())).map_or(n.clone(), |(a, _)| a.to_string())) }).flatten()
+    })
+}
+/// Starts a Steam shortcut: steam://rungameid/ with the 64-bit id (appid << 32 | 0x02000000).
+fn steam_starten(appid: u32) -> Result<(), String> {
+    let url = format!("steam://rungameid/{}", (appid as u64) << 32 | 0x0200_0000);
+    std::process::Command::new("setsid").args(["steam", &url])
+        .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
+        .spawn().map(|_| ()).map_err(|e| format!("Steam lässt sich nicht starten: {e}"))
 }
 pub fn lutris_starten() -> Result<(), String> {
     if testmodus() { return Err("Testmodus: FL27 wird nicht gestartet.".into()); }
@@ -1562,7 +1658,7 @@ impl SpielDoc {
             "meta": {"home": self.home, "away": self.away, "modul": "speicher"},
             "endstand": {"home": self.hg, "away": self.ag, "quelle": "speicher", "konfidenz": 100},
             "aufstellung": {"home": kennung(&self.st).0, "away": kennung(&self.st).1, "quelle": "speicher"},
-            "ereignisse": ev, "statistik": {"quelle": "speicher", "werte": werte, "spieler": spieler, "warn": ["Ballbesitz fehlt (nicht im Speicherblock)", "xG einfach (ohne Schussort)"]}})
+            "ereignisse": ev, "statistik": {"quelle": "speicher", "werte": werte, "spieler": spieler, "warn": ["Ballbesitz aus Ballkontakten (nicht im Speicherblock)", "xG einfach (ohne Schussort)"]}})
     }
 }
 
@@ -1880,14 +1976,34 @@ mod t {
         let _ = std::fs::remove_dir_all(&s);
     }
     #[test]
+    fn steam_verknuepfung_lesen() {
+        // a binary shortcuts.vdf like Steam's: Crimson Desert, then FL27 through Lutris
+        let mut d = b"\x00shortcuts\x00".to_vec();
+        for (n, (id, name, ziel)) in [(7u32, "Crimson Desert", "lutris:rungame/crimson-desert"), (0xc28912ef, "Football Life 27", "lutris:rungame/sp-football-life-27")].iter().enumerate() {
+            d.extend(format!("\x00{n}\x00").bytes());
+            d.extend(b"\x02appid\x00"); d.extend(id.to_le_bytes());
+            d.extend(format!("\x01AppName\x00{name}\x00\x01Exe\x00lutris\x00\x01LaunchOptions\x00{ziel}\x00").bytes());
+            d.extend(b"\x00tags\x00\x08\x08");
+        }
+        d.extend(b"\x08\x08");
+        let v = shortcuts_vdf(&d);
+        assert_eq!(v.len(), 2, "{v:?}");
+        assert_eq!(v[1], (0xc28912ef, "Football Life 27".into(), "lutris".into(), "lutris:rungame/sp-football-life-27".into()));
+        assert!(!ist_fl27_verknuepfung(&v[0], None) && ist_fl27_verknuepfung(&v[1], None));
+        let mut f = v[1].clone(); f.1 = "Fussball".into();
+        assert!(ist_fl27_verknuepfung(&f, Some("sp-football-life-27")), "found by the Lutris game alone");
+        assert_eq!((0xc28912efu64) << 32 | 0x0200_0000, 14017756132907417600);
+        if let Some(id) = steam_verknuepfung() { assert_ne!(id, 0, "this machine: {id:#x}"); }
+    }
+    #[test]
     fn fl27_beenden_nur_im_prefix() {
-        let yml = "game:\n  exe: /g/FL_2027.bat\n  prefix: /mnt/GAMES/sp-football-life-2026\n  working_dir: /g\nsystem:\n  env:\n    X: '1'\nwine:\n  version: system\n";
-        assert_eq!(lutris_yml(yml), (Some("/mnt/GAMES/sp-football-life-2026".into()), Some("/g".into()), Some("/g/FL_2027.bat".into()), Some("system".into())));
-        let p = Path::new("/mnt/GAMES/sp-football-life-2026");
-        assert!(im_prefix(b"A=1\0WINEPREFIX=/mnt/GAMES/sp-football-life-2026\0B=2\0", p));
+        let yml = "game:\n  exe: /g/FL_2027.bat\n  prefix: /mnt/GAMES/sp-football-life-2027\n  working_dir: /g\nsystem:\n  env:\n    X: '1'\nwine:\n  version: system\n";
+        assert_eq!(lutris_yml(yml), (Some("/mnt/GAMES/sp-football-life-2027".into()), Some("/g".into()), Some("/g/FL_2027.bat".into()), Some("system".into())));
+        let p = Path::new("/mnt/GAMES/sp-football-life-2027");
+        assert!(im_prefix(b"A=1\0WINEPREFIX=/mnt/GAMES/sp-football-life-2027\0B=2\0", p));
         assert!(!im_prefix(b"WINEPREFIX=/mnt/GAMES/Crimson Desert\0", p), "other Wine games are left alone");
         assert!(!im_prefix(b"HOME=/x\0", p), "without WINEPREFIX nothing is ended");
-        if let Ok(l) = lutris_spiel() { assert_eq!(l.prefix, PathBuf::from("/mnt/GAMES/sp-football-life-2026"), "read from the Lutris game configuration"); }
+        if let Ok(l) = lutris_spiel() { assert_eq!(l.prefix, PathBuf::from("/mnt/GAMES/sp-football-life-2027"), "read from the Lutris game configuration"); }
     }
     #[test]
     fn wappen_namen_mit_varianten_und_dds() {
@@ -1900,7 +2016,7 @@ mod t {
     }
     #[test]
     fn wappen_und_logos_aus_der_welt() {
-        let w = PathBuf::from("/mnt/GAMES/sp-football-life-2026/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        let w = PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
         if !echte_welt(&w) { return; }
         let b = bilder_index(&w, w.parent().unwrap().parent().unwrap());
         let e = b.verein.get(&71581).and_then(|q| q.datei()).expect("e_071581 in the world folder");
@@ -1952,6 +2068,12 @@ mod t {
             assert!(ok, "invalid Lua");
         }
         assert!(stadion_einsetzen("print(1)").is_none(), "no anchors: leave it");
+        // an install with the addition before 29.11. gets the home stadium fallback, once
+        let alt = neu.replace(&stadion_einsetzen_funk(nl), "-- CalcioM: Stadion-Vorgabe alt\r\nlocal function pesm_stadion(ctx)\r\n    return nil\r\nend\r\n\r\n");
+        assert!(alt.contains("Stadion-Vorgabe alt"), "old function in place");
+        let frisch = stadion_auffrischen(&alt).expect("refreshed");
+        assert!(frisch.contains("CalcioM 29.11.") && !frisch.contains("Stadion-Vorgabe alt") && frisch.contains("local function get_new_stadium_path"));
+        assert!(stadion_auffrischen(&frisch).is_none());
     }
 
 

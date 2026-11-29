@@ -32,6 +32,7 @@ impl Career {
                         };
                         let cn = self.world.clubs[c].name.clone();
                         self.news(&crate::tf!("tb.ereignis.verpflichtet", cn, neu), crate::inhalt::t("tb.grund.interim"));
+                        self.wg_neuer_trainer(c);
                         self.world.clubs[c].ki_bis = 0;
                     }
                     continue;
