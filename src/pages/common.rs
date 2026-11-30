@@ -11,7 +11,7 @@ pub const Y0: f32 = 244.0;
 pub enum Page {
     Uebersicht, Posteingang, Kalender, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
     Transfermarkt, Verhandlungen, Vertraege, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
-    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Entwicklung, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe,
+    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Entwicklung, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Kits,
 }
 
 /// The side menu: group → main pages → their tabs. Every page keeps its id (links from the inbox, ticker and so on
@@ -22,6 +22,8 @@ pub const MENU: [(&str, &[Haupt]); 8] = [
     ("ui.pages.mannschaft", &[("zentrale.k.kader", &[(Page::Kader, "zentrale.k.kader"), (Page::ZweiteMannschaft, "ui.game.zweite_mannschaft"), (Page::Kooperationen, "ui.farm.kooperationen"), (Page::Kaderplanung, "aktion.kaderplanung"), (Page::Kadermeldung, "ui.meldung.seite"), (Page::Vergleich, "menu.spielervergleich.titel")]),
         ("gb2.reiter.taktik", &[(Page::Aufstellung, "aktion.aufstellung"), (Page::Vorbereitung, "ui.pages.spielvorbereitung"), (Page::Analyse, "menu.analyse.titel")]),
         ("vg.pg.dim.kabine", &[(Page::Kabine, "vg.pg.dim.kabine")]),
+        // KIT (dcMario83): the club's kits in 3D and the PES Kit Studio editor (kitstudio.rs)
+        ("kit.menu", &[(Page::Kits, "kit.menu")]),
         ("status.training", &[(Page::Training, "status.training"), (Page::Entwicklung, "profil.entwicklung_verlauf"), (Page::Medizin, "kachel.medizin")])]),
     ("ui.pages.markt", &[("bereich.transfers", &[(Page::Transfermarkt, "ux.abschnitt.markt"), (Page::Verhandlungen, "ux.abschnitt.verhandlungen"), (Page::Vertraege, "as.reiter.vertraege"), (Page::Merkliste, "aka.pille.merkliste")]), ("profil.teil.8", &[(Page::Scouting, "profil.teil.8")])]),
     ("ui.pages.jugend", &[("aka.gruppe.akademie", &[(Page::Akademie, "aka.gruppe.akademie"), (Page::Jugendnetz, "ui.main.jugendnetz")])]),

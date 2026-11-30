@@ -19,6 +19,7 @@ mod kabine;
 mod kader;
 mod kaderplanung;
 mod kalender;
+mod kits;
 mod live;
 mod manager;
 mod medizin;
@@ -59,6 +60,7 @@ use kabine::*;
 use kader::*;
 use kaderplanung::*;
 use kalender::*;
+use kits::*;
 pub use live::*;
 use manager::*;
 use medizin::*;
@@ -159,6 +161,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Jugendnetz => jugendnetz(ui, v, c),
         Page::Merkliste => merkliste(ui, v, c),
         Page::Trainerteam => trainerteam(ui, v, c),
+        Page::Kits => kits_seite(ui, v, c),
     }
 }
 
