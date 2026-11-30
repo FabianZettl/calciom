@@ -102,6 +102,7 @@ mod nationalteams;
 mod livepatch;
 mod praesidium;
 mod handy;
+mod kitstudio;
 mod taktikwirkung;
 mod neubau;
 mod prognose;
@@ -216,6 +217,7 @@ fn stage_text(v: &View) -> (&'static str, &'static str, &'static str) {
         Page::Jugendnetz => (crate::inhalt::t("profil.jugend"), crate::inhalt::t("ui.main.jugendnetz"), crate::inhalt::t("ui.main.wo_wachsen_die_talente_von")),
         Page::Merkliste => (crate::inhalt::t("nav.gruppe.markt"), crate::inhalt::t("aka.pille.merkliste"), crate::inhalt::t("ui.main.wen_hast_du_im_blick")),
         Page::Trainerteam => (crate::inhalt::t("bereich.verein"), crate::inhalt::t("ui.main.trainerteam"), crate::inhalt::t("ui.main.wer_arbeitet_mit_dir")),
+        Page::Kits => (crate::inhalt::t("bereich.mannschaft"), crate::inhalt::t("kit.menu"), crate::inhalt::t("kit.unter")),
         Page::Profi => (crate::inhalt::t("menu.bereich.system"), crate::id("Profi-Details"), crate::inhalt::t("ui.main.wie_laeuft_pes_m")),
         Page::Spiele => (crate::inhalt::t("gm.in.kicker"), crate::inhalt::t("ui.pages.spielplan_eigen"), crate::inhalt::t("ui.spiele.unter")),
         Page::Bilanz => (crate::inhalt::t("gm.in.kicker"), crate::inhalt::t("ui.bilanz.seite"), crate::inhalt::t("ui.bilanz.unter")),
@@ -1194,6 +1196,8 @@ impl App {
         let kopf = if matches!(v.page, Page::Tabellen | Page::Ranglisten | Page::Spielplan | Page::Vereinsstatistik | Page::LigaPreise) { pages::liga_farbe(v, c) } else if let Some(x) = spieltag { x.0 } else if let Some(wo) = matches!(v.page, Page::Zentrale | Page::Spieltag).then(|| pages::spieltag_wo(c)).flatten() { pages::thema_farben(&pages::wo_look(c, wo)).0 } else { akzent.unwrap_or(c.club().c1) };
         Theme::set(v.dark, kopf, bereich);
         Theme::set_akzent(akzent.unwrap_or(crate::ui::MARKE_GRUEN));
+        // the KIT window (kitstudio.rs) follows club, season, theme and language
+        crate::kitstudio::lage_setzen(c, false);
         clear_background(Theme::grund());
         let (over, title, question) = stage_text(v);
         Self::kopf(ui, v, c, title, if over.is_empty() { "" } else { question });
@@ -1740,7 +1744,7 @@ async fn main() {
         // CALCIOM_THEMA=1: the "per competition" theme on; CALCIOM_BIS_SPIELTAG=1: on to the next matchday (not played)
         if std::env::var("CALCIOM_THEMA").is_ok() { app.career.as_mut().unwrap().thema_wettbewerb = true; }
         if std::env::var("CALCIOM_BIS_SPIELTAG").is_ok() { let c = app.career.as_mut().unwrap(); for _ in 0..14 { if c.today_match().is_some() { break; } let _ = c.end_day(); } }
-        let p = match pg.as_str() { "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, _ => Page::Zentrale };
+        let p = match pg.as_str() { "kit" => Page::Kits, "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, _ => Page::Zentrale };
         app.v.go(p);
         // CALCIOM_VEREIN_WECHSEL=1: the club with the most moves of the window on the club page
         if std::env::var_os("CALCIOM_VEREIN_WECHSEL").is_some() { let c = app.career.as_ref().unwrap(); let mut z: std::collections::HashMap<i32, usize> = Default::default(); for w in &c.world.wechsel { *z.entry(w.nach).or_default() += 1; *z.entry(w.von).or_default() += 1; } app.v.sel_club = z.into_iter().filter(|x| x.0 >= 0).max_by_key(|x| x.1).map(|x| x.0 as usize); }
@@ -1913,6 +1917,8 @@ async fn main() {
         if std::env::var_os("CALCIOM_BILDZEIT").is_some() && (bild_ms > 30.0 || frames < 3) { eprintln!("Bild {frames}: {bild_ms:.0} ms"); }
         // mysteini 02.12.: a frame over a second (a freeze the person notices) goes into calciom.log with the page
         if bild_ms > 1000.0 && frames > 5 { fl27::log(&format!("Langsames Bild: {bild_ms:.0} ms, Seite {:?}", app.v.page)); } // roh
+        // the embedded KIT view follows the KIT page (shown, moved or hidden)
+        kitstudio::takt();
         frames += 1;
         // for bug reports about blurry text: the window's pixel density and the UI's pixels per unit
         if frames == 2 { fl27::log(&format!("Anzeige: {}x{} Punkte, DPI-Faktor {:.2}, {:.2} Pixel je Einheit", screen_width(), screen_height(), screen_dpi_scale(), crate::ui::px_je_einheit())); } // roh

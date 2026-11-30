@@ -19,6 +19,7 @@ mod kabine;
 mod kader;
 mod kaderplanung;
 mod kalender;
+mod kits;
 mod live;
 mod manager;
 mod medizin;
@@ -58,6 +59,7 @@ use kabine::*;
 use kader::*;
 use kaderplanung::*;
 use kalender::*;
+use kits::*;
 pub use live::*;
 pub use tabellen::{liga_zonen, tabellen_zone, zone_farbe};
 use manager::*;
@@ -159,6 +161,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Trainerteam => trainerteam(ui, v, c),
         Page::Spiele => eigener_spielplan(ui, v, c),
         Page::Bilanz => bilanz_seite(ui, v, c),
+        Page::Kits => kits_seite(ui, v, c),
     }
 }
 

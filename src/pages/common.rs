@@ -16,7 +16,7 @@ pub(super) fn oben_setzen(p: Page) {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Page {
-    Posteingang, Kalender, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
+    Posteingang, Kalender, Kits, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
     Transfermarkt, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
     Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz,
 }
@@ -30,6 +30,8 @@ pub const MENU: [(&str, &[Haupt]); 10] = [
         ("gl.kopf.ergebnisse.alle", &[(Page::Kalender, "gl.kopf.ergebnisse.alle"), (Page::Spiele, "ui.pages.spielplan_eigen")])]),
     ("ui.menu.kader", &[("ui.menu.spieler", &[(Page::Kader, "zentrale.k.kader")]),
         ("vg.pg.dim.kabine", &[(Page::Kabine, "vg.pg.dim.kabine")]),
+        // KIT (dcMario83): the club's kits in 3D and the PES Kit Studio editor (kitstudio.rs)
+        ("kit.menu", &[(Page::Kits, "kit.menu")]),
         ("ui.menu.planung", &[(Page::Kaderplanung, "aktion.kaderplanung"), (Page::Kadermeldung, "ui.meldung.seite"), (Page::Vergleich, "menu.spielervergleich.titel")])]),
     ("ui.menu.taktik", &[("aktion.aufstellung", &[(Page::Aufstellung, "aktion.aufstellung")]),
         ("ui.menu.gegner", &[(Page::Vorbereitung, "ui.pages.spielvorbereitung")]),
