@@ -20,6 +20,10 @@ pub struct Klauseln {
     pub praemie_einsatz: f64,
     /// Bonus per title the club wins (paid at the end of the season).
     pub praemie_titel: f64,
+    /// Bonus each time his season's matches reach a mark of `praemie.meilensteine` (10, 15, 20).
+    pub praemie_meilenstein: f64,
+    /// Bonus when the club stays up (paid at the end of the season).
+    pub praemie_klassenerhalt: f64,
     /// Raise of the wage at each new season of the contract (0.05 = +5 %).
     pub steigerung: f32,
     /// Sell-on: the club that gets a share of the next sale, and the share in per cent.
@@ -30,7 +34,7 @@ pub struct Klauseln {
 /// The choice in a negotiation as step numbers (release, goal bonus, match bonus, raise, sell-on, buy-back).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(default)]
-pub struct Wahl { pub ausstieg: u8, pub tor: u8, pub einsatz: u8, pub steigerung: u8, pub weiterverkauf: u8, pub rueckkauf: u8, pub titel: u8, pub raten: u8, pub bonus: u8 }
+pub struct Wahl { pub ausstieg: u8, pub tor: u8, pub einsatz: u8, pub steigerung: u8, pub weiterverkauf: u8, pub rueckkauf: u8, pub titel: u8, pub raten: u8, pub bonus: u8, pub meilenstein: u8, pub klassenerhalt: u8 }
 
 /// A payment still to come from a transfer in instalments (+ to us, − from us), due on an absolute day.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -57,15 +61,23 @@ impl Career {
     /// the contract; a missing release clause he wants counts against.
     pub fn klausel_wert_spieler(&self, p: usize, w: &Wahl, wage: f64, years: u32) -> f64 {
         let pl = &self.world.players[p];
-        let tore = crate::regeln::wert("klauseln", &format!("praemie.erwartung_tore.{}", pl.pos)).as_f64().unwrap_or(2.0);
-        let mut v = stufe("praemie.tor_stufen", w.tor) * wage * tore + stufe("praemie.einsatz_stufen", w.einsatz) * wage * f("praemie.erwartung_einsaetze") as f64
-            + stufe("praemie.titel_stufen", w.titel) * wage * f("praemie.erwartung_titel") as f64;
+        let mut v = self.praemien_erwartung(p, w, wage);
         let ehrgeiz = crate::mensch::cw(pl, crate::mensch::EHRGEIZ) as f64 / 100.0;
         let a = stufe("ausstieg.stufen", w.ausstieg);
         if a > 0.0 { v += wage * f("ausstieg.wert") as f64 * if a > f("ausstieg.sicher_ab") as f64 { 0.5 } else { 1.0 } * (0.5 + ehrgeiz); }
         else if self.will_ausstieg(p) { v -= wage * f("ausstieg.fehlt") as f64; }
         v += wage * stufe("steigerung.stufen", w.steigerung) * (years.max(1) - 1) as f64 / 2.0;
         v
+    }
+    /// The bonuses he expects to earn in a year (and the club expects to pay): goals and matches by his position, the
+    /// marks of matches, titles, staying up.
+    pub fn praemien_erwartung(&self, p: usize, w: &Wahl, wage: f64) -> f64 {
+        let pl = &self.world.players[p];
+        let tore = crate::regeln::wert("klauseln", &format!("praemie.erwartung_tore.{}", pl.pos)).as_f64().unwrap_or(2.0);
+        stufe("praemie.tor_stufen", w.tor) * wage * tore + stufe("praemie.einsatz_stufen", w.einsatz) * wage * f("praemie.erwartung_einsaetze") as f64
+            + stufe("praemie.titel_stufen", w.titel) * wage * f("praemie.erwartung_titel") as f64
+            + stufe("praemie.meilenstein_stufen", w.meilenstein) * wage * f("praemie.erwartung_meilensteine") as f64
+            + stufe("praemie.klassenerhalt_stufen", w.klassenerhalt) * wage * f("praemie.erwartung_klassenerhalt") as f64
     }
     /// What the sell-on share and the buy-back option cost a buyer (transfer stage of a sale), as fee.
     pub fn klausel_kosten_kaeufer(&self, p: usize, w: &Wahl, fee: f64) -> f64 {
@@ -93,13 +105,15 @@ impl Career {
             k.weiterverkauf = (pct > 0).then_some((self.own, pct));
             let r = stufe("rueckkauf.stufen", n.kl.rueckkauf) * mw;
             k.rueckkauf = (r > 0.0).then(|| (self.own, round_money(r), season + f("rueckkauf.saisons") as u32));
-            k.ausstieg = 0.0; k.praemie_tor = 0.0; k.praemie_einsatz = 0.0; k.praemie_titel = 0.0; k.steigerung = 0.0;
+            k.ausstieg = 0.0; k.praemie_tor = 0.0; k.praemie_einsatz = 0.0; k.praemie_titel = 0.0; k.steigerung = 0.0; k.praemie_meilenstein = 0.0; k.praemie_klassenerhalt = 0.0;
         } else {
             k.ausstieg = round_money(stufe("ausstieg.stufen", n.kl.ausstieg) * mw);
             k.praemie_tor = round_money(stufe("praemie.tor_stufen", n.kl.tor) * wage);
             k.praemie_einsatz = round_money(stufe("praemie.einsatz_stufen", n.kl.einsatz) * wage);
             k.praemie_titel = round_money(stufe("praemie.titel_stufen", n.kl.titel) * wage);
             k.steigerung = stufe("steigerung.stufen", n.kl.steigerung) as f32;
+            k.praemie_meilenstein = round_money(stufe("praemie.meilenstein_stufen", n.kl.meilenstein) * wage);
+            k.praemie_klassenerhalt = round_money(stufe("praemie.klassenerhalt_stufen", n.kl.klassenerhalt) * wage);
         }
     }
     /// After an own match: bonuses for goals and matches of own players with such clauses.
@@ -107,6 +121,12 @@ impl Career {
         let mut summe = 0.0;
         for &(p, _) in &res.minutes { if self.world.players[p].team == self.own as i32 { summe += self.world.players[p].profil.klauseln.praemie_einsatz; } }
         for e in res.events.iter().filter(|e| e.kind == 0) { if self.world.players[e.pid].team == self.own as i32 { summe += self.world.players[e.pid].profil.klauseln.praemie_tor; } }
+        // marks of the season's matches (apps already counts this match)
+        let marken = crate::mensch::arr("klauseln", "praemie.meilensteine");
+        for &(p, _) in &res.minutes {
+            let pl = &self.world.players[p];
+            if pl.team == self.own as i32 && pl.profil.klauseln.praemie_meilenstein > 0.0 && marken.iter().any(|m| m.as_i64() == Some(pl.apps as i64)) { summe += pl.profil.klauseln.praemie_meilenstein; }
+        }
         if summe > 0.0 { self.book(crate::inhalt::t("ui.klausel.buchung_praemien"), -summe); }
         let gespielt: Vec<usize> = res.minutes.iter().map(|x| x.0).collect();
         self.boni_nach_spiel(&gespielt);
@@ -121,12 +141,15 @@ impl Career {
         self.boni_nach_spiel_fuer(&alle);
         let season = self.world.season;
         let titel = self.world.titles.iter().filter(|t| t.club == self.own && t.season + 1 >= season).count() as f64;
-        let summe: f64 = self.squad().iter().map(|&p| self.world.players[p].profil.klauseln.praemie_titel * titel).sum();
+        let l = self.league();
+        let n = self.world.leagues[l].teams.len();
+        let drin = self.world.table(l).iter().position(|r| r.club == self.own).map_or(false, |i| i + 1 + self.world.ab_von(l) <= n);
+        let summe: f64 = self.squad().iter().map(|&p| { let k = &self.world.players[p].profil.klauseln; k.praemie_titel * titel + if drin { k.praemie_klassenerhalt } else { 0.0 } }).sum();
         if summe > 0.0 { self.book(crate::inhalt::t("ui.klausel.buchung_praemien"), -summe); }
         for p in self.squad() {
             let pl = &mut self.world.players[p];
             if pl.profil.klauseln.steigerung > 0.0 && pl.contract_end >= season { pl.wage = round_money(pl.wage * (1.0 + pl.profil.klauseln.steigerung as f64)); }
-            if pl.contract_end < season { pl.profil.klauseln.ausstieg = 0.0; pl.profil.klauseln.praemie_tor = 0.0; pl.profil.klauseln.praemie_einsatz = 0.0; pl.profil.klauseln.praemie_titel = 0.0; pl.profil.klauseln.steigerung = 0.0; }
+            if pl.contract_end < season { pl.profil.klauseln.ausstieg = 0.0; pl.profil.klauseln.praemie_tor = 0.0; pl.profil.klauseln.praemie_einsatz = 0.0; pl.profil.klauseln.praemie_titel = 0.0; pl.profil.klauseln.steigerung = 0.0; pl.profil.klauseln.praemie_meilenstein = 0.0; pl.profil.klauseln.praemie_klassenerhalt = 0.0; }
         }
     }
     /// Weekly in an open window: a club that can pay the release clause and offers a sporting step may pay it; the player
@@ -194,6 +217,7 @@ impl Career {
             let lv = self.world.clubs[von].level;
             let Some(k) = (0..self.world.clubs.len()).filter(|&k| k != self.own && k != von && self.world.erste_von(k).is_none() && self.world.clubs[k].level > lv && self.world.clubs[k].balance >= a && (self.world.clubs[k].level - ovr).abs() <= 6.0 && self.world.clubs[k].squad.len() < 32 && self.zugang_verstoss(p, k, a, false).is_none())
                 .max_by(|x, y| self.world.clubs[*x].level.partial_cmp(&self.world.clubs[*y].level).unwrap()) else { continue };
+            if self.fenster_voll(p, k, false).is_some() { continue; }
             self.weiterverkauf_abrechnen(p, von, a);
             self.world.clubs[von].squad.retain(|&x| x != p);
             self.world.clubs[von].balance += a;
@@ -257,6 +281,8 @@ impl Career {
         if k.praemie_tor > 0.0 { z.push((t("ui.klausel.tor").to_string(), crate::tf!("ui.klausel.je_tor", money(k.praemie_tor)))); }
         if k.praemie_titel > 0.0 { z.push((t("ui.klausel.titelpraemie").to_string(), crate::tf!("ui.klausel.je_titel", money(k.praemie_titel)))); }
         if k.praemie_einsatz > 0.0 { z.push((t("ui.klausel.einsatz").to_string(), crate::tf!("ui.klausel.je_spiel", money(k.praemie_einsatz)))); }
+        if k.praemie_meilenstein > 0.0 { z.push((t("ui.klausel.meilenstein").to_string(), crate::tf!("ui.klausel.je_meilenstein", money(k.praemie_meilenstein)))); }
+        if k.praemie_klassenerhalt > 0.0 { z.push((t("ui.klausel.klassenerhalt").to_string(), money(k.praemie_klassenerhalt))); }
         if k.steigerung > 0.0 { z.push((t("ui.klausel.steigerung").to_string(), crate::tf!("ui.klausel.je_saison", format!("{:.0}", k.steigerung * 100.0)))); }
         if let Some((c, pct)) = k.weiterverkauf { z.push((t("ui.klausel.weiterverkauf").to_string(), crate::tf!("ui.klausel.fuer", format!("{pct}"), self.world.clubs[c].short.clone()))); }
         if let Some((c, fee, bis)) = k.rueckkauf { z.push((t("ui.klausel.rueckkauf").to_string(), crate::tf!("ui.klausel.rueckkauf_wert", money(fee), self.world.clubs[c].short.clone(), crate::date::season_label(bis)))); }
@@ -312,6 +338,22 @@ mod tests {
         c.weiterverkauf_abrechnen(p, fremd, 10_000_000.0);
         assert!((c.club().balance - k1 - 2_000_000.0).abs() < 1.0);
         assert!(c.world.players[p].profil.klauseln.weiterverkauf.is_none(), "paid once");
+        // milestones (10/15/20 matches) after the match that reaches them, staying up at the season's end (Fabian 29.11.)
+        assert!(c.klausel_wert_spieler(p, &Wahl { meilenstein: 2, klassenerhalt: 2, ..Default::default() }, wage, 3) > ohne + 40_000.0);
+        c.world.players[p].profil.klauseln = Klauseln { praemie_meilenstein: 30_000.0, praemie_klassenerhalt: 70_000.0, ..Default::default() };
+        c.world.players[p].contract_end = c.world.season + 2;
+        let res = crate::world::MatchResult { h: c.own, a: c.own, minutes: vec![(p, 90)], ..Default::default() };
+        for (apps, soll) in [(9u16, 0.0), (10, 30_000.0), (11, 0.0), (15, 30_000.0)] {
+            c.world.players[p].apps = apps;
+            let k = c.club().balance;
+            c.praemien_nach_spiel(&res);
+            assert!((k - c.club().balance - soll).abs() < 1.0, "{apps} matches");
+        }
+        let l = c.league();
+        let drin = c.world.table(l).iter().position(|r| r.club == c.own).map_or(false, |i| i + 1 + c.world.ab_von(l) <= c.world.leagues[l].teams.len());
+        let k = c.club().balance;
+        c.klauseln_saison();
+        assert!((k - c.club().balance - if drin { 70_000.0 } else { 0.0 }).abs() < 1.0);
     }
 }
 

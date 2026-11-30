@@ -205,7 +205,9 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
             if let Some(m) = c.machbar(q, false) { ui.text(&ui.fit(crate::inhalt::t(m), 12.0, kr.w - 24.0), kr.x + 12.0, kr.y + kr.h - 14.0, 12.0, Theme::problem()); }
             if ui.hit(kr) { v.sel_player = Some(q); v.modal = crate::pages::Modal::Player(q); }
         }
-        let mut y = r.y + 54.0 + kh + 34.0;
+        let ra = Rect::new(r.x, r.y + 54.0 + kh + 8.0, r.w, r.h - (54.0 + kh + 12.0));
+        let sr = bereich(ui, v, ra);
+        let mut y = r.y + 54.0 + kh + 34.0 - sr;
         for (q, sim) in liste.into_iter().skip(3) {
             let pq = &c.world.players[q];
             let rr = Rect::new(r.x + 8.0, y - 20.0, r.w - 16.0, 30.0);
@@ -219,8 +221,8 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
             if let Some(k) = c.machbar(q, false) { ui.text_right(crate::inhalt::t(k), r.x + r.w - 16.0, y, 13.0, Theme::problem()); }
             if ui.hit(rr) { v.sel_player = Some(q); v.modal = crate::pages::Modal::Player(q); }
             y += 32.0;
-            if y > r.y + r.h - 10.0 { break; }
         }
+        bereich_ende(ra, sr, y);
         return;
     }
     let um_art = |b: usize, w: StatWert| -> u8 { if matches!(w, StatWert::Quote(..)) { 4 } else { [0u8, 1, 2, 3][b] } };
@@ -275,10 +277,11 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
             continue;
         }
         player_row_head(ui, r.x, r.y + 52.0, &[("", 14.0), (crate::inhalt::t("ui.stat.saison"), r.w * 0.47), (crate::inhalt::t("ui.stat.pro90"), r.w * 0.61), (crate::inhalt::t("ui.stat.perzentil"), r.w * 0.74)]);
-        let mut y = r.y + 80.0;
+        let ra = Rect::new(r.x, r.y + 60.0, r.w, r.h - 62.0);
+        let sr = bereich(ui, v, ra);
+        let mut y = r.y + 80.0 - sr;
         for (z, &(key, wert, weniger)) in zeilen.iter().enumerate() {
             if !erweitert && !matches!(key, "tore" | "vorlagen" | "gelb" | "rot") { continue; }
-            if y > r.y + r.h - 12.0 { break; }
             // a click on the row opens the league ranking of this number
             let zr = Rect::new(r.x + 6.0, y - 18.0, r.w - 12.0, 25.0);
             if gruppe.len() >= 5 {
@@ -315,6 +318,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
             }
             y += 25.0;
         }
+        bereich_ende(ra, sr, y);
     }
     }
     ui.mouse = maus;

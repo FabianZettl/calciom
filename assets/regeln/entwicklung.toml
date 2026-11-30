@@ -114,12 +114,12 @@ meldeschwelle = 1.5
 [wechsel]
 neutral = 10
 rate = 0.1
-moral_hebel = 2.4               # Fabian 29.11.: Unzufriedene fragen eher nach einem Wechsel (vorher 1,6)
+moral_hebel = 2.0               # Fabian 29.11.: Unzufriedene fragen eher nach einem Wechsel (vorher 1,6; 2,4 brachte zu viele Proteste)
 angebot_je = 10
 vertrag_kurz_zuschlag = 10
 loyalitaet_hebel = 10
-wunsch_ab = 60                  # vorher 70
-wunsch_zurueck_unter = 40       # vorher 45
+wunsch_ab = 65                  # vorher 70
+wunsch_zurueck_unter = 42       # vorher 45
 
 [belastung]
 neutral = 30

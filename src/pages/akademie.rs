@@ -49,8 +49,10 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let mut kader: Vec<(usize, &crate::game::YSpieler)> = r.kader.iter().enumerate().collect();
         kader.sort_by(|a, b| (b.1.pot).partial_cmp(&a.1.pot).unwrap());
         let mut aktion = None;
+        let ka = Rect::new(rt.x, y - 22.0, rt.w, rt.y + rt.h - 4.0 - (y - 22.0));
+        let sk = bereich(ui, v, ka);
+        y -= sk;
         for (i, s) in kader {
-            if y > rt.y + rt.h - 20.0 { break; }
             ui.pos_tag(rt.x + 14.0, y - 6.0, pos_de(&s.pos));
             ui.text(&ui.fit(&s.name, 14.0, rt.w * 0.4), rt.x + 62.0, y, 14.0, Theme::text());
             // the potential as a range: an estimate, the scouting of foreign youths is not exact
@@ -58,6 +60,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.button(Rect::new(rt.x + rt.w - 100.0, y - 17.0, 86.0, 24.0), crate::inhalt::t("ui.jugend.fremd.holen"), false) { aktion = Some(i); }
             y += 26.0;
         }
+        bereich_ende(ka, sk, y);
         if let Some(i) = aktion { match c.jugend_verpflichten(k, row, i) { Ok(t) => v.toast(&t, true), Err(e) => if !e.is_empty() { v.toast(&e, false) } } }
         return;
     }
@@ -193,17 +196,22 @@ pub(super) fn jugendnetz(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let netz = c.mgr.netz.clone();
     let mut sorted = netz.clone();
     sorted.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    let la = innen(l);
+    let sl = bereich(ui, v, la);
     for (k, (land, st, inv)) in sorted.iter().enumerate() {
-        let yy = l.y + 62.0 + k as f32 * 34.0;
-        if yy > l.y + l.h - 14.0 { break; }
+        let yy = l.y + 62.0 + k as f32 * 34.0 - sl;
         ui.text(&ui.fit(&crate::nationen::anzeige(land), 16.0, 130.0), l.x + 14.0, yy, 16.0, Theme::text());
         ui.bar(l.x + 150.0, yy - 10.0, 120.0, 8.0, st / 100.0, if *st >= 35.0 { Theme::gut() } else if *st >= 20.0 { Theme::achtung() } else { Theme::ueberlagerung() });
         if let Some(i) = ui.segment(Rect::new(l.x + 290.0, yy - 22.0, l.w - 304.0, 28.0), &[crate::inhalt::t("ui.seiten.kein_geld"), crate::inhalt::t("ui.wort.wenig"), crate::inhalt::t("ui.wort.mittel"), crate::inhalt::t("ui.wort.viel")], *inv as usize) { c.netz_stufe(land, i as u8); }
     }
+    bereich_ende(la, sl, l.y + 62.0 + sorted.len() as f32 * 34.0 - sl);
     ui.card_titled(r, crate::inhalt::t("ui.seiten.talente_ab_netzstaerke_20_sichtbar"), Theme::gold());
-    for (k, t) in c.talente().into_iter().enumerate() {
-        let yy = r.y + 62.0 + k as f32 * 40.0;
-        if yy > r.y + r.h - 14.0 { break; }
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
+    let talente = c.talente();
+    let n = talente.len();
+    for (k, t) in talente.into_iter().enumerate() {
+        let yy = r.y + 62.0 + k as f32 * 40.0 - sr;
         ui.pos_tag(r.x + 14.0, yy - 5.0, pos_de(&t.pos));
         ui.text(&crate::tf!("ui.wort.name_alter_land", t.name, t.alter, crate::nationen::anzeige(&t.land)), r.x + 58.0, yy, 15.0, Theme::text());
         ui.text(&crate::tf!("ui.seiten.potenzial", stufe_wort(t.ovr + 20.0), stufe_wort(t.pot)), r.x + 14.0, yy + 18.0, 13.0, Theme::text2());
@@ -211,4 +219,5 @@ pub(super) fn jugendnetz(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if laeuft { ui.text_right(crate::inhalt::t("ui.seiten.wird_angeworben"), r.x + r.w - 14.0, yy, 14.0, Theme::achtung()); }
         else if ui.button(Rect::new(r.x + r.w - 140.0, yy - 18.0, 126.0, 28.0), crate::inhalt::t("jn.ui.anwerben"), false) { match c.anwerben(&t) { Ok(()) => v.toast(crate::inhalt::t("ui.seiten.anwerbung_laeuft_28_tage"), true), Err(e) => v.toast(&e, false) } }
     }
+    bereich_ende(ra, sr, r.y + 62.0 + n as f32 * 40.0 - sr);
 }

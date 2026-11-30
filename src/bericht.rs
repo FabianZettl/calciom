@@ -3,15 +3,15 @@
 //! addresses removed). The person sees the whole text and sends it themselves: a prefilled GitHub issue or the text
 //! copied for Discord. A crash (panic) leaves absturz.txt; the next start asks whether to send it, only a yes opens it.
 //! Statistics are off unless switched on: version, system, FL27 started yes/no, the feature areas on, at most once a
-//! day, no id. Nothing goes out while STATISTIK_ZIEL is empty (docs/STATISTIK-EMPFANG.md).
+//! day, no id, to the receiver in docs/STATISTIK-EMPFANG.md (live since 29.11., Fabian's yes).
 use crate::fl27::{datenordner, sider, spielordner, EXE};
 use crate::ui::*;
 use macroquad::prelude::*;
 use std::sync::Mutex;
 
 const ISSUE: &str = "https://github.com/FabianZettl/calciom/issues/new";
-/// shortcut: empty, so no statistics leave the computer; the receiver's address goes here after Fabian's yes.
-pub const STATISTIK_ZIEL: &str = "";
+/// The receiver (Cloudflare Worker, tools/statistik-empfang); empty would send nothing.
+pub const STATISTIK_ZIEL: &str = "https://calciom-statistik.statistik-empfang.workers.dev";
 
 /// The report on screen: its text, whether it comes from a crash, the scroll position.
 static OFFEN: Mutex<Option<(String, bool, f32)>> = Mutex::new(None);
@@ -151,7 +151,7 @@ mod tests {
         let mut k: Vec<&String> = v.as_object().unwrap().keys().collect();
         k.sort();
         assert_eq!(k, ["features", "fl27", "os", "version"]);
-        assert!(super::STATISTIK_ZIEL.is_empty(), "the receiver goes live only with Fabian's yes");
+        assert!(super::STATISTIK_ZIEL.starts_with("https://"), "only over https");
     }
 }
 

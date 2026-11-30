@@ -1,5 +1,8 @@
 # Medizinische Abteilung (Nutzerkonzept 22.10.2026), Stufe v1: Belastungsampel, Prognose, Reha in Phasen. Startwerte, nicht kalibriert.
 
+# an own player's injury gets the full-screen moment from this many days on (Fabian 29.11.: a week, he misses a match; änderbar)
+vollbild_ab_tagen = 7
+
 [ampel]
 # Punktzahl 0…1 je Spieler aus vier Größen; Farben nach den Schwellen.
 gewichte = { muedigkeit = 0.35, minuten = 0.25, dichte = 0.20, anfaellig = 0.20 }

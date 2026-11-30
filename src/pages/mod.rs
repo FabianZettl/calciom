@@ -34,6 +34,7 @@ mod scouting;
 mod skilltree;
 mod spielerkarte;
 mod spielerprofil;
+mod stil;
 mod spieltag;
 mod statistik;
 mod tabellen;
@@ -50,6 +51,7 @@ use akademie::*;
 use analyse::*;
 use awards::*;
 use aufstellung::*;
+use stil::*;
 pub use common::*;
 use finanzen::*;
 pub use fl27_steuerung::*;
@@ -89,6 +91,11 @@ use zentrale::*;
 // ================================================================ dispatch
 pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if c.fired && nur_mit_verein(v.page) { v.page = Page::Posteingang; }
+    seite_zeichnen(ui, v, c);
+    // a page that returned inside a scrolled panel leaves no clipping behind
+    crate::ui::clip_setzen(None);
+}
+fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match v.page {
         Page::Uebersicht => uebersicht(ui, v, c),
         Page::Posteingang => posteingang(ui, v, c),

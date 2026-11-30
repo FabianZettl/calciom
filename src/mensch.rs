@@ -84,6 +84,9 @@ pub struct Psyche {
     pub vorfall: u32,
     /// Protest of a player who wants to leave: 0 none, 1 unrest, 2 training strike, 3 match strike.
     pub streik: u8,
+    /// The day from which the protest may grow again (transfer.rs streik_pruefen).
+    #[serde(default)]
+    pub streik_ab: u32,
     /// Load (neutral 30), phase 0 none 1 Aufschwung 2 Formtief 3 Krise until abs day, locks, retraining (Paket 3o).
     pub last: f32,
     pub phase: u8,

@@ -125,9 +125,11 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
             let rr = Rect::new(r.x + w2 + 12.0, r.y, w2, r.h);
             ui.card_titled(rr, t("ui.vorlauf.einzeln"), Theme::gold());
             ui.paragraph(t("ui.vorlauf.einzeln_hinweis"), rr.x + 14.0, rr.y + 58.0, 13.0, rr.w - 28.0, Theme::text2());
-            for (i, (_, p, _)) in c.current_xi().iter().enumerate() {
-                let y = rr.y + 96.0 + i as f32 * 30.0;
-                if y > rr.y + rr.h - 20.0 { break; }
+            let ra = Rect::new(rr.x, rr.y + 76.0, rr.w, rr.h - 80.0);
+            let sr = bereich(ui, v, ra);
+            let elf = c.current_xi();
+            for (i, (_, p, _)) in elf.iter().enumerate() {
+                let y = rr.y + 96.0 + i as f32 * 30.0 - sr;
                 let pl = c.world.players[*p].clone();
                 ui.player_photo(rr.x + 26.0, y + 10.0, 11.0, pl.id, &pl.name);
                 ui.text(&ui.fit(&pl.name, 15.0, rr.w * 0.45), rr.x + 44.0, y + 15.0, 15.0, Theme::text());
@@ -138,6 +140,7 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
                 if ui.button(Rect::new(rr.x + rr.w - 170.0, y, 74.0, 24.0), t("ans.lob"), false) { let w = c.spieler_ansprechen(*p, true, note); mv.wirkung.push(w.clone()); mv.angesprochen.push(*p); v.toast(&w, true); }
                 if ui.button(Rect::new(rr.x + rr.w - 88.0, y, 74.0, 24.0), t("ui.vorlauf.anstacheln"), false) { let w = c.spieler_ansprechen(*p, false, note); mv.wirkung.push(w.clone()); mv.angesprochen.push(*p); v.toast(&w, true); }
             }
+            bereich_ende(ra, sr, rr.y + 96.0 + elf.len() as f32 * 30.0 - sr);
         }
     }
     let by = body.y + body.h - 48.0;

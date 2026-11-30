@@ -243,10 +243,11 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.card_titled(r, &crate::tf!("ui.auftrag.liste", c.auftraege_laufend(), c.auftraege_max()), Theme::verein());
     if c.auftraege.is_empty() { ui.paragraph(t("ui.auftrag.leer"), r.x + 14.0, r.y + 60.0, 15.0, r.w - 28.0, Theme::text2()); return; }
     let abs = c.abs();
-    let mut y = r.y + 52.0;
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
+    let mut y = r.y + 52.0 - sr;
     let mut klick = None;
     for x in c.auftraege.iter().rev() {
-        if y > r.y + r.h - 60.0 { break; }
         let titel = match x.art {
             crate::auftraege::SUCHE => format!("{} · {}", t(&format!("ui.auftrag.gruppe.{}", if x.gruppe.is_empty() { crate::id("st") } else { &x.gruppe })), x.liga.map(|l| c.world.leagues[l].name.clone()).unwrap_or_default()),
             crate::auftraege::GEBIET => x.liga.map(|l| c.world.leagues[l].name.clone()).unwrap_or_default(),
@@ -261,7 +262,6 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let mut vs = x.vorschlaege.clone();
         vs.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         for &(p, _) in vs.iter() {
-            if y > r.y + r.h - 30.0 { break; }
             let b = c.scout_urteil(p);
             let pl = &c.world.players[p];
             let rr = Rect::new(r.x + 14.0, y - 4.0, r.w - 28.0, 26.0);
@@ -279,6 +279,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if vs.is_empty() && !x.fertig && matches!(x.art, crate::auftraege::SUCHE | crate::auftraege::NACHFOLGER) { ui.text(&crate::tf!("ui.auftrag.im_blick", x.im_blick.len()), r.x + 20.0, y + 10.0, 13.0, Theme::gedaempft()); y += 24.0; }
         y += 8.0;
     }
+    bereich_ende(ra, sr, y);
     if let Some(p) = klick { v.modal = Modal::Player(p); }
 }
 

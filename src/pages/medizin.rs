@@ -11,9 +11,9 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if sq.is_empty() { ui.title(crate::inhalt::t("pk.karte.keine_ausfaelle"), area.x + 20.0, area.y + 50.0, 28.0, Theme::gut()); ui.text(crate::inhalt::t("ui.pages.der_mannschaftsarzt_meldet_keine_ausfael"), area.x + 20.0, area.y + 80.0, 18.0, Theme::text2()); }
         // one row per injured player: rehab phase, the physio's estimate and the doctor's options (medizin.rs)
         let mut meldung = None;
+        let s = bereich(ui, v, area);
         for (k, &p) in sq.iter().enumerate() {
-            let y = area.y + 16.0 + k as f32 * 104.0;
-            if y + 96.0 > area.y + area.h { break; }
+            let y = area.y + 16.0 + k as f32 * 104.0 - s;
             let Some(st) = c.verletzung_stand(p) else { continue };
             let (von, bis) = c.prognose(p);
             let colw = (area.w - 616.0 - 300.0 - 20.0).clamp(160.0, 380.0);
@@ -44,6 +44,7 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             draw_rectangle(area.x + 14.0, y + 96.0, area.w - 28.0, 1.0, Theme::kontur());
         }
+        bereich_ende(area, s, area.y + 16.0 + sq.len() as f32 * 104.0 - s);
         if let Some((p, r)) = meldung {
             match r {
                 Ok(text) => { let n = c.world.players[p].name.clone(); c.msg(3, crate::inhalt::t("med.vg.absender"), &crate::tf!("ui.med.entscheidung", n), &text, Action::None); v.toast(&text, true); }

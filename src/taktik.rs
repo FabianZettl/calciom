@@ -25,7 +25,9 @@ const AUSDAUER: usize = 16;
 #[serde(default)]
 pub struct Standards { pub elfer: Option<u32>, pub freistoss: Option<u32>, pub ecken: Option<u32>, pub kapitaen: Option<u32>, pub vorlagen: Vec<(String, usize, crate::game::Tactic)>,
     /// Role per slot of the starting eleven (rollen.json ids) and instruction per player (anweisungen_t()).
-    pub rollen: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)> }
+    pub rollen: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)>,
+    /// Role per slot without the ball (spielideen.toml [ohne_ball]); `rollen` is the one with the ball.
+    pub rollen_ohne: Vec<(usize, String)> }
 
 pub fn anweisungen_t() -> [&'static str; 4] { [crate::inhalt::t("programm.intensitaet.normal"), crate::inhalt::t("ui.taktik.nach_vorn"), crate::inhalt::t("taktik.spielweise.schalter.7.1"), crate::inhalt::t("ui.taktik.pressen")] }
 /// The roles of a position (config/taktik/rollen.json positionen), with German names.
@@ -164,6 +166,10 @@ impl Career {
         let m = merkmale(&self.world, self.own);
         let get = |k: &str| m.iter().find(|x| x.0 == k).and_then(|x| x.1);
         let ausdauer = mittel(xi.iter().map(|(_, p, _)| faehig(&self.world.players[*p], &[AUSDAUER])).collect());
+        // rest defence and the final third (Fabian 29.11.)
+        let hinten = self.absicherung_mit_ball();
+        if (hinten as f32) < crate::regeln::f("spielideen", "wirkung.absicherung_soll") { v.push(crate::tf!("ui.taktik.absicherung_duenn", hinten)); }
+        if self.t9.flanken >= 4 && get("luft_angriff").map_or(false, |l| l < crate::regeln::f("spielideen", "wirkung.flanken_luft_ab")) { v.push(crate::inhalt::t("ui.taktik.flanken_ohne_kopf").into()); }
         if self.tactic.pressing == 0 && ausdauer.map_or(false, |a| a < 68.0) { v.push(crate::inhalt::t("ui.taktik.hohes_pressing_kostet_kraft_die").into()); }
         if self.tactic.linie >= f("gegner", "schwelle.linie_hoch") as i32 && get("tempo_abwehr").map_or(false, |t| t < f("gegner", "schwelle.iv_tempo_schwach")) { v.push(crate::inhalt::t("ui.taktik.die_hohe_abwehrlinie_ist_riskant").into()); }
         if self.tactic.aufbau == 1 && get("technik_zentrum").map_or(false, |t| t < 68.0) { v.push(crate::inhalt::t("ui.taktik.kurzpassspiel_verlangt_technik_im_zentru").into()); }

@@ -7,7 +7,8 @@
 //! Folder <Sider>/content/pesm-livepatch/:
 //!   players.txt  "COUNT n" + per field "pid byte_offset bit_shift 7 new" (7-bit attribute fields of the 380-byte in-game block)
 //!   teams.txt    "LOC rank hex" (a team NOT patched, its first formation: the module finds the team array with it), then per
-//!                team "T rank pid …" (squad in line-up order), "N rank number …", "F rank 1|2 hex" (3 sets × (11 codes + 11 × depth, width)).
+//!                team "T rank pid …" (squad in line-up order), "N rank number …", "F rank 1|2 hex" (3 sets × (11 codes + 11 × depth, width)),
+//!                "P rank 1|2 hex" (game plan: 7 switch bytes, support, line, compactness).
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -90,6 +91,19 @@ fn block(sets: &HashMap<u32, HashMap<u16, HashMap<u16, (u8, u8, u8)>>>, k: u32) 
     }
     Some(out)
 }
+/// The packed game plan value of every Tactics.bin record (kennung → u32).
+fn plan_werte(pesdb: &Path) -> Result<HashMap<u32, u32>, String> {
+    let t = crate::fl27::pesdb_datei(pesdb, "Tactics.bin")?;
+    Ok(t.chunks_exact(12).map(|c| (u32le(c, 0), u32le(c, 8))).collect())
+}
+/// The game plan as the team object in memory holds it (read in game 29.11.): the seven team switches as bytes 0/1
+/// (attack style, build-up, attacking area, positioning, defensive style, containment area, pressing; fl27::schalter_schreiben
+/// has their bits), then support range, defensive line and compactness as shown in the game (half-byte + 1).
+fn plan_bytes(v: u32) -> Vec<u8> {
+    let mut b: Vec<u8> = [25u32, 30, 28, 23, 29, 27, 26].iter().map(|&x| ((v >> x) & 1) as u8).collect();
+    b.extend([(v >> 4 & 15) as u8 + 1, (v >> 8 & 15) as u8 + 1, (v & 15) as u8 + 1]);
+    b
+}
 fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 
 /// Squad order, shirt numbers and formations of team `tid` as they are in the files now into teams.txt (a newer entry
@@ -103,11 +117,13 @@ pub fn add_team(pesdb: &Path, tid: u32) -> Result<bool, String> {
     sq.sort();
     sq.truncate(40);
     let mut mein = vec![format!("T {r} {}", sq.iter().map(|x| x.1.to_string()).collect::<Vec<_>>().join(" ")), format!("N {r} {}", sq.iter().map(|x| x.2.to_string()).collect::<Vec<_>>().join(" "))];
+    let werte = plan_werte(pesdb)?;
     for (i, &k) in kens.get(&tid).map(|v| v.as_slice()).unwrap_or(&[]).iter().take(2).enumerate() {
         if let Some(b) = block(&sets, k) { mein.push(format!("F {r} {} {}", i + 1, hex(&b))); }
+        if let Some(&v) = werte.get(&k) { mein.push(format!("P {r} {} {}", i + 1, hex(&plan_bytes(v)))); }
     }
     let datei = d.join("teams.txt");
-    let alt: Vec<String> = zeilen(&datei).into_iter().filter(|z| matches!(z.chars().next(), Some('T' | 'N' | 'F')) && z.split_whitespace().nth(1) != Some(&r.to_string())).collect();
+    let alt: Vec<String> = zeilen(&datei).into_iter().filter(|z| matches!(z.chars().next(), Some('T' | 'N' | 'F' | 'P')) && z.split_whitespace().nth(1) != Some(&r.to_string())).collect();
     let mut raenge: std::collections::HashSet<usize> = alt.iter().filter_map(|z| z.split_whitespace().nth(1)?.parse().ok()).collect();
     raenge.insert(r);
     // the locator: a team not patched whose first formation is unique among all formations
@@ -233,6 +249,9 @@ mod tests {
         let n: Vec<&str> = z.iter().find(|l| l.starts_with("N 1 ")).unwrap().split_whitespace().collect();
         assert_eq!(&n[2..4], &["6", "7"]);
         assert!(z.iter().filter(|l| l.starts_with("F ")).all(|l| l.split_whitespace().nth(3).unwrap().len() == 198));
+        // the game plan next to each formation: seven switches, then the sliders (packed 0 → 1 each)
+        assert!(z.iter().filter(|l| l.starts_with("P 1 ")).count() >= 1 && z.iter().filter(|l| l.starts_with("P ")).all(|l| l.split_whitespace().nth(3) == Some("00000000000000010101")));
+        assert_eq!(plan_bytes(0x42a89725), vec![1, 1, 0, 1, 0, 0, 0, 3, 8, 6], "St. Pauli as seen in the game 29.11.");
         assert!(add_team(&db, 20).unwrap() && add_team(&db, 30).unwrap());
         let teams = std::fs::read_to_string(live_dir(&db).unwrap().join("teams.txt")).unwrap();
         assert_eq!(teams.lines().filter(|l| l.starts_with("T ")).count(), 2);

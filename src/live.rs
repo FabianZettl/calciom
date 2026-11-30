@@ -21,6 +21,9 @@ impl Career {
             (crate::mensch::pfeil(p.form), p.style, p.skills).hash(&mut h);
         }
         (&self.xi, self.formation).hash(&mut h);
+        // the game plan (LivePatch 1.2): a changed switch or slider is a change for the running game too
+        let t = &self.tactic;
+        (t.angriff, t.aufbau, t.breite, t.stellung, t.abwehr, t.kontrolle, t.pressing, t.linie, t.kompakt, &self.t9.regler).hash(&mut h);
         h.finish()
     }
     /// Notice a change since the last look (called about once a second and after every day).

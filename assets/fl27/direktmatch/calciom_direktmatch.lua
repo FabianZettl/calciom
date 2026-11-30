@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.31" }
+local m = { version = "1.32" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -85,6 +85,7 @@ local function flow_key(ctx, filename)
     -- (gelesen: S+0x120 = team<<14 | 0 trotz Wahl 2). Nach dem Aufbau nachgesetzt, zeigt die Vorschau die Wahl (mit
     -- Fabian im Spiel bestaetigt): status_frame setzt sie 15 s lang wieder, sobald der Bildschirm sie zuruecksetzt.
     -- 1.30 (Fabian 29.11.): mit "kit=0" waehlt der Spieler die Trikots im Spiel, das Modul setzt keine.
+    -- 1.32 (Fabian 29.11.): die Trikotwahl ebenso, im Spiel umgestellte Trikots bleiben beim Anstoss.
     -- 1.31: Spieldauer und Schwierigkeit legt CalcioM vor dem Spieltag-Bildschirm fest, danach sind sie im Spiel
     -- aenderbar (die MatchSetup-Fabrik schreibt sie nicht mehr, wenn die fruehe Stelle sie schon gesetzt hat)
     if MENUE and bereich == "Exhibition" and name == "ExhibiMatchMenu" then
@@ -316,7 +317,7 @@ function menue_hoehlen(erstmals)
     end
     if MENUE.setup_ok then
         local c3 = cave + 0x400
-        local code = "\x51\x52\x48\x83\xec\x28" .. nutzlast(not MENUE.frueh, REGELN.kit ~= 0, not MENUE.frueh)
+        local code = "\x51\x52\x48\x83\xec\x28" .. nutzlast(not MENUE.frueh, REGELN.kit ~= 0 and not MENUE.frueh, not MENUE.frueh)
             .. "\x48\x83\xc4\x28\x5a\x59" .. b(0x48) .. b(0xb8) .. q64(0x1412f38f0) .. "\xff\xe0"
         ffi.copy(ffi.cast("void*", c3), code, #code)
         if erstmals then memory.write(sj + 1, memory.pack("i32", c3 - (sj + 5))) end

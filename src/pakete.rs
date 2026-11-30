@@ -225,7 +225,7 @@ mod tests {
         let k = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../calciom-mods/katalog.json"));
         if !k.exists() { return; } // another computer: the data repo is not next to this one
         let a = super::katalog_lesen("q", &std::fs::read(k).unwrap()).unwrap();
-        assert_eq!(a.len(), 5);
+        assert!(a.len() >= 5, "the five packs, and whatever came later");
         for p in &a { for (rel, n, s) in &p.dateien {
             let d = std::fs::read(k.parent().unwrap().join("pakete").join(&p.id).join(rel)).unwrap();
             assert!(d.len() as u64 == *n && super::sha(&d) == *s, "{}/{rel}: katalog.json veraltet", p.id);

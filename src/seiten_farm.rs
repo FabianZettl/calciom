@@ -13,10 +13,11 @@ fn zweite_mannschaft_tab(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let titel = crate::tf!("ui.seiten_farm.spieler", c.world.clubs[club].name, lg, sq.len());
         ui.card_titled(r, &titel, if k == 0 { Theme::akzent() } else { Theme::gold() });
         if k == 1 { ui.text(&crate::tf!("ui.seiten_farm.altersregel_hoechstens_spieler_aelter_al", hoechstens, ueber), r.x + 14.0, r.y + 58.0, 13.0, Theme::gedaempft()); }
-        let vis = ((r.h - 80.0) / 30.0) as usize;
-        for (j, &p) in sq.iter().take(vis).enumerate() {
+        let ra = Rect::new(r.x, r.y + 68.0, r.w, r.h - 72.0);
+        let sr = bereich(ui, v, ra);
+        for (j, &p) in sq.iter().enumerate() {
             let pl = &c.world.players[p];
-            let y = r.y + 72.0 + j as f32 * 30.0;
+            let y = r.y + 72.0 + j as f32 * 30.0 - sr;
             let rr = Rect::new(r.x + 8.0, y, r.w - 16.0, 28.0);
             if j % 2 == 1 { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(Theme::erhoehung(), 0.6)); }
             ui.pos_tag(rr.x + 22.0, rr.y + 14.0, pos_de(&pl.pos));
@@ -29,6 +30,7 @@ fn zweite_mannschaft_tab(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.button(Rect::new(rr.x + rr.w - 96.0, rr.y + 2.0, 92.0, 24.0), if k == 0 { crate::inhalt::t("ui.seiten_farm.nach_unten") } else { crate::inhalt::t("ui.seiten_farm.nach_oben") }, false) { wechsel = Some(p); }
             if ui.hit(Rect::new(rr.x, rr.y, rr.w - 100.0, rr.h)) { v.modal = Modal::Player(p); }
         }
+        bereich_ende(ra, sr, r.y + 72.0 + sq.len() as f32 * 30.0 - sr);
     }
     if let Some(p) = wechsel { match c.mannschaft_wechseln(p) { Ok(t) => v.toast(&t, true), Err(e) => v.toast(&e, false) } }
 }

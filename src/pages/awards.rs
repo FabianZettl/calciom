@@ -176,9 +176,10 @@ fn rennen_zeichnen(ui: &mut Ui, v: &mut View, c: &Career, l: Rect, kat: &str, re
     }
     let start = l.y + 226.0;
     let zeile = ((l.y + l.h - start) / 17.0).clamp(18.0, 26.0);
+    let la = Rect::new(l.x, start - zeile - 4.0, l.w, l.y + l.h - 4.0 - (start - zeile - 4.0));
+    let sl = bereich(ui, v, la);
     for (i, &(w, _)) in rennen.iter().enumerate().skip(3) {
-        let y = start + (i - 3) as f32 * zeile;
-        if y > l.y + l.h - 8.0 { break; }
+        let y = start + (i - 3) as f32 * zeile - sl;
         let (name, club) = wer(c, kat, w);
         let cl = &c.world.clubs[club];
         let rr = Rect::new(l.x + 8.0, y - zeile + 6.0, l.w - 16.0, zeile - 2.0);
@@ -190,6 +191,7 @@ fn rennen_zeichnen(ui: &mut Ui, v: &mut View, c: &Career, l: Rect, kat: &str, re
         ui.text_right(&quote(i), l.x + l.w - 18.0, y, 15.0, hex(GOLD));
         if ui.hit(rr) && ist_spieler_preis(kat) { v.modal = Modal::Player(w); }
     }
+    bereich_ende(la, sl, start + rennen.len().saturating_sub(3) as f32 * zeile - sl);
 }
 /// The figures behind a place: games, goals, grade for players; points per game for clubs; cards for fair play.
 fn kennzahl(c: &Career, kat: &str, w: usize) -> String {

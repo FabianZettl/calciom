@@ -25,7 +25,7 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let felder = wettbewerb_felder(c, &gruppen, l, Rect::new(x + tw - 480.0, Y0 - 40.0, 470.0, 36.0));
     if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { v.table_league = Some(wahl_umsetzen(&gruppen, l, f, i)); v.league_scroll = 0; }
     let l = v.table_league.unwrap_or(c.league());
-    if l >= 1000 && l - 1000 < c.world.cups.len() { cup_view(ui, c, l - 1000, x, tw); auswahl_zeichnen(ui, v, &felder); return; }
+    if l >= 1000 && l - 1000 < c.world.cups.len() { cup_view(ui, v, c, l - 1000, x, tw); auswahl_zeichnen(ui, v, &felder); return; }
     let lg = &c.world.leagues[l];
     let lk = wettbewerb_look(c, &lg.key, 9, &lg.land);
     let lx = wettbewerb_banner(ui, Rect::new(x, Y0 - 44.0, tw, 46.0), &lk, c.world.cids.get(&lg.key).copied(), &lg.name);
@@ -157,16 +157,18 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let r3 = Rect::new(rx, r2.y + r2.h + 10.0, rw, Y0 + 6.0 + hoch - (r2.y + r2.h + 10.0));
     ui.card_titled(r3, crate::inhalt::t("ui.liga.news"), lk.c1);
     let namen: Vec<String> = lg.teams.iter().map(|&t| c.world.clubs[t].name.clone()).collect();
-    let mut yy = r3.y + 56.0;
+    let ra = innen(r3);
+    let sr = bereich(ui, v, ra);
+    let mut yy = r3.y + 56.0 - sr;
     let mut gezeigt = 0;
-    for nw in c.feed.iter().filter(|nw| namen.iter().any(|n| nw.head.contains(n.as_str()) || nw.text.contains(n.as_str()))) {
-        if yy > r3.y + r3.h - 30.0 { break; }
+    // shortcut: the 30 newest items, more would cost frames; a news page lists all
+    for nw in c.feed.iter().filter(|nw| namen.iter().any(|n| nw.head.contains(n.as_str()) || nw.text.contains(n.as_str()))).take(30) {
         ui.text(&date::short(nw.season, nw.day), r3.x + 14.0, yy, 12.0, Theme::gedaempft());
         yy = ui.paragraph(&ui.fit(&nw.head, 13.0, (r3.w - 28.0) * 2.0), r3.x + 14.0, yy + 16.0, 13.0, r3.w - 28.0, Theme::text()) + 8.0;
         gezeigt += 1;
     }
     // the league's own news when the papers say little: the leader and the last matchday's results
-    if gezeigt < 3 && yy < r3.y + r3.h - 40.0 {
+    if gezeigt < 3 {
         if let Some(erster) = c.world.table(l).first().filter(|r| r.p > 0) {
             ui.text_passend(&crate::tf!("ui.liga.fuehrer", c.world.clubs[erster.club].name.clone(), erster.pts, erster.p), r3.x + 14.0, yy + 4.0, 13.0, r3.w - 28.0, 1, Theme::text());
             yy += 24.0;
@@ -176,7 +178,6 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text(&crate::tf!("ui.liga.zuletzt", date::short(c.world.season, tag)), r3.x + 14.0, yy + 4.0, 12.0, Theme::gedaempft());
             yy += 20.0;
             for f in lg.fixtures.iter().filter(|f| f.day == tag && f.hg >= 0) {
-                if yy > r3.y + r3.h - 24.0 { break; }
                 ui.text_passend(&format!("{} – {} {}:{}", c.world.clubs[f.h].short, c.world.clubs[f.a].short, f.hg, f.ag), r3.x + 14.0, yy + 4.0, 13.0, r3.w - 28.0, 1, Theme::text2());
                 yy += 20.0;
                 gezeigt += 1;
@@ -184,6 +185,7 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
     if gezeigt == 0 { ui.text(crate::inhalt::t("ui.liga.keine_news"), r3.x + 14.0, yy, 13.0, Theme::text2()); }
+    bereich_ende(ra, sr, yy + 10.0);
     auswahl_zeichnen(ui, v, &felder);
 }
 
@@ -230,7 +232,7 @@ fn cup_spiele_kasten(ui: &mut Ui, c: &Career, ci: usize, r: Rect, lk: &Look) {
         y += 14.0;
     }
 }
-fn cup_view(ui: &mut Ui, c: &Career, ci: usize, x: f32, tw: f32) {
+fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) {
     let cup = &c.world.cups[ci];
     let land = if cup.country.is_empty() { c.world.leagues.iter().find(|l| l.key == cup.key).map(|l| l.land.clone()).unwrap_or_default() } else { cup.country.clone() };
     let lk = wettbewerb_look(c, &cup.key, cup.kind, &land);
@@ -290,13 +292,15 @@ fn cup_view(ui: &mut Ui, c: &Career, ci: usize, x: f32, tw: f32) {
     if stages.is_empty() { ui.text(crate::inhalt::t("ui.pages.die_k_o_runden_folgen"), rr.x + 14.0, y, 15.0, Theme::text2()); }
     // from the last 16 on: a bracket, one half left, the other right, the final in the middle (Fabian 22.11.)
     if turnierbaum(ui, c, ci, Rect::new(rr.x + 8.0, rr.y + 44.0, rr.w - 16.0, rr.h - 52.0), &lk) { return; }
+    let ra = innen(rr);
+    let sr = bereich(ui, v, ra);
+    y -= sr;
     for st in stages {
-        if y > rr.y + rr.h - 30.0 { break; }
         let n = cup.fx.iter().filter(|f| f.stage == st).map(|f| (f.f.h.min(f.f.a), f.f.h.max(f.f.a))).collect::<std::collections::HashSet<_>>().len();
         ui.text_semi(&crate::cups::runden_name(st, cup.kind, n), rr.x + 14.0, y, 15.0, Theme::akzent());
         y += 22.0;
         for f in cup.fx.iter().filter(|f| f.stage == st) {
-            if y > rr.y + rr.h - 10.0 { break; }
+            if y < ra.y - 20.0 || y > ra.y + ra.h + 20.0 { y += 20.0; continue; } // hidden rows cost nothing (FA Cup: 370 ties)
             let res = if f.f.hg < 0 { date::short(c.world.season, f.f.day) } else { format!("{}:{}{}{}", f.f.hg, f.f.ag, if f.et { crate::inhalt::t("ui.pages.kurz_nv") } else { "" }, f.pens.map(|p| crate::tf!("ui.pages.kurz_ie", crate::cups::pens_score(p))).unwrap_or_default()) };
             let t = format!("{} – {}", c.world.club(f.f.h).short, c.world.club(f.f.a).short);
             let mine = f.f.h == c.own || f.f.a == c.own;
@@ -306,6 +310,7 @@ fn cup_view(ui: &mut Ui, c: &Career, ci: usize, x: f32, tw: f32) {
         }
         y += 8.0;
     }
+    bereich_ende(ra, sr, y);
 }
 
 /// One tie of a knock-out round: the two clubs (None = not decided yet), the score text and the winner.

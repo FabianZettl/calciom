@@ -178,8 +178,10 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let mut yy = r2.y + 60.0;
         if c.wi.angebote.is_empty() { ui.paragraph(crate::inhalt::t("ui.pages.neue_angebote_kommen_am_monatsende"), r2.x + 14.0, yy, 16.0, r2.w - 28.0, Theme::text2()); }
         let abs = c.abs();
+        let ra = innen(r2);
+        let sr = bereich(ui, v, ra);
+        yy -= sr;
         for (i, sp) in c.wi.angebote.clone().into_iter().enumerate() {
-            if yy > r2.y + r2.h - 60.0 { break; }
             ui.text_semi(&format!("{}: {}", crate::wirtschaft::sponsor_de_t()[sp.art as usize], sp.name), r2.x + 14.0, yy, 18.0, Theme::text());
             ui.text(&crate::tf!("ui.pages.im_jahr_bis_noch_tage", money(sp.jahr), date::season_label(sp.bis), sp.frist.saturating_sub(abs)), r2.x + 14.0, yy + 24.0, 15.0, Theme::text2());
             if ui.button(Rect::new(r2.x + r2.w - 150.0, yy - 14.0, 136.0, 32.0), crate::inhalt::t("lb.aktion.annehmen"), false) { match c.sponsor_annehmen(i) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.vertrag_unterschrieben"), true), Err(e) => v.toast(&e, false) } break; }
@@ -197,6 +199,7 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             } else { ui.text_right(crate::inhalt::t("sb.nachverhandelt"), r2.x + r2.w - 14.0, yy + 56.0, 14.0, Theme::gedaempft()); }
             yy += 90.0;
         }
+        bereich_ende(ra, sr, yy);
     } else if v.tab == 4 {
         let r = Rect::new(x0() + 4.0, y, cbreite() * 0.5 - 6.0, hoehe() - y - 16.0);
         ui.card_titled(r, crate::inhalt::t("gs.thema.fans_stimmung"), Theme::akzent());

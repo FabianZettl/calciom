@@ -1,11 +1,11 @@
 use super::*;
 
 pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("gb2.reiter.taktik"), crate::inhalt::t("ui.pages.standards_und_vorlagen"), crate::inhalt::t("bericht.gegner"), crate::inhalt::t("ui.pages.rollen_und_anweisungen"), crate::inhalt::t("ui.t9.reiter")]);
-    if v.tab == 4 { fl27_taktik_seite(ui, c); return; }
-    if v.tab == 3 { rollen_seite(ui, v, c); return; }
-    if v.tab == 1 { standards_seite(ui, v, c); return; }
-    if v.tab == 2 { gegner_seite(ui, v, c); return; }
+    // one tactic system in the order a coach works (Fabian 29.11.): style, line-up, roles, instructions and what goes
+    // into FL27, set pieces, opponent
+    tabs(ui, v, &[crate::inhalt::t("ui.stil.reiter"), crate::inhalt::t("aktion.aufstellung"), crate::inhalt::t("ui.eignung.reiter"), crate::inhalt::t("ui.anw.reiter"), crate::inhalt::t("ui.pages.standards_und_vorlagen"), crate::inhalt::t("bericht.gegner")]);
+    if v.tab != 2 { v.auswahl = None; }
+    match v.tab { 0 => { stil_seite(ui, c); return; } 2 => { eignung_seite(ui, v, c); return; } 3 => { fl27_taktik_seite(ui, c); return; } 4 => { standards_seite(ui, v, c); return; } 5 => { gegner_seite(ui, v, c); return; } _ => {} }
     // left: Meine Taktik
     let lt = Rect::new(x0() + 4.0, Y0, 280.0, hoehe() - Y0 - 16.0);
     ui.card(lt);
@@ -20,42 +20,39 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         c.world.clubs[c.own].fam = (c.world.clubs[c.own].fam - 2.5).max(0.0);
     }
     y += 58.0;
-    // with the ball and against it (Fabian 24.11., like The Gaffer's three formations): "=" keeps the base formation
-    for (k, titel) in [crate::inhalt::t("ui.taktik.mit_ball"), crate::inhalt::t("ui.taktik.gegen_ball")].iter().enumerate() {
-        let wert = if k == 0 { c.formation_ball } else { c.formation_gegen };
-        ui.text(titel, lt.x + 14.0, y + 19.0, 13.0, Theme::text2());
-        let name = wert.map(|f| FORMATIONS[f].to_string()).unwrap_or_else(|| crate::inhalt::t("ui.taktik.wie_grund").to_string());
-        let n = FORMATIONS.len() + 1;
-        let idx = wert.map_or(0, |f| f + 1);
-        let neu = if ui.button(Rect::new(lt.x + lt.w * 0.45, y + 2.0, 28.0, 26.0), "<", false) { Some((idx + n - 1) % n) } else if ui.button(Rect::new(lt.x + lt.w - 42.0, y + 2.0, 28.0, 26.0), ">", false) { Some((idx + 1) % n) } else { None }; // roh
-        ui.text_center(&ui.fit(&name, 13.0, lt.w * 0.4 - 70.0), lt.x + lt.w * 0.45 + 28.0 + (lt.w * 0.55 - 84.0) / 2.0, y + 19.0, 13.0, if wert.is_some() { Theme::akzent() } else { Theme::text() });
-        if let Some(i) = neu { let f = if i == 0 { None } else { Some(i - 1) }; if k == 0 { c.formation_ball = f; c.frei_ball.clear(); } else { c.formation_gegen = f; c.frei_gegen.clear(); } }
-        y += 30.0;
-    }
-    y += 4.0;
-    // the CalcioM tactic (taktik9.rs): a playing idea, nine sliders in football words, four switches; every change is
-    // translated at once into the game's values (tab "How FL27 plays it")
+    // the style (chosen on the Style tab) and its fine-tuning: nine sliders in football words, four switches; every change
+    // is translated at once into the game's values (tab "Instructions & FL27")
     let mut neu = false;
     if !c.t9.aktiv { c.t9 = crate::taktik9::Taktik9::aus_tactic(&c.tactic); neu = true; }
-    ui.text_semi(crate::inhalt::t("ui.t9.idee"), lt.x + 14.0, y + 10.0, 14.0, Theme::text2());
-    let n_ideen = crate::taktik9::IDEEN.len();
-    if ui.button(Rect::new(lt.x + 10.0, y + 18.0, 30.0, 28.0), "<", false) { c.t9 = crate::taktik9::Taktik9::aus_idee((c.t9.idee as usize + n_ideen - 1) % n_ideen); neu = true; } // roh
-    if ui.button(Rect::new(lt.x + lt.w - 40.0, y + 18.0, 30.0, 28.0), ">", false) { c.t9 = crate::taktik9::Taktik9::aus_idee((c.t9.idee as usize + 1) % n_ideen); neu = true; } // roh
-    let idee = crate::inhalt::t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[c.t9.idee as usize % n_ideen]));
+    ui.text_semi(crate::inhalt::t("ui.stil.feinschliff"), lt.x + 14.0, y + 10.0, 14.0, Theme::text2());
+    let idee = crate::inhalt::t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[(c.t9.idee as usize).min(crate::taktik9::FREI)]));
     let idee = if c.t9.angepasst { crate::tf!("ui.t9.angepasst", idee) } else { idee.to_string() };
-    ui.text_center(&ui.fit(&idee, 15.0, lt.w - 100.0), lt.x + lt.w / 2.0, y + 37.0, 15.0, Theme::akzent());
+    if ui.button(Rect::new(lt.x + 10.0, y + 18.0, lt.w - 20.0, 28.0), &ui.fit(&idee, 14.0, lt.w - 40.0), false) { v.tab = 0; }
     y += 54.0;
+    // the sliders by phase of play (Fabian 29.11.): build-up and progression, final third, pressing, block
     for (k, name) in crate::taktik9::REGLER.iter().enumerate() {
+        if let Some(ph) = [(0, "aufbau"), (3, "drittel"), (5, "pressing"), (7, "block")].iter().find(|x| x.0 == k).map(|x| x.1) { // roh
+            ui.text_semi(crate::inhalt::t(&format!("ui.phase.{ph}")), lt.x + 14.0, y + 12.0, 11.0, Theme::gedaempft());
+            y += 14.0;
+        }
         let val = c.t9.regler[k];
         ui.text(crate::inhalt::t(&format!("ui.t9.r.{name}")), lt.x + 14.0, y + 12.0, 13.0, Theme::text());
         ui.text_right(&ui.fit(crate::inhalt::t(&format!("ui.t9.r.{name}.{val}")), 12.0, lt.w * 0.5), lt.x + lt.w - 14.0, y + 12.0, 12.0, Theme::akzent());
         if let Some(nv) = ui.slider(Rect::new(lt.x + 14.0, y + 18.0, lt.w - 28.0, 12.0), val as i32, 1, 5) { c.t9.regler[k] = nv as u8; c.t9.angepasst = true; neu = true; }
-        y += 29.0;
+        y += 26.0;
+        // the final third also chooses crosses or cut-backs (simulation only)
+        if *name == "freiheit" { // roh
+            let fl = c.t9.flanken.clamp(1, 5);
+            ui.text(crate::inhalt::t("ui.t9.r.flanken"), lt.x + 14.0, y + 12.0, 13.0, Theme::text());
+            ui.text_right(&ui.fit(crate::inhalt::t(&format!("ui.t9.flanken.{fl}")), 12.0, lt.w * 0.5), lt.x + lt.w - 14.0, y + 12.0, 12.0, Theme::akzent());
+            if let Some(nv) = ui.slider(Rect::new(lt.x + 14.0, y + 18.0, lt.w - 28.0, 12.0), fl as i32, 1, 5) { c.t9.flanken = nv as u8; c.t9.angepasst = true; }
+            y += 26.0;
+        }
     }
     let sw = (lt.w - 34.0) / 2.0;
     for (k, name) in crate::taktik9::SCHALTER.iter().enumerate() {
         let br = Rect::new(lt.x + 14.0 + (k % 2) as f32 * (sw + 6.0), y + 4.0 + (k / 2) as f32 * 32.0, sw, 28.0);
-        if ui.button(br, &ui.fit(crate::inhalt::t(&format!("ui.t9.s.{name}")), 12.0, sw - 8.0), c.t9.schalter[k]) { c.t9.schalter[k] = !c.t9.schalter[k]; c.t9.angepasst = true; neu = true; }
+        if ui.button(br, &ui.fit(crate::inhalt::t(&format!("ui.t9.s.{name}")), 12.0, sw - 8.0), c.t9.schalter[k]) { c.t9.schalter[k] = !c.t9.schalter[k]; if k == 0 && c.t9.schalter[0] { c.t9.ordnen = false; } c.t9.angepasst = true; neu = true; }
     }
     y += 74.0;
     if neu { c.taktik9_anwenden(); }
@@ -96,11 +93,22 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     draw_rectangle_lines(pitch.x + pitch.w / 2.0 - 120.0, pitch.y + 6.0, 240.0, 80.0, 2.0, lc);
     draw_rectangle_lines(pitch.x + pitch.w / 2.0 - 120.0, pitch.y + pitch.h - 86.0, 240.0, 80.0, 2.0, lc);
     // which formation the pitch shows: kick-off (editable), with the ball, against the ball (read only)
-    let ansicht = v.taktik_ansicht.min(2);
+    // team shape in four views (Fabian 29.11.): combined (kick-off, editable), with the ball, against the ball, and both:
+    // the cards stand where they are with the ball, a line runs to their spot without it
+    let beide = v.taktik_ansicht >= 3;
+    let ansicht = if beide { 1 } else { v.taktik_ansicht };
     let spots = c.satz_spots(ansicht);
     let alt_slots = (ansicht > 0).then(|| c.satz_slots(ansicht));
-    // the three formations (kick-off, with the ball, against the ball) to look at on the pitch
-    if let Some(i) = ui.segment(Rect::new(pitch.x + 10.0, pitch.y + 8.0, 320.0, 26.0), &[crate::inhalt::t("ui.taktik.anstoss"), crate::inhalt::t("ui.taktik.mit_ball"), crate::inhalt::t("ui.taktik.gegen_ball")], v.taktik_ansicht as usize) { v.taktik_ansicht = i as u8; }
+    if let Some(i) = ui.segment(Rect::new(pitch.x + 10.0, pitch.y + 8.0, 440.0, 26.0), &[crate::inhalt::t("ui.taktik.kombiniert"), crate::inhalt::t("ui.taktik.mit_ball"), crate::inhalt::t("ui.taktik.gegen_ball"), crate::inhalt::t("ui.taktik.beide")], v.taktik_ansicht.min(3) as usize) { v.taktik_ansicht = i as u8; }
+    if beide {
+        let lage = |(sx, sy): (f32, f32)| vec2(pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0));
+        for (a, b) in spots.iter().zip(c.satz_spots(2).iter()) {
+            let (a, b) = (lage(*a), lage(*b));
+            draw_line(a.x, a.y, b.x, b.y, 2.0, alpha(Theme::problem(), 0.7));
+            draw_circle(b.x, b.y, 8.0, alpha(Theme::problem(), 0.9));
+            draw_circle_lines(b.x, b.y, 8.0, 2.0, hex(0xffffff));
+        }
+    }
     let mut swap: Option<(usize, usize)> = None;
     // free placement (Fabian 22.11.): hold a card and drag it; a short click still picks and swaps
     let zug_ziel = |m: Vec2| (((m.x - pitch.x - 40.0) / (pitch.w - 80.0)).clamp(0.02, 0.98), ((pitch.y + pitch.h - 50.0 - m.y) / (pitch.h - 100.0)).clamp(0.12, 0.95));

@@ -75,6 +75,20 @@ impl Career {
             let technik = mittel(self, elf, 2);
             let frei = st("freiheit"); // roh
             if frei > 0.0 { fe *= 1.0 + w("freiheit_eigen") * frei * if technik >= w("freiheit_technik_ab") { 1.0 } else { -1.0 }; }
+            // mentality in seven steps: each step above balanced more own chances and more against (Fabian 29.11.)
+            let m = self.t9.mentalitaet.clamp(1, 7) as f32 - 4.0;
+            fe *= 1.0 + w("mentalitaet_eigen") * m; fg *= 1.0 + w("mentalitaet_gegner") * m;
+            // the opponent's plan (his coach's style, adapted to us): his mentality works the same way the other round
+            if let Some((gk, _)) = self.gegner_taktik(gegner) {
+                let gm = gk.mentalitaet.clamp(1, 7) as f32 - 4.0;
+                fg *= 1.0 + w("mentalitaet_eigen") * gm; fe *= 1.0 + w("mentalitaet_gegner") * gm;
+            }
+            // final third: early crosses pay with forwards strong in the air, else cut-backs do
+            if let Some(luft) = crate::taktik::merkmale(&self.world, self.own).iter().find(|x| x.0 == "luft_angriff").and_then(|x| x.1) { // roh
+                fe *= 1.0 + w("flanken_je_stufe") * (self.t9.flanken.clamp(1, 5) as f32 - 3.0) * if luft >= w("flanken_luft_ab") { 1.0 } else { -1.0 };
+            }
+            // rest defence: too few players behind the ball in our attack invite counters
+            fg *= 1.0 + w("absicherung_je_fehlend") * (w("absicherung_soll") - self.absicherung_mit_ball() as f32).max(0.0);
             if self.t9.s("abseitsfalle") { fg *= 1.0 + w("abseitsfalle_gegner"); } // roh
             if self.t9.s("absichern") { fg *= 1.0 + w("absichern_gegner"); fe *= 1.0 + w("absichern_eigen"); } // roh
             // advanced instructions and the formations with and without the ball (Fabian 24.11.)

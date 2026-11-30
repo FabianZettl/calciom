@@ -22,11 +22,12 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for (k, list) in [&sad, &happy].iter().enumerate() {
             let r = Rect::new(x0() + 4.0 + k as f32 * (colw + 12.0), Y0 + 86.0, colw, hoehe() - Y0 - 100.0);
             ui.card_titled(r, if k == 0 { crate::inhalt::t("ui.pages.braucht_ein_gespraech") } else { crate::inhalt::t("status.zufrieden") }, if k == 0 { Theme::problem() } else { Theme::gut() });
-            let vis = ((r.h - 46.0) / 62.0) as usize;
+            let ra = innen(r);
             if list.is_empty() { ui.empty(Rect::new(r.x, r.y + 36.0, r.w, r.h - 36.0), if k == 0 { crate::inhalt::t("ui.pages.keiner_murrt_weiter_so") } else { crate::inhalt::t("ui.pages.gerade_ist_niemand_richtig_zufrieden") }); }
-            for (j, &p) in list.iter().take(vis).enumerate() {
+            let sr = bereich(ui, v, ra);
+            for (j, &p) in list.iter().enumerate() {
                 let pl = c.world.players[p].clone();
-                let y = r.y + 44.0 + j as f32 * 62.0;
+                let y = r.y + 44.0 + j as f32 * 62.0 - sr;
                 ui.player_photo_nr(r.x + 34.0, y + 28.0, 20.0, pl.id, &pl.name, pl.no, Theme::verein());
                 ui.smiley(r.x + 52.0, y + 42.0, 8.0, pl.morale);
                 ui.text_semi(&pl.name, r.x + 70.0, y + 22.0, 17.0, Theme::text());
@@ -58,6 +59,7 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     }
                 }
             }
+            bereich_ende(ra, sr, r.y + 44.0 + list.len() as f32 * 62.0 - sr);
         }
     } else {
         // Hierarchie-Pyramide: captain on top, then leaders, regulars, the rest (rank by strength and age)

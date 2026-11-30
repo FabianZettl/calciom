@@ -27,6 +27,15 @@ titel_stufen = [0.0, 0.05, 0.10, 0.20]
 erwartung_titel = 0.08
 # erwartung_einsaetze und erwartung_tore je Position (PES-Kürzel): so rechnet der Spieler den Wert einer Prämie
 erwartung_einsaetze = 28
+# Meilensteinprämie (Fabian 29.11., CalcioM): fällig, wenn seine Saisoneinsätze diese Marken erreichen, je Marke als Anteil des
+# Jahresgehalts; der Spieler rechnet mit erwartung_meilensteine erreichten Marken im Jahr
+meilensteine = [10, 15, 20]
+meilenstein_stufen = [0.0, 0.01, 0.02, 0.04, 0.06]
+erwartung_meilensteine = 2.2
+# Klassenerhaltsprämie (CalcioM): einmal am Saisonende, wenn der Verein nicht absteigt; als Anteil des Jahresgehalts.
+# shortcut: feste Erwartung 0,75 statt nach Tabellenlage, genauer wenn Spieler den Abstiegskampf spüren sollen
+klassenerhalt_stufen = [0.0, 0.05, 0.10, 0.15, 0.25]
+erwartung_klassenerhalt = 0.75
 erwartung_tore = { GK = 0, CB = 2, LB = 1, RB = 1, DMF = 2, CMF = 4, LMF = 4, RMF = 4, AMF = 7, LWF = 6, RWF = 6, SS = 9, CF = 14 }
 
 [steigerung]

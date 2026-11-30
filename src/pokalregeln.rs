@@ -370,16 +370,21 @@ mod tests {
     /// amateur clubs never in the honours.
     #[test]
     fn echte_pokale_eine_saison() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        let paket = crate::pakete::datei("regeln/pokalnamen.toml").is_some(); // real names come from a pack of the store
+        if !paket { eprintln!("TEILWEISE ÜBERSPRUNGEN (echte Namen): Paket echte-wettbewerbe fehlt"); }
         let p = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
         if !crate::fl27::echte_welt(&p) { return; }
         let mut w = World::from_pesdb(&p, 5).unwrap();
         let groesse = |w: &World, n: &str| w.cups.iter().find(|c| c.name == n).map_or(0, |c| c.teams.len());
         for c in w.cups.iter().filter(|c| c.kind == 0) { println!("{} ({}): {} Vereine, {} Amateure", c.name, c.country, c.teams.len(), c.teams.iter().filter(|&&t| t >= AMA).count()); }
+        if paket {
         assert_eq!(groesse(&w, "DFB-Pokal"), 64);
         assert_eq!(groesse(&w, "FA Cup"), 747);
         assert_eq!(groesse(&w, "Carabao Cup"), 92);
         assert_eq!(groesse(&w, "Coppa Italia"), 44);
-        let dfb = w.cups.iter().find(|c| c.name == "DFB-Pokal").unwrap();
+        }
+        let dfb = w.cups.iter().find(|c| c.kind == 0 && c.teams.len() == 64 && c.country == "Deutschland").unwrap();
         assert!(dfb.fx.iter().all(|x| w.pokal_stufe(x.f.h) >= w.pokal_stufe(x.f.a)), "the lower club at home");
         assert!(dfb.fx.iter().all(|x| !(w.ist_amateur(x.f.h) && w.ist_amateur(x.f.a))), "round 1: two pots, amateurs only against professionals");
         for s in 0..2 {
@@ -411,7 +416,7 @@ mod tests {
             assert!(w.titles.iter().all(|t| t.club < AMA));
             let uecl = w.cups.iter().find(|c| c.kind == 3).unwrap();
             assert!(uecl.teams.iter().all(|&t| uecl.fx.iter().filter(|x| x.stage < 10 && (x.f.h == t || x.f.a == t)).count() == 6), "Conference League: six league-phase matches");
-            if s == 1 {
+            if paket && s == 1 {
                 for n in ["Supercopa de España", "Supercoppa Italiana", "DFL-Supercup", "Johan Cruijff Schaal"] { assert!(w.cups.iter().any(|c| c.name == n && c.winner.is_some()), "{n}"); }
                 assert_eq!(w.cups.iter().find(|c| c.name == "Supercopa de España").unwrap().teams.len(), 4);
             }

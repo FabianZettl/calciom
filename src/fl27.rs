@@ -11,7 +11,9 @@ use std::path::{Path, PathBuf};
 use pesm_coaching_zone as cz;
 
 // ---------------------------------------------------------------- environment (§0)
-pub const PREFIX: &str = crate::id("/mnt/GAMES/sp-football-life-2026");
+pub const PREFIX: &str = crate::id("/mnt/GAMES/sp-football-life-2027");
+/// The prefix before it was renamed (27.11.): the test guard knows both.
+const PREFIX_ALT: &str = crate::id("/mnt/GAMES/sp-football-life-2026");
 pub const WELT_ROOT: &str = "_FL26MyWorld";
 pub const DIRECT_ROOT: &str = "CalcioM_DirectMatch";
 pub const LUTRIS_ID: u32 = 7;
@@ -184,7 +186,7 @@ pub fn sha_file(p: &Path) -> Result<String, String> { std::fs::read(p).map(|b| s
 pub fn testmodus() -> bool { cfg!(test) || std::env::var_os("CALCIOM_TESTMODUS").is_some() }
 /// Guard: in test mode, writing or deleting below the real game prefix aborts.
 pub fn wache(p: &Path) {
-    if testmodus() && p.starts_with(PREFIX) { panic!("Testmodus: CalcioM würde in den echten Spielordner schreiben: {}", p.display()); }
+    if testmodus() && (p.starts_with(PREFIX) || p.starts_with(PREFIX_ALT)) { panic!("Testmodus: CalcioM würde in den echten Spielordner schreiben: {}", p.display()); }
 }
 pub fn atomic_write(p: &Path, b: &[u8]) -> Result<(), String> {
     wache(p);
@@ -923,6 +925,38 @@ pub fn regler_schreiben(pesdb: &Path, team: u32, kompakt: Option<u8>, unterstuet
     atomic_write(&p, &pack(kopf, &t))?;
     Ok(true)
 }
+/// The seven team switches of the game plan (Tactics.bin set 0, read in game 29.11. with Fabian on FC St. Pauli: one bit
+/// each, flipped in five starts): attack style 25 (1 possession), build-up 30 (1 short), attacking area 28 (1 centre),
+/// positioning 23 (1 flexible), defensive style 29 (1 all-out defence), containment area 27 (1 wide), pressing 26
+/// (1 conservative). `w` in that order, in Tactic's own encoding, which is the same; the other bits stay. (Plain values:
+/// this file is part of the calciom-speicher binary too, which has no game module.)
+pub fn schalter_schreiben(pesdb: &Path, team: u32, w: [u8; 7]) -> Result<bool, String> {
+    let p = pesdb.join("Tactics.bin");
+    let (kopf, mut d) = unpack(&std::fs::read(&p).map_err(|e| format!("Tactics.bin: {e}"))?)?;
+    let o = (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))?; // roh
+    let alt = le32(&d, o + 8);
+    let mut v = alt;
+    for (bit, w) in [25u32, 30, 28, 23, 29, 27, 26].into_iter().zip(w) {
+        v = (v & !(1 << bit)) | (((w & 1) as u32) << bit);
+    }
+    if v == alt { return Ok(false); }
+    d[o + 8..o + 12].copy_from_slice(&v.to_le_bytes());
+    atomic_write(&p, &pack(kopf, &d))?;
+    Ok(true)
+}
+/// A team's game plan (sliders and switches, Tactics.bin first record) back to the one in `original`.
+pub fn plan_zurueck(pesdb: &Path, original: &Path, team: u32) -> Result<bool, String> {
+    let lesen = |d: &Path| -> Result<(Vec<u8>, usize, Vec<u8>), String> {
+        let (kopf, d) = unpack(&std::fs::read(d.join("Tactics.bin")).map_err(|e| format!("Tactics.bin: {e}"))?)?;
+        let o = (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))?; // roh
+        Ok((d, o, kopf.to_vec()))
+    };
+    let ((alt, oa, _), (mut d, o, kopf)) = (lesen(original)?, lesen(pesdb)?);
+    if d[o + 8..o + 12] == alt[oa + 8..oa + 12] { return Ok(false); }
+    d[o + 8..o + 12].copy_from_slice(&alt[oa + 8..oa + 12]);
+    atomic_write(&pesdb.join("Tactics.bin"), &pack(kopf.as_slice().try_into().map_err(|_| "Tactics.bin")?, &d))?;
+    Ok(true)
+}
 /// Set 0 of a team's formation record `rec` (0 the one the game uses, 1 the second record): (code, depth, width) × 11.
 pub fn formation_satz(pesdb: &Path, team: u32, rec: usize) -> Option<Vec<(u8, u8, u8)>> {
     let (_, t) = unpack(&std::fs::read(pesdb.join("Tactics.bin")).ok()?).ok()?;
@@ -1219,8 +1253,9 @@ pub fn flow_umleiten(t: &str, ev: &str, to: &str) -> Option<String> {
 /// the rules: vl/em (extra time, penalties), finale=1 or mi=52 (semi-final: the mods' final look and full stands),
 /// ast=1 (the players press "Kick-off" themselves; the side selection stays for the controllers anyway).
 /// The module marks it "# benutzt" after the start, so the next plain start goes to the main menu.
-/// CalcioM's kit choice before the match (kick-off screen, direct start): off until it works for every team (Fabian 29.11.).
-pub const TRIKOTWAHL: bool = false;
+/// CalcioM's kit choice before the match (kick-off screen, direct start): back on for every team, kitserver and the game's
+/// own kits (Fabian 29.11. evening); module 1.32 sets it before the match day screen, a change in FL27 stays.
+pub const TRIKOTWAHL: bool = true;
 pub fn direktmatch_zeile(heim: u32, gast: u32, kits: (u8, u8), minuten: u8, vl: bool, em: bool, runde: Option<u8>, schnell: bool) -> String {
     let r = match runde { Some(53) => " finale=1".to_string(), Some(m) => format!(" mi={m}"), None => String::new() }; // roh
     let s = if schnell { " schnell=1" } else { "" }; // roh
@@ -2299,6 +2334,21 @@ mod t {
         let o = (0..t.len() / 12).map(|i| i * 12).find(|&o| le32(&t, o + 4) == 102).unwrap();
         let v = le32(&t, o + 8);
         assert_eq!((v & 15, (v >> 8) & 15), (1, 7));
+        // switches: counter (25 = 0), long (30 = 0), centre (28 = 1), flexible (23 = 1), all-out defence (29 = 1),
+        // wide (27 = 1), conservative (26 = 1); sliders untouched
+        let t = [0, 0, 1, 1, 1, 1, 1];
+        assert!(schalter_schreiben(&d, 102, t).unwrap());
+        let (_, tb) = unpack(&std::fs::read(d.join("Tactics.bin")).unwrap()).unwrap();
+        let w = le32(&tb, o + 8);
+        assert_eq!([25, 30, 28, 23, 29, 27, 26].map(|b| (w >> b) & 1), [0, 0, 1, 1, 1, 1, 1]);
+        assert_eq!(w & 0xfff, v & 0xfff, "sliders stay");
+        assert!(!schalter_schreiben(&d, 102, t).unwrap(), "second time unchanged");
+        // and back to the world's own plan, the formation kept
+        assert!(plan_zurueck(&d, &welt, 102).unwrap());
+        let (_, tb) = unpack(&std::fs::read(d.join("Tactics.bin")).unwrap()).unwrap();
+        let (_, tw) = unpack(&std::fs::read(welt.join("Tactics.bin")).unwrap()).unwrap();
+        assert_eq!(tb, tw, "only the plan differed");
+        assert!(!plan_zurueck(&d, &welt, 102).unwrap(), "second time unchanged");
         let _ = std::fs::remove_dir_all(&d);
     }
 

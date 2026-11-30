@@ -17,7 +17,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.card_titled(lr, &gn, gc);
     ui.club_crest(lr.x + lr.w - 28.0, lr.y + 22.0, 14.0, c.world.clubs[g].id, gc, &c.world.clubs[g].short);
     let trainer = c.world.clubs[g].manager.clone();
-    if !trainer.is_empty() { ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", trainer), 14.0, lr.w - 28.0), lr.x + 14.0, lr.y + 62.0, 14.0, Theme::text2()); }
+    if !trainer.is_empty() { ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", trainer), 14.0, lr.w * 0.4), lr.x + 14.0, lr.y + 62.0, 14.0, Theme::text2()); }
     let feld = Rect::new(lr.x + 12.0, lr.y + 74.0, lr.w - 24.0, (lr.h * 0.58).max(300.0));
     rrect(feld.x, feld.y, feld.w, feld.h, 8.0, hex(0x1e5a35));
     for i in 0..6 { if i % 2 == 0 { draw_rectangle(feld.x, feld.y + i as f32 * feld.h / 6.0, feld.w, feld.h / 6.0, hex(0x226440)); } }
@@ -25,12 +25,34 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     draw_rectangle_lines(feld.x + 6.0, feld.y + 6.0, feld.w - 12.0, feld.h - 12.0, 1.5, lc);
     draw_line(feld.x + 6.0, feld.y + feld.h / 2.0, feld.x + feld.w - 6.0, feld.y + feld.h / 2.0, 1.5, lc);
     draw_circle_lines(feld.x + feld.w / 2.0, feld.y + feld.h / 2.0, feld.h * 0.12, 1.5, lc);
-    let elf = c.world.lineup(g, 0, &[]).0;
-    for teil in 0..4u8 {
-        let reihe: Vec<&(String, usize, f32)> = elf.iter().filter(|x| crate::world::part_of(&x.0) == teil as usize).collect();
-        let y = feld.y + feld.h * [0.88, 0.66, 0.40, 0.15][teil as usize];
-        for (k, (slot, p, _)) in reihe.iter().enumerate() {
-            let x = feld.x + feld.w * (k as f32 + 1.0) / (reihe.len() as f32 + 1.0);
+    // their coach's formation for this match as FL27 gets it (Fabian 29.11.: it always showed 4-3-3), the players on
+    // its spots; without a coach formation (no game world) the simulation's 4-3-3
+    if !c.fl27_welt.is_empty() && c.world.trainer_an { let p = c.welt().join("common/etc/pesdb"); c.world.trainer_formationen(&p); } // once; returns at once later // roh
+    // a club whose coach has no formation plays the world's own, which FL27 keeps (read once per world and club)
+    thread_local! { static WELT_FORMATION: std::cell::RefCell<((std::path::PathBuf, u32), Option<Vec<(u8, u8, u8)>>)> = Default::default(); }
+    let wahl = c.world.formation_wahl(g, c.own, c.abs()).filter(|f| f.len() == 11).or_else(|| WELT_FORMATION.with(|m| {
+        if c.fl27_welt.is_empty() { return None; }
+        let k = (c.welt(), c.world.clubs[g].id);
+        let mut m = m.borrow_mut();
+        if m.0 != k { m.1 = crate::fl27::formation_satz(&k.0.join("common/etc/pesdb"), k.1, 0); m.0 = k; } // roh
+        m.1.clone()
+    }));
+    let (elf, lagen): (Vec<(String, usize, f32)>, Vec<(f32, f32)>) = match &wahl {
+        Some(f) => {
+            let mut slots = [crate::pesdb::POS[0]; 11];
+            for (i, x) in f.iter().enumerate() { slots[i] = crate::pesdb::POS[(x.0 as usize).min(12)]; }
+            (c.world.lineup_slots(g, slots, &[]).0, f.iter().map(|x| (x.2 as f32 / 104.0, x.1 as f32 / 47.0)).collect())
+        }
+        None => (c.world.lineup(g, 0, &[]).0, crate::world::formation_spots(0).to_vec()),
+    };
+    let name = wahl.as_ref().map(|f| crate::fl27::formation_name(f)).unwrap_or_else(|| FORMATIONS[0].to_string());
+    // and the plan he will play against us (his coach's style, adapted to us when the feature is on)
+    let plan = match c.gegner_taktik(g) { Some((gk, _)) => format!("{name} · {} · {}", t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[(gk.idee as usize).min(crate::taktik9::FREI)])), t(&format!("ui.t9.ment.{}", gk.mentalitaet.clamp(1, 7)))), None => name.clone() };
+    ui.text_right(&ui.fit(&plan, 14.0, lr.w * 0.55), lr.x + lr.w - 14.0, lr.y + 62.0, 14.0, Theme::akzent());
+    {
+        for (i, (slot, p, _)) in elf.iter().enumerate() {
+            let (lx, ly) = lagen.get(i).copied().unwrap_or((0.5, 0.5));
+            let (x, y) = (feld.x + feld.w * (0.1 + 0.8 * lx), feld.y + feld.h * (0.9 - 0.78 * ly));
             let pl = &c.world.players[*p];
             let gold = schluessel.contains(p);
             ui.player_photo(x, y, 17.0, pl.id, &pl.name);
@@ -38,7 +60,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             rrect(x + 8.0, y - 22.0, 22.0, 14.0, 3.0, Theme::stufe(pl.ovr));
             ui.text_center(&format!("{:.0}", pl.ovr), x + 19.0, y - 11.0, 11.0, hex(0x10141c));
             let kurz = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
-            ui.text_center(&ui.fit(&kurz, 11.0, feld.w / (reihe.len() as f32 + 1.0) - 4.0), x, y + 30.0, 11.0, hex(0xffffff));
+            ui.text_center(&ui.fit(&kurz, 11.0, feld.w / 5.5), x, y + 30.0, 11.0, hex(0xffffff));
         }
     }
     // the danger men: up to three cards with photo, position, goals and assists
@@ -132,9 +154,10 @@ pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut ix: Vec<usize> = (0..c.termine.len()).collect();
     ix.sort_by_key(|&i| (c.termine[i].ergebnis.is_some(), c.termine[i].tag));
     if ix.is_empty() { ui.paragraph(t("ui.vorb.keine_termine"), r.x + 14.0, r.y + 64.0, 15.0, r.w - 28.0, Theme::text2()); }
-    let mut y = r.y + 50.0;
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
+    let mut y = r.y + 50.0 - sr;
     for i in ix {
-        if y + 34.0 > r.y + r.h - 6.0 { break; }
         let tm = c.termine[i].clone();
         let was = if tm.art == 2 { crate::vorbereitung::lager_orte().iter().find(|x| x["id"].as_str() == Some(tm.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string() } else if tm.art == 0 { crate::tf!("ui.vorb.testspiel_gegen", c.world.clubs[tm.gegner].name) } else { crate::vorbereitung::turniere().iter().find(|x| x["id"].as_str() == Some(tm.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string() };
         ui.text(&date::short(c.world.season, tm.tag), r.x + 14.0, y + 20.0, 14.0, Theme::text2());
@@ -153,6 +176,7 @@ pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         } else { ui.text(t("ui.vorb.geplant"), rx, y + 20.0, 13.0, Theme::gedaempft()); }
         y += 34.0;
     }
+    bereich_ende(ra, sr, y);
     // ask for a friendly: a free day, then one of three opponents
     let r = felder[1];
     ui.card_titled(r, t("ui.vorb.anfragen"), Theme::gut());

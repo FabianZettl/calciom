@@ -178,6 +178,33 @@ impl Career {
         let stimmen = self.feier_stimmen(p, false);
         self.feiern.push(Feier { art: crate::id("neuzugang").into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() });
     }
+    /// An own player out for a while, full screen like a signing (Fabian 29.11.): an injury from 7 days on (he misses
+    /// a match), a ban always. The matches he misses, and the assistant's stand-in from the same line.
+    pub fn feier_ausfall(&mut self, p: usize, sperre: bool) {
+        let pl = &self.world.players[p];
+        if !sperre && pl.inj < crate::regeln::f("medizin", "vollbild_ab_tagen") as u16 { return; }
+        if self.feiern.iter().any(|f| f.spieler == Some(p) && (f.art == "verletzung" || f.art == "sperre")) { return; } // roh
+        let (heute, bis) = (self.world.day, self.world.day + pl.inj as u32);
+        let mut spiele: Vec<crate::world::Fixture> = self.own_fixtures().into_iter().map(|x| x.1).filter(|f| f.hg < 0 && f.day > heute).collect();
+        spiele.sort_by_key(|f| f.day);
+        let verpasst: Vec<crate::world::Fixture> = if sperre { spiele.into_iter().take(pl.susp.max(1) as usize).collect() } else { spiele.into_iter().filter(|f| f.day < bis).collect() };
+        let gegner = |f: &crate::world::Fixture| self.world.club(if f.h == self.own { f.a } else { f.h }).name.clone();
+        // no match missed (summer, international break, no date yet): the message is enough, there is no opponent to name
+        let Some(naechster) = verpasst.first().map(gegner) else { return };
+        let (titel, text) = if sperre {
+            let text = if verpasst.len() <= 1 { crate::tf!("ui.feier.sperre_text_1", pl.name, naechster) } else { crate::tf!("ui.feier.sperre_text", pl.name, verpasst.len(), naechster) };
+            (crate::tf!("ui.feier.sperre", pl.name), text)
+        } else {
+            (crate::tf!("ui.feier.verletzung", pl.name, pl.inj), if verpasst.len() == 1 { crate::tf!("ui.feier.verletzung_text_1", pl.name, pl.inj_name, naechster) } else { crate::tf!("ui.feier.verletzung_text", pl.name, pl.inj_name, verpasst.len(), naechster) })
+        };
+        // the stand-in: the best fit player of the same line who is not in the eleven
+        let teil = crate::world::part_of(&pl.pos);
+        let ersatz = self.squad().into_iter().filter(|&q| q != p && !self.xi.contains(&q) && self.world.players[q].available() && crate::world::part_of(&self.world.players[q].pos) == teil)
+            .max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap());
+        let stimmen = ersatz.map(|q| vec![(self.co_name.clone(), crate::tf!("ui.feier.ersatz", self.world.players[q].name.clone()))]).unwrap_or_default();
+        let own = self.own;
+        self.feiern.push(Feier { art: (if sperre { crate::id("sperre") } else { crate::id("verletzung") }).into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() });
+    }
     /// Fans, a transfer reporter and the captain on a signing or renewal of a player at least at the club's level;
     /// each line from its own shuffle bag. None for smaller deals.
     pub fn feier_stimmen(&mut self, p: usize, verlaengerung: bool) -> Vec<(String, String)> {
@@ -197,6 +224,32 @@ impl Career {
 mod tests {
     use super::*;
 
+    /// Fabian 29.11.: an injury of a week or more and every ban come full screen, a short knock does not.
+    #[test]
+    fn ausfall_als_vollbild() {
+        let mut c = Career::new(crate::world::testwelt(4), 0, "Test"); // roh
+        let p = c.squad()[0];
+        c.world.players[p].inj = 3;
+        c.feier_ausfall(p, false);
+        assert!(c.feiern.is_empty(), "three days: only the message");
+        // in the summer no match is missed: no full screen either
+        let heute = c.world.day;
+        c.world.players[p].inj = 14;
+        c.world.day = 345;
+        c.feier_ausfall(p, false);
+        assert!(c.feiern.is_empty(), "no match missed: only the message");
+        c.world.day = heute;
+        c.world.players[p].inj = 40;
+        c.feier_ausfall(p, false);
+        c.feier_ausfall(p, false);
+        assert_eq!(c.feiern.len(), 1, "two weeks: once full screen");
+        assert_eq!(c.feiern[0].art, "verletzung");
+        c.world.players[p].inj = 0;
+        c.world.players[p].susp = 1;
+        c.feiern.clear();
+        c.feier_ausfall(p, true);
+        assert_eq!(c.feiern.first().map(|f| f.art.as_str()), Some("sperre"));
+    }
     /// Fabian 24.11.: a big signing gets voices (fans, press, captain), a small one none; no voice twice in a row.
     #[test]
     fn grosse_transfers_mit_stimmen() {

@@ -7,10 +7,12 @@ pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.card_titled(r, crate::inhalt::t("ui.pages.unser_trainerteam"), Theme::akzent());
     ui.text(&crate::tf!("ui.pages.trainingsqualitaet_medizin_neue_leute_fi", format!("{:.0}", c.trainingsqualitaet()), format!("{:.0}", c.medizinqualitaet())), r.x + 14.0, r.y + 56.0, 16.0, Theme::text2());
     let spalte = (r.w - 28.0) / 2.0;
-    for i in 0..c.stab.len() {
+    let ra = Rect::new(r.x, r.y + 70.0, r.w, r.h - 74.0);
+    let sr = bereich(ui, v, ra);
+    let n = c.stab.len();
+    for i in 0..n {
         if i >= c.stab.len() { break; }
-        let (sx, yy) = (r.x + 14.0 + (i % 2) as f32 * spalte, r.y + 96.0 + (i / 2) as f32 * 52.0);
-        if yy > r.y + r.h - 30.0 { break; }
+        let (sx, yy) = (r.x + 14.0 + (i % 2) as f32 * spalte, r.y + 96.0 + (i / 2) as f32 * 52.0 - sr);
         let s = c.stab[i].clone();
         ui.text_semi(&s.name, sx, yy, 17.0, Theme::text());
         let bereich = if s.rolle == 0 { format!(" ({})", crate::personal::bereiche_t()[s.bereich as usize % 5]) } else { String::new() };
@@ -18,6 +20,7 @@ pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text(&crate::tf!("ui.pages.koennen_im_jahr_vertrag_noch", crate::personal::rollen_de_t()[s.rolle as usize % 5], bereich, format!("{:.0}", s.f), money(s.gehalt), jahre.max(1), if jahre <= 1 { crate::inhalt::t("vertraege.jahr") } else { crate::inhalt::t("gl.kd.alter.unter") }), sx, yy + 20.0, 14.0, Theme::text2());
         if ui.button(Rect::new(sx + spalte - 130.0, yy - 14.0, 106.0, 28.0), crate::inhalt::t("aka.entlassen.ja"), false) { c.stab_entlassen(i); v.toast(crate::inhalt::t("aka.entlassen.ja"), true); break; }
     }
+    bereich_ende(ra, sr, r.y + 96.0 + ((n + 1) / 2) as f32 * 52.0 - sr);
 }
 
 /// The staff market: applicants and free people for every role, with their values, salary and a hire button.
@@ -37,9 +40,10 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let spalten: [(&str, &[u8]); 2] = [(crate::inhalt::t("ui.pages.trainer_und_co_trainer"), &[0, 1]), (crate::inhalt::t("ui.pages.aerzte_physios_jugendleiter"), &[2, 3, 4])];
     for (k, (titel, rollen)) in [(0usize, spalten[0]), (2, spalten[1])] {
         let r = karte(k, titel, ui);
-        let mut yy = r.y + 64.0;
+        let ra = innen(r);
+        let sr = bereich(ui, v, ra);
+        let mut yy = r.y + 64.0 - sr;
         for (i, s) in bewerber.iter().enumerate().filter(|(_, s)| rollen.contains(&s.rolle)) {
-            if yy > r.y + r.h - 50.0 { break; }
             let bereich = if s.rolle == 0 { format!(" ({})", crate::personal::bereiche_t()[s.bereich as usize % 5]) } else { String::new() };
             if zeile(ui, r, yy, &s.name, &[crate::tf!("ui.pages.koennen", crate::personal::rollen_de_t()[s.rolle as usize % 5], bereich, format!("{:.0}", s.f))], s.gehalt) {
                 match c.stab_einstellen(i) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.eingestellt"), true), Err(e) => v.toast(&e, false) }
@@ -47,11 +51,13 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             yy += 62.0;
         }
+        bereich_ende(ra, sr, yy);
     }
     let r = karte(1, crate::inhalt::t("scouting.scouts"), ui);
-    let mut yy = r.y + 64.0;
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
+    let mut yy = r.y + 64.0 - sr;
     for (i, (name, pe)) in c.bewerber().into_iter().enumerate() {
-        if yy > r.y + r.h - 50.0 { break; }
         let w: Vec<String> = crate::scouting::faehigkeiten_t().iter().zip(pe.f.iter()).map(|(n, x)| format!("{n} {x:.0}")).collect();
         if zeile(ui, r, yy, &name, &[w[..2].join(" · "), w[2..].join(" · ")], pe.gehalt) {
             match c.scout_einstellen(i) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.scout_eingestellt"), true), Err(e) => v.toast(&e, false) }
@@ -59,6 +65,7 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         yy += 80.0;
     }
+    bereich_ende(ra, sr, yy);
 }
 
 // ================================================================ Trainerprofil

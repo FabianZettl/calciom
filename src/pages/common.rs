@@ -141,6 +141,8 @@ pub struct View {
     /// The open choice field (country / competition) and its list scroll.
     pub auswahl: Option<usize>,
     pub auswahl_scroll: usize,
+    /// The open choice field of the negotiation window (its own, apart from the page below).
+    pub neg_auswahl: Option<usize>,
     /// Vereine page: the league whose clubs are listed (None = own).
     pub vereine_liga: Option<usize>,
     /// Consequences of the answers of the open message, played out once: ((message, inbox size, day), per answer).
@@ -212,8 +214,12 @@ pub struct View {
     pub kontext: Option<(usize, Vec2)>,
     /// The right-click menu of a club (Fabian 24.11.): the club and where it opened.
     pub verein_kontext: Option<(usize, Vec2)>,
-    /// Which formation the tactics pitch shows: 0 kick-off, 1 with the ball, 2 against the ball.
+    /// Which formation the tactics pitch shows: 0 combined (kick-off), 1 with the ball, 2 against the ball, 3 both.
     pub taktik_ansicht: u8,
+    /// The slot picked on the tactic fit tab (its player list).
+    pub rollen_platz: usize,
+    /// What its player list shows and sorts by ("Selection info"): 0 fit, 1 rating, 2 fitness, 3 form, 4 morale.
+    pub rollen_info: usize,
     pub dark: bool,
     pub fl27: Option<crate::fl27::Beobachter>,
     pub fl27_status: String,
@@ -276,8 +282,8 @@ pub fn sprache_file() -> std::path::PathBuf { save_dir().join(crate::id("../spra
 impl View {
     pub fn new() -> View {
         View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, page: Page::Uebersicht, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
-            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), menu_alle: false, suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, blog_filter: 0, tp_zelle: None,
-            table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0,
+            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), menu_alle: false, suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
+            table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0, rollen_platz: 0, rollen_info: 0,
             fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_reiter: 0, fl27_seq: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, reiter_merk: Default::default(),
             dark: std::env::var("CALCIOM_THEME").map(|t| t == crate::id("flutlicht")).unwrap_or_else(|_| std::fs::read_to_string(theme_file()).map(|t| t.trim() == crate::id("flutlicht")).unwrap_or(false)) }
     }
@@ -321,6 +327,25 @@ pub(super) fn scroll_schritt(ui: &Ui, v: &mut View, area: Rect, total: usize, vi
     s = s.clamp(0.0, max).round();
     v.scrolls.insert(key, s);
     fenster(total, visible, s as usize).start
+}
+
+thread_local! { static INHALT_H: std::cell::RefCell<std::collections::HashMap<(i32, i32), f32>> = Default::default(); }
+/// A panel whose content may be taller than it (Fabian 29.11.: every list scrolls when it does not fit, everywhere):
+/// a scroll bar when needed, drawing clipped to `r`. Returns how far to move the content up; end with `bereich_ende`
+/// and the lower edge of what was drawn.
+pub(super) fn bereich(ui: &Ui, v: &mut View, r: Rect) -> f32 {
+    let key = (r.x as i32, r.y as i32);
+    let h = INHALT_H.with(|m| m.borrow().get(&key).copied()).unwrap_or(r.h);
+    let s = scroll_schritt(ui, v, r, (h / 10.0).ceil() as usize, (r.h / 10.0) as usize, 6.0) as f32 * 10.0;
+    crate::ui::clip_setzen(Some(r));
+    s
+}
+/// The inside of a card_titled card, below its title band.
+pub(super) fn innen(r: Rect) -> Rect { Rect::new(r.x, r.y + 36.0, r.w, r.h - 40.0) }
+/// The end of a `bereich`: `unten` is the lower edge of the content as drawn (moved up by `s`).
+pub(super) fn bereich_ende(r: Rect, s: f32, unten: f32) {
+    INHALT_H.with(|m| m.borrow_mut().insert((r.x as i32, r.y as i32), unten + s - r.y + 8.0));
+    crate::ui::clip_setzen(None);
 }
 
 pub(super) fn tabs(ui: &mut Ui, v: &mut View, items: &[&str]) {
@@ -540,7 +565,12 @@ pub fn wahl_umsetzen(gruppen: &[(String, Vec<usize>)], l: usize, feld: usize, i:
 /// A choice field with a list that opens below it.
 pub struct Auswahl { pub r: Rect, pub titel: String, pub items: Vec<String>, pub sel: usize }
 /// The open list: a search row on top, then up to 14 entries; wide enough that names are not cut (Fabian 23.11.).
-fn auswahl_liste(a: &Auswahl) -> Rect { Rect::new(a.r.x.min(crate::ui::breite() - a.r.w.max(340.0) - 8.0), a.r.y + a.r.h + 4.0, a.r.w.max(340.0), (a.items.len().min(14) as f32) * 28.0 + 8.0 + 32.0) }
+fn auswahl_liste(a: &Auswahl) -> Rect {
+    let h = (a.items.len().min(14) as f32) * 28.0 + 8.0 + 32.0;
+    // a field near the lower edge opens upwards
+    let y = if a.r.y + a.r.h + 4.0 + h > hoehe() && a.r.y - 4.0 - h >= 0.0 { a.r.y - 4.0 - h } else { a.r.y + a.r.h + 4.0 };
+    Rect::new(a.r.x.min(crate::ui::breite() - a.r.w.max(340.0) - 8.0), y, a.r.w.max(340.0), h)
+}
 /// The entries matching the search (all without one).
 fn auswahl_treffer(a: &Auswahl, q: &str) -> Vec<usize> { let q = q.to_lowercase(); (0..a.items.len()).filter(|&i| q.is_empty() || a.items[i].to_lowercase().contains(&q)).collect() }
 /// Before anything else on the page (the list lies over the page and takes the click first): a chosen entry, the open

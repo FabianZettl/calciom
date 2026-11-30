@@ -477,6 +477,7 @@ impl Career {
             let pl = &mut self.world.players[p];
             pl.team = nach as i32;
             pl.listed = false;
+            pl.joined = abs;
             pl.leihe = Some(crate::transfer::Leihe { von, bis: season, anteil: 0.7, option: 0.0, spielzeit: true, grund: grund.clone(), start: 0.0, bis_tag: 0, pflicht: false });
             self.marktstatus.retain(|x| x.p != p);
             let (nm, vn, nn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone(), self.world.clubs[nach].name.clone());
@@ -488,6 +489,7 @@ impl Career {
 
     /// Carries out an AI move and writes the news with its chain of reasons (need of the buyer, status at the seller).
     fn ki_wechsel(&mut self, p: usize, von: usize, nach: usize, fee: f64, bedarf_grund: &str) {
+        self.world.abloese.insert(p, fee);
         *self.world.ki_ausgaben.entry(nach).or_default() += fee;
         let status_grund = self.status_von(p).map(|s| s.grund.clone()).unwrap_or_default();
         self.weiterverkauf_abrechnen(p, von, fee);

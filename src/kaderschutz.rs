@@ -39,6 +39,33 @@ impl Career {
         None
     }
 
+    /// When we ask to buy (Fabian 29.11.: too many players unsellable): only a squad that would really break says no
+    /// outright, fewer than `kader.min_hart` seniors or no healthy player left in his group; the softer limits only
+    /// raise the price (transfer.rs verkaufsbereitschaft).
+    pub fn abgabe_hart(&self, p: usize, von: usize) -> Option<&'static str> {
+        if von == self.own || self.world.players[p].youth > 0 { return None; }
+        if self.profis(von) <= f("kader.min_hart") as usize { return Some("kader_min"); } // roh
+        let g = gruppe(&self.world.players[p].pos);
+        if self.world.players[p].inj < 60 && self.gesund_in(von, g, p) + 1 < gr("min", g) { return Some("position_min"); } // roh
+        None
+    }
+    /// Arrivals of club `c` since the latest window opened, and how many of them on loan: the logged moves (World::wechsel)
+    /// with free moves and free agents, plus today's, which the log only books at the day's end. Returns from a loan and
+    /// moves between a first and its second team are none.
+    pub fn zugaenge_fenster(&self, c: usize) -> (usize, usize) {
+        // the summer window opens on 1 July of the season before (day 334) and runs into the new season's August
+        let start = if self.world.day <= 30 && self.world.season > 0 { crate::game::abs_day(self.world.season - 1, 334) } else { self.world.letztes_fenster() };
+        let haus = [self.world.erste_von(c), self.world.zweite_von(c)];
+        let eigenes = |von: i32| von >= 0 && haus.contains(&Some(von as usize));
+        let (mut zu, mut leihen, heute) = (0, 0, self.abs());
+        for w in self.world.wechsel.iter().rev().take_while(|w| w.abs >= start) {
+            if w.nach == c as i32 && w.art != 2 && !eigenes(w.von) { zu += 1; if w.art == 1 { leihen += 1; } }
+        }
+        for &q in &self.world.clubs[c].squad {
+            if self.world.players[q].joined == heute && self.world.team_stand.get(q).is_some_and(|&t| t != c as i32 && t != -2 && !eigenes(t)) { zu += 1; if self.world.players[q].leihe.is_some() { leihen += 1; } }
+        }
+        (zu, leihen)
+    }
     /// Can AI club `nach` take `p` (purchase or loan) for `fee`? None: yes; else the reason code.
     pub fn zugang_verstoss(&self, p: usize, nach: usize, fee: f64, leihe: bool) -> Option<&'static str> {
         if nach == self.own { return None; }
@@ -60,6 +87,29 @@ impl Career {
         let plan = crate::kimarkt::soll(g);
         if sortiert.len() >= plan && pl.age as f32 > f("verbesserung.jung_bis") && pl.ovr <= sortiert[plan - 1] { return Some("keine_verbesserung"); } // roh
         if self.kaderregel_verstoss(nach, p).is_some() { return Some("auslaender"); } // roh
+        self.fenster_voll(p, nach, leihe)
+    }
+    /// How many players a club may bring in this window, and how many on loan (kaderschutz.toml [fenster]): by its size in
+    /// the league (0 big, 1 middle, 2 small; by reputation, the strength of the squad would grow with every loan) and its tier; smaller clubs and lower leagues turn over more and loan more.
+    pub fn fenster_deckel(&self, c: usize) -> (usize, usize) {
+        let l = &self.world.leagues[self.world.clubs[c].league];
+        let besser = l.teams.iter().filter(|&&t| self.world.clubs[t].rep > self.world.clubs[c].rep).count() as f32 / l.teams.len().max(1) as f32;
+        let groesse = if besser < f("fenster.gross_bis") { 0 } else if besser < f("fenster.mitte_bis") { 1 } else { 2 };
+        let zeit = if (153..=183).contains(&self.world.day) { "winter" } else { "sommer" }; // roh
+        let liga = if l.stufe >= 2 { "unten" } else { "oben" }; // roh
+        let w = |x: &str| f(&format!("fenster.{x}_{zeit}_{liga}.{groesse}")) as usize; // roh
+        (w("zugaenge"), w("leihen")) // roh
+    }
+    /// The cap per window (Fabian 30.11.: realistic, but no squad runs thin). A gap is always filled: a squad under
+    /// `kader.min` seniors or a group under its healthy minimum takes a player beyond the cap, a loan only up to
+    /// `leihen_not` more.
+    pub fn fenster_voll(&self, p: usize, nach: usize, leihe: bool) -> Option<&'static str> {
+        let g = gruppe(&self.world.players[p].pos);
+        let not = self.profis(nach) < f("kader.min") as usize || self.gesund_in(nach, g, usize::MAX) < gr(crate::id("min"), g);
+        let (zu, leihen) = self.zugaenge_fenster(nach);
+        let (max_zu, max_leihen) = self.fenster_deckel(nach);
+        if leihe && leihen >= max_leihen + if not { f("fenster.leihen_not") as usize } else { 0 } { return Some("leihen_voll"); } // roh
+        if !not && zu >= max_zu { return Some("zugaenge_voll"); } // roh
         None
     }
 
@@ -146,11 +196,27 @@ mod tests {
         let saisons: u32 = std::env::var("CALCIOM_SAISONS").ok().and_then(|x| x.parse().ok()).unwrap_or(2);
         let start = c.world.season;
         let mut tw_fehler = 0;
+        let mut meiste = (0, 0, String::new());
+        let (mut zu_viel, mut leih_zu_viel, mut vereinstage) = (0u32, 0u32, 0u32);
+        // the cap of the window: promotion at the season's change may lower it in the middle of the summer
+        let mut deckel = vec![(0usize, 0usize); c.world.clubs.len()];
+        let mut gefuellt = vec![0usize; c.world.clubs.len()];
         while c.world.season < start + saisons {
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             c.ultimatum = None; c.fired = false; c.press = None;
             if c.end_day().is_err() { break; }
             for &k in &ki {
+                let ((zu, leihen), jetzt) = (c.zugaenge_fenster(k), c.fenster_deckel(k));
+                if [153, 334].contains(&c.world.day) { deckel[k] = (0, 0); }
+                deckel[k] = (deckel[k].0.max(jetzt.0), deckel[k].1.max(jetzt.1));
+                let (mz, ml) = deckel[k];
+                // the refill at the season's change is no market move: today's free signings on its first day
+                if [153, 334].contains(&c.world.day) { gefuellt[k] = 0; }
+                if c.world.day == 0 && c.world.season > start { gefuellt[k] = c.world.clubs[k].squad.iter().filter(|&&q| c.world.players[q].joined == c.abs() && c.world.players[q].leihe.is_none() && !c.world.abloese.contains_key(&q)).count(); }
+                let zu = zu.saturating_sub(gefuellt[k]);
+                let im_fenster = c.world.day <= 30 || (153..=183).contains(&c.world.day) || c.world.day >= 334;
+                if im_fenster && zu > meiste.0 { meiste.0 = zu; meiste.2 = c.world.clubs[k].name.clone(); }
+                if im_fenster { meiste.1 = meiste.1.max(leihen); if zu > mz { zu_viel += 1; let voll = c.world.clubs[k].squad.iter().filter(|&&q| c.world.players[q].youth == 0).count(); eprintln!("over: {} day {} {zu} of {mz}, squad {voll}, refilled {}", c.world.clubs[k].name, c.world.day, gefuellt[k]); } leih_zu_viel += (leihen > ml + super::f("fenster.leihen_not") as usize) as u32; vereinstage += 1; }
                 if torhueter(&c, k) == 0 { tw_fehler += 1; eprintln!("ohne Torwart: {} Saison {} Tag {}", c.world.clubs[k].name, c.world.season, c.world.day); }
             }
             // right after the season change every AI club is filled up
@@ -163,6 +229,11 @@ mod tests {
             }
         }
         assert_eq!(tw_fehler, 0, "never a club without a keeper");
+        // Fabian 29./30.11.: no club with 19 arrivals and 14 loans in one window. Loans never pass the cap with its
+        // reserve, the market's arrivals pass theirs only for a gap (rarely); the refill is limited by its own size.
+        eprintln!("most market arrivals in a window: {} ({}), most loans {}; over the cap {zu_viel} of {vereinstage} club days", meiste.0, meiste.2, meiste.1);
+        assert_eq!(leih_zu_viel, 0, "loans within the cap");
+        assert!((zu_viel as f32) < vereinstage as f32 * 0.001, "{meiste:?}, {zu_viel} of {vereinstage}");
         assert!(c.world.season >= start + saisons, "the seasons ran");
     }
 }

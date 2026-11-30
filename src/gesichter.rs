@@ -288,7 +288,8 @@ mod tests {
     }
     #[test]
     fn bart_im_echten_spiel() {
-        // read only; FL27 24.11.: 26,395 records, 11,751 without a beard
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move HOME and the data folder
+        // read only; FL27 24.11.: 26,395 records (game updates add some, 27,003 on 29.11.)
         let spiel = crate::fl27::spielordner();
         if !spiel.join(crate::id("download")).is_dir() { return; }
         let n = baertige(&spiel).len();
@@ -296,7 +297,8 @@ mod tests {
         // Elijah Alker's first face 165090 has a real face model (F4L facepack)
         let e = echte_gesichter(&spiel);
         assert!(e.contains(&165090), "{}", e.len());
-        assert_eq!(mit_aussehen(&spiel).len(), 26_395);
+        let n = mit_aussehen(&spiel).len();
+        assert!((26_395..32_000).contains(&n), "{n}");
         eprintln!("real face models: {}", e.len());
     }
     #[test]

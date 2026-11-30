@@ -3,7 +3,7 @@
 # Every text keeps its placeholders ({verein}, {b.gruss}, %1 …) exactly, else it is asked again once and then left out
 # (the game shows English for a missing text). Files that are already complete are skipped, so the run can be stopped.
 # nice -n 19 python3 -I tools/uebersetzen.py [es|fr] [datei.json …]      log: names of texts left out, per file
-import json, re, sys, urllib.request
+import json, re, subprocess, sys, time, urllib.request
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parent.parent / "assets/inhalt/pesm/core/texts"
@@ -30,6 +30,8 @@ def setzen(v, pfad, text):
 
 
 def frage(sp, texte):
+    # make way for test runs and builds: wait while cargo is running
+    while subprocess.run(["pgrep", "-x", "cargo"], capture_output=True).returncode == 0: time.sleep(60)
     # texts numbered "1".."n" so the model never touches the real keys
     prompt = (f"Translate these texts of a football manager game from English into {SPRACHE[sp]}. Use natural football "
               "language as spoken by players, coaches and journalists in that country. Keep every placeholder in curly braces "

@@ -271,6 +271,7 @@ pub fn hoehe_setzen(sw: f32, sh: f32) {
 impl Ui {
     pub fn begin(&mut self) {
         self.foto_budget.set(6);
+        clip_setzen(None);
         self.rahmen.borrow_mut().clear();
         self.foto_orte.borrow_mut().clear();
         self.wappen_orte.borrow_mut().clear();
@@ -306,12 +307,12 @@ impl Ui {
     }
 
     pub fn hover(&mut self, r: Rect) -> bool {
-        let h = r.contains(self.mouse);
+        let h = r.contains(self.mouse) && im_clip(self.mouse);
         if h { self.hover_any = true; }
         h
     }
     pub fn hit(&mut self, r: Rect) -> bool {
-        if self.clicked && r.contains(self.mouse) {
+        if self.clicked && r.contains(self.mouse) && im_clip(self.mouse) {
             self.clicked = false;
             true
         } else {
@@ -1006,6 +1007,16 @@ pub fn pixelgenau(x: f32, y: f32) -> (f32, f32) {
     let v = versatz();
     (((x + v) * p).round() / p - v, (y * p).round() / p)
 }
+thread_local! { static CLIP: std::cell::Cell<Option<Rect>> = const { std::cell::Cell::new(None) }; }
+/// Draw only inside `r` (None: everywhere again): a scrolled panel (pages::bereich) hides what lies outside, and
+/// clicks and hovers outside it do not reach its hidden rows.
+pub fn clip_setzen(r: Option<Rect>) {
+    CLIP.with(|c| c.set(r));
+    let (k, d) = (view_scale(), screen_dpi_scale());
+    let px = r.map(|r| (((r.x + versatz()) / k * d).floor() as i32, (r.y / k * d).floor() as i32, (r.w / k * d).ceil() as i32, (r.h / k * d).ceil() as i32));
+    unsafe { get_internal_gl().quad_gl.scissor(px); }
+}
+fn im_clip(m: Vec2) -> bool { CLIP.with(|c| c.get().map_or(true, |r| r.contains(m))) }
 pub fn view_scale() -> f32 { (breite() / screen_width()).max(hoehe() / screen_height()) }
 /// Left offset of the layout (0 since the width follows the window; kept for the camera and the mouse).
 pub fn versatz() -> f32 { ((screen_width() * view_scale() - breite()) / 2.0).max(0.0) }

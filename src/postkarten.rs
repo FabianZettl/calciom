@@ -823,8 +823,8 @@ pub fn antworten(m: &Msg) -> Vec<(String, u8, bool, u8)> {
         _ => vec![],
     }
 }
-/// The visible consequence of an answer: the answer is played out on a copy of the career and compared (morale of the
-/// players concerned, board, fans, media, team spirit, cash).
+/// What an answer did: played out on a copy of the career and compared (morale of the players concerned, relationship,
+/// board, fans, media, team spirit, cash, a new promise). (target id, change); "kasse" carries the amount.
 pub fn folgen(c: &Career, i: usize, option: u8, ja: bool) -> Vec<(String, f32)> {
     let mut k = c.clone();
     let wer = beteiligte(c, &c.inbox[i]);
@@ -835,15 +835,34 @@ pub fn folgen(c: &Career, i: usize, option: u8, ja: bool) -> Vec<(String, f32)> 
     let vorher = (schnitt(c, &moral), c.mensch.vorstand, c.fans, c.media, c.mensch.teamgeist, c.club().balance, schnitt(c, &bez), c.mensch.versprechen.len());
     k.answer(i, ja, option);
     let nachher = (schnitt(&k, &moral), k.mensch.vorstand, k.fans, k.media, k.mensch.teamgeist, k.club().balance, schnitt(&k, &bez), k.mensch.versprechen.len());
-    let t = |s: &str| crate::inhalt::t(&format!("ui.post.folge.{s}")).to_string();
     let mut v = vec![];
-    if nachher.7 > vorher.7 { v.push((t("versprechen"), 0.0)); } // 0: shown without + or −
-    for (name, d) in [(t("moral"), nachher.0 - vorher.0), (t("beziehung"), nachher.6 - vorher.6), (t("vorstand"), nachher.1 - vorher.1), (t("fans"), nachher.2 - vorher.2), (t("medien"), nachher.3 - vorher.3), (t("teamgeist"), nachher.4 - vorher.4)] {
-        if d.abs() >= 0.5 { v.push((name, d)); }
+    if nachher.7 > vorher.7 { v.push((crate::id("versprechen").to_string(), 1.0)); }
+    for (ziel, d) in [(crate::id("moral"), nachher.0 - vorher.0), (crate::id("beziehung"), nachher.6 - vorher.6), (crate::id("vorstand"), nachher.1 - vorher.1), (crate::id("fans"), nachher.2 - vorher.2), (crate::id("medien"), nachher.3 - vorher.3), (crate::id("teamgeist"), nachher.4 - vorher.4)] {
+        if d.abs() >= 0.5 { v.push((ziel.to_string(), d)); }
     }
     let geld = nachher.5 - vorher.5;
-    if geld.abs() >= 1000.0 { v.push((crate::tf!("ui.post.folge.kasse", format!("{}{}", if geld > 0.0 { "+" } else { "−" }, money(geld.abs()))), 0.0)); }
+    if geld.abs() >= 1000.0 { v.push((crate::id("kasse").to_string(), geld as f32)); }
     v
+}
+/// What the answer brought, told after the click (Fabian 29.11.: the card shows only the tone, the effect comes after):
+/// one sentence for each of the two biggest changes, from shuffle bags so it reads differently each time, then the
+/// changes in short ("Morale +, Board −").
+pub fn ergebnis_text(c: &mut Career, i: usize, f: &[(String, f32)]) -> String {
+    let m = &c.inbox[i];
+    let wer = beteiligte(c, m);
+    let name = match wer.as_slice() { [p] => c.world.players[*p].name.clone(), _ => crate::pool::absender_echt(c.club().id, &c.club().name, &m.from).map(|x| x.0).unwrap_or_else(|| crate::inhalt::anzeige(&m.from).to_string()) };
+    let salz = format!("{}|{}", m.title, c.abs());
+    if f.is_empty() { return crate::tf!(&c.vkey("ui.post.ergebnis.keine", &salz), name); }
+    let mut gross: Vec<&(String, f32)> = f.iter().collect();
+    // a promise first, then by size (cash counted in millions so it does not drown the rest)
+    gross.sort_by(|a, b| { let w = |x: &(String, f32)| if x.0 == "versprechen" { 99.0 } else if x.0 == "kasse" { (x.1 / 1e6).abs() } else { x.1.abs() }; w(b).partial_cmp(&w(a)).unwrap() }); // roh
+    let saetze: Vec<String> = gross.iter().take(2).map(|(z, d)| { let basis = format!("ui.post.ergebnis.{z}.{}", if *d > 0.0 { crate::id("auf") } else { crate::id("ab") }); crate::tf!(&c.vkey(&basis, &salz), name.clone()) }).collect();
+    let kurz: Vec<String> = f.iter().map(|(z, d)| match z.as_str() {
+        "versprechen" => crate::inhalt::t("ui.post.folge.versprechen").to_string(),
+        "kasse" => crate::tf!("ui.post.folge.kasse", format!("{}{}", if *d > 0.0 { "+" } else { "−" }, money(d.abs() as f64))),
+        _ => crate::tf!("ui.post.folge.eine", crate::inhalt::t(&format!("ui.post.folge.{z}")), if *d > 0.0 { "+" } else { "−" }),
+    }).collect();
+    crate::tf!("ui.post.ergebnis.satz", saetze.join(" "), kurz.join(", "))
 }
 
 /// The whole message: band, urgency, blocks, answers as cards, context on the right.
@@ -914,8 +933,6 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     if m.done { ui.text(crate::inhalt::t("md.ui.ok.erledigt"), haupt.x, haupt.y + haupt.h - 6.0, 16.0, Theme::gut()); }
     let ky = haupt.y + haupt.h - karten_h - knopf_h;
     if !antw.is_empty() {
-        let key = (i, c.inbox.len(), c.abs());
-        if v.post_folgen.as_ref().map_or(true, |x| x.0 != key) { let f = antw.iter().map(|a| folgen(c, i, a.1, a.2)).collect(); v.post_folgen = Some((key, f)); }
         ui.text_semi(crate::inhalt::t("ui.post.deine_antwort"), haupt.x, ky + 16.0, 14.0, Theme::gedaempft());
         let kw = (haupt.w - 16.0) / 3.0;
         let mut geklickt = None;
@@ -931,12 +948,19 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
                 ui.text_semi(&l, r.x + 32.0, r.y + 22.0 + z as f32 * 17.0, 14.0, Theme::text());
             }
             if ui.hover(r) && zl.len() > zeilen { *ui.tooltip.borrow_mut() = Some(txt.clone()); }
-            let folg = v.post_folgen.as_ref().and_then(|x| x.1.get(k)).cloned().unwrap_or_default();
-            let ft = if folg.is_empty() { crate::inhalt::t("ui.post.folge.keine").to_string() } else { folg.iter().take(3).map(|(n, d)| if *d == 0.0 { n.clone() } else { crate::tf!("ui.post.folge.eine", n, if *d > 0.0 { "+" } else { "−" }) }).collect::<Vec<_>>().join(", ") };
-            ui.text(&ui.fit(&ft, 13.0, r.w - 16.0), r.x + 10.0, r.y + r.h - 10.0, 13.0, Theme::text2());
+            // only the tone of the answer; what it brings shows after the click (Fabian 29.11.)
+            ui.text(crate::inhalt::t(&format!("ui.post.ton.{}", ton % 3)), r.x + 10.0, r.y + r.h - 10.0, 13.0, Theme::text2());
             if ui.hit(r) || (v.modal == Modal::None && !v.market_focus && is_key_pressed([KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5, KeyCode::Key6][k])) { geklickt = Some((*opt, *ja)); }
         }
-        if let Some((opt, ja)) = geklickt { c.answer(i, ja, opt); v.post_folgen = None; v.toast(crate::inhalt::t("vg.ausgang.kurz.abgeschlossen"), true); return; }
+        if let Some((opt, ja)) = geklickt {
+            let f = folgen(c, i, opt, ja);
+            let e = ergebnis_text(c, i, &f);
+            c.answer(i, ja, opt);
+            if let Some(m) = c.inbox.get_mut(i) { m.body = format!("{}\n\n{e}", m.body); }
+            v.post_folgen = None;
+            v.toast(crate::inhalt::t("vg.ausgang.kurz.abgeschlossen"), true);
+            return;
+        }
         // delegate: the assistant answers it (Fabian 23.11.)
         if !m.done && ui.button(Rect::new(haupt.x + haupt.w - 220.0, ky - 6.0, 220.0, 28.0), crate::inhalt::t("pk.delegieren"), false) { c.delegieren(i); v.post_folgen = None; v.toast(crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"), true); return; }
     }
@@ -1020,6 +1044,7 @@ impl Career {
         if let Some(m) = self.inbox.first_mut() { m.art = art.id().into(); m.karte = karte.into(); m.spieler = spieler.iter().map(|x| x.0).collect(); m.werte = spieler.iter().map(|x| x.1).collect(); }
     }
     pub fn meldung_art(&mut self, art: Art, spieler: Vec<usize>) {
+        if art == Art::Verletzung { for &p in &spieler { if self.world.players[p].team == self.own as i32 { self.feier_ausfall(p, false); } } }
         if let Some(m) = self.inbox.first_mut() { m.art = art.id().into(); m.spieler = spieler; }
     }
     /// Once a week: the morale of the own players for the morale curve, and the week in the world as a message.
@@ -1105,5 +1130,20 @@ mod post_t {
         let antw = antworten(&c.inbox[i]);
         assert!((3..=6).contains(&antw.len()));
         assert!(antw.iter().any(|a| !folgen(&c, i, a.1, a.2).is_empty()), "mindestens eine Antwort hat eine sichtbare Folge");
+    }
+    /// The effect is told after the click and reads differently each time (Fabian 29.11.).
+    #[test]
+    fn wirkung_nach_dem_klick_mit_varianz() {
+        let w = crate::world::testwelt(5);
+        let own = w.clubs.iter().position(|c| c.name.contains("Bayern")).unwrap_or(0);
+        let mut c = Career::new(w, own, "Test");
+        c.inbox.clear();
+        c.beispiel_meldungen();
+        let i = c.inbox.iter().position(|m| matches!(m.action, Action::Complaint { .. })).unwrap();
+        let a = antworten(&c.inbox[i]).into_iter().find(|a| !folgen(&c, i, a.1, a.2).is_empty()).unwrap();
+        let f = folgen(&c, i, a.1, a.2);
+        let texte: Vec<String> = (0..3).map(|_| ergebnis_text(&mut c, i, &f)).collect();
+        assert!(texte.iter().all(|t| !t.is_empty() && !t.contains("ui.post")), "{texte:?}");
+        assert!(texte[0] != texte[1] && texte[1] != texte[2], "no variety: {texte:?}");
     }
 }

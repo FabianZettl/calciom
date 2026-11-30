@@ -217,9 +217,10 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
     let mut n = eigen.clone();
     n.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
     let zeile = ((r.h - 70.0) / n.len().max(1) as f32).clamp(26.0, 40.0);
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
     for (k, &(p, note)) in n.iter().enumerate() {
-        let y = r.y + 70.0 + k as f32 * zeile;
-        if y > r.y + r.h - 10.0 { break; }
+        let y = r.y + 70.0 + k as f32 * zeile - sr;
         let pl = &c.world.players[p];
         let rr = Rect::new(r.x + 8.0, y - zeile / 2.0 - 6.0, r.w - 16.0, zeile - 2.0);
         if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 5.0, Theme::ueberlagerung()); }
@@ -236,4 +237,5 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         ui.note_pill(r.x + r.w - 32.0, y - 6.0, note);
         if ui.hit(rr) { v.modal = Modal::Player(p); }
     }
+    bereich_ende(ra, sr, r.y + 70.0 + n.len() as f32 * zeile - sr);
 }

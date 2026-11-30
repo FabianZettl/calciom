@@ -140,7 +140,7 @@ impl World {
         land.liga.iter().find(|g| g.schluessel.as_deref() == Some(key)).or_else(|| land.liga.iter().find(|g| st > 0 && g.stufe == st))
     }
     /// Direct relegations: the file, else by size ([standard]); a league with nothing below relegates nobody.
-    fn ab_von(&self, l: usize) -> usize {
+    pub fn ab_von(&self, l: usize) -> usize {
         if self.unter(l).next().is_none() { return 0; }
         let n = self.leagues[l].teams.len();
         self.regel_liga(l).and_then(|g| g.absteiger_direkt)

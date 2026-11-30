@@ -13,7 +13,6 @@ fn tmp(name: &str) -> PathBuf {
 /// QA-1: the test guard must also protect the game folder that really exists on this computer
 /// (Fabian's prefix is sp-football-life-2027, fl27::PREFIX still says -2026). Only checks, writes nothing.
 #[test]
-#[ignore = "QA-1 offen: Testschutz kennt nur den alten Ordnernamen"]
 fn wache_schuetzt_echten_spielordner() {
     let echt = Path::new(crate::id("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/QA/x.bin"));
     assert!(std::panic::catch_unwind(|| fl27::wache(echt)).is_err(), "guard lets a test write into the real -2027 game folder");

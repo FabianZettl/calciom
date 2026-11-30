@@ -193,10 +193,11 @@ mod tests {
         for rel in &q {
             // real data moved into the pack (src/pakete.rs) counts from there; the program holds a neutral stand-in
             let im_paket = rel.starts_with("pesm/core/config/").then(|| crate::pakete::datei(Path::new(rel).file_name().unwrap().to_str().unwrap())).flatten();
+            let neutral = im_paket.is_none() && rel.ends_with("/trainerbank.json") | rel.ends_with("/trainer_zuordnung.json") | rel.ends_with("/medienpool.json"); // without the pack: only the stand-in, nothing to compare
             let hier = lesen(&im_paket.unwrap_or_else(|| ordner().join(rel))).unwrap_or_else(|e| panic!("{e}"));
             rs += eintraege(&hier);
             let quelle = Path::new(PYTHON).join(rel);
-            if !quelle.exists() { continue; } // another computer: only the copy is checked
+            if neutral || !quelle.exists() { continue; } // another computer: only the copy is checked
             let n = eintraege(&lesen(&quelle).unwrap());
             py += n;
             if eintraege(&hier) < n { fehlt.push(format!("{rel}: Python {n}, Rust {}", eintraege(&hier))); }

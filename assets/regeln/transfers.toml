@@ -219,3 +219,8 @@ frist_tage = 28                 # so lange gibt er dem Trainer Zeit
 sperre_tage = 90                # nach verstrichener Frist keine Verlängerungsgespräche
 wechselbereitschaft_plus = 20
 moral_minus = 6
+
+# Wann ein Verein auf unsere Anfrage hart Nein sagt (Fabian 29.11.: zu viele unverkäuflich). Sonst wird es nur teurer.
+[unverkaeuflich]
+idol_treue_ab = 80              # bester Spieler des Kaders mit so viel Treue und Vertrag über zwei Jahre: Vereinsidol
+schluessel_aufschlag = 1.4      # Schlüsselspieler oder letzter Ersatz: Ablöseforderung mal das

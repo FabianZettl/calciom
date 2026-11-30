@@ -148,11 +148,14 @@ fn webblog(ui: &mut Ui, v: &mut View, c: &mut Career, y0: f32) {
     ui.paragraph(&pk, r3.x + 14.0, r3.y + 62.0, 14.0, r3.w - 28.0, Theme::text());
 }
 
-pub fn press_card(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
+pub fn press_card(ui: &mut Ui, _v: &mut View, c: &mut Career, r: Rect) {
     use crate::inhalt::t;
     ui.card_titled(r, t("vorbereitung.pk"), Theme::akzent());
+    // what the last answer brought (Fabian 29.11.: after the click, never on the card), on the day it was given
+    let reaktion = if c.me.wirkung_tag == c.abs() && !c.me.letzte_wirkung.is_empty() { Some(c.me.letzte_wirkung.clone()) } else { None };
     let Some(pq) = c.press.clone() else {
         ui.text(t("ui.pages.gerade_steht_keine_pressekonferenz_an"), r.x + 16.0, r.y + 60.0, 17.0, Theme::text2());
+        if let Some(w) = &reaktion { ui.text_semi(t("ui.presse.reaktion.titel"), r.x + 16.0, r.y + 100.0, 15.0, Theme::akzent()); ui.text_passend(w, r.x + 16.0, r.y + 124.0, 15.0, r.w - 32.0, 4, Theme::text()); }
         return;
     };
     // the journalist as a person: drawn face, name, outlet, style and attitude (medien.rs, medienpool.json)
@@ -198,8 +201,13 @@ pub fn press_card(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     draw_triangle(vec2(fx - 8.0, fy + fr - 2.0), vec2(fx + 14.0, fy + fr - 2.0), vec2(fx + 2.0, qy + 1.0), Theme::erhoehung());
     let mut yy = qy + 28.0;
     for z in &zeilen { ui.text(z, r.x + 32.0, yy, 19.0, Theme::text()); yy += 25.0; }
-    // answers as tone cards: tone, the answer, its effect
+    // answers as tone cards: tone and the answer; what it brought shows above them after the click
     let mut y = qy + qh + 12.0;
+    if let Some(w) = &reaktion {
+        let n = ui.text_passend(w, r.x + 28.0, y + 18.0, 14.0, r.w - 56.0, 2, Theme::text2()).max(1) as f32;
+        draw_rectangle(r.x + 16.0, y + 4.0, 3.0, 18.0 * n, Theme::akzent());
+        y += 18.0 * n + 12.0;
+    }
     let spalten = if r.w > 900.0 { 2 } else { 1 };
     let kw = (r.w - 32.0 - (spalten as f32 - 1.0) * 10.0) / spalten as f32;
     let mut picked = None;
@@ -212,18 +220,6 @@ pub fn press_card(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
         let ton_n = t(&format!("md.ui.ton.{}", crate::medien::TOENE[(*ton % 10) as usize % crate::medien::TOENE.len()]));
         ui.text_semi(&format!("{}  {}", i + 1, ton_n), kr.x + 12.0, kr.y + 20.0, 14.0, Theme::akzent());
         ui.paragraph(&ui.fit(a, 15.0, (kr.w - 24.0) * 2.0), kr.x + 12.0, kr.y + 42.0, 15.0, kr.w - 24.0, Theme::text());
-        let (m, b, f, mo) = tone_effect(*ton % 10);
-        let eff = crate::tf!("ui.pages.medien_praesidium_fans_kabine", format!("{:+}", m), format!("{:+}", b), format!("{:+}", f), format!("{:+}", mo));
-        ui.text_right(&eff, kr.x + kr.w - 12.0, kr.y + 20.0, 12.0, Theme::gedaempft());
-        // an answer about one of our players: what it does to him, before choosing
-        if let Some(p) = pq.bezug.filter(|&p| c.world.players[p].team == c.own as i32) {
-            let tn = crate::medien::TOENE[(*ton % 10) as usize % crate::medien::TOENE.len()];
-            let (mo, fo) = (crate::regeln::f_oder("medien", &format!("spieler_ton.{tn}.moral"), 0.0), crate::regeln::f_oder("medien", &format!("spieler_ton.{tn}.form"), 0.0));
-            if mo != 0.0 || fo != 0.0 {
-                let kurz = c.world.players[p].name.split_whitespace().last().unwrap_or("").to_string();
-                ui.text_right(&crate::tf!("ui.medien.vorschau_spieler", kurz, format!("{mo:+.0}"), format!("{fo:+.1}")), kr.x + kr.w - 12.0, kr.y + kr.h - 8.0, 11.0, if mo >= 0.0 { Theme::gut() } else { Theme::problem() });
-            }
-        }
         if ui.hit(kr) || is_key_pressed(key) { picked = Some(i); }
     }
     y += ((pq.answers.len() + spalten - 1) / spalten) as f32 * 82.0;
@@ -231,8 +227,6 @@ pub fn press_card(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     if let Some(i) = picked {
         c.answer_press(Some(i));
         ui.play(crate::id("bestaetigt"));
-        // what the answer did to the player it was about, at once (Fabian 24.11.)
-        if !c.me.letzte_wirkung.is_empty() { let w = std::mem::take(&mut c.me.letzte_wirkung); v.toast(&w, true); }
     }
 }
 

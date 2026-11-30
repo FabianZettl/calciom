@@ -460,9 +460,10 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let echt: Vec<(String, String, u16, u16, f32)> = crate::realdaten::spieler(pl.id).map(|rs| { let mut st: Vec<&crate::realdaten::Station> = rs.stationen.iter().collect(); st.sort_by_key(|x| (x.von, x.bis.unwrap_or(9999))); st }).map(|st| st.into_iter().map(|st| (match st.bis { Some(b) if b != st.von => format!("{}–{}", st.von, b), Some(_) => st.von.to_string(), None => format!("{}–", st.von) }, st.verein.clone(), st.spiele.unwrap_or(0) as u16, st.tore.unwrap_or(0) as u16, 0.0)).collect()).unwrap_or_default();
             let echt_leer = echt.is_empty();
             stationen.splice(0..0, echt);
+            let la = Rect::new(l.x, l.y + 64.0, l.w, l.h - 96.0);
+            let sl = bereich(ui, v, la);
             for (j, (s, cl, a, g, n)) in stationen.iter().rev().enumerate() {
-                let y = l.y + 84.0 + j as f32 * 26.0;
-                if y > l.y + l.h - 40.0 { break; }
+                let y = l.y + 84.0 + j as f32 * 26.0 - sl;
                 ui.text(s, l.x + 14.0, y, 15.0, Theme::text2());
                 let cl = ui.fit(cl, 15.0, 290.0);
                 ui.text_semi(&cl, l.x + 130.0, y, 15.0, Theme::text());
@@ -471,6 +472,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text(&if leer { "–".into() } else { g.to_string() }, l.x + 510.0, y, 15.0, Theme::text());
                 ui.text(&if *n > 0.0 { format!("{n:.2}") } else { "–".into() }, l.x + 580.0, y, 15.0, Theme::text());
             }
+            bereich_ende(la, sl, l.y + 84.0 + stationen.len() as f32 * 26.0 - sl);
             if pl.profil.laufbahn.is_empty() && echt_leer { ui.paragraph(tx("spp.laufbahn_leer"), l.x + 14.0, l.y + l.h - 40.0, 14.0, l.w - 28.0, Theme::gedaempft()); }
             if !echt_leer { ui.text(&crate::inhalt::t("ui.real.titel"), l.x + 14.0, l.y + l.h - 14.0, 12.0, Theme::gedaempft()); }
             ui.card_titled(r, tx("spp.d.vertrag"), Theme::gold());
@@ -553,9 +555,12 @@ fn moral_karte(ui: &mut Ui, c: &Career, p: usize, r: Rect) {
 fn aehnliche_karte(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect) {
     ui.card_titled(r, tx("spp.aehnliche"), Theme::gold());
     ui.text(tx("spp.aehnliche_hinweis"), r.x + 14.0, r.y + 60.0, 14.0, Theme::gedaempft());
-    for (j, q) in aehnliche(c, p).into_iter().enumerate() {
-        let rr = Rect::new(r.x + 10.0, r.y + 74.0 + j as f32 * 46.0, r.w - 20.0, 42.0);
-        if rr.y + rr.h > r.y + r.h - 6.0 { break; }
+    let ra = Rect::new(r.x, r.y + 70.0, r.w, r.h - 74.0);
+    let sr = bereich(ui, v, ra);
+    let liste = aehnliche(c, p);
+    let n = liste.len();
+    for (j, q) in liste.into_iter().enumerate() {
+        let rr = Rect::new(r.x + 10.0, r.y + 74.0 + j as f32 * 46.0 - sr, r.w - 20.0, 42.0);
         rrect(rr.x, rr.y, rr.w, rr.h, 6.0, if ui.hover(rr) { Theme::ueberlagerung() } else { Theme::erhoehung() });
         let ql = &c.world.players[q];
         let club = if ql.team >= 0 { c.world.clubs[ql.team as usize].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").into() };
@@ -568,4 +573,5 @@ fn aehnliche_karte(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect)
         ui.text_right(&if hi - lo <= 1.0 { format!("{:.0}", ql.ovr) } else { format!("{lo:.0}–{hi:.0}") }, rr.x + rr.w - 14.0, rr.y + 27.0, 18.0, Theme::skala((lo + hi) / 2.0));
         if ui.hit(rr) { v.sel_player = Some(q); v.tab = 0; }
     }
+    bereich_ende(ra, sr, r.y + 74.0 + n as f32 * 46.0 - sr);
 }

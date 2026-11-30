@@ -201,11 +201,12 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
         ui.text(t("ui.wort.gross_verein"), rechts.x + rechts.w * 0.52, rechts.y + 40.0, 12.0, Theme::gedaempft());
         ui.text_right(t("ui.nt.spiele_kurz"), rechts.x + rechts.w - 44.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
     }
-    let mut yy = rechts.y + 48.0;
+    let ra = Rect::new(rechts.x - 6.0, rechts.y + 46.0, rechts.w + 12.0, rechts.h - 46.0);
+    let sr = bereich(ui, v, ra);
+    let mut yy = rechts.y + 48.0 - sr;
     let mut klick = None;
     let mut teil_vor = usize::MAX;
     for p in kader {
-        if yy > rechts.y + rechts.h - 24.0 { break; }
         let pl = &c.world.players[p];
         let teil = part_of(&pl.pos) as usize;
         if teil != teil_vor { if teil_vor != usize::MAX { yy += 6.0; } draw_rectangle(rechts.x, yy, rechts.w, 1.0, Theme::kontur()); yy += 4.0; teil_vor = teil; }
@@ -221,6 +222,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
         if ui.hit(rr) { klick = Some(p); }
         yy += 26.0;
     }
+    bereich_ende(ra, sr, yy);
     if let Some(p) = klick { v.modal = Modal::Player(p); }
 }
 

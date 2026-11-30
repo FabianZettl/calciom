@@ -220,20 +220,27 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
         }
     }
+    // squad or the moves of the last window (Fabian 29.11.)
+    let reiter = VEREIN_REITER.with(|x| x.get());
+    if let Some(i) = ui.segment(Rect::new(rechts.x, rechts.y, rechts.w.min(380.0), 28.0), &[crate::inhalt::t("ui.verein.reiter_kader"), crate::inhalt::t("ui.verein.reiter_wechsel")], reiter) { VEREIN_REITER.with(|x| x.set(i)); }
+    let rechts = Rect::new(rechts.x, rechts.y + 36.0, rechts.w, rechts.h - 36.0);
+    if reiter == 1 { wechsel_liste(ui, v, c, t, rechts, farbe); crate::pages::auswahl_zeichnen(ui, v, &felder); return; }
     // the squad by lines: keeper, defence, midfield, attack; photo, number, name, age, strength
     let mut sq = cl.squad.clone();
     sq.retain(|&p| c.world.players[p].youth == 0);
     sq.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
     let teile = [(crate::inhalt::t("aka.pos.tw"), 0usize), (crate::inhalt::t("achse.Abwehr"), 1), (crate::inhalt::t("gb2.vgl.mittel"), 2), (crate::inhalt::t("bericht.achse.angriff"), 3)];
-    let mut y = rechts.y + 4.0;
+    // the whole squad scrolls (Fabian 29.11.: squad lists always scroll when they do not fit)
+    let ra = Rect::new(rechts.x - 6.0, rechts.y, rechts.w + 12.0, rechts.h);
+    let sr = bereich(ui, v, ra);
+    let mut y = rechts.y + 4.0 - sr;
     for (titel, g) in teile {
         let in_teil: Vec<usize> = sq.iter().copied().filter(|&p| part_of(&c.world.players[p].pos) == g).collect();
-        if in_teil.is_empty() || y > rechts.y + rechts.h - 40.0 { continue; }
+        if in_teil.is_empty() { continue; }
         ui.text_semi(&titel.to_uppercase(), rechts.x, y + 12.0, 13.0, farbe_lesbar(farbe));
         draw_rectangle(rechts.x, y + 18.0, rechts.w, 2.0, alpha(farbe_lesbar(farbe), 0.5));
         y += 26.0;
         for p in in_teil {
-            if y + 24.0 > rechts.y + rechts.h { break; }
             let pl = &c.world.players[p];
             let rr = Rect::new(rechts.x - 4.0, y, rechts.w + 8.0, 24.0);
             if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
@@ -248,7 +255,50 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         y += 6.0;
     }
+    bereich_ende(ra, sr, y);
     crate::pages::auswahl_zeichnen(ui, v, &felder);
+}
+
+// preview aid: CALCIOM_VEREIN_WECHSEL=1 opens the moves tab
+thread_local! { static VEREIN_REITER: std::cell::Cell<usize> = std::cell::Cell::new(std::env::var_os(crate::id("CALCIOM_VEREIN_WECHSEL")).is_some() as usize); }
+/// A club's arrivals and departures since the latest transfer window began: who, from or to which club, when, the fee
+/// or the kind of move (loan, back from a loan, free); a click opens the player.
+fn wechsel_liste(ui: &mut Ui, v: &mut View, c: &Career, k: usize, r: Rect, farbe: Color) {
+    let t = crate::inhalt::t;
+    let ab = c.world.letztes_fenster();
+    let (s0, d0) = (ab / date::SEASON_DAYS, ab % date::SEASON_DAYS);
+    ui.text(&crate::tf!("ui.verein.wechsel_seit", date::long(s0, d0)), r.x, r.y + 12.0, 13.0, Theme::text2());
+    let alle: Vec<&crate::world::Wechsel> = c.world.wechsel.iter().filter(|w| w.abs >= ab && (w.von == k as i32 || w.nach == k as i32)).collect();
+    let ra = Rect::new(r.x - 6.0, r.y + 22.0, r.w + 12.0, r.h - 22.0);
+    let sr = bereich(ui, v, ra);
+    let mut y = r.y + 30.0 - sr;
+    for (titel, zu) in [(t("ui.verein.zugaenge"), true), (t("ui.verein.abgaenge"), false)] {
+        let liste: Vec<&&crate::world::Wechsel> = alle.iter().filter(|w| (w.nach == k as i32) == zu).collect();
+        ui.text_semi(&crate::tf!("ui.verein.wechsel_kopf", titel.to_uppercase(), liste.len()), r.x, y + 12.0, 13.0, farbe_lesbar(farbe));
+        draw_rectangle(r.x, y + 18.0, r.w, 2.0, alpha(farbe_lesbar(farbe), 0.5));
+        y += 26.0;
+        if liste.is_empty() { ui.text(t("ui.verein.keine_wechsel"), r.x + 4.0, y + 14.0, 13.0, Theme::gedaempft()); y += 26.0; }
+        for w in liste {
+            let pl = &c.world.players[w.p];
+            let rr = Rect::new(r.x - 4.0, y, r.w + 8.0, 26.0);
+            if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
+            ui.player_photo(r.x + 10.0, y + 13.0, 10.0, pl.id, &pl.name);
+            ui.pos_tag(r.x + 34.0, y + 13.0, pos_de(&pl.pos));
+            ui.text(&ui.fit(&pl.name, 14.0, r.w * 0.34), r.x + 78.0, y + 18.0, 14.0, Theme::text());
+            // the other club: crest and name, or "without a club"
+            let anderer = if zu { w.von } else { w.nach };
+            let ox = r.x + r.w * 0.47;
+            if anderer >= 0 { let o = c.world.club(anderer as usize); ui.club_crest(ox + 8.0, y + 13.0, 8.0, o.id, hex(o.c1), &o.short); ui.text(&ui.fit(&o.name, 13.0, r.w * 0.53 - 22.0 - 190.0), ox + 22.0, y + 18.0, 13.0, Theme::text2()); }
+            else { ui.text(t("ui.wort.vereinslos"), ox, y + 18.0, 13.0, Theme::text2()); }
+            let was = match w.art { 1 => t("ui.verein.art_leihe").to_string(), 2 => t("ui.verein.art_leihende").to_string(), 3 if w.fee <= 0.0 => t("ui.verein.art_frei").to_string(), _ if w.fee > 0.0 => money(w.fee), _ => "–".to_string() }; // roh
+            ui.text_right(&was, r.x + r.w - 14.0, y + 18.0, 13.0, if w.art == 0 && w.fee > 0.0 { Theme::text() } else { Theme::akzent() });
+            ui.text_right(&date::short(w.abs / date::SEASON_DAYS, w.abs % date::SEASON_DAYS), r.x + r.w - 110.0, y + 18.0, 12.0, Theme::gedaempft());
+            if ui.hit(rr) { v.modal = Modal::Player(w.p); }
+            y += 27.0;
+        }
+        y += 10.0;
+    }
+    bereich_ende(ra, sr, y);
 }
 
 pub(super) fn vereinswelt(ui: &mut Ui, _v: &mut View, c: &mut Career) {

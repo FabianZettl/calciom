@@ -152,6 +152,7 @@ impl Career {
     }
     /// A quiet move between AI clubs of the summary leagues: squads, balances, the transfer log; no news.
     fn strom_wechsel(&mut self, p: usize, von: usize, nach: usize, fee: f64) {
+        self.world.abloese.insert(p, fee);
         let abs = self.abs();
         self.world.clubs[von].squad.retain(|&x| x != p);
         self.world.clubs[nach].squad.push(p);

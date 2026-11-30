@@ -201,6 +201,7 @@ impl World {
         let grund = self.leihgrund(p, partner);
         let season = self.season;
         self.umziehen(p, haupt, partner);
+        self.players[p].joined = crate::game::abs_day(season, self.day);
         self.players[p].leihe = Some(crate::transfer::Leihe { von: haupt, bis: season, anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit, grund, start: 0.0, bis_tag: 0, pflicht: false });
     }
 }
@@ -487,7 +488,7 @@ impl Career {
                 sq.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
                 let n = fz("koop.ki_leihen") as usize;
                 let weg: Vec<usize> = sq.into_iter().skip(20).filter(|&p| self.world.players[p].age <= 21).take(n).collect();
-                for p in weg { self.world.an_partner(p, k.haupt, k.partner, false); }
+                for p in weg { if self.fenster_voll(p, k.partner, true).is_none() { self.world.an_partner(p, k.haupt, k.partner, false); } }
             }
         }
         if day % 30 == 29 { self.world.ki_zweite_monat(self.own); }
@@ -555,14 +556,17 @@ mod tests {
 
     #[test]
     fn zweite_mannschaften_erkennen() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move HOME and the data folder
+        let paket = crate::pakete::datei("kooperationen.json").is_some(); // real clubs come from a pack of the store
+        if !paket { eprintln!("ÜBERSPRUNGEN: Paket echte-partnervereine fehlt"); }
         if let Some((_, w)) = welt(MEGA) {
             assert_eq!(w.erste_von(club(&w, "VfB Stuttgart II")), Some(club(&w, "VfB Stuttgart")));
             assert_eq!(w.erste_von(club(&w, "FC Bayern München II")), Some(club(&w, "Bayern München")), "club words left out");
             assert_eq!(w.erste_von(club(&w, "Jong Ajax")), Some(club(&w, "Ajax Amsterdam")), "prefix Jong, name start");
             let willem = club(&w, "Willem II Tilburg");
             assert!(w.erste_von(willem).is_none() && w.zweite_von(willem).is_none(), "Willem II Tilburg is no second team");
-            if let Some(c) = w.clubs.iter().position(|c| c.name == "Real Madrid Castilla") { assert!(w.erste_von(c).is_some(), "from zweite_mannschaften.json"); }
-            assert!(w.koop_index(club(&w, "Bayern München"), club(&w, "SpVgg Unterhaching")).is_some(), "start cooperation by team id");
+            if let Some(c) = w.clubs.iter().position(|c| paket && c.name == "Real Madrid Castilla") { assert!(w.erste_von(c).is_some(), "from zweite_mannschaften.json"); }
+            assert!(!paket || w.koop_index(club(&w, "Bayern München"), club(&w, "SpVgg Unterhaching")).is_some(), "start cooperation by team id");
         }
         if let Some((_, w)) = welt(MY) { assert_eq!(w.erste_von(club(&w, "FC Porto B")), Some(club(&w, "FC Porto"))); }
     }
@@ -647,6 +651,8 @@ mod tests {
     }
     #[test]
     fn partnerleihe_suche_und_kuendigung() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move HOME and the data folder
+        if crate::pakete::datei("kooperationen.json").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-partnervereine fehlt"); return; }
         let Some((_, w)) = welt(MY) else { return };
         let (chelsea, stras) = (club(&w, "Chelsea FC"), club(&w, "RC Strasbourg Alsace"));
         let mut c = Career::new(w, chelsea, "Test");

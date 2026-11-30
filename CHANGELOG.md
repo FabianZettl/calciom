@@ -3,6 +3,26 @@
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
 ## Next release (planned)
+In the works for 0.8.1, not finished and not in 0.8.0:
+- A development setting, weekly ratings and a monthly academy report.
+- Fixture list with kick-off times; the mod store pack "Realistischer Spielplan 26/27" takes effect from 0.8.1 and only in new careers.
+- Sponsors, the manager's career record, and the day's messages summed up.
+
+## 0.8.0 – 30.11.2026
+- **New tactics engine.** Ten tactic styles plus a clean slate, each with a short description, the staff's strengths and risks, and formations with and without the ball. The squad's fit is shown per style. Mentality in seven steps. Roles with the ball are FL27's own playing styles. Transitions, phases and rest defence: counter-press or regroup after losing the ball, counter at once or hold shape after winning it. The tabs follow a coach's order: Style, Line-up, Roles & fit, Instructions & FL27, Set pieces, Opponent.
+- **Opponents play their coach's own style**, adapted to the gap in strength and to how you play. The opponent tab shows the coach's real formation.
+- Tactics corrections: no thumbs up for a style without the players' abilities, "Opponents adapt" switched off writes nothing into FL27, regroup after losing the ball holds with high pressing too, roles as dropdowns with stars, and the opponent tab falls back to the world's formation.
+- **Live into the running FL27:** your tactics and game plan (the seven team switches, support, line, compactness), and the opponent's adapted plan. New and little tested: transfers between clubs FL27 knows also go into its squads. Brand-new players still need a restart.
+- **Kit choice is back** for every team: kitserver kits, otherwise the game's own kits from its archives. Kits you change in FL27 stay.
+- **Negotiations with sliders and choice fields:** fee, wage, length, raises, goal, match and title bonuses, milestone and survival bonuses, sell-on, release clause, buy-back, instalments.
+- **AI clubs sign fewer players per window.** The limit depends on the club's strength in its league and the tier: 7 to 10 arrivals in summer (1 to 5 on loan), 2 to 4 in winter (1 or 2 on loan). Free transfers count too. A thin squad or position may still be filled.
+- **Team spirit:** a player protest costs team spirit only when it grows, and it grows at most every two weeks. In July several offers could run out on the same day and take it up two steps at once. Unhappy players ask to leave a little less often.
+- **Injuries and bans in full screen** like a signing, with the matches missed and the assistant's stand-in.
+- **Club page:** arrivals and departures of the latest transfer window.
+- Long lists scroll in many views instead of being cut off.
+- Fewer unsellable players: a club only says no outright when its squad would break, for its idol or for a top club's young regular. A key player is expensive instead.
+- Talks and press: the answers show only their tone, what they change comes after the click.
+- Anonymous statistics now have a receiver. They stay off unless you switch them on (Settings › Save).
 
 ## 0.7.1 – 29.11.2026
 - **Fix:** a possible crash after the SmokePatch logo: the home stadium rule first checks that the stadium tables exist (a stadiums.lua from another pack may lack them) and otherwise leaves the stadium to FL27.

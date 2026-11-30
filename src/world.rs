@@ -424,6 +424,11 @@ struct RawTeam {
     color: Option<u32>, // main colour taken from the FL-World crest
 }
 
+/// One move of a player: clubs as index (-1 without a club), abs day, fee, art 0 transfer, 1 loan, 2 back from a loan,
+/// 3 free or released.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Wechsel { pub p: usize, pub von: i32, pub nach: i32, pub abs: u32, pub fee: f64, pub art: u8 }
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct World {
     /// Amateur clubs of this season's national cups (pokalregeln.rs): only in the cups, no players, no league.
@@ -536,6 +541,11 @@ pub struct World {
     pub koops: Vec<crate::farm::Koop>,
     #[serde(default)]
     pub farm_an: bool,
+    /// Every move between clubs (Fabian 29.11.: a club's arrivals and departures of the last window), found by the
+    /// daily comparison with `team_stand`; `abloese` holds the fee a move site noted until the comparison books it.
+    #[serde(default)] pub wechsel: Vec<Wechsel>,
+    #[serde(default)] pub team_stand: Vec<i32>,
+    #[serde(default)] pub abloese: std::collections::HashMap<usize, f64>,
     /// Coach bank (trainerbank.rs): set up once; coaches without a club.
     #[serde(default)]
     pub trainer_an: bool,
@@ -866,7 +876,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, trainer_an: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -978,6 +988,32 @@ impl World {
 
     pub fn revenue(&self, c: usize) -> f64 { let cl = &self.clubs[c]; cl.tv + cl.gate + cl.comm }
     /// Wage bill of a club; a second team has no budget of its own, its wages count for the parent club (farm.rs).
+    /// Once a day: every player whose club changed since yesterday is booked as a move (transfer, loan, loan back,
+    /// free or released), with the fee a move site noted. Retirements and new players are not moves. Kept two seasons.
+    pub fn wechsel_pruefen(&mut self) {
+        let abs = crate::game::abs_day(self.season, self.day);
+        let neu = self.team_stand.is_empty();
+        for p in 0..self.players.len() {
+            let jetzt = self.players[p].team;
+            if p >= self.team_stand.len() { self.team_stand.push(jetzt); continue; }
+            let vorher = self.team_stand[p];
+            if vorher == jetzt || neu { continue; }
+            self.team_stand[p] = jetzt;
+            if jetzt == -2 || vorher == -2 { continue; }
+            let rueck = self.wechsel.iter().rev().find(|w| w.p == p).is_some_and(|w| w.art == 1 && w.nach == vorher && w.von == jetzt);
+            let art = if rueck { 2 } else if self.players[p].leihe.is_some() { 1 } else if vorher < 0 || jetzt < 0 { 3 } else { 0 };
+            let fee = self.abloese.remove(&p).unwrap_or(0.0);
+            self.wechsel.push(Wechsel { p, von: vorher, nach: jetzt, abs, fee, art });
+        }
+        if neu { self.team_stand = self.players.iter().map(|p| p.team).collect(); }
+        self.abloese.clear();
+        self.wechsel.retain(|w| w.abs + 2 * crate::date::SEASON_DAYS > abs);
+    }
+    /// The first day of the latest transfer window that has begun (abs day).
+    pub fn letztes_fenster(&self) -> u32 {
+        let start = WINDOWS.iter().map(|w| w.0).filter(|&s| s <= self.day).max().unwrap_or(0);
+        crate::game::abs_day(self.season, start)
+    }
     pub fn wage_bill(&self, c: usize) -> f64 {
         if self.erste_von(c).is_some() { return 0.0; }
         let eigen = |k: usize| -> f64 { self.clubs[k].squad.iter().map(|&p| self.players[p].wage).sum() };
@@ -1967,6 +2003,24 @@ mod t {
 #[cfg(test)]
 mod saison_realismus {
     use super::*;
+    /// Fabian 29.11.: the daily comparison books moves with fee and kind; the first day only takes the snapshot.
+    #[test]
+    fn wechsel_werden_gebucht() {
+        let mut w = crate::world::testwelt(3);
+        w.wechsel_pruefen();
+        assert!(w.wechsel.is_empty(), "the first look only remembers");
+        let p = w.clubs[0].squad[0];
+        w.players[p].team = 1;
+        w.abloese.insert(p, 5e6);
+        let q = w.clubs[0].squad[1];
+        w.players[q].team = -1;
+        w.wechsel_pruefen();
+        assert_eq!(w.wechsel.len(), 2);
+        assert!(w.wechsel.iter().any(|x| x.p == p && x.von == 0 && x.nach == 1 && x.fee == 5e6 && x.art == 0));
+        assert!(w.wechsel.iter().any(|x| x.p == q && x.nach == -1 && x.art == 3), "released");
+        w.wechsel_pruefen();
+        assert_eq!(w.wechsel.len(), 2, "nothing twice");
+    }
     /// Fabian 25.11.: a swing confirmed for three weeks becomes the new standard (one point into the abilities, the
     /// swing smaller by as much, so the rating in the game stays the same at that moment); never above the potential.
     #[test]
@@ -2029,6 +2083,7 @@ mod saison_realismus {
             c.end_day().unwrap();
         }
         let wl = &c.world;
+        let mut spanne: Vec<(f32, f32)> = vec![];
         for (li, l) in wl.leagues.iter().enumerate() {
             let fx: Vec<&Fixture> = l.fixtures.iter().filter(|f| f.hg >= 0).collect();
             if fx.len() < 100 || l.detail > 1 || !l.gruppen.is_empty() { continue; }
@@ -2042,7 +2097,9 @@ mod saison_realismus {
             assert!(heim > 0.36 && heim < 0.56, "{}: home wins {heim}", l.name);
             let t = wl.table(li);
             let ppg = |r: &Row| r.pts as f32 / r.p.max(1) as f32;
-            assert!(ppg(&t[0]) >= 1.65 && ppg(t.last().unwrap()) < 1.2, "{}: spread {} … {}", l.name, ppg(&t[0]), ppg(t.last().unwrap()));
+            // one league alone may come out close by chance (Fabian 30.11.); the spread counts over all of them, below
+            spanne.push((ppg(&t[0]), ppg(t.last().unwrap())));
+            assert!(ppg(&t[0]) >= 1.5 && ppg(t.last().unwrap()) < 1.2, "{}: spread {} … {}", l.name, ppg(&t[0]), ppg(t.last().unwrap()));
             // the table agrees with the results
             let tg: i32 = t.iter().map(|r| r.gf).sum();
             assert_eq!(tg as i64 - l.basis.iter().map(|b| b.1[4] as i64).sum::<i64>(), fx.iter().map(|f| (f.hg + f.ag) as i64).sum::<i64>(), "{}: table goals", l.name);
@@ -2055,5 +2112,10 @@ mod saison_realismus {
                 assert!((best as f32) < 0.5 * alle as f32, "{}: top scorer {best} of {alle}", wl.clubs[club].name);
             }
         }
+        let mittel = |x: &dyn Fn(&(f32, f32)) -> f32| spanne.iter().map(x).sum::<f32>() / spanne.len().max(1) as f32;
+        let (erster, letzter) = (mittel(&|x| x.0), mittel(&|x| x.1));
+        eprintln!("spread over {} leagues: first {erster:.3}, last {letzter:.3}", spanne.len());
+        // 51 sound seasons never had a gap under 1.49, the strength counting 30 % less had 1.30 to 1.39
+        assert!(spanne.len() >= 10 && erster >= 2.0 && letzter < 1.0 && erster - letzter >= 1.42, "spread over {} leagues: first {erster}, last {letzter}", spanne.len());
     }
 }

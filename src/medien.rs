@@ -22,9 +22,12 @@ pub struct Medien {
     pub themen: Vec<(String, u32)>,
     /// The variants used last (key → index), so a question, an answer or a rumour does not come twice in a row.
     pub zuletzt: Vec<(String, usize)>,
-    /// What the last answer about a player did to him (shown once on the press card).
+    /// What the last answer brought (the journalist's reaction, the needles it moved, what it did to a player): shown
+    /// on the press card after the click, on the day it was given.
     #[serde(skip)]
     pub letzte_wirkung: String,
+    #[serde(skip)]
+    pub wirkung_tag: u32,
     /// Public promises: (kind nicht_verkaufen | saisonziel, player, since, deadline, state 0 open 1 kept 2 broken).
     pub zusagen: Vec<(String, Option<usize>, u32, u32, u8)>,
     /// Rumours: (player, abs day, real?, denied?).
@@ -321,6 +324,15 @@ impl Career {
         }
         for k in 0..4 { pq.summe[k] += eff[k]; }
         if code >= 10 { self.zusage_geben(&pq.thema, pq.bezug); }
+        // what the answer brought, told after the click (Fabian 29.11.): the journalist's reaction by how it landed with
+        // the media, the board and the fans, from shuffle bags, then the needles it moved
+        let jn = self.me.journalisten.get(pq.journalist as usize).map(|j| j.0.clone()).unwrap_or_default();
+        let gesamt = eff[0] + 0.5 * (eff[1] + eff[2]);
+        let g = if gesamt > 0.4 { "gut" } else if gesamt < -0.4 { "schlecht" } else { "neutral" }; // roh
+        let mut reaktion = crate::tf!(&self.vkey(&format!("ui.presse.reaktion.{g}"), &pq.q), jn);
+        let zeiger: Vec<String> = [("ui.presse.medien", eff[0]), ("ui.presse.vorstand", eff[1]), ("ui.presse.fans", eff[2]), ("ui.presse.kabine", eff[3])].iter()
+            .filter(|x| x.1.abs() >= 0.3).map(|(k, d)| crate::tf!("ui.post.folge.eine", crate::inhalt::t(k), if *d > 0.0 { "+" } else { "−" })).collect();
+        if !zeiger.is_empty() { reaktion = crate::tf!("ui.post.ergebnis.satz", reaktion, zeiger.join(", ")); }
         // an answer about one of our players hits him straight away (Fabian 24.11.): morale and form by the tone,
         // stronger with his character, with the reason in his diary and on the card
         if let Some(p) = pq.bezug.filter(|&p| self.world.players[p].team == self.own as i32) {
@@ -334,8 +346,10 @@ impl Career {
             let (name, grund) = (pl.name.clone(), crate::tf!("ui.medien.ueber_ihn", crate::inhalt::t(&format!("md.ui.ton.{ton}"))));
             if moral != 0.0 { self.moral_wirkung(p, moral, 0, &grund); }
             if form != 0.0 { let pl = &mut self.world.players[p]; pl.form = (pl.form + form).clamp(-3.0, 3.0); }
-            self.me.letzte_wirkung = crate::tf!("ui.medien.wirkung_spieler", name, format!("{moral:+.0}"), format!("{form:+.1}"));
-        } else { self.me.letzte_wirkung.clear(); }
+            reaktion = format!("{reaktion} {}", crate::tf!("ui.medien.wirkung_spieler", name, format!("{moral:+.0}"), format!("{form:+.1}")));
+        }
+        self.me.letzte_wirkung = reaktion;
+        self.me.wirkung_tag = self.abs();
         let quote = pq.answers[i].0.clone();
         let rest = std::mem::take(&mut pq.rest);
         if let Some(mut next) = rest.first().cloned() {

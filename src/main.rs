@@ -102,6 +102,8 @@ mod pages;
 mod pesdb;
 mod ui;
 mod world;
+#[cfg(test)]
+mod qa_tests;
 
 use game::Career;
 use macroquad::prelude::*;
@@ -1644,6 +1646,8 @@ async fn main() {
         if std::env::var("CALCIOM_BIS_SPIELTAG").is_ok() { let c = app.career.as_mut().unwrap(); for _ in 0..14 { if c.today_match().is_some() { break; } let _ = c.end_day(); } }
         let p = match pg.as_str() { "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "vertraege" => Page::Vertraege, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "entwicklung" => Page::Entwicklung, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, _ => Page::Uebersicht };
         app.v.go(p);
+        // CALCIOM_VEREIN_WECHSEL=1: the club with the most moves of the window on the club page
+        if std::env::var_os("CALCIOM_VEREIN_WECHSEL").is_some() { let c = app.career.as_ref().unwrap(); let mut z: std::collections::HashMap<i32, usize> = Default::default(); for w in &c.world.wechsel { *z.entry(w.nach).or_default() += 1; *z.entry(w.von).or_default() += 1; } app.v.sel_club = z.into_iter().filter(|x| x.0 >= 0).max_by_key(|x| x.1).map(|x| x.0 as usize); }
         if p == Page::Tabellen || p == Page::Ranglisten { app.v.table_league = app.career.as_ref().unwrap().world.cups.iter().position(|c| c.kind == 1).map(|i| 1000 + i); }
         // CALCIOM_LIGA=eigene|<Liganame>: that league's table instead of the Champions League
         if let (true, Ok(n)) = (matches!(p, Page::Tabellen | Page::Spielplan), std::env::var("CALCIOM_LIGA")) { let c = app.career.as_ref().unwrap(); app.v.table_league = if n == crate::id("eigene") { Some(c.league()) } else { c.world.leagues.iter().position(|l| l.name == n).or_else(|| c.world.cups.iter().position(|x| x.name == n).map(|i| 1000 + i)) }; }
@@ -1665,6 +1669,8 @@ async fn main() {
             let own = c.own;
             let gegner = c.world.leagues[c.league()].teams.iter().copied().find(|&t| t != own).unwrap_or(0);
             match art.as_str() {
+                "verletzung" => { c.feiern.clear(); c.world.players[p].inj = 14; c.world.players[p].inj_name = crate::id("Muskelfaserriss").into(); c.feier_ausfall(p, false); } // roh
+                "sperre" => { c.feiern.clear(); c.world.players[p].susp = 1; c.feier_ausfall(p, true); } // roh
                 "titel" | "gala" | "derby" | "finale" | "meilenstein" | "vertrag" => c.feiern.push(crate::meilensteine::Feier { art: art.clone(), titel: crate::id("Preview").into(), text: crate::id("Preview").into(), spieler: (art != "titel").then_some(p), club: Some(own), gegner: Some(gegner), wo: Some((false, c.league())), ..Default::default() }), // roh
                 "siegerehrung" if !c.world.cups.is_empty() => { // roh
                     let sq = c.squad();

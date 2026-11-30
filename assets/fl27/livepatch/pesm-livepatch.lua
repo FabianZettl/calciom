@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.1" }
+local m = { version = "1.3" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -205,10 +205,35 @@ local function squad_matches(mem, pids)
   return n == #pids
 end
 
+-- 1.3 (29.11., Kane into St. Pauli live with Fabian): the same team when at least half of the players overlap (a transfer
+-- changes a few); a squad slot is [marker u32][pid u32]: a filled slot has the team's marker (that of slot 0), an empty one
+-- 0x0000ffff and pid 0. Only players the running game knows may come in (CalcioM sends others as a restart).
+local function same_team(mem, pids)
+  local want, alt, hit = {}, 0, 0
+  for _, p in ipairs(pids) do want[p] = true end
+  for j = 0, 39 do
+    local p = u32(mem, j * 8)
+    if p ~= 0 then alt = alt + 1; if want[p] then hit = hit + 1 end end
+  end
+  return alt > 0 and hit * 2 >= math.max(alt, #pids)
+end
+local function write_squad(o, pids)
+  local m = RPM(o - 4, 4)
+  if not m or #pids > 40 then return false end
+  local marker = u32(m, 0)
+  if marker == 0xffff or marker == 0 then return false end
+  for j = 0, 39 do
+    local p = pids[j + 1]
+    pcall(memory.write, o + j * 8 - 4, memory.pack("u32", p and marker or 0xffff))
+    pcall(memory.write, o + j * 8, memory.pack("u32", p or 0))
+  end
+  return true
+end
+
 local function load_teams()
   local L = readfile("teams.txt")
   if not L or #L < 2 then return 0, 0 end
-  local loc, T, N, FMS = nil, {}, {}, {}
+  local loc, T, N, FMS, PLAN = nil, {}, {}, {}, {}
   for _, l in ipairs(L) do
     local kind, rest = l:match("^(%a+) (.*)$")
     if kind == "LOC" then
@@ -219,6 +244,9 @@ local function load_teams()
       local v = {}
       for x in tail:gmatch("%d+") do v[#v + 1] = tonumber(x) end
       if kind == "T" then T[tonumber(r)] = v else N[tonumber(r)] = v end
+    elseif kind == "P" then
+      local r, w, hx = rest:match("^(%d+) (%d) (%x+)")
+      PLAN[#PLAN + 1] = { rank = tonumber(r), which = tonumber(w), s = unhex(hx) }
     elseif kind == "F" then
       local r, w, hx = rest:match("^(%d+) (%d) (%x+)")
       FMS[#FMS + 1] = { rank = tonumber(r), which = tonumber(w), s = unhex(hx) }
@@ -234,7 +262,7 @@ local function load_teams()
     for _, h in ipairs(scan(loc.s, 12)) do
       local b = h - FM1 - loc.rank * TOBJ
       local mem = RPM(b + first * TOBJ + SQ, 40 * 8)
-      if mem and squad_matches(mem, T[first]) then base = b; break end
+      if mem and same_team(mem, T[first]) then base = b; break end
     end
     tb_cache.base = base
   end
@@ -243,15 +271,38 @@ local function load_teams()
   for r, pids in pairs(T) do
     local o = base + r * TOBJ
     local mem = RPM(o + SQ, 40 * 8)
-    if mem and squad_matches(mem, pids) then
-      for j, p in ipairs(pids) do pcall(memory.write, o + SQ + (j - 1) * 8, memory.pack("u32", p)) end
+    local gleich = mem and squad_matches(mem, pids)
+    if mem and (gleich or same_team(mem, pids)) then
+      if gleich then
+        for j, p in ipairs(pids) do pcall(memory.write, o + SQ + (j - 1) * 8, memory.pack("u32", p)) end
+      elseif not write_squad(o + SQ, pids) then
+        say("squad of team " .. r .. " not written (slot marker unknown)")
+      end
       if N[r] then for j, n in ipairs(N[r]) do pcall(memory.write, o + NUM + (j - 1) * 2, memory.pack("u16", n)) end end
       for _, fm in ipairs(FMS) do
         if fm.rank == r and #fm.s == 99 then pcall(memory.write, o + (fm.which == 1 and FM1 or FM2), fm.s) end
       end
+      -- 1.2 (29.11.): the game plan behind each formation: 7 switch bytes at +99, support +140, line +142, compactness +143
+      -- (read in game with Fabian); written only when the bytes there look like a game plan (switches 0/1, sliders 1-10)
+      for _, pl in ipairs(PLAN) do
+        if pl.rank == r and #pl.s == 10 then
+          local f = o + (pl.which == 1 and FM1 or FM2)
+          local alt, reg = RPM(f + 99, 7), RPM(f + 140, 4)
+          local ok = alt and reg and true or false
+          if ok then for i = 1, 7 do if alt:byte(i) > 1 then ok = false end end end
+          if ok then for _, i in ipairs({ 1, 3, 4 }) do local x = reg:byte(i); if x < 1 or x > 10 then ok = false end end end
+          if ok then
+            pcall(memory.write, f + 99, pl.s:sub(1, 7))
+            pcall(memory.write, f + 140, pl.s:sub(8, 8))
+            pcall(memory.write, f + 142, pl.s:sub(9, 10))
+          else
+            say("game plan of team " .. r .. " not where expected: left as it is")
+          end
+        end
+      end
       wrote = wrote + 1
     else
-      skipped = skipped + 1   -- other players than in the file (transfer): needs a restart
+      skipped = skipped + 1   -- not the same team any more (wrong place in memory): left alone
     end
   end
   return wrote, skipped
@@ -296,8 +347,9 @@ function m.overlay_on(ctx)
   s = s .. "\n 2. Here, in the main menu, press  F7."
   s = s .. "\n 3. Close the overlay (Space) and start your match as usual."
   s = s .. "\n    The changes are there at once.\n"
-  s = s .. "\n Live: line-ups, shirt numbers, formations, attributes."
-  s = s .. "\n Needs a restart: skills, positions, names, new players.\n"
+  s = s .. "\n Live: line-ups, shirt numbers, formations, game plan, attributes."
+  s = s .. "\n Live too: transfers between clubs the game knows (1.3)."
+  s = s .. "\n Needs a restart: skills, positions, names, brand-new players.\n"
   s = s .. "\n " .. pending()
   for _, l in ipairs(STATUS) do s = s .. "\n " .. l end
   return s

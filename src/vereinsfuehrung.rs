@@ -72,6 +72,8 @@ mod tests {
     }
     #[test]
     fn namen_gefunden() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        if crate::pakete::datei("vereinsfuehrung.toml").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-vereinsfuehrung fehlt"); return; }
         assert!(super::tabelle().len() >= 150);
         assert_eq!(super::norm("Bayern München"), super::norm("Bayern Munich"));
         assert!(super::person("Bayern München", &["president"]).is_some());

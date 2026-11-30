@@ -725,6 +725,8 @@ mod t {
     /// Fabian 23.11.: the new season opens with the supercup – champion against cup winner, one match, real name.
     #[test]
     fn supercup_meister_gegen_pokalsieger() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        if crate::pakete::datei("regeln/pokalnamen.toml").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-wettbewerbe fehlt"); return; }
         let mut w = crate::world::testwelt(3);
         w.setup_cups(None);
         let fa = w.cups.iter().position(|c| c.name == "FA Cup").expect("FA Cup in the demo world");
@@ -822,11 +824,14 @@ mod t {
     }
     #[test]
     fn real_world_takes_cups_and_europe_from_the_database() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        let paket = crate::pakete::datei("regeln/pokalnamen.toml").is_some(); // real names come from a pack of the store
+        if !paket { eprintln!("TEILWEISE ÜBERSPRUNGEN (echte Namen): Paket echte-wettbewerbe fehlt"); }
         let p = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
         if !crate::fl27::echte_welt(&p) { return; }
         let w = World::from_pesdb(&p, 5).unwrap();
         let dom: Vec<&Cup> = w.cups.iter().filter(|c| c.kind == 0).collect();
-        assert!(dom.iter().any(|c| c.key == "ENGLAND_D1_CUP" && c.name == "FA Cup"), "{:?}", dom.iter().map(|c| (&c.key, &c.name)).collect::<Vec<_>>());
+        assert!(dom.iter().any(|c| c.key == "ENGLAND_D1_CUP" && (!paket || c.name == "FA Cup")), "{:?}", dom.iter().map(|c| (&c.key, &c.name)).collect::<Vec<_>>());
         let sa = dom.iter().filter(|c| CONMEBOL.iter().any(|x| x.0 == c.name)).count();
         assert_eq!(dom.len(), w.db_cups.len() + 1 + sa, "the database's cups, the EFL Cup and the South American cups");
         let db = w.db_euro.clone().unwrap();

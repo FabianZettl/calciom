@@ -520,6 +520,9 @@ mod t {
     }
     #[test]
     fn ligennamen_aus_der_welt() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        let paket = crate::pakete::datei("wettbewerbsnamen.json").is_some(); // real names come from a pack of the store
+        if !paket { eprintln!("TEILWEISE ÜBERSPRUNGEN (echte Namen): Paket echte-wettbewerbe fehlt"); }
         let base = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk");
         let my = base.join("_FL26MyWorld");
         if fl27::echte_welt(&my) {
@@ -534,7 +537,8 @@ mod t {
         if let Some(w) = def() {
             let d = read_world(&w.join("common/etc/pesdb")).unwrap();
             let l = d.leagues.iter().find(|l| l.key == "ENGLAND_D1_LEAGUE").unwrap();
-            assert_eq!((l.name.as_str(), l.land.as_str()), ("Premier League", "England"));
+            if paket { assert_eq!(l.name, "Premier League"); }
+            assert_eq!(l.land, "England");
         }
         // one country name ↔ one fl26world country number, in every world; known samples per world
         let pruef = |welt: &std::path::Path, proben: &[(&str, &str)]| {
@@ -556,6 +560,9 @@ mod t {
     }
     #[test]
     fn teamsuche() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        let paket = crate::pakete::datei("wettbewerbsnamen.json").is_some(); // real names come from a pack of the store
+        if !paket { eprintln!("TEILWEISE ÜBERSPRUNGEN (echte Namen): Paket echte-wettbewerbe fehlt"); }
         let base = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk");
         if let Some(w) = def() {
             let w = crate::world::World::from_pesdb(&w.join("common/etc/pesdb"), 7).unwrap();
@@ -570,11 +577,13 @@ mod t {
         if fl27::echte_welt(&my) {
             let w = crate::world::World::from_pesdb(&my.join("common/etc/pesdb"), 7).unwrap();
             let idx = w.such_index();
+            if paket {
             let t = w.suche(&idx, "bundesliga", None, None);
             let bl = w.leagues.iter().position(|l| l.key == "GERMANY_D1_LEAGUE").unwrap();
             assert!(w.leagues[bl].teams.iter().all(|c| t.contains(c)), "bundesliga finds every Bundesliga club");
             let de = w.suche(&idx, "bundesliga", Some("Deutschland"), None);
             assert!(de.iter().all(|&c| w.leagues[w.clubs[c].league].land == "Deutschland") && !de.is_empty());
+            }
             if let Some(b) = w.clubs.iter().position(|c| c.name.contains("München")) { assert!(w.suche(&idx, "munchen", None, None).contains(&b), "ohne Akzent"); }
         }
     }

@@ -82,8 +82,10 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     } else if v.suche_treffer.is_empty() {
         ui.text(crate::inhalt::t("ui.suche.nichts"), r.x + 20.0, y + 20.0, 15.0, Theme::text2());
     }
+    let ra = Rect::new(r.x, y - 4.0, r.w, r.y + r.h - 8.0 - (y - 4.0));
+    let sr = bereich(ui, v, ra);
+    y -= sr;
     for &(art, i) in v.suche_treffer.clone().iter() {
-        if y + 38.0 > r.y + r.h - 8.0 { break; }
         let z = Rect::new(r.x + 12.0, y, r.w - 24.0, 34.0);
         let (name, wo) = match art {
             0 => { let pl = &c.world.players[i]; (pl.name.clone(), if pl.team >= 0 { format!("{} · {}", crate::world::pos_de(&pl.pos), c.world.clubs[pl.team as usize].name) } else { crate::inhalt::t("sc.profil.vereinslos").to_string() }) }
@@ -93,6 +95,7 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if zeile_suche(ui, z, &name, &wo) { oeffnen = Some((art, i)); }
         y += 38.0;
     }
+    bereich_ende(ra, sr, y);
     if ui.key_enter { oeffnen = oeffnen.or(v.suche_treffer.first().copied()); }
     if let Some((art, i)) = oeffnen {
         v.modal = Modal::None;
@@ -133,7 +136,7 @@ pub fn verein_kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match wahl {
         Some(0) | Some(1) => { v.verein_kontext = None; v.sel_club = Some(k); v.go(Page::Vereine); }
         Some(2) => { v.verein_kontext = None; v.modal = Modal::Spielplan(k); }
-        Some(_) => { v.verein_kontext = None; v.go(Page::Aufstellung); v.tab = 2; }
+        Some(_) => { v.verein_kontext = None; v.go(Page::Aufstellung); v.tab = 5; }
         None => if (ui.clicked && !r.contains(ui.mouse)) || is_key_pressed(KeyCode::Escape) { v.verein_kontext = None; },
     }
 }
@@ -435,7 +438,7 @@ fn konfetti(r: Rect, t: f32, farben: [Color; 3]) {
 /// licence: a medal on a ribbon.
 pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let Some(f) = c.feiern.first().cloned() else { return };
-    if !v.feier_ton { ui.play(if matches!(f.art.as_str(), "meilenstein" | "lizenz" | "privat") { crate::id("meilenstein") } else { crate::id("titel") }); v.feier_ton = true; }
+    if !v.feier_ton { ui.play(match f.art.as_str() { "meilenstein" | "lizenz" | "privat" => crate::id("meilenstein"), "verletzung" => crate::id("verletzung"), "sperre" => crate::id("karte"), _ => crate::id("titel") }); v.feier_ton = true; } // roh
     let (w, h) = (breite(), hoehe());
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.80));
     let t = get_time() as f32;
@@ -443,12 +446,13 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let gross = matches!(art, "titel" | "gala" | "siegerehrung");
     let spiel = matches!(art, "derby" | "finale");
     let deal = matches!(art, "neuzugang" | "vertrag");
+    let ausfall = matches!(art, "verletzung" | "sperre");
     let hoch = (if gross { 560.0 } else { 520.0 }) + if f.stimmen.is_empty() { 0.0 } else { 30.0 * f.stimmen.len() as f32 + 20.0 };
     let r = Rect::new(w / 2.0 - 400.0, h / 2.0 - hoch / 2.0, 800.0, hoch);
     // the colours: own club, or the competition for a big match
     let own = f.club.unwrap_or(c.own);
     let (k1, k2) = club_color(c, own);
-    let band = match f.wo { Some((pokal, i)) if spiel => wo_look(c, if pokal { Wo::Pokal(i) } else { Wo::Liga(i) }).c1, _ => k1 };
+    let band = match f.wo { Some((pokal, i)) if spiel => wo_look(c, if pokal { Wo::Pokal(i) } else { Wo::Liga(i) }).c1, _ if ausfall => hex(0x2a2f38), _ => k1 };
     // appearing: the card drops in from a little above over a quarter second
     if v.feier_start <= 0.0 || v.feier_start > t { v.feier_start = t; }
     let auf = ((t - v.feier_start) * 4.0).clamp(0.0, 1.0);
@@ -485,6 +489,23 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if let Some(g) = f.gegner { let kg = &c.world.clubs[g]; ui.club_crest(cx + 150.0, cy, 64.0, kg.id, hex(kg.c1), &kg.short.clone()); }
         let vs = 1.0 + 0.06 * (t * 4.0).sin();
         ui.title("VS", cx - ui.measure_title("VS", 54.0 * vs) / 2.0, cy + 20.0, 54.0 * vs, on(band)); // roh
+    } else if ausfall {
+        // the player's photo, and a red cross (injury) or a red card (ban) that swings in
+        if let Some(p) = f.spieler { draw_circle(cx - 110.0, cy, 74.0, alpha(WHITE, 0.9)); ui.player_photo(cx - 110.0, cy, 68.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
+        let (bx, by) = (cx + 120.0, cy);
+        let s = 1.0 + 0.05 * (t * 3.0).sin();
+        if art == "sperre" {
+            let (kw, kh) = (70.0 * s, 100.0 * s);
+            let neig = (1.0 - auf) * 0.6 + 0.15;
+            let ecke = |dx: f32, dy: f32| vec2(bx + dx * neig.cos() - dy * neig.sin(), by + dx * neig.sin() + dy * neig.cos());
+            let (a, b, cc, d) = (ecke(-kw / 2.0, -kh / 2.0), ecke(kw / 2.0, -kh / 2.0), ecke(kw / 2.0, kh / 2.0), ecke(-kw / 2.0, kh / 2.0));
+            draw_triangle(a, b, cc, hex(0xdc2626));
+            draw_triangle(a, cc, d, hex(0xdc2626));
+        } else {
+            draw_circle(bx, by, 62.0 * s, WHITE);
+            draw_rectangle(bx - 14.0 * s, by - 42.0 * s, 28.0 * s, 84.0 * s, hex(0xdc2626));
+            draw_rectangle(bx - 42.0 * s, by - 14.0 * s, 84.0 * s, 28.0 * s, hex(0xdc2626));
+        }
     } else if deal {
         let nr = f.spieler.map(|p| c.world.players[p].no).filter(|n| *n > 0).unwrap_or(10);
         // a white outline so the shirt stands out on a band of the same colour
@@ -500,7 +521,7 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         medaille(cx, cy + 40.0, 58.0 * (1.0 + 0.04 * (t * 3.0).sin()), k2);
         if let Some(p) = f.spieler { ui.player_photo(cx + 140.0, cy + 30.0, 44.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
     }
-    let art_t = match art { "neuzugang" => crate::inhalt::t("ui.feier.art.neuzugang"), "titel" => crate::inhalt::t("ui.feier.art.titel"), "lizenz" => crate::inhalt::t("ui.feier.art.lizenz"), "gala" => crate::inhalt::t("ui.feier.art.gala"), "vertrag" => crate::inhalt::t("ui.feier.art.vertrag"), "derby" => crate::inhalt::t("ui.feier.art.derby"), "finale" => crate::inhalt::t("ui.feier.art.finale"), "siegerehrung" => crate::inhalt::t("ui.feier.art.siegerehrung"), _ => crate::inhalt::t("ui.meilenstein.titel") };
+    let art_t = match art { "verletzung" => crate::inhalt::t("ui.feier.art.verletzung"), "sperre" => crate::inhalt::t("ui.feier.art.sperre"), "neuzugang" => crate::inhalt::t("ui.feier.art.neuzugang"), "titel" => crate::inhalt::t("ui.feier.art.titel"), "lizenz" => crate::inhalt::t("ui.feier.art.lizenz"), "gala" => crate::inhalt::t("ui.feier.art.gala"), "vertrag" => crate::inhalt::t("ui.feier.art.vertrag"), "derby" => crate::inhalt::t("ui.feier.art.derby"), "finale" => crate::inhalt::t("ui.feier.art.finale"), "siegerehrung" => crate::inhalt::t("ui.feier.art.siegerehrung"), _ => crate::inhalt::t("ui.meilenstein.titel") };
     ui.text_center(&art_t.to_uppercase(), cx, r.y + 286.0, 15.0, if gross { Theme::gold() } else { farbe_lesbar(band) });
     let size = if ui.measure_title(&f.titel, 42.0) > r.w - 60.0 { 30.0 } else { 42.0 };
     let tw = ui.measure_title(&f.titel, size);
@@ -515,8 +536,18 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text(&ui.fit(&was, 15.0, r.w - 100.0 - ww), r.x + 50.0 + ww, y, 15.0, Theme::text());
         y += 30.0;
     }
-    let weiter = ui.button_gold(Rect::new(cx - 120.0, r.y + r.h - 70.0, 240.0, 48.0), crate::inhalt::t(if spiel { "ui.feier.los" } else { "ui.feier.weiter" }));
-    if weiter || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Escape) {
+    // an absence: straight to the line-up (and the doctor for an injury), or on
+    let mut ziel = None;
+    let weiter = if ausfall {
+        let bw = 220.0;
+        let knoepfe: Vec<(&str, Page)> = if art == "verletzung" { vec![("ui.feier.zur_aufstellung", Page::Aufstellung), ("ui.feier.zum_arzt", Page::Medizin)] } else { vec![("ui.feier.zur_aufstellung", Page::Aufstellung)] }; // roh
+        let gesamt = (knoepfe.len() + 1) as f32 * (bw + 12.0) - 12.0;
+        let mut x = cx - gesamt / 2.0;
+        for (k, seite) in knoepfe { if ui.button(Rect::new(x, r.y + r.h - 70.0, bw, 48.0), crate::inhalt::t(k), false) { ziel = Some(seite); } x += bw + 12.0; }
+        ui.button_gold(Rect::new(x, r.y + r.h - 70.0, bw, 48.0), crate::inhalt::t("ui.feier.weiter"))
+    } else { ui.button_gold(Rect::new(cx - 120.0, r.y + r.h - 70.0, 240.0, 48.0), crate::inhalt::t(if spiel { "ui.feier.los" } else { "ui.feier.weiter" })) };
+    if let Some(s) = ziel { v.go(s); }
+    if weiter || ziel.is_some() || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Escape) {
         c.feiern.remove(0);
         v.feier_ton = false;
         v.feier_start = 0.0;

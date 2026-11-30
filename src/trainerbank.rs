@@ -294,6 +294,8 @@ impl World {
 mod tests {
     #[test]
     fn trainer_haben_zwei_formationen_und_nehmen_sie_mit() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        if crate::pakete::datei("trainerbank.json").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-trainer fehlt"); return; }
         let d = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
         if !crate::fl27::echte_welt(&d) { return; }
         let mut w = crate::world::World::from_pesdb(&d, 7).unwrap();
@@ -331,6 +333,8 @@ mod tests {
 
     #[test]
     fn zuordnung_mit_handkorrektur() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        if crate::pakete::datei("trainerbank.json").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-trainer fehlt"); return; }
         let namen = vec![(0, "Lille OSC".to_string()), (1, "Athletic Club".to_string()), (2, "RSC Anderlecht".to_string()), (3, "Phantasia United".to_string())];
         let zu = zuordnen(&namen);
         let b = bank();
@@ -342,6 +346,8 @@ mod tests {
 
     #[test]
     fn echte_welt_bekommt_echte_trainer() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        if crate::pakete::datei("trainerbank.json").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-trainer fehlt"); return; }
         let d = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
         if !crate::fl27::echte_welt(&d) { return; }
         let mut w = World::from_pesdb(&d, 7).unwrap();

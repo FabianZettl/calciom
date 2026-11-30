@@ -20,6 +20,8 @@ pub const MED_ALTER_JE_JAHR: f32 = 0.08;
 pub const MED_DECKEL: f32 = 0.7;
 pub const MED_NACHLASS_CHANCE: f32 = 0.62;
 pub const STREIK_AB: f32 = 60.0;
+/// Days until a protest can grow again.
+pub const STREIK_PAUSE: u32 = 14;
 /// Influence on the dressing room by role (drama.py EINFLUSS).
 pub const EINFLUSS: [f32; 7] = [100.0, 85.0, 75.0, 45.0, 25.0, 10.0, 5.0];
 /// Loans (§9): fee 15 % of the market value, the borrowing club pays 70 % of the wage.
@@ -69,18 +71,31 @@ impl Career {
     }
     /// Readiness of the club to sell (own decision from §9: listed 0.9, wish to leave 0.8, by squad role 0.3/0.5/0.7;
     /// one of its three best with more than two years left is not for sale).
+    /// Why a club will not sell at any price, if so (Fabian 29.11.: only a few real exceptions): a squad that would break,
+    /// the club's idol (its best player, very loyal, long contract), a top club's young regular without a release clause.
+    pub fn unverkaeuflich_grund(&self, p: usize) -> Option<&'static str> {
+        let pl = &self.world.players[p];
+        if pl.team < 0 || pl.team == self.own as i32 { return None; }
+        let c = pl.team as usize;
+        if let Some(g) = self.abgabe_hart(p, c) { return Some(g); }
+        if pl.listed || pl.ps.wunsch { return None; }
+        let rang = self.world.clubs[c].squad.iter().filter(|&&q| self.world.players[q].ovr > pl.ovr).count();
+        if rang == 0 && crate::mensch::cw(pl, crate::mensch::LOYAL) >= crate::regeln::f("transfers", "unverkaeuflich.idol_treue_ab") && pl.contract_end >= self.world.season + 2 { return Some("idol"); } // roh
+        let gross = crate::regeln::f("medien", "relevanz.grosser_verein_ab");
+        if self.world.clubs[c].level >= gross && pl.age <= crate::regeln::f("transfers", "topklub.jung_bis") as u8 && self.kaderrolle(p) == 0 && pl.profil.klauseln.ausstieg <= 0.0 { return Some("jung_top"); } // roh
+        None
+    }
     pub fn verkaufsbereitschaft(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
         if pl.team < 0 { return 1.0; }
-        // first a replacement: no AI club sells below its minimum squad or its last cover of a position (kaderschutz.rs)
-        if self.abgabe_kader_verstoss(p, pl.team as usize).is_some() { return 0.05; }
+        if self.unverkaeuflich_grund(p).is_some() { return 0.05; }
         if pl.listed { return 0.9; }
         if pl.ps.wunsch { return 0.8; }
+        // the softer limits make him expensive, not unsellable: a thin squad or position needs a replacement first, and a
+        // top-three player under a long contract is a key man (both: readiness 0.15, the asking price goes up)
+        if self.abgabe_kader_verstoss(p, pl.team as usize).is_some() { return 0.15; }
         let rang = self.world.clubs[pl.team as usize].squad.iter().filter(|&&q| self.world.players[q].ovr > pl.ovr).count();
-        if rang < 3 && pl.contract_end >= self.world.season + 2 { return 0.05; }
-        // a top club does not sell a young regular; only his release clause gets him out (ideas of other FL tools, 23.11.)
-        let gross = crate::regeln::f("medien", "relevanz.grosser_verein_ab");
-        if self.world.clubs[pl.team as usize].level >= gross && pl.age <= crate::regeln::f("transfers", "topklub.jung_bis") as u8 && self.kaderrolle(p) == 0 && pl.profil.klauseln.ausstieg <= 0.0 { return 0.05; }
+        if rang < 3 && pl.contract_end >= self.world.season + 2 { return 0.15; }
         [0.3, 0.5, 0.7, 1.0][self.kaderrolle(p) as usize]
     }
     /// Asking fee (werte.py:75): market value × role (Stamm 1.25, Rotation 1.05, Reserve 0.85), × 0.7 at ≤ 6 months left.
@@ -99,6 +114,8 @@ impl Career {
         let mut v = self.abloese_forderung(p) * (1.0 + (0.5 - self.verkaufsbereitschaft(p)) as f64 * 0.3) * self.wg_preisfaktor(p);
         if self.mensch.vereine.iter().any(|x| x.0 == c && x.1 < 0.0) { v *= 1.06; }
         if self.world.clubs[c].squad.len() <= 20 && self.kaderrolle(p) == 0 { v *= 1.1; }
+        // a key man or the last cover: not a no, but a price well above his value (Fabian 29.11.)
+        if self.verkaufsbereitschaft(p) < 0.25 { v *= crate::regeln::f("transfers", "unverkaeuflich.schluessel_aufschlag") as f64; }
         round_money(v.max(50000.0))
     }
 
@@ -295,10 +312,18 @@ impl Career {
     /// A refused offer for a player with a wish to leave (readiness ≥ 60) raises his protest: unrest → training strike → match strike.
     pub fn streik_pruefen(&mut self, p: usize) {
         if self.world.players[p].ps.wb < STREIK_AB { return; }
-        let stufe = (self.world.players[p].ps.streik + 1).min(3);
+        // it grows at most every two weeks (Fabian 30.11.): in July several offers run out on the same day and took one
+        // player two steps at once
+        let abs = self.abs();
+        if abs < self.world.players[p].ps.streik_ab { return; }
+        self.world.players[p].ps.streik_ab = abs + STREIK_PAUSE;
+        let vorher = self.world.players[p].ps.streik;
+        let stufe = (vorher + 1).min(3);
         self.world.players[p].ps.streik = stufe;
         let einfluss = EINFLUSS[self.world.players[p].ps.rolle.min(6) as usize];
-        let d = -einfluss / 20.0 * stufe as f32;
+        // the dressing room suffers when the protest grows, not again with every further offer (Fabian 30.11.: one leader cost
+        // 11 points every week)
+        let d = if stufe > vorher { -einfluss / 20.0 * stufe as f32 } else { 0.0 };
         self.mensch.teamgeist = (self.mensch.teamgeist + d).clamp(0.0, 100.0);
         let name = self.world.players[p].name.clone();
         self.grund(crate::inhalt::t("bereich.mannschaft"), crate::inhalt::t("charakter.teamgeist"), d, &crate::tf!("ui.transfer.protestiert_gegen_den_geplatzten_wechsel", name));
@@ -421,6 +446,7 @@ impl Career {
     }
     /// Loan an own player to `c` on these terms (fee to us, wage share the borrower pays, a promise of play time).
     pub fn leihe_an(&mut self, p: usize, c: usize, fee: f64, anteil: f32, spielzeit: bool) -> Result<(), String> {
+        self.world.abloese.insert(p, fee);
         if self.in_window().is_none() { return Err(crate::inhalt::t("ui.farm.das_transferfenster_ist_geschlossen").into()); }
         let pl = &self.world.players[p];
         if pl.team != self.own as i32 || pl.leihe.is_some() { return Err(crate::inhalt::t("ui.farm.das_geht_nur_mit_eigenen").into()); }
@@ -765,5 +791,44 @@ mod weggeschnappt_tests {
         assert!(c.negs_pruefen());
         assert_eq!(c.negs[i].stage, 2);
         assert!(c.inbox.iter().any(|m| m.body.contains(&c.world.players[p].name)));
+    }
+}
+
+#[cfg(test)]
+mod unverkaeuflich {
+    /// Fabian 29.11.: almost everyone can be bought with the right offer; only a few real exceptions say no.
+    #[test]
+    fn fast_jeder_ist_zu_haben() {
+        let c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        let fremde: Vec<usize> = (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; pl.team >= 0 && pl.team != c.own as i32 && pl.youth == 0 }).collect();
+        let nein = fremde.iter().filter(|&&p| c.unverkaeuflich_grund(p).is_some()).count();
+        let teuer_n = fremde.iter().filter(|&&p| c.unverkaeuflich_grund(p).is_none() && c.verkaufsbereitschaft(p) < 0.25).count();
+        eprintln!("{nein} of {} unsellable, {teuer_n} key men at a premium", fremde.len());
+        assert!((nein as f32) < fremde.len() as f32 * 0.08, "{nein} of {} unsellable", fremde.len());
+        // a key man is expensive, not a no
+        let teuer = fremde.iter().copied().find(|&p| c.unverkaeuflich_grund(p).is_none() && c.verkaufsbereitschaft(p) < 0.25).expect("a key man");
+        assert!(c.can_open(teuer).is_ok() || c.kaderregel_verstoss(c.own, teuer).is_some() || c.player_rep(teuer) - c.club().rep > 45.0);
+        assert!(c.ask_price(teuer) > c.world.players[teuer].value * 1.3, "well above his value");
+    }
+}
+
+#[cfg(test)]
+mod protest {
+    /// Fabian 30.11.: offers that run out together take a protest one step, the next step comes two weeks later at the
+    /// earliest, and a full protest costs no more team spirit.
+    #[test]
+    fn protest_steigt_hoechstens_alle_zwei_wochen() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day = 100;
+        let p = c.squad()[0];
+        c.world.players[p].ps.wb = 90.0;
+        c.streik_pruefen(p);
+        c.streik_pruefen(p);
+        assert_eq!(c.world.players[p].ps.streik, 1, "two offers on one day are one step");
+        for soll in [2, 3] { c.world.day += super::STREIK_PAUSE; c.streik_pruefen(p); assert_eq!(c.world.players[p].ps.streik, soll); }
+        let vorher = c.mensch.teamgeist;
+        c.world.day += super::STREIK_PAUSE;
+        c.streik_pruefen(p);
+        assert_eq!(c.mensch.teamgeist, vorher);
     }
 }

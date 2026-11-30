@@ -1030,6 +1030,7 @@ mod tests {
     }
     #[test]
     fn wochen_und_monatsbericht_gesammelt() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move HOME and the data folder
         let d = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
         if !crate::fl27::echte_welt(&d) { return; }
         let w = crate::world::World::from_pesdb(&d, 7).unwrap();
