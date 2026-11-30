@@ -386,6 +386,7 @@ impl Career {
             if r.verein < self.world.clubs.len() { self.world.clubs[r.verein].balance -= r.betrag; }
             let vn = self.world.clubs.get(r.verein).map(|c| c.name.clone()).unwrap_or_default();
             self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), &crate::tf!("ui.rate.titel", r.spieler.clone()), &crate::tf!(if r.betrag >= 0.0 { "ui.rate.ein" } else { "ui.rate.aus" }, money(r.betrag.abs()), r.spieler.clone(), vn), crate::game::Action::None);
+            self.msg_sammeln("rate", None, &r.spieler);
         }
     }
     /// After a match: add-ons count the matches of players with one; once reached, the add-on is paid (to or by us).
@@ -406,6 +407,7 @@ impl Career {
             self.book(crate::inhalt::t(if an_uns { "ui.game.abloesen_verkauf" } else { "ui.game.abloesen_kauf" }), if an_uns { b.betrag } else { -b.betrag });
             let name = self.world.players[b.pid].name.clone();
             self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), &crate::tf!("ui.bonus.titel", name.clone()), &crate::tf!(if an_uns { "ui.bonus.ein" } else { "ui.bonus.aus" }, name, b.noetig, money(b.betrag)), crate::game::Action::None);
+            self.msg_sammeln("bonus", Some(b.pid), &name);
         }
     }
 }

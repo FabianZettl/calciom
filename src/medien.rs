@@ -304,7 +304,7 @@ impl Career {
             let k = |s: &str| f("medien", &format!("konferenz.nicht_erschienen.{s}"));
             self.klima(k(crate::id("fanstimmung")), k(crate::id("medienbild")), k(crate::id("vorstandsvertrauen")), crate::inhalt::t("ui.medien.nicht_zur_pressekonferenz_erschienen"));
             let coach = self.coach.clone();
-            self.news(&crate::tf!("ui.medien.schwaenzt_die_pressekonferenz", coach), crate::inhalt::t("ui.medien.die_journalisten_warteten_vergeblich"));
+            self.news_eigen(&crate::tf!("ui.medien.schwaenzt_die_pressekonferenz", coach), crate::inhalt::t("ui.medien.die_journalisten_warteten_vergeblich"));
             return;
         };
         let code = pq.answers[i].1;
@@ -366,7 +366,7 @@ impl Career {
         if let Some((name, _)) = &sendung {
             self.klima(s[2], s[0], s[1], &crate::tf!("ui.sendung.auftritt", name.clone()));
             let coach = self.coach.clone();
-            self.news(&crate::tf!("ui.sendung.nachlese_titel", coach.clone(), name.clone()), &crate::tf!("ui.sendung.nachlese_text", coach, name.clone(), quote));
+            self.news_eigen(&crate::tf!("ui.sendung.nachlese_titel", coach.clone(), name.clone()), &crate::tf!("ui.sendung.nachlese_text", coach, name.clone(), quote));
             return;
         }
         self.klima(s[2], s[0], s[1], g);
@@ -383,11 +383,11 @@ impl Career {
             // from the no-repeat bag (Fabian 23.11.: every newspaper report one of a kind)
             let (it, ix) = (self.variante(&format!("zt.pk.{ton}.titel"), tt.len(), &quote), self.variante(&format!("zt.pk.{ton}.text"), tx.len(), &quote));
             let kurz: String = if quote.chars().count() > 70 { quote.chars().take(68).collect::<String>() + "…" } else { quote.clone() };
-            self.news(&tt[it].replace("%1", &kurz), &tx[ix].replace("%1", &quote));
+            self.news_eigen(&tt[it].replace("%1", &kurz), &tx[ix].replace("%1", &quote));
             return;
         }
         let head = match ton { "kaempferisch" => crate::inhalt::t("sp.ton.vor.bestimmt"), "kritik" => crate::inhalt::t("ui.medien.trainer_kritisiert_eigene_spieler"), "kontern" => crate::inhalt::t("ui.medien.trainer_teilt_aus"), "ausweichend" => crate::inhalt::t("ui.medien.schweigen_auf_dem_podium"), "lob" => crate::inhalt::t("ui.medien.rueckendeckung_fuer_die_mannschaft"), _ => crate::inhalt::t("ui.medien.klare_worte_vom_trainer") };
-        self.news(head, &crate::tf!("ui.medien.auf_der_pressekonferenz", coach, quote));
+        self.news_eigen(head, &crate::tf!("ui.medien.auf_der_pressekonferenz", coach, quote));
     }
     /// The weekly paper (Teil 2, posteingang.toml [zeitung]): on its weekday the headlines of the own club from the last
     /// seven days, led by what the coach said at the podium and what has happened since (results after the quote).
@@ -411,12 +411,12 @@ impl Career {
         }
         let mut zeilen: Vec<String> = zeilen.into_iter().map(|z| { let v: Vec<&str> = z.splitn(4, '\t').collect(); let k = self.vkey(&format!("ui.zeitung.bezug.{}", v[0]), v[1]); crate::tf!(&k, v[1], v[2], v[3]) }).collect();
         let max = z(crate::id("schlagzeilen")) as usize;
-        for nw in self.feed.iter().filter(|n| crate::game::abs_day(n.season, n.day) + 7 > abs && n.head.contains(&own)) {
+        for nw in self.feed.iter().filter(|n| crate::game::abs_day(n.season, n.day) + 7 > abs && n.betrifft(self.own, &own)) {
             if zeilen.len() >= max { break; }
             zeilen.push(nw.head.clone());
         }
         // one weekly paper instead of two (Posteingang, five questions): the rest of the league follows the own club's lines
-        let welt: Vec<String> = self.feed.iter().filter(|n| crate::game::abs_day(n.season, n.day) + 7 > abs && !n.head.contains(&own)).take(max).map(|n| n.head.clone()).collect();
+        let welt: Vec<String> = self.feed.iter().filter(|n| crate::game::abs_day(n.season, n.day) + 7 > abs && !n.betrifft(self.own, &own)).take(max).map(|n| n.head.clone()).collect();
         if welt.len() >= 3 { zeilen.push(crate::tf!("ui.zeitung.aus_der_liga", welt.join(" · "))); }
         if zeilen.is_empty() { return; }
         self.journalisten_an();
@@ -498,7 +498,7 @@ impl Career {
         let v = self.variante("geruecht_text", 5, &n);
         let text = match club { Some(c) => crate::tf!(&format!("ui.medien.geruecht_verein.{v}"), paper, self.world.clubs[c].name.clone(), n.clone()), None => crate::tf!("ui.medien.laut_gibt_es_interesse_anderer", paper) };
         let vk = self.variante("geruecht_kopf", 5, &n);
-        self.news(&crate::tf!(&format!("ui.medien.geruecht_kopf.{vk}"), n.clone(), club.map(|c| self.world.clubs[c].name.clone()).unwrap_or_default()), &text);
+        self.news_eigen(&crate::tf!(&format!("ui.medien.geruecht_kopf.{vk}"), n.clone(), club.map(|c| self.world.clubs[c].name.clone()).unwrap_or_default()), &text);
         // the press office's note and its answers in a variant (Fabian 23.11.: not always the same words)
         let (vd, vs, vt, vb) = (self.variante("geruecht_dementi", 4, &n), self.variante("geruecht_schweigen", 4, &n), self.variante("geruecht_titel", 4, &n), self.variante("geruecht_body", 4, &n));
         let opts = vec![(crate::id("dementieren").to_string(), crate::inhalt::t(&format!("ui.medien.geruecht_dementi.{vd}")).to_string()), (crate::id("schweigen").to_string(), crate::inhalt::t(&format!("ui.medien.geruecht_schweigen.{vs}")).to_string())];

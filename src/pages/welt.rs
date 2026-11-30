@@ -311,7 +311,7 @@ pub(super) fn vereinswelt(ui: &mut Ui, _v: &mut View, c: &mut Career) {
     zeilen(ui, l, &z, 64.0);
     ui.card_titled(r, crate::inhalt::t("ui.seiten.was_in_der_welt_passiert"), Theme::gold());
     let own = c.club().name.clone();
-    let z: Vec<(String, String)> = c.feed.iter().filter(|n| !n.head.contains(&own)).take(16).map(|n| (n.head.clone(), date::short(n.season, n.day))).collect();
+    let z: Vec<(String, String)> = c.feed.iter().filter(|n| !n.betrifft(c.own, &own)).take(16).map(|n| (n.head.clone(), date::short(n.season, n.day))).collect();
     zeilen(ui, r, &z, 64.0);
 }
 

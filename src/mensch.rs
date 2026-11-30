@@ -42,6 +42,11 @@ pub struct Psyche {
     /// Rating swing from what happened lately (Fabian 24.11.: drastic, always with a reason): points and the reasons
     /// (abs day, text key, points), newest last.
     pub dyn_z: f32,
+    /// Sum and number of the season's grades at the last weekly review, and the rating shown then (0 = not reviewed yet).
+    #[serde(default)]
+    pub wo_stand: (f32, u32),
+    #[serde(default)]
+    pub wo_wert: f32,
     pub dyn_gruende: Vec<(u32, String, f32)>,
     /// Days in a row the swing stayed clearly up (positive) or down (negative), and the base change it made this season
     /// (Fabian 25.11.: a form confirmed for long becomes the new standard).
@@ -559,7 +564,7 @@ impl Career {
                 self.anliegen(p, thema, true);
             } else {
                 let n = self.world.players[p].name.clone();
-                self.news(&crate::tf!("gs.vorfall.anliegen_stufe2.betreff", n), &crate::tf!("ui.mensch.denkt_an_einen_wechsel_sein", n));
+                self.news_eigen(&crate::tf!("gs.vorfall.anliegen_stufe2.betreff", n), &crate::tf!("ui.mensch.denkt_an_einen_wechsel_sein", n));
                 self.anliegen(p, crate::id("zukunft"), true);
             }
         }
@@ -1386,6 +1391,23 @@ mod tests {
         assert!(z <= 2);
     }
 
+    /// Measuring run: one season like `saison_mit_allen_systemen` in the world CALCIOM_SEED; prints the final team spirit.
+    #[test]
+    #[ignore]
+    fn teamgeist_messen() {
+        let seed: u64 = std::env::var("CALCIOM_SEED").ok().and_then(|x| x.parse().ok()).unwrap_or(7);
+        let mut c = karriere();
+        c = Career::new(crate::world::testwelt(seed), c.own, "Test");
+        let mut tief = 100.0f32;
+        for _ in 0..crate::date::SEASON_DAYS {
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+            c.ultimatum = None;
+            c.end_day().unwrap();
+            tief = tief.min(c.mensch.teamgeist);
+        }
+        eprintln!("TEAMGEIST {seed} ende {:.1} tief {tief:.1} pakete {}", c.mensch.teamgeist, crate::pakete::installiert().len());
+    }
     #[test]
     fn saison_mit_allen_systemen() {
         let mut c = karriere();

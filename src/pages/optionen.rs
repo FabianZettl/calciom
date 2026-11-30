@@ -208,6 +208,11 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ];
     let mut y = r2.y + 134.0;
     for l in lines { y = ui.paragraph(&l, r2.x + 16.0, y, 15.0, r2.w - 300.0, Theme::text2()) + 2.0; }
+    if cfg!(unix) {
+        ui.text_semi(crate::inhalt::t("ui.fl27.startweg"), r2.x + 16.0, y + 22.0, 16.0, Theme::text());
+        let w = [0, 1, 2, 3, 4].map(|i| crate::inhalt::t(["ui.fl27.startweg.0", "ui.fl27.startweg.1", "ui.fl27.startweg.2", "ui.fl27.startweg.3", "ui.fl27.startweg.4"][i]));
+        if let Some(i) = ui.segment(Rect::new(r2.x + 16.0, y + 34.0, 700.0, 34.0), &w, crate::fl27::startweg()) { crate::fl27::startweg_setzen(i); }
+    }
     if ui.button(Rect::new(r2.x + r2.w - 260.0, r2.y + 48.0, 244.0, 34.0), crate::inhalt::t("ui.pages.rueckbau_karriere_aus_fl27"), false) {
         let k = c.karriere_dir();
         let cpk = c.fl27_cpk.clone();
@@ -218,12 +223,16 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         5 => {
             // Fabian 25.11.: whole feature areas on or off, also in a running save; off = the world runs on with defaults
             ui.card_titled(r, t("ui.einst.reiter.features"), Theme::akzent());
+            let ra = innen(r);
+            let sr = bereich(ui, v, ra);
+            let r = Rect::new(r.x, r.y - sr, r.w, r.h);
             ui.paragraph(t("ui.features.hinweis"), r.x + 16.0, r.y + 56.0, 13.0, r.w - 32.0, Theme::text2());
             for (i, f) in crate::game::FEATURES.iter().enumerate() {
                 let y = r.y + 100.0 + i as f32 * 56.0;
                 let an = c.feature(f);
                 if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y, 180.0, 34.0), &[t("ui.features.an"), t("ui.features.aus")], (!an) as usize) {
                     if (k == 0) != an { if an { c.aus.push(f.to_string()); } else { c.aus.retain(|a| a != f); } }
+                    c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
                 }
                 ui.text_semi(t(&format!("ui.features.{f}")), r.x + 212.0, y + 14.0, 16.0, Theme::text());
                 ui.text(t(&format!("ui.features.{f}.info")), r.x + 212.0, y + 32.0, 12.0, Theme::text2());
@@ -233,6 +242,10 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(t("ui.drama.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.text(t("ui.drama.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
             if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.drama.0"), t("ui.drama.1"), t("ui.drama.2")], c.drama.min(2) as usize) { c.drama = k as u8; }
+            let y = y + 92.0;
+            ui.text_semi(t("ui.enttempo.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
+            ui.text(t("ui.enttempo.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
+            if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.enttempo.0"), t("ui.enttempo.1"), t("ui.enttempo.2"), t("ui.enttempo.3")], c.tempo.min(3) as usize) { c.tempo = k as u8; }
             // AI pass photos for academy graduates (kifoto.rs): optional, a one-off download nobody gets unasked
             let y = y + 92.0;
             ui.text_semi(t("ui.kifoto.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
@@ -248,6 +261,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 if ui.button(knopf, t("ui.kifoto.laden"), false) { crate::kifoto::installieren(); }
                 if let Some(e) = crate::kifoto::ladefehler() { ui.text(&crate::tf!("ui.kifoto.fehler", e), knopf.x + 256.0, knopf.y + 22.0, 13.0, Theme::achtung()); }
             }
+            bereich_ende(ra, sr, knopf.y + 50.0);
         }
         7 => pakete(ui, v, r),
         _ => {

@@ -52,7 +52,13 @@ pub const KEYS: [&str; N] = [crate::id("minuten"), crate::id("spiele"), crate::i
 pub type Stat = Vec<u32>;
 /// One shot of a match: minute, side, shooter, xG in thousandths, outcome (0 wide, 1 saved, 2 goal, 3 blocked).
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Default, PartialEq)]
-pub struct Schuss { pub min: u8, pub side: u8, pub pid: usize, pub xg: u16, pub aus: u8 }
+pub struct Schuss { pub min: u8, pub side: u8, pub pid: usize, pub xg: u16, pub aus: u8,
+    /// The kind of chance (index into statistik.toml `arten` + 1, 0 unknown) and who set it up.
+    #[serde(default)] pub art: u8, #[serde(default)] pub vor: Option<usize> }
+impl Schuss {
+    /// The id of the kind of chance ("" unknown).
+    pub fn art_id(&self) -> &'static str { crate::regeln::wert("statistik", "chancen.arten").as_array().and_then(|a| a.get((self.art as usize).wrapping_sub(1))).and_then(|a| a["id"].as_str()).unwrap_or("") }
+}
 pub const DANEBEN: u8 = 0;
 pub const GEHALTEN: u8 = 1;
 pub const TOR: u8 = 2;
@@ -161,9 +167,16 @@ fn binomial(rng: &mut Rng, n: u32, p: f32) -> u32 { (0..n).filter(|_| rng.chance
 /// The statistics of a played detailed match (both sides). Empty for summary-level matches (no minutes).
 /// Goals stay as the match drew them; each becomes a shot with an xG, and shots without a goal fill the team's expected
 /// goals, so over a league goals ≈ xG while good finishers beat their xG (they are picked as scorers more often).
-pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng) -> (Vec<(usize, Stat)>, Vec<Schuss>) {
+/// After an intervention in minute `ab` (0: the whole match) the shots up to it stay as they were, only the rest is drawn.
+pub struct Ablauf { pub ab: u8, /// Goal rates of both sides for a whole match.
+    pub rate: [f32; 2], /// Weights of the kinds of chances per side (empty: as in statistik.toml).
+    pub misch: [Vec<f32>; 2] }
+impl Ablauf { pub fn voll(res: &MatchResult, ab: u8) -> Ablauf { Ablauf { ab, rate: [res.lh, res.la], misch: [vec![], vec![]] } } }
+/// The statistics and shots of a match, see Ablauf for a match under way.
+pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec<(usize, Stat)>, Vec<Schuss>) {
     if res.minutes.is_empty() { return (vec![], vec![]); }
     let mut schuesse: Vec<Schuss> = vec![];
+    let ab = lauf.ab;
     // when a player was on the pitch: from kick-off or his substitution to the end, his substitution off or a red card
     let fenster = |p: usize| -> (u8, u8) {
         let ein = res.events.iter().find(|e| e.kind == 5 && e.pid2 == Some(p)).map_or(1, |e| e.min.max(1));
@@ -253,42 +266,64 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng) -> (Vec<(usize, Stat)>
     for side in 0..2u8 {
         let s = side as usize;
         let o = 1 - s;
-        let ziel = c.ziel_f * (if side == 0 { res.lh } else { res.la }) * (1.0 + rng.gauss(c.team_sd)).max(0.2);
+        let ziel = c.ziel_f * lauf.rate[s] * (1.0 + rng.gauss(c.team_sd)).max(0.2);
         let mut xg_summe = 0.0f32;
         let wahl = |rng: &mut Rng, f: usize, ohne: Option<usize>| -> Option<usize> {
             let wv: Vec<f32> = sp.iter().enumerate().map(|(i, x)| if x.side == side && Some(i) != ohne && !x.gk { anteil(x, f) } else { 0.0 }).collect();
             (wv.iter().sum::<f32>() > 0.0).then(|| rng.weighted(&wv))
         };
-        for e in res.events.iter().filter(|e| e.side == side && e.kind == 0) {
+        for x in res.schuesse.iter().filter(|x| x.side == side && x.min <= ab) {
+            let Some(i) = sp.iter().position(|y| y.p == x.pid) else { continue };
+            st[i][SCHUESSE] += 1; st[i][XG] += x.xg as u32;
+            if let Some(j) = x.vor.and_then(|v| sp.iter().position(|y| y.p == v)) { st[j][SCHLUESSEL] += 1; st[j][XA] += x.xg as u32; if x.aus == TOR { st[j][VORLAGEN] += 1; } }
+            let psxg = ((x.xg as f32 * c.k) as u32).min(980);
+            match x.aus {
+                TOR => { st[i][AUFS_TOR] += 1; st[i][TORE] += 1; if let Some(g) = keeper[o] { st[g][GEGENTORE] += 1; st[g][PSXG] += psxg; } }
+                GEHALTEN => { st[i][AUFS_TOR] += 1; if let Some(g) = keeper[o] { st[g][PARADEN] += 1; st[g][PSXG] += psxg; } }
+                GEBLOCKT_S => {
+                    st[i][GEBLOCKT] += 1;
+                    let wb: Vec<f32> = sp.iter().map(|y| if y.side as usize == o && !y.gk { y.prof[F_BLOCKS] * y.min / 90.0 } else { 0.0 }).collect();
+                    if wb.iter().sum::<f32>() > 0.0 { let b = rng.weighted(&wb); st[b][BLOCKS] += 1; }
+                }
+                _ => {}
+            }
+            schuesse.push(x.clone());
+        }
+        for e in res.events.iter().filter(|e| e.side == side && e.kind == 0 && e.min > ab) {
             let Some(i) = sp.iter().position(|x| x.p == e.pid) else { continue };
             // the kind of chance by its share, its xG and how well it suits the scorer
-            let wa: Vec<f32> = c.arten.iter().map(|a| a.anteil * a.xg * sp[i].prof[a.schuetze].max(0.05)).collect();
-            let art = &c.arten[rng.weighted(&wa)];
+            let wa: Vec<f32> = c.arten.iter().map(|a| a.anteil * a.xg * sp[i].prof[a.schuetze].max(0.05)).enumerate().map(|(i, w)| w * lauf.misch[s].get(i).copied().unwrap_or(1.0)).collect();
+            let ai = rng.weighted(&wa);
+            let art = &c.arten[ai];
             // a goal tends to come from a better chance: of three draws the one picked by its size
             let k: Vec<f32> = (0..3).map(|_| xg_ziehen(rng, art.xg)).collect();
             let xg = k[rng.weighted(&k)];
             xg_summe += xg;
             st[i][SCHUESSE] += 1; st[i][AUFS_TOR] += 1; st[i][TORE] += 1; st[i][XG] += (xg * 1000.0) as u32;
-            schuesse.push(Schuss { min: e.min, side, pid: e.pid, xg: (xg * 1000.0) as u16, aus: TOR });
+            schuesse.push(Schuss { min: e.min, side, pid: e.pid, xg: (xg * 1000.0) as u16, aus: TOR, art: ai as u8 + 1, vor: e.pid2 });
             if let Some(j) = e.pid2.and_then(|a| sp.iter().position(|x| x.p == a)) { st[j][VORLAGEN] += 1; st[j][SCHLUESSEL] += 1; st[j][XA] += (xg * 1000.0) as u32; }
             if let Some(g) = keeper[o] { st[g][GEGENTORE] += 1; st[g][PSXG] += ((xg * c.k).min(0.98) * 1000.0) as u32; }
         }
         // own goals of the other side count against this side's keeper
         if let Some(g) = keeper[s] { st[g][GEGENTORE] += res.events.iter().filter(|e| e.side as usize == o && e.kind == 1).count() as u32; }
         let mindest = rng.poisson(c.weitere_min);
-        let wa: Vec<f32> = c.arten.iter().map(|a| a.anteil).collect();
+        // a match under way: the shots of a whole match are drawn, those of the minutes played fall away
+        xg_summe += res.schuesse.iter().filter(|x| x.side == side && x.min <= ab && x.aus == TOR).map(|x| x.xg as f32 / 1000.0).sum::<f32>();
+        let wa: Vec<f32> = c.arten.iter().enumerate().map(|(i, a)| a.anteil * lauf.misch[s].get(i).copied().unwrap_or(1.0)).collect();
         let mut n = 0;
         while (xg_summe < ziel || n < mindest) && n < 40 {
             n += 1;
-            let art = &c.arten[rng.weighted(&wa)];
+            let ai = rng.weighted(&wa);
+            let art = &c.arten[ai];
             let Some(i) = wahl(rng, art.schuetze, None) else { break };
+            let (ein, aus) = fenster(sp[i].p);
             let xg = xg_ziehen(rng, art.xg);
             xg_summe += xg;
-            st[i][SCHUESSE] += 1; st[i][XG] += (xg * 1000.0) as u32;
-            let (ein, aus) = fenster(sp[i].p);
             let min = rng.int(ein as i32, aus as i32) as u8;
-            schuesse.push(Schuss { min, side, pid: sp[i].p, xg: (xg * 1000.0) as u16, aus: DANEBEN });
-            if let Some(vf) = art.vorbereiter { if rng.chance(c.vorlage_quote) { if let Some(j) = wahl(rng, vf, Some(i)) { st[j][SCHLUESSEL] += 1; st[j][XA] += (xg * 1000.0) as u32; } } }
+            if min <= ab { continue; }
+            st[i][SCHUESSE] += 1; st[i][XG] += (xg * 1000.0) as u32;
+            schuesse.push(Schuss { min, side, pid: sp[i].p, xg: (xg * 1000.0) as u16, aus: DANEBEN, art: ai as u8 + 1, vor: None });
+            if let Some(vf) = art.vorbereiter { if rng.chance(c.vorlage_quote) { if let Some(j) = wahl(rng, vf, Some(i)) { st[j][SCHLUESSEL] += 1; st[j][XA] += (xg * 1000.0) as u32; schuesse.last_mut().unwrap().vor = Some(sp[j].p); } } }
             if rng.chance(art.block) {
                 st[i][GEBLOCKT] += 1;
                 let wb: Vec<f32> = sp.iter().map(|x| if x.side as usize == o && !x.gk { x.prof[F_BLOCKS] * x.min / 90.0 } else { 0.0 }).collect();

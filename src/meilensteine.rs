@@ -20,6 +20,11 @@ pub struct Feier {
     pub gegner: Option<usize>,
     #[serde(default)]
     pub wo: Option<(bool, usize)>,
+    /// The day and the players of a moment that takes in others of its kind (sammeln.rs).
+    #[serde(default)]
+    pub tag: u32,
+    #[serde(default)]
+    pub sammel: Option<crate::sammeln::Sammel>,
 }
 
 /// (id, kind of count, target) of the milestones, from meilensteine.toml.
@@ -125,17 +130,17 @@ impl Career {
         let (opp, gf, ga) = if home { (res.a, res.hg, res.ag) } else { (res.h, res.ag, res.hg) };
         let mut text = format!("{} {gf}:{ga} {}", self.club().name, self.world.clubs[opp].name); // roh
         if let Some(p) = res.pens { text += &crate::tf!("ui.feier.elfer", crate::cups::pens_score(if home { p } else { (p.1, p.0) })); }
-        // scorers per side in match order: "Kane 23', 67' · Musiala 80'"; an own goal counts for the other side
+        // scorers per side in match order: "Kane 23', 67' · Musiala 80'"; an own goal carries the side it counts for
         let mut stimmen = vec![];
         for (seite, club) in [(if home { 0 } else { 1 }, own), (if home { 1 } else { 0 }, opp)] {
             let mut namen: Vec<(String, Vec<String>)> = vec![];
-            for e in res.events.iter().filter(|e| (e.kind == 0 && e.side == seite) || (e.kind == 1 && e.side != seite)) {
+            for e in res.events.iter().filter(|e| e.kind <= 1 && e.side == seite) {
                 let n = self.world.players[e.pid].name.clone() + if e.kind == 1 { crate::inhalt::t("ui.feier.eigentor") } else { "" };
                 match namen.iter_mut().find(|x| x.0 == n) { Some(x) => x.1.push(format!("{}'", e.min)), None => namen.push((n, vec![format!("{}'", e.min)])) } // roh
             }
             if !namen.is_empty() { stimmen.push((self.world.clubs[club].name.clone(), namen.iter().map(|(n, m)| format!("{n} {}", m.join(", "))).collect::<Vec<_>>().join(" · "))); }
         }
-        self.feiern.push(Feier { art: crate::id("siegerehrung").into(), titel: cup, text, spieler: None, club: Some(own), stimmen, gegner: Some(opp), wo: Some((true, ci)) });
+        self.feiern.push(Feier { art: crate::id("siegerehrung").into(), titel: cup, text, spieler: None, club: Some(own), stimmen, gegner: Some(opp), wo: Some((true, ci)), ..Default::default() });
     }
     pub fn spieler_meilensteine(&mut self) {
         let liste: Vec<(String, String, u32, bool)> = crate::mensch::arr("meilensteine", "spieler").iter().filter_map(|m| Some((m["id"].as_str()?.to_string(), m["zaehlt"].as_str()?.to_string(), m["ziel"].as_u64()? as u32, m["feier"].as_bool().unwrap_or(false)))).collect();
@@ -160,9 +165,10 @@ impl Career {
                 let co = self.co_name.clone();
                 self.msg(0, &co, &titel, &text, Action::Report { pid: p });
                 self.meldung_art(crate::pages::Art::Meilenstein, vec![p]);
+                self.msg_sammeln(ms, Some(p), &name);
                 // a milestone of the Skill Tree list gives a point at once (skilltree.toml punkte.meilenstein_sp)
                 if crate::regeln::wert("skilltree", "punkte.meilenstein_sp").as_array().into_iter().flatten().any(|x| x.as_str() == Some(ms.as_str())) { self.st_punkt(p, &titel); }
-                if *feier { let own = self.own; self.feiern.push(Feier { art: crate::id("meilenstein").into(), titel, text, spieler: Some(p), club: Some(own), stimmen: vec![], ..Default::default() }); }
+                if *feier { let own = self.own; self.feier_sammeln(ms, Feier { art: crate::id("meilenstein").into(), titel, text, spieler: Some(p), club: Some(own), stimmen: vec![], ..Default::default() }); }
             }
         }
         // a hat-trick is weekly: forgotten once the week's grades are gone, so the next one counts again
@@ -176,14 +182,14 @@ impl Career {
         let titel = crate::tf!("ui.feier.neuzugang", pl.name);
         let own = self.own;
         let stimmen = self.feier_stimmen(p, false);
-        self.feiern.push(Feier { art: crate::id("neuzugang").into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() });
+        self.feier_sammeln("f_neuzugang", Feier { art: crate::id("neuzugang").into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() });
     }
     /// An own player out for a while, full screen like a signing (Fabian 29.11.): an injury from 7 days on (he misses
     /// a match), a ban always. The matches he misses, and the assistant's stand-in from the same line.
     pub fn feier_ausfall(&mut self, p: usize, sperre: bool) {
         let pl = &self.world.players[p];
         if !sperre && pl.inj < crate::regeln::f("medizin", "vollbild_ab_tagen") as u16 { return; }
-        if self.feiern.iter().any(|f| f.spieler == Some(p) && (f.art == "verletzung" || f.art == "sperre")) { return; } // roh
+        if self.feiern.iter().any(|f| (f.spieler == Some(p) || f.sammel.as_ref().is_some_and(|s| s.spieler().contains(&p))) && (f.art == "verletzung" || f.art == "sperre")) { return; } // roh
         let (heute, bis) = (self.world.day, self.world.day + pl.inj as u32);
         let mut spiele: Vec<crate::world::Fixture> = self.own_fixtures().into_iter().map(|x| x.1).filter(|f| f.hg < 0 && f.day > heute).collect();
         spiele.sort_by_key(|f| f.day);
@@ -203,7 +209,8 @@ impl Career {
             .max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap());
         let stimmen = ersatz.map(|q| vec![(self.co_name.clone(), crate::tf!("ui.feier.ersatz", self.world.players[q].name.clone()))]).unwrap_or_default();
         let own = self.own;
-        self.feiern.push(Feier { art: (if sperre { crate::id("sperre") } else { crate::id("verletzung") }).into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() });
+        let f = Feier { art: (if sperre { crate::id("sperre") } else { crate::id("verletzung") }).into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() };
+        if !sperre && self.schwerer_ausfall(p) { self.feiern.push(f); } else { self.feier_sammeln(if sperre { "f_sperre" } else { "f_verletzung" }, f); }
     }
     /// Fans, a transfer reporter and the captain on a signing or renewal of a player at least at the club's level;
     /// each line from its own shuffle bag. None for smaller deals.
@@ -263,6 +270,28 @@ mod tests {
         let b = c.feier_stimmen(gross, false);
         assert_ne!(a[0].1, b[0].1, "the fans don't say the same twice");
     }
+    /// An own goal carries the side it counts for: report (the decisive goal) and the late goals against.
+    #[test]
+    fn eigentor_zaehlt_fuer_die_richtige_seite() {
+        for (seite_tor, siegt) in [(0u8, true), (1, false)] {
+            let mut c = Career::new(crate::world::testwelt(3), 2, "Test");
+            while c.today_match().is_none() { c.ultimatum = None; c.end_day().unwrap(); }
+            let mut res = c.prepare_match(None);
+            let home = res.h == c.own;
+            // `seite_tor`: 0 = the own goal counts for us, 1 = for the opponent
+            let fuer = if (seite_tor == 0) == home { 0u8 } else { 1 };
+            let verein = if (fuer == 0) == home { res.a + res.h - c.own } else { c.own };
+            let p = (0..c.world.players.len()).find(|&p| c.world.players[p].team == verein as i32).unwrap();
+            let n = c.world.players[p].name.clone();
+            res.events = vec![crate::world::MatchEvent { min: 80, side: fuer, kind: 1, pid: p, pid2: None }];
+            (res.hg, res.ag, res.pens) = (if fuer == 0 { 1 } else { 0 }, if fuer == 1 { 1 } else { 0 }, None);
+            c.inbox.clear();
+            c.apply_own_match(res);
+            let text = crate::tf!("sb2.entscheidend", format!("{n}{}", crate::inhalt::t("ui.feier.eigentor")), 80);
+            assert!(c.inbox.iter().any(|m| m.body.contains(&text)), "the report names the own goal that decided it (we win: {siegt})");
+            assert_eq!(c.spieldaten(c.squad()[0]).spaete_gt, if siegt { 0 } else { 1 });
+        }
+    }
     #[test]
     fn siegerehrung_nach_finale() {
         let mut c = Career::new(crate::world::testwelt(3), 2, "Test");
@@ -270,8 +299,8 @@ mod tests {
         let p = c.squad()[0];
         let q = (0..c.world.players.len()).find(|&q| c.world.players[q].team == opp as i32).unwrap();
         let ev = |min, side, kind, pid| crate::world::MatchEvent { min, side, kind, pid, pid2: None };
-        // we play away: our goals are side 1; their own goal (side 0, kind 1) counts for us
-        let res = crate::world::MatchResult { h: opp, a: own, hg: 1, ag: 2, pens: Some((3, 4)), events: vec![ev(10, 1, 0, p), ev(50, 0, 0, q), ev(70, 1, 0, p), ev(80, 0, 1, q)], ..Default::default() };
+        // we play away: our goals are side 1; their own goal (kind 1) carries the side it counts for, ours
+        let res = crate::world::MatchResult { h: opp, a: own, hg: 1, ag: 2, pens: Some((3, 4)), events: vec![ev(10, 1, 0, p), ev(50, 0, 0, q), ev(70, 1, 0, p), ev(80, 1, 1, q)], ..Default::default() };
         let titel = c.world.titles.len();
         c.world.titles.push(crate::cups::Title { season: c.world.season, comp: c.world.cups[0].name.clone(), club: own });
         c.siegerehrung(0, &res);

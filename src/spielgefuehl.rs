@@ -18,8 +18,10 @@ pub struct WasJetzt { pub titel: String, pub grund: String, pub frist: String, p
 pub struct VerlaufPunkt { pub abs: u32, pub platz: u8, pub staerke: f32, pub teamgeist: f32, pub moral: f32, pub kasse: f64 }
 
 /// One own match for the season and all-time figures (Teil 3): when, competition, opponent, home or away, score, derby.
+/// verein (own club's name then) and freundschaft (a friendly) came 28.11. for the career record; older rows have neither.
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Default)]
-pub struct SpielZeile { pub abs: u32, pub season: u32, pub wettbewerb: String, pub gegner: usize, pub heim: bool, pub tore: u8, pub gegentore: u8, pub derby: bool }
+#[serde(default)]
+pub struct SpielZeile { pub abs: u32, pub season: u32, pub wettbewerb: String, pub gegner: usize, pub heim: bool, pub tore: u8, pub gegentore: u8, pub derby: bool, pub verein: String, pub freundschaft: bool }
 /// A player's season in one competition (own players): matches, minutes, goals, assists, cards, sum and count of grades.
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Default)]
 pub struct SpielerWb { pub pid: u32, pub wettbewerb: String, pub spiele: u16, pub minuten: u16, pub tore: u16, pub vorlagen: u16, pub gelb: u8, pub rot: u8, pub notensumme: f32, pub noten: u16 }
@@ -69,6 +71,22 @@ impl Career {
         e.sort_by_key(|x| x.1);
         (e, letzt.max(1), (self.club().goal_pos, self.world.rank_of(self.own), self.world.leagues[l].teams.len()))
     }
+    /// The coach's all-time record (Fabian 28.11.): per club and season, newest first, [won, drawn, lost, goals for,
+    /// goals against]; friendlies do not count.
+    /// shortcut: rows from before 28.11. carry no club and count for today's club, wrong only after a club change.
+    pub fn karrierebilanz(&self) -> Vec<(String, u32, [u32; 5])> {
+        let mut out: Vec<(String, u32, [u32; 5])> = vec![];
+        for z in self.spiele.iter().filter(|z| !z.freundschaft) {
+            let verein = if z.verein.is_empty() { self.club().name.clone() } else { z.verein.clone() };
+            let i = match out.iter().position(|x| x.0 == verein && x.1 == z.season) { Some(i) => i, None => { out.push((verein, z.season, [0; 5])); out.len() - 1 } };
+            let b = &mut out[i].2;
+            b[if z.tore > z.gegentore { 0 } else if z.tore == z.gegentore { 1 } else { 2 }] += 1;
+            b[3] += z.tore as u32;
+            b[4] += z.gegentore as u32;
+        }
+        out.reverse();
+        out
+    }
     /// Every Monday a point of the history (kept for three seasons).
     pub fn verlauf_tag(&mut self) {
         if crate::date::weekday(self.world.day) != 1 { return; }
@@ -79,11 +97,12 @@ impl Career {
         if self.verlauf.len() > 160 { self.verlauf.remove(0); }
     }
     /// After an own match: the match line, each player's competition figures and grade (Teil 3).
-    pub fn statistik_buchen(&mut self, res: &MatchResult, wettbewerb: &str, derby: bool) {
+    pub fn statistik_buchen(&mut self, res: &MatchResult, wettbewerb: &str, derby: bool, freundschaft: bool) {
         let heim = res.h == self.own;
         let (tore, gegentore) = if heim { (res.hg, res.ag) } else { (res.ag, res.hg) };
         let gegner = if heim { res.a } else { res.h };
-        self.spiele.push(SpielZeile { abs: self.abs(), season: self.world.season, wettbewerb: wettbewerb.to_string(), gegner, heim, tore, gegentore, derby });
+        let verein = self.club().name.clone();
+        self.spiele.push(SpielZeile { abs: self.abs(), season: self.world.season, wettbewerb: wettbewerb.to_string(), gegner, heim, tore, gegentore, derby, verein, freundschaft });
         let eigen = |c: &Career, p: usize| c.world.players[p].team == c.own as i32;
         let mut zeile = |c: &mut Career, p: usize| -> usize {
             let id = c.world.players[p].id;
@@ -159,6 +178,8 @@ mod tests {
         let v = c.verlauf_saison();
         assert!((2..=3).contains(&v.len()), "{} weekly points in 15 days", v.len());
         assert!(v.iter().all(|p| p.platz >= 1 && p.staerke > 0.0));
+        // the league starts on its own date (anstoss.toml): on to the first matches
+        for _ in 0..15 { c.ultimatum = None; c.end_day().unwrap(); if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } }
         // match lines and the players' season per competition
         assert!(!c.spiele.is_empty(), "the own matches are recorded");
         let tore: u32 = c.spiele.iter().map(|x| x.tore as u32).sum();
@@ -170,6 +191,16 @@ mod tests {
         let v1 = c.mensch.vorstand;
         c.erste_woche_schritt(0);
         assert_eq!(c.mensch.vorstand, v1, "no reward twice");
+    }
+    /// The career record: per club and season, newest first, friendlies left out, old rows count for today's club.
+    #[test]
+    fn karrierebilanz_je_verein_und_saison() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let heute = c.club().name.clone();
+        let z = |season, verein: &str, tore, gegentore, freundschaft| SpielZeile { season, verein: verein.into(), tore, gegentore, freundschaft, ..Default::default() };
+        c.spiele = vec![z(0, "", 2, 1, false), z(0, "A", 1, 1, false), z(0, "A", 0, 3, false), z(1, "A", 5, 0, true), z(1, &heute, 3, 2, false)];
+        let b = c.karrierebilanz();
+        assert_eq!(b, vec![(heute.clone(), 1, [1, 0, 0, 3, 2]), ("A".to_string(), 0, [0, 1, 1, 1, 4]), (heute, 0, [1, 0, 0, 2, 1])]); // roh
     }
 }
 

@@ -98,7 +98,20 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
     ui.text(t("ui.gv.je_spiel"), zr.x + 14.0, zr.y + zr.h - 14.0, 12.0, Theme::gedaempft());
-    let er = Rect::new(mr.x, mr.y + zr.h + 12.0, mr.w, mr.h - zr.h - 12.0);
+    // the record against them (0.9): above their last results
+    let mut oben = zr.y + zr.h + 12.0;
+    if c.feature("gedaechtnis") { // roh
+        let d = c.direktvergleich(g);
+        let dr = Rect::new(mr.x, oben, mr.w, 92.0);
+        ui.card_titled(dr, t("ui.gd.reiter_direkt"), gc);
+        if d.spiele.is_empty() { ui.text(t("ui.gd.noch_nie"), dr.x + 14.0, dr.y + 64.0, 14.0, Theme::text2()); } else {
+            ui.text(&super::verein::bilanz_text(&d.bilanz), dr.x + 14.0, dr.y + 62.0, 15.0, Theme::text());
+            super::verein::bilanz_balken(dr.x + 14.0, dr.y + 74.0, dr.w - 28.0, 6.0, &d.bilanz);
+            if let Some(x) = d.spiele.first() { ui.text_right(&crate::tf!("ui.gd.zuletzt", x.tore, x.gegentore, date::season_label(x.season)), dr.x + dr.w - 14.0, dr.y + 62.0, 13.0, Theme::text2()); }
+        }
+        oben += 104.0;
+    }
+    let er = Rect::new(mr.x, oben, mr.w, mr.y + mr.h - oben);
     ui.card_titled(er, t("ui.duell.letzte"), gc);
     let l = c.world.clubs[g].league;
     let mut fx: Vec<crate::world::Fixture> = c.world.leagues[l].fixtures.iter().filter(|f| f.hg >= 0 && (f.h == g || f.a == g)).cloned().collect();

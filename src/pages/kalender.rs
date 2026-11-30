@@ -40,7 +40,7 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let cell = off + (dd - 1) as usize;
         let r = Rect::new(x0() + 4.0 + (cell % 7) as f32 * (cw + 8.0), Y0 + 22.0 + (cell / 7) as f32 * (ch + 8.0), cw, ch);
         let window = WINDOWS.iter().any(|(a, b)| d >= *a && d <= *b);
-        let intl = INTL_BREAKS.iter().any(|(a, b)| d >= *a && d <= *b);
+        let intl = c.world.pausen().iter().any(|(a, b)| d >= *a && d <= *b);
         rrect(r.x, r.y, r.w, r.h, 6.0, if d == c.world.day { alpha(Theme::akzent(), 0.18) } else if d < c.world.day { Theme::grund_tief() } else { Theme::flaeche() });
         // a match day wears its competition's colour (Fabian 25.11.: which match is it, at a glance)
         if let Some((wo, _)) = fx.iter().find(|x| x.1.day == d) {
@@ -56,7 +56,7 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         let gala = [("ballon_gala", "ui.kal.ballon"), ("best_gala", "ui.kal.best")].iter().find(|(k, _)| crate::regeln::f("ligapreise", &format!("termine.{k}")) as u32 == d).map(|x| x.1);
         if let Some(g) = gala { ui.text(&ui.fit(crate::inhalt::t(g), 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, Theme::gold()); }
-        if intl && INTL_BREAKS.iter().any(|(a, _)| *a == d) { ui.text(&ui.fit(crate::inhalt::t("ui.pages.laenderspielpause"), 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, hex(0xB48CFF)); }
+        if intl && c.world.pausen().iter().any(|(a, _)| *a == d) { ui.text(&ui.fit(crate::inhalt::t("ui.pages.laenderspielpause"), 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, hex(0xB48CFF)); }
         // planned talks
         let abs = date::SEASON_DAYS * c.world.season + d;
         if let Some((_, p, art)) = c.gespraech_termine.iter().find(|x| x.0 == abs) { ui.text(&ui.fit(&crate::tf!(if *art == 1 { "ui.kal.zelle_vertrag" } else { "ui.kal.zelle_gespraech" }, c.world.players[*p].name.clone()), 12.0, r.w - 20.0), r.x + 10.0, r.y + 40.0, 12.0, Theme::akzent()); }

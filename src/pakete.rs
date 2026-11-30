@@ -184,7 +184,7 @@ mod tests {
     /// Store round trip with a local source: catalogue, install with checksums, a broken checksum refused, on/off, remove.
     #[test]
     fn store_von_ordnerquelle() {
-        if std::env::var("CALCIOM_KARRIEREN").is_err() { return; } // writes into the data folder: only a temp one
+        if std::env::var("CALCIOM_KARRIEREN").is_err() || std::env::var("CALCIOM_OHNE_ECHTE_DATEN").is_ok() { return; } // writes into the data folder: only a temp one; without packs nothing is read back
         let tmp = std::env::temp_dir().join(format!("calciom-store-{}", std::process::id()));
         let q = tmp.join("quelle");
         std::fs::create_dir_all(q.join("pakete/test-paket")).unwrap();

@@ -285,7 +285,8 @@ impl Career {
         self.xi.retain(|&x| x != p);
         self.world.refresh_levels();
         let (n, g) = (self.world.players[p].name.clone(), self.world.players[p].leihe.as_ref().unwrap().grund.clone());
-        self.news(&crate::tf!("ui.farm.wechselt_auf_leihbasis_zu", n, self.world.clubs[partner].name), &g);
+        let pn = self.world.clubs[partner].name.clone();
+        self.news_sammeln("n_leihe_an", self.own, Some(p), &n, &[pn.clone()], &crate::tf!("ui.farm.wechselt_auf_leihbasis_zu", n, pn), &g);
         Ok(crate::tf!("ui.farm.ist_bis_saisonende_verliehen", n, g))
     }
     /// Call a player back from the partner. With the promise "loan players stay" this breaks the contract.

@@ -2,6 +2,8 @@
 
 # an own player's injury gets the full-screen moment from this many days on (Fabian 29.11.: a week, he misses a match; änderbar)
 vollbild_ab_tagen = 7
+# a starter out this long keeps his own message and full screen, shorter injuries of a day are collected (sammeln.rs; änderbar)
+einzeln_ab_tagen = 28
 
 [ampel]
 # Punktzahl 0…1 je Spieler aus vier Größen; Farben nach den Schwellen.

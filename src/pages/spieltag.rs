@@ -195,7 +195,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
         // preview of the FL27 kick-off part with the direct start (screenshots, Fabian 26.11.)
         let anpfiff = std::env::var("CALCIOM_ANPFIFF").is_ok();
         if anpfiff { (c.fl27_erlaubt, c.fl27_bestaetigt, c.direktstart) = (true, true, true); }
-        v.mv = Some(MatchView { res: MatchResult { h: f.h, a: f.a, ..Default::default() }, minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: (0, 0), manual_open: anpfiff, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: std::env::var("CALCIOM_VORLAUF").ok().and_then(|x| x.parse().ok()).unwrap_or(0), eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![] });
+        v.mv = Some(MatchView { res: MatchResult { h: f.h, a: f.a, ..Default::default() }, minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: (0, 0), manual_open: anpfiff, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: std::env::var("CALCIOM_VORLAUF").ok().and_then(|x| x.parse().ok()).unwrap_or(0), eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None });
     }
     let mut mv = v.mv.take().unwrap();
     let (h, a) = (mv.res.h, mv.res.a);
@@ -254,6 +254,8 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let live_an = v.fl27_ansicht.is_some() && v.fl27_ko.is_none();
             let klick = ui.clicked;
             if live_an { ui.clicked = false; }
+            // the other grounds run beside our match in FL27: drawn now, booked with our result or at the day's end
+            if live_an && c.feature("parallel") { c.parallel_ziehen(); } // roh
             // it also covers the page banner: its own scoreboard says what the banner would
             let live_flaeche = Rect::new(x0() + 4.0, 62.0, cbreite(), hoehe() - 62.0 - 16.0);
             // opponent report and kickoff choices
@@ -294,7 +296,8 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.button_gold(Rect::new(r2.x + 26.0 + (r2.w - 40.0) / 2.0, r2.y + 142.0, (r2.w - 40.0) / 2.0, 50.0), crate::inhalt::t("dm.knopf.simulieren")) {
                 c.undo_merken();
                 c.press = None;
-                mv.res = c.prepare_match(None);
+                mv.res = c.prepare_match_offen();
+                mv.offen = Some(c.offen_start(&mv.res));
                 mv.parallel = c.parallel_spielen();
                 mv.phase = 1;
                 mv.eingriff.intro = get_time() as f32;
@@ -439,6 +442,8 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if let Some((p, vorgabe)) = v.fl27_ko_apply.take() {
                 c.press = None;
                 let aus_fl27 = matches!(p, KoOffen::Doc(_));
+                // the other matches as they were shown, booked before ours like at a simulated match
+                if c.vorab.as_ref().is_some_and(|x| x.0 == c.abs()) { let v = c.parallel_spielen(); if !v.is_empty() { mv.parallel = v; } }
                 let r = match p {
                     KoOffen::Doc(d) => c.apply_fl27(&d, vorgabe),
                     KoOffen::Hand(res) => { c.world.ko_vorgabe = vorgabe; c.apply_own_match(res); c.world.ko_vorgabe = None; Ok(crate::inhalt::t("ui.pages.ergebnis_uebernommen").to_string()) }
@@ -486,17 +491,18 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let t_intro = std::env::var("CALCIOM_INTRO").ok().and_then(|x| x.parse::<f32>().ok()).unwrap_or(get_time() as f32 - mv.eingriff.intro);
             let im_intro = (mv.eingriff.intro > 0.0 || std::env::var("CALCIOM_INTRO").is_ok()) && t_intro < INTRO_DAUER;
             // Fabian 23.11.: slower – at normal speed one half takes about a minute (0.75 match minutes per second)
-            if mv.halbzeit != 1 && !im_intro { mv.minute += get_frame_time() * 0.75 * mv.speed; }
+            if mv.halbzeit != 1 && !im_intro { uhr(c, &mut mv, get_frame_time()); }
             if mv.halbzeit == 0 && before < 45.0 && mv.minute >= 45.0 { mv.minute = 45.0; mv.halbzeit = 1; }
             for e in mv.res.events.iter().filter(|e| (e.min as f32) > before && (e.min as f32) <= mv.minute) { match e.kind { 0 | 1 => ui.play(crate::id("tor")), 2 | 3 => ui.play(crate::id("karte")), 4 => ui.play(crate::id("verletzung")), _ => {} } }
-            // the radar: both teams as dots, the ball moving with the match's real situations (Fabian 23.11.)
-            let rh = (body.w * 0.62 * 0.42).min(body.h * 0.5);
-            radar(ui, c, &mv, Rect::new(body.x, body.y, body.w * 0.62, rh));
+            // the pitch with the scenes of the match (Fabian 30.11., szene.rs)
+            let rh = (body.w * 0.62 * 0.68).min(body.h * 0.64);
+            spielfeld(ui, c, &mv, Rect::new(body.x, body.y, body.w * 0.62, rh));
             let r = Rect::new(body.x, body.y + rh + 10.0, body.w * 0.62, body.h - rh - 10.0);
             ui.card_titled(r, crate::inhalt::t("ui.wort.live_ticker"), Theme::problem());
             let shown: Vec<&MatchEvent> = mv.res.events.iter().filter(|e| (e.min as f32) <= mv.minute).collect();
             let mut y = r.y + 56.0;
             // what the half-time talk brought, on top
+            if let Some((m, t)) = mv.offen.as_ref().and_then(|o| o.meldungen.last()) { ui.text(&ui.fit(&format!("{m}' {t}"), 15.0, r.w - 32.0), r.x + 16.0, y, 15.0, Theme::achtung()); y += 24.0; }
             for w in &mv.wirkung { let hh = ui.text_passend(w, r.x + 16.0, y, 15.0, r.w - 32.0, 2, Theme::akzent()) as f32; y += 20.0 * hh.max(1.0) + 6.0; }
             for e in shown.iter().rev() {
                 if y > r.y + r.h - 40.0 { break; }
@@ -554,29 +560,31 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                         let t = c.halbzeit_antwort(Career::halbzeit_stand(gf, ga), &k);
                         mv.wirkung.push(t);
                         // the talk acts on the second half: a talk that landed pushes the own side, one that missed slows it
-                        let side = if mv.res.h == c.own { 0u8 } else { 1 };
-                        let w = (c.hz_wirkung / 2.0 * 0.03).clamp(-0.08, 0.08);
-                        let (fe, fg) = match mv.eingriff.mentalitaet { -1 => (0.85, 0.88), 1 => (1.12, 1.10), _ => (1.0, 1.0) };
-                        let elf = aktuelle_elf(&mv, side);
-                        c.world.rest_neu(&mut mv.res, 45, side, &elf, fe * (1.0 + w), fg * (1.0 - w / 2.0));
+                        let w = (c.hz_wirkung / 2.0 * 0.06).clamp(-0.12, 0.12);
+                        if let Some(o) = mv.offen.as_mut() { o.halbzeit = w; }
                     }
                     mv.halbzeit = 2;
                 }
             }
-            if ui.button(Rect::new(r2.x + 14.0, r2.y + 90.0, r2.w - 28.0, 40.0), crate::inhalt::t("ui.pages.zum_abpfiff_springen"), false) { mv.minute = 91.0; mv.halbzeit = 2; }
+            if ui.button(Rect::new(r2.x + 14.0, r2.y + 90.0, r2.w - 28.0, 40.0), crate::inhalt::t("ui.pages.zum_abpfiff_springen"), false) { zum_abpfiff(c, &mut mv); }
             ui.bar(r2.x + 14.0, r2.y + 140.0, r2.w - 28.0, 6.0, mv.minute / 90.0, Theme::akzent());
             // three menus on the right (Fabian 24.11.): board and interventions, the live table, the other matches
-            let reiter = [crate::inhalt::t("ui.live.reiter.eingriff"), crate::inhalt::t("ui.live.reiter.tabelle"), crate::inhalt::t("ui.live.reiter.parallel")];
+            let reiter = [crate::inhalt::t("ui.live.reiter.eingriff"), crate::inhalt::t("ui.live.reiter.tabelle"), crate::inhalt::t("ui.live.reiter.parallel"), crate::inhalt::t("ui.live.reiter.taktik")];
             if let Some(i) = ui.segment(Rect::new(r2.x + 14.0, r2.y + 154.0, r2.w - 28.0, 30.0), &reiter, mv.eingriff.reiter as usize) { mv.eingriff.reiter = i as u8; }
             let unten = Rect::new(r2.x + 14.0, r2.y + 194.0, r2.w - 28.0, r2.h - 206.0);
             match mv.eingriff.reiter {
-                1 => live_tabelle(ui, c, &mv, unten),
-                2 => parallel_liste(ui, c, &mv, unten),
+                1 => live_tabelle(ui, c, &Nebenher::aus_spiel(&mv), unten),
+                2 => parallel_liste(ui, c, &Nebenher::aus_spiel(&mv), unten),
                 _ => {
-                    // the live board and the interventions (Fabian 23.11.)
-                    let bh = (unten.w * 0.62).min(240.0).min(unten.h * 0.3);
-                    live_board(ui, c, &mv, Rect::new(unten.x, unten.y, unten.w, bh));
-                    if mv.minute < 90.0 { eingriffe(ui, v, c, &mut mv, Rect::new(unten.x, unten.y + 10.0 + bh, unten.w, unten.h - 10.0 - bh)); }
+                    // the interventions; during a scene they wait, the chance is already under way
+                    if mv.minute < 90.0 {
+                        let szene = mv.szene.as_ref().is_some_and(|z| z.ereignis.is_some());
+                        let klick = ui.clicked;
+                        if szene { ui.clicked = false; ui.text(crate::inhalt::t("ui.szene.warten"), unten.x, unten.y + 10.0, 13.0, Theme::achtung()); }
+                        let er = Rect::new(unten.x, unten.y + 20.0, unten.w, unten.h - 20.0);
+                        if mv.eingriff.reiter == 3 { live_taktik(ui, v, c, &mut mv, er); } else { eingriffe(ui, v, c, &mut mv, er); }
+                        ui.clicked = klick;
+                    }
                 }
             }
             // a goal: a big flash over the ticker in the scoring club's colour (Fabian 23.11.: more animation)
@@ -600,10 +608,12 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 }
             }
             // the walk-out: both crests come in from the sides, the competition between them, then kick-off
+            if !im_intro { tormeldung(ui, c, &Nebenher::aus_spiel(&mv), Rect::new(body.x, body.y, body.w * 0.62, body.h)); }
             if im_intro { match_intro(ui, c, &mv, body, t_intro); }
             if mv.minute >= 91.0 {
                 mv.phase = 2;
                 mv.ended_at = get_time() as f32;
+                if let Some(o) = mv.offen.take() { c.offen_ende(&o, &mut mv.res); }
                 let res = mv.res.clone();
                 c.apply_own_match(res);
                 if let Some(r) = c.last_result.clone() { mv.res = r; } // with extra time and penalties of a cup match

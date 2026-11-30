@@ -283,7 +283,7 @@ impl Career {
             n.stage = 2;
             n.state = NegState::Rejected;
             n.text = crate::tf!("ui.transfer.der_wechsel_von_ist_geplatzt", name);
-            self.news(&crate::tf!("ui.transfer.wechsel_von_geplatzt", name), crate::inhalt::t("ui.transfer.auf_den_letzten_metern_ist"));
+            self.news_eigen(&crate::tf!("ui.transfer.wechsel_von_geplatzt", name), crate::inhalt::t("ui.transfer.auf_den_letzten_metern_ist"));
             return crate::inhalt::t("ui.transfer.der_wechsel_ist_geplatzt").into();
         }
         if art == crate::id("hijack") { self.negs[i].text = crate::tf!("ui.transfer.wir_haben_nachgelegt_abloese", money(self.negs[i].fee)); return crate::inhalt::t("ui.transfer.wir_bleiben_im_rennen").into(); }
@@ -329,7 +329,7 @@ impl Career {
         self.grund(crate::inhalt::t("bereich.mannschaft"), crate::inhalt::t("charakter.teamgeist"), d, &crate::tf!("ui.transfer.protestiert_gegen_den_geplatzten_wechsel", name));
         let (t, b) = match stufe { 1 => (crate::inhalt::t("dr.ui.streik.stufe.1"), crate::tf!("ui.transfer.ist_sauer_ueber_das_abgelehnte", name)), 2 => ("Trainingsstreik", crate::tf!("ui.transfer.erscheint_nicht_mehr_zum_training", name)), _ => ("Einsatzstreik", crate::tf!("ui.transfer.weigert_sich_zu_spielen_bis", name)) }; // roh
         self.msg(1, &self.co_name.clone(), &crate::tf!("diagnose.schalter", t, name), &b, Action::None);
-        if stufe >= 2 { let n2 = name.clone(); self.news(&crate::tf!("ui.transfer.streikt", n2), crate::inhalt::t("ui.transfer.der_spieler_will_den_verein")); }
+        if stufe >= 2 { let n2 = name.clone(); self.news_eigen(&crate::tf!("ui.transfer.streikt", n2), crate::inhalt::t("ui.transfer.der_spieler_will_den_verein")); }
     }
     pub fn streik_tag(&mut self) {
         for p in self.squad() {
@@ -423,7 +423,7 @@ impl Career {
                 pl.leihe = None;
                 pl.contract_end = season + contract_years(pl.age) - 1;
                 let n = pl.name.clone();
-                self.news(&crate::tf!("ui.transfer.bleibt_fest", n), &crate::tf!("ui.leihe.pflicht_gezogen", money(l.option)));
+                self.news_sammeln("n_fest", self.own, Some(p), &n, &[], &crate::tf!("ui.transfer.bleibt_fest", n), &crate::tf!("ui.leihe.pflicht_gezogen", money(l.option)));
                 continue;
             }
             let t = self.world.players[p].team;
@@ -434,7 +434,8 @@ impl Career {
             pl.team = l.von as i32;
             pl.leihe = None;
             let n = pl.name.clone();
-            self.news(&crate::tf!("ui.leihe.zurueck", n), "");
+            // only our loans, in and out: the other clubs' returns would flood the paper
+            if l.von == self.own || t == self.own as i32 { self.news_sammeln("n_rueckkehr", self.own, Some(p), &n, &[], &crate::tf!("ui.leihe.zurueck", n), ""); }
         }
     }
     /// Puts an own player on the loan list (Fabian 23.11.: like the transfer list): clubs make offers, the person chooses.
@@ -462,7 +463,7 @@ impl Career {
         pl.team = c as i32;
         pl.ps.leihliste = false;
         pl.leihe = Some(Leihe { von: own, bis: season, anteil, option: 0.0, spielzeit, grund: String::new(), start, bis_tag: 0, pflicht: false });
-        self.news(&crate::tf!("ui.transfer.wird_verliehen", name), &crate::tf!("ui.transfer.spielt_bis_saisonende_fuer", name, cn));
+        self.news_sammeln("n_verliehen", self.own, Some(p), &name, &[], &crate::tf!("ui.transfer.wird_verliehen", name), &crate::tf!("ui.transfer.spielt_bis_saisonende_fuer", name, cn));
         self.world.refresh_levels();
         Ok(())
     }
@@ -548,7 +549,7 @@ impl Career {
         pl.leihe = None;
         pl.contract_end = season + contract_years(pl.age) - 1;
         let n = pl.name.clone();
-        self.news(&crate::tf!("ui.transfer.bleibt_fest", n), &crate::tf!("ui.transfer.die_kaufoption_ist_gezogen", money(l.option)));
+        self.news_eigen(&crate::tf!("ui.transfer.bleibt_fest", n), &crate::tf!("ui.transfer.die_kaufoption_ist_gezogen", money(l.option)));
         Ok(())
     }
     /// Season end: loaned players go back.

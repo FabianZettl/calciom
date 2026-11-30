@@ -16,7 +16,6 @@ pub const PREFIX: &str = crate::id("/mnt/GAMES/sp-football-life-2027");
 const PREFIX_ALT: &str = crate::id("/mnt/GAMES/sp-football-life-2026");
 pub const WELT_ROOT: &str = "_FL26MyWorld";
 pub const DIRECT_ROOT: &str = "CalcioM_DirectMatch";
-pub const LUTRIS_ID: u32 = 7;
 pub const EXE: &str = "FL_2027.exe";
 
 /// CalcioM's own data folder (log, chosen game folder): Windows %APPDATA%\calciom, else ~/.local/share/calciom;
@@ -795,15 +794,58 @@ pub fn karriere_pesdb_anlegen(karriere: &Path, welt: &Path) -> Result<(), String
     if to.join("PlayerAssignment.bin").exists() { return Ok(()); }
     fort(3, 0);
     let mut files = vec![];
-    copy_dir(&karriere.join("original").join(welt_name(welt)).join("common/etc/pesdb"), &to, &mut files, Path::new(""))
+    copy_dir(&karriere.join("original").join(welt_name(welt)).join("common/etc/pesdb"), &to, &mut files, Path::new(""))?;
+    pesdb_ergaenzen(karriere, &spielordner()).map(|_| ())
+}
+/// The database files of a world (common/etc/pesdb).
+pub const PESDB_DATEIEN: [&str; 9] = ["Team.bin", "Player.bin", "PlayerAssignment.bin", "Competition.bin", "CompetitionEntry.bin", "CompetitionRegulation.bin", "Coach.bin", "Tactics.bin", "TacticsFormation.bin"]; // roh
+/// A database file from the game's own CPK archives, packed as it is there.
+/// shortcut: the biggest copy wins (as in pesdb::quelle_fuer), not the game's real load order; compare with the game if a world looks wrong.
+pub fn pesdb_aus_cpk(spiel: &Path, name: &str) -> Option<Vec<u8>> {
+    type Index = std::collections::HashMap<String, (u64, PathBuf)>;
+    static CACHE: std::sync::Mutex<Option<(PathBuf, Index)>> = std::sync::Mutex::new(None);
+    let datei = format!("common/etc/pesdb/{name}").to_ascii_lowercase(); // roh
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if c.as_ref().map_or(true, |x| x.0 != spiel) {
+        let mut idx = Index::new();
+        for a in ["Data", "download"].iter().flat_map(|d| cz::cpk::find_files(&spiel.join(d), 1)) {
+            let Ok(k) = cz::cpk::Cpk::open(&a) else { continue };
+            for (n, e) in k.files.into_iter().filter(|(n, _)| n.starts_with("common/etc/pesdb/")) { // roh
+                if idx.get(&n).map_or(true, |x| e.extract_size > x.0) { idx.insert(n, (e.extract_size, a.clone())); }
+            }
+        }
+        *c = Some((spiel.to_path_buf(), idx));
+    }
+    let (_, a) = c.as_ref()?.1.get(&datei)?;
+    cz::cpk::Cpk::open(a).ok()?.read(&datei).ok()
+}
+/// A database file as it lies in `dir`; when it is missing in a folder of the game, the game's own from its CPKs
+/// (Fabian 30.11.). Only a missing file falls back: an unreadable one stays an error.
+pub fn pesdb_roh(dir: &Path, name: &str) -> std::io::Result<Vec<u8>> {
+    std::fs::read(dir.join(name)).or_else(|e| {
+        if e.kind() != std::io::ErrorKind::NotFound { return Err(e); }
+        spielordner_aus(dir).and_then(|g| pesdb_aus_cpk(&g, name)).ok_or(e)
+    })
+}
+/// Files the career's own database copy lacks, from the game's CPKs; existing files are never touched. The names written.
+pub fn pesdb_ergaenzen(karriere: &Path, spiel: &Path) -> Result<Vec<&'static str>, String> {
+    let d = karriere_pesdb(karriere);
+    let mut neu = vec![];
+    for f in PESDB_DATEIEN.into_iter().filter(|f| !d.join(f).exists()) {
+        let Some(b) = pesdb_aus_cpk(spiel, f) else { continue };
+        atomic_write(&d.join(f), &b)?;
+        log(&format!("Datenbank: {f} fehlte, aus den CPK-Dateien des Spiels ergänzt"));
+        neu.push(f);
+    }
+    Ok(neu)
 }
 pub fn asg_laden(pesdb: &Path) -> Result<([u8; 8], Vec<Asg>), String> {
-    let raw = std::fs::read(pesdb.join("PlayerAssignment.bin")).map_err(|e| format!("PlayerAssignment.bin: {e}"))?;
+    let raw = pesdb_roh(pesdb, "PlayerAssignment.bin").map_err(|e| format!("PlayerAssignment.bin: {e}"))?;
     let (h, d) = unpack(&raw)?;
     Ok((h, asg_parse(&d)))
 }
 pub fn pesdb_datei(pesdb: &Path, name: &str) -> Result<Vec<u8>, String> {
-    let raw = std::fs::read(pesdb.join(name)).map_err(|e| format!("{name}: {e}"))?;
+    let raw = pesdb_roh(pesdb, name).map_err(|e| format!("{name}: {e}"))?;
     if raw.len() > 8 && raw[3..8].eq_ignore_ascii_case(b"WESYS") { Ok(unpack(&raw)?.1) } else { Ok(raw) }
 }
 /// Writes PlayerAssignment.bin of the career copy: backup (the last five kept), atomic write, read back and compare
@@ -812,18 +854,18 @@ pub fn pesdb_datei(pesdb: &Path, name: &str) -> Result<Vec<u8>, String> {
 /// atomic writes, read back and compared; on a difference both backups go back.
 pub fn pesdb_schreiben(karriere: &Path, player: Option<&[u8]>, head: [u8; 8], a: Option<&[Asg]>) -> Result<(), String> {
     let pesdb = karriere_pesdb(karriere);
+    // the backup of exactly this state; on an error it goes back, never an older one (QA-2)
+    let sich = sichern(karriere)?;
     let res = (|| {
         if let Some(b) = player { atomic_write(&pesdb.join("Player.bin.neu"), b)?; }
-        match a { Some(a) => asg_schreiben(karriere, head, a)?, None => { sichern(karriere)?; } }
+        match a { Some(a) => asg_schreiben(karriere, head, a)?, None => {} }
         if player.is_some() { std::fs::rename(pesdb.join("Player.bin.neu"), pesdb.join("Player.bin")).map_err(|e| e.to_string())?; }
         if let Some(b) = player { if std::fs::read(pesdb.join("Player.bin")).ok().as_deref() != Some(b) { return Err("Player.bin weicht nach dem Schreiben ab".to_string()); } }
         Ok(())
     })();
     if res.is_err() {
         let _ = std::fs::remove_file(pesdb.join("Player.bin.neu"));
-        let mut old: Vec<PathBuf> = std::fs::read_dir(karriere.join("pesdb-sicherungen")).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default();
-        old.sort();
-        if let Some(last) = old.last() { for f in ["Player.bin", "PlayerAssignment.bin"] { let _ = std::fs::copy(last.join(f), pesdb.join(f)); } }
+        for f in ["Player.bin", "PlayerAssignment.bin"] { if sich.join(f).exists() { let _ = std::fs::copy(sich.join(f), pesdb.join(f)); } }
     }
     res
 }
@@ -947,7 +989,7 @@ pub fn schalter_schreiben(pesdb: &Path, team: u32, w: [u8; 7]) -> Result<bool, S
 /// A team's game plan (sliders and switches, Tactics.bin first record) back to the one in `original`.
 pub fn plan_zurueck(pesdb: &Path, original: &Path, team: u32) -> Result<bool, String> {
     let lesen = |d: &Path| -> Result<(Vec<u8>, usize, Vec<u8>), String> {
-        let (kopf, d) = unpack(&std::fs::read(d.join("Tactics.bin")).map_err(|e| format!("Tactics.bin: {e}"))?)?;
+        let (kopf, d) = unpack(&pesdb_roh(d, "Tactics.bin").or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { pesdb_aus_cpk(&spielordner(), "Tactics.bin").ok_or(e) } else { Err(e) }).map_err(|e| format!("Tactics.bin: {e}"))?)?;
         let o = (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))?; // roh
         Ok((d, o, kopf.to_vec()))
     };
@@ -1080,6 +1122,19 @@ pub fn sider_ini_anwenden(karriere: &Path, s: &Path, f: impl Fn(&str) -> Result<
 /// The three Lua modules carry a small CalcioM addition (§4). Missing addition: if the file is exactly the known
 /// original (SHA-256), it is backed up and replaced by the patched copy; a changed module is only reported.
 pub const MODULE: [(&str, &str); 3] = [("modules/lib/CommonLib.lua", "CommonLib"), ("modules/common/weather.lua", "weather"), ("modules/common/stadiums.lua", "stadiums")];
+/// CalcioM's own two modules right before a match (Fabian 30.11.: never start with old ones): the file in the game is
+/// the one this CalcioM ships and sider.ini loads it. FL27 loads them once, so while it runs an old one needs a restart.
+pub fn eigene_module_aktuell(s: &Path, assets: &Path, direktstart: bool) -> Result<(), String> {
+    let ini = std::fs::read_to_string(s.join("sider.ini")).map_err(|e| format!("sider.ini: {e}"))?;
+    for (ordner, n) in [("livepatch", "pesm-livepatch.lua"), ("direktmatch", "calciom_direktmatch.lua")] { // roh
+        if ordner == "direktmatch" && !direktstart { continue; } // roh
+        let soll = std::fs::read(assets.join(ordner).join(n)).map_err(|_| crate::tf!("ui.fl27.modul_vorlage", n))?;
+        if std::fs::read(s.join("modules").join(n)).ok().as_deref() != Some(&soll[..]) { return Err(crate::tf!("ui.fl27.modul_alt", n)); }
+        let an = ini.lines().any(|z| { let z = z.trim(); z.starts_with("lua.module") && z.contains(&format!("\"{n}\"")) });
+        if !an { return Err(crate::tf!("ui.fl27.modul_ini", n)); }
+    }
+    Ok(())
+}
 pub fn module_pruefen(s: &Path, assets: &Path, karriere: &Path, reparieren: bool) -> Vec<String> {
     let mut out = vec![];
     for (rel, name) in MODULE {
@@ -1336,7 +1391,7 @@ pub fn lutris_yml(text: &str) -> (Option<String>, Option<String>, Option<String>
     }
     out
 }
-/// The Lutris configuration of FL27 (game LUTRIS_ID).
+/// The Lutris configuration of FL27, the game whose folder is the game folder.
 /// shortcut: found by the game folder among ~/.local/share/lutris/games/*.yml, not through pga.db (no SQLite reader); read pga.db once one exists.
 pub fn lutris_spiel() -> Result<LutrisSpiel, String> {
     let home = std::env::var("HOME").unwrap_or_default();
@@ -1425,20 +1480,44 @@ pub fn spiel_starten() -> Result<&'static str, String> {
         los(exe)?;
         return Ok("FL27 startet über sider.exe …");
     }
-    // Linux (Fabian 28.11.): through the Steam shortcut when there is one (Steam Input, overlay), else Lutris directly.
-    // CALCIOM_FL27_START=lutris or =steam overrides the choice.
+    // Linux (Fabian 28.11.): through the Steam shortcut when there is one (Steam Input, overlay), else Lutris, else Heroic, as
+    // chosen in Einstellungen › Football Life 2027; CALCIOM_FL27_START (steam, lutris, heroic, selbst) overrides the choice.
+    // Only a game found in this person's own launchers is started, never one by a fixed number (another game could have it).
     #[allow(unreachable_code)]
     {
-        let wahl = std::env::var("CALCIOM_FL27_START").unwrap_or_default().to_ascii_lowercase();
-        if wahl != "lutris" {
-            match steam_verknuepfung() {
-                Some(id) => match steam_starten(id) { Ok(()) => return Ok("FL27 startet über Steam …"), Err(e) => log(&e) },
-                None if wahl == "steam" => log("Keine Steam-Verknüpfung für FL27 gefunden, Start über Lutris"),
-                None => {}
-            }
+        let wahl = std::env::var("CALCIOM_FL27_START").ok().and_then(|w| STARTWEGE.iter().position(|x| *x == w.to_ascii_lowercase())).unwrap_or_else(startweg);
+        for (weg, name) in STARTWEGE.iter().enumerate().skip(1).take(3) {
+            if wahl != 0 && wahl != weg { continue; }
+            let r = match *name {
+                "steam" => steam_verknuepfung().map(|id| steam_starten(id).map(|_| "FL27 startet über Steam …")), // roh
+                "lutris" => lutris_slug().map(|s| lutris_starten(&s).map(|_| "FL27 startet über Lutris …")), // roh
+                _ => heroic_spiel().map(|id| heroic_starten(&id).map(|_| "FL27 startet über Heroic …")),
+            };
+            match r { Some(Ok(t)) => return Ok(t), Some(Err(e)) => log(&e), None if wahl == weg => log(&format!("FL27 in {name} nicht gefunden")), None => {} }
         }
-        lutris_starten().map(|_| "FL27 startet über Lutris …")
+        // prepared; the person starts FL27, CalcioM waits for it
+        Ok(crate::inhalt::t(if wahl == 4 { "ui.fl27.start_selbst" } else { "ui.fl27.start_nichts" }))
     }
+}
+/// The ways to start FL27 on Linux, in the order of the choice: automatic, Steam, Lutris, Heroic, only prepare.
+pub const STARTWEGE: [&str; 5] = ["", "steam", "lutris", "heroic", "selbst"]; // roh
+pub fn startweg() -> usize { std::fs::read_to_string(datenordner().join("fl27_start.txt")).ok().and_then(|t| STARTWEGE.iter().position(|x| *x == t.trim())).unwrap_or(0) } // roh
+pub fn startweg_setzen(i: usize) { let _ = std::fs::create_dir_all(datenordner()); let _ = std::fs::write(datenordner().join("fl27_start.txt"), STARTWEGE[i.min(4)]); } // roh
+/// The Heroic id of FL27 among the games added by hand: the one whose program lies in the game folder.
+fn heroic_spiel() -> Option<String> {
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    [".config/heroic", ".var/app/com.heroicgameslauncher.hgl/config/heroic"].iter()
+        .find_map(|d| heroic_id(&std::fs::read_to_string(home.join(d).join("sideload_apps/library.json")).ok()?, &spielordner()))
+}
+fn heroic_id(json: &str, spiel: &Path) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    v["games"].as_array()?.iter().find(|g| g["install"]["executable"].as_str().is_some_and(|e| Path::new(e).starts_with(spiel)))
+        .and_then(|g| g["app_name"].as_str()).filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))).map(String::from) // roh
+}
+fn heroic_starten(id: &str) -> Result<(), String> {
+    std::process::Command::new("setsid").args(["xdg-open", &format!("heroic://launch?appName={id}&runner=sideload")])
+        .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
+        .spawn().map(|_| ()).map_err(|e| format!("Heroic lässt sich nicht starten: {e}"))
 }
 /// The appid of a Steam shortcut ("non-Steam game") that starts FL27: name "Football Life 27/2027", or the game's exe or its
 /// Lutris game in the target or launch options. Read from every userdata/*/config/shortcuts.vdf.
@@ -1477,7 +1556,7 @@ fn ist_fl27_verknuepfung(e: &(u32, String, String, String), slug: Option<&str>) 
     let n = e.1.to_ascii_lowercase();
     let ziel = format!("{} {}", e.2, e.3).to_ascii_lowercase();
     e.0 != 0 && ((n.contains("football life") && (n.contains("27") || n.contains("2027"))) || ziel.contains(&EXE.to_ascii_lowercase())
-        || ziel.contains(&format!("rungameid/{LUTRIS_ID}")) || slug.map_or(false, |s| ziel.contains(&format!("rungame/{s}"))))
+        || slug.map_or(false, |s| ziel.split("rungame/").skip(1).any(|r| r.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).next() == Some(s))))
 }
 /// FL27's Lutris slug: the file name of its games/*.yml without the trailing "-<number>".
 fn lutris_slug() -> Option<String> {
@@ -1496,9 +1575,10 @@ fn steam_starten(appid: u32) -> Result<(), String> {
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
         .spawn().map(|_| ()).map_err(|e| format!("Steam lässt sich nicht starten: {e}"))
 }
-pub fn lutris_starten() -> Result<(), String> {
+/// Starts a game of this person's Lutris by its own name there.
+fn lutris_starten(slug: &str) -> Result<(), String> {
     if testmodus() { return Err("Testmodus: FL27 wird nicht gestartet.".into()); }
-    std::process::Command::new("setsid").args(["lutris", &format!("lutris:rungameid/{LUTRIS_ID}")]).current_dir(spielordner())
+    std::process::Command::new("setsid").args(["lutris", &format!("lutris:rungame/{slug}")]).current_dir(spielordner())
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
         .spawn().map(|_| ()).map_err(|e| format!("Lutris lässt sich nicht starten: {e}"))
 }
@@ -2010,6 +2090,54 @@ mod t {
         assert_eq!(neu_oder_alt(n3.clone(), a3), n3);
         let _ = std::fs::remove_dir_all(&s);
     }
+    /// Fabian 30.11.: old, missing or unlisted modules never start a match.
+    #[test]
+    fn eigene_module_vor_dem_start() {
+        let d = std::env::temp_dir().join(format!("calciom-module-{}", std::process::id()));
+        let (s, a) = (d.join("SiderAddons"), d.join("assets"));
+        for (o, n) in [("livepatch", "pesm-livepatch.lua"), ("direktmatch", "calciom_direktmatch.lua")] {
+            for x in [a.join(o), s.join("modules")] { std::fs::create_dir_all(&x).unwrap(); std::fs::write(x.join(n), n).unwrap(); }
+        }
+        let ini = |t: &str| std::fs::write(s.join("sider.ini"), t).unwrap();
+        ini("lua.module = \"pesm-livepatch.lua\"\r\n\tlua.module = \"calciom_direktmatch.lua\"\r\n");
+        assert_eq!(eigene_module_aktuell(&s, &a, true), Ok(()));
+        ini("lua.module = \"pesm-livepatch.lua\"\n;lua.module = \"calciom_direktmatch.lua\"\n");
+        assert!(eigene_module_aktuell(&s, &a, true).is_err(), "commented out");
+        assert!(eigene_module_aktuell(&s, &a, false).is_ok(), "not needed without the direct start");
+        std::fs::write(s.join("modules/pesm-livepatch.lua"), "old").unwrap();
+        assert!(eigene_module_aktuell(&s, &a, false).is_err(), "old version");
+        std::fs::remove_file(a.join("livepatch/pesm-livepatch.lua")).unwrap();
+        assert!(eigene_module_aktuell(&s, &a, false).is_err(), "no template to compare with");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    /// Fabian 30.11.: a world that lacks database files takes them from the game's CPKs; a broken file stays an error.
+    #[test]
+    fn fehlende_datenbank_aus_den_cpk() {
+        let echt = spielordner();
+        if !echt.join("download").is_dir() { return; }
+        let g = std::env::temp_dir().join(format!("calciom-cpk-fallback-{}", std::process::id()));
+        let db = g.join("SiderAddons/livecpk/Welt/common/etc/pesdb");
+        std::fs::create_dir_all(&db).unwrap();
+        for o in ["Data", "download"] { #[cfg(unix)] std::os::unix::fs::symlink(echt.join(o), g.join(o)).unwrap(); }
+        for f in PESDB_DATEIEN { assert!(pesdb_roh(&db, f).is_ok_and(|b| b.len() > 100), "{f}"); }
+        assert!(pesdb_roh(&g.join("anderswo"), "Nix.bin").is_err());
+        std::fs::write(db.join("Team.bin"), b"kaputt").unwrap();
+        assert_eq!(pesdb_roh(&db, "Team.bin").unwrap(), b"kaputt", "the world's own file wins");
+        let k = g.join("karriere");
+        std::fs::create_dir_all(k.join("pesdb")).unwrap();
+        std::fs::write(k.join("pesdb/Coach.bin"), b"eigen").unwrap();
+        assert_eq!(pesdb_ergaenzen(&k, &g).unwrap().len(), 8);
+        assert_eq!(std::fs::read(k.join("pesdb/Coach.bin")).unwrap(), b"eigen");
+        assert!(pesdb_ergaenzen(&k, &g).unwrap().is_empty());
+        // the opponent's plan goes back to the world's own also when the world (its backup) never had a Tactics.bin
+        let (kopf, mut t) = unpack(&std::fs::read(k.join("pesdb/Tactics.bin")).unwrap()).unwrap();
+        let (team, alt) = (le32(&t, 4), le32(&t, 8));
+        t[8] ^= 1;
+        std::fs::write(k.join("pesdb/Tactics.bin"), pack(kopf, &t)).unwrap();
+        assert!(plan_zurueck(&k.join("pesdb"), &k.join("original"), team).unwrap());
+        assert_eq!(le32(&unpack(&std::fs::read(k.join("pesdb/Tactics.bin")).unwrap()).unwrap().1, 8), alt);
+        let _ = std::fs::remove_dir_all(&g);
+    }
     #[test]
     fn steam_verknuepfung_lesen() {
         // a binary shortcuts.vdf like Steam's: Crimson Desert, then FL27 through Lutris
@@ -2027,6 +2155,15 @@ mod t {
         assert!(!ist_fl27_verknuepfung(&v[0], None) && ist_fl27_verknuepfung(&v[1], None));
         let mut f = v[1].clone(); f.1 = "Fussball".into();
         assert!(ist_fl27_verknuepfung(&f, Some("sp-football-life-27")), "found by the Lutris game alone");
+        // a number alone says nothing: 7 is another game on another computer; only the whole name counts
+        f.3 = "lutris:rungameid/7".into();
+        assert!(!ist_fl27_verknuepfung(&f, Some("sp-football-life-27")));
+        f.3 = "lutris:rungame/sp-football-life-27-mod".into();
+        assert!(!ist_fl27_verknuepfung(&f, Some("sp-football-life-27")), "a longer name is another game");
+        let heroic = r#"{"games":[{"app_name":"abc","install":{"executable":"/spiele/anderes/x.exe"}},{"app_name":"k9-Z_1","install":{"executable":"/spiele/FL 2027/FL_2027.exe"}}]}"#;
+        assert_eq!(heroic_id(heroic, Path::new("/spiele/FL 2027")).as_deref(), Some("k9-Z_1"));
+        assert!(heroic_id(heroic, Path::new("/spiele/FL")).is_none() && heroic_id("", Path::new("/")).is_none());
+        assert!(heroic_id(&heroic.replace("k9-Z_1", "a&b"), Path::new("/spiele/FL 2027")).is_none(), "nothing odd into the address");
         assert_eq!((0xc28912efu64) << 32 | 0x0200_0000, 14017756132907417600);
         if let Some(id) = steam_verknuepfung() { assert_ne!(id, 0, "this machine: {id:#x}"); }
     }

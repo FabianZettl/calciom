@@ -22,7 +22,14 @@ pub const MARKE_GRUEN: u32 = 0x34c47c;
 pub const MARKE_GRUEN_HELL: u32 = 0x146b43;
 pub const MARKE_TIEFGRUEN: u32 = 0x0e3b2a;
 pub const MARKE_GOLD: u32 = 0xd9a441;
-fn pick(dark: u32, light: u32) -> Color { hex(if DARK.with(|d| d.get()) { dark } else { light }) }
+fn pick(dark: u32, light: u32) -> Color { hex(if Theme::dark() { dark } else { light }) }
+thread_local! { static SEITE: std::cell::Cell<Option<[Color; 2]>> = const { std::cell::Cell::new(None) }; }
+/// A competition page's own ground and card colour (Fabian 30.11.), always dark; None: the app's theme again.
+pub fn seite_setzen(f: Option<[Color; 2]>) { SEITE.with(|s| s.set(f)); }
+/// The page's colour `i` (0 ground, 1 card), lightened by `hell` (0..1); without one the app's own.
+fn seite(i: usize, hell: f32, sonst: Color) -> Color {
+    SEITE.with(|s| s.get()).map_or(sonst, |f| { let m = |x: f32| x + (1.0 - x) * hell; Color::new(m(f[i].r), m(f[i].g), m(f[i].b), 1.0) })
+}
 fn lum(c: Color) -> f32 {
     let f = |x: f32| if x <= 0.03928 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) };
     0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
@@ -121,13 +128,13 @@ impl Rolle {
 pub struct Theme;
 impl Theme {
     pub fn set(dark: bool, club: u32, area: u32) { DARK.with(|d| d.set(dark)); CLUB.with(|c| c.set(club)); AREA.with(|a| a.set(area)); }
-    pub fn dark() -> bool { DARK.with(|d| d.get()) }
-    pub fn grund() -> Color { pick(0x0d1310, 0xf3eee3) }
-    pub fn grund_tief() -> Color { pick(0x090d0b, 0xebe4d6) }
-    pub fn flaeche() -> Color { pick(0x141c18, 0xfffdf8) }
-    pub fn erhoehung() -> Color { pick(0x1b2520, 0xf9f6ef) }
-    pub fn ueberlagerung() -> Color { pick(0x26332c, 0xece5d6) }
-    pub fn linie() -> Color { pick(0x26332c, 0xe0d8c8) }
+    pub fn dark() -> bool { DARK.with(|d| d.get()) || SEITE.with(|s| s.get().is_some()) }
+    pub fn grund() -> Color { seite(0, 0.0, pick(0x0d1310, 0xf3eee3)) }
+    pub fn grund_tief() -> Color { seite(0, 0.0, pick(0x090d0b, 0xebe4d6)) }
+    pub fn flaeche() -> Color { seite(1, 0.0, pick(0x141c18, 0xfffdf8)) }
+    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1b2520, 0xf9f6ef)) }
+    pub fn ueberlagerung() -> Color { seite(1, 0.12, pick(0x26332c, 0xece5d6)) }
+    pub fn linie() -> Color { seite(1, 0.12, pick(0x26332c, 0xe0d8c8)) }
     pub fn text() -> Color { pick(0xeef3ef, 0x0d1310) }
     pub fn text2() -> Color { pick(0x9aa6b8, 0x5d6676) }
     pub fn gedaempft() -> Color { pick(0x8a95a6, 0x5f6673) }
@@ -272,6 +279,7 @@ impl Ui {
     pub fn begin(&mut self) {
         self.foto_budget.set(6);
         clip_setzen(None);
+        seite_setzen(None);
         self.rahmen.borrow_mut().clear();
         self.foto_orte.borrow_mut().clear();
         self.wappen_orte.borrow_mut().clear();
@@ -852,7 +860,8 @@ impl Ui {
             Some((t, n > 0 && sum / n as f32 > 0.78))
         })).clone();
         let Some((t, hell)) = tex else { return false };
-        if hell && !Theme::dark() { draw_circle(cx, cy, r * 1.35, farbe.unwrap_or(hex(0x5b6472))); }
+        // a competition page puts the logo on a light disc, so a light logo needs its own there too
+        if hell && (!Theme::dark() || SEITE.with(|s| s.get().is_some())) { draw_circle(cx, cy, r * 1.35, farbe.unwrap_or(hex(0x5b6472))); }
         let k = (2.0 * r / t.width().max(t.height())).min(4.0);
         draw_texture_ex(&t, cx - t.width() * k / 2.0, cy - t.height() * k / 2.0, WHITE, DrawTextureParams { dest_size: Some(vec2(t.width() * k, t.height() * k)), ..Default::default() });
         true

@@ -298,6 +298,7 @@ impl Career {
             let n = self.scouts[s].name.clone();
             self.scouts.remove(s);
             self.msg(6, &n, &crate::tf!("ui.scouting.verlaesst_uns", n), crate::inhalt::t("ui.game.sein_vertrag_ist_ausgelaufen"), Action::None);
+            self.msg_sammeln("scout_weg", None, &n);
         }
     }
     fn scout_bericht(&mut self, s: usize, p: usize, art: &str) {

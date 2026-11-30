@@ -187,6 +187,17 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
         let elf: Vec<(usize, f32)> = m.spieler.iter().copied().zip(m.werte.iter().copied().chain(std::iter::repeat(0.0))).filter(|x| x.0 < c.world.players.len()).collect();
         return vec![B::Elf(elf), B::Text(m.body.clone())];
     }
+    // several players in one message (sammeln.rs): a tile each, the days out or the rating, then everyone's text
+    if m.sammel.as_ref().is_some_and(|s| s.mehrere()) {
+        let aus = art_von(m) == Art::Verletzung;
+        let kacheln: Vec<(usize, String, Color, String)> = wer.iter().take(9).map(|&p| {
+            let pl = &c.world.players[p];
+            if aus && pl.inj > 0 { (p, pl.inj.to_string(), Theme::problem(), crate::tf!("ui.post.tage", pl.inj)) } else { let (lo, hi) = c.ovr_range(p); (p, format!("{:.0}", (lo + hi) / 2.0), Theme::akzent(), pos_de(&pl.pos).to_string()) }
+        }).collect();
+        let mut v = if kacheln.is_empty() { vec![B::Gesicht { name: sprecher(c, &m.from) }] } else { vec![B::Kacheln(kacheln)] };
+        v.push(B::Text(m.body.clone()));
+        return v;
+    }
     if !m.karte.is_empty() && !m.spieler.is_empty() {
         let kacheln: Vec<(usize, String, Color, String)> = m.spieler.iter().zip(m.werte.iter().chain(std::iter::repeat(&0.0))).filter(|(p, _)| **p < c.world.players.len()).take(9).map(|(&p, &w)| {
             let pl = &c.world.players[p];

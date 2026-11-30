@@ -20,7 +20,10 @@ unterste_stufe_absteiger = 0
 runden = 2
 punkte_sieg = 3
 punkte_remis = 1
-tabelle_reihenfolge = ["punkte", "tordifferenz", "tore", "direkter_vergleich"]
+# Reihenfolge bei Punktgleichheit, je Liga als gleichstand änderbar: diff (Tordifferenz), tore, siege, direkt_punkte, direkt_diff, direkt_tore.
+# Der direkte Vergleich zählt erst, wenn alle Spiele der punktgleichen Vereine untereinander gespielt sind.
+# Quelle je Liga: Wikipedia-Saisonartikel 2025/26 (Regeln der Tabelle), 30.11.2026. Entscheidungsspiele, Auswärtstore und Fair Play sind nicht gebaut.
+gleichstand = ["diff", "tore", "direkt_punkte", "direkt_diff"]
 kontinental_meister = true
 kontinental_pokalsieger = true
 hinweis = "Ohne Eintrag: Absteiger nach Ligagröße, gleich viele Aufsteiger aus der Liga darunter, Doppelrunde, keine Play-offs. Meister spielt im Kontinentalwettbewerb seines Verbands, Pokalsieger im zweiten Wettbewerb."
@@ -175,6 +178,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "Serie A"
 schluessel = "ITALY_D1_LEAGUE"
@@ -185,6 +189,7 @@ sicher = true
 hinweis = "Bei Punktgleichheit auf Platz 17/18 entscheidet ein Entscheidungsspiel (Spareggio)."
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Serie_A"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "Serie B"
 schluessel = "ITALY_D2_LEAGUE"
@@ -241,6 +246,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "LaLiga"
 schluessel = "SPAIN_D1_LEAGUE"
@@ -250,6 +256,7 @@ absteiger_direkt = 3
 sicher = true
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_La_Liga"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "LaLiga 2 (Segunda División)"
 schluessel = "SPAIN_D2_LEAGUE"
@@ -263,6 +270,7 @@ plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_hin_rueck_finale_hin_rueck"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 3
 name = "Primera Federación"
 vereine = 20
@@ -366,6 +374,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["diff", "direkt_punkte", "direkt_diff", "direkt_tore", "tore"]
 stufe = 1
 name = "Ligue 1"
 schluessel = "FRANCE_D1_LEAGUE"
@@ -396,6 +405,7 @@ platz = 16
 gegen = "3. des National"
 format = "hin_rueck"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 3
 name = "National (ab 2026/27 'Ligue 3')"
 vereine = 17
@@ -405,6 +415,7 @@ sicher = false
 hinweis = "Der 3. spielt die Relegation gegen den 16. der Ligue 2. 2025/26 mit 17 Vereinen; FL-Welt nutzt 18. Korrektur 24.11.: 2025/26 stiegen nur der 16. und 17. sportlich ab (der 18. zusätzlich aus Verwaltungsgründen), weil die Liga 2026/27 als Ligue 3 weiterläuft; CalcioM nimmt 3 Absteiger (änderbar)."
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Championnat_National"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 4
 name = "National 2"
 vereine = 16
@@ -490,6 +501,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "siege", "tore"]
 stufe = 1
 name = "Liga Portugal"
 vereine = 18
@@ -502,6 +514,7 @@ platz = 16
 gegen = "3. der Liga Portugal 2"
 format = "hin_rueck"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "siege", "tore"]
 stufe = 2
 name = "Liga Portugal 2"
 vereine = 18
@@ -542,6 +555,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["siege", "diff", "tore"]
 stufe = 1
 name = "Jupiler Pro League"
 vereine = 16
@@ -559,6 +573,7 @@ nach_spieltagen = 30
 gruppen = [{ name = "Champions' Play-offs", plaetze = [1, 6] }, { name = "Europe Play-offs", plaetze = [7, 12] }, { name = "Relegation Play-offs", plaetze = [13, 16] }]
 punkte = "halbiert_aufgerundet"
 [[land.liga]]
+gleichstand = ["siege", "diff", "tore"]
 stufe = 2
 name = "Challenger Pro League"
 vereine = 16
@@ -597,6 +612,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Süper Lig"
 vereine = 18
@@ -605,6 +621,7 @@ absteiger_direkt = 3
 sicher = true
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_S%C3%BCper_Lig"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 2
 name = "TFF 1. Lig"
 vereine = 20
@@ -660,6 +677,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewe
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Chance Liga"
 vereine = 16
@@ -823,6 +841,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "playoff" }, { wettbewerb
 hinweis = "Sieger der Qualifikationsgruppe spielt gegen den 4./5. der Meistergruppe um einen Conference-League-Platz."
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore", "siege"]
 stufe = 1
 name = "Bundesliga"
 vereine = 12
@@ -835,6 +854,7 @@ nach_spieltagen = 22
 gruppen = [{ name = "Meistergruppe", plaetze = [1, 6] }, { name = "Qualifikationsgruppe", plaetze = [7, 12] }]
 punkte = "halbiert_abgerundet"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore", "siege"]
 stufe = 2
 name = "2. Liga"
 vereine = 16
@@ -924,6 +944,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "Super League"
 vereine = 14
@@ -1012,6 +1033,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["diff", "siege", "tore", "direkt_punkte", "direkt_diff", "direkt_tore"]
 stufe = 1
 name = "Ligat ha'Al"
 vereine = 14
@@ -1049,6 +1071,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Premier Liha"
 vereine = 16
@@ -1087,6 +1110,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "SuperLiga Srbije"
 vereine = 16
@@ -1132,6 +1156,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "SuperSport HNL"
 vereine = 10
@@ -1185,6 +1210,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "Ekstraklasa"
 vereine = 18
@@ -1233,6 +1259,7 @@ plaetze = []
 hinweis = "Russische Vereine sind 2025/26 von UEFA-Wettbewerben ausgeschlossen."
 sicher = false
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "siege", "diff", "tore"]
 stufe = 1
 name = "Premier Liga"
 vereine = 16
@@ -1275,6 +1302,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Cypriot First Division"
 vereine = 14
@@ -1312,6 +1340,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["siege", "diff", "tore", "direkt_punkte", "direkt_diff"]
 stufe = 1
 name = "NB I"
 vereine = 12
@@ -1403,6 +1432,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_1" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "SuperLiga"
 vereine = 16
@@ -1445,6 +1475,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_1" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Parva Liga"
 vereine = 16
@@ -1517,6 +1548,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "Niké liga"
 vereine = 12
@@ -1661,6 +1693,7 @@ plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_1" }, { wettbewerb
 hinweis = ""
 sicher = true
 [[land.liga]]
+gleichstand = ["diff", "siege", "tore", "direkt_punkte", "direkt_diff", "direkt_tore"]
 stufe = 1
 name = "Premier League"
 vereine = 16
@@ -2423,6 +2456,7 @@ plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, 3, 4, "pokal"], phase
 hinweis = ""
 sicher = false
 [[land.liga]]
+gleichstand = ["siege", "diff", "tore", "direkt_punkte", "direkt_diff"]
 stufe = 1
 name = "Brasileirão Série A"
 vereine = 20

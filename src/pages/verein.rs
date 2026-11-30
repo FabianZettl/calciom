@@ -2,8 +2,13 @@ use super::*;
 
 /// Vereinsgeschichte (Teil 3, Rekorde und Geschichte): the coach's career and honours, the club's trophy cabinet, records
 /// from the own matches and a hall of fame from every player's career stations at this club.
-pub(super) fn geschichte(ui: &mut Ui, _v: &mut View, c: &mut Career) {
+pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::inhalt::t;
+    let gedaechtnis = c.feature("gedaechtnis"); // roh
+    if gedaechtnis {
+        tabs(ui, v, &[t("ui.gd.reiter_geschichte"), t("ui.gd.reiter_direkt")]);
+        if v.tab == 1 { direktvergleich_seite(ui, v, c); return; }
+    }
     let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - Y0 - 28.0) / 2.0);
     let felder = [Rect::new(x0() + 4.0, Y0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0, bw, bh), Rect::new(x0() + 4.0, Y0 + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0 + bh + 12.0, bw, bh)];
     // the coach's career
@@ -45,25 +50,34 @@ pub(super) fn geschichte(ui: &mut Ui, _v: &mut View, c: &mut Career) {
         ui.text_center(&ui.fit(&x.comp, 12.0, 104.0), cx, cy + 44.0, 12.0, Theme::text());
         ui.text_center(&date::season_label(x.season), cx, cy + 58.0, 11.0, Theme::gedaempft());
     }
-    // records from the own matches (all seasons with this club in CalcioM)
+    // records from the own matches, per club of the coach (0.9: they used to mix every station)
     let r = felder[2];
     ui.card_titled(r, t("ui.geschichte.rekorde"), hex(0xa78bfa));
-    let sp = &c.spiele;
-    let name = |x: &crate::spielgefuehl::SpielZeile| format!("{}:{} {} {} · {}", x.tore, x.gegentore, if x.heim { t("ui.geschichte.gegen") } else { t("ui.geschichte.bei") }, c.world.clubs[x.gegner].name, date::season_label(x.season));
-    let sieg = sp.iter().filter(|x| x.tore > x.gegentore).max_by_key(|x| (x.tore as i32 - x.gegentore as i32, x.tore));
-    let pleite = sp.iter().filter(|x| x.tore < x.gegentore).max_by_key(|x| (x.gegentore as i32 - x.tore as i32, x.gegentore));
-    let torreich = sp.iter().max_by_key(|x| x.tore as u32 + x.gegentore as u32);
-    let mut serie = (0usize, 0usize);
-    for x in sp { if x.tore >= x.gegentore { serie.0 += 1; serie.1 = serie.1.max(serie.0); } else { serie.0 = 0; } }
-    let z = vec![
-        (t("ui.geschichte.hoechster_sieg").to_string(), sieg.map(name).unwrap_or_else(|| "–".into())),
-        (t("ui.geschichte.hoechste_niederlage").to_string(), pleite.map(name).unwrap_or_else(|| "–".into())),
-        (t("ui.geschichte.torreichstes").to_string(), torreich.map(name).unwrap_or_else(|| "–".into())),
-        (t("ui.saison.laengste_ungeschlagen").to_string(), if sp.is_empty() { "–".into() } else { serie.1.to_string() }),
-        (t("ui.geschichte.spiele").to_string(), sp.len().to_string()),
+    let stationen = c.stationen();
+    let i = if gedaechtnis { STATION.with(|x| x.get()).min(stationen.len() - 1) } else { 0 };
+    if gedaechtnis && stationen.len() > 1 {
+        if let Some(k) = stufe(ui, Rect::new(r.x + r.w - 330.0, r.y + 6.0, 320.0, 24.0), &stationen[i], i > 0, i + 1 < stationen.len()) { STATION.with(|x| x.set((i as i32 + k) as usize)); }
+    }
+    let rk = c.rekorde(&stationen[i]);
+    let strich = || "–".to_string();
+    let mut z = vec![
+        (t("ui.geschichte.hoechster_sieg").to_string(), rk.sieg.map(|x| spielzeile(c, x)).unwrap_or_else(strich)),
+        (t("ui.geschichte.hoechste_niederlage").to_string(), rk.pleite.map(|x| spielzeile(c, x)).unwrap_or_else(strich)),
+        (t("ui.geschichte.torreichstes").to_string(), rk.torreich.map(|x| spielzeile(c, x)).unwrap_or_else(strich)),
+        (t("ui.saison.laengste_ungeschlagen").to_string(), if rk.spiele == 0 { strich() } else { rk.ungeschlagen.to_string() }),
     ];
+    if gedaechtnis {
+        z.push((t("ui.saison.laengste_siege").to_string(), if rk.spiele == 0 { strich() } else { rk.siege.to_string() }));
+        z.push((t("ui.gd.torschuetze").to_string(), rk.torschuetze.map(|(p, g)| crate::tf!("ui.gd.tore", c.world.players[p].name, g)).unwrap_or_else(strich)));
+        let tr = c.transferrekorde.get(&stationen[i]).cloned().unwrap_or_default();
+        for (k, x) in [("ui.gd.zugang", tr.zugang), ("ui.gd.abgang", tr.abgang)] {
+            z.push((t(k).to_string(), x.map(|(n, fee, s)| format!("{n} · {} · {}", crate::world::money(fee), date::season_label(s))).unwrap_or_else(strich)));
+        }
+    }
+    z.push((t("ui.geschichte.spiele").to_string(), rk.spiele.to_string()));
+    let zh = ((r.h - 72.0) / z.len() as f32).clamp(20.0, 30.0);
     for (j, (a, b)) in z.iter().enumerate() {
-        let y = r.y + 64.0 + j as f32 * 30.0;
+        let y = r.y + 64.0 + j as f32 * zh;
         ui.text(a, r.x + 14.0, y, 15.0, Theme::text2());
         ui.text_right(&ui.fit(b, 15.0, r.w * 0.6), r.x + r.w - 14.0, y, 15.0, Theme::text());
     }
@@ -109,4 +123,70 @@ pub(super) fn klima_seite(ui: &mut Ui, _v: &mut View, c: &mut Career) {
     }
     let z: Vec<(String, String)> = z.into_iter().map(|(t, w, n)| (if n > 1 { format!("{t} (×{n})") } else { t }, format!("{w:+.0}"))).collect();
     zeilen(ui, r, &z, 64.0);
+}
+
+thread_local! {
+    static STATION: std::cell::Cell<usize> = Default::default();
+    static GEGNER: std::cell::Cell<Option<usize>> = Default::default();
+}
+/// A match as one line: score from the own side, opponent, season.
+fn spielzeile(c: &Career, x: &crate::spielgefuehl::SpielZeile) -> String {
+    use crate::inhalt::t;
+    format!("{}:{} {} {} · {}", x.tore, x.gegentore, if x.heim { t("ui.geschichte.gegen") } else { t("ui.geschichte.bei") }, c.world.club(x.gegner).name, date::season_label(x.season))
+}
+/// The record as text: wins, draws, defeats and goals.
+pub(super) fn bilanz_text(b: &[u32; 5]) -> String { crate::tf!("ui.gd.bilanz", b[0], b[1], b[2], b[3], b[4]) }
+/// Wins, draws and defeats as one bar.
+pub(super) fn bilanz_balken(x: f32, y: f32, w: f32, h: f32, b: &[u32; 5]) {
+    let n = (b[0] + b[1] + b[2]).max(1) as f32;
+    let mut bx = x;
+    for (k, farbe) in [(b[0], Theme::gut()), (b[1], Theme::achtung()), (b[2], Theme::problem())] { let bw = w * k as f32 / n; draw_rectangle(bx, y, bw, h, farbe); bx += bw; }
+}
+/// The record against every opponent met with this club (0.9): the list, and the chosen one's matches.
+fn direktvergleich_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    use crate::inhalt::t;
+    let (l, r) = links_rechts();
+    let gegner = c.gegnerliste();
+    ui.card_titled(l, t("ui.gd.gegner"), Theme::akzent());
+    if gegner.is_empty() { ui.paragraph(t("ui.gd.keine"), l.x + 14.0, l.y + 64.0, 16.0, l.w - 28.0, Theme::text2()); return; }
+    let wahl = GEGNER.with(|x| x.get()).filter(|g| gegner.contains(g)).unwrap_or(gegner[0]);
+    let zh = 38.0;
+    let sichtbar = ((l.h - 60.0) / zh).max(1.0) as usize;
+    let start = scroll_rows(ui, v, l, gegner.len(), sichtbar);
+    for (k, &g) in gegner.iter().skip(start).take(sichtbar).enumerate() {
+        let zr = Rect::new(l.x + 8.0, l.y + 48.0 + k as f32 * zh, l.w - 20.0, zh - 4.0);
+        if g == wahl { rrect(zr.x, zr.y, zr.w, zr.h, 6.0, alpha(Theme::akzent(), 0.16)); } else if ui.hover(zr) { rrect(zr.x, zr.y, zr.w, zr.h, 6.0, Theme::erhoehung()); }
+        if ui.hit(zr) { GEGNER.with(|x| x.set(Some(g))); }
+        let d = c.direktvergleich(g);
+        let cl = c.world.club(g);
+        ui.club_crest(zr.x + 18.0, zr.y + zr.h / 2.0, 11.0, cl.id, club_color(c, g).0, &cl.short);
+        ui.text(&ui.fit(&cl.name, 15.0, zr.w * 0.38), zr.x + 38.0, zr.y + 22.0, 15.0, Theme::text());
+        bilanz_balken(zr.x + zr.w * 0.48, zr.y + 14.0, zr.w * 0.18, 6.0, &d.bilanz);
+        ui.text_right(&bilanz_text(&d.bilanz), zr.x + zr.w - 8.0, zr.y + 22.0, 14.0, Theme::text2());
+    }
+    let d = c.direktvergleich(wahl);
+    let cl = c.world.club(wahl);
+    ui.card_titled(r, &cl.name, club_color(c, wahl).0);
+    ui.club_crest(r.x + 44.0, r.y + 80.0, 24.0, cl.id, club_color(c, wahl).0, &cl.short);
+    ui.text_semi(&bilanz_text(&d.bilanz), r.x + 84.0, r.y + 78.0, 20.0, Theme::text());
+    bilanz_balken(r.x + 84.0, r.y + 92.0, r.w - 100.0, 8.0, &d.bilanz);
+    let mut y = r.y + 136.0;
+    for (k, x) in [("ui.geschichte.hoechster_sieg", d.sieg), ("ui.geschichte.hoechste_niederlage", d.pleite)] {
+        ui.text(t(k), r.x + 14.0, y, 15.0, Theme::text2());
+        ui.text_right(&x.map(|x| spielzeile(c, x)).unwrap_or_else(|| "–".into()), r.x + r.w - 14.0, y, 15.0, Theme::text());
+        y += 28.0;
+    }
+    ui.text_semi(t("ui.vk.fruehere"), r.x + 14.0, y + 14.0, 13.0, Theme::gedaempft());
+    let lr = Rect::new(r.x, y + 22.0, r.w, r.y + r.h - y - 30.0);
+    let sichtbar = (lr.h / 28.0).max(1.0) as usize;
+    let start = scroll_rows(ui, v, lr, d.spiele.len(), sichtbar);
+    for (k, x) in d.spiele.iter().skip(start).take(sichtbar).enumerate() {
+        let y = lr.y + 20.0 + k as f32 * 28.0;
+        let col = if x.tore > x.gegentore { Theme::gut() } else if x.tore == x.gegentore { Theme::achtung() } else { Theme::problem() };
+        rrect(r.x + 14.0, y - 15.0, 44.0, 20.0, 4.0, col);
+        ui.text_center(&format!("{}:{}", x.tore, x.gegentore), r.x + 36.0, y, 13.0, crate::ui::on(col));
+        ui.text(&date::short(x.abs / date::SEASON_DAYS, x.abs % date::SEASON_DAYS), r.x + 72.0, y, 14.0, Theme::text2());
+        ui.text(t(if x.heim { "ui.vk.heim" } else { "ui.vk.auswaerts" }), r.x + 180.0, y, 14.0, Theme::text2());
+        ui.text_right(&ui.fit(&x.wettbewerb, 14.0, r.w * 0.5), r.x + r.w - 18.0, y, 14.0, Theme::text());
+    }
 }

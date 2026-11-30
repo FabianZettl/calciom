@@ -344,6 +344,7 @@ impl Career {
             let titel = crate::tf!(&format!("ui.jugend.schule.{neu}"), n.clone());
             if neu == 2 && cw(&self.world.players[p], PROF) < 60.0 { self.world.players[p].morale = (self.world.players[p].morale - 3.0).max(5.0); }
             self.msg(6, crate::inhalt::t("meldung.absender.jugendleiter"), &titel, &crate::tf!(&format!("ui.jugend.schule.{neu}.text"), n), Action::None);
+            self.msg_sammeln(&format!("schule{neu}"), Some(p), &n); // roh
         }
     }
 
@@ -455,6 +456,7 @@ impl Career {
                 self.schule.insert(self.world.players[p].id, 3);
                 let vk = self.vkey("ui.jugend.schule.abschluss.text", "");
                 self.msg(6, leiter, &crate::tf!("ui.jugend.schule.abschluss", n.clone()), &crate::tf!(&vk, n), Action::None);
+                self.msg_sammeln(crate::id("abschluss"), Some(p), &n);
                 continue;
             }
             let pl = &mut self.world.players[p];
@@ -462,6 +464,7 @@ impl Career {
                 pl.ps.mentor = None;
                 let n = pl.name.clone();
                 self.msg(1, leiter, &crate::tf!("ui.jugend.mentor.ende", n), &crate::tf!("ui.jugend.mentor.ende_text", n), Action::None);
+                self.msg_sammeln("mentor_ende", Some(p), &n);
                 continue;
             }
             let pl = &self.world.players[p];

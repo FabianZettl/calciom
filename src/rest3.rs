@@ -111,8 +111,8 @@ impl Career {
         let home = res.h == self.own;
         let (mut gf, mut ga) = (0, 0);
         for e in res.events.iter().filter(|e| e.min <= 45 && (e.kind == 0 || e.kind == 1)) {
-            let unser = (e.side == 0) == home;
-            let tor_fuer_uns = if e.kind == 0 { unser } else { !unser };
+            // an own goal carries the side it counts for
+            let tor_fuer_uns = (e.side == 0) == home;
             if tor_fuer_uns { gf += 1; } else { ga += 1; }
         }
         (gf, ga)
@@ -300,8 +300,10 @@ impl Career {
                 self.world.players.push(pl);
                 self.world.clubs[self.own].squad.push(idx);
                 self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.rest3.kommt_zu_uns", t.name), &crate::tf!("ui.rest3.jahre_wechselt_in_unsere_akademie", t.name, t.alter, t.land, money(ent)), Action::None);
+                self.msg_sammeln("akademie_kommt", Some(idx), &t.name);
             } else {
                 self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.rest3.sagt_ab", t.name), crate::inhalt::t("ui.rest3.seine_familie_hat_sich_fuer"), Action::None);
+                self.msg_sammeln("akademie_absage", None, &t.name);
             }
         }
     }

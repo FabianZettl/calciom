@@ -130,7 +130,7 @@ impl Career {
         let abs = self.abs();
         let aus: Vec<String> = self.stab.iter().filter(|s| s.bis > 0 && abs >= s.bis).map(|s| s.name.clone()).collect();
         self.stab.retain(|s| s.bis == 0 || abs < s.bis);
-        for n in aus { self.msg(1, &n, &crate::tf!("ui.personal.verlaesst_das_trainerteam", n), crate::inhalt::t("ui.game.sein_vertrag_ist_ausgelaufen"), Action::None); }
+        for n in aus { self.msg(1, &n, &crate::tf!("ui.personal.verlaesst_das_trainerteam", n), crate::inhalt::t("ui.game.sein_vertrag_ist_ausgelaufen"), Action::None); self.msg_sammeln("stab_weg", None, &n); }
         if let Some(c) = self.stab.iter().filter(|x| x.rolle == 1).map(|x| x.f).reduce(f32::max) { self.mensch.co_staerke = c; }
     }
 
@@ -219,6 +219,7 @@ impl Career {
                 let n = self.world.players[p].name.clone();
                 let k = self.vkey("ui.personal.umschulung_halb", &n);
                 self.msg(1, &self.co_name.clone(), &crate::tf!("ui.personal.umschulung_halb_titel", n.clone()), &crate::tf!(&k, n, pos_de(&pos)), Action::None);
+                self.msg_sammeln("umschulung_halb", Some(p), &n);
             }
             if abs < bis { continue; }
             let pl = &mut self.world.players[p];
@@ -228,6 +229,7 @@ impl Career {
             pl.pos = pos.clone();
             let n = pl.name.clone();
             self.msg(1, &self.co_name.clone(), &crate::tf!("ui.personal.umschulung_fertig", n), &crate::tf!("ui.personal.beherrscht_jetzt_die_position", n, pos_de(&pos)), Action::None);
+            self.msg_sammeln("umschulung_fertig", Some(p), &n);
         }
     }
 }

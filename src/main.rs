@@ -13,6 +13,7 @@ mod sofifa;
 mod kalibrieren;
 mod zufall_ereignis;
 mod gutgespraech;
+mod gedaechtnis;
 mod wiederholung;
 mod cups;
 mod farm;
@@ -33,6 +34,7 @@ mod ehrungen;
 mod preise;
 mod privat;
 mod meldung;
+mod sammeln;
 mod vorbereitung;
 mod trainerbank;
 mod realdaten;
@@ -84,6 +86,8 @@ mod passfoto;
 mod kifoto;
 mod scoutbericht;
 mod statistik;
+mod szene;
+mod offen;
 mod auftraege;
 mod nationalteams;
 mod livepatch;
@@ -192,6 +196,8 @@ fn stage_text(v: &View) -> (&'static str, &'static str, &'static str) {
         Page::Merkliste => (crate::inhalt::t("nav.gruppe.markt"), crate::inhalt::t("aka.pille.merkliste"), crate::inhalt::t("ui.main.wen_hast_du_im_blick")),
         Page::Trainerteam => (crate::inhalt::t("bereich.verein"), crate::inhalt::t("ui.main.trainerteam"), crate::inhalt::t("ui.main.wer_arbeitet_mit_dir")),
         Page::Profi => (crate::inhalt::t("menu.bereich.system"), crate::id("Profi-Details"), crate::inhalt::t("ui.main.wie_laeuft_pes_m")),
+        Page::Spiele => (crate::inhalt::t("gm.in.kicker"), crate::inhalt::t("ui.pages.spielplan_eigen"), crate::inhalt::t("ui.spiele.unter")),
+        Page::Bilanz => (crate::inhalt::t("gm.in.kicker"), crate::inhalt::t("ui.bilanz.seite"), crate::inhalt::t("ui.bilanz.unter")),
     }
 }
 
@@ -1190,6 +1196,7 @@ impl App {
         ui.rahmen.borrow_mut().clear();
         // CALCIOM_ARBEITET=1: the badge as a preview
         if game::SPEICHERT.load(std::sync::atomic::Ordering::Relaxed) > 0 || std::env::var(crate::id("CALCIOM_ARBEITET")).is_ok() { pages::arbeitet(ui, crate::inhalt::t("ui.arbeitet.speichern"), false); }
+        if let Some(e) = game::SPEICHERFEHLER.lock().unwrap_or_else(|e| e.into_inner()).take() { v.toast(&crate::tf!("ui.speicherfehler", e), false); }
         if let Some((s, t0, ok)) = v.toast.clone() {
             let age = get_time() as f32 - t0;
             if age > 3.0 { v.toast = None; } else {
@@ -1644,7 +1651,7 @@ async fn main() {
         // CALCIOM_THEMA=1: the "per competition" theme on; CALCIOM_BIS_SPIELTAG=1: on to the next matchday (not played)
         if std::env::var("CALCIOM_THEMA").is_ok() { app.career.as_mut().unwrap().thema_wettbewerb = true; }
         if std::env::var("CALCIOM_BIS_SPIELTAG").is_ok() { let c = app.career.as_mut().unwrap(); for _ in 0..14 { if c.today_match().is_some() { break; } let _ = c.end_day(); } }
-        let p = match pg.as_str() { "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "vertraege" => Page::Vertraege, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "entwicklung" => Page::Entwicklung, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, _ => Page::Uebersicht };
+        let p = match pg.as_str() { "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "vertraege" => Page::Vertraege, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "entwicklung" => Page::Entwicklung, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, _ => Page::Uebersicht };
         app.v.go(p);
         // CALCIOM_VEREIN_WECHSEL=1: the club with the most moves of the window on the club page
         if std::env::var_os("CALCIOM_VEREIN_WECHSEL").is_some() { let c = app.career.as_ref().unwrap(); let mut z: std::collections::HashMap<i32, usize> = Default::default(); for w in &c.world.wechsel { *z.entry(w.nach).or_default() += 1; *z.entry(w.von).or_default() += 1; } app.v.sel_club = z.into_iter().filter(|x| x.0 >= 0).max_by_key(|x| x.1).map(|x| x.0 as usize); }
@@ -1687,6 +1694,10 @@ async fn main() {
         if let Ok(t) = std::env::var("CALCIOM_REITER") { app.v.tab = t.parse().unwrap_or(0); }
         // CALCIOM_SPIELPLAN=<club index> (anything else: own club): that club's match page (preview)
         if let Ok(k) = std::env::var("CALCIOM_SPIELPLAN") { let c = app.career.as_ref().unwrap(); app.v.modal = pages::Modal::Spielplan(k.parse().ok().filter(|&k: &usize| k < c.world.clubs.len()).unwrap_or(c.own)); }
+        // CALCIOM_AUS=<feature,feature>: those features switched off
+        if let Ok(a) = std::env::var("CALCIOM_AUS") { app.career.as_mut().unwrap().aus = a.split(',').map(String::from).collect(); }
+        // CALCIOM_SAISON_ZURUECK=<n>: the tables that many seasons back
+        if let Ok(n) = std::env::var("CALCIOM_SAISON_ZURUECK") { pages::saison_zurueck(n.parse().unwrap_or(1)); }
         // CALCIOM_RAD=1: the percentile wheel on the statistics tab
         if std::env::var("CALCIOM_RAD").is_ok() { crate::pages::stat_rad_an(); }
         // CALCIOM_STAT_FENSTER=<area>:<row>: the league ranking of that number open (needs CALCIOM_SPIELER)
@@ -1760,10 +1771,12 @@ async fn main() {
             let c = app.career.as_mut().unwrap();
             for _ in 0..21 { if c.today_match().is_some() { break; } let _ = c.end_day(); }
             if c.today_match().is_some() {
-                let res = c.prepare_match(None);
+                let res = c.prepare_match_offen();
                 let ende = t == crate::id("ende");
-                let mut mv = pages::MatchView { res: res.clone(), minute: t.parse().unwrap_or(90.0), speed: if ende { 1.0 } else { 0.0 }, phase: if ende { 2 } else { 1 }, ended_at: 0.0, manual: (0, 0), manual_open: false, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], eingriff: Default::default(), vorlauf: 3, vor_pause: 1.0, duell: vec![], parallel: vec![] };
+                let mut mv = pages::MatchView { res: res.clone(), minute: t.parse().unwrap_or(90.0), speed: if ende { 1.0 } else { 0.0 }, phase: if ende { 2 } else { 1 }, ended_at: 0.0, manual: (0, 0), manual_open: false, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], eingriff: Default::default(), vorlauf: 3, vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None };
 
+                if !ende { let mut o = c.offen_start(&res); c.offen_lage(&res, mv.minute, &mut o, 0); mv.offen = Some(o); }
+                c.auslosungen.clear();
                 mv.parallel = c.parallel_spielen();
                 // CALCIOM_NACH_REITER=1: the matchday view after the match
                 mv.eingriff.nach_reiter = std::env::var("CALCIOM_NACH_REITER").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
@@ -1774,6 +1787,8 @@ async fn main() {
                 app.v.go(Page::Spieltag);
             }
         }
+        // CALCIOM_TORMELDUNG=1: the note of the latest goal elsewhere; CALCIOM_LIVE_REITER=<n>: that tab of the FL27 ticker
+        if std::env::var("CALCIOM_LIVE").is_ok() { app.v.fl27_reiter = std::env::var("CALCIOM_LIVE_REITER").ok().and_then(|x| x.parse().ok()).unwrap_or(0); }
         // CALCIOM_LIVE=1: the live view of a match in FL27 with made-up numbers (the next match day, minute 67)
         if std::env::var("CALCIOM_LIVE").is_ok() {
             let c = app.career.as_mut().unwrap();
@@ -1783,6 +1798,7 @@ async fn main() {
             if std::env::var("CALCIOM_LIVE").as_deref() == Ok(crate::id("halbzeit")) { if let Some(m) = app.v.fl27_ansicht.as_mut() { m.minute = 45; m.period = 2; } }
             app.v.fl27_vorschau = app.v.fl27_ansicht.is_some();
             app.v.fl27_seq = Some(7);
+            if std::env::var("CALCIOM_TORMELDUNG").is_ok() { pages::tormeldung_vorschau(c); }
             app.v.go(Page::Spieltag);
         }
     }

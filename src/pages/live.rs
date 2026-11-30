@@ -38,67 +38,6 @@ pub(super) fn aktuelle_elf(mv: &MatchView, side: u8) -> Vec<usize> {
     elf
 }
 
-/// Where a position stands on the board (0..1 along the pitch from the own goal, 0..1 across).
-fn brett_platz(pos: &str) -> (f32, f32) {
-    match pos { "GK" => (0.05, 0.5), "CB" => (0.2, 0.5), "LB" => (0.25, 0.12), "RB" => (0.25, 0.88), "DMF" => (0.36, 0.5), "CMF" => (0.46, 0.5), "LMF" => (0.5, 0.14), "RMF" => (0.5, 0.86),
-        "AMF" => (0.6, 0.5), "LWF" => (0.7, 0.16), "RWF" => (0.7, 0.84), "SS" => (0.72, 0.5), _ => (0.8, 0.5) }
-}
-
-/// The live board: both elevens move with the play, the ball goes where the next chance or goal comes from.
-pub(super) fn live_board(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
-    rrect(r.x, r.y, r.w, r.h, 8.0, hex(0x2E7D32));
-    for k in 0..8 { if k % 2 == 0 { draw_rectangle(r.x + k as f32 * r.w / 8.0, r.y, r.w / 8.0, r.h, alpha(hex(0xffffff), 0.04)); } }
-    let lc = alpha(hex(0xffffff), 0.7);
-    draw_rectangle_lines(r.x + 4.0, r.y + 4.0, r.w - 8.0, r.h - 8.0, 1.5, lc);
-    draw_line(r.x + r.w / 2.0, r.y + 4.0, r.x + r.w / 2.0, r.y + r.h - 4.0, 1.5, lc);
-    draw_circle_lines(r.x + r.w / 2.0, r.y + r.h / 2.0, r.h * 0.14, 1.5, lc);
-    for gx in [r.x + 4.0, r.x + r.w - 4.0 - r.w * 0.14] { draw_rectangle_lines(gx, r.y + r.h * 0.25, r.w * 0.14, r.h * 0.5, 1.5, lc); }
-    let t = get_time() as f32;
-    let m = mv.minute;
-    // who attacks: the side of the next goal or chance within three minutes, else the possession with a slow swing
-    let naechstes = mv.res.events.iter().find(|e| matches!(e.kind, 0 | 1 | 6) && (e.min as f32) > m && (e.min as f32) <= m + 3.0);
-    let ball_heim = (mv.res.possession.max(1) as f32 / 100.0 - 0.5) + 0.35 * (m * 0.9 + t * 0.35).sin();
-    let angriff = match naechstes { Some(e) => if e.side == 0 { 1.0 } else { -1.0 }, None => ball_heim.clamp(-1.0, 1.0) };
-    let naehe = naechstes.map_or(0.0, |e| 1.0 - ((e.min as f32 - m) / 3.0).clamp(0.0, 1.0));
-    for side in 0..2u8 {
-        let xi = if side == 0 { &mv.res.xi_h } else { &mv.res.xi_a };
-        let elf = aktuelle_elf(mv, side);
-        let club = if side == 0 { mv.res.h } else { mv.res.a };
-        let (mut col, c2) = club_color(c, club);
-        // the away side takes its second colour (or white) when both shirts look alike
-        if side == 1 { let (h1, _) = club_color(c, mv.res.h); if (h1.r - col.r).abs() + (h1.g - col.g).abs() + (h1.b - col.b).abs() < 0.45 { col = if (h1.r - c2.r).abs() + (h1.g - c2.g).abs() + (h1.b - c2.b).abs() >= 0.45 { c2 } else { hex(0xffffff) }; } }
-        let dir = if side == 0 { 1.0 } else { -1.0 };
-        let vor = angriff * dir;
-        for (i, &p) in elf.iter().enumerate() {
-            let pos = xi.iter().find(|x| x.1 == p).map(|x| x.0.clone()).unwrap_or_else(|| c.world.players[p].pos.clone());
-            let gleich: Vec<usize> = elf.iter().copied().filter(|&q| xi.iter().find(|x| x.1 == q).map(|x| x.0.clone()).unwrap_or_else(|| c.world.players[q].pos.clone()) == pos).collect();
-            let k = gleich.iter().position(|&q| q == p).unwrap_or(0) as f32;
-            let n = gleich.len() as f32;
-            let (mut px, mut py) = brett_platz(&pos);
-            if n > 1.0 { py = (py - 0.18 * (n - 1.0) / 2.0 + 0.18 * k).clamp(0.08, 0.92); }
-            if pos != "GK" { px += 0.09 * vor + 0.012 * (t * 1.3 + i as f32 * 1.7).sin(); py += 0.02 * (t * 0.9 + i as f32 * 2.3).cos(); }
-            let x = if side == 0 { px } else { 1.0 - px };
-            let (sx, sy) = (r.x + 8.0 + x * (r.w - 16.0), r.y + 8.0 + py.clamp(0.04, 0.96) * (r.h - 16.0));
-            draw_circle(sx, sy, 7.5, col);
-            draw_circle_lines(sx, sy, 7.5, 1.5, if club == c.own { Theme::gold() } else { hex(0x1a1a1a) });
-            let _ = p;
-        }
-    }
-    // the ball
-    let bx = 0.5 + angriff * (0.18 + 0.22 * naehe) + 0.05 * (t * 1.9).sin();
-    let by = 0.5 + 0.28 * (t * 0.7 + m).sin() * (1.0 - naehe * 0.7);
-    draw_circle(r.x + 8.0 + bx.clamp(0.03, 0.97) * (r.w - 16.0), r.y + 8.0 + by * (r.h - 16.0), 4.0, hex(0xffffff));
-    // a goal in the last minute and a half: big on the board
-    if let Some(e) = mv.res.events.iter().rev().find(|e| e.kind <= 1 && (e.min as f32) <= m && m - (e.min as f32) < 1.5) {
-        let club = if e.side == 0 { mv.res.h } else { mv.res.a };
-        let (col, _) = club_color(c, club);
-        let a = 0.6 + 0.4 * (t * 8.0).sin().abs();
-        rrect(r.x + r.w / 2.0 - 70.0, r.y + r.h / 2.0 - 26.0, 140.0, 52.0, 12.0, alpha(col, a));
-        let txt = crate::inhalt::t("tk.tor");
-        ui.title(txt, r.x + r.w / 2.0 - ui.measure_title(txt, 34.0) / 2.0, r.y + r.h / 2.0 + 14.0, 34.0, hex(0xffffff));
-    }
-}
-
 /// Interventions: mentality, a shout, a substitution; each draws the rest of the match again from this minute (world.rs rest_neu).
 /// A player's grade as it stands at `minute`: the events so far count at once, the rest of the final grade grows with the
 /// clock, so at the final whistle it is the match grade.
@@ -115,50 +54,163 @@ pub fn live_kraft(res: &MatchResult, side: u8, p: usize, minute: f32, fit: f32) 
     let rein = res.events.iter().find(|e| e.side == side && e.kind == 5 && e.pid2 == Some(p) && e.min as f32 <= minute).map_or(0.0, |e| e.min as f32);
     (fit - crate::world::FATIGUE_PER_MATCH * 1.4 * (minute.min(90.0) - rein).max(0.0) / 90.0).clamp(0.0, 100.0)
 }
-/// The live table of our league: points before today, plus today's matches at the score of this minute (Fabian 24.11.).
-pub(super) fn live_tabelle(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
-    let l = c.league();
-    let tag = c.world.day;
-    let mut z: std::collections::HashMap<usize, (i32, i32, i32)> = c.world.leagues[l].teams.iter().map(|&t| (t, (0, 0, 0))).collect();
-    let mut buchen = |h: usize, a: usize, hg: i32, ag: i32| {
-        for (t, f, g) in [(h, hg, ag), (a, ag, hg)] { let e = z.entry(t).or_insert((0, 0, 0)); e.0 += if f > g { 3 } else if f == g { 1 } else { 0 }; e.1 += f - g; e.2 += f; }
-    };
-    for f in c.world.leagues[l].fixtures.iter().filter(|f| f.hg >= 0 && f.day < tag) { buchen(f.h, f.a, f.hg as i32, f.ag as i32); }
-    let stand = |res: &MatchResult| { let t = |s: u8| res.events.iter().filter(|e| (e.min as f32) <= mv.minute && ((e.kind == 0 && e.side == s) || (e.kind == 1 && e.side != s))).count() as i32; (t(0), t(1)) };
-    let heute: Vec<(usize, usize, (i32, i32))> = mv.parallel.iter().map(|(h, a, res)| (*h, *a, stand(res))).chain(std::iter::once((mv.res.h, mv.res.a, stand(&mv.res)))).collect();
-    for (h, a, (hg, ag)) in &heute { if c.world.leagues[l].teams.contains(h) { buchen(*h, *a, *hg, *ag); } }
-    let mut rang: Vec<(usize, (i32, i32, i32))> = z.into_iter().collect();
-    rang.sort_by(|a, b| b.1.0.cmp(&a.1.0).then(b.1.1.cmp(&a.1.1)).then(b.1.2.cmp(&a.1.2)));
-    let zh = ((r.h - 10.0) / rang.len().max(1) as f32).clamp(14.0, 24.0);
-    for (i, (t, (pkt, td, _))) in rang.iter().enumerate() {
-        let y = r.y + i as f32 * zh;
-        if y + zh > r.y + r.h { break; }
-        let spielt = heute.iter().any(|x| x.0 == *t || x.1 == *t);
-        if *t == c.own { rrect(r.x, y, r.w, zh - 2.0, 4.0, alpha(Theme::akzent(), 0.15)); }
-        ui.text(&format!("{}", i + 1), r.x + 6.0, y + zh * 0.72, 12.0, Theme::text2());
-        ui.club_crest(r.x + 34.0, y + zh * 0.45, zh * 0.36, c.world.clubs[*t].id, club_color(c, *t).0, &c.world.clubs[*t].short);
-        ui.text(&ui.fit(&c.world.clubs[*t].name, 12.0, r.w - 150.0), r.x + 52.0, y + zh * 0.72, 12.0, if spielt { Theme::text() } else { Theme::text2() });
-        ui.text_right(&format!("{td:+}"), r.x + r.w - 44.0, y + zh * 0.72, 12.0, Theme::text2());
-        ui.text_right(&format!("{pkt}"), r.x + r.w - 6.0, y + zh * 0.72, 12.0, Theme::text());
+/// What runs beside our match: our score, the other matches, our minute (simulated or in FL27).
+pub struct Nebenher<'a> { pub eigen: (usize, usize, i32, i32), pub andere: Vec<(usize, usize, &'a MatchResult)>, pub minute: f32 }
+/// The minute of a match kicked off at `zeit` when ours (kicked off at `eigen`, minutes after midnight) is in `minute`:
+/// None = not yet, 90 = over. Half-time is 15 minutes.
+pub fn andere_minute(eigen: u16, zeit: u16, minute: f32) -> Option<f32> {
+    let uhr = |z: u16| if z == 0 { 930.0 } else { z as f32 }; // 0 = 15:30, see zeit_text
+    let t = uhr(eigen) - uhr(zeit) + if minute <= 45.0 { minute } else { minute + 15.0 };
+    if t < 0.0 || (t == 0.0 && uhr(zeit) > uhr(eigen)) { None } else if t <= 45.0 { Some(t) } else { Some((t - 15.0).clamp(45.0, 90.0)) }
+}
+/// The goals of a match so far, per side; an own goal carries the side it counts for.
+fn tore_bis(res: &MatchResult, m: f32) -> (i32, i32) {
+    let t = |s: u8| res.events.iter().filter(|e| e.min as f32 <= m && e.kind <= 1 && e.side == s).count() as i32;
+    // a league without details knows only the result: it shows with the final whistle
+    if res.events.is_empty() && m >= 90.0 { (res.hg as i32, res.ag as i32) } else { (t(0), t(1)) }
+}
+impl<'a> Nebenher<'a> {
+    pub fn aus_spiel(mv: &'a MatchView) -> Self {
+        let (hg, ag) = tore_bis(&mv.res, mv.minute);
+        Nebenher { eigen: (mv.res.h, mv.res.a, hg, ag), andere: mv.parallel.iter().map(|(h, a, r)| (*h, *a, r)).collect(), minute: mv.minute }
+    }
+    pub fn aus_fl27(c: &'a Career, h: usize, a: usize, stand: [u32; 2], minute: f32) -> Self {
+        let andere = c.vorab.iter().filter(|x| x.0 == c.abs()).flat_map(|x| x.1.iter().map(|(_, r)| (r.h, r.a, r))).collect();
+        Nebenher { eigen: (h, a, stand[0] as i32, stand[1] as i32), andere, minute }
+    }
+    fn zeit(c: &Career, h: usize, a: usize) -> u16 { c.world.leagues[c.league()].fixtures.iter().find(|f| f.day == c.world.day && f.h == h && f.a == a).map_or(0, |f| f.zeit) }
+    fn minute_von(&self, c: &Career, h: usize, a: usize) -> Option<f32> { andere_minute(Self::zeit(c, self.eigen.0, self.eigen.1), Self::zeit(c, h, a), self.minute) }
+    /// The scores of this moment for World::table_live; a match not kicked off yet counts as not played.
+    pub fn live(&self, c: &Career) -> Vec<(usize, usize, i32, i32)> {
+        self.andere.iter().map(|&(h, a, res)| match self.minute_von(c, h, a) { Some(m) => { let (x, y) = tore_bis(res, m); (h, a, x, y) } None => (h, a, -1, -1) }).chain(std::iter::once(self.eigen)).collect()
+    }
+    /// The goals on the other grounds so far: (home, away, score after it, event), in the order they fell on the clock.
+    pub fn tore(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), MatchEvent)> {
+        let mut v = vec![];
+        for &(h, a, res) in &self.andere {
+            let Some(m) = self.minute_von(c, h, a) else { continue };
+            let zeit = Self::zeit(c, h, a);
+            let mut st = (0, 0);
+            let mut ev: Vec<&MatchEvent> = res.events.iter().filter(|e| e.kind <= 1 && e.min as f32 <= m).collect();
+            ev.sort_by_key(|e| e.min);
+            for e in ev {
+                if e.side == 0 { st.0 += 1; } else { st.1 += 1; }
+                let min = e.min as i32;
+                v.push((zeit as i32 + if min > 45 { min + 15 } else { min }, (h, a, st, e.clone())));
+            }
+        }
+        v.sort_by_key(|x| x.0);
+        v.into_iter().map(|x| x.1).collect()
     }
 }
-/// The other matches of our league today, at the score of this minute, with the last scorer.
-pub(super) fn parallel_liste(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
-    if mv.parallel.is_empty() { ui.paragraph(crate::inhalt::t("ui.live.keine_parallel"), r.x, r.y + 20.0, 14.0, r.w, Theme::text2()); return; }
-    for (i, (h, a, res)) in mv.parallel.iter().enumerate() {
+/// The live table of our league: the real table with today's matches at the score of this minute (Fabian 24.11.).
+pub(crate) fn live_tabelle(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
+    let live = n.live(c);
+    let rang = c.world.table_live(c.league(), &live);
+    let zh = ((r.h - 10.0) / rang.len().max(1) as f32).clamp(14.0, 24.0);
+    for (i, z) in rang.iter().enumerate() {
+        let y = r.y + i as f32 * zh;
+        if y + zh > r.y + r.h { break; }
+        let t = z.club;
+        let spielt = live.iter().any(|x| x.2 >= 0 && (x.0 == t || x.1 == t));
+        if t == c.own { rrect(r.x, y, r.w, zh - 2.0, 4.0, alpha(Theme::akzent(), 0.15)); }
+        ui.text(&format!("{}", i + 1), r.x + 6.0, y + zh * 0.72, 12.0, Theme::text2());
+        ui.club_crest(r.x + 34.0, y + zh * 0.45, zh * 0.36, c.world.clubs[t].id, club_color(c, t).0, &c.world.clubs[t].short);
+        ui.text(&ui.fit(&c.world.clubs[t].name, 12.0, r.w - 150.0), r.x + 52.0, y + zh * 0.72, 12.0, if spielt { Theme::text() } else { Theme::text2() });
+        ui.text_right(&format!("{:+}", z.gf - z.ga), r.x + r.w - 44.0, y + zh * 0.72, 12.0, Theme::text2());
+        ui.text_right(&format!("{}", z.pts), r.x + r.w - 6.0, y + zh * 0.72, 12.0, Theme::text());
+    }
+}
+/// The other matches of our league today, at the score of this minute, with the last scorer; before kick-off its time.
+pub(crate) fn parallel_liste(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
+    if n.andere.is_empty() { ui.paragraph(crate::inhalt::t("ui.live.keine_parallel"), r.x, r.y + 20.0, 14.0, r.w, Theme::text2()); return; }
+    for (i, &(h, a, res)) in n.andere.iter().enumerate() {
         let y = r.y + i as f32 * 52.0;
         if y + 48.0 > r.y + r.h { break; }
-        let tore: Vec<&MatchEvent> = res.events.iter().filter(|e| e.kind <= 1 && (e.min as f32) <= mv.minute).collect();
-        let hg = tore.iter().filter(|e| (e.kind == 0) == (e.side == 0)).count();
-        let ag = tore.len() - hg;
-        let frisch = tore.last().map_or(false, |e| mv.minute - e.min as f32 <= 3.0);
+        let m = n.minute_von(c, h, a);
+        let letztes = m.and_then(|m| res.events.iter().filter(|e| e.kind <= 1 && e.min as f32 <= m).max_by_key(|e| e.min));
+        let frisch = letztes.is_some_and(|e| m.unwrap_or(0.0) < 90.0 && m.unwrap_or(0.0) - e.min as f32 <= 3.0);
         rrect(r.x, y, r.w, 46.0, 8.0, if frisch { alpha(Theme::gut(), 0.18) } else { Theme::erhoehung() });
-        ui.club_crest(r.x + 18.0, y + 16.0, 10.0, c.world.clubs[*h].id, club_color(c, *h).0, &c.world.clubs[*h].short);
-        ui.text(&ui.fit(&c.world.clubs[*h].name, 13.0, r.w * 0.36), r.x + 34.0, y + 21.0, 13.0, Theme::text());
-        ui.title(&format!("{hg}:{ag}"), r.x + r.w / 2.0 - 18.0, y + 26.0, 22.0, Theme::text());
-        ui.text_right(&ui.fit(&c.world.clubs[*a].name, 13.0, r.w * 0.36), r.x + r.w - 34.0, y + 21.0, 13.0, Theme::text());
-        ui.club_crest(r.x + r.w - 18.0, y + 16.0, 10.0, c.world.clubs[*a].id, club_color(c, *a).0, &c.world.clubs[*a].short);
-        if let Some(e) = tore.last() { ui.text_center(&ui.fit(&format!("{}' {}", e.min, c.world.players[e.pid].name), 11.0, r.w - 20.0), r.x + r.w / 2.0, y + 41.0, 11.0, Theme::text2()); }
+        ui.club_crest(r.x + 18.0, y + 16.0, 10.0, c.world.clubs[h].id, club_color(c, h).0, &c.world.clubs[h].short);
+        ui.text(&ui.fit(&c.world.clubs[h].name, 13.0, r.w * 0.36), r.x + 34.0, y + 21.0, 13.0, Theme::text());
+        let mitte = match m { Some(m) => { let (hg, ag) = tore_bis(res, m); format!("{hg}:{ag}") } None => crate::ligaregeln::zeit_text(Nebenher::zeit(c, h, a)) };
+        ui.title(&mitte, r.x + r.w / 2.0 - ui.measure_title(&mitte, 22.0) / 2.0, y + 26.0, 22.0, if m.is_some() { Theme::text() } else { Theme::text2() });
+        ui.text_right(&ui.fit(&c.world.clubs[a].name, 13.0, r.w * 0.36), r.x + r.w - 34.0, y + 21.0, 13.0, Theme::text());
+        ui.club_crest(r.x + r.w - 18.0, y + 16.0, 10.0, c.world.clubs[a].id, club_color(c, a).0, &c.world.clubs[a].short);
+        let mut unten = match m { None => String::new(), Some(m) if m >= 90.0 => crate::inhalt::t("ui.neben.beendet").to_string(), Some(m) => format!("{m:.0}'") };
+        if let Some(e) = letztes { unten = format!("{unten} · {}' {}", e.min, c.world.players[e.pid].name); }
+        ui.text_center(&ui.fit(&unten, 11.0, r.w - 20.0), r.x + r.w / 2.0, y + 41.0, 11.0, Theme::text2());
+    }
+}
+thread_local! { static MELDUNG: std::cell::RefCell<(u32, usize, f64, String, usize)> = const { std::cell::RefCell::new((u32::MAX, 0, 0.0, String::new(), 0)) }; }
+/// Preview: the latest goal of the other grounds shows at once.
+pub fn tormeldung_vorschau(c: &Career) { MELDUNG.with(|m| *m.borrow_mut() = (c.abs(), 0, 0.0, String::new(), 0)); }
+/// A goal on another ground, shown for a few seconds at the lower right of `r` (feature "tormeldungen"). Goals from
+/// before the view opened stay quiet.
+pub(crate) fn tormeldung(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
+    if !c.feature("tormeldungen") { return; } // roh
+    let tore = n.tore(c);
+    let jetzt = crate::ui::jetzt();
+    let (text, club) = MELDUNG.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.0 != c.abs() { *m = (c.abs(), tore.len(), 0.0, String::new(), 0); }
+        if tore.len() > m.1 {
+            if let Some((h, a, st, e)) = tore.last() {
+                m.2 = jetzt;
+                m.3 = crate::tf!("ui.neben.tor", c.world.clubs[*h].name, st.0, st.1, c.world.clubs[*a].name, e.min, c.world.players[e.pid].name);
+                m.4 = if e.side == 0 { *h } else { *a };
+            }
+        }
+        m.1 = tore.len();
+        if m.2 > 0.0 && jetzt - m.2 < 5.0 { (m.3.clone(), m.4) } else { (String::new(), 0) }
+    });
+    if text.is_empty() { return; }
+    let w = 460.0_f32.min(r.w - 20.0);
+    let k = Rect::new(r.x + r.w - w - 10.0, r.y + r.h - 62.0, w, 52.0);
+    let col = club_color(c, club).0;
+    ui.rahmen(k);
+    rrect(k.x, k.y, k.w, k.h, 10.0, Theme::flaeche());
+    rrect(k.x, k.y, 6.0, k.h, 3.0, col);
+    ui.club_crest(k.x + 30.0, k.y + 26.0, 14.0, c.world.clubs[club].id, col, &c.world.clubs[club].short);
+    ui.text_semi(crate::inhalt::t("ui.neben.titel"), k.x + 54.0, k.y + 20.0, 12.0, Theme::akzent());
+    ui.text(&ui.fit(&text, 14.0, k.w - 64.0), k.x + 54.0, k.y + 40.0, 14.0, Theme::text());
+}
+
+/// The tactics during the match: a style or single sliders, at work at once, and what works at the moment.
+pub(super) fn live_taktik(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, r: Rect) {
+    use crate::taktik9::{IDEEN, REGLER};
+    let t = |k: &str| crate::inhalt::t(k);
+    let mut neu = false;
+    let jetzt = c.plan_jetzt();
+    for zeile in 0..2usize {
+        let namen: Vec<&str> = (0..5).map(|i| t(&format!("ui.t9.idee.{}", IDEEN[zeile * 5 + i]))).collect();
+        let sel = if jetzt.idee as usize / 5 == zeile && !jetzt.angepasst { jetzt.idee as usize % 5 } else { 99 };
+        if let Some(i) = ui.segment(Rect::new(r.x, r.y + zeile as f32 * 30.0, r.w, 26.0), &namen, sel) { c.stil_waehlen(zeile * 5 + i); neu = true; }
+    }
+    let mut y = r.y + 66.0;
+    for name in [REGLER[0], REGLER[1], REGLER[2], REGLER[5], REGLER[7], REGLER[8]] {
+        let j = REGLER.iter().position(|x| *x == name).unwrap();
+        let w = jetzt.regler[j];
+        ui.text(t(&format!("ui.t9.r.{name}")), r.x, y + 16.0, 13.0, Theme::text2());
+        if let Some(i) = ui.segment(Rect::new(r.x + r.w * 0.24, y, r.w * 0.44, 22.0), &["1", "2", "3", "4", "5"], w as usize - 1) { c.t9 = jetzt.clone(); c.t9.aktiv = true; c.t9.regler[j] = i as u8 + 1; c.t9.angepasst = true; c.taktik9_anwenden(); neu = true; }
+        ui.text(&ui.fit(t(&format!("ui.t9.r.{name}.{w}")), 12.0, r.w * 0.29), r.x + r.w * 0.70, y + 16.0, 12.0, Theme::text());
+        y += 26.0;
+    }
+    if neu {
+        let m = mv.minute;
+        if let Some(o) = mv.offen.as_mut() { o.geaendert = Some(m); }
+        v.toast(&crate::tf!("ui.offen.umgestellt", m as u32), true);
+        takt(c, mv, true);
+    }
+    ui.text_semi(t("ui.offen.wirkt"), r.x, y + 20.0, 13.0, Theme::gedaempft());
+    y += 40.0;
+    let Some(o) = &mv.offen else { return };
+    if o.gruende.is_empty() { ui.paragraph(t("ui.offen.nichts"), r.x, y, 13.0, r.w, Theme::text2()); }
+    for (g, gut) in &o.gruende {
+        if y > r.y + r.h - 4.0 { break; }
+        draw_circle(r.x + 5.0, y - 4.0, 4.0, if *gut { Theme::gut() } else { Theme::problem() });
+        ui.text(&ui.fit(g, 13.0, r.w - 18.0), r.x + 16.0, y, 13.0, Theme::text());
+        y += 19.0;
     }
 }
 
@@ -166,7 +218,6 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
     let side = if mv.res.h == c.own { 0u8 } else if mv.res.a == c.own { 1 } else { return };
     let m = mv.minute.floor() as u8;
     let mut neu = false;
-    let mut zuruf = (1.0f32, 1.0f32);
     ui.text_semi(crate::inhalt::t("ui.live.mentalitaet"), r.x, r.y + 14.0, 13.0, Theme::gedaempft());
     let opts = [crate::inhalt::t("ui.live.ment.0"), crate::inhalt::t("ui.live.ment.1"), crate::inhalt::t("ui.live.ment.2")];
     if let Some(i) = ui.segment(Rect::new(r.x, r.y + 20.0, r.w, 30.0), &opts, (mv.eingriff.mentalitaet + 1) as usize) {
@@ -182,10 +233,8 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         if ui.button(br, &ui.fit(crate::inhalt::t(&format!("ui.live.zuruf.{key}")), 13.0, bw - 8.0), false) {
             if !frei { v.toast(crate::inhalt::t("ui.live.zuruf.warten"), false); continue; }
             mv.eingriff.zuruf_min = mv.minute.max(0.1);
-            // a shout works for about a quarter of an hour: its effect on the rest is scaled to that
-            let anteil = (15.0 / (90.0 - mv.minute).max(15.0)).min(1.0);
-            // own goals factor, opponent's goals factor (changeable): wings +attack, high press +both, time-wasting −both
-            zuruf = match k { 0 => (1.0 + 0.10 * anteil, 1.0 + 0.04 * anteil), 1 => (1.0, 1.0 - 0.06 * anteil), 2 => (1.0 - 0.02 * anteil, 1.0 - 0.08 * anteil), 3 => (1.0 + 0.06 * anteil, 1.0 + 0.02 * anteil), 4 => (1.0 + 0.08 * anteil, 1.0 + 0.05 * anteil), _ => (1.0 - 0.08 * anteil, 1.0 - 0.10 * anteil) };
+            // a shout works for a while, then it is used up (offen.rs)
+            if let Some(o) = mv.offen.as_mut() { o.zuruf = Some((k, mv.minute + crate::regeln::f("taktikwirkung", "offen.zuruf_dauer"))); }
             v.toast(&crate::tf!("ui.live.log.zuruf", m, crate::inhalt::t(&format!("ui.live.zuruf.{key}"))), true);
             neu = true;
         }
@@ -205,7 +254,7 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         if sel { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(Theme::problem(), 0.2)); } else if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::ueberlagerung()); }
         let pl = &c.world.players[p];
         // live grade and stamina so a substitution can be judged (Fabian 23.11.)
-        let (note, kraft) = (live_note(&mv.res, p, mv.minute), live_kraft(&mv.res, side, p, mv.minute, pl.fit));
+        let (note, kraft) = (live_note(&mv.res, p, mv.minute), pl.fit - (pl.fit - live_kraft(&mv.res, side, p, mv.minute, pl.fit)) * crate::offen::verbrauch(&c.plan_jetzt()));
         let rechts = 64.0;
         ui.pos_tag(rr.x + 2.0, rr.y + zh * 0.5, pos_de(&pl.pos));
         ui.text(&ui.fit(&pl.name, 12.0, spw - rechts - 50.0), rr.x + 44.0, rr.y + zh * 0.7, 12.0, Theme::text());
@@ -225,73 +274,231 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         ui.text_right(&format!("{:.0} · {:.0}%", pl.ovr, pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
         if aktiv && ui.hit(rr) {
             let raus = mv.eingriff.raus.take().unwrap();
+            // whoever changes himself leaves nothing to the co-trainer
+            mv.res.events.retain(|e| !(e.side == side && e.kind == 5 && e.min > m));
             mv.res.events.push(MatchEvent { min: m.max(1), side, kind: 5, pid: raus, pid2: Some(p) });
             v.toast(&crate::tf!("ui.live.log.wechsel", m, pl.name.clone(), c.world.players[raus].name.clone()), true);
             ui.play(crate::id("klick"));
             neu = true;
         }
     }
-    if neu {
-        let elf = aktuelle_elf(&MatchView { minute: m as f32, ..mv.clone() }, side);
-        let (fe, fg) = match mv.eingriff.mentalitaet { -1 => (0.85, 0.88), 1 => (1.12, 1.10), _ => (1.0, 1.0) };
-        c.world.rest_neu(&mut mv.res, m.max(1), side, &elf, fe * zuruf.0, fg * zuruf.1);
-    }
+    if neu { takt(c, mv, true); }
 }
 
 // ================================================================ Spieltag
 /// The ticker's wording of an event: a variant fixed by minute and player, so a line keeps its words while it stays
 /// on screen, and the same kind of event reads differently across a match (Fabian 23.11.: no repeats).
 pub(super) fn ticker_key(basis: &str, e: &MatchEvent) -> String { let n = crate::inhalt::varianten(basis); crate::inhalt::variante_key(basis, (e.min as usize * 7 + e.pid * 13) % n) }
-/// A deterministic 0..1 per minute slice and salt (the radar's movement).
-fn rz(c: &Career, mv: &MatchView, k: u32, salz: &str) -> f32 { crate::mensch::zufall(&["radar", salz, &k.to_string(), &mv.res.h.to_string(), &c.abs().to_string()]) } // roh
-/// The live radar: a pitch from above, both elevens on their spots, the ball moving between the players; chances and
-/// goals of the match pull the ball to the goal at their minute. shortcut: the movement is drawn from the events, not
-/// simulated position by position; a real position model would come from the section simulation.
-pub(super) fn radar(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
-    ui.card(r);
-    let p = Rect::new(r.x + 12.0, r.y + 12.0, r.w - 24.0, r.h - 24.0);
-    rrect(p.x, p.y, p.w, p.h, 6.0, hex(0x1e5a35));
-    for i in 0..10 { if i % 2 == 0 { draw_rectangle(p.x + i as f32 * p.w / 10.0, p.y, p.w / 10.0, p.h, hex(0x226440)); } }
-    let lc = Color::new(1.0, 1.0, 1.0, 0.4);
-    draw_rectangle_lines(p.x, p.y, p.w, p.h, 2.0, lc);
-    draw_line(p.x + p.w / 2.0, p.y, p.x + p.w / 2.0, p.y + p.h, 1.5, lc);
-    draw_circle_lines(p.x + p.w / 2.0, p.y + p.h / 2.0, p.h * 0.15, 1.5, lc);
-    for s in [0.0, 1.0] { let x = p.x + s * (p.w - p.w * 0.16); draw_rectangle_lines(x, p.y + p.h * 0.22, p.w * 0.16, p.h * 0.56, 1.5, lc); }
-    let m = mv.minute.min(90.0);
-    // where the ball is: towards a goal at a shot's minute, else wandering between the thirds
-    let schuss = mv.res.events.iter().filter(|e| matches!(e.kind, 0 | 1 | 6)).find(|e| (e.min as f32 - m).abs() < 0.6);
-    let k = (m * 2.0) as u32;
-    let f = m * 2.0 - k as f32;
-    let punkt = |k: u32| (0.15 + 0.7 * rz(c, mv, k, crate::id("x")), 0.12 + 0.76 * rz(c, mv, k, crate::id("y")));
-    let (a, b) = (punkt(k), punkt(k + 1));
-    let mut ball = (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f);
-    if let Some(e) = schuss {
-        let ziel = if (e.side == 0) != (e.kind == 1) { 0.97 } else { 0.03 };
-        let t = 1.0 - ((e.min as f32 - m).abs() / 0.6);
-        ball = (ball.0 + (ziel - ball.0) * t, ball.1 + (0.5 - ball.1) * t);
+/// Both sides as they stand at the shown minute, for the scenes.
+fn seiten(c: &Career, mv: &MatchView) -> [crate::szene::Seite; 2] {
+    std::array::from_fn(|s| {
+        let club = if s == 0 { mv.res.h } else { mv.res.a };
+        let elf = crate::szene::elf_um(&mv.res, s as u8, mv.minute);
+        crate::szene::Seite { elf, plan: c.szenen_plan(club, &elf, if club == c.own { mv.eingriff.mentalitaet } else { mv.offen.as_ref().map_or(0, |o| o.gegner_ment) }, mv.offen.as_ref().map(|o| &o.gegner)) }
+    })
+}
+/// The clock of the simulated match with its scenes: before a goal or a chance the clock stops and the scene is
+/// played, the score changes when it is over; in between the play goes on. At turbo speed only the goals are shown.
+pub(super) fn uhr(c: &mut Career, mv: &mut MatchView, dt: f32) {
+    uhr_lauf(c, mv, dt);
+    // a new block of minutes: what comes is drawn from how things stand now (offen.rs)
+    if mv.szene.as_ref().is_none_or(|z| z.ereignis.is_none()) { takt(c, mv, false); }
+}
+/// Draw the minutes to come from the state of play: at the start of a block, or at once after an intervention.
+fn takt(c: &mut Career, mv: &mut MatchView, sofort: bool) {
+    let Some(mut o) = mv.offen.take() else { return };
+    let m = mv.minute;
+    c.offen_takt(&mut mv.res, m, &mut o, &mut mv.eingriff.mentalitaet, sofort);
+    mv.offen = Some(o);
+}
+/// The way to the final whistle without pictures.
+pub(super) fn zum_abpfiff(c: &mut Career, mv: &mut MatchView) {
+    if let Some(mut o) = mv.offen.take() { c.offen_zu_ende(&mut mv.res, mv.minute, &mut o, &mut mv.eingriff.mentalitaet); mv.offen = Some(o); }
+    mv.minute = 91.0; mv.halbzeit = 2; mv.szene = None;
+}
+fn uhr_lauf(c: &Career, mv: &mut MatchView, dt: f32) {
+    // CALCIOM_SZENE=<kind>|<seconds>: the first scene of that kind held at that moment (preview)
+    if let Some((art, t)) = std::env::var("CALCIOM_SZENE").ok().and_then(|x| x.split_once('|').map(|(a, t)| (a.to_string(), t.parse::<f32>().unwrap_or(0.0)))) {
+        if mv.szene.is_none() {
+            let se = seiten(c, mv);
+            let z = if art == crate::id("ruhe") { Some(crate::szene::ruhe(&se, 0, 1)) } else { mv.res.events.iter().filter(|e| crate::szene::ist_moment(e)).map(|e| crate::szene::moment(&mv.res, e, &se, 1)).find(|z| z.art == art) };
+            mv.szene = z;
+        }
+        if let Some(z) = mv.szene.as_mut() { z.t = t; if let Some(e) = &z.ereignis { mv.minute = e.min as f32 - 0.01; } }
+        return;
     }
-    // the players: formation spots, pulled a little towards the ball (home left to right)
-    for (side, farbe) in [(0u8, club_color(c, mv.res.h).0), (1u8, club_color(c, mv.res.a).0)] {
-        let elf = aktuelle_elf(mv, side);
-        let spots = crate::world::formation_spots(if (side == 0) == (mv.res.h == c.own) { c.formation } else { 0 });
-        for (i, _) in elf.iter().enumerate().take(11) {
-            let (sx, sy) = spots[i.min(10)];
-            let mut x = 0.04 + sy * 0.9;
-            if side == 1 { x = 1.0 - x; }
-            let mut y = sx;
-            x += (ball.0 - x) * 0.12;
-            y += (ball.1 - y) * 0.08;
-            draw_circle(p.x + x * p.w, p.y + y * p.h, 6.5, crate::ui::lesbar(farbe, hex(0x1e5a35), 2.0));
-            draw_circle_lines(p.x + x * p.w, p.y + y * p.h, 6.5, 1.5, WHITE);
+    let takt = match mv.speed { v if v <= 0.0 => 0.0, v if v <= 1.0 => 1.0, v if v <= 2.0 => 1.5, v if v <= 4.0 => 2.2, _ => 3.0 };
+    let saat = (c.abs() as u64) << 40 ^ (mv.res.h as u64) << 20 ^ mv.res.a as u64;
+    if let Some(z) = mv.szene.as_mut() { z.t += dt * takt; }
+    let laeuft = mv.szene.as_ref().is_some_and(|z| z.ereignis.is_some());
+    if laeuft {
+        let z = mv.szene.as_ref().unwrap();
+        if !z.vorbei() { return; }
+        let e = z.ereignis.clone().unwrap();
+        mv.gezeigt.push((e.min, e.side, e.kind, e.pid));
+    }
+    let neu = if laeuft { mv.minute } else { mv.minute + dt * 0.75 * mv.speed };
+    // the next event to show; a second one in the same minute follows before the clock goes on
+    let naechstes = if mv.speed <= 0.0 && !laeuft { None } else {
+        let bis = if laeuft { mv.minute + 0.02 } else { neu };
+        mv.res.events.iter().find(|e| crate::szene::ist_moment(e) && (mv.speed <= 4.0 || e.kind <= 1) && e.min as f32 > mv.minute && e.min as f32 <= bis && !mv.gezeigt.contains(&(e.min, e.side, e.kind, e.pid))).cloned()
+    };
+    if let Some(e) = naechstes {
+        mv.minute = e.min as f32 - 0.01;
+        let mut se = seiten(c, mv);
+        // came on in this very minute: the eleven after the substitution
+        if !se.iter().any(|s| s.elf.contains(&Some(e.pid))) { mv.minute = e.min as f32; se = seiten(c, mv); mv.minute -= 0.01; }
+        let z = crate::szene::moment(&mv.res, &e, &se, saat);
+        mv.szene = Some(z.nach(mv.szene.as_ref()));
+        return;
+    }
+    mv.minute = if laeuft { mv.minute.ceil() } else { neu };
+    if mv.szene.as_ref().is_none_or(|z| z.vorbei()) {
+        let k = (mv.minute * 100.0) as u64;
+        // who has the ball: by the match's possession
+        let heim = crate::mensch::zufall(&["szene", &k.to_string(), &saat.to_string()]) * 100.0 < mv.res.possession as f32; // roh
+        let z = crate::szene::ruhe(&seiten(c, mv), if heim { 0 } else { 1 }, saat ^ k);
+        mv.szene = Some(z.nach(mv.szene.as_ref()));
+    }
+}
+/// The pitch with the running scene: both elevens, the ball, passes and what is going on.
+pub(super) fn spielfeld(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
+    use crate::szene::{B, L};
+    ui.card(r);
+    let f = ((r.w - 20.0) / (L + 5.0)).min((r.h - 46.0) / (B + 2.0));
+    let (px, py) = (r.x + (r.w - L * f) / 2.0, r.y + 8.0 + f);
+    let (x, y) = (|v: f32| px + v * f, |v: f32| py + v * f);
+    rrect(px - 2.4 * f, py - f, (L + 4.8) * f, (B + 2.0) * f, 6.0, hex(0x1e5a35));
+    for i in (0..10).step_by(2) { draw_rectangle(x(i as f32 * 10.5), y(0.0), 10.5 * f, B * f, hex(0x226440)); }
+    let lc = Color::new(1.0, 1.0, 1.0, 0.45);
+    let kasten = |a: f32, b: f32, w: f32, h: f32| draw_rectangle_lines(x(a), y(b), w * f, h * f, 2.0, lc);
+    kasten(0.0, 0.0, L, B);
+    for s in [0.0, 1.0] {
+        kasten(s * (L - 16.5), 13.84, 16.5, 40.32);
+        kasten(s * (L - 5.5), 24.84, 5.5, 18.32);
+        kasten(if s == 0.0 { -2.0 } else { L }, 30.34, 2.0, 7.32);
+    }
+    draw_line(x(L / 2.0), y(0.0), x(L / 2.0), y(B), 1.5, lc);
+    draw_circle_lines(x(L / 2.0), y(B / 2.0), 9.15 * f, 1.5, lc);
+    let Some(z) = &mv.szene else { return };
+    // the away side takes its second colour (or white) when both shirts look alike
+    let nah = |a: Color, b: Color| (a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs() < 0.45;
+    let (h, (a, a2)) = (club_color(c, mv.res.h).0, club_color(c, mv.res.a));
+    let farben = [h, if !nah(h, a) { a } else if !nah(h, a2) { a2 } else { hex(0xffffff) }];
+    // the passes of the scene so far
+    if z.ereignis.is_some() {
+        for s in z.strecken.iter().filter(|s| !s.halten && s.von < z.t) {
+            let (p, q) = (z.ball(s.von), z.ball(s.bis.min(z.t) - 0.001));
+            draw_line(x(p.0), y(p.1), x(q.0), y(q.1), 1.8, if s.b.is_none() { alpha(Theme::gold(), 0.9) } else { Color::new(1.0, 1.0, 1.0, 0.45) });
         }
     }
-    draw_circle(p.x + ball.0 * p.w, p.y + ball.1 * p.h, 4.5, WHITE);
-    draw_circle_lines(p.x + ball.0 * p.w, p.y + ball.1 * p.h, 4.5, 1.0, BLACK);
-    // a goal: the net flashes for a moment
-    if let Some(e) = mv.res.events.iter().filter(|e| matches!(e.kind, 0 | 1)).find(|e| m - e.min as f32 >= 0.0 && m - (e.min as f32) < 1.0) {
-        let links = !((e.side == 0) != (e.kind == 1));
-        let x = if links { p.x } else { p.x + p.w - 10.0 };
-        draw_rectangle(x, p.y + p.h * 0.4, 10.0, p.h * 0.2, alpha(Theme::gold(), 0.5 + 0.5 * (get_time() as f32 * 8.0).sin().abs()));
-        ui.title(crate::inhalt::t("tk.tor"), p.x + p.w / 2.0 - 40.0, p.y + 34.0, 30.0, WHITE);
+    let (alle, am_ball) = (z.jetzt(), z.am_ball());
+    for s in 0..2 {
+        let club = if s == 0 { mv.res.h } else { mv.res.a };
+        for i in 0..11 {
+            let Some(p) = z.elf[s][i] else { continue };
+            let o = alle[s][i];
+            let (sx, sy, g) = (x(o.x), y(o.y), (1.25 * f).max(5.0));
+            let col = if i == 0 { hex(if s == 0 { 0xe3c53d } else { 0x2b2f36 }) } else { farben[s] };
+            draw_circle(sx, sy, g, col);
+            draw_circle_lines(sx, sy, g, 1.6, if club == c.own { Theme::gold() } else { WHITE });
+            if am_ball == Some((s, i)) {
+                let n = &c.world.players[p].name;
+                let n = n.split_whitespace().last().unwrap_or(n);
+                let w = ui.measure(n, 13.0);
+                rrect(sx - w / 2.0 - 5.0, sy - g - 19.0, w + 10.0, 17.0, 4.0, Color::new(0.0, 0.0, 0.0, 0.55));
+                ui.text_center(n, sx, sy - g - 6.0, 13.0, WHITE);
+            }
+        }
+    }
+    let b = z.ball_jetzt();
+    draw_circle(x(b.0), y(b.1), (0.6 + 0.35 * b.2) * f, WHITE);
+    draw_circle_lines(x(b.0), y(b.1), (0.6 + 0.35 * b.2) * f, 1.2, BLACK);
+    // what is shown, and how it ended
+    let unten = r.y + r.h - 12.0;
+    if let Some(e) = &z.ereignis {
+        let club = if e.side == 0 { mv.res.h } else { mv.res.a };
+        ui.text_semi(&format!("{}' {} · {}", e.min, c.world.clubs[club].short, crate::inhalt::t(&format!("ui.szene.{}", z.art))), r.x + 16.0, unten, 16.0, Theme::text());
+        if z.t >= z.ende.0 {
+            let t = crate::inhalt::t(match z.aus { Some(crate::statistik::TOR) => "tk.tor", Some(crate::statistik::GEHALTEN) => "ui.szene.gehalten", _ => "ui.szene.daneben" });
+            let gr = 34.0;
+            let w = ui.measure_title(t, gr);
+            rrect(r.x + r.w / 2.0 - w / 2.0 - 18.0, y(2.0), w + 36.0, 50.0, 10.0, if z.aus == Some(crate::statistik::TOR) { farben[e.side as usize] } else { Color::new(0.0, 0.0, 0.0, 0.6) });
+            let schrift = if z.aus == Some(crate::statistik::TOR) { on(farben[e.side as usize]) } else { WHITE };
+            ui.title(t, r.x + r.w / 2.0 - w / 2.0, y(2.0) + 37.0, gr, schrift);
+        }
+    } else { ui.text(crate::inhalt::t("ui.szene.ruhe"), r.x + 16.0, unten, 15.0, Theme::text2()); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn uhr_zeigt_jedes_tor_und_kommt_an() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let mut w = crate::world::testwelt(7);
+        for k in 0..6usize {
+            let res = w.play(0, 1 + k, 0, None, None);
+            for (speed, alle) in [(1.0, true), (4.0, true), (12.0, false)] {
+                let mut mv = MatchView { res: res.clone(), minute: 0.0, speed, phase: 1, ended_at: 0.0, manual: (0, 0), manual_open: false, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: 0, eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: Some(c.offen_start(&res)) };
+                let (mut t, mut vor) = (0.0, 0.0);
+                while mv.minute < 91.0 {
+                    uhr(&mut c, &mut mv, 1.0 / 30.0);
+                    // the score never changes while its scene is still running
+                    if let Some(e) = mv.szene.as_ref().and_then(|z| z.ereignis.clone()) { assert!(mv.minute < e.min as f32); }
+                    assert!(mv.minute >= vor - 0.02, "{} < {vor}", mv.minute);
+                    vor = mv.minute;
+                    t += 1.0 / 30.0;
+                    assert!(t < 1200.0, "stuck at {}", mv.minute); // roh
+                }
+                let soll = mv.res.events.iter().filter(|e| crate::szene::ist_moment(e) && (alle || e.kind <= 1)).map(|e| (e.min, e.side, e.kind, e.pid)).collect::<std::collections::HashSet<_>>().len();
+                assert_eq!(mv.gezeigt.len(), soll, "speed {speed}"); // roh
+                eprintln!("Tempo {speed}: {t:.0} s, {soll} Szenen"); // roh
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod neben_tests {
+    use super::*;
+    #[test]
+    fn andere_anstosszeiten() {
+        let u = |h: u16, m: u16| h * 60 + m;
+        // the same kick-off: the same minute, also at 0
+        for m in [0.0, 30.0, 45.0, 46.0, 90.0] { assert_eq!(andere_minute(u(15, 30), u(15, 30), m), Some(m)); }
+        // ours at 18:30: the 15:30 matches are over, the 20:30 one has not begun
+        assert_eq!(andere_minute(u(18, 30), u(15, 30), 0.0), Some(90.0));
+        assert_eq!(andere_minute(u(18, 30), u(20, 30), 90.0), None);
+        // half an hour later: not begun at 30', first half at 40', we are at the break: theirs goes on
+        assert_eq!(andere_minute(u(15, 30), u(16, 0), 30.0), None);
+        assert_eq!(andere_minute(u(15, 30), u(16, 0), 40.0), Some(10.0));
+        assert_eq!(andere_minute(u(15, 30), u(16, 0), 60.0), Some(45.0));
+        assert_eq!(andere_minute(u(15, 30), u(16, 0), 90.0), Some(60.0));
+        assert_eq!(andere_minute(0, u(15, 30), 10.0), Some(10.0), "no time set means 15:30");
+    }
+    #[test]
+    fn live_stand_und_tore_der_anderen() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let l = c.league();
+        let own = c.own;
+        let i = c.world.leagues[l].fixtures.iter().position(|f| f.h == own || f.a == own).unwrap();
+        let eig = c.world.leagues[l].fixtures[i];
+        c.world.day = eig.day;
+        for f in c.world.leagues[l].fixtures.iter_mut() { f.zeit = 930; }
+        let spiele: Vec<Fixture> = c.world.leagues[l].fixtures.iter().filter(|f| f.day == eig.day && f.h != own && f.a != own).copied().take(2).collect();
+        for f in c.world.leagues[l].fixtures.iter_mut() { if f.day == eig.day && f.h == spiele[1].h && f.a == spiele[1].a { f.zeit = 1230; } }
+        let e = |min, side, kind| MatchEvent { min, side, kind, pid: 0, pid2: None };
+        let r = |f: &Fixture, ev: Vec<MatchEvent>| MatchResult { h: f.h, a: f.a, hg: 1, ag: 1, events: ev, ..Default::default() };
+        // an own goal carries the side it counts for
+        let (a, b) = (r(&spiele[0], vec![e(20, 0, 1), e(70, 1, 0)]), r(&spiele[1], vec![e(5, 0, 0)]));
+        let n = Nebenher { eigen: (eig.h, eig.a, 0, 0), andere: vec![(a.h, a.a, &a), (b.h, b.a, &b)], minute: 60.0 };
+        let live = n.live(&c);
+        assert_eq!(live, vec![(a.h, a.a, 1, 0), (b.h, b.a, -1, -1), (eig.h, eig.a, 0, 0)]);
+        let tore = n.tore(&c);
+        assert_eq!((tore.len(), tore[0].2), (1, (1, 0)));
+        let t = c.world.table_live(l, &live);
+        let z = |k: usize| t.iter().find(|r| r.club == k).map(|r| (r.p, r.pts)).unwrap();
+        assert_eq!((z(a.h), z(b.h), z(eig.h)), ((1, 3), (0, 0), (1, 1)));
     }
 }

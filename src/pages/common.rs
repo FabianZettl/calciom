@@ -11,14 +11,14 @@ pub const Y0: f32 = 244.0;
 pub enum Page {
     Uebersicht, Posteingang, Kalender, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
     Transfermarkt, Verhandlungen, Vertraege, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
-    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Entwicklung, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe,
+    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Entwicklung, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz,
 }
 
 /// The side menu: group → main pages → their tabs. Every page keeps its id (links from the inbox, ticker and so on
 /// open the right tab); a menu item opens the tab last used on that main page.
 pub type Haupt = (&'static str, &'static [(Page, &'static str)]);
 pub const MENU: [(&str, &[Haupt]); 8] = [
-    ("ui.pages.buero", &[("bereich.zentrale", &[(Page::Zentrale, "bereich.zentrale"), (Page::Uebersicht, "reiter.uebersicht")]), ("zentrale.k.posteingang", &[(Page::Posteingang, "zentrale.k.posteingang")]), ("gl.kopf.ergebnisse.alle", &[(Page::Kalender, "gl.kopf.ergebnisse.alle")])]),
+    ("ui.pages.buero", &[("bereich.zentrale", &[(Page::Zentrale, "bereich.zentrale"), (Page::Uebersicht, "reiter.uebersicht")]), ("zentrale.k.posteingang", &[(Page::Posteingang, "zentrale.k.posteingang")]), ("ui.pages.spielplan_eigen", &[(Page::Spiele, "ui.pages.spielplan_eigen"), (Page::Bilanz, "ui.bilanz.seite")]), ("gl.kopf.ergebnisse.alle", &[(Page::Kalender, "gl.kopf.ergebnisse.alle")])]),
     ("ui.pages.mannschaft", &[("zentrale.k.kader", &[(Page::Kader, "zentrale.k.kader"), (Page::ZweiteMannschaft, "ui.game.zweite_mannschaft"), (Page::Kooperationen, "ui.farm.kooperationen"), (Page::Kaderplanung, "aktion.kaderplanung"), (Page::Kadermeldung, "ui.meldung.seite"), (Page::Vergleich, "menu.spielervergleich.titel")]),
         ("gb2.reiter.taktik", &[(Page::Aufstellung, "aktion.aufstellung"), (Page::Vorbereitung, "ui.pages.spielvorbereitung"), (Page::Analyse, "menu.analyse.titel")]),
         ("vg.pg.dim.kabine", &[(Page::Kabine, "vg.pg.dim.kabine")]),
@@ -46,7 +46,7 @@ pub fn haupt_von(p: Page) -> Option<(usize, Haupt)> {
 /// Pages of the own club, hidden while the coach has no club: the career is only parked at a club then (Dabifu 28.11.:
 /// a start without a club looked like a start at Real Sociedad B, the smallest club of the world).
 pub fn nur_mit_verein(p: Page) -> bool {
-    matches!(p, Page::Zentrale | Page::Uebersicht | Page::Spieltag | Page::Kabine | Page::Praesidium | Page::Ziele | Page::Klima | Page::Geschichte | Page::Finanzen | Page::Stadion | Page::Marken)
+    matches!(p, Page::Zentrale | Page::Uebersicht | Page::Spiele | Page::Spieltag | Page::Kabine | Page::Praesidium | Page::Ziele | Page::Klima | Page::Geschichte | Page::Finanzen | Page::Stadion | Page::Marken)
         || haupt_von(p).is_some_and(|(g, _)| (1..=3).contains(&g))
 }
 /// The tabs shown for a main page (the second team only when the club has one, no club pages without a club).
@@ -86,6 +86,11 @@ pub struct MatchView {
     pub duell: Vec<String>,
     /// The other matches of our league on this day, played at kick-off so they can run alongside (Fabian 24.11.).
     pub parallel: Vec<(usize, usize, MatchResult)>,
+    /// The scene on the pitch and the events shown as scenes so far (szene.rs).
+    pub szene: Option<crate::szene::Szene>,
+    pub gezeigt: Vec<(u8, u8, u8, usize)>,
+    /// The open match (offen.rs): what its next minutes are drawn from.
+    pub offen: Option<crate::offen::Offen>,
 }
 #[derive(Clone, Default)]
 pub struct Eingriff { pub mentalitaet: i8, pub zuruf_min: f32, pub raus: Option<usize>, pub intro: f32, pub tor_gesehen: usize, pub tor_t: f32, pub reiter: u8, pub nach_reiter: u8, pub nach_stimmen: Vec<String> }
@@ -359,6 +364,17 @@ pub(super) fn tabs(ui: &mut Ui, v: &mut View, items: &[&str]) {
         if ui.hit(r) && v.tab != i { v.tab = i; v.scroll = 0.0; v.scrolls.clear(); v.changed_at = get_time() as f32; ui.play(crate::id("klick")); }
         x += w + 8.0;
     }
+}
+
+/// A stepper "‹ text ›": -1 or 1 when an arrow that leads somewhere is clicked.
+pub(super) fn stufe(ui: &mut Ui, r: Rect, text: &str, zurueck: bool, vor: bool) -> Option<i32> {
+    let mut out = None;
+    for (an, x, zeichen, d) in [(zurueck, r.x, "‹", -1), (vor, r.x + r.w - 30.0, "›", 1)] {
+        if an { if ui.button(Rect::new(x, r.y, 30.0, r.h), zeichen, false) { out = Some(d); } }
+    }
+    let g = (r.h * 0.58).min(16.0);
+    ui.text_center(&ui.fit(text, g, r.w - 72.0), r.x + r.w / 2.0, r.y + r.h / 2.0 + g * 0.35, g, Theme::text());
+    out
 }
 
 pub(super) fn kpi(ui: &Ui, r: Rect, label: &str, value: &str, sub: &str, edge: Color) {
@@ -638,7 +654,14 @@ pub(super) fn msg_spieler(c: &Career, m: &Msg) -> Option<usize> {
 }
 /// The look of a competition (Fabian 22.11.: like the real leagues): colours and pattern from wettbewerbslook.toml by key,
 /// by kind for Europe (1 CL, 2 EL, 3 Conference), else the country's flag colours.
-pub struct Look { pub c1: Color, pub c2: Color, pub akzent: Color, pub akzent_lesbar: Color, pub text: Color, pub text2: Color, pub muster: String }
+pub struct Look { pub c1: Color, pub c2: Color, pub akzent: Color, pub akzent_lesbar: Color, pub text: Color, pub text2: Color, pub muster: String, pub seite: Option<Seite> }
+/// The whole page in a competition's colours (wettbewerbslook.toml grund, flaeche, verlauf, tabelle); None: banner only.
+#[derive(Clone)]
+pub struct Seite { pub farben: [Color; 2], pub verlauf: [Color; 2], pub zeilen: [Color; 2], pub eigen: Color, pub schraeg: bool, pub kugeln: bool }
+impl Seite {
+    /// A row's ground: the own club's highlight, else the two row colours in turn.
+    pub fn zeile(&self, i: usize, eigen: bool) -> Color { if eigen { self.eigen } else { self.zeilen[i % 2] } }
+}
 /// The look of the competition a fixture belongs to (league, cup or European competition).
 pub fn wo_look(c: &Career, wo: Wo) -> Look {
     match wo {
@@ -671,8 +694,18 @@ pub fn wettbewerb_look(_c: &Career, key: &str, kind: u8, land: &str) -> Look {
         .or_else(|| crate::regeln::wert_oder("wettbewerbslook", "land").and_then(|l| l.get(land)).and_then(|v| { let a = v.as_array()?; let (x, y) = (farbe(&a[0])?, farbe(&a[1])?); Some((x, y, y, crate::id("keins").to_string())) }));
     let (c1, c2, ak, muster) = eintrag.unwrap_or((0x1e293b, 0x334155, 0x94a3b8, crate::id("keins").to_string()));
     let (c1, c2, ak) = (hex(c1), hex(c2), hex(ak));
+    // the page's own colours: each field of the entry, else derived from the competition's colours
+    let w = if kind == 0 { crate::regeln::wert_oder("wettbewerbslook", "pokal").and_then(|l| l.get(land)) } else if let Some(a) = art { crate::regeln::wert_oder("wettbewerbslook", &format!("art.{a}")) } else { None }
+        .or_else(|| crate::regeln::wert_oder("wettbewerbslook", "liga").and_then(|l| l.get(key))).unwrap_or(&serde_json::Value::Null);
+    let mix = |a: Color, b: u32, t: f32| { let b = hex(b); Color::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1.0) };
+    let f1 = |k: &str, sonst: Color| farbe(&w[k]).map_or(sonst, hex);
+    let f2 = |k: &str, sonst: [Color; 2]| match (farbe(&w[k][0]), farbe(&w[k][1])) { (Some(a), Some(b)) => [hex(a), hex(b)], _ => sonst };
+    let zeilen = f2("zeilen", [mix(c1, 0x1c1c22, 0.80), mix(c1, 0x34343c, 0.72)]); // roh
+    // the own row: the first of the competition's colours that stands out from the rows and is not plain white
+    let eigen = [c2, ak, c1].into_iter().find(|e| crate::ui::kontrast(*e, zeilen[1]) > 1.5 && crate::ui::kontrast(*e, WHITE) > 1.3).unwrap_or(mix(zeilen[1], 0xffffff, 0.25));
+    let seite = Some(Seite { farben: [f1("grund", mix(c1, 0x000000, 0.88)), f1("flaeche", mix(c1, 0x08080c, 0.80))], verlauf: f2("verlauf", [c1, c2]), zeilen, eigen: f1("eigen", eigen), schraeg: w["form"].as_str() == Some("schraeg"), kugeln: w["tabelle"].as_str() != Some("bilanz") }); // roh
     let text = crate::ui::on(c1);
-    Look { c1, c2, akzent: ak, akzent_lesbar: crate::ui::lesbar(ak, Theme::flaeche(), 3.0), text, text2: alpha(text, 0.8), muster }
+    Look { c1, c2, akzent: ak, akzent_lesbar: crate::ui::lesbar(ak, Theme::flaeche(), 3.0), text, text2: alpha(text, 0.8), muster, seite }
 }
 /// The colours of the "per competition" theme (Fabian 24.11.): (head band, accent). A dark neutral first colour (the
 /// Europa League's black) gives way to a colourful accent; a pale accent (the Bundesliga's white) to the first colour.
@@ -689,11 +722,53 @@ fn stern(x: f32, y: f32, r: f32, col: Color) {
     let p = |k: usize, rr: f32| { let a = -std::f32::consts::FRAC_PI_2 + k as f32 * std::f32::consts::PI / 5.0; vec2(x + rr * a.cos(), y + rr * a.sin()) };
     for k in 0..10 { draw_triangle(vec2(x, y), p(k, if k % 2 == 0 { r } else { r * 0.42 }), p(k + 1, if (k + 1) % 2 == 0 { r } else { r * 0.42 }), col); }
 }
+/// Puts the page into the competition's colours until the page is drawn (reset in draw_page).
+pub fn seite_an(lk: &mut Look) {
+    let Some(s) = &lk.seite else { return };
+    lk.akzent_lesbar = crate::ui::lesbar(lk.akzent, s.farben[1], 4.5);
+    crate::ui::seite_setzen(Some(s.farben));
+    draw_rectangle(x0() - 17.0, Y0 - 50.0, breite() - x0() + 17.0, hoehe() - Y0 + 50.0, Theme::grund());
+}
+/// A crest on a competition page: a light disc behind it when its main colour would vanish on the dark card.
+pub fn seite_wappen(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, grund: Color) {
+    let col = hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1));
+    // a crest without a colour is black or white: a middle grey shows both
+    if ui.wappen_farbe(cl.id).is_none() { draw_circle(x, y, r * 1.12, hex(0x83838f)); } else if crate::ui::kontrast(col, grund) < 2.0 { draw_circle(x, y, r * 1.12, alpha(crate::ui::on(grund), 0.92)); }
+    ui.club_crest(x, y, r, cl.id, col, &cl.short);
+}
+/// The matchdays of a league: a match belongs to the round that is the later of its two clubs' next ones.
+pub fn spieltage(fx: &[Fixture]) -> Vec<Vec<Fixture>> {
+    let mut fx = fx.to_vec();
+    fx.sort_by_key(|f| (f.day, f.zeit));
+    let mut n: std::collections::HashMap<usize, usize> = Default::default();
+    let mut out: Vec<Vec<Fixture>> = vec![];
+    for f in fx {
+        let k = n.get(&f.h).copied().unwrap_or(0).max(n.get(&f.a).copied().unwrap_or(0));
+        n.insert(f.h, k + 1); n.insert(f.a, k + 1);
+        if out.len() <= k { out.resize(k + 1, vec![]); }
+        out[k].push(f);
+    }
+    out
+}
 /// The banner over a competition page: gradient in its colours, its pattern, the logo on a light disc and the name.
 /// Returns the x where text after the name may start.
 pub fn wettbewerb_banner(ui: &mut Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str) -> f32 {
-    rrect(r.x, r.y, r.w, r.h, 10.0, lk.c1);
-    gradient_h(r.x + r.w * 0.35, r.y, r.w * 0.65 - 10.0, r.h, alpha(lk.c2, 0.0), alpha(lk.c2, 0.9));
+    if let Some(s) = lk.seite.as_ref().filter(|s| s.schraeg) {
+        // TV look: a light name plate with a slanted edge, the rest in the league's colour
+        let k = r.x + r.w * 0.30;
+        draw_rectangle(r.x, r.y, r.w, r.h, s.verlauf[1]);
+        draw_rectangle(r.x, r.y, k - r.x, r.h, s.verlauf[0]);
+        draw_triangle(vec2(k, r.y), vec2(k + r.h * 0.6, r.y), vec2(k, r.y + r.h), s.verlauf[0]);
+        let mut tx = r.x + 16.0;
+        if cid.is_some() && ui.wettbewerb_logo(r.x + 30.0, r.y + r.h / 2.0, 17.0, cid) { tx = r.x + 58.0; }
+        let nm = ui.fit(&name.to_uppercase(), 26.0, k - tx - 10.0);
+        ui.title(&nm, tx, r.y + r.h / 2.0 + 10.0, 26.0, crate::ui::on(s.verlauf[0]));
+        return k + r.h * 0.6;
+    }
+    if let Some(s) = &lk.seite { gradient_h(r.x, r.y, r.w, r.h, s.verlauf[0], s.verlauf[1]); } else {
+        rrect(r.x, r.y, r.w, r.h, 10.0, lk.c1);
+        gradient_h(r.x + r.w * 0.35, r.y, r.w * 0.65 - 10.0, r.h, alpha(lk.c2, 0.0), alpha(lk.c2, 0.9));
+    }
     match lk.muster.as_str() {
         "sterne" => { for k in 0..14 { let fx = ((k * 7919) % 100) as f32 / 100.0; let fy = ((k * 104729) % 100) as f32 / 100.0; stern(r.x + r.w * (0.45 + 0.53 * fx), r.y + 6.0 + (r.h - 12.0) * fy, 3.0 + (k % 3) as f32 * 1.6, alpha(lk.akzent, 0.55)); } }
         "streifen" => { for k in 0..8 { let x0 = r.x + r.w * 0.55 + k as f32 * 26.0; draw_triangle(vec2(x0, r.y + r.h), vec2(x0 + 12.0, r.y + r.h), vec2(x0 + 34.0, r.y), alpha(lk.akzent, 0.18)); draw_triangle(vec2(x0, r.y + r.h), vec2(x0 + 34.0, r.y), vec2(x0 + 22.0, r.y), alpha(lk.akzent, 0.18)); } }

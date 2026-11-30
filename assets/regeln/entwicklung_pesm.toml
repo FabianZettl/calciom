@@ -112,3 +112,22 @@ ab = 2.0
 tage = 21
 saison_max = 3.0
 
+
+# Speed of the development (Fabian 30.11., Einstellungen › Features). Applies to every club, only up to the potential.
+[tempo]
+wachstum = [0.8, 1.35, 1.7, 2.2]   # slow, realistic (default), fast, rapid
+jung_bis = 23                      # full bonus up to jung_bis + 1 - jung_auslauf years, then fading
+jung_auslauf = 3
+einsatz_ab = 0.4                   # play share from which young players get the bonus, full at 1
+jung_einsatz = 0.6
+
+# Weekly review of every player who played (own squad: everybody), Fabian 30.11.; points on the swing [dynamik]
+[woche]
+note = 1.9                         # per grade point above or below the mean of world and own season
+ergebnis = 0.5
+moral = 0.8
+training = 0.7
+teamgeist = 0.4
+gemeinsam_raus = 0.85             # share of the squad's common part that is taken out (no spiral)
+ab = 0.2                          # from here it is one whole point
+hoechstens = 3

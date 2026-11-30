@@ -25,7 +25,9 @@ fn marken(art: u8, gross: bool) -> Vec<String> {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
-pub struct Sponsor { pub art: u8, pub name: String, pub jahr: f64, pub bis: u32, pub bonus: f64, pub frist: u32, #[serde(default)] pub versucht: bool }
+pub struct Sponsor { pub art: u8, pub name: String, pub jahr: f64, pub bis: u32, pub bonus: f64, pub frist: u32, #[serde(default)] pub versucht: bool,
+    /// The own proposal on the sliders (percent on the yearly sum, years, bonus in percent of the sum; years 0 = untouched) and the rounds lost.
+    #[serde(default)] pub wunsch: (i32, u32, i32), #[serde(default)] pub runde: u8 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
@@ -165,7 +167,7 @@ impl Career {
         // a brand not yet with the club (running contracts and open offers)
         let liste: Vec<String> = marken(art, self.kraft() >= v("sponsor.gross_ab")).into_iter().filter(|n| !self.wi.vertraege.iter().chain(self.wi.angebote.iter()).any(|s| &s.name == n)).collect();
         let name = if liste.is_empty() { crate::inhalt::t("ui.sponsor.regional").to_string() } else { liste[(z(crate::id("n")) * liste.len() as f64) as usize % liste.len()].clone() };
-        Sponsor { art, name, jahr, bis: self.world.season + jahre - 1, bonus: round_money(jahr * v("sponsor.bonus_anteil")), frist: self.abs() + v("sponsor.frist_tage") as u32, versucht: false }
+        Sponsor { art, name, jahr, bis: self.world.season + jahre - 1, bonus: round_money(jahr * v("sponsor.bonus_anteil")), frist: self.abs() + v("sponsor.frist_tage") as u32, versucht: false, wunsch: (0, 0, 0), runde: 0 }
     }
     pub fn kapazitaet(&self) -> f64 { (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * self.kraft()) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (self.wi.stufen[0].max(1) as f64 - 1.0)) * self.neubau_faktor() }
     pub fn fanbasis(&self) -> f64 { v("verein.fanbasis") + v("verein.fanbasis_je_ruf") * self.kraft() }
@@ -334,6 +336,8 @@ mod tests {
             let mut vorher = k0;
             let mut posten: Vec<(String, f64)> = vec![];
             let mut umsatz = 0.0;
+            // European prize money (Fabian 30.11.): the frame below knows none of it, so the gain counts without it
+            let mut europa = 0.0;
             for _ in 0..3 * crate::date::SEASON_DAYS {
                 if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
                 for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. } | Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
@@ -344,19 +348,21 @@ mod tests {
                 for p in c.world.clubs[c.own].squad.clone() { let pl = &mut c.world.players[p]; if pl.youth == 0 { pl.contract_end = pl.contract_end.max(season + 2); } }
                 if c.world.day == crate::date::SEASON_DAYS - 1 {
                     let jetzt = c.club().balance;
+                    let europa_jahr: f64 = c.book.iter().filter(|b| b.0 == crate::inhalt::t("ui.game.praemien_europapokal")).map(|b| b.1).sum();
+                    europa += europa_jahr;
                     // promotion bonus or relegation parachute (praemien.rs) come on top of a normal season
-                    assert!((jetzt - vorher).abs() <= 0.45 * c.umsatz_prognose().max(1.0) * 1.5 + 0.12 * c.praemie_referenz(), "{art} ({}): one season {} → {}; {}", c.club().name, money(vorher), money(jetzt), c.book.iter().map(|(n, v)| format!("{n} {}", money(*v))).collect::<Vec<_>>().join(", "));
+                    assert!((jetzt - vorher - europa_jahr).abs() <= 0.45 * c.umsatz_prognose().max(1.0) * 1.5 + 0.12 * c.praemie_referenz(), "{art} ({}): one season {} → {}; {}", c.club().name, money(vorher), money(jetzt), c.book.iter().map(|(n, v)| format!("{n} {}", money(*v))).collect::<Vec<_>>().join(", "));
                     vorher = jetzt;
                     for (n, v) in &c.book { if let Some(x) = posten.iter_mut().find(|x| x.0 == *n) { x.1 += v; } else { posten.push((n.clone(), *v)); } } umsatz += c.umsatz_prognose(); }
                 c.end_day().unwrap();
             }
             let k1 = c.club().balance;
-            eprintln!("{art} ({}): Kasse {} → {}, Umsatz/Jahr {}, Posten 3 Jahre: {}", c.club().name, money(k0), money(k1), money(umsatz / 3.0),
+            eprintln!("{art} ({}): Kasse {} → {}, davon Europapokal {}, Umsatz/Jahr {}, Posten 3 Jahre: {}", c.club().name, money(k0), money(k1), money(europa), money(umsatz / 3.0),
                 posten.iter().map(|(n, v)| format!("{n} {}", money(*v))).collect::<Vec<_>>().join(", "));
             // a reasonable frame: in three seasons neither more than one year's income won nor lost
             let jahr = umsatz / 3.0;
             // plus what promotion bonus and relegation parachute (praemien.rs) may bring on top
-            assert!((k1 - k0).abs() <= jahr + 0.16 * c.praemie_referenz(), "{art}: {} → {} bei {} Umsatz", money(k0), money(k1), money(jahr));
+            assert!((k1 - k0 - europa).abs() <= jahr + 0.16 * c.praemie_referenz(), "{art}: {} → {} bei {} Umsatz", money(k0), money(k1), money(jahr));
         }
     }
     #[test]

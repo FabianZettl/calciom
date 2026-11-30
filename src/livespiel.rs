@@ -156,8 +156,17 @@ fn mannschaft(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView,
 
 fn ticker(ui: &mut Ui, v: &mut View, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, a: usize, rr: Rect) {
     ui.card_titled(rr, t("live.ticker"), Theme::akzent());
-    if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - 330.0, rr.y + 6.0, 320.0, 24.0), &[t("live.wichtiges"), t("live.alles"), t("live.tabelle")], v.fl27_reiter) { v.fl27_reiter = i; }
+    let neben = c.feature("parallel"); // roh
+    let mut reiter = vec![t("live.wichtiges"), t("live.alles"), t("live.tabelle")];
+    if neben { reiter.extend([t("ui.live.reiter.tabelle"), t("ui.live.reiter.parallel")]); }
+    let sw = if neben { (rr.w - 90.0).min(540.0) } else { 320.0 };
+    if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - sw - 10.0, rr.y + 6.0, sw, 24.0), &reiter, v.fl27_reiter.min(reiter.len() - 1)) { v.fl27_reiter = i; }
     if v.fl27_reiter == 2 { return tabelle(ui, c, idx, m, h, a, rr); }
+    if neben && v.fl27_reiter > 2 {
+        let n = crate::pages::Nebenher::aus_fl27(c, h, a, m.score, m.minute as f32);
+        let innen = Rect::new(rr.x + 10.0, rr.y + 46.0, rr.w - 20.0, rr.h - 54.0);
+        return if v.fl27_reiter == 3 { crate::pages::live_tabelle(ui, c, &n, innen) } else { crate::pages::parallel_liste(ui, c, &n, innen) };
+    }
     let ev: Vec<&Event> = m.events.iter().rev().filter(|e| v.fl27_reiter == 1 || e.key).collect();
     if ev.is_empty() { ui.text(t("live.noch_nichts"), rr.x + 16.0, rr.y + 64.0, 15.0, Theme::text2()); return; }
     let mut y = rr.y + 46.0;
@@ -320,6 +329,7 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     verlauf(ui, c, &m, h, a, Rect::new(rr.x, uy, sw, unten));
     zahlen(ui, c, &m, h, a, Rect::new(rr.x + sw + 10.0, uy, mw, unten));
     ideen(ui, c, &idx, &m, h, Rect::new(rr.x + sw + mw + 20.0, uy, sw, unten));
+    if c.feature("parallel") { crate::pages::tormeldung(ui, c, &crate::pages::Nebenher::aus_fl27(c, h, a, m.score, m.minute as f32), rr); } // roh
     // new goals, cards and missed penalties: a card with a sound (old events when joining late stay quiet)
     let neu: Vec<&Event> = match v.fl27_seq { None => vec![], Some(s) => m.events.iter().filter(|e| e.seq > s).collect() };
     if let Some(e) = neu.iter().rev().find(|e| einblendung_art(&e.kind).is_some()) {

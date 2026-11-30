@@ -499,6 +499,14 @@ pub fn fokus_von(p: &Player) -> String {
     if p.ent.fokus == 0 { fokus_standard(pos).into() } else { fokusgruppen().get(p.ent.fokus as usize - 1).map(|x| x.0.clone()).unwrap_or_default() }
 }
 
+/// Factor on the weekly growth: the chosen speed, and more for young players who play a lot; 1 once the potential is reached.
+pub fn tempo_faktor(tempo: u8, alter: f32, quote: f32, pot: f32, gw: f32) -> f32 {
+    if gw >= pot { return 1.0; }
+    let t = |k: &str| kp(&format!("tempo.{k}"));
+    let jung = klemme((t("jung_bis") + 1.0 - alter) / t("jung_auslauf"), 0.0, 1.0) * klemme((quote - t("einsatz_ab")) / (1.0 - t("einsatz_ab")), 0.0, 1.0);
+    num(&arr("entwicklung_pesm", "tempo.wachstum")[tempo.min(3) as usize]) * (1.0 + t("jung_einsatz") * jung)
+}
+
 impl Career {
     /// Intensity × repetition of the week's plan (entwicklung_pesm.toml plan, einheiten.toml wiederholung).
     pub fn plan_faktor(&self) -> f32 {
@@ -561,6 +569,7 @@ impl Career {
             l.quote = Some(e.iter().filter(|x| **x >= 0.5).count() as f32 / e.len() as f32);
             l.noten = pl.last.iter().rev().take(8).copied().collect();
         }
+        l.rate *= tempo_faktor(self.tempo, l.alter as f32, l.quote.unwrap_or(0.0), l.pot, l.gw);
         let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
         l.serie_siege = res.iter().rev().take_while(|&&x| x == 'S').count() as u32;
         l.serie_niederlagen = res.iter().rev().take_while(|&&x| x == 'N').count() as u32;
@@ -640,9 +649,19 @@ impl Career {
         }
         let gelernt = self.wege_woche();
         if !gelernt.is_empty() { woche.push((usize::MAX, 0.0, 0, gelernt)); }
-        if self.co_bericht_woche() { self.ent_wochenbericht(&woche); }
-        if (abs / 7) % 4 == 0 { self.ent_monatsbericht(); }
-        if (abs / 7) % 4 == 0 { self.mentor_spezial(); self.mentor_vorschlaege(); self.akademie_bericht(); }
+        // training of the week per player against the squad, −1 … 1
+        let tr = std::mem::take(&mut self.tr_gewinn);
+        let n = tr.len().max(1) as f32;
+        let m = tr.iter().map(|x| x.1).sum::<f32>() / n;
+        let sd = (tr.iter().map(|x| (x.1 - m).powi(2)).sum::<f32>() / n).sqrt().max(0.01);
+        let rel: Vec<(usize, f32)> = tr.iter().map(|x| (x.0, klemme((x.1 - m) / sd / 2.0, -1.0, 1.0))).collect();
+        self.tr_gewinn = tr;
+        self.world.wertung_woche(self.own, &rel, self.mensch.teamgeist);
+        self.ent_wochenbericht(&woche);
+        if (abs / 7) % 4 == 0 { self.ent_monatsbericht(); self.mentor_spezial(); self.mentor_vorschlaege(); }
+        // the academy once a calendar month (Fabian 30.11.)
+        let monat = |t: u32| crate::date::ymd(self.world.season, t).1;
+        if self.world.day < 7 || monat(self.world.day) != monat(self.world.day - 7) { self.akademie_bericht(); }
     }
     /// What a player's week says: a crisis comes as its own message (it needs a talk); a slump, the way back and a
     /// leap become lines of the weekly report.
@@ -671,18 +690,30 @@ impl Career {
         }
         zeilen
     }
-    /// One collected message per week for the squad (wochenlauf.melden): who went up and down in the overall, then the
-    /// slumps, comebacks and leaps. Nothing to say: no message.
+    /// One collected message per week for the first team: who went up and down in the rating shown (strength with swing),
+    /// each with the main reason, then the slumps, comebacks and leaps. The academy has its own report once a month.
     fn ent_wochenbericht(&mut self, woche: &[(usize, f32, i32, Vec<String>)]) {
+        let woche: Vec<&(usize, f32, i32, Vec<String>)> = woche.iter().filter(|x| x.0 == usize::MAX || self.world.players[x.0].youth == 0).collect();
+        // the change of the rating shown since the last review (the first one counts from this week's strength)
+        let mut delta: Vec<(usize, f32)> = vec![];
+        for x in woche.iter().filter(|x| x.0 != usize::MAX) {
+            let pl = &mut self.world.players[x.0];
+            let jetzt = pl.ovr + crate::world::form_zuschlag(pl);
+            delta.push((x.0, jetzt - if pl.ps.wo_wert > 0.0 { pl.ps.wo_wert } else { x.1 }));
+            pl.ps.wo_wert = jetzt;
+        }
         let pl = |p: usize| &self.world.players[p];
-        let mut auf: Vec<(usize, f32)> = woche.iter().filter(|x| x.0 != usize::MAX).map(|x| (x.0, pl(x.0).ovr - x.1)).filter(|x| x.1.round() >= 1.0).collect();
-        let mut ab: Vec<(usize, f32)> = woche.iter().filter(|x| x.0 != usize::MAX).map(|x| (x.0, pl(x.0).ovr - x.1)).filter(|x| x.1.round() <= -1.0).collect();
+        let mut auf: Vec<(usize, f32)> = delta.iter().copied().filter(|x| x.1.round() >= 1.0).collect();
+        let mut ab: Vec<(usize, f32)> = delta.iter().copied().filter(|x| x.1.round() <= -1.0).collect();
         auf.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         ab.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
         let werte: i32 = woche.iter().map(|x| x.2).sum();
         let zeilen: Vec<&String> = woche.iter().flat_map(|x| x.3.iter()).collect();
         if werte == 0 && auf.is_empty() && ab.is_empty() && zeilen.is_empty() { return; }
-        let liste = |v: &[(usize, f32)]| v.iter().take(5).map(|(p, d)| format!("{} {:+.0} ({:.0})", pl(*p).name, d, pl(*p).ovr)).collect::<Vec<_>>().join(", ");
+        let liste = |v: &[(usize, f32)]| v.iter().take(8).map(|(p, d)| {
+            let grund = pl(*p).ps.dyn_gruende.iter().rev().find(|g| g.2 * d > 0.0).map(|g| format!(", {}", crate::inhalt::t(&format!("ui.dyn.{}", g.1)))).unwrap_or_default();
+            format!("{} {:+.0} ({:.0}{grund})", pl(*p).name, d, pl(*p).ps.wo_wert)
+        }).collect::<Vec<_>>().join(", ");
         let mut body = vec![crate::tf!("ui.ent.woche.summe", format!("{werte:+}"))];
         if !auf.is_empty() { body.push(crate::tf!("ui.ent.woche.auf", liste(&auf))); }
         if !ab.is_empty() { body.push(crate::tf!("ui.ent.woche.ab", liste(&ab))); }
@@ -748,6 +779,7 @@ impl Career {
             let fa = crate::inhalt::t(&format!("faehigkeit.{}", NAMEN[i]));
             self.msg(1, crate::inhalt::t("med.vg.absender"), &crate::tf!("ui.ent.folge_titel", n), &crate::tf!("ui.ent.folge_text", n, tage, fa, verlust), Action::None);
             self.meldung_art(crate::pages::Art::Verletzung, vec![p]);
+            self.msg_sammeln(crate::id("folge"), Some(p), &n);
         }
     }
     /// Progress paths (entwicklung2.toml [[weg]]): learn a playing style (at most 1) or a special ability (at most 4) once the
@@ -792,6 +824,7 @@ impl Career {
                         let n = plm.name.clone();
                         self.msg(1, crate::inhalt::t("en3.absender"), &crate::tf!("ui.ent.weg_verloren_titel", n), &crate::tf!("ui.ent.weg_verloren_text", n, crate::inhalt::t(&format!("en2.weg.{id}"))), Action::None);
                         self.meldung_art(crate::pages::Art::Allgemein, vec![p]);
+                        self.msg_sammeln("weg_verloren", Some(p), &n);
                     }
                     continue;
                 }
@@ -838,6 +871,7 @@ impl Career {
             let (n, mn) = (self.world.players[p].name.clone(), self.world.players[mi].name.clone());
             self.msg(1, &mn, &crate::tf!("ui.ent.mentor_skill_titel", n), &crate::tf!("ui.ent.mentor_skill_text", mn, n, crate::pesdb::SKILLS[k].0), Action::None);
             self.meldung_art(crate::pages::Art::Talent, vec![p]);
+            self.msg_sammeln("mentor_skill", Some(p), &n);
         }
     }
 }
@@ -1057,5 +1091,62 @@ mod tests {
             if m.iter().any(|x| x == "arbeitstier") { arbeitstiere += 1; }
         }
         assert!(arbeitstiere > 0);
+    }
+    #[test]
+    fn tempo_und_junge_mit_einsatz() {
+        let x = |t, a, q| tempo_faktor(t, a, q, 85.0, 70.0);
+        assert!(x(0, 25.0, 0.5) < x(1, 25.0, 0.5) && x(1, 25.0, 0.5) < x(2, 25.0, 0.5) && x(2, 25.0, 0.5) < x(3, 25.0, 0.5));
+        assert!(x(1, 18.0, 1.0) > x(1, 18.0, 0.3) && x(1, 18.0, 1.0) > x(1, 25.0, 1.0));
+        assert_eq!(tempo_faktor(3, 18.0, 1.0, 80.0, 80.0), 1.0, "never faster beyond the potential");
+    }
+    /// The weekly review moves ratings both ways, with a reason, and stays near zero on average.
+    #[test]
+    fn wochenwertung_auf_und_ab() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let (mut auf, mut ab) = (0, 0);
+        for _ in 0..70 {
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            c.ultimatum = None;
+            c.end_day().unwrap();
+            let heute = c.abs();
+            for &p in &c.squad() { for g in c.world.players[p].ps.dyn_gruende.iter().filter(|g| g.0 + 1 == heute && g.1.starts_with("woche_")) { if g.2 > 0.0 { auf += 1 } else { ab += 1 } } }
+        }
+        assert!(auf >= 10 && ab >= 10, "auf {auf}, ab {ab}");
+        for p in c.world.players.iter() { for g in &p.ps.dyn_gruende { assert!(!crate::inhalt::t(&format!("ui.dyn.{}", g.1)).is_empty(), "{}", g.1); } }
+    }
+    /// Measuring run: CALCIOM_TEMPO=0..3 CALCIOM_SEED=n CALCIOM_SAISONS=5; mean strength per age band and the top 50 at every season's end.
+    #[test]
+    #[ignore]
+    fn entwicklung_messen() {
+        let env = |k: &str, d: u32| std::env::var(k).ok().and_then(|x| x.parse().ok()).unwrap_or(d);
+        let mut c = Career::new(crate::world::testwelt(env("CALCIOM_SEED", 7) as u64), 0, "Test");
+        c.tempo = env("CALCIOM_TEMPO", 1) as u8;
+        let zeigen = |c: &Career| {
+            let mut o: Vec<f32> = c.world.players.iter().filter(|p| p.team >= 0 && p.youth == 0).map(|p| p.ovr).collect();
+            o.sort_by(|a, b| b.partial_cmp(a).unwrap());
+            let band = |a: u8, b: u8| { let v: Vec<f32> = c.world.players.iter().filter(|p| p.team >= 0 && p.youth == 0 && (a..=b).contains(&p.age)).map(|p| p.ovr).collect(); v.iter().sum::<f32>() / v.len().max(1) as f32 };
+            let sq = c.squad();
+            eprintln!("S{} n {} alle {:.2} top50 {:.2} max {:.0} ueber90 {} | <=20 {:.1} 21-23 {:.1} 24-27 {:.1} 28-31 {:.1} 32+ {:.1} | eigen {:.1} zuschlag {:+.2} teamgeist {:.0}", c.world.season, o.len(), o.iter().sum::<f32>() / o.len() as f32,
+                o[..50].iter().sum::<f32>() / 50.0, o[0], o.iter().filter(|x| **x >= 90.0).count(), band(15, 20), band(21, 23), band(24, 27), band(28, 31), band(32, 45),
+                sq.iter().map(|&p| c.world.players[p].ovr).sum::<f32>() / sq.len() as f32, sq.iter().map(|&p| crate::world::form_zuschlag(&c.world.players[p])).sum::<f32>() / sq.len() as f32, c.mensch.teamgeist);
+        };
+        zeigen(&c);
+        let (mut jung, mut s0): (Vec<(usize, u32, f32)>, u32) = (vec![], u32::MAX);
+        let (mut wechsel, mut wochen, mut kopf) = (0, 0, 0);
+        for _ in 0..env("CALCIOM_SAISONS", 5) * crate::date::SEASON_DAYS {
+            if c.world.season != s0 { s0 = c.world.season; jung = (0..c.world.players.len()).filter(|&p| { let x = &c.world.players[p]; x.team >= 0 && x.youth == 0 && x.age <= 20 && x.pot >= x.ovr + 8.0 }).map(|p| (p, c.world.players[p].apps as u32, c.world.players[p].ovr)).collect(); }
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+            c.ultimatum = None;
+            c.fired = false;
+            if c.world.day + 1 == crate::date::SEASON_DAYS {
+                let f = |viel: bool| { let v: Vec<f32> = jung.iter().filter(|x| (c.world.players[x.0].apps >= 25) == viel && x.0 < c.world.players.len()).map(|x| c.world.players[x.0].ovr - x.2).collect(); (v.len(), v.iter().sum::<f32>() / v.len().max(1) as f32) };
+                eprintln!("   Talente bis 20: mit 25+ Einsätzen {:?}, sonst {:?}; Auf/Ab je Woche {:.1} von {:.0}", f(true), f(false), wechsel as f32 / wochen.max(1) as f32, kopf as f32 / wochen.max(1) as f32);
+                zeigen(&c);
+            }
+            let h = c.abs();
+            c.end_day().unwrap();
+            if crate::date::weekday(c.world.day) == 1 { wochen += 1; for &p in &c.squad() { kopf += 1; if c.world.players[p].ps.dyn_gruende.iter().any(|g| g.0 == h && g.1.starts_with("woche_")) { wechsel += 1; } } }
+        }
     }
 }

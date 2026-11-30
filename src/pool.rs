@@ -302,7 +302,7 @@ impl Career {
         // late goals against in the last five: the legs go
         for b in eigene.iter().rev().take(5) {
             let wir = if b.h == own { 0 } else { 1 };
-            d.spaete_gt += b.ev.iter().filter(|e| e.min >= 75 && ((e.kind == 0 && e.side != wir) || (e.kind == 1 && e.side == wir))).count() as u32;
+            d.spaete_gt += b.ev.iter().filter(|e| e.min >= 75 && e.kind <= 1 && e.side != wir).count() as u32;
         }
         if let Some(b) = eigene.last() {
             let wir = if b.h == own { 0u8 } else { 1 };

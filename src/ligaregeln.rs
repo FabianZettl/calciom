@@ -10,7 +10,7 @@ use std::sync::{Arc, OnceLock};
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Datei { #[serde(default)] pub standard: Standard, #[serde(default)] pub uefa: Uefa, #[serde(default)] pub land: Vec<Land> }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Standard { #[serde(default)] pub absteiger_nach_vereinen: Vec<Groesse>, pub runden: Option<usize>, #[serde(default)] pub zweite_mannschaften: Zweite }
+pub struct Standard { #[serde(default)] pub absteiger_nach_vereinen: Vec<Groesse>, pub runden: Option<usize>, #[serde(default)] pub gleichstand: Vec<String>, #[serde(default)] pub zweite_mannschaften: Zweite }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Groesse { pub ab_vereine: usize, pub absteiger: usize }
 #[derive(Deserialize, Default, Clone, Debug)]
@@ -47,6 +47,8 @@ pub struct Liga {
     pub aufsteiger_direkt: Option<usize>,
     pub absteiger_direkt: Option<usize>,
     pub sicher: Option<bool>,
+    /// Order of clubs level on points (diff, tore, siege, direkt_punkte, direkt_diff, direkt_tore).
+    pub gleichstand: Option<Vec<String>>,
     pub playoffs: Option<Playoffs>,
     pub relegation: Option<Relegation>,
     pub playout: Option<Playout>,
@@ -146,6 +148,51 @@ impl World {
         self.regel_liga(l).and_then(|g| g.absteiger_direkt)
             .unwrap_or_else(|| self.ligaregeln.standard.absteiger_nach_vereinen.iter().find(|s| n >= s.ab_vereine).map_or(0, |s| s.absteiger))
     }
+    /// The criteria for clubs level on points in this league (0.9); empty = goal difference, goals, as before.
+    pub fn gleichstand(&self, l: usize) -> &[String] {
+        if self.gleichstand_einfach { return &[]; }
+        self.regel_liga(l).and_then(|g| g.gleichstand.as_deref()).unwrap_or(&self.ligaregeln.standard.gleichstand)
+    }
+    /// Sorts rows level on everything before `krit`. Head-to-head counts between the clubs level when its first
+    /// criterion comes up (`direkt`), and only once all their matches against each other are played.
+    /// shortcut: deciding matches (Italy's title and relegation), away goals and fair play are not built.
+    fn gleichstand_ordnen(&self, rows: &mut [Row], krit: &[String], fx: &[(usize, usize, i32, i32)], direkt: Option<Vec<usize>>) {
+        if rows.len() < 2 { return; }
+        let Some(k) = krit.first() else { rows.sort_by_key(|r| self.clubs[r.club].id); return };
+        let satz = k.starts_with(crate::id("direkt")).then(|| direkt.unwrap_or_else(|| rows.iter().map(|r| r.club).collect()));
+        let wert = |r: &Row| -> i32 {
+            let Some(satz) = &satz else { return match k.as_str() { "diff" => r.gf - r.ga, "tore" => r.gf, "siege" => r.w as i32, _ => 0 } }; // roh
+            fx.iter().filter(|f| satz.contains(&f.0) && satz.contains(&f.1) && (f.0 == r.club || f.1 == r.club)).map(|f| {
+                let (g, gg) = if f.0 == r.club { (f.2, f.3) } else { (f.3, f.2) };
+                match k.as_str() { "direkt_punkte" => if g > gg { 3 } else { (g == gg) as i32 }, "direkt_diff" => g - gg, _ => g }
+            }).sum()
+        };
+        let offen = satz.as_ref().is_some_and(|s| fx.iter().any(|f| f.2 < 0 && s.contains(&f.0) && s.contains(&f.1)) || s.iter().any(|a| s.iter().any(|b| a < b && !fx.iter().any(|f| (f.0, f.1) == (*a, *b) || (f.0, f.1) == (*b, *a)))));
+        if offen { return self.gleichstand_ordnen(rows, &krit[1..], fx, satz); }
+        let mut paare: Vec<(i32, Row)> = rows.iter().map(|r| (wert(r), r.clone())).collect();
+        paare.sort_by_key(|x| std::cmp::Reverse(x.0));
+        let mut von = 0;
+        for i in 1..=paare.len() {
+            if i < paare.len() && paare[i].0 == paare[von].0 { continue; }
+            for j in von..i { rows[j] = paare[j].1.clone(); }
+            self.gleichstand_ordnen(&mut rows[von..i], &krit[1..], fx, satz.clone());
+            von = i;
+        }
+    }
+    /// The table in order: points, then the league's criteria for clubs level on points.
+    pub fn tabelle_ordnen(&self, l: usize, rows: &mut [Row], fx: &[(usize, usize, i32, i32)]) {
+        let krit = self.gleichstand(l);
+        rows.sort_by(|a, b| (b.pts, b.gf - b.ga, b.gf, self.clubs[a.club].id as i32 * -1).cmp(&(a.pts, a.gf - a.ga, a.gf, self.clubs[b.club].id as i32 * -1)));
+        // an imported table base hides the matches behind it: no head-to-head this season
+        let krit: Vec<String> = krit.iter().filter(|k| self.leagues[l].basis.is_empty() || !k.starts_with(crate::id("direkt"))).cloned().collect();
+        if krit.is_empty() { return; }
+        let mut von = 0;
+        for i in 1..=rows.len() {
+            if i < rows.len() && rows[i].pts == rows[von].pts { continue; }
+            if rows[von].p > 0 { self.gleichstand_ordnen(&mut rows[von..i], &krit, fx, None); }
+            von = i;
+        }
+    }
     pub fn regel(&self, l: usize) -> Regel {
         let g = self.regel_liga(l);
         let auf = g.and_then(|g| g.aufsteiger_direkt).unwrap_or_else(|| self.ueber_index(l).map_or(0, |u| self.ab_von(u)));
@@ -195,7 +242,37 @@ impl World {
         let n = self.leagues[l].teams.len();
         let no_winter = ["England", "Schottland", "Türkei"].contains(&self.leagues[l].land.as_str()); // roh
         if n < 2 { return vec![]; }
-        World::match_days(a + b + self.endrunde_tage(l), n <= 18 && !no_winter)
+        let runden = a + b + self.endrunde_tage(l);
+        let e = self.anstoss_eintrag(l);
+        let tag = |k: &str| e.as_ref().and_then(|e| e.get(k)).and_then(|v| v.as_str()).and_then(tag_lesen);
+        let pause = match (tag("pause_von"), tag("pause_bis")) { (Some(x), Some(y)) => Some((x, y)), _ => (e.is_none() && n <= 18 && !no_winter).then_some(crate::world::WINTER_BREAK) };
+        World::match_days_in(runden, tag(crate::id("start")).unwrap_or(crate::world::LEAGUE_START), tag(crate::id("ende")).unwrap_or(crate::world::LEAGUE_END), pause, &self.pausen())
+    }
+    /// A real fixture list from a data pack (spielplan.json), read for the pack's season only; test builds read none, so
+    /// the local data repo next to this one does not change their worlds.
+    pub fn spielplan_laden(&mut self) {
+        if cfg!(test) { return; }
+        if let Some(p) = crate::pakete::echt("spielplan.json") { self.spielplan_setzen(&p); }
+    }
+    pub fn spielplan_setzen(&mut self, text: &str) {
+        self.echter_plan = serde_json::from_str::<PlanDatei>(text).ok().and_then(|d| {
+            let p: Vec<(u32, u32)> = d.laenderspielpausen.iter().map(|x| (x[0], x[1])).collect();
+            let saison = d.saison.checked_sub(crate::date::START_YEAR as u32)?;
+            Some(PlanTage { saison, pausen: p.try_into().ok()?, europa: d.europa, ligen: d.ligen })
+        }).filter(|p| p.saison == self.season && p.europa.len() == 3 && p.europa.iter().all(|e| e.len() == 10));
+    }
+    /// This league's real fixtures, when the pack has it with exactly these clubs (else None: the own plan). A match
+    /// without a time gets one from the league's pattern with the others (zeit 0).
+    fn spielplan_echt(&self, l: usize) -> Option<Vec<Fixture>> {
+        let p = self.echter_plan.as_ref().filter(|p| p.saison == self.season)?;
+        let lg = &self.leagues[l];
+        let nr: std::collections::HashMap<u32, usize> = lg.teams.iter().map(|&t| (self.clubs[t].id, t)).collect();
+        let liga = p.ligen.iter().find(|x| x.land == lg.land && x.stufe == lg.stufe)?;
+        let fx: Option<Vec<Fixture>> = liga.spiele.iter().map(|(day, z, h, a)| Some(Fixture { day: *day, h: *nr.get(h)?, a: *nr.get(a)?, hg: -1, ag: -1, zeit: if z.is_empty() { 0 } else { zeit_lesen(z) } })).collect();
+        let fx = fx?;
+        let paare: std::collections::HashSet<(usize, usize)> = fx.iter().map(|f| (f.h, f.a)).collect();
+        let n = nr.len();
+        (paare.len() == n * (n - 1) && fx.len() == paare.len() && paare.iter().all(|(h, a)| h != a) && fx.iter().all(|f| f.day < crate::date::SEASON_DAYS - 30)).then_some(fx)
     }
     /// The season's fixtures: `runden` round robins (home and away alternate per round robin), or up to the split.
     pub fn make_fixtures(&mut self, l: usize) {
@@ -207,6 +284,7 @@ impl World {
         let days = self.spieltage(l);
         let basis = self.runden_plan(l).0;
         let mut fx: Vec<Fixture> = rundenplan(&ts, basis).into_iter().map(|(rd, h, a)| Fixture { day: days[rd], h, a, hg: -1, ag: -1, zeit: 0 }).collect();
+        if let Some(echt) = self.spielplan_echt(l) { fx = echt; }
         self.leagues[l].fixtures = fx;
         self.leagues[l].gruppen.clear();
         self.leagues[l].meister = None;
@@ -575,6 +653,94 @@ mod tests {
         assert_eq!(super::zeit_text(20 * 60 + 30), "20:30");
     }
 
+    /// Fabian 30.11.: a tidy calendar. Every league with an entry: few midweek rounds, the strongest match of a Bundesliga
+    /// weekend in the top slot, the last day at one time, nobody on two days in a row.
+    #[test]
+    fn kalender_ordentlich() {
+        let mut w = crate::world::testwelt(7);
+        for l in 0..w.leagues.len() { w.make_fixtures(l); w.anstoss_verteilen(l); }
+        let zeigen = std::env::var("CALCIOM_ZEIGEN").is_ok();
+        let (mut bl, mut ohne) = (false, vec![]);
+        for l in 0..w.leagues.len() {
+            let lg = &w.leagues[l];
+            if w.anstoss_eintrag(l).is_none() { ohne.push(format!("{} {}", lg.land, lg.stufe)); continue; }
+            let mut tage: std::collections::HashMap<usize, Vec<u32>> = Default::default();
+            for f in &lg.fixtures { assert!(f.zeit > 0); for c in [f.h, f.a] { tage.entry(c).or_default().push(f.day); } }
+            let (mut eng, mut spiele) = (0, 0);
+            for v in tage.values_mut() { v.sort_unstable(); spiele += v.len(); eng += v.windows(2).filter(|x| x[1] < x[0] + 2).count(); }
+            let woche = lg.fixtures.iter().filter(|f| (1..=3).contains(&crate::date::weekday(f.day))).count() as f32 / lg.fixtures.len().max(1) as f32;
+            if zeigen { let x = |v: Option<&crate::world::Fixture>| v.map_or(String::new(), |f| crate::date::short(0, f.day)); eprintln!("{} {} ({} Spiele, {} bis {}): unter der Woche {:.0} %, eng {eng}", lg.land, lg.stufe, lg.fixtures.len(), x(lg.fixtures.first()), x(lg.fixtures.last()), woche * 100.0); }
+            assert!(eng * 200 <= spiele, "{} {}: {eng} of {spiele} on consecutive days", lg.land, lg.stufe);
+            if lg.land == "Deutschland" && lg.stufe == 1 {
+                bl = true;
+                assert!(woche < 0.12, "Bundesliga midweek {woche}");
+                let letzte: Vec<_> = lg.fixtures.iter().filter(|f| f.day == lg.fixtures.last().unwrap().day).collect();
+                assert!(letzte.len() == lg.teams.len() / 2 && letzte.iter().all(|f| f.zeit == 15 * 60 + 30), "last day together");
+                let top: Vec<_> = lg.fixtures.iter().filter(|f| crate::date::weekday(f.day) == 5 && f.zeit == 18 * 60 + 30).collect();
+                assert!(top.len() >= 25, "a top match most weekends: {}", top.len());
+                let st = |f: &crate::world::Fixture| w.club(f.h).level + w.club(f.a).level;
+                let alle = lg.fixtures.iter().map(st).sum::<f32>() / lg.fixtures.len() as f32;
+                assert!(top.iter().map(|f| st(f)).sum::<f32>() / top.len() as f32 > alle + 1.0, "the strongest pairing plays at 18:30");
+                for &c in &lg.teams { assert!(top.iter().filter(|f| f.h == c || f.a == c).count() <= 14, "nobody always plays the top match"); }
+                assert!(lg.fixtures.iter().filter(|f| crate::date::weekday(f.day) == 5 && f.zeit == 15 * 60 + 30).count() > 100);
+            }
+        }
+        if zeigen { eprintln!("ohne Eintrag: {ohne:?}"); }
+        assert!(bl);
+    }
+    /// A pack's fixture list: taken for a league with exactly these clubs in its season, else the own plan.
+    #[test]
+    fn spielplan_aus_paket() {
+        let mut w = crate::world::testwelt(3);
+        let l = w.leagues.iter().position(|x| x.land == "Deutschland" && x.stufe == 1).unwrap();
+        let t = w.leagues[l].teams.clone();
+        let spiele: Vec<serde_json::Value> = super::rundenplan(&t, 2 * (t.len() - 1)).into_iter().map(|(r, h, a)| serde_json::json!([28 + 7 * r as u32, if r == 0 { "19:17" } else { "" }, w.clubs[h].id, w.clubs[a].id])).collect();
+        let datei = |spiele: &[serde_json::Value], saison: u32| serde_json::json!({"saison": saison, "laenderspielpausen": [[51, 57], [58, 66], [100, 108], [233, 241]], "europa": vec![vec![40; 10]; 3], "ligen": [{"land": "Deutschland", "stufe": 1, "spiele": spiele}]}).to_string();
+        w.spielplan_setzen(&datei(&spiele, 2026));
+        assert_eq!(w.pausen()[0], (51, 57));
+        w.make_fixtures(l);
+        w.anstoss_verteilen(l);
+        let fx = &w.leagues[l].fixtures;
+        assert_eq!(fx.len(), spiele.len());
+        assert_eq!(fx.iter().filter(|f| f.day == 28 && f.zeit == 19 * 60 + 17).count(), t.len() / 2, "the pack's own time stays");
+        assert!(fx.iter().all(|f| f.zeit > 0), "matches without a time get one");
+        // a list that does not fit the league: the own plan, no crash
+        w.spielplan_setzen(&datei(&spiele[1..], 2026));
+        w.make_fixtures(l);
+        assert_eq!(w.leagues[l].fixtures.len(), spiele.len());
+        for kaputt in ["", "{}", &datei(&spiele, 2025)] { w.spielplan_setzen(kaputt); assert!(w.echter_plan.is_none()); }
+        // the next season is CalcioM's own again
+        w.spielplan_setzen(&datei(&spiele, 2026));
+        w.season = 1;
+        assert_eq!(w.pausen(), crate::world::INTL_BREAKS);
+    }
+    /// Checks a pack's real list: CALCIOM_SPIELPLAN=<spielplan.json>; which leagues take it, and who plays on consecutive days.
+    #[test]
+    #[ignore]
+    fn spielplan_pruefen() {
+        let text = std::fs::read_to_string(std::env::var("CALCIOM_SPIELPLAN").unwrap()).unwrap();
+        let mut w = crate::world::testwelt(7);
+        w.spielplan_setzen(&text);
+        let p = w.echter_plan.clone().expect("the list reads");
+        w.cups.clear();
+        for l in 0..w.leagues.len() { w.make_fixtures(l); }
+        w.setup_cups(None);
+        for x in &p.ligen {
+            let l = w.leagues.iter().position(|g| g.land == x.land && g.stufe == x.stufe).unwrap();
+            let fx = &w.leagues[l].fixtures;
+            let erstes = &x.spiele[0];
+            assert!(w.spielplan_echt(l).is_some() && fx.len() == x.spiele.len(), "{} {}", x.land, x.stufe);
+            assert!(fx.iter().any(|f| w.clubs[f.h].id == erstes.2 && w.clubs[f.a].id == erstes.3 && f.day.abs_diff(erstes.0) <= 2));
+            let busy: std::collections::HashSet<(usize, u32)> = w.cups.iter().flat_map(|c| c.fx.iter().flat_map(|y| [(y.f.h, y.f.day), (y.f.a, y.f.day)])).collect();
+            let (mut gleich, mut neben, mut pause) = (0, 0, 0);
+            for f in fx { for c in [f.h, f.a] { gleich += busy.contains(&(c, f.day)) as u32; neben += (busy.contains(&(c, f.day + 1)) || busy.contains(&(c, f.day.saturating_sub(1)))) as u32; } pause += w.pausen().iter().any(|(a, b)| f.day >= *a && f.day <= *b) as u32; }
+            let mut t: std::collections::HashMap<usize, Vec<u32>> = Default::default();
+            for f in fx { for c in [f.h, f.a] { t.entry(c).or_default().push(f.day); } }
+            let eng: usize = t.values_mut().map(|v| { v.sort_unstable(); v.windows(2).filter(|x| x[1] < x[0] + 2).count() }).sum();
+            eprintln!("P {} {}: {} Spiele, am Pokaltag {gleich}, Tag daneben {neben}, in Pausen {pause}, Liga an Folgetagen {eng}", x.land, x.stufe, fx.len());
+        }
+        for c in w.cups.iter().filter(|c| (1..=3).contains(&c.kind)) { let mut d: Vec<String> = c.fx.iter().map(|x| crate::date::short(0, x.f.day)).collect(); d.dedup(); eprintln!("P {} {:?}", c.name, d); }
+    }
     #[test]
     fn heim_und_auswaerts_wechseln_sich_ab() {
         // no club plays more than two home or two away matches in a row in a double round robin
@@ -697,6 +863,49 @@ mod tests {
         assert_eq!(w.leagues[b].fixtures.len(), 240 + 30 + 30 + 12, "Doppelrunde in jeder Gruppe");
         assert!(w.leagues[b].fixtures[240..].iter().all(|f| g.iter().any(|x| x.contains(&f.h) && x.contains(&f.a))), "nur innerhalb der Gruppen");
         assert_eq!(nachher[..6].iter().map(|r| r.club).collect::<std::collections::HashSet<_>>(), g[0].iter().copied().collect(), "die Meisterrunde steht oben");
+    }
+    /// Level on points (0.9): head-to-head first in Spain and Italy once all its matches are played, goal difference in
+    /// England; three clubs level, the live score, an imported base, the switch.
+    #[test]
+    fn gleichstand_nach_ligaregel() {
+        let mut w = welt();
+        let l = liga(&w, "FL_062_LEAGUE");
+        let t: Vec<usize> = w.leagues[l].teams.iter().copied().take(3).collect();
+        let (a, b, d) = (t[0], t[1], t[2]);
+        let f = |h, a, hg, ag| crate::world::Fixture { day: 1, h, a, hg, ag, zeit: 0 };
+        let reihe = |w: &World| -> Vec<usize> { w.table(l).iter().map(|r| r.club).filter(|c| t.contains(c)).collect() };
+        w.day = 1;
+        w.leagues[l].basis.clear();
+        // a and b both 3 points from each other, b far ahead on goal difference through d
+        w.leagues[l].fixtures = vec![f(a, b, 2, 0), f(b, a, 1, 0), f(b, d, 5, 0), f(d, a, 0, 1)];
+        als(&mut w, l, "Spanien", 1, None);
+        assert_eq!(w.gleichstand(l)[0], "direkt_punkte");
+        assert_eq!(reihe(&w), vec![a, b, d], "a 2:0 and 0:1 against b");
+        als(&mut w, l, "England", 1, None);
+        assert_eq!(reihe(&w), vec![b, a, d], "goal difference in England");
+        als(&mut w, l, "Spanien", 1, None);
+        w.gleichstand_einfach = true;
+        assert_eq!(reihe(&w), vec![b, a, d], "switched off: as before");
+        w.gleichstand_einfach = false;
+        // the second meeting still open: goal difference for now
+        w.leagues[l].fixtures = vec![f(a, b, 1, 0), f(b, a, -1, -1), f(b, d, 5, 0)];
+        assert_eq!(reihe(&w), vec![b, a, d]);
+        // at the live score of that match: level on points again, all played
+        assert_eq!(w.table_live(l, &[(b, a, 0, 0)]).iter().map(|r| r.club).filter(|c| t.contains(c)).next(), Some(a));
+        // three level: the mini table of all three, b out on its goal difference there
+        w.leagues[l].fixtures = vec![f(a, b, 3, 0), f(b, a, 0, 0), f(b, d, 2, 0), f(d, b, 0, 0), f(d, a, 1, 0), f(a, d, 0, 0)];
+        assert_eq!(reihe(&w), vec![a, b, d], "5 points each: +2, -1, -1; b by its goals overall");
+        // an imported base hides the matches: goal difference
+        w.leagues[l].fixtures = vec![f(a, b, 2, 0), f(b, a, 1, 0), f(b, d, 5, 0), f(d, a, 0, 1)];
+        w.leagues[l].basis = vec![(d, [1, 0, 0, 1, 0, 1, 0])];
+        assert_eq!(reihe(&w), vec![b, a, d]);
+    }
+    #[test]
+    fn gleichstand_nur_bekannte_kriterien() {
+        let d = eingebaut();
+        let ok = ["diff", "tore", "siege", "direkt_punkte", "direkt_diff", "direkt_tore"];
+        assert!(!d.standard.gleichstand.is_empty());
+        for k in d.land.iter().flat_map(|x| &x.liga).filter_map(|l| l.gleichstand.as_ref()).chain([&d.standard.gleichstand]).flatten() { assert!(ok.contains(&k.as_str()), "{k}"); }
     }
     #[test]
     fn liga_ohne_eintrag_bekommt_den_standard() {
@@ -821,6 +1030,15 @@ mod tests {
 
 // ---------------------------------------------------------------- kick-off days and times (assets/regeln/anstoss.toml)
 fn zeit_lesen(s: &str) -> u16 { let mut t = s.split(':'); let h: u16 = t.next().and_then(|x| x.parse().ok()).unwrap_or(15); let m: u16 = t.next().and_then(|x| x.parse().ok()).unwrap_or(30); h * 60 + m }
+/// The file spielplan.json of a pack and what the world keeps of it for its season.
+#[derive(serde::Deserialize)]
+struct PlanDatei { saison: u32, laenderspielpausen: Vec<[u32; 2]>, europa: Vec<Vec<u32>>, ligen: Vec<PlanLiga> }
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+pub struct PlanLiga { pub land: String, pub stufe: u8, pub spiele: Vec<(u32, String, u32, u32)> }
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+pub struct PlanTage { pub saison: u32, pub pausen: [(u32, u32); 4], pub europa: Vec<Vec<u32>>, pub ligen: Vec<PlanLiga> }
+/// "MM-DD" as a day of the season (day 0 = 1 August).
+fn tag_lesen(s: &str) -> Option<u32> { let (m, d) = s.split_once('-')?; let z: (u32, u32) = (m.parse().ok()?, d.parse().ok()?); (0..crate::date::SEASON_DAYS).find(|&t| { let x = crate::date::ymd(0, t); (x.1, x.2) == z }) }
 /// "HH:MM" of a kick-off (0 = not set: an old save, shown as "15:30").
 pub fn zeit_text(z: u16) -> String { let z = if z == 0 { 15 * 60 + 30 } else { z }; format!("{:02}:{:02}", z / 60, z % 60) }
 /// Kick-off of a cup match by the kind of competition and the day.
@@ -850,9 +1068,18 @@ impl World {
         let pokal: std::collections::HashSet<(usize, u32)> = self.cups.iter().flat_map(|c| c.fx.iter().flat_map(|x| [(x.f.h, x.f.day), (x.f.a, x.f.day)])).collect();
         for l in 0..self.leagues.len() { self.anstoss_mit(l, &pokal); }
     }
+    /// The league's entry in anstoss.toml.
+    fn anstoss_eintrag(&self, l: usize) -> Option<serde_json::Value> {
+        let lg = &self.leagues[l];
+        crate::regeln::wert_oder("anstoss", "liga")?.as_array()?.iter().find(|e| e["land"].as_str() == Some(lg.land.as_str()) && e["stufe"].as_u64() == Some(lg.stufe as u64)).cloned()
+    }
     fn anstoss_mit(&mut self, l: usize, pokal: &std::collections::HashSet<(usize, u32)>) {
-        let (land, stufe) = (self.leagues[l].land.clone(), self.leagues[l].stufe);
-        let eintrag = crate::regeln::wert_oder("anstoss", "liga").and_then(|v| v.as_array().cloned()).unwrap_or_default().into_iter().find(|e| e["land"].as_str() == Some(land.as_str()) && e["stufe"].as_u64() == Some(stufe as u64));
+        let eintrag = self.anstoss_eintrag(l);
+        // days already taken by this league's matches with a time (a split's second part, the round before)
+        let mut belegt: std::collections::HashSet<(usize, u32)> = self.leagues[l].fixtures.iter().filter(|f| f.zeit > 0).flat_map(|f| [(f.h, f.day), (f.a, f.day)]).collect();
+        let mut tops: std::collections::HashMap<usize, u32> = Default::default();
+        let schluss = eintrag.as_ref().and_then(|e| e.get("schluss")).and_then(|v| v.as_str()).map(zeit_lesen);
+        let letzter = self.leagues[l].fixtures.iter().map(|f| f.day).max();
         let slots = |art: &str| -> Vec<(i32, u16, u32)> {
             let v = eintrag.as_ref().and_then(|e| e[art].as_array().cloned()).or_else(|| crate::regeln::wert_oder("anstoss", &format!("standard.{art}")).and_then(|v| v.as_array().cloned())).unwrap_or_default();
             v.iter().filter_map(|x| { let t: Vec<&str> = x.as_str()?.split(':').collect(); Some((t.first()?.parse().ok()?, zeit_lesen(&format!("{}:{}", t.get(1)?, t.get(2)?)), t.get(3).and_then(|g| g.parse().ok()).unwrap_or(1))) }).collect()
@@ -867,19 +1094,41 @@ impl World {
         for d in tage {
             let liste = if crate::date::weekday(d) >= 4 { &wochenende } else { &woche };
             if liste.is_empty() { continue; }
+            let mut idx: Vec<usize> = (0..self.leagues[l].fixtures.len()).filter(|&i| self.leagues[l].fixtures[i].day == d && self.leagues[l].fixtures[i].zeit == 0).collect();
+            // the last match day: everybody at the same time
+            if let (Some(z), true) = (schluss, Some(d) == letzter && crate::date::weekday(d) == 5) {
+                for i in idx { let f = &mut self.leagues[l].fixtures[i]; f.zeit = z; belegt.insert((f.h, d)); belegt.insert((f.a, d)); }
+                continue;
+            }
+            // a fixed shuffle per round, so nobody always plays on Friday; the strongest pairing first, it gets the top slot
+            let los = |f: &Fixture| ((f.h as u64 * 7919 + f.a as u64 * 104_729 + d as u64 * 31) ^ 0x9e37).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 20;
+            idx.sort_by_key(|&i| los(&self.leagues[l].fixtures[i]));
+            // not the same club every week: each top slot a club had counts against it
+            let staerke = |i: usize| { let f = &self.leagues[l].fixtures[i]; let hatte = |c: usize| *tops.get(&c).unwrap_or(&0) as f32; self.club(f.h).level + self.club(f.a).level - 2.5 * (hatte(f.h) + hatte(f.a)) };
+            let topspiel = idx.iter().copied().max_by(|&x, &y| staerke(x).total_cmp(&staerke(y)));
             let gesamt: u32 = liste.iter().map(|s| s.2).sum::<u32>().max(1);
-            let idx: Vec<usize> = (0..self.leagues[l].fixtures.len()).filter(|&i| self.leagues[l].fixtures[i].day == d && self.leagues[l].fixtures[i].zeit == 0).collect();
             let n = idx.len().max(1) as u32;
-            for (k, i) in idx.into_iter().enumerate() {
-                // the k-th match takes the slot where k/n falls in the cumulated weights
-                let ziel = k as u32 * gesamt / n;
-                let mut summe = 0;
-                let mut s = liste.iter().find(|s| { summe += s.2; ziel < summe }).copied().unwrap_or(liste[0]);
+            // the slots of this round, in proportion to the weights; `top` first when the league names one
+            let mut plaetze: Vec<(i32, u16, u32)> = (0..n).map(|k| { let ziel = k * gesamt / n; let mut summe = 0; liste.iter().find(|s| { summe += s.2; ziel < summe }).copied().unwrap_or(liste[0]) }).collect();
+            let top = eintrag.as_ref().and_then(|e| e.get("top")).and_then(|v| v.as_str()).filter(|_| crate::date::weekday(d) >= 4).and_then(|t| { let x: Vec<&str> = t.splitn(2, ':').collect(); Some((x.first()?.parse::<i32>().ok()?, zeit_lesen(x.get(1)?))) });
+            if let (Some(t), Some(i)) = (top, topspiel) {
+                { let f = &self.leagues[l].fixtures[i]; for c in [f.h, f.a] { *tops.entry(c).or_default() += 1; } }
+                idx.retain(|&x| x != i);
+                idx.insert(0, i);
+                if let Some(p) = plaetze.iter().position(|s| (s.0, s.1) == t) { let s = plaetze.remove(p); plaetze.insert(0, s); }
+            }
+            let tag = |s: &(i32, u16, u32)| (d as i64 + s.0 as i64).max(1) as u32;
+            for i in idx {
                 let (h, a) = (self.leagues[l].fixtures[i].h, self.leagues[l].fixtures[i].a);
-                let tag = |s: &(i32, u16, u32)| (d as i64 + s.0 as i64).max(1) as u32;
-                if !frei(h, a, tag(&s)) { if let Some(x) = liste.iter().find(|x| frei(h, a, tag(x))) { s = *x; } else { s = (0, s.1, 1); } }
+                // own slot order first, then any other day of the round; never within a day of another match of either club
+                let ok = |t: u32, b: &std::collections::HashSet<(usize, u32)>| frei(h, a, t) && ![h, a].iter().any(|&c| (t.saturating_sub(1)..=t + 1).any(|e| b.contains(&(c, e))));
+                let p = plaetze.iter().position(|s| ok(tag(s), &belegt));
+                let s = match p { Some(p) => plaetze.remove(p), None => { if !plaetze.is_empty() { plaetze.pop(); } liste.iter().find(|x| ok(tag(x), &belegt)).copied().unwrap_or((0, liste[0].1, 1)) } };
+                let t = tag(&s);
+                belegt.insert((h, t));
+                belegt.insert((a, t));
                 let f = &mut self.leagues[l].fixtures[i];
-                f.day = (d as i64 + s.0 as i64).max(1) as u32;
+                f.day = t;
                 f.zeit = s.1;
             }
         }

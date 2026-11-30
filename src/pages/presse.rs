@@ -98,13 +98,13 @@ fn artikel_karte(ui: &mut Ui, r: Rect, n: &News, medium: &str, gross: bool) {
 fn webblog(ui: &mut Ui, v: &mut View, c: &mut Career, y0: f32) {
     let alle = c.feed.clone();
     let mut liste: Vec<(News, String)> = vec![];
-    for n in alle { if c.nachricht_relevant(&n.head) { let m = if n.medium.is_empty() { c.medium_fuer(&n.head, &n.text).to_string() } else { n.medium.clone() }; liste.push((n, m)); } }
+    for n in alle { if c.artikel_relevant(&n) { let m = if n.medium.is_empty() { c.medium_fuer(&n.head, &n.text).to_string() } else { n.medium.clone() }; liste.push((n, m)); } }
     let filter = [crate::id("alle"), crate::id("transfer"), crate::id("eigen"), crate::id("liga")];
     let fl: Vec<&str> = filter.iter().map(|f| crate::inhalt::t(&format!("ui.blog.filter.{f}"))).collect();
     if let Some(k) = ui.segment(Rect::new(x0() + 4.0, y0, 520.0, 32.0), &fl, v.blog_filter as usize) { v.blog_filter = k as u8; v.scrolls.clear(); }
     let own = c.club().name.clone();
     let liga: Vec<String> = c.world.leagues[c.league()].teams.iter().map(|&t| c.world.clubs[t].name.clone()).collect();
-    liste.retain(|(n, m)| match v.blog_filter { 1 => matches!(m.as_str(), "transfermarkt" | "bild" | "sun") || m.starts_with("datenportal|") || m.starts_with("boulevard|") || m.starts_with("tabloid_en|") || n.head.contains("Gerücht"), 2 => n.head.contains(&own) || n.text.contains(&own), 3 => liga.iter().any(|l| n.head.contains(l.as_str())), _ => true });
+    liste.retain(|(n, m)| match v.blog_filter { 1 => matches!(m.as_str(), "transfermarkt" | "bild" | "sun") || m.starts_with("datenportal|") || m.starts_with("boulevard|") || m.starts_with("tabloid_en|") || n.head.contains("Gerücht"), 2 => n.betrifft(c.own, &own) || n.text.contains(&own), 3 => liga.iter().any(|l| n.head.contains(l.as_str())), _ => true });
     let y = y0 + 44.0;
     let hw = cbreite() * 0.66;
     let sw = cbreite() - hw - 14.0;
@@ -124,7 +124,7 @@ fn webblog(ui: &mut Ui, v: &mut View, c: &mut Career, y0: f32) {
     let r1 = Rect::new(sx, y, sw, 230.0);
     ui.card_titled(r1, crate::inhalt::t("ui.blog.meistgelesen"), Theme::akzent());
     let mut top: Vec<&(News, String)> = liste.iter().collect();
-    top.sort_by_key(|(n, _)| std::cmp::Reverse((n.head.contains(&own) as u8, n.day)));
+    top.sort_by_key(|(n, _)| std::cmp::Reverse((n.betrifft(c.own, &own) as u8, n.day)));
     for (k, (n, m)) in top.iter().take(5).enumerate() {
         let ty = r1.y + 62.0 + k as f32 * 33.0;
         ui.title(&format!("{}", k + 1), r1.x + 14.0, ty + 4.0, 22.0, Theme::akzent());

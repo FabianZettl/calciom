@@ -18,13 +18,13 @@ pub struct Trikot {
     pub textur: Option<Quelle>,
 }
 
-/// The kit folder of a team, from map.txt.
+/// The kit folder of a team, from map.txt; with several lines for one team the last counts, as in kits.lua.
 fn team_ordner(kits: &Path, team: u32) -> Option<PathBuf> {
     let map = std::fs::read_to_string(kits.join("map.txt")).ok()?;
-    let pfad = map.lines().find_map(|z| {
+    let pfad = map.lines().filter_map(|z| {
         let (id, p) = z.split('#').next()?.split_once(',')?;
         (id.trim().parse::<u32>().ok()? == team).then(|| p.trim().trim_matches('"').to_string())
-    })?;
+    }).last()?;
     teil_pfad(kits, &pfad)
 }
 /// "a\\b" under `base`, each part found regardless of case (the files come from Windows).
@@ -160,7 +160,7 @@ mod tests {
             std::fs::write(t.join(d).join("config.txt"), format!("KitFile=k1\nShirtColor1={farbe}   ; Hemd\nShortsColor=#ffffff\n")).unwrap();
         }
         std::fs::write(t.join("p1/k1.ftex"), b"FTEX").unwrap();
-        std::fs::write(k.join("map.txt"), "# Karte\n7, \"Liga\\Verein\"\n").unwrap();
+        std::fs::write(k.join("map.txt"), "# Karte\n7, \"Alt\\Verein\"\n7, \"Liga\\Verein\"\n").unwrap();
         // BOM, CRLF, comments, a folder that is missing, a section
         std::fs::write(t.join("order.ini"), "\u{feff}p1\r\np2 ; zweites\r\np9\r\n\r\n[uefa]\r\nuefa\\p1-uefa\r\n").unwrap();
         let v = trikots(&s, 7);

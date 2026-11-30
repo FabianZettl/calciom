@@ -330,7 +330,7 @@ impl Career {
             }
         }
         let text = if eigene.is_empty() { crate::inhalt::t("ui.preis.keine_eigenen").to_string() } else { crate::tf!("ui.preis.eigene_nominiert", eigene.join(", ")) };
-        self.news(crate::inhalt::t(titel), &text);
+        if eigene.is_empty() { self.news(crate::inhalt::t(titel), &text); } else { self.news_eigen(crate::inhalt::t(titel), &text); }
         if !eigene.is_empty() { self.msg(0, crate::inhalt::t("ui.preis.absender"), crate::inhalt::t(titel), &text, Action::None); }
     }
     fn preisnacht(&mut self, kats: &[&str], season: u32, titel: &str) {
@@ -346,7 +346,7 @@ impl Career {
             let club = if spieler { self.world.players[w].team.max(0) as usize } else { w };
             let name = crate::inhalt::t(&format!("ui.gala.{kat}")).to_string();
             let text = crate::tf!("ui.gala.text", wer.clone(), self.world.clubs[club].name.clone(), name.clone());
-            self.news(&crate::tf!("ui.gala.news", name.clone(), wer), &text);
+            self.news_verein(club, &crate::tf!("ui.gala.news", name.clone(), wer), &text);
             if club == self.own || *kat == "ballon" || *kat == "best_spieler" { self.feiern.push(crate::meilensteine::Feier { art: "gala".into(), titel: name, text, spieler: spieler.then_some(w), club: Some(club), stimmen: vec![], ..Default::default() }); } // roh
         }
         self.msg(0, crate::inhalt::t("ui.preis.absender"), crate::inhalt::t(titel), crate::inhalt::t("ui.preis.nacht_text"), Action::None);

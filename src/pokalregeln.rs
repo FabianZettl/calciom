@@ -190,7 +190,8 @@ impl World {
         let mut n = 0;
         for r in &runden { slot.push(n); n += if r.gruppen > 0 { r.spiele.max(1) } else { 1 }; }
         // comp.py cup_days: Tuesdays between day 24 and 296 outside the breaks, spread, the final on the last one
-        let tue: Vec<u32> = (24..=296).filter(|d| d % 7 == 3 && !INTL_BREAKS.iter().any(|(a, b)| d >= a && d <= b)).collect();
+        let pausen = self.pausen();
+        let tue: Vec<u32> = (24..=296).filter(|d| d % 7 == 3 && !pausen.iter().any(|(a, b)| d >= a && d <= b)).collect();
         let n = n.max((teams.len() as f32).log2().ceil() as usize) + 1; // one spare day for a play-in round
         let mut days: Vec<u32> = if n > 1 { (0..n - 1).map(|i| tue[i * (tue.len() - 2) / (n - 1).max(1)]).collect() } else { vec![] };
         days.push(*tue.last().unwrap());

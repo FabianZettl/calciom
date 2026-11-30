@@ -11,7 +11,7 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 /// QA-1: the test guard must also protect the game folder that really exists on this computer
-/// (Fabian's prefix is sp-football-life-2027, fl27::PREFIX still says -2026). Only checks, writes nothing.
+/// (Fabian's prefix is sp-football-life-2027). Only checks, writes nothing.
 #[test]
 fn wache_schuetzt_echten_spielordner() {
     let echt = Path::new(crate::id("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/QA/x.bin"));
@@ -21,7 +21,6 @@ fn wache_schuetzt_echten_spielordner() {
 /// QA-2: when writing the career database fails before the backup of this write was made,
 /// pesdb_schreiben must leave Player.bin and PlayerAssignment.bin as they were, not put an older backup back.
 #[test]
-#[ignore = "QA-2 offen: Rückrollen nimmt eine ältere Sicherung"]
 fn pesdb_schreiben_rollt_nicht_auf_alte_sicherung_zurueck() {
     let k = tmp(crate::id("rueckrollen"));
     let pesdb = fl27::karriere_pesdb(&k);

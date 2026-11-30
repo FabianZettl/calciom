@@ -163,7 +163,7 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let art_t = crate::wirtschaft::sponsor_de_t()[art as usize];
                 match laufend.get(k) {
                     Some(sp) => {
-                        ui.text_semi(&ui.fit(&format!("{art_t}: {}", sp.name), 16.0, r.w * 0.55 - einzug), r.x + 18.0 + einzug, yy, 16.0, Theme::text());
+                        ui.text_semi(&ui.fit(&format!("{art_t}: {}", sp.name), 16.0, r.w * 0.4 - einzug), r.x + 18.0 + einzug, yy, 16.0, Theme::text());
                         ui.text_right(&crate::tf!("ui.pages.im_jahr_bis_bonus_bei", money(sp.jahr), date::season_label(sp.bis), money(sp.bonus)), r.x + r.w - 18.0, yy, 13.0, Theme::text2());
                     }
                     None => {
@@ -185,17 +185,32 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(&format!("{}: {}", crate::wirtschaft::sponsor_de_t()[sp.art as usize], sp.name), r2.x + 14.0, yy, 18.0, Theme::text());
             ui.text(&crate::tf!("ui.pages.im_jahr_bis_noch_tage", money(sp.jahr), date::season_label(sp.bis), sp.frist.saturating_sub(abs)), r2.x + 14.0, yy + 24.0, 15.0, Theme::text2());
             if ui.button(Rect::new(r2.x + r2.w - 150.0, yy - 14.0, 136.0, 32.0), crate::inhalt::t("lb.aktion.annehmen"), false) { match c.sponsor_annehmen(i) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.vertrag_unterschrieben"), true), Err(e) => v.toast(&e, false) } break; }
-            // one try to get more: the chance as a word; a no withdraws the offer (vorgaenge.py)
+            // the talks (Fabian: sliders like with contracts): sum, years, bonus, and the sponsor's mood as a word and a bar
             if !sp.versucht {
-                let mut weg = false;
-                for (k, a) in crate::wirtschaftsvorgaenge::AUFSCHLAG.into_iter().enumerate() {
-                    let ch = c.sponsor_chance(i, a);
-                    let br = Rect::new(r2.x + r2.w - 14.0 - (2 - k) as f32 * 236.0, yy + 36.0, 226.0, 28.0);
-                    if ui.button(br, &crate::tf!("sb.mehr", a, crate::wirtschaftsvorgaenge::aussicht(ch)), false) {
-                        match c.sponsor_verhandeln(i, a) { Ok((ja, t)) => { v.toast(&t, ja); weg = !ja; } Err(e) => v.toast(&e, false) }
+                let mut w = c.sponsor_wunsch(i);
+                let bw = (r2.w - 56.0) / 3.0;
+                let summe = sp.jahr * (1.0 + w.0 as f64 / 100.0);
+                for (k, (titel, wert, lo, hi, farbe)) in [(crate::inhalt::t("ui.sponsor.regler.summe"), money(summe), -20, 60, Theme::gold()), (crate::inhalt::t("ui.sponsor.regler.jahre"), w.1.to_string(), 1, 5, Theme::akzent()), (crate::inhalt::t("ui.sponsor.regler.bonus"), money(summe * w.2 as f64 / 100.0), 0, 60, Theme::gut())].into_iter().enumerate() {
+                    let x = r2.x + 14.0 + k as f32 * (bw + 14.0);
+                    draw_circle(x + 5.0, yy + 47.0, 5.0, farbe);
+                    ui.text(titel, x + 16.0, yy + 52.0, 13.0, Theme::text2());
+                    ui.text_right(&wert, x + bw, yy + 52.0, 14.0, Theme::text());
+                    let alt = [w.0, w.1 as i32, w.2][k];
+                    if let Some(n) = ui.slider(Rect::new(x, yy + 60.0, bw, 22.0), alt, lo, hi) {
+                        match k { 0 => w.0 = n, 1 => w.1 = n as u32, _ => w.2 = n }
+                        if n != alt { c.wi.angebote[i].wunsch = w; }
                     }
                 }
-                if weg { break; }
+                let ch = c.sponsor_wunsch_chance(i);
+                let farbe = if ch >= 60.0 { Theme::gut() } else if ch >= 30.0 { Theme::achtung() } else { Theme::problem() };
+                ui.bar(r2.x + 14.0, yy + 98.0, bw, 10.0, ch as f32 / 100.0, farbe);
+                ui.text(&format!("{} · {}", crate::wirtschaftsvorgaenge::aussicht(ch), crate::tf!("ui.sponsor.versuche", crate::regeln::f("vereinswelt", "sponsor.runden") as u32 - sp.runde as u32)), r2.x + 14.0 + bw + 14.0, yy + 108.0, 14.0, Theme::text2());
+                if ui.button_gold(Rect::new(r2.x + r2.w - 150.0, yy + 88.0, 136.0, 30.0), crate::inhalt::t("ui.sponsor.vorschlagen")) {
+                    let n = c.wi.angebote.len();
+                    match c.sponsor_vorschlagen(i) { Ok((ja, txt)) => v.toast(&txt, ja), Err(e) => v.toast(&e, false) }
+                    if c.wi.angebote.len() != n { break; }
+                }
+                yy += 66.0;
             } else { ui.text_right(crate::inhalt::t("sb.nachverhandelt"), r2.x + r2.w - 14.0, yy + 56.0, 14.0, Theme::gedaempft()); }
             yy += 90.0;
         }

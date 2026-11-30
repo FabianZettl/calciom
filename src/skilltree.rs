@@ -320,6 +320,7 @@ impl Career {
                         pl.st.log.push((abs, text.clone(), 0));
                         let co = self.co_name.clone();
                         self.msg(0, &co, &crate::tf!("ui.st.gelernt_titel", n, s), &text, Action::Report { pid: p });
+                        self.msg_sammeln(crate::id("gelernt"), Some(p), &n);
                     }
                 } else { self.world.players[p].st.lernziel = Some((kid, t, seit)); }
             }
@@ -334,6 +335,7 @@ impl Career {
                     pl.st.log.push((abs, text.clone(), 0));
                     let co = self.co_name.clone();
                     self.msg(0, &co, &crate::tf!("ui.st.pos_titel", n), &text, Action::Report { pid: p });
+                    self.msg_sammeln(crate::id("position"), Some(p), &n);
                 }
             }
         }

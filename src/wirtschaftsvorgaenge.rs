@@ -149,6 +149,51 @@ impl Career {
         }
     }
 
+    /// The proposal on the sliders, at first the sponsor's own terms.
+    pub fn sponsor_wunsch(&self, i: usize) -> (i32, u32, i32) {
+        let Some(s) = self.wi.angebote.get(i) else { return (0, 1, 0) };
+        if s.wunsch.1 > 0 { return s.wunsch; }
+        (0, (s.bis + 1).saturating_sub(self.world.season).clamp(1, 5), ((s.bonus / s.jahr.max(1.0)) * 100.0).round() as i32)
+    }
+    /// Chance in percent that the sponsor signs the proposal: sum and bonus count together (the bonus half, it is paid only
+    /// with the season goal); a longer tie than offered pleases him a little, a shorter one costs.
+    pub fn sponsor_wunsch_chance(&self, i: usize) -> f64 {
+        let Some(s) = self.wi.angebote.get(i) else { return 0.0 };
+        let (p, jahre, b) = self.sponsor_wunsch(i);
+        let markt = v(&format!("sponsor.{}", crate::wirtschaft::SPONSOR_ARTEN[s.art as usize])) * (1.0 + v("sponsor.je_ruf") * self.kraft()) * self.skala(); // roh
+        let alt = s.jahr + 0.5 * s.bonus;
+        let neu = s.jahr * (1.0 + p as f64 / 100.0) * (1.0 + 0.5 * b as f64 / 100.0);
+        let angeboten = (s.bis + 1).saturating_sub(self.world.season) as f64;
+        // better for him than his own offer, or the same: he signs
+        let laufzeit = (jahre as f64 - angeboten) * v("sponsor.je_jahr_laenger");
+        if neu <= alt * 1.001 && laufzeit >= 0.0 { return 100.0; }
+        let verh = neu / (1.0 + 0.5 * v("sponsor.bonus_anteil")) / markt.max(1.0);
+        let cv = stueck(verh, &[(0.9, 92.0), (1.1, 65.0), (1.3, 30.0), (1.6, 6.0), (2.0, 0.0)]) + laufzeit + (self.media as f64 - 50.0) * 0.2 + (self.fans_eff() as f64 - 50.0) * 0.1;
+        cv.clamp(0.0, 100.0).round()
+    }
+    /// Puts the proposal to the sponsor: he agrees (the offer takes the new terms), or a round is lost; after the last
+    /// round, or at a demand out of all proportion, he leaves.
+    pub fn sponsor_vorschlagen(&mut self, i: usize) -> Result<(bool, String), String> {
+        let Some(s) = self.wi.angebote.get(i).cloned() else { return Err(t("ui.wirtschaft.das_angebot_gibt_es_nicht").into()) };
+        if s.versucht { return Err(t("sb.nachverhandelt").into()); }
+        let (p, jahre, b) = self.sponsor_wunsch(i);
+        let c = self.sponsor_wunsch_chance(i);
+        if wurf(&format!("sponsor|{}|{}|{}|{p}|{jahre}|{b}|{}", s.name, s.art, s.frist, s.runde)) < c { // roh
+            let neu = if p == 0 { s.jahr } else { runden(s.jahr * (1.0 + p as f64 / 100.0), 10_000.0) };
+            let season = self.world.season;
+            let o = &mut self.wi.angebote[i];
+            (o.jahr, o.bonus, o.bis, o.versucht) = (neu, runden(neu * b as f64 / 100.0, 1_000.0), season + jahre - 1, true);
+            return Ok((true, crate::tf!("wv.sponsor.ergebnis.verhandelt_ja", s.name, money(neu))));
+        }
+        let runde = s.runde + 1;
+        if c < v("sponsor.abbruch_unter") || runde as f64 >= v("sponsor.runden") {
+            self.wi.angebote.remove(i);
+            return Ok((false, crate::tf!("wv.sponsor.ergebnis.verhandelt_nein", s.name)));
+        }
+        self.wi.angebote[i].runde = runde;
+        Ok((false, crate::tf!("ui.sponsor.abgelehnt", s.name, v("sponsor.runden") as u32 - runde as u32)))
+    }
+
     // ---------- 3. merchandise
     fn wv_trikot(&mut self) {
         let (_, m, _) = crate::date::ymd(self.world.season, self.world.day);
@@ -430,6 +475,27 @@ mod tests {
             (true, _) => { assert!(c.wi.angebote[0].jahr > alt); assert!(c.sponsor_verhandeln(0, 10).is_err(), "only one try"); }
             (false, _) => assert_eq!(c.wi.angebote.len(), n - 1),
         }
+    }
+    /// The talks with sliders: his own terms are signed at once, greed costs rounds and in the end the sponsor.
+    #[test]
+    fn sponsor_mit_reglern_verhandeln() {
+        let mut c = karriere();
+        c.wi.vertraege.clear();
+        c.wi.angebot_monat = u32::MAX;
+        c.wirtschaft_monat();
+        assert_eq!(c.sponsor_wunsch_chance(0), 100.0, "his own terms");
+        let w = c.sponsor_wunsch(0);
+        let ch = |c: &mut Career, x: (i32, u32, i32)| { c.wi.angebote[0].wunsch = x; c.sponsor_wunsch_chance(0) };
+        assert!(ch(&mut c, (10, w.1, w.2)) >= ch(&mut c, (30, w.1, w.2)), "more money, less chance");
+        assert!(ch(&mut c, (20, w.1, 0)) >= ch(&mut c, (20, w.1, 60)), "more bonus, less chance");
+        assert!(ch(&mut c, (20, 5, w.2)) >= ch(&mut c, (20, 1, w.2)), "a longer tie pleases him");
+        c.wi.angebote[0].wunsch = (60, 1, 60);
+        let (name, n) = (c.wi.angebote[0].name.clone(), c.wi.angebote.len());
+        for _ in 0..3 { if c.wi.angebote.first().is_some_and(|o| o.name == name && !o.versucht) { c.sponsor_vorschlagen(0).unwrap(); } }
+        assert!(c.wi.angebote.len() == n - 1 || c.wi.angebote[0].versucht, "three rounds at most");
+        c.wi.angebote[0].wunsch = (0, 0, 0);
+        let (jahr, bis) = (c.wi.angebote[0].jahr, c.wi.angebote[0].bis);
+        if !c.wi.angebote[0].versucht { assert!(c.sponsor_vorschlagen(0).unwrap().0); assert_eq!((c.wi.angebote[0].jahr, c.wi.angebote[0].bis), (jahr, bis)); assert!(c.sponsor_vorschlagen(0).is_err()); }
     }
     #[test]
     fn protest_und_bericht() {

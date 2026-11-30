@@ -107,7 +107,7 @@ impl Career {
                 self.moral_wirkung(p, kf("week.morale"), 0, crate::inhalt::t("ui.ehrung.elf_der_woche"));
                 if k("week.dg_steps").as_array().map_or(false, |a| a.iter().any(|x| x.as_u64() == Some(n as u64))) {
                     let name = self.world.players[p].name.clone();
-                    self.news(&titel("dg_news", &[(crate::id("name"), name.clone())]), &crate::tf!("ui.ehrung.dauergast", name, n));
+                    self.news_eigen(&titel("dg_news", &[(crate::id("name"), name.clone())]), &crate::tf!("ui.ehrung.dauergast", name, n));
                 }
             }
         }
@@ -240,7 +240,7 @@ impl Career {
             let cn = self.world.clubs[club.min(self.world.clubs.len() - 1)].name.clone();
             let titel = crate::inhalt::t(&format!("ui.gala.{kat}")).to_string();
             let text = crate::tf!("ui.gala.text", n.clone(), cn.clone(), titel.clone());
-            self.news(&crate::tf!("ui.gala.news", titel.clone(), n), &text);
+            self.news_verein(club, &crate::tf!("ui.gala.news", titel.clone(), n), &text);
             // a card for everyone, a bigger moment when it is one of ours
             if club == self.own || kat == "ballon" { self.feiern.push(crate::meilensteine::Feier { art: "gala".into(), titel, text, spieler: Some(p), club: Some(club), stimmen: vec![], ..Default::default() }); } // roh
         }

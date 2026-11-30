@@ -265,7 +265,7 @@ impl World {
     /// The first day of an international break: every nation with enough players nominates and plays two matches.
     /// Returns per own-club-relevant player what happened: (player, first call-up, called up, dropped, injured days, goals).
     pub fn laenderspielfenster(&mut self, day: u32) -> Vec<(usize, bool, bool, bool, u16, u16)> {
-        if !INTL_BREAKS.iter().any(|(a, _)| *a == day) { return vec![]; }
+        if !self.pausen().iter().any(|(a, _)| *a == day) { return vec![]; }
         let mut out: Vec<(usize, bool, bool, bool, u16, u16)> = vec![];
         let (nats, mut staerke) = self.nominieren(&mut out, true);
         self.laenderspiele_im_fenster(day, &nats, &mut staerke, &mut out);
@@ -309,7 +309,7 @@ impl World {
     }
     fn laenderspiele_im_fenster(&mut self, day: u32, nats: &[u16], staerke: &mut Vec<(u16, f32)>, out: &mut Vec<(usize, bool, bool, bool, u16, u16)>) {
         // the Nations League in the autumn windows (Fabian 24.11., Teil 4): UEFA nations play their group's matchdays
-        let fenster = INTL_BREAKS.iter().position(|(a, _)| *a == day).unwrap_or(9);
+        let fenster = self.pausen().iter().position(|(a, _)| *a == day).unwrap_or(9);
         let st: std::collections::HashMap<u16, f32> = staerke.iter().copied().collect();
         if fenster == 0 && (self.nl_saison != self.season + 1 || self.nl.is_empty()) { self.nl_auslosen(nats); }
         let mut in_nl: Vec<u16> = vec![];
@@ -448,7 +448,7 @@ impl crate::game::Career {
                 zeilen.push(z);
                 let m = &mut self.world.players[p].morale;
                 *m = (*m + if erst { 5.0 } else { 2.0 }).min(95.0);
-                if erst { self.news(&crate::tf!("ui.nt.erst_titel", n.clone(), land.clone()), &crate::tf!("ui.nt.erst_text", n, land)); }
+                if erst { self.news_sammeln("n_nominiert", self.own, Some(p), &n, &[], &crate::tf!("ui.nt.erst_titel", n.clone(), land.clone()), &crate::tf!("ui.nt.erst_text", n, land)); }
             } else if raus {
                 zeilen.push(crate::tf!("ui.nt.zeile.raus", n, land));
                 let m = &mut self.world.players[p].morale;

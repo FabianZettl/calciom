@@ -145,6 +145,7 @@ impl Career {
                     let text = format!("{}\n\n{}", crate::tf!("ui.game.hat_sich_verletzt_er_faellt", n, iname, tage), t("bg.entscheidung.verl_rueckfall"));
                     self.msg(1, t("med.vg.absender"), &crate::tf!("ui.game.verletzung", n), &text, Action::None);
                     self.meldung_art(crate::pages::Art::Verletzung, vec![p]);
+                    if !self.schwerer_ausfall(p) { self.msg_sammeln(crate::id("verletzung"), Some(p), &n); }
                 }
             }
         }

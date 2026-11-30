@@ -2,6 +2,8 @@
 # Slot "Tag:HH:MM:Gewicht": Tag relativ zum Spieltag-Samstag (-1 Freitag, 0 Samstag, 1 Sonntag, 2 Montag) oder bei
 # Wochentags-Spieltagen relativ zum Mittwoch (-1 Dienstag, 0 Mittwoch, 1 Donnerstag). Die Spiele eines Spieltags werden
 # im Verhältnis der Gewichte auf die Slots verteilt. Ohne Eintrag gilt [standard]. Startwerte, änderbar.
+# start/ende: erster und letzter Samstag der Saison ("MM-DD"), pause_von/pause_bis: Winterpause, top: Termin des stärksten Spiels,
+# schluss: gemeinsame Anstoßzeit am letzten Spieltag. Saisontermine der acht großen Ligen nach dem Kalender 2026/27.
 
 [standard]
 wochenende = ["0:15:30:5", "1:15:30:4"]
@@ -10,78 +12,398 @@ woche = ["-1:20:30:1", "0:20:30:1"]
 [[liga]]
 land = "Deutschland"
 stufe = 1
+start = "08-29"
+ende = "05-22"
+pause_von = "12-20"
+pause_bis = "01-08"
 wochenende = ["-1:20:30:1", "0:15:30:5", "0:18:30:1", "1:15:30:1", "1:17:30:1"]
-woche = ["-1:18:30:3", "-1:20:30:1", "0:18:30:4", "0:20:30:1"]
+woche = ["-1:18:30:2", "-1:20:30:2", "0:18:30:3", "0:20:30:2"]
+top = "0:18:30"
+schluss = "15:30"
 
 [[liga]]
 land = "Deutschland"
 stufe = 2
-wochenende = ["-1:18:30:2", "0:13:00:3", "1:13:30:3", "0:20:30:1"]
+start = "08-08"
+ende = "05-22"
+pause_von = "12-21"
+pause_bis = "01-15"
+wochenende = ["-1:18:30:2", "0:13:00:3", "0:20:30:1", "1:13:30:3"]
+woche = ["-1:18:30:4", "0:18:30:4", "0:20:30:1"]
+top = "0:20:30"
+schluss = "15:30"
 
 [[liga]]
 land = "Deutschland"
 stufe = 3
-wochenende = ["-1:19:00:1", "0:14:00:7", "1:13:30:1", "1:16:30:1"]
+start = "08-01"
+ende = "05-22"
+pause_von = "12-21"
+pause_bis = "01-15"
+wochenende = ["-1:19:00:1", "0:14:00:6", "0:16:30:1", "1:13:30:1", "1:16:30:1"]
+woche = ["-1:19:00:5", "0:19:00:5"]
+schluss = "13:30"
 
 [[liga]]
 land = "England"
 stufe = 1
-wochenende = ["0:12:30:1", "0:15:00:5", "0:17:30:1", "1:14:00:2", "1:16:30:1"]
-woche = ["-1:19:45:4", "0:20:00:6"]
+start = "08-22"
+ende = "05-29"
+wochenende = ["-1:20:00:1", "0:12:30:1", "0:15:00:4", "0:17:30:1", "1:14:00:2", "1:16:30:1"]
+woche = ["-1:19:30:3", "0:19:30:3", "0:20:00:3", "1:20:00:1"]
+top = "1:16:30"
+schluss = "16:00"
 
 [[liga]]
 land = "England"
 stufe = 2
-wochenende = ["-1:20:00:1", "0:12:30:1", "0:15:00:10"]
-woche = ["-1:19:45:8", "0:20:00:4"]
+start = "08-15"
+ende = "05-01"
+wochenende = ["-1:20:00:1", "0:12:30:3", "0:15:00:8"]
+woche = ["-1:19:45:8", "0:19:45:4"]
+schluss = "12:30"
 
 [[liga]]
 land = "England"
 stufe = 3
-wochenende = ["0:15:00:12"]
+start = "08-15"
+ende = "05-01"
+wochenende = ["0:12:30:2", "0:15:00:10"]
 woche = ["-1:19:45:12"]
+schluss = "15:00"
+
+[[liga]]
+land = "England"
+stufe = 4
+start = "08-15"
+ende = "05-01"
+wochenende = ["0:12:30:1", "0:15:00:11"]
+woche = ["-1:19:45:12"]
+schluss = "15:00"
 
 [[liga]]
 land = "Spanien"
 stufe = 1
+start = "08-15"
+ende = "05-29"
+pause_von = "12-22"
+pause_bis = "01-01"
 wochenende = ["-1:21:00:1", "0:14:00:1", "0:16:15:1", "0:18:30:1", "0:21:00:1", "1:14:00:1", "1:16:15:1", "1:18:30:1", "1:21:00:1", "2:21:00:1"]
-woche = ["-1:19:00:3", "-1:21:30:2", "0:19:00:3", "0:21:30:2"]
+woche = ["-1:19:00:2", "-1:21:30:2", "0:19:00:2", "0:21:30:2", "1:21:00:2"]
+top = "1:21:00"
+
+[[liga]]
+land = "Spanien"
+stufe = 2
+start = "08-15"
+ende = "05-29"
+pause_von = "12-22"
+pause_bis = "01-01"
+wochenende = ["-1:20:30:1", "0:14:00:1", "0:16:15:2", "0:18:30:2", "0:21:00:1", "1:14:00:1", "1:16:15:1", "1:18:30:1", "2:20:30:1"]
+woche = ["-1:19:00:3", "-1:21:00:3", "0:19:00:3", "0:21:00:2"]
 
 [[liga]]
 land = "Italien"
 stufe = 1
+start = "08-22"
+ende = "05-29"
+pause_von = "12-25"
+pause_bis = "01-01"
 wochenende = ["-1:20:45:1", "0:15:00:1", "0:18:00:1", "0:20:45:1", "1:12:30:1", "1:15:00:2", "1:18:00:1", "1:20:45:1", "2:20:45:1"]
 woche = ["-1:18:30:2", "-1:20:45:3", "0:18:30:2", "0:20:45:3"]
+top = "1:20:45"
+
+[[liga]]
+land = "Italien"
+stufe = 2
+start = "08-22"
+ende = "05-15"
+pause_von = "12-28"
+pause_bis = "01-08"
+wochenende = ["-1:20:30:1", "0:15:00:6", "0:17:15:1", "1:15:00:1", "1:17:15:1"]
+woche = ["-1:20:30:10"]
+schluss = "15:00"
 
 [[liga]]
 land = "Frankreich"
 stufe = 1
-wochenende = ["-1:20:45:1", "0:17:00:1", "0:19:00:1", "0:21:05:1", "1:15:00:3", "1:17:15:1", "1:20:45:1"]
+start = "08-22"
+ende = "05-29"
+pause_von = "12-20"
+pause_bis = "01-01"
+wochenende = ["-1:20:45:1", "0:17:15:1", "0:20:45:2", "1:15:00:1", "1:17:15:3", "1:20:45:1"]
+woche = ["0:19:00:5", "0:21:05:4"]
+top = "1:20:45"
+schluss = "21:00"
+
+[[liga]]
+land = "Frankreich"
+stufe = 2
+start = "08-08"
+ende = "05-15"
+pause_von = "12-20"
+pause_bis = "01-08"
+wochenende = ["-1:20:00:6", "0:14:00:1", "0:20:00:1", "2:20:45:1"]
+woche = ["-1:20:30:9"]
+schluss = "20:00"
 
 [[liga]]
 land = "Niederlande"
 stufe = 1
+start = "08-08"
+ende = "05-22"
+pause_von = "12-22"
+pause_bis = "01-07"
 wochenende = ["-1:20:00:1", "0:16:30:1", "0:18:45:1", "0:20:00:1", "0:21:00:1", "1:12:15:1", "1:14:30:2", "1:16:45:1"]
+woche = ["-1:18:45:3", "0:18:45:3", "0:21:00:3"]
+schluss = "14:30"
+
+[[liga]]
+land = "Niederlande"
+stufe = 2
+start = "08-08"
+ende = "05-01"
+pause_von = "12-22"
+pause_bis = "01-07"
+wochenende = ["-1:20:00:7", "1:14:30:1"]
+woche = ["-1:20:00:8"]
+schluss = "20:00"
 
 [[liga]]
 land = "Portugal"
 stufe = 1
-wochenende = ["-1:20:15:1", "0:15:30:1", "0:18:00:1", "0:20:30:1", "1:15:30:2", "1:18:00:1", "1:20:30:1", "2:20:15:1"]
+start = "08-08"
+ende = "05-15"
+wochenende = ["-1:20:15:1", "0:15:30:1", "0:18:00:1", "0:20:30:1", "1:15:30:1", "1:18:00:2", "1:20:30:1", "2:20:15:1"]
+woche = ["-1:19:00:4", "0:20:45:5"]
+top = "1:20:30"
 
 [[liga]]
-land = "Schottland"
-stufe = 1
-wochenende = ["0:15:00:4", "1:12:00:1", "1:15:00:1"]
-
-[[liga]]
-land = "Türkei"
-stufe = 1
-wochenende = ["-1:20:00:1", "0:14:30:1", "0:17:00:1", "0:20:00:2", "1:14:30:1", "1:17:00:1", "1:20:00:2", "2:20:00:1"]
+land = "Portugal"
+stufe = 2
+start = "08-08"
+ende = "05-15"
+wochenende = ["0:11:00:2", "0:14:00:2", "0:15:30:1", "1:11:00:2", "1:15:30:1", "2:18:00:1"]
+woche = ["0:18:00:9"]
 
 [[liga]]
 land = "Belgien"
 stufe = 1
-wochenende = ["-1:20:45:1", "0:16:15:1", "0:18:45:1", "0:21:00:1", "1:13:30:1", "1:16:00:1", "1:18:30:1", "1:20:30:1"]
+ende = "05-22"
+pause_von = "12-28"
+pause_bis = "01-15"
+wochenende = ["-1:20:45:1", "0:16:00:1", "0:18:15:1", "0:20:45:2", "1:13:30:1", "1:16:00:1", "1:18:30:1", "1:19:15:1"]
+woche = ["-1:20:30:4", "0:20:30:5"]
+
+[[liga]]
+land = "Schottland"
+stufe = 1
+start = "08-01"
+ende = "05-15"
+wochenende = ["0:15:00:4", "0:17:30:1", "1:12:00:1"]
+woche = ["-1:19:45:2", "0:19:45:4"]
+
+[[liga]]
+land = "Türkei"
+stufe = 1
+start = "08-15"
+ende = "05-15"
+pause_von = "12-28"
+pause_bis = "01-08"
+wochenende = ["-1:20:00:1", "0:14:30:1", "0:17:00:1", "0:20:00:2", "1:14:30:1", "1:17:00:1", "1:20:00:1", "2:20:00:1"]
+woche = ["-1:20:00:4", "0:20:00:5"]
+top = "1:20:00"
+
+[[liga]]
+land = "Türkei"
+stufe = 2
+start = "08-15"
+ende = "05-08"
+pause_von = "12-28"
+pause_bis = "01-08"
+wochenende = ["-1:20:00:1", "0:13:30:2", "0:16:00:2", "0:19:00:1", "1:13:30:2", "1:16:00:1", "1:19:00:1"]
+woche = ["0:17:00:10"]
+
+[[liga]]
+land = "Griechenland"
+stufe = 1
+start = "08-22"
+ende = "05-15"
+pause_von = "12-24"
+pause_bis = "01-02"
+wochenende = ["0:17:00:1", "0:19:30:1", "0:20:00:1", "1:16:00:1", "1:18:00:1", "1:20:30:1", "2:19:30:1"]
+woche = ["0:18:00:4", "0:20:00:3"]
+
+[[liga]]
+land = "Russland"
+stufe = 1
+pause_von = "12-10"
+pause_bis = "02-26"
+wochenende = ["0:13:30:1", "0:16:00:2", "0:18:30:1", "1:13:30:1", "1:16:00:2", "1:18:30:1"]
+woche = ["0:18:00:4", "0:20:00:4"]
+schluss = "16:00"
+
+[[liga]]
+land = "Dänemark"
+stufe = 1
+pause_von = "12-10"
+pause_bis = "02-12"
+wochenende = ["-1:19:00:1", "0:16:00:1", "1:12:00:1", "1:14:00:1", "1:16:00:1", "2:19:00:1"]
+woche = ["0:19:00:6"]
+
+[[liga]]
+land = "Österreich"
+stufe = 1
+start = "08-01"
+ende = "05-22"
+pause_von = "12-15"
+pause_bis = "02-05"
+wochenende = ["0:17:00:3", "0:19:30:1", "1:14:30:1", "1:17:00:1"]
+woche = ["0:18:30:4", "0:20:30:2"]
+top = "0:19:30"
+
+[[liga]]
+land = "Schweiz"
+stufe = 1
+start = "08-01"
+ende = "05-22"
+pause_von = "12-21"
+pause_bis = "01-15"
+wochenende = ["0:18:00:2", "0:20:30:1", "1:14:15:1", "1:16:30:2"]
+woche = ["0:20:30:6"]
+
+[[liga]]
+land = "Kroatien"
+stufe = 1
+start = "08-01"
+ende = "05-22"
+pause_von = "12-21"
+pause_bis = "01-22"
+wochenende = ["-1:18:00:1", "0:17:00:1", "0:19:15:1", "1:17:00:1", "1:19:15:1"]
+woche = ["0:18:00:5"]
+
+[[liga]]
+land = "Tschechien"
+stufe = 1
+start = "08-01"
+ende = "05-22"
+pause_von = "12-15"
+pause_bis = "01-29"
+wochenende = ["0:15:00:4", "0:18:00:1", "1:15:00:2", "1:18:30:1"]
+woche = ["0:17:30:8"]
+
+[[liga]]
+land = "Norwegen"
+stufe = 1
+wochenende = ["0:16:00:1", "0:18:00:1", "1:17:00:5", "1:19:15:1"]
+woche = ["0:18:00:5", "0:20:00:3"]
+schluss = "17:00"
+
+[[liga]]
+land = "Schweden"
+stufe = 1
+wochenende = ["0:15:00:2", "0:17:30:1", "1:14:00:2", "1:16:30:2", "2:19:00:1"]
+woche = ["0:19:00:8"]
+schluss = "15:00"
+
+[[liga]]
+land = "Island"
+stufe = 1
+wochenende = ["0:14:00:2", "1:17:00:1", "1:19:15:2", "2:19:15:1"]
+woche = ["0:19:15:6"]
+
+[[liga]]
+land = "Irland"
+stufe = 1
+wochenende = ["-1:19:45:5"]
+woche = ["-1:19:45:1", "2:19:45:4"]
+
+[[liga]]
+land = "Brasilien"
+stufe = 1
+wochenende = ["0:16:00:1", "0:18:30:2", "0:21:00:1", "1:11:00:1", "1:16:00:2", "1:18:30:2", "1:20:30:1"]
+woche = ["0:19:00:3", "0:21:30:4", "1:19:30:3"]
+schluss = "16:00"
+
+[[liga]]
+land = "Brasilien"
+stufe = 2
+wochenende = ["-1:19:00:1", "0:16:00:2", "0:18:30:2", "0:20:30:1", "1:16:00:2", "1:18:30:2"]
+woche = ["-1:19:00:4", "0:21:35:6"]
+
+[[liga]]
+land = "Argentinien"
+stufe = 1
+wochenende = ["-1:20:00:3", "0:17:00:3", "0:19:15:3", "0:21:30:2", "1:17:00:2", "1:19:15:2"]
+woche = ["-1:20:00:7", "0:21:30:8"]
+
+[[liga]]
+land = "Chile"
+stufe = 1
+wochenende = ["0:12:30:1", "0:15:00:2", "0:18:00:1", "1:12:30:1", "1:15:00:2", "1:17:30:1"]
+woche = ["0:19:00:8"]
+
+[[liga]]
+land = "Kolumbien"
+stufe = 1
+wochenende = ["-1:20:00:1", "0:16:00:1", "0:18:10:2", "0:20:20:2", "1:16:00:1", "1:18:10:2", "1:20:20:1"]
+woche = ["0:18:00:5", "0:20:10:5"]
+
+[[liga]]
+land = "Ecuador"
+stufe = 1
+wochenende = ["-1:19:00:1", "0:15:00:1", "0:17:30:2", "0:20:00:1", "1:15:00:1", "1:17:30:1", "2:19:00:1"]
+woche = ["0:19:00:8"]
+
+[[liga]]
+land = "USA"
+stufe = 1
+wochenende = ["0:19:30:11", "0:20:30:2", "1:16:30:1", "1:19:00:1"]
+woche = ["0:19:30:15"]
+
+[[liga]]
+land = "Mexiko"
+stufe = 1
+wochenende = ["-1:19:00:1", "-1:21:00:1", "0:17:00:2", "0:19:00:1", "0:21:00:2", "1:12:00:1", "1:18:00:1"]
+woche = ["-1:19:00:3", "-1:21:00:2", "0:19:00:2", "0:21:00:2"]
+
+[[liga]]
+land = "Japan"
+stufe = 1
+wochenende = ["0:14:00:5", "0:16:00:1", "0:19:00:2", "1:14:00:2"]
+woche = ["0:19:00:10"]
+schluss = "14:00"
+
+[[liga]]
+land = "China"
+stufe = 1
+wochenende = ["-1:19:35:2", "0:15:30:1", "0:19:35:2", "1:19:35:3"]
+woche = ["0:19:35:8"]
+schluss = "15:30"
+
+[[liga]]
+land = "Saudi-Arabien"
+stufe = 1
+start = "08-15"
+ende = "05-22"
+wochenende = ["-2:18:00:1", "-2:21:00:2", "-1:18:00:1", "-1:21:00:2", "0:18:00:1", "0:21:00:2"]
+woche = ["-1:18:00:3", "-1:21:00:2", "0:21:00:4"]
+
+[[liga]]
+land = "Katar"
+stufe = 1
+start = "08-15"
+ende = "05-01"
+wochenende = ["-2:17:30:1", "-2:19:45:2", "-1:17:30:1", "-1:19:45:2"]
+woche = ["0:17:30:3", "0:19:45:3"]
+
+[[liga]]
+land = "VAE"
+stufe = 1
+start = "08-15"
+ende = "05-15"
+wochenende = ["-1:17:45:1", "-1:20:30:2", "0:17:45:1", "0:20:30:2", "1:20:30:1"]
+woche = ["0:17:45:3", "0:20:30:4"]
 
 # Pokale nach Art (cups.rs kind): 1 Champions League, 2 Europa League, 3 Conference League, 0 nationaler Pokal
 # (Wochenende/Woche/Finale), 4 Meisterrunde, 5 Play-offs, 6 Testspiele.

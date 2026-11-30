@@ -310,14 +310,14 @@ pub fn pruefen(welt: &Path) -> Result<(), String> {
     let name = welt.file_name().and_then(|n| n.to_str()).unwrap_or("");
     if crate::fl27::eigener_cpk(&name) { return Err(crate::inhalt::t("ui.pesdb.das_ist_ein_ordner_von").into()); }
     let d = welt.join("common/etc/pesdb");
+    // teams and players make a world; the rest may come from the game's own CPKs (fl27::pesdb_roh, Fabian 30.11.)
     for f in ["Team.bin", "Player.bin", "PlayerAssignment.bin", "Competition.bin", "CompetitionEntry.bin"] {
-        if !d.join(f).exists() { return Err(crate::tf!("ui.pesdb.in_diesem_ordner_fehlt_die", f)); }
+        if !d.join(f).exists() && (matches!(f, "Team.bin" | "Player.bin") || fl27::pesdb_roh(&d, f).is_err()) { return Err(crate::tf!("ui.pesdb.in_diesem_ordner_fehlt_die", f)); }
     }
     Ok(())
 }
 /// All worlds in the game's livecpk folder.
-/// The database files of a world (common/etc/pesdb).
-pub const PESDB_DATEIEN: [&str; 9] = ["Team.bin", "Player.bin", "PlayerAssignment.bin", "Competition.bin", "CompetitionEntry.bin", "CompetitionRegulation.bin", "Coach.bin", "Tactics.bin", "TacticsFormation.bin"]; // roh
+pub use crate::fl27::PESDB_DATEIEN;
 /// The folder a database read from the game's CPKs goes to (Fabian 23.11.: without an extracted world, like FCFL).
 pub const CPK_WELT: &str = "FL27-Datenbank aus CPK"; // roh
 /// Fallback without an extracted world: the game's own database from its CPK files (the biggest Player.bin wins,

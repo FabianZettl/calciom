@@ -3,10 +3,29 @@
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
 ## Next release (planned)
-In the works for 0.8.1, not finished and not in 0.8.0:
-- A development setting, weekly ratings and a monthly academy report.
-- Fixture list with kick-off times; the mod store pack "Realistischer Spielplan 26/27" takes effect from 0.8.1 and only in new careers.
-- Sponsors, the manager's career record, and the day's messages summed up.
+
+## 0.9.0 – 30.11.2026
+- **Player development** can be set in Settings › Features: slow, realistic (the new default, faster than before), fast or rapid, for all clubs and at most up to the potential. Young players who play a lot grow faster.
+- **Weekly ratings:** every week players go up and down by performances, training, morale, team spirit and results, with the reason. The development report comes every week; the academy report once a month.
+- **Fixtures** page in the office with every own match of the season, and the coach's **career record**.
+- **A calendar as in reality:** season dates and kick-off times for 45 leagues, the strongest match in the top slot, the last day together, midweek rounds only where needed. Dates outside the eight big leagues are estimates.
+- **Mod store:** the pack "Realistischer Spielplan 26/27" (eight leagues, openfootball, CC0) sets the real fixtures of 2026/27 in new careers.
+- **Sponsor talks with sliders:** sum, years and bonus, three attempts, the sponsor's mood as a bar.
+- **One message for several players:** debuts, first call-ups and the like of one day are summed up in the inbox, the paper and the full screen.
+- Fix: a save that fails in the background is now reported.
+- **Starting FL27 on Linux:** choose automatic, Steam, Lutris, Heroic or "I start it myself" in Settings › Football Life 2027. Fix: CalcioM could start a different Lutris game; only a game found in your own launchers is started. Heroic is new and little tested.
+- Missing world database files come from the game's CPKs, and no match starts with old, missing or unlisted CalcioM modules.
+- **Match scenes.** The simulated match has one pitch instead of two views. Goals and chances are played as scenes (build-up, through ball, cross, cut-back, counter, corner, free kick, long shot, rebound, own goal) and the clock stops while they run. Both teams stand in their formations with and without the ball and move by their plan.
+- **The result is open.** Your simulated match is drawn in blocks of five minutes from how things stand on the pitch: substitutions, tired legs, red cards, mentality, shouts, the half-time talk and your tactics.
+- **Tactics during the match:** a style or single settings in the new Tactics tab; "At work now" shows what helps or hurts. After the match your own plan is back. The opponent reacts to the score and to your change.
+- Shots already taken stay as they were after an intervention. Own goals count for the right side in the live table, the other matches and the half-time score.
+- A look of its own for each league and competition.
+- **Club memory:** the record against every opponent (club history, opponent report, match page), records per club with the longest winning run, record scorer, record signing and sale, and the tables of the last five seasons with the league's champions.
+- **The other grounds beside your match in FL27:** live table, the other matches of your league and a small note when a goal falls there. Kick-off times count, also in the simulated match. A match broken off in FL27 changes nothing about the other results. Not yet tried with FL27 running.
+- **Clubs level on points** are ordered by the rule of their league (31 leagues differ from goal difference first), for example head-to-head in Spain and Italy. Deciding matches, away goals and fair play are not built.
+- Each of these can be switched off in Settings › Features. Fix: the live table counts points deductions, imported tables and split groups.
+- Fix: a club listed twice in the kitserver's map.txt showed the kits of the first line in the kit choice; the game uses the last one.
+- Fix: a failed write of the career database could bring back an older backup.
 
 ## 0.8.0 – 30.11.2026
 - **New tactics engine.** Ten tactic styles plus a clean slate, each with a short description, the staff's strengths and risks, and formations with and without the ball. The squad's fit is shown per style. Mentality in seven steps. Roles with the ball are FL27's own playing styles. Transitions, phases and rest defence: counter-press or regroup after losing the ball, counter at once or hold shape after winning it. The tabs follow a coach's order: Style, Line-up, Roles & fit, Instructions & FL27, Set pieces, Opponent.

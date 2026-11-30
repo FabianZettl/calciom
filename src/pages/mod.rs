@@ -76,7 +76,7 @@ pub use spielerkarte::*;
 pub use spielerprofil::*;
 pub use spieltag::*;
 pub use statistik::*;
-use tabellen::*;
+pub use tabellen::*;
 use trainer::*;
 use training::*;
 pub use transfermarkt::*;
@@ -94,6 +94,7 @@ pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
     seite_zeichnen(ui, v, c);
     // a page that returned inside a scrolled panel leaves no clipping behind
     crate::ui::clip_setzen(None);
+    crate::ui::seite_setzen(None);
 }
 fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match v.page {
@@ -159,6 +160,8 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Jugendnetz => jugendnetz(ui, v, c),
         Page::Merkliste => merkliste(ui, v, c),
         Page::Trainerteam => trainerteam(ui, v, c),
+        Page::Spiele => eigener_spielplan(ui, v, c),
+        Page::Bilanz => bilanz_seite(ui, v, c),
     }
 }
 
@@ -167,6 +170,26 @@ include!("../postkarten.rs");
 
 #[cfg(test)]
 mod scroll_t {
+    /// 30.11.: matchdays from the fixtures: every club once a round, a moved match does not tear its round apart.
+    #[test]
+    fn spieltage_je_verein_einmal() {
+        let c = crate::game::Career::new(crate::world::testwelt(2), 0, "Test"); // roh
+        let lg = &c.world.leagues[c.league()];
+        let r = super::spieltage(&lg.fixtures);
+        assert_eq!(r.iter().map(|x| x.len()).sum::<usize>(), lg.fixtures.len());
+        for x in &r { let mut t: Vec<usize> = x.iter().flat_map(|f| [f.h, f.a]).collect(); let n = t.len(); t.sort(); t.dedup(); assert_eq!(t.len(), n); }
+        assert!(super::wettbewerb_look(&c, "ENGLAND_D1_LEAGUE", 9, "England").seite.is_some()); // roh
+        // every competition has its own page; its rows and the own club's row can be told apart and read
+        let mut alle: Vec<(String, u8, String)> = c.world.leagues.iter().map(|l| (l.key.clone(), 9, l.land.clone())).collect();
+        alle.extend(c.world.cups.iter().map(|k| (k.key.clone(), k.kind, k.country.clone())));
+        for a in ["liga", "pokal", "land"] { for k in crate::regeln::wert("wettbewerbslook", a).as_object().unwrap().keys() { alle.push(if a == "liga" { (k.clone(), 9, String::new()) } else { (String::new(), if a == "pokal" { 0 } else { 9 }, k.clone()) }); } } // roh
+        for (key, kind, land) in alle {
+            let s = super::wettbewerb_look(&c, &key, kind, &land).seite.unwrap();
+            for z in s.zeilen { let d = (s.eigen.r - z.r).abs() + (s.eigen.g - z.g).abs() + (s.eigen.b - z.b).abs(); assert!(d > 0.3, "{key} {kind} {land}: own row {d}"); } // by colour, not only brightness
+            for z in [s.zeilen[0], s.zeilen[1], s.eigen] { assert!(crate::ui::kontrast(crate::ui::on(z), z) >= 4.0, "{key} {kind} {land}: text"); }
+        }
+        for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
+    }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.
     #[test]

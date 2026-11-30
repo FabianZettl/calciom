@@ -30,18 +30,19 @@ impl Career {
         teile.join(" ")
     }
     /// Puts a finished article into the paper (stories of other clubs through the same relevance filter as all news).
-    fn artikel(&mut self, blatt: &str, head: String, text: String, eigen: bool) {
-        if head.is_empty() || text.is_empty() || (!eigen && !self.nachricht_relevant(&format!("{head} {text}"))) { return; }
-        self.feed.insert(0, News { day: self.world.day, season: self.world.season, paper: Self::blatt_name(blatt), medium: String::new(), head, text });
+    fn artikel(&mut self, blatt: &str, head: String, text: String, eigen: bool) -> bool {
+        if head.is_empty() || text.is_empty() || (!eigen && !self.nachricht_relevant(&format!("{head} {text}"))) { return false; }
+        self.feed.insert(0, News { day: self.world.day, season: self.world.season, paper: Self::blatt_name(blatt), medium: String::new(), head, text, sammel: None, verein: eigen.then_some(self.own) });
         if self.feed.len() > 200 { self.feed.truncate(200); }
+        true
     }
     /// A story kind with its own headline: title of the chosen paper (else the quality paper's), lead, facts, close.
-    fn zt_artikel(&mut self, art: &str, werte: &[(&str, String)], eigen: bool) {
+    fn zt_artikel(&mut self, art: &str, werte: &[(&str, String)], eigen: bool) -> bool {
         let blatt = self.blatt_fuer(art);
         let mut head = self.zt(&format!("zt.art.{art}.{blatt}.titel"), werte); // roh
         if head.is_empty() { head = self.zt(&format!("zt.art.{art}.qualitaet.titel"), werte); } // roh
         let text = self.zt_text(art, blatt, werte, false);
-        self.artikel(blatt, head, text, eigen);
+        self.artikel(blatt, head, text, eigen)
     }
 
     /// The match report's text in a paper's voice: lead and scorers before the facts of the match, the coach's word after.
@@ -67,7 +68,8 @@ impl Career {
         if tage < 14 { return; }
         let dauer = crate::inhalt::t(match tage { 0..=20 => "zt.art.dauer.kurz", 21..=45 => "zt.art.dauer.mittel", 46..=100 => "zt.art.dauer.lang", _ => "zt.art.dauer.sehr_lang" }).to_string();
         let werte = [("name", self.world.players[p].name.clone()), ("verein", self.club().name.clone()), ("dauer", dauer)]; // roh
-        self.zt_artikel(crate::id("verletzung"), &werte, true);
+        let name = werte[0].1.clone();
+        if self.zt_artikel(crate::id("verletzung"), &werte, true) && !self.schwerer_ausfall(p) { self.feed_sammeln("n_verletzung", Some(p), &name, &[]); }
     }
     /// Once a day after the market: the day's biggest transfer (if it is big enough to be news), on Mondays the table
     /// of our league, on Thursdays its top scorer (from five goals).

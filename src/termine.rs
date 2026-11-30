@@ -78,6 +78,7 @@ impl Career {
             self.vorvertraege.push(Vorvertrag { pid: p, von: self.own, nach, wage, years: contract_years(self.world.players[p].age), tag: self.abs() });
             let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[nach].name.clone());
             self.msg(1, t("ui.game.transferabteilung"), &crate::tf!("vv.weg_titel", nm.clone()), &crate::tf!("vv.weg_text", nm.clone(), cn.clone()), Action::None);
+            self.msg_sammeln("vv_weg", Some(p), &nm);
             self.news(&crate::tf!("vv.news", nm, cn), &crate::tf!("vv.news_text", self.club().name.clone()));
             self.moral_wirkung(p, -3.0, 0, t("vv.weg_grund"));
         }
@@ -105,6 +106,7 @@ impl Career {
                 self.world.players[v.pid].know = 1.0;
                 let vn = self.world.clubs[v.von].name.clone();
                 self.msg(2, t("ui.game.transferabteilung"), &crate::tf!("vv.da_titel", nm.clone()), &crate::tf!("vv.da_text", nm, vn.clone()), Action::None);
+                self.msg_sammeln("vv_da", Some(v.pid), &nm);
                 self.feier_neuzugang(v.pid, &vn, 0.0);
             }
         }

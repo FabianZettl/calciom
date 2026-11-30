@@ -171,9 +171,9 @@ impl Career {
         }
     }
     /// The breaks of the season in which other clubs ask for friendlies: (first day, last day, international break).
-    fn pausen() -> Vec<(u32, u32, bool)> {
+    fn pausen(&self) -> Vec<(u32, u32, bool)> {
         let mut v = vec![(1, crate::world::LEAGUE_START - 1, false), (crate::world::WINTER_BREAK.0, crate::world::WINTER_BREAK.1, false)];
-        v.extend(crate::world::INTL_BREAKS.iter().map(|&(a, b)| (a, b, true)));
+        v.extend(self.world.pausen().iter().map(|&(a, b)| (a, b, true)));
         v
     }
     /// On the first day of a break: 3 to 8 clubs (fewer in an international break) ask for a friendly on a free day of
@@ -183,7 +183,7 @@ impl Career {
         let s = format!("{}:{d}", self.world.season);
         // lapsed requests
         for m in self.inbox.iter_mut() { if !m.done && m.frist > 0 && m.frist <= abs && matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("testanfrage:")) { m.done = true; m.read = true; } }
-        let Some(&(_, bis, intl)) = Self::pausen().iter().find(|p| p.0 == d) else { return };
+        let Some(&(_, bis, intl)) = self.pausen().iter().find(|p| p.0 == d) else { return };
         let fa = if intl { f("anfragen.faktor_laenderspiel") } else { 1.0 };
         let n = ((f("anfragen.min") + (f("anfragen.max") - f("anfragen.min")) * zufall(&[crate::id("anfragen"), &s])) * fa).round() as usize;
         let lv = self.club().level;
@@ -490,7 +490,7 @@ impl Career {
                 let g = crate::tf!("ui.vorb.skandal_grund", name);
                 self.moral_wirkung(p, f("skandal.moral"), 0, &g);
                 self.klima(f("skandal.fans"), f("skandal.medien"), f("skandal.vorstand"), &g);
-                self.news(&crate::tf!("ui.vorb.skandal_titel", n, name), &crate::tf!("ui.vorb.skandal_text", n));
+                self.news_eigen(&crate::tf!("ui.vorb.skandal_titel", n, name), &crate::tf!("ui.vorb.skandal_text", n));
                 return Ok(crate::tf!("ui.vorb.skandal_ok", name, n));
             }
         }
@@ -522,6 +522,7 @@ impl Career {
                 self.moral_wirkung(p, f("urlaub.moral"), 0, t("ui.vorb.uebergewicht_grund"));
                 let co = self.co_name.clone();
                 self.msg(1, &co, &crate::tf!("ui.vorb.uebergewicht_titel", n), &crate::tf!("ui.vorb.uebergewicht_text", n), Action::None);
+                self.msg_sammeln(crate::id("uebergewicht"), Some(p), &n);
             }
             self.world.players[p].fit = fit.clamp(40.0, 100.0);
         }

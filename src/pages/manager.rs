@@ -36,3 +36,55 @@ pub(super) fn tagebuch(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if g.wert != 0.0 { ui.text_right(&format!("{:+.1}", g.wert), area.x + area.w - 14.0, yy, 15.0, if g.wert > 0.0 { Theme::gut() } else { Theme::problem() }); }
     }
 }
+
+/// The coach's all-time record (Fabian 28.11.): tiles with the totals, the share of wins, draws and defeats, and one
+/// row per club and season.
+pub(super) fn bilanz_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    let t = crate::inhalt::t;
+    let zeilen = c.karrierebilanz();
+    let mut s = [0u32; 5];
+    for z in &zeilen { for i in 0..5 { s[i] += z.2[i]; } }
+    let n = s[0] + s[1] + s[2];
+    let (x, w) = (x0() + 4.0, cbreite());
+    // the tiles: matches, won, drawn, lost, goals, win rate
+    let quote = if n > 0 { format!("{:.0} %", 100.0 * s[0] as f32 / n as f32) } else { "–".into() }; // roh
+    let kacheln = [(t("ui.bilanz.spiele"), n.to_string(), Theme::verein()), (t("ui.bilanz.siege"), s[0].to_string(), Theme::gut()), (t("ui.bilanz.remis"), s[1].to_string(), Theme::achtung()),
+        (t("ui.bilanz.niederlagen"), s[2].to_string(), Theme::problem()), (t("ui.bilanz.tore"), format!("{}:{}", s[3], s[4]), Theme::akzent()), (t("ui.bilanz.quote"), quote, Theme::gold())]; // roh
+    let kw = (w - 5.0 * 12.0) / 6.0;
+    for (i, (label, wert, farbe)) in kacheln.iter().enumerate() {
+        let r = Rect::new(x + i as f32 * (kw + 12.0), Y0, kw, 104.0);
+        ui.card(r);
+        draw_rectangle(r.x + 12.0, r.y, r.w - 24.0, 3.0, *farbe);
+        ui.title(&ui.fit(wert, 34.0, r.w - 28.0), r.x + 16.0, r.y + 56.0, 34.0, Theme::text());
+        ui.text(&ui.fit(label, 15.0, r.w - 28.0), r.x + 16.0, r.y + 86.0, 15.0, Theme::text2());
+    }
+    // wins, draws and defeats as one bar
+    let by = Y0 + 124.0;
+    rrect(x, by, w, 10.0, 5.0, Theme::ueberlagerung());
+    if n > 0 {
+        let mut bx = x;
+        for (k, farbe) in [(s[0], Theme::gut()), (s[1], Theme::achtung()), (s[2], Theme::problem())] { let bw = w * k as f32 / n as f32; draw_rectangle(bx, by, bw, 10.0, farbe); bx += bw; }
+    }
+    // one row per club and season
+    let r = Rect::new(x, by + 28.0, w, hoehe() - by - 44.0);
+    ui.card_titled(r, t("ui.bilanz.stationen"), Theme::verein());
+    if zeilen.is_empty() { ui.paragraph(t("ui.bilanz.keine"), r.x + 16.0, r.y + 70.0, 16.0, r.w - 32.0, Theme::text2()); return; }
+    let sp = [r.w * 0.42, r.w * 0.50, r.w * 0.58, r.w * 0.66, r.w * 0.74, r.w * 0.84, r.w - 16.0];
+    let kopf = [t("ui.bilanz.spiele"), t("ui.bilanz.siege"), t("ui.bilanz.remis"), t("ui.bilanz.niederlagen"), t("ui.bilanz.tore"), t("ui.bilanz.schnitt")];
+    for (i, k) in kopf.iter().enumerate() { ui.text_right(&ui.fit(k, 13.0, r.w * 0.08 - 6.0), r.x + sp[i + 1], r.y + 62.0, 13.0, Theme::gedaempft()); }
+    let zh = 34.0;
+    let sichtbar = ((r.h - 110.0) / zh).max(1.0) as usize;
+    let start = scroll_rows(ui, v, r, zeilen.len(), sichtbar);
+    for (k, (verein, saison, b)) in zeilen.iter().skip(start).take(sichtbar).enumerate() {
+        let y = r.y + 96.0 + k as f32 * zh;
+        if k % 2 == 0 { rrect(r.x + 8.0, y - 22.0, r.w - 16.0, zh - 2.0, 6.0, Theme::erhoehung()); }
+        if let Some(i) = c.world.clubs.iter().position(|x| &x.name == verein) { ui.club_crest(r.x + 30.0, y - 6.0, 11.0, c.world.clubs[i].id, club_color(c, i).0, &c.world.clubs[i].short); }
+        ui.text_semi(&ui.fit(verein, 16.0, r.w * 0.28), r.x + 52.0, y, 16.0, Theme::text());
+        ui.text(&date::season_label(*saison), r.x + r.w * 0.32, y, 15.0, Theme::text2());
+        let spiele = b[0] + b[1] + b[2];
+        let schnitt = if spiele > 0 { format!("{:.2}", (3 * b[0] + b[1]) as f32 / spiele as f32) } else { "–".into() }; // roh
+        let werte = [spiele.to_string(), b[0].to_string(), b[1].to_string(), b[2].to_string(), format!("{}:{}", b[3], b[4]), schnitt]; // roh
+        for (i, wv) in werte.iter().enumerate() { ui.text_right(wv, r.x + sp[i + 1], y, 16.0, Theme::text()); }
+    }
+    ui.text(t("ui.bilanz.hinweis"), r.x + 16.0, r.y + r.h - 14.0, 13.0, Theme::gedaempft());
+}

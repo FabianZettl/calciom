@@ -95,10 +95,10 @@ impl World {
     /// Fabian 23.11.: a real calendar — cup and European nights only on their weekdays (Champions League Tue/Wed,
     /// Europa and Conference League Thu, national cups Tue/Wed), and never the day after or before another match of
     /// either club. Finals on neutral ground keep their day.
-    fn place(busy: &HashSet<(usize, u32)>, h: usize, a: usize, target: u32, kind: u8, neutral: bool, ab: u32) -> u32 {
+    fn place(busy: &HashSet<(usize, u32)>, h: usize, a: usize, target: u32, kind: u8, neutral: bool, ab: u32, pausen: &[(u32, u32)]) -> u32 {
         let tage: &[usize] = match kind { 1 => &[1, 2], 2 | 3 => &[3], 0 => &[1, 2], _ => &[0, 1, 2, 3, 4, 5, 6] };
         let frei = |d: u32, ruhe: bool| {
-            !INTL_BREAKS.iter().any(|(x, y)| d >= *x && d <= *y)
+            !pausen.iter().any(|(x, y)| d >= *x && d <= *y)
                 && (neutral || tage.contains(&crate::date::weekday(d)))
                 && (if ruhe { d.saturating_sub(1)..=d + 1 } else { d..=d }).all(|e| !busy.contains(&(h, e)) && !busy.contains(&(a, e)))
         };
@@ -117,7 +117,7 @@ impl World {
         let target = if leg == 2 { self.cups[ci].fx.iter().filter(|x| x.leg == 1 && x.stage == stage && x.f.h == a && x.f.a == h).map(|x| x.f.day + 5).max().map_or(target, |d| target.max(d)) } else { target };
         // never on a day already played (a round set up at the end of its target day)
         let ab = if self.day < target + 7 { self.day + 1 } else { 1 }; // a new season is set up while the old day still counts
-        let d = Self::place(busy, h, a, target, self.cups[ci].kind, neutral, ab.max(1));
+        let d = Self::place(busy, h, a, target, self.cups[ci].kind, neutral, ab.max(1), &self.pausen());
         busy.insert((h, d));
         busy.insert((a, d));
         // kick-off by the kind of competition (assets/regeln/anstoss.toml [pokal])
@@ -270,7 +270,8 @@ impl World {
                 let slot = (0..10).find(|i| !used.get(&h).map(|s| s.contains(i)).unwrap_or(false) && !used.get(&a).map(|s| s.contains(i)).unwrap_or(false)).unwrap_or(9);
                 used.entry(h).or_default().insert(slot);
                 used.entry(a).or_default().insert(slot);
-                self.add_fx(ci, &mut busy, h, a, L_DAYS[k][slot], slot as u8, 0, false);
+                let tag = self.echter_plan.as_ref().filter(|p| p.saison == self.season).map_or(L_DAYS[k][slot], |p| p.europa[k][slot]);
+                self.add_fx(ci, &mut busy, h, a, tag, slot as u8, 0, false);
             }
         }
         // drawn with a random stream of their own, so the other competitions' draws stay as they were

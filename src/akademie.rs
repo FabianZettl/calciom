@@ -101,7 +101,7 @@ mod tests {
         assert!(nach <= 40 && nach >= vor);
         let jung: Vec<usize> = c.world.clubs[c.own].squad.clone().into_iter().filter(|&p| c.world.players[p].youth > 0).collect();
         let s0: f32 = jung.iter().map(|&p| c.world.players[p].ovr).sum();
-        for _ in 0..20 { c.world.day += 7; c.akademie_woche(); c.entwicklung_woche(); c.world.develop_week(c.own); }
+        for _ in 0..20 { c.world.day += 7; c.akademie_woche(); c.entwicklung_woche(); c.world.develop_week(c.own, c.tempo); }
         let s1: f32 = jung.iter().map(|&p| c.world.players[p].ovr).sum();
         assert!(s1 > s0, "the youth grows: {s0} → {s1}");
         assert_eq!(c.akademie_plaetze().0 >= 20, true);
