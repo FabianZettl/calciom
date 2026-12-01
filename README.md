@@ -5,26 +5,26 @@
 **A football manager that uses Football Life 2027 as its match engine.**
 
 > [!NOTE]
-> **CalcioM (Calcio Management), formerly PES M.** Version 0.5 is the first stable release (current: 0.9.0). Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
+> **CalcioM (Calcio Management), formerly PES M.** Current version: 0.9.0. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
 > **Coming from PES M?** Unpack CalcioM into the same folder and start it: your saves move over by themselves ([details](docs/GETTING-STARTED.md#upgrading-from-pes-m)). Old PES M versions show the update notice too (the old repository link forwards here).
 > **New here?** Read the [Getting started guide](docs/GETTING-STARTED.md): from the first launch to a career and your first FL27 match, for Windows and Linux.
 > CalcioM never touches your original FL27 database: it always works on **its own copy of the database in a separate LiveCPK folder** per career.
 
 <p align="center">
-  <img src="docs/screenshots/02-zentrale-realmadrid-dunkel.jpg" width="49%" alt="Hub in mid-September: table, form and top scorers (Real Madrid, dark theme)">
-  <img src="docs/screenshots/05-aufstellung-realmadrid-hell.jpg" width="49%" alt="Line-up and tactics with sliders">
-  <img src="docs/screenshots/04-kader-realmadrid-dunkel.jpg" width="49%" alt="Squad list with position colours, form, fitness and morale">
-  <img src="docs/screenshots/03-posteingang-realmadrid-hell.jpg" width="49%" alt="Inbox with advice from the assistant coach">
-  <img src="docs/screenshots/06-spieltag-realmadrid-hell.jpg" width="49%" alt="Matchday before a Champions League game: stadium and city">
-  <img src="docs/screenshots/07-spielbericht-realmadrid-dunkel.jpg" width="49%" alt="Match report after full time: league, ratings, reactions">
-  <img src="docs/screenshots/08-kalender-acmilan-hell.jpg" width="49%" alt="Calendar in competition colours with the international break">
-  <img src="docs/screenshots/09-verhandlung-acmilan-hell.jpg" width="49%" alt="Contract talks with the agent: clauses and counter-offer">
-  <img src="docs/screenshots/10-skilltree-acmilan-dunkel.jpg" width="49%" alt="Skill Tree of a player">
-  <img src="docs/screenshots/11-pressekonferenz-liverpool-hell.jpg" width="49%" alt="Press conference with the journalist card">
-  <img src="docs/screenshots/12-statistik-perzentile-liverpool-dunkel.jpg" width="49%" alt="Player statistics with the percentile wheel">
+  <img src="docs/screenshots/01-hub-dark.jpg" width="49%" alt="Hub in mid-September: next match, tasks, form, table and fixtures (AC Milan, dark theme)">
+  <img src="docs/screenshots/02-squad-player-card-light.jpg" width="49%" alt="Squad list with the new player card: spider diagram, positions, value, contract, form (light theme)">
+  <img src="docs/screenshots/03-tactics-dark.jpg" width="49%" alt="Line-up and tactics with sliders">
+  <img src="docs/screenshots/04-transfers-light.jpg" width="49%" alt="Transfer market with the player's card">
+  <img src="docs/screenshots/05-league-table-light.jpg" width="49%" alt="League table in the league's look">
+  <img src="docs/screenshots/06-champions-league-dark.jpg" width="49%" alt="Champions League league phase in the competition's look">
+  <img src="docs/screenshots/07-rankings-light.jpg" width="49%" alt="Top scorers and other rankings in the competition's look">
+  <img src="docs/screenshots/08-match-scene-light.jpg" width="49%" alt="Simulated match as scenes with live ticker and touchline">
+  <img src="docs/screenshots/09-finances-dark.jpg" width="49%" alt="Finances: season transactions and income forecast">
+  <img src="docs/screenshots/10-board-light.jpg" width="49%" alt="Board: trust, season goal, fans, side goals">
+  <img src="docs/screenshots/11-features-light.jpg" width="49%" alt="Features: switch whole areas on or off">
 </p>
 
-> Screenshots of CalcioM 0.5.0 from three test careers (Real Madrid, AC Milan, Liverpool), light and dark theme. Crests, player photos and stadium pictures are read at runtime from the player's own game install; they are **not** shipped in this repository.
+> Screenshots of the new interface (coming with the next update after 0.9.0) from test careers, light and dark theme, with drawn faces instead of player photos. Crests, player photos and stadium pictures are read at runtime from the player's own game install; they are **not** shipped in this repository.
 
 > Unofficial fan project. Not affiliated with Konami or the Football Life team. This repository contains **no** game files, crests, photos or databases. You need your own copy of FL27.
 
@@ -37,12 +37,30 @@ CalcioM (formerly PES M) started as a small companion app for Master League. It 
 
 - **Careers over many seasons** on your FL27 world (leagues, clubs and squads are read straight from the pesdb). One day is one step.
 - **Start from your Master League save:** pick one of the saves CalcioM finds (or "Import ML save…") in the world step; it takes over the date, squads, contracts, abilities, form, injuries, tables and fixtures of an FL27 Master League save (read only, tested with copies of real saves).
-- **Squad and tactics:** line-up, roles and instructions, set pieces, opponent reports, training, medical, form, development per ability.
+- **Squad and tactics:** a player card beside the list, line-up, roles and instructions, set pieces, opponent reports, training, medical, form, development per ability.
 - **Market:** transfers with negotiations, agents with their own goals, clauses, loans, scouting, shortlist, staff market.
 - **Club:** board and objectives, finances, stadium and facilities, sponsors, coaching staff, academy, reserve team, partner clubs.
 - **World:** leagues, cups and European competitions with real rules (play-offs, relegation), tables, rankings, club history, world map.
 - **People and media:** inbox, player talks, dressing room, press conferences, newspaper, fans, stories that unfold over weeks.
+- **Matches as scenes:** the simulated match plays goals and chances on one pitch and its result stays open; you change tactics while it runs.
+- **Club memory:** records, the balance against every opponent and the tables of the last seasons.
 - **Four languages** (English, German, Spanish, French) and two themes (light "Sonntag", dark "Flutlicht").
+
+### New since 0.9 (coming with the next update)
+
+- **New interface:** ten fixed menu entries with at most five tabs each, one start page, one look for all pages; everything from a competition wears that competition's colours.
+- **Squad:** player card beside the list, contracts as a view of the squad.
+- **Rules of the leagues:** number of substitutions, squad registration, home-trained and foreigner limits, deadlines. Also for AI clubs.
+- **Friendly tournaments and tours** in summer and winter, by club size and country.
+- **Injuries and load:** relapses after an early return, travel with the national team, many matches in a few weeks.
+- **Youth:** leaps and standstills with a reason, loans with feedback from the coach there.
+- **Finances:** financial fair play, wage limits, TV money by table place.
+- **Club:** board goals you can negotiate, expectations of the fans, sackings with reasons.
+- **Transfers:** agents that call, release clauses, loans with an option or obligation to buy, players who ask to leave.
+- **Dressing room with grounds:** rows and complaints only from what really happened.
+- **TV graphics in FL27:** live table, goals on other grounds and match figures over the game (needs ReShade 6.8).
+
+Most of these can be switched off in *Settings › Features*.
 
 ### FL27 as the match engine
 
@@ -57,7 +75,7 @@ On match day you can simulate the match in CalcioM (with a live ticker) or play 
 
 CalcioM backs up the originals before it changes anything in your game folder; "Rückbau" in the settings restores them. The flow files for the direct start are **not** in this repository: CalcioM builds them on your PC from your own game files.
 
-**Status:** stable (0.5), still actively developed. Tested on Linux (Proton via Lutris); Windows is not tested on a real PC yet.
+**Status:** stable (0.9), still actively developed. Tested on Linux (Proton via Lutris); Windows is not tested on a real PC yet.
 
 ### Build
 
