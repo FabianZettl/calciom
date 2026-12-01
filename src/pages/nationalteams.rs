@@ -34,12 +34,16 @@ pub(super) fn nt_wettbewerbe(ui: &mut Ui, v: &mut View, c: &mut Career, u21: boo
     if liste.is_empty() { return; }
     let k = u21 as usize;
     let wahl = v.nt_wb[k].min(liste.len() - 1);
-    let felder = vec![Auswahl { r: Rect::new(x0() + 4.0, Y0, 420.0, 40.0), titel: t("zentrale.wettbewerbe").into(), items: liste.iter().map(|w| w["name"].as_str().unwrap_or("").to_string()).collect(), sel: wahl }];
+    let kz = liste[wahl]["kuerzel"].as_str().unwrap_or("");
+    let mut lk = wettbewerb_look(c, &format!("NT_{kz}"), 9, "");
+    seite_an(&mut lk);
+    let _ = wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben(), cbreite(), 46.0), &lk, None, liste[wahl]["name"].as_str().unwrap_or(""));
+    let felder = vec![Auswahl { r: Rect::new(x0() + cbreite() - 430.0, seite_oben() + 5.0, 420.0, 36.0), titel: t("zentrale.wettbewerbe").into(), items: liste.iter().map(|w| w["name"].as_str().unwrap_or("").to_string()).collect(), sel: wahl }];
     if let Some((_, i)) = auswahl_vorher(ui, v, &felder) { v.nt_wb[k] = i; }
     let w = liste[v.nt_wb[k].min(liste.len() - 1)].clone();
     let name = w["name"].as_str().unwrap_or("").to_string();
     let kz = w["kuerzel"].as_str().unwrap_or("");
-    let top = Y0 + 54.0;
+    let top = seite_oben() + 54.0;
     if kz == "nations_league" { nl_seite(ui, v, c, top); auswahl_zeichnen(ui, v, &felder); return; }
     let h = hoehe() - top - 16.0;
     let lw = cbreite() * 0.62;
@@ -116,10 +120,10 @@ fn u21_staerke(c: &Career, n: u16) -> f32 {
 /// hero with facts, the coach and his philosophy, titles and the squad by lines.
 fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     let t = crate::inhalt::t;
-    let h = hoehe() - Y0 - 16.0;
+    let h = hoehe() - seite_oben() - 16.0;
     let lw = (cbreite() * 0.30).max(280.0);
-    let l = Rect::new(x0() + 4.0, Y0, lw, h);
-    let r = Rect::new(x0() + lw + 16.0, Y0, cbreite() - lw - 12.0, h);
+    let l = Rect::new(x0() + 4.0, seite_oben(), lw, h);
+    let r = Rect::new(x0() + lw + 16.0, seite_oben(), cbreite() - lw - 12.0, h);
     // every nation with enough players, also before the first international break (then ranked by strength)
     let mut zahl: std::collections::HashMap<u16, usize> = Default::default();
     for p in &c.world.players { if p.nat > 0 && p.team != -2 { *zahl.entry(p.nat).or_default() += 1; } }

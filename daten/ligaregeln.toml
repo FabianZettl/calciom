@@ -20,10 +20,31 @@ unterste_stufe_absteiger = 0
 runden = 2
 punkte_sieg = 3
 punkte_remis = 1
+# Auswechslungen, je Liga und unter [uefa] änderbar: wechsel (in 90 Minuten), wechsel_verlaengerung (zusätzlich), wechselfenster
+# (Unterbrechungen, Halbzeit zählt nicht), bank (Plätze). Nationale Pokale folgen der höchsten Liga des Landes.
+# Quelle: IFAB Regel 3 2025/26 (bis 5, drei Fenster, +1 in der Verlängerung), FA-Cup-Regeln 2025/26 §127 (5, 9 auf der Bank, +1).
+# Bank ohne eigenen Eintrag: 9 (geschätzt); Wechselzahl je Liga nicht einzeln geprüft.
+wechsel = 5
+wechsel_verlaengerung = 1
+wechselfenster = 3
+bank = 9
 # Reihenfolge bei Punktgleichheit, je Liga als gleichstand änderbar: diff (Tordifferenz), tore, siege, direkt_punkte, direkt_diff, direkt_tore.
 # Der direkte Vergleich zählt erst, wenn alle Spiele der punktgleichen Vereine untereinander gespielt sind.
 # Quelle je Liga: Wikipedia-Saisonartikel 2025/26 (Regeln der Tabelle), 30.11.2026. Entscheidungsspiele, Auswärtstore und Fair Play sind nicht gebaut.
 gleichstand = ["diff", "tore", "direkt_punkte", "direkt_diff"]
+# Kaderregeln, je Liga als kader = { … }: liste (so viele Spieler dürfen gemeldet sein), frei_bis (bis zu diesem Alter braucht niemand
+# einen Listenplatz), fremde_max (nicht heimisch ausgebildete auf der Liste), eigen_min (nur Anzeige), eigen_nationen (zählen als heimisch,
+# sonst das Land der Liga), nicht_eu_max / nicht_eu_auch / akp (Cotonou-Staaten frei) / einbuergerung (Jahre im Verein, Lateinamerika),
+# nicht_eu_neu (Nicht-EU-Zugänge aus dem Ausland je Saison), auslaender_max, auslaender_aeltere ab Alter aeltere_ab. sicher = true: belegt.
+# Ausbildungsort: Nationalität, eigene Akademie oder drei Jahre im Verein vor dem 21. Geburtstag (die Spieldaten kennen nicht mehr).
+# Ohne belegten Wert keine Grenze (Portugal 6 und VAE 6 waren nicht belegt und sind entfallen). Stand 01.12.2026.
+# meldeschluss [Sommer, Winter] als Monat-Tag, je Liga änderbar; vertragslose dürfen danach noch auf freie Plätze (FIFA RSTP Art. 6).
+meldeschluss = ["09-01", "02-02"]
+# Geld, je Liga und unter [uefa] änderbar (ffp.rs): verlustgrenze (erlaubter Verlust über drei Saisons, Anteil eines Jahresumsatzes),
+# kaderkosten (Gehälter plus auf den Vertrag verteilte Ablösen, Anteil am Umsatz), kaderkosten_sperre (darüber keine neuen Verträge),
+# gehaltsquote (Gehälter, Anteil am Umsatz), gehaltsdeckel (so viel mal der Schnitt der Liga), deckel_ausnahmen (bestbezahlte Spieler
+# außerhalb), tv_spreizung (Fernsehgeld: Erster zu Letztem). verlustgrenze hier: geschätzt, gilt als Lizenzregel für alle Ligen.
+verlustgrenze = 0.30
 kontinental_meister = true
 kontinental_pokalsieger = true
 hinweis = "Ohne Eintrag: Absteiger nach Ligagröße, gleich viele Aufsteiger aus der Liga darunter, Doppelrunde, keine Play-offs. Meister spielt im Kontinentalwettbewerb seines Verbands, Pokalsieger im zweiten Wettbewerb."
@@ -60,6 +81,12 @@ caf_confederation_cup = "CAF Confederation Cup"
 ofc_champions_league = "OFC Champions League"
 
 [uefa]
+liste_fremde = 17 # UEFA 2025/26 Art. 31: Liste A 25, davon 8 im Land ausgebildet
+# 12 Ersatzspieler: UEFA-Reglement Champions League 2025/26, Art. 57
+bank = 12
+# Kaderkosten 70 %: UEFA Club Licensing and Financial Sustainability Regulations 2025, Art. 94. Verlust: 60 Mio. Euro über drei Jahre (UEFA), 0.15 = grob umgerechnet auf 400 Mio. Umsatz.
+kaderkosten = 0.70
+verlustgrenze = 0.15
 rangliste = "UEFA-Verbandskoeffizient 2024 (gilt für 2025/26)"
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League#Association_team_allocation"
 leistungsplaetze_eps = 2
@@ -84,13 +111,16 @@ hoechste_stufe = 0
 hinweis = "Reserve- und U21-Teams spielen nicht im Ligasystem (nur Premier League 2 und EFL Trophy)."
 sicher = true
 [land.europa]
-plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [2], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [3], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [4], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [5], phase = "ligaphase" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "ligaphase" }, { wettbewerb = "el", plaetze = [6], phase = "ligaphase" }, { wettbewerb = "uecl", plaetze = ["ligapokal"], phase = "playoff" }]
+plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [2], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [3], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [4], phase = "ligaphase" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "ligaphase" }, { wettbewerb = "el", plaetze = [5], phase = "ligaphase" }, { wettbewerb = "uecl", plaetze = ["ligapokal"], phase = "playoff" }]
 hinweis = "Ligapokalsieger (EFL Cup) bekommt den Conference-League-Platz statt des 6. der Liga. 2025/26 zusätzlich ein Leistungsplatz (EPS) für den 5. der Premier League."
 sicher = true
 [[land.liga]]
 stufe = 1
 name = "Premier League"
+kader = { liste = 25, frei_bis = 21, fremde_max = 17, eigen_nationen = [204, 241], sicher = true } # premierleague.com/en/news/4097471; England und Wales zählen als heimisch (FA/FAW)
 schluessel = "ENGLAND_D1_LEAGUE"
+kaderkosten = 0.85 # ab 2026/27, https://www.premierleague.com/en/news/4467022/
+tv_spreizung = 1.6
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -99,7 +129,9 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Premier_League"
 [[land.liga]]
 stufe = 2
 name = "EFL Championship"
+kader = { liste = 25, frei_bis = 21, fremde_max = 17, eigen_nationen = [204, 241], sicher = true } # FourFourTwo, EFL-Regeln 2024/25, dazu Vereinsmeldungen 2025/26: 25, davon 8 Eigengewächse
 schluessel = "ENGLAND_D2_LEAGUE"
+kaderkosten = 0.85 # ab 2026/27 Kaderkosten-Regel beschlossen (EFL 15.05.2026), Höhe geschätzt
 vereine = 24
 aufsteiger_direkt = 2
 absteiger_direkt = 3
@@ -112,6 +144,8 @@ format = "halbfinale_hin_rueck_finale_wembley"
 [[land.liga]]
 stufe = 3
 name = "EFL League One"
+kader = { liste = 22, frei_bis = 21, fremde_max = 14, eigen_nationen = [204, 241] } # FourFourTwo, EFL-Regeln 2024/25: 22, davon 8 Eigengewächse; für 2026/27 nicht bestätigt
+gehaltsquote = 0.50 # EFL 15.05.2026: von 60 auf 50 % (Absteiger 65 %, nicht gebaut)
 vereine = 24
 aufsteiger_direkt = 2
 absteiger_direkt = 4
@@ -124,6 +158,8 @@ format = "halbfinale_hin_rueck_finale_wembley"
 [[land.liga]]
 stufe = 4
 name = "EFL League Two"
+kader = { liste = 22, frei_bis = 21, fremde_max = 14, eigen_nationen = [204, 241] } # wie League One
+gehaltsquote = 0.50 # Quellen nennen 50 oder 55 %
 vereine = 24
 aufsteiger_direkt = 3
 absteiger_direkt = 2
@@ -181,7 +217,12 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "Serie A"
+kader = { liste = 25, frei_bis = 22, fremde_max = 17, nicht_eu_neu = 2, sicher = true } # calciomercato.com, TMW: 25, davon 8 in Italien ausgebildet, unter 23 frei; je Saison 2 Nicht-EU-Zugänge aus dem Ausland (3 ohne jeden Nicht-EU-Spieler), Briten und Schweizer zählen als EU
+bank = 15 # nur eine Sekundärquelle (footballpark.com), änderbar
 schluessel = "ITALY_D1_LEAGUE"
+kaderkosten = 0.70 # FIGC 24.11.2025: 0,8 auf 0,7 (U23-Ausnahme nicht gebaut)
+kaderkosten_sperre = true
+tv_spreizung = 2.3 # Analyse um 2019/20
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -242,14 +283,19 @@ hoechste_stufe = 2
 hinweis = "Filialteams (z. B. Real Madrid Castilla, Barcelona Atlètic) dürfen bis LaLiga 2 spielen, aber nie in derselben Liga wie die erste Mannschaft. Ist die erste Mannschaft in LaLiga 2, darf das B-Team höchstens in die 3. Liga."
 sicher = true
 [land.europa]
-plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [2], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [3], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [4], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [5], phase = "ligaphase" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "ligaphase" }, { wettbewerb = "el", plaetze = [6], phase = "ligaphase" }, { wettbewerb = "uecl", plaetze = [7], phase = "playoff" }]
+plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [2], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [3], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [4], phase = "ligaphase" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "ligaphase" }, { wettbewerb = "el", plaetze = [5], phase = "ligaphase" }, { wettbewerb = "uecl", plaetze = [6], phase = "playoff" }]
 hinweis = ""
 sicher = true
 [[land.liga]]
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "LaLiga"
+kader = { liste = 25, frei_bis = 22, nicht_eu_max = 3, nicht_eu_auch = [204, 232, 241], akp = true, einbuergerung = 2, sicher = true } # trivela.com.br, topmercato.com (2026/27): 25 Lizenzen, 3 Nicht-EU, Briten zählen dazu, Cotonou-Staaten nicht, Südamerikaner nach zwei Jahren Spanier; frei_bis (Lizenz der zweiten Mannschaft) geschätzt
+bank = 12 # nur eine Sekundärquelle (footballpark.com), änderbar
 schluessel = "SPAIN_D1_LEAGUE"
+kaderkosten = 0.70 # geschätzt, LaLiga setzt die Grenze je Verein
+kaderkosten_sperre = true
+tv_spreizung = 3.95 # 2024/25, salarysport.com
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -305,7 +351,9 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Bundesliga"
+kader = { eigen_min = 8, sicher = true } # bundesliga.com: 8 lokal ausgebildete Spieler; nur Anzeige, keine Sperre
 schluessel = "GERMANY_D1_LEAGUE"
+tv_spreizung = 2.7 # 83,4 zu 31,4 Mio. (Nutzerrecherche 27.10.)
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -318,6 +366,7 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 2
 name = "2. Bundesliga"
+kader = { eigen_min = 8, sicher = true } # bundesliga.com: wie Bundesliga
 vereine = 18
 aufsteiger_direkt = 2
 absteiger_direkt = 2
@@ -377,7 +426,9 @@ sicher = true
 gleichstand = ["diff", "direkt_punkte", "direkt_diff", "direkt_tore", "tore"]
 stufe = 1
 name = "Ligue 1"
+kader = { nicht_eu_max = 4, akp = true } # foot01.com, topmercato.com: 4 Nicht-EU, Cotonou-Staaten frei; Stand der Quelle unklar
 schluessel = "FRANCE_D1_LEAGUE"
+kaderkosten = 0.70 # Sekundärquelle zur DNCG
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -390,6 +441,7 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 2
 name = "Ligue 2"
+kader = { nicht_eu_max = 2, akp = true } # foot01.com: 2 Nicht-EU; Stand der Quelle unklar
 schluessel = "FRANCE_D2_LEAGUE"
 vereine = 18
 aufsteiger_direkt = 2
@@ -615,6 +667,7 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Süper Lig"
+kader = { auslaender_max = 14, auslaender_aeltere = 10, aeltere_ab = 24, sicher = true } # TFF 21.05.2026 (10+4): 14 Ausländer, 4 davon ab Jahrgang 2003
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -1262,6 +1315,7 @@ sicher = false
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "siege", "diff", "tore"]
 stufe = 1
 name = "Premier Liga"
+kader = { auslaender_max = 12, sicher = true } # news.mail.ru 71468340, 360.ru: ab 2026/27 12 gemeldet (7 auf dem Platz ist nicht gebaut)
 vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -2849,6 +2903,9 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Major League Soccer"
+kader = { liste = 30, auslaender_max = 8, sicher = true } # mlssoccer.com 2025: 30 im Kader, 241 Ausländerplätze auf 30 Vereine (handelbar, hier 8 fest)
+gehaltsdeckel = 1.25 # echt: 6,425 Mio. $ (2026), im Spielgeld ein Vielfaches des Ligaschnitts (geschätzt)
+deckel_ausnahmen = 3 # Designated Players, mlssoccer.com Roster Rules 2026
 vereine = 30
 aufsteiger_direkt = 0
 absteiger_direkt = 0
@@ -2905,6 +2962,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Liga MX"
+kader = { auslaender_max = 9, sicher = true } # espndeportes.com, clarosports.com 2026: 9 im Kader (7 auf dem Platz ist nicht gebaut)
 vereine = 18
 runden = 1
 aufsteiger_direkt = 0
@@ -3625,6 +3683,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Saudi Pro League"
+kader = { auslaender_max = 10 } # spl.com.sa 486986 (Regel 2024/25); 2026/27 nicht bestätigt
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -3696,6 +3755,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Qatar Stars League"
+kader = { auslaender_max = 10 } # gulf-times.com 704711; 2026/27 nicht bestätigt
 vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
@@ -3758,6 +3818,9 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "A-League Men"
+kader = { auslaender_max = 5 } # Wikipedia A-League 2026/27: 5 Visa-Plätze; Erhöhung auf 6 im Gespräch
+gehaltsdeckel = 1.25 # Grenze echt, Höhe im Spielgeld geschätzt
+deckel_ausnahmen = 2 # Marquee-Spieler, Regel 2025/26
 vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 0

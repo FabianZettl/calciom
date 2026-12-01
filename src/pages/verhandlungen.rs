@@ -4,7 +4,7 @@ use super::*;
 pub(super) fn verhandlungen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     tabs(ui, v, &[crate::inhalt::t("chat.laufend"), crate::inhalt::t("chat.abschluss.titel")]);
     let list: Vec<usize> = (0..c.negs.len()).filter(|&i| (c.negs[i].stage < 2) == (v.tab == 0)).collect();
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     if list.is_empty() { ui.title(if v.tab == 0 { crate::inhalt::t("ui.pages.keine_laufenden_verhandlungen") } else { crate::inhalt::t("transfer.nichts_abgeschlossen") }, area.x + 20.0, area.y + 46.0, 24.0, Theme::text2()); ui.text(crate::inhalt::t("ui.pages.im_transfermarkt_einen_spieler_waehlen"), area.x + 20.0, area.y + 76.0, 17.0, Theme::gedaempft()); }
     for (k, &i) in list.iter().enumerate().take(12) {
@@ -333,9 +333,7 @@ fn neg_chat(ui: &mut Ui, v: &mut View, c: &Career, i: usize, r: Rect) {
 
 // ================================================================ Verträge
 pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("reiter.uebersicht"), crate::inhalt::t("menu.vertraege.reiter.1")]);
     let mut sq = c.squad();
-    if v.tab == 1 { sq.retain(|&p| c.world.players[p].contract_end <= c.world.season); }
     sq.sort_by_key(|&p| c.world.players[p].contract_end);
     sortieren(v, 30, &mut sq, |p, col| {
         let pl = &c.world.players[p];
@@ -344,7 +342,7 @@ pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
             4 => Sk::N(-(pl.contract_end as f32)), _ => Sk::S(personas_t()[pl.persona as usize].to_string()),
         }
     });
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     sort_head(ui, v, 30, area.x, area.y + 24.0, &[(crate::inhalt::t("ui.wort.gross_name"), 60.0), (crate::inhalt::t("ui.wort.gross_alter"), 330.0), (crate::inhalt::t("ui.pages.staerke"), 400.0), (crate::inhalt::t("ui.wort.gross_gehalt"), 480.0), (crate::inhalt::t("ui.pages.vertrag_bis_2"), 640.0), (crate::inhalt::t("ui.wort.gross_berater"), 780.0)]);
     let vis = ((area.h - 44.0) / 40.0) as usize;

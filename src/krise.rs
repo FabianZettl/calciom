@@ -13,7 +13,7 @@ const PLAN_PUNKTE: i32 = 7;
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
-pub struct Krise { pub saison: u32, pub gehalten: bool, pub plan: Option<(usize, i32)> }
+pub struct Krise { pub saison: u32, pub gehalten: bool, pub plan: Option<(usize, i32)>, pub umfeld: crate::umfeld::Umfeld }
 
 impl Career {
     /// After each own match: the crisis meeting when confidence is low, the plan's check after four league matches.
@@ -29,8 +29,9 @@ impl Career {
                 self.msg(5, t("meldung.absender.praesident"), t(if ok { "kr2.plan_ok_titel" } else { "kr2.plan_nein_titel" }), &crate::tf!(if ok { "kr2.plan_ok" } else { "kr2.plan_nein" }, punkte, ziel), Action::None);
             }
         }
+        if !self.feature("entlassung") { return; } // roh
         if self.mensch.vorstand >= KRISE_UNTER || (self.krise.gehalten && self.krise.saison == season) || self.ultimatum.is_some() || self.abs() < self.mgr_since + 45 || self.abs() < self.ruhe_bis { return; }
-        self.krise = Krise { saison: season, gehalten: true, plan: None };
+        self.krise = Krise { saison: season, gehalten: true, plan: None, umfeld: std::mem::take(&mut self.krise.umfeld) };
         let opts = vec![(crate::id("plan").to_string(), crate::tf!("kr2.opt.plan", PLAN_PUNKTE, PLAN_SPIELE)), (crate::id("rueckhalt").to_string(), t("kr2.opt.rueckhalt").to_string()), (crate::id("fehler").to_string(), t("kr2.opt.fehler").to_string())];
         let (rang, ziel) = (self.world.rank_of(self.own), self.club().goal_pos);
         self.msg(5, t("meldung.absender.praesident"), t("kr2.titel"), &crate::tf!("kr2.text", rang, ziel), Action::Wahl { art: crate::id("krise").into(), bezug: vec![], optionen: opts });

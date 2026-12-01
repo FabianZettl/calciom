@@ -235,13 +235,17 @@ fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect)
     }
 }
 
-fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect) {
-    ui.card_titled(rr, t("live.st.titel"), Theme::akzent());
+/// The team figures: label, home and away value, with decimals.
+pub fn team_zahlen(m: &MatchView) -> [(&'static str, [f32; 2], bool); 6] {
     let s = |f: &dyn Fn(&PlayerView) -> u32| -> [u32; 2] { [0, 1].map(|side| m.players.iter().filter(|p| p.side == side).map(f).sum()) };
     let (sch, auf, pa, pok, fo, pr) = (s(&|p| p.shots), s(&|p| p.on_target), s(&|p| p.passes), s(&|p| p.passes_ok), s(&|p| p.fouls), s(&|p| p.saves));
     let quote = [0, 1].map(|i| if pa[i] > 0 { (pok[i] * 100 / pa[i]) as f32 } else { 0.0 });
-    let reihen: [(&str, [f32; 2], bool); 6] = [(t("live.st.schuesse"), sch.map(|x| x as f32), false), (t("live.st.aufs_tor"), auf.map(|x| x as f32), false),
-        (t("live.st.xg"), m.xg, true), (t("live.st.passquote"), quote, false), (t("live.st.fouls"), fo.map(|x| x as f32), false), (t("live.st.paraden"), pr.map(|x| x as f32), false)];
+    [(t("live.st.schuesse"), sch.map(|x| x as f32), false), (t("live.st.aufs_tor"), auf.map(|x| x as f32), false),
+        (t("live.st.xg"), m.xg, true), (t("live.st.passquote"), quote, false), (t("live.st.fouls"), fo.map(|x| x as f32), false), (t("live.st.paraden"), pr.map(|x| x as f32), false)]
+}
+fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect) {
+    ui.card_titled(rr, t("live.st.titel"), Theme::akzent());
+    let reihen = team_zahlen(m);
     let (hc, _) = club_color(c, h);
     let (ac, _) = club_color(c, a);
     let zh = ((rr.h - 72.0) / 6.0).min(30.0);
@@ -263,7 +267,7 @@ fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect) 
 fn ideen(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, rr: Rect) {
     ui.card_titled(rr, t("live.wechselideen"), Theme::akzent());
     let side = if h == c.own { 0 } else { 1 };
-    let limit = if m.subs.limit[side] > 0 { m.subs.limit[side] as usize } else { r("wechsel_max") as usize };
+    let limit = if m.subs.from_memory && m.subs.limit[side] > 0 { m.subs.limit[side] as usize } else { c.wechsel_regel().max as usize };
     let gemacht = m.events.iter().filter(|e| e.kind == EventKind::Sub && e.side == side).count();
     let rest = limit.saturating_sub(gemacht);
     ui.text(&crate::tf!("live.wechsel_rest", rest, limit), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());

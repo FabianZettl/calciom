@@ -167,9 +167,9 @@ thread_local! { static M_WAHL: std::cell::RefCell<Option<String>> = const { std:
 pub(super) fn trainerbaum(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::skilltree::{m_aeste, m_knoten};
     let t = |k: &str| crate::inhalt::t(k);
-    if !c.feature("skilltree") { ui.text(crate::inhalt::t("ui.features.ist_aus"), x0() + 20.0, Y0 + 40.0, 16.0, Theme::text2()); return; } // roh
+    if !c.feature("skilltree") { ui.text(crate::inhalt::t("ui.features.ist_aus"), x0() + 20.0, seite_oben() + 40.0, 16.0, Theme::text2()); return; } // roh
     c.manager_an();
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     let panel_w = 380.0;
     let feld = Rect::new(area.x, area.y, area.w - panel_w - 12.0, area.h);

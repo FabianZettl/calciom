@@ -41,9 +41,10 @@ pub fn trainer(w: &World, nat: u16) -> Philosophie {
 fn k(s: &str) -> f32 { crate::regeln::f("nationaltrainer", &format!("pes_m.{s}")) }
 
 /// The confederation of a nationality. shortcut: by the PES number ranges (Europe 190–310 is confirmed, the others are
-/// estimated from the known numbers); replace with nationen.toml once it exists.
+/// estimated from the known numbers), with the nations that play elsewhere than their number says (Israel, Kosovo,
+/// Australia, Guyana …, checked against the nationalities of the FL worlds).
 pub fn verband(n: u16) -> &'static str {
-    match n { 190..=310 => "UEFA", 141..=189 => "CONMEBOL", 100..=140 => "CONCACAF", 40..=99 => "CAF", 311.. => "OFC", _ => crate::id("AFC") }
+    match n { 40..=43 | 162 | 240 | 298 => crate::id("AFC"), 189 | 190..=310 | 311 => "UEFA", 144..=153 => "CONMEBOL", 100..=143 | 159 => "CONCACAF", 44..=99 | 312 => "CAF", 154..=188 | 313.. => "OFC", _ => crate::id("AFC") }
 }
 /// What a tournament left for one player of the own club: player, nation, stage reached (0 group … 5 won), goals.
 pub type TurnierSpur = (usize, u16, u8, u16);
@@ -84,7 +85,7 @@ impl World {
             let mut kader = self.nationalteams[ti].kader.clone();
             kader.sort_by(|x, y| self.players[*y].ovr.partial_cmp(&self.players[*x].ovr).unwrap());
             let spieler: Vec<usize> = kader.into_iter().take(14).collect();
-            for &p in &spieler { let pl = &mut self.players[p]; pl.profil.laenderspiele += 1; pl.fit = (pl.fit - k("fitness_je_spiel")).max(20.0); }
+            for &p in &spieler { let pl = &mut self.players[p]; pl.profil.laenderspiele += 1; pl.profil.beine += 1.0; pl.fit = (pl.fit - k("fitness_je_spiel")).max(20.0); }
             let wg: Vec<f32> = spieler.iter().map(|&p| match part_of(&self.players[p].pos) { 0 => 0.0, 1 => 0.4, 2 => 1.2, _ => 3.0 }).collect();
             for _ in 0..tore { if wg.iter().sum::<f32>() <= 0.0 { break; } let p = spieler[self.rng.weighted(&wg)]; self.players[p].profil.nat_tore += 1; spur.push((p, 1)); }
         }
@@ -276,7 +277,26 @@ impl World {
     pub fn kader_zum_start(&mut self) {
         if !self.nationalteams.is_empty() { return; }
         let (nats, _) = self.nominieren(&mut vec![], false);
+        // the FIFA points of a data pack (by country name); without one they come from the squads' strength
+        if let Some(punkte) = crate::regeln::wert_oder("nationalwettbewerbe", crate::id("fifa_punkte")).filter(|_| self.season == 0) {
+            for &n in &nats { if let Some(p) = punkte.get(crate::nationen::name(self, n)).and_then(|x| x.as_f64()) { self.nat_punkte.entry(n).or_insert(p as f32); } }
+            self.fifa_echt = true;
+        }
         if self.nl.is_empty() { self.nl_auslosen(&nats); }
+    }
+    /// A save from before the pack's FIFA points (or the pack came later): every nation takes the pack's points and keeps
+    /// what it won or lost in the career (its points against what its squad's strength alone would give).
+    pub fn fifa_nachtragen(&mut self, punkte: Option<&serde_json::Value>) {
+        let Some(punkte) = punkte.filter(|_| !self.fifa_echt && !self.nationalteams.is_empty()) else { return };
+        let echt: Vec<(u16, f32, f32)> = self.nationalteams.iter().filter_map(|t| {
+            let p = punkte.get(crate::nationen::name(self, t.nat))?.as_f64()? as f32;
+            Some((t.nat, p, self.fifa_punkte(t.nat) - (1000.0 + (self.nat_staerke(t.nat) - 65.0) * 25.0)))
+        }).collect();
+        self.fifa_echt = !echt.is_empty();
+        // careers begun with the pack before this flag: their points are the pack's already
+        let nah = |x: &(u16, f32, f32)| (self.fifa_punkte(x.0) - x.1).abs();
+        if echt.iter().map(nah).sum::<f32>() <= echt.iter().map(|x| x.2.abs()).sum::<f32>() { return; }
+        for (n, p, gewonnen) in echt { self.nat_punkte.insert(n, p + gewonnen); }
     }
     /// Every nation with enough players nominates (A squad by its coach's philosophy, U21 by strength and potential).
     /// Returns the nations and their strength; `out` gets who was called up or dropped.
@@ -361,7 +381,7 @@ impl World {
             let spieler: Vec<usize> = kader.iter().take(14).copied().collect();
             for &p in &spieler {
                 let pl = &mut self.players[p];
-                pl.profil.laenderspiele += 1;
+                pl.profil.laenderspiele += 1; pl.profil.beine += 1.0;
                 pl.fit = (pl.fit - k("fitness_je_spiel")).max(20.0);
                 if pl.profil.laenderspiele <= 10 { pl.value *= 1.0 + k("wert_je_spiel") as f64; }
             }
@@ -385,27 +405,81 @@ impl World {
         }
         (ga, gb)
     }
-    /// The Nations League draw (Fabian 24.11.): UEFA nations by ranking into leagues A, B, C of 16 and D for the rest,
-    /// groups of four (three at the end) drawn from pots, six matchdays in the three autumn windows.
+    /// The Nations League draw (Fabian 24.11.): the first one takes the groups of a data pack, or the UEFA nations by
+    /// ranking in leagues A, B, C of 16 and D for the rest; later ones start from the leagues after promotion and
+    /// relegation. Groups of four (three at the end) drawn from pots, six matchdays in the three autumn windows.
     fn nl_auslosen(&mut self, nats: &[u16]) {
+        let gruppen = if self.nl.is_empty() { self.nl_paket(nats) } else { None };
+        let gruppen = gruppen.unwrap_or_else(|| self.nl_gruppen(nats));
+        self.nl.clear();
+        for (liga, g) in gruppen.into_iter().filter(|x| x.1.len() >= 2) {
+            let paare: &[&[(usize, usize)]] = if g.len() >= 4 { &[&[(0, 1), (2, 3)], &[(0, 2), (1, 3)], &[(3, 0), (1, 2)], &[(1, 0), (3, 2)], &[(2, 0), (3, 1)], &[(0, 3), (2, 1)]] }
+                else if g.len() == 3 { &[&[(0, 1)], &[(1, 2)], &[(2, 0)], &[(1, 0)], &[(2, 1)], &[(0, 2)]] } else { &[&[(0, 1)], &[(1, 0)]] };
+            let spiele = paare.iter().enumerate().flat_map(|(r, ps)| ps.iter().map(move |&(h, a)| (r, h, a))).map(|(r, h, a)| NlSpiel { runde: r as u8, h: g[h], a: g[a], hg: -1, ag: -1 }).collect();
+            self.nl.push(NlGruppe { liga, nats: g.into_iter().take(4).collect(), spiele });
+        }
+        self.nl_saison = self.season + 1;
+    }
+    /// The real groups of a data pack (nationalwettbewerbe.toml [nl_gruppen]: saison and the groups of A, B, C, D by
+    /// country name), for the season they were drawn for; nations without a team in this world are left out. Test builds
+    /// read none, so the local data repo does not change their worlds.
+    fn nl_paket(&self, nats: &[u16]) -> Option<Vec<(u8, Vec<u16>)>> { if cfg!(test) { return None; } self.nl_paket_aus(crate::regeln::wert_oder("nationalwettbewerbe", "nl_gruppen")?, nats) }
+    fn nl_paket_aus(&self, t: &serde_json::Value, nats: &[u16]) -> Option<Vec<(u8, Vec<u16>)>> {
+        if t["saison"].as_i64() != Some(crate::date::START_YEAR as i64 + self.season as i64) { return None; }
+        let nr: std::collections::HashMap<String, u16> = nats.iter().map(|&n| (crate::nationen::name(self, n), n)).collect();
+        let mut out = vec![];
+        for (li, liga) in [crate::id("A"), crate::id("B"), crate::id("C"), crate::id("D")].iter().enumerate() {
+            for g in t[*liga].as_array()? {
+                out.push((li as u8, g.as_array()?.iter().filter_map(|x| nr.get(x.as_str()?).copied()).collect::<Vec<u16>>()));
+            }
+        }
+        // no group to play (another world, other names): the own draw
+        out.iter().any(|g| g.1.len() >= 2).then_some(out)
+    }
+    /// The nations of each league for the next draw: without an edition behind it 16 by ranking; after one, the group
+    /// winners went up, the bottom sides of full groups went down, and the third of a group met a runner-up of the league
+    /// below for the last place (Elo chance). New nations join league D, strongest first.
+    /// shortcut: the 2026/27 change to three leagues of 18 is not modelled, the leagues keep their size.
+    fn nl_ligen(&mut self, nats: &[u16]) -> Vec<Vec<u16>> {
         let mut uefa: Vec<u16> = nats.iter().copied().filter(|&n| verband(n) == "UEFA").collect();
         uefa.sort_by(|a, b| self.fifa_punkte(*b).partial_cmp(&self.fifa_punkte(*a)).unwrap());
-        self.nl.clear();
-        for (li, liga) in uefa.chunks(16).enumerate() {
+        if self.nl.is_empty() { return uefa.chunks(16).map(|x| x.to_vec()).collect(); }
+        let alt = self.nl.clone();
+        let mut liga: std::collections::HashMap<u16, u8> = alt.iter().flat_map(|g| g.nats.iter().map(move |&n| (n, g.liga))).collect();
+        // places only where the group was played to the end
+        let plaetze = |w: &World, li: u8| -> Vec<Vec<u16>> { alt.iter().filter(|g| g.liga == li && g.spiele.iter().all(|x| x.hg >= 0)).map(|g| w.nl_tabelle(g).iter().map(|r| r.0).collect()).collect() };
+        for oben in 0..3u8 {
+            let (o, u) = (plaetze(self, oben), plaetze(self, oben + 1));
+            // as many down as up, so that the leagues keep their size
+            let mut ab: Vec<u16> = o.iter().filter(|g| g.len() == 4).map(|g| g[3]).collect();
+            let mut auf: Vec<u16> = u.iter().filter_map(|g| g.first().copied()).collect();
+            ab.sort_by(|a, b| self.fifa_punkte(*a).partial_cmp(&self.fifa_punkte(*b)).unwrap());
+            auf.sort_by(|a, b| self.fifa_punkte(*b).partial_cmp(&self.fifa_punkte(*a)).unwrap());
+            for (&a, &b) in ab.iter().zip(&auf) { liga.insert(a, oben + 1); liga.insert(b, oben); }
+            let dritte: Vec<u16> = o.iter().filter_map(|g| g.get(2).copied()).filter(|n| liga[n] == oben).collect();
+            let zweite: Vec<u16> = u.iter().filter_map(|g| g.get(1).copied()).filter(|n| liga[n] == oben + 1).collect();
+            for (&a, &b) in dritte.iter().zip(&zweite) {
+                let p = 1.0 / (10f32.powf((self.fifa_punkte(a) - self.fifa_punkte(b)) / 600.0) + 1.0);
+                if self.rng.chance(p) { liga.insert(a, oben + 1); liga.insert(b, oben); }
+            }
+        }
+        let mut out: Vec<Vec<u16>> = vec![vec![]; 4];
+        for n in uefa { out[liga.get(&n).copied().unwrap_or(3) as usize].push(n); }
+        out
+    }
+    /// The groups of a draw: (league, nations).
+    fn nl_gruppen(&mut self, nats: &[u16]) -> Vec<(u8, Vec<u16>)> {
+        let mut out = vec![];
+        for (li, liga) in self.nl_ligen(nats).into_iter().enumerate().filter(|x| !x.1.is_empty()) {
             let n_gr = liga.len().div_ceil(4).max(1);
             let mut gruppen: Vec<Vec<u16>> = vec![vec![]; n_gr];
             // pots: each run of n_gr nations spread over the groups, the order turned every pot (snake)
             for (k, topf) in liga.chunks(n_gr).enumerate() {
                 for (j, &n) in topf.iter().enumerate() { let g = if k % 2 == 0 { j } else { n_gr - 1 - j }; gruppen[g.min(n_gr - 1)].push(n); }
             }
-            for g in gruppen.into_iter().filter(|g| g.len() >= 2) {
-                let paare: &[&[(usize, usize)]] = if g.len() >= 4 { &[&[(0, 1), (2, 3)], &[(0, 2), (1, 3)], &[(3, 0), (1, 2)], &[(1, 0), (3, 2)], &[(2, 0), (3, 1)], &[(0, 3), (2, 1)]] }
-                    else if g.len() == 3 { &[&[(0, 1)], &[(1, 2)], &[(2, 0)], &[(1, 0)], &[(2, 1)], &[(0, 2)]] } else { &[&[(0, 1)], &[(1, 0)]] };
-                let spiele = paare.iter().enumerate().flat_map(|(r, ps)| ps.iter().map(move |&(h, a)| (r, h, a))).map(|(r, h, a)| NlSpiel { runde: r as u8, h: g[h], a: g[a], hg: -1, ag: -1 }).collect();
-                self.nl.push(NlGruppe { liga: li.min(3) as u8, nats: g.into_iter().take(4).collect(), spiele });
-            }
+            out.extend(gruppen.into_iter().map(|g| (li.min(3) as u8, g)));
         }
-        self.nl_saison = self.season + 1;
+        out
     }
     /// A Nations League group's table: (nation, played, won, drawn, lost, goals for, against, points), best first.
     pub fn nl_tabelle(&self, g: &NlGruppe) -> Vec<(u16, u8, u8, u8, u8, i16, i16, u8)> {
@@ -482,6 +556,28 @@ impl crate::game::Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// An old save gets the pack's FIFA points once and keeps what it won; one that has them already stays as it is.
+    #[test]
+    fn fifa_punkte_nachtragen() {
+        let mut w = crate::world::testwelt(4);
+        for (i, p) in w.players.iter_mut().enumerate() { p.nat = [210, 208, 204, 200][i % 4]; }
+        w.kader_zum_start();
+        w.fifa_echt = false;
+        w.nat_punkte.clear();
+        w.nat_punkte.insert(210, w.fifa_punkte(210) + 12.0);
+        let namen: Vec<String> = [210, 208].iter().map(|&n| crate::nationen::name(&w, n)).collect();
+        assert!(namen[0] != namen[1], "{namen:?}");
+        let paket = serde_json::json!({ namen[0].clone(): 1995.0, namen[1].clone(): 1700.0 });
+        w.fifa_nachtragen(None);
+        assert!(!w.fifa_echt);
+        w.fifa_nachtragen(Some(&paket));
+        assert!((w.fifa_punkte(210) - 2007.0).abs() < 0.1 && (w.fifa_punkte(208) - 1700.0).abs() < 0.1);
+        for echt in [true, false] { // already done, and a save with the points but without the flag
+            w.fifa_echt = echt;
+            w.fifa_nachtragen(Some(&paket));
+            assert!((w.fifa_punkte(210) - 2007.0).abs() < 0.1);
+        }
+    }
     /// Fabian 24.11.: the Nations League: leagues of 16, groups of four, six matchdays, a table.
     /// Fabian 26.11.: the national squads stand from the career start, without a match or a cap.
     #[test]
@@ -525,6 +621,42 @@ mod tests {
         for sp in g2.spiele.iter_mut() { (sp.hg, sp.ag) = (1, 0); }
         let t = w.nl_tabelle(&g2);
         assert_eq!(t.iter().map(|x| x.7 as u32).sum::<u32>(), 12 * 3);
+    }
+    /// Promotion and relegation: after a finished edition the group winners are a league higher, the bottom sides of full
+    /// groups a league lower, and the leagues keep their size; an unfinished edition changes nothing.
+    #[test]
+    fn nations_league_auf_und_abstieg() {
+        let mut w = crate::world::testwelt(4);
+        let nats: Vec<u16> = (190..239).collect();
+        w.nl_auslosen(&nats);
+        let groesse = |w: &World| (0..4u8).map(|l| w.nl.iter().filter(|g| g.liga == l).map(|g| g.nats.len()).sum::<usize>()).collect::<Vec<_>>();
+        let liga = |w: &World, n: u16| w.nl.iter().find(|g| g.nats.contains(&n)).map(|g| g.liga);
+        let (vorher, alt) = (groesse(&w), w.nl.clone());
+        w.nl_auslosen(&nats);
+        assert!(alt.iter().all(|g| g.nats.iter().all(|&n| liga(&w, n) == Some(g.liga))), "not played: nobody moves");
+        for g in w.nl.iter_mut() { let nats = g.nats.clone(); for x in g.spiele.iter_mut() {
+            // the order of the group is the order of strength
+            let (h, a) = (nats.iter().position(|n| *n == x.h).unwrap(), nats.iter().position(|n| *n == x.a).unwrap());
+            (x.hg, x.ag) = if h < a { (2, 0) } else { (0, 2) };
+        } }
+        let alt = w.nl.clone();
+        w.nl_auslosen(&nats);
+        assert_eq!(groesse(&w), vorher, "the leagues keep their size");
+        for g in alt.iter().filter(|g| g.liga == 0) { assert_eq!((liga(&w, g.nats[0]), liga(&w, g.nats[3])), (Some(0), Some(1))); }
+        for g in alt.iter().filter(|g| g.liga == 1) { assert_eq!((liga(&w, g.nats[0]), liga(&w, g.nats[3])), (Some(0), Some(2))); }
+    }
+    /// The groups of a data pack by country name; another season's groups and unknown nations do not count.
+    #[test]
+    fn nations_league_gruppen_aus_paket() {
+        let w = crate::world::testwelt(4);
+        let t = serde_json::json!({ "saison": crate::date::START_YEAR, "A": [["Deutschland", "Frankreich", "Italien"]], "B": [["Israel", "Gibt es nicht"]], "C": [], "D": [] });
+        let g = w.nl_paket_aus(&t, &[210, 208, 189, 215]).unwrap();
+        assert_eq!(g, vec![(0, vec![210, 208, 215]), (1, vec![189])]);
+        assert!(w.nl_paket_aus(&serde_json::json!({ "saison": 1990, "A": [["Deutschland", "Frankreich"]], "B": [], "C": [], "D": [] }), &[210, 208]).is_none());
+    }
+    #[test]
+    fn verbaende_ausnahmen() {
+        for (n, v) in [(189, "UEFA"), (311, "UEFA"), (210, "UEFA"), (162, "AFC"), (166, "OFC"), (41, "AFC"), (240, "AFC"), (144, "CONMEBOL"), (159, "CONCACAF"), (110, "CONCACAF"), (76, "CAF"), (13, "AFC")] { assert_eq!(verband(n), v, "{n}"); }
     }
     #[test]
     fn nominierung_und_laenderspiele() {

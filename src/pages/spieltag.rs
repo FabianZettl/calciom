@@ -184,11 +184,12 @@ fn teamgespraech_karte(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, opp: 
 
 pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if v.fl27.is_none() && !v.fl27_vorschau { v.fl27_ansicht = None; v.fl27_seq = None; v.fl27_einblendung = None; }
+    if let Some(wo) = spieltag_wo(c) { seite_an(&mut wo_look(c, wo)); }
     if v.mv.is_none() {
         let Some(fi) = c.today_match() else {
-            ui.title(crate::inhalt::t("ui.pages.heute_ist_kein_spiel"), x0() + 10.0, Y0 + 40.0, 30.0, Theme::text());
-            if let Some(f) = c.next_match() { ui.text(&crate::tf!("ui.pages.naechstes_spiel_gegen", date::long(c.world.season, f.day), c.world.clubs[if f.h == c.own { f.a } else { f.h }].name), x0() + 10.0, Y0 + 76.0, 19.0, Theme::text2()); }
-            if let Some(r) = c.last_result.clone() { match_report(ui, c, &r, Rect::new(x0() + 4.0, Y0 + 110.0, cbreite(), hoehe() - Y0 - 126.0)); }
+            ui.title(crate::inhalt::t("ui.pages.heute_ist_kein_spiel"), x0() + 10.0, seite_oben() + 40.0, 30.0, Theme::text());
+            if let Some(f) = c.next_match() { ui.text(&crate::tf!("ui.pages.naechstes_spiel_gegen", date::long(c.world.season, f.day), c.world.clubs[if f.h == c.own { f.a } else { f.h }].name), x0() + 10.0, seite_oben() + 76.0, 19.0, Theme::text2()); }
+            if let Some(r) = c.last_result.clone() { match_report(ui, c, &r, Rect::new(x0() + 4.0, seite_oben() + 110.0, cbreite(), hoehe() - seite_oben() - 126.0)); }
             return;
         };
         let f = c.fixture(fi);
@@ -200,8 +201,9 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut mv = v.mv.take().unwrap();
     let (h, a) = (mv.res.h, mv.res.a);
     // scoreboard
-    let sb = Rect::new(x0() + 4.0, Y0 - 42.0, cbreite(), 110.0);
+    let sb = Rect::new(x0() + 4.0, seite_oben() - 42.0, cbreite(), 110.0);
     ui.card(sb);
+    if let Some(f) = crate::ui::seite_stil() { gradient_h(sb.x, sb.y + sb.h - 4.0, sb.w, 4.0, f.verlauf[0], f.verlauf[1]); }
     // the home team's stadium behind the scoreboard, dimmed so the names stay readable
     if ui.stadion_bild(sb, c.world.clubs[h].id, &c.world.clubs[h].name) { draw_rectangle(sb.x, sb.y, sb.w, sb.h, alpha(Theme::flaeche(), 0.72)); }
     let (c1, c2) = club_color(c, h);
@@ -238,9 +240,8 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_center(&txt, sb.x + sb.w / 2.0, sb.y + 5.0, 15.0, hex(0xffffff));
     }
     let comp = c.today_match().map(|t| c.comp_name(t)).unwrap_or_else(|| c.world.leagues[c.league()].name.clone());
-    let cid = c.comp_cid(c.today_match().map(|t| t.0).unwrap_or(Wo::Liga(c.league())));
-    let wo = c.today_match().map(|t| t.0).unwrap_or(Wo::Liga(c.league()));
-    let lx = if ui.wettbewerb_logo_auf(sb.x + 130.0, sb.y + 85.0, 10.0, cid, Some(wo_look(c, wo).c1)) { sb.x + 146.0 } else { sb.x + 120.0 };
+        let wo = spieltag_wo(c).unwrap_or(Wo::Liga(c.league()));
+    let lx = if ui.wettbewerb_logo_auf(sb.x + 130.0, sb.y + 85.0, 10.0, c.comp_cid(wo), Some(wo_look(c, wo).c1)) { sb.x + 146.0 } else { sb.x + 120.0 };
     ui.text(&format!("{} · {}", comp, date::long(c.world.season, c.world.day)), lx, sb.y + 90.0, 15.0, Theme::text2());
     let body = Rect::new(x0() + 4.0, sb.y + sb.h + 12.0, cbreite(), hoehe() - sb.y - sb.h - 28.0);
     match mv.phase {
@@ -552,7 +553,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if is_key_pressed(KeyCode::P) && mv.minute < 90.0 { if mv.speed == 0.0 { mv.speed = mv.vor_pause.max(1.0); } else { mv.vor_pause = mv.speed; mv.speed = 0.0; } }
             let sel = sp.iter().position(|s| *s == mv.speed).unwrap_or(1);
             if let Some(s) = ui.segment(Rect::new(r2.x + 14.0, r2.y + 44.0, r2.w - 28.0, 34.0), &[crate::inhalt::t("ui.live.pause"), crate::inhalt::t("programm.intensitaet.normal"), crate::inhalt::t("ui.pages.schnell"), crate::inhalt::t("ui.pages.sehr_schnell"), crate::inhalt::t("ui.live.turbo")], sel) { if sp[s] == 0.0 { mv.vor_pause = mv.speed; } mv.speed = sp[s]; }
-            if mv.speed == 0.0 && mv.minute < 90.0 { ui.text_right(crate::inhalt::t("ui.live.pausiert"), r.x + r.w - 16.0, r.y + 30.0, 14.0, hex(0xffffff)); }
+            if mv.speed == 0.0 && mv.minute < 90.0 { ui.text_right(crate::inhalt::t("ui.live.pausiert"), r.x + r.w - 16.0, r.y + 30.0, 14.0, Theme::text2()); }
             if mv.halbzeit == 1 {
                 let (gf, ga) = c.halbzeit_tore(&mv.res);
                 if let Some(wahl) = halbzeit_karte(ui, Rect::new(r.x + 16.0, r.y + 52.0, r.w - 32.0, 300.0), gf, ga) {
@@ -694,7 +695,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     }
                     y += 30.0;
                 }
-                if ui.button_gold(Rect::new(r2.x + 14.0, r2.y + r2.h - 64.0, r2.w - 28.0, 48.0), crate::inhalt::t("ui.wort.gross_weiter")) { v.go(Page::Uebersicht); return; }
+                if ui.button_gold(Rect::new(r2.x + 14.0, r2.y + r2.h - 64.0, r2.w - 28.0, 48.0), crate::inhalt::t("ui.wort.gross_weiter")) { v.go(Page::Zentrale); return; }
                 if c.undo.is_some() && ui.button(Rect::new(r2.x + 14.0, r2.y + r2.h - 112.0, r2.w - 28.0, 38.0), crate::inhalt::t("undo.spiel"), false) { c.rueckgaengig(); v.mv = None; v.toast(crate::inhalt::t("undo.ok"), true); return; }
             }
         }
@@ -792,7 +793,7 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
         ui.note_pill(pr.x + pr.w - 40.0, y + 6.0, *n);
         y += 30.0;
     }
-    if ui.button_gold(Rect::new(pr.x + 14.0, pr.y + pr.h - 58.0, pr.w - 28.0, 44.0), t("ui.wort.gross_weiter")) { v.go(Page::Uebersicht); }
+    if ui.button_gold(Rect::new(pr.x + 14.0, pr.y + pr.h - 58.0, pr.w - 28.0, 44.0), t("ui.wort.gross_weiter")) { v.go(Page::Zentrale); }
 }
 
 fn match_report(ui: &mut Ui, c: &Career, res: &MatchResult, r: Rect) {

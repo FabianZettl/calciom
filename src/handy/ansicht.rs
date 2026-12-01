@@ -1,7 +1,7 @@
 //! The phone's views and commands (mobile-ansicht.md 2.4, Teil 3 Stufe 1): small JSON forms built on the PC from the
 //! career (texts already translated), never the whole career; commands call the same functions as the PC buttons.
 //! "Tag weiter" and "Bis zum nächsten Ereignis" need the app and are handled in main.rs.
-use crate::game::{Action, Career};
+use crate::game::{Action, Career, Wo};
 use crate::world::{money, pos_de, FORMATIONS};
 use serde_json::{json, Value};
 
@@ -97,7 +97,9 @@ fn taktik(c: &Career) -> Value {
 fn tabelle(c: &Career) -> Value {
     let l = c.league();
     let zeilen: Vec<Value> = c.world.table(l).iter().enumerate().map(|(i, r)| json!({"platz": i + 1, "verein": c.world.clubs[r.club].name, "eigen": r.club == c.own, "sp": r.p, "tore": format!("{}:{}", r.gf, r.ga), "pkt": r.pts})).collect();
-    json!({"liga": c.world.leagues[l].name, "zeilen": zeilen})
+    let f = crate::pages::wo_look(c, Wo::Liga(l)).seite.map(|s| { let h = |x: macroquad::prelude::Color| format!("#{:02x}{:02x}{:02x}", (x.r * 255.0).round() as u8, (x.g * 255.0).round() as u8, (x.b * 255.0).round() as u8); // roh
+        json!({"kopf": h(s.verlauf[0]), "kopf_text": h(crate::ui::on(s.verlauf[0])), "rand": h(s.verlauf[1]), "a": h(s.zeilen[0]), "b": h(s.zeilen[1]), "text": h(crate::ui::on(s.zeilen[0])), "eigen": h(s.eigen), "eigen_text": h(crate::ui::on(s.eigen))}) });
+    json!({"liga": c.world.leagues[l].name, "zeilen": zeilen, "farben": f})
 }
 
 /// The market from the sofa (Stufe 2, first part): the scouts' reports with the verdict, and the shortlist.

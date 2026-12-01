@@ -9,7 +9,7 @@
    "absender": "spieler",
    "prioritaet": "gelb",
    "sperrfrist_tage": 45,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "typen",
@@ -206,7 +206,7 @@
    "absender": "spieler",
    "prioritaet": "gruen",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "alter",
@@ -401,7 +401,7 @@
    "absender": "spieler",
    "prioritaet": "gelb",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "rolle",
@@ -598,7 +598,7 @@
    "absender": "kapitaen",
    "prioritaet": "gruen",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "neuzugang",
@@ -793,7 +793,7 @@
    "absender": "spieler",
    "prioritaet": "gelb",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "neuzugang",
@@ -990,7 +990,7 @@
    "absender": "spieler",
    "prioritaet": "gelb",
    "sperrfrist_tage": 50,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "typen",
@@ -1187,7 +1187,7 @@
    "absender": "kapitaen",
    "prioritaet": "gelb",
    "sperrfrist_tage": 45,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "typen",
@@ -1384,7 +1384,7 @@
    "absender": "co_trainer",
    "prioritaet": "gruen",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "alter",
@@ -1579,7 +1579,7 @@
    "absender": "spieler",
    "prioritaet": "gelb",
    "sperrfrist_tage": 40,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "formpfeil",
@@ -1778,7 +1778,7 @@
    "absender": "spieler",
    "prioritaet": "gruen",
    "sperrfrist_tage": 50,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "ausfalltage",
@@ -1969,7 +1969,7 @@
    "absender": "berater",
    "prioritaet": "gelb",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "tage_bis_vertragsende",
@@ -2166,7 +2166,7 @@
    "absender": "kapitaen",
    "prioritaet": "gruen",
    "sperrfrist_tage": 60,
-   "aktiv": true,
+   "aktiv": false,
    "bedingungen": [
     {
      "wert": "typen",

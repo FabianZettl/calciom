@@ -34,7 +34,7 @@ jahrestag_vergessen = -15
 zeit_ja = 8               # … for a day off with the family
 zeit_nein = -8
 zeit_stress = -5
-ereignis_je_woche = 0.35  # chance of a family moment a week (at most one)
+ereignis_je_woche = 0.15  # chance of a family moment a week (at most one)
 kind_chance = 0.04        # chance a week of the news of a child (relationship above 70)
 
 # Block 2 (Fabian 24.11.): car, flights, staff, personal sponsors, languages

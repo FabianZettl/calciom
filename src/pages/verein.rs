@@ -9,8 +9,8 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
         tabs(ui, v, &[t("ui.gd.reiter_geschichte"), t("ui.gd.reiter_direkt")]);
         if v.tab == 1 { direktvergleich_seite(ui, v, c); return; }
     }
-    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - Y0 - 28.0) / 2.0);
-    let felder = [Rect::new(x0() + 4.0, Y0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0, bw, bh), Rect::new(x0() + 4.0, Y0 + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0 + bh + 12.0, bw, bh)];
+    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - seite_oben() - 28.0) / 2.0);
+    let felder = [Rect::new(x0() + 4.0, seite_oben(), bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben(), bw, bh), Rect::new(x0() + 4.0, seite_oben() + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben() + bh + 12.0, bw, bh)];
     // the coach's career
     let l = felder[0];
     ui.card_titled(l, t("ui.seiten.laufbahn_und_ehrungen"), Theme::gold());
@@ -183,6 +183,7 @@ fn direktvergleich_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     for (k, x) in d.spiele.iter().skip(start).take(sichtbar).enumerate() {
         let y = lr.y + 20.0 + k as f32 * 28.0;
         let col = if x.tore > x.gegentore { Theme::gut() } else if x.tore == x.gegentore { Theme::achtung() } else { Theme::problem() };
+        if let Some(wo) = wo_von_name(c, &x.wettbewerb) { wo_streifen(c, wo, r.x + 4.0, y - 16.0, 22.0); }
         rrect(r.x + 14.0, y - 15.0, 44.0, 20.0, 4.0, col);
         ui.text_center(&format!("{}:{}", x.tore, x.gegentore), r.x + 36.0, y, 13.0, crate::ui::on(col));
         ui.text(&date::short(x.abs / date::SEASON_DAYS, x.abs % date::SEASON_DAYS), r.x + 72.0, y, 14.0, Theme::text2());

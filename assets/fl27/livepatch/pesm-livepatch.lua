@@ -367,6 +367,10 @@ function m.set_match_settings(ctx, options)
   local pen = string.match(txt, "elfmeter=(%d)")
   if et then options.extra_time = tonumber(et) end
   if pen then options.penalties = tonumber(pen) end
+  local ws = string.match(txt, "wechsel=(%d+)")
+  local wv = string.match(txt, "wechsel_vl=(%d+)")
+  if ws then options.substitutions = tonumber(ws) end
+  if wv then options.substitutions_in_extra_time = tonumber(wv) end
   return options
 end
 

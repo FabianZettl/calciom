@@ -192,7 +192,9 @@ mod tests {
         let (mut py, mut rs, mut fehlt) = (0usize, 0usize, vec![]);
         for rel in &q {
             // real data moved into the pack (src/pakete.rs) counts from there; the program holds a neutral stand-in
-            let im_paket = rel.starts_with("pesm/core/config/").then(|| crate::pakete::datei(Path::new(rel).file_name().unwrap().to_str().unwrap())).flatten();
+            let real = rel.strip_prefix("pesm/fl/sim/config/").filter(|r| r.starts_with("realdaten/")); // moved into the pack echte-vereinsgeschichte, no stand-in
+            let im_paket = if let Some(r) = real { crate::pakete::datei(r) } else { rel.starts_with("pesm/core/config/").then(|| crate::pakete::datei(Path::new(rel).file_name().unwrap().to_str().unwrap())).flatten() };
+            if real.is_some() && im_paket.is_none() { continue; }
             let neutral = im_paket.is_none() && rel.ends_with("/trainerbank.json") | rel.ends_with("/trainer_zuordnung.json") | rel.ends_with("/medienpool.json"); // without the pack: only the stand-in, nothing to compare
             let hier = lesen(&im_paket.unwrap_or_else(|| ordner().join(rel))).unwrap_or_else(|e| panic!("{e}"));
             rs += eintraege(&hier);

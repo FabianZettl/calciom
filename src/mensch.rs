@@ -166,10 +166,12 @@ pub struct Mensch {
     /// Stories told this career: rule id, abs day, player id (0 = none) – the no-repeat memory (Fabian 23.11.).
     #[serde(default)]
     pub story_erzaehlt: Vec<(String, u32, u32)>,
+    /// The last own competitive matches with minutes, starts and grades (kabinenlage.rs).
+    pub elfen: Vec<crate::kabinenlage::Elf>,
 }
 impl Default for Mensch {
     fn default() -> Self {
-        Mensch { story_erzaehlt: vec![], vorstand: 50.0, teamgeist: 50.0, gruende: vec![], versprechen: vec![], beziehungen: vec![], konflikte: vec![], strafen: vec![], saisonziel_gebucht: false, anliegen: vec![], titel: 0, vertrag_bis: 0, job_sperre: vec![], neg_sperre: vec![], vereine: vec![], co_staerke: 50.0, co_eintraege: vec![], co_sperre: vec![], ziel_angenommen: false, story_sperre: vec![], story_folgen: vec![], story_anliegen: vec![], lizenz: String::new() }
+        Mensch { elfen: vec![], story_erzaehlt: vec![], vorstand: 50.0, teamgeist: 50.0, gruende: vec![], versprechen: vec![], beziehungen: vec![], konflikte: vec![], strafen: vec![], saisonziel_gebucht: false, anliegen: vec![], titel: 0, vertrag_bis: 0, job_sperre: vec![], neg_sperre: vec![], vereine: vec![], co_staerke: 50.0, co_eintraege: vec![], co_sperre: vec![], ziel_angenommen: false, story_sperre: vec![], story_folgen: vec![], story_anliegen: vec![], lizenz: String::new() }
     }
 }
 
@@ -459,12 +461,15 @@ impl Career {
         let c = |i| cw(pl, i);
         let mut tr: Vec<(String, f32)> = vec![];
         let abs = self.abs();
+        let messbar = self.spielzeit_messbar(p);
         // no complaints about playing time while nobody plays (Fabian 24.11.: after the season's end)
         if pl.inj == 0 && !pl.ps.einsatz.is_empty() && !self.spielfrei() {
             let anteil = pl.ps.einsatz.iter().sum::<f32>() / pl.ps.einsatz.len() as f32;
             let erwartet = if pl.ps.erweitert { 0.0 } else { Self::erwartung(pl.ps.rolle) };
             let mut d = ((anteil - erwartet) * m("spielzeit_faktor")).clamp(m("spielzeit_min"), m("spielzeit_max"));
             if d < 0.0 { d *= 0.7 + 0.6 * (c(EHRGEIZ) + c(EGO)) / 200.0; }
+            // a few matches left out say nothing yet (Fabian 01.12.: complaints on the second day)
+            if d < 0.0 && !messbar { d = 0.0; }
             tr.push((crate::id("spielzeit").into(), d));
         }
         if pl.ps.erweitert { tr.push(("erweiterter_kader".into(), -m("erweitert_abzug"))); } // roh
@@ -489,7 +494,7 @@ impl Career {
         let hw = m("gespraech_halbwertszeit");
         let g: f32 = pl.ps.gespr.iter().filter(|x| x.0 <= abs).map(|x| x.1 * 0.5f32.powf((abs - x.0) as f32 / hw)).sum();
         if g.abs() > 0.05 { tr.push((crate::id("gespraech").into(), g.clamp(-m("gespraech_deckel"), m("gespraech_deckel")))); }
-        if pl.ps.rolle >= 5 && c(EGO) >= m("rolle_ego_ab") { tr.push((crate::id("rolle").into(), -m("rolle_abzug"))); }
+        if messbar && pl.ps.rolle >= 5 && c(EGO) >= m("rolle_ego_ab") { tr.push((crate::id("rolle").into(), -m("rolle_abzug"))); }
         let ang = pl.ps.angebote.iter().filter(|&&d| abs < d + 60).count() as f32;
         if ang > 0.0 && (c(EGO) >= 60.0 || c(EHRGEIZ) >= 60.0) { tr.push((crate::id("geruecht").into(), (ang * m("geruecht_zuschlag")).min(m("geruecht_deckel")))); }
         let (fr, fe) = self.freunde_feinde(p);
@@ -532,6 +537,7 @@ impl Career {
             let ziel = (50.0 + tr.iter().map(|x| x.1).sum::<f32>()).clamp(lo, hi);
             let isoliert = tr.iter().any(|x| x.0 == crate::id("isoliert"));
             let rest = self.monate_rest(p);
+            let plus = self.wunsch_plus(p);
             let pl = &mut self.world.players[p];
             pl.morale += rate * (ziel - pl.morale);
             pl.ps.treiber = tr;
@@ -544,7 +550,7 @@ impl Career {
             pl.form = (pl.form + fo(crate::id("rate")) * (fz - pl.form)).clamp(-fo(crate::id("bereich")), fo(crate::id("bereich")));
             let loy = cw(pl, LOYAL);
             let wz = we(crate::id("neutral")) + (50.0 - pl.morale).max(0.0) * we("moral_hebel") + (1.0 - loy / 100.0) * we("loyalitaet_hebel") * if pl.morale < 50.0 { 1.0 } else { 0.3 }
-                + pl.ps.angebote.len() as f32 * we("angebot_je") + if rest < 12.0 { we("vertrag_kurz_zuschlag") } else { 0.0 } + if isoliert { 5.0 } else { 0.0 };
+                + pl.ps.angebote.len() as f32 * we("angebot_je") + if rest < 12.0 { we("vertrag_kurz_zuschlag") } else { 0.0 } + if isoliert { 5.0 } else { 0.0 } + plus;
             pl.ps.wb += we(crate::id("rate")) * (wz.clamp(0.0, 100.0) - pl.ps.wb);
             if !pl.ps.unzufrieden && pl.morale < f("entwicklung", "moral.unzufrieden_unter") { pl.ps.unzufrieden = true; anliegen.push((p, true)); }
             else if pl.ps.unzufrieden && pl.morale >= f("entwicklung", "moral.unzufrieden_wieder") { pl.ps.unzufrieden = false; }
@@ -561,7 +567,9 @@ impl Career {
                 let tr = &self.world.players[p].ps.treiber;
                 let schlimm = tr.iter().filter(|x| x.1 < 0.0).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|x| x.0.clone()).unwrap_or_default();
                 let thema = match schlimm.as_str() { "spielzeit" => "spielzeit", "rolle" => "rolle", "gehalt" | "vertrag" => "zukunft", _ => crate::id("form") };
-                self.anliegen(p, thema, true);
+                // he may be unhappy, but he only claims minutes when he has a case
+                let grund = match thema { "spielzeit" | "rolle" => self.spielzeit_grund(p), "form" => pfeil(self.world.players[p].form) <= 1 && self.spielzeit_messbar(p), _ => true };
+                if grund { self.anliegen(p, thema, true); }
             } else {
                 let n = self.world.players[p].name.clone();
                 self.news_eigen(&crate::tf!("gs.vorfall.anliegen_stufe2.betreff", n), &crate::tf!("ui.mensch.denkt_an_einen_wechsel_sein", n));
@@ -579,6 +587,7 @@ impl Career {
         self.versprechen_tag();
         self.disziplin_tag();
         self.gutgespraech_woche();
+        self.leistung_woche();
     }
 
     /// After an own match: minutes, self-confidence, relations and the club climate.
@@ -619,11 +628,15 @@ impl Career {
         let mentoren: Vec<(u32, u32)> = self.squad().iter().filter_map(|&p| self.world.players[p].ps.mentor.map(|m| (m, self.world.players[p].id))).collect();
         let mut neu = vec![];
         let drama = self.drama();
+        // only rivals for the same place fall out, and only with numbers behind it (kabinenlage.rs)
+        let rivalen: Vec<(u32, usize, crate::kabinenlage::Rivale)> = self.squad().into_iter().filter_map(|p| self.platzrivale(p).map(|r| (self.world.players[p].id, p, r))).collect();
+        let paar = |a: u32, b: u32, w: &World| rivalen.iter().any(|x| { let q = w.players[x.2.q].id; (x.0 == a && q == b) || (x.0 == b && q == a) });
+        let welt = &self.world;
         for b in self.mensch.beziehungen.iter_mut() {
             if unz.contains(&b.a) || unz.contains(&b.b) { b.w += k("beziehung_unzufrieden"); }
             if mentoren.iter().any(|m| (m.0 == b.a && m.1 == b.b) || (m.0 == b.b && m.1 == b.a)) { b.w += k("beziehung_mentor_je_tag"); }
             b.w -= b.w * k("beziehung_zur_mitte");
-            if b.w < k("konflikt_unter") && zufall(&["2026", crate::id("konflikt"), &b.a.to_string(), &b.b.to_string(), &abs.to_string(), &self.salz]) < k("konflikt_chance") * drama { neu.push((b.a, b.b)); }
+            if b.w < k("konflikt_unter") && paar(b.a, b.b, welt) && zufall(&["2026", crate::id("konflikt"), &b.a.to_string(), &b.b.to_string(), &abs.to_string(), &self.salz]) < k("konflikt_chance") * drama { neu.push((b.a, b.b)); }
         }
         for (a, b) in neu {
             if self.mensch.konflikte.iter().any(|x| (x.a == a && x.b == b) || (x.a == b && x.b == a)) { continue; }
@@ -632,7 +645,8 @@ impl Career {
                 let (na, nb) = (self.world.players[pa].name.clone(), self.world.players[pb].name.clone());
                 let opts = self.optionen_fuer(crate::id("konflikt"), &abs.to_string());
                 let co = self.co_name.clone();
-                self.msg(1, &co, &crate::tf!("ui.mensch.streit_in_der_kabine_und", na, nb), &crate::tf!("ui.mensch.und_sind_heftig_aneinandergeraten_die", na, nb), Action::Wahl { art: crate::id("konflikt").into(), bezug: vec![pa, pb], optionen: opts });
+                let grund = match rivalen.iter().find(|x| (x.1 == pa && x.2.q == pb) || (x.1 == pb && x.2.q == pa)) { Some(x) => self.rivale_text(x.1, &x.2), None => String::new() };
+                self.msg(1, &co, &crate::tf!("ui.mensch.streit_in_der_kabine_und", na, nb), &format!("{}\n\n{grund}", crate::tf!("ui.mensch.und_sind_heftig_aneinandergeraten_die", na, nb)), Action::Wahl { art: crate::id("konflikt").into(), bezug: vec![pa, pb], optionen: opts });
             }
         }
         let esk = f("konflikte", "erkennen.streit_eskaliert_tage") as u32;
@@ -687,7 +701,7 @@ impl Career {
         self.world.players[p].ps.sperre.push((thema.into(), abs + sperre.max(21)));
         let anlass = match thema { "spielzeit" => Some(crate::id("spielzeit")), "rolle" => Some(crate::id("rolle")), "form" => Some(crate::id("formtief")), "lob" => Some(crate::id("lob")),
             "kritik" => Some(crate::id("kritik_nach_ausrutscher")), "zukunft" => Some(crate::id("vertrag")), _ => None };
-        if let Some(tid) = anlass.and_then(|a| crate::pool::thema_fuer(a, &self.pool_kontext(p).0, true)) {
+        if let Some(tid) = anlass.and_then(|a| crate::pool::thema_fuer(a, &self.pool_kontext(p).0, matches!(a, "formtief" | "vertrag"))) {
             if self.pool_starten(p, &tid) { return; }
         }
         let opts = self.optionen_fuer(thema, &format!("{}:{abs}", self.world.players[p].id));
@@ -730,9 +744,9 @@ impl Career {
             let id = pl.id.to_string();
             let z = |a: &str| zufall(&["2026", crate::id("anlass"), a, &id, &woche, &self.salz]);
             let sz = pl.ps.treiber.iter().find(|x| x.0 == crate::id("spielzeit")).map(|x| x.1).unwrap_or(0.0);
-            let thema = if sz <= -4.0 && z(crate::id("spielzeit")) < 0.8 { Some(crate::id("spielzeit")) }
-                else if pl.ps.rolle >= 5 && cw(pl, EGO) >= 60.0 && z(crate::id("rolle")) < 0.7 { Some(crate::id("rolle")) }
-                else if pfeil(pl.form) <= 1 && pl.morale < 50.0 && z(crate::id("formtief")) < 0.6 { Some(crate::id("form")) }
+            let thema = if sz <= -4.0 && self.spielzeit_grund(p) && z(crate::id("spielzeit")) < 0.8 { Some(crate::id("spielzeit")) }
+                else if pl.ps.rolle >= 5 && cw(pl, EGO) >= 60.0 && self.spielzeit_grund(p) && z(crate::id("rolle")) < 0.7 { Some(crate::id("rolle")) }
+                else if pfeil(pl.form) <= 1 && pl.morale < 50.0 && self.spielzeit_messbar(p) && z(crate::id("formtief")) < 0.25 { Some(crate::id("form")) }
                 else if pl.morale >= 65.0 && pfeil(pl.form) >= 3 && z(crate::id("lob")) < 0.3 { Some(crate::id("lob")) }
                 else if pl.last.last().map_or(false, |&r| r < 5.5) && z(crate::id("kritik")) < 0.2 { Some(crate::id("kritik")) }
                 else if self.monate_rest(p) <= 8.0 && pl.ps.rolle <= 4 && z(crate::id("vertrag")) < 0.4 { Some(crate::id("zukunft")) }
@@ -909,25 +923,31 @@ impl Career {
             let id = pl.id.to_string();
             if zufall(&["2026", crate::id("vorfall"), &id, &abs.to_string(), &self.salz]) >= chance { continue; }
             // the kind fits the person, and never the same kind twice in a row
-            let arten: Vec<&str> = arr("gespraeche", "disziplin.arten").iter().map(|a| a.as_str().unwrap())
-                .filter(|&a| (a != "oeffentliche_kritik" || cw(pl, EGO) >= 55.0) && (a != "streit" || cw(pl, TEMPERAMENT) >= 55.0) && (a != "nachtleben" || pl.age <= 27) && (a != "uebergewicht" || pl.age >= 24) && a != letzte_art).collect();
+            // an incident needs a ground: a row only with the rival for the place, a public swipe from a player with a
+            // case, the rest only from one whose mood has tipped (Fabian 01.12.)
+            let rivale = self.platzrivale(p);
+            let klage = self.spielzeit_grund(p);
+            let arten: Vec<&str> = arr("gespraeche", "disziplin.arten").iter().map(|a| a.as_str().unwrap()).filter(|&a| a != letzte_art && match a { // roh
+                "streit" => rivale.is_some() && cw(pl, TEMPERAMENT) >= 55.0, // roh
+                "oeffentliche_kritik" => klage && cw(pl, EGO) >= 55.0, // roh
+                _ => pl.ps.unzufrieden,
+            }).collect();
             if arten.is_empty() { continue; }
             let art = arten[(zufall(&["2026", "vorfall_art", &id, &abs.to_string(), &self.salz]) * arten.len() as f32) as usize % arten.len()];
-            let variante = (zufall(&["vorfall_text", &id, &abs.to_string()]) * 3.0) as usize % 3; // roh
+            let kap = self.kapitaen();
+            let mit = if art == "streit" { rivale.as_ref().map(|r| r.q) } else { None }; // roh
+            let mut variante = (zufall(&["vorfall_text", &id, &abs.to_string()]) * 3.0) as usize % 3; // roh
+            // variant 1 of the row names the captain: only when the rival is the captain
+            if art == "streit" && variante == 1 && mit != kap { variante = 0; } // roh
             self.vorfall_zuletzt = (abs, art.to_string());
             let n = pl.name.clone();
             self.world.players[p].ps.vorfall = abs;
             self.mensch.anliegen.push(abs);
             let opts = self.optionen_fuer(crate::id("disziplin"), &format!("{id}:{abs}"));
             let co = self.co_name.clone();
-            // a row is always with someone we can see (Fabian 24.11.): a teammate, or the captain in variant 1
-            let mit = if art == "streit" { // roh
-                let kap = self.kapitaen().filter(|&k| k != p);
-                let sq: Vec<usize> = self.squad().into_iter().filter(|&q| q != p && Some(q) != kap).collect();
-                if variante == 1 { kap } else if sq.is_empty() { None } else { Some(sq[(zufall(&["streit_mit", &id, &abs.to_string()]) * sq.len() as f32) as usize % sq.len()]) } // roh
-            } else { None };
             let was = match mit { Some(m) => crate::tf!(&format!("ui.vorfall.{art}_mit.{variante}"), self.world.players[m].name.clone()), None => crate::inhalt::t(&format!("ui.vorfall.{art}.{variante}")).to_string() };
-            self.msg(1, &crate::tf!("ui.pool.von_co", co), &crate::tf!("ui.mensch.vorfall", n), &crate::tf!("ui.mensch.wie_reagierst_du", n, was), Action::Wahl { art: format!("disziplin:{art}"), bezug: mit.map_or(vec![p], |m| vec![p, m]), optionen: opts });
+            let grund = match (art, &rivale) { ("streit", Some(r)) => format!("\n\n{}", self.rivale_text(p, r)), _ => String::new() }; // roh
+            self.msg(1, &crate::tf!("ui.pool.von_co", co), &crate::tf!("ui.mensch.vorfall", n), &format!("{}{grund}", crate::tf!("ui.mensch.wie_reagierst_du", n, was)), Action::Wahl { art: format!("disziplin:{art}"), bezug: mit.map_or(vec![p], |m| vec![p, m]), optionen: opts });
             break; // vorfall_max_je_tag 1
         }
     }
@@ -961,6 +981,7 @@ impl Career {
         match kind {
             "koop" => return self.koop_antwort(sub.parse().unwrap_or(0), key, None),
             "testanfrage" => return self.testanfrage_antwort(sub, key),
+            "tour" => return self.tour_antwort(sub, key),
             "lager" => return self.lager_antwort(sub, key),
             "wv" => return self.wv_antwort(sub, key),
             "vorkauf" => {
@@ -1012,8 +1033,13 @@ impl Career {
             "story" => self.story_antwort(sub, bezug, key),
             "befoerderung" | "eltern" => self.akademie_antwort(kind, bezug[0], key),
             "mentor" => self.mentor_antwort(bezug[0], bezug[1], key),
+            "wunsch" => self.wunsch_antwort(bezug[0], key),
+            "berater" => self.berater_antwort(sub, bezug[0], key),
+            "klauselfall" => self.klauselfall_antwort(bezug[0], key),
+            "leihkauf" => self.leihkauf_antwort(bezug[0], key),
             "vfrist" => self.vfrist_antwort(bezug[0], key),
             "dl" => self.dl_antwort(sub.parse().unwrap_or(usize::MAX), bezug[0], key),
+            "leihstand" => self.leihstand_antwort(bezug[0], key),
             "leihe" => self.leihe_antwort(sub, bezug[0], key),
             "abschluss" => self.abschluss_antwort(bezug[0], key),
             "sichtung" => self.sichtung_antwort(key),
@@ -1027,6 +1053,7 @@ impl Career {
             "jobverh" => self.job_antwort(key),
             "mv" => self.versammlung_antwort(sub, key),
             "krise" => self.krise_antwort(key),
+            "vziel" => self.ziele_antwort(sub, key),
             _ => String::new(),
         }
     }
@@ -1082,7 +1109,7 @@ impl Career {
     }
     /// The board's season goal for the own club, refreshed after each league match (klima.json saisonziel).
     pub fn ziel_auffrischen(&mut self) {
-        let z = self.vision_ziel(saisonziel(&self.world, self.own));
+        let z = if self.ziel_fest() { self.club().goal_pos } else { self.vision_ziel(saisonziel(&self.world, self.own)) };
         let n = self.world.leagues[self.league()].teams.len();
         let c = &mut self.world.clubs[self.own];
         c.goal_pos = z;
@@ -1091,7 +1118,9 @@ impl Career {
 
     // ------------------------------------------------------------ board, career, dismissal (§12)
     fn ultimatum_pruefen(&mut self) {
+        if !self.feature("entlassung") { return; } // roh
         if self.ultimatum.is_some() || self.fired || self.abs() < self.mgr_since + f("vereinswelt", "praesidium.schonzeit_tage") as u32 { return; }
+        if self.ziel_in_reichweite() { return; }
         if self.mensch.vorstand < self.ultimatum_schwelle() {
             let tage = f("vereinswelt", "praesidium.ultimatum_tage") as u32;
             self.ultimatum = Some(self.abs() + tage);
@@ -1140,6 +1169,7 @@ impl Career {
     }
     /// Dismissal risk for the display, 0…1 (laufbahn/service.py:167).
     pub fn entlassungsrisiko(&self) -> f32 {
+        if !self.feature("entlassung") { return 0.0; } // roh
         let n = self.world.leagues[self.league()].teams.len().max(1) as f32;
         let platz = self.world.rank_of(self.own) as f32;
         let vertrag = self.mensch.vertrag_bis.saturating_sub(self.abs()) as f32 / 30.4;
@@ -1313,7 +1343,7 @@ mod tests {
         let w = crate::world::testwelt(7);
         let mut c = Career::new(w, 1, "Test");
         c.psyche_an();
-        for p in c.squad() { c.world.players[p].ps.ch[PROF] = 10.0; } // worst case: a squad of slackers
+        for p in c.squad() { c.world.players[p].ps.ch[PROF] = 10.0; c.world.players[p].ps.unzufrieden = true; } // worst case: a squad of unhappy slackers
         let mut arten = vec![];
         for _ in 0..365 {
             c.world.day += 1;
@@ -1401,7 +1431,7 @@ mod tests {
         let mut tief = 100.0f32;
         for _ in 0..crate::date::SEASON_DAYS {
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
-            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+            for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
             c.ultimatum = None;
             c.end_day().unwrap();
             tief = tief.min(c.mensch.teamgeist);
@@ -1416,7 +1446,7 @@ mod tests {
         for _ in 0..crate::date::SEASON_DAYS {
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             // answer every open choice with its first option, like a person who reads the inbox
-            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+            for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
             c.ultimatum = None;
             c.end_day().unwrap();
             if c.world.day % 30 == 0 { let sq = c.squad(); moral.push(sq.iter().map(|&p| c.world.players[p].morale).sum::<f32>() / sq.len() as f32); }

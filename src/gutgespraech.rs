@@ -23,9 +23,9 @@ impl Career {
         for &p in &sq {
             let pl = &self.world.players[p];
             let form = crate::pages::form5_pub(pl).unwrap_or(6.5);
-            if form >= k("bereit_note") && !xi.contains(&p) && frei(self, "gut_bereit", p) { kandidat = Some(("gut_bereit", p)); break; }
+            if self.spielzeit_messbar(p) && form >= k("bereit_note") && !xi.contains(&p) && frei(self, "gut_bereit", p) { kandidat = Some(("gut_bereit", p)); break; }
             if pl.age <= 21 && pl.pot >= pl.ovr + k("talent_luecke") && frei(self, "gut_talent", p) && self.world.day > 40 { kandidat = Some(("gut_talent", p)); break; }
-            if pl.age <= 22 && pl.apps < 3 && self.world.day > 80 && frei(self, "gut_minuten", p) { kandidat = Some(("gut_minuten", p)); break; }
+            if pl.age <= 22 && pl.apps < 3 && self.world.day > 80 && self.bank_serie(p) >= 5 && frei(self, "gut_minuten", p) { kandidat = Some(("gut_minuten", p)); break; }
         }
         if kandidat.is_none() && ungeschlagen as f32 >= k("serie_kapitaen") {
             if let Some(&kap) = sq.iter().find(|&&p| self.world.players[p].ps.rolle == 0) { if frei(self, "gut_kapitaen", kap) { kandidat = Some(("gut_kapitaen", kap)); } }

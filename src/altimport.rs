@@ -183,7 +183,7 @@ mod tests {
             let s0 = c.world.season;
             for _ in 0..120 {
                 if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
-                for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. }) { c.answer(i, true, 0); } }
+                for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. }) { c.answer(i, true, 0); } }
                 c.ultimatum = None;
                 if c.end_day().is_err() { break; }
                 if c.world.season > s0 && c.world.day > 5 { break; }

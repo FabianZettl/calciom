@@ -503,6 +503,7 @@ impl Career {
         for k in 0..2 {
             if let Some(pl) = self.youth[k].rows.iter().position(|r| r.own) { body.push(crate::tf!("ui.jugend.bericht.tabelle", self.youth[k].name.clone(), pl + 1)); }
         }
+        body.extend(self.kurven_bericht(&jung));
         let schwach = self.xi.iter().map(|&p| self.world.players[p].ovr).fold(f32::MAX, f32::min);
         let bereit: Vec<String> = jung.iter().filter(|&&p| self.world.players[p].ovr >= schwach - f("akademie", "befoerderung.abstand_profi")).map(|&p| name(p)).collect();
         if !bereit.is_empty() { body.push(crate::tf!("ui.jugend.bericht.bereit", bereit.join(", "))); }

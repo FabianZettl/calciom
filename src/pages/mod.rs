@@ -41,7 +41,6 @@ mod tabellen;
 mod trainer;
 mod training;
 mod transfermarkt;
-mod uebersicht;
 mod verein;
 mod verhandlungen;
 mod vorbereitung;
@@ -60,6 +59,7 @@ use kader::*;
 use kaderplanung::*;
 use kalender::*;
 pub use live::*;
+pub use tabellen::{liga_zonen, tabellen_zone, zone_farbe};
 use manager::*;
 use medizin::*;
 use nationalteams::*;
@@ -80,7 +80,6 @@ pub use tabellen::*;
 use trainer::*;
 use training::*;
 pub use transfermarkt::*;
-use uebersicht::*;
 use verein::*;
 pub use verhandlungen::*;
 use vorbereitung::*;
@@ -91,14 +90,14 @@ use zentrale::*;
 // ================================================================ dispatch
 pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if c.fired && nur_mit_verein(v.page) { v.page = Page::Posteingang; }
+    oben_setzen(v.page);
     seite_zeichnen(ui, v, c);
     // a page that returned inside a scrolled panel leaves no clipping behind
     crate::ui::clip_setzen(None);
-    crate::ui::seite_setzen(None);
+    let _ = crate::ui::seite_setzen(None);
 }
 fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match v.page {
-        Page::Uebersicht => uebersicht(ui, v, c),
         Page::Posteingang => posteingang(ui, v, c),
         Page::Kalender => kalender(ui, v, c),
         Page::Kader => kader(ui, v, c),
@@ -111,7 +110,6 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Trainer => trainer(ui, v, c),
         Page::Transfermarkt => transfermarkt(ui, v, c),
         Page::Verhandlungen => verhandlungen(ui, v, c),
-        Page::Vertraege => vertraege(ui, v, c),
         Page::Scouting => scouting(ui, v, c),
         Page::Akademie => akademie(ui, v, c),
         Page::Tabellen => tabellen(ui, v, c),
@@ -130,8 +128,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Marken => marken(ui, v, c),
         Page::Kaderplanung => kaderplanung(ui, v, c),
         Page::Vergleich => vergleich(ui, v, c),
-        Page::Entwicklung => entwicklung(ui, v, c),
-        Page::Vorbereitung => vorbereitung(ui, v, c),
+        Page::Vorbereitung => gegner_seite(ui, v, c),
         Page::Analyse => analyse_seite(ui, v, c),
         Page::Zeitung => zeitung(ui, v, c),
         Page::Fans => fans_seite(ui, v, c),
@@ -189,6 +186,16 @@ mod scroll_t {
             for z in [s.zeilen[0], s.zeilen[1], s.eigen] { assert!(crate::ui::kontrast(crate::ui::on(z), z) >= 4.0, "{key} {kind} {land}: text"); }
         }
         for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
+    }
+    /// Fabian 01.12.: ten entries, at most five tabs each, every page in exactly one place.
+    #[test]
+    fn menue_jede_seite_einmal() {
+        let mut gesehen = vec![];
+        for (name, hs) in super::MENU.iter().chain([&super::EINSTELLUNGEN]) {
+            assert!(!crate::inhalt::t(name).is_empty() && hs.len() <= 5, "{name}");
+            for h in hs.iter() { assert!(!crate::inhalt::t(h.0).is_empty(), "{}", h.0); for (p, l) in h.1 { assert!(!crate::inhalt::t(l).is_empty() && !gesehen.contains(p), "{l}"); gesehen.push(*p); } }
+        }
+        assert_eq!(gesehen.len(), 59);
     }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.

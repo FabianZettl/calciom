@@ -53,6 +53,7 @@ impl Career {
                 "rolle" => Value::from(crate::mensch::ROLLEN[pl.ps.rolle.min(6) as usize]),
                 "spielzeit_anteil" => num(if pl.ps.einsatz.is_empty() { 0.0 } else { pl.ps.einsatz.iter().sum::<f32>() as f64 / pl.ps.einsatz.len() as f64 * 100.0 }),
                 "tage_bis_vertragsende" => num((self.monate_rest(p) * 30.4) as f64),
+                "spielzeit_grund" => num(self.spielzeit_grund(p) as u8 as f64),
                 "tore_saison" => num(pl.goals as f64),
                 "typen" => Value::from(typen(pl).iter().map(|t| Value::from(*t)).collect::<Vec<_>>()),
                 w => wi(w).map(num).unwrap_or_else(|| self.story_wert(w, None)),
@@ -191,7 +192,8 @@ impl Career {
         let abs = self.abs();
         let faellig: Vec<(String, Option<usize>)> = self.mensch.story_folgen.iter().filter(|x| abs >= x.2).map(|x| (x.0.clone(), x.1)).collect();
         self.mensch.story_folgen.retain(|x| abs < x.2);
-        for (id, p) in faellig { if let Some(r) = regel(&id) { if p.map_or(true, |p| self.world.players[p].team == self.own as i32) { self.story_senden(r, p); } } }
+        // the follow-ups of the dropped dressing-room stories (lucky socks, playlist …) in older saves lapse
+        for (id, p) in faellig { if id.starts_with("kb_") { continue; } if let Some(r) = regel(&id) { if p.map_or(true, |p| self.world.players[p].team == self.own as i32) { self.story_senden(r, p); } } }
         let frist = daten().zustand["frist_tage"].as_u64().unwrap_or(14) as u32;
         let ohne = daten().zustand["ohne_antwort"]["stimmung"].as_f64().unwrap_or(-3.0) as f32;
         let mut alt = vec![];

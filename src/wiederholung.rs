@@ -35,7 +35,7 @@ mod tests {
             c.fired = false;
             if c.end_day().is_err() { break; }
             // answer what waits so the stories run on
-            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+            for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
         }
         for (art, v) in [("post", &post), ("news", &news), ("pk", &pk)] {
             let mut z: std::collections::HashMap<&String, usize> = Default::default();

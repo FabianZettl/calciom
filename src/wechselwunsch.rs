@@ -9,6 +9,7 @@ fn r(k: &str) -> f32 { crate::regeln::f("transfers", &format!("forderungen.{k}")
 impl Career {
     /// Weekly: one key player whose contract runs out within a year asks for clarity by a deadline (one ask per contract).
     pub fn vertragsfristen_woche(&mut self) {
+        self.wm_woche();
         let abs = self.abs();
         let level = self.club().level;
         let woche = (abs / 7).to_string();
@@ -34,6 +35,7 @@ impl Career {
     }
     /// Daily: a deadline passed without a new contract: he will not talk about extending for a while and looks around.
     pub fn vertragsfristen_tag(&mut self) {
+        self.wm_tag();
         let abs = self.abs();
         let faellig: Vec<(u32, u32)> = self.vfristen.iter().filter(|x| x.1 == abs).map(|x| (x.0, x.2)).collect();
         for (id, ende) in faellig {

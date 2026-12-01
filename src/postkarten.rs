@@ -561,16 +561,19 @@ thread_local! {
 }
 /// Underlines the known names in one drawn line and notes a click on one.
 fn links_zeichnen(ui: &Ui, zeile: &str, x: f32, y: f32) {
+    // the size the line was really drawn in (a line wider than its card gets smaller)
+    let g = ui.im_rahmen(zeile, x, y, 16.0, &|t, g| ui.measure(t, g)).1;
     LINKS.with(|l| {
         for (name, ziel) in l.borrow().iter() {
             let mut ab = 0;
             while let Some(i) = zeile[ab..].find(name.as_str()) {
                 let start = ab + i;
-                let x0 = x + ui.measure(&zeile[..start], 16.0);
-                let w = ui.measure(name, 16.0);
+                // a closing space has no width of its own: measured with a mark behind it
+                let x0 = x + ui.measure(&format!("{}|", &zeile[..start]), g) - ui.measure("|", g);
+                let w = ui.measure(name, g);
                 let feld = Rect::new(x0, y - 15.0, w, 20.0);
                 let col = if feld.contains(ui.mouse) { Theme::akzent() } else { alpha(Theme::akzent(), 0.75) };
-                ui.text(name, x0, y, 16.0, col);
+                ui.text(name, x0, y, g, col);
                 draw_rectangle(x0, y + 3.0, w, 1.5, col);
                 if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(*ziel))); }
                 ab = start + name.len();
@@ -653,12 +656,17 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             for (k, l) in ui.wrap(text, 16.0, r.w - 84.0).iter().enumerate() { ui.text(l, r.x + 64.0, r.y + 42.0 + k as f32 * 21.0, 16.0, Theme::text()); }
         }
         B::Anzeige { h, a, hg, ag } => {
-            rrect(r.x, r.y, r.w - 6.0, r.h, 12.0, Theme::erhoehung());
+            // the scoreboard in the colours of the competition the match belongs to
+            let wo = c.own_fixtures().into_iter().rev().find(|x| (x.1.h, x.1.a, x.1.hg, x.1.ag) == (*h, *a, *hg, *ag)).map(|x| x.0);
+            let vorher = wo.map_or(crate::ui::seite_stil(), |w| look_an(&wo_look(c, w)));
+            rrect(r.x, r.y, r.w - 6.0, r.h, 12.0, if wo.is_some() { Theme::flaeche() } else { Theme::erhoehung() });
+            if let (Some(_), Some(f)) = (wo, crate::ui::seite_stil()) { gradient_h(r.x + 12.0, r.y, r.w - 30.0, 4.0, f.verlauf[0], f.verlauf[1]); }
             wappen(*h, r.x + 46.0, r.y + 40.0, 28.0); wappen(*a, r.x + r.w - 52.0, r.y + 40.0, 28.0);
             let s = format!("{hg} : {ag}");
             ui.title(&s, r.x + r.w / 2.0 - ui.measure_title(&s, 44.0) / 2.0, r.y + 56.0, 44.0, Theme::text());
             ui.text_center(&ui.fit(&c.world.clubs[*h].name, 14.0, r.w / 3.0), r.x + 52.0 + r.w * 0.08, r.y + r.h - 6.0, 14.0, Theme::text2());
             ui.text_center(&ui.fit(&c.world.clubs[*a].name, 14.0, r.w / 3.0), r.x + r.w - 58.0 - r.w * 0.08, r.y + r.h - 6.0, 14.0, Theme::text2());
+            let _ = crate::ui::seite_setzen(vorher);
         }
         B::Ergebnisse(v) => {
             let w = r.w / 2.0 - 8.0;
@@ -671,18 +679,20 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             }
         }
         B::Tabelle(v) => {
+            let vorher = look_an(&wo_look(c, Wo::Liga(c.league())));
             for (k, (platz, club, pkt, pfeil)) in v.iter().enumerate() {
                 let y = r.y + k as f32 * 26.0;
-                if *club == c.own { rrect(r.x, y, r.w - 6.0, 24.0, 4.0, alpha(Theme::akzent(), 0.14)); }
-                ui.text(&platz.to_string(), r.x + 6.0, y + 17.0, 14.0, Theme::text2());
+                let (t1, t2) = ui.zeile(Rect::new(r.x, y, r.w - 6.0, 26.0), k, *club == c.own);
+                ui.text(&platz.to_string(), r.x + 6.0, y + 17.0, 14.0, t2);
                 wappen(*club, r.x + 40.0, y + 12.0, 9.0);
-                ui.text(&ui.fit(&c.world.clubs[*club].name, 14.0, r.w - 150.0), r.x + 56.0, y + 17.0, 14.0, Theme::text());
-                ui.text_right(&pkt.to_string(), r.x + r.w - 40.0, y + 17.0, 14.0, Theme::text());
+                ui.text(&ui.fit(&c.world.clubs[*club].name, 14.0, r.w - 150.0), r.x + 56.0, y + 17.0, 14.0, t1);
+                ui.text_right(&pkt.to_string(), r.x + r.w - 40.0, y + 17.0, 14.0, t1);
                 let (px, py) = (r.x + r.w - 22.0, y + 12.0);
                 if *pfeil > 0 { draw_triangle(vec2(px - 5.0, py + 4.0), vec2(px + 5.0, py + 4.0), vec2(px, py - 5.0), Theme::gut()); }
                 else if *pfeil < 0 { draw_triangle(vec2(px - 5.0, py - 4.0), vec2(px + 5.0, py - 4.0), vec2(px, py + 5.0), Theme::problem()); }
-                else { draw_rectangle(px - 5.0, py - 1.0, 10.0, 2.0, Theme::gedaempft()); }
+                else { draw_rectangle(px - 5.0, py - 1.0, 10.0, 2.0, t2); }
             }
+            let _ = crate::ui::seite_setzen(vorher);
         }
         B::Spielerband { pid } => {
             let pl = &c.world.players[*pid];

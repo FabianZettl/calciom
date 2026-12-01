@@ -48,6 +48,7 @@ impl Career {
     }
     /// How unevenly the league shares its TV money (first to last).
     pub fn tv_spreizung(&self) -> f64 {
+        if let Some(s) = self.world.finanz(self.league()).tv_spreizung { return s; }
         let land = self.world.leagues[self.league()].land.to_lowercase();
         let tab = crate::regeln::wert("praemien", "liga_tv.liga");
         tab.as_object().and_then(|o| o.iter().find(|(n, _)| land.contains(n.as_str())).and_then(|(_, v)| v["spreizung"].as_f64())).unwrap_or(p("liga_tv.standard.spreizung"))
@@ -58,7 +59,7 @@ impl Career {
         let n = self.world.leagues[l].teams.len();
         if n < 2 || platz == 0 { return; }
         let s = self.tv_spreizung();
-        let gewicht = 2.0 / (1.0 + s) * (1.0 + (s - 1.0) * (n - platz) as f64 / (n - 1) as f64);
+        let gewicht = crate::ffp::tv_gewicht(platz, n, s);
         let basis = (f("vereinswelt", "einnahmen.tv_basis") as f64 + f("vereinswelt", "einnahmen.tv_je_ruf") as f64 * self.kraft()) * self.skala();
         let z = ((gewicht - 1.0) * basis * p("liga_tv.zuschlag_faktor")).max(0.0);
         if z >= 1000.0 {

@@ -3,7 +3,7 @@ use super::*;
 // ================================================================ Posteingang
 pub(super) fn posteingang(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // filter by kind: all, must decide, then the kind groups of postkarten.rs (Art::gruppe)
-    let filters = [crate::inhalt::t("suche.gruppe.alle"), crate::inhalt::t("gm.in.kz.muss"), crate::inhalt::t("menu.posteingang.reiter.6"), crate::inhalt::t("zentrale.k.kader"), crate::inhalt::t("bereich.transfers"), crate::inhalt::t("ui.anzeige.Präsidium"), crate::inhalt::t("profil.teil.8"), crate::inhalt::t("md.ui.posteingang.ungelesen")];
+    let filters = [crate::inhalt::t("suche.gruppe.alle"), crate::inhalt::t("gm.in.kz.muss"), crate::inhalt::t("menu.posteingang.reiter.6"), crate::inhalt::t("zentrale.k.kader"), crate::inhalt::t("bereich.transfers"), crate::inhalt::t("ui.anzeige.Präsidium"), crate::inhalt::t("feed.art.journalist"), crate::inhalt::t("md.ui.posteingang.ungelesen")];
     tabs(ui, v, &filters);
     v.msg_filter = v.tab;
     let list: Vec<usize> = (0..c.inbox.len()).filter(|&i| {
@@ -13,7 +13,7 @@ pub(super) fn posteingang(ui: &mut Ui, v: &mut View, c: &mut Career) {
         match v.msg_filter { 0 => true, 1 => m.action != Action::None && !m.done && !matches!(m.action, Action::Report { .. }), 7 => !m.read, g => frisch && art_von(m).gruppe() == g }
     }).collect();
     let lw = 400.0;
-    let area = Rect::new(x0() + 4.0, Y0, lw, hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), lw, hoehe() - seite_oben() - 16.0);
     ui.card(area);
     // Posteingang, five questions (1) and (2): one sentence on what waits, and this week's progress as a bar
     let abs = c.abs();
@@ -37,7 +37,7 @@ pub(super) fn posteingang(ui: &mut Ui, v: &mut View, c: &mut Career) {
         meldung_zeile(ui, c, r, &c.inbox[i], v.sel_msg == Some(i));
         if ui.hit(r) { v.sel_msg = Some(i); v.post_folgen = None; }
     }
-    let rd = Rect::new(x0() + lw + 18.0, Y0, cbreite() - lw - 14.0, hoehe() - Y0 - 16.0);
+    let rd = Rect::new(x0() + lw + 18.0, seite_oben(), cbreite() - lw - 14.0, hoehe() - seite_oben() - 16.0);
     ui.card(rd);
     let Some(i) = v.sel_msg.filter(|&i| i < c.inbox.len()) else {
         ui.text(crate::inhalt::t("meldung.waehlen"), rd.x + 20.0, rd.y + 40.0, 19.0, Theme::text2());

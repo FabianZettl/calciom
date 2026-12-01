@@ -3,7 +3,7 @@ use super::*;
 pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
     c.stab_an();
     // only the people employed; applicants are on the staff market (Personalmarkt)
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, crate::inhalt::t("ui.pages.unser_trainerteam"), Theme::akzent());
     ui.text(&crate::tf!("ui.pages.trainingsqualitaet_medizin_neue_leute_fi", format!("{:.0}", c.trainingsqualitaet()), format!("{:.0}", c.medizinqualitaet())), r.x + 14.0, r.y + 56.0, 16.0, Theme::text2());
     let spalte = (r.w - 28.0) / 2.0;
@@ -27,7 +27,7 @@ pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
 pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     c.stab_an();
     let w = (cbreite() - 24.0) / 3.0;
-    let karte = |k: usize, titel: &str, ui: &mut Ui| { let r = Rect::new(x0() + 4.0 + k as f32 * (w + 10.0), Y0, w, hoehe() - Y0 - 16.0); ui.card_titled(r, titel, if k == 1 { Theme::gold() } else { Theme::akzent() }); r };
+    let karte = |k: usize, titel: &str, ui: &mut Ui| { let r = Rect::new(x0() + 4.0 + k as f32 * (w + 10.0), seite_oben(), w, hoehe() - seite_oben() - 16.0); ui.card_titled(r, titel, if k == 1 { Theme::gold() } else { Theme::akzent() }); r };
     // name, value lines and salary on the left; the right column stays free for the button
     let zeile = |ui: &mut Ui, r: Rect, yy: f32, name: &str, werte: &[String], gehalt: f64| -> bool {
         ui.text_semi(&ui.fit(name, 17.0, r.w - 140.0), r.x + 14.0, yy, 17.0, Theme::text());
@@ -72,7 +72,7 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
 /// The coach market: vacant posts and hot seats with league, place, board, budget and goal; apply where we may.
 pub(super) fn trainermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, t("tm.titel"), Theme::akzent());
     let hinweis = if c.fired { t("tm.hinweis_frei") } else { t("tm.hinweis_im_amt") };
     ui.text(hinweis, r.x + 14.0, r.y + 56.0, 14.0, Theme::text2());

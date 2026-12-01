@@ -55,6 +55,14 @@ pub fn pens_score(p: (u8, u8)) -> String { if p.0 + p.1 <= 1 { String::new() } e
 
 /// Country of a league (fl26world.txt country groups, fixed keys); None when unknown.
 pub fn country(l: &crate::world::League) -> Option<String> { (!l.land.is_empty()).then(|| l.land.clone()) }
+/// UEFA bonus points 2024–27 (CL, EL, UECL) for each knock-out round reached from the last 16 on.
+const KO_BONUS: [f32; 3] = [1.5, 1.0, 0.5];
+/// UEFA bonus points 2024–27 for place `i` (0 = first) of the league phase: CL 6 for taking part, then 0.25 per place
+/// up from 24th (UECL 0.125 up to 9th). shortcut: the clubs' minimum in EL (3) and UECL (2.5) is not modelled.
+fn ligaphase_bonus(t: usize, i: usize) -> f32 {
+    let platz = 24usize.saturating_sub(i) as f32;
+    match t { 0 => 6.0 + platz * 0.25, 1 => platz * 0.25, _ => platz.min(16.0) * 0.125 + (platz - 16.0).max(0.0) * 0.25 }
+}
 /// The real name of a national cup (Fabian 23.11.): the fixed key's name, else by the country, else "<Land>-Pokal".
 pub fn pokalname(key: &str, land: &str) -> String {
     crate::world::echter_name(key)
@@ -73,6 +81,7 @@ pub fn runden_name(st: u8, kind: u8, paare: usize) -> String {
     }
 }
 pub fn stage_name(st: u8, kind: u8) -> String {
+    if kind == 6 { return crate::inhalt::t(match st { 20 => "wb.runde.halbfinale", 21 => "ui.tour.platz3", 34 => "wb.runde.finale", _ => "ui.vorb.testspiel" }).into(); }
     if kind == 5 { return crate::inhalt::t(if st == 33 { "wb.runde.hin_rueck" } else { "wb.runde.entscheidung" }).into(); }
     if kind == 4 { return match st { 20 | 30 => crate::inhalt::t("wb.runde.achtelfinale"), 21 | 31 => crate::inhalt::t("wb.runde.viertelfinale"), 22 | 32 => crate::inhalt::t("wb.runde.halbfinale"), _ => crate::inhalt::t("wb.runde.finale") }.into(); }
     match st {
@@ -200,7 +209,10 @@ impl World {
             for &t in &teams { self.prize(t, k, 0, 1.0); }
             // uefa.py _league_phase: four pots by strength, every team 8 games (2 per pot: one home, one away)
             let mut order = teams.clone();
-            order.sort_by(|a, b| self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap());
+            // seeded by the UEFA club ranking (as in reality), strength only between equals
+            let koeff: HashMap<usize, f32> = crate::preise::uefa_vereine(self).into_iter().collect();
+            let k_wert = |c: &usize| koeff.get(c).copied().unwrap_or(0.0);
+            order.sort_by(|a, b| k_wert(b).partial_cmp(&k_wert(a)).unwrap().then(self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap()));
             // Conference League: six pots of six, one opponent from every pot (6 matches, Fabian 24.11. "as in reality")
             let topf = if k == 2 { 6 } else { 4 };
             let m = order.len() / topf;
@@ -345,11 +357,14 @@ impl World {
 
     /// First season: quota places by strength inside the quota leagues, then filled to 36 (uefa.py _qualify/_fill).
     fn euro_first(&self) -> [Vec<usize>; 3] {
-        if let Some(db) = &self.db_euro {
+        // a data pack may know the real clubs of this season; where it does, the database's own list does not count
+        let paket: Vec<Option<Vec<usize>>> = (0..3).map(|k| crate::preise::paket_teilnehmer(self, k)).collect();
+        if self.db_euro.is_some() || paket.iter().any(|x| x.is_some()) {
+            let db = self.db_euro.clone().unwrap_or_default();
             // uefa.py _db_entries: the database's clubs (first come first), topped up where it has too few
             let mut out: [Vec<usize>; 3] = [vec![], vec![], vec![]];
             let mut taken = HashSet::new();
-            for t in 0..3 { for &c in &db[t] { if taken.insert(c) { out[t].push(c); } } }
+            for t in 0..3 { for &c in paket[t].as_ref().unwrap_or(&db[t]) { if taken.insert(c) { out[t].push(c); } } }
             return self.fill(out, taken);
         }
         let ranks: HashMap<String, Vec<usize>> = self.leagues.iter().map(|l| {
@@ -408,7 +423,9 @@ impl World {
     }
 
     /// Plays every cup match of the day except the own club's (that one goes through the match day).
-    pub fn cup_day(&mut self, day: u32, own: usize) {
+    pub fn cup_day(&mut self, day: u32, own: usize) { self.cup_day_mit(day, own, None) }
+    /// The same with the results of one cup drawn before (Career::parallel_ziehen): those count as they were shown.
+    pub fn cup_day_mit(&mut self, day: u32, own: usize, vorab: Option<(usize, Vec<(usize, MatchResult)>)>) {
         self.quali_tag(day);
         for ci in 0..self.cups.len() {
             for fi in 0..self.cups[ci].fx.len() {
@@ -423,8 +440,8 @@ impl World {
                     continue;
                 }
                 let lv = if self.cups[ci].kind > 0 { 1 } else { self.leagues[self.clubs[h].league].detail.max(self.leagues[self.clubs[a].league].detail).max(1) };
-                self.neutral = self.cups[ci].fx[fi].neutral;
-                let mut res = self.play(h, a, lv, None, None);
+                let gezogen = vorab.as_ref().filter(|v| v.0 == ci).and_then(|v| v.1.iter().find(|x| x.0 == fi && x.1.h == h && x.1.a == a)).map(|x| x.1.clone());
+                let mut res = match gezogen { Some(r) => r, None => { self.neutral = self.cups[ci].fx[fi].neutral; self.pokal_spiel = Some(ci); self.play(h, a, lv, None, None) } };
                 self.finish_cup_match(ci, fi, &mut res);
             }
         }
@@ -448,7 +465,7 @@ impl World {
             if on_pens { pens = Some(if home_won { PENS_UNKNOWN_H } else { PENS_UNKNOWN_A }); } else if home_won { res.hg += 1; } else { res.ag += 1; }
         } else if (ko_single || second) && level(res.hg, res.ag) {
             // some cups go straight to penalties (daten/pokalregeln.toml elfmeter)
-            if !self.cups[ci].lauf.as_ref().map_or(false, |l| l.ohne_vl.contains(&x.stage)) {
+            if self.cups[ci].kind != 6 && !self.cups[ci].lauf.as_ref().map_or(false, |l| l.ohne_vl.contains(&x.stage)) {
                 let (lh, la) = World::rates(res.sh, res.sa, self.club(x.f.h).style, self.club(x.f.a).style);
                 let eh = self.rng.poisson(lh * ET_FACTOR).min(4) as u8;
                 let ea = self.rng.poisson(la * ET_FACTOR).min(4) as u8;
@@ -499,12 +516,15 @@ impl World {
     fn coef_points(&mut self, h: usize, a: usize, hg: u8, ag: u8, kind: u8) {
         if kind == 0 || kind >= 4 { return; }
         for (c, gf, ga) in [(h, hg, ag), (a, ag, hg)] {
-            let Some(land) = country(&self.leagues[self.clubs[c].league]) else { continue };
-            let pts = if gf > ga { 2.0 } else if gf == ga { 1.0 } else { 0.0 };
-            match self.coef.iter_mut().find(|x| x.0 == land && x.1 == self.season) { Some(x) => x.2 += pts, None => self.coef.push((land, self.season, pts)) }
-            let season = self.season;
-            match self.club_coef.iter_mut().find(|x| x.0 == c && x.1 == season) { Some(x) => x.2 += pts, None => self.club_coef.push((c, season, pts)) }
+            self.coef_buchen(c, if gf > ga { 2.0 } else if gf == ga { 1.0 } else { 0.0 });
         }
+    }
+    /// Coefficient points of a club, for itself and for its country.
+    fn coef_buchen(&mut self, c: usize, pts: f32) {
+        let Some(land) = country(&self.leagues[self.clubs[c].league]) else { return };
+        let season = self.season;
+        match self.coef.iter_mut().find(|x| x.0 == land && x.1 == season) { Some(x) => x.2 += pts, None => self.coef.push((land, season, pts)) }
+        match self.club_coef.iter_mut().find(|x| x.0 == c && x.1 == season) { Some(x) => x.2 += pts, None => self.club_coef.push((c, season, pts)) }
     }
     pub fn winner_of(&self, ci: usize, stage: u8, a: usize, b: usize) -> usize {
         let legs: Vec<&CupFx> = self.cups[ci].fx.iter().filter(|x| x.stage == stage && ((x.f.h == a && x.f.a == b) || (x.f.h == b && x.f.a == a))).collect();
@@ -516,12 +536,22 @@ impl World {
     }
     /// League-phase table of a European competition (points, goal difference, goals).
     pub fn cup_table(&self, ci: usize) -> Vec<Row> {
+        let mut v = self.cup_table_live(ci, &[]);
+        for r in &mut v { r.form.clear(); } // the cup page has no room for it
+        v
+    }
+    /// The same with today's matches at the scores given (home, away, goals; below 0: not kicked off), and the last five.
+    pub fn cup_table_live(&self, ci: usize, live: &[(usize, usize, i32, i32)]) -> Vec<Row> {
         let mut rows: Vec<Row> = self.cups[ci].teams.iter().map(|&c| Row { club: c, ..Default::default() }).collect();
-        for x in self.cups[ci].fx.iter().filter(|x| x.stage < 10 && x.f.hg >= 0) {
-            for (c, gf, ga) in [(x.f.h, x.f.hg as i32, x.f.ag as i32), (x.f.a, x.f.ag as i32, x.f.hg as i32)] {
+        let mut fx: Vec<&CupFx> = self.cups[ci].fx.iter().filter(|x| x.stage < 10).collect();
+        fx.sort_by_key(|x| x.f.day);
+        for x in fx {
+            let (hg, ag) = live.iter().find(|l| x.f.day == self.day && l.0 == x.f.h && l.1 == x.f.a).map_or((x.f.hg as i32, x.f.ag as i32), |l| (l.2, l.3));
+            if hg < 0 { continue; }
+            for (c, gf, ga) in [(x.f.h, hg, ag), (x.f.a, ag, hg)] {
                 let r = rows.iter_mut().find(|r| r.club == c).unwrap();
                 r.p += 1; r.gf += gf; r.ga += ga;
-                if gf > ga { r.w += 1; r.pts += 3; } else if gf == ga { r.d += 1; r.pts += 1; } else { r.l += 1; }
+                r.form.push(if gf > ga { r.w += 1; r.pts += 3; 'S' } else if gf == ga { r.d += 1; r.pts += 1; 'U' } else { r.l += 1; 'N' });
             }
         }
         rows.sort_by(|a, b| (b.pts, b.gf - b.ga, b.gf, std::cmp::Reverse(self.club(b.club).id)).cmp(&(a.pts, a.gf - a.ga, a.gf, std::cmp::Reverse(self.club(a.club).id))));
@@ -583,6 +613,7 @@ impl World {
                 // uefa.py: 1-8 straight into the last 16, 9-24 play-offs (9-16 seeded against 17-24)
                 let tab: Vec<usize> = self.cup_table(ci).iter().map(|r| r.club).collect();
                 for &c in &tab[8..24] { self.prize(c, t, 3, 1.0); }
+                for (i, &c) in tab.iter().enumerate() { self.coef_buchen(c, ligaphase_bonus(t, i)); }
                 self.cups[ci].alive = tab[..8].to_vec();
                 self.cups[ci].stage = 30;
                 (tab[8..16].to_vec(), tab[16..24].to_vec())
@@ -599,14 +630,14 @@ impl World {
                 self.cups[ci].stage = st + 1;
                 let key = [4, 5, 6, 7][(st + 1 - 31).min(3) as usize];
                 if st == 30 {
-                    for &w in &winners { self.prize(w, t, key, 1.0); }
-                    for &w in &prev { self.prize(w, t, key, 1.0); }
+                    for &w in &winners { self.prize(w, t, key, 1.0); self.coef_buchen(w, KO_BONUS[t]); }
+                    for &w in &prev { self.prize(w, t, key, 1.0); self.coef_buchen(w, KO_BONUS[t]); }
                     let mut o = winners;
                     self.shuffle(&mut o);
                     self.shuffle(&mut prev);
                     (prev, o)
                 } else {
-                    for &w in &winners { self.prize(w, t, key, 1.0); }
+                    for &w in &winners { self.prize(w, t, key, 1.0); self.coef_buchen(w, KO_BONUS[t]); }
                     let mut all = winners;
                     self.shuffle(&mut all);
                     let h = all.len() / 2;
@@ -660,6 +691,12 @@ impl World {
 mod t {
     use super::*;
     /// Fabian 26.11.: "your fixture list has been published": once a season, every league matchday of ours listed.
+    /// UEFA's table of the bonus points: first, 9th, 24th, 25th.
+    #[test]
+    fn uefa_bonus() {
+        let b = |t: usize| [0, 8, 23, 24].map(|i| super::ligaphase_bonus(t, i));
+        assert_eq!((b(0), b(1), b(2)), ([12.0, 10.0, 6.25, 6.0], [6.0, 4.0, 0.25, 0.0], [4.0, 2.0, 0.125, 0.0]));
+    }
     #[test]
     fn spielplan_wird_bekanntgegeben() {
         let mut c = crate::game::Career::new(crate::world::testwelt(3), 3, "Test");

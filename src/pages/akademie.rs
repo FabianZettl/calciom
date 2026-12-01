@@ -11,7 +11,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let g = if k == 1 { 19 } else { 17 };
     let sq = c.youth_squad(g);
     let lw = cbreite() * 0.58;
-    let area = Rect::new(x0() + 4.0, Y0, lw, hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), lw, hoehe() - seite_oben() - 16.0);
     ui.card(area);
     ui.title(&crate::tf!("ui.pages.spieler", c.club().name, if k == 1 { crate::inhalt::t("ui.wort.gross_u19") } else { crate::inhalt::t("ui.wort.gross_u17") }, sq.len()), area.x + 14.0, area.y + 32.0, 22.0, Theme::text());
     let vis = ((area.h - 60.0) / 40.0) as usize;
@@ -32,11 +32,15 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if ui.button(Rect::new(r.x + r.w - 350.0, r.y + 3.0, 124.0, 30.0), crate::inhalt::t(if pl.ps.gast { "ui.jugend.gast.beenden" } else { "ui.jugend.gast.knopf" }), pl.ps.gast) {
             match c.gast_setzen(p, !pl.ps.gast) { Ok(t) => v.toast(&t, true), Err(e) => v.toast(&e, false) }
         }
+        // a leap or a standstill: the mark at the photo, the reason in the profile
+        if let Some(t) = c.kurve_text(p) { ui.text(&ui.fit(&t, 10.0, 160.0), r.x + 76.0, r.y + 35.0, 10.0, if pl.ent.nw.kurve == 1 { Theme::gut() } else { Theme::achtung() }); }
         if pl.ps.mentor.is_some() { ui.text("M", r.x + 470.0, r.y + 24.0, 15.0, Theme::gold()); } // roh
         if ui.button(Rect::new(r.x + r.w - 220.0, r.y + 3.0, 120.0, 30.0), crate::inhalt::t("ui.pages.zu_den_profis"), false) { c.promote(p); v.toast(&crate::tf!("ui.game.rueckt_zu_den_profis_auf", pl.name), true); }
         if ui.button(Rect::new(r.x + r.w - 92.0, r.y + 3.0, 86.0, 30.0), crate::inhalt::t("ui.pages.abgeben"), false) { c.release(p); }
     }
-    let rt = Rect::new(x0() + lw + 18.0, Y0, cbreite() - lw - 14.0, hoehe() - Y0 - 16.0);
+    let rt = Rect::new(x0() + lw + 18.0, seite_oben(), cbreite() - lw - 14.0, hoehe() - seite_oben() - 16.0);
+    // the youth leagues wear the look of the own league (reset after the page)
+    let _ = look_an(&wo_look(c, Wo::Liga(c.league())));
     ui.card_titled(rt, &c.youth[k].name.clone(), Theme::akzent());
     let yl = c.youth[k].clone();
     let mut y = rt.y + 50.0;
@@ -92,7 +96,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let jugend_farbe = hex(0x2dd4bf);
     let j = c.jugendstaerke(c.own);
     let lw = cbreite() * 0.42;
-    let l = Rect::new(x0() + 4.0, Y0, lw, 330.0);
+    let l = Rect::new(x0() + 4.0, seite_oben(), lw, 330.0);
     ui.card(l);
     ui.text_semi(crate::inhalt::t("ui.jugend.staerke"), l.x + 16.0, l.y + 30.0, 16.0, Theme::text2());
     ui.title(&format!("{:.1}", j.wert), l.x + 16.0, l.y + 86.0, 54.0, jugend_farbe);
@@ -112,7 +116,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
         match c.sichtungsturnier() { Ok(t) => v.toast(&t, true), Err(e) => v.toast(&e, false) }
     }
     // right: training guests and who is ready for the first team
-    let r = Rect::new(x0() + lw + 16.0, Y0, cbreite() - lw - 12.0, hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + lw + 16.0, seite_oben(), cbreite() - lw - 12.0, hoehe() - seite_oben() - 16.0);
     ui.card(r);
     let jung: Vec<usize> = c.world.clubs[c.own].squad.iter().copied().filter(|&p| c.world.players[p].youth > 0).collect();
     let gaeste: Vec<usize> = jung.iter().copied().filter(|&p| c.world.players[p].ps.gast).collect();
@@ -141,7 +145,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
         y += 34.0;
     }
     // below left: the youth tables in short
-    let t = Rect::new(x0() + 4.0, Y0 + 342.0, lw, hoehe() - Y0 - 358.0);
+    let t = Rect::new(x0() + 4.0, seite_oben() + 342.0, lw, hoehe() - seite_oben() - 358.0);
     ui.card(t);
     let mut y = t.y + 30.0;
     for k in 0..2 {
@@ -157,7 +161,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 /// Mentors: the pairs with their fit, and the co-trainer's proposals on request.
 fn mentoren_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     ui.title(crate::inhalt::t("ui.jugend.reiter.mentoren"), area.x + 16.0, area.y + 34.0, 22.0, Theme::text());
     if ui.button(Rect::new(area.x + area.w - 300.0, area.y + 12.0, 284.0, 32.0), crate::inhalt::t("ui.jugend.mentor.vorschlagen"), true) {

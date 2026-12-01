@@ -5,7 +5,7 @@
 **A football manager that uses Football Life 2027 as its match engine.**
 
 > [!NOTE]
-> **CalcioM (Calcio Management), formerly PES M.** Current version: 0.9.0. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
+> **CalcioM (Calcio Management), formerly PES M.** Current version: 1.0.0. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
 > **Coming from PES M?** Unpack CalcioM into the same folder and start it: your saves move over by themselves ([details](docs/GETTING-STARTED.md#upgrading-from-pes-m)). Old PES M versions show the update notice too (the old repository link forwards here).
 > **New here?** Read the [Getting started guide](docs/GETTING-STARTED.md): from the first launch to a career and your first FL27 match, for Windows and Linux.
 > CalcioM never touches your original FL27 database: it always works on **its own copy of the database in a separate LiveCPK folder** per career.
@@ -24,7 +24,7 @@
   <img src="docs/screenshots/11-features-light.jpg" width="49%" alt="Features: switch whole areas on or off">
 </p>
 
-> Screenshots of the new interface (coming with the next update after 0.9.0) from test careers, light and dark theme, with drawn faces instead of player photos. Crests, player photos and stadium pictures are read at runtime from the player's own game install; they are **not** shipped in this repository.
+> Screenshots of the new interface from test careers, light and dark theme, with drawn faces instead of player photos. Crests, player photos and stadium pictures are read at runtime from the player's own game install; they are **not** shipped in this repository.
 
 > Unofficial fan project. Not affiliated with Konami or the Football Life team. This repository contains **no** game files, crests, photos or databases. You need your own copy of FL27.
 
@@ -46,7 +46,7 @@ CalcioM (formerly PES M) started as a small companion app for Master League. It 
 - **Club memory:** records, the balance against every opponent and the tables of the last seasons.
 - **Four languages** (English, German, Spanish, French) and two themes (light "Sonntag", dark "Flutlicht").
 
-### New since 0.9 (coming with the next update)
+### New in 1.0
 
 - **New interface:** ten fixed menu entries with at most five tabs each, one start page, one look for all pages; everything from a competition wears that competition's colours.
 - **Squad:** player card beside the list, contracts as a view of the squad.
@@ -75,7 +75,7 @@ On match day you can simulate the match in CalcioM (with a live ticker) or play 
 
 CalcioM backs up the originals before it changes anything in your game folder; "Rückbau" in the settings restores them. The flow files for the direct start are **not** in this repository: CalcioM builds them on your PC from your own game files.
 
-**Status:** stable (0.9), still actively developed. Tested on Linux (Proton via Lutris); Windows is not tested on a real PC yet.
+**Status:** stable (1.0), still actively developed. Tested on Linux (Proton via Lutris); Windows is not tested on a real PC yet.
 
 ### Build
 

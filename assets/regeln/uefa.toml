@@ -30,6 +30,11 @@ Kroatien = 25.0
 Ungarn = 22.0
 "Rumänien" = 20.0
 
+# A data pack may give a country's points season by season as well ([land_jahre]: arrays, oldest first, the last one is
+# the season before the career), and list real clubs: [[klub]] with name (as in the world), land, optionally id (Konami
+# numbers below 60000, the same in every world), auch (other spellings), uefa (points per season like above) and welt
+# (points of a world club ranking); [teilnehmer] with saison and the clubs of cl, el, uecl by name for a career's first season.
+
 # Squad registration for the European competitions (meldung.rs): list A at most this many, list B free for own players
 # up to this age; in the winter window this many changes
 [meldung]

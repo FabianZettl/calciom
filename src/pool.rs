@@ -139,10 +139,10 @@ pub fn klasse(wirkungen: &Value) -> &'static str {
     let b = &katalog()["bewertung"];
     if s >= b["loesend"].as_f64().unwrap_or(2.0) { crate::id("loesend") } else if s <= b["verschlimmernd"].as_f64().unwrap_or(-2.0) { crate::id("verschlimmernd") } else { crate::id("neutral") }
 }
-/// The pool theme for an occasion: the first whose triggers hold; `erzwingen` (the talk is wanted anyway) takes the first there is.
+/// The pool theme for an occasion: the first whose triggers hold; `erzwingen` (the talk is wanted anyway) takes the last, the general one.
 pub fn thema_fuer(anlass: &str, k: &Map<String, Value>, erzwingen: bool) -> Option<String> {
     let liste: Vec<&str> = anlaesse()[anlass].as_array().into_iter().flatten().filter_map(|x| x.as_str()).filter(|x| themen().contains_key(*x)).collect();
-    liste.iter().find(|x| passt(&themen()[**x]["wenn"], k)).or(if erzwingen { liste.first() } else { None }).map(|x| x.to_string())
+    liste.iter().find(|x| passt(&themen()[**x]["wenn"], k)).or(if erzwingen { liste.last() } else { None }).map(|x| x.to_string())
 }
 /// Themes whose triggers hold, urgent ones first.
 pub fn kandidaten(k: &Map<String, Value>) -> Vec<&'static Value> {
@@ -286,7 +286,9 @@ pub struct Spieldaten {
 impl Career {
     pub fn spieldaten(&self, p: usize) -> Spieldaten {
         let own = self.own;
-        let mut eigene: Vec<&crate::world::Spielbericht> = self.world.berichte.iter().filter(|b| b.h == own || b.a == own).collect();
+        // this season's competitive matches only: a friendly or last season proves nothing
+        let test: Vec<u32> = self.spiele.iter().filter(|x| x.freundschaft).map(|x| x.abs).collect();
+        let mut eigene: Vec<&crate::world::Spielbericht> = self.world.berichte.iter().filter(|b| (b.h == own || b.a == own) && b.season == self.world.season && !test.contains(&abs_day(b.season, b.day))).collect();
         eigene.sort_by_key(|b| (b.season, b.day));
         let mut d = Spieldaten::default();
         let (mut nsum, mut nn) = (0.0, 0);
@@ -329,7 +331,7 @@ impl Career {
         for b in eigene.iter().rev() { if !gespielt(b) || eingewechselt(b) { continue; } if b.ev.iter().any(|e| e.kind == 0 && e.pid == p) { break; } d.torlos += 1; }
         // a goalkeeper on the bench who is about as good as the one who plays
         let pl = &self.world.players[p];
-        if pl.pos == "GK" && d.starts == 0 && eigene.len() >= 3 { // roh
+        if pl.pos == "GK" && d.starts == 0 && eigene.len() >= crate::regeln::f("gespraeche", "lage.bank_tw") as usize { // roh
             let stamm = self.squad().into_iter().filter(|&q| q != p && self.world.players[q].pos == "GK").map(|q| self.world.players[q].ovr).fold(0.0, f32::max); // roh
             d.tw_reserve = pl.ovr + 3.0 >= stamm;
         }
@@ -348,11 +350,10 @@ impl Career {
         let pl = &self.world.players[p];
         let ch: Vec<f32> = (0..10).map(|i| cw(pl, i) / 100.0).collect();
         let merkmale = crate::entwicklung::merkmale_schaetzen(pl);
-        // play time only counts once the season has a few matches and he was there for them (Fabian 23.11.: no
-        // "too little play time" before the first matchday); until then it reads as full
-        let mindest = crate::regeln::f("gespraeche", "motor.einsatz_ab_spielen") as usize;
-        // and only when he really sat out several matches in a row (the texts say "{spiele} Spiele ohne Einsatz")
-        let einsatz = if self.spielfrei() || pl.ps.einsatz.len() < mindest || self.results.len() < mindest || (pl.benched as f32) < crate::regeln::f("gespraeche", "motor.bank_ab_spielen") { 1.0 } else { pl.ps.einsatz.iter().sum::<f32>() / pl.ps.einsatz.len() as f32 };
+        // play time only counts when he has a case (kabinenlage.rs); until then it reads as full
+        let klage = self.spielzeit_grund(p);
+        let einsatz = if klage { self.einsatz_anteil(p) } else { 1.0 };
+        let rivale = self.platzrivale(p);
         let g = |k: &str| crate::regeln::f("gespraeche", &format!("motor.{k}"));
         let stimmung = (g("stimmung_start") + (pl.morale - 50.0) * g("moral_einfluss") + pl.ps.bez * g("beziehung_einfluss")).clamp(5.0, 95.0);
         let haken: Vec<String> = self.mensch.versprechen.iter().filter(|v| v.pid == p).rev().take(6)
@@ -385,18 +386,18 @@ impl Career {
             "serie_s": sd.serie_s, "serie_n": sd.serie_n, "fitness": pl.fit, "jung": (pl.age <= 21) as u8,
             "anker": anker as u8, "spaete_gt": sd.spaete_gt, "blamage": sd.blamage as u8, "derby_s": sd.derby_s as u8, "derby_n": sd.derby_n as u8,
             "auswaerts_n": sd.auswaerts_n as u8, "comeback": sd.comeback as u8, "sieg_zuletzt": sd.sieg_zuletzt as u8, "gegner_star": sd.gegner_spieler.is_some() as u8,
-            "pokal_naechst": pokal_naechst as u8, "dichte": dichte, "tipp": tipp.is_some() as u8, "talent_da": talent.is_some() as u8,
+            "rivale": rivale.is_some() as u8, "neu": (pl.joined > 0 && self.abs() < pl.joined + 120) as u8, "pokal_naechst": pokal_naechst as u8, "dichte": dichte, "tipp": tipp.is_some() as u8, "talent_da": talent.is_some() as u8,
         });
         let mut k = k;
         if let (Some(o), Some(z)) = (k.as_object_mut(), spiel.as_object()) { o.extend(z.clone()); }
         let typ = typ(&merkmale, &ch);
-        // the teammate a complaint is about: the one who sat out longest (Fabian 24.11.: name him)
-        let gegner = self.squad().into_iter().filter(|&q| q != p && self.world.players[q].youth == 0).max_by_key(|&q| (self.world.players[q].benched, std::cmp::Reverse(self.world.players[q].morale as i32)));
+        // the teammate a complaint is about: the rival for his place (Fabian 01.12.)
+        let gegner = rivale.as_ref().map(|r| r.q);
         let var = BTreeMap::from([
             (crate::id("name").to_string(), pl.name.clone()), (crate::id("position").into(), crate::world::pos_de(&pl.pos).to_string()), (crate::id("verein").into(), self.club().name.clone()),
-            (crate::id("monate").into(), format!("{:.0}", self.monate_rest(p))), (crate::id("spiele").into(), if pl.benched > 0 { pl.benched.to_string() } else { t("ui.pool.mehreren").to_string() }),
+            (crate::id("monate").into(), format!("{:.0}", self.monate_rest(p))), (crate::id("spiele").into(), if self.bank_serie(p) > 1 { self.bank_serie(p).to_string() } else { t("ui.pool.mehreren").to_string() }),
             (crate::id("gegner").into(), gegner.map(|g| self.world.players[g].name.clone()).unwrap_or_else(|| t("ui.pool.mitspieler").to_string())),
-            (crate::id("gegner_spiele").into(), gegner.map(|g| self.world.players[g].benched.max(2).to_string()).unwrap_or_else(|| t("ui.pool.mehreren").to_string())),
+            (crate::id("gegner_spiele").into(), gegner.map(|g| self.bank_serie(g).max(2).to_string()).unwrap_or_else(|| t("ui.pool.mehreren").to_string())),
             (crate::id("joker_tore").into(), sd.joker_tore.to_string()), (crate::id("tore_zuletzt").into(), sd.tore.to_string()), (crate::id("startelf").into(), sd.starts.to_string()),
             (crate::id("note_zuletzt").into(), format!("{:.1}", sd.note)), (crate::id("torlos").into(), sd.torlos.to_string()),
             (crate::id("serie_s").into(), sd.serie_s.to_string()), (crate::id("serie_n").into(), sd.serie_n.to_string()),
@@ -439,9 +440,11 @@ impl Career {
         let from = if absender == "spieler" { n.clone() } else if let (true, Some(k)) = (absender == "kapitaen", kap) { crate::tf!("ui.pool.von_kapitaen", k) } else if absender == "co_trainer" || absender == "kapitaen" { crate::tf!("ui.pool.von_co", self.co_name.clone()) } else { crate::regeln::wert("posteingang", &format!("rolle.de.{absender}")).as_str().unwrap_or(absender).to_string() };
         let cat = crate::regeln::wert("posteingang", &format!("ordner.{}", th["kategorie"].as_str().unwrap_or(crate::id("spieler")))).as_u64().unwrap_or(1) as u8;
         let opts = ops.iter().map(|o| (o.id.clone(), o.text.clone())).collect();
+        // a row names its ground with the real numbers
+        let grund = match self.platzrivale(p) { Some(r) if matches!(tid, "kabinenstreit" | "rivalen_gleiche_position") => format!("\n\n{}", self.rivale_text(p, &r)), _ => String::new() }; // roh
         // a theme about the whole team carries no player's name in its title
         let kopf = if th["team"].as_bool() == Some(true) { titel(tid) } else { format!("{n} · {}", titel(tid)) };
-        self.msg(cat, &from, &kopf, &text, Action::Wahl { art: format!("pool:{tid}:{samen}"), bezug: vec![p], optionen: opts });
+        self.msg(cat, &from, &kopf, &format!("{text}{grund}"), Action::Wahl { art: format!("pool:{tid}:{samen}"), bezug: vec![p], optionen: opts });
         true
     }
     /// The answer to a pool conversation: reaction and outcome as text; the effects go through CalcioM's ways. After
@@ -529,7 +532,9 @@ impl Career {
         let offen: Vec<usize> = self.inbox.iter().filter(|m| !m.done).filter_map(|m| match &m.action { Action::Wahl { art, bezug, .. } if art.starts_with("pool:") => bezug.first().copied(), _ => None }).collect();
         let platz = (r("vorgang.neu_je_tag") as usize).min((r("vorgang.offen_hoechstens") as usize).saturating_sub(offen.len()));
         if platz == 0 { return; }
-        let nicht: Vec<String> = arr("posteingang", "vorgang.gremien").iter().chain(arr("posteingang", "vorgang.nicht_von_selbst")).filter_map(|x| x.as_str().map(String::from)).collect();
+        let nicht: Vec<String> = arr("posteingang", "vorgang.gremien").iter().chain(arr("posteingang", "vorgang.nicht_von_selbst")).chain(arr("posteingang", "vorgang.ohne_grund")).filter_map(|x| x.as_str().map(String::from)).collect();
+        // the first matches have to be played before anybody has something to say about them; strikes and contracts can wait for nothing
+        let frueh = self.results.len() < crate::regeln::f("gespraeche", "lage.messbar_ab") as usize;
         let mut kand: Vec<(i64, f32, String, usize)> = vec![];
         for p in self.squad() {
             if offen.contains(&p) { continue; }
@@ -542,7 +547,8 @@ impl Career {
             let mut beste: Option<(i64, f32, String)> = None;
             for th in kandidaten(&k) {
                 let tid = th["id"].as_str().unwrap_or_default();
-                if nicht.iter().any(|n| th["kategorie"].as_str() == Some(n)) { continue; }
+                if frueh && !matches!(th["kategorie"].as_str(), Some("drama" | "vertrag")) { continue; } // roh
+                if nicht.iter().any(|n| th["kategorie"].as_str() == Some(n) || n == tid) { continue; }
                 if self.world.players[p].ps.sperre.iter().any(|s| s.0 == format!("pool:{tid}") && abs < s.1) { continue; }
                 // a row in the dressing room or a late arrival is an event, not a state: the same theme comes back in the
                 // whole squad only after its lock time
@@ -590,16 +596,6 @@ impl Career {
 
 #[cfg(test)]
 mod tests {
-    /// Fabian 24.11.: a complaint about a teammate names him, with his own games out.
-    #[test]
-    fn gegner_ist_ein_echter_mitspieler() {
-        let mut c = crate::game::Career::new(crate::world::testwelt(8), 2, "Test");
-        let sq = c.squad();
-        c.world.players[sq[5]].benched = 6;
-        let (_, var, _) = c.pool_kontext(sq[0]);
-        assert_eq!(var["gegner"], c.world.players[sq[5]].name);
-        assert_eq!(var["gegner_spiele"], "6");
-    }
     /// Fabian 24.11.: after the season's end nobody complains about playing time.
     #[test]
     fn keine_spielzeitklage_nach_saisonende() {
@@ -902,12 +898,8 @@ mod tests {
         assert!(absender_person(42, "David Raya").is_none()); // roh
         // a chain: the answer to its start theme schedules the next step
         let p = c.squad()[0];
-        c.kette_weiter("heimweh_familie", p, "geloest");
-        assert!(c.mensch.story_folgen.iter().any(|x| x.0 == "kb_heimweh_gut" && x.1 == Some(p)), "good outcome: the good scene follows");
         c.kette_weiter("neuzugang_aussen_vor", p, "offen");
         assert!(c.pool_folgen.iter().any(|x| x.0 == "mentor_vorschlag"), "the follow-up talk is scheduled");
-        c.kette_weiter("mentor_vorschlag", p, "offen");
-        assert!(c.mensch.story_folgen.iter().any(|x| x.0 == "kb_neuling"), "after the follow-up talk the scene");
     }
 
     #[test]

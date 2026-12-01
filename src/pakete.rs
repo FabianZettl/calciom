@@ -11,10 +11,14 @@ const ERLAUBT: [&str; 6] = [crate::id("toml"), crate::id("json"), crate::id("png
 const GRENZE: u64 = 50 * 1024 * 1024;
 
 fn wurzel() -> PathBuf { crate::fl27::datenordner().join(crate::id("pakete")) }
+/// The local data repo next to this one, or the working copy of it that CALCIOM_MODS names (tests only).
+#[cfg(test)]
+fn mods_ordner() -> PathBuf { std::env::var("CALCIOM_MODS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../mods"))) } // roh
 /// Where packs are looked for: the data folder; tests also read the local data repo next to this one.
 fn wurzeln() -> Vec<PathBuf> {
     let mut v = vec![wurzel()];
-    if cfg!(test) { v.push(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../calciom-mods/pakete"))); }
+    #[cfg(test)]
+    v.push(mods_ordner().join("pakete"));
     v
 }
 
@@ -222,9 +226,9 @@ mod tests {
     /// The local data repo's catalogue is complete and matches its files (run tools/katalog.py after a change there).
     #[test]
     fn mods_katalog_passt() {
-        let k = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../calciom-mods/katalog.json"));
+        let k = super::mods_ordner().join("katalog.json");
         if !k.exists() { return; } // another computer: the data repo is not next to this one
-        let a = super::katalog_lesen("q", &std::fs::read(k).unwrap()).unwrap();
+        let a = super::katalog_lesen("q", &std::fs::read(&k).unwrap()).unwrap();
         assert!(a.len() >= 5, "the five packs, and whatever came later");
         for p in &a { for (rel, n, s) in &p.dateien {
             let d = std::fs::read(k.parent().unwrap().join("pakete").join(&p.id).join(rel)).unwrap();

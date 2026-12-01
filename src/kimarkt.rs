@@ -446,6 +446,7 @@ impl Career {
     fn ki_leihen_tag(&mut self, abs: u32) {
         let liste: Vec<(usize, String)> = self.marktstatus.iter().filter(|m| m.status == Status::Leihliste).map(|m| (m.p, m.grund.clone())).collect();
         let season = self.world.season;
+        let kauf = self.feature("kaufoption"); // roh
         for (p, grund) in liste {
             if zufall(&["2026", crate::id("leihblick"), &p.to_string(), &abs.to_string()]) > 0.2 { continue; }
             let pl = &self.world.players[p];
@@ -478,7 +479,8 @@ impl Career {
             pl.team = nach as i32;
             pl.listed = false;
             pl.joined = abs;
-            pl.leihe = Some(crate::transfer::Leihe { von, bis: season, anteil: 0.7, option: 0.0, spielzeit: true, grund: grund.clone(), start: 0.0, bis_tag: 0, pflicht: false });
+            let option = if kauf && zufall(&[crate::id("kioption"), &pl.id.to_string(), &season.to_string()]) < crate::regeln::f("transfers", "wechselmarkt.ki_option") { round_money(pl.value * 1.1) } else { 0.0 };
+            pl.leihe = Some(crate::transfer::Leihe { von, bis: season, anteil: 0.7, option, spielzeit: true, grund: grund.clone(), start: 0.0, bis_tag: 0, pflicht: false });
             self.marktstatus.retain(|x| x.p != p);
             let (nm, vn, nn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone(), self.world.clubs[nach].name.clone());
             let warum = if grund.is_empty() { String::new() } else { crate::tf!(&format!("ui.km.grund.{grund}"), nm, vn) };

@@ -47,7 +47,7 @@ impl Career {
             if m.done { continue; }
             let weg = match &m.action {
                 Action::TransferOffer { pid, .. } | Action::Complaint { pid } | Action::Expiring { pid } => self.world.players[*pid].team != own,
-                Action::Wahl { art, bezug, .. } if !art.starts_with("medizin") && !art.starts_with("nachforderung") && !art.starts_with("hijack") => bezug.iter().any(|&p| self.world.players[p].team != own),
+                Action::Wahl { art, bezug, .. } if art != "berater:klient" && !art.starts_with("medizin") && !art.starts_with("nachforderung") && !art.starts_with("hijack") => bezug.iter().any(|&p| self.world.players[p].team != own),
                 _ => false,
             };
             if weg { m.done = true; m.read = true; m.body += crate::inhalt::t("ui.vorgang.ueberholt_er_ist_nicht_mehr"); }
@@ -89,6 +89,15 @@ impl Career {
             Action::Expiring { .. } => { self.answer(i, true, 2); self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
             Action::Complaint { .. } => { self.answer(i, true, 1); self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
             Action::Graduate { .. } => { self.answer(i, true, 0); self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
+            // nobody promises, releases or buys in the coach's name (wechselmarkt.rs): put off, or the matter stays open
+            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf")) => { // roh
+                let k = optionen.iter().position(|o| o.0 == "spaeter" || o.0 == "lassen").or_else(|| (art == "berater:klient").then_some(1)); // roh
+                if let Some(k) = k { self.answer(i, true, k as u8); }
+                let m = &mut self.inbox[i];
+                m.done = true;
+                m.read = true;
+                m.body += crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen");
+            }
             Action::Wahl { .. } => {
                 // the calm answer: the first matter-of-fact option, else the first friendly one, else the first
                 let antw = crate::pages::antworten(&self.inbox[i]);

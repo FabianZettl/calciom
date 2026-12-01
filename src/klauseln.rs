@@ -171,12 +171,13 @@ impl Career {
         if self.ohne_ki_klauseln { return; }
         for p in self.squad() {
             let (a, value, ovr, id) = { let pl = &self.world.players[p]; (pl.profil.klauseln.ausstieg, pl.value, pl.ovr, pl.id) };
-            if a <= 0.0 || a > value * f("ausstieg.zieh_bis") as f64 { continue; }
+            if a <= 0.0 || a > value * f("ausstieg.zieh_bis") as f64 || self.world.players[p].leihe.is_some() { continue; }
             if crate::mensch::zufall(&[crate::id("ausstieg"), &id.to_string(), &woche]) >= f("ausstieg.chance_woche") { continue; }
             let eigen = self.club().level;
             let Some(k) = (0..self.world.clubs.len()).filter(|&k| k != self.own && self.world.erste_von(k).is_none() && self.world.clubs[k].level > eigen && self.world.clubs[k].balance >= a && (self.world.clubs[k].level - ovr).abs() <= 6.0)
                 .max_by(|x, y| self.world.clubs[*x].level.partial_cmp(&self.world.clubs[*y].level).unwrap()) else { continue };
             let (n, kn) = (self.world.players[p].name.clone(), self.world.clubs[k].name.clone());
+            if self.feature("berater") { self.klausel_fall(p, k, a); continue; } // roh
             self.sell(p, k, a);
             self.msg(2, &kn, &crate::tf!("ui.klausel.ausstieg_titel", n), &crate::tf!("ui.klausel.ausstieg_text", kn, money(a), n), Action::None);
         }

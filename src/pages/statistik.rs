@@ -240,7 +240,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     let oben = cy + 104.0;
     // the ranking window is modal: everything under it gets no mouse until it closes
     // over the whole profile below the tabs, so the rankings have room
-    let fr = { let w = (cbreite() - 80.0).min(900.0); let y = Y0 + 36.0; Rect::new(x0() + 4.0 + (cbreite() - w) / 2.0, y, w, (cy + ch - y).min(720.0)) };
+    let fr = { let w = (cbreite() - 80.0).min(900.0); let y = seite_oben() + 36.0; Rect::new(x0() + 4.0 + (cbreite() - w) / 2.0, y, w, (cy + ch - y).min(720.0)) };
     let fenster = STAT_FENSTER.load(std::sync::atomic::Ordering::Relaxed);
     let offen = (fenster > 0 && (fenster - 1) / 1024 == p).then(|| ((fenster - 1) % 1024 / 32, (fenster - 1) % 32));
     let (maus, klick) = (ui.mouse, ui.clicked);
@@ -343,6 +343,8 @@ fn rangliste_fenster(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, b
     rrect(r.x - 8.0, r.y - 8.0, r.w + 16.0, r.h + 16.0, 20.0, alpha(hex(0x000000), 0.35));
     // texts measure against the window, not the cards under it
     let rahmen_vorher = std::mem::take(&mut *ui.rahmen.borrow_mut());
+    // the league's ranking wears the league's look
+    let vorher = match wo_von_name(c, liga) { Some(wo) => look_an(&wo_look(c, wo)), None => crate::ui::seite_stil() };
     ui.card_titled(r, &crate::tf!("ui.stat.fenster_titel", crate::inhalt::t(&format!("ui.stat.{key}"))), [Theme::problem(), Theme::akzent(), Theme::verein(), Theme::gold()][b]);
     // best first; ties by index so the order stays put from frame to frame
     let mut rang: Vec<(usize, f32)> = gruppe.iter().filter_map(|(q, s)| Some((*q, wert.p90(s)?))).collect();
@@ -374,18 +376,19 @@ fn rangliste_fenster(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, b
         let reihe = |ui: &mut Ui, y: f32, platz: Option<usize>, q: usize, x: f32| -> bool {
             let pq = &c.world.players[q];
             let rr = Rect::new(r.x + 10.0, y - 21.0, r.w - 20.0, 30.0);
-            if q == p { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, alpha(Theme::akzent(), 0.18)); } else if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, Theme::ueberlagerung()); }
-            ui.text_right(&platz.map_or("–".to_string(), |i| format!("{}.", i + 1)), r.x + 52.0, y, 15.0, Theme::text2());
+            let (t1, t2) = ui.zeile(rr, platz.unwrap_or(0), q == p);
+            if q != p && ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, Theme::ueberlagerung()); }
+            ui.text_right(&platz.map_or("–".to_string(), |i| format!("{}.", i + 1)), r.x + 52.0, y, 15.0, t2);
             ui.pos_tag(r.x + 62.0, y - 5.0, pos_de(&pq.pos));
-            ui.text(&ui.fit(&pq.name, 15.0, r.w * 0.30), r.x + 108.0, y, 15.0, Theme::text());
+            ui.text(&ui.fit(&pq.name, 15.0, r.w * 0.30), r.x + 108.0, y, 15.0, t1);
             let club = if pq.team >= 0 { c.world.clubs[pq.team as usize].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").to_string() };
-            ui.text(&ui.fit(&club, 14.0, r.w * 0.26), r.x + 108.0 + r.w * 0.31, y, 14.0, Theme::text2());
-            ui.text_right(&fmt(x), r.x + r.w * 0.76, y, 15.0, Theme::text());
+            ui.text(&ui.fit(&club, 14.0, r.w * 0.26), r.x + 108.0 + r.w * 0.31, y, 14.0, t2);
+            ui.text_right(&fmt(x), r.x + r.w * 0.76, y, 15.0, t1);
             let pz = pz_von(&werte, x, weniger);
             let (bx, bl) = (r.x + r.w * 0.79, r.w * 0.21 - 56.0);
-            rrect(bx, y - 10.0, bl, 10.0, 3.0, alpha(Theme::text(), 0.08));
+            rrect(bx, y - 10.0, bl, 10.0, 3.0, alpha(t1, 0.15));
             rrect(bx, y - 10.0, bl * pz / 100.0, 10.0, 3.0, pz_farbe(pz));
-            ui.text_right(&format!("{pz:.0}"), r.x + r.w - 18.0, y, 14.0, Theme::text2());
+            ui.text_right(&format!("{pz:.0}"), r.x + r.w - 18.0, y, 14.0, t2);
             q != p && ui.hit(rr)
         };
         let mut gewaehlt = None;
@@ -418,6 +421,7 @@ fn rangliste_fenster(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, b
     }
     if ui.button(Rect::new(r.x + r.w - 156.0, r.y + r.h - 50.0, 140.0, 38.0), crate::inhalt::t("aktion.schliessen"), false) { zu = true; }
     if is_key_pressed(KeyCode::Escape) || (ui.clicked && !r.contains(ui.mouse)) { ui.clicked = false; zu = true; }
+    let _ = crate::ui::seite_setzen(vorher);
     // clicks inside the window go nowhere else
     if r.contains(ui.mouse) { ui.clicked = false; }
     *ui.rahmen.borrow_mut() = rahmen_vorher;
@@ -494,6 +498,7 @@ pub(super) fn entwicklung_reiter(ui: &mut Ui, c: &Career, p: usize, cy: f32, ch:
         (crate::inhalt::t("ui.ent.fokus").into(), if fokus.is_empty() { crate::inhalt::t("ui.ent.kein_fokus").into() } else { crate::inhalt::t(&format!("ui.ent.fokus.{fokus}")).into() }),
         (crate::inhalt::t("ui.ent.belastung").into(), format!("{:.0}", pl.ps.last)),
     ];
+    let z: Vec<(String, String)> = z.into_iter().chain(c.kurve_text(p).map(|t| (crate::inhalt::t("ui.nw.titel").into(), t))).collect();
     zeilen(ui, r, &z, 64.0);
     let mut y = r.y + 64.0 + z.len() as f32 * 30.0;
     ui.text(crate::inhalt::t("ui.ent.erwartet"), r.x + 14.0, y, 15.0, Theme::text2());

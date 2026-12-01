@@ -23,7 +23,7 @@ impl Career {
     }
     /// Below this board confidence the ultimatum comes, by club type (a patient board 5 lower).
     pub fn ultimatum_schwelle(&self) -> f32 {
-        f("praesidium", &format!("typ.{}.ultimatum", self.vereinstyp())) - if self.vision() == crate::id("geduldig") { 5.0 } else { 0.0 }
+        f("praesidium", &format!("typ.{}.ultimatum", self.vereinstyp())) - if self.vision() == crate::id("geduldig") { 5.0 } else { 0.0 } + self.fan_rueckhalt()
     }
     /// The escalation stage 0 Ruhig, 1 Beobachtend, 2 Unruhig, 3 Krise, 4 Ultimatum.
     pub fn eskalation(&self) -> usize {
@@ -101,10 +101,19 @@ impl Career {
             gewicht[i] = 0.0;
             self.nebenziele.push(Nebenziel { key: ZIELE[i].into(), season });
         }
+        for key in self.pokalziele() { self.nebenziele.push(Nebenziel { key, season }); }
     }
+    /// The name of a side goal (a cup goal carries its round: "pokal:8").
+    pub fn nebenziel_name(&self, key: &str) -> &'static str { crate::inhalt::t(&format!("ui.pr.ziel.{}.name", key.split(':').next().unwrap_or(key))) }
     /// Whether a side goal is met now, and the line that says how far.
     pub fn nebenziel_stand(&self, key: &str) -> (bool, String) {
         let n = |k: &str| f("praesidium", &format!("nebenziele.{k}"));
+        if let Some((art, n)) = key.split_once(':') {
+            let soll: usize = n.parse().unwrap_or(0);
+            let ist = self.pokalrunde(art == "europa"); // roh
+            let runde = |x: usize| crate::inhalt::t(&format!("uf.runde.{}", match x { 0 => 0, 1 => 1, 2 => 2, 3..=4 => 4, 5..=8 => 8, 9..=16 => 16, _ => 99 }));
+            return ((1..=soll).contains(&ist), crate::tf!("ui.pr.ziel.pokal", runde(soll), runde(ist)));
+        }
         match key {
             "eigengewaechse" => {
                 let cid = self.club().id;
@@ -127,16 +136,19 @@ impl Career {
         }
     }
     /// Season end: each side goal counts for the board's confidence, with its reason.
-    pub fn nebenziele_abrechnen(&mut self) {
+    pub fn nebenziele_abrechnen(&mut self) -> Vec<(bool, String)> {
         let season = self.world.season;
         let ziele: Vec<String> = self.nebenziele.iter().filter(|z| z.season == season).map(|z| z.key.clone()).collect();
+        let mut out = vec![];
         for k in ziele {
             let (ok, zeile) = self.nebenziel_stand(&k);
             let w = f("praesidium", if ok { "nebenziele.erfuellt" } else { "nebenziele.verfehlt" });
-            let grund = format!("{}: {zeile}", crate::inhalt::t(&format!("ui.pr.ziel.{k}.name")));
+            let grund = format!("{}: {zeile}", self.nebenziel_name(&k));
             self.klima(0.0, 0.0, w, &grund);
+            out.push((ok, grund));
         }
         self.nebenziele.retain(|z| z.season > season);
+        out
     }
 }
 
@@ -159,7 +171,7 @@ mod tests {
         assert!(c.praesidium.iter().all(|p| !p.name.is_empty()));
         for p in c.praesidium.clone() { let m = c.person_stimmung(&p); assert!((0.0..=100.0).contains(&m)); }
         c.nebenziele_setzen();
-        assert_eq!(c.nebenziele.len(), 2);
+        assert!(c.nebenziele.len() >= 2);
         assert_ne!(c.nebenziele[0].key, c.nebenziele[1].key);
         let g0 = c.mensch.gruende.len();
         c.nebenziele_abrechnen();

@@ -224,6 +224,11 @@ pub struct Profil {
     pub sofifa: u32,
     #[serde(default)]
     pub wert_faktor: f32,
+    /// Full matches in the legs, fading daily, and the risk window after a long injury (belastung.rs).
+    #[serde(default)]
+    pub beine: f32,
+    #[serde(default)]
+    pub schon: crate::belastung::Schon,
     /// SoFIFA emotion (1 very calm … 5 explosive) and growth profile (sofifa::kurve); 0 unknown.
     #[serde(default)]
     pub emotion: u8,
@@ -390,6 +395,9 @@ pub struct MatchResult {
     pub possession: u8,
     pub reason: String,
     pub injuries: Vec<(usize, u16)>,
+    /// Those of `injuries` that are a relapse of the old injury (belastung.rs).
+    #[serde(default)]
+    pub rueckfall: Vec<usize>,
     #[serde(default)]
     pub pens: Option<(u8, u8)>,
     /// Per player the statistics of this match (statistik.rs); empty for summary-level matches.
@@ -455,6 +463,9 @@ pub struct World {
     /// window", e.g. to start with the real squads); None = all windows open.
     #[serde(default)]
     pub sommerfenster_aus: Option<u32>,
+    /// Parts of the load model that are switched off (bits in belastung.rs), default all on.
+    #[serde(default)]
+    pub belastung_aus: u8,
     /// Details of the played matches (Spielbericht), for every club's match page.
     #[serde(default)]
     pub berichte: Vec<Spielbericht>,
@@ -501,6 +512,9 @@ pub struct World {
     pub nl: Vec<crate::nationalteams::NlGruppe>,
     #[serde(default)]
     pub nl_saison: u32,
+    /// The FIFA points of a data pack are in nat_punkte (false in saves from before 1.0 and without the pack).
+    #[serde(default)]
+    pub fifa_echt: bool,
     /// The final tables and scorers of the seasons before (Fabian 24.11.: last season stays readable).
     #[serde(default)]
     pub archiv: Vec<LigaArchiv>,
@@ -516,6 +530,9 @@ pub struct World {
     /// The next match is on neutral ground (a final): no home advantage. Set by the caller right before play().
     #[serde(skip)]
     pub neutral: bool,
+    /// The next match belongs to this cup (its substitution rules); None: a league match. Set like `neutral`, used once.
+    #[serde(skip)]
+    pub pokal_spiel: Option<usize>,
     /// Decided play-off, playout and relegation ties of this season: (a, b, winner) (ligaregeln.rs entscheidungen_planen).
     #[serde(default)]
     pub entscheid: Vec<(usize, usize, usize)>,
@@ -554,6 +571,12 @@ pub struct World {
     /// Feature "gleichstand" off: clubs level on points by goal difference and goals in every league.
     #[serde(default)]
     pub gleichstand_einfach: bool,
+    /// Players their (AI) club could not register for the league: player → club (kaderliste.rs).
+    #[serde(default)]
+    pub nicht_gemeldet: std::collections::BTreeMap<usize, usize>,
+    /// The match being played is a cup match: the league's registration does not count.
+    #[serde(skip)]
+    pub ohne_meldung: bool,
     #[serde(default)]
     pub trainer_pool: Vec<crate::trainerbank::Trainer>,
     /// daten/ligaregeln.toml (or the career folder's copy), set on start and load.
@@ -882,7 +905,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1183,7 +1206,7 @@ impl World {
     pub fn lineup_slots(&self, c: usize, slots: [&'static str; 11], pref: &[usize]) -> (Vec<(String, usize, f32)>, Vec<usize>) { self.lineup_slots_mit(c, slots, pref, &|_| 0.0) }
     /// lineup_slots with a bonus per player on top of his strength for the slot (the co-trainer's criteria).
     pub fn lineup_slots_mit(&self, c: usize, slots: [&'static str; 11], pref: &[usize], bonus: &dyn Fn(usize) -> f32) -> (Vec<(String, usize, f32)>, Vec<usize>) {
-        let squad: Vec<usize> = self.clubs[c].squad.iter().copied().filter(|&p| self.players[p].youth == 0 && self.spielberechtigt(p, c)).collect();
+        let squad: Vec<usize> = self.clubs[c].squad.iter().copied().filter(|&p| self.players[p].youth == 0 && self.spielberechtigt(p, c) && (self.ohne_meldung || self.nicht_gemeldet.get(&p) != Some(&c))).collect();
         let mut pool: Vec<usize> = squad.iter().copied().filter(|&p| self.players[p].available()).collect();
         let mut forced = vec![];
         if pool.len() < 14 {
@@ -1225,7 +1248,7 @@ impl World {
         let xi: Vec<(String, usize, f32)> = (0..11).filter_map(|i| got[i].map(|p| (slots[i].to_string(), p, self.eff(p, slots[i]) - if forced.contains(&p) { 10.0 } else { 0.0 }))).collect();
         let mut bench: Vec<usize> = pool.into_iter().filter(|p| !used.contains(p)).collect();
         bench.sort_by(|a, b| self.players[*b].ovr.partial_cmp(&self.players[*a].ovr).unwrap());
-        bench.truncate(9);
+        bench.truncate(15); // the most the laws allow; play() cuts to the competition's bench
         (xi, bench)
     }
 
@@ -1304,6 +1327,8 @@ impl World {
     /// Plays one match. level 0 full (events, ratings), 1 light (scorers, injuries), 2 summary (static strengths).
     pub fn play(&mut self, h: usize, a: usize, level: u8, own: Option<(usize, usize, Vec<usize>, i8)>, forced: Option<(u8, u8)>) -> MatchResult {
         let mut res = MatchResult { h, a, ..Default::default() };
+        let cup = self.pokal_spiel.take();
+        let wr = self.wechsel_regel(cup, h);
         let (sh, sa, xi_h, xi_a, bench_h, bench_a);
         let (mut sty_h, mut sty_a) = (self.clubs[h].style, self.clubs[a].style);
         if level == 2 {
@@ -1317,8 +1342,10 @@ impl World {
                     _ => w.lineup(c, 0, &[]),
                 }
             };
+            self.ohne_meldung = cup.is_some();
             let (x1, b1) = pick(self, h);
             let (x2, b2) = pick(self, a);
+            self.ohne_meldung = false;
             sh = x1.iter().map(|x| x.2).sum::<f32>() / x1.len().max(1) as f32 + self.fam_bonus(h);
             sa = x2.iter().map(|x| x.2).sum::<f32>() / x2.len().max(1) as f32 + self.fam_bonus(a);
             xi_h = x1; xi_a = x2; bench_h = b1; bench_a = b2;
@@ -1375,17 +1402,20 @@ impl World {
                         let min = self.rng.int(10, 90) as u8;
                         res.events.push(MatchEvent { min, side, kind: 3, pid: p, pid2: None });
                     }
-                    // minutes and up to three substitutions after minute 55
+                    // minutes and the substitutions after minute 55, all but at most one of those allowed, in the stoppages allowed
                     let mut mins: Vec<(usize, u8)> = ps.iter().map(|&p| (p, 90u8)).collect();
                     for e in res.events.iter().filter(|e| e.kind == 3 && e.side == side) {
                         if let Some(m) = mins.iter_mut().find(|m| m.0 == e.pid) { m.1 = e.min; }
                     }
                     let mut free = bench.clone();
-                    for _ in 0..3.min(free.len()) {
+                    free.truncate(wr.bank as usize);
+                    let n_w = self.rng.int(wr.max.saturating_sub(1) as i32, wr.max as i32) as usize;
+                    let fenster: Vec<u8> = (0..wr.fenster.max(1)).map(|_| self.rng.int(55, 85) as u8).collect();
+                    for w_i in 0..n_w.min(free.len()) {
                         let cands: Vec<usize> = mins.iter().filter(|m| m.1 == 90 && self.players[m.0].pos != crate::id("GK")).map(|m| m.0).collect();
                         if cands.is_empty() || free.is_empty() { break; }
                         let off = cands[self.rng.int(0, cands.len() as i32 - 1) as usize];
-                        let m = self.rng.int(55, 85) as u8;
+                        let m = fenster[w_i % fenster.len()];
                         let opos = self.players[off].pos.clone();
                         let (bi, on) = free.iter().copied().enumerate().max_by(|x, y| {
                             let fx = self.players[x.1].ovr - if self.players[x.1].pos == opos { 0.0 } else { 6.0 };
@@ -1402,9 +1432,11 @@ impl World {
                     res.minutes.extend(xi.iter().map(|x| (x.1, 90u8)));
                 }
                 for x in xi.iter() {
-                    if self.rng.chance(INJURY_PER_PLAYER) {
+                    let rueck = self.rueckfall_im_spiel(x.1);
+                    let risiko = INJURY_PER_PLAYER * self.muede_beine_risiko(x.1);
+                    if rueck.is_some() || self.rng.chance(risiko) {
                         let w: Vec<f32> = INJURY_DAYS.iter().map(|d| d.1).collect();
-                        let days = INJURY_DAYS[self.rng.weighted(&w)].0;
+                        let days = match rueck { Some(d) => { res.rueckfall.push(x.1); d } None => INJURY_DAYS[self.rng.weighted(&w)].0 };
                         res.injuries.push((x.1, days));
                         if level == 0 {
                             let min = self.rng.int(1, 89) as u8;
@@ -1670,6 +1702,7 @@ impl World {
             if oben[k] { pl.profil.oben = heute + 1; }
             pl.apps += 1;
             pl.fit = (pl.fit - FATIGUE_PER_MATCH * *m as f32 / 90.0).max(20.0);
+            pl.profil.beine += *m as f32 / 90.0;
             pl.benched = 0;
         }
         for e in &res.events {
@@ -1687,6 +1720,8 @@ impl World {
             let pl = &mut self.players[*p];
             pl.inj = pl.inj.max(*d);
             pl.inj_name = names[(pl.id as usize) % names.len()].to_string();
+            if res.rueckfall.contains(p) && !pl.profil.schon.art.is_empty() { pl.inj_name = pl.profil.schon.art.clone(); }
+            pl.profil.schon = Default::default();
             let eintrag = (self.season, self.day, pl.inj_name.clone(), *d);
             pl.profil.verletzungen.push(eintrag);
             if pl.profil.verletzungen.len() > 30 { pl.profil.verletzungen.remove(0); }
@@ -1739,7 +1774,9 @@ impl World {
     pub fn recover_all(&mut self) {
         // the swing from events fades (a brace is forgotten in a few weeks) and old reasons go with it
         let (abkling, heute) = (crate::regeln::f("entwicklung_pesm", "dynamik.abklingen_je_tag"), self.heute());
+        let (bl_dichte, bl_ab, bl_je, bl_min, bl_kling) = (self.belastung_an(crate::belastung::DICHTE), crate::regeln::f("belastung", "dichte.ab"), crate::regeln::f("belastung", "dichte.erholung_je"), crate::regeln::f("belastung", "dichte.erholung_mindestens"), crate::regeln::f("belastung", "dichte.abklingen"));
         for p in self.players.iter_mut() {
+            p.profil.beine *= bl_kling;
             // a swing confirmed for weeks becomes his new standard (Fabian 25.11.): one rating point moves from the swing
             // into the abilities, at most a few a season, upwards only up to his potential (entwicklung_pesm.toml [dauer])
             {
@@ -1769,8 +1806,9 @@ impl World {
             if p.team < 0 || (p.fit >= 100.0 && p.inj == 0) { continue; }
             // base fitness (own squad, vorbereitung.rs) caps the condition: 60 + 0.4 × base fitness
             let deckel = if p.gf > 0.0 { (crate::regeln::f("vorbereitung", "grundfitness.kondition_basis") + crate::regeln::f("vorbereitung", "grundfitness.kondition_je_gf") * p.gf).min(100.0) } else { 100.0 };
-            p.fit = (p.fit + RECOVERY_PER_DAY).min(deckel.max(p.fit.min(100.0)));
-            if p.inj > 0 { p.inj -= 1; if p.inj == 0 { p.inj_name.clear(); } }
+            let erholung = if bl_dichte { (1.0 - bl_je * (p.profil.beine - bl_ab).max(0.0)).max(bl_min) } else { 1.0 };
+            p.fit = (p.fit + RECOVERY_PER_DAY * erholung).min(deckel.max(p.fit.min(100.0)));
+            if p.inj > 0 { p.inj -= 1; if p.inj == 0 { crate::belastung::genesen(p, heute); p.inj_name.clear(); } }
             p.form *= 0.97;
             p.morale += (50.0 - p.morale) * 0.02;
         }
@@ -1811,6 +1849,7 @@ impl World {
             let mut perf = 0.0;
             if real && p.rn >= 8 { perf = ((p.avg_rating() - 6.5) * 0.8).clamp(-0.5, 1.0); if perf > 0.0 && ae > 28.0 { perf = 0.0; } }
             if young && d0 > 0.0 { let p = &self.players[i]; tm *= crate::entwicklung::tempo_faktor(tempo, ae, share, p.pot, p.ovr); }
+            if young && d0 > 0.0 { tm *= self.players[i].ent.nw.wachstum(); }
             let noise = self.rng.gauss(sd) / 52f32.sqrt();
             self.grow(i, (d0 * tm * pf + perf) / 52.0 + noise);
             let p = &mut self.players[i];
@@ -2196,7 +2235,7 @@ mod saison_realismus {
         c.mensch.vertrag_bis = u32::MAX;
         while c.world.day < LEAGUE_END + 2 {
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
-            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. } | crate::game::Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
+            for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. } | crate::game::Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
             c.ultimatum = None; c.fired = false;
             c.end_day().unwrap();
         }

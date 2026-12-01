@@ -157,10 +157,14 @@ impl World {
     pub fn farm_einrichten(&mut self) {
         self.zweite = self.zweite_erkennen().0;
         let v: serde_json::Value = serde_json::from_str(&crate::pakete::oder("kooperationen.json", include_str!("../assets/kooperationen.json"))).expect("kooperationen.json");
-        let idx = |id: u64| self.clubs.iter().position(|c| c.id as u64 == id);
+        // a club by its number (Konami's, the same in every world) or by [name, country]: higher numbers differ per world
+        let klub = |x: &serde_json::Value| match x.as_array() {
+            Some(a) => crate::preise::klub_nach_name(self, a.first()?.as_str()?, a.get(1)?.as_str()?),
+            None => x.as_u64().filter(|i| *i < 60000).and_then(|i| self.clubs.iter().position(|c| c.id as u64 == i)),
+        };
         let mut k = vec![];
         for p in v["paare"].as_array().unwrap() {
-            if let (Some(h), Some(pa)) = (idx(p["haupt"].as_u64().unwrap_or(0)), idx(p["partner"].as_u64().unwrap_or(0))) {
+            if let (Some(h), Some(pa)) = (klub(&p["haupt"]), klub(&p["partner"])) {
                 k.push(Koop { haupt: h, partner: pa, bis: self.season + fz("koop.jahre") as u32 - 1, betrag: fz("koop.betrag_basis") as f64, plaetze: fz("koop.plaetze") as u8, min_leihen: 0, bleiben: false, verstoesse: 0 });
             }
         }
@@ -279,9 +283,10 @@ impl Career {
         if self.leihen_bei(partner).len() >= self.world.koops[ki].plaetze as usize { return Err(crate::tf!("ui.farm.alle_leihplaetze_bei_sind_belegt", self.world.koops[ki].plaetze, self.world.clubs[partner].name)); }
         let id = pl.id.to_string();
         if zufall(&["2026", crate::id("partnerleihe"), &id, &self.abs().to_string()]) >= fz("koop.annahme") { return Err(crate::tf!("ui.farm.hat_fuer_ihn_gerade_keinen", self.world.clubs[partner].name)); }
-        let von = pl.team as usize;
+        let (von, jugend) = (pl.team as usize, pl.youth);
         self.world.an_partner(p, von, partner, spielzeit);
         self.world.players[p].leihe.as_mut().unwrap().von = self.own;
+        self.leihe_beginnt(p, jugend);
         self.xi.retain(|&x| x != p);
         self.world.refresh_levels();
         let (n, g) = (self.world.players[p].name.clone(), self.world.players[p].leihe.as_ref().unwrap().grund.clone());
@@ -296,8 +301,10 @@ impl Career {
         if l.von != self.own || t < 0 { return Err(crate::inhalt::t("ui.farm.das_geht_nur_mit_eigenen_2").into()); }
         let partner = t as usize;
         let ki = self.world.koop_index(self.own, partner).ok_or(crate::inhalt::t("ui.farm.zurueckrufen_geht_nur_beim_partnerverein"))?;
+        self.leihe_endet(p);
         self.world.umziehen(p, partner, self.own);
         self.world.players[p].leihe = None;
+        self.leihe_heim(p);
         self.world.refresh_levels();
         let n = self.world.players[p].name.clone();
         if self.world.koops[ki].bleiben { self.koop_ende(ki, crate::id("zurueck")); }
@@ -318,8 +325,16 @@ impl Career {
         let bis = self.world.season + fz("koop.jahre") as u32 - 1;
         self.world.koops.push(Koop { haupt: self.own, partner, bis, betrag, plaetze, min_leihen, bleiben, verstoesse: 0 });
         let pn = self.world.clubs[partner].name.clone();
+        self.koop_voll_aufraeumen();
         self.news(&crate::tf!("ui.farm.und_arbeiten_zusammen", self.club().name, pn), &crate::tf!("ui.farm.wird_farmteam_vertrag_bis", pn, date::season_label(bis)));
         Ok(crate::tf!("ui.farm.die_kooperation_mit_steht_im", pn, money(betrag), date::season_label(bis)))
+    }
+    /// All partner places taken (Fabian 01.12.): the search ends and the open applications are withdrawn. True when full.
+    fn koop_voll_aufraeumen(&mut self) -> bool {
+        if self.eigene_koops().len() < fz("koop.hoechstens") as usize { return false; }
+        self.koop_suche = None;
+        for a in std::mem::take(&mut self.koop_angebote) { self.erledigen(a.id); }
+        true
     }
     pub fn koop_verlaengern(&mut self, ki: usize) { self.world.koops[ki].bis += 1; }
     /// We end the cooperation: the loan players stay until the season ends.
@@ -401,7 +416,7 @@ impl Career {
         let cn = self.world.clubs[a.club].name.clone();
         match key {
             "annehmen" => match self.koop_schliessen(a.club, a.betrag, a.min_leihen, a.bleiben, a.plaetze) {
-                Ok(t) => { self.koop_angebote.remove(i); self.erledigen(id); t }
+                Ok(t) => { self.koop_angebote.retain(|x| x.id != id); self.erledigen(id); t }
                 Err(e) => e,
             },
             "ablehnen" => {
@@ -436,6 +451,7 @@ impl Career {
     pub fn koop_tag(&mut self) {
         let abs = self.abs();
         self.koop_angebote.retain(|a| a.frist >= abs);
+        let voll = self.koop_voll_aufraeumen();
         if let Some(s) = self.koop_suche.clone() {
             let laufend = self.koop_angebote.len() < fz("koop.bewerbungen_hoechstens") as usize;
             // clubs that would ask for much more than the person's maximum do not apply (0: no maximum)
@@ -458,7 +474,7 @@ impl Career {
             }
         }
         // small clubs ask by themselves (rarer), weekly
-        if abs % 7 == 0 && self.eigene_koops().len() < fz("koop.hoechstens") as usize && self.koop_suche.is_none() && zufall(&["2026", crate::id("koopanfrage"), &abs.to_string()]) < fz("koop.anfrage_chance") {
+        if abs % 7 == 0 && !voll && self.koop_suche.is_none() && zufall(&["2026", crate::id("koopanfrage"), &abs.to_string()]) < fz("koop.anfrage_chance") {
             let kand: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| self.kandidat(c, None) && self.koop_interesse(c).0 > 0.8).collect();
             if !kand.is_empty() {
                 let c = kand[(zufall(&["2026", "koopanfrage_wer", &abs.to_string()]) * kand.len() as f32) as usize % kand.len()];
@@ -544,12 +560,83 @@ mod tests {
         c.world.koops.push(Koop { haupt: own, partner, bis: c.world.season + 2, betrag: 0.0, plaetze: 3, min_leihen: 0, bleiben: false, verstoesse: 0 });
         let p = *c.squad().iter().find(|&&p| c.world.players[p].ovr >= c.world.clubs[partner].level - 5.0 && c.world.players[p].leihe.is_none()).unwrap();
         c.leihe_abgeben(p).unwrap();
-        c.leihangebote_tag();
+        c.partner_leihanfragen_tag();
         let m = c.inbox.iter().find(|m| matches!(&m.action, Action::Wahl { art, bezug, .. } if bezug == &vec![p] && art.starts_with(&format!("leihe:{partner}:0:")))).expect("the partner asks, without a fee");
         assert!(m.body.contains(&c.world.clubs[partner].name));
         let n = c.inbox.len();
-        c.leihangebote_tag();
+        c.partner_leihanfragen_tag();
         assert!(c.inbox.iter().filter(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with(&format!("leihe:{partner}:")))).count() == 1, "not again while the offer is open ({n})");
+    }
+    /// Fabian 01.12.: with two partners no application comes or stays, a season change and a cancellation included.
+    #[test]
+    fn zwei_partner_keine_bewerbung() {
+        let mut w = crate::world::testwelt(4);
+        let own = (0..w.clubs.len()).filter(|&k| w.leagues[w.clubs[k].league].stufe == 1).max_by(|a, b| w.clubs[*a].level.partial_cmp(&w.clubs[*b].level).unwrap()).unwrap();
+        w.koops.clear();
+        let mut c = Career::new(w, own, "Test");
+        let suche = || KoopSuche { bis: u32::MAX, nur_land: false, stufe_von: 0, stufe_bis: 9, plaetze: 3, max_betrag: 0.0 };
+        let offen = |c: &Career| c.inbox.iter().filter(|m| !m.done && m.action_art() == Some("koop")).count();
+        let kand: Vec<usize> = (0..c.world.clubs.len()).filter(|&k| c.kandidat(k, Some(&suche()))).take(6).collect();
+        assert_eq!(kand.len(), 6);
+        c.koop_suche = Some(suche());
+        for &k in &kand[..3] { c.angebot_aufnehmen(k, 3, "x".into(), false); }
+        let ids: Vec<u32> = c.koop_angebote.iter().map(|a| a.id).collect();
+        c.koop_antwort(ids[0], "annehmen", None);
+        assert!(c.koop_suche.is_some() && c.koop_angebote.len() == 2, "one place is free: the search goes on");
+        c.koop_antwort(ids[1], "annehmen", None);
+        assert!(c.koop_suche.is_none() && c.koop_angebote.is_empty() && offen(&c) == 0, "full: search over, rest withdrawn");
+        // a save with a leftover search and application is cleaned up on the next day, and nobody asks all year
+        c.koop_suche = Some(suche());
+        c.angebot_aufnehmen(kand[3], 3, "x".into(), true);
+        c.koop_tag();
+        assert!(c.koop_suche.is_none() && offen(&c) == 0);
+        c.world.season += 1;
+        c.koop_saison();
+        for d in 0..140 { c.world.day = 190 + d; c.koop_tag(); }
+        assert_eq!((c.eigene_koops().len(), c.koop_angebote.len(), offen(&c)), (2, 0, 0), "nothing new with two partners");
+        // one place free again: a search works and stops at two once more
+        let ki = c.eigene_koops()[0];
+        c.koop_kuendigen(ki);
+        c.koop_suche = Some(suche());
+        c.angebot_aufnehmen(kand[4], 3, "x".into(), false);
+        c.angebot_aufnehmen(kand[5], 3, "x".into(), false);
+        let id = c.koop_angebote[0].id;
+        c.koop_antwort(id, "annehmen", None);
+        assert_eq!((c.eigene_koops().len(), c.koop_suche.is_some(), offen(&c)), (2, false, 0));
+    }
+    /// Fabian 01.12.: every partner asks about every loan-list player: too weak, academy, full squad, other offers open.
+    #[test]
+    fn partner_fragen_immer() {
+        let mut w = crate::world::testwelt(4);
+        let own = 2;
+        w.koops.clear();
+        let mut c = Career::new(w, own, "Test");
+        let partner: Vec<usize> = (0..c.world.clubs.len()).filter(|&k| k != own && c.world.erste_von(k).is_none() && c.world.clubs[k].squad.len() < 34).take(2).collect();
+        for &k in &partner { c.koop_schliessen(k, 0.0, 0, false, 4).unwrap(); }
+        for &k in &partner { while c.world.clubs[k].squad.len() < 34 { let p = c.world.clubs[own + 1].squad[0]; c.world.clubs[k].squad.push(p); } }
+        let sq = c.squad();
+        let (schwach, jung, viele) = (sq[0], sq[1], sq[2]);
+        c.world.players[schwach].ovr = 40.0;
+        c.world.players[jung].youth = 19;
+        let fragen = |c: &Career, p: usize, k: usize| c.inbox.iter().filter(|m| m.day == c.world.day && !m.done && matches!(&m.action, Action::Wahl { art, bezug, .. } if bezug == &vec![p] && art.starts_with(&format!("leihe:{k}:")))).count();
+        for p in [schwach, jung, viele] { c.leihe_abgeben(p).unwrap(); }
+        let fremd: Vec<usize> = (0..c.world.clubs.len()).filter(|k| *k != own && !partner.contains(k)).take(3).collect();
+        c.world.day = 100;
+        c.partner_leihanfragen_tag();
+        assert!(partner.iter().all(|&k| fragen(&c, viele, k) == 0), "window closed");
+        c.world.day = 153;
+        for k in fremd { c.leihangebot_senden(viele, k, 0.5, false); }
+        c.partner_leihanfragen_tag();
+        for p in [schwach, jung, viele] { for &k in &partner { assert_eq!(fragen(&c, p, k), 1, "on the first day of the window"); } }
+        assert!(c.inbox.iter().any(|m| matches!(&m.action, Action::Wahl { art, bezug, .. } if bezug == &vec![schwach] && art.ends_with(":0"))), "no starting place for a player far below the level");
+        // declined: the same club pauses, taking him on the list again brings it back at once
+        for m in c.inbox.iter_mut() { m.done = true; }
+        c.partner_leihanfragen_tag();
+        assert_eq!(fragen(&c, viele, partner[0]), 0);
+        c.partner_fragen(viele, true);
+        assert_eq!(fragen(&c, viele, partner[0]), 1);
+        c.leihe_an(jung, partner[0], 0.0, 1.0, true).unwrap();
+        assert_eq!(c.world.players[jung].youth, 0, "he plays there as a pro");
     }
     const MEGA: &str = "/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack";
     const MY: &str = "/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26MyWorld";

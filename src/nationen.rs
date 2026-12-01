@@ -1,5 +1,4 @@
-//! Nationality (Player.bin bit 233): names, the country of a league and the squad rules (assets/regeln/kaderregeln.toml).
-use crate::game::*;
+//! Nationality (Player.bin bit 233): names and the country of a league (squad rules: kaderliste.rs).
 use crate::world::World;
 
 /// Is a nationality European (PES numbering: the European countries lie between 190 and 310)? A simplification of EU rules.
@@ -31,7 +30,7 @@ pub fn englisch(de: &str) -> String {
         let v: serde_json::Value = serde_json::from_str(include_str!("../assets/geo/laender.json")).unwrap_or_default();
         let mut m: std::collections::HashMap<String, String> = v["laender"].as_array().into_iter().flatten()
             .filter_map(|l| Some((l["de"].as_str()?.to_string(), l["en"].as_str()?.to_string()))).collect();
-        for (d, e) in [("Schottland", "Scotland"), ("Nordirland", "Northern Ireland"), ("Wales", "Wales"), ("England", "England"), ("Südkorea", "South Korea"), ("Elfenbeinküste", "Ivory Coast"), ("Tschechien", "Czechia"), ("Bosnien-Herzegowina", "Bosnia and Herzegovina")] { m.insert(d.into(), e.into()); } // roh
+        for (d, e) in [("Schottland", "Scotland"), ("Nordirland", "Northern Ireland"), ("Wales", "Wales"), ("England", "England"), ("Südkorea", "South Korea"), ("Elfenbeinküste", "Ivory Coast"), ("Tschechien", "Czechia"), ("Bosnien-Herzegowina", "Bosnia and Herzegovina"), ("Moldau", "Moldova"), ("Zypern", "Cyprus"), ("China", "China"), ("USA", "United States"), ("Gibraltar", "Gibraltar")] { m.insert(d.into(), e.into()); } // roh
         m
     });
     t.get(de).cloned().unwrap_or_else(|| de.to_string())
@@ -60,27 +59,6 @@ impl World {
         let mut z: std::collections::HashMap<u16, usize> = Default::default();
         for &c in &self.leagues[l].teams { for &p in &self.clubs[c].squad { let n = self.players[p].nat; if n > 0 { *z.entry(n).or_default() += 1; } } }
         z.into_iter().max_by_key(|x| x.1).map(|x| x.0).unwrap_or(0)
-    }
-}
-
-impl Career {
-    /// Squad rule check for a signing of `p` by club `c` (kaderregeln.toml): None when it is allowed, else the reason.
-    pub fn kaderregel_verstoss(&self, c: usize, p: usize) -> Option<String> {
-        if !self.kaderregeln { return None; }
-        let l = self.world.clubs[c].league;
-        let land = self.world.leagues[l].land.clone();
-        let regel = |k: &str| crate::regeln::wert_oder("kaderregeln", &format!("land.{land}.{k}")).and_then(|v| v.as_f64()).map(|x| x as usize);
-        let n = self.world.players[p].nat;
-        if n == 0 { return None; }
-        let kader: Vec<u16> = self.world.clubs[c].squad.iter().filter(|&&x| x != p && self.world.players[x].youth == 0).map(|&x| self.world.players[x].nat).collect();
-        if let Some(max) = regel(crate::id("nicht_europaeer_max")) {
-            if !europaeisch(n) && kader.iter().filter(|&&x| x > 0 && !europaeisch(x)).count() >= max { return Some(crate::tf!("ui.kaderregel.nicht_europaeer", max, land)); }
-        }
-        if let Some(max) = regel(crate::id("auslaender_max")) {
-            let heim = self.world.land_nat(l);
-            if n != heim && kader.iter().filter(|&&x| x > 0 && x != heim).count() >= max { return Some(crate::tf!("ui.kaderregel.auslaender", max, land)); }
-        }
-        None
     }
 }
 

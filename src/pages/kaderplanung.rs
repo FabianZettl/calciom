@@ -8,8 +8,8 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let sq: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].youth == 0).collect();
     let season = c.world.season;
     let w3 = (cbreite() - 24.0) / 3.0;
-    let h = hoehe() - Y0 - 16.0;
-    let (l, m, r) = (Rect::new(x0() + 4.0, Y0, w3, h), Rect::new(x0() + 16.0 + w3, Y0, w3, h), Rect::new(x0() + 28.0 + 2.0 * w3, Y0, w3, h));
+    let h = hoehe() - seite_oben() - 16.0;
+    let (l, m, r) = (Rect::new(x0() + 4.0, seite_oben(), w3, h), Rect::new(x0() + 16.0 + w3, seite_oben(), w3, h), Rect::new(x0() + 28.0 + 2.0 * w3, seite_oben(), w3, h));
     // 1) depth chart
     ui.card_titled(l, t("ui.kp.tiefe"), Theme::akzent());
     let la = innen(l);
@@ -102,7 +102,7 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let (Some(a), None, None) = (v.vergleich[0], v.vergleich[1], v.vergleich[2]) {
         v.vergleich[1] = c.squad().into_iter().filter(|&p| p != a && c.world.players[p].pos == c.world.players[a].pos).max_by(|x, y| c.world.players[*x].ovr.partial_cmp(&c.world.players[*y].ovr).unwrap());
     }
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     let lw = 190.0;
     // three columns and a strip on the right for the spider

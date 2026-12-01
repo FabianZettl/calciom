@@ -319,3 +319,52 @@ showman = { akzeptanz = -0.05, haerte = 1.1, medien = true }
 # Wirkung eines Gesprächs auf die Form (Formpunkte, −3…+3), nach dem Ausgang (24.11., änderbar)
 form_geloest = 0.4
 form_eskalation = -0.5
+
+[lage]
+# Was die Kabine wirklich vorweisen kann (Fabian 01.12.: kein Streit und kein „will mehr spielen“ ohne Grund). Änderbar.
+merken = 24              # so viele eigene Pflichtspiele bleiben mit Minuten und Noten gemerkt
+fenster = 8              # Spiele für den Einsatzanteil und für „steht meistens in der Startelf“
+messbar_ab = 5           # ab so vielen Pflichtspielen drückt fehlende Einsatzzeit auf die Stimmung
+spiele_ab = 8            # erst ab so vielen Pflichtspielen der Saison gibt es Klagen und Streit
+bank_stamm = 4           # so viele Spiele in Folge ohne Einsatz (fit): Stammkraft und Führungsspieler …
+bank_rotation = 6        # … Rotationsspieler
+bank_rand = 8            # … Perspektiv- und Randspieler
+bank_tw = 12             # … Torhüter
+abstand_stamm = 3        # so viel schwächer als der schwächste Stammspieler seines Mannschaftsteils darf er sein
+abstand_rotation = 2
+abstand_rand = 1
+abstand_tw = 1
+note_ab = 6.2            # mit schwächerem Schnitt klagt keiner
+rivale_spiele = 6        # Vergleich der letzten gemeinsamen Spiele
+rivale_mehr = 4          # so viele Startelfeinsätze mehr hat der Konkurrent
+rivale_staerke = 2       # so viel stärker darf der Konkurrent höchstens sein
+rivale_note = 0.3        # um so viel besser ist der eigene Notenschnitt (Streit über Leistung)
+ruhe_spieler = 45        # Leistungsmeldungen: Tage Ruhe je Spieler …
+ruhe_art = 21            # … und je Art
+note_belohnt = 7.0
+note_patzer = 5.8
+note_serie = 7.2
+note_tief = 5.6
+training_plus = 0.6      # Punkte je Fähigkeit in vier Wochen
+training_minus = 0.4
+training_alter = 31      # ab diesem Alter ist Abbau normal und keine Meldung
+[lage.moral]
+verdraengt_profi = 0
+verdraengt_ego = -3
+belohnt = 3
+vertrauen = 3
+serie = 2
+tief = -2
+zu_null = 2
+training_plus = 2
+training_minus = -1
+[lage.form]
+verdraengt_profi = 0.2
+verdraengt_ego = -0.1
+belohnt = 0.2
+vertrauen = 0.2
+serie = 0.1
+tief = 0
+zu_null = 0.1
+training_plus = 0.1
+training_minus = 0

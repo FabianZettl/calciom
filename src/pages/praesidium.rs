@@ -2,7 +2,7 @@ use super::*;
 
 // ================================================================ Präsidium
 pub(super) fn praesidium(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let y = Y0 - 40.0;
+    let y = seite_oben() - 40.0;
     let r = Rect::new(x0() + 4.0, y, 420.0, 330.0);
     ui.card_titled(r, crate::inhalt::t("sc.pv.vertrauen"), Theme::akzent());
     let conf = c.confidence();
@@ -22,7 +22,7 @@ pub(super) fn praesidium(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let rank = c.world.rank_of(c.own);
     ui.text(&crate::tf!("ui.pages.mindestens_platz_aktuell_platz", c.club().goal_pos, rank), r2.x + 14.0, r2.y + 100.0, 19.0, if rank <= c.club().goal_pos { Theme::gut() } else { Theme::achtung() });
     let risiko = c.entlassungsrisiko();
-    let rw = crate::inhalt::t(if risiko >= 0.6 { "ui.risiko.hoch" } else if risiko >= 0.3 { "ui.risiko.mittel" } else { "ui.risiko.gering" });
+    let rw = crate::inhalt::t(if !c.feature("entlassung") { "uf.risiko_aus" } else if risiko >= 0.6 { "ui.risiko.hoch" } else if risiko >= 0.3 { "ui.risiko.mittel" } else { "ui.risiko.gering" });
     ui.text(&crate::tf!("ui.pages.entlassungsgefahr_vom_ueberschuss_gehen_", rw, format!("{:.0}", c.budget_anteil() * 100.0)), r2.x + 14.0, r2.y + 130.0, 16.0, Theme::text2());
     let r3 = Rect::new(x0() + 438.0, y + 172.0, cbreite() - 434.0, 158.0);
     ui.card_titled(r3, crate::inhalt::t("ui.pages.umfeld"), Theme::akzent());
@@ -32,6 +32,7 @@ pub(super) fn praesidium(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.bar(r3.x + 150.0, yy - 10.0, r3.w - 240.0, 10.0, val / 100.0, if *val >= 55.0 { Theme::gut() } else if *val >= 35.0 { Theme::achtung() } else { Theme::problem() });
         ui.text_right(&format!("{:.0}", val), r3.x + r3.w - 14.0, yy, 18.0, Theme::text());
     }
+    if c.feature("fanerwartung") { ui.text(&ui.fit(&crate::tf!("uf.zeile", c.fan_platz(), c.protest_wort(c.protest_stufe())), 15.0, r3.w - 28.0), r3.x + 14.0, r3.y + 130.0, 15.0, Theme::text2()); } // roh
     ui.text_right(&crate::tf!("mv.zeile", format!("{:.0}", c.mitglieder())), r3.x + r3.w - 14.0, r3.y + r3.h - 8.0, 15.0, Theme::text2());
     // the club's reputation over the seasons (geschichten.rs), as a line under the surroundings
     if !c.geschichten.tags.is_empty() {
@@ -62,9 +63,9 @@ pub(super) fn praesidium(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ziele: Vec<String> = c.nebenziele.iter().filter(|z| z.season == season).map(|z| z.key.clone()).collect();
     for (k, z) in ziele.iter().enumerate() {
         let (ok, zeile) = c.nebenziel_stand(z);
-        let yy = rz.y + 76.0 + k as f32 * 28.0;
+        let yy = rz.y + 76.0 + k as f32 * if ziele.len() > 2 { 19.0 } else { 28.0 };
         draw_circle(rz.x + 22.0, yy - 5.0, 6.0, if ok { Theme::gut() } else { Theme::achtung() });
-        ui.text_semi(crate::inhalt::t(&format!("ui.pr.ziel.{z}.name")), rz.x + 36.0, yy, 15.0, Theme::text());
+        ui.text_semi(c.nebenziel_name(z), rz.x + 36.0, yy, 15.0, Theme::text());
         ui.text_right(&ui.fit(&zeile, 13.0, rz.w * 0.55), rz.x + rz.w - 14.0, yy, 13.0, Theme::text2());
     }
     let r4 = Rect::new(x0() + 4.0, y + 496.0, cbreite(), (hoehe() - y - 512.0).max(100.0));
@@ -92,7 +93,7 @@ pub(super) fn ziele(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.title(&c.club().goal_kind.clone(), l.x + 14.0, l.y + 80.0, 34.0, Theme::text());
     let rank = c.world.rank_of(c.own);
     ui.text(&crate::tf!("ui.pages.mindestens_platz_aktuell_platz", c.club().goal_pos, rank), l.x + 14.0, l.y + 112.0, 18.0, if rank <= c.club().goal_pos { Theme::gut() } else { Theme::achtung() });
-    ui.paragraph(crate::inhalt::t("ui.seiten.das_ziel_richtet_sich_nach"), l.x + 14.0, l.y + 150.0, 15.0, l.w - 28.0, Theme::text2());
+    ui.paragraph(crate::inhalt::t(if c.ziel_fest() { "uf.ziel_fest" } else { "ui.seiten.das_ziel_richtet_sich_nach" }), l.x + 14.0, l.y + 150.0, 15.0, l.w - 28.0, Theme::text2());
     if !c.mensch.ziel_angenommen {
         if ui.button_gold(Rect::new(l.x + 14.0, l.y + 250.0, 220.0, 38.0), crate::inhalt::t("ui.seiten.ziel_annehmen")) { c.mensch.ziel_angenommen = true; c.grund("Präsidium", crate::inhalt::t("zentrale.k.ziel"), 0.0, crate::inhalt::t("ui.seiten.ziel_angenommen")); v.toast(crate::inhalt::t("ui.seiten.ziel_angenommen"), true); } // roh
     } else { ui.text(crate::inhalt::t("ui.seiten.du_hast_das_ziel_angenommen"), l.x + 14.0, l.y + 270.0, 16.0, Theme::gut()); }

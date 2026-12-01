@@ -78,7 +78,8 @@ impl Career {
         if st > self.me.protest_stufe {
             let cn = self.club().name.clone();
             let w = self.protest_wort(st);
-            self.news(&crate::tf!("ui.medien.bei", w, cn), crate::inhalt::t("ui.medien.die_anhaenger_machen_ihrem_aerger"));
+            let vk = self.vkey("ui.medien.die_anhaenger_machen_ihrem_aerger", "");
+            self.news(&crate::tf!("ui.medien.bei", w, cn), crate::inhalt::t(&vk));
         }
         self.me.protest_stufe = st;
     }

@@ -4,8 +4,10 @@ use super::*;
 pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // Fabian 23.11.: one area per topic instead of everything on one card
     let t = crate::inhalt::t;
-    tabs(ui, v, &[t("ui.einst.reiter.spielstand"), t("ui.einst.reiter.anzeige"), t("ui.einst.reiter.klang"), t("ui.einst.reiter.spiel"), t("ui.einst.reiter.fl27"), t("ui.einst.reiter.features"), t("ui.einst.reiter.handy"), t("ui.einst.reiter.pakete")]);
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let mut reiter = vec![t("ui.einst.reiter.spielstand"), t("ui.einst.reiter.anzeige"), t("ui.einst.reiter.klang"), t("ui.einst.reiter.spiel"), t("ui.einst.reiter.fl27"), t("ui.einst.reiter.features"), t("ui.einst.reiter.pakete")];
+    if crate::handy::AKTIV { reiter.push(t("ui.einst.reiter.handy")); }
+    tabs(ui, v, &reiter);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     match v.tab {
         0 => {
             ui.card_titled(r, t("ui.einst.reiter.spielstand"), Theme::akzent());
@@ -161,7 +163,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text_semi(crate::inhalt::t("ui.tempo.titel"), r.x + 16.0, r.y + 214.0, 17.0, Theme::text());
     if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 228.0, 560.0, 34.0), &[crate::inhalt::t("ui.tempo.sofort"), crate::inhalt::t("ui.tempo.zuegig"), crate::inhalt::t("ui.tempo.realistisch")], c.verhandlungstempo.min(2) as usize) { c.verhandlungstempo = k as u8; }
     ui.text_semi(crate::inhalt::t("ui.kaderregel.titel"), r.x + 16.0, r.y + 64.0, 17.0, Theme::text());
-    if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 78.0, 300.0, 34.0), &[crate::inhalt::t("ui.kaderregel.an"), crate::inhalt::t("ui.kaderregel.aus")], (!c.kaderregeln) as usize) { c.kaderregeln = k == 0; }
+    if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 78.0, 300.0, 34.0), &[crate::inhalt::t("ui.kaderregel.an"), crate::inhalt::t("ui.kaderregel.aus")], (!c.kaderregeln) as usize) { if (k == 0) != c.kaderregeln { c.kaderregeln_setzen(k == 0); } }
     ui.text_semi(crate::inhalt::t("ui.pages.co_trainer_uebernimmt"), r.x + 16.0, r.y + 144.0, 17.0, Theme::text());
     let mut x = r.x + 16.0;
     for (i, (label, on)) in [(crate::inhalt::t("aktion.aufstellung"), c.co_lineup), (crate::inhalt::t("status.training"), c.co_training), (crate::inhalt::t("md.ui.presse.verlauf"), c.co_press)].iter().enumerate() {
@@ -172,7 +174,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
         }
         4 => {
-    let r2 = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let r2 = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(r2, crate::inhalt::t("ui.pages.football_life_2027"), Theme::gold());
     let mut on = c.fl27_erlaubt;
     if ui.button(Rect::new(r2.x + 16.0, r2.y + 48.0, 240.0, 34.0), if on { crate::inhalt::t("ui.pages.spielstart_erlaubt") } else { crate::inhalt::t("ui.pages.spielstart_erlaubt_2") }, on) { on = !on; c.fl27_erlaubt = on; }
@@ -246,6 +248,14 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(t("ui.enttempo.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.text(t("ui.enttempo.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
             if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.enttempo.0"), t("ui.enttempo.1"), t("ui.enttempo.2"), t("ui.enttempo.3")], c.tempo.min(3) as usize) { c.tempo = k as u8; }
+            // load and relapses, each part on its own (belastung.rs)
+            let y = y + 92.0;
+            ui.text_semi(t("ui.bl.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
+            ui.text(t("ui.bl.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
+            for (i, (bit, key)) in [(crate::belastung::RUECKFALL, "ui.bl.e.rueckfall"), (crate::belastung::REISE, "ui.bl.e.reise"), (crate::belastung::DICHTE, "ui.bl.e.dichte")].into_iter().enumerate() {
+                let an = c.world.belastung_an(bit);
+                if ui.button(Rect::new(r.x + 16.0 + i as f32 * 232.0, y + 44.0, 222.0, 34.0), &format!("{} {}", t(key), if an { "✓" } else { "" }), an) { c.world.belastung_aus ^= bit; }
+            }
             // AI pass photos for academy graduates (kifoto.rs): optional, a one-off download nobody gets unasked
             let y = y + 92.0;
             ui.text_semi(t("ui.kifoto.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
@@ -261,10 +271,10 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 if ui.button(knopf, t("ui.kifoto.laden"), false) { crate::kifoto::installieren(); }
                 if let Some(e) = crate::kifoto::ladefehler() { ui.text(&crate::tf!("ui.kifoto.fehler", e), knopf.x + 256.0, knopf.y + 22.0, 13.0, Theme::achtung()); }
             }
-            bereich_ende(ra, sr, knopf.y + 50.0);
+            let hoch = crate::tv::einstellung(ui, v, r.x + 16.0, knopf.y + 58.0, r.w - 32.0);
+            bereich_ende(ra, sr, knopf.y + 58.0 + hoch);
         }
-        7 => pakete(ui, v, r),
-        _ => {
+        7 if crate::handy::AKTIV => {
             ui.card_titled(r, t("ui.einst.reiter.handy"), Theme::akzent());
     // phone access (konzepte/mobile-ansicht.md): switch, address, pairing code with QR, paired phones
     {
@@ -292,6 +302,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
         }
+        _ => pakete(ui, v, r),
     }
 }
 /// Einstellungen › Pakete: the mod store (src/pakete.rs). The first visit asks which packs to load.
@@ -399,7 +410,7 @@ pub(super) fn handbuch(ui: &mut Ui, v: &mut View, _c: &mut Career) {
     let kap: Vec<String> = h["kapitel"].as_array().map(|a| a.iter().filter_map(|x| x["id"].as_str().map(String::from)).collect()).unwrap_or_default();
     let (kap, t) = (&kap, crate::inhalt::eigen("handbuch_texte"));
     let tx = |k: &str| t[k].as_str().unwrap_or("").to_string();
-    let l = Rect::new(x0() + 4.0, Y0, 300.0, hoehe() - Y0 - 16.0);
+    let l = Rect::new(x0() + 4.0, seite_oben(), 300.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(l, crate::inhalt::t("ui.seiten.kapitel"), Theme::akzent());
     for (i, k) in kap.iter().enumerate() {
         let r = Rect::new(l.x + 6.0, l.y + 48.0 + i as f32 * 30.0, l.w - 12.0, 28.0);
@@ -407,7 +418,7 @@ pub(super) fn handbuch(ui: &mut Ui, v: &mut View, _c: &mut Career) {
         ui.text(&tx(&format!("handbuch.{k}.titel")), r.x + 8.0, r.y + 20.0, 15.0, Theme::text());
         if ui.hit(r) { v.tab = i; }
     }
-    let r = Rect::new(x0() + 316.0, Y0, cbreite() - 312.0, hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 316.0, seite_oben(), cbreite() - 312.0, hoehe() - seite_oben() - 16.0);
     let k = kap.get(v.tab).cloned().unwrap_or_default();
     ui.card_titled(r, &tx(&format!("handbuch.{k}.titel")), Theme::gold());
     let mut yy = r.y + 64.0;

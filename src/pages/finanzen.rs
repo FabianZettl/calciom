@@ -8,14 +8,14 @@ fn budget_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let w3 = (cbreite() - 24.0) / 3.0;
     let werte = [(c.transfer_budget, c.topf_frei(0), Theme::gold()), (c.gehalt_topf(), c.topf_frei(1), Theme::gut()), (c.infra(), c.topf_frei(2), Theme::akzent())];
     for (k, (summe, frei, farbe)) in werte.iter().enumerate() {
-        let r = Rect::new(x0() + 4.0 + k as f32 * (w3 + 12.0), Y0, w3, 150.0);
+        let r = Rect::new(x0() + 4.0 + k as f32 * (w3 + 12.0), seite_oben(), w3, 150.0);
         ui.card_titled(r, t(&format!("ui.topf.{k}")), *farbe);
         ui.title(&money(*summe), r.x + 14.0, r.y + 86.0, 30.0, Theme::text());
         ui.text(&crate::tf!(&format!("ui.topf.frei.{k}"), money(*frei)), r.x + 14.0, r.y + 116.0, 15.0, Theme::text2());
         if k == 1 { ui.text(&crate::tf!("ui.topf.gehaelter_laufen", money(c.world.wage_bill(c.own))), r.x + 14.0, r.y + 138.0, 13.0, Theme::gedaempft()); }
     }
     // moving: from, to, amount as a share of what the source can give
-    let r = Rect::new(x0() + 4.0, Y0 + 162.0, cbreite(), 230.0);
+    let r = Rect::new(x0() + 4.0, seite_oben() + 162.0, cbreite(), 230.0);
     ui.card_titled(r, t("ui.topf.schieben"), Theme::akzent());
     let namen = [t("ui.topf.0"), t("ui.topf.1"), t("ui.topf.2")];
     let (von, nach, anteil) = v.topf_wahl;
@@ -34,11 +34,43 @@ fn budget_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     ui.paragraph(t("ui.topf.hinweis"), r.x + 290.0, r.y + 150.0, 13.0, r.w - 310.0, Theme::text2());
 }
+/// Fair play (ffp.rs): where the club stands against the limits of league and UEFA.
+fn fairplay_seite(ui: &mut Ui, c: &mut Career) {
+    let t = crate::inhalt::t;
+    c.wirtschaft_an();
+    let pz = crate::ffp::prozent;
+    let grenze = |g: Option<String>| g.map_or(t("ui.ffp.keine").to_string(), |g| crate::tf!("ui.ffp.grenze", g));
+    let mut z: Vec<(&str, String, String, bool)> = vec![];
+    if c.feature("ffp") { // roh
+        let (q, g) = (c.ffp_quote(), c.ffp_kaderkosten_grenze());
+        let j = &c.wi.ffp.jahre;
+        let verlust = -j.iter().map(|x| x.0).sum::<f64>();
+        let mittel = if j.is_empty() { c.ffp_umsatz() } else { j.iter().map(|x| x.1).sum::<f64>() / j.len() as f64 };
+        let vg = c.ffp_verlustgrenze().map(|g| g * mittel);
+        z.push((t("ui.ffp.stand"), t(&format!("ui.ffp.stand.{}", c.wi.ffp.stufe.min(3))).to_string(), c.ffp_sperre().map_or(String::new(), |b| crate::tf!("ui.ffp.sperre", b - c.abs())), c.wi.ffp.stufe == 0)); // roh
+        z.push((t("ui.ffp.kader"), pz(q), grenze(g.map(pz)), g.is_none_or(|g| q <= g)));
+        z.push((t("ui.ffp.verlust"), money(verlust.max(0.0)), grenze(vg.map(money)), vg.is_none_or(|g| verlust <= g)));
+        z.push((t("ui.ffp.ergebnis"), money(c.ffp_ergebnis()), String::new(), c.ffp_ergebnis() >= 0.0));
+    }
+    let q = c.world.wage_bill(c.own) / c.umsatz_prognose().max(1.0);
+    z.push((t("ui.ffp.gehalt"), pz(q), grenze(Some(pz(c.gehaltsquote()))), q <= c.gehaltsquote()));
+    if let Some((g, _)) = c.gehaltsdeckel(c.own) { z.push((t("ui.ffp.liga_deckel"), money(g), String::new(), true)); }
+    if c.feature("tv_platz") { z.push((t("ui.ffp.tv"), format!("{} : 1", crate::kredit::prozent(c.tv_spreizung())), String::new(), true)); } // roh
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), 120.0 + z.len() as f32 * 44.0);
+    ui.card_titled(r, t("ui.ffp.reiter"), Theme::akzent());
+    for (i, (n, w, g, gut)) in z.iter().enumerate() {
+        let y = r.y + 70.0 + i as f32 * 44.0;
+        ui.text(n, r.x + 14.0, y, 17.0, Theme::text());
+        ui.text_semi(w, r.x + r.w * 0.42, y, 18.0, if *gut { Theme::gut() } else { Theme::problem() });
+        ui.text(g, r.x + r.w * 0.62, y, 15.0, Theme::text2());
+    }
+    ui.paragraph(t("ui.ffp.hinweis"), r.x + 14.0, r.y + r.h - 34.0, 14.0, r.w - 28.0, Theme::text2());
+}
 /// Bank loans (kredit.rs): frame and rate, a new loan by amount and term, the running loans with early repayment.
 fn kredite_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     let w = cbreite() * 0.5 - 6.0;
-    let r = Rect::new(x0() + 4.0, Y0, w, hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), w, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, t("kr.neu"), Theme::gold());
     let rahmen = c.kredit_rahmen();
     ui.text(&crate::tf!("kr.rahmen", money(rahmen)), r.x + 14.0, r.y + 62.0, 18.0, Theme::text());
@@ -59,7 +91,7 @@ fn kredite_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if ui.button(Rect::new(r.x + 14.0, r.y + 280.0, 240.0, 34.0), t("kr.aufnehmen"), true) && betrag > 0.0 {
         match c.kredit_aufnehmen(betrag, jahre) { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) }
     }
-    let r2 = Rect::new(x0() + w + 16.0, Y0, w, hoehe() - Y0 - 16.0);
+    let r2 = Rect::new(x0() + w + 16.0, seite_oben(), w, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r2, t("kr.laufend"), Theme::akzent());
     if c.kredite.is_empty() { ui.text(t("kr.keine"), r2.x + 14.0, r2.y + 62.0, 16.0, Theme::text2()); }
     let mut weg = None;
@@ -74,16 +106,17 @@ fn kredite_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // sponsors, stadium and fans are main tabs of their own now (the wrapper pages choose the view)
-    if v.page == Page::Finanzen { tabs(ui, v, &[crate::inhalt::t("as.reiter.ueberblick"), crate::inhalt::t("ui.pages.tickets_und_merchandising"), crate::inhalt::t("kr.reiter"), crate::inhalt::t("ui.topf.reiter")]); }
+    if v.page == Page::Finanzen { tabs(ui, v, &[crate::inhalt::t("as.reiter.ueberblick"), crate::inhalt::t("ui.pages.tickets_und_merchandising"), crate::inhalt::t("kr.reiter"), crate::inhalt::t("ui.topf.reiter"), crate::inhalt::t("ui.ffp.reiter")]); }
     if v.page == Page::Finanzen && v.tab == 2 { kredite_seite(ui, v, c); return; }
     if v.page == Page::Finanzen && v.tab == 3 { budget_seite(ui, v, c); return; }
+    if v.page == Page::Finanzen && v.tab == 4 { fairplay_seite(ui, c); return; }
     c.wirtschaft_an();
     let w4 = (cbreite() - 36.0) / 4.0;
-    let y = Y0;
+    let y = seite_oben();
     let rev = c.umsatz_prognose();
     let wages = c.world.wage_bill(c.own);
     // the four money figures head the overview; the stadium tabs need the room for their settings
-    let zeigen = !matches!(v.tab, 1 | 3);
+    let zeigen = !matches!(v.tab, 1 | 3) && v.page != Page::Fans; // money has no place on the fans page
     if zeigen {
         kpi(ui, Rect::new(x0() + 4.0, y, w4, 96.0), crate::inhalt::t("ui.wort.gross_kontostand"), &money(c.club().balance), crate::inhalt::t("ui.wort.aktuell"), if c.club().balance >= 0.0 { Theme::gut() } else { Theme::problem() });
         kpi(ui, Rect::new(x0() + 16.0 + w4, y, w4, 96.0), crate::inhalt::t("ui.wort.gross_transferbudget"), &money(c.transfer_budget), crate::inhalt::t("ui.pages.zum_ausgeben"), Theme::gold());

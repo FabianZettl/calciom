@@ -23,7 +23,7 @@ pub(super) fn manager_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 }
 
 pub(super) fn tagebuch(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(area, crate::inhalt::t("ui.seiten.tagebuch_jede_wirkung_mit_ihrem"), Theme::akzent());
     let vis = ((area.h - 70.0) / 28.0) as usize;
     let n = c.mensch.gruende.len();
@@ -52,14 +52,14 @@ pub(super) fn bilanz_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         (t("ui.bilanz.niederlagen"), s[2].to_string(), Theme::problem()), (t("ui.bilanz.tore"), format!("{}:{}", s[3], s[4]), Theme::akzent()), (t("ui.bilanz.quote"), quote, Theme::gold())]; // roh
     let kw = (w - 5.0 * 12.0) / 6.0;
     for (i, (label, wert, farbe)) in kacheln.iter().enumerate() {
-        let r = Rect::new(x + i as f32 * (kw + 12.0), Y0, kw, 104.0);
+        let r = Rect::new(x + i as f32 * (kw + 12.0), seite_oben(), kw, 104.0);
         ui.card(r);
         draw_rectangle(r.x + 12.0, r.y, r.w - 24.0, 3.0, *farbe);
         ui.title(&ui.fit(wert, 34.0, r.w - 28.0), r.x + 16.0, r.y + 56.0, 34.0, Theme::text());
         ui.text(&ui.fit(label, 15.0, r.w - 28.0), r.x + 16.0, r.y + 86.0, 15.0, Theme::text2());
     }
     // wins, draws and defeats as one bar
-    let by = Y0 + 124.0;
+    let by = seite_oben() + 124.0;
     rrect(x, by, w, 10.0, 5.0, Theme::ueberlagerung());
     if n > 0 {
         let mut bx = x;

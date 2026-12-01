@@ -1,13 +1,13 @@
 use super::*;
 
 pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    // one tactic system in the order a coach works (Fabian 29.11.): style, line-up, roles, instructions and what goes
-    // into FL27, set pieces, opponent
-    tabs(ui, v, &[crate::inhalt::t("ui.stil.reiter"), crate::inhalt::t("aktion.aufstellung"), crate::inhalt::t("ui.eignung.reiter"), crate::inhalt::t("ui.anw.reiter"), crate::inhalt::t("ui.pages.standards_und_vorlagen"), crate::inhalt::t("bericht.gegner")]);
+    // the line-up first, it is opened most (Fabian 01.12.); then style, roles, instructions and FL27, set pieces;
+    // the opponent has his own tab in the head
+    tabs(ui, v, &[crate::inhalt::t("aktion.aufstellung"), crate::inhalt::t("ui.stil.reiter"), crate::inhalt::t("ui.eignung.reiter"), crate::inhalt::t("ui.anw.reiter"), crate::inhalt::t("ui.pages.standards_und_vorlagen")]);
     if v.tab != 2 { v.auswahl = None; }
-    match v.tab { 0 => { stil_seite(ui, c); return; } 2 => { eignung_seite(ui, v, c); return; } 3 => { fl27_taktik_seite(ui, c); return; } 4 => { standards_seite(ui, v, c); return; } 5 => { gegner_seite(ui, v, c); return; } _ => {} }
+    match v.tab { 1 => { stil_seite(ui, c); return; } 2 => { eignung_seite(ui, v, c); return; } 3 => { fl27_taktik_seite(ui, c); return; } 4 => { standards_seite(ui, v, c); return; } _ => {} }
     // left: Meine Taktik
-    let lt = Rect::new(x0() + 4.0, Y0, 280.0, hoehe() - Y0 - 16.0);
+    let lt = Rect::new(x0() + 4.0, seite_oben(), 280.0, hoehe() - seite_oben() - 16.0);
     ui.card(lt);
     ui.title(crate::inhalt::t("tk.kompakt.meine"), lt.x + 14.0, lt.y + 30.0, 22.0, Theme::text());
     ui.text(crate::inhalt::t("ui.pages.gilt_fuer_alle_phasen"), lt.x + 14.0, lt.y + 50.0, 14.0, Theme::text2());
@@ -27,7 +27,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text_semi(crate::inhalt::t("ui.stil.feinschliff"), lt.x + 14.0, y + 10.0, 14.0, Theme::text2());
     let idee = crate::inhalt::t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[(c.t9.idee as usize).min(crate::taktik9::FREI)]));
     let idee = if c.t9.angepasst { crate::tf!("ui.t9.angepasst", idee) } else { idee.to_string() };
-    if ui.button(Rect::new(lt.x + 10.0, y + 18.0, lt.w - 20.0, 28.0), &ui.fit(&idee, 14.0, lt.w - 40.0), false) { v.tab = 0; }
+    if ui.button(Rect::new(lt.x + 10.0, y + 18.0, lt.w - 20.0, 28.0), &ui.fit(&idee, 14.0, lt.w - 40.0), false) { v.tab = 1; }
     y += 54.0;
     // the sliders by phase of play (Fabian 29.11.): build-up and progression, final third, pressing, block
     for (k, name) in crate::taktik9::REGLER.iter().enumerate() {
@@ -65,11 +65,11 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mw = 560.0;
     let xi = c.current_xi();
     let st = c.team_strength();
-    ui.title(crate::inhalt::t("aufstellung.startelf"), mid_x, Y0 + 22.0, 22.0, Theme::text());
-    ui.text_semi(&crate::tf!("ui.pages.staerke_2", format!("{:.0}", st)), mid_x + 90.0, Y0 + 22.0, 18.0, Theme::gut());
+    ui.title(crate::inhalt::t("aufstellung.startelf"), mid_x, seite_oben() + 22.0, 22.0, Theme::text());
+    ui.text_semi(&crate::tf!("ui.pages.staerke_2", format!("{:.0}", st)), mid_x + 90.0, seite_oben() + 22.0, 18.0, Theme::gut());
     let mut co = c.co_lineup;
-    if ui.button(Rect::new(mid_x + mw - 210.0, Y0 + 2.0, 210.0, 30.0), if co { crate::inhalt::t("ui.pages.co_trainer_stellt_auf") } else { crate::inhalt::t("ui.pages.co_trainer_stellt_auf_2") }, co) { co = !co; c.co_lineup = co; if co { c.auto_lineup(); } }
-    let pitch = Rect::new(mid_x, Y0 + 40.0, mw, hoehe() - Y0 - 126.0);
+    if ui.button(Rect::new(mid_x + mw - 210.0, seite_oben() + 2.0, 210.0, 30.0), if co { crate::inhalt::t("ui.pages.co_trainer_stellt_auf") } else { crate::inhalt::t("ui.pages.co_trainer_stellt_auf_2") }, co) { co = !co; c.co_lineup = co; if co { c.auto_lineup(); } }
+    let pitch = Rect::new(mid_x, seite_oben() + 40.0, mw, hoehe() - seite_oben() - 126.0);
     // the co-trainer's criteria, freely combined (Fabian 23.11.): a click toggles one, the line-up follows at once
     {
         let cw = (mw - 6.0 * 6.0) / 7.0;
@@ -116,7 +116,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // drag and drop (Fabian 23.11.): a card dropped on another card swaps the two, on a bench row it swaps with that
     // player, anywhere else on the pitch it moves the spot
     let karten: Vec<Rect> = spots.iter().map(|&(sx, sy)| { let (cx, cy) = (pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0)); Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0) }).collect();
-    let bank_rect = { let rx = mid_x + mw + 14.0; Rect::new(rx, Y0, breite() - 18.0 - rx, hoehe() - Y0 - 16.0) };
+    let bank_rect = { let rx = mid_x + mw + 14.0; Rect::new(rx, seite_oben(), breite() - 18.0 - rx, hoehe() - seite_oben() - 16.0) };
     let mut auf_bank: Option<usize> = None;
     // a click without moving opens the profile, as on the bench (mbomb5810 29.11.: the same everywhere)
     let klick = v.tafel_zug.filter(|(_, s)| is_mouse_button_released(MouseButton::Left) && ui.mouse.distance(*s) <= 8.0).map(|z| z.0);
@@ -186,7 +186,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // right: bench and co-trainer
     let rx = mid_x + mw + 14.0;
     let rw = breite() - 18.0 - rx;
-    let rr = Rect::new(rx, Y0, rw, hoehe() - Y0 - 16.0);
+    let rr = Rect::new(rx, seite_oben(), rw, hoehe() - seite_oben() - 16.0);
     ui.card(rr);
     ui.title(crate::inhalt::t("ui.pages.bank_und_reserve"), rr.x + 12.0, rr.y + 28.0, 20.0, Theme::text());
     // bench and reserve apart, each by keeper, defence, midfield and attack, as cards like on the pitch (Fabian 24.11.):
@@ -287,7 +287,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
 }
 
 fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let r = Rect::new(x0() + 4.0, Y0, cbreite() * 0.5 - 6.0, hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, crate::inhalt::t("ui.pages.standards_und_kapitaen"), Theme::akzent());
     for (k, n) in [crate::inhalt::t("gb.schluessel.standard_elfmeter"), crate::inhalt::t("gb.schluessel.standard_freistoss_lang"), crate::inhalt::t("beob.stat.ecken"), "Kapitän"].iter().enumerate() { // roh
         let yy = r.y + 70.0 + k as f32 * 56.0;
@@ -297,7 +297,7 @@ fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if ui.button(Rect::new(r.x + r.w - 140.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.wechseln"), false) { c.schuetze_waehlen(k as u8); }
     }
     ui.paragraph(crate::inhalt::t("ui.pages.ohne_eigene_wahl_uebernimmt_der"), r.x + 14.0, r.y + 320.0, 15.0, r.w - 28.0, Theme::gedaempft());
-    let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, Y0, cbreite() * 0.5 - 6.0, hoehe() - Y0 - 16.0);
+    let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r2, crate::inhalt::t("ui.wort.taktik_vorlagen"), Theme::gold());
     // Plan B (Taktik-Konzept 1.7): from a minute on, when the score says so, the mentality changes by itself
     let (r, py) = (r2, r2.y + 112.0 + c.std.vorlagen.len() as f32 * 46.0);
@@ -327,7 +327,7 @@ fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 /// the game's database (Tactics.bin) or only the simulation knows it.
 fn fl27_taktik_seite(ui: &mut Ui, c: &mut Career) {
     let t = crate::inhalt::t;
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, t("ui.t9.reiter"), Theme::akzent());
     ui.paragraph(t("ui.t9.erklaerung"), r.x + 14.0, r.y + 60.0, 14.0, r.w - 28.0, Theme::text2());
     let mut tac = c.tactic.clone();

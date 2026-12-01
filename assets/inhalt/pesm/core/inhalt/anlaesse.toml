@@ -18,7 +18,7 @@ belastung = ["belastung_muede"]
 ehrgeiz = ["ehrgeiz_saisonziel"]
 lob = ["torjaeger_im_lauf", "verantwortung_gewuenscht"]
 perspektive = ["talent_wartet_auf_einsatz", "reservist_unzufrieden", "jugend_potenzial_zweifel", "mentor_schuetzling_stagniert"]
-kritik_nach_ausrutscher = ["kritik_oeffentlich", "social_media_aussage"]
+kritik_nach_ausrutscher = ["patzer_stammplatz", "torflaute"]
 
 # Jugendausbau: Anlässe der Akademie und der Eltern (core/gespraeche/themen.toml, Gruppe Akademie)
 akademie_befoerderung = ["jugend_berater_vertragsforderung", "jugend_potenzial_zweifel"]

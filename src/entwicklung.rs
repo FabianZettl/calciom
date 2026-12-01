@@ -83,6 +83,9 @@ pub struct Ent {
     pub ohne_bedarf: Vec<(String, u32)>,
     /// U23 and academy: play share and grade from the academy (akademie.rs).
     pub u23: Option<(f32, f32)>,
+    /// Leaps and standstills, loans (nachwuchs.rs).
+    #[serde(default)]
+    pub nw: crate::nachwuchs::Nw,
 }
 /// One week of the history: the change per group (mean points per ability), its reasons and the phase.
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
@@ -569,6 +572,7 @@ impl Career {
             l.quote = Some(e.iter().filter(|x| **x >= 0.5).count() as f32 / e.len() as f32);
             l.noten = pl.last.iter().rev().take(8).copied().collect();
         }
+        l.rate *= pl.ent.nw.wachstum();
         l.rate *= tempo_faktor(self.tempo, l.alter as f32, l.quote.unwrap_or(0.0), l.pot, l.gw);
         let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
         l.serie_siege = res.iter().rev().take_while(|&&x| x == 'S').count() as u32;
@@ -638,6 +642,7 @@ impl Career {
             if !l.fokus.is_empty() { gruende.insert(0, crate::id("fokus+").into()); }
             if !b.mentor.is_empty() { gruende.push(crate::id("vorbild+").into()); }
             if !b.sprung.is_empty() { gruende.insert(0, crate::id("sprung+").into()); }
+            if e.nw.kurve > 0 { gruende.insert(0, if e.nw.kurve == 1 { "schub+" } else { "stillstand-" }.into()); } // roh
             if l.alter >= 29 && gr.iter().sum::<f32>() < 0.0 { gruende.push(crate::id("alter-").into()); }
             e.verlauf.push(Woche { tag: abs, gruppen: gr, gruende, phase: e.phase });
             let behalten = kp("anzeige.verlauf_wochen") as usize;
@@ -747,10 +752,10 @@ impl Career {
         let pl = &self.world.players[p];
         if pl.attrs.len() != 25 { return 0.0; }
         let l = self.ent_lage(p);
-        let mut e = pl.ent.clone();
-        if e.abzug.len() != 25 { e.abzug = vec![0.0; 25]; e.peak = vec![0.0; 25]; }
-        let neu = phase_bestimmen(&l, &e);
-        let pt = wochenpunkte(&l, &neu, &pl.attrs, &mut e.abzug, &mut e.peak);
+        // what a normal week brings: a form low, a surge and what is given back after them last weeks, not a season
+        // (01.12.: one such week times 52 showed −42.7 per season)
+        let neu = Neu { phase: 0, ..phase_bestimmen(&l, &pl.ent) };
+        let pt = wochenpunkte(&l, &neu, &pl.attrs, &mut [0.0; 25], &mut [0.0; 25]);
         let w = crate::pesdb::wvec(crate::pesdb::pos_index(&pl.pos));
         pt.iter().zip(w).map(|(a, b)| a * b).sum::<f32>() * 52.0
     }
@@ -1136,7 +1141,7 @@ mod tests {
         for _ in 0..env("CALCIOM_SAISONS", 5) * crate::date::SEASON_DAYS {
             if c.world.season != s0 { s0 = c.world.season; jung = (0..c.world.players.len()).filter(|&p| { let x = &c.world.players[p]; x.team >= 0 && x.youth == 0 && x.age <= 20 && x.pot >= x.ovr + 8.0 }).map(|p| (p, c.world.players[p].apps as u32, c.world.players[p].ovr)).collect(); }
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
-            for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+            for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
             c.ultimatum = None;
             c.fired = false;
             if c.world.day + 1 == crate::date::SEASON_DAYS {

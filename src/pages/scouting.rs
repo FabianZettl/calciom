@@ -5,7 +5,7 @@ fn analyst_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     // data packages (Statistik 8.1): extended numbers of a league for the season, bought here
     let dk = Rect::new(x0() + 4.0, hoehe() - 150.0, cbreite(), 134.0);
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0 - 146.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0 - 146.0);
     ui.card_titled(dk, t("ui.daten.titel"), Theme::gold());
     {
         let mut ligen: Vec<usize> = (0..c.world.leagues.len()).filter(|&l| c.world.leagues[l].detail == 2 && c.world.leagues[l].teams.len() >= 8 && !c.analyst_ligen().contains(&l)).collect();
@@ -84,7 +84,7 @@ const GRUPPEN: [&str; 9] = [crate::id("tw"), crate::id("iv"), crate::id("av"), c
 fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     let mut fm = FORM.with(|f| f.borrow().clone());
-    let l = Rect::new(x0() + 4.0, Y0, cbreite() * 0.38, hoehe() - Y0 - 16.0);
+    let l = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.38, hoehe() - seite_oben() - 16.0);
     ui.card_titled(l, t("ui.auftrag.neu_titel"), Theme::akzent());
     let mut y = l.y + 52.0;
     let arten = [t("ui.auftrag.art.suche"), t("ui.auftrag.art.gebiet"), t("ui.auftrag.art.nachfolger")];
@@ -239,7 +239,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     auswahl_zeichnen(ui, v, &gebiet_felder);
     FORM.with(|f| *f.borrow_mut() = fm);
     // right: the assignments, newest first
-    let r = Rect::new(l.x + l.w + 12.0, Y0, cbreite() - l.w - 12.0, hoehe() - Y0 - 16.0);
+    let r = Rect::new(l.x + l.w + 12.0, seite_oben(), cbreite() - l.w - 12.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, &crate::tf!("ui.auftrag.liste", c.auftraege_laufend(), c.auftraege_max()), Theme::verein());
     if c.auftraege.is_empty() { ui.paragraph(t("ui.auftrag.leer"), r.x + 14.0, r.y + 60.0, 15.0, r.w - 28.0, Theme::text2()); return; }
     let abs = c.abs();
@@ -285,17 +285,18 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 // ================================================================ Scouting
 pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("ui.pages.scouts_und_auftraege"), crate::inhalt::t("menu.scout_verwaltung.reiter.1"), crate::inhalt::t("as.reiter.berichte"), crate::inhalt::t("ui.auftrag.reiter"), crate::inhalt::t("ui.analyst.reiter")]);
-    if v.tab == 3 { auftraege_seite(ui, v, c); return; }
-    if v.tab == 4 { analyst_seite(ui, v, c); return; }
+    // applicants are hired on the staff market (Fabian 01.12.: one place per thing)
+    tabs(ui, v, &[crate::inhalt::t("ui.menu.scouts"), crate::inhalt::t("ui.auftrag.reiter"), crate::inhalt::t("as.reiter.berichte"), crate::inhalt::t("ui.analyst.reiter")]);
+    if v.tab == 1 { auftraege_seite(ui, v, c); return; }
+    if v.tab == 3 { analyst_seite(ui, v, c); return; }
     if v.tab == 0 {
-        let mut y = Y0;
+        let mut y = seite_oben();
         let abs = c.abs();
         let n = c.scouts.len();
         // the area of every shown scout as country + league fields (Fabian 23.11.), two fields per scout
-        let zeigbar = n.min(((hoehe() - 170.0 - Y0) / 160.0) as usize + 1);
+        let zeigbar = n.min(((hoehe() - 170.0 - seite_oben()) / 160.0) as usize + 1);
         let gebiete: Vec<Vec<(String, Vec<usize>)>> = (0..zeigbar).map(|s| ligen_gruppen(c, |l| c.gebiet_erlaubt(s, Some(l)))).collect();
-        let felder: Vec<Auswahl> = (0..zeigbar).flat_map(|s| wettbewerb_felder(c, &gebiete[s], c.scouts[s].league.unwrap_or(usize::MAX), Rect::new(x0() + 20.0, Y0 + s as f32 * 160.0 + 100.0, 270.0, 36.0))).collect();
+        let felder: Vec<Auswahl> = (0..zeigbar).flat_map(|s| wettbewerb_felder(c, &gebiete[s], c.scouts[s].league.unwrap_or(usize::MAX), Rect::new(x0() + 20.0, seite_oben() + s as f32 * 160.0 + 100.0, 270.0, 36.0))).collect();
         if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { let s = f / 2; let alt = c.scouts[s].league.unwrap_or(usize::MAX); c.scouts[s].league = Some(wahl_umsetzen(&gebiete[s], alt, f % 2, i)).filter(|&l| l != usize::MAX); }
         for s in 0..n {
             if s >= c.scouts.len() { break; }
@@ -322,12 +323,12 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if let Some(k) = ui.segment(Rect::new(r.x + 796.0, r.y + 102.0, 250.0, 32.0), &[crate::inhalt::t("ui.pages.1_wo"), crate::inhalt::t("ui.pages.2_wo"), crate::inhalt::t("ui.pages.3_wo"), crate::inhalt::t("ui.pages.4_wo")], 9) { let am = sc.p.as_ref().map(|p| p.alter_max).unwrap_or(99); match c.auftrag(s, crate::scouting::DAUER[k], am) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.auftrag_erteilt"), true), Err(e) => v.toast(&e, false) } }
             let w = sc.watch.map(|p| crate::tf!("ui.pages.beobachtet", c.world.players[p].name, format!("{:.0}", c.world.players[p].know * 100.0))).unwrap_or(crate::inhalt::t("ui.pages.beobachtet_niemanden_im_transfermarkt_wa").into());
             ui.text(&ui.fit(&w, 15.0, 300.0), r.x + r.w - 330.0, r.y + 58.0, 15.0, Theme::text2());
-            if ui.button(Rect::new(r.x + r.w - 140.0, r.y + 102.0, 124.0, 32.0), crate::inhalt::t("aka.entlassen.ja"), false) { c.scout_entlassen(s); v.toast(crate::inhalt::t("ui.pages.scout_entlassen"), true); break; }
+            if ui.button(Rect::new(r.x + r.w - 124.0, r.y + 66.0, 108.0, 28.0), crate::inhalt::t("aka.entlassen.ja"), false) { c.scout_entlassen(s); v.toast(crate::inhalt::t("ui.pages.scout_entlassen"), true); break; }
             // Konzept Scouting 3.1/5.2: one scout can work as data analyst (from club level 3), he travels no more
             if c.analyst_erlaubt() {
                 let ist = c.scouts[s].p.as_ref().map_or(false, |p| p.aufgabe == 2);
                 let frei = c.analyst().map_or(true, |a| a == s);
-                if frei && ui.button(Rect::new(r.x + r.w - 330.0, r.y + 102.0, 180.0, 32.0), crate::inhalt::t(if ist { "ui.analyst.ist" } else { "ui.analyst.machen" }), ist) {
+                if frei && ui.button(Rect::new(r.x + r.w - 306.0, r.y + 66.0, 174.0, 28.0), crate::inhalt::t(if ist { "ui.analyst.ist" } else { "ui.analyst.machen" }), ist) {
                     c.person(s).aufgabe = if ist { 0 } else { 2 };
                     v.toast(crate::inhalt::t(if ist { "ui.analyst.zurueck" } else { "ui.analyst.ok" }), true);
                 }
@@ -341,22 +342,9 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.card_titled(r, crate::inhalt::t("ui.pages.so_arbeiten_scouts"), Theme::akzent());
             ui.paragraph(&crate::tf!("ui.pages.ein_scout_lernt_je_tag", c.scouts_max()), r.x + 14.0, r.y + 56.0, 16.0, r.w - 28.0, Theme::text2());
         }
-    } else if v.tab == 1 {
-        let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
-        ui.card(area);
-        ui.text(&crate::tf!("ui.pages.jeden_monat_stellen_sich_fuenf", c.scouts.len(), c.scouts_max()), area.x + 16.0, area.y + 30.0, 17.0, Theme::text2());
-        for (k, (name, pe)) in c.bewerber().into_iter().enumerate() {
-            let r = Rect::new(area.x + 8.0, area.y + 50.0 + k as f32 * 76.0, area.w - 16.0, 68.0);
-            rrect(r.x, r.y, r.w, r.h, 6.0, Theme::erhoehung());
-            ui.text_semi(&name, r.x + 14.0, r.y + 26.0, 19.0, Theme::text());
-            let fw: Vec<String> = (0..4).map(|i| format!("{} {:.0}", crate::scouting::faehigkeiten_t()[i], pe.f[i])).collect();
-            ui.text(&crate::tf!("ui.pages.fachgebiet", fw.join(" · "), crate::scouting::gruppen_t()[pe.spezial as usize % 5], crate::scouting::typ_wort_t()[pe.typ as usize % 4]), r.x + 14.0, r.y + 50.0, 15.0, Theme::text2());
-            ui.text_right(&crate::tf!("uebersicht.gehalt_jahr", money(pe.gehalt)), r.x + r.w - 160.0, r.y + 38.0, 17.0, Theme::text());
-            if ui.button(Rect::new(r.x + r.w - 140.0, r.y + 18.0, 124.0, 32.0), crate::inhalt::t("menu.staff.reiter.1"), false) { match c.scout_einstellen(k) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.scout_eingestellt"), true), Err(e) => v.toast(&e, false) } }
-        }
     } else {
         let reps: Vec<usize> = (0..c.inbox.len()).filter(|&i| c.inbox[i].cat == 6).collect();
-        let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+        let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
         ui.card(area);
         if reps.is_empty() { ui.text(crate::inhalt::t("ui.pages.noch_keine_berichte_die_scouts"), area.x + 20.0, area.y + 40.0, 18.0, Theme::text2()); }
         let vis = ((area.h - 10.0) / 70.0) as usize;

@@ -3,8 +3,8 @@ use super::*;
 /// Verlauf (Teil 3, „Verlauf statt Zahl“): four curves of the season, each with one sentence on what it says.
 fn verlauf_seite(ui: &mut Ui, c: &Career) {
     let v = c.verlauf_saison();
-    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - Y0 - 28.0) / 2.0);
-    let felder = [Rect::new(x0() + 4.0, Y0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0, bw, bh), Rect::new(x0() + 4.0, Y0 + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0 + bh + 12.0, bw, bh)];
+    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - seite_oben() - 28.0) / 2.0);
+    let felder = [Rect::new(x0() + 4.0, seite_oben(), bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben(), bw, bh), Rect::new(x0() + 4.0, seite_oben() + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben() + bh + 12.0, bw, bh)];
     let titel = ["ui.verlauf.platz", "ui.verlauf.staerke", "ui.verlauf.stimmung", "ui.verlauf.kasse"];
     for (k, r) in felder.iter().enumerate() {
         ui.card_titled(*r, crate::inhalt::t(titel[k]), [Theme::akzent(), Theme::gold(), hex(0xa78bfa), Theme::gut()][k]);
@@ -39,8 +39,8 @@ fn saison_seite(ui: &mut Ui, c: &Career) {
     use crate::inhalt::t;
     let s = c.world.season;
     let diese: Vec<&crate::spielgefuehl::SpielZeile> = c.spiele.iter().filter(|x| x.season == s).collect();
-    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - Y0 - 28.0) / 2.0);
-    let felder = [Rect::new(x0() + 4.0, Y0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0, bw, bh), Rect::new(x0() + 4.0, Y0 + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0 + bh + 12.0, bw, bh)];
+    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - seite_oben() - 28.0) / 2.0);
+    let felder = [Rect::new(x0() + 4.0, seite_oben(), bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben(), bw, bh), Rect::new(x0() + 4.0, seite_oben() + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben() + bh + 12.0, bw, bh)];
     let bilanz = |l: &[&crate::spielgefuehl::SpielZeile]| -> (usize, usize, usize, u32, u32) {
         (l.iter().filter(|x| x.tore > x.gegentore).count(), l.iter().filter(|x| x.tore == x.gegentore).count(), l.iter().filter(|x| x.tore < x.gegentore).count(),
          l.iter().map(|x| x.tore as u32).sum(), l.iter().map(|x| x.gegentore as u32).sum())

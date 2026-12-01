@@ -2,9 +2,9 @@ use super::*;
 
 // ================================================================ Training
 pub(super) fn training(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("menu.training.reiter.0"), crate::inhalt::t("gm.tr.kz.einzel"), crate::inhalt::t("ui.main.trainerteam")]);
-    if v.tab == 2 { trainerteam(ui, v, c); return; }
-    let y = Y0;
+    tabs(ui, v, &[crate::inhalt::t("menu.training.reiter.0"), crate::inhalt::t("gm.tr.kz.einzel"), crate::inhalt::t("profil.entwicklung_verlauf")]);
+    if v.tab == 2 { entwicklung(ui, v, c); return; }
+    let y = seite_oben();
     let w4 = (cbreite() - 36.0) / 4.0;
     let days = c.plan.iter().filter(|&&u| u >= 2).count();
     let tired = c.squad().iter().filter(|&&p| c.world.players[p].fit < 60.0).count();
@@ -194,7 +194,7 @@ fn trainingswoche(ui: &mut Ui, v: &mut View, c: &mut Career, y: f32) {
 }
 
 pub(super) fn entwicklung(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(area, crate::inhalt::t("ui.seiten.entwicklung_der_spieler"), Theme::akzent());
     let sq = c.squad();
     let vis = ((area.h - 70.0) / 28.0) as usize;
@@ -205,7 +205,8 @@ pub(super) fn entwicklung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let (a, b) = c.pot_range(p);
         let phase = ["", crate::inhalt::t("en3.phase.aufschwung"), crate::inhalt::t("en3.betreff.formtief"), crate::inhalt::t("en3.betreff.krise")][pl.ps.phase.min(3) as usize];
         ui.player_photo(area.x + 24.0, yy - 5.0, 10.0, pl.id, &pl.name);
-        ui.text(&pl.name, area.x + 40.0, yy, 15.0, Theme::text());
+        ui.pos_tag(area.x + 40.0, yy - 5.0, pos_de(&pl.pos));
+        ui.text(&ui.fit(&pl.name, 15.0, 170.0), area.x + 84.0, yy, 15.0, Theme::text());
         ui.text(&crate::tf!("ui.seiten.jahre_potenzial", pl.age, stufe_wort(pl.ovr), stufe_wort((a + b) / 2.0)), area.x + 260.0, yy, 15.0, Theme::text2());
         let extra = [phase.to_string(), pl.ps.umschulung.as_ref().map(|u| crate::tf!("ui.seiten.lernt", pos_de(&u.0))).unwrap_or_default(), if pl.ps.mentor.is_some() { crate::inhalt::t("ui.seiten.hat_einen_mentor").into() } else { String::new() }, if pl.ps.last >= 70.0 { crate::inhalt::t("r.ui.demo.ueberlastet").into() } else { String::new() }].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(", ");
         ui.text_right(&extra, area.x + area.w - 14.0, yy, 15.0, Theme::achtung());

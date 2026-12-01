@@ -1,7 +1,5 @@
 # Live-Ansicht eines Spiels in FL27 (Punkt 4): CalcioM's own numbers, not from the Python original.
 
-# FL27 allows five substitutions; used when the game's own limit is not read
-wechsel_max = 5
 # at most this many sub ideas at once
 ideen_max = 3
 # a booked player is worth taking off from this minute: one more foul and the team plays with ten
@@ -13,3 +11,14 @@ note_ab_minute = 55
 form_ab_minute = 65
 # how long the card of a new goal, card or missed penalty stays
 einblendung_sekunden = 5
+# TV graphics over FL27 (src/tv.rs): minutes of the live table and of the match figures, seconds on screen
+tv_tabelle = [20, 60, 85]
+tv_zahlen = [40, 75]
+tv_sekunden = 10
+tv_tor_sekunden = 6
+# goals elsewhere only when they matter: places up and down from ours, top match (both in the first n), the n biggest
+# clubs of the competition, table counts from this many own matches; derbies always
+tv_nachbar = 2
+tv_top = 4
+tv_gross = 4
+tv_tabelle_ab = 3

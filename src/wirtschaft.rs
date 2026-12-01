@@ -59,6 +59,8 @@ pub struct Wirtschaft {
     /// The investor above the pyramid (Fabian 24.11.) and the abs day of the last request.
     pub investor: Option<Investor>,
     pub investor_frage: u32,
+    /// Financial fair play (ffp.rs).
+    pub ffp: crate::ffp::Ffp,
 }
 /// An investor or owner: name, kind (0 state fund, 1 US private equity, 2 Asian group, 3 local entrepreneur), the money
 /// he brings, his share in percent, since when.
@@ -111,14 +113,22 @@ impl Career {
     /// The scale that brings the formula revenue to wages / quota (quota 0.62 → 0.57 by prestige, corridor 0.55…0.62).
     pub fn massstab_ziel(&self) -> f64 {
         let gehalt = self.world.wage_bill(self.own);
-        let p = self.prestige();
-        let q = b("quote.mitte.0") + (b("quote.mitte.1") - b("quote.mitte.0")) * p;
-        let ziel = (gehalt / q).clamp(gehalt / b("quote.korridor.1"), gehalt / b("quote.korridor.0"));
+        let q = self.quote_ziel();
+        let ziel = (gehalt / q).clamp(gehalt / b("quote.korridor.1"), (gehalt / b("quote.korridor.0")).max(gehalt / q));
         let (mut lo, mut hi) = (b("budget.faktor_grenzen.0"), b("budget.faktor_grenzen.1"));
         for _ in 0..40 { let m = (lo * hi).sqrt(); if self.umsatz_formel(m) < ziel { lo = m; } else { hi = m; } }
         (lo * hi).sqrt()
     }
-    fn betriebseinnahmen(&self) -> f64 { self.book.iter().filter(|(n, v)| *v > 0.0 && !n.starts_with("Ablösen") && !n.starts_with("Leih")).map(|x| x.1).sum() } // roh
+    /// The regular income. One-off and prize money must not count: the scale would take it back from TV, sponsors and tickets.
+    fn betriebseinnahmen(&self) -> f64 {
+        let ohne = ["ui.game.abloesen_verkauf", "ui.rest3.abloesen_jugend", "ui.transfer.leihgebuehren", "ui.klausel.buchung_weiterverkauf", "ui.klausel.buchung_rueckkauf", "ui.game.praemien_europapokal", "vw.art.praemie_wettbewerb", "vw.art.tv", "ui.ffp.tv_platz", "kr.auszahlung", "ui.bitte.zuschuss", "ui.vorb.antritt", "ui.lager.antritt"].map(crate::inhalt::t); // roh
+        self.book.iter().filter(|(n, v)| *v > 0.0 && !ohne.contains(&n.as_str())).map(|x| x.1).sum()
+    }
+    /// Wages ÷ income the scale aims at (0.62 → 0.57 by prestige), below the league's own limit where there is one.
+    fn quote_ziel(&self) -> f64 {
+        let q = b("quote.mitte.0") + (b("quote.mitte.1") - b("quote.mitte.0")) * self.prestige();
+        if self.gehaltsquote() < v("budget.gehaltsquote") { q.min(self.gehaltsquote() * 0.92) } else { q }
+    }
     /// Monthly, like Vereinswelt._kalibrieren on the real bookings: the income of the last three months, as a year,
     /// against wages / quota; the scale moves at most 10 % a month (own decision, so the first season is right too).
     pub fn massstab_monat(&mut self) {
@@ -133,7 +143,7 @@ impl Career {
         if self.wi.ein_monate.len() < 2 { return; }
         let jahr_basis = self.wi.ein_monate.iter().sum::<f64>() / self.wi.ein_monate.len() as f64 * 12.0;
         let gehalt = self.world.wage_bill(self.own);
-        let q = b("quote.mitte.0") + (b("quote.mitte.1") - b("quote.mitte.0")) * self.prestige();
+        let q = self.quote_ziel();
         if gehalt <= 0.0 || jahr_basis <= 0.0 { return; }
         let ziel = gehalt / q / jahr_basis;
         let s = self.skala();
@@ -176,7 +186,9 @@ impl Career {
     /// Share of seats sold in a league match (vereinswelt.toml einnahmen).
     pub fn attendance(&self) -> f64 { self.spiel_neutral().auslastung }
     pub fn merch_month(&self) -> f64 { self.fanbasis() * v("einnahmen.merch_je_fan_monat") * self.skala() * (1.0 + v("einnahmen.merch_je_fanshopstufe") * (self.wi.stufen[1].max(1) as f64 - 1.0)) * (0.7 + 0.6 * self.fans_eff() as f64 / 100.0) }
+    fn tv_grund_monat(&self) -> f64 { (v("einnahmen.tv_basis") + v("einnahmen.tv_je_ruf") * self.kraft()) * self.skala() / 12.0 }
     pub fn tv_monat(&self) -> f64 {
+        if self.feature("tv_platz") { return self.tv_grund_monat() * (1.0 + self.tv_platz_anteil()); } // roh
         let table = self.world.table(self.league());
         let lage = table.iter().position(|r| r.club == self.own).map(|i| 1.0 - i as f64 / (table.len().max(2) - 1) as f64).unwrap_or(0.5);
         (v("einnahmen.tv_basis") + v("einnahmen.tv_je_ruf") * self.kraft()) * self.skala() / 12.0 * (1.0 + v("einnahmen.tv_platzbonus") * lage)
@@ -198,7 +210,9 @@ impl Career {
         let u = self.umsatz_prognose();
         if self.club().balance < -v("budget.schuldengrenze_anteil") * u { return Err(crate::inhalt::t("ui.wirtschaft.die_schulden_sind_zu_hoch").into()); }
         let summe = self.world.wage_bill(self.own) - altes + neues_gehalt;
-        if summe > v("budget.gehaltsquote") * u { return Err(crate::tf!("ui.wirtschaft.das_gehalt_sprengt_den_rahmen", money(v("budget.gehaltsquote") * u))); }
+        if summe > self.gehaltsquote() * u { return Err(crate::tf!("ui.wirtschaft.das_gehalt_sprengt_den_rahmen", money(self.gehaltsquote() * u))); }
+        if !self.deckel_haelt(self.own, neues_gehalt, altes) { return Err(crate::tf!("ui.ffp.deckel", money(self.gehaltsdeckel(self.own).map_or(0.0, |x| x.0)))); }
+        if let Some(g) = self.kaderkosten_gesperrt(neues_gehalt - altes) { return Err(crate::tf!("ui.ffp.kader_sperre", crate::ffp::prozent(g))); }
         Ok(())
     }
     /// Monthly bookings of the own club (§13) and sponsor offers, building work.
@@ -211,7 +225,10 @@ impl Career {
         let (m, mk) = self.merch_posten();
         let vb = self.vip_betrieb();
         let b = self.betrieb_monat();
-        self.book(crate::inhalt::t("vw.mix.medien"), tv);
+        // the share by place is booked on its own: it is success money and stays out of the money scale
+        let platz = if self.feature("tv_platz") { tv - self.tv_grund_monat() } else { 0.0 }; // roh
+        self.book(crate::inhalt::t("vw.mix.medien"), tv - platz);
+        if platz != 0.0 { self.book(crate::inhalt::t("ui.ffp.tv_platz"), platz); }
         self.book(crate::inhalt::t("menu.marken.reiter.0"), sp);
         self.book(crate::inhalt::t("ui.pages.merchandising"), m);
         // the club shop's three best-selling shirts of the month, and a share of the shop's income for transfers
@@ -331,6 +348,7 @@ mod tests {
         for (art, own) in [("Großverein", t[0]), ("Durchschnitt", t[t.len() / 2]), ("Schwächster", t[t.len() - 1])].into_iter().skip(welcher).take(1) {
             let mut c = Career::new(w0.clone(), own, "Test");
             c.mensch.vertrag_bis = u32::MAX; // this test is about money, not about the coach's contract
+            c.aus.push("entlassung".into()); // nor about the season goal: nobody picks a line-up here (Fabian 01.12.)
             c.wi.investor_frage = u32::MAX / 2; // and about the running money: no investor comes in
             let k0 = c.club().balance;
             let mut vorher = k0;
@@ -340,7 +358,7 @@ mod tests {
             let mut europa = 0.0;
             for _ in 0..3 * crate::date::SEASON_DAYS {
                 if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
-                for i in 0..c.inbox.len() { if !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. } | Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
+                for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. } | Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
                 c.ultimatum = None;
                 assert!(!c.fired, "{art}: entlassen");
                 // like a person: expiring contracts are renewed, so the wage bill stays what it is

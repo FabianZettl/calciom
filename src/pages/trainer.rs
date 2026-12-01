@@ -3,8 +3,7 @@ use super::*;
 pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
     tabs(ui, v, &[crate::inhalt::t("menu.trainerprofil.reiter.4"), crate::inhalt::t("tm.reiter")]);
     if v.tab == 1 { trainermarkt(ui, v, c); return; }
-    ui.title(&c.coach.to_uppercase(), x0() + 8.0, Y0 - 14.0, 30.0, Theme::text());
-    let y = Y0;
+    let y = seite_oben();
     let w3 = (cbreite() - 24.0) / 3.0;
     kpi(ui, Rect::new(x0() + 4.0, y, w3, 96.0), crate::inhalt::t("ui.wort.gross_ruf"), &format!("{:.0}", c.mgr_rep), if c.mgr_rep >= 70.0 { crate::inhalt::t("ui.pages.grosser_name") } else if c.mgr_rep >= 50.0 { crate::inhalt::t("ui.pages.bekannter_name") } else if c.mgr_rep >= 30.0 { crate::inhalt::t("ui.pages.solider_ruf") } else { crate::inhalt::t("ui.pages.kaum_bekannt") }, Theme::akzent());
     kpi(ui, Rect::new(x0() + 16.0 + w3, y, w3, 96.0), crate::inhalt::t("ui.wort.gross_gehalt"), &money(c.mgr_wage), crate::inhalt::t("welt.pro_jahr"), Theme::gold());

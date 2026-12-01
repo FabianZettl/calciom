@@ -178,6 +178,69 @@ akzent = "c9a227"
 muster = "keins"
 
 # Länderfarben (Fahne) für alles ohne eigenen Eintrag: Name des Landes wie in der Welt
+
+# Turniere der Nationalteams (Kürzel aus nationalwettbewerbe.toml), eigene Farben ohne Verbandsgrafiken.
+[liga.NT_wm]
+farbe1 = "5a0f2e"
+farbe2 = "a51c45"
+akzent = "e8c766"
+muster = "keins"
+[liga.NT_em]
+farbe1 = "0b2f6b"
+farbe2 = "1f5fc4"
+akzent = "f2c230"
+muster = "sterne"
+[liga.NT_nations_league]
+farbe1 = "14203f"
+farbe2 = "3a4f8f"
+akzent = "9fb4ff"
+muster = "streifen"
+[liga.NT_u21_em]
+farbe1 = "0f3b4f"
+farbe2 = "1c7a94"
+akzent = "5fd3e8"
+muster = "keins"
+[liga.NT_copa_america]
+farbe1 = "12306b"
+farbe2 = "c8102e"
+akzent = "f4d35e"
+muster = "streifen"
+[liga.NT_afrika_cup]
+farbe1 = "0b3d24"
+farbe2 = "15803d"
+akzent = "f2b632"
+muster = "streifen"
+[liga.NT_asien_cup]
+farbe1 = "3a1152"
+farbe2 = "7a2ea0"
+akzent = "f0b429"
+muster = "keins"
+[liga.NT_gold_cup]
+farbe1 = "3d2c05"
+farbe2 = "a87b12"
+akzent = "ffd76a"
+muster = "streifen"
+[liga.NT_concacaf_nations_league]
+farbe1 = "10343a"
+farbe2 = "1c6b70"
+akzent = "8fe0d0"
+muster = "keins"
+[liga.NT_ofc_nations_cup]
+farbe1 = "0c3550"
+farbe2 = "1277a8"
+akzent = "8fe3ff"
+muster = "keins"
+[liga.NT_u23_asien]
+farbe1 = "2b1645"
+farbe2 = "5f3594"
+akzent = "d9a8ff"
+muster = "keins"
+[liga.NT_olympia]
+farbe1 = "14305c"
+farbe2 = "2f6fb0"
+akzent = "f5d060"
+muster = "keins"
+
 [land]
 "England" = ["cf081f", "ffffff"]
 "Deutschland" = ["1a1a1a", "dd0000"]

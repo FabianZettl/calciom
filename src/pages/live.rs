@@ -78,7 +78,22 @@ impl<'a> Nebenher<'a> {
         let andere = c.vorab.iter().filter(|x| x.0 == c.abs()).flat_map(|x| x.1.iter().map(|(_, r)| (r.h, r.a, r))).collect();
         Nebenher { eigen: (h, a, stand[0] as i32, stand[1] as i32), andere, minute }
     }
-    fn zeit(c: &Career, h: usize, a: usize) -> u16 { c.world.leagues[c.league()].fixtures.iter().find(|f| f.day == c.world.day && f.h == h && f.a == a).map_or(0, |f| f.zeit) }
+    fn zeit(c: &Career, h: usize, a: usize) -> u16 {
+        c.world.leagues[c.league()].fixtures.iter().chain(c.world.cups.iter().filter(|k| (1..=3).contains(&k.kind)).flat_map(|k| k.fx.iter().map(|x| &x.f))).find(|f| f.day == c.world.day && f.h == h && f.a == a).map_or(0, |f| f.zeit)
+    }
+    /// The table of our match's competition before the day's matches; empty for a knock-out match.
+    pub fn rang_vorher(&self, c: &Career) -> Vec<Row> {
+        let leer = Nebenher { eigen: (self.eigen.0, self.eigen.1, -1, -1), andere: self.andere.clone(), minute: f32::MIN };
+        leer.rang(c).map_or(vec![], |x| x.1)
+    }
+    /// The live table our match counts for, with the European cup it belongs to (None: the league). No table at all for
+    /// a knock-out match or another competition.
+    pub fn rang(&self, c: &Career) -> Option<(Option<usize>, Vec<Row>)> {
+        let heute = |f: &Fixture| f.day == c.world.day && f.h == self.eigen.0 && f.a == self.eigen.1;
+        if c.world.leagues[c.league()].fixtures.iter().any(heute) { return Some((None, c.world.table_live(c.league(), &self.live(c)))); }
+        let ci = c.world.cups.iter().position(|k| (1..=3).contains(&k.kind) && k.fx.iter().any(|x| x.stage < 10 && heute(&x.f)))?;
+        Some((Some(ci), c.world.cup_table_live(ci, &self.live(c))))
+    }
     fn minute_von(&self, c: &Career, h: usize, a: usize) -> Option<f32> { andere_minute(Self::zeit(c, self.eigen.0, self.eigen.1), Self::zeit(c, h, a), self.minute) }
     /// The scores of this moment for World::table_live; a match not kicked off yet counts as not played.
     pub fn live(&self, c: &Career) -> Vec<(usize, usize, i32, i32)> {
@@ -106,10 +121,13 @@ impl<'a> Nebenher<'a> {
 /// The live table of our league: the real table with today's matches at the score of this minute (Fabian 24.11.).
 pub(crate) fn live_tabelle(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
     let live = n.live(c);
-    let rang = c.world.table_live(c.league(), &live);
+    let rang = n.rang(c).map_or_else(|| c.world.table_live(c.league(), &live), |x| x.1);
     let zh = ((r.h - 10.0) / rang.len().max(1) as f32).clamp(14.0, 24.0);
-    for (i, z) in rang.iter().enumerate() {
-        let y = r.y + i as f32 * zh;
+    // a table too long for the place (36 clubs in Europe) shows the part around our club
+    let platz = (r.h / zh) as usize;
+    let von = rang.iter().position(|z| z.club == c.own).unwrap_or(0).saturating_sub(platz / 2).min(rang.len().saturating_sub(platz));
+    for (i, z) in rang.iter().enumerate().skip(von) {
+        let y = r.y + (i - von) as f32 * zh;
         if y + zh > r.y + r.h { break; }
         let t = z.club;
         let spielt = live.iter().any(|x| x.2 >= 0 && (x.0 == t || x.1 == t));
@@ -240,11 +258,14 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         }
     }
     // substitution: a click on a player on the pitch, then on one from the bench
+    let regel = c.wechsel_regel();
     let wechsel = mv.res.events.iter().filter(|e| e.side == side && e.kind == 5 && (e.min as f32) <= mv.minute).count();
-    ui.text_semi(&crate::tf!("ui.live.wechsel", wechsel, 5), r.x, r.y + 162.0, 13.0, Theme::gedaempft());
+    let fenster_frei = regel.fenster_frei(&mv.res.events, side, m.max(1));
+    ui.text_semi(&crate::tf!("ui.live.wechsel", wechsel, regel.max), r.x, r.y + 162.0, 13.0, Theme::gedaempft());
     let elf = aktuelle_elf(mv, side);
     let gespielt: Vec<usize> = mv.res.events.iter().filter(|e| e.side == side && e.kind == 5).flat_map(|e| [Some(e.pid), e.pid2]).flatten().collect();
-    let bank: Vec<usize> = c.squad().into_iter().filter(|p| !elf.contains(p) && !gespielt.contains(p) && c.world.players[*p].inj == 0 && c.world.players[*p].susp == 0).collect();
+    let start: Vec<usize> = (if side == 0 { &mv.res.xi_h } else { &mv.res.xi_a }).iter().map(|x| x.1).collect();
+    let bank: Vec<usize> = c.bank_fuer(&start).into_iter().filter(|p| !elf.contains(p) && !gespielt.contains(p) && c.world.players[*p].inj == 0 && c.world.players[*p].susp == 0).collect();
     let spw = (r.w - 8.0) / 2.0;
     let zh = ((r.h - 176.0) / 11.0).clamp(15.0, 22.0);
     let platz = ((r.h - 172.0) / zh).max(0.0) as usize;
@@ -266,12 +287,13 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
     bank_s.sort_by(|a, b| { let (p, q) = (&c.world.players[*a], &c.world.players[*b]); crate::pesdb::pos_index(&p.pos).cmp(&crate::pesdb::pos_index(&q.pos)).then(q.ovr.partial_cmp(&p.ovr).unwrap()) });
     for (k, &p) in bank_s.iter().take(platz).enumerate() {
         let rr = Rect::new(r.x + spw + 8.0, r.y + 170.0 + k as f32 * zh, spw, zh - 2.0);
-        let aktiv = mv.eingriff.raus.is_some() && wechsel < 5;
+        let aktiv = mv.eingriff.raus.is_some() && wechsel < regel.max as usize && fenster_frei;
         if aktiv && ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(Theme::gut(), 0.2)); }
         let pl = &c.world.players[p];
         ui.pos_tag(rr.x + 2.0, rr.y + zh * 0.5, pos_de(&pl.pos));
         ui.text(&ui.fit(&pl.name, 12.0, spw - 114.0), rr.x + 44.0, rr.y + zh * 0.7, 12.0, if aktiv { Theme::text() } else { Theme::text2() });
         ui.text_right(&format!("{:.0} · {:.0}%", pl.ovr, pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
+        if !fenster_frei && mv.eingriff.raus.is_some() && wechsel < regel.max as usize && ui.hit(rr) { v.toast(crate::inhalt::t("ui.live.fenster_leer"), false); }
         if aktiv && ui.hit(rr) {
             let raus = mv.eingriff.raus.take().unwrap();
             // whoever changes himself leaves nothing to the co-trainer

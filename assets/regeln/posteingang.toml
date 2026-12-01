@@ -40,6 +40,13 @@ neu_je_tag = 2                                       # AUTO_NEU_JE_TAG
 offen_hoechstens = 8                                 # AUTO_OFFEN_MAX
 gremien = ["vorstand", "fans", "presse", "verein", "jugend", "staff", "sponsor"]    # GREMIEN: Themen ohne Spieler als Bezug
 nicht_von_selbst = ["verein", "sondierung"]          # Verein-Themen gehören den Transfers, Sondierung startet der Mensch
+# Themen ohne Beleg aus Spielen, Training oder Entscheidungen kommen nicht von selbst (Fabian 01.12.)
+ohne_grund = ["kabine_gruppen_alt_jung", "kabine_kapitaen_zerwuerfnis", "kabine_clique", "kabine_streich", "elfmeter_streit", "disziplin_verspaetung", "social_media_aussage", "kritik_oeffentlich",
+              "spieler_sponsortermin", "spieler_elfmeter_wunsch", "spieler_kapitaensbinde", "kapitaensbinde", "heimweh_familie", "spielerrat_wunsch", "trainingskritik", "praemie_verlangt",
+              "verantwortung_gewuenscht", "mentor_vorschlag",
+              # erfundene Verhandlungen und Gehaltsvergleiche: echte Gespräche laufen über Verträge (verhandlung_verlaengerung und vertrag_laeuft_aus bleiben)
+              "verhandlung_gehalt", "verhandlung_rolle", "verhandlung_klausel", "verhandlung_praemien", "verhandlung_handgeld", "verhandlung_laufzeit", "verhandlung_spieler_wunsch",
+              "berater_provision", "berater_konkurrenzangebot", "gehalt_unter_schnitt"]
 
 [pruefung]
 # pruefung.py
@@ -192,25 +199,7 @@ titel = "Der Neue findet keinen Anschluss"
 start = "neuzugang_aussen_vor"                                   # der Co-Trainer meldet es: das Gespräch
 schritte = [
   { thema = "mentor_vorschlag", nach_tagen = 21, nur_nach = [] },   # Nachfrage nach drei Wochen
-  { story = "kb_neuling", nach_tagen = 14, nur_nach = [] },         # Szene in der Kabine und im Training (Taufe, danach eigene Folgen)
 ]
-[[kette]]
-id = "heimweh"
-titel = "Heimweh"
-start = "heimweh_familie"
-schritte = [
-  { story = "kb_heimweh_gut", nach_tagen = 21, nur_nach = ["geloest", "zusage"] },
-  { story = "kb_heimweh_schlecht", nach_tagen = 21, nur_nach = ["offen", "eskalation", "abbruch"] },
-]
-[[kette]]
-id = "muede_beine"
-titel = "Müde Beine"
-start = "belastung_muede"
-schritte = [
-  { story = "kb_muede_gut", nach_tagen = 21, nur_nach = ["geloest", "zusage"] },
-  { story = "kb_muede_schlecht", nach_tagen = 21, nur_nach = ["offen", "eskalation", "abbruch"] },
-]
-
 [zeitung]
 wochentag = 0                   # an diesem Wochentag (0 Montag) erscheint die Wochenschau
 aussagen_tage = 7               # Aussagen des Trainers aus so vielen Tagen kommen in die Schlagzeilen

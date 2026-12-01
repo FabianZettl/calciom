@@ -24,8 +24,8 @@ fn stufe_wort(n: u8) -> &'static str { crate::inhalt::t(&format!("ui.stil.stufe.
 pub(super) fn stil_seite(ui: &mut Ui, c: &mut Career) {
     let t = crate::inhalt::t;
     if !c.t9.aktiv { c.t9 = taktik9::Taktik9::aus_tactic(&c.tactic); c.taktik9_anwenden(); }
-    let h = hoehe() - Y0 - 16.0;
-    let l = Rect::new(x0() + 4.0, Y0, cbreite() * 0.42, h);
+    let h = hoehe() - seite_oben() - 16.0;
+    let l = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.42, h);
     ui.card_titled(l, t("ui.stil.titel"), Theme::akzent());
     let zh = ((l.h - 70.0) / IDEEN.len() as f32).min(54.0);
     for (i, k) in IDEEN.iter().enumerate() {
@@ -41,7 +41,7 @@ pub(super) fn stil_seite(ui: &mut Ui, c: &mut Career) {
         if ui.hit(r) && !gewaehlt { c.stil_waehlen(i); }
     }
     // right: the chosen style
-    let rr = Rect::new(l.x + l.w + 12.0, Y0, cbreite() - l.w - 12.0, h);
+    let rr = Rect::new(l.x + l.w + 12.0, seite_oben(), cbreite() - l.w - 12.0, h);
     let i = (c.t9.idee as usize).min(FREI);
     ui.card_titled(rr, t(&format!("ui.t9.idee.{}", IDEEN[i])), Theme::gold());
     let (x, w) = (rr.x + 16.0, rr.w - 32.0);
@@ -114,8 +114,8 @@ pub(super) fn stil_seite(ui: &mut Ui, c: &mut Career) {
 /// lists the squad by how well each player fits it, a click puts him there.
 pub(super) fn eignung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
-    let h = hoehe() - Y0 - 16.0;
-    let l = Rect::new(x0() + 4.0, Y0, cbreite() * 0.6, h);
+    let h = hoehe() - seite_oben() - 16.0;
+    let l = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.6, h);
     ui.card_titled(l, t("ui.eignung.titel"), Theme::akzent());
     let xi = c.current_xi();
     let (sp_rolle_ip, sp_rolle_oop, sp_eig) = (l.x + 230.0, l.x + 230.0 + (l.w - 330.0) / 2.0, l.x + l.w - 90.0);
@@ -124,7 +124,7 @@ pub(super) fn eignung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let rw = (l.w - 330.0) / 2.0 - 10.0;
     v.rollen_platz = v.rollen_platz.min(10);
     // the role fields (two per slot) and "Selection info"; the open list lies over the page and takes the click first
-    let rr = Rect::new(l.x + l.w + 12.0, Y0, cbreite() - l.w - 12.0, h);
+    let rr = Rect::new(l.x + l.w + 12.0, seite_oben(), cbreite() - l.w - 12.0, h);
     let mut felder: Vec<Auswahl> = vec![];
     let mut ids: Vec<Vec<String>> = vec![];
     for (k, (slot, p, _)) in xi.iter().enumerate().take(11) {

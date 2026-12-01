@@ -43,7 +43,7 @@ dringlichkeit = 2
 sperre_tage = 21
 haeufigkeit = 0.5
 # Berechtigung: der Spielstand führt kein Zugangsdatum; solange der Auslöser nicht ableitbar ist, entscheidet nur `wenn`
-wenn = ["moral<55", "einsatz<0.4", "beziehung>=-30"]
+wenn = ["neu>=1", "moral<55", "einsatz<0.4", "beziehung>=-30"]
 eroeffnung = [
   { id = "e1" }, { id = "e2" }, { id = "e3", wenn = ["stimmung<40"] }, { id = "e4", typ = ["hitzig", "launisch"] }, { id = "e5", typ = ["loyal", "gelassen"] }, { id = "e6", typ = ["ehrgeizig"] }, { id = "e7", typ = ["wechselfreudig"] }, { id = "e8", typ = ["sensibel"] }, { id = "e9", wenn = ["haken:zusage_gebrochen"] },
 ]
@@ -76,7 +76,7 @@ kategorie = "spieler"
 absender = "spieler"
 kanal = "chat"
 dringlichkeit = 1
-sperre_tage = 21
+sperre_tage = 45
 haeufigkeit = 0.6
 berechtigung = "form"
 wenn = ["form<=-2", "moral<60"]

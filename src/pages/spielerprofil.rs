@@ -12,6 +12,44 @@ fn indizes(v: &serde_json::Value) -> Vec<usize> { v.as_array().map(|a| a.iter().
 pub(super) fn gruppen() -> Vec<(&'static str, Vec<usize>, Color)> {
     pw("gruppen").as_array().unwrap().iter().map(|g| (g["id"].as_str().unwrap(), indizes(&g["werte"]), hex(u32::from_str_radix(g["farbe"].as_str().unwrap(), 16).unwrap()))).collect()
 }
+/// The small pitch with the positions a player can play: own position, played well, played somewhat.
+pub(super) fn positionsfeld(ui: &Ui, pf: Rect, gr: f32, stufe: &dyn Fn(usize) -> u8) {
+    rrect(pf.x, pf.y, pf.w, pf.h, 6.0, alpha(Theme::gut(), 0.16));
+    draw_rectangle_lines(pf.x + 4.0, pf.y + 4.0, pf.w - 8.0, pf.h - 8.0, 1.0, alpha(Theme::text(), 0.25));
+    draw_line(pf.x + 4.0, pf.y + pf.h / 2.0, pf.x + pf.w - 4.0, pf.y + pf.h / 2.0, 1.0, alpha(Theme::text(), 0.25));
+    let lage = pw("feldlage").as_array().unwrap();
+    for k in 0..13 {
+        let (fx, fy) = (lage[k][0].as_f64().unwrap() as f32, lage[k][1].as_f64().unwrap() as f32);
+        let (x, y) = (pf.x + fx * pf.w, pf.y + fy * pf.h);
+        let (col, r) = match stufe(k) { 3 => (Theme::akzent(), 11.0), 2 => (Theme::gut(), 9.0), 1 => (Theme::achtung(), 8.0), _ => (alpha(Theme::text(), 0.15), 7.0) };
+        draw_circle(x, y, r * if stufe(k) > 0 { gr } else { gr * 0.8 }, col);
+        if stufe(k) > 0 { ui.text_center(&pos_de(crate::pesdb::POS[k]).chars().take(3).collect::<String>(), x, y + 4.0, 10.0, on(col)); }
+    }
+}
+/// The spider diagram of the seven ability groups; `werte`: each group's mean under its name.
+pub(super) fn spinne(ui: &Ui, pl: &Player, mx: f32, my: f32, rad: f32, werte: bool) {
+    let gr = gruppen();
+    let n = gr.len();
+    let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };
+    for ring in [0.33, 0.66, 1.0] { for i in 0..n { let (p1, p2) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(p1.x, p1.y, p2.x, p2.y, 1.0, alpha(Theme::text(), 0.15)); } }
+    let mw: Vec<f32> = gr.iter().map(|g| mittel(pl, &g.1).unwrap_or(40.0)).collect();
+    let wert: Vec<f32> = mw.iter().map(|m| ((m - 40.0) / 59.0).clamp(0.05, 1.0)).collect();
+    for i in 0..n {
+        let j = (i + 1) % n;
+        let (p1, p2) = (pt(i, wert[i]), pt(j, wert[j]));
+        draw_triangle(vec2(mx, my), p1, p2, alpha(Theme::akzent(), 0.3));
+        draw_line(p1.x, p1.y, p2.x, p2.y, 2.0, Theme::akzent());
+        let e = pt(i, 1.0);
+        draw_line(mx, my, e.x, e.y, 1.0, alpha(Theme::text(), 0.12));
+        let name = tx(&format!("spp.gruppe.{}", gr[i].0));
+        if werte {
+            draw_circle(p1.x, p1.y, 3.0, Theme::akzent());
+            let l = vec2(pt(i, 1.0).x + (pt(i, 1.0).x - mx) / rad * 24.0, pt(i, 1.0).y + (pt(i, 1.0).y - my) / rad * 15.0);
+            ui.text_center(name, l.x, l.y - 1.0, 11.0, lesbar(gr[i].2, Theme::flaeche(), 3.5));
+            ui.text_center(&format!("{:.0}", mw[i]), l.x, l.y + 12.0, 13.0, Theme::text());
+        } else { let l = pt(i, 1.28); ui.text_center(name, l.x, l.y + 4.0, 10.0, gr[i].2); }
+    }
+}
 /// Stars of a value as on the template (40 → ½, every 11 points one star, at most 5).
 pub(super) fn profil_sterne(w: f32) -> f32 { (((w - f("profilseite", "sterne.von")) / f("profilseite", "sterne.je_stern") * 2.0).round() / 2.0).clamp(0.5, 5.0) }
 /// Which of the 25 values the person knows: all for own players and from knowledge level 4, the best share of them before
@@ -89,13 +127,13 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let stat_modal = v.tab == 5 && stat_fenster_offen(p);
     if stat_modal { ui.mouse = vec2(-1.0e4, -1.0e4); ui.clicked = false; }
     tabs(ui, v, &reiter);
-    if own { ui.text_right(tx("spp.stand_aktuell"), x0() + cbreite(), Y0 - 20.0, 15.0, Theme::text2()); }
-    else { ui.text_right(&tx("spp.stand").replace("%1", &date::long(c.world.season, c.world.day)).replace("%2", &format!("{:.0}", c.know_of(p) * 100.0)), x0() + cbreite(), Y0 - 20.0, 15.0, Theme::text2()); }
-    ticker(ui, c, Rect::new(x0() + 4.0, Y0, cbreite(), 26.0));
-    if ui.button(Rect::new(x0() + cbreite() - 480.0, Y0 - 40.0, 170.0, 28.0), crate::inhalt::t("ui.spp.mehr_aktionen"), false) { v.modal = Modal::Aktionen(p); }
+    if own { ui.text_right(tx("spp.stand_aktuell"), x0() + cbreite(), seite_oben() - 20.0, 15.0, Theme::text2()); }
+    else { ui.text_right(&tx("spp.stand").replace("%1", &date::long(c.world.season, c.world.day)).replace("%2", &format!("{:.0}", c.know_of(p) * 100.0)), x0() + cbreite(), seite_oben() - 20.0, 15.0, Theme::text2()); }
+    ticker(ui, c, Rect::new(x0() + 4.0, seite_oben(), cbreite(), 26.0));
+    if ui.button(Rect::new(x0() + cbreite() - 480.0, seite_oben() - 40.0, 170.0, 28.0), crate::inhalt::t("ui.spp.mehr_aktionen"), false) { v.modal = Modal::Aktionen(p); }
 
     // ---- head: number, photo, names, body, position, club, contract, buttons
-    let hr = Rect::new(x0() + 4.0, Y0 + 34.0, cbreite(), 112.0);
+    let hr = Rect::new(x0() + 4.0, seite_oben() + 34.0, cbreite(), 112.0);
     let club = if pl.team >= 0 { pl.team as usize } else { c.own };
     // the club's colour as on the club page (Fabian 23.11.): the crest's main colour, else the kit colour
     let c1 = { let k = &c.world.clubs[club]; ui.wappen_farbe(k.id).map(hex).unwrap_or(hex(k.c1)) };
@@ -224,14 +262,14 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
         (tx("spp.marktwert"), spanne(pl.value)), (tx("spp.gehalt"), tx("spp.pro_jahr").replace("%1", &spanne(pl.wage)))];
     let kw = (cbreite() - 4.0 * 10.0) / 5.0;
     for (i, (t, w)) in kaesten.iter().enumerate() {
-        let r = Rect::new(x0() + 4.0 + i as f32 * (kw + 10.0), Y0 + 154.0, kw, 54.0);
+        let r = Rect::new(x0() + 4.0 + i as f32 * (kw + 10.0), seite_oben() + 154.0, kw, 54.0);
         ui.card(r);
         ui.text_semi(&t.to_uppercase(), r.x + 12.0, r.y + 19.0, 12.0, Theme::gedaempft());
         let w = ui.fit(w, 20.0, r.w - 24.0);
         ui.title(&w, r.x + 12.0, r.y + 45.0, 20.0, if i == 0 { Theme::skala((lo + hi) / 2.0) } else { Theme::text() });
     }
 
-    let cy = Y0 + 216.0;
+    let cy = seite_oben() + 216.0;
     let ch = hoehe() - cy - 16.0;
     match v.tab {
         0 => {
@@ -239,19 +277,9 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let a = Rect::new(x0() + 4.0, cy, 280.0, ch);
             ui.card_titled(a, tx("spp.positionen"), Theme::akzent());
             let pf = Rect::new(a.x + 14.0, a.y + 44.0, a.w - 28.0, 168.0);
-            rrect(pf.x, pf.y, pf.w, pf.h, 6.0, alpha(Theme::gut(), 0.16));
-            draw_rectangle_lines(pf.x + 4.0, pf.y + 4.0, pf.w - 8.0, pf.h - 8.0, 1.0, alpha(Theme::text(), 0.25));
-            draw_line(pf.x + 4.0, pf.y + pf.h / 2.0, pf.x + pf.w - 4.0, pf.y + pf.h / 2.0, 1.0, alpha(Theme::text(), 0.25));
             let haupt = crate::pesdb::POS.iter().position(|x| *x == pl.pos).unwrap_or(12);
             let stufe = |k: usize| if k == haupt { 3 } else if sicht >= 2 { pl.pp.get(k).copied().unwrap_or(0) } else { 0 };
-            let lage = pw("feldlage").as_array().unwrap();
-            for k in 0..13 {
-                let (fx, fy) = (lage[k][0].as_f64().unwrap() as f32, lage[k][1].as_f64().unwrap() as f32);
-                let (x, y) = (pf.x + fx * pf.w, pf.y + fy * pf.h);
-                let (col, r) = match stufe(k) { 3 => (Theme::akzent(), 11.0), 2 => (Theme::gut(), 9.0), 1 => (Theme::achtung(), 8.0), _ => (alpha(Theme::text(), 0.15), 7.0) };
-                draw_circle(x, y, r, col);
-                if stufe(k) > 0 { ui.text_center(&pos_de(crate::pesdb::POS[k]).chars().take(3).collect::<String>(), x, y + 4.0, 10.0, hex(0xffffff)); }
-            }
+            positionsfeld(ui, pf, 1.0, &stufe);
             for (i, (t, col)) in [(tx("spp.legende.haupt"), Theme::akzent()), (tx("spp.legende.voll"), Theme::gut()), (tx("spp.legende.halb"), Theme::achtung())].iter().enumerate() {
                 let x = a.x + 16.0 + i as f32 * 86.0;
                 draw_circle(x, a.y + 228.0, 5.0, *col);
@@ -302,22 +330,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.button(Rect::new(d.x + d.w - 130.0, d.y + 6.0, 120.0, 26.0), crate::inhalt::t("ui.vgl.vergleichen"), false) { v.vergleich[0] = Some(p); v.go(Page::Vergleich); }
             if !alle { ui.paragraph(&luecke, d.x + 14.0, d.y + 60.0, 16.0, d.w - 28.0, Theme::text2()); }
             else {
-                let gr = gruppen();
-                let (mx, my, rad) = (d.x + 96.0, d.y + 120.0, 58.0);
-                let n = gr.len();
-                let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };
-                for ring in [0.33, 0.66, 1.0] { for i in 0..n { let (p1, p2) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(p1.x, p1.y, p2.x, p2.y, 1.0, alpha(Theme::text(), 0.15)); } }
-                let wert: Vec<f32> = gr.iter().map(|g| ((mittel(&pl, &g.1).unwrap_or(40.0) - 40.0) / 59.0).clamp(0.05, 1.0)).collect();
-                for i in 0..n {
-                    let j = (i + 1) % n;
-                    let (p1, p2) = (pt(i, wert[i]), pt(j, wert[j]));
-                    draw_triangle(vec2(mx, my), p1, p2, alpha(Theme::akzent(), 0.3));
-                    draw_line(p1.x, p1.y, p2.x, p2.y, 2.0, Theme::akzent());
-                    let e = pt(i, 1.0);
-                    draw_line(mx, my, e.x, e.y, 1.0, alpha(Theme::text(), 0.12));
-                    let l = pt(i, 1.28);
-                    ui.text_center(tx(&format!("spp.gruppe.{}", gr[i].0)), l.x, l.y + 4.0, 10.0, gr[i].2);
-                }
+                spinne(ui, &pl, d.x + 96.0, d.y + 120.0, 58.0, false);
                 // DNA: 5 bars of 10 cells (means of related values)
                 let tw = pl.pos == crate::id("GK");
                 let mut dna: Vec<(String, Vec<usize>)> = pw(if tw { "dna_torwart" } else { "dna_feld" }).as_array().unwrap().iter().chain(pw("dna").as_array().unwrap().iter()).map(|x| (x["id"].as_str().unwrap().to_string(), indizes(&x["werte"]))).collect();
@@ -435,6 +448,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 for (k, x) in wb.iter().enumerate() {
                     let y = y0 + 26.0 + k as f32 * 24.0;
                     if y > l.y + l.h - 10.0 { break; }
+                    if let Some(wo) = wo_von_name(c, &x.wettbewerb) { wo_streifen(c, wo, l.x + 4.0, y - 14.0, 18.0); }
                     ui.text(&ui.fit(&x.wettbewerb, 14.0, l.w * 0.42), l.x + 14.0, y, 14.0, Theme::text());
                     for (i, w) in [x.spiele.to_string(), x.minuten.to_string(), x.tore.to_string(), x.vorlagen.to_string(), if x.noten > 0 { format!("{:.2}", x.notensumme / x.noten as f32) } else { "–".into() }].iter().enumerate() {
                         ui.text(w, l.x + l.w * [0.46, 0.56, 0.68, 0.78, 0.9][i], y, 14.0, Theme::text2());

@@ -4,14 +4,14 @@ use super::*;
 /// lifestyle, the family with the next anniversary, the weekly calendar.
 pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::inhalt::t;
-    if !c.feature("privat") { ui.text(t("ui.features.ist_aus"), x0() + 20.0, Y0 + 40.0, 16.0, Theme::text2()); return; } // roh
+    if !c.feature("privat") { ui.text(t("ui.features.ist_aus"), x0() + 20.0, seite_oben() + 40.0, 16.0, Theme::text2()); return; } // roh
     tabs(ui, v, &[t("ui.privat.reiter.alltag"), t("ui.privat.reiter.mehr")]);
     if v.tab == 1 { return mehr_seite(ui, v, c); }
     let w3 = (cbreite() - 24.0) / 3.0;
-    let h = hoehe() - Y0 - 16.0;
+    let h = hoehe() - seite_oben() - 16.0;
     let spalte = |k: usize| x0() + 4.0 + k as f32 * (w3 + 12.0);
     // stress
-    let r = Rect::new(spalte(0), Y0, w3, h * 0.55);
+    let r = Rect::new(spalte(0), seite_oben(), w3, h * 0.55);
     let s = c.privat.stress;
     let farbe = if s >= 70.0 { Theme::problem() } else if s >= 45.0 { Theme::achtung() } else { Theme::gut() };
     ui.card_titled(r, t("ui.privat.stress"), farbe);
@@ -31,7 +31,7 @@ pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         y += 24.0;
     }
     // the account
-    let r = Rect::new(spalte(0), Y0 + h * 0.55 + 12.0, w3, h * 0.45 - 12.0);
+    let r = Rect::new(spalte(0), seite_oben() + h * 0.55 + 12.0, w3, h * 0.45 - 12.0);
     ui.card_titled(r, t("ui.privat.konto"), Theme::gold());
     ui.title(&money(c.mgr_money), r.x + 18.0, r.y + 96.0, 34.0, Theme::text());
     if let Some(a) = c.privat.auszuege.last() {
@@ -40,7 +40,7 @@ pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for (n, w, f) in zeilen { ui.text(n, r.x + 18.0, y, 14.0, Theme::text2()); ui.text_right(&money(w), r.x + r.w - 18.0, y, 14.0, f); y += 22.0; }
     } else { ui.text(t("ui.privat.noch_kein_auszug"), r.x + 18.0, r.y + 130.0, 14.0, Theme::text2()); }
     // home and lifestyle
-    let r = Rect::new(spalte(1), Y0, w3, h * 0.55);
+    let r = Rect::new(spalte(1), seite_oben(), w3, h * 0.55);
     ui.card_titled(r, t("ui.privat.wohnen"), Theme::akzent());
     let ort = c.world.clubs[c.privat.wohnort.min(c.world.clubs.len() - 1)].name.clone();
     let art = t(&format!("ui.privat.wohnung.{}", c.privat.wohnung.clamp(1, 3)));
@@ -64,7 +64,7 @@ pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let Some(k) = ui.segment(Rect::new(r.x + 18.0, r.y + 248.0, r.w - 36.0, 34.0), &refs, c.privat.lebensstil.saturating_sub(1) as usize) { c.privat.lebensstil = k as u8 + 1; }
     ui.text(&ui.fit(t(&format!("ui.privat.stil.{}", c.privat.lebensstil.clamp(1, 5))), 13.0, r.w - 36.0), r.x + 18.0, r.y + 302.0, 13.0, Theme::text2());
     // family
-    let r = Rect::new(spalte(1), Y0 + h * 0.55 + 12.0, w3, h * 0.45 - 12.0);
+    let r = Rect::new(spalte(1), seite_oben() + h * 0.55 + 12.0, w3, h * 0.45 - 12.0);
     ui.card_titled(r, t("ui.privat.familie"), hex(0xdb2777));
     if c.privat.partner.is_empty() { ui.text(t("ui.privat.single"), r.x + 18.0, r.y + 70.0, 15.0, Theme::text2()); } else {
         ui.avatar(r.x + 40.0, r.y + 84.0, 22.0, &c.privat.partner.clone());
@@ -76,7 +76,7 @@ pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for (n, seit) in &c.privat.kinder { ui.text(&crate::tf!("ui.privat.kind", n, (c.abs().saturating_sub(*seit)) / 365), r.x + 18.0, y, 14.0, Theme::text()); y += 22.0; }
     }
     // calendar
-    let r = Rect::new(spalte(2), Y0, w3, h);
+    let r = Rect::new(spalte(2), seite_oben(), w3, h);
     ui.card_titled(r, t("ui.privat.kalender"), Theme::gut());
     ui.text(&ui.fit(t("ui.privat.kalender_hinweis"), 13.0, r.w - 36.0), r.x + 18.0, r.y + 62.0, 13.0, Theme::text2());
     let mut y = r.y + 92.0;
@@ -109,11 +109,11 @@ pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 fn mehr_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::inhalt::t;
     let w3 = (cbreite() - 24.0) / 3.0;
-    let h = hoehe() - Y0 - 16.0;
+    let h = hoehe() - seite_oben() - 16.0;
     let spalte = |k: usize| x0() + 4.0 + k as f32 * (w3 + 12.0);
     let kosten = |k: &str, i: usize| crate::regeln::wert("privat", &format!("block2.{k}")).as_array().and_then(|a| a.get(i)).and_then(|x| x.as_f64()).unwrap_or(0.0);
     // car
-    let r = Rect::new(spalte(0), Y0, w3, h * 0.5 - 6.0);
+    let r = Rect::new(spalte(0), seite_oben(), w3, h * 0.5 - 6.0);
     ui.card_titled(r, t("ui.privat.auto"), Theme::akzent());
     let autos: Vec<&str> = (0..4).map(|k| t(&format!("ui.privat.auto.{k}"))).collect();
     if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 60.0, r.w - 32.0, 34.0), &autos, c.privat.auto as usize) { c.privat.auto = k as u8; }
@@ -121,13 +121,13 @@ fn mehr_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if ui.button(Rect::new(r.x + 16.0, r.y + 130.0, r.w - 32.0, 34.0), t("ui.privat.motorrad"), c.privat.motorrad) { c.privat.motorrad = !c.privat.motorrad; }
     ui.paragraph(t("ui.privat.auto_hinweis"), r.x + 16.0, r.y + 190.0, 13.0, r.w - 32.0, Theme::text2());
     // flights
-    let r = Rect::new(spalte(0), Y0 + h * 0.5 + 6.0, w3, h * 0.5 - 6.0);
+    let r = Rect::new(spalte(0), seite_oben() + h * 0.5 + 6.0, w3, h * 0.5 - 6.0);
     ui.card_titled(r, t("ui.privat.reisen"), Theme::gold());
     let fl: Vec<&str> = (0..3).map(|k| t(&format!("ui.privat.flug.{k}"))).collect();
     if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 60.0, r.w - 32.0, 34.0), &fl, c.privat.flug as usize) { c.privat.flug = k as u8; }
     ui.paragraph(&crate::tf!("ui.privat.flug_hinweis", money(kosten("flug_kosten", c.privat.flug as usize)), format!("{:.0}", kosten("flug_stress", c.privat.flug as usize))), r.x + 16.0, r.y + 120.0, 14.0, r.w - 32.0, Theme::text2());
     // staff
-    let r = Rect::new(spalte(1), Y0, w3, h * 0.5 - 6.0);
+    let r = Rect::new(spalte(1), seite_oben(), w3, h * 0.5 - 6.0);
     ui.card_titled(r, t("ui.privat.personal"), Theme::gut());
     for k in 0..3 {
         let b = Rect::new(r.x + 16.0, r.y + 60.0 + k as f32 * 44.0, r.w - 32.0, 36.0);
@@ -136,7 +136,7 @@ fn mehr_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     ui.paragraph(t("ui.privat.personal_hinweis"), r.x + 16.0, r.y + 210.0, 13.0, r.w - 32.0, Theme::text2());
     // sponsors
-    let r = Rect::new(spalte(1), Y0 + h * 0.5 + 6.0, w3, h * 0.5 - 6.0);
+    let r = Rect::new(spalte(1), seite_oben() + h * 0.5 + 6.0, w3, h * 0.5 - 6.0);
     ui.card_titled(r, t("ui.privat.sponsoren"), hex(0xa78bfa));
     if c.privat.sponsoren.is_empty() { ui.paragraph(&crate::tf!("ui.privat.sponsoren_leer", format!("{:.0}", c.mgr_rep)), r.x + 16.0, r.y + 64.0, 14.0, r.w - 32.0, Theme::text2()); }
     for (k, (n, b, bis)) in c.privat.sponsoren.iter().enumerate() {
@@ -145,7 +145,7 @@ fn mehr_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_right(&format!("{} · {}", crate::tf!("ui.privat.im_monat", money(*b)), crate::tf!("ui.privat.bis", crate::date::short(c.world.season, c.world.day + bis.saturating_sub(c.abs())))), r.x + r.w - 16.0, y, 13.0, Theme::text2());
     }
     // languages
-    let r = Rect::new(spalte(2), Y0, w3, h);
+    let r = Rect::new(spalte(2), seite_oben(), w3, h);
     ui.card_titled(r, t("ui.privat.sprachen"), hex(0x0d9488));
     let mut y = r.y + 70.0;
     for code in &c.privat.sprachen { ui.text_semi(t(&format!("ui.sprache.{code}")), r.x + 16.0, y, 16.0, Theme::text()); y += 28.0; }

@@ -14,6 +14,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("assistent"), include_str!("../assets/regeln/regeln.toml")),
     (crate::id("akademie"), include_str!("../assets/regeln/akademie.toml")),
     (crate::id("jugend"), include_str!("../assets/regeln/jugend.toml")),
+    ("nachwuchs", include_str!("../assets/regeln/nachwuchs.toml")), // roh
     (crate::id("jugendakademie"), include_str!("../assets/regeln/jugendakademie.toml")),
     (crate::id("positionsrollen"), include_str!("../assets/regeln/positionsrollen.toml")),
     (crate::id("statistik"), include_str!("../assets/regeln/statistik.toml")),
@@ -43,6 +44,7 @@ const DATEIEN: &[(&str, &str)] = &[
     ("anstoss", include_str!("../assets/regeln/anstoss.toml")), // roh
     ("kalender", include_str!("../assets/regeln/kalender.toml")), // roh
     (crate::id("farm"), include_str!("../assets/regeln/farm.toml")),
+    (crate::id("belastung"), include_str!("../assets/regeln/belastung.toml")),
     (crate::id("medizin"), include_str!("../assets/regeln/medizin.toml")),
     (crate::id("praemien"), include_str!("../assets/regeln/praemien.toml")),
     (crate::id("spieltag"), include_str!("../assets/regeln/spieltag.toml")),
@@ -61,6 +63,7 @@ const DATEIEN: &[(&str, &str)] = &[
     ("kaderschutz", include_str!("../assets/regeln/kaderschutz.toml")), // roh
     ("weltgeschehen", include_str!("../assets/regeln/weltgeschehen.toml")), // roh
     (crate::id("vorbereitung"), include_str!("../assets/regeln/vorbereitung.toml")),
+    (crate::id("touren"), include_str!("../assets/regeln/touren.toml")),
     (crate::id("turniere"), include_str!("../assets/regeln/turniere.toml")),
     (crate::id("berater"), include_str!("../assets/regeln/berater.toml")),
     (crate::id("trainingslager"), include_str!("../assets/regeln/trainingslager.toml")),

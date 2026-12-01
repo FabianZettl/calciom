@@ -4,7 +4,7 @@ use super::*;
 pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
     tabs(ui, v, &[crate::inhalt::t("gl.kz.verletzte"), crate::inhalt::t("vorschau.belastung")]);
     let mut sq = c.squad();
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     if v.tab == 0 {
         sq.retain(|&p| c.world.players[p].inj > 0);
@@ -64,7 +64,7 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let col = if pl.fit >= 80.0 { Theme::gut() } else if pl.fit >= 60.0 { Theme::achtung() } else { Theme::problem() };
             ui.bar(area.x + 320.0, y + 10.0, 400.0, 10.0, pl.fit / 100.0, col);
             ui.text(&format!("{:.0} %", pl.fit), area.x + 730.0, y + 20.0, 16.0, col);
-            ui.text(if pl.fit < 60.0 { crate::inhalt::t("ui.pages.pause_empfohlen") } else if pl.fit < 80.0 { crate::inhalt::t("ui.wort.belastet") } else { crate::inhalt::t("ui.wort.frisch") }, area.x + 820.0, y + 20.0, 16.0, Theme::text2());
+            ui.text(if c.world.schont(p) && pl.inj == 0 { crate::inhalt::t("ui.bl.schonen") } else if c.world.belastung_an(crate::belastung::DICHTE) && pl.profil.beine >= crate::regeln::f("belastung", "dichte.hinweis_ab") { crate::inhalt::t("ui.bl.viele_spiele") } else if pl.fit < 60.0 { crate::inhalt::t("ui.pages.pause_empfohlen") } else if pl.fit < 80.0 { crate::inhalt::t("ui.wort.belastet") } else { crate::inhalt::t("ui.wort.frisch") }, area.x + 820.0, y + 20.0, 16.0, Theme::text2());
             // strain light: colour and the biggest driver (medizin.py ampel)
             let (_, farbe, treiber) = c.ampel_von(p);
             let fc = [Theme::gut(), Theme::achtung(), Theme::problem()][farbe as usize];

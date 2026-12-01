@@ -23,12 +23,17 @@ pub const MARKE_GRUEN_HELL: u32 = 0x146b43;
 pub const MARKE_TIEFGRUEN: u32 = 0x0e3b2a;
 pub const MARKE_GOLD: u32 = 0xd9a441;
 fn pick(dark: u32, light: u32) -> Color { hex(if Theme::dark() { dark } else { light }) }
-thread_local! { static SEITE: std::cell::Cell<Option<[Color; 2]>> = const { std::cell::Cell::new(None) }; }
+/// The colours of a competition while its page or card is drawn: ground, card; card head from left to right; rows in turn; own row; accent.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Stil { pub farben: [Color; 2], pub verlauf: [Color; 2], pub zeilen: [Color; 2], pub eigen: Color, pub akzent: Color, pub schraeg: bool }
+thread_local! { static SEITE: std::cell::Cell<Option<Stil>> = const { std::cell::Cell::new(None) }; }
 /// A competition page's own ground and card colour (Fabian 30.11.), always dark; None: the app's theme again.
-pub fn seite_setzen(f: Option<[Color; 2]>) { SEITE.with(|s| s.set(f)); }
+/// Returns the colours used before, to go back to them after a single card.
+pub fn seite_setzen(f: Option<Stil>) -> Option<Stil> { SEITE.with(|s| s.replace(f)) }
+pub fn seite_stil() -> Option<Stil> { SEITE.with(|s| s.get()) }
 /// The page's colour `i` (0 ground, 1 card), lightened by `hell` (0..1); without one the app's own.
 fn seite(i: usize, hell: f32, sonst: Color) -> Color {
-    SEITE.with(|s| s.get()).map_or(sonst, |f| { let m = |x: f32| x + (1.0 - x) * hell; Color::new(m(f[i].r), m(f[i].g), m(f[i].b), 1.0) })
+    SEITE.with(|s| s.get()).map_or(sonst, |f| { let f = f.farben; let m = |x: f32| x + (1.0 - x) * hell; Color::new(m(f[i].r), m(f[i].g), m(f[i].b), 1.0) })
 }
 fn lum(c: Color) -> f32 {
     let f = |x: f32| if x <= 0.03928 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) };
@@ -129,19 +134,31 @@ pub struct Theme;
 impl Theme {
     pub fn set(dark: bool, club: u32, area: u32) { DARK.with(|d| d.set(dark)); CLUB.with(|c| c.set(club)); AREA.with(|a| a.set(area)); }
     pub fn dark() -> bool { DARK.with(|d| d.get()) || SEITE.with(|s| s.get().is_some()) }
-    pub fn grund() -> Color { seite(0, 0.0, pick(0x0d1310, 0xf3eee3)) }
-    pub fn grund_tief() -> Color { seite(0, 0.0, pick(0x090d0b, 0xebe4d6)) }
-    pub fn flaeche() -> Color { seite(1, 0.0, pick(0x141c18, 0xfffdf8)) }
-    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1b2520, 0xf9f6ef)) }
-    pub fn ueberlagerung() -> Color { seite(1, 0.12, pick(0x26332c, 0xece5d6)) }
-    pub fn linie() -> Color { seite(1, 0.12, pick(0x26332c, 0xe0d8c8)) }
+    pub fn grund() -> Color { seite(0, 0.0, pick(0x0d1310, 0xe9eef5)) }
+    pub fn grund_tief() -> Color { seite(0, 0.0, pick(0x090d0b, 0xdfe6ef)) }
+    pub fn flaeche() -> Color { seite(1, 0.0, pick(0x141c18, 0xffffff)) }
+    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1b2520, 0xf2f5f9)) }
+    pub fn ueberlagerung() -> Color { seite(1, 0.12, pick(0x26332c, 0xe3e9f1)) }
+    pub fn linie() -> Color { seite(1, 0.12, pick(0x26332c, 0xd3dce7)) }
     pub fn text() -> Color { pick(0xeef3ef, 0x0d1310) }
     pub fn text2() -> Color { pick(0x9aa6b8, 0x5d6676) }
     pub fn gedaempft() -> Color { pick(0x8a95a6, 0x5f6673) }
     /// The accent, made readable on the current background: at least 3:1 against it (buttons, bars, markings).
     pub fn akzent() -> Color {
+        if let Some(s) = seite_stil() { return lesbar(s.akzent, s.farben[1], 4.0); }
         let a = AKZENT.with(|a| a.get());
         lesbar(hex(if a == MARKE_GRUEN && !Theme::dark() { MARKE_GRUEN_HELL } else { a }), Theme::grund(), 3.0)
+    }
+    /// Frame and ground of a chosen tab or pill: the club's, on a competition page its accent.
+    pub fn wahl() -> Color { if seite_stil().is_some() { Theme::akzent() } else { Theme::verein() } }
+    pub fn wahl_grund() -> Color { if seite_stil().is_some() { let (a, f) = (Theme::akzent(), Theme::flaeche()); Color::new(a.r * 0.25 + f.r * 0.75, a.g * 0.25 + f.g * 0.75, a.b * 0.25 + f.b * 0.75, 1.0) } else if Theme::dark() { Theme::verein_tief() } else { Theme::verein_weich() } }
+    /// The accent under the mouse, a little towards the ground.
+    pub fn akzent_hell() -> Color { let (a, g) = (Theme::akzent(), Theme::flaeche()); Color::new(a.r * 0.85 + g.r * 0.15, a.g * 0.85 + g.g * 0.15, a.b * 0.85 + g.b * 0.15, 1.0) }
+    /// The colour mark of a card (Fabian 01.12.: one look): only good, warning, problem and a club's colour mean
+    /// something; every decorative colour becomes the accent.
+    pub fn marke(edge: Color) -> Color {
+        let deko = [Theme::gold(), Theme::bereich(), hex(0xa78bfa), hex(0xfb923c), hex(0xdb2777), hex(0x0d9488), hex(0x94a3b8), hex(0x38bdf8)];
+        if deko.contains(&edge) { Theme::akzent() } else { edge }
     }
     /// Text on the accent: white or near black, whichever reads better (at least 4.5:1).
     pub fn auf_akzent() -> Color { on(Theme::akzent()) }
@@ -166,8 +183,10 @@ impl Theme {
     pub fn stufe(v: f32) -> Color {
         if v >= 80.0 { Theme::gut() } else if v >= 70.0 { hex(0xF2C230) } else { hex(0xF28C38) }
     }
+    /// Colour of a position's part of the team; takes the code ("CB") or the label shown on screen ("IV").
     pub fn teil(pos: &str) -> Color {
-        match crate::world::part_of(pos) {
+        let code = crate::pesdb::POS.into_iter().find(|p| crate::world::pos_de(p) == pos).unwrap_or(pos);
+        match crate::world::part_of(code) {
             0 => hex(0xa78bfa),
             1 => hex(0x3b82f6),
             2 => hex(0x14b8a6),
@@ -279,7 +298,7 @@ impl Ui {
     pub fn begin(&mut self) {
         self.foto_budget.set(6);
         clip_setzen(None);
-        seite_setzen(None);
+        let _ = seite_setzen(None);
         self.rahmen.borrow_mut().clear();
         self.foto_orte.borrow_mut().clear();
         self.wappen_orte.borrow_mut().clear();
@@ -429,9 +448,11 @@ impl Ui {
     /// Karte (guide §6): round corners, 1 px line, soft shadow.
     /// A tile drawn without `card` (blocks of a message, chips): its texts are kept inside it like a card's.
     pub fn rahmen(&self, r: Rect) { self.rahmen.borrow_mut().push(r); }
+    /// Before drawing a picture between two frames: the last frame's frames and clip no longer hold its texts.
+    pub fn bild_beginnen(&self) { self.rahmen.borrow_mut().clear(); clip_setzen(None); }
     /// text_passend for every text (Nachbesserung 22.11.): a text that would run over the right edge of its card or tile
     /// first gets smaller (down to 80 %), then is cut with „…“; hovering it shows it whole. Returns the text and size to draw.
-    fn im_rahmen(&self, s: &str, x: f32, y: f32, size: f32, mess: &dyn Fn(&str, f32) -> f32) -> (String, f32) {
+    pub fn im_rahmen(&self, s: &str, x: f32, y: f32, size: f32, mess: &dyn Fn(&str, f32) -> f32) -> (String, f32) {
         let r = self.rahmen.borrow().iter().copied().filter(|r| r.contains(vec2(x + 1.0, y - size * 0.4))).min_by(|a, b| (a.w * a.h).partial_cmp(&(b.w * b.h)).unwrap());
         let w = mess(s, size);
         if pruefung_an() { pruefung_text(s, x, y, w); }
@@ -450,9 +471,9 @@ impl Ui {
     }
     pub fn card(&self, r: Rect) {
         self.rahmen(r);
-        rrect(r.x, r.y + 4.0, r.w, r.h, 15.0, Theme::schatten());
-        rrect(r.x, r.y, r.w, r.h, 15.0, Theme::linie());
-        rrect(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0, 14.0, Theme::flaeche());
+        rrect(r.x, r.y + 3.0, r.w, r.h, 12.0, Theme::schatten());
+        rrect(r.x, r.y, r.w, r.h, 12.0, Theme::linie());
+        rrect(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0, 11.0, Theme::flaeche());
     }
     /// Karte mit farbigem Kopf (guide §3.2): the head carries the area colour of the page.
     /// Verlaufskurve (Teil 3): the values as a line with the last point marked, faint guide lines and the range on the left.
@@ -479,12 +500,37 @@ impl Ui {
     }
     pub fn card_titled(&self, r: Rect, title: &str, edge: Color) {
         self.card(r);
-        let c = if edge == Theme::akzent() { Theme::bereich() } else { edge };
-        rrect(r.x + 1.0, r.y + 1.0, r.w - 2.0, 34.0, 14.0, c);
-        draw_rectangle(r.x + 1.0, r.y + 20.0, r.w - 2.0, 15.0, c);
-        self.title(&title.to_uppercase(), r.x + 16.0, r.y + 26.0, 19.0, on(c));
+        // on a competition's page the head carries its colour, everywhere else a mark beside the title is enough
+        if let Some(f) = seite_stil() {
+            rrect(r.x + 1.0, r.y + 1.0, r.w - 2.0, 34.0, 11.0, f.verlauf[0]);
+            if f.schraeg {
+                // TV look: the title on a slanted plate, the rest in the second colour
+                let k = r.x + r.w * 0.8;
+                draw_rectangle(r.x + 12.0, r.y + 1.0, r.w - 24.0, 34.0, f.verlauf[1]);
+                draw_rectangle(r.x + 12.0, r.y + 1.0, k - r.x - 12.0, 34.0, f.verlauf[0]);
+                draw_triangle(vec2(k, r.y + 1.0), vec2(k + 18.0, r.y + 1.0), vec2(k, r.y + 35.0), f.verlauf[0]);
+            } else { gradient_h(r.x + 12.0, r.y + 1.0, r.w - 24.0, 34.0, f.verlauf[0], f.verlauf[1]); }
+            rrect(r.x + r.w - 25.0, r.y + 1.0, 24.0, 34.0, 11.0, f.verlauf[1]);
+            draw_rectangle(r.x + 1.0, r.y + 20.0, 12.0, 15.0, f.verlauf[0]);
+            draw_rectangle(r.x + r.w - 13.0, r.y + 20.0, 12.0, 15.0, f.verlauf[1]);
+            let (t, w) = (title.to_uppercase(), r.w * if f.schraeg { 0.8 } else { 1.0 } - 24.0);
+            let g = (19.0 * w / self.measure_title(&t, 19.0).max(1.0)).clamp(12.0, 19.0);
+            self.title(&self.fit(&t, g, w), r.x + 16.0, r.y + 26.0, g, on(f.verlauf[0]));
+            return;
+        }
+        rrect(r.x + 14.0, r.y + 10.0, 5.0, 18.0, 2.5, lesbar(Theme::marke(edge), Theme::flaeche(), 1.6));
+        self.title(&title.to_uppercase(), r.x + 27.0, r.y + 26.0, 19.0, Theme::text());
+        draw_rectangle(r.x + 1.0, r.y + 35.0, r.w - 2.0, 1.0, Theme::linie());
     }
 
+    /// The ground of row `i` in a list: in a competition's colours its rows in turn and the own row, elsewhere only the
+    /// own row tinted. Returns the colours for text and secondary text on it.
+    pub fn zeile(&self, r: Rect, i: usize, eigen: bool) -> (Color, Color) {
+        match seite_stil() {
+            Some(s) => { let g = if eigen { s.eigen } else { s.zeilen[i % 2] }; draw_rectangle(r.x, r.y, r.w, r.h, g); (on(g), alpha(on(g), 0.75)) }
+            None => { if eigen { rrect(r.x, r.y, r.w, r.h, 5.0, alpha(Theme::akzent(), 0.16)); } (Theme::text(), Theme::text2()) }
+        }
+    }
     /// Hauptknopf (primary) or Zweitknopf (outline) – guide §6.
     pub fn button(&mut self, r: Rect, label: &str, primary: bool) -> bool {
         let h = self.hover(r);
@@ -496,7 +542,7 @@ impl Ui {
         let label = label.as_str();
         if primary {
             rrect(r.x, r.y + 3.0, r.w, r.h, 10.0, alpha(Theme::akzent(), 0.25));
-            rrect(r.x, r.y + off, r.w, r.h, 10.0, if h { hex(0x6fd0fa) } else { Theme::akzent() });
+            rrect(r.x, r.y + off, r.w, r.h, 10.0, if h { Theme::akzent_hell() } else { Theme::akzent() });
             self.text_center(label, r.x + r.w / 2.0, r.y + r.h / 2.0 + size * 0.35 + off, size, Theme::auf_akzent());
         } else {
             rrect(r.x, r.y + off, r.w, r.h, 10.0, if h { alpha(Theme::akzent(), 0.6) } else { Theme::linie() });
@@ -509,7 +555,7 @@ impl Ui {
     pub fn button_gold(&mut self, r: Rect, label: &str) -> bool {
         let h = self.hover(r);
         rrect(r.x, r.y + 4.0, r.w, r.h, 10.0, alpha(Theme::akzent(), 0.3));
-        rrect(r.x, r.y, r.w, r.h, 10.0, if h { hex(0x6fd0fa) } else { Theme::akzent() });
+        rrect(r.x, r.y, r.w, r.h, 10.0, if h { Theme::akzent_hell() } else { Theme::akzent() });
         let size = (r.h * 0.48).clamp(14.0, 24.0);
         let t = label.to_uppercase();
         let w = self.measure_title(&t, size);
@@ -526,8 +572,8 @@ impl Ui {
             let h = self.hover(cell);
             let rad = r.h / 2.0;
             if i == sel {
-                rrect(cell.x, cell.y, cell.w, cell.h, rad, Theme::verein());
-                rrect(cell.x + 2.0, cell.y + 2.0, cell.w - 4.0, cell.h - 4.0, rad - 2.0, if Theme::dark() { Theme::verein_tief() } else { Theme::verein_weich() });
+                rrect(cell.x, cell.y, cell.w, cell.h, rad, Theme::wahl());
+                rrect(cell.x + 2.0, cell.y + 2.0, cell.w - 4.0, cell.h - 4.0, rad - 2.0, if Theme::dark() { Theme::wahl_grund() } else { Theme::wahl_grund() });
             } else {
                 rrect(cell.x, cell.y, cell.w, cell.h, rad, Theme::linie());
                 rrect(cell.x + 1.0, cell.y + 1.0, cell.w - 2.0, cell.h - 2.0, rad - 1.0, if h { Theme::erhoehung() } else { Theme::flaeche() });
@@ -571,7 +617,9 @@ impl Ui {
         let w = self.measure_semi(pos, 13.0) + 10.0;
         rrect(x, y - 9.0, w, 18.0, 4.0, alpha(c, 0.15));
         rrect_line(x, y - 9.0, w, 18.0, 4.0, alpha(c, 0.7));
-        self.text_semi(pos, x + 5.0, y + 4.5, 13.0, c);
+        let f = Theme::flaeche();
+        let m = |a: f32, b: f32| a * 0.85 + b * 0.15;
+        self.text_semi(pos, x + 5.0, y + 4.5, 13.0, lesbar(c, Color::new(m(f.r, c.r), m(f.g, c.g), m(f.b, c.b), 1.0), 4.5));
     }
     pub fn bar(&self, x: f32, y: f32, w: f32, h: f32, t: f32, c: Color) {
         rrect(x, y, w, h, h / 2.0, Theme::ueberlagerung());
@@ -584,38 +632,6 @@ impl Ui {
         draw_rectangle(r.x, r.y + r.h - 4.0, r.w, 4.0, Theme::verein());
         self.title(title, r.x + 20.0, r.y + 36.0, 30.0, hex(0xffffff));
         self.text(sub, r.x + 20.0, r.y + r.h - 14.0, 18.0, hex(0xd8dde6));
-    }
-    /// Bühnen-Banner (guide §2): club gradient, Überzeile, huge italic title, one sentence, 4 px edge, jersey row.
-    pub fn stage(&self, r: Rect, over: &str, title: &str, question: &str) {
-        rrect(r.x, r.y, r.w, r.h, 15.0, Theme::verein_tief());
-        self.rahmen(r);
-        self.rahmen(Rect::new(r.x, r.y, r.w - 390.0, r.h));
-        gradient_h(r.x + r.w * 0.45, r.y, r.w * 0.55 - 15.0, r.h - 4.0, alpha(Theme::verein(), 0.0), alpha(Theme::verein(), 0.55));
-        draw_rectangle(r.x + 15.0, r.y + r.h - 4.0, r.w - 30.0, 4.0, Theme::verein());
-        for i in 0..5 {
-            let x = r.x + r.w - 380.0 + i as f32 * 72.0;
-            let lift = if i % 2 == 0 { 0.0 } else { 10.0 };
-            self.jersey(x, r.y + r.h * 0.55 + lift, 52.0, if i == 2 { hex(0xffffff) } else { Theme::verein() }, &format!("{}", [7, 10, 1, 9, 4][i]));
-        }
-        self.text_semi(&over.to_uppercase(), r.x + 26.0, r.y + 30.0, 15.0, alpha(hex(0xffffff), 0.75));
-        self.title(&title.to_uppercase(), r.x + 24.0, r.y + 82.0, 54.0, hex(0xffffff));
-        self.text(question, r.x + 26.0, r.y + 112.0, 19.0, hex(0xe6eaf0));
-    }
-    /// Trikot (guide §6): jersey outline in a colour, number or position on it.
-    pub fn jersey(&self, cx: f32, cy: f32, size: f32, c: Color, label: &str) {
-        let s = size / 2.0;
-        let dark = Color::new(c.r * 0.7, c.g * 0.7, c.b * 0.7, 1.0);
-        // sleeves
-        draw_triangle(vec2(cx - s * 0.55, cy - s * 0.85), vec2(cx - s, cy - s * 0.35), vec2(cx - s * 0.55, cy - s * 0.05), dark);
-        draw_triangle(vec2(cx + s * 0.55, cy - s * 0.85), vec2(cx + s, cy - s * 0.35), vec2(cx + s * 0.55, cy - s * 0.05), dark);
-        draw_triangle(vec2(cx - s, cy - s * 0.35), vec2(cx - s * 0.78, cy - s * 0.1), vec2(cx - s * 0.55, cy - s * 0.05), dark);
-        draw_triangle(vec2(cx + s, cy - s * 0.35), vec2(cx + s * 0.78, cy - s * 0.1), vec2(cx + s * 0.55, cy - s * 0.05), dark);
-        // body
-        draw_rectangle(cx - s * 0.55, cy - s * 0.85, s * 1.1, s * 1.75, c);
-        draw_triangle(vec2(cx - s * 0.2, cy - s * 0.85), vec2(cx + s * 0.2, cy - s * 0.85), vec2(cx, cy - s * 0.6), dark);
-        let fs = (size * 0.38).max(10.0);
-        let w = measure_text(label, Some(&self.head), fs as u16, 1.0).width;
-        self.title(label, cx - w / 2.0, cy + fs * 0.45, fs, on(c));
     }
     /// Stimmungs-Smiley: mouth up / straight / down, coloured good / middle / bad.
     pub fn smiley(&self, cx: f32, cy: f32, r: f32, mood: f32) {
@@ -1001,7 +1017,10 @@ impl Ui {
 /// Virtual units per window pixel: the width 1400 fills the window; only below the minimum height (very wide windows)
 /// the layout keeps 760 and extra width stays on the right.
 /// Physical pixels per layout unit (the camera scales units to the window; with high DPI the framebuffer is bigger).
-pub fn px_je_einheit() -> f32 { screen_dpi_scale() / view_scale() }
+thread_local! { static BILD: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) }; }
+/// Text is rasterised for a picture with `px` pixels per unit (None: for the window again).
+pub fn bild_dichte(px: Option<f32>) { BILD.with(|b| b.set(px)); }
+pub fn px_je_einheit() -> f32 { BILD.with(|b| b.get()).unwrap_or_else(|| screen_dpi_scale() / view_scale()) }
 /// Text rasterised at its size on screen and scaled back to units, instead of rasterised at the unit size and
 /// stretched by the camera (user feedback 25.11.: blurry UI, at 1080p every glyph was scaled by 1.08 and filtered).
 pub fn scharf(g: f32) -> (u16, f32) {
@@ -1097,6 +1116,14 @@ mod farb_tests {
         assert!(matches!(super::zeichen("normal – €"), std::borrow::Cow::Borrowed(_)));
     }
     use super::*;
+
+    /// Fabian 01.12.: every German label was drawn in the attack's red, only the codes had their colour.
+    #[test]
+    fn positionsfarbe_auch_fuer_anzeige() {
+        for p in crate::pesdb::POS { assert_eq!(Theme::teil(p), Theme::teil(crate::world::pos_de(p)), "{p}"); }
+        assert_ne!(Theme::teil("IV"), Theme::teil("ST")); // roh
+        assert_ne!(Theme::teil("TW"), Theme::teil("OM")); // roh
+    }
 
     fn bild(px: &[(u8, u8, u8, u8)], n: usize) -> Vec<u8> { px.iter().flat_map(|&(r, g, b, a)| std::iter::repeat([r, g, b, a]).take(n)).flatten().collect() }
 

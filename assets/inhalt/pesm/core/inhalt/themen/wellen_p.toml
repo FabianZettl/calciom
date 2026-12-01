@@ -8,7 +8,7 @@ kanal = "persoenlich"
 dringlichkeit = 1
 sperre_tage = 28
 haeufigkeit = 0.4
-wenn = ["sorge:feinde,spielzeit", "moral<60"]
+wenn = ["rivale>=1", "moral<60"]
 eroeffnung = [
   { id = "e1" },
   { id = "e2" },

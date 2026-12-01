@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 fn f(k: &str) -> f32 { crate::regeln::f("vorbereitung", k) }
 fn t(k: &str) -> &'static str { crate::inhalt::t(k) }
 
-/// A date of the preparation: a friendly (art 0) or a trip with a tournament (art 1, `turnier` = its id).
+/// A date of the preparation: a friendly (art 0), a trip with a tournament (art 1, `turnier` = its id) or the span of
+/// an invitation tournament or tour (art 3, touren.rs).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(default)]
 pub struct Termin {
@@ -27,6 +28,8 @@ pub struct Termin {
     pub tage: u32,
     /// What happened in the camp, for its report.
     pub bericht: Vec<String>,
+    /// The round in a tournament of touren.rs (`turnier` = its id): 20 semi-final, 21 third place, 34 final.
+    pub stufe: u8,
 }
 
 /// The tournaments and trips of turniere.toml.
@@ -118,7 +121,7 @@ impl Career {
         for i in 0..self.termine.len() {
             let tm = self.termine[i].clone();
             if tm.art == 2 { if tm.ergebnis.is_none() && d >= tm.tag && d < tm.tag + tm.tage { self.lager_tag(i); } continue; }
-            if tm.tag != d || tm.ergebnis.is_some() { continue; }
+            if tm.tag != d || tm.ergebnis.is_some() || tm.art == 3 { continue; }
             if tm.art == 0 {
                 if tm.selbst {
                     // played in FL27 as a matchday: its booked result goes into the calendar
@@ -169,6 +172,7 @@ impl Career {
                 self.msg(0, &name, &tx, &crate::tf!("ui.vorb.reise_text", region, money(antritt)), Action::None);
             }
         }
+        self.touren_tag();
     }
     /// The breaks of the season in which other clubs ask for friendlies: (first day, last day, international break).
     fn pausen(&self) -> Vec<(u32, u32, bool)> {
@@ -341,7 +345,7 @@ impl Career {
         let Some(i) = self.lager_laeuft() else { return Err(t("ui.lager.keins").into()) };
         let ende = self.termine[i].tag + self.termine[i].tage;
         while self.world.day < ende {
-            for k in 0..self.inbox.len() { if !self.inbox[k].done && matches!(&self.inbox[k].action, Action::Wahl { art, .. } if art.starts_with("lager:")) { self.answer(k, true, 0); } }
+            for k in 0..self.inbox.len() { if k < self.inbox.len() && !self.inbox[k].done && matches!(&self.inbox[k].action, Action::Wahl { art, .. } if art.starts_with("lager:")) { self.answer(k, true, 0); } }
             if self.today_match().is_some() { break; }
             self.end_day()?;
         }
@@ -428,18 +432,20 @@ impl Career {
         let Some(tm) = self.termine.get(i).cloned() else { return };
         if tm.art != 0 || tm.ergebnis.is_some() { return; }
         let own = self.own;
-        let ci = match self.world.cups.iter().position(|c| c.kind == 6) {
+        // a tournament (touren.rs) has its own competition with its name, the rest are "friendlies"
+        let key = if tm.turnier.is_empty() { String::new() } else { format!("tour:{}", tm.turnier) };
+        let ci = match self.world.cups.iter().position(|c| c.kind == 6 && c.key == key) {
             Some(ci) => ci,
             None => {
                 let land = crate::cups::country(&self.world.leagues[self.league()]).unwrap_or_default();
-                self.world.cups.push(crate::cups::Cup { name: t("ui.vorb.testspiele_wettbewerb").into(), key: String::new(), kind: 6, country: land, teams: vec![own], fx: vec![], stage: 0, alive: vec![], winner: None, days: vec![], lauf: None });
+                self.world.cups.push(crate::cups::Cup { name: if key.is_empty() { t("ui.vorb.testspiele_wettbewerb") } else { crate::touren::name(&tm.turnier) }.into(), key, kind: 6, country: land, teams: vec![own], fx: vec![], stage: 0, alive: vec![], winner: None, days: vec![], lauf: None });
                 self.world.cups.len() - 1
             }
         };
         let cup = &mut self.world.cups[ci];
         cup.fx.retain(|x| !(x.f.day == tm.tag && x.f.a == tm.gegner && x.f.hg < 0));
         if tm.selbst {
-            cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: tm.tag, h: own, a: tm.gegner, hg: -1, ag: -1, zeit: 15 * 60 }, stage: 0, leg: 0, neutral: false, pens: None, et: false });
+            cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: tm.tag, h: own, a: tm.gegner, hg: -1, ag: -1, zeit: 15 * 60 }, stage: tm.stufe, leg: 0, neutral: crate::touren::def(&tm.turnier).is_some_and(|d| d["gastgeber"].as_u64() != Some(self.world.clubs[own].id as u64)), pens: None, et: false });
             if !cup.teams.contains(&tm.gegner) { cup.teams.push(tm.gegner); }
         }
     }
@@ -459,7 +465,7 @@ impl Career {
         let hw = f("teamgeist.halbwertszeit");
         self.event_punkte.iter().map(|(d, p)| p * 0.5f32.powf((abs - *d as f32) / hw)).sum::<f32>().clamp(-f("teamgeist.deckel"), f("teamgeist.deckel"))
     }
-    fn event_summand_dazu(&mut self, p: f32) {
+    pub fn event_summand_dazu(&mut self, p: f32) {
         let abs = self.abs();
         self.event_punkte.retain(|x| abs < x.0 + 180);
         self.event_punkte.push((abs, p));

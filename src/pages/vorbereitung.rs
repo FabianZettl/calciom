@@ -4,7 +4,7 @@ use super::*;
 /// would do, and do it at once"): their probable eleven, both sides' season numbers, the report, the suggestions.
 pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
-    let r = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     let (Some(g), Some((gn, zeilen))) = (c.naechster_gegner(), c.gegnerbericht()) else {
         ui.card_titled(r, t("gegner.bericht"), Theme::akzent()); ui.text(t("vorbereitung.kein_spiel"), r.x + 14.0, r.y + 64.0, 18.0, Theme::text2()); return;
     };
@@ -125,6 +125,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if gg > ga { siege += 1; }
         let geg = if heim { f.a } else { f.h };
         let col = if gg > ga { Theme::gut() } else if gg == ga { Theme::achtung() } else { Theme::problem() };
+        wo_streifen(c, Wo::Liga(l), er.x + 4.0, y - 15.0, 21.0);
         rrect(er.x + 14.0, y - 14.0, 40.0, 19.0, 4.0, col);
         ui.text_center(&format!("{gg}:{ga}"), er.x + 34.0, y + 1.0, 13.0, hex(0xffffff));
         ui.club_crest(er.x + 72.0, y - 4.0, 8.0, c.world.club(geg).id, club_color(c, geg).0, &c.world.club(geg).short);
@@ -158,8 +159,8 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 /// Friendlies, trips with tournaments and team events: plan them, see them, enter the score of one played in FL27.
 pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::inhalt::t;
-    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - Y0 - 28.0) / 2.0);
-    let felder = [Rect::new(x0() + 4.0, Y0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0, bw, bh), Rect::new(x0() + 4.0, Y0 + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, Y0 + bh + 12.0, bw, bh)];
+    let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - seite_oben() - 28.0) / 2.0);
+    let felder = [Rect::new(x0() + 4.0, seite_oben(), bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben(), bw, bh), Rect::new(x0() + 4.0, seite_oben() + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben() + bh + 12.0, bw, bh)];
     // dates: friendlies with simulate / play in FL27 (default simulate), trips; results
     let r = felder[0];
     ui.card_titled(r, t("ui.vorb.termine"), Theme::akzent());
@@ -172,7 +173,7 @@ pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut y = r.y + 50.0 - sr;
     for i in ix {
         let tm = c.termine[i].clone();
-        let was = if tm.art == 2 { crate::vorbereitung::lager_orte().iter().find(|x| x["id"].as_str() == Some(tm.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string() } else if tm.art == 0 { crate::tf!("ui.vorb.testspiel_gegen", c.world.clubs[tm.gegner].name) } else { crate::vorbereitung::turniere().iter().find(|x| x["id"].as_str() == Some(tm.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string() };
+        let was = if tm.art == 3 { crate::touren::name(&tm.turnier).to_string() } else if tm.art == 0 && !tm.turnier.is_empty() { format!("{}: {}", crate::touren::name(&tm.turnier), c.world.clubs[tm.gegner].name) } else if tm.art == 2 { crate::vorbereitung::lager_orte().iter().find(|x| x["id"].as_str() == Some(tm.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string() } else if tm.art == 0 { crate::tf!("ui.vorb.testspiel_gegen", c.world.clubs[tm.gegner].name) } else { crate::vorbereitung::turniere().iter().find(|x| x["id"].as_str() == Some(tm.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string() };
         ui.text(&date::short(c.world.season, tm.tag), r.x + 14.0, y + 20.0, 14.0, Theme::text2());
         ui.text(&ui.fit(&was, 15.0, r.w * 0.42), r.x + 90.0, y + 20.0, 15.0, Theme::text());
         let rx = r.x + r.w * 0.6;
@@ -212,7 +213,17 @@ pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let Some(k) = ui.segment(Rect::new(r.x + r.w - 330.0, r.y + 6.0, 316.0, 26.0), &[t("ui.vorb.reisen"), t("ui.lager.titel")], v.lager_reiter as usize) { v.lager_reiter = k as u8; }
     if v.lager_reiter == 1 { lager_karte(ui, v, c, r); } else {
     let mut y = r.y + 50.0;
+    // open invitations first (touren.rs), answered in the inbox
+    for x in c.touren.iter().filter(|x| x.stand < 2 && x.verein == c.own) {
+        if y + 40.0 > r.y + r.h - 6.0 { break; }
+        ui.text_semi(&ui.fit(crate::touren::name(&x.id), 15.0, r.w * 0.55), r.x + 14.0, y + 16.0, 15.0, Theme::text());
+        ui.text(&ui.fit(&format!("{} · {}", date::long(x.season, x.tage[0]), money(x.antritt)), 12.0, r.w * 0.62), r.x + 14.0, y + 33.0, 12.0, Theme::text2());
+        ui.text_right(t(if x.stand == 0 { "ui.tour.im_posteingang" } else { "ui.vorb.geplant" }), r.x + r.w - 14.0, y + 22.0, 13.0, Theme::gold());
+        y += 42.0;
+    }
     for tu in crate::vorbereitung::turniere() {
+        // these come as invitations with a fixed plan
+        if c.feature("touren") && matches!(tu["id"].as_str(), Some("asien_tour" | "usa_tour" | "emirates_cup" | "gamper")) { continue; } // roh
         if y + 40.0 > r.y + r.h - 6.0 { break; }
         let id = tu["id"].as_str().unwrap_or("");
         let tage = tu["tage"].as_u64().unwrap_or(5) as u32;
@@ -270,15 +281,4 @@ fn lager_karte(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
         }
         y += 42.0;
     }
-}
-
-pub(super) fn vorbereitung(ui: &mut Ui, _v: &mut View, c: &mut Career) {
-    let (l, r) = links_rechts();
-    match c.gegnerbericht() {
-        Some((gn, z)) => { ui.card_titled(l, &crate::tf!("ui.seiten.naechster_gegner", gn), Theme::akzent()); for (k, x) in z.iter().enumerate() { ui.paragraph(x, l.x + 14.0, l.y + 64.0 + k as f32 * 44.0, 15.0, l.w - 28.0, Theme::text()); } }
-        None => { ui.card_titled(l, crate::inhalt::t("ui.seiten.kein_spiel_in_sicht"), Theme::akzent()); }
-    }
-    ui.card_titled(r, crate::inhalt::t("ui.seiten.startelf_und_zustand"), Theme::gold());
-    let z: Vec<(String, String)> = c.current_xi().iter().map(|(s, p, _)| { let pl = &c.world.players[*p]; (format!("{} {}", pos_de(s), pl.name), crate::tf!("ui.seiten.fitness", if crate::mensch::pfeil(pl.form) >= 3 { crate::inhalt::t("gs.kontext.form.gut") } else if crate::mensch::pfeil(pl.form) <= 1 { crate::inhalt::t("ui.seiten.ausser_form") } else { crate::inhalt::t("ui.wort.normal") }, format!("{:.0}", pl.fit))) }).collect();
-    zeilen(ui, r, &z, 64.0);
 }

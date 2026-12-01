@@ -5,16 +5,16 @@ pub(super) fn presse(ui: &mut Ui, v: &mut View, c: &mut Career) {
     tabs(ui, v, &[crate::inhalt::t("zentrale.k.schlagzeilen"), crate::inhalt::t("vorbereitung.pk")]);
     if v.tab == 1 || c.press.is_some() && v.tab == 0 && false { }
     if v.tab == 1 {
-        press_card(ui, v, c, Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0));
+        press_card(ui, v, c, Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0));
         return;
     }
     if c.press.is_some() {
-        let r = Rect::new(x0() + 4.0, Y0, cbreite(), 60.0);
+        let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), 60.0);
         rrect(r.x, r.y, r.w, r.h, 8.0, alpha(Theme::achtung(), 0.12));
         ui.title(crate::inhalt::t("ui.pages.die_presse_wartet_auf_dich"), r.x + 16.0, r.y + 38.0, 24.0, Theme::achtung());
         if ui.button(Rect::new(r.x + r.w - 200.0, r.y + 12.0, 184.0, 36.0), crate::inhalt::t("ui.pages.zur_konferenz"), true) { v.tab = 1; ui.play(crate::id("pressefrage")); }
     }
-    let y0 = if c.press.is_some() { Y0 + 72.0 } else { Y0 };
+    let y0 = if c.press.is_some() { seite_oben() + 72.0 } else { seite_oben() };
     webblog(ui, v, c, y0);
 }
 
@@ -239,7 +239,7 @@ fn zeilen_bis(ui: &Ui, text: &str, size: f32, w: f32, max: usize) -> Vec<String>
 /// The newspaper (Fabian 24.11.: more like a real paper): masthead with date line, the newest story as the lead over
 /// the full width, the others in three columns with their outlet as a kicker; the wheel turns the pages.
 pub(super) fn zeitung(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let area = Rect::new(x0() + 4.0, Y0, cbreite(), hoehe() - Y0 - 16.0);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
     // paper tone over the card
     rrect(area.x + 6.0, area.y + 6.0, area.w - 12.0, area.h - 12.0, 8.0, alpha(hex(0xd9c9a3), 0.10));

@@ -36,4 +36,57 @@ mod tests {
         assert_eq!(c.drama_thema("wechselgedanken"), 1.0);
         assert!(c.drama_thema("kabinenstreit") < 0.5);
     }
+    /// Count, not judge: every message kind of one season, the first day of each, and the rows by position.
+    /// CALCIOM_SAMEN=7,8 picks the test worlds; CALCIOM_LISTE=1 prints the player talks with their day.
+    #[test]
+    #[ignore]
+    fn meldungen_einer_saison() {
+        let samen = std::env::var("CALCIOM_SAMEN").unwrap_or("7,8,9".into()); // roh
+        let mut z: std::collections::BTreeMap<String, (usize, u32)> = Default::default();
+        for s in samen.split(',').filter_map(|x| x.parse::<u64>().ok()) {
+            // CALCIOM_WELT: a real database (only read); the built-in world has no abilities, so no training progress
+            let mut c = match std::env::var("CALCIOM_WELT") { // roh
+                Ok(d) => { let w = crate::world::World::from_pesdb(std::path::Path::new(&d), s).unwrap(); let own = w.clubs.iter().position(|c| c.name.to_lowercase().contains("chelsea")).unwrap_or(0); Career::new(w, own, "Test") }
+                Err(_) => Career::new(crate::world::testwelt(s), (s % 12) as usize, "Test"), // roh
+            };
+            let mut gesehen = std::collections::HashSet::new();
+            for _ in 0..crate::date::SEASON_DAYS {
+                c.auto_lineup();
+                if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+                c.ultimatum = None;
+                let tag = c.world.day;
+                if tag % 28 == 0 && std::env::var("CALCIOM_LISTE").is_ok() { // roh
+                    let mut s: Vec<(f32, f32)> = c.squad().into_iter().map(|p| { let v: Vec<f32> = (0..5).map(|g| c.world.players[p].ent.verlauf.iter().rev().take(4).map(|w| w.gruppen[g]).sum()).collect(); (v.iter().copied().fold(0.0, f32::max), v.iter().copied().fold(0.0, f32::min)) }).collect();
+                    s.sort_by(|a, b| b.0.total_cmp(&a.0));
+                    eprintln!("T d{tag} plus {:?} minus {:?}", s.iter().take(3).map(|x| x.0).collect::<Vec<_>>(), s.iter().map(|x| x.1).fold(0.0, f32::min)); // roh
+                }
+                c.end_day().unwrap();
+                if c.fired { break; }
+                for m in &c.inbox {
+                    if !gesehen.insert(m.id) { continue; }
+                    let art = match &m.action {
+                        crate::game::Action::Wahl { art, bezug, .. } => {
+                            let mut k: String = art.split(':').take(2).collect::<Vec<_>>().join(":");
+                            if art == "gespraech" || art.starts_with("gespraech:") { k = art.clone(); }
+                            if art.starts_with("konflikt") || art.starts_with("disziplin:streit") { // roh
+                                let pos: Vec<&str> = bezug.iter().map(|&p| c.world.players[p].pos.as_str()).collect();
+                                k += if pos.len() == 2 && pos[0] == pos[1] { " =pos" } else if pos.len() == 2 && crate::world::part_of(pos[0]) == crate::world::part_of(pos[1]) { " =part" } else { " OTHER" }; // roh
+                            }
+                            k
+                        }
+                        crate::game::Action::None => format!("info {}", m.from.split(' ').next().unwrap_or("")), // roh
+                        _ => "action".into(), // roh
+                    };
+                    if std::env::var("CALCIOM_LISTE").is_ok() && m.cat == 1 { eprintln!("L{s} d{tag} {art} | {} | {}", m.title, m.body.replace('\n', " ").chars().take(220).collect::<String>()); } // roh
+                    let e = z.entry(art).or_insert((0, tag));
+                    e.0 += 1;
+                    e.1 = e.1.min(tag);
+                }
+            }
+        }
+        let mut v: Vec<_> = z.into_iter().collect();
+        v.sort_by_key(|x| std::cmp::Reverse(x.1 .0));
+        eprintln!("TOTAL {}", v.iter().map(|x| x.1 .0).sum::<usize>()); // roh
+        for (k, (n, d)) in v { eprintln!("M {n:5}  first day {d:3}  {k}"); } // roh
+    }
 }

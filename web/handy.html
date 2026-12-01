@@ -153,7 +153,7 @@ function mehr(s) {
     <button onclick="befehl({befehl:'bis_ereignis'},this)">Bis zum nächsten Ereignis</button>
     <button ${kopf.rueckgaengig ? '' : 'disabled'} onclick="befehl({befehl:'rueckgaengig'},this)">Rückgängig</button>
     <button onclick="befehl({befehl:'speichern'},this)">Speichern</button></div></div>
-    <div class="karte"><h2>${esc(s.liga)}</h2>${s.zeilen.map((z) => `<div class="zeile ${z.eigen ? 'eigen' : ''}"><span>${z.platz}. ${esc(z.verein)}</span><span class="klein">${z.sp} · ${esc(z.tore)} · <b>${z.pkt}</b></span></div>`).join('')}</div>`;
+    <div class="karte"><h2 style="${s.farben ? `background:${s.farben.kopf};color:${s.farben.kopf_text};border-right:28px solid ${s.farben.rand};padding:8px 12px` : ''}">${esc(s.liga)}</h2>${s.zeilen.map((z, i) => `<div class="zeile ${z.eigen ? 'eigen' : ''}" style="${s.farben ? `padding-left:10px;padding-right:10px;background:${z.eigen ? s.farben.eigen : i % 2 ? s.farben.b : s.farben.a};color:${z.eigen ? s.farben.eigen_text : s.farben.text}` : ''}"><span>${z.platz}. ${esc(z.verein)}</span><span class="klein" style="${s.farben ? 'color:inherit' : ''}">${z.sp} · ${esc(z.tore)} · <b>${z.pkt}</b></span></div>`).join('')}</div>`;
 }
 function spielerZeile(p) {
   return `<div class="zeile"><img class="foto" loading="lazy" src="/img/spieler/${p.fid}" onerror="this.style.visibility='hidden'"><div style="flex:1"><span class="pos">${esc(p.pos)}</span>${esc(p.name)}

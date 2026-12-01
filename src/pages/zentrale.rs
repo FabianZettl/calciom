@@ -1,23 +1,5 @@
 use super::*;
 
-/// „Was jetzt?“ (Spielgefühl Teil 4, Maßnahme 1): the one thing to do now, why, until when, and a button that goes there.
-fn was_jetzt_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
-    let w = c.was_jetzt();
-    let farbe = if w.vorrang { Theme::problem() } else { Theme::akzent() };
-    ui.card_titled(r, crate::inhalt::t("ui.wj.titel"), farbe);
-    if !w.frist.is_empty() {
-        let fw = ui.measure_semi(&w.frist, 13.0) + 16.0;
-        rrect(r.x + r.w - fw - 12.0, r.y + 7.0, fw, 22.0, 11.0, alpha(hex(0xffffff), 0.25));
-        ui.text_semi(&w.frist, r.x + r.w - fw - 4.0, r.y + 23.0, 13.0, on(farbe));
-    }
-    let kw = if w.knopf.is_empty() { 0.0 } else { (r.w * 0.36).min(190.0) };
-    ui.title(&ui.fit(&w.titel, 20.0, r.w - kw - 36.0), r.x + 16.0, r.y + 66.0, 20.0, Theme::text());
-    ui.text_passend(&w.grund, r.x + 16.0, r.y + 90.0, 14.0, r.w - kw - 36.0, 2, Theme::text2());
-    if kw > 0.0 && ui.button(Rect::new(r.x + r.w - kw - 12.0, r.y + 58.0, kw, 36.0), &w.knopf, w.vorrang) {
-        if let Some(p) = w.ziel { v.go(p); }
-        if w.msg.is_some() { v.sel_msg = w.msg; }
-    }
-}
 /// Saisonreise (Maßnahme 2): the stages of the season on a band, today's marker, the season goal as a bar.
 fn saisonreise_karte(ui: &mut Ui, c: &Career, r: Rect) {
     ui.card_titled(r, crate::inhalt::t("ui.reise.titel"), Theme::akzent());
@@ -55,30 +37,245 @@ fn erste_woche_karte(ui: &mut Ui, c: &mut Career, r: Rect) {
     let n = c.erste_woche.iter().filter(|x| **x).count();
     ui.card_titled(r, &crate::tf!("profil.kurz_text", crate::inhalt::t("ui.woche.titel"), crate::tf!("ui.woche.stand", n)), Theme::gold());
     for (i, key) in crate::spielgefuehl::SCHRITTE.iter().enumerate() {
-        let y = r.y + 50.0 + i as f32 * 12.5;
+        let y = r.y + 56.0 + i as f32 * 20.0;
         let fertig = c.erste_woche[i];
         if fertig { draw_circle(r.x + 22.0, y - 4.0, 4.5, Theme::gut()); } else { draw_circle_lines(r.x + 22.0, y - 4.0, 4.5, 1.2, Theme::gedaempft()); }
-        ui.text(crate::inhalt::t(key), r.x + 34.0, y, 11.5, if fertig { Theme::gedaempft() } else { Theme::text() });
+        ui.text(crate::inhalt::t(key), r.x + 34.0, y, 13.0, if fertig { Theme::gedaempft() } else { Theme::text() });
     }
     if ui.button(Rect::new(r.x + r.w - 92.0, r.y + r.h - 30.0, 80.0, 22.0), crate::inhalt::t("ui.woche.aus"), false) { c.erste_woche_aus = true; }
 }
 
+/// The start page of the office (Fabian 01.12.: hub and overview in one): the next match, what has to be done, form and
+/// club on the left; season, table, scorers and fixtures on the right. What comes from a competition wears its look,
+/// on a match day the whole page does.
 pub(super) fn zentrale(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    // Spielgefühl Teil 4: the one thing to do now, the season journey and, while it runs, the guided first week
-    let kopf_h = 112.0;
-    let woche = c.erste_woche_offen();
-    let bw = cbreite();
-    // the manager's photo (Fabian 23.11.): a click picks a PNG, kept in the career folder
-    let fw = 104.0;
-    managerfoto(ui, v, c, Rect::new(x0() + 4.0, Y0, fw, kopf_h));
-    let bw = bw - fw - 12.0;
-    let (w1, w2) = if woche { (bw * 0.4, bw * 0.34) } else { (bw * 0.5 - 6.0, bw * 0.5 - 6.0) };
-    let hx = crate::pages::x0() + fw + 12.0;
-    was_jetzt_karte(ui, v, c, Rect::new(hx + 4.0, Y0, w1, kopf_h));
-    saisonreise_karte(ui, c, Rect::new(hx + 16.0 + w1, Y0, w2, kopf_h));
-    if woche { erste_woche_karte(ui, c, Rect::new(hx + 28.0 + w1 + w2, Y0, bw - w1 - w2 - 24.0, kopf_h)); }
-    let y0 = Y0 + kopf_h + 12.0;
-    zentrale_dashboard(ui, v, c, Rect::new(x0() + 4.0, y0, cbreite(), hoehe() - y0 - 16.0));
+    if let Some(wo) = spieltag_wo(c) { seite_an(&mut wo_look(c, wo)); }
+    let (x, y, b, h) = (x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
+    let lw = (b - 12.0) * 0.63;
+    let (rx, rw) = (x + lw + 12.0, b - lw - 12.0);
+    naechstes_spiel(ui, v, c, Rect::new(x, y, lw, 228.0));
+    let h2 = ((h - 252.0) * 0.48).max(150.0);
+    ansteht(ui, v, c, Rect::new(x, y + 240.0, lw, h2));
+    let (y3, h3) = (y + 252.0 + h2, h - 252.0 - h2);
+    let w2 = (lw - 12.0) / 2.0;
+    form_karte(ui, v, c, Rect::new(x, y3, w2, h3));
+    let r4 = Rect::new(x + w2 + 12.0, y3, w2, h3);
+    if c.erste_woche_offen() { erste_woche_karte(ui, c, r4); } else { verein_karte(ui, v, c, r4); }
+    managerfoto(ui, v, c, Rect::new(rx, y, 92.0, 112.0));
+    saisonreise_karte(ui, c, Rect::new(rx + 104.0, y, rw - 104.0, 112.0));
+    let rest = (h - 112.0 - 36.0).max(300.0);
+    let liga = c.league();
+    let vorher = look_an(&wo_look(c, Wo::Liga(liga)));
+    tabelle_karte(ui, v, c, Rect::new(rx, y + 124.0, rw, rest * 0.40));
+    torjaeger_karte(ui, v, c, Rect::new(rx, y + 136.0 + rest * 0.40, rw, rest * 0.30));
+    let _ = crate::ui::seite_setzen(vorher);
+    termine_karte(ui, v, c, Rect::new(rx, y + 148.0 + rest * 0.70, rw, rest * 0.30));
+}
+
+/// The next match: crests, form, competition and kick-off, the way to the line-up or the match.
+fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
+    ui.card_titled(r, crate::inhalt::t("zentrale.spiel_naechstes"), Theme::akzent());
+    let table = c.world.table(c.league());
+    let form_of = |club: usize| table.iter().find(|x| x.club == club).map(|x| x.form.clone()).unwrap_or_default();
+    if let Some((wo, f)) = c.own_fixtures().into_iter().find(|x| x.1.hg < 0) {
+        let (h, a) = (f.h, f.a);
+        // competition logo and "Bundesliga, Spieltag 2" between the crests (Fabian 26.11.); later a small kit view here
+        let comp = match wo {
+            Wo::Liga(_) => format!("{} {}", c.comp_name((wo, 0)), crate::tf!("wettbewerbe.spieltag", c.own_fixtures().iter().filter(|x| x.0 == wo && x.1.day <= f.day).count())),
+            Wo::Pokal(k) => c.world.cups[k].fx.iter().position(|x| x.f.day == f.day && x.f.h == h && x.f.a == a).map(|i| c.comp_name((wo, i))).unwrap_or_else(|| c.world.cups[k].name.clone()),
+        };
+        ui.wettbewerb_logo_auf(r.x + r.w / 2.0, r.y + 66.0, 20.0, c.comp_cid(wo), Some(wo_look(c, wo).c1));
+        ui.text_center(&ui.fit(&comp, 15.0, r.w - 380.0), r.x + r.w / 2.0, r.y + 106.0, 15.0, Theme::text2());
+        for (k, club) in [h, a].iter().enumerate() {
+            let cx = if k == 0 { r.x + 120.0 } else { r.x + r.w - 120.0 };
+            let cl = &c.world.clubs[*club];
+            ui.club_crest(cx, r.y + 92.0, 36.0, cl.id, hex(cl.c1), &cl.short);
+            let nm = ui.fit(&cl.name, 22.0, 220.0);
+            let w = measure_text(&nm, Some(&ui.head), 22, 1.0).width;
+            ui.title(&nm, cx - w / 2.0, r.y + 160.0, 22.0, Theme::text());
+            let fm = form_of(*club);
+            form_squares(ui, cx - fm.len() as f32 * 13.0, r.y + 172.0, &fm);
+        }
+        let w = measure_text(crate::inhalt::t("ui.wort.gross_gegen"), Some(&ui.head), 34, 1.0).width;
+        ui.title(crate::inhalt::t("ui.wort.gross_gegen"), r.x + r.w / 2.0 - w / 2.0, r.y + 140.0, 34.0, Theme::wahl());
+        let when = if f.day == c.world.day { crate::id("heute").to_string() } else { crate::tf!("zentrale.in_tagen.viele", f.day - c.world.day) };
+        ui.text_center(&crate::tf!("ui.pages.anstoss_15_30", date::long(c.world.season, f.day), when, crate::ligaregeln::zeit_text(f.zeit)), r.x + r.w / 2.0, r.y + 166.0, 16.0, Theme::text2());
+        let label = if c.today_match().is_some() { crate::inhalt::t("pm.zum_spiel") } else { crate::inhalt::t("ui.pages.elf_vorbereiten") };
+        if ui.button_gold(Rect::new(r.x + r.w / 2.0 - 130.0, r.y + 178.0, 260.0, 40.0), label) { v.go(if c.today_match().is_some() { Page::Spieltag } else { Page::Aufstellung }); }
+    } else {
+        ui.empty(Rect::new(r.x, r.y + 40.0, r.w, r.h - 40.0), crate::inhalt::t("ui.pages.die_saison_ist_gespielt_die"));
+    }
+}
+
+/// What waits: first the one thing to do now with its reason, then the open matters, last the assistant's view.
+fn ansteht(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
+    ui.card_titled(r, crate::inhalt::t("ui.pages.aufgaben_des_tages"), Theme::akzent());
+    let w = c.was_jetzt();
+    let farbe = if w.vorrang { Theme::problem() } else { Theme::akzent() };
+    let ra = innen(r);
+    let s = bereich(ui, v, ra);
+    let mut y = r.y + 42.0 - s;
+    let kw = 190.0;
+    rrect(r.x + 8.0, y, r.w - 16.0, 46.0, 8.0, Theme::erhoehung());
+    draw_rectangle(r.x + 8.0, y + 4.0, 5.0, 38.0, farbe);
+    let frist = if w.frist.is_empty() { String::new() } else { format!(" · {}", w.frist) }; // roh
+    ui.text_semi(&ui.fit(&format!("{}{frist}", w.titel), 17.0, r.w - kw - 60.0), r.x + 24.0, y + 20.0, 17.0, Theme::text());
+    ui.text(&ui.fit(&w.grund, 13.0, r.w - kw - 60.0), r.x + 24.0, y + 38.0, 13.0, Theme::text2());
+    if !w.knopf.is_empty() && ui.button(Rect::new(r.x + r.w - kw - 16.0, y + 7.0, kw, 32.0), &w.knopf, w.vorrang) {
+        if let Some(p) = w.ziel { v.go(p); }
+        if w.msg.is_some() { v.sel_msg = w.msg; }
+    }
+    y += 52.0;
+    let mut tasks: Vec<(String, Page, Color)> = vec![];
+    if c.fired { tasks.push((crate::inhalt::t("ui.pages.du_bist_ohne_verein_angebote").into(), Page::Posteingang, Theme::problem())); }
+    if c.today_match().is_some() { tasks.push((crate::inhalt::t("ui.pages.heute_ist_spieltag").into(), Page::Spieltag, Theme::wahl())); }
+    if c.press.is_some() { tasks.push((crate::inhalt::t("vorbereitung.pk_offen").into(), Page::Presse, hex(0x38bdf8))); }
+    let dec = c.open_decisions();
+    if dec > 0 { tasks.push((crate::tf!("ui.pages.entscheidungen_im_posteingang", dec), Page::Posteingang, Theme::achtung())); }
+    let negs = c.negs.iter().filter(|n| n.state == NegState::Counter && n.stage < 2).count();
+    if negs > 0 { tasks.push((crate::tf!("ui.pages.verhandlungen_warten_auf_dein_angebot", negs), Page::Verhandlungen, hex(0xfb923c))); }
+    let sad = c.squad().iter().filter(|&&p| c.world.players[p].morale < 40.0).count();
+    if sad > 0 { tasks.push((crate::tf!("ui.pages.spieler_sind_unzufrieden", sad), Page::Kabine, hex(0xa78bfa))); }
+    let inj = c.squad().iter().filter(|&&p| c.world.players[p].inj > 0).count();
+    if inj > 0 { tasks.push((crate::tf!("ui.pages.spieler_fallen_verletzt_aus", inj), Page::Medizin, hex(0xf472b6))); }
+    // the first row already says it
+    tasks.retain(|x| Some(x.1) != w.ziel);
+    for (t, pg, col) in &tasks {
+        let rr = Rect::new(r.x + 8.0, y, r.w - 16.0, 30.0);
+        rrect(rr.x, rr.y, rr.w, rr.h, 8.0, if ui.hover(rr) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+        draw_rectangle(rr.x, rr.y + 4.0, 5.0, rr.h - 8.0, Theme::marke(*col));
+        ui.text_semi(t, rr.x + 16.0, rr.y + 20.0, 15.0, Theme::text());
+        ui.text_right("»", rr.x + rr.w - 12.0, rr.y + 21.0, 17.0, Theme::text2());
+        if ui.hit(rr) { v.go(*pg); }
+        y += 34.0;
+    }
+    let co = format!("{}: {}", c.co_name, c.co_opinion()); // roh
+    y = ui.paragraph(&co, r.x + 16.0, y + 18.0, 14.0, r.w - 36.0, Theme::text2());
+    bereich_ende(ra, s, y);
+}
+
+/// One player row of a card: photo, position, name, value. `i`: the row in a competition's colours.
+fn spieler_zeile(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, p: usize, wert: &str, farbe: Option<Color>, i: Option<usize>) {
+    let pl = &c.world.players[p];
+    let (t1, _) = match i { Some(i) => ui.zeile(r, i, pl.team == c.own as i32), None => (Theme::text(), Theme::text2()) };
+    if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 4.0, alpha(t1, 0.10)); }
+    let y = r.y + r.h * 0.5 + 5.0;
+    ui.player_photo(r.x + 22.0, y - 5.0, 10.0, pl.id, &pl.name);
+    ui.pos_tag(r.x + 38.0, y - 5.0, pos_de(&pl.pos));
+    ui.text(&ui.fit(&pl.name, 15.0, r.w - 154.0), r.x + 82.0, y, 15.0, t1);
+    ui.text_right(wert, r.x + r.w - 14.0, y, 15.0, farbe.unwrap_or(t1));
+    if ui.hit(r) { v.modal = Modal::Player(p); }
+}
+
+/// Our players' form: the best and the weakest of the last matches.
+fn form_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
+    let t = crate::inhalt::t;
+    ui.card_titled(r, t("ui.zd.form"), Theme::akzent());
+    let mut sq: Vec<(usize, f32)> = c.squad().into_iter().filter_map(|p| { let l: Vec<f32> = c.world.players[p].last.iter().rev().take(3).copied().collect(); (!l.is_empty()).then(|| (p, l.iter().sum::<f32>() / l.len() as f32)) }).collect();
+    sq.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    if sq.is_empty() { ui.text(t("ui.zd.noch_keine_noten"), r.x + 14.0, r.y + 60.0, 14.0, Theme::text2()); return; }
+    let je = ((((r.h - 88.0) / 26.0) as usize) / 2).max(1);
+    let mut y = r.y + 40.0;
+    ui.text_semi(t("ui.zd.beste_form"), r.x + 14.0, y + 14.0, 12.0, Theme::gedaempft()); y += 20.0;
+    for &(p, f) in sq.iter().take(je) { spieler_zeile(ui, v, c, Rect::new(r.x + 2.0, y, r.w - 4.0, 26.0), p, &format!("{f:.1}"), Some(Theme::gut()), None); y += 26.0; }
+    ui.text_semi(t("ui.zd.schwaechste_form"), r.x + 14.0, y + 16.0, 12.0, Theme::gedaempft()); y += 22.0;
+    for &(p, f) in sq.iter().rev().take(je.min(sq.len().saturating_sub(je))) { spieler_zeile(ui, v, c, Rect::new(r.x + 2.0, y, r.w - 4.0, 26.0), p, &format!("{f:.1}"), Some(Theme::problem()), None); y += 26.0; }
+}
+
+/// The club in figures: board, goal, fans, money, the season so far. A row leads to its page.
+fn verein_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
+    let t = crate::inhalt::t;
+    ui.card_titled(r, t("ui.menu.verein"), Theme::akzent());
+    let ampel = |x: f32| if x >= 60.0 { Theme::gut() } else if x >= 40.0 { Theme::achtung() } else { Theme::problem() };
+    let sq = c.squad();
+    let n = sq.len().max(1) as f32;
+    let mor = sq.iter().map(|&p| c.world.players[p].morale).sum::<f32>() / n;
+    let fit = sq.iter().map(|&p| c.world.players[p].fit).sum::<f32>() / n;
+    let tab = c.world.table(c.league());
+    let own = tab.iter().find(|x| x.club == c.own);
+    let sp = own.map_or(0, |x| x.p).max(1) as f32;
+    let zeilen: Vec<(&str, String, Color, Page)> = vec![
+        (t("ui.menu.vorstand"), format!("{:.0}", c.confidence()), ampel(c.confidence()), Page::Praesidium),
+        (t("ui.ueb.moral"), format!("{mor:.0}"), ampel(mor), Page::Kabine),
+        (t("ui.ueb.fitness"), format!("{fit:.0} %"), ampel(fit - 10.0), Page::Medizin), // roh
+        (t("ui.zd.punkte_spiel"), format!("{:.2}", own.map_or(0, |x| x.pts) as f32 / sp), Theme::text(), Page::Analyse),
+        (t("ui.zd.tore_spiel"), format!("{:.1}", own.map_or(0, |x| x.gf) as f32 / sp), Theme::text(), Page::Analyse),
+        (t("ui.zd.gegentore_spiel"), format!("{:.1}", own.map_or(0, |x| x.ga) as f32 / sp), Theme::text(), Page::Analyse),
+    ];
+    let zh = ((r.h - 44.0) / zeilen.len() as f32).min(34.0);
+    for (i, (n, w, col, p)) in zeilen.into_iter().enumerate() {
+        let rr = Rect::new(r.x + 2.0, r.y + 38.0 + i as f32 * zh, r.w - 4.0, zh);
+        if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
+        ui.text(n, r.x + 14.0, rr.y + zh * 0.5 + 5.0, 15.0, Theme::text2());
+        ui.text_right(&w, r.x + r.w - 14.0, rr.y + zh * 0.5 + 5.0, 16.0, lesbar(col, Theme::flaeche(), 3.0));
+        if ui.hit(rr) { v.go(p); }
+    }
+}
+
+/// The league table around us; a click opens the whole one.
+fn tabelle_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
+    let l = c.league();
+    ui.card_titled(r, &c.world.leagues[l].name, Theme::akzent());
+    let tab = c.world.table(l);
+    let pos = tab.iter().position(|x| x.club == c.own).unwrap_or(0);
+    let zh = 26.0;
+    let n = (((r.h - 40.0) / zh) as usize).max(1);
+    let ab = pos.saturating_sub(n / 2).min(tab.len().saturating_sub(n));
+    for (k, row) in tab.iter().enumerate().skip(ab).take(n) {
+        let rr = Rect::new(r.x + 1.0, r.y + 37.0 + (k - ab) as f32 * zh, r.w - 2.0, zh);
+        let (t1, t2) = ui.zeile(rr, k, row.club == c.own);
+        let y = rr.y + 18.0;
+        let cl = &c.world.clubs[row.club];
+        ui.text(&format!("{}", k + 1), r.x + 14.0, y, 14.0, t2);
+        ui.club_crest(r.x + 50.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);
+        ui.text(&ui.fit(&cl.name, 15.0, r.w - 190.0), r.x + 66.0, y, 15.0, t1);
+        ui.text_right(&format!("{}", row.p), r.x + r.w - 96.0, y, 14.0, t2);
+        ui.text_right(&format!("{:+}", row.gf - row.ga), r.x + r.w - 52.0, y, 14.0, t2);
+        ui.text_right(&format!("{}", row.pts), r.x + r.w - 14.0, y, 15.0, t1);
+    }
+    if ui.hit(r) { v.table_league = Some(l); v.go(Page::Tabellen); }
+}
+
+/// The league's top scorers (league goals only); the head opens the rankings.
+fn torjaeger_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
+    let l = c.league();
+    ui.card_titled(r, crate::inhalt::t("ui.zd.liga_tore"), Theme::akzent());
+    let mut tore: Vec<(usize, u16)> = c.world.players.iter().enumerate().filter_map(|(p, pl)| pl.profil.ligen.iter().find(|x| x.l as usize == l && x.goals > 0).map(|x| (p, x.goals))).collect();
+    tore.sort_by_key(|x| std::cmp::Reverse(x.1));
+    if tore.is_empty() { ui.text(crate::inhalt::t("statistik.keine_tore"), r.x + 14.0, r.y + 60.0, 14.0, Theme::text2()); }
+    for (i, &(p, g)) in tore.iter().take(((r.h - 40.0) / 26.0) as usize).enumerate() { spieler_zeile(ui, v, c, Rect::new(r.x + 1.0, r.y + 37.0 + i as f32 * 26.0, r.w - 2.0, 26.0), p, &g.to_string(), None, Some(i)); }
+    if ui.hit(Rect::new(r.x, r.y, r.w, 36.0)) { v.table_league = Some(l); v.go(Page::Ranglisten); }
+}
+
+/// The last results and the next matches, each row in its competition's colours; a click opens the fixtures.
+fn termine_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
+    let t = crate::inhalt::t;
+    ui.card_titled(r, t("ui.zd.spiele"), Theme::akzent());
+    let n = (((r.h - 40.0) / 28.0) as usize).max(1);
+    let fx = c.own_fixtures();
+    let naechste = fx.iter().position(|x| x.1.hg < 0).unwrap_or(fx.len());
+    let ab = naechste.saturating_sub((n / 2).max(1)).min(fx.len().saturating_sub(n));
+    if fx.is_empty() { ui.text(t("ui.ueb.noch_keine_spiele"), r.x + 14.0, r.y + 60.0, 14.0, Theme::text2()); }
+    for (i, (wo, f)) in fx.iter().skip(ab).take(n).enumerate() {
+        let vorher = look_an(&wo_look(c, *wo));
+        let rr = Rect::new(r.x + 1.0, r.y + 37.0 + i as f32 * 28.0, r.w - 2.0, 28.0);
+        let (t1, t2) = ui.zeile(rr, 0, false);
+        wo_streifen(c, *wo, rr.x, rr.y, rr.h);
+        let heim = f.h == c.own;
+        let cl = &c.world.clubs[if heim { f.a } else { f.h }];
+        let y = rr.y + 19.0;
+        ui.text(&date::short(c.world.season, f.day), rr.x + 14.0, y, 13.0, t2);
+        ui.club_crest(rr.x + 100.0, y - 5.0, 9.0, cl.id, hex(cl.c1), &cl.short);
+        ui.text(&ui.fit(&cl.name, 15.0, rr.w - 210.0), rr.x + 116.0, y, 15.0, t1);
+        if f.hg >= 0 {
+            let (g, gg) = if heim { (f.hg, f.ag) } else { (f.ag, f.hg) };
+            let col = if g > gg { Theme::gut() } else if g < gg { Theme::problem() } else { Theme::achtung() };
+            rrect(rr.x + rr.w - 54.0, rr.y + 5.0, 44.0, 18.0, 4.0, col);
+            ui.text_center(&format!("{g}:{gg}"), rr.x + rr.w - 32.0, y, 13.0, on(col));
+        } else { ui.text_right(t(if heim { "ui.vk.heim" } else { "ui.vk.auswaerts" }), rr.x + rr.w - 14.0, y, 14.0, t2); }
+        let _ = crate::ui::seite_setzen(vorher);
+    }
+    if ui.hit(r) { v.go(Page::Spiele); }
 }
 
 static FOTO_DIALOG: std::sync::Mutex<Option<std::sync::mpsc::Receiver<Option<std::path::PathBuf>>>> = std::sync::Mutex::new(None);
@@ -118,122 +315,4 @@ fn managerfoto(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     }
     ui.text_center(&ui.fit(&c.coach, 13.0, r.w - 8.0), r.x + r.w / 2.0, r.y + r.h - 8.0, 13.0, Theme::text());
     if ui.hit(bild) && FOTO_DIALOG.lock().unwrap().is_none() { *FOTO_DIALOG.lock().unwrap() = Some(crate::fl27::bild_dialog()); }
-}
-
-/// The dashboard of the Zentrale (Fabian 23.11.: too empty): table around us, last and next match, form of our players
-/// (best and worst), season figures, the league's best players and scorers. Every player opens his profile.
-fn zentrale_dashboard(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
-    let t = crate::inhalt::t;
-    let w3 = (r.w - 24.0) / 3.0;
-    let spalte = |k: usize| r.x + k as f32 * (w3 + 12.0);
-    let zeilen_h = 26.0;
-    let form = |p: usize| { let pl = &c.world.players[p]; let l: Vec<f32> = pl.last.iter().rev().take(3).copied().collect(); if l.is_empty() { None } else { Some(l.iter().sum::<f32>() / l.len() as f32) } };
-    let mut klick: Option<usize> = None;
-    // column 1: table around us and the matches
-    let l = c.league();
-    let tab = c.world.table(l);
-    let pos = tab.iter().position(|x| x.club == c.own).unwrap_or(0);
-    let h1 = (r.h * 0.58).max(250.0);
-    let k1 = Rect::new(spalte(0), r.y, w3, h1);
-    ui.card_titled(k1, &crate::tf!("ui.zd.tabelle", c.world.leagues[l].name.clone()), Theme::akzent());
-    let n = ((k1.h - 56.0) / zeilen_h) as usize;
-    let ab = pos.saturating_sub(n / 2).min(tab.len().saturating_sub(n));
-    for (k, row) in tab.iter().enumerate().skip(ab).take(n) {
-        let y = k1.y + 58.0 + (k - ab) as f32 * zeilen_h;
-        if row.club == c.own { rrect(k1.x + 6.0, y - 18.0, k1.w - 12.0, 24.0, 4.0, alpha(Theme::akzent(), 0.16)); }
-        let cl = &c.world.clubs[row.club];
-        ui.text(&format!("{}", k + 1), k1.x + 14.0, y, 14.0, Theme::text2());
-        ui.club_crest(k1.x + 48.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);
-        ui.text(&ui.fit(&cl.name, 14.0, k1.w - 170.0), k1.x + 62.0, y, 14.0, Theme::text());
-        ui.text_right(&format!("{}  {:+}  {}", row.p, row.gf - row.ga, row.pts), k1.x + k1.w - 14.0, y, 14.0, Theme::text());
-    }
-    let k2 = Rect::new(spalte(0), r.y + h1 + 12.0, w3, r.h - h1 - 12.0);
-    ui.card_titled(k2, t("ui.zd.spiele"), Theme::gold());
-    let mut y = k2.y + 58.0;
-    if let Some((wo, f)) = c.own_fixtures().into_iter().find(|x| x.1.hg < 0) {
-        let g = if f.h == c.own { f.a } else { f.h };
-        let cl = &c.world.clubs[g];
-        ui.club_crest(k2.x + 26.0, y - 5.0, 12.0, cl.id, hex(cl.c1), &cl.short);
-        ui.text_semi(&ui.fit(&crate::tf!("ui.zd.naechstes", cl.name.clone(), date::short(c.world.season, f.day)), 15.0, k2.w - 60.0), k2.x + 46.0, y, 15.0, Theme::text());
-        // the competition with its logo (Fabian 24.11.)
-        y += 24.0;
-        let name = match wo { Wo::Liga(l) => c.world.leagues[l].name.clone(), Wo::Pokal(k) => c.world.cups[k].name.clone() };
-        let lx = if ui.wettbewerb_logo_auf(k2.x + 26.0, y - 5.0, 10.0, c.comp_cid(wo), Some(wo_look(c, wo).c1)) { k2.x + 46.0 } else { k2.x + 14.0 };
-        ui.text(&ui.fit(&name, 14.0, k2.w - 60.0), lx, y, 14.0, Theme::text2());
-        y += 30.0;
-    }
-    for s in c.spiele.iter().rev().take(((k2.y + k2.h - y) / 24.0).max(0.0) as usize) {
-        let cl = &c.world.clubs[s.gegner];
-        let col = if s.tore > s.gegentore { Theme::gut() } else if s.tore < s.gegentore { Theme::problem() } else { Theme::achtung() };
-        rrect(k2.x + 14.0, y - 14.0, 40.0, 18.0, 4.0, col);
-        ui.text_center(&format!("{}:{}", s.tore, s.gegentore), k2.x + 34.0, y, 13.0, hex(0xffffff));
-        ui.text(&ui.fit(&format!("{} {}", if s.heim { t("ui.zd.gegen") } else { "@" }, cl.name), 14.0, k2.w - 80.0), k2.x + 62.0, y, 14.0, Theme::text()); // roh
-        y += 24.0;
-    }
-    // column 2: our players' form, best and worst, and the season in figures
-    let mut sq: Vec<(usize, f32)> = c.squad().into_iter().filter_map(|p| form(p).map(|f| (p, f))).collect();
-    sq.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let h2 = (r.h * 0.58).max(250.0);
-    let k3 = Rect::new(spalte(1), r.y, w3, h2);
-    ui.card_titled(k3, t("ui.zd.form"), Theme::gut());
-    let mut y = k3.y + 58.0;
-    let zeile = |ui: &mut Ui, x: f32, y: f32, w: f32, p: usize, wert: String, farbe: Color| -> bool {
-        let pl = &c.world.players[p];
-        let rr = Rect::new(x + 6.0, y - 18.0, w - 12.0, 24.0);
-        if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
-        ui.player_photo(x + 22.0, y - 5.0, 10.0, pl.id, &pl.name);
-        ui.pos_tag(x + 38.0, y - 5.0, pos_de(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 14.0, w - 154.0), x + 82.0, y, 14.0, Theme::text());
-        ui.text_right(&wert, x + w - 14.0, y, 14.0, farbe);
-        ui.hit(rr)
-    };
-    if sq.is_empty() { ui.text(t("ui.zd.noch_keine_noten"), k3.x + 14.0, y, 14.0, Theme::text2()); }
-    ui.text_semi(t("ui.zd.beste_form"), k3.x + 14.0, y, 12.0, Theme::gedaempft()); y += 22.0;
-    let platz = (((k3.h - 100.0) / zeilen_h) as usize / 2).max(2);
-    for &(p, f) in sq.iter().take(platz) { if zeile(ui, k3.x, y, k3.w, p, format!("{f:.1}"), Theme::gut()) { klick = Some(p); } y += zeilen_h; }
-    y += 6.0;
-    ui.text_semi(t("ui.zd.schwaechste_form"), k3.x + 14.0, y, 12.0, Theme::gedaempft()); y += 22.0;
-    for &(p, f) in sq.iter().rev().take(platz.min(sq.len().saturating_sub(platz))) { if y > k3.y + k3.h - 8.0 { break; } if zeile(ui, k3.x, y, k3.w, p, format!("{f:.1}"), Theme::problem()) { klick = Some(p); } y += zeilen_h; }
-    let k4 = Rect::new(spalte(1), r.y + h2 + 12.0, w3, r.h - h2 - 12.0);
-    ui.card_titled(k4, t("ui.zd.saison"), Theme::akzent());
-    let own = tab.iter().find(|x| x.club == c.own);
-    let spiele = own.map_or(0, |x| x.p).max(1) as f32;
-    let torjaeger = c.squad().into_iter().max_by_key(|&p| c.world.players[p].goals);
-    let vorlagen = c.squad().into_iter().max_by_key(|&p| c.world.players[p].assists);
-    let schnitt = { let v: Vec<f32> = c.squad().iter().filter(|&&p| c.world.players[p].rn > 0).map(|&p| c.world.players[p].avg_rating()).collect(); if v.is_empty() { 0.0 } else { v.iter().sum::<f32>() / v.len() as f32 } };
-    let werte: Vec<(String, String)> = vec![
-        (t("ui.zd.tore_spiel").into(), format!("{:.1}", own.map_or(0, |x| x.gf) as f32 / spiele)),
-        (t("ui.zd.gegentore_spiel").into(), format!("{:.1}", own.map_or(0, |x| x.ga) as f32 / spiele)),
-        (t("ui.zd.punkte_spiel").into(), format!("{:.2}", own.map_or(0, |x| x.pts) as f32 / spiele)),
-        (t("ui.zd.notenschnitt").into(), if schnitt > 0.0 { format!("{schnitt:.2}") } else { "–".into() }),
-        (t("ui.zd.torjaeger").into(), torjaeger.filter(|&p| c.world.players[p].goals > 0).map(|p| format!("{} ({})", c.world.players[p].name, c.world.players[p].goals)).unwrap_or("–".into())),
-        (t("ui.zd.vorlagen").into(), vorlagen.filter(|&p| c.world.players[p].assists > 0).map(|p| format!("{} ({})", c.world.players[p].name, c.world.players[p].assists)).unwrap_or("–".into())),
-    ];
-    let mut y = k4.y + 58.0;
-    for (n, w) in werte { if y > k4.y + k4.h - 6.0 { break; } ui.text(&n, k4.x + 14.0, y, 14.0, Theme::text2()); ui.text_right(&ui.fit(&w, 14.0, k4.w * 0.55), k4.x + k4.w - 14.0, y, 14.0, Theme::text()); y += 24.0; }
-    // column 3: the league's best players and scorers
-    // league figures only (youth, second-team and cup games stay out)
-    let mut alle: Vec<(usize, crate::world::LigaStat)> = c.world.players.iter().enumerate().filter_map(|(p, pl)| pl.profil.ligen.iter().find(|x| x.l as usize == l).map(|x| (p, x.clone()))).collect();
-    alle.sort_unstable_by_key(|x| x.0);
-    let mut beste: Vec<(usize, f32)> = alle.iter().filter(|x| x.1.rn >= 3).map(|x| (x.0, x.1.note())).collect();
-    beste.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let k5 = Rect::new(spalte(2), r.y, w3, h1);
-    ui.card_titled(k5, t("ui.zd.liga_beste"), Theme::gold());
-    let mut y = k5.y + 58.0;
-    if beste.is_empty() { ui.text(t("ui.zd.noch_keine_noten"), k5.x + 14.0, y, 14.0, Theme::text2()); }
-    for &(p, n) in beste.iter().take(((k5.h - 60.0) / zeilen_h) as usize) {
-        let pl = &c.world.players[p];
-        let cl = &c.world.clubs[pl.team.max(0) as usize];
-        ui.club_crest(k5.x + k5.w - 70.0, y - 5.0, 7.0, cl.id, hex(cl.c1), &cl.short);
-        if zeile(ui, k5.x, y, k5.w - 20.0, p, format!("{n:.2}"), if pl.team == c.own as i32 { Theme::gold() } else { Theme::text() }) { klick = Some(p); }
-        y += zeilen_h;
-    }
-    let mut tore: Vec<(usize, u16)> = alle.iter().filter(|x| x.1.goals > 0).map(|x| (x.0, x.1.goals)).collect();
-    tore.sort_by_key(|x| std::cmp::Reverse(x.1));
-    let k6 = Rect::new(spalte(2), r.y + h1 + 12.0, w3, r.h - h1 - 12.0);
-    ui.card_titled(k6, t("ui.zd.liga_tore"), Theme::problem());
-    let mut y = k6.y + 58.0;
-    if tore.is_empty() { ui.text(t("statistik.keine_tore"), k6.x + 14.0, y, 14.0, Theme::text2()); }
-    for &(p, g) in tore.iter().take(((k6.h - 60.0) / zeilen_h) as usize) { if zeile(ui, k6.x, y, k6.w, p, format!("{g}"), Theme::text()) { klick = Some(p); } y += zeilen_h; }
-    if let Some(p) = klick { v.modal = Modal::Player(p); }
 }

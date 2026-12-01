@@ -5,49 +5,87 @@ pub fn x0() -> f32 { if SEITENLEISTE_ZU.load(std::sync::atomic::Ordering::Relaxe
 pub static SEITENLEISTE_ZU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Content width right of the side bar (follows breite()).
 pub fn cbreite() -> f32 { crate::ui::breite() - x0() - 18.0 }
-pub const Y0: f32 = 244.0;
+thread_local! { static OBEN: std::cell::Cell<f32> = const { std::cell::Cell::new(178.0) }; }
+/// Where a page's content starts: below its row of inner tabs or competition banner, right below the head without one.
+pub fn seite_oben() -> f32 { OBEN.with(|o| o.get()) }
+pub(super) fn oben_setzen(p: Page) {
+    use Page::*;
+    let ohne = matches!(p, Zentrale | Kaderplanung | Vergleich | Vorbereitung | Jugendnetz | Ziele | Klima | Fans | Marken | Stadion | Trainerteam | Personalmarkt | Vereine | Vereinswelt | Nationalteams | NtWettbewerbe | U21Teams | U21Wettbewerbe | Zeitung | Manager | TrainerBaum | Bilanz | Tagebuch | Handbuch | Regeln | Profi | Portal);
+    OBEN.with(|o| o.set(if ohne { 140.0 } else { 178.0 }));
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Page {
-    Uebersicht, Posteingang, Kalender, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
-    Transfermarkt, Verhandlungen, Vertraege, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
-    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Entwicklung, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz,
+    Posteingang, Kalender, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
+    Transfermarkt, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
+    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz,
 }
 
-/// The side menu: group → main pages → their tabs. Every page keeps its id (links from the inbox, ticker and so on
-/// open the right tab); a menu item opens the tab last used on that main page.
+/// The side menu (Fabian 01.12.: ten fixed entries): entry → tabs in the page head → the pages of a tab (a switch on the
+/// right of the head). Every page keeps its id; an entry opens the page last used there.
 pub type Haupt = (&'static str, &'static [(Page, &'static str)]);
-pub const MENU: [(&str, &[Haupt]); 8] = [
-    ("ui.pages.buero", &[("bereich.zentrale", &[(Page::Zentrale, "bereich.zentrale"), (Page::Uebersicht, "reiter.uebersicht")]), ("zentrale.k.posteingang", &[(Page::Posteingang, "zentrale.k.posteingang")]), ("ui.pages.spielplan_eigen", &[(Page::Spiele, "ui.pages.spielplan_eigen"), (Page::Bilanz, "ui.bilanz.seite")]), ("gl.kopf.ergebnisse.alle", &[(Page::Kalender, "gl.kopf.ergebnisse.alle")])]),
-    ("ui.pages.mannschaft", &[("zentrale.k.kader", &[(Page::Kader, "zentrale.k.kader"), (Page::ZweiteMannschaft, "ui.game.zweite_mannschaft"), (Page::Kooperationen, "ui.farm.kooperationen"), (Page::Kaderplanung, "aktion.kaderplanung"), (Page::Kadermeldung, "ui.meldung.seite"), (Page::Vergleich, "menu.spielervergleich.titel")]),
-        ("gb2.reiter.taktik", &[(Page::Aufstellung, "aktion.aufstellung"), (Page::Vorbereitung, "ui.pages.spielvorbereitung"), (Page::Analyse, "menu.analyse.titel")]),
+pub const MENU: [(&str, &[Haupt]); 10] = [
+    ("ui.menu.buero", &[("ui.menu.zentrale", &[(Page::Zentrale, "bereich.zentrale")]),
+        ("zentrale.k.posteingang", &[(Page::Posteingang, "zentrale.k.posteingang")]),
+        ("gl.kopf.ergebnisse.alle", &[(Page::Kalender, "gl.kopf.ergebnisse.alle"), (Page::Spiele, "ui.pages.spielplan_eigen")])]),
+    ("ui.menu.kader", &[("ui.menu.spieler", &[(Page::Kader, "zentrale.k.kader")]),
         ("vg.pg.dim.kabine", &[(Page::Kabine, "vg.pg.dim.kabine")]),
-        ("status.training", &[(Page::Training, "status.training"), (Page::Entwicklung, "profil.entwicklung_verlauf"), (Page::Medizin, "kachel.medizin")])]),
-    ("ui.pages.markt", &[("bereich.transfers", &[(Page::Transfermarkt, "ux.abschnitt.markt"), (Page::Verhandlungen, "ux.abschnitt.verhandlungen"), (Page::Vertraege, "as.reiter.vertraege"), (Page::Merkliste, "aka.pille.merkliste")]), ("profil.teil.8", &[(Page::Scouting, "profil.teil.8")])]),
-    ("ui.pages.jugend", &[("aka.gruppe.akademie", &[(Page::Akademie, "aka.gruppe.akademie"), (Page::Jugendnetz, "ui.main.jugendnetz")])]),
-    ("ui.pages.verein", &[("klima.praesidium", &[(Page::Praesidium, "klima.praesidium"), (Page::Ziele, "aktion.ziele"), (Page::Klima, "ui.main.vereinsklima"), (Page::Geschichte, "menu.vereinsgeschichte.titel")]),
-        ("bereich.finanzen", &[(Page::Finanzen, "bereich.finanzen"), (Page::Stadion, "menu.stadion_und_anlagen.titel"), (Page::Marken, "ui.main.marken_und_sponsoren")]),
+        ("ui.menu.planung", &[(Page::Kaderplanung, "aktion.kaderplanung"), (Page::Kadermeldung, "ui.meldung.seite"), (Page::Vergleich, "menu.spielervergleich.titel")])]),
+    ("ui.menu.taktik", &[("aktion.aufstellung", &[(Page::Aufstellung, "aktion.aufstellung")]),
+        ("ui.menu.gegner", &[(Page::Vorbereitung, "ui.pages.spielvorbereitung")]),
+        ("menu.analyse.titel", &[(Page::Analyse, "menu.analyse.titel")])]),
+    ("ui.menu.training", &[("status.training", &[(Page::Training, "status.training")]),
+        ("kachel.medizin", &[(Page::Medizin, "kachel.medizin")])]),
+    ("ui.menu.transfers", &[("ux.abschnitt.markt", &[(Page::Transfermarkt, "ux.abschnitt.markt")]),
+        ("ux.abschnitt.verhandlungen", &[(Page::Verhandlungen, "ux.abschnitt.verhandlungen")]),
+        ("profil.teil.8", &[(Page::Scouting, "profil.teil.8")]),
+        ("aka.pille.merkliste", &[(Page::Merkliste, "aka.pille.merkliste")])]),
+    ("ui.menu.jugend", &[("aka.gruppe.akademie", &[(Page::Akademie, "aka.gruppe.akademie")]),
+        ("ui.main.jugendnetz", &[(Page::Jugendnetz, "ui.main.jugendnetz")]),
+        ("ui.menu.partner", &[(Page::Kooperationen, "ui.farm.kooperationen"), (Page::ZweiteMannschaft, "ui.game.zweite_mannschaft")])]),
+    ("ui.menu.verein", &[("ui.menu.vorstand", &[(Page::Praesidium, "klima.praesidium"), (Page::Ziele, "aktion.ziele"), (Page::Klima, "ui.main.vereinsklima"), (Page::Fans, "menu.fans_und_stimmung.titel")]),
+        ("bereich.finanzen", &[(Page::Finanzen, "bereich.finanzen"), (Page::Marken, "ui.main.marken_und_sponsoren")]),
+        ("ui.menu.stadion", &[(Page::Stadion, "menu.stadion_und_anlagen.titel")]),
         ("md.ui.chip.personal", &[(Page::Trainerteam, "ui.main.trainerteam"), (Page::Personalmarkt, "ui.main.personalmarkt")]),
-        ("taktik.board.coach", &[(Page::Trainer, "aktion.trainerprofil"), (Page::Manager, "gm.mg.hero"), (Page::TrainerBaum, "ui.mst.seite"), (Page::Tagebuch, "gm.tb.hero"), (Page::Privat, "ui.privat.seite")])]),
-    ("ui.pages.welt", &[("zentrale.wettbewerbe", &[(Page::Tabellen, "ui.pages.tabellen"), (Page::Spielplan, "ui.spielplan.seite"), (Page::Ranglisten, "ux.abschnitt.rankings"), (Page::Vereinsstatistik, "ui.vstat.seite"), (Page::Uefa, "ui.uefa.seite")]),
-        ("ui.award.seite", &[(Page::Awards, "ui.preis.ballon_seite"), (Page::TheBest, "ui.preis.best_seite"), (Page::LigaPreise, "ui.preis.liga_seite")]),
-        ("menu.vereine_und_spieler.titel", &[(Page::Vereine, "suche.ueberschrift"), (Page::Vereinswelt, "ui.main.vereinswelt"), (Page::Portal, "md.pool.typ.portal")])]),
-    // national teams as their own group (Fabian 26.11.): A teams and U21, each with teams and competitions
-    ("ui.pages.national", &[("ui.nt.seite", &[(Page::Nationalteams, "ui.nt.reiter.teams"), (Page::NtWettbewerbe, "zentrale.wettbewerbe")]), ("ui.nt.u21_seite", &[(Page::U21Teams, "ui.nt.reiter.teams"), (Page::U21Wettbewerbe, "zentrale.wettbewerbe")])]),
-    ("ui.pages.medien", &[("zentrale.k.medien", &[(Page::Presse, "feed.art.journalist"), (Page::Zeitung, "md.pool.typ.zeitung"), (Page::Fans, "menu.fans_und_stimmung.titel")])]),
+        ("ui.menu.geschichte", &[(Page::Geschichte, "menu.vereinsgeschichte.titel")])]),
+    ("ui.menu.wettbewerbe", &[("ui.menu.tabelle", &[(Page::Tabellen, "ui.pages.tabellen")]),
+        ("ui.spielplan.seite", &[(Page::Spielplan, "ui.spielplan.seite")]),
+        ("ux.abschnitt.rankings", &[(Page::Ranglisten, "ux.abschnitt.rankings"), (Page::Vereinsstatistik, "ui.vstat.seite")]),
+        ("ui.menu.preise", &[(Page::Awards, "ui.preis.ballon_seite"), (Page::TheBest, "ui.preis.best_seite"), (Page::LigaPreise, "ui.preis.liga_seite")]),
+        ("ui.uefa.seite", &[(Page::Uefa, "ui.uefa.seite")])]),
+    ("ui.menu.welt", &[("ui.menu.vereine", &[(Page::Vereine, "suche.ueberschrift"), (Page::Vereinswelt, "ui.main.vereinswelt")]),
+        ("ui.nt.seite", &[(Page::Nationalteams, "ui.nt.reiter.teams"), (Page::NtWettbewerbe, "zentrale.wettbewerbe"), (Page::U21Teams, "ui.menu.u21"), (Page::U21Wettbewerbe, "ui.menu.u21_wettbewerbe")]),
+        ("zentrale.k.medien", &[(Page::Presse, "feed.art.journalist"), (Page::Zeitung, "md.pool.typ.zeitung")])]),
+    ("ui.menu.trainer", &[("ui.menu.profil", &[(Page::Trainer, "aktion.trainerprofil"), (Page::Manager, "gm.mg.hero")]),
+        ("ui.mst.seite", &[(Page::TrainerBaum, "ui.mst.seite")]),
+        ("ui.privat.seite", &[(Page::Privat, "ui.privat.seite")]),
+        ("ui.bilanz.seite", &[(Page::Bilanz, "ui.bilanz.seite"), (Page::Tagebuch, "gm.tb.hero")])]),
 ];
-/// Settings (bottom left, no menu item) with their tabs.
-pub const EINSTELLUNGEN: Haupt = ("bereich.system", &[(Page::Optionen, "menu.optionen.titel"), (Page::Handbuch, "ui.main.handbuch"), (Page::Regeln, "menu.regeln_und_anpassung.titel"), (Page::Profi, "menu.profi_details.titel")]);
-/// The main page a page belongs to: (group index or MENU.len() for the settings, the main page).
+/// Settings (bottom left, no menu entry) with their tabs.
+pub const EINSTELLUNGEN: (&str, &[Haupt]) = ("bereich.system", &[("menu.optionen.titel", &[(Page::Optionen, "menu.optionen.titel")]), ("ui.main.handbuch", &[(Page::Handbuch, "ui.main.handbuch")]), ("ui.menu.erweitert", &[(Page::Regeln, "menu.regeln_und_anpassung.titel"), (Page::Profi, "menu.profi_details.titel"), (Page::Portal, "md.pool.typ.portal")])]);
+/// The menu entry (MENU.len() for the settings) and the tab a page belongs to.
 pub fn haupt_von(p: Page) -> Option<(usize, Haupt)> {
-    for (g, (_, hs)) in MENU.iter().enumerate() { for h in hs.iter() { if h.1.iter().any(|x| x.0 == p) { return Some((g, *h)); } } }
-    EINSTELLUNGEN.1.iter().any(|x| x.0 == p).then_some((MENU.len(), EINSTELLUNGEN))
+    MENU.iter().chain([&EINSTELLUNGEN]).enumerate().find_map(|(g, (_, hs))| hs.iter().find(|h| h.1.iter().any(|x| x.0 == p)).map(|h| (g, *h)))
+}
+/// The page a tab opens: the one last used there.
+pub fn reiter_ziel(v: &View, h: Haupt, c: &Career) -> Option<Page> {
+    let rs = reiter(h, c);
+    v.reiter_merk.get(h.0).copied().filter(|p| rs.iter().any(|x| x.0 == *p)).or(rs.first().map(|x| x.0))
+}
+/// The page a menu entry opens: the tab last used there.
+pub fn menue_ziel(v: &View, g: usize, c: &Career) -> Option<Page> {
+    let (name, hs) = MENU[g];
+    v.reiter_merk.get(name).copied().filter(|p| hs.iter().any(|h| reiter(*h, c).iter().any(|x| x.0 == *p))).or_else(|| hs.iter().find_map(|h| reiter_ziel(v, *h, c)))
+}
+/// The open matters of a menu entry (its red counter).
+pub fn menue_zaehler(g: usize, c: &Career) -> usize {
+    match g { 0 => c.unread(), 1 => c.squad().iter().filter(|&&p| c.world.players[p].unhappy_days > 0).count(), 4 => zaehler(Page::Verhandlungen, c), _ => 0 }
 }
 /// Pages of the own club, hidden while the coach has no club: the career is only parked at a club then (Dabifu 28.11.:
 /// a start without a club looked like a start at Real Sociedad B, the smallest club of the world).
 pub fn nur_mit_verein(p: Page) -> bool {
-    matches!(p, Page::Zentrale | Page::Uebersicht | Page::Spiele | Page::Spieltag | Page::Kabine | Page::Praesidium | Page::Ziele | Page::Klima | Page::Geschichte | Page::Finanzen | Page::Stadion | Page::Marken)
-        || haupt_von(p).is_some_and(|(g, _)| (1..=3).contains(&g))
+    matches!(p, Page::Zentrale | Page::Spiele | Page::Spieltag | Page::Kabine | Page::Praesidium | Page::Ziele | Page::Klima | Page::Geschichte | Page::Finanzen | Page::Stadion | Page::Marken | Page::Fans)
+        || haupt_von(p).is_some_and(|(g, _)| (1..=5).contains(&g))
 }
 /// The tabs shown for a main page (the second team only when the club has one, no club pages without a club).
 pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| !(c.fired && nur_mit_verein(x.0))).filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
@@ -180,8 +218,6 @@ pub struct View {
     pub kr: (i32, u32),
     /// What is typed while a choice list is open (search in country and competition).
     pub auswahl_suche: String,
-    /// all menu groups open at once (button in the side bar, Fabian 23.11.)
-    pub menu_alle: bool,
     /// Search overlay (Punkt 6): the text, its hits (0 player, 1 club, 2 page + index), the text they were made for.
     pub suche_text: String,
     /// Preparation page: chosen free day for a friendly, the score being entered for one played in FL27.
@@ -286,8 +322,8 @@ pub fn direktstart_file() -> std::path::PathBuf { save_dir().join(crate::id("../
 pub fn sprache_file() -> std::path::PathBuf { save_dir().join(crate::id("../sprache.txt")) }
 impl View {
     pub fn new() -> View {
-        View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, page: Page::Uebersicht, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
-            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), menu_alle: false, suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
+        View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
+            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
             table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0, rollen_platz: 0, rollen_info: 0,
             fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_reiter: 0, fl27_seq: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, reiter_merk: Default::default(),
             dark: std::env::var("CALCIOM_THEME").map(|t| t == crate::id("flutlicht")).unwrap_or_else(|_| std::fs::read_to_string(theme_file()).map(|t| t.trim() == crate::id("flutlicht")).unwrap_or(false)) }
@@ -357,10 +393,10 @@ pub(super) fn tabs(ui: &mut Ui, v: &mut View, items: &[&str]) {
     let mut x = x0() + 4.0;
     for (i, t) in items.iter().enumerate() {
         let w = ui.measure_semi(t, 19.0) + 20.0;
-        let r = Rect::new(x, Y0 - 42.0, w, 32.0);
+        let r = Rect::new(x, seite_oben() - 42.0, w, 32.0);
         let h = ui.hover(r);
-        if i == v.tab { rrect(r.x, r.y, r.w, r.h, 12.0, Theme::verein()); rrect(r.x + 2.0, r.y + 2.0, r.w - 4.0, r.h - 4.0, 10.0, if Theme::dark() { Theme::verein_tief() } else { Theme::verein_weich() }); } else if h { rrect(r.x, r.y, r.w, r.h, 12.0, Theme::erhoehung()); }
-        ui.text_semi(t, x + 10.0, Y0 - 20.0, 19.0, if i == v.tab || h { Theme::text() } else { Theme::text2() });
+        if i == v.tab { rrect(r.x, r.y, r.w, r.h, 12.0, Theme::wahl()); rrect(r.x + 2.0, r.y + 2.0, r.w - 4.0, r.h - 4.0, 10.0, Theme::wahl_grund()); } else if h { rrect(r.x, r.y, r.w, r.h, 12.0, Theme::erhoehung()); }
+        ui.text_semi(t, x + 10.0, seite_oben() - 20.0, 19.0, if i == v.tab || h { Theme::text() } else { Theme::text2() });
         if ui.hit(r) && v.tab != i { v.tab = i; v.scroll = 0.0; v.scrolls.clear(); v.changed_at = get_time() as f32; ui.play(crate::id("klick")); }
         x += w + 8.0;
     }
@@ -379,7 +415,7 @@ pub(super) fn stufe(ui: &mut Ui, r: Rect, text: &str, zurueck: bool, vor: bool) 
 
 pub(super) fn kpi(ui: &Ui, r: Rect, label: &str, value: &str, sub: &str, edge: Color) {
     ui.card(r);
-    draw_rectangle(r.x, r.y, r.w, 3.0, edge);
+    draw_rectangle(r.x + 12.0, r.y, r.w - 24.0, 3.0, Theme::marke(edge));
     ui.text_semi(label, r.x + 16.0, r.y + 28.0, 15.0, Theme::text2());
     if r.h < 90.0 { ui.title(value, r.x + 16.0, r.y + 58.0, 28.0, Theme::text()); return; } // compact: no sub line
     ui.title(value, r.x + 16.0, r.y + 62.0, 30.0, Theme::text());
@@ -722,12 +758,35 @@ fn stern(x: f32, y: f32, r: f32, col: Color) {
     let p = |k: usize, rr: f32| { let a = -std::f32::consts::FRAC_PI_2 + k as f32 * std::f32::consts::PI / 5.0; vec2(x + rr * a.cos(), y + rr * a.sin()) };
     for k in 0..10 { draw_triangle(vec2(x, y), p(k, if k % 2 == 0 { r } else { r * 0.42 }), p(k + 1, if (k + 1) % 2 == 0 { r } else { r * 0.42 }), col); }
 }
+/// A competition's colours for what is drawn next; give the returned ones to `seite_setzen` after a single card.
+pub fn look_an(lk: &Look) -> Option<crate::ui::Stil> {
+    let Some(s) = &lk.seite else { return crate::ui::seite_stil() };
+    crate::ui::seite_setzen(Some(crate::ui::Stil { farben: s.farben, verlauf: s.verlauf, zeilen: s.zeilen, eigen: s.eigen, akzent: lk.akzent, schraeg: s.schraeg }))
+}
+/// The competition of today's own match, played or not (Fabian 01.12.: the office may wear its look on a match day).
+pub fn spieltag_wo(c: &Career) -> Option<Wo> {
+    if c.fired { return None; }
+    c.today_match().map(|t| t.0).or_else(|| c.own_fixtures().into_iter().find(|x| x.1.day == c.world.day).map(|x| x.0))
+}
+/// The competition of a stored name ("Champions League · …"), if the world still has it.
+pub fn wo_von_name(c: &Career, name: &str) -> Option<Wo> {
+    let n = name.split(" · ").next().unwrap_or(name); // roh
+    c.world.leagues.iter().position(|l| l.name == n).map(Wo::Liga).or_else(|| c.world.cups.iter().position(|k| k.name == n).map(Wo::Pokal))
+}
+/// A stripe in a competition's colours at the left of a row.
+pub fn wo_streifen(c: &Career, wo: Wo, x: f32, y: f32, h: f32) {
+    let lk = wo_look(c, wo);
+    let v = lk.seite.map_or([lk.c1, lk.c2], |s| s.verlauf);
+    let f = if crate::ui::kontrast(v[0], Theme::flaeche()) >= 1.4 { v } else { [v[1], v[0]] };
+    draw_rectangle(x, y, 4.0, h, f[0]);
+    draw_rectangle(x + 4.0, y, 2.0, h, f[1]);
+}
 /// Puts the page into the competition's colours until the page is drawn (reset in draw_page).
 pub fn seite_an(lk: &mut Look) {
     let Some(s) = &lk.seite else { return };
     lk.akzent_lesbar = crate::ui::lesbar(lk.akzent, s.farben[1], 4.5);
-    crate::ui::seite_setzen(Some(s.farben));
-    draw_rectangle(x0() - 17.0, Y0 - 50.0, breite() - x0() + 17.0, hoehe() - Y0 + 50.0, Theme::grund());
+    look_an(lk);
+    draw_rectangle(x0() - 17.0, 130.0, breite() - x0() + 17.0, hoehe() - 130.0, Theme::grund());
 }
 /// A crest on a competition page: a light disc behind it when its main colour would vanish on the dark card.
 pub fn seite_wappen(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, grund: Color) {
@@ -752,10 +811,12 @@ pub fn spieltage(fx: &[Fixture]) -> Vec<Vec<Fixture>> {
 }
 /// The banner over a competition page: gradient in its colours, its pattern, the logo on a light disc and the name.
 /// Returns the x where text after the name may start.
-pub fn wettbewerb_banner(ui: &mut Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str) -> f32 {
+pub fn wettbewerb_banner(ui: &mut Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str) -> f32 { banner_mit(ui, r, lk, cid, name, 0.30, 0.5) }
+/// The same for a narrow picture: share of the width for the slanted plate and for the name.
+pub fn banner_mit(ui: &Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str, schild: f32, anteil: f32) -> f32 {
     if let Some(s) = lk.seite.as_ref().filter(|s| s.schraeg) {
         // TV look: a light name plate with a slanted edge, the rest in the league's colour
-        let k = r.x + r.w * 0.30;
+        let k = r.x + r.w * schild;
         draw_rectangle(r.x, r.y, r.w, r.h, s.verlauf[1]);
         draw_rectangle(r.x, r.y, k - r.x, r.h, s.verlauf[0]);
         draw_triangle(vec2(k, r.y), vec2(k + r.h * 0.6, r.y), vec2(k, r.y + r.h), s.verlauf[0]);
@@ -776,11 +837,12 @@ pub fn wettbewerb_banner(ui: &mut Ui, r: Rect, lk: &Look, cid: Option<u16>, name
     }
     draw_rectangle(r.x + 10.0, r.y + r.h - 3.0, r.w - 20.0, 3.0, lk.akzent);
     let mut tx = r.x + 16.0;
-    if cid.is_some() {
+    // the disc only with a logo on it: without one it would lie under the name
+    if cid.is_some() && ui.wettbewerb_logo(r.x + 30.0, r.y + r.h / 2.0, 15.0, cid) {
         draw_circle(r.x + 30.0, r.y + r.h / 2.0, 19.0, alpha(WHITE, 0.92));
         if ui.wettbewerb_logo(r.x + 30.0, r.y + r.h / 2.0, 15.0, cid) { tx = r.x + 58.0; }
     }
-    let nm = ui.fit(name, 26.0, r.w * 0.5);
+    let nm = ui.fit(name, 26.0, r.w * anteil);
     ui.title(&nm, tx, r.y + r.h / 2.0 + 10.0, 26.0, lk.text);
     tx + ui.measure_title(&nm, 26.0)
 }
@@ -803,7 +865,7 @@ pub(super) fn zeilen(ui: &mut Ui, r: Rect, items: &[(String, String)], start: f3
         ui.text_right(b, r.x + r.w - 14.0, yy, 16.0, Theme::text2());
     }
 }
-pub(super) fn links_rechts() -> (Rect, Rect) { (Rect::new(x0() + 4.0, Y0, cbreite() * 0.5 - 6.0, hoehe() - Y0 - 16.0), Rect::new(x0() + cbreite() * 0.5 + 10.0, Y0, cbreite() * 0.5 - 6.0, hoehe() - Y0 - 16.0)) }
+pub(super) fn links_rechts() -> (Rect, Rect) { (Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0), Rect::new(x0() + cbreite() * 0.5 + 10.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0)) }
 
 pub fn stufe_wort(o: f32) -> String { (if o >= 82.0 { crate::inhalt::t("stufe.staerke.5") } else if o >= 77.0 { crate::inhalt::t("stufe.staerke.4") } else if o >= 72.0 { crate::inhalt::t("stufe.staerke.3") } else if o >= 66.0 { crate::inhalt::t("stufe.staerke.2") } else { crate::inhalt::t("ui.seiten.ausbaufaehig") }).to_string() }
 

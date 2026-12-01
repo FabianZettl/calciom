@@ -1,5 +1,5 @@
-//! Real club and player data up to summer 2026 (pesm/fl/sim/realdaten.py; data config/realdaten/vereine.json and
-//! spieler.json, copied unchanged). Read only, never copied into a save: founding year, town, stadium, record players,
+//! Real club and player data up to summer 2026 (pesm/fl/sim/realdaten.py; data realdaten/vereine.json and spieler.json
+//! of the pack echte-vereinsgeschichte; without it there are none). Read only, never copied into a save: founding year, town, stadium, record players,
 //! league titles, legends, rivals and titles of 145 clubs; career stations and titles of 305 players.
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -30,7 +30,7 @@ pub struct Daten { pub stand: String, vereine: HashMap<String, Verein>, norm: Ve
 pub fn daten() -> &'static Daten {
     static D: OnceLock<Daten> = OnceLock::new();
     D.get_or_init(|| {
-        let v: serde_json::Value = serde_json::from_str(include_str!("../assets/inhalt/pesm/fl/sim/config/realdaten/vereine.json")).expect("vereine.json");
+        let v: serde_json::Value = serde_json::from_str(&crate::pakete::oder("realdaten/vereine.json", "{}")).unwrap_or_default();
         let s = |x: &serde_json::Value| x.as_str().unwrap_or("").to_string();
         let paar = |x: &serde_json::Value| x.as_array().and_then(|a| Some((a.first()?.as_str()?.to_string(), a.get(1)?.as_u64()? as u32)));
         let titel = |x: &serde_json::Value| -> Vec<(String, Vec<u32>)> { x.as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().filter_map(|y| y.as_u64().map(|y| y as u32)).collect()).unwrap_or_default())).collect()).unwrap_or_default() };
@@ -45,7 +45,7 @@ pub fn daten() -> &'static Daten {
             });
         }
         let norm = vereine.keys().map(|n| (crate::trainerbank::norm(n), n.clone())).collect();
-        let sp: serde_json::Value = serde_json::from_str(include_str!("../assets/inhalt/pesm/fl/sim/config/realdaten/spieler.json")).expect("spieler.json");
+        let sp: serde_json::Value = serde_json::from_str(&crate::pakete::oder("realdaten/spieler.json", "{}")).unwrap_or_default();
         let spieler = sp["spieler"].as_object().into_iter().flatten().filter_map(|(k, e)| Some((k.parse().ok()?, Spieler {
             stationen: e["stationen"].as_array().map(|a| a.iter().map(|x| Station {
                 verein: { let w = s(&x["w"]); if w.is_empty() { s(&x["v"]) } else { w } },
@@ -87,6 +87,8 @@ mod tests {
 
     #[test]
     fn vereine_und_spieler_aus_den_echtdaten() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        if crate::pakete::datei("realdaten/vereine.json").is_none() { assert!(daten().vereine.is_empty()); eprintln!("ÜBERSPRUNGEN: Paket echte-vereinsgeschichte fehlt"); return; }
         let mu = verein("Manchester United").unwrap();
         assert_eq!((mu.gruendung, mu.stadion.as_str(), mu.meister), (Some(1878), "Old Trafford", 20));
         assert_eq!(mu.rekordspieler.as_ref().unwrap(), &("Bobby Charlton".to_string(), 758));

@@ -11,16 +11,16 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let sad: Vec<usize> = sq.iter().copied().filter(|&p| c.world.players[p].morale < 50.0).collect();
         let share = happy.len() as f32 / sq.len().max(1) as f32;
         let head = if share >= 0.8 { crate::inhalt::t("ui.pages.die_kabine_ist_gut_gelaunt") } else if share >= 0.6 { crate::inhalt::t("ui.pages.die_stimmung_ist_ordentlich") } else if share >= 0.4 { crate::inhalt::t("ui.pages.die_kabine_ist_angespannt") } else { crate::inhalt::t("ui.pages.in_der_kabine_brodelt_es") };
-        ui.title(head, x0() + 8.0, Y0 + 26.0, 28.0, Theme::text());
+        ui.title(head, x0() + 8.0, seite_oben() + 26.0, 28.0, Theme::text());
         let bw = cbreite() - 8.0;
-        rrect(x0() + 4.0, Y0 + 40.0, bw, 12.0, 6.0, Theme::problem());
-        rrect(x0() + 4.0 + bw * (1.0 - share), Y0 + 40.0, bw * share, 12.0, 6.0, Theme::gut());
-        ui.text(&crate::tf!("kabine.neu.unzufrieden", sad.len()), x0() + 8.0, Y0 + 72.0, 15.0, Theme::problem());
-        ui.text_right(&crate::tf!("kabine.neu.zufrieden", happy.len()), x0() + cbreite() - 4.0, Y0 + 72.0, 15.0, Theme::gut());
+        rrect(x0() + 4.0, seite_oben() + 40.0, bw, 12.0, 6.0, Theme::problem());
+        rrect(x0() + 4.0 + bw * (1.0 - share), seite_oben() + 40.0, bw * share, 12.0, 6.0, Theme::gut());
+        ui.text(&crate::tf!("kabine.neu.unzufrieden", sad.len()), x0() + 8.0, seite_oben() + 72.0, 15.0, Theme::problem());
+        ui.text_right(&crate::tf!("kabine.neu.zufrieden", happy.len()), x0() + cbreite() - 4.0, seite_oben() + 72.0, 15.0, Theme::gut());
         let colw = (cbreite() - 12.0) / 2.0;
         let today = c.abs();
         for (k, list) in [&sad, &happy].iter().enumerate() {
-            let r = Rect::new(x0() + 4.0 + k as f32 * (colw + 12.0), Y0 + 86.0, colw, hoehe() - Y0 - 100.0);
+            let r = Rect::new(x0() + 4.0 + k as f32 * (colw + 12.0), seite_oben() + 86.0, colw, hoehe() - seite_oben() - 100.0);
             ui.card_titled(r, if k == 0 { crate::inhalt::t("ui.pages.braucht_ein_gespraech") } else { crate::inhalt::t("status.zufrieden") }, if k == 0 { Theme::problem() } else { Theme::gut() });
             let ra = innen(r);
             if list.is_empty() { ui.empty(Rect::new(r.x, r.y + 36.0, r.w, r.h - 36.0), if k == 0 { crate::inhalt::t("ui.pages.keiner_murrt_weiter_so") } else { crate::inhalt::t("ui.pages.gerade_ist_niemand_richtig_zufrieden") }); }
@@ -70,7 +70,7 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
         });
         let tiers: [(&str, usize); 4] = [("Kapitän", 1), (crate::inhalt::t("hierarchie.rolle.fuehrungsspieler"), 3), (crate::inhalt::t("ui.pages.stammkraefte"), 7), (crate::inhalt::t("ui.pages.ergaenzung_und_talente"), 12)]; // roh
         let mut idx = 0;
-        let mut y = Y0 + 10.0;
+        let mut y = seite_oben() + 10.0;
         for (t, n) in tiers {
             let take: Vec<usize> = ranked.iter().skip(idx).take(n).copied().collect();
             idx += n;

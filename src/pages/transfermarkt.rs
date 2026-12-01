@@ -6,7 +6,7 @@ fn suchprofile_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::suchprofil::{ATTRIBUTE, POSITIONEN};
     let t = crate::inhalt::t;
     let lw = cbreite() * 0.42;
-    let r = Rect::new(x0() + 4.0, Y0, lw, hoehe() - Y0 - 16.0);
+    let r = Rect::new(x0() + 4.0, seite_oben(), lw, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, t("sup.neu"), Theme::akzent());
     let k = &mut v.sp_edit;
     let mut y = r.y + 56.0;
@@ -69,7 +69,7 @@ fn suchprofile_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         match c.profil_beauftragen(&p, 42) { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) }
     }
     // saved profiles and presets as chips
-    let r2 = Rect::new(x0() + lw + 16.0, Y0, cbreite() - lw - 12.0, 140.0);
+    let r2 = Rect::new(x0() + lw + 16.0, seite_oben(), cbreite() - lw - 12.0, 140.0);
     ui.card_titled(r2, t("sup.meine"), Theme::gold());
     let mut x = r2.x + 14.0;
     let mut yy = r2.y + 54.0;
@@ -142,10 +142,9 @@ fn pos_stufe(p: &crate::world::Player, k: usize) -> u8 {
 }
 pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // order (Fabian 24.11.): search, transfer list, loan list, free agents, search profiles
-    tabs(ui, v, &[crate::inhalt::t("menu.transfermarkt.reiter.0"), crate::inhalt::t("gl.chip.transferliste"), crate::inhalt::t("ui.leihe.leihliste"), crate::inhalt::t("gl.chip.vertragslos"), crate::inhalt::t("sup.meine")]);
-    if v.tab == 4 { suchprofile_seite(ui, v, c); return; }
+    tabs(ui, v, &[crate::inhalt::t("menu.transfermarkt.reiter.0"), crate::inhalt::t("gl.chip.transferliste"), crate::inhalt::t("ui.leihe.leihliste"), crate::inhalt::t("gl.chip.vertragslos")]);
     let w4 = (cbreite() - 36.0) / 4.0;
-    let y = Y0;
+    let y = seite_oben();
     kpi(ui, Rect::new(x0() + 4.0, y, w4, 72.0), crate::inhalt::t("ui.wort.gross_transferbudget"), &money(c.transfer_budget), crate::inhalt::t("gl.bk.transfer.unter"), Theme::gold());
     kpi(ui, Rect::new(x0() + 16.0 + w4, y, w4, 72.0), crate::inhalt::t("ui.wort.gross_kader"), &format!("{} / 40", c.squad().len()), crate::inhalt::t("gl.bk.kader.unter"), Theme::akzent());
     kpi(ui, Rect::new(x0() + 28.0 + 2.0 * w4, y, w4, 72.0), crate::inhalt::t("ui.wort.gross_gehaltssumme"), &money(c.world.wage_bill(c.own)), crate::inhalt::t("gl.bk.gehaelter.unter"), Theme::gut());
@@ -238,7 +237,7 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     sort_head(ui, v, 20, area.x, area.y + 22.0, &[(crate::inhalt::t("ui.wort.gross_name"), 16.0), (crate::inhalt::t("ui.wort.gross_verein"), 250.0), (crate::inhalt::t("ui.wort.gross_alter"), 470.0), (crate::inhalt::t("ui.wort.gross_pos"), 530.0), (crate::inhalt::t("ui.pages.staerke"), 590.0), (crate::inhalt::t("ui.wort.gross_marktwert"), 680.0), (crate::inhalt::t("ui.wort.gross_preis_leist"), 800.0)]);
     let vis = ((area.h - 40.0) / 36.0) as usize;
     let start = scroll_rows(ui, v, area, list.len(), vis);
-    ui.text_right(&crate::tf!("zentrale.k.spieler.viele", list.len()), x0() + cbreite() - 14.0, Y0 - 20.0, 16.0, Theme::text2());
+    ui.text_right(&crate::tf!("zentrale.k.spieler.viele", list.len()), x0() + cbreite() - 14.0, seite_oben() - 20.0, 16.0, Theme::text2());
     for (k, &p) in list.iter().skip(start).take(vis).enumerate() {
         let pl = &c.world.players[p];
         let r = Rect::new(area.x + 4.0, area.y + 34.0 + k as f32 * 36.0, area.w - 8.0, 34.0);
@@ -290,7 +289,8 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text_semi(crate::inhalt::t("ui.wort.gross_potenzial"), dr.x + 150.0, dr.y + 112.0, 13.0, Theme::gedaempft());
     ui.title(&format!("{pa}–{pb}"), dr.x + 150.0, dr.y + 140.0, 26.0, Theme::gold());
     ui.text(&crate::tf!("scouting.wissen_prozent", format!("{:.0}", c.know_of(p) * 100.0)), dr.x + 14.0, dr.y + 162.0, 14.0, Theme::text2());
-    ui.bar(dr.x + 110.0, dr.y + 155.0, dr.w - 124.0, 6.0, c.know_of(p), Theme::akzent());
+    let wb = ui.measure(&crate::tf!("scouting.wissen_prozent", "100"), 14.0) + 26.0;
+    ui.bar(dr.x + wb, dr.y + 155.0, dr.w - wb - 14.0, 6.0, c.know_of(p), Theme::akzent());
     ui.text(&crate::tf!("ui.pages.wert_gehalt", money(pl.value), money(pl.wage)), dr.x + 14.0, dr.y + 186.0, 15.0, Theme::text());
     ui.text(&crate::tf!("ui.pages.vertrag_bis_preis", date::START_YEAR as u32 + pl.contract_end + 1, if pl.team >= 0 { money(c.ask_price(p)) } else { crate::inhalt::t("iq.wechsel.frei").into() }), dr.x + 14.0, dr.y + 206.0, 15.0, Theme::text());
     // Dafür / Dagegen
@@ -311,17 +311,18 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if pl.age >= 31 { con.push(crate::inhalt::t("ui.pages.schon_ueber_30_baut_bald").into()); }
     if c.know_of(p) < 0.5 { con.push(crate::inhalt::t("ui.pages.noch_wenig_bekannt_scout_schicken").into()); }
     let con = if con.is_empty() { crate::inhalt::t("tf.verf.keine_bedenken").to_string() } else { con.join(" ") };
-    // the buttons hang from the card's bottom; a short card (lower windows) shows „Dafür“ and „Dagegen“ in two lines each
-    let unten = (dr.h - 92.0).min(382.0);
-    if unten >= 380.0 {
-        let r1 = Rect::new(dr.x + 10.0, dr.y + 220.0, dr.w - 20.0, 74.0);
-        rrect(r1.x, r1.y, r1.w, r1.h, 6.0, alpha(Theme::gut(), 0.1)); rrect_line(r1.x, r1.y, r1.w, r1.h, 6.0, alpha(Theme::gut(), 0.5));
-        ui.text_semi(crate::inhalt::t("ui.pages.dafuer"), r1.x + 10.0, r1.y + 18.0, 13.0, Theme::gut());
-        ui.paragraph(&pro, r1.x + 10.0, r1.y + 38.0, 15.0, r1.w - 20.0, Theme::text());
-        let r2 = Rect::new(dr.x + 10.0, dr.y + 300.0, dr.w - 20.0, 74.0);
-        rrect(r2.x, r2.y, r2.w, r2.h, 6.0, alpha(Theme::problem(), 0.1)); rrect_line(r2.x, r2.y, r2.w, r2.h, 6.0, alpha(Theme::problem(), 0.5));
-        ui.text_semi(crate::inhalt::t("ui.wort.gross_dagegen"), r2.x + 10.0, r2.y + 18.0, 13.0, Theme::problem());
-        ui.paragraph(&con, r2.x + 10.0, r2.y + 38.0, 15.0, r2.w - 20.0, Theme::text());
+    // both boxes are as high as their text and the buttons follow below (Fabian 01.12.); smaller letters before a card
+    // that is too short shows one line each
+    let box_h = |t: &str, g: f32| 38.0 + (ui.wrap(t, g, dr.w - 40.0).len().max(1) as f32 - 1.0) * g * 1.3 + 12.0;
+    let passend = [15.0, 14.0, 13.0, 12.0].into_iter().map(|g| (g, box_h(&pro, g), box_h(&con, g))).find(|b| 220.0 + b.1 + 6.0 + b.2 + 10.0 <= dr.h - 92.0);
+    let unten = passend.map_or(dr.h - 92.0, |b| 220.0 + b.1 + 6.0 + b.2 + 10.0);
+    if let Some((g, h1, h2)) = passend {
+        for (y, h, titel, text, col) in [(220.0, h1, "ui.pages.dafuer", &pro, Theme::gut()), (226.0 + h1, h2, "ui.wort.gross_dagegen", &con, Theme::problem())] {
+            let r = Rect::new(dr.x + 10.0, dr.y + y, dr.w - 20.0, h);
+            rrect(r.x, r.y, r.w, r.h, 6.0, alpha(col, 0.1)); rrect_line(r.x, r.y, r.w, r.h, 6.0, alpha(col, 0.5));
+            ui.text_semi(crate::inhalt::t(titel), r.x + 10.0, r.y + 18.0, 13.0, col);
+            ui.paragraph(text, r.x + 10.0, r.y + 38.0, g, r.w - 20.0, Theme::text());
+        }
     } else {
         // one line each, the whole text when the mouse is over it (text_passend)
         ui.text_passend(&crate::tf!("ui.pages.dafuer_zeile", &pro), dr.x + 14.0, dr.y + (unten - 28.0).max(226.0), 13.0, dr.w - 28.0, 1, Theme::gut());
@@ -354,7 +355,9 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 /// Transfers › Merkliste: the players put on the watch list with "Beobachten" (profile).
 pub(super) fn merkliste(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let area = Rect::new(x0() + 4.0, Y0 - 40.0, cbreite(), hoehe() - Y0 + 24.0);
+    tabs(ui, v, &[crate::inhalt::t("aka.pille.merkliste"), crate::inhalt::t("sup.meine")]);
+    if v.tab == 1 { suchprofile_seite(ui, v, c); return; }
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(area, &crate::tf!("ui.pages.merkliste_spieler", c.merkliste.len()), Theme::akzent());
     if c.merkliste.is_empty() { ui.paragraph(crate::inhalt::t("ui.pages.noch_niemand_auf_der_merkliste"), area.x + 14.0, area.y + 60.0, 16.0, area.w - 28.0, Theme::text2()); return; }
     let mut weg = None;

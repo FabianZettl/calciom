@@ -7,20 +7,21 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let gruppen: Vec<(String, Vec<usize>)> = crate::pages::wettbewerb_gruppen(c);
     let gueltig = |x: usize| if x >= 1000 { x - 1000 < c.world.cups.len() } else { x < c.world.leagues.len() };
     let l = v.table_league.filter(|&x| gueltig(x)).unwrap_or(c.league());
-    let felder = crate::pages::wettbewerb_felder(c, &gruppen, l, Rect::new(x0() + 4.0 + cbreite() - 480.0, Y0 - 40.0, 470.0, 36.0));
+    let felder = crate::pages::wettbewerb_felder(c, &gruppen, l, Rect::new(x0() + 4.0 + cbreite() - 480.0, seite_oben() - 40.0, 470.0, 36.0));
     if let Some((f, i)) = crate::pages::auswahl_vorher(ui, v, &felder) { v.table_league = Some(crate::pages::wahl_umsetzen(&gruppen, l, f, i)); }
     let l = v.table_league.filter(|&x| gueltig(x)).unwrap_or(c.league());
     let wo = if l >= 1000 { Wo::Pokal(l - 1000) } else { Wo::Liga(l) };
-    let lk = crate::pages::wo_look(c, wo);
+    let mut lk = crate::pages::wo_look(c, wo);
+    seite_an(&mut lk);
     let name = match wo { Wo::Liga(x) => c.world.leagues[x].name.clone(), Wo::Pokal(x) => c.world.cups[x].name.clone() };
-    let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, Y0 - 44.0, cbreite(), 46.0), &lk, c.comp_cid(wo), &name);
+    let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben() - 44.0, cbreite(), 46.0), &lk, c.comp_cid(wo), &name);
     let teams = match wo { Wo::Liga(x) => c.world.leagues[x].teams.clone(), Wo::Pokal(x) => c.world.cups[x].teams.clone() };
     // only what was scored in this league counts (Fabian 23.11.: youth and U23 games stay out)
     let ls: std::collections::HashMap<usize, crate::world::LigaStat> = c.world.players.iter().enumerate().filter_map(|(p, pl)| pl.profil.ligen.iter().find(|x| x.l as usize == l).map(|x| (p, x.clone()))).collect();
     let mut alle: Vec<usize> = ls.keys().copied().collect();
     alle.sort_unstable();
-    let (w3, h2) = ((cbreite() - 24.0) / 3.0, (hoehe() - Y0 - 36.0) / 2.0);
-    let feld = |k: usize| Rect::new(x0() + 4.0 + (k % 3) as f32 * (w3 + 12.0), Y0 + 8.0 + (k / 3) as f32 * (h2 + 12.0), w3, h2);
+    let (w3, h2) = ((cbreite() - 24.0) / 3.0, (hoehe() - seite_oben() - 36.0) / 2.0);
+    let feld = |k: usize| Rect::new(x0() + 4.0 + (k % 3) as f32 * (w3 + 12.0), seite_oben() + 8.0 + (k / 3) as f32 * (h2 + 12.0), w3, h2);
     let kurz = |p: usize| c.world.clubs[c.world.players[p].team.max(0) as usize].short.clone();
     // a ranking card (Fabian 22.11.: more spectacular): the top three as podium cards with photo (players) or crest
     // (clubs), gold/silver/bronze edge and the big value, then the rest as rows with crest
@@ -62,12 +63,12 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for (j, &idx) in zeilen.iter().enumerate() {
             let (_, club, a, b) = &z[idx];
             let y = start_y + j as f32 * 24.0;
-            if *club == c.own { rrect(r.x + 8.0, y - 17.0, r.w - 16.0, 23.0, 5.0, alpha(Theme::akzent(), 0.16)); }
-            ui.text(&format!("{}.", idx + 1), r.x + 14.0, y, 14.0, Theme::gedaempft());
+            let (t1, t2) = ui.zeile(Rect::new(r.x + 1.0, y - 17.0, r.w - 2.0, 24.0), j, *club == c.own);
+            ui.text(&format!("{}.", idx + 1), r.x + 14.0, y, 14.0, t2);
             let cl = &c.world.clubs[*club];
             ui.club_crest(r.x + 48.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);
-            ui.text(&ui.fit(a, 14.0, r.w - 120.0), r.x + 62.0, y, 14.0, Theme::text());
-            ui.text_right(b, r.x + r.w - 14.0, y, 14.0, Theme::text2());
+            ui.text(&ui.fit(a, 14.0, r.w - 120.0), r.x + 62.0, y, 14.0, t1);
+            ui.text_right(b, r.x + r.w - 14.0, y, 14.0, t1);
         }
     };
     let leer = || t("ui.liga.noch_leer").to_string();
@@ -118,10 +119,10 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
 pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // left a third: the league's clubs with crest and strength, the map below; right the club's profile (Fabian 22.11.:
     // more spectacular): a hero in the club's colours over its stadium, facts, coach and history, the squad by lines
-    let h = hoehe() - Y0 - 16.0;
+    let h = hoehe() - seite_oben() - 16.0;
     let lw = (cbreite() * 0.34).max(300.0);
-    let l = Rect::new(x0() + 4.0, Y0, lw, h);
-    let r = Rect::new(x0() + lw + 16.0, Y0, cbreite() - lw - 12.0, h);
+    let l = Rect::new(x0() + 4.0, seite_oben(), lw, h);
+    let r = Rect::new(x0() + lw + 16.0, seite_oben(), cbreite() - lw - 12.0, h);
     // country and league to search in (Fabian 22.11.: not only the own league)
     let gruppen: Vec<(String, Vec<usize>)> = crate::pages::ligen_gruppen(c, |_| true);
     let liga = v.vereine_liga.unwrap_or(c.league());

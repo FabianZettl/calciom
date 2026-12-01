@@ -41,7 +41,7 @@ pub fn wirkung_karte(ui: &mut Ui, c: &mut Career) {
 /// Every page reachable from the menu, with its name (for the search and the bookmarks).
 pub fn alle_seiten(c: &Career) -> Vec<(Page, String)> {
     let mut v: Vec<(Page, String)> = vec![];
-    for (_, haupt) in MENU.iter() {
+    for (_, haupt) in MENU.iter().chain([&EINSTELLUNGEN]) {
         for h in haupt.iter() { for (p, n) in reiter(*h, c) { if !v.iter().any(|x| x.0 == p) { v.push((p, n.to_string())); } } }
     }
     v
@@ -136,7 +136,7 @@ pub fn verein_kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match wahl {
         Some(0) | Some(1) => { v.verein_kontext = None; v.sel_club = Some(k); v.go(Page::Vereine); }
         Some(2) => { v.verein_kontext = None; v.modal = Modal::Spielplan(k); }
-        Some(_) => { v.verein_kontext = None; v.go(Page::Aufstellung); v.tab = 5; }
+        Some(_) => { v.verein_kontext = None; v.go(Page::Vorbereitung); }
         None => if (ui.clicked && !r.contains(ui.mouse)) || is_key_pressed(KeyCode::Escape) { v.verein_kontext = None; },
     }
 }
@@ -144,7 +144,7 @@ pub fn verein_kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
 /// venue, result and competition; right the chosen match with scorers, cards and grades, and the earlier meetings.
 pub fn spielplan_modal(ui: &mut Ui, v: &mut View, c: &Career, k: usize) {
     let w = (cbreite() - 40.0).min(1240.0);
-    let r = Rect::new(x0() + cbreite() / 2.0 - w / 2.0, Y0 - 40.0, w, hoehe() - Y0 + 20.0);
+    let r = Rect::new(x0() + cbreite() / 2.0 - w / 2.0, seite_oben() - 40.0, w, hoehe() - seite_oben() + 20.0);
     let (farbe, _) = club_color(c, k);
     ui.card_titled(r, &crate::tf!("ui.vk.spielplan_titel", c.world.clubs[k].name.clone()), farbe);
     spielplan_inhalt(ui, v, c, k, r);
@@ -152,7 +152,7 @@ pub fn spielplan_modal(ui: &mut Ui, v: &mut View, c: &Career, k: usize) {
 }
 /// The own fixtures as a page of the office (Fabian 28.11.): the same list and match report as a club's fixtures.
 pub(super) fn eigener_spielplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let r = Rect::new(x0(), Y0 - 40.0, cbreite(), hoehe() - Y0 + 20.0);
+    let r = Rect::new(x0(), seite_oben() - 40.0, cbreite(), hoehe() - seite_oben() + 20.0);
     ui.card(r);
     ui.title(&crate::tf!("ui.spiele.saison", date::season_label(c.world.season)), r.x + 16.0, r.y + 34.0, 20.0, Theme::text());
     spielplan_inhalt(ui, v, c, c.own, r);
@@ -188,6 +188,7 @@ fn spielplan_inhalt(ui: &mut Ui, v: &mut View, c: &Career, k: usize, r: Rect) {
         let x = &fx[i];
         let zr = Rect::new(r.x + 8.0, y - 17.0, lw - 16.0, zh - 2.0);
         if i == wahl { rrect(zr.x, zr.y, zr.w, zr.h, 6.0, Theme::ueberlagerung()); }
+        wo_streifen(c, x.wo, r.x + 4.0, zr.y + 2.0, zr.h - 4.0);
         if ui.hit(zr) { v.spiel_wahl = Some((x.f.day, x.f.h, x.f.a)); }
         let heim = x.f.h == k;
         let geg = if heim { x.f.a } else { x.f.h };
@@ -209,17 +210,17 @@ fn spielplan_inhalt(ui: &mut Ui, v: &mut View, c: &Career, k: usize, r: Rect) {
     if let Some(x) = fx.get(wahl) { spiel_detail(ui, c, x, Rect::new(r.x + lw + 8.0, r.y + 50.0, r.w - lw - 24.0, r.h - 110.0)); }
 }
 /// One match of a club's list: the fixture, its competition with round and leg, neutral ground and penalties.
-pub struct VereinsSpiel { pub f: crate::world::Fixture, pub wettbewerb: String, pub neutral: bool, pub pens: Option<(u8, u8)> }
+pub struct VereinsSpiel { pub wo: Wo, pub f: crate::world::Fixture, pub wettbewerb: String, pub neutral: bool, pub pens: Option<(u8, u8)> }
 pub fn spiele_des_vereins(c: &Career, k: usize) -> Vec<VereinsSpiel> {
     let mine = |f: &crate::world::Fixture| f.h == k || f.a == k;
     let l = c.world.clubs[k].league;
-    let mut fx: Vec<VereinsSpiel> = c.world.leagues[l].fixtures.iter().filter(|f| mine(f)).map(|f| VereinsSpiel { f: *f, wettbewerb: c.world.leagues[l].name.clone(), neutral: false, pens: None }).collect();
-    for cu in &c.world.cups {
+    let mut fx: Vec<VereinsSpiel> = c.world.leagues[l].fixtures.iter().filter(|f| mine(f)).map(|f| VereinsSpiel { wo: Wo::Liga(l), f: *f, wettbewerb: c.world.leagues[l].name.clone(), neutral: false, pens: None }).collect();
+    for (ki, cu) in c.world.cups.iter().enumerate() {
         for x in cu.fx.iter().filter(|x| mine(&x.f)) {
             let paare = cu.fx.iter().filter(|y| y.stage == x.stage && y.leg <= 1).count();
             let mut w = format!("{} · {}", cu.name, crate::cups::runden_name(x.stage, cu.kind, paare)); // roh
             if x.leg == 1 { w = format!("{w} · {}", crate::inhalt::t("ui.vk.hinspiel")); } else if x.leg == 2 { w = format!("{w} · {}", crate::inhalt::t("ui.vk.rueckspiel")); } // roh
-            fx.push(VereinsSpiel { f: x.f, wettbewerb: w, neutral: x.neutral, pens: x.pens });
+            fx.push(VereinsSpiel { wo: Wo::Pokal(ki), f: x.f, wettbewerb: w, neutral: x.neutral, pens: x.pens });
         }
     }
     fx.sort_by_key(|x| (x.f.day, x.f.zeit));
@@ -227,11 +228,16 @@ pub fn spiele_des_vereins(c: &Career, k: usize) -> Vec<VereinsSpiel> {
 }
 /// The right side of the match page: score, scorers and cards of both sides, the grades, earlier meetings.
 fn spiel_detail(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
+    let vorher = look_an(&wo_look(c, x.wo));
+    spiel_detail_innen(ui, c, x, r);
+    let _ = crate::ui::seite_setzen(vorher);
+}
+fn spiel_detail_innen(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
     let t = crate::inhalt::t;
-    rrect(r.x, r.y, r.w, r.h, 10.0, Theme::ueberlagerung());
+    ui.card_titled(r, &x.wettbewerb, Theme::akzent());
     let (h, a) = (x.f.h, x.f.a);
-    ui.text_center(&format!("{} · {}", crate::date::short(c.world.season, x.f.day), x.wettbewerb), r.x + r.w / 2.0, r.y + 24.0, 13.0, Theme::text2()); // roh
-    let my = r.y + 66.0;
+    ui.text_center(&crate::date::short(c.world.season, x.f.day), r.x + r.w / 2.0, r.y + 56.0, 13.0, Theme::text2());
+    let my = r.y + 90.0;
     ui.club_crest(r.x + r.w / 2.0 - 46.0, my - 6.0, 16.0, c.world.club(h).id, club_color(c, h).0, &c.world.club(h).short);
     ui.club_crest(r.x + r.w / 2.0 + 46.0, my - 6.0, 16.0, c.world.club(a).id, club_color(c, a).0, &c.world.club(a).short);
     ui.text_semi(&ui.fit(&c.world.club(h).name, 16.0, r.w / 2.0 - 80.0), r.x + 12.0, my, 16.0, Theme::text());
@@ -371,11 +377,14 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (w, h) = (breite(), hoehe());
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.8));
     let r = Rect::new(w / 2.0 - 420.0, 60.0, 840.0, h - 120.0);
-    rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, Theme::gold());
-    rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
+    let lk = wo_look(c, Wo::Pokal(ci));
+    let vorher = look_an(&lk);
+    rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 6.0, Theme::akzent());
+    rrect(r.x, r.y, r.w, r.h, 4.0, Theme::grund());
     let runde = if liga { crate::inhalt::t("ui.losung.ligaphase").to_string() } else { crate::cups::runden_name(st, cup.kind, paare.len()) };
-    ui.text_center(&crate::inhalt::t("ui.losung.titel").to_uppercase(), r.x + r.w / 2.0, r.y + 40.0, 15.0, Theme::gold());
-    ui.title(&ui.fit(&format!("{} · {runde}", cup.name), 30.0, r.w - 40.0), r.x + 24.0, r.y + 80.0, 30.0, Theme::text());
+    let _ = banner_mit(ui, Rect::new(r.x, r.y, r.w, 58.0), &lk, c.comp_cid(Wo::Pokal(ci)), &cup.name, 0.6, 0.6);
+    let titel = format!("{} · {runde}", crate::inhalt::t("ui.losung.titel"));
+    ui.title(&ui.fit(&titel, 24.0, r.w - 40.0), r.x + 24.0, r.y + 96.0, 24.0, Theme::text());
     // the bowl: balls moving in a circle, fewer as ties come out
     let (bx, by) = (r.x + r.w - 110.0, r.y + 150.0);
     draw_circle_lines(bx, by, 60.0, 3.0, alpha(Theme::text2(), 0.6));
@@ -389,20 +398,21 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let x = r.x + 24.0 + sp as f32 * sw;
         let y = r.y + 130.0 + z as f32 * 34.0;
         let unser = *a == c.own || *b == c.own;
-        if unser && !liga { rrect(x - 6.0, y - 4.0, sw - 12.0, 30.0, 8.0, alpha(Theme::gold(), 0.25)); }
-        if let Some(tp) = toepfe.get(k) { ui.text(&crate::tf!("ui.losung.topf", tp), x - 2.0, y - 2.0, 11.0, Theme::text2()); }
+        let (t1, t2) = ui.zeile(Rect::new(x - 6.0, y - 4.0, sw - 12.0, 30.0), z, unser && !liga);
+        if let Some(tp) = toepfe.get(k) { ui.text(&crate::tf!("ui.losung.topf", tp), x - 2.0, y - 2.0, 11.0, t2); }
         for (j, club) in [*a, *b].iter().enumerate() {
             let cl = c.world.club(*club);
             let xx = x + j as f32 * (sw / 2.0);
             ui.club_crest(xx + 10.0, y + 11.0, 9.0, cl.id, hex(cl.c1), &cl.short);
-            ui.text(&ui.fit(&cl.name, 14.0, sw / 2.0 - 40.0), xx + 24.0, y + 16.0, 14.0, if *club == c.own { Theme::gold() } else { Theme::text() });
+            ui.text(&ui.fit(&cl.name, 14.0, sw / 2.0 - 40.0), xx + 24.0, y + 16.0, 14.0, t1);
         }
-        ui.text_center("–", x + sw / 2.0 - 8.0, y + 16.0, 14.0, Theme::text2()); // roh
+        ui.text_center("–", x + sw / 2.0 - 8.0, y + 16.0, 14.0, t2); // roh
     }
     let fertig = gezogen >= paare.len();
     if ui.button_gold(Rect::new(r.x + r.w / 2.0 - 120.0, r.y + r.h - 60.0, 240.0, 44.0), crate::inhalt::t(if fertig { "ui.losung.weiter" } else { "ui.losung.schneller" })) {
         if fertig { c.auslosungen.remove(0); v.auslosung_t0 = 0.0; } else { v.auslosung_t0 = t - 100_000.0; }
     }
+    let _ = crate::ui::seite_setzen(vorher);
 }
 /// A gold trophy at (cx, cy), height h (Fabian 25.11.: football motifs instead of the sun).
 fn pokal(cx: f32, cy: f32, h: f32, glanz: f32) {
@@ -483,7 +493,8 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the colours: own club, or the competition for a big match
     let own = f.club.unwrap_or(c.own);
     let (k1, k2) = club_color(c, own);
-    let band = match f.wo { Some((pokal, i)) if spiel => wo_look(c, if pokal { Wo::Pokal(i) } else { Wo::Liga(i) }).c1, _ if ausfall => hex(0x2a2f38), _ => k1 };
+    let mut vorher = crate::ui::seite_stil();
+    let band = match f.wo { Some((pokal, i)) if spiel || (gross && art != "gala") => { let lk = wo_look(c, if pokal { Wo::Pokal(i) } else { Wo::Liga(i) }); vorher = look_an(&lk); lk.seite.as_ref().map_or(lk.c1, |s| if on(s.verlauf[0]) == WHITE { s.verlauf[0] } else { s.verlauf[1] }) } _ if ausfall => hex(0x2a2f38), _ => k1 };
     // appearing: the card drops in from a little above over a quarter second
     if v.feier_start <= 0.0 || v.feier_start > t { v.feier_start = t; }
     let auf = ((t - v.feier_start) * 4.0).clamp(0.0, 1.0);
@@ -596,6 +607,7 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         v.feier_ton = false;
         v.feier_start = 0.0;
     }
+    let _ = crate::ui::seite_setzen(vorher);
 }
 
 /// Yes to the direct start: on for this career with everything it needs, then the guide (or the error page).

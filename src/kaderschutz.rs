@@ -80,13 +80,14 @@ impl Career {
         // wages: over the quota only when the bill does not grow (the second team's count for the first, farm.rs)
         let lv = self.world.leagues[self.world.clubs[nach].league].level;
         let lohn = crate::world::fair_wage(pl, lv) * if leihe { 0.3 } else { 1.0 };
-        if self.world.erste_von(nach).is_none() && self.world.wage_bill(nach) + lohn > umsatz * f("geld.gehalt_quote") as f64 { return Some("gehalt"); } // roh
+        if self.world.erste_von(nach).is_none() && self.world.wage_bill(nach) + lohn > umsatz * self.gehaltsquote_ki(nach) || !self.deckel_haelt(nach, lohn, 0.0) { return Some("gehalt"); } // roh
         // a full group only takes a player who is better than its weakest regular, or a young one
         let mut sortiert = in_gruppe.clone();
         sortiert.sort_by(|a, b| b.partial_cmp(a).unwrap());
         let plan = crate::kimarkt::soll(g);
         if sortiert.len() >= plan && pl.age as f32 > f("verbesserung.jung_bis") && pl.ovr <= sortiert[plan - 1] { return Some("keine_verbesserung"); } // roh
         if self.kaderregel_verstoss(nach, p).is_some() { return Some("auslaender"); } // roh
+        if self.gesund_in(nach, g, usize::MAX) >= gr(crate::id("min"), g) && self.liste_voll(nach, p) { return Some("liste_voll"); } // roh
         self.fenster_voll(p, nach, leihe)
     }
     /// How many players a club may bring in this window, and how many on loan (kaderschutz.toml [fenster]): by its size in

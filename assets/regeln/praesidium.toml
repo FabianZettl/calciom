@@ -41,3 +41,31 @@ eigengewaechse = 2             # so viele Eigengewächse mit mindestens 5 Einsä
 gehaltsquote = 0.6             # Gehälter höchstens dieser Anteil am Umsatz
 tore_je_spiel = 1.6
 altersschnitt = 26.5           # Startelf im Schnitt höchstens so alt
+
+# Vereinsumfeld (umfeld.rs, 01.12.2026): Vorstandsziele, Erwartung der Fans, Entlassung.
+[umfeld]
+gespraech_bis_spiel = 3        # so viele Ligaspiele lang lässt sich über das Saisonziel reden (und gibt es Pokalziele)
+budget_anteil = 0.08           # höheres Ziel: so viel Transferbudget dazu; niedrigeres: so viel weniger
+mehr_fans = 2.0
+mehr_vorstand = 2.0
+weniger_fans = -2.0
+weniger_vorstand = -3.0
+anspruch_ende = 4.0            # selbst gewähltes höheres Ziel am Saisonende erreicht / verfehlt
+halbzeit = 2.0                 # Bilanz nach der Hinrunde, für Vorstand und Fans
+je_staerke = 0.03              # Erwartung der Fans je Punkt Stärkeunterschied
+heim = 0.06
+je_spiel = 2.5                 # Fanstimmung: (Ergebnis − Erwartung) · das
+derby = 1.8
+ab = 0.4                       # kleinere Ausschläge zählen nicht
+fan_gewicht_vorsaison = 0.35
+ende_je_platz = 1.0
+ende_max = 6.0
+beliebt_ab = 68                # Fanstimmung: die Kurve steht hinter dem Trainer
+unbeliebt_unter = 32
+rueckhalt = 3.0                # Punkte auf die Ultimatum-Schwelle
+urteil_ab_tagen = 120          # so lange im Amt, bevor das Saisonende den Posten kosten kann
+verfehlt_ab = 3                # so viele Plätze unter dem Ziel gilt die Saison als verfehlt
+weit_anteil = 0.35             # so viel der Liga unter dem Ziel: weit verfehlt
+luft_abstieg = 18              # entlassen, wenn das Vertrauen höchstens so viel über der Ultimatum-Schwelle liegt
+luft_zweimal = 10
+luft_weit = 8

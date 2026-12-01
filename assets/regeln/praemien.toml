@@ -32,3 +32,11 @@ spreizung = 2.7
 [liga_tv.liga.england]
 spreizung = 1.6
 # Wörter für die Anzeige: bis `bis` (Spreizung) gilt der Text-Schlüssel; Texte stehen in vereinswelt.json (vw.tv.*)
+
+[ffp]
+# Financial Fair Play des eigenen Vereins (ffp.rs). Grenzen je Liga stehen in ligaregeln.toml. Höhe der Strafen: eigene Festlegung, änderbar.
+warnung_ab = 0.95      # Hinweis im Winter ab so viel der Kaderkosten-Grenze
+strafe_anteil = 0.3    # Geldstrafe: Anteil des Betrags über der Grenze …
+strafe_max = 0.05      # … höchstens so viel vom Jahresumsatz
+punktabzug = 6         # dritter Verstoß
+vorstand = -4

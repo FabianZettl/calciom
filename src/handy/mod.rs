@@ -92,8 +92,10 @@ impl Handy {
 
 pub fn port() -> u16 { std::env::var("CALCIOM_HANDY_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(r("server.port") as u16) }
 fn schalter() -> std::path::PathBuf { crate::game::save_dir().join("../handy.txt") } // roh
+/// Fabian 01.12.: the phone access is out for now; the code stays. True brings back the settings tab and the server.
+pub const AKTIV: bool = false;
 /// "Handy-Zugang" in the settings (off unless switched on).
-pub fn an() -> bool { std::fs::read_to_string(schalter()).map_or(false, |s| s.trim() == "an") } // roh
+pub fn an() -> bool { AKTIV && std::fs::read_to_string(schalter()).map_or(false, |s| s.trim() == "an") } // roh
 pub fn setzen(an: bool) { let _ = std::fs::create_dir_all(crate::game::save_dir()); let _ = std::fs::write(schalter(), if an { "an" } else { "aus" }); FEHLER.store(false, Ordering::Relaxed); } // roh
 static FEHLER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn start_fehlgeschlagen() -> bool { FEHLER.load(Ordering::Relaxed) }

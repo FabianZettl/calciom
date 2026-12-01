@@ -50,6 +50,9 @@ impl Career {
         if let Some(i) = m.extra.iter().position(|&x| x == p) { self.meldungen.iter_mut().find(|m| m.key == key && m.season == season).unwrap().extra.remove(i); return Ok(crate::tf!("ui.meldung.abgemeldet", n)); }
         let a_belegt = m.liste_a.len() + m.extra.iter().filter(|&&q| self.world.players[q].age as f32 > f("liste_b_alter")).count();
         if !jung && a_belegt >= max { return Err(crate::tf!("ui.meldung.voll", max)); }
+        let mut belegt = m.liste_a.clone();
+        belegt.extend(m.extra.iter().filter(|&&q| self.world.players[q].age as f32 > f("liste_b_alter")));
+        if !jung && self.fremd_voll(&belegt, p) { return Err(crate::inhalt::t("ui.meldung.fremd_voll").into()); }
         let nr = self.freie_nummer(ci, p);
         self.world.players[p].no = nr;
         let m = self.meldungen.iter_mut().find(|m| m.key == key && m.season == season).unwrap();
@@ -63,15 +66,22 @@ impl Career {
         if !self.meldungen.iter().any(|m| m.key == key && m.season == season) {
             let mut kader: Vec<usize> = self.squad().into_iter().filter(|&p| !self.liste_b(p)).collect();
             kader.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
-            kader.truncate(f("liste_a") as usize);
-            self.meldungen.push(Meldung { key: key.clone(), season, liste_a: kader, nachgemeldet: 0, ..Default::default() });
+            let mut liste: Vec<usize> = vec![];
+            for p in kader { if liste.len() < f("liste_a") as usize && !self.fremd_voll(&liste, p) { liste.push(p); } }
+            self.meldungen.push(Meldung { key: key.clone(), season, liste_a: liste, nachgemeldet: 0, ..Default::default() });
         }
         self.meldungen.retain(|m| m.season + 1 >= season);
         self.meldungen.iter().find(|m| m.key == key && m.season == season).unwrap()
     }
+    /// Places of list A the training rule leaves for `neu` (ligaregeln.toml [uefa] liste_fremde).
+    fn fremd_voll(&self, liste: &[usize], neu: usize) -> bool {
+        let Some(max) = self.kaderregeln.then_some(self.world.ligaregeln.uefa.liste_fremde).flatten() else { return false };
+        !self.heimisch(self.own, neu) && liste.iter().filter(|&&p| !self.heimisch(self.own, p)).count() >= max
+    }
     pub fn gemeldet(&mut self, ci: usize, p: usize) -> bool { self.liste_b(p) || self.meldung(ci).liste_a.contains(&p) || self.meldung(ci).extra.contains(&p) }
     /// The players of the own club who may not play in today's European match (FL27 squad and simulation).
     pub fn nicht_gemeldet_heute(&mut self) -> Vec<usize> {
+        if let Some((Wo::Liga(_), _)) = self.today_match() { return self.squad().into_iter().filter(|&p| self.liga_gesperrt(p)).collect(); }
         let Some((Wo::Pokal(ci), _)) = self.today_match() else { return vec![] };
         if !(1..=3).contains(&self.world.cups[ci].kind) { return vec![]; }
         self.squad().into_iter().filter(|&p| !self.gemeldet(ci, p)).collect()
@@ -112,28 +122,32 @@ impl Career {
         let max = f("liste_a") as usize;
         let (key, season) = (self.world.cups[ci].key.clone(), self.world.season);
         let _ = self.meldung(ci);
+        let belegt: Vec<usize> = { let m = self.meldung(ci).clone(); m.liste_a.into_iter().chain(m.extra.into_iter().filter(|&q| self.world.players[q].age as f32 > f("liste_b_alter"))).collect() };
+        let fremd = !belegt.contains(&p) && self.fremd_voll(&belegt, p);
         let m = self.meldungen.iter_mut().find(|m| m.key == key && m.season == season).unwrap();
         let n = self.world.players[p].name.clone();
         if let Some(i) = m.liste_a.iter().position(|&x| x == p) { m.liste_a.remove(i); return Ok(crate::tf!("ui.meldung.abgemeldet", n)); }
         if m.liste_a.len() >= max { return Err(crate::tf!("ui.meldung.voll", max)); }
+        if fremd { return Err(crate::inhalt::t("ui.meldung.fremd_voll").into()); }
         m.liste_a.push(p);
         if winter { m.nachgemeldet += 1; }
         Ok(crate::tf!("ui.meldung.gemeldet", n))
     }
-    /// Before a European match: players not registered leave the eleven; the assistant fills the places and says so.
-    pub fn meldung_pruefen(&mut self, ci: usize) {
-        if !(1..=3).contains(&self.world.cups[ci].kind) { return; }
-        let raus: Vec<usize> = self.xi.clone().into_iter().filter(|&p| !self.gemeldet(ci, p)).collect();
+    /// Before a league or European match: players not registered leave the eleven; the assistant fills the places and says so.
+    pub fn meldung_pruefen(&mut self, wo: Wo) {
+        let wb = match wo { Wo::Liga(l) => self.world.leagues[l].name.clone(), Wo::Pokal(ci) if (1..=3).contains(&self.world.cups[ci].kind) => self.world.cups[ci].name.clone(), _ => return };
+        let (xi, squad) = (self.xi.clone(), self.squad());
+        let mut darf = |p: usize| match wo { Wo::Liga(_) => !self.liga_nicht.contains(&p), Wo::Pokal(ci) => self.gemeldet(ci, p) };
+        let raus: Vec<usize> = xi.into_iter().filter(|&p| !darf(p)).collect();
         if raus.is_empty() { return; }
         // the unregistered are kept out like a suspension for the choice, then given back their state
-        let alle: Vec<usize> = self.squad().into_iter().filter(|&p| !self.gemeldet(ci, p)).collect();
+        let alle: Vec<usize> = squad.into_iter().filter(|&p| !darf(p)).collect();
         let vorher: Vec<u8> = alle.iter().map(|&p| self.world.players[p].susp).collect();
         for &p in &alle { self.world.players[p].susp = self.world.players[p].susp.max(1); }
         self.auto_lineup();
         for (k, &p) in alle.iter().enumerate() { self.world.players[p].susp = vorher[k]; }
         let namen: Vec<String> = raus.iter().map(|&p| self.world.players[p].name.clone()).collect();
         let co = self.co_name.clone();
-        let wb = self.world.cups[ci].name.clone();
         self.msg(1, &crate::tf!("ui.pool.von_co", co), &crate::tf!("ui.meldung.nicht_gemeldet_titel", wb.clone()), &crate::tf!("ui.meldung.nicht_gemeldet", namen.join(", "), wb), Action::None);
     }
 }
@@ -154,7 +168,7 @@ mod tests {
         let draussen = c.squad().into_iter().find(|&p| !c.gemeldet(ci, p));
         if let Some(p) = draussen {
             c.xi = vec![p];
-            c.meldung_pruefen(ci);
+            c.meldung_pruefen(Wo::Pokal(ci));
             assert!(!c.xi.contains(&p));
         }
         // before the first match changes are free, the list stays within 25

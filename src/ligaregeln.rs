@@ -10,13 +10,29 @@ use std::sync::{Arc, OnceLock};
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Datei { #[serde(default)] pub standard: Standard, #[serde(default)] pub uefa: Uefa, #[serde(default)] pub land: Vec<Land> }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Standard { #[serde(default)] pub absteiger_nach_vereinen: Vec<Groesse>, pub runden: Option<usize>, #[serde(default)] pub gleichstand: Vec<String>, #[serde(default)] pub zweite_mannschaften: Zweite }
+pub struct Standard { #[serde(flatten)] pub wechsel: WechselDatei, #[serde(flatten)] pub finanz: FinanzDatei, pub meldeschluss: Option<[String; 2]>, #[serde(default)] pub absteiger_nach_vereinen: Vec<Groesse>, pub runden: Option<usize>, #[serde(default)] pub gleichstand: Vec<String>, #[serde(default)] pub zweite_mannschaften: Zweite }
+/// Substitution rules in the file ([standard], [uefa], [[land.liga]]); what a league leaves out comes from [standard].
+#[derive(Deserialize, Default, Clone, Debug)]
+pub struct WechselDatei { pub wechsel: Option<u8>, pub wechsel_verlaengerung: Option<u8>, pub wechselfenster: Option<u8>, pub bank: Option<u8> }
+/// Money rules in the file ([standard], [uefa], [[land.liga]]), see ffp.rs; what a league leaves out comes from [standard].
+#[derive(Deserialize, Default, Clone, Debug)]
+pub struct FinanzDatei { pub verlustgrenze: Option<f64>, pub kaderkosten: Option<f64>, pub kaderkosten_sperre: Option<bool>, pub gehaltsquote: Option<f64>, pub gehaltsdeckel: Option<f64>, pub deckel_ausnahmen: Option<usize>, pub tv_spreizung: Option<f64> }
+/// The rules of one match: substitutions in 90 minutes, one more in extra time, stoppages for them (half-time is free), bench size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WechselRegel { pub max: u8, pub verlaengerung: u8, pub fenster: u8, pub bank: u8 }
+impl WechselRegel {
+    /// May `side` still substitute at minute `m`? Same minute = same stoppage, the break (45) uses none.
+    pub fn fenster_frei(&self, events: &[crate::world::MatchEvent], side: u8, m: u8) -> bool {
+        let t: std::collections::HashSet<u8> = events.iter().filter(|e| e.side == side && e.kind == 5 && e.min <= m && e.min != 45).map(|e| e.min).collect();
+        m == 45 || t.contains(&m) || t.len() < self.fenster as usize
+    }
+}
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Groesse { pub ab_vereine: usize, pub absteiger: usize }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Zweite { pub erlaubt: Option<bool>, pub hoechste_stufe: Option<u8>, #[serde(default)] pub erkennung: Vec<String> }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Uefa { #[serde(default)] pub leistungsplaetze_eps: usize }
+pub struct Uefa { #[serde(flatten)] pub wechsel: WechselDatei, #[serde(flatten)] pub finanz: FinanzDatei, pub liste_fremde: Option<usize>, #[serde(default)] pub leistungsplaetze_eps: usize }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Land {
     #[serde(default)] pub code: String,
@@ -47,12 +63,25 @@ pub struct Liga {
     pub aufsteiger_direkt: Option<usize>,
     pub absteiger_direkt: Option<usize>,
     pub sicher: Option<bool>,
+    #[serde(flatten)] pub wechsel: WechselDatei,
+    #[serde(flatten)] pub finanz: FinanzDatei,
+    /// Squad rules (kaderliste.rs) and the registration deadlines [summer, winter] as month-day.
+    pub kader: Option<Kader>,
+    pub meldeschluss: Option<[String; 2]>,
     /// Order of clubs level on points (diff, tore, siege, direkt_punkte, direkt_diff, direkt_tore).
     pub gleichstand: Option<Vec<String>>,
     pub playoffs: Option<Playoffs>,
     pub relegation: Option<Relegation>,
     pub playout: Option<Playout>,
     pub split: Option<Split>,
+}
+/// Squad rules of a league; what is missing is no limit (the fields are explained in the file under [standard]).
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Kader {
+    pub liste: Option<usize>, pub frei_bis: u8, pub fremde_max: Option<usize>, pub eigen_min: Option<usize>, pub eigen_nationen: Vec<u16>,
+    pub nicht_eu_max: Option<usize>, pub nicht_eu_auch: Vec<u16>, pub nicht_eu_neu: Option<usize>, pub akp: bool, pub einbuergerung: u32,
+    pub auslaender_max: Option<usize>, pub auslaender_aeltere: Option<usize>, pub aeltere_ab: u8, pub sicher: bool,
 }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Playoffs { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default)] pub aufsteiger: usize, #[serde(default)] pub format: String, pub ziel: Option<String> }
@@ -135,7 +164,7 @@ impl World {
             .or_else(|| d.land.iter().find(|x| x.liga.iter().any(|g| g.schluessel.as_deref() == Some(lg.key.as_str()))))
             .or_else(|| d.land.iter().find(|x| !lg.land.is_empty() && x.name == lg.land))
     }
-    fn regel_liga(&self, l: usize) -> Option<&Liga> {
+    pub fn regel_liga(&self, l: usize) -> Option<&Liga> {
         let land = self.regel_land(l)?;
         let key = self.leagues[l].key.as_str();
         let st = self.stufe_von(l);
@@ -192,6 +221,27 @@ impl World {
             if rows[von].p > 0 { self.gleichstand_ordnen(&mut rows[von..i], &krit, fx, None); }
             von = i;
         }
+    }
+    /// Substitution rules of a match at club `h`: its league; in a cup the country's top league, in the European cups [uefa].
+    /// shortcut: friendlies (kind 6) follow the league; change when friendlies get rules of their own.
+    pub fn wechsel_regel(&self, cup: Option<usize>, h: usize) -> WechselRegel {
+        let std = &self.ligaregeln.standard.wechsel;
+        let kind = cup.map(|ci| self.cups[ci].kind);
+        let e = if matches!(kind, Some(1..=3)) { self.ligaregeln.uefa.wechsel.clone() } else {
+            let mut l = self.clubs[h].league;
+            if kind == Some(0) { for _ in 0..12 { match self.leagues.get(l).and_then(|_| self.ueber_index(l)) { Some(u) => l = u, None => break } } }
+            self.leagues.get(l).and_then(|_| self.regel_liga(l)).map(|g| g.wechsel.clone()).unwrap_or_default()
+        };
+        let w = |a: Option<u8>, b: Option<u8>, sonst: u8| a.or(b).unwrap_or(sonst);
+        WechselRegel { max: w(e.wechsel, std.wechsel, 5), verlaengerung: w(e.wechsel_verlaengerung, std.wechsel_verlaengerung, 1),
+            fenster: w(e.wechselfenster, std.wechselfenster, 3), bank: w(e.bank, std.bank, 9) }
+    }
+    /// Money rules of a league, with the standard filled in.
+    pub fn finanz(&self, l: usize) -> FinanzDatei {
+        let s = &self.ligaregeln.standard.finanz;
+        let g = self.leagues.get(l).and_then(|_| self.regel_liga(l)).map(|g| g.finanz.clone()).unwrap_or_default();
+        FinanzDatei { verlustgrenze: g.verlustgrenze.or(s.verlustgrenze), kaderkosten: g.kaderkosten.or(s.kaderkosten), kaderkosten_sperre: g.kaderkosten_sperre.or(s.kaderkosten_sperre), gehaltsquote: g.gehaltsquote.or(s.gehaltsquote),
+            gehaltsdeckel: g.gehaltsdeckel.or(s.gehaltsdeckel), deckel_ausnahmen: g.deckel_ausnahmen.or(s.deckel_ausnahmen), tv_spreizung: g.tv_spreizung.or(s.tv_spreizung) }
     }
     pub fn regel(&self, l: usize) -> Regel {
         let g = self.regel_liga(l);
@@ -549,7 +599,10 @@ impl World {
             let cup = pokal.get(&self.leagues[l].land).copied().filter(|&c| self.erste_von(c).is_none());
             let naechster = |taken: &std::collections::HashSet<usize>| rang.iter().copied().find(|c| !taken.contains(c));
             let mut add = |t: usize, c: Option<usize>, taken: &mut std::collections::HashSet<usize>| if let Some(c) = c { if taken.insert(c) { out[t].push(c); } };
+            // the performance place comes after the country's own CL places and before the others: the 5th goes up, the rest moves
+            let mut eps_frei = eps.contains(&land.code);
             for p in &land.europa.as_ref().unwrap().plaetze {
+                if eps_frei && p.wettbewerb != crate::id("cl") { let c = naechster(taken); add(0, c, taken); eps_frei = false; }
                 let Some(t) = [crate::id("cl"), crate::id("el"), crate::id("uecl")].iter().position(|w| *w == p.wettbewerb) else { continue };
                 for o in &p.plaetze {
                     let c = match o { Ort::Platz(n) => rang.get(n.wrapping_sub(1)).copied(), Ort::Pokal(s) if s == "pokal" => cup, Ort::Pokal(s) if s == "ligapokal" => pokal.get(&format!("{}|ligapokal", self.leagues[l].land)).copied(), Ort::Pokal(_) => None }.filter(|c| !taken.contains(c));
@@ -557,7 +610,7 @@ impl World {
                     add(t, c, taken);
                 }
             }
-            if eps.contains(&land.code) { let c = naechster(taken); add(0, c, taken); }
+            if eps_frei { let c = naechster(taken); add(0, c, taken); }
         }
     }
     /// The top league of every UEFA country with European places in the file.
@@ -900,6 +953,41 @@ mod tests {
         w.leagues[l].basis = vec![(d, [1, 0, 0, 1, 0, 1, 0])];
         assert_eq!(reihe(&w), vec![b, a, d]);
     }
+    /// Users (1.12.): the number of substitutions follows the league's rules, in cups and Europe, in the simulation and for FL27.
+    #[test]
+    fn wechsel_nach_ligaregeln() {
+        let mut w = crate::world::testwelt(5);
+        let (l, h) = (w.clubs[0].league, 0);
+        let std = w.wechsel_regel(None, h);
+        assert_eq!((std.max, std.verlaengerung, std.fenster), (5, 1, 3));
+        let euro = w.cups.iter().position(|c| c.kind == 1).unwrap();
+        assert_eq!(w.wechsel_regel(Some(euro), h).bank, 12);
+        for k in 0..w.clubs.len() { let r = w.wechsel_regel(None, k); assert!((3..=5).contains(&r.max) && (3..=15).contains(&r.bank), "{}", w.clubs[k].name); }
+        // the league's own value wins over [standard]; Europe keeps its own
+        let mut d = (*w.ligaregeln).clone();
+        let (land, stufe) = (w.regel_land(l).unwrap().name.clone(), w.regel_liga(l).unwrap().stufe);
+        let g = d.land.iter_mut().find(|x| x.name == land).unwrap().liga.iter_mut().find(|g| g.stufe == stufe).unwrap();
+        g.wechsel = WechselDatei { wechsel: Some(3), wechselfenster: Some(2), bank: Some(7), ..Default::default() };
+        w.ligaregeln = std::sync::Arc::new(d);
+        for (cup, max, fenster) in [(None, 3, 2), (Some(euro), 5, 3)] {
+            let mut hoechst = 0;
+            for _ in 0..30 {
+                w.pokal_spiel = cup;
+                let res = w.play(0, 1, 0, None, None);
+                for s in 0..2u8 {
+                    let e: Vec<u8> = res.events.iter().filter(|e| e.side == s && e.kind == 5).map(|e| e.min).collect();
+                    assert!(e.len() <= max && e.iter().collect::<std::collections::HashSet<_>>().len() <= fenster);
+                    hoechst = hoechst.max(e.len());
+                }
+            }
+            assert_eq!(hoechst, max);
+        }
+        let z = Career::new(crate::world::testwelt(3), 2, "Test").direktmatch_text().unwrap();
+        assert!(z.contains(" ws=5 wv=1"), "{z}");
+        // three stoppages used: only the same minute or the break is still free
+        let e: Vec<_> = [50u8, 60, 70].iter().map(|&min| crate::world::MatchEvent { min, side: 0, kind: 5, pid: 1, pid2: Some(2) }).collect();
+        assert!(!std.fenster_frei(&e, 0, 75) && std.fenster_frei(&e, 0, 70) && std.fenster_frei(&e, 0, 45) && std.fenster_frei(&e, 1, 75) && std.fenster_frei(&e[..2], 0, 75));
+    }
     #[test]
     fn gleichstand_nur_bekannte_kriterien() {
         let d = eingebaut();
@@ -1022,9 +1110,13 @@ mod tests {
         let (mut out, mut taken) = ([vec![], vec![], vec![]], Default::default());
         w.uefa_plaetze(&ranks, &pokal, &[], &mut out, &mut taken);
         let eng = |t: usize| out[t].iter().copied().filter(|c| r.contains(c)).collect::<Vec<_>>();
-        assert_eq!(eng(0), r[..5].to_vec(), "1.–5. in die Champions League");
-        assert_eq!(eng(1), vec![r[5], r[6]], "der Pokalplatz geht an den 6., der 6. Platz an den 7.");
-        assert_eq!(eng(2), vec![r[7]], "kein Ligapokal: der nächste Ligaplatz");
+        assert_eq!(eng(0), r[..4].to_vec(), "1.–4. in die Champions League, der fünfte Platz kommt nur über die EPS dazu");
+        assert_eq!(eng(1), vec![r[4], r[5]], "der Pokalplatz geht an den 5., der 5. Platz an den 6.");
+        assert_eq!(eng(2), vec![r[6]], "kein Ligapokal: der nächste Ligaplatz");
+        let (mut out, mut taken) = ([vec![], vec![], vec![]], Default::default());
+        w.uefa_plaetze(&ranks, &pokal, &["ENG".to_string()], &mut out, &mut taken);
+        let eng: Vec<usize> = out[0].iter().copied().filter(|c| r.contains(c)).collect();
+        assert_eq!((eng, out[1].contains(&r[5])), (r[..5].to_vec(), true), "mit EPS fünf, der 6. in die Europa League");
     }
 }
 

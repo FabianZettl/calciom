@@ -97,7 +97,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         if pl.leihe.as_ref().map_or(false, |l| l.von != c.own && l.option > 0.0) {
             if ui.button_gold(Rect::new(r.x + 24.0, by - 50.0, 260.0, 40.0), &crate::tf!("ui.pages.kaufoption", money(pl.leihe.as_ref().unwrap().option))) { match c.kaufoption(p) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.kaufoption_gezogen"), true), Err(e) => v.toast(&e, false) } }
         } else if pl.leihe.is_none() && ui.button(Rect::new(r.x + 24.0, by - 50.0, 180.0, 40.0), crate::inhalt::t(if pl.ps.leihliste { "ui.leihe.von_liste" } else { "ui.leihe.auf_leihliste" }), pl.ps.leihliste) {
-            if pl.ps.leihliste { c.world.players[p].ps.leihliste = false; } else { match c.leihe_abgeben(p) { Ok(()) => v.toast(crate::inhalt::t("ui.leihe.auf_liste"), true), Err(e) => v.toast(&e, false) } }
+            if pl.ps.leihliste { c.world.players[p].ps.leihliste = false; } else { match c.leihe_abgeben(p) { Ok(()) => { c.partner_fragen(p, true); v.toast(crate::inhalt::t(if c.in_window().is_none() && !c.world.partner_von(c.own).is_empty() { "ui.leihe.auf_liste_zu" } else { "ui.leihe.auf_liste" }), true) }, Err(e) => v.toast(&e, false) } }
         }
         // first or extended squad
         if ui.button(Rect::new(r.x + 24.0, by - 94.0, 260.0, 34.0), crate::inhalt::t(if pl.ps.erweitert { "ui.kader.in_erste" } else { "ui.kader.in_erweitert" }), pl.ps.erweitert) { c.world.players[p].ps.erweitert = !pl.ps.erweitert; }
@@ -117,6 +117,10 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         if ui.button(Rect::new(r.x + 408.0, by, 160.0, 40.0), crate::inhalt::t("aka.entlassen.ja"), false) { if c.squad().len() > 18 { c.release(p); v.toast(crate::inhalt::t("ui.pages.vertrag_aufgeloest"), true); v.modal = Modal::None; return; } else { v.toast(crate::inhalt::t("ui.pages.der_kader_ist_zu_klein"), false); } }
     } else if pl.team != -2 && !unser {
         if ui.button_gold(Rect::new(r.x + 24.0, by, 200.0, 40.0), crate::inhalt::t("ui.wort.gross_verhandeln")) { match c.open_neg(p) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) } }
+        if pl.team >= 0 && pl.profil.klauseln.ausstieg > 0.0 && c.feature("berater") && c.know_of(p) >= 0.6 // roh
+            && ui.button(Rect::new(r.x + 24.0, by - 94.0, 300.0, 36.0), &crate::tf!("ui.wm.klausel.knopf", money(pl.profil.klauseln.ausstieg)), false) {
+            match c.klausel_ziehen(p) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) }
+        }
         // a loan request: duration and buy terms, then the club answers (Fabian 23.11.)
         if pl.team >= 0 {
             const MONATE: [u32; 4] = [6, 12, 18, 24];

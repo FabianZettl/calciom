@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.32" }
+local m = { version = "1.33" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -230,6 +230,9 @@ local function regel_code(mit_sk)
     if false and REGELN.tid then c = c .. "\x66\xc7\x80" .. d(0x35960 + 0x0a) .. memory.pack("u16", REGELN.tid) end
     if REGELN.vl then c = c .. "\xc6\x80" .. d(0x35960 + 0x2c) .. b1(REGELN.vl) end
     if REGELN.em then c = c .. "\xc6\x80" .. d(0x35960 + 0x2f) .. b1(REGELN.em) end
+    -- 1.33: Auswechslungen aus CalcioMs Ligaregeln (Siders MATCH_INFO: +0x31 num_subs, +0x32 num_subs_et)
+    if REGELN.ws then c = c .. "\xc6\x80" .. d(0x35960 + 0x31) .. b1(REGELN.ws) end
+    if REGELN.wv then c = c .. "\xc6\x80" .. d(0x35960 + 0x32) .. b1(REGELN.wv) end
     -- Schwierigkeit der CPU (S+0x18, u32; 0 Anfaenger ... 6 Legende), CalcioM 26.11.
     if mit_sk and REGELN.sk then c = c .. "\xc7\x80" .. d(0x35960 + 0x18) .. d(REGELN.sk) end
     return c
