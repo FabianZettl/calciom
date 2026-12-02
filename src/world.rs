@@ -1063,8 +1063,10 @@ impl World {
         if offen.is_empty() { return; }
         let pools = self.namenspools();
         let mut vergeben: std::collections::HashSet<String> = self.clubs.iter().filter(|cl| !platzhalter(&cl.manager)).map(|cl| cl.manager.clone()).collect();
+        // never the full name of a player in the world (an invented coach must not carry a real player's name)
+        vergeben.extend(self.players.iter().map(|p| p.name.clone()));
         for c in offen {
-            let n = self.trainername_aus(&pools, c, "trainer", &vergeben);
+            let n = self.trainername_aus(&pools, c, crate::id("trainer"), &vergeben);
             vergeben.insert(n.clone());
             self.clubs[c].manager = n;
         }
@@ -1073,7 +1075,7 @@ impl World {
     /// A new invented coach for club `c` (vacant post, nobody in the pool), unique among the coaches of the world.
     pub fn neuer_trainername(&self, c: usize, salz: &str) -> String {
         let pools = self.namenspools();
-        let vergeben: std::collections::HashSet<String> = self.clubs.iter().map(|cl| cl.manager.clone()).collect();
+        let vergeben: std::collections::HashSet<String> = self.clubs.iter().map(|cl| cl.manager.clone()).chain(self.players.iter().map(|p| p.name.clone())).collect();
         self.trainername_aus(&pools, c, salz, &vergeben)
     }
 
@@ -2049,6 +2051,7 @@ mod t {
         assert!(n.iter().all(|m| !m.is_empty() && !super::PLATZHALTER_TRAINER.contains(m)), "{n:?}");
         let v = n.len(); n.sort(); n.dedup();
         assert_eq!(v, n.len(), "a coach name twice");
+        assert!(w.clubs.iter().all(|c| !w.players.iter().any(|p| p.name == c.manager)), "a coach named like a player");
     }
     /// Fabian 24.11.: a keeper who lets in three drops, a brace lifts, morale on the floor costs three, all with reasons.
     #[test]
