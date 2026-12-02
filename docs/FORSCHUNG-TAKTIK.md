@@ -1,7 +1,6 @@
 # Formation und Taktik ins Spiel schreiben – Stand der Forschung (22.11.2026)
 
-Quellen: alte Python-Fassung (`pesm-ml-raus/pesm/fl/taktikdb.py`, `docs/intern/MATCHSTART.md`), Gaffer (`gaffer-linux/GEGNERTAKTIK.md`,
-`app/lib/mlwrite.py`), Touchline (`pesm-sicherung/touchline-native-2026-10-09/touchline_native/tactics.py`, `gameplan.py`), eigene Messung
+Quellen: alte Python-Fassung (`pesm-ml-raus/pesm/fl/taktikdb.py`, `docs/intern/MATCHSTART.md`), zwei andere Manager-Werkzeuge für FL27, eigene Messung
 an `_FL26MyWorld` und dem ML-Spielstand `save__FL26MyWorld/ML00000000` (nur gelesen, entschlüsselt in den Notizordner).
 
 ## Was belegt ist
@@ -11,8 +10,8 @@ an `_FL26MyWorld` und dem ML-Spielstand `save__FL26MyWorld/ML00000000` (nur gele
    u16 Platz (Satz·16 + 0..10)`, 3 Sätze × 11 Plätze je Kennung. Die Kennungen eines Vereins stehen in `Tactics.bin`. Die Python-Fassung
    hatte Leser und Schreiber (`taktikdb.formation_setzen`, mit Sicherung und Wiederlesen), im Spiel nie bestätigt, deshalb nur hinter
    einem Schalter.
-3. **Gaffer und Touchline** schreiben Taktik (Regler, Schalter, Anweisungen, Formation, Aufstellung) **nur in den Master-League-Spielstand**
-   (Game-Plan-Zeile, 600 Byte je Trainer) bzw. Touchline zusätzlich live in den Spielspeicher. Gaffer: Regler und Schalter auch für
+3. **Andere Manager-Werkzeuge** schreiben Taktik (Regler, Schalter, Anweisungen, Formation, Aufstellung) **nur in den Master-League-Spielstand**
+   (Game-Plan-Zeile, 600 Byte je Trainer), eines zusätzlich live in den Spielspeicher. Regler und Schalter teils auch für
    KI-Vereine (`set_club_tactics`), Formation und Aufstellung nur für den eigenen Verein; im Spiel bestätigt nur Regler und die eigene
    Formation. Für PES M (Anstoß-Spiel über den Direktstart, Welt-Datenbank) ist dieser Weg nicht nutzbar: Im Anstoß gilt die pesdb.
 

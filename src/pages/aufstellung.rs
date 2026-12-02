@@ -425,7 +425,7 @@ fn fl27_taktik_seite(ui: &mut Ui, c: &mut Career) {
     // what only CalcioM knows
     let nur: Vec<&str> = crate::taktik9::SCHALTER.iter().enumerate().filter(|(k, _)| c.t9.schalter[*k] && *k >= 2).map(|(_, n)| crate::inhalt::t(&format!("ui.t9.s.{n}"))).collect();
     if !nur.is_empty() { ui.text(&crate::tf!("ui.t9.nur_simulation", nur.join(", ")), r.x + 14.0, r.y + r.h - 24.0, 13.0, Theme::text2()); }
-    // the advanced instructions, two in attack and two in defence (the game's list, as The Gaffer has it); they act in
+    // the advanced instructions, two in attack and two in defence (the game's list); they act in
     // CalcioM's simulation, the place in FL27's database is still unknown
     let ay = r.y + r.h - 150.0;
     ui.text_semi(t("ui.t9.anweisungen"), r.x + 14.0, ay, 14.0, Theme::akzent());

@@ -312,7 +312,7 @@ pub struct Career {
     /// The CalcioM tactic behind it: playing idea, nine sliders, four switches (taktik9.rs); translated into `tactic`.
     #[serde(default)]
     pub t9: crate::taktik9::Taktik9,
-    /// The formation with the ball and against it (Fabian 24.11., like The Gaffer's three formations: kick-off, in
+    /// The formation with the ball and against it (Fabian 24.11., three formations: kick-off, in
     /// possession, out of possession); None = the base formation. Index into FORMATIONS.
     #[serde(default)]
     pub formation_ball: Option<usize>,

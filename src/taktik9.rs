@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 pub const REGLER: [&str; 9] = ["tempo", "passweg", "seite", "risiko", "freiheit", "pressing", "haerte", "linie", "kompakt"]; // roh
 pub const SCHALTER: [&str; 4] = ["gegenpressing", "absichern", "abseitsfalle", "zeitspiel"]; // roh
-/// The game's advanced instructions (as The Gaffer lists them for the save): attack 1–10, defence 11–16.
+/// The game's advanced instructions (as the save lists them): attack 1–10, defence 11–16.
 pub const ANWEISUNGEN_ANGRIFF: [(u8, &str); 10] = [(1, "seitenlinie"), (2, "falsche_neun"), (3, "falsche_av"), (4, "offensive_av"), (5, "fluegelrotation"), (6, "tikitaka"), (7, "flankenziele"), (8, "defensiv"), (9, "falscher_fluegel"), (10, "anker")]; // roh
 pub const ANWEISUNGEN_ABWEHR: [(u8, &str); 6] = [(11, "strafraum"), (12, "tiefe_linie"), (13, "gegenpressing"), (14, "enge_deckung"), (15, "konterziel"), (16, "fluegelverteidiger")]; // roh
 /// The key of an instruction id ("" for none).

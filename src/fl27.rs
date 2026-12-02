@@ -929,7 +929,7 @@ pub fn formation_codes(pesdb: &Path, team: u32) -> Result<Vec<u8>, String> {
 /// Writes a formation for a team: place i gets (position code, depth 0..47, width 0..104) in all three sets, so the
 /// game shows it whatever set it starts with. Returns whether the file changed.
 pub fn formation_schreiben(pesdb: &Path, team: u32, plaetze: &[(u8, u8, u8)]) -> Result<bool, String> { formation_schreiben_saetze(pesdb, team, [plaetze, plaetze, plaetze]) }
-/// The same with its own places per set (Fabian 24.11., The Gaffer's three formations: 0 kick-off, 1 and 2 with and
+/// The same with its own places per set (Fabian 24.11., three formations: 0 kick-off, 1 and 2 with and
 /// against the ball – which of 1/2 is which is not confirmed in the game yet).
 pub fn formation_schreiben_saetze(pesdb: &Path, team: u32, saetze: [&[(u8, u8, u8)]; 3]) -> Result<bool, String> {
     if saetze.iter().any(|plaetze| plaetze.len() != 11 || plaetze.iter().any(|p| p.0 > 12 || p.1 > 47 || p.2 > 104)) { return Err("Formation ungültig".into()); } // roh
