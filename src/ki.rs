@@ -7,7 +7,8 @@ use crate::regeln::f;
 
 pub const TYPEN: [&str; 5] = [crate::id("starr"), crate::id("reaktiv"), crate::id("experimentierfreudig"), crate::id("dogmatisch"), crate::id("pragmatisch")];
 pub const VISIONEN: [&str; 4] = [crate::id("traditionell"), crate::id("ehrgeizig"), crate::id("sparsam"), crate::id("geduldig")];
-const TRAINER: [&str; 16] = ["Erik Sandvik", "Paolo Venturi", "Jens Hartmann", "Luis Carvalho", "Ömer Aksoy", "Pierre Lambert", "Ronan Doyle", "Sven Ahlberg", "Marco Bellini", "Dirk Wendt", "Andrés Molina", "Tomasz Wrona", "Karel Dvořák", "Fabio Lenz", "Hugo Martel", "Nils Brekke"]; // roh
+/// Fixed names of the first invented coaches; only recognised as placeholders now (World::neuer_trainername).
+pub const TRAINER: [&str; 16] = ["Erik Sandvik", "Paolo Venturi", "Jens Hartmann", "Luis Carvalho", "Ömer Aksoy", "Pierre Lambert", "Ronan Doyle", "Sven Ahlberg", "Marco Bellini", "Dirk Wendt", "Andrés Molina", "Tomasz Wrona", "Karel Dvořák", "Fabio Lenz", "Hugo Martel", "Nils Brekke"]; // roh
 
 impl Career {
     /// The AI coach's type, fixed per club and coach name.
@@ -28,7 +29,7 @@ impl Career {
                         let season = self.world.season;
                         let neu = match self.world.trainer_kandidat(c, abs, |k| zufall(&["2026", k])) {
                             Some(i) => self.world.trainer_verpflichten(c, i, season),
-                            None => { let n = TRAINER[(zufall(&["2026", "neuer_trainer", &c.to_string(), &abs.to_string()]) * 16.0) as usize % 16].to_string(); self.world.clubs[c].manager = n.clone(); n }
+                            None => { let n = self.world.neuer_trainername(c, &format!("neu{abs}")); self.world.clubs[c].manager = n.clone(); n }
                         };
                         let cn = self.world.clubs[c].name.clone();
                         self.news(&crate::tf!("tb.ereignis.verpflichtet", cn, neu), crate::inhalt::t("tb.grund.interim"));
