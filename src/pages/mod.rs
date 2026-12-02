@@ -198,7 +198,7 @@ mod scroll_t {
             assert!(!crate::inhalt::t(name).is_empty() && hs.len() <= 5, "{name}");
             for h in hs.iter() { assert!(!crate::inhalt::t(h.0).is_empty(), "{}", h.0); for (p, l) in h.1 { assert!(!crate::inhalt::t(l).is_empty() && !gesehen.contains(p), "{l}"); gesehen.push(*p); } }
         }
-        assert_eq!(gesehen.len(), 59);
+        assert_eq!(gesehen.len(), 60);
     }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.
