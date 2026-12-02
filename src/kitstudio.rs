@@ -415,11 +415,21 @@ pub fn starten() -> Result<u16, String> {
                 .route("/api/team", get(team_antwort)) // roh
                 .route("/api/datei/{i}", get(datei_antwort)) // roh
                 .route("/api/marke", post(marke_setzen)) // roh
+                .route("/marken/{datei}", get(marken_datei)) // roh
                 .layer(middleware::from_fn(wache));
             let _ = axum::serve(l, app.into_make_service_with_connect_info::<SocketAddr>()).await;
         });
     });
     Ok(port)
+}
+/// The reference logos of kit brands come from a mod-store pack (kit/marken/: marken.json and the png files), not from
+/// the program: they are trademarks (Fabian 02.12.). Without the pack: 404, the studio then searches Wikimedia Commons.
+async fn marken_datei(axum::extract::Path(datei): axum::extract::Path<String>) -> Response {
+    let ok = !datei.is_empty() && datei.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.') && !datei.starts_with('.');
+    let Some(f) = ok.then(|| crate::pakete::datei(&format!("kit/marken/{datei}"))).flatten() else { return StatusCode::NOT_FOUND.into_response() }; // roh
+    let Ok(d) = std::fs::read(f) else { return StatusCode::NOT_FOUND.into_response() };
+    let typ = if datei.ends_with(".json") { "application/json" } else { "image/png" }; // roh
+    ([(header::CONTENT_TYPE, typ)], d).into_response()
 }
 /// Only this PC, only our own host name (no DNS rebinding), POST only from the page itself.
 async fn wache(ConnectInfo(von): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
