@@ -680,8 +680,6 @@ pub fn direktstart_frage(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
 }
 
-/// "The app is working" (Fabian 26.11.): three pulsing dots and a word. `gross`: a card in the middle that covers the
-/// screen (loading), else a small badge at the bottom left (saving in the background, the game goes on).
 /// A day running in the background (mysteini 02.12.): the picture of the page dimmed, a turning ring in the middle and
 /// the text below; it stays exactly as long as the work, the page takes clicks again right after.
 pub fn ladekreis(ui: &mut Ui, text: &str) {
@@ -691,7 +689,7 @@ pub fn ladekreis(ui: &mut Ui, text: &str) {
     let (cx, cy, r) = (w / 2.0, h / 2.0 - 10.0, 30.0);
     draw_circle(cx, cy, r + 22.0, alpha(Theme::erhoehung(), 0.95));
     draw_circle_lines(cx, cy, r, 5.0, alpha(Theme::text(), 0.12));
-    // the arc: 12 dots of the ring, the head bright, the tail fading
+    // the arc: dots along the ring, the head bright, the tail fading
     let n = 36;
     let kopf = (t * 1.4).fract() * std::f32::consts::TAU;
     for i in 0..n {
@@ -703,6 +701,8 @@ pub fn ladekreis(ui: &mut Ui, text: &str) {
     ui.text_semi(text, cx - tw / 2.0, cy + r + 46.0, 16.0, Theme::text());
 }
 
+/// "The app is working" (Fabian 26.11.): three pulsing dots and a word. `gross`: a card in the middle that covers the
+/// screen (loading), else a small badge at the bottom left (saving in the background, the game goes on).
 pub fn arbeitet(ui: &mut Ui, text: &str, gross: bool) {
     let t = get_time() as f32;
     let (w, h) = (breite(), hoehe());
