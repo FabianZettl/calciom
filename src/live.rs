@@ -41,11 +41,24 @@ impl Career {
     }
     /// One write now (also before the match start). Only changed files; the livecpk copy follows when it exists.
     pub fn db_schreiben(&mut self) -> Result<String, String> {
+        // mysteini 02.12.: a rare long freeze after lineup changes; slow writes go into calciom.log with their steps
+        let t0 = std::time::Instant::now();
+        let r = self.db_schreiben_innen(t0);
+        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if ms > 500.0 { crate::fl27::log(&format!("Datenbank schreiben: {ms:.0} ms gesamt ({})", self.db_zeiten)); } // roh
+        r
+    }
+    fn db_schreiben_innen(&mut self, t0: std::time::Instant) -> Result<String, String> {
+        let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
         self.db_schreibvorgaenge += 1;
         let (n, dateien) = self.fl27_schreiben()?;
+        self.db_zeiten = format!("pesdb {:.0} ms, {} Dateien", ms(t0), dateien.len()); // roh
         if !dateien.is_empty() && !self.fl27_cpk.is_empty() {
+            let t = std::time::Instant::now();
             crate::fl27::spiegeln(&self.karriere_dir(), &crate::fl27::sider(), &self.fl27_cpk, &dateien)?;
+            self.db_zeiten += &format!(", spiegeln {:.0} ms", ms(t)); // roh
         }
+        let t_live = std::time::Instant::now();
         let uhr = crate::fl27::uhrzeit();
         if !dateien.is_empty() { self.db_zuletzt = crate::tf!("ui.live.zuletzt_geschrieben_spieler_geaendert", uhr, n); }
         // LivePatch (livepatch.rs): the changes as patch files for the running game, F7 in the Sider overlay takes them in
@@ -59,6 +72,7 @@ impl Career {
             // against the snapshot of what FL27 loaded the list is complete and replaces the mark; without it, it adds up
             if self.start_asg_datei().is_some_and(|p| p.exists()) { crate::livepatch::neustart_loeschen(&live); }
             if !neustart.is_empty() { crate::livepatch::neustart_merken(&live, &neustart)?; }
+            self.db_zeiten += &format!(", livepatch {:.0} ms", ms(t_live)); // roh
             if crate::fl27::fl27_pid().is_some() {
                 // new or moved players: PESMLivePatch takes them in while FL27 runs (Fabian 24.11.: no restart hint)
                 if gepatcht && !self.db_hinweis { self.db_hinweis = true; return Ok(crate::inhalt::t("ui.live.livepatch_bereit").into()); }
