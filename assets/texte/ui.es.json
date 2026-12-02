@@ -2276,7 +2276,7 @@
  "ui.verein.trainer": "Entrenador",
  "ui.verein.rivalen": "Rivales",
  "ui.taktik.frei_zurueck": "Restablecer posiciones",
- "ui.taktik.frei_hinweis": "Pulsa un jugador y luego otro: se intercambian. Mantén y arrastra: mover libremente.",
+ "ui.taktik.frei_hinweis": "Clic: marcar (fuerza en esa posición), otro jugador: intercambiar, espacio vacío: desmarcar. Clic derecho: perfil. Arrastrar: intercambiar o mover.",
  "ui.argument.teilannahme": "“El salario está bien. Pero sin cláusula de rescisión %1 no firmará.”",
  "ui.argument.tausch": "Más comisión para el agente, menos salario",
  "ui.argument.tausch_an": "Comisión por salario: ofrecido",

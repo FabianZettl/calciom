@@ -2460,7 +2460,7 @@
  "ui.verein.trainer": "Trainer",
  "ui.verein.rivalen": "Rivalen",
  "ui.taktik.frei_zurueck": "Positionen zurücksetzen",
- "ui.taktik.frei_hinweis": "Klick: Profil. Karte auf eine andere ziehen: tauschen, auf freien Rasen: verschieben. Zwischen Bank und Reserve ziehen: Bank ändern.",
+ "ui.taktik.frei_hinweis": "Klick: markieren (Stärken auf der Position), zweiter Spieler: tauschen, ins Leere: abwählen. Rechtsklick: Profil. Ziehen: tauschen oder verschieben.",
  "ui.argument.teilannahme": "„Das Gehalt passt. Aber ohne Ausstiegsklausel unterschreibt %1 nicht.“",
  "ui.argument.tausch": "Mehr Honorar, dafür weniger Gehalt",
  "ui.argument.tausch_an": "Honorar gegen Gehalt: angeboten",
