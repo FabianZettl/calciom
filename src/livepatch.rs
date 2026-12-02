@@ -41,22 +41,67 @@ pub fn add_players(pesdb: &Path, aenderungen: &[(u32, Vec<(usize, u8)>)], anzahl
         let w: Vec<&str> = z.split_whitespace().collect();
         if w.len() == 5 { behalten.push(((w[0].into(), w[1].into(), w[2].into()), z.clone())); }
     }
-    let mut neu = 0;
-    for (pid, att) in aenderungen {
-        for &(i, v) in att {
-            let Some(&(off, sh)) = F7.get(i) else { continue };
-            let k = (pid.to_string(), off.to_string(), sh.to_string());
-            let z = format!("{pid} {off} {sh} 7 {v}");
-            match behalten.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 = z, None => behalten.push((k, z)) }
-            neu += 1;
-        }
-    }
+    let neu = zeilen_mischen(&mut behalten, aenderungen);
     if neu == 0 { return Ok(None); }
     if behalten.len() > MAX_ZEILEN { return Ok(Some(0)); }
     let mut out = vec![format!("COUNT {anzahl}")];
     out.extend(behalten.into_iter().map(|x| x.1));
     speichern(&datei, &out)?;
     Ok(Some(out.len() - 1))
+}
+
+/// The changed attributes into the kept lines: an existing line (same player, offset, shift) gets the new value, a new
+/// one goes to the end. Returns the number of changes. The lines are looked up by key (mysteini 02.12.: a linear search
+/// per change took 15 s after a day with FL27 running, thousands of form changes against tens of thousands of lines);
+/// order and result as before.
+fn zeilen_mischen(behalten: &mut Vec<((String, String, String), String)>, aenderungen: &[(u32, Vec<(usize, u8)>)]) -> usize {
+    let mut neu = 0;
+    let mut stelle: HashMap<(String, String, String), usize> = HashMap::with_capacity(behalten.len());
+    for (n, x) in behalten.iter().enumerate() { stelle.entry(x.0.clone()).or_insert(n); }
+    for (pid, att) in aenderungen {
+        for &(i, v) in att {
+            let Some(&(off, sh)) = F7.get(i) else { continue };
+            let k = (pid.to_string(), off.to_string(), sh.to_string());
+            let z = format!("{pid} {off} {sh} 7 {v}");
+            match stelle.get(&k) { Some(&n) => behalten[n].1 = z, None => { stelle.insert(k.clone(), behalten.len()); behalten.push((k, z)); } }
+            neu += 1;
+        }
+    }
+    neu
+}
+
+#[cfg(test)]
+mod mischen_test {
+    /// mysteini 02.12.: the indexed merge gives exactly the lines of the old linear one (with duplicate keys), and fast.
+    #[test]
+    fn wie_vorher_und_schnell() {
+        let alt = |behalten: &mut Vec<((String, String, String), String)>, aenderungen: &[(u32, Vec<(usize, u8)>)]| {
+            let mut neu = 0;
+            for (pid, att) in aenderungen { for &(i, v) in att {
+                let Some(&(off, sh)) = super::F7.get(i) else { continue };
+                let k = (pid.to_string(), off.to_string(), sh.to_string());
+                let z = format!("{pid} {off} {sh} 7 {v}");
+                match behalten.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 = z, None => behalten.push((k, z)) }
+                neu += 1;
+            } }
+            neu
+        };
+        let mut x: u64 = 7;
+        let mut r = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+        let mut zeilen: Vec<((String, String, String), String)> = vec![];
+        for _ in 0..3000 { let (p, i) = (r() % 400, (r() % 25) as usize); if let Some(&(o, s)) = super::F7.get(i) { let k = (p.to_string(), o.to_string(), s.to_string()); zeilen.push((k, format!("{p} {o} {s} 7 1"))); } }
+        let aend: Vec<(u32, Vec<(usize, u8)>)> = (0..600).map(|_| ((r() % 500) as u32, (0..4).map(|_| ((r() % 25) as usize, (r() % 99) as u8)).collect())).collect();
+        let (mut a, mut b) = (zeilen.clone(), zeilen.clone());
+        assert_eq!(alt(&mut a, &aend), super::zeilen_mischen(&mut b, &aend));
+        assert_eq!(a, b, "the merged lines differ");
+        // a day in a GigaPack world: tens of thousands of lines, thousands of changed players
+        let mut gross: Vec<((String, String, String), String)> = vec![];
+        for p in 0..40_000u32 { let (o, s) = super::F7[(p % 20) as usize]; gross.push(((p.to_string(), o.to_string(), s.to_string()), format!("{p} {o} {s} 7 1"))); }
+        let viele: Vec<(u32, Vec<(usize, u8)>)> = (0..20_000u32).map(|p| (p * 3, (0..20).map(|i| (i, 5u8)).collect())).collect();
+        let t = std::time::Instant::now();
+        super::zeilen_mischen(&mut gross, &viele);
+        assert!(t.elapsed().as_secs_f64() < 2.0, "merging took {:?}", t.elapsed());
+    }
 }
 
 fn u32le(b: &[u8], o: usize) -> u32 { u32::from_le_bytes(b[o..o + 4].try_into().unwrap()) }

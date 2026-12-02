@@ -350,6 +350,14 @@ struct SelfTest {
 /// coach, start). Its careers go to a fresh temporary folder (CALCIOM_KARRIEREN), never the person's or the game folder.
 struct StartTest { path: String, welt: Option<String>, frame: u32, stage: u8, steps: Vec<(String, bool, String)>, team: String }
 
+/// A day step in the background (App::tag_starten): the result channel, the picture of the page at its start and the
+/// number of open decisions before it.
+struct TagLauf {
+    rx: std::sync::mpsc::Receiver<(Career, Result<(), String>, f32, Option<Result<String, String>>)>,
+    bild: Texture2D,
+    decisions: usize,
+}
+
 struct App {
     starttest: Option<StartTest>,
     ui: Ui,
@@ -374,6 +382,10 @@ struct App {
     ladend: Option<std::sync::mpsc::Receiver<Result<Career, String>>>,
     /// "Next day" was clicked on a slow day: the step runs in the next frame, after the hint is on screen.
     tag_bald: bool,
+    /// A day step asked for in this frame (open decisions before it); it starts at the end of the frame (tag_starten).
+    tag_start: Option<usize>,
+    /// The day step running in the background with the picture of the page at its start (mysteini 02.12.).
+    tag_lauf: Option<TagLauf>,
 }
 
 impl App {
@@ -401,7 +413,7 @@ impl App {
         App {
             ui, v: View::new(), screen: Screen::Splash(-1.0),
             start: StartState { step: 0, db_path: default_db, db_focus: false, league: 0, team: None, coach: String::new(), coach_focus: false, saves: game::list_saves(), loeschen: None, offen: None, error: String::new(), scroll: 0, welt: None, welt_info: String::new(), such: String::new(), such_focus: false, f_land: None, f_liga: None, index: None, treffer: 0, paare: vec![], unklar: vec![], karte_zoom: 1.0, karte_off: (0.0, 0.0), profil: Default::default(), ohne: false, angebot_modus: 0, ligen: vec![], ligen_scroll: 0, liga_sort: 0, ml: None, ml_liste: None },
-            template: None, career: None, fast: false, last_inbox: 0, selftest: None, starttest: None, handy: None, handy_geaendert: None, musik: Default::default(), musik_titel: std::env::var(crate::id("CALCIOM_MUSIK_TITEL")).ok().map(|t| (t, 1e6)), start_lauf: None, ladend: None, tag_bald: false,
+            template: None, career: None, fast: false, last_inbox: 0, selftest: None, starttest: None, handy: None, handy_geaendert: None, musik: Default::default(), musik_titel: std::env::var(crate::id("CALCIOM_MUSIK_TITEL")).ok().map(|t| (t, 1e6)), start_lauf: None, ladend: None, tag_bald: false, tag_start: None, tag_lauf: None,
         }
     }
 
@@ -418,6 +430,31 @@ impl App {
 
     // ------------------------------------------------------------ frame
     fn frame(&mut self) {
+        // a day running in the background: the page as it was, dimmed, with the ring; no clicks until it is back
+        if let Some(l) = &self.tag_lauf {
+            match l.rx.try_recv() {
+                Ok((c, r, ms, db_r)) => { let d = l.decisions; self.tag_lauf = None; self.tag_fertig(d, c, r, ms, db_r); }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    clear_background(Theme::grund());
+                    self.ui.begin();
+                    let k = crate::ui::view_scale();
+                    draw_texture_ex(&l.bild, -crate::ui::versatz(), 0.0, WHITE, DrawTextureParams { dest_size: Some(vec2(screen_width() * k, screen_height() * k)), flip_y: true, ..Default::default() } /* the screen data comes bottom up */);
+                    pages::ladekreis(&mut self.ui, crate::inhalt::t(crate::live::schritt_text()));
+                    self.ui.flush_sounds();
+                    return;
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    // the day step broke off: the career in memory is gone, the save on disk is the last state
+                    self.tag_lauf = None;
+                    fl27::log("Tageswechsel abgebrochen (Hintergrund-Thread beendet)"); // roh
+                    self.v = View::new();
+                    self.fast = false;
+                    self.start.saves = game::list_saves();
+                    self.start.step = 0;
+                    self.screen = Screen::Start;
+                }
+            }
+        }
         Theme::set(self.v.dark, crate::ui::MARKE_GRUEN, crate::ui::MARKE_GRUEN);
         Theme::set_akzent(crate::ui::MARKE_GRUEN);
         clear_background(Theme::grund());
@@ -1072,22 +1109,56 @@ impl App {
         if c.today_match().is_some() || c.press.is_some() { self.v.vorspulen_bis = None; }
         if c.today_match().is_some() { self.v.go(Page::Spieltag); self.fast = false; return false; }
         let decisions = c.open_decisions();
-        let t0 = std::time::Instant::now();
-        c.undo_merken();
-        let r = c.weiter();
-        if let Ok(mut t) = pages::TAGESZEIT.lock() { t.push(t0.elapsed().as_secs_f32() * 1000.0); if t.len() > 200 { t.remove(0); } }
+        // the day itself runs in the background, started at the end of this frame (mysteini 02.12.: the page froze for
+        // seconds after "next day"; now a turning ring shows exactly how long)
+        if self.tag_lauf.is_some() { return false; }
+        self.tag_start = Some(decisions);
+        true
+    }
+
+    /// End of a frame: a day step asked for starts now, with the finished picture of the page kept for the ring.
+    /// In the background: the day, the autosave and the FL27 database write (before, that came two seconds later
+    /// as a freeze of its own).
+    fn tag_starten(&mut self) {
+        let Some(decisions) = self.tag_start.take() else { return };
+        let Some(mut c) = self.career.take() else { return };
+        let bild = Texture2D::from_image(&get_screen_data());
+        let db = self.v.fl27_ende.is_none();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let t0 = std::time::Instant::now();
+            crate::live::SCHRITT.store(crate::live::SCHRITT_TAG, std::sync::atomic::Ordering::Relaxed);
+            c.undo_merken();
+            let r = c.weiter();
+            let ms = t0.elapsed().as_secs_f32() * 1000.0;
+            crate::live::SCHRITT.store(crate::live::SCHRITT_SICHERN, std::sync::atomic::Ordering::Relaxed);
+            if r.is_ok() && c.autosave_heute() { c.save_hintergrund(true); }
+            let mut db_r = None;
+            if r.is_ok() && db {
+                c.db_beobachten(std::time::Instant::now());
+                if c.db_unruhe.take().is_some() { db_r = Some(c.db_schreiben()); }
+            }
+            let _ = tx.send((c, r, ms, db_r));
+        });
+        self.tag_lauf = Some(TagLauf { rx, bild, decisions });
+    }
+
+    /// The day step is back: the career again, then what advance did after the day before.
+    fn tag_fertig(&mut self, decisions: usize, c: Career, r: Result<(), String>, ms: f32, db_r: Option<Result<String, String>>) {
+        self.career = Some(c);
+        let c = self.career.as_mut().unwrap();
+        if let Ok(mut t) = pages::TAGESZEIT.lock() { t.push(ms); if t.len() > 200 { t.remove(0); } }
+        match db_r { Some(Ok(s)) if !s.is_empty() => self.v.toast(&s, true), Some(Err(e)) if !crate::fl27::testmodus() => self.v.toast(&crate::tf!("ui.pages.datenbank_nicht_geschrieben", e), false), _ => {} }
         match r {
             Ok(()) => {
                 if c.inbox.len() > self.last_inbox { self.ui.play(crate::id("posteingang")); }
                 self.last_inbox = c.inbox.len();
-                if c.autosave_heute() { c.save_hintergrund(true); }
                 // to a chosen day new decisions do not stop it: the staff decide when their deadline comes
                 let ziel = self.v.vorspulen_bis.filter(|&d| c.world.day < d).is_some();
                 if (c.open_decisions() > decisions && !ziel) || c.press.is_some() || c.today_match().is_some() { self.fast = false; }
                 if self.v.vorspulen_bis.is_some() && !ziel { self.v.vorspulen_bis = None; self.fast = false; }
-                true
             }
-            Err(e) => { self.v.toast(&e, false); self.fast = false; self.v.vorspulen_bis = None; false }
+            Err(e) => { self.v.toast(&e, false); self.fast = false; self.v.vorspulen_bis = None; }
         }
     }
 
@@ -1834,6 +1905,7 @@ async fn main() {
         set_camera(&cam);
         let bild_t = std::time::Instant::now();
         app.frame();
+        app.tag_starten();
         // CALCIOM_BILDZEIT=1: frames slower than 30 ms on stderr (performance checks on big worlds)
         let bild_ms = bild_t.elapsed().as_secs_f64() * 1000.0;
         if std::env::var_os("CALCIOM_BILDZEIT").is_some() && (bild_ms > 30.0 || frames < 3) { eprintln!("Bild {frames}: {bild_ms:.0} ms"); }

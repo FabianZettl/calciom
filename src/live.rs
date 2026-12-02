@@ -10,6 +10,17 @@ use std::time::{Duration, Instant};
 /// Calm before a write: ten changes within a second give one write.
 pub const RUHE: Duration = Duration::from_secs(2);
 
+/// The step a day in the background is at, for the ring (mysteini 02.12.: a few words what it is doing).
+pub static SCHRITT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub const SCHRITT_TAG: u8 = 0;
+pub const SCHRITT_SICHERN: u8 = 1;
+pub const SCHRITT_DATENBANK: u8 = 2;
+pub const SCHRITT_LIVEPATCH: u8 = 3;
+/// The text key of a step.
+pub fn schritt_text() -> &'static str {
+    match SCHRITT.load(std::sync::atomic::Ordering::Relaxed) { SCHRITT_SICHERN => "ui.schritt.sichern", SCHRITT_DATENBANK => "ui.schritt.datenbank", SCHRITT_LIVEPATCH => "ui.schritt.livepatch", _ => "ui.schritt.tag" } // roh
+}
+
 impl Career {
     /// Fingerprint of everything the write covers: per player id, club, youth, shirt number, age, positions and
     /// abilities, and the own line-up.
@@ -49,6 +60,7 @@ impl Career {
         r
     }
     fn db_schreiben_innen(&mut self, t0: std::time::Instant) -> Result<String, String> {
+        SCHRITT.store(SCHRITT_DATENBANK, std::sync::atomic::Ordering::Relaxed);
         let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
         self.db_schreibvorgaenge += 1;
         let (n, dateien) = self.fl27_schreiben()?;
@@ -59,6 +71,7 @@ impl Career {
             self.db_zeiten += &format!(", spiegeln {:.0} ms", ms(t)); // roh
         }
         let t_live = std::time::Instant::now();
+        if !self.fl27_cpk.is_empty() { SCHRITT.store(SCHRITT_LIVEPATCH, std::sync::atomic::Ordering::Relaxed); }
         let uhr = crate::fl27::uhrzeit();
         if !dateien.is_empty() { self.db_zuletzt = crate::tf!("ui.live.zuletzt_geschrieben_spieler_geaendert", uhr, n); }
         // LivePatch (livepatch.rs): the changes as patch files for the running game, F7 in the Sider overlay takes them in
