@@ -293,9 +293,7 @@ pub fn unpack(raw: &[u8]) -> Result<([u8; 8], Vec<u8>), String> {
     Ok((head, out))
 }
 pub fn pack(head: [u8; 8], data: &[u8]) -> Vec<u8> {
-    // level 1 (mysteini 02.12.): level 9 took 1.8 s for the 42 MB Player.bin of a GigaPack world after every day, level 1
-    // 0.1 s for a file 15 % bigger; FL27 reads every level alike
-    let mut enc = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(1));
+    let mut enc = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(9));
     enc.write_all(data).unwrap();
     let z = enc.finish().unwrap();
     let mut out = head.to_vec();
