@@ -778,6 +778,8 @@ pub fn formation_spots(f: usize) -> [(f32, f32); 11] {
 }
 
 // ---------------------------------------------------------------- world building
+/// The fixed coach names of the first worlds: only placeholders, replaced by `trainernamen_vergeben`.
+pub const PLATZHALTER_TRAINER: [&str; 20] = ["Hans Müller", "Carlo Bianchi", "Luis Fernández", "Jean Dupont", "Pedro Silva", "Jan de Vries", "John Smith", "Marko Petrović", "Ali Yılmaz", "Takeshi Sato", "Tomasz Nowak", "Lars Eriksen", "Paolo Ferri", "Diego Ramos", "Henrik Berg", "Marc Lefèvre", "Stefan Brandt", "Kenji Mori", "Rui Costa Neves", "Oliver Grant"]; // roh
 fn hash(s: &str) -> u64 {
     let mut h: u64 = 1469598103934665603;
     for b in s.bytes() { h = (h ^ b as u64).wrapping_mul(1099511628211); }
@@ -984,7 +986,7 @@ impl World {
         for (r, c) in order.iter().enumerate() {
             self.clubs[*c].rep = 100.0 * (1.0 - r as f32 / n as f32).powi(2);
         }
-        let names = ["Hans Müller", "Carlo Bianchi", "Luis Fernández", "Jean Dupont", "Pedro Silva", "Jan de Vries", "John Smith", "Marko Petrović", "Ali Yılmaz", "Takeshi Sato", "Tomasz Nowak", "Lars Eriksen", "Paolo Ferri", "Diego Ramos", "Henrik Berg", "Marc Lefèvre", "Stefan Brandt", "Kenji Mori", "Rui Costa Neves", "Oliver Grant"]; // roh
+        let names = PLATZHALTER_TRAINER;
         for c in 0..n {
             let lg_level = self.leagues[self.clubs[c].league].level;
             let mut sq = self.clubs[c].squad.clone();
@@ -1013,6 +1015,66 @@ impl World {
         self.update_values();
         self.set_goals();
         for l in 0..self.leagues.len() { self.make_fixtures(l); }
+        self.trainernamen_vergeben();
+    }
+
+    /// First and last names of real players by nationality, and of all players together (key 0), for invented
+    /// coaches (mysteini 02.12.: 20 fixed names for 5000 clubs gave the same coach many times in one league).
+    fn namenspools(&self) -> std::collections::HashMap<u16, (Vec<String>, Vec<String>)> {
+        let mut pools: std::collections::HashMap<u16, (Vec<String>, Vec<String>)> = std::collections::HashMap::new();
+        for p in &self.players {
+            let t: Vec<&str> = p.name.split_whitespace().collect();
+            if t.len() < 2 { continue; }
+            let (v, n) = (t[0], t[t.len() - 1]);
+            if v.chars().count() <= 2 || n.chars().count() <= 2 || v.ends_with('.') || !v.chars().next().map_or(false, |c| c.is_alphabetic()) { continue; }
+            for k in [p.nat, 0] {
+                let e = pools.entry(k).or_default();
+                e.0.push(v.to_string()); e.1.push(n.to_string());
+            }
+        }
+        for e in pools.values_mut() { e.0.sort(); e.0.dedup(); e.1.sort(); e.1.dedup(); }
+        pools
+    }
+
+    /// An invented coach name for club `c` that nobody in `vergeben` has: names of the most common nationality in the
+    /// squad (all players when that pool is small), picked by the club name and `salz`, so the same world gives the same names.
+    fn trainername_aus(&self, pools: &std::collections::HashMap<u16, (Vec<String>, Vec<String>)>, c: usize, salz: &str, vergeben: &std::collections::HashSet<String>) -> String {
+        let mut zahl: std::collections::HashMap<u16, usize> = std::collections::HashMap::new();
+        for &p in &self.clubs[c].squad { let n = self.players[p].nat; if n > 0 { *zahl.entry(n).or_default() += 1; } }
+        let nat = zahl.into_iter().max_by_key(|&(n, z)| (z, n)).map(|x| x.0).unwrap_or(0);
+        let pool = pools.get(&nat).filter(|(v, n)| v.len() >= 15 && n.len() >= 15).or_else(|| pools.get(&0));
+        let mut name = String::new();
+        for k in 0..60 {
+            let h = hash(&format!("{}|{salz}|{k}", self.clubs[c].name));
+            name = match pool {
+                Some((v, n)) if !v.is_empty() && !n.is_empty() => format!("{} {}", v[(h % v.len() as u64) as usize], n[((h >> 24) % n.len() as u64) as usize]),
+                _ => format!("{} {}", PLATZHALTER_TRAINER[(h % 20) as usize], k),
+            };
+            if !vergeben.contains(&name) && !PLATZHALTER_TRAINER.contains(&name.as_str()) { break; }
+        }
+        name
+    }
+
+    /// Every club whose coach still has one of the fixed placeholder names (and no coach from the bank) gets an invented
+    /// name of its own, unique in the world. Runs when a world is built and on loading older saves; real coaches stay.
+    pub fn trainernamen_vergeben(&mut self) {
+        let platzhalter = |m: &str| m.is_empty() || PLATZHALTER_TRAINER.contains(&m) || crate::ki::TRAINER.contains(&m);
+        let offen: Vec<usize> = (0..self.clubs.len()).filter(|&c| self.clubs[c].trainer.is_none() && platzhalter(&self.clubs[c].manager)).collect();
+        if offen.is_empty() { return; }
+        let pools = self.namenspools();
+        let mut vergeben: std::collections::HashSet<String> = self.clubs.iter().filter(|cl| !platzhalter(&cl.manager)).map(|cl| cl.manager.clone()).collect();
+        for c in offen {
+            let n = self.trainername_aus(&pools, c, "trainer", &vergeben);
+            vergeben.insert(n.clone());
+            self.clubs[c].manager = n;
+        }
+    }
+
+    /// A new invented coach for club `c` (vacant post, nobody in the pool), unique among the coaches of the world.
+    pub fn neuer_trainername(&self, c: usize, salz: &str) -> String {
+        let pools = self.namenspools();
+        let vergeben: std::collections::HashSet<String> = self.clubs.iter().map(|cl| cl.manager.clone()).collect();
+        self.trainername_aus(&pools, c, salz, &vergeben)
     }
 
     pub fn revenue(&self, c: usize) -> f64 { let cl = &self.clubs[c]; cl.tv + cl.gate + cl.comm }
@@ -1977,6 +2039,17 @@ pub fn testwelt(seed: u64) -> World { World::load(crate::WORLD_JSON, seed) }
 #[cfg(test)]
 mod t {
     use super::World;
+    /// mysteini 02.12.: invented coaches get a name of their own, no placeholder is left and no name comes twice.
+    #[test]
+    fn trainernamen_eindeutig() {
+        let mut w = super::testwelt(7);
+        for cl in w.clubs.iter_mut() { cl.trainer = None; cl.manager = super::PLATZHALTER_TRAINER[0].to_string(); }
+        w.trainernamen_vergeben();
+        let mut n: Vec<&str> = w.clubs.iter().map(|c| c.manager.as_str()).collect();
+        assert!(n.iter().all(|m| !m.is_empty() && !super::PLATZHALTER_TRAINER.contains(m)), "{n:?}");
+        let v = n.len(); n.sort(); n.dedup();
+        assert_eq!(v, n.len(), "a coach name twice");
+    }
     /// Fabian 24.11.: a keeper who lets in three drops, a brace lifts, morale on the floor costs three, all with reasons.
     #[test]
     fn dynamik_mit_gruenden() {

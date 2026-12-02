@@ -3614,6 +3614,7 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
     c.world.ueber_ergaenzen(); // saves from before the country field
     if !c.world.farm_an { c.world.farm_einrichten(); } // saves from before second teams and farm teams
     if !c.world.trainer_an { let own = c.own; c.world.trainer_ausstatten(Some(own)); } // saves from before the coach bank
+    c.world.trainernamen_vergeben(); // saves with the 20 fixed coach names (mysteini 02.12.): each club its own name
     // saves from before the nationality: read it once from the world's Player.bin (only reading)
     if !c.fl27_welt.is_empty() && c.world.players.iter().all(|p| p.nat == 0) {
         if let Ok(pb) = crate::pesdb::PlayerBin::load(&c.welt().join("common/etc/pesdb/Player.bin")) {
