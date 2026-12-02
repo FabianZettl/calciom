@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Texts on the topic of the dressing room. egoist_auf_der_bank: the captain writes to the manager (“Gaffer”, formal). Placeholders: {spieler}, {spieler_kurz}.",
+  "_hinweis": "Texts on the topic of the dressing room. egoist_auf_der_bank: the captain writes to the manager (“Boss”, formal). Placeholders: {spieler}, {spieler_kurz}.",
   "egoist_auf_der_bank.betreff": {
     "standard": [
       "{spieler_kurz} is causing unrest in the dressing room"
@@ -7,8 +7,8 @@
   },
   "egoist_auf_der_bank.text": {
     "standard": [
-      "Gaffer, {spieler_kurz} is on the bench and making sure everyone feels it. He's slagging off the line-up in the dressing room. Hardly anyone is listening yet, but it shouldn't carry on like this.",
-      "Gaffer, just between us: {spieler_kurz} can't cope with the bench. In training he does his own thing, and after the game he's the first one out. The lads notice."
+      "Boss, {spieler_kurz} is on the bench and making sure everyone feels it. He's slagging off the line-up in the dressing room. Hardly anyone is listening yet, but it shouldn't carry on like this.",
+      "Boss, just between us: {spieler_kurz} can't cope with the bench. In training he does his own thing, and after the game he's the first one out. The lads notice."
     ]
   },
   "egoist_auf_der_bank.antwort.gespraech": {
@@ -28,7 +28,7 @@
   },
   "egoist_auf_der_bank.rueckmeldung.gespraech": {
     "standard": [
-      "Good, gaffer. If he hears it from you, he'll take it on board more readily. I'll keep the dressing room calm in the meantime."
+      "Good, boss. If he hears it from you, he'll take it on board more readily. I'll keep the dressing room calm in the meantime."
     ]
   },
   "egoist_auf_der_bank.rueckmeldung.kapitaen": {

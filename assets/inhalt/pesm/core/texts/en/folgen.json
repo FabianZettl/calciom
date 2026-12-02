@@ -61,7 +61,7 @@
  "gs.folge.sperre.neu": "%1 will ask again on %2 at the earliest.",
  "gs.folge.nichts": "Nothing measurable has changed.",
  "gs.anfrage.eroeffnung": [
-  "%1 lets his agent know: “Gaffer, I want to talk about my contract.”",
+  "%1 lets his agent know: “Boss, I want to talk about my contract.”",
   "%1 asks through his agent: “Have you got a minute? It's about my future here.”"
  ],
  "gs.anfrage.opt.verhandeln": "Talk about the contract now",
@@ -100,7 +100,7 @@
  "gs.anfrage.absage_folge": "Wish to leave %1, mood and relationship suffer, four to eight weeks of peace",
  "gs.anfrage.presse.betreff": "Contract row over %1",
  "gs.vorfall.anfrage_presse.betreff": "Contract row over %1",
- "gs.vorfall.anfrage_presse.text": "The press reports that %1 feels rebuffed by the gaffer. The club has said nothing so far.",
+ "gs.vorfall.anfrage_presse.text": "The press reports that %1 feels rebuffed by the boss. The club has said nothing so far.",
  "gs.vorfall.anfrage_bereit.betreff": "%1 has delivered",
  "gs.vorfall.anfrage_bereit.text": "%1 has met the agreed condition. The contract offer is ready for negotiation.",
  "gs.vorfall.anfrage_verfehlt.betreff": "%1 missed the condition",

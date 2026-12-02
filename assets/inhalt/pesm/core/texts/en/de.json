@@ -2115,7 +2115,7 @@
  "taktik.engine.kopf_schwaechen": "Where we must be careful",
  "taktik.engine.kopf_hinweise": "Still to consider",
  "taktik.engine.kopf_gegner": "Against this opponent",
- "taktik.engine.bericht_kopf": "Gaffer, a quick word on the line-up: width {breite:.2f}, depth {tiefe:.2f}, {linien} lines.",
+ "taktik.engine.bericht_kopf": "Boss, a quick word on the line-up: width {breite:.2f}, depth {tiefe:.2f}, {linien} lines.",
  "taktik.engine.spielt": "{name} plays {pos}",
  "taktik.engine.spielt_als": "{name} plays {pos} as {rolle}",
  "taktik.engine.passung_mit": "Fit {wert:.0f}/100 ({staerken})",

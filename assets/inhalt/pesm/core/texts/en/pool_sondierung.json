@@ -1,6 +1,6 @@
 {
  "pool.sondierung_erstkontakt.titel": "First talk about a move",
- "pool.sondierung_erstkontakt.e.e1": "Gaffer, word is you asked about me. What would you have in mind for me?",
+ "pool.sondierung_erstkontakt.e.e1": "Boss, word is you asked about me. What would you have in mind for me?",
  "pool.sondierung_erstkontakt.e.e2": "I heard about your interest and wanted to ask you myself how serious it is.",
  "pool.sondierung_erstkontakt.e.e3": "My agent says your club is interested. I want to hear it from you, not from the papers.",
  "pool.sondierung_erstkontakt.a.a1": "Yes, I have followed you for a long time and see you in an important role with us.",
@@ -48,7 +48,7 @@
  "pool.sondierung_abloese.x.x3": "The agent of {name} finds your attitude on the fee outrageous.",
  "pool.sondierung_abloese.x.x4": "You withdrew on the fee, the approach is over.",
  "pool.sondierung_wechselwunsch.titel": "Does he want to move at all?",
- "pool.sondierung_wechselwunsch.e.e1": "I am honest, gaffer: I do not know yet whether I want to leave my club.",
+ "pool.sondierung_wechselwunsch.e.e1": "I am honest, boss: I do not know yet whether I want to leave my club.",
  "pool.sondierung_wechselwunsch.e.e2": "Your interest honours me, but I have family and friends here. Why should you be the better choice?",
  "pool.sondierung_wechselwunsch.e.e3": "I am thinking about whether a move makes sense for my career. Explain your plan to me.",
  "pool.sondierung_wechselwunsch.a.a1": "I understand your doubts. I want you to feel at home with us, not only needed.",

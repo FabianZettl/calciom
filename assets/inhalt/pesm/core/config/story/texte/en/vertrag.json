@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Texts on the topic of contracts. vertrag_laeuft_aus: the agent writes (busy, formal), {tage} = days until the contract ends. altstar_karriereende: the player speaks in the conversation (“Gaffer”, formal); the manager replies informally. Placeholders: {spieler}, {spieler_kurz}, {tage}, {berater}.",
+  "_hinweis": "Texts on the topic of contracts. vertrag_laeuft_aus: the agent writes (busy, formal), {tage} = days until the contract ends. altstar_karriereende: the player speaks in the conversation (“Boss”, formal); the manager replies informally. Placeholders: {spieler}, {spieler_kurz}, {tage}, {berater}.",
   "vertrag_laeuft_aus.betreff": {
     "standard": [
       "{spieler_kurz}'s contract: {tage} days left"
@@ -48,27 +48,27 @@
   },
   "altstar_karriereende.text": {
     "standard": [
-      "Gaffer, my contract is running out soon and I'm not getting any younger. I'd like to know whether you're still planning with me for another season.",
-      "Gaffer, I feel the years, I'll admit that. Still, I feel good enough for another year. How do you see it?"
+      "Boss, my contract is running out soon and I'm not getting any younger. I'd like to know whether you're still planning with me for another season.",
+      "Boss, I feel the years, I'll admit that. Still, I feel good enough for another year. How do you see it?"
     ],
     "typ": {
       "egoist": [
-        "Gaffer, I've shown enough over my career. I expect to be made an offer in good time and not left waiting until the last day."
+        "Boss, I've shown enough over my career. I expect to be made an offer in good time and not left waiting until the last day."
       ],
       "kumpel": [
-        "Gaffer, the dressing room is my second home. I'd like to add another year, even with fewer appearances. Does that work for you?"
+        "Boss, the dressing room is my second home. I'd like to add another year, even with fewer appearances. Does that work for you?"
       ],
       "heisssporn": [
-        "Gaffer, everyone is already talking about my farewell, only nobody talks to me. I'm not finished yet. Tell me whether you see it that way too."
+        "Boss, everyone is already talking about my farewell, only nobody talks to me. I'm not finished yet. Tell me whether you see it that way too."
       ],
       "vorbildprofi": [
-        "Gaffer, I don't want to be a burden on the club. If you still need me, I'm happy to stay. If not, I'll stop cleanly and help the youngsters until the last day."
+        "Boss, I don't want to be a burden on the club. If you still need me, I'm happy to stay. If not, I'll stop cleanly and help the youngsters until the last day."
       ],
       "diva": [
-        "Gaffer, a farewell through the back door is out of the question for me. If it goes on, then with a role that suits my name."
+        "Boss, a farewell through the back door is out of the question for me. If it goes on, then with a role that suits my name."
       ],
       "anfuehrer": [
-        "Gaffer, the youngsters listen to me, and I'd like to use that for another year. Tell me openly whether you see me in the squad for that."
+        "Boss, the youngsters listen to me, and I'd like to use that for another year. Tell me openly whether you see me in the squad for that."
       ]
     }
   },
@@ -89,7 +89,7 @@
   },
   "altstar_karriereende.rueckmeldung.verlaengern": {
     "standard": [
-      "That's what I wanted to hear. Thanks, gaffer. You won't regret it."
+      "That's what I wanted to hear. Thanks, boss. You won't regret it."
     ]
   },
   "altstar_karriereende.rueckmeldung.rolle": {

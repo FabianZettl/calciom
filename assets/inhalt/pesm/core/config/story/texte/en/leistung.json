@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Texts on the topic of performance. torjaeger_im_lauf: press headline, {zahl} = goals this season. fuehrungsspieler_ausser_form: the player speaks in the conversation (“Gaffer”, formal); the manager replies informally. Placeholders: {spieler}, {spieler_kurz}, {verein}, {zahl}, {reporter}, {medium}.",
+  "_hinweis": "Texts on the topic of performance. torjaeger_im_lauf: press headline, {zahl} = goals this season. fuehrungsspieler_ausser_form: the player speaks in the conversation (“Boss”, formal); the manager replies informally. Placeholders: {spieler}, {spieler_kurz}, {verein}, {zahl}, {reporter}, {medium}.",
   "torjaeger_im_lauf.schlagzeile": {
     "standard": [
       "{spieler_kurz} keeps scoring",
@@ -19,27 +19,27 @@
   },
   "fuehrungsspieler_ausser_form.text": {
     "standard": [
-      "Gaffer, I know myself that it's not going well. The simple things aren't coming off. I wanted to raise it before you did.",
-      "Gaffer, I'm not happy with my last few games. The team looks to me, and right now I'm giving them too little."
+      "Boss, I know myself that it's not going well. The simple things aren't coming off. I wanted to raise it before you did.",
+      "Boss, I'm not happy with my last few games. The team looks to me, and right now I'm giving them too little."
     ],
     "typ": {
       "egoist": [
-        "Gaffer, I hear what's being said. A few weaker games and everything is questioned. I'll come out of it, but I need your backing."
+        "Boss, I hear what's being said. A few weaker games and everything is questioned. I'll come out of it, but I need your backing."
       ],
       "kumpel": [
-        "Gaffer, what bothers me most is that I'm letting the lads down. If someone else is helping the team more right now, say so. I understand."
+        "Boss, what bothers me most is that I'm letting the lads down. If someone else is helping the team more right now, say so. I understand."
       ],
       "heisssporn": [
-        "Gaffer, I could scream right now. Nothing works, and the more I try, the worse it gets. What should I do?"
+        "Boss, I could scream right now. Nothing works, and the more I try, the worse it gets. What should I do?"
       ],
       "vorbildprofi": [
-        "Gaffer, I've watched my last games again. I lack freshness and pace. I'd like to put in extra work, if you agree."
+        "Boss, I've watched my last games again. I lack freshness and pace. I'd like to put in extra work, if you agree."
       ],
       "diva": [
-        "Gaffer, a few games without sparkle and people start carping straight away. I know what I can do. Please make sure I'm left in peace during this spell."
+        "Boss, a few games without sparkle and people start carping straight away. I know what I can do. Please make sure I'm left in peace during this spell."
       ],
       "anfuehrer": [
-        "Gaffer, I lead from the front, even when things aren't going my way. But I don't want to hurt the team. If you have to take me out, I'll accept it."
+        "Boss, I lead from the front, even when things aren't going my way. But I don't want to hurt the team. If you have to take me out, I'll accept it."
       ]
     }
   },
@@ -60,7 +60,7 @@
   },
   "fuehrungsspieler_ausser_form.rueckmeldung.vertrauen": {
     "standard": [
-      "Thanks, gaffer. I'll repay that trust."
+      "Thanks, boss. I'll repay that trust."
     ]
   },
   "fuehrungsspieler_ausser_form.rueckmeldung.pause": {

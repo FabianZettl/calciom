@@ -1,36 +1,36 @@
 {
  "pool.b.gruss": [
-  "Gaffer,",
+  "Boss,",
   "Boss,",
   "Got a minute?"
  ],
  "pool.b.gruss.hitzig": [
-  "Gaffer, this can't go on!",
-  "Gaffer, that's enough!"
+  "Boss, this can't go on!",
+  "Boss, that's enough!"
  ],
  "pool.b.gruss.loyal": [
-  "Gaffer, I don't like coming to you with this, but:",
-  "Gaffer, I've always played for you, so I'll say it openly:"
+  "Boss, I don't like coming to you with this, but:",
+  "Boss, I've always played for you, so I'll say it openly:"
  ],
  "pool.b.gruss.ehrgeizig": [
-  "Gaffer, I want to play.",
-  "Gaffer, I want more than the bench."
+  "Boss, I want to play.",
+  "Boss, I want more than the bench."
  ],
  "pool.b.gruss.sensibel": [
-  "Gaffer, it's not easy for me to bring this up.",
-  "Gaffer, I thought long about whether to come."
+  "Boss, it's not easy for me to bring this up.",
+  "Boss, I thought long about whether to come."
  ],
  "pool.b.gruss.gelassen": [
-  "Gaffer, a quick word between us.",
-  "Gaffer, calmly put:"
+  "Boss, a quick word between us.",
+  "Boss, calmly put:"
  ],
  "pool.b.gruss.wechselfreudig": [
-  "Gaffer, I'll be open:",
-  "Gaffer, let me be honest:"
+  "Boss, I'll be open:",
+  "Boss, let me be honest:"
  ],
  "pool.b.gruss.launisch": [
-  "Gaffer… oh, never mind. No, I'll say it.",
-  "Gaffer, I wasn't sure today whether to come."
+  "Boss… oh, never mind. No, I'll say it.",
+  "Boss, I wasn't sure today whether to come."
  ],
  "pool.b.klage": [
   "I've been out for {spiele} games.",
@@ -53,7 +53,7 @@
   "All right."
  ],
  "pool.b.gut.loyal": [
-  "Thank you, gaffer.",
+  "Thank you, boss.",
   "That means a lot to me."
  ],
  "pool.b.gut.ehrgeizig": [
@@ -107,7 +107,7 @@
  "pool.b.neutral.ehrgeizig": ["That's not enough for me yet, I want to see action.", "We'll see whether anything comes of it."],
  "pool.b.neutral.gelassen": ["Can be done.", "We'll see."],
  "pool.b.neutral.wechselfreudig": ["I'll listen and see what comes up.", "Let's see how long that lasts."],
- "pool.b.schlecht.loyal": ["That disappoints me, gaffer.", "I didn't expect that from you."],
+ "pool.b.schlecht.loyal": ["That disappoints me, boss.", "I didn't expect that from you."],
  "pool.b.schlecht.ehrgeizig": ["That gets me nowhere.", "That's not how I reach my goals."],
  "pool.b.schlecht.gelassen": ["I see it differently, but fine.", "A pity, but I'll accept it."],
  "pool.b.schlecht.launisch": ["You know what, I've had enough today.", "Oh, leave me alone."],

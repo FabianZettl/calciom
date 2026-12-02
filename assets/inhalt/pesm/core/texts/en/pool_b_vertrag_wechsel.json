@@ -1,27 +1,27 @@
 {
  "pool.b.vertrag_laeuft_aus_gruss": [
-  "Good day, Gaffer.",
-  "Gaffer, good of you to make time."
+  "Good day, Boss.",
+  "Boss, good of you to make time."
  ],
  "pool.b.vertrag_laeuft_aus_gruss.hitzig": [
-  "Gaffer, I have to be blunt.",
-  "Gaffer, my patience is wearing thin."
+  "Boss, I have to be blunt.",
+  "Boss, my patience is wearing thin."
  ],
  "pool.b.vertrag_laeuft_aus_gruss.loyal": [
-  "Gaffer, I come to you in good faith.",
-  "Gaffer, my client thinks highly of you, which is why I'm getting in touch."
+  "Boss, I come to you in good faith.",
+  "Boss, my client thinks highly of you, which is why I'm getting in touch."
  ],
  "pool.b.vertrag_laeuft_aus_gruss.ehrgeizig": [
-  "Gaffer, I want to settle this quickly.",
-  "Gaffer, we should pick up the pace."
+  "Boss, I want to settle this quickly.",
+  "Boss, we should pick up the pace."
  ],
  "pool.b.vertrag_laeuft_aus_gruss.wechselfreudig": [
-  "Gaffer, I'll be upfront with you.",
-  "Gaffer, I'll put my cards on the table."
+  "Boss, I'll be upfront with you.",
+  "Boss, I'll put my cards on the table."
  ],
  "pool.b.vertrag_laeuft_aus_gruss.sensibel": [
-  "Gaffer, I'd like to raise this carefully.",
-  "Gaffer, please don't take it the wrong way."
+  "Boss, I'd like to raise this carefully.",
+  "Boss, please don't take it the wrong way."
  ],
  "pool.b.vertrag_laeuft_aus_anlass": [
   "{name}'s contract runs out in {monate} months.",

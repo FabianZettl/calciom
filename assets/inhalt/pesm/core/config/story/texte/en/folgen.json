@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Follow-up texts for step 3: the player gets in touch after a promise or with a transfer request (“Gaffer”, formal); the manager replies informally. The texts don't name the promise in detail and so fit any kind of promise. Placeholders: {spieler_kurz}.",
+  "_hinweis": "Follow-up texts for step 3: the player gets in touch after a promise or with a transfer request (“Boss”, formal); the manager replies informally. The texts don't name the promise in detail and so fit any kind of promise. Placeholders: {spieler_kurz}.",
   "versprechen_gehalten.betreff": {
     "standard": [
       "{spieler_kurz} says thanks"
@@ -7,27 +7,27 @@
   },
   "versprechen_gehalten.text": {
     "standard": [
-      "Gaffer, you kept your word. I won't forget that. I wanted to thank you for it.",
-      "Gaffer, just a quick word from me: you did what you said you would. That's not a given. Thanks."
+      "Boss, you kept your word. I won't forget that. I wanted to thank you for it.",
+      "Boss, just a quick word from me: you did what you said you would. That's not a given. Thanks."
     ],
     "typ": {
       "egoist": [
-        "Gaffer, you delivered what was agreed. Good. Now you can see what you have in me."
+        "Boss, you delivered what was agreed. Good. Now you can see what you have in me."
       ],
       "kumpel": [
-        "Gaffer, you kept your promise, and I told the lads as much. You can be relied on. Thanks for that."
+        "Boss, you kept your promise, and I told the lads as much. You can be relied on. Thanks for that."
       ],
       "heisssporn": [
-        "Gaffer, I'll admit I didn't believe it. You've proved me wrong. Respect."
+        "Boss, I'll admit I didn't believe it. You've proved me wrong. Respect."
       ],
       "vorbildprofi": [
-        "Gaffer, thank you for keeping your promise. I'll repay it with performances."
+        "Boss, thank you for keeping your promise. I'll repay it with performances."
       ],
       "diva": [
-        "Gaffer, you did what you promised me. I expect that, but I appreciate it. That's how I like working with you."
+        "Boss, you did what you promised me. I expect that, but I appreciate it. That's how I like working with you."
       ],
       "anfuehrer": [
-        "Gaffer, your word could be trusted. That gets around the dressing room, and it helps me keep the squad behind you."
+        "Boss, your word could be trusted. That gets around the dressing room, and it helps me keep the squad behind you."
       ]
     }
   },
@@ -48,7 +48,7 @@
   },
   "versprechen_gehalten.rueckmeldung.anerkennung": {
     "standard": [
-      "Glad to hear it, gaffer. You can count on me."
+      "Glad to hear it, boss. You can count on me."
     ]
   },
   "versprechen_gehalten.rueckmeldung.ansporn": {
@@ -68,27 +68,27 @@
   },
   "versprechen_gebrochen.text": {
     "standard": [
-      "Gaffer, you promised me something. Nothing has happened. I want to know whether your word still counts.",
-      "Gaffer, I've waited, as we agreed. The promise hasn't been honoured. That disappoints me."
+      "Boss, you promised me something. Nothing has happened. I want to know whether your word still counts.",
+      "Boss, I've waited, as we agreed. The promise hasn't been honoured. That disappoints me."
     ],
     "typ": {
       "egoist": [
-        "Gaffer, you promised me something and didn't keep it. That's no way to treat me. I'll draw my own conclusions."
+        "Boss, you promised me something and didn't keep it. That's no way to treat me. I'll draw my own conclusions."
       ],
       "kumpel": [
-        "Gaffer, I believed you and defended you in front of the others. Now I look a fool. What am I supposed to make of that?"
+        "Boss, I believed you and defended you in front of the others. Now I look a fool. What am I supposed to make of that?"
       ],
       "heisssporn": [
-        "Gaffer, you promised me to my face, and nothing has come of it. I won't be strung along!"
+        "Boss, you promised me to my face, and nothing has come of it. I won't be strung along!"
       ],
       "vorbildprofi": [
-        "Gaffer, I've done my part. Your promise is still outstanding. I'd ask for an honest explanation."
+        "Boss, I've done my part. Your promise is still outstanding. I'd ask for an honest explanation."
       ],
       "diva": [
-        "Gaffer, I'm not used to being promised something and then forgotten. That shouldn't happen with a player of my standing."
+        "Boss, I'm not used to being promised something and then forgotten. That shouldn't happen with a player of my standing."
       ],
       "anfuehrer": [
-        "Gaffer, you haven't kept your word to me. That's not just my business: the dressing room is watching closely how you handle promises."
+        "Boss, you haven't kept your word to me. That's not just my business: the dressing room is watching closely how you handle promises."
       ]
     }
   },
@@ -129,27 +129,27 @@
   },
   "wechselwunsch.text": {
     "standard": [
-      "Gaffer, I've thought long and hard. I see no future for myself here any more and want to leave the club.",
-      "Gaffer, I'll tell you straight: I want to move. I'm asking you to agree to a transfer."
+      "Boss, I've thought long and hard. I see no future for myself here any more and want to leave the club.",
+      "Boss, I'll tell you straight: I want to move. I'm asking you to agree to a transfer."
     ],
     "typ": {
       "egoist": [
-        "Gaffer, I'm wasting my time here. I want out, and to a club that knows what it has in me."
+        "Boss, I'm wasting my time here. I want out, and to a club that knows what it has in me."
       ],
       "kumpel": [
-        "Gaffer, this is hard for me because I like the lads. But I can't go on like this. I'd like to make a fresh start somewhere else."
+        "Boss, this is hard for me because I like the lads. But I can't go on like this. I'd like to make a fresh start somewhere else."
       ],
       "heisssporn": [
-        "Gaffer, I've had enough, finally. I want out. Put me on the transfer list."
+        "Boss, I've had enough, finally. I want out. Put me on the transfer list."
       ],
       "vorbildprofi": [
-        "Gaffer, I'd like to ask you to allow a move. Until then I'll honour my contract and train as always."
+        "Boss, I'd like to ask you to allow a move. Until then I'll honour my contract and train as always."
       ],
       "diva": [
-        "Gaffer, I've watched this long enough. A player like me belongs on a bigger stage. I want to go."
+        "Boss, I've watched this long enough. A player like me belongs on a bigger stage. I want to go."
       ],
       "anfuehrer": [
-        "Gaffer, I've always taken responsibility here. If I'm asking for a move now, it's not done lightly. Let's sort this out properly."
+        "Boss, I've always taken responsibility here. If I'm asking for a move now, it's not done lightly. Let's sort this out properly."
       ]
     }
   },
@@ -170,7 +170,7 @@
   },
   "wechselwunsch.rueckmeldung.freigabe": {
     "standard": [
-      "Thanks, gaffer. Until then I'll give everything for the team."
+      "Thanks, boss. Until then I'll give everything for the team."
     ]
   },
   "wechselwunsch.rueckmeldung.umstimmen": {

@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Texts on the topic of playing time. talent_wartet_auf_einsatz: the assistant manager writes (informal). The other two: the player writes to the manager (“Gaffer”, formal); the manager replies informally. Placeholders: {spieler}, {spieler_kurz}.",
+  "_hinweis": "Texts on the topic of playing time. talent_wartet_auf_einsatz: the assistant manager writes (informal). The other two: the player writes to the manager (“Boss”, formal); the manager replies informally. Placeholders: {spieler}, {spieler_kurz}.",
   "talent_wartet_auf_einsatz.betreff": {
     "standard": [
       "{spieler_kurz} is waiting for his first game"
@@ -48,27 +48,27 @@
   },
   "wenig_spielzeit_stammkraft.text": {
     "standard": [
-      "Gaffer, I'm hardly in the starting XI any more. I'd like to know why that is and what you expect from me.",
-      "Gaffer, have you got a moment? I've been on the bench almost every time lately. That's not how I imagined the season. I'd like to hear how you're planning with me."
+      "Boss, I'm hardly in the starting XI any more. I'd like to know why that is and what you expect from me.",
+      "Boss, have you got a moment? I've been on the bench almost every time lately. That's not how I imagined the season. I'd like to hear how you're planning with me."
     ],
     "typ": {
       "egoist": [
-        "Gaffer, I belong in the starting XI, and you know it. I don't see anyone in the squad who does it better in my position. How long is this going to go on?"
+        "Boss, I belong in the starting XI, and you know it. I don't see anyone in the squad who does it better in my position. How long is this going to go on?"
       ],
       "kumpel": [
-        "Gaffer, I'm happy for the lads to play, I really am. But I'm starting to have my doubts. Just tell me honestly where I stand."
+        "Boss, I'm happy for the lads to play, I really am. But I'm starting to have my doubts. Just tell me honestly where I stand."
       ],
       "heisssporn": [
-        "Gaffer, I've had enough. Week after week on the bench, and nobody tells me why. Tell me to my face."
+        "Boss, I've had enough. Week after week on the bench, and nobody tells me why. Tell me to my face."
       ],
       "vorbildprofi": [
-        "Gaffer, I'm working as hard as before, that won't change. Still, I'd like to know what I'm missing, in your eyes, for the starting XI."
+        "Boss, I'm working as hard as before, that won't change. Still, I'd like to know what I'm missing, in your eyes, for the starting XI."
       ],
       "diva": [
-        "Gaffer, I'm on the bench and people are asking why. So am I. A player with my ability belongs on the pitch, not next to it."
+        "Boss, I'm on the bench and people are asking why. So am I. A player with my ability belongs on the pitch, not next to it."
       ],
       "anfuehrer": [
-        "Gaffer, I can't lead the team very well from the bench. Tell me what you want to see from me and you'll get it."
+        "Boss, I can't lead the team very well from the bench. Tell me what you want to see from me and you'll get it."
       ]
     }
   },
@@ -89,7 +89,7 @@
   },
   "wenig_spielzeit_stammkraft.rueckmeldung.zusage": {
     "standard": [
-      "Thanks, gaffer. I'm counting on that."
+      "Thanks, boss. I'm counting on that."
     ]
   },
   "wenig_spielzeit_stammkraft.rueckmeldung.ehrlich": {
@@ -109,27 +109,27 @@
   },
   "reservist_unzufrieden.text": {
     "standard": [
-      "Gaffer, I know I'm not first choice. But I've never played as little as this season. Is there still a future for me here?",
-      "Gaffer, I'm at an age where I need to play. I'm not progressing on the bench. How do you see my role for the rest of the season?"
+      "Boss, I know I'm not first choice. But I've never played as little as this season. Is there still a future for me here?",
+      "Boss, I'm at an age where I need to play. I'm not progressing on the bench. How do you see my role for the rest of the season?"
     ],
     "typ": {
       "egoist": [
-        "Gaffer, I didn't come here to watch. If I have no part to play here, say so. Then I'll find a club where I'm on the pitch."
+        "Boss, I didn't come here to watch. If I have no part to play here, say so. Then I'll find a club where I'm on the pitch."
       ],
       "kumpel": [
-        "Gaffer, I feel at home in the group and don't really want to leave. But just training isn't enough for me in the long run. Do you see a chance for me?"
+        "Boss, I feel at home in the group and don't really want to leave. But just training isn't enough for me in the long run. Do you see a chance for me?"
       ],
       "heisssporn": [
-        "Gaffer, I pull myself together in training every day, and at the weekend I'm out again. What for? I want to know now."
+        "Boss, I pull myself together in training every day, and at the weekend I'm out again. What for? I want to know now."
       ],
       "vorbildprofi": [
-        "Gaffer, I accept my role and I'm there when you need me. I just want to know whether I can expect games or should look elsewhere."
+        "Boss, I accept my role and I'm there when you need me. I just want to know whether I can expect games or should look elsewhere."
       ],
       "diva": [
-        "Gaffer, with respect: I'm too good for the bench. Either I get a proper role here, or we find another solution."
+        "Boss, with respect: I'm too good for the bench. Either I get a proper role here, or we find another solution."
       ],
       "anfuehrer": [
-        "Gaffer, I keep the second row in good spirits, even without games of my own. But I want to play myself. How are you planning with me?"
+        "Boss, I keep the second row in good spirits, even without games of my own. But I want to play myself. How are you planning with me?"
       ]
     }
   },

@@ -1219,7 +1219,7 @@
   "I'm pencilling you in next week.",
   "You'll play soon, and then I want to see what you can do."
  ],
- "dlg.eroeffnung.verletzungsangst": "%1 hesitates: “Gaffer, I'm afraid it'll catch me again.”",
+ "dlg.eroeffnung.verletzungsangst": "%1 hesitates: “Boss, I'm afraid it'll catch me again.”",
  "dlg.eroeffnung.kapitaen": "%1 stands in front of you: “I want to wear the armband. I think I've earned it.”",
  "dlg.ich.tr_konkurrenz": ["We have other candidates on the list. The offer won't stand forever.", "There are alternatives, and other clubs are asking too. Make up your minds.", "I can plan differently if we don't agree soon."],
  "dlg.ich.tr_konkurrenz.sie": ["We have other candidates on the list. The offer won't stand forever.", "There are alternatives, and other clubs are asking too. Make up your minds.", "I can plan differently if we don't agree soon."],
@@ -1235,7 +1235,7 @@
  "dlg.ich.ve_rolle.sie": ["You get a fixed role with me, and we'll write that down honestly.", "I see you as an important part of the next years.", "We plan with you, even if you're out for a while."],
  "dlg.ereignis.konkurrenz_bietet": "Another club has come forward and is applying pressure.",
  "dlg.ereignis.spieler_wunsch": "The player lets it be known that he wants a strong league and a fixed role.",
- "dlg.eroeffnung.transferinteresse": "%1 listens: “Gaffer, I heard you're interested in me. What would you have in mind for me?”",
+ "dlg.eroeffnung.transferinteresse": "%1 listens: “Boss, I heard you're interested in me. What would you have in mind for me?”",
  "dlg.ich.g_abwiegeln": ["Honestly: you're making this bigger than it is.", "That's complaining at a high level."],
  "dlg.ich.g_abwiegeln.sie": ["Honestly: you're making this bigger than it is.", "That's complaining at a high level."],
  "dlg.ich.g_abwimmeln": ["I won't discuss this any further.", "As far as I'm concerned the matter is closed."],
@@ -1257,7 +1257,7 @@
  "dlg.ich.we_erklaeren": ["I understand you're thinking about a move. Let's find out what really bothers you.", "Before we talk about leaving I'd like to know what's behind it.", "A move doesn't solve every problem. Tell me what you're missing."],
  "dlg.ich.we_erklaeren.sie": ["I understand you're thinking about a move. Let's find out what really bothers you.", "Before we talk about leaving I'd like to know what's behind it.", "A move doesn't solve every problem. Tell me what you're missing."],
  "gs.thema.belastung": "Workload",
- "dlg.eroeffnung.belastung": "%1 rubs his legs: “Gaffer, I can feel I'm no longer fresh. It's been too much lately.”",
+ "dlg.eroeffnung.belastung": "%1 rubs his legs: “Boss, I can feel I'm no longer fresh. It's been too much lately.”",
  "dlg.ich.an_vertroesten": ["Give me a few more weeks, then we'll sit down again.", "Let's talk about it calmly after the next game.", "I'll take your concern with me and get back to you, promise."],
  "dlg.ich.an_vertroesten.sie": ["Give me a few more weeks, then we'll sit down again.", "Let's talk about it calmly after the next game.", "I'll take your concern with me and get back to you, promise."]
 }

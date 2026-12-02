@@ -676,7 +676,7 @@
  "gs.thema.kapitaen": "Captain's armband",
  "gs.charakter.hitzkopf.schlecht": [
   "“I won't put up with this!” he roars.",
-  "He slams his fist into the locker: “Not like this, gaffer!”"
+  "He slams his fist into the locker: “Not like this, boss!”"
  ],
  "gs.charakter.hitzkopf.gut": [
   "He takes a deep breath, the anger has gone for now.",
@@ -729,7 +729,7 @@
  ],
  "gs.charakter.loyal.schlecht": [
   "He swallows: “I'm loyal to the club, but that hurts.”",
-  "“I'll stay, gaffer, even if I'd seen it differently.”"
+  "“I'll stay, boss, even if I'd seen it differently.”"
  ],
  "gs.charakter.loyal.gut": [
   "“You can count on me”, he says simply.",
@@ -895,7 +895,7 @@
  "gs.vorfall.zusage_gebrochen.text": "The deadline has passed and the promise to %1 is not fulfilled. That weighs heavier than a refusal: his trust and mood suffer.",
  "gs.anlass.belastung": "He feels worn out.",
  "gs.anlass.ehrgeiz": "He wants to achieve more than the club currently offers.",
- "gs.frage.belastung.0": ["%1 says: “I'm worn out, gaffer. I need a break.”", "%1 says: “All these games are getting to my bones.”"],
+ "gs.frage.belastung.0": ["%1 says: “I'm worn out, boss. I need a break.”", "%1 says: “All these games are getting to my bones.”"],
  "gs.feld.restsumme": "Remainder in cash (buyer pays)",
  "gs.feld.restsumme_wir": "Remainder in cash (we pay)",
  "gs.ui.tausch.tausch_verweigert": "%2 will not let %1 go: he is a key player.",
