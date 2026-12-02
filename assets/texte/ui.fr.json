@@ -2276,7 +2276,7 @@
  "ui.verein.trainer": "Entraîneur",
  "ui.verein.rivalen": "Rivaux",
  "ui.taktik.frei_zurueck": "Réinitialiser les positions",
- "ui.taktik.frei_hinweis": "Cliquez sur un joueur, puis sur un autre : ils s'échangent. Maintenez et faites glisser : déplacement libre.",
+ "ui.taktik.frei_hinweis": "Clic : sélectionner (force à ce poste), un autre joueur : échanger, zone vide : désélectionner. Clic droit : profil. Glisser : échanger ou déplacer.",
  "ui.argument.teilannahme": "« Le salaire convient. Mais sans clause libératoire, %1 ne signera pas. »",
  "ui.argument.tausch": "Plus de commission pour l'agent, moins de salaire",
  "ui.argument.tausch_an": "Commission contre salaire : proposé",

@@ -2460,7 +2460,7 @@
  "ui.verein.trainer": "Coach",
  "ui.verein.rivalen": "Rivals",
  "ui.taktik.frei_zurueck": "Reset positions",
- "ui.taktik.frei_hinweis": "Click: profile. Drag a card onto another: swap, onto open grass: move. Drag between bench and reserves: change the bench.",
+ "ui.taktik.frei_hinweis": "Click: pick (strengths on that spot), a second player: swap, empty space: unpick. Right-click: profile. Drag: swap or move.",
  "ui.argument.teilannahme": "“The wage is fine. But without a release clause %1 will not sign.”",
  "ui.argument.tausch": "More agent fee, less wage",
  "ui.argument.tausch_an": "Fee for wage: offered",
