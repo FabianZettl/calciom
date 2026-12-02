@@ -4823,6 +4823,21 @@ const PRESETS = [
   ['Betwin', 'Impact, "Arial Black", sans-serif', 400, true, 1],
   ['Opel', 'Arial, Helvetica, sans-serif', 700, false, 4],
 ];
+/* real sponsor logos from the mod-store pack "kit-markenlogos" (kit/marken/sponsoren.json: name → png), shown in the
+   sponsor list next to the text placeholders; without the pack only the placeholders and the Commons search (Fabian 02.12.) */
+async function ladePaketSponsoren() {
+  let m = {};
+  try { const r = await fetch('/marken/sponsoren.json'); if (r.ok) m = await r.json(); } catch (e) { return; }
+  let n = 0;
+  for (const [name, f] of Object.entries(m || {})) {
+    try {
+      const b = await (await fetch('/marken/' + encodeURIComponent(f))).blob();
+      let c = await fileToCanvas(new File([b], f, { type: 'image/png' })); autoKey(c); c = trimCanvas(c, 1);
+      addLogo({ name: name.slice(0, 24), kind: 'sponsor', canvas: c }); n++;
+    } catch (e) {}
+  }
+  if (n) { renderLogos(); renderTint(); }
+}
 function initPresets() {
   for (const [text, font, weight, italic, spacing] of PRESETS) {
     const spec = { text, font, weight, italic, color: '#ffffff', stroke: 0, strokeColor: '#000000', spacing };
@@ -6117,7 +6132,7 @@ function syncBlendUI() { $('#blOn').checked = S.blend.on; [['blTex', 'tex'], ['b
 $('#blOn').addEventListener('change', () => { S.blend.on = $('#blOn').checked; syncBlendUI(); draw(); scheduleBlend(30); });
 [['blTex', 'tex'], ['blSoft', 'soft'], ['blMix', 'mix']].forEach(([id, k]) => $('#' + id).addEventListener('input', () => { S.blend[k] = +$('#' + id).value; $('#' + id).nextElementSibling.textContent = S.blend[k]; scheduleBlend(60); draw(); }));
 syncBlendUI();
-initPresets(); setTool('move'); syncOutputs(); renderAll(); resizeCanvas(); syncZoom();
+initPresets(); ladePaketSponsoren(); setTool('move'); syncOutputs(); renderAll(); resizeCanvas(); syncZoom();
 
 /* ================================================================ Tema sučelja */
 const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
