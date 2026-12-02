@@ -1579,6 +1579,8 @@ impl App {
 
     // ------------------------------------------------------------ self-test
     fn self_test_step(&mut self) -> bool {
+        // a day running in the background has the career: wait for it (the career is back in the next frames)
+        if self.tag_lauf.is_some() || self.career.is_none() { return false; }
         let st = self.selftest.as_mut().unwrap();
         st.frame += 1;
         let f = st.frame;
