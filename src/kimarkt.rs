@@ -259,6 +259,10 @@ impl Career {
         for v in nach_gruppe.iter_mut() { v.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap()); }
         let kaeufer: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.detailliert(c)).collect();
         let mut wechsel = 0;
+        // players already in talks as a set (kept up to date below) and their ids as text once a day: the inner loop looks
+        // at about a million candidates a day in a GigaPack window (mysteini 02.12.)
+        let mut in_anbahnung: std::collections::HashSet<usize> = self.anbahnung.iter().map(|a| a.p).collect();
+        let id_text: Vec<String> = self.world.players.iter().map(|p| p.id.to_string()).collect();
         // deadline day: everyone still in need looks once more (ki_regeln.py: the plan's last share bunches on the last day)
         let dl = self.deadline();
         let vorher = self.welt_tag.len();
@@ -268,6 +272,7 @@ impl Career {
             // deadline day in hours (Fabian 23.11.): each club gets its hour, then looks harder than on a normal day
             if dl && self.dl_stunde > 0 && c % 12 != (self.dl_stunde - 1) as usize { continue; }
             if zufall(&["2026", crate::id("marktblick"), &c.to_string(), &tag]) > if dl && self.dl_stunde > 0 { 0.85 } else if dl { 0.5 } else { 0.35 } { continue; }
+            let c_text = c.to_string();
             for (gr, dringend, bedarf_grund) in self.bedarf(c) {
             // financial fair play: a season's fees at most a share of the revenue (plus what the club really has)
             let ffp = self.world.revenue(c) * crate::regeln::f("transfers", "ffp.anteil_umsatz") as f64 + self.world.clubs[c].balance.max(0.0) * crate::regeln::f("transfers", "ffp.anteil_kasse") as f64 - self.world.ki_ausgaben.get(&c).copied().unwrap_or(0.0);
@@ -279,11 +284,11 @@ impl Career {
             for &p in &nach_gruppe[gr] {
                 let pl = &self.world.players[p];
                 if pl.ovr < ziel - 8.0 { break; } // sorted strongest first
-                if self.anbahnung.iter().any(|a| a.p == p) { continue; }
+                if in_anbahnung.contains(&p) { continue; }
                 if pl.team < 0 { continue; }
                 let von = pl.team as usize;
                 // field of view: what a club does not know it does not see (except the transfer list of the world)
-                if !pl.listed && zufall(&["2026", crate::id("blick"), &c.to_string(), &pl.id.to_string()]) > self.bekannt(c, von) { continue; }
+                if !pl.listed && zufall(&["2026", crate::id("blick"), &c_text, &id_text[p]]) > self.bekannt(c, von) { continue; }
                 let st = status.get(&p).copied();
                 let preis = self.ki_forderung(p, st);
                 if let Some(s) = self.passung_mit(c, p, preis, budget, ziel, ph, st) { if best.map_or(true, |b| s > b.0) && self.ki_wechsel_verstoss(p, Some(von), c, preis, false).is_none() { best = Some((s, p, preis)); } }
@@ -295,6 +300,7 @@ impl Career {
             // big deals take longer: up to three weeks of talks for the expensive ones (rumours over weeks, Konzept 1.4)
             let tage = if dl { 0 } else { 2 + (zufall(&["anbahnung", &p.to_string(), &tag]) * 5.0) as u32 + ((preis / 1e7) as u32 * 3).min(14) }; // roh
             self.anbahnung_starten(p, von, c, preis, bedarf_grund, abs + tage);
+            in_anbahnung.insert(p);
             wechsel += 1;
             break; // one signing per look; the next need comes at the next look (domino stays calm)
             }
@@ -461,9 +467,12 @@ impl Career {
             let partner: Vec<usize> = self.world.koops.iter().filter(|k| k.haupt == von).map(|k| k.partner).collect();
             let mut best: Option<(f32, usize)> = None;
             for n in 0..self.world.clubs.len() {
-                if n == von || n == self.own || self.world.clubs[n].squad.len() >= 30 || self.zugang_verstoss(p, n, gebuehr, true).is_some() { continue; }
+                if n == von || n == self.own || self.world.clubs[n].squad.len() >= 30 { continue; }
+                // the country (or partner) check first, the rule check only for those (mysteini 02.12.: the other way round
+                // it ran for all ~5,000 clubs of a GigaPack world per loan candidate, about 2.5 s a day in the window)
                 let gleich = !land.is_empty() && self.world.leagues[self.world.clubs[n].league].land == land;
                 if !gleich && !partner.contains(&n) { continue; }
+                if self.zugang_verstoss(p, n, gebuehr, true).is_some() { continue; }
                 let g = self.gruppen(n);
                 let stamm = g[gr].iter().take(SOLL[gr].0).map(|&x| self.world.players[x].ovr).sum::<f32>() / SOLL[gr].0.max(1) as f32;
                 if ovr < stamm - 3.0 || self.world.clubs[n].level > self.world.clubs[von].level { continue; }
