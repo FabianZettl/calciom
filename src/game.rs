@@ -724,6 +724,9 @@ pub struct Career {
     pub db_unruhe: Option<std::time::Instant>,
     #[serde(skip)]
     pub db_schreibvorgaenge: usize,
+    /// Steps of the last database write with their times (for calciom.log when it was slow).
+    #[serde(skip)]
+    pub db_zeiten: String,
     #[serde(skip)]
     pub db_hinweis: bool,
     #[serde(skip)]
@@ -785,13 +788,22 @@ pub fn asg_abgleichen(w: &World, a: &mut Vec<fl27::Asg>, known: &std::collection
         let have = club_of.get(&p.id).copied().unwrap_or(0);
         if want != have { fl27::transfer(a, p.id, have, want, p.no as u32)?; n += 1; }
     }
-    // a shirt number changed in CalcioM (Fabian 24.11.: in the profile during a window); twice, so two players can swap
+    // a shirt number changed in CalcioM (Fabian 24.11.: in the profile during a window); twice, so two players can swap.
+    // Looked up in tables built once (a GigaPack world has ~130,000 players and ~150,000 entries: the scans of the whole
+    // list per player took seconds); same result as searching the list: the first entry of (player, club), and how many
+    // entries of a club carry a number, kept up to date as numbers change.
+    let mut erster: std::collections::HashMap<(u32, u32), usize> = std::collections::HashMap::with_capacity(a.len());
+    let mut belegt: std::collections::HashMap<(u32, u32), u32> = std::collections::HashMap::with_capacity(a.len());
+    for (i, x) in a.iter().enumerate() { erster.entry((x.pid, x.team)).or_insert(i); *belegt.entry((x.team, x.nummer())).or_default() += 1; }
     for _ in 0..2 {
         for p in w.players.iter().filter(|p| p.no > 0 && p.team >= 0 && known.contains(&p.id)) {
             let t = w.clubs[p.team as usize].id;
-            let Some(i) = a.iter().position(|x| x.pid == p.id && x.team == t) else { continue };
-            if a[i].nummer() == p.no as u32 || a.iter().any(|x| x.team == t && x.nummer() == p.no as u32) { continue; }
-            a[i].k = (a[i].k & !0x7f) | (p.no as u32 - 1);
+            let Some(&i) = erster.get(&(p.id, t)) else { continue };
+            let neu = p.no as u32;
+            if a[i].nummer() == neu || belegt.get(&(t, neu)).is_some_and(|&z| z > 0) { continue; }
+            if let Some(z) = belegt.get_mut(&(t, a[i].nummer())) { *z -= 1; }
+            a[i].k = (a[i].k & !0x7f) | (neu - 1);
+            *belegt.entry((t, a[i].nummer())).or_default() += 1;
             n += 1;
         }
     }
@@ -820,7 +832,7 @@ impl Career {
             t9: Default::default(), formation_ball: None, formation_gegen: None, frei_ball: vec![], frei_gegen: vec![], anweisungen: [0; 4], raten: vec![], boni: vec![],
             plan: [3, 3, 2, 3, 4, 0, 0], co_lineup: false, co_training: false, co_press: false, wissen_info: Default::default(), auftraege: vec![], auftrag_id: 0, analyst_liste: vec![], probetrainings: vec![], aufstellung_kriterien: 1, vorfall_zuletzt: Default::default(), autosave: 0, aus: vec![], transferrekorde: Default::default(), vorab: None, vorab_pokal: None, schule: Default::default(), sichtung_saison: 0, plan_b: Default::default(), msg_id: 0, praesidium: vec![], praesidium_verein: 0, nebenziele: vec![], rel_cache: Default::default(), anbahnung: vec![], dl_stunde: 0, hz_wirkung: 0.0, wochenplan: Default::default(), tr_gewinn: vec![], tr_verletzt: 0,
             co_name: [crate::inhalt::t("ui.game.thomas_brueck"), crate::inhalt::t("ui.game.mehmet_ayd_n"), crate::inhalt::t("ui.game.rafael_ortega"), crate::inhalt::t("ui.game.sven_lindqvist"), crate::inhalt::t("ui.game.marco_ferri")][own % 5].to_string(),
-            inbox: vec![], feed: vec![], merkliste: vec![], moral_verlauf: Default::default(), db_live: true, akzent_wappen: true, kaderregeln: true, liga_nicht: Default::default(), meilensteine: vec![], spieler_ms: None, titel_gefeiert: 0, feiern: vec![], marktstatus: vec![], berater_bez: vec![], db_zuletzt: String::new(), fl27_auto_ende: false, vorgaben_gesetzt: vec![], db_nach_spiel_aus: false, wirkung: None, pool_antworten: vec![], pool_rauschen: vec![], pool_zuletzt: vec![], pool_gezeigt: vec![], pool_ketten: vec![], pool_folgen: vec![], erste_woche: [false; 5], erste_woche_aus: false, erste_woche_ab: 0, verlauf: vec![], spiele: vec![], spieler_saison: vec![], noten_verlauf: Default::default(), ehrungen: vec![], elf_der_woche: vec![], letzte_elf: vec![], lesezeichen: vec![], klauseln_gesaet: false, termine: vec![], touren: vec![], teamevents: vec![], event_punkte: vec![], db_abdruck: 0, db_unruhe: None, db_schreibvorgaenge: 0, db_hinweis: false, fl27_letzte: (0, 0, 0), live_aenderung: Default::default(), fl27_offen: false, koop_suche: None, koop_angebote: vec![], vorkauf: vec![], welt_post: (0, 0), suchprofile: vec![], vorvertraege: vec![], sondierungen: vec![], ansprache_vor: None, welt_tag: vec![], strom_log: vec![], wg: Default::default(), spielplan_gemeldet: 0, bedingungen: vec![], geschichten: Default::default(), kredite: vec![], undo: None, geplant: vec![], trainerprofil: Default::default(), ki_fotos: vec![], angebot_ligen: vec![], krise: Default::default(), neubau: Default::default(), experten_platz: None, negs: vec![], scouts: vec![
+            inbox: vec![], feed: vec![], merkliste: vec![], moral_verlauf: Default::default(), db_live: true, akzent_wappen: true, kaderregeln: true, liga_nicht: Default::default(), meilensteine: vec![], spieler_ms: None, titel_gefeiert: 0, feiern: vec![], marktstatus: vec![], berater_bez: vec![], db_zuletzt: String::new(), fl27_auto_ende: false, vorgaben_gesetzt: vec![], db_nach_spiel_aus: false, wirkung: None, pool_antworten: vec![], pool_rauschen: vec![], pool_zuletzt: vec![], pool_gezeigt: vec![], pool_ketten: vec![], pool_folgen: vec![], erste_woche: [false; 5], erste_woche_aus: false, erste_woche_ab: 0, verlauf: vec![], spiele: vec![], spieler_saison: vec![], noten_verlauf: Default::default(), ehrungen: vec![], elf_der_woche: vec![], letzte_elf: vec![], lesezeichen: vec![], klauseln_gesaet: false, termine: vec![], touren: vec![], teamevents: vec![], event_punkte: vec![], db_abdruck: 0, db_unruhe: None, db_schreibvorgaenge: 0, db_zeiten: String::new(), db_hinweis: false, fl27_letzte: (0, 0, 0), live_aenderung: Default::default(), fl27_offen: false, koop_suche: None, koop_angebote: vec![], vorkauf: vec![], welt_post: (0, 0), suchprofile: vec![], vorvertraege: vec![], sondierungen: vec![], ansprache_vor: None, welt_tag: vec![], strom_log: vec![], wg: Default::default(), spielplan_gemeldet: 0, bedingungen: vec![], geschichten: Default::default(), kredite: vec![], undo: None, geplant: vec![], trainerprofil: Default::default(), ki_fotos: vec![], angebot_ligen: vec![], krise: Default::default(), neubau: Default::default(), experten_platz: None, negs: vec![], scouts: vec![
                 Scout { name: crate::inhalt::t("ui.game.erik_haldorsen").into(), q: 6, league: Some(own_league), pos: 0, watch: None, seen: 0, p: None },
                 Scout { name: crate::inhalt::t("ui.game.bruno_valente").into(), q: 4, league: None, pos: 0, watch: None, seen: 0, p: None },
             ],
@@ -3113,20 +3125,25 @@ impl Career {
         // A restart is needed for a team whose squad differs from what the running FL27 loaded (the snapshot taken at
         // its start): an injured player taken out and put back later is no restart (Fabian 26.11., Aston Villa).
         let start: Option<Vec<fl27::Asg>> = self.start_asg_datei().and_then(|p| std::fs::read(p).ok()).map(|d| fl27::asg_parse(&d));
-        let set = |v: &[fl27::Asg], t: u32| { let mut s: Vec<u32> = v.iter().filter(|x| x.team == t).map(|x| x.pid).collect(); s.sort(); s };
         let (mut live_teams, mut neustart) = (vec![], vec![]);
         // players the running game has loaded (LivePatch 1.3, Fabian 29.11.: Kane into St. Pauli live): a transfer between
         // them goes in live; a brand-new player (youth, regen) is not in the game's memory, that team needs a restart
         let bekannt: Option<std::collections::HashSet<u32>> = start.as_ref().map(|st| st.iter().map(|x| x.pid).collect());
+        // the entries per club, grouped once in list order (filtering the whole list per club took about a second with
+        // the ~5,000 clubs of a GigaPack world)
+        fn gruppen(v: &[fl27::Asg]) -> std::collections::HashMap<u32, Vec<&fl27::Asg>> { let mut g: std::collections::HashMap<u32, Vec<&fl27::Asg>> = std::collections::HashMap::new(); for x in v { g.entry(x.team).or_default().push(x); } g }
+        let (g_alt, g_neu, g_start) = (gruppen(&a0), gruppen(&a), start.as_deref().map(gruppen));
+        let leer: Vec<&fl27::Asg> = vec![];
+        let set = |g: &std::collections::HashMap<u32, Vec<&fl27::Asg>>, t: u32| { let mut s: Vec<u32> = g.get(&t).unwrap_or(&leer).iter().map(|x| x.pid).collect(); s.sort(); s };
         for t in teams {
-            if let (Some(st), Some(bk)) = (&start, &bekannt) {
-                if set(st, t) != set(&a, t) {
-                    if set(&a, t).iter().all(|p| bk.contains(p)) { live_teams.push(t); } else { neustart.push(t); }
+            if let (Some(st), Some(bk)) = (&g_start, &bekannt) {
+                if set(st, t) != set(&g_neu, t) {
+                    if set(&g_neu, t).iter().all(|p| bk.contains(p)) { live_teams.push(t); } else { neustart.push(t); }
                     continue;
                 }
             }
-            let alt: Vec<&fl27::Asg> = a0.iter().filter(|x| x.team == t).collect();
-            let neu: Vec<&fl27::Asg> = a.iter().filter(|x| x.team == t).collect();
+            let alt: &Vec<&fl27::Asg> = g_alt.get(&t).unwrap_or(&leer);
+            let neu: &Vec<&fl27::Asg> = g_neu.get(&t).unwrap_or(&leer);
             if alt.len() == neu.len() && alt.iter().zip(neu.iter()).all(|(x, y)| x.k == y.k && x.pid == y.pid) { continue; }
             let mut p1: Vec<u32> = alt.iter().map(|x| x.pid).collect();
             let mut p2: Vec<u32> = neu.iter().map(|x| x.pid).collect();
@@ -3521,13 +3538,21 @@ impl Career {
     /// The save written in the background (Fabian 26.11.: on Windows the window froze for seconds and was marked "not
     /// responding"): the career is turned into text here, the slow part (backup copy, writing ~70 MB) runs in a thread.
     /// SPEICHERT counts running saves for the "Saving …" badge.
+    /// The career is copied here (~50 ms on a GigaPack world) and turned into text in the thread as well: serializing
+    /// ~360 MB took ~0.7 s in the interface.
     pub fn save_hintergrund(&self, mit_sicherung: bool) {
-        let daten = match serde_json::to_vec(self) { Ok(d) => d, Err(e) => { *SPEICHERFEHLER.lock().unwrap_or_else(|e| e.into_inner()) = Some(e.to_string()); return; } };
+        let t0 = std::time::Instant::now();
+        let mut kopie = self.clone();
+        kopie.undo = None;
+        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if ms > 300.0 { crate::fl27::log(&format!("Speichern: Kopie der Karriere {ms:.0} ms")); } // roh
         let (name, pfad, n) = (self.save_name.clone(), self.save_path(), crate::regeln::f("spielgefuehl", "karrieren.sicherungen") as usize);
         let info = serde_json::json!({"verein": if self.fired { crate::inhalt::t("tp.ohne_titel") } else { self.club().name.as_str() }, "datum": crate::date::long(self.world.season, self.world.day), "trainer": self.coach}).to_string();
         SPEICHERT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         std::thread::spawn(move || {
             let _w = SCHREIBEN.lock().unwrap_or_else(|e| e.into_inner());
+            let daten = match serde_json::to_vec(&kopie) { Ok(d) => d, Err(e) => { *SPEICHERFEHLER.lock().unwrap_or_else(|e| e.into_inner()) = Some(e.to_string()); SPEICHERT.fetch_sub(1, std::sync::atomic::Ordering::Relaxed); return; } };
+            drop(kopie);
             let dir = save_dir();
             let _ = std::fs::create_dir_all(&dir);
             let ordner = dir.join(crate::id("sicherungen"));

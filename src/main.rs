@@ -2,6 +2,7 @@
 /// An identifier in the code (compared, stored, looked up), never shown and never translated.
 pub const fn id(s: &'static str) -> &'static str { s }
 mod update;
+mod leistung;
 mod bericht;
 mod redaktion;
 mod drama;
@@ -1831,7 +1832,13 @@ async fn main() {
         let mut cam = Camera2D::from_display_rect(Rect::new(-versatz(), 0.0, screen_width() * k, screen_height() * k));
         cam.zoom.y = -cam.zoom.y; // from_display_rect is made for render targets; the window needs y pointing down
         set_camera(&cam);
+        let bild_t = std::time::Instant::now();
         app.frame();
+        // CALCIOM_BILDZEIT=1: frames slower than 30 ms on stderr (performance checks on big worlds)
+        let bild_ms = bild_t.elapsed().as_secs_f64() * 1000.0;
+        if std::env::var_os("CALCIOM_BILDZEIT").is_some() && (bild_ms > 30.0 || frames < 3) { eprintln!("Bild {frames}: {bild_ms:.0} ms"); }
+        // mysteini 02.12.: a frame over a second (a freeze the person notices) goes into calciom.log with the page
+        if bild_ms > 1000.0 && frames > 5 { fl27::log(&format!("Langsames Bild: {bild_ms:.0} ms, Seite {:?}", app.v.page)); } // roh
         frames += 1;
         // for bug reports about blurry text: the window's pixel density and the UI's pixels per unit
         if frames == 2 { fl27::log(&format!("Anzeige: {}x{} Punkte, DPI-Faktor {:.2}, {:.2} Pixel je Einheit", screen_width(), screen_height(), screen_dpi_scale(), crate::ui::px_je_einheit())); } // roh
