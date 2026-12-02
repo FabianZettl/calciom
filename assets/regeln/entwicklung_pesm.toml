@@ -69,7 +69,16 @@ anzeige_sekunden = 10             # so lange steht die Karte „So hat es gewirk
 # Fabian 24.11.: ratings move drastically and visibly with what happens, always with a reason (world.rs form_zuschlag).
 # Points on the written overall; they fade by `abklingen_je_tag` a day (0.96: half after about 17 days).
 [dynamik]
-grenze = 8
+grenze = 5                        # Fabian 1.12.: never more than ±5 on top of the true strength (was 8)
+oben_ab = 3                       # from this bonus on, a rise of the swing counts only ...
+oben_faktor = 0.5                 # ... half (a +5 needs a brutal run) ...
+oben_alt_ab = 30                  # ... and from this age ...
+oben_faktor_alt = 0.33            # ... only a third
+# the words of the weekly report (Fabian 2.12.): a series of grades from here, its length, a run held for so many days
+serie_top_ab = 7.3
+serie_flop_bis = 5.7
+serie_ab = 3
+lauf_tage = 10
 abklingen_je_tag = 0.96
 doppelpack = 2
 dreierpack = 3
@@ -104,13 +113,15 @@ schwach_bis = 6.2
 schwach = -1.0
 decke = 95.0
 
-# Bestätigte Form wird zum neuen Standard (Fabian 25.11.): bleibt der Zuschlag so viele Tage am Stück bei mindestens
-# „ab“ (oder darunter im Minus), wandert ein Gesamtwert-Punkt in die Fähigkeiten; höchstens saison_max je Saison,
-# nach oben nur bis zum Potenzial. Startwerte, änderbar.
+# Bestätigte Form wird zum neuen Standard (Fabian 25.11., 1.12.): bleibt der Form-Zuschlag so viele Tage am Stück bei
+# mindestens „ab“ (oder so weit im Minus), wandert ein Gesamtwert-Punkt in die Fähigkeiten, danach kann er sich wieder bis +5
+# erspielen. Ältere brauchen länger und schaffen es seltener; ein bestätigter Lauf darf über das alte Potenzial gehen.
+# Altersstufen: bis 23, 24–29, 30–32, ab 33. Startwerte, änderbar.
 [dauer]
-ab = 2.0
-tage = 21
-saison_max = 3.0
+ab = 3.0
+alter_ab = [24, 30, 33]
+tage = [21, 28, 42, 56]
+saison_max = [3, 2, 1, 1]
 
 
 # Speed of the development (Fabian 30.11., Einstellungen › Features). Applies to every club, only up to the potential.

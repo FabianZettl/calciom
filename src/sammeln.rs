@@ -158,11 +158,11 @@ mod tests {
         assert_eq!(tf_in(Sprache::Es, "ui.sammel.und", &w), "A y Iker");
         assert_eq!(tf_in(Sprache::Es, "ui.sammel.und_i", &w), "A e Iker");
     }
-    /// Every collected kind has a text with the names in all four languages, in German and English the same variants.
+    /// Every collected kind has a text with the names in every language, in German and English the same variants.
     #[test]
-    fn texte_in_vier_sprachen() {
+    fn texte_in_allen_sprachen() {
         let datei = |s: &str| -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/ui.{s}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap() };
-        let alle: Vec<serde_json::Value> = ["de", "en", "es", "fr"].iter().map(|s| datei(s)).collect();
+        let alle: Vec<serde_json::Value> = ["de", "en", "es", "fr", "it"].iter().map(|s| datei(s)).collect();
         let keys: Vec<&String> = alle[0].as_object().unwrap().keys().filter(|k| k.starts_with("ui.sammel.")).collect();
         for k in &keys { for (i, v) in alle.iter().enumerate() { assert!(v[k.as_str()].as_str().is_some_and(|x| x.contains("%1")), "{k} in language {i}"); } }
         for id in crate::mensch::arr("meilensteine", "spieler").iter().filter_map(|m| m["id"].as_str()) { assert!(alle[0].get(format!("ui.sammel.{id}")).is_some(), "milestone {id}"); }

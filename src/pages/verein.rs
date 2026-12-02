@@ -20,8 +20,19 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // trophy cabinet: one cup per title with competition and season
     let r = felder[1];
     ui.card_titled(r, t("ui.geschichte.vitrine"), Theme::akzent());
-    let titel: Vec<&crate::cups::Title> = c.world.titles.iter().filter(|x| x.club == c.own).collect();
-    if titel.is_empty() {
+    // filter by kind, the same title once with its count and seasons, scrolling
+    let filter = VITRINE.with(|x| x.get());
+    let reiter = [t("ui.vitrine.alle"), t("ui.vitrine.liga"), t("ui.vitrine.pokal"), t("ui.vitrine.supercup"), t("ui.vitrine.kontinent")];
+    if let Some(k) = ui.segment(Rect::new(r.x + r.w - 470.0, r.y + 8.0, 456.0, 24.0), &reiter, filter) { VITRINE.with(|x| x.set(k)); }
+    let mut gruppen: Vec<(String, Vec<u32>)> = vec![];
+    for x in c.world.titles.iter().filter(|x| x.club == c.own) {
+        let Some(art) = c.world.titel_art(&x.comp) else { continue };
+        if filter > 0 && art as usize != filter - 1 { continue; }
+        match gruppen.iter_mut().find(|g| g.0 == x.comp) { Some(g) => g.1.push(x.season), None => gruppen.push((x.comp.clone(), vec![x.season])) }
+    }
+    gruppen.sort_by_key(|g| std::cmp::Reverse((g.1.len(), g.1.iter().max().copied())));
+    let titel = gruppen;
+    if titel.is_empty() && filter == 0 {
         let y0 = ui.paragraph(t("ui.seiten.noch_kein_titel_in_deiner"), r.x + 14.0, r.y + 60.0, 16.0, r.w - 28.0, Theme::text2());
         // the club's real honours before you (realdaten, up to summer 2026): kind, how many, the last one
         if let Some(rd) = crate::realdaten::verein(&c.club().name).filter(|rd| !rd.titel.is_empty()) {
@@ -37,9 +48,13 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
     let je_reihe = ((r.w - 28.0) / 110.0).max(1.0) as usize;
-    for (k, x) in titel.iter().rev().enumerate() {
+    let flaeche = Rect::new(r.x, r.y + 40.0, r.w, r.h - 40.0);
+    let reihen = (titel.len() + je_reihe - 1) / je_reihe;
+    let sichtbar = ((flaeche.h - 20.0) / 96.0).max(1.0) as usize;
+    let start = scroll_rows(ui, v, flaeche, reihen, sichtbar);
+    for (k, (comp, saisons)) in titel.iter().enumerate().skip(start * je_reihe).take(sichtbar * je_reihe) {
+        let k = k - start * je_reihe;
         let (cx, cy) = (r.x + 14.0 + 55.0 + (k % je_reihe) as f32 * 110.0, r.y + 84.0 + (k / je_reihe) as f32 * 96.0);
-        if cy + 50.0 > r.y + r.h { break; }
         // a simple cup: bowl, handles, stem and base in gold
         draw_circle(cx, cy, 16.0, Theme::gold());
         draw_rectangle(cx - 16.0, cy - 16.0, 32.0, 16.0, Theme::gold());
@@ -47,8 +62,10 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
         draw_circle_lines(cx + 18.0, cy - 6.0, 6.0, 2.5, Theme::gold());
         draw_rectangle(cx - 3.0, cy + 14.0, 6.0, 10.0, Theme::gold());
         draw_rectangle(cx - 12.0, cy + 23.0, 24.0, 5.0, Theme::gold());
-        ui.text_center(&ui.fit(&x.comp, 12.0, 104.0), cx, cy + 44.0, 12.0, Theme::text());
-        ui.text_center(&date::season_label(x.season), cx, cy + 58.0, 11.0, Theme::gedaempft());
+        if saisons.len() > 1 { ui.text_semi(&format!("{}×", saisons.len()), cx + 22.0, cy - 14.0, 14.0, Theme::text()); }
+        ui.text_center(&ui.fit(comp, 12.0, 104.0), cx, cy + 44.0, 12.0, Theme::text());
+        let jahre: Vec<String> = saisons.iter().rev().map(|s| date::season_label(*s)).collect();
+        ui.text_center(&ui.fit(&jahre.join(", "), 11.0, 104.0), cx, cy + 58.0, 11.0, Theme::gedaempft());
     }
     // records from the own matches, per club of the coach (0.9: they used to mix every station)
     let r = felder[2];
@@ -127,6 +144,7 @@ pub(super) fn klima_seite(ui: &mut Ui, _v: &mut View, c: &mut Career) {
 
 thread_local! {
     static STATION: std::cell::Cell<usize> = Default::default();
+    static VITRINE: std::cell::Cell<usize> = Default::default();
     static GEGNER: std::cell::Cell<Option<usize>> = Default::default();
 }
 /// A match as one line: score from the own side, opponent, season.

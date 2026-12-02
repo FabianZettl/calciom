@@ -123,7 +123,7 @@ fn ansteht(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     ui.text(&ui.fit(&w.grund, 13.0, r.w - kw - 60.0), r.x + 24.0, y + 38.0, 13.0, Theme::text2());
     if !w.knopf.is_empty() && ui.button(Rect::new(r.x + r.w - kw - 16.0, y + 7.0, kw, 32.0), &w.knopf, w.vorrang) {
         if let Some(p) = w.ziel { v.go(p); }
-        if w.msg.is_some() { v.sel_msg = w.msg; }
+        if let Some(i) = w.msg { v.sel_msg = c.inbox.get(i).map(|m| m.id); }
     }
     y += 52.0;
     let mut tasks: Vec<(String, Page, Color)> = vec![];

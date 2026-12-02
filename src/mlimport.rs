@@ -351,12 +351,24 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
 // ---------------------------------------------------------------------------------------------------------------
 // The career from the save
 
-/// The world folder whose database knows the most players of the save (MyWorld saves need MyWorld).
-pub fn welt_waehlen(st: &MlStand) -> Option<(std::path::PathBuf, usize)> {
-    crate::pesdb::welten(&crate::fl27::sider()).into_iter().filter_map(|w| {
+/// The world folder whose database knows the most players of the save (MyWorld saves need MyWorld); an error that
+/// says where it looked and how close the best world came when none fits.
+pub fn welt_waehlen(st: &MlStand) -> Result<(std::path::PathBuf, usize), String> {
+    let sider = crate::fl27::sider();
+    let kand: Vec<(std::path::PathBuf, usize)> = crate::pesdb::welten(&sider).into_iter().filter_map(|w| {
         let pb = crate::pesdb::PlayerBin::load(&w.join("common/etc/pesdb/Player.bin")).ok()?;
         Some((w, st.spieler.keys().filter(|id| pb.index.contains_key(id)).count()))
-    }).max_by_key(|x| x.1)
+    }).collect();
+    beste_welt(kand, st.spieler.len(), &sider)
+}
+/// The best of the worlds checked: it must know at least a quarter of the save's players.
+/// shortcut: a fixed quarter, regens of a long save are new ids; raise it if a wrong world ever gets picked.
+fn beste_welt(kand: Vec<(std::path::PathBuf, usize)>, gesamt: usize, sider: &Path) -> Result<(std::path::PathBuf, usize), String> {
+    let n = kand.len();
+    let Some(beste) = kand.into_iter().max_by_key(|x| x.1) else { return Err(crate::tf!("ui.mlimport.keine_welt_ordner", sider.display())) };
+    if beste.1 * 4 >= gesamt && beste.1 > 0 { return Ok(beste); }
+    let name = beste.0.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+    Err(crate::tf!("ui.mlimport.keine_welt_passt", gesamt, name, beste.1, n, sider.display()))
 }
 
 /// Master League saves of FL27 on this computer, newest first: in the game's save folder and folders next to it whose
@@ -590,7 +602,7 @@ pub fn karriere_anlegen(st: &MlStand, welt: &Path) -> Result<Career, String> {
 /// `calciom --import-ml <save> [<welt>]`: the career on the command line (tests and checks).
 pub fn kommando(save: &str, welt: Option<&str>) -> Result<String, String> {
     let st = lesen(Path::new(save))?;
-    let welt = match welt { Some(w) => std::path::PathBuf::from(w), None => welt_waehlen(&st).ok_or("keine Welt gefunden")?.0 }; // roh
+    let welt = match welt { Some(w) => std::path::PathBuf::from(w), None => welt_waehlen(&st)?.0 };
     let c = karriere_anlegen(&st, &welt)?;
     let s2 = welt.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf()).unwrap_or_else(crate::fl27::sider);
     crate::fl27::original_sichern(&c.karriere_dir(), &s2, &welt)?;
@@ -645,6 +657,15 @@ mod tests {
         assert_eq!(saisontag(0, (2027, 8, 1)), None);
     }
     /// A real save (CALCIOM_ML_SAVE=<file>, read only): run with --ignored --nocapture.
+    #[test]
+    fn keine_passende_welt_sagt_warum() {
+        let s = Path::new("/spiel/SiderAddons");
+        assert!(beste_welt(vec![], 100, s).unwrap_err().contains("/spiel/SiderAddons"));
+        let w = |n: &str, k: usize| (s.join("livecpk").join(n), k);
+        let e = beste_welt(vec![w("A", 3), w("B", 10)], 100, s).unwrap_err();
+        assert!(e.contains('B') && e.contains("10") && e.contains("100"), "{e}");
+        assert_eq!(beste_welt(vec![w("A", 3), w("B", 60)], 100, s).unwrap().1, 60);
+    }
     #[test]
     #[ignore]
     fn echter_spielstand() {
@@ -702,7 +723,7 @@ mod tests {
         eprintln!("geschrieben {n} {dateien:?}; Kader wie in der Karriere: {gleich}/{alle}");
         let own = c.world.clubs[c.own].id;
         // injured and suspended players of today's two clubs leave the game's squad for the match (asg_abgleichen)
-        assert!(c.squad().iter().filter(|&&p| c.world.players[p].available()).all(|&p| a.iter().any(|x| x.team == own && x.pid == c.world.players[p].id)), "own squad in the database");
+        assert!(c.squad().iter().filter(|&&p| c.world.verfuegbar(p)).all(|&p| a.iter().any(|x| x.team == own && x.pid == c.world.players[p].id)), "own squad in the database");
     }
 
 }

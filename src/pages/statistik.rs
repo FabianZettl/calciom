@@ -51,11 +51,7 @@ impl StatWert {
         (m >= 90.0).then(|| v * 90.0 / m)
     }
 }
-/// Percentile 0–100 of `eigen` among `werte` (`weniger`: fewer is better): the share he is better than, ties half.
-fn pz_von(werte: &[f32], eigen: f32, weniger: bool) -> f32 {
-    let unter = werte.iter().filter(|&&x| if weniger { x > eigen } else { x < eigen }).count() as f32 + 0.5 * werte.iter().filter(|&&x| x == eigen).count() as f32;
-    (unter / werte.len().max(1) as f32 * 100.0).clamp(0.0, 100.0)
-}
+use crate::statistik::pz_von;
 /// The open ranking window: player * 1024 + area * 32 + row + 1, 0 when closed.
 static STAT_FENSTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static STAT_VORSAISON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -66,39 +62,213 @@ pub fn stat_rad_an() { STAT_RAD.store(true, std::sync::atomic::Ordering::Relaxed
 pub fn stat_fenster_offen(p: usize) -> bool { let f = STAT_FENSTER.load(std::sync::atomic::Ordering::Relaxed); f > 0 && (f - 1) / 1024 == p }
 pub fn stat_fenster_auf(p: usize, b: usize, z: usize) { STAT_FENSTER.store(p * 1024 + b * 32 + z + 1, std::sync::atomic::Ordering::Relaxed); }
 
-/// Statistik Teil 10.4: the percentile wheel. One wedge per number, its length the percentile against the comparison
-/// group, coloured by area; rings at 25/50/75.
-fn perzentil_rad(ui: &mut Ui, r: Rect, werte: &[(String, usize, f32, usize)]) -> Option<usize> {
+static STAT_KURZ: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The wheel's comparison group: 0 own league, 1 top 5 leagues, 2 top 10 leagues.
+static STAT_TOP: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub fn stat_rad_top(m: usize) { STAT_TOP.store(m, std::sync::atomic::Ordering::Relaxed); }
+/// The comparison on the wheel: (player, compared with); the picker open for a player + 1.
+static RAD_VGL: std::sync::Mutex<Option<(usize, usize)>> = std::sync::Mutex::new(None);
+static RAD_WAHL: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static RAD_SUCHE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+pub fn stat_rad_kurz() { STAT_KURZ.store(true, std::sync::atomic::Ordering::Relaxed); }
+/// Preview: the wheel compared with the group's player with most minutes.
+pub fn stat_rad_vergleich(c: &Career, p: usize) {
+    let pl = &c.world.players[p];
+    let liga = if pl.team >= 0 { c.world.clubs[pl.team as usize].league } else { return };
+    let gr = crate::scoutbericht::gruppe(&pl.pos);
+    let q = crate::statistik::liga_vergleich_spieler(&c.world, liga, gr).0.into_iter().filter(|x| x.0 != p).max_by_key(|x| crate::statistik::get(&x.1, crate::statistik::MIN)).map(|x| x.0);
+    *RAD_VGL.lock().unwrap_or_else(|e| e.into_inner()) = q.map(|q| (p, q));
+}
+
+/// One wedge: text key, area, percentile, value as shown (per 90 or quote), possession-adjusted, the compared player's
+/// percentile, the league ranking it opens (area, row of STAT_ZEILEN).
+#[derive(Clone)]
+struct Keil { name: String, bereich: usize, pz: Option<f32>, wert: Option<f32>, quote: bool, besitz: bool, vgl: Option<f32>, rang: Option<(usize, usize)> }
+/// The wheel as computed once per player, day and setting (the top-league groups take a moment).
+#[derive(Clone, Default)]
+struct RadDaten { keile: Vec<Keil>, kandidaten: Vec<(usize, u32)>, n: usize, min: u32 }
+fn rad_daten(c: &Career, p: usize, st: &crate::statistik::Stat, liga: usize, kurz: bool, top: usize, vgl: Option<usize>) -> RadDaten {
+    use crate::statistik as sx;
+    let w = &c.world;
+    let gr = crate::scoutbericht::gruppe(&w.players[p].pos);
+    let kz = sx::rad_kennzahlen(gr, kurz);
+    let ligen = if top == 0 { vec![liga] } else { sx::top_ligen(w, top * 5) };
+    let g = sx::rad_gruppe(w, liga, gr, &kz, &ligen);
+    let gv: Vec<Vec<Option<f32>>> = g.iter().map(|x| x.2.clone()).collect();
+    let besitz = |q: usize| if w.players[q].team >= 0 { sx::ballbesitz(w, w.players[q].team as usize, liga) } else { None };
+    let min = sx::get(st, sx::MIN);
+    let eigen = sx::rad_werte(&kz, st, besitz(p));
+    let geglaettet = sx::rad_geglaettet(&eigen, min, &gv);
+    let nb = sx::rad_bereiche(gr, kurz).len();
+    let pz = |e: &[Option<f32>]| if kurz { sx::bereich_perzentile(&kz, nb, e, &gv) } else { sx::rad_perzentile(&kz, e, &gv) };
+    // the compared player is one of the group: his values as ranked there
+    let vgl_pz = vgl.and_then(|q| g.iter().find(|x| x.0 == q)).map(|x| pz(&sx::rad_geglaettet(&x.2, x.1, &gv)));
+    let eigen_pz = pz(&geglaettet);
+    let keile = if kurz {
+        (0..nb).map(|b| Keil { name: crate::inhalt::t(&format!("ui.stat.rad_bereich.{}", sx::rad_bereiche(gr, true)[b].0)).to_string(), bereich: b, pz: eigen_pz[b], wert: None, quote: false, besitz: kz.iter().any(|z| z.bereich == b && z.besitz), vgl: vgl_pz.as_ref().and_then(|v| v[b]), rang: None }).collect()
+    } else {
+        kz.iter().enumerate().map(|(k, z)| Keil { name: crate::inhalt::t(&format!("ui.stat.{}", z.key)).to_string(), bereich: z.bereich, pz: eigen_pz[k], wert: eigen[k], quote: z.quote, besitz: z.besitz, vgl: vgl_pz.as_ref().and_then(|v| v[k]),
+            rang: STAT_ZEILEN.iter().enumerate().find_map(|(b, zeilen)| zeilen.1.iter().position(|x| x.0 == z.key).map(|r| (b, r))).filter(|_| !z.besitz) }).collect()
+    };
+    let mut kandidaten: Vec<(usize, u32)> = g.iter().filter(|x| x.0 != p).map(|x| (x.0, x.1)).collect();
+    kandidaten.sort_by_key(|x| std::cmp::Reverse(x.1));
+    kandidaten.dedup_by_key(|x| x.0);
+    RadDaten { keile, kandidaten, n: g.len(), min }
+}
+
+/// Statistik Teil 10.4, the performance wheel: one wedge per number (or per area in "Kurz"), its length the percentile
+/// against the comparison group, coloured by area, the value in a box at its end; rings at 25/50/75/100; a compared
+/// player as a dashed arc. Returns the clicked wedge.
+fn perzentil_rad(ui: &mut Ui, r: Rect, keile: &[Keil], farben: &[Color]) -> Option<usize> {
     let mut geklickt = None;
-    let n = werte.len().max(1);
-    let (cx, cy) = (r.x + r.w / 2.0, r.y + 40.0 + (r.h - 40.0) / 2.0);
-    let rmax = ((r.w * 0.8).min(r.h - 130.0) / 2.0).max(60.0);
-    // fixed area colours, so the wheel reads the same in every club colour
-    let farbe = |b: usize| [hex(0xE0564A), hex(0x3B8FDA), hex(0x2EA866), hex(0xD9A520)][b.min(3)];
+    let n = keile.len().max(1);
+    let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+    let rmax = ((r.w - 300.0).min(r.h - 96.0) / 2.0).max(60.0);
     let keil = |a0: f32, a1: f32, rad: f32, col: Color| {
-        let schritte = 10;
+        let schritte = 12;
         for k in 0..schritte {
             let (u, v) = (a0 + (a1 - a0) * k as f32 / schritte as f32, a0 + (a1 - a0) * (k + 1) as f32 / schritte as f32);
             draw_triangle(vec2(cx, cy), vec2(cx + rad * u.cos(), cy + rad * u.sin()), vec2(cx + rad * v.cos(), cy + rad * v.sin()), col);
         }
     };
     let schritt = std::f32::consts::TAU / n as f32;
-    for (i, (name, b, pz, _)) in werte.iter().enumerate() {
-        let a0 = -std::f32::consts::FRAC_PI_2 + i as f32 * schritt + 0.02;
-        let a1 = a0 + schritt - 0.04;
-        keil(a0, a1, rmax, alpha(Theme::text(), 0.06));
-        keil(a0, a1, rmax * (pz / 100.0).clamp(0.04, 1.0), alpha(farbe(*b), 0.85));
-        let am = (a0 + a1) / 2.0;
-        let (lx, ly) = (cx + (rmax + 34.0) * am.cos(), cy + (rmax + 30.0) * am.sin());
-        ui.text_center(&ui.fit(name, 13.0, 130.0), lx, ly, 13.0, Theme::text());
-        ui.text_center(&format!("{pz:.0}"), lx, ly + 16.0, 13.0, farbe(*b));
-        // a click on the name opens the league ranking of this number
-        let lr = Rect::new(lx - 70.0, ly - 16.0, 140.0, 38.0);
-        if ui.hover(lr) { rrect_line(lr.x, lr.y, lr.w, lr.h, 6.0, alpha(farbe(*b), 0.6)); }
-        if ui.hit(lr) { geklickt = Some(i); }
+    let winkel = |i: usize| { let a0 = -std::f32::consts::FRAC_PI_2 + i as f32 * schritt + 0.015; (a0, a0 + schritt - 0.03) };
+    for (i, k) in keile.iter().enumerate() {
+        let (a0, a1) = winkel(i);
+        keil(a0, a1, rmax, alpha(Theme::text(), 0.05));
+        if let Some(pz) = k.pz { keil(a0, a1, rmax * (pz / 100.0).clamp(0.03, 1.0), alpha(farben[k.bereich], 0.88)); }
     }
-    for q in [0.25, 0.5, 0.75, 1.0] { draw_circle_lines(cx, cy, rmax * q, 1.0, alpha(Theme::text(), 0.15)); }
+    for q in [0.25, 0.5, 0.75, 1.0] { draw_circle_lines(cx, cy, rmax * q, 1.0, alpha(Theme::text(), if q == 1.0 { 0.3 } else { 0.16 })); }
+    for (q, t) in [(0.25, "25"), (0.5, "50"), (0.75, "75")] { ui.text_center(t, cx + 3.0, cy - rmax * q + 11.0, 10.0, Theme::gedaempft()); } // roh
+    for (i, k) in keile.iter().enumerate() {
+        let (a0, a1) = winkel(i);
+        let am = (a0 + a1) / 2.0;
+        // the compared player: a dashed arc over the wedge
+        if let Some(v) = k.vgl {
+            let rv = rmax * (v / 100.0).clamp(0.03, 1.0);
+            let teile = 7;
+            for j in (0..teile).step_by(2) {
+                let (u, w) = (a0 + (a1 - a0) * j as f32 / teile as f32, a0 + (a1 - a0) * (j + 1) as f32 / teile as f32);
+                draw_line(cx + rv * u.cos(), cy + rv * u.sin(), cx + rv * w.cos(), cy + rv * w.sin(), 3.0, Theme::text());
+            }
+        }
+        // the value per 90 (or the quote) in a small box at the wedge's end
+        let txt = match (k.wert, k.pz) {
+            (Some(x), _) if k.quote => format!("{x:.0}%"),
+            (Some(x), _) => if x.abs() >= 10.0 { format!("{x:.1}") } else { format!("{x:.2}") },
+            (None, Some(pz)) => format!("{pz:.0}"),
+            _ => "–".into(),
+        };
+        let rb = (rmax * k.pz.unwrap_or(0.0) / 100.0 - 16.0).max(rmax * 0.42);
+        let bw = ui.measure(&txt, 12.0) + 10.0;
+        let (bx, by) = (cx + rb * am.cos(), cy + rb * am.sin());
+        rrect(bx - bw / 2.0, by - 10.0, bw, 20.0, 5.0, Theme::flaeche());
+        rrect_line(bx - bw / 2.0, by - 10.0, bw, 20.0, 5.0, farben[k.bereich]);
+        ui.text_center(&txt, bx, by + 4.5, 12.0, Theme::text());
+        // name outside, the percentile in a pill of the area's colour
+        // on an ellipse, pushed sideways by the root of the cosine so the two wedges at the top and bottom don't meet
+        let (lx, ly) = (cx + (rmax + 16.0) * am.cos() + 64.0 * am.cos().signum() * am.cos().abs().sqrt(), cy + (rmax + 26.0) * am.sin());
+        let name = format!("{}{}", k.name, if k.besitz { "*" } else { "" });
+        ui.text_center(&ui.fit(&name, 13.0, 128.0), lx, ly - 2.0, 13.0, Theme::text());
+        let pt = k.pz.map_or("–".to_string(), |x| format!("{x:.0}"));
+        let pw = ui.measure(&pt, 12.0) + 14.0;
+        rrect(lx - pw / 2.0, ly + 4.0, pw, 18.0, 9.0, farben[k.bereich]);
+        ui.text_center(&pt, lx, ly + 17.0, 12.0, hex(0xffffff));
+        let lr = Rect::new(lx - 66.0, ly - 18.0, 132.0, 42.0);
+        if k.rang.is_some() {
+            if ui.hover(lr) { rrect_line(lr.x, lr.y, lr.w, lr.h, 6.0, alpha(farben[k.bereich], 0.7)); }
+            if ui.hit(lr) { geklickt = Some(i); }
+        }
+    }
     geklickt
+}
+
+/// The wheel tab view: switches, the wheel, its legend and the picker of the compared player. Returns the ranking to open.
+#[allow(clippy::too_many_arguments)]
+fn leistungsrad(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, st: &crate::statistik::Stat, liga: usize, erweitert: bool) -> Option<(usize, usize)> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let pl = &c.world.players[p];
+    let gr = crate::scoutbericht::gruppe(&pl.pos);
+    ui.card_titled(r, &crate::tf!("ui.stat.rad_titel", pl.name.clone()), Theme::akzent());
+    let (kurz, top) = (STAT_KURZ.load(Relaxed), STAT_TOP.load(Relaxed));
+    // the switches on the right of the title band
+    let mut x = r.x + r.w - 14.0;
+    let vgl_jetzt = RAD_VGL.lock().unwrap_or_else(|e| e.into_inner()).filter(|x| x.0 == p).map(|x| x.1);
+    let wahl_offen = RAD_WAHL.load(Relaxed) == p + 1;
+    x -= 170.0;
+    if ui.button(Rect::new(x, r.y + 6.0, 170.0, 30.0), crate::inhalt::t(if vgl_jetzt.is_some() { "ui.stat.rad_vergleich_aus" } else { "ui.stat.rad_vergleichen" }), wahl_offen) {
+        if vgl_jetzt.is_some() { *RAD_VGL.lock().unwrap_or_else(|e| e.into_inner()) = None; } else { RAD_WAHL.store(if wahl_offen { 0 } else { p + 1 }, Relaxed); RAD_SUCHE.lock().unwrap_or_else(|e| e.into_inner()).clear(); }
+    }
+    x -= 390.0;
+    if let Some(i) = ui.segment(Rect::new(x, r.y + 6.0, 380.0, 30.0), &[crate::inhalt::t("ui.stat.rad_liga"), crate::inhalt::t("ui.stat.rad_top5"), crate::inhalt::t("ui.stat.rad_top10")], top) { STAT_TOP.store(i, Relaxed); }
+    x -= 270.0;
+    if let Some(i) = ui.segment(Rect::new(x, r.y + 6.0, 260.0, 30.0), &[crate::inhalt::t("ui.stat.rad_ausfuehrlich"), crate::inhalt::t("ui.stat.rad_kurz")], kurz as usize) { STAT_KURZ.store(i == 1, Relaxed); }
+    let innen = Rect::new(r.x + 14.0, r.y + 48.0, r.w - 28.0, r.h - 56.0);
+    if !erweitert { ui.paragraph(crate::inhalt::t("ui.stat.nur_basis"), innen.x, innen.y + 20.0, 15.0, innen.w, Theme::text2()); return None; }
+    let min = crate::statistik::get(st, crate::statistik::MIN);
+    if liga >= c.world.leagues.len() { ui.paragraph(crate::inhalt::t("ui.stat.rad_leer"), innen.x, innen.y + 20.0, 15.0, innen.w, Theme::text2()); return None; }
+    if min < 300 { ui.paragraph(&crate::tf!("ui.stat.rad_zu_wenig", min), innen.x, innen.y + 20.0, 15.0, innen.w, Theme::text2()); return None; }
+    // computed once per player, day and setting, not every frame (the top-league groups go through up to ten leagues)
+    static CACHE: std::sync::Mutex<Option<((usize, u32, bool, usize, Option<usize>), RadDaten)>> = std::sync::Mutex::new(None);
+    let key = (p, c.abs(), kurz, top, vgl_jetzt);
+    let d = {
+        let mut g = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        if g.as_ref().map(|x| x.0) != Some(key) { *g = Some((key, rad_daten(c, p, st, liga, kurz, top, vgl_jetzt))); }
+        g.as_ref().map(|x| x.1.clone()).unwrap_or_default()
+    };
+    let farben: Vec<Color> = crate::statistik::rad_bereiche(gr, kurz).iter().map(|x| hex(x.1)).collect();
+    let liga_name = c.world.leagues[liga].name.clone();
+    let gruppe_text = if top > 0 { crate::tf!("ui.stat.rad_gruppe_top", d.n, crate::inhalt::t(&format!("ui.stat.gruppe_lang.{gr}")), top * 5, liga_name) } else { crate::tf!("ui.stat.rad_gruppe_liga", d.n, crate::inhalt::t(&format!("ui.stat.gruppe_lang.{gr}")), liga_name) };
+    // a column on the left (the wheel's corners are free): what he is compared with, few minutes, the legend
+    let lw = 250.0;
+    let mut y = innen.y + 16.0;
+    y += ui.paragraph(&gruppe_text, innen.x, y, 13.0, lw, Theme::text2()) + 10.0;
+    if d.min < 900 { ui.paragraph(&crate::tf!("ui.stat.rad_wenig", d.min), innen.x, y, 13.0, lw, Theme::achtung()); }
+    let rechts = if wahl_offen { 380.0 } else { 0.0 };
+    let rr = Rect::new(innen.x + lw * 0.6, innen.y, innen.w - lw * 0.6 - rechts, innen.h);
+    let mut oeffnen = None;
+    if d.keile.iter().filter(|k| k.pz.is_some()).count() < 3 || d.n < 5 { ui.paragraph(crate::inhalt::t("ui.stat.rad_leer"), innen.x + lw + 20.0, innen.y + 20.0, 15.0, innen.w - lw - 20.0, Theme::text2()); }
+    else if let Some(i) = perzentil_rad(ui, rr, &d.keile, &farben) { oeffnen = d.keile[i].rang; }
+    let bereiche = crate::statistik::rad_bereiche(gr, kurz);
+    let zeilen = bereiche.len() + d.keile.iter().any(|k| k.besitz) as usize + vgl_jetzt.is_some() as usize;
+    let mut ly = innen.y + innen.h - 8.0 - (zeilen as f32 - 1.0) * 22.0;
+    for (i, (k, _)) in bereiche.iter().enumerate() {
+        rrect(innen.x, ly - 11.0, 12.0, 12.0, 3.0, farben[i]);
+        ui.text(crate::inhalt::t(&format!("ui.stat.rad_bereich.{k}")), innen.x + 20.0, ly, 13.0, Theme::text());
+        ly += 22.0;
+    }
+    if d.keile.iter().any(|k| k.besitz) { ui.text(crate::inhalt::t("ui.stat.rad_besitz"), innen.x, ly, 13.0, Theme::text2()); ly += 22.0; }
+    if let Some(q) = vgl_jetzt {
+        for j in 0..2 { draw_line(innen.x + j as f32 * 8.0, ly - 5.0, innen.x + j as f32 * 8.0 + 5.0, ly - 5.0, 3.0, Theme::text()); }
+        ui.text(&ui.fit(&crate::tf!("ui.stat.rad_vergleich_mit", c.world.players[q].name.clone()), 13.0, lw - 20.0), innen.x + 20.0, ly, 13.0, Theme::text());
+    }
+    // the picker: players of the comparison group by minutes, with a search
+    if wahl_offen {
+        let pr = Rect::new(innen.x + innen.w - 366.0, innen.y + 4.0, 366.0, innen.h - 8.0);
+        rrect(pr.x, pr.y, pr.w, pr.h, 10.0, Theme::erhoehung());
+        ui.text_semi(&ui.fit(&crate::tf!("ui.stat.rad_wahl_titel", pl.name.clone()), 15.0, pr.w - 24.0), pr.x + 12.0, pr.y + 24.0, 15.0, Theme::text());
+        let mut s = RAD_SUCHE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        ui.input(Rect::new(pr.x + 12.0, pr.y + 36.0, pr.w - 24.0, 32.0), &mut s, true, crate::inhalt::t("ui.stat.rad_suche"));
+        *RAD_SUCHE.lock().unwrap_or_else(|e| e.into_inner()) = s.clone();
+        let sl = s.to_lowercase();
+        let ra = Rect::new(pr.x, pr.y + 76.0, pr.w, pr.h - 80.0);
+        let sr = bereich(ui, v, ra);
+        let mut yy = ra.y + 22.0 - sr;
+        for &(q, m) in d.kandidaten.iter().filter(|x| sl.is_empty() || c.world.players[x.0].name.to_lowercase().contains(&sl)).take(200) {
+            let pq = &c.world.players[q];
+            let zr = Rect::new(pr.x + 6.0, yy - 19.0, pr.w - 12.0, 28.0);
+            if ui.hover(zr) { rrect(zr.x, zr.y, zr.w, zr.h, 5.0, Theme::ueberlagerung()); }
+            ui.pos_tag(pr.x + 12.0, yy - 5.0, pos_de(&pq.pos));
+            let club = if pq.team >= 0 { c.world.clubs[pq.team as usize].short.clone() } else { "–".into() };
+            ui.text(&ui.fit(&format!("{} · {club}", pq.name), 14.0, pr.w - 140.0), pr.x + 56.0, yy, 14.0, Theme::text());
+            ui.text_right(&crate::tf!("ui.stat.rad_minuten", m), pr.x + pr.w - 14.0, yy, 13.0, Theme::text2());
+            if ui.hit(zr) { *RAD_VGL.lock().unwrap_or_else(|e| e.into_inner()) = Some((p, q)); RAD_WAHL.store(0, Relaxed); }
+            yy += 30.0;
+        }
+        bereich_ende(ra, sr, yy);
+        if is_key_pressed(KeyCode::Escape) { RAD_WAHL.store(0, Relaxed); }
+    }
+    oeffnen
 }
 
 /// Statistics tab (konzepte/spielerstatistiken.md Teil 10.1): context, then per area the season value, per 90 and the
@@ -236,8 +406,10 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     // always say what he is compared with (Fabian 24.11.)
     let vergleich = if gruppe.len() >= 5 { crate::tf!("ui.stat.vergleich", gruppe.len(), crate::inhalt::t(&format!("ui.stat.gruppe_lang.{gr}")), liga_name.clone(), schwelle) }
         else if vor { crate::inhalt::t("ui.stat.vergleich_vorsaison").to_string() } else { crate::inhalt::t("ui.stat.vergleich_zu_klein").to_string() };
-    ui.text(&ui.fit(&vergleich, 14.0, cbreite() - 24.0), x0() + 16.0, cy + 92.0, 14.0, Theme::text2());
-    let oben = cy + 104.0;
+    let rad = STAT_RAD.load(std::sync::atomic::Ordering::Relaxed);
+    // the wheel says itself what it compares with (league or world)
+    if !rad { ui.text(&ui.fit(&vergleich, 14.0, cbreite() - 24.0), x0() + 16.0, cy + 92.0, 14.0, Theme::text2()); }
+    let oben = if rad { cy + 76.0 } else { cy + 104.0 };
     // the ranking window is modal: everything under it gets no mouse until it closes
     // over the whole profile below the tabs, so the rankings have room
     let fr = { let w = (cbreite() - 80.0).min(900.0); let y = seite_oben() + 36.0; Rect::new(x0() + 4.0 + (cbreite() - w) / 2.0, y, w, (cy + ch - y).min(720.0)) };
@@ -248,23 +420,8 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     let mut oeffnen: Option<(usize, usize)> = None;
     if STAT_RAD.load(std::sync::atomic::Ordering::Relaxed) {
         let r = Rect::new(x0() + 4.0, oben, cbreite(), ch - (oben - cy));
-        ui.card_titled(r, &crate::tf!("ui.stat.rad_titel", pl.name.clone()), Theme::akzent());
-        let mut werte: Vec<(String, usize, f32, usize)> = vec![];
-        for &b in &bereiche {
-            if !erweitert && b != 0 { continue; }
-            let schon = werte.len();
-            for (z, &(key, wert, weniger)) in STAT_ZEILEN[b].1.iter().enumerate() {
-                if !erweitert && !matches!(key, "tore" | "vorlagen" | "gelb" | "rot") { continue; }
-                if matches!(key, "gelb" | "rot") { continue; }
-                let Some(eigen) = wert.p90(&st_liga) else { continue };
-                let w: Vec<f32> = gruppe.iter().filter_map(|s| wert.p90(&s.1)).collect();
-                if w.len() < 5 { continue; }
-                // at most six per area, so every area shows on the wheel
-                if werte.len() - schon < 6 { werte.push((crate::inhalt::t(&format!("ui.stat.{key}")).to_string(), b, pz_von(&w, eigen, weniger), b * 32 + z)); }
-            }
-        }
-        if werte.len() < 3 { ui.paragraph(crate::inhalt::t("ui.stat.rad_leer"), r.x + 14.0, r.y + 62.0, 15.0, r.w - 28.0, Theme::text2()); }
-        else if let Some(i) = perzentil_rad(ui, r, &werte) { oeffnen = Some((werte[i].3 / 32, werte[i].3 % 32)); }
+        if vor { ui.card_titled(r, &crate::tf!("ui.stat.rad_titel", pl.name.clone()), Theme::akzent()); ui.paragraph(crate::inhalt::t("ui.stat.rad_leer"), r.x + 14.0, r.y + 62.0, 15.0, r.w - 28.0, Theme::text2()); }
+        else { oeffnen = leistungsrad(ui, v, c, p, r, &st_liga, liga, erweitert); }
     } else {
     let spalten = if bereiche.len() == 3 { 3 } else { 2 };
     let bw = (cbreite() - 12.0 * (spalten as f32 - 1.0)) / spalten as f32;

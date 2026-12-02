@@ -56,17 +56,17 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         1 => {
             ui.card_titled(r, t("ui.einst.reiter.anzeige"), Theme::akzent());
     ui.text_semi(crate::inhalt::t("ui.pages.thema"), r.x + 16.0, r.y + 64.0, 17.0, Theme::text());
-    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 82.0, 420.0, 38.0), &[crate::inhalt::t("ui.pages.sonntag_hell"), crate::inhalt::t("ui.pages.flutlicht_dunkel")], v.dark as usize) {
-        v.dark = t == 1;
+    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 82.0, 580.0, 38.0), &[crate::inhalt::t("ui.pages.sonntag_hell"), crate::inhalt::t("ui.pages.flutlicht_dunkel"), crate::inhalt::t("ui.pages.oled_schwarz")], v.thema) {
+        v.thema = t;
         let _ = std::fs::create_dir_all(save_dir());
-        let _ = std::fs::write(theme_file(), if v.dark { crate::id("flutlicht") } else { crate::id("sonntag") });
+        let _ = std::fs::write(theme_file(), THEMEN[t]);
     }
     // on a matchday the competition's colours (Fabian 24.11.), on other days light or dark as chosen
     ui.text_semi(crate::inhalt::t("ui.thema.spieltag"), r.x + 16.0, r.y + 154.0, 17.0, Theme::text());
     if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 172.0, 580.0, 38.0), &[crate::inhalt::t("ui.thema.immer_gleich"), crate::inhalt::t("ui.thema.wettbewerb")], c.thema_wettbewerb as usize) { c.thema_wettbewerb = t == 1; }
     ui.text_semi(crate::inhalt::t("optionen.sprache"), r.x + 16.0, r.y + 474.0, 17.0, Theme::text());
     // Fabian 26.11.: Spanish and French as well; their own names, so everyone finds theirs
-    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, 580.0, 38.0), &[crate::inhalt::t("sprache.de"), crate::inhalt::t("sprache.en"), "Español", "Français"], crate::inhalt::sprache() as usize) { // roh
+    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, 580.0, 38.0), &[crate::inhalt::t("sprache.de"), crate::inhalt::t("sprache.en"), "Español", "Français", "Italiano"], crate::inhalt::sprache() as usize) { // roh
         let s = crate::inhalt::SPRACHEN[t];
         crate::inhalt::sprache_setzen(s);
         let _ = std::fs::create_dir_all(save_dir());
@@ -229,18 +229,43 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let sr = bereich(ui, v, ra);
             let r = Rect::new(r.x, r.y - sr, r.w, r.h);
             ui.paragraph(t("ui.features.hinweis"), r.x + 16.0, r.y + 56.0, 13.0, r.w - 32.0, Theme::text2());
-            for (i, f) in crate::game::FEATURES.iter().enumerate() {
-                let y = r.y + 100.0 + i as f32 * 56.0;
-                let an = c.feature(f);
-                if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y, 180.0, 34.0), &[t("ui.features.an"), t("ui.features.aus")], (!an) as usize) {
-                    if (k == 0) != an { if an { c.aus.push(f.to_string()); } else { c.aus.retain(|a| a != f); } }
-                    c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
+            // groups with a master switch (Fabian 2.12.): An/Aus switches the whole group, Teils only shows a mix
+            let mut y = r.y + 100.0;
+            for (g, (name, fs)) in crate::game::FEATURE_GRUPPEN.iter().enumerate() {
+                let n = fs.iter().filter(|f| c.feature(f)).count();
+                let offen = v.features_offen & (1 << g) != 0;
+                let kopf = Rect::new(r.x + 16.0, y, r.w - 32.0, 44.0);
+                rrect(kopf.x, kopf.y, kopf.w, kopf.h, 8.0, if ui.hover(kopf) { Theme::erhoehung() } else { Theme::flaeche() });
+                let (ax, ay) = (kopf.x + 18.0, kopf.y + 22.0);
+                if offen { draw_triangle(vec2(ax - 6.0, ay - 3.0), vec2(ax + 6.0, ay - 3.0), vec2(ax, ay + 4.0), Theme::text2()); }
+                else { draw_triangle(vec2(ax - 3.0, ay - 6.0), vec2(ax - 3.0, ay + 6.0), vec2(ax + 4.0, ay), Theme::text2()); }
+                ui.text_semi(t(&format!("ui.features.gruppe.{name}")), kopf.x + 36.0, kopf.y + 28.0, 17.0, Theme::text());
+                ui.text(&crate::tf!("ui.features.zaehler", n, fs.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
+                let stand = if n == fs.len() { 0 } else if n == 0 { 2 } else { 1 };
+                if let Some(k) = ui.segment(Rect::new(kopf.x + kopf.w - 300.0, kopf.y + 5.0, 290.0, 34.0), &[t("ui.features.an"), t("ui.features.teils"), t("ui.features.aus")], stand) {
+                    if k != 1 {
+                        c.aus.retain(|a| !fs.contains(&a.as_str()));
+                        if k == 2 { c.aus.extend(fs.iter().map(|f| f.to_string())); }
+                        c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
+                    }
                 }
-                ui.text_semi(t(&format!("ui.features.{f}")), r.x + 212.0, y + 14.0, 16.0, Theme::text());
-                ui.text(t(&format!("ui.features.{f}.info")), r.x + 212.0, y + 32.0, 12.0, Theme::text2());
+                if ui.hit(kopf) { v.features_offen ^= 1 << g; }
+                y += 52.0;
+                if !offen { continue; }
+                for f in fs.iter() {
+                    let an = c.feature(f);
+                    if let Some(k) = ui.segment(Rect::new(r.x + 40.0, y, 180.0, 34.0), &[t("ui.features.an"), t("ui.features.aus")], (!an) as usize) {
+                        if (k == 0) != an { if an { c.aus.push(f.to_string()); } else { c.aus.retain(|a| a != f); } }
+                        c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
+                    }
+                    ui.text_semi(t(&format!("ui.features.{f}")), r.x + 236.0, y + 14.0, 16.0, Theme::text());
+                    ui.text(t(&format!("ui.features.{f}.info")), r.x + 236.0, y + 32.0, 12.0, Theme::text2());
+                    y += 56.0;
+                }
+                y += 4.0;
             }
             // how much drama (Fabian 29.11.): Realistisch is the new default
-            let y = r.y + 100.0 + crate::game::FEATURES.len() as f32 * 56.0 + 8.0;
+            let y = y + 8.0;
             ui.text_semi(t("ui.drama.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.text(t("ui.drama.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
             if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.drama.0"), t("ui.drama.1"), t("ui.drama.2")], c.drama.min(2) as usize) { c.drama = k as u8; }

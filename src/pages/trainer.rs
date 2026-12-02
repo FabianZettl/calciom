@@ -31,7 +31,7 @@ pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let yy = r2.y + 50.0 + k as f32 * 60.0;
         let t = ui.fit(&c.inbox[i].title, 18.0, r2.w - 180.0);
         ui.text_semi(&t, r2.x + 14.0, yy + 20.0, 18.0, Theme::text());
-        if ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("es.eil.ansehen"), false) { v.sel_msg = Some(i); v.go(Page::Posteingang); }
+        if ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("es.eil.ansehen"), false) { v.sel_msg = Some(c.inbox[i].id); v.go(Page::Posteingang); }
     }
     // vacant posts: apply in four steps (laufbahn.toml [bewerbung])
     let vy = r2.y + r2.h * 0.5;

@@ -40,7 +40,7 @@ impl Nw { pub fn wachstum(&self) -> f32 { if self.faktor > 0.0 { self.faktor } e
 
 impl Career {
     /// Our players at other clubs on loan.
-    fn verliehene(&self) -> Vec<usize> {
+    pub(crate) fn verliehene(&self) -> Vec<usize> {
         (0..self.world.players.len()).filter(|&p| { let pl = &self.world.players[p]; pl.leihe.as_ref().is_some_and(|l| l.von == self.own) && pl.team >= 0 && pl.team != self.own as i32 }).collect()
     }
     /// The situation that makes a leap (art 1) or a standstill (art 2) likelier for him, None for plain chance.

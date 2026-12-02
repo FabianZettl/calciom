@@ -122,7 +122,7 @@ fn gruppen_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text(t("ui.kabine.landsleute"), l.x + 16.0, y, 13.0, Theme::gedaempft());
     y += 26.0;
     for (n, leute) in gruppen.iter().take(5) {
-        reihe(ui, v, y, &crate::nationen::name(&c.world, *n), leute, Theme::text());
+        reihe(ui, v, y, &crate::nationen::name_anzeige(&c.world, *n), leute, Theme::text());
         y += 42.0;
     }
     // the closest pairs and the tensions

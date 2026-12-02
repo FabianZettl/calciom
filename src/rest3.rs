@@ -264,7 +264,7 @@ impl Career {
     /// Recruit a talent (from network 35): 28 days, at most 2 at once; chance 0.25 + 0.45·network + 0.15·contact + 0.2·(own − their reputation).
     pub fn anwerben(&mut self, t: &Talent) -> Result<(), String> {
         let netz = self.mgr.netz.iter().find(|r| r.0 == t.land).map(|r| r.1).unwrap_or(0.0);
-        if netz < Self::j("netz.anwerben_ab") { return Err(crate::tf!("ui.rest3.das_netz_in_ist_noch", t.land, format!("{:.0}", Self::j("netz.anwerben_ab")))); }
+        if netz < Self::j("netz.anwerben_ab") { return Err(crate::tf!("ui.rest3.das_netz_in_ist_noch", crate::nationen::anzeige(&t.land), format!("{:.0}", Self::j("netz.anwerben_ab")))); }
         if self.mgr.anwerbung.len() as f32 >= Self::j("anwerbung.gleichzeitig") { return Err(crate::inhalt::t("ui.rest3.es_laufen_schon_zwei_anwerbungen").into()); }
         if self.mgr.anwerbung.iter().any(|a| a.0 == t.key) { return Err(crate::inhalt::t("ui.rest3.laeuft_schon").into()); }
         let abs = self.abs();
@@ -299,7 +299,7 @@ impl Career {
                 let idx = self.world.players.len();
                 self.world.players.push(pl);
                 self.world.clubs[self.own].squad.push(idx);
-                self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.rest3.kommt_zu_uns", t.name), &crate::tf!("ui.rest3.jahre_wechselt_in_unsere_akademie", t.name, t.alter, t.land, money(ent)), Action::None);
+                self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.rest3.kommt_zu_uns", t.name), &crate::tf!("ui.rest3.jahre_wechselt_in_unsere_akademie", t.name, t.alter, crate::nationen::anzeige(&t.land), money(ent)), Action::None);
                 self.msg_sammeln("akademie_kommt", Some(idx), &t.name);
             } else {
                 self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.rest3.sagt_ab", t.name), crate::inhalt::t("ui.rest3.seine_familie_hat_sich_fuer"), Action::None);

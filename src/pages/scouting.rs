@@ -210,7 +210,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         1 => t("ui.auftrag.satz.gebiet").to_string(),
         _ => crate::tf!("ui.auftrag.satz.ersatz", sq.get(fm.spieler % sq.len().max(1)).map(|&p| c.world.players[p].name.clone()).unwrap_or_default()),
     };
-    let wo = match fm.weite { 1 => weite_wo.clone(), 2 => t(&format!("ui.kontinent.{weite_wo}")).to_string(), 3 => t("ui.auftrag.welt").to_string(), _ => c.world.leagues[lg].name.clone() };
+    let wo = match fm.weite { 1 => crate::nationen::anzeige(&weite_wo), 2 => t(&format!("ui.kontinent.{weite_wo}")).to_string(), 3 => t("ui.auftrag.welt").to_string(), _ => c.world.leagues[lg].name.clone() };
     let satz = crate::tf!("ui.auftrag.satz", scout_name.clone(), was, fm.alter.0, fm.alter.1, wo, if fm.lang { 28 } else { 14 });
     let n = ui.text_passend(&satz, l.x + 14.0, y + 14.0, 14.0, l.w - 28.0, 3, Theme::akzent());
     y += 10.0 + 19.0 * n as f32;
@@ -317,10 +317,10 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(crate::inhalt::t("ui.wort.gross_position"), r.x + 300.0, r.y + 92.0, 14.0, Theme::text2());
             if let Some(p) = ui.segment(Rect::new(r.x + 300.0, r.y + 102.0, 250.0, 32.0), &[crate::inhalt::t("suche.gruppe.alle"), crate::inhalt::t("ui.wort.gross_tw"), crate::inhalt::t("ui.wort.gross_abw"), crate::inhalt::t("ui.wort.gross_mit"), crate::inhalt::t("ui.wort.gross_ang")], sc.pos as usize) { c.scouts[s].pos = p as u8; }
             ui.text_semi(crate::inhalt::t("ui.wort.gross_alter"), r.x + 562.0, r.y + 92.0, 14.0, Theme::text2());
-            let am = sc.p.as_ref().map(|p| crate::scouting::ALTER_MAX.iter().position(|&a| a == p.alter_max).unwrap_or(0)).unwrap_or(0);
-            if let Some(k) = ui.segment(Rect::new(r.x + 562.0, r.y + 102.0, 220.0, 32.0), &[crate::inhalt::t("ui.wort.alle"), crate::inhalt::t("ui.pages.bis_21"), crate::inhalt::t("ui.pages.bis_25"), crate::inhalt::t("ui.pages.bis_29")], am) { if let Some(p) = c.scouts[s].p.as_mut() { p.alter_max = crate::scouting::ALTER_MAX[k]; } }
-            ui.text_semi(crate::inhalt::t("ui.wort.gross_auftrag"), r.x + 796.0, r.y + 92.0, 14.0, Theme::text2());
-            if let Some(k) = ui.segment(Rect::new(r.x + 796.0, r.y + 102.0, 250.0, 32.0), &[crate::inhalt::t("ui.pages.1_wo"), crate::inhalt::t("ui.pages.2_wo"), crate::inhalt::t("ui.pages.3_wo"), crate::inhalt::t("ui.pages.4_wo")], 9) { let am = sc.p.as_ref().map(|p| p.alter_max).unwrap_or(99); match c.auftrag(s, crate::scouting::DAUER[k], am) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.auftrag_erteilt"), true), Err(e) => v.toast(&e, false) } }
+            let am = sc.p.as_ref().map(|p| crate::scouting::ALTER.iter().position(|&a| a == (p.alter_min, p.alter_max)).unwrap_or(0)).unwrap_or(0);
+            if let Some(k) = ui.segment(Rect::new(r.x + 562.0, r.y + 102.0, 260.0, 32.0), &[crate::inhalt::t("ui.wort.alle"), crate::inhalt::t("ui.pages.alter_16_21"), crate::inhalt::t("ui.pages.alter_22_25"), crate::inhalt::t("ui.pages.alter_26_29")], am) { if let Some(p) = c.scouts[s].p.as_mut() { (p.alter_min, p.alter_max) = crate::scouting::ALTER[k]; } }
+            ui.text_semi(crate::inhalt::t("ui.wort.gross_auftrag"), r.x + 836.0, r.y + 92.0, 14.0, Theme::text2());
+            if let Some(k) = ui.segment(Rect::new(r.x + 836.0, r.y + 102.0, 250.0, 32.0), &[crate::inhalt::t("ui.pages.1_wo"), crate::inhalt::t("ui.pages.2_wo"), crate::inhalt::t("ui.pages.3_wo"), crate::inhalt::t("ui.pages.4_wo")], 9) { let (amin, am) = sc.p.as_ref().map(|p| (p.alter_min, p.alter_max)).unwrap_or((0, 99)); match c.auftrag(s, crate::scouting::DAUER[k], amin, am) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.auftrag_erteilt"), true), Err(e) => v.toast(&e, false) } }
             let w = sc.watch.map(|p| crate::tf!("ui.pages.beobachtet", c.world.players[p].name, format!("{:.0}", c.world.players[p].know * 100.0))).unwrap_or(crate::inhalt::t("ui.pages.beobachtet_niemanden_im_transfermarkt_wa").into());
             ui.text(&ui.fit(&w, 15.0, 300.0), r.x + r.w - 330.0, r.y + 58.0, 15.0, Theme::text2());
             if ui.button(Rect::new(r.x + r.w - 124.0, r.y + 66.0, 108.0, 28.0), crate::inhalt::t("aka.entlassen.ja"), false) { c.scout_entlassen(s); v.toast(crate::inhalt::t("ui.pages.scout_entlassen"), true); break; }

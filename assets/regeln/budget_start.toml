@@ -26,9 +26,36 @@ umsatz = [1_000_000, 30_000_000]
 tv_europa = 0.0
 klassen = [0.0, 1.0]
 
+[liga_staerke]
+# Umsatz nach Ligastärke: e^(-(Stärke der stärksten ersten Liga - Stärke der eigenen - frei) / teiler), höchstens 1, mal [land].
+# Stärke = Mittel der Vereine (League.level); tiefere Ligen zählen mit der ersten Liga ihres Landes.
+frei = 4.5                         # bis zu diesem Abstand gibt es keinen Abschlag (England bis Frankreich)
+teiler = 4.0
+untergrenze = 0.01
+echt_laender = ["England", "Spanien", "Italien", "Deutschland", "Frankreich", "Portugal"] # nur dort gilt [umsatz_echt]
+
 [land]
-# Faktor je Liga-Name (Teilwort, klein geschrieben); nicht genannte Ligen: 1.0
-# beispiel = 1.1
+# Feinkorrektur je Land (Kader stärker als das Geld der Liga); nicht genannte Länder: 1.0. Grob nach Umsätzen 2024/25.
+Portugal = 0.6
+Belgien = 0.6
+"Türkei" = 0.75
+Griechenland = 0.4
+Russland = 0.7
+Tschechien = 0.4
+Kroatien = 0.6
+Polen = 0.5
+Norwegen = 0.6
+Brasilien = 0.3
+Argentinien = 0.4
+Mexiko = 0.5
+Kolumbien = 0.15
+Chile = 0.2
+Ecuador = 0.15
+Paraguay = 0.15
+Uruguay = 0.3
+Peru = 0.3
+USA = 0.5
+Japan = 0.4
 
 [budget]
 gehaltsanteil = 0.62               # Gehaltsbudget (Obergrenze) als Anteil am Umsatz

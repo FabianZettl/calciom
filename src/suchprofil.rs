@@ -71,7 +71,7 @@ impl Career {
     pub fn profil_beauftragen(&mut self, k: &Suchprofil, dauer: u32) -> Result<String, String> {
         let abs = self.abs();
         let s = (0..self.scouts.len()).find(|&s| self.scouts[s].p.as_ref().map_or(true, |p| p.auftrag_bis <= abs)).ok_or_else(|| crate::inhalt::t("sup.kein_scout").to_string())?;
-        self.auftrag(s, dauer, if k.alter_max > 0 { k.alter_max } else { 99 })?;
+        self.auftrag(s, dauer, k.alter_min, if k.alter_max > 0 { k.alter_max } else { 99 })?;
         self.person(s).profil = Some(k.clone());
         Ok(crate::tf!("sup.ok.beauftragt", self.scouts[s].name.clone(), k.name.clone()))
     }

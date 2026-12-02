@@ -183,6 +183,10 @@ fn teamgespraech_karte(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, opp: 
 }
 
 pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    // a match left before its end (day went on elsewhere): its page and reader must not stand in for the next match
+    if v.mv.as_ref().is_some_and(|m| m.phase == 0) && v.mv_tag != c.abs() && !v.fl27_vorschau {
+        v.mv = None; v.fl27 = None; v.fl27_live = None; v.fl27_ko = None; v.fl27_abgebrochen = None; v.fl27_neustart_frage = false;
+    }
     if v.fl27.is_none() && !v.fl27_vorschau { v.fl27_ansicht = None; v.fl27_seq = None; v.fl27_einblendung = None; }
     if let Some(wo) = spieltag_wo(c) { seite_an(&mut wo_look(c, wo)); }
     if v.mv.is_none() {
@@ -196,6 +200,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
         // preview of the FL27 kick-off part with the direct start (screenshots, Fabian 26.11.)
         let anpfiff = std::env::var("CALCIOM_ANPFIFF").is_ok();
         if anpfiff { (c.fl27_erlaubt, c.fl27_bestaetigt, c.direktstart) = (true, true, true); }
+        v.mv_tag = c.abs();
         v.mv = Some(MatchView { res: MatchResult { h: f.h, a: f.a, ..Default::default() }, minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: (0, 0), manual_open: anpfiff, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: std::env::var("CALCIOM_VORLAUF").ok().and_then(|x| x.parse().ok()).unwrap_or(0), eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None });
     }
     let mut mv = v.mv.take().unwrap();
@@ -331,7 +336,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     c.fl27_trotzdem = false;
                     v.fl27_neustart_frage = r.is_err() && c.fl27_neustart;
                     match r {
-                        Ok(()) => { if let Some(w) = c.stadion_warnung() { v.fl27_log.push(w.clone()); v.toast(&w, false); } let tf = c.fl27_team_fn(); v.fl27 = Some(crate::fl27::beobachten(tf)); v.fl27_live = None; v.fl27_status = crate::inhalt::t("ui.pages.warte_auf_fl27").into(); v.fl27_t0 = get_time() as f32; ui.play(crate::id("bestaetigt")); }
+                        Ok(()) => { if let Some(w) = c.stadion_warnung() { v.fl27_log.push(w.clone()); v.toast(&w, false); } let tf = c.fl27_team_fn(); v.fl27 = Some(crate::fl27::beobachten(tf, c.fl27_offen)); v.fl27_live = None; v.fl27_status = crate::inhalt::t("ui.pages.warte_auf_fl27").into(); v.fl27_t0 = get_time() as f32; ui.play(crate::id("bestaetigt")); }
                         Err(e) => { v.fl27_log.push(e.clone()); v.toast(&e, false); ui.play(crate::id("fehler")); }
                     }
                 }
@@ -445,6 +450,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let aus_fl27 = matches!(p, KoOffen::Doc(_));
                 // the other matches as they were shown, booked before ours like at a simulated match
                 if c.vorab.as_ref().is_some_and(|x| x.0 == c.abs()) { let v = c.parallel_spielen(); if !v.is_empty() { mv.parallel = v; } }
+                let wo = c.today_match().map(|t| t.0);
                 let r = match p {
                     KoOffen::Doc(d) => c.apply_fl27(&d, vorgabe),
                     KoOffen::Hand(res) => { c.world.ko_vorgabe = vorgabe; c.apply_own_match(res); c.world.ko_vorgabe = None; Ok(crate::inhalt::t("ui.pages.ergebnis_uebernommen").to_string()) }
@@ -456,6 +462,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                         if let Some(r) = &c.last_result { v.fl27_uebernommen = Some(format!("{} {}:{} {}", c.world.clubs[r.h].name, r.hg, r.ag, c.world.clubs[r.a].name)); }
                         // optional: end FL27 30 s after the final whistle, the protocol is saved by now
                         if aus_fl27 && c.fl27_auto_ende && !c.direktstart { v.fl27_auto_t = Some(get_time() as f32 + 30.0); }
+                        if let (true, Some(wo)) = (aus_fl27, wo) { crate::tv::abpfiff(c, wo); }
                         mv.res = c.last_result.clone().unwrap_or_default();
                         mv.phase = 2;
                         mv.ended_at = get_time() as f32;
@@ -848,6 +855,14 @@ fn match_report(ui: &mut Ui, c: &Career, res: &MatchResult, r: Rect) {
     let goals: Vec<String> = res.events.iter().filter(|e| e.kind <= 1).map(|e| format!("{}' {}{}", e.min, c.world.players[e.pid].name, if e.kind == 1 { crate::inhalt::t("ui.pages.et") } else { "" })).collect();
     ui.text(&crate::tf!("ui.pages.tore", if goals.is_empty() { crate::inhalt::t("ui.wort.keine").into() } else { goals.join(", ") }), r.x + 16.0, y + 6.0, 15.0, Theme::text2());
     y += 30.0;
+    // the standout players as cards in the competition's look, the same as on the TV picture (herausragend.rs)
+    let karten = if c.feature("herausragend") { crate::herausragend::auswahl(&crate::herausragend::aus_ergebnis(res)) } else { vec![] }; // roh
+    if !karten.is_empty() {
+        let wo = spieltag_wo(c).unwrap_or(crate::game::Wo::Liga(c.league()));
+        let (lk, kw) = (wo_look(c, wo), (r.w - 32.0 - 20.0) / 3.0);
+        for (i, k) in karten.iter().enumerate() { crate::tv::karte(ui, c, &lk, c.comp_cid(wo), r.x + 16.0 + i as f32 * (kw + 10.0), y, kw, [res.h, res.a][k.seite as usize], k); }
+        y += crate::tv::KARTE + 12.0;
+    }
     ui.text_semi(crate::inhalt::t("bericht.noten"), r.x + 16.0, y + 8.0, 16.0, Theme::text());
     let col_w = r.w / 2.0 - 20.0;
     for (k, side) in [res.h, res.a].iter().enumerate() {

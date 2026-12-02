@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.33" }
+local m = { version = "1.35" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -32,11 +32,6 @@ local function datei_da(p)
 end
 -- Schnellstart: naechstes Spiel aus direktmatch.txt (von CalcioM nach dem Abpfiff geschrieben), nur Speicher-Schreiben
 function naechstes_spiel()
-    -- Schnellstart: neue Werte/Aufstellungen von CalcioM laden wie F7 im LivePatch-Overlay (falls das Modul das anbietet)
-    if type(pesm_livepatch_laden) == "function" then
-        local ok, e = pcall(pesm_livepatch_laden)
-        log("pesm_direktmatch: SCHNELLSTART LivePatch geladen " .. (ok and "ok" or tostring(e)))
-    end
     local p = ctx_root .. "flw\\direktmatch.txt"
     local heim, gast, kh, kg, minuten = lese_teams(p)
     if not heim then
@@ -61,6 +56,12 @@ local function flow_key(ctx, filename)
     -- spaeter, kurz bevor der Spieler die Seite bestaetigt); die Team-Hoehlen dieses Zustands laufen danach
     if MENUE and MENUE.cave and MENUE.seitenwahl > 1 and bereich == "Exhibition" and name == "ExhibiChangeCompeDesignKind" then
         naechstes_spiel()
+        -- neue Werte/Aufstellungen laden wie F7 im LivePatch-Overlay; ueber ctx (das teilen alle Module sicher) und
+        -- nach den Teams, ohne pcall (gibt es in Siders Lua nicht): ein Fehler darin liess sonst das alte Spiel stehen
+        if type(ctx.pesm_livepatch_laden) == "function" then
+            ctx.pesm_livepatch_laden()
+            log("pesm_direktmatch: SCHNELLSTART LivePatch geladen")
+        end
     end
     -- edit=0 (CalcioM 26.11.): ohne die Edit-Daten (EDIT00000000) starten, sie ueberschrieben die Karriere-Datenbank.
     -- Nach dem Installationsschritt direkt weiter, an Edit/Load/EditDataLoadProcess vorbei.
@@ -69,7 +70,7 @@ local function flow_key(ctx, filename)
         return "pesm_flow_Ohne_ProcInstall"
     end
     if MENUE and REGELN.schnell == 1 and flow_dir and ((bereich == "Exhibition" and name == "ExhibiFlowEnd") or
-            (bereich == "Match" and name == "MatchEnd")) then
+            (bereich == "Match" and (name == "MatchEnd" or name == "MatchDiscontinue"))) and datei_da(flow_dir .. "Schnell\\" .. name .. ".json") then
         log("pesm_direktmatch: SCHNELLSTART nach dem Spiel zurueck in die Seitenwahl (" .. name .. ")")
         return "pesm_flow_Schnell_" .. name
     end
@@ -233,6 +234,13 @@ local function regel_code(mit_sk)
     -- 1.33: Auswechslungen aus CalcioMs Ligaregeln (Siders MATCH_INFO: +0x31 num_subs, +0x32 num_subs_et)
     if REGELN.ws then c = c .. "\xc6\x80" .. d(0x35960 + 0x31) .. b1(REGELN.ws) end
     if REGELN.wv then c = c .. "\xc6\x80" .. d(0x35960 + 0x32) .. b1(REGELN.wv) end
+    -- 1.35 (Community 02.12.): Hin- und Rueckspiel. Die Spielregel des Spiels selbst: S+0x15 Hinspieltore des HEUTIGEN
+    -- Gastes, S+0x16 des heutigen Gastgebers, S+0x2d/+0x2e Auswaertstorregel (aus). Damit gibt es Verlaengerung und
+    -- Elfmeter nur bei Gleichstand im Gesamtergebnis. Immer geschrieben (S wird zwischen Spielen nicht geleert):
+    -- ohne lh/la 0:0. Idee nach BlankState222s two_legs, neu geschrieben.
+    c = c .. "\xc6\x80" .. d(0x35960 + 0x15) .. b1((REGELN.la or 0) % 100)
+          .. "\xc6\x80" .. d(0x35960 + 0x16) .. b1((REGELN.lh or 0) % 100)
+          .. "\xc6\x80" .. d(0x35960 + 0x2d) .. b1(0) .. "\xc6\x80" .. d(0x35960 + 0x2e) .. b1(0)
     -- Schwierigkeit der CPU (S+0x18, u32; 0 Anfaenger ... 6 Legende), CalcioM 26.11.
     if mit_sk and REGELN.sk then c = c .. "\xc7\x80" .. d(0x35960 + 0x18) .. d(REGELN.sk) end
     return c

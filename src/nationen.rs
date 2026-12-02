@@ -21,7 +21,15 @@ pub fn name_anzeige(w: &World, n: u16) -> String { anzeige(&name(w, n)) }
 /// (assets/geo/laender.json) plus the home nations; unknown names stay as they are.
 pub fn anzeige(de: &str) -> String {
     if crate::inhalt::sprache() == crate::inhalt::Sprache::De { return de.to_string(); }
-    englisch(de)
+    let fest = || FEST.iter().find(|(_, k)| crate::inhalt::t_in(crate::inhalt::Sprache::De, k) == de).map(|(_, k)| crate::inhalt::t(k).to_string());
+    (crate::inhalt::sprache() != crate::inhalt::Sprache::En).then(fest).flatten().unwrap_or_else(|| englisch(de))
+}
+/// The countries of the fixed league keys: key part and text.
+pub const FEST: [(&str, &str); 16] = [(crate::id("CHILE"), "ui.world.chile"), (crate::id("CHINA"), "ui.world.china"), (crate::id("GERMANY"), "md.pool.land.DE"), (crate::id("SPAIN"), "md.pool.land.ES"), (crate::id("ITALY"), "md.pool.land.IT"), (crate::id("FRANCE"), "md.pool.land.FR"), (crate::id("NETHERLANDS"), "md.pool.land.NL"), (crate::id("PORTUGAL"), "md.pool.land.PT"), (crate::id("BELGIUM"), "md.pool.land.BE"), (crate::id("BRAZIL"), "md.pool.land.BR"), (crate::id("ARGENTINA"), "md.pool.land.AR"), (crate::id("JAPAN"), "md.pool.land.JP"), (crate::id("GREECE"), "ui.world.griechenland"), (crate::id("RUSSIA"), "ui.world.russland"), (crate::id("DENMARK"), "ui.world.daenemark"), (crate::id("COLOMBIA"), "ui.world.kolumbien")];
+/// The German name, the key of all country lists (saves from before kept the fixed countries in the interface language).
+pub fn schluessel(land: &str) -> &str {
+    use crate::inhalt::{t_in, Sprache::*};
+    FEST.iter().find(|(_, k)| [En, Es, Fr, It].into_iter().any(|s| t_in(s, k) == land)).map_or(land, |(_, k)| t_in(De, k))
 }
 /// The English name of a country (for picture searches, whatever the interface language).
 pub fn englisch(de: &str) -> String {
@@ -77,6 +85,29 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn schluessel_bleibt_deutsch() {
+        assert_eq!((schluessel("Germany"), schluessel("Alemania"), schluessel("Deutschland"), schluessel("Norwegen")), ("Deutschland", "Deutschland", "Deutschland", "Norwegen"));
+        assert_eq!(crate::world::fest_land("GERMANY_D1_LEAGUE").as_deref(), Some("Deutschland"));
+        assert_eq!((englisch("Schottland"), englisch("Deutschland")), ("Scotland".into(), "Germany".into()));
+    }
+
+    /// Countries of a real world without an English name: CALCIOM_WELT=<pesdb folder> … ohne_englisch -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn ohne_englisch() {
+        let Ok(d) = std::env::var("CALCIOM_WELT") else { return };
+        crate::inhalt::sprache_setzen(crate::inhalt::Sprache::En); // the world built in the English interface keeps the German keys
+        let w = World::from_pesdb(std::path::Path::new(&d), 7).unwrap();
+        assert!(w.leagues.iter().all(|l| schluessel(&l.land) == l.land) && w.leagues.iter().any(|l| l.land == "Deutschland"));
+        eprintln!("{:?}", w.leagues.iter().filter(|l| l.key.contains("_D1_")).map(|l| (&l.land, &l.name, anzeige(&l.land))).collect::<Vec<_>>());
+        let v: serde_json::Value = serde_json::from_str(include_str!("../assets/regeln/nationen.json")).unwrap();
+        let mut l: Vec<String> = w.leagues.iter().map(|l| l.land.clone()).chain(w.cups.iter().map(|c| c.country.clone())).chain(v.as_object().unwrap().values().filter_map(|x| x.as_str().map(str::to_string))).collect();
+        l.sort();
+        l.dedup();
+        eprintln!("{} countries, same in English: {:?}", l.len(), l.iter().filter(|x| englisch(x) == **x).collect::<Vec<_>>());
+    }
 
     #[test]
     fn nationalitaet_aus_player_bin() {

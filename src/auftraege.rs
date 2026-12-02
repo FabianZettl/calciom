@@ -62,15 +62,16 @@ impl Career {
     pub fn gehalt_frei(&self) -> f64 {
         (self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) + self.gehalt_plus - self.world.wage_bill(self.own)).max(0.0)
     }
-    /// Free transfer budget: the budget minus the fees of running negotiations.
+    /// Free transfer budget: the budget minus the fees agreed or on offer in our running purchases. A finished deal is
+    /// paid from the budget already, a failed one costs nothing and a sale brings money in (Fabian 1.12.: "over budget" everywhere).
     pub fn transfer_frei(&self) -> f64 {
-        (self.transfer_budget - self.negs.iter().map(|n| n.fee).sum::<f64>()).max(0.0)
+        (self.transfer_budget - self.negs.iter().filter(|n| !n.verkauf && !n.renew && (n.stage == 1 || n.stage == 0 && (n.liegt_bis > 0 || n.state == NegState::Waiting))).map(|n| n.fee).sum::<f64>()).max(0.0)
     }
     /// Konzept 3.3: can we do it? None if yes, else the reason's text key. `knapp`: up to 15 % over budget counts.
     pub fn machbar(&self, p: usize, knapp: bool) -> Option<&'static str> {
         let pl = &self.world.players[p];
         let rand = if knapp { 1.0 + a("knapp_drueber") as f64 } else { 1.0 };
-        if pl.team >= 0 && self.ask_price(p) * (1.0 + self.preis_spanne(p) as f64) > self.transfer_frei() * rand { return Some("ui.auftrag.grund.budget"); }
+        if pl.team >= 0 && self.ask_price(p) > self.transfer_frei() * rand { return Some("ui.auftrag.grund.budget"); }
         let wunsch = crate::verhandlung::wunschgehalt(pl, self.world.leagues[self.league()].level, 2);
         if wunsch > self.gehalt_frei() * rand { return Some("ui.auftrag.grund.gehalt"); }
         // would he come? our reputation against his (players' reputation like the base knowledge)
@@ -439,6 +440,25 @@ mod tests {
         assert!(c.auftrag_ligen(&welt).len() >= c.auftrag_ligen(&im_land).len());
         // a tiny budget leaves no proposal over it
         c.transfer_budget = 1.0;
-        assert!(c.world.players.iter().enumerate().filter(|(_, p)| p.team >= 0 && p.team != c.own as i32 && p.youth == 0).take(400).all(|(p, _)| c.machbar(p, false).is_some() || c.world.players[p].team < 0 || c.ask_price(p) * (1.0 + c.preis_spanne(p) as f64) <= 1.0));
+        assert!(c.world.players.iter().enumerate().filter(|(_, p)| p.team >= 0 && p.team != c.own as i32 && p.youth == 0).take(400).all(|(p, _)| c.machbar(p, false).is_some() || c.world.players[p].team < 0 || c.ask_price(p) <= 1.0));
+    }
+
+    /// Fabian 1.12.: "over budget" showed everywhere although the budget was there.
+    #[test]
+    fn ueber_budget_nur_wenn_es_stimmt() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = (0..c.world.players.len()).find(|&p| c.world.players[p].team > 0 && c.world.players[p].youth == 0 && c.can_open(p).is_ok()).unwrap();
+        c.transfer_budget = c.ask_price(p) * 1.05;
+        let i = c.neg_anlegen(p);
+        let budget = c.transfer_budget;
+        let mut frei = |stage: u8, state: NegState, verkauf: bool| { let n = &mut c.negs[i]; n.fee = 5e5; n.stage = stage; n.state = state; n.verkauf = verkauf; budget - c.transfer_frei() };
+        assert_eq!(frei(2, NegState::Accepted, false), 0.0, "a done deal is paid already");
+        assert_eq!(frei(2, NegState::Rejected, false), 0.0);
+        assert_eq!(frei(1, NegState::Counter, true), 0.0, "a sale costs nothing");
+        assert_eq!(frei(0, NegState::Waiting, false), 5e5f64.min(budget), "an offer on the table is spoken for");
+        c.negs.clear();
+        assert_ne!(c.machbar(p, false), Some("ui.auftrag.grund.budget"));
+        c.transfer_budget = c.ask_price(p) * 0.9;
+        assert_eq!(c.machbar(p, false), Some("ui.auftrag.grund.budget"));
     }
 }

@@ -151,7 +151,7 @@ impl Career {
             let land = if spieler { self.world.players[p].nat } else { self.world.land_nat(self.world.clubs[p].league) };
             let club = if spieler { self.world.players[p].team.max(0) as usize } else { p };
             let grund = if land == x.nat { "heimat" } else if self.world.titles.iter().any(|t| t.club == club && t.season + 1 >= season) { "titel" } else if spieler && self.turnier_glanz(p) > 0.0 { "turnier" } else if spieler && crate::kimarkt::gruppe(&self.world.players[p].pos) >= 4 { "tore" } else { "zahlen" }; // roh
-            let wer = crate::tf!(&format!("ui.preis.waehler.{}", x.gruppe), crate::nationen::name(&self.world, x.nat));
+            let wer = crate::tf!(&format!("ui.preis.waehler.{}", x.gruppe), crate::nationen::name_anzeige(&self.world, x.nat));
             let _ = k;
             v.push((wer, p, grund));
         }

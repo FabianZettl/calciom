@@ -1,5 +1,12 @@
 {
+ "menu.portal.titel": "Portal de fichajes",
+ "menu.portal.reiter.0": "Valores de mercado",
+ "menu.portal.reiter.1": "Valor de las plantillas",
+ "menu.portal.reiter.2": "Rumores",
+ "menu.marken.titel": "Medios y marcas",
  "menu.marken.reiter.0": "Patrocinadores",
+ "menu.marken.reiter.1": "Derechos de televisión",
+ "menu.marken.reiter.2": "Marcas de medios",
  "mk.portal.unter": "Valores de mercado, traspasos y rumores de tu mundo de juego",
  "mk.portal.leer": "El portal se llena en cuanto hay una carrera FL-World en marcha.",
  "mk.portal.rangliste": "Jugadores más valiosos",

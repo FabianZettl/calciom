@@ -150,9 +150,12 @@ sperre_tage = 30              # dieselbe Bitte frühestens wieder nach so vielen
 # ---- Wirtschaft: Stellschrauben, Nachfrage und Fanaktionen (`wirtschaft.py`) ----
 [spielart]                         # Füllung des Stadions nach Spielart (Startwerte): Liga bleibt beim Modell unten
 pokal_frueh = 0.52
-topspiel = 0.92                    # Liga gegen einen Gegner ab `topspiel_ab_gegnerruf`: mindestens so voll
-topspiel_ab_gegnerruf = 0.8
+topspiel = 0.92                    # Topspiel: mindestens so voll
+topspiel_groesste = 4              # Liga: Topspiel gegen einen der so vielen größten Vereine der Liga (nach Ruf)
+topspiel_ab_gegnerruf = 0.8        # Europapokal: Topspiel gegen einen Gegner ab diesem Ruf
 europa_ko = 0.98
+derby = 0.96                       # Derby in Liga oder Pokal: mindestens so voll (ein Topspiel, etwas mehr)
+ausverkauft_ab = 0.98              # ab dieser Füllung heißt es „ausverkauft“ (der Rest ist Pufferzone und Gästeblock)
 finale = 1.0
 
 [wirtschaft]
@@ -162,6 +165,9 @@ form = [0.92, 1.08]                # bei 0 und 15 Punkten aus den letzten fünf 
 wetter = [0.82, 0.93, 1.0, 1.05]   # Regen oder Schnee, Wind, Wolken, Sonne
 wetter_winter = [0.35, 0.35, 0.25, 0.05]
 wetter_sommer = [0.10, 0.20, 0.40, 0.30]
+tabelle = 0.08                     # Nachfrage +8 % im Titel- oder Abstiegskampf am Saisonende (wächst mit dem Spieltag)
+tabelle_plaetze = 4                # so viele Plätze von oben und unten zählen als Kampf um etwas
+unter_der_woche = 0.94             # Liga und Pokal Montag bis Donnerstag (Europapokal und Finale nicht; Europa-Ligaphase zählt wie Liga ohne Abzug)
 steh_preis = 0.5                   # Stehplatz im Verhältnis zum Sitzplatz
 steh_nachfrage = 1.1               # Stehplätze sind bei Stammfans beliebter
 vip_preis = 6.0

@@ -139,7 +139,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     if let Some(i) = ui.segment(Rect::new(l.x + 8.0, l.y + 44.0, l.w - 16.0, 28.0), &vt, v.nt_verband) { v.nt_verband = i; v.nt_scroll = 0; }
     if let Some(i) = ui.segment(Rect::new(l.x + 8.0, l.y + 78.0, l.w - 16.0, 28.0), &[t("ui.nt.sort_staerke"), t("ui.nt.sort_name")], v.nt_sort) { v.nt_sort = i; }
     if v.nt_verband > 0 { nats.retain(|&n| crate::nationalteams::verband(n) == VERBAENDE[v.nt_verband - 1]); }
-    if v.nt_sort == 1 { nats.sort_by_key(|&n| crate::nationen::name(&c.world, n)); }
+    if v.nt_sort == 1 { nats.sort_by_cached_key(|&n| crate::nationen::name_anzeige(&c.world, n)); }
     let l = Rect::new(l.x, l.y + 68.0, l.w, l.h - 68.0);
     if nats.is_empty() { ui.paragraph(t("ui.nt.noch_keine"), l.x + 14.0, l.y + 60.0, 14.0, l.w - 28.0, Theme::text2()); return; }
     if nats.is_empty() { return; }
@@ -255,7 +255,7 @@ fn nl_seite(ui: &mut Ui, v: &mut View, c: &mut Career, top: f32) {
         for (i, row) in tab.iter().enumerate() {
             let y = gr.y + 64.0 + i as f32 * 24.0;
             if eigene.contains(&row.0) { rrect(gr.x + 8.0, y - 17.0, gr.w * 0.55, 22.0, 5.0, alpha(Theme::akzent(), 0.16)); }
-            ui.text(&format!("{}. {}", i + 1, crate::nationen::name(&c.world, row.0)), gr.x + 16.0, y, 14.0, Theme::text());
+            ui.text(&format!("{}. {}", i + 1, crate::nationen::name_anzeige(&c.world, row.0)), gr.x + 16.0, y, 14.0, Theme::text());
             ui.text_right(&format!("{}  {}:{}  {}", row.1, row.5, row.6, row.7), gr.x + gr.w * 0.55, y, 14.0, Theme::text2());
         }
         // the results, newest matchday first
@@ -263,7 +263,7 @@ fn nl_seite(ui: &mut Ui, v: &mut View, c: &mut Career, top: f32) {
         gespielt.sort_by_key(|x| std::cmp::Reverse(x.runde));
         for (i, x) in gespielt.iter().take(((gh - 70.0) / 20.0) as usize).enumerate() {
             let y = gr.y + 64.0 + i as f32 * 20.0;
-            let kurz = |n: u16| crate::nationen::name(&c.world, n).chars().take(12).collect::<String>();
+            let kurz = |n: u16| crate::nationen::name_anzeige(&c.world, n).chars().take(12).collect::<String>();
             ui.text(&ui.fit(&format!("{}. {} {}:{} {}", x.runde + 1, kurz(x.h), x.hg, x.ag, kurz(x.a)), 12.0, gr.w * 0.42), gr.x + gr.w * 0.57, y, 12.0, Theme::text2());
         }
     }

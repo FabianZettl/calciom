@@ -1,5 +1,12 @@
 {
+ "menu.portal.titel": "Portail des transferts",
+ "menu.portal.reiter.0": "Valeurs marchandes",
+ "menu.portal.reiter.1": "Valeurs des effectifs",
+ "menu.portal.reiter.2": "Rumeurs",
+ "menu.marken.titel": "Médias et marques",
  "menu.marken.reiter.0": "Sponsors",
+ "menu.marken.reiter.1": "Droits TV",
+ "menu.marken.reiter.2": "Marques médias",
  "mk.portal.unter": "Valeurs marchandes, transferts et rumeurs de votre monde de jeu",
  "mk.portal.leer": "Le portail se remplit dès qu'une carrière FL-World est lancée.",
  "mk.portal.rangliste": "Joueurs les plus chers",

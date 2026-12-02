@@ -11,7 +11,8 @@ pub fn gruppen_t() -> [&'static str; 5] { [crate::inhalt::t("gb2.sp.teil.tor"), 
 pub const TYPEN: [&str; 4] = [crate::id("vorsichtig"), crate::id("euphorisch"), crate::id("nuechtern"), crate::id("kritisch")];
 pub fn typ_wort_t() -> [&'static str; 4] { [crate::inhalt::t("ui.scouting.vorsichtig"), crate::inhalt::t("vw.wi.w.stim.4"), crate::inhalt::t("ui.scouting.nuechtern"), crate::inhalt::t("md.ui.journalist.stil.kritisch")] }
 pub const DAUER: [u32; 4] = [7, 14, 21, 28];
-pub const ALTER_MAX: [u8; 4] = [99, 21, 25, 29];
+/// Age bands of the scout card (min, max): all, young, prime, experienced.
+pub const ALTER: [(u8, u8); 4] = [(0, 99), (0, 21), (22, 25), (26, 29)];
 
 /// A scout as a person (scouting/scoutperson.py).
 #[derive(Serialize, Deserialize, Clone)]
@@ -25,6 +26,9 @@ pub struct Person {
     /// Running assignment: until abs day, max age of the search profile.
     pub auftrag_bis: u32,
     pub alter_max: u8,
+    /// Lower age limit of the assignment (0 = none).
+    #[serde(default)]
+    pub alter_min: u8,
     /// The search profile of the running assignment (suchprofil.rs).
     #[serde(default)]
     pub profil: Option<crate::suchprofil::Suchprofil>,
@@ -56,7 +60,7 @@ impl Career {
             let q = self.scouts[s].q as f32;
             let fs = [40.0 + q * 4.0, 38.0 + q * 4.0, 45.0 + q * 2.0, 40.0 + q * 3.0];
             let abs = self.abs();
-            self.scouts[s].p = Some(Person { f: fs, spezial: (s % 5) as u8, typ: 2, gehalt: gehalt(&fs), bis: abs + 2 * crate::date::SEASON_DAYS, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 });
+            self.scouts[s].p = Some(Person { f: fs, spezial: (s % 5) as u8, typ: 2, gehalt: gehalt(&fs), bis: abs + 2 * crate::date::SEASON_DAYS, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 });
         }
         self.scouts[s].p.as_mut().unwrap()
     }
@@ -73,7 +77,7 @@ impl Career {
             let basis = 35.0 + rep * 0.35;
             let fs = [0, 1, 2, 3].map(|k| (basis + z(&format!("f{k}")) * 30.0).clamp(20.0, 95.0).round());
             let name = format!("{} {}", vn[(z(crate::id("v")) * vn.len() as f32) as usize % vn.len()], nn[(z(crate::id("n")) * nn.len() as f32) as usize % nn.len()]);
-            (name, Person { f: fs, spezial: (z(crate::id("s")) * 5.0) as u8 % 5, typ: (z(crate::id("t")) * 4.0) as u8 % 4, gehalt: gehalt(&fs), bis: 0, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
+            (name, Person { f: fs, spezial: (z(crate::id("s")) * 5.0) as u8 % 5, typ: (z(crate::id("t")) * 4.0) as u8 % 4, gehalt: gehalt(&fs), bis: 0, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
         }).collect()
     }
     pub fn scout_einstellen(&mut self, i: usize) -> Result<(), String> {
@@ -98,13 +102,14 @@ impl Career {
     /// Start an assignment: region (league), position group, duration, max age; costs per week by knowledge of the region.
     /// Can we pay him? His club's asking price within the transfer budget (a free agent always).
     pub fn bezahlbar(&self, p: usize) -> bool { self.world.players[p].team < 0 || self.ask_price(p) <= self.transfer_budget.max(0.0) }
-    pub fn auftrag(&mut self, s: usize, dauer: u32, alter_max: u8) -> Result<(), String> {
+    pub fn auftrag(&mut self, s: usize, dauer: u32, alter_min: u8, alter_max: u8) -> Result<(), String> {
         let abs = self.abs();
         let laufend = self.scouts.iter().filter(|x| x.p.as_ref().map_or(false, |p| p.auftrag_bis > abs)).count();
         if laufend >= self.auftraege_max() { return Err(crate::tf!("ui.scouting.mehr_als_auftraege_gleichzeitig_erlaubt", self.auftraege_max())); }
         let p = self.person(s);
         p.auftrag_bis = abs + dauer;
         p.alter_max = alter_max;
+        p.alter_min = alter_min;
         self.erste_woche_schritt(3);
         Ok(())
     }
@@ -250,7 +255,7 @@ impl Career {
                 if t == self.own { continue; }
                 for &p in &self.world.clubs[t].squad {
                     let pl = &self.world.players[p];
-                    let ok = match pos { 1 => pl.pos == "GK", 2 => part_of(&pl.pos) == 1, 3 => part_of(&pl.pos) == 2, 4 => part_of(&pl.pos) == 3, _ => true } && pl.age <= pe.alter_max && (!aktiv || pe.profil.as_ref().map_or(true, |k| self.profil_passt(p, k, false)));
+                    let ok = match pos { 1 => pl.pos == "GK", 2 => part_of(&pl.pos) == 1, 3 => part_of(&pl.pos) == 2, 4 => part_of(&pl.pos) == 3, _ => true } && pl.age >= pe.alter_min && pl.age <= pe.alter_max && (!aktiv || pe.profil.as_ref().map_or(true, |k| self.profil_passt(p, k, false)));
                     if ok && pl.know < 0.95 { cands.push(p); }
                 }
             }
@@ -347,7 +352,7 @@ mod tests {
         assert!(b - a > y - x, "more knowledge, narrower range");
         assert!(c.bewerber().len() == 5);
         // colour of the scout: euphorisch +3, at most 40 % of the half span (scoutperson.py:26)
-        let pe = Person { f: [99.0, 50.0, 50.0, 50.0], spezial: 0, typ: 1, gehalt: 1.0, bis: 0, vertrauen: 50.0, auftrag_bis: 0, alter_max: 99, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 };
+        let pe = Person { f: [99.0, 50.0, 50.0, 50.0], spezial: 0, typ: 1, gehalt: 1.0, bis: 0, vertrauen: 50.0, auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 };
         c.scouts.push(Scout { name: "E".into(), q: 9, league: None, pos: 0, watch: None, seen: 0, p: Some(pe) });
         assert_eq!(c.scout_bias(10.0), 3.0);
         assert_eq!(c.scout_bias(5.0), 2.0);

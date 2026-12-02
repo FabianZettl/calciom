@@ -43,7 +43,10 @@ impl Career {
         let f = self.db_fingerabdruck();
         if f != self.db_abdruck { self.db_abdruck = f; self.db_unruhe = Some(jetzt); }
     }
-    /// After RUHE without a new change: write. Returns the text for the person when something was written.
+    /// RUHE has passed since the last change: a write is due (the caller runs it, db_tick or in the background).
+    pub fn db_faellig(&self, jetzt: Instant) -> bool { self.db_unruhe.is_some_and(|t| jetzt.duration_since(t) >= RUHE) }
+    /// After RUHE without a new change: write (tests; the window runs the write in the background). Returns the text for the person when something was written.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn db_tick(&mut self, jetzt: Instant) -> Option<Result<String, String>> {
         let t = self.db_unruhe?;
         if jetzt.duration_since(t) < RUHE { return None; }
@@ -64,7 +67,7 @@ impl Career {
         let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
         self.db_schreibvorgaenge += 1;
         let (n, dateien) = self.fl27_schreiben()?;
-        self.db_zeiten = format!("pesdb {:.0} ms, {} Dateien", ms(t0), dateien.len()); // roh
+        self.db_zeiten = format!("pesdb {:.0} ms [{}], {} Dateien", ms(t0), self.db_zeiten, dateien.len()); // roh
         if !dateien.is_empty() && !self.fl27_cpk.is_empty() {
             let t = std::time::Instant::now();
             crate::fl27::spiegeln(&self.karriere_dir(), &crate::fl27::sider(), &self.fl27_cpk, &dateien)?;

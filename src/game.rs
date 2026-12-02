@@ -184,6 +184,10 @@ pub struct Neg {
     /// Times the person asked for more time (at most 2, 2 days each).
     #[serde(default)]
     pub zeit: u8,
+    /// Talks about a loan (Fabian 1.12.): first the fee with the club, then the player himself. (months, 0 no clause 1 option
+    /// 2 obligation to buy, price of the clause).
+    #[serde(default)]
+    pub leihe: Option<(u32, u8, f64)>,
     /// The talk as a chat (Fabian 23.11.): (0 we, 1 the other side, 2 a note), oldest first.
     #[serde(default)]
     pub verlauf: Vec<(u8, String)>,
@@ -285,7 +289,16 @@ pub fn tone_effect(t: u8) -> (f32, f32, f32, f32) {
 
 /// The switchable features (Einstellungen › Features): id and text key; off means no messages, popups or effects.
 fn tempo_standard() -> u8 { 1 }
-pub const FEATURES: [&str; 25] = ["privat", "sponsoren", "medien", "feiern", "skilltree", "gespraeche", "manager", "gegnertaktik", "gedaechtnis", "parallel", "tormeldungen", "gleichstand", "berater", "kaufoption", "wechselwunsch", "touren", "nachwuchs", "leihen", "ffp", "gehaltsgrenzen", "tv_platz", "vorstandsziele", "fanerwartung", "entlassung", "tv"]; // roh
+pub const FEATURES: [&str; 27] = ["privat", "sponsoren", "medien", "feiern", "skilltree", "gespraeche", "manager", "gegnertaktik", "gedaechtnis", "parallel", "tormeldungen", "gleichstand", "berater", "kaufoption", "wechselwunsch", "touren", "nachwuchs", "leihen", "ffp", "gehaltsgrenzen", "tv_platz", "vorstandsziele", "fanerwartung", "entlassung", "tv", "herausragend", "zuschauer"]; // roh
+/// The same features in collapsible groups with one master switch each (Einstellungen › Features); every id in exactly one group.
+pub const FEATURE_GRUPPEN: [(&str, &[&str]); 6] = [ // roh
+    ("spiele", &["tv", "zuschauer", "parallel", "tormeldungen", "gegnertaktik", "gleichstand", "touren"]), // roh
+    ("kader", &["gespraeche", "wechselwunsch", "nachwuchs", "herausragend"]), // roh
+    ("transfers", &["berater", "kaufoption", "leihen"]), // roh
+    ("geld", &["ffp", "gehaltsgrenzen", "tv_platz", "sponsoren"]), // roh
+    ("verein", &["vorstandsziele", "fanerwartung", "entlassung", "manager", "skilltree", "gedaechtnis"]), // roh
+    ("extras", &["privat", "medien", "feiern"]), // roh
+];
 impl Career {
     pub fn feature(&self, f: &str) -> bool { !self.aus.iter().any(|a| a == f) }
 }
@@ -645,6 +658,9 @@ pub struct Career {
     /// AI market (kimarkt.rs): status and reason of the players of the detailed AI clubs, reviewed weekly.
     #[serde(default)]
     pub marktstatus: Vec<crate::kimarkt::MarktStatus>,
+    /// Who left a transfer or loan list in the last weeks, and why (transferliste.rs).
+    #[serde(default)]
+    pub liste_ab: Vec<crate::transferliste::Abgang>,
     /// Our relation with the advisers by name (−3 … +3, berater.rs).
     #[serde(default)]
     pub berater_bez: Vec<(String, f32)>,
@@ -780,11 +796,11 @@ pub fn asg_abgleichen(w: &World, a: &mut Vec<fl27::Asg>, known: &std::collection
     let mut club_of: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
     for x in a.iter() { if clubs.contains(&x.team) { club_of.entry(x.pid).or_insert(x.team); } }
     let mut n = 0;
-    for p in &w.players {
+    for (i, p) in w.players.iter().enumerate() {
         if !known.contains(&p.id) { continue; }
         // only first-team players belong to a club squad in FL27; youth players have their record but no club
-        let fehlt = p.team >= 0 && spielklubs.contains(&(p.team as usize)) && !p.available();
-        let want = if p.team >= 0 && p.youth == 0 && !fehlt { w.clubs[p.team as usize].id } else { 0 };
+        let fehlt = p.team >= 0 && spielklubs.contains(&(p.team as usize)) && !w.verfuegbar(i);
+        let want = if p.team >= 0 && p.youth == 0 && !fehlt && !w.clubs[p.team as usize].fremd { w.clubs[p.team as usize].id } else { 0 };
         let have = club_of.get(&p.id).copied().unwrap_or(0);
         if want != have { fl27::transfer(a, p.id, have, want, p.no as u32)?; n += 1; }
     }
@@ -832,7 +848,7 @@ impl Career {
             t9: Default::default(), formation_ball: None, formation_gegen: None, frei_ball: vec![], frei_gegen: vec![], anweisungen: [0; 4], raten: vec![], boni: vec![],
             plan: [3, 3, 2, 3, 4, 0, 0], co_lineup: false, co_training: false, co_press: false, wissen_info: Default::default(), auftraege: vec![], auftrag_id: 0, analyst_liste: vec![], probetrainings: vec![], aufstellung_kriterien: 1, vorfall_zuletzt: Default::default(), autosave: 0, aus: vec![], transferrekorde: Default::default(), vorab: None, vorab_pokal: None, schule: Default::default(), sichtung_saison: 0, plan_b: Default::default(), msg_id: 0, praesidium: vec![], praesidium_verein: 0, nebenziele: vec![], rel_cache: Default::default(), anbahnung: vec![], dl_stunde: 0, hz_wirkung: 0.0, wochenplan: Default::default(), tr_gewinn: vec![], tr_verletzt: 0,
             co_name: [crate::inhalt::t("ui.game.thomas_brueck"), crate::inhalt::t("ui.game.mehmet_ayd_n"), crate::inhalt::t("ui.game.rafael_ortega"), crate::inhalt::t("ui.game.sven_lindqvist"), crate::inhalt::t("ui.game.marco_ferri")][own % 5].to_string(),
-            inbox: vec![], feed: vec![], merkliste: vec![], moral_verlauf: Default::default(), db_live: true, akzent_wappen: true, kaderregeln: true, liga_nicht: Default::default(), meilensteine: vec![], spieler_ms: None, titel_gefeiert: 0, feiern: vec![], marktstatus: vec![], berater_bez: vec![], db_zuletzt: String::new(), fl27_auto_ende: false, vorgaben_gesetzt: vec![], db_nach_spiel_aus: false, wirkung: None, pool_antworten: vec![], pool_rauschen: vec![], pool_zuletzt: vec![], pool_gezeigt: vec![], pool_ketten: vec![], pool_folgen: vec![], erste_woche: [false; 5], erste_woche_aus: false, erste_woche_ab: 0, verlauf: vec![], spiele: vec![], spieler_saison: vec![], noten_verlauf: Default::default(), ehrungen: vec![], elf_der_woche: vec![], letzte_elf: vec![], lesezeichen: vec![], klauseln_gesaet: false, termine: vec![], touren: vec![], teamevents: vec![], event_punkte: vec![], db_abdruck: 0, db_unruhe: None, db_schreibvorgaenge: 0, db_zeiten: String::new(), db_hinweis: false, fl27_letzte: (0, 0, 0), live_aenderung: Default::default(), fl27_offen: false, koop_suche: None, koop_angebote: vec![], vorkauf: vec![], welt_post: (0, 0), suchprofile: vec![], vorvertraege: vec![], sondierungen: vec![], ansprache_vor: None, welt_tag: vec![], strom_log: vec![], wg: Default::default(), spielplan_gemeldet: 0, bedingungen: vec![], geschichten: Default::default(), kredite: vec![], undo: None, geplant: vec![], trainerprofil: Default::default(), ki_fotos: vec![], angebot_ligen: vec![], krise: Default::default(), neubau: Default::default(), experten_platz: None, negs: vec![], scouts: vec![
+            inbox: vec![], feed: vec![], merkliste: vec![], moral_verlauf: Default::default(), db_live: true, akzent_wappen: true, kaderregeln: true, liga_nicht: Default::default(), meilensteine: vec![], spieler_ms: None, titel_gefeiert: 0, feiern: vec![], marktstatus: vec![], liste_ab: vec![], berater_bez: vec![], db_zuletzt: String::new(), fl27_auto_ende: false, vorgaben_gesetzt: vec![], db_nach_spiel_aus: false, wirkung: None, pool_antworten: vec![], pool_rauschen: vec![], pool_zuletzt: vec![], pool_gezeigt: vec![], pool_ketten: vec![], pool_folgen: vec![], erste_woche: [false; 5], erste_woche_aus: false, erste_woche_ab: 0, verlauf: vec![], spiele: vec![], spieler_saison: vec![], noten_verlauf: Default::default(), ehrungen: vec![], elf_der_woche: vec![], letzte_elf: vec![], lesezeichen: vec![], klauseln_gesaet: false, termine: vec![], touren: vec![], teamevents: vec![], event_punkte: vec![], db_abdruck: 0, db_unruhe: None, db_schreibvorgaenge: 0, db_zeiten: String::new(), db_hinweis: false, fl27_letzte: (0, 0, 0), live_aenderung: Default::default(), fl27_offen: false, koop_suche: None, koop_angebote: vec![], vorkauf: vec![], welt_post: (0, 0), suchprofile: vec![], vorvertraege: vec![], sondierungen: vec![], ansprache_vor: None, welt_tag: vec![], strom_log: vec![], wg: Default::default(), spielplan_gemeldet: 0, bedingungen: vec![], geschichten: Default::default(), kredite: vec![], undo: None, geplant: vec![], trainerprofil: Default::default(), ki_fotos: vec![], angebot_ligen: vec![], krise: Default::default(), neubau: Default::default(), experten_platz: None, negs: vec![], scouts: vec![
                 Scout { name: crate::inhalt::t("ui.game.erik_haldorsen").into(), q: 6, league: Some(own_league), pos: 0, watch: None, seen: 0, p: None },
                 Scout { name: crate::inhalt::t("ui.game.bruno_valente").into(), q: 4, league: None, pos: 0, watch: None, seen: 0, p: None },
             ],
@@ -875,7 +891,7 @@ impl Career {
 
     pub fn abs(&self) -> u32 { abs_day(self.world.season, self.world.day) }
     /// Remember the whole state before a day step or an own match (Undo).
-    pub fn undo_merken(&mut self) { let mut k = self.clone(); k.undo = None; self.undo = Some(Box::new(k)); }
+    pub fn undo_merken(&mut self) { self.undo = None; self.undo = Some(Box::new(self.clone())); }
     /// Back to the remembered state, exactly; the save is written again so the file agrees.
     pub fn rueckgaengig(&mut self) -> bool {
         let Some(k) = self.undo.take() else { return false };
@@ -910,7 +926,19 @@ impl Career {
             !(gleich || ersetzt || gleiches_thema)
         });
         self.inbox.insert(0, m);
-        if self.inbox.len() > 300 { self.inbox.truncate(300); }
+        self.posteingang_deckeln();
+    }
+    /// Inbox cap: over 300 the oldest read messages without an open decision go first; unread messages and open
+    /// decisions stay. 600 is the emergency brake.
+    fn posteingang_deckeln(&mut self) {
+        let mut zuviel = self.inbox.len().saturating_sub(300);
+        let mut i = self.inbox.len();
+        while zuviel > 0 && i > 0 {
+            i -= 1;
+            let m = &self.inbox[i];
+            if m.read && (m.done || matches!(m.action, Action::None)) { self.inbox.remove(i); zuviel -= 1; }
+        }
+        self.inbox.truncate(600);
     }
     /// Whether a headline concerns the career (Medien-Konzept 2.2, Fabian 23.11.: the ticker only from competitions that
     /// interest us, the top five leagues always): the own club, its league and the country's next tiers, the top-five first
@@ -1089,7 +1117,7 @@ impl Career {
     /// keeper if none, then the best by rating, up to the bench size of the rules.
     pub fn bank_fuer(&self, xi: &[usize]) -> Vec<usize> {
         let n = self.wechsel_regel().bank as usize;
-        let mut frei: Vec<usize> = self.squad().into_iter().filter(|p| !xi.contains(p) && self.world.players[*p].available() && !self.liga_gesperrt(*p)).collect();
+        let mut frei: Vec<usize> = self.squad().into_iter().filter(|p| !xi.contains(p) && self.world.verfuegbar(*p) && !self.liga_gesperrt(*p)).collect();
         frei.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
         let mut bank: Vec<usize> = self.bank.iter().copied().filter(|p| frei.contains(p)).take(n).collect();
         if !bank.iter().any(|&p| self.world.players[p].pos == "GK") { if let Some(&k) = frei.iter().find(|&&p| self.world.players[p].pos == "GK") { if bank.len() == n { bank.pop(); } bank.push(k); } } // roh
@@ -1204,6 +1232,10 @@ impl Career {
         }
         let Some(t) = self.today_match() else { return };
         let comp = self.comp_name(t);
+        // the crowd and the matchday money while the match still counts as today's (the result closes the fixture)
+        let zuschauer = self.zuschauer_heute();
+        let freundschaft = matches!(t.0, Wo::Pokal(ci) if self.world.cups[ci].kind == 6);
+        if res.h == self.own && !freundschaft { self.heimspiel_buchen(); }
         match t.0 {
             Wo::Liga(l) => self.world.apply_result(l, t.1, &res),
             Wo::Pokal(ci) => {
@@ -1217,7 +1249,6 @@ impl Career {
         let home = res.h == self.own;
         // a friendly played in FL27 (kind 6) earns no match-day money or win bonus: friendlies are set to "Play in
         // FL27" by default since 0.5.2 and would otherwise fill the cash like league matches (economy test 26.11.)
-        let freundschaft = matches!(t.0, Wo::Pokal(ci) if self.world.cups[ci].kind == 6);
         let (gf, ga) = if home { (res.hg, res.ag) } else { (res.ag, res.hg) };
         let opp = if home { res.a } else { res.h };
         let opp_name = self.world.clubs[opp].name.clone();
@@ -1241,7 +1272,6 @@ impl Career {
         self.praemien_nach_spiel(&res);
         // the league's win bonus is income of the club (vereinswelt/service.py einnahmen „praemien“)
         if gf > ga && !freundschaft { let pr = (crate::regeln::f("vereinswelt", "einnahmen.praemie_sieg") as f64 + crate::regeln::f("vereinswelt", "einnahmen.praemie_sieg_je_ruf") as f64 * self.kraft()) * self.skala(); self.book(crate::inhalt::t("ui.game.siegpraemien"), pr); }
-        if home && !freundschaft { self.heimspiel_buchen(); }
         let score = format!("{}:{}", res.hg, res.ag);
         let line = format!("{} – {} {}", self.world.clubs[res.h].name, self.world.clubs[res.a].name, score);
         self.results.push(format!("{} {}", if gf > ga { crate::id("S") } else if gf < ga { crate::id("N") } else { crate::id("U") }, line));
@@ -1271,6 +1301,20 @@ impl Career {
                 let n = self.world.players[e.pid].name.clone() + if e.kind == 1 { crate::inhalt::t("ui.feier.eigentor") } else { "" };
                 body = format!("{body} {}", crate::tf!("sb2.entscheidend", n, e.min));
             }
+        }
+        // our men sent off or at a yellow that bans: the report says how long and in which competition they are out
+        let key = self.world.sperr_key(t.0);
+        let gelb_n = |pl: &crate::world::Player| pl.profil.gelbe.iter().find(|g| g.0 == key).map_or(0, |g| g.1);
+        let mut gesperrt: Vec<(usize, bool)> = res.events.iter().filter(|e| self.world.players.get(e.pid).is_some_and(|pl| pl.team == self.own as i32 && (e.kind == 3 || e.kind == 2 && crate::sperren::gelbsperre(&key, gelb_n(pl))))).map(|e| (e.pid, e.kind == 3)).collect();
+        gesperrt.sort();
+        gesperrt.dedup_by_key(|x| x.0);
+        for &(p, rot) in &gesperrt {
+            let (pl, was) = (&self.world.players[p], self.world.sperren_text(p));
+            body = format!("{body} {}", if rot { crate::tf!("ui.sperre.satz", pl.name, was) } else { crate::tf!("ui.sperre.satz_gelb", pl.name, was, gelb_n(pl)) });
+        }
+        let gesperrt: Vec<usize> = gesperrt.into_iter().map(|x| x.0).collect();
+        if let Some((z, kap, voll)) = zuschauer.filter(|_| self.feature("zuschauer")) { // roh
+            body += &crate::tf!("ui.zuschauer.bericht", crate::world::ganzzahl(z), if voll { crate::inhalt::t("ui.zuschauer.ausverkauft").to_string() } else { crate::tf!("ui.zuschauer.voll", (z * 100 / kap.max(1)).to_string()) });
         }
         let an = self.analyse(&res);
         if !an.is_empty() { body += &crate::tf!("ui.game.text", an); }
@@ -1313,7 +1357,6 @@ impl Career {
             }
         }
         // a red card or the fifth yellow of ours: the ban full screen (Fabian 29.11.)
-        let gesperrt: Vec<usize> = res.events.iter().filter(|e| matches!(e.kind, 2 | 3) && self.world.players.get(e.pid).is_some_and(|pl| pl.team == self.own as i32 && pl.susp > 0)).map(|e| e.pid).collect();
         for p in gesperrt { self.feier_ausfall(p, true); }
         self.last_result = Some(res);
         let q = self.press_question(true);
@@ -1900,11 +1943,11 @@ impl Career {
             None => (ask, text),
         };
         let ph = if renew || free { self.spieler_phase(p, need) } else { self.vereins_phase(p, ask) };
-        self.negs.push(Neg { pid: p, renew, stage: if renew || free { 1 } else { 0 }, round: 0, ask, fee: (ask * 0.8 / 50000.0).round() * 50000.0, counter: 0.0, wage: (need * 0.9 / 5000.0).round() * 5000.0, need, years, state: NegState::Counter, reply_day: 0, ends, text, ph: Some(ph), ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: false, liegt_bis: 0, verlauf: vec![], verein: i32::MIN });
+        self.negs.push(Neg { pid: p, renew, stage: if renew || free { 1 } else { 0 }, round: 0, ask, fee: (ask * 0.8 / 50000.0).round() * 50000.0, counter: 0.0, wage: (need * 0.9 / 5000.0).round() * 5000.0, need, years, state: NegState::Counter, reply_day: 0, ends, text, ph: Some(ph), ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: false, liegt_bis: 0, leihe: None, verlauf: vec![], verein: i32::MIN });
         if let Some(n) = self.negs.last_mut() { n.verein = self.world.players[p].team; }
         self.negs.len() - 1
     }
-    fn vereins_phase(&self, p: usize, ask: f64) -> crate::verhandlung::Phase {
+    pub(crate) fn vereins_phase(&self, p: usize, ask: f64) -> crate::verhandlung::Phase {
         let c = self.world.players[p].team.max(0) as usize;
         let rel = self.mensch.vereine.iter().find(|x| x.0 == c).map(|x| x.1).unwrap_or(0.0);
         let lage = if self.world.clubs[c].balance < 0.0 { -0.7 } else if !self.world.players[p].listed && self.world.players[p].ovr >= self.world.clubs[c].level + 2.0 { 1.0 } else { 0.0 };
@@ -2126,7 +2169,7 @@ impl Career {
         ph.gegen = Some(-angebot);
         let ends = self.abs() + crate::verhandlung::FRIST_TAGE;
         let text = crate::tf!("ui.game.bietet_fuer_wir_koennen_mehr", self.world.clubs[kaeufer].name, money(angebot), self.world.players[p].name);
-        self.negs.push(Neg { pid: p, renew: false, stage: 0, round: 0, ask: angebot, fee: round_money(angebot * 1.15), counter: angebot, wage: 0.0, need: 0.0, years: 0, state: NegState::Counter, reply_day: 0, ends, text, ph: Some(ph), ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, haken: 0, haken_bis: 0, abschlag: 0.0, med: true, gate: true, verkauf: true, kaeufer, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: false, liegt_bis: 0, verlauf: vec![], verein: i32::MIN });
+        self.negs.push(Neg { pid: p, renew: false, stage: 0, round: 0, ask: angebot, fee: round_money(angebot * 1.15), counter: angebot, wage: 0.0, need: 0.0, years: 0, state: NegState::Counter, reply_day: 0, ends, text, ph: Some(ph), ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, haken: 0, haken_bis: 0, abschlag: 0.0, med: true, gate: true, verkauf: true, kaeufer, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: false, liegt_bis: 0, leihe: None, verlauf: vec![], verein: i32::MIN });
         self.negs.len() - 1
     }
     pub fn neg_einig(&mut self, i: usize, v: f64) {
@@ -2150,6 +2193,7 @@ impl Career {
             }
             return;
         }
+        if self.negs[i].stage == 0 && self.negs[i].leihe.is_some() { self.leihe_verein_einig(i, v); return; }
         if self.negs[i].stage == 0 {
             let need = self.forderung(p);
             let ph = self.spieler_phase(p, need);
@@ -2436,25 +2480,36 @@ impl Career {
         self.world.refresh_levels();
     }
 
+    /// Our player turns a sale to `club` down: the sentence that says so, None when he would go.
+    pub fn verkauf_verweigert(&self, pid: usize, club: usize) -> Option<String> {
+        (self.world.players[pid].team == self.own as i32 && !self.haltung(pid, club).zustimmung)
+            .then(|| crate::tf!("ui.verkauf.will_nicht", self.world.players[pid].name, self.world.clubs[club].name))
+    }
+    /// Where the message with number `id` stands now (new messages go on top), `sonst` when it is gone.
+    pub fn msg_platz(&self, id: u64, sonst: usize) -> usize { self.inbox.iter().position(|m| m.id == id).unwrap_or(sonst) }
     pub fn answer(&mut self, mi: usize, yes: bool, option: u8) {
         let a = self.inbox[mi].action.clone();
         self.inbox[mi].done = true;
         self.inbox[mi].read = true;
+        // what the answer sets off can put new messages on top: the answer text goes to this message by its number
+        let id = self.inbox[mi].id;
+        let platz = |c: &Career| c.msg_platz(id, mi);
         match a {
             Action::TransferOffer { pid, club, fee } => {
                 // option 1 / 2: suggest the move or ask him to stay; the offer stays open (haltung.rs)
                 if yes && option > 0 && self.world.players[pid].team == self.own as i32 {
                     let r = self.haltung_schieben(pid, club, if option == 1 { 1 } else { -1 });
                     let h = self.haltung_text(pid, club);
+                    let mi = platz(self);
                     let m = &mut self.inbox[mi];
                     m.done = false;
                     m.body = format!("{}\n\n{r}\n{h}", m.body.split(crate::id("\n\n")).next().unwrap_or(""));
                     return;
                 }
-                // he is not sold against his will
-                if yes && self.world.players[pid].team == self.own as i32 && !self.haltung(pid, club).zustimmung {
+                // he is not sold against his will, and the offer says so in one clear line
+                if let Some(nein) = self.verkauf_verweigert(pid, club).filter(|_| yes) {
                     self.inbox[mi].done = false;
-                    self.inbox[mi].body = format!("{}\n\n{}", self.inbox[mi].body.split(crate::id("\n\n")).next().unwrap_or(""), self.haltung_text(pid, club));
+                    self.inbox[mi].body = format!("{}\n\n{nein}\n{}", self.inbox[mi].body.split(crate::id("\n\n")).next().unwrap_or(""), self.haltung_text(pid, club));
                     return;
                 }
                 if yes && self.world.players[pid].team == self.own as i32 { self.sell(pid, club, fee); }
@@ -2472,6 +2527,7 @@ impl Career {
             Action::Wahl { art, bezug, optionen } => {
                 let key = optionen.get(option as usize).map(|o| o.0.clone()).unwrap_or_default();
                 let r = self.wahl(&art, &bezug, &key);
+                let mi = platz(self);
                 self.inbox[mi].body = crate::tf!("ui.game.antwort", self.inbox[mi].body, optionen.get(option as usize).map(|o| o.1.as_str()).unwrap_or(""), r);
             }
             Action::JobOffer { club, wage } => {
@@ -2481,6 +2537,7 @@ impl Career {
                     let l = |k: &str| crate::regeln::f("laufbahn", &format!("interesse.{k}"));
                     self.klima(0.0, 0.0, l("bleiben_vorstand"), crate::inhalt::t("ui.lockruf.grund"));
                     self.mgr_rep = (self.mgr_rep + l("bleiben_ruf")).min(100.0);
+                    let mi = platz(self);
                     self.inbox[mi].body += crate::inhalt::t("ui.lockruf.bleibt");
                 }
             }
@@ -2488,8 +2545,8 @@ impl Career {
             Action::Expiring { pid } => {
                 // a real choice (vertragsanfrage.rs): talk now, promise with a condition, not now, or no
                 match (yes, option) {
-                    (true, 1) => { let r = self.bedingung_stellen(pid); self.inbox[mi].body = format!("{}\n\n{r}", self.inbox[mi].body); }
-                    (true, 2) => { let r = self.anfrage_spaeter(pid); self.inbox[mi].body = format!("{}\n\n{r}", self.inbox[mi].body); }
+                    (true, 1) => { let r = self.bedingung_stellen(pid); let mi = platz(self); self.inbox[mi].body = format!("{}\n\n{r}", self.inbox[mi].body); }
+                    (true, 2) => { let r = self.anfrage_spaeter(pid); let mi = platz(self); self.inbox[mi].body = format!("{}\n\n{r}", self.inbox[mi].body); }
                     (true, _) => { let _ = self.open_neg(pid); }
                     _ => self.anlass(pid, crate::id("vertrag_verwehrt"), 1.0),
                 }
@@ -2794,7 +2851,7 @@ impl Career {
                 }
             }
             p.age = age;
-            p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.yellow = 0; p.susp = 0; p.profil.ligen.clear(); p.profil.vorsaison = std::mem::take(&mut p.profil.saison);
+            p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.yellow = 0; p.susp = 0; p.profil.sperren.retain(|s| s.0 != crate::id("test")); p.profil.gelbe.clear(); p.profil.ligen.clear(); p.profil.vorsaison = std::mem::take(&mut p.profil.saison);
             if p.team >= 0 && p.youth == 0 && p.contract_end < season + 1 {
                 let t = p.team as usize;
                 if p.team == own || self.world.rng.chance(0.3) {
@@ -2963,7 +3020,7 @@ impl Career {
     }
     fn fl27_order(&self, club: usize, known: &std::collections::HashSet<u32>) -> Vec<u32> {
         let (xi, bench) = if club == self.own { let xi = self.current_xi(); let b = self.bank_fuer(&xi.iter().map(|x| x.1).collect::<Vec<_>>()); (xi, b) } else { self.world.lineup(club, 0, &[]) };
-        xi.iter().map(|x| x.1).chain(bench).filter(|&p| self.world.players[p].available()).map(|p| self.world.players[p].id).filter(|id| known.contains(id)).collect()
+        xi.iter().map(|x| x.1).chain(bench).filter(|&p| self.world.verfuegbar(p)).map(|p| self.world.players[p].id).filter(|id| known.contains(id)).collect()
     }
     /// Step 5 (Paket 1): abilities, age, new players (own records in Player.bin, also youth and regens), transfers,
     /// shirt numbers and the lineups of both clubs into the career's pesdb copy. The original world is never touched.
@@ -2976,6 +3033,10 @@ impl Career {
     /// The write itself (match start and live writing, live.rs): returns the number of changed players and the files
     /// that were written (only changed ones). Line-ups of the next match's clubs when one is planned.
     pub fn fl27_schreiben(&mut self) -> Result<(usize, Vec<&'static str>), String> {
+        // the steps' times for calciom.log (db_schreiben): a slow write names its slow step
+        let t0 = std::time::Instant::now();
+        let mut schritte: Vec<(&str, f64)> = vec![];
+        let mut mess = |name: &'static str| schritte.push((name, t0.elapsed().as_secs_f64() * 1000.0));
         let k = self.karriere_dir();
         let welt = self.welt();
         fl27::karriere_pesdb_anlegen(&k, &welt)?;
@@ -2992,8 +3053,10 @@ impl Career {
                 if v.len() < 200 && free.contains(&pb.id(i)) == pass && !v.contains(&i) { v.push(i); }
             }
         }
+        mess(crate::id("laden"));
+        let fremd: Vec<bool> = self.world.clubs.iter().map(|c| c.fremd).collect();
         for p in self.world.players.iter_mut() {
-            if p.team == -2 || p.attrs.len() != 25 { continue; }
+            if p.team == -2 || p.attrs.len() != 25 || p.team >= 0 && fremd[p.team as usize] { continue; }
             let i = match pb.index.get(&p.id) {
                 Some(&i) => i,
                 None => {
@@ -3025,6 +3088,7 @@ impl Career {
             if !diff.is_empty() && new_recs == 0 { live_attr.push((p.id, diff)); }
             p.db = true;
         }
+        mess(crate::id("spieler"));
         let known: std::collections::HashSet<u32> = pb.index.keys().copied().collect();
         let (head, mut a) = fl27::asg_laden(&pesdb)?;
         let a0 = a.clone();
@@ -3108,6 +3172,7 @@ impl Career {
                 if c == self.own { let t = |art: u8| self.schuetze(art).map(|p| self.world.players[p].id); fl27::schuetzen_setzen(&mut a, id, [t(1), t(2), t(0), t(3)]); }
             }
         }
+        mess(crate::id("aufstellung"));
         let bytes = pb.bytes();
         // only changed files are written
         let player_neu = std::fs::read(pesdb.join("Player.bin")).ok().as_deref() != Some(&bytes[..]);
@@ -3115,7 +3180,9 @@ impl Career {
         let mut dateien = vec![];
         if player_neu { dateien.push("Player.bin"); }
         if asg_neu { dateien.push("PlayerAssignment.bin"); }
+        mess(crate::id("packen"));
         if !dateien.is_empty() { fl27::pesdb_schreiben(&k, player_neu.then_some(&bytes[..]), head, asg_neu.then_some(&a[..]))?; }
+        mess(crate::id("schreiben"));
         self.fl27_letzte = (changed, new_recs, n);
         // for the running game: teams whose entries changed with the same players can be patched live, else a restart
         let mut teams: Vec<u32> = a.iter().chain(a0.iter()).map(|x| x.team).collect();
@@ -3156,6 +3223,9 @@ impl Career {
         for id in gegner_neu { if !live_teams.contains(&id) && !neustart.contains(&id) { live_teams.push(id); } }
         self.live_aenderung = (live_attr, live_teams, neustart);
         self.gesichter_schreiben(); // faces of new players (gesichter.rs), read by FL27 at its next start
+        mess(crate::id("gesichter"));
+        let mut vor = 0.0;
+        self.db_zeiten = schritte.iter().map(|&(n, t)| { let d = t - vor; vor = t; format!("{n} {d:.0}") }).collect::<Vec<_>>().join(", ");
         Ok((changed + new_recs + n, dateien))
     }
     /// Weather and time of day for the presets: midweek games at night, the weather by month. Estimated rule.
@@ -3179,16 +3249,18 @@ impl Career {
         let zeit = self.next_termin().map(|t| self.fixture(t).zeit).unwrap_or(0);
         let (w, t) = self.fl27_wetter(self.world.day, zeit);
         let w = fl27::WETTER.get((self.wetter_wahl as usize).wrapping_sub(1)).copied().unwrap_or(w);
-        // the match rules (two legs): a single knock-out match goes to extra time and penalties in FL27; first legs,
-        // second legs and league matches end after 90 minutes – a tie on aggregate CalcioM settles after the match
+        // the match rules (two legs): a single knock-out match goes to extra time and penalties in FL27; so does a
+        // second leg (community 02.12.): the LivePatch gives the game the first leg's score, it plays extra time only
+        // when the aggregate is level. First legs and league matches end after 90 minutes.
         let regeln = match self.next_termin() {
             Some((Wo::Pokal(ci), i)) => {
                 let x = &self.world.cups[ci].fx[i];
                 // group games of a planned cup (stage below 20, Libertadores) end after 90 minutes
                 let ko = x.stage >= 20 && (x.stage != 33 || self.world.cups[ci].kind == 0);
-                let hin = (x.leg == 2).then(|| self.world.cups[ci].fx.iter().find(|y| y.stage == x.stage && y.leg == 1 && y.f.h == x.f.a && y.f.a == x.f.h).map(|y| format!("hinspiel={}:{}\r\n", y.f.hg.max(0), y.f.ag.max(0)))).flatten().unwrap_or_default(); // roh
-                let einzel = ko && x.leg == 0;
-                Some(format!("verlaengerung={}\r\nelfmeter={}\r\n{hin}", (einzel && self.world.cups[ci].kind != 6) as u8, einzel as u8)) // roh
+                let erstes = self.hinspiel(ci, i);
+                let hin = erstes.map(|(h1, a1)| format!("hinspiel={h1}:{a1}\r\n")).unwrap_or_default(); // roh
+                let einzel = (ko && x.leg == 0) || erstes.is_some();
+                Some(format!("verlaengerung={}\r\nelfmeter={}\r\n{hin}", (einzel && self.vl_erlaubt(ci, i)) as u8, einzel as u8)) // roh
             }
             _ => Some("verlaengerung=0\r\nelfmeter=0\r\n".to_string()), // roh
         };
@@ -3209,6 +3281,20 @@ impl Career {
         let w = self.wechsel_regel();
         self.direktmatch_ohne_sk().map(|z| format!("{z} ws={} wv={}{sk}", w.max, w.verlaengerung)) // roh
     }
+    /// The first leg of a second leg `i` in cup `ci`, played already: (goals of its home team, of its away team).
+    /// Its home team is today's away team. None for every other match (also a second leg whose first leg is open).
+    pub fn hinspiel(&self, ci: usize, i: usize) -> Option<(u8, u8)> {
+        let c = &self.world.cups[ci];
+        let x = c.fx.get(i)?;
+        if x.leg != 2 || c.kind == 6 { return None; }
+        c.fx.iter().find(|y| y.stage == x.stage && y.leg == 1 && y.f.h == x.f.a && y.f.a == x.f.h && y.f.hg >= 0 && y.f.ag >= 0).map(|y| (y.f.hg as u8, y.f.ag as u8))
+    }
+    /// Extra time in FL27 for a level knock-out match: not in friendlies and not in a round that goes straight to
+    /// penalties (daten/pokalregeln.toml), as in the simulation (cups.rs finish_cup_match).
+    fn vl_erlaubt(&self, ci: usize, i: usize) -> bool {
+        let c = &self.world.cups[ci];
+        c.kind != 6 && !c.fx.get(i).is_some_and(|x| c.lauf.as_ref().is_some_and(|l| l.ohne_vl.contains(&x.stage)))
+    }
     fn direktmatch_ohne_sk(&self) -> Option<String> {
         let t = self.next_termin()?;
         let f = self.fixture(t);
@@ -3220,6 +3306,12 @@ impl Career {
             einzel = x.stage >= 20 && (x.stage != 33 || c.kind == 0) && x.leg == 0;
             let (halb, fin) = if c.kind == 4 { (matches!(x.stage, 22 | 32), matches!(x.stage, 23 | 33)) } else { (x.stage == 33, x.stage == 34) };
             runde = if fin { Some(53) } else if halb { Some(52) } else { None };
+            // a second leg (community 02.12.): the first leg's score into the game's own two-leg rule (lh = today's
+            // home team, la = today's away team), extra time and penalties only on a level aggregate
+            if let Some((h1, a1)) = self.hinspiel(ci, t.1) {
+                let z = fl27::direktmatch_zeile(self.world.clubs[f.h].id, self.world.clubs[f.a].id, kits, self.spielminuten, self.vl_erlaubt(ci, t.1), true, runde, self.direktstart);
+                return Some(format!("{z} lh={a1} la={h1}")); // roh
+            }
         }
         Some(fl27::direktmatch_zeile(self.world.clubs[f.h].id, self.world.clubs[f.a].id, kits, self.spielminuten, einzel, einzel, runde, self.direktstart))
     }
@@ -3424,6 +3516,9 @@ impl Career {
         res.shots = (sh[0].min(255) as u8, sh[1].min(255) as u8);
         res.on_target = (ot[0].min(255) as u8, ot[1].min(255) as u8);
         res.possession = besitz_anteil(d.team(fl27::BALLTOUCH), d.team(fl27::PASS));
+        // the numbers FL27 doesn't count, and the counted ones at a 90-minute level (Fabian often plays 8 minutes)
+        let mut r = crate::world::Rng(self.world.rng.next());
+        crate::statistik::fl27_ergaenzen(&self.world, &mut res, &mut r);
         res.reason = crate::tf!("ui.game.selbst_gespielt_in_fl27_schuesse", sh[0], sh[1], format!("{:.2}", d.xg[0]), format!("{:.2}", d.xg[1]), d.team(fl27::PASS)[0], d.team(fl27::PASS)[1]);
         let dir = self.karriere_dir().join(crate::id("spiele"));
         let _ = fl27::atomic_write(&dir.join(format!("{}.json", d.spiel_id)), serde_json::to_string_pretty(&d.json()).unwrap().as_bytes());
@@ -3637,6 +3732,8 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
         }
     }
     c.world.ueber_ergaenzen(); // saves from before the country field
+    c.world.sperren_nachtragen(); // saves from before bans per competition
+    if !c.world.anstoss_neu { c.world.anstoss_nachtragen(); } // saves from before the spread kick-offs (02.12.)
     if !c.world.farm_an { c.world.farm_einrichten(); } // saves from before second teams and farm teams
     if !c.world.trainer_an { let own = c.own; c.world.trainer_ausstatten(Some(own)); } // saves from before the coach bank
     c.world.trainernamen_vergeben(); // saves with the 20 fixed coach names (mysteini 02.12.): each club its own name
@@ -3647,6 +3744,7 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
         }
     }
     c.world.laender_benennen(); // saves from before the country names ("Land der …")
+    crate::handy::ansicht::nummern(&mut c); // saves from before message numbers: the inbox finds its messages by them
     crate::world::WERT_AERA.store(if c.marktwert_aera == 0 { 100 } else { c.marktwert_aera }, std::sync::atomic::Ordering::Relaxed);
     // saves from before the real cup names (Fabian 23.11.): "<Land>-Pokal" becomes "DFB-Pokal", "FA Cup" …
     for cup in c.world.cups.iter_mut().filter(|x| x.kind == 0) { if cup.name.ends_with("-Pokal") || cup.name.ends_with(" Cup") && cup.name.starts_with(&cup.country) { cup.name = crate::cups::pokalname(&cup.key, &cup.country); } } // roh
@@ -3682,6 +3780,10 @@ pub fn fl27_note(x: &fl27::Spieler, gf: u32, ga: u32, pos: &str) -> f32 {
 /// The real steps of "Match starten" (§5) on a career.
 pub struct Fl27Start<'a> { pub c: &'a mut Career, pub assets: std::path::PathBuf, pub log: Vec<String> }
 impl fl27::Ablauf for Fl27Start<'_> {
+    fn hindernis(&self) -> Option<String> {
+        let (h, a) = self.c.match_clubs()?;
+        [h, a].into_iter().find(|&k| self.c.world.clubs.get(k).is_some_and(|c| c.fremd)).map(|k| crate::tf!("ui.nachtragen.nicht_in_fl27", self.c.world.clubs[k].name))
+    }
     fn erlaubt(&self) -> bool { self.c.fl27_erlaubt }
     fn bestaetigt(&self) -> bool { self.c.fl27_bestaetigt }
     fn speichern(&mut self) -> Result<(), String> { self.c.save().map(|_| self.log.push("Karriere gesichert".into())) }
@@ -3826,6 +3928,12 @@ pub fn is_derby(a: &str, b: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod t {
+    #[test]
+    fn feature_gruppen_decken_alles_genau_einmal() {
+        let alle: Vec<&str> = super::FEATURE_GRUPPEN.iter().flat_map(|g| g.1.iter().copied()).collect();
+        assert_eq!(alle.len(), super::FEATURES.len());
+        for f in super::FEATURES { assert_eq!(alle.iter().filter(|a| **a == f).count(), 1, "{f}"); }
+    }
     use super::*;
     /// Fabian 29.11.: a career saved before the game folder was renamed still finds its world folder by name.
     #[test]
@@ -3845,7 +3953,7 @@ mod t {
         c.auto_lineup();
         let xi = c.xi.clone();
         let n = c.wechsel_regel().bank as usize;
-        let frei: Vec<usize> = c.squad().into_iter().filter(|p| !xi.contains(p) && c.world.players[*p].available()).collect();
+        let frei: Vec<usize> = c.squad().into_iter().filter(|p| !xi.contains(p) && c.world.verfuegbar(*p)).collect();
         let schwaechster = *frei.iter().min_by(|a, b| c.world.players[**a].ovr.partial_cmp(&c.world.players[**b].ovr).unwrap()).unwrap();
         assert!(!c.bank_fuer(&xi).contains(&schwaechster) || frei.len() <= n, "by default the best sit on the bench");
         c.bank = vec![schwaechster];
@@ -3855,6 +3963,19 @@ mod t {
         assert!(b.iter().any(|&p| c.world.players[p].pos == "GK") == frei.iter().any(|&p| c.world.players[p].pos == "GK")); // roh
         c.world.players[schwaechster].inj = 10;
         assert!(!c.bank_fuer(&xi).contains(&schwaechster), "an injured pick drops out");
+    }
+    /// A full inbox drops old read messages first; unread ones and open decisions stay.
+    #[test]
+    fn posteingang_behaelt_ungelesene_und_offene() {
+        let mut c = Career::new(crate::world::testwelt(4), 0, "Test"); // roh
+        c.inbox.clear();
+        c.msg(0, "a", "offen", "x", Action::Complaint { pid: 0 }); // roh
+        c.inbox[0].read = true;
+        c.msg(0, "a", "ungelesen", "x", Action::None); // roh
+        for i in 0..400 { c.msg(0, "a", &format!("t{i}"), "x", Action::None); c.inbox[0].read = true; } // roh
+        assert_eq!(c.inbox.len(), 300);
+        assert!(c.inbox.iter().any(|m| m.title == "offen") && c.inbox.iter().any(|m| m.title == "ungelesen")); // roh
+        assert_eq!(c.inbox[0].title, "t399"); // roh
     }
     #[test]
     fn tageszeit_nach_anstoss() {
@@ -4519,7 +4640,10 @@ mod vorab_tests {
         let (pokal, rang) = n.rang(&c).expect("a league phase table");
         assert_eq!(pokal, Some(ci));
         assert_eq!(rang.iter().find(|r| r.club == x.h).unwrap().pts, 3);
-        assert!(v.iter().all(|(_, r)| rang.iter().find(|z| z.club == r.h).unwrap().p == 1));
+        // staggered kick-offs (18:45 / 21:00 CET): at our 90th minute the matches from our time or earlier count, later ones not yet
+        let mez = |h: usize, a: usize| crate::pages::Nebenher::zeit(&c, h, a);
+        assert!(v.iter().all(|(_, r)| rang.iter().find(|z| z.club == r.h).unwrap().p == (mez(r.h, r.a) <= mez(x.h, x.a)) as u32));
+        assert!(v.iter().any(|(_, r)| mez(r.h, r.a) == mez(x.h, x.a)), "others at our time");
         // our own match booked first, then the rest exactly as shown
         let r = c.prepare_match(Some((1, 0)));
         c.apply_own_match(r);
@@ -4589,6 +4713,23 @@ mod direktmatch {
         c.world.cups[ci].fx.push(crate::cups::CupFx { f: Fixture { day: c.world.day, h: own, a: 3, hg: -1, ag: -1, zeit: 0 }, stage: 34, leg: 0, neutral: true, pens: None, et: false });
         let z = c.direktmatch_text().unwrap();
         assert!(z.starts_with(&format!("{} {} ", c.world.clubs[own].id, c.world.clubs[3].id)) && z.contains("vl=1 em=1 finale=1"), "{z}");
+        // a second leg (community 02.12.): the first leg 2:1 for today's away team goes into the game's two-leg rule,
+        // extra time and penalties on, only a level aggregate uses them
+        let mut c = Career::new(crate::world::testwelt(3), 2, "Test");
+        let own = c.own;
+        let ci = c.world.cups.iter().position(|x| x.kind == 0).unwrap();
+        let tag = c.world.day;
+        c.world.cups[ci].fx.push(crate::cups::CupFx { f: Fixture { day: tag.saturating_sub(7), h: 3, a: own, hg: 2, ag: 1, zeit: 0 }, stage: 31, leg: 1, neutral: false, pens: None, et: false });
+        c.world.cups[ci].fx.push(crate::cups::CupFx { f: Fixture { day: tag, h: own, a: 3, hg: -1, ag: -1, zeit: 0 }, stage: 31, leg: 2, neutral: false, pens: None, et: false });
+        let i = c.world.cups[ci].fx.len() - 1;
+        assert_eq!(c.hinspiel(ci, i), Some((2, 1)));
+        assert_eq!(c.hinspiel(ci, i - 1), None, "a first leg has no first leg");
+        let z = c.direktmatch_text().unwrap();
+        assert!(z.contains("em=1") && z.contains(" lh=1 la=2"), "{z}");
+        // the first leg not played yet: an ordinary 90 minutes
+        c.world.cups[ci].fx[i - 1].f.hg = -1;
+        assert_eq!(c.hinspiel(ci, i), None);
+        assert!(!c.direktmatch_text().unwrap().contains(" lh="));
     }
 }
 
@@ -4611,6 +4752,45 @@ mod echte_daten {
         k.db_live = false;
         for _ in 0..std::env::var("CALCIOM_SPIELSTAND_TAGE").ok().and_then(|x| x.parse().ok()).unwrap_or(0) { if k.today_match().is_some() { let r = k.prepare_match(None); k.apply_own_match(r); } k.press = None; k.ultimatum = None; k.end_day().unwrap(); }
         eprintln!("bis Tag {} Saison {}, Platz {}, Kasse {}", k.world.day, k.world.season, k.world.rank_of(k.own), k.club().balance);
+    }
+    /// Fabian 1.12.: the form bonus over seasons on a copy of a test career (never Sunderland): share above +5, mean, and the
+    /// permanent steps by age. CALCIOM_SPIELSTAND=<copy> CALCIOM_SPIELSTAND_TAGE=<days> cargo test zuschlag_verteilung -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn zuschlag_verteilung_messen() {
+        let p = PathBuf::from(std::env::var("CALCIOM_SPIELSTAND").expect("CALCIOM_SPIELSTAND"));
+        let mut k = crate::game::load(&p).unwrap();
+        k.db_live = false;
+        let tage: u32 = std::env::var("CALCIOM_SPIELSTAND_TAGE").ok().and_then(|x| x.parse().ok()).unwrap_or(365);
+        let gruppe = |a: u8| if a <= 23 { 0 } else if a <= 29 { 1 } else if a <= 32 { 2 } else { 3 };
+        let (mut hist, mut n, mut summe, mut hoch, mut runter) = ([0u32; 21], 0u32, 0.0f32, [0u32; 4], [0u32; 4]);
+        let mut gezaehlt = std::collections::HashSet::new();
+        for t in 0..tage {
+            if k.today_match().is_some() { let r = k.prepare_match(None); k.apply_own_match(r); }
+            k.press = None; k.ultimatum = None;
+            if k.fired { if let Some(j) = k.inbox.iter().position(|m| matches!(m.action, crate::game::Action::JobOffer { .. }) && !m.done) { k.answer(j, true, 0); } }
+            if k.end_day().is_err() { continue; }
+            for pl in k.world.players.iter().filter(|p| p.team >= 0 && p.attrs.len() == 25) {
+                for g in &pl.ps.dyn_gruende {
+                    if (g.1 == "dauer_hoch" || g.1 == "dauer_runter") && gezaehlt.insert((pl.id, g.0)) { // roh
+                        if g.1 == "dauer_hoch" { hoch[gruppe(pl.age)] += 1; } else { runter[gruppe(pl.age)] += 1; } // roh
+                    }
+                }
+                if t % 7 == 0 {
+                    let z = crate::world::form_zuschlag(pl);
+                    hist[(z as i32 + 10).clamp(0, 20) as usize] += 1;
+                    n += 1;
+                    summe += z;
+                }
+            }
+        }
+        eprintln!("Saison {} Tag {}: {n} Stichproben, Schnitt {:+.2}", k.world.season, k.world.day, summe / n.max(1) as f32);
+        for (i, c) in hist.iter().enumerate().filter(|x| *x.1 > 0) { eprintln!("{:+3}: {c:7} ({:.3} %)", i as i32 - 10, 100.0 * *c as f32 / n as f32); }
+        eprintln!("dauerhaft +1 je Alter (bis 23, 24-29, 30-32, ab 33): {hoch:?}, -1: {runter:?}");
+        let mut eigene: Vec<_> = k.club().squad.iter().map(|&p| &k.world.players[p]).filter(|p| p.attrs.len() == 25).map(|p| (p.name.clone(), p.age, p.ovr, crate::world::form_zuschlag(p))).collect();
+        eigene.sort_by(|a, b| b.3.total_cmp(&a.3));
+        for e in eigene.iter().take(6) { eprintln!("  {} ({}) {:.1} {:+}", e.0, e.1, e.2, e.3); }
+        assert_eq!(hist[16..].iter().sum::<u32>(), 0, "nobody above +5");
     }
     /// The same on a copy of a real SiderAddons folder of PES M (sider.ini, modules, livecpk, content):
     /// CALCIOM_SIDER_KOPIE=<copy> cargo test echte_sider_kopie -- --ignored

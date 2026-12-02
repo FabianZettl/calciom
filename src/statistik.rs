@@ -560,6 +560,188 @@ pub fn umrechnen(w: &World, wert: f32, von: usize, nach: usize, art: u8) -> f32 
     }
 }
 
+// ---------------------------------------------------------------- the performance wheel (Leistungsrad)
+/// One number of the wheel: text key (ui.stat.*), its area (index into rad_bereiche), the value per 90 or as a quote,
+/// fewer is better, a quote in percent, adjusted for possession, kind for umrechnen (0 attack … 3 keeper, 4 quote).
+#[derive(Clone, Copy)]
+pub struct RadWert { pub key: &'static str, pub bereich: usize, pub f: fn(&Stat) -> Option<f32>, pub weniger: bool, pub quote: bool, pub besitz: bool, pub art: u8 }
+const fn rw(key: &'static str, bereich: usize, f: fn(&Stat) -> Option<f32>, art: u8) -> RadWert { RadWert { key, bereich, f, weniger: false, quote: false, besitz: false, art } }
+const fn rq(key: &'static str, bereich: usize, f: fn(&Stat) -> Option<f32>) -> RadWert { RadWert { key, bereich, f, weniger: false, quote: true, besitz: false, art: 4 } }
+const fn rb(key: &'static str, bereich: usize, f: fn(&Stat) -> Option<f32>) -> RadWert { RadWert { key, bereich, f, weniger: false, quote: false, besitz: true, art: 2 } }
+fn abwehraktionen(s: &Stat) -> Option<f32> { let m = get(s, MIN) as f32; (m >= 90.0).then(|| (get(s, TACKL) + get(s, ABGEF) + get(s, BLOCKS) + get(s, KLAER)) as f32 * 90.0 / m) }
+fn paraden_quote(s: &Stat) -> Option<f32> { let n = get(s, PARADEN) + get(s, GEGENTORE); (n >= 15).then(|| get(s, PARADEN) as f32 / n as f32 * 100.0) }
+fn psxg_minus_gt(s: &Stat) -> Option<f32> { je90(s, PSXG).map(|x| x - je90(s, GEGENTORE).unwrap_or(0.0)) }
+/// The areas of a wheel: text key (ui.stat.rad_bereich.*) and a fixed colour, the same in every theme and club colour.
+pub fn rad_bereiche(gr: &str, kurz: bool) -> Vec<(&'static str, u32)> {
+    match (gr == "tw", kurz) {
+        (true, _) => vec![(crate::id("torverhinderung"), 0xE0564A), (crate::id("paraden"), 0xD9A520), (crate::id("spielaufbau"), 0x3B8FDA), (crate::id("strafraum"), 0x2EA866)],
+        (false, false) => vec![(crate::id("abschluss"), 0xE0564A), (crate::id("vorbereitung"), 0xD9A520), (crate::id("ballfuehrung"), 0x3B8FDA), (crate::id("abwehr"), 0x2EA866)],
+        (false, true) => vec![(crate::id("abschluss"), 0xE0564A), (crate::id("spielgestaltung"), 0xD9A520), (crate::id("progression"), 0x3B8FDA), (crate::id("ballsicherheit"), 0x8E6BD8), (crate::id("abwehr"), 0x2EA866), (crate::id("zweikampf"), 0x2BA3A0)],
+    }
+}
+/// The numbers of the wheel for a position group, "Ausführlich" (16 for field players, 7 for keepers) or "Kurz" (the
+/// numbers behind the 6 or 4 areas, each area ranked as a whole).
+pub fn rad_kennzahlen(gr: &str, kurz: bool) -> Vec<RadWert> {
+    if gr == "tw" {
+        return vec![rw("psxg_minus_gt", 0, psxg_minus_gt, 3), rw(crate::id("einfluss"), 0, einfluss90, 3), rw(crate::id("paraden"), 1, |s| je90(s, PARADEN), 3), rq("paraden_quote", 1, paraden_quote),
+            rq(crate::id("passquote"), 2, |s| quote(s, PAESSE_OK, PAESSE, 30)), rw(crate::id("paesse"), 2, |s| je90(s, PAESSE), 1), rw(crate::id("klaerungen"), 3, |s| je90(s, KLAER), 3)];
+    }
+    let abschluss = [rw(crate::id("tore"), 0, |s| je90(s, TORE), 0), rw(crate::id("xg"), 0, |s| je90(s, XG), 0), rw(crate::id("schuesse"), 0, |s| je90(s, SCHUESSE), 0), rw(crate::id("strafraum"), 0, |s| je90(s, STRAFRAUM), 0)];
+    let abwehr = |b: usize| [rb(crate::id("tacklings"), b, |s| je90(s, TACKL)), rb(crate::id("abgefangen"), b, |s| je90(s, ABGEF)), rb(crate::id("abwehraktionen"), b, abwehraktionen)];
+    let mut v = abschluss.to_vec();
+    if !kurz {
+        v.extend([rw(crate::id("vorlagen"), 1, |s| je90(s, VORLAGEN), 0), rw(crate::id("xa"), 1, |s| je90(s, XA), 0), rw(crate::id("schluesselpaesse"), 1, |s| je90(s, SCHLUESSEL), 0), rw(crate::id("einfluss"), 1, einfluss90, 1),
+            rw("prog_paesse", 2, |s| je90(s, PROG_PAESSE), 1), rw("prog_laeufe", 2, |s| je90(s, PROG_LAEUFE), 1), rw("dribblings_ok", 2, |s| je90(s, DRIBB_OK), 1), rq(crate::id("passquote"), 2, |s| quote(s, PAESSE_OK, PAESSE, 30))]);
+        v.extend(abwehr(3));
+        v.push(rw("kopfball_gew", 3, |s| je90(s, KOPF_OK), 2));
+    } else {
+        v.extend([rw(crate::id("vorlagen"), 1, |s| je90(s, VORLAGEN), 0), rw(crate::id("xa"), 1, |s| je90(s, XA), 0), rw(crate::id("schluesselpaesse"), 1, |s| je90(s, SCHLUESSEL), 0), rw(crate::id("einfluss"), 1, einfluss90, 1),
+            rw("prog_paesse", 2, |s| je90(s, PROG_PAESSE), 1), rw("prog_laeufe", 2, |s| je90(s, PROG_LAEUFE), 1), rw("dribblings_ok", 2, |s| je90(s, DRIBB_OK), 1),
+            rq(crate::id("passquote"), 3, |s| quote(s, PAESSE_OK, PAESSE, 30)), RadWert { weniger: true, ..rw(crate::id("ballverluste"), 3, |s| je90(s, BALLVERL), 1) }]);
+        v.extend(abwehr(4));
+        v.extend([rw("kopfball_gew", 5, |s| je90(s, KOPF_OK), 2), rq("tackling_quote", 5, |s| quote(s, TACKL_OK, TACKL, 10))]);
+    }
+    v
+}
+/// A defensive count brought to 50 % possession (a side that has the ball less defends more): value × 0,5 / (1 − own
+/// possession share). Unadjusted without possession figures.
+pub fn besitz_bereinigt(wert: f32, besitz: Option<f32>) -> f32 { match besitz { Some(b) if (0.2..=0.8).contains(&b) => wert * 0.5 / (1.0 - b), _ => wert } }
+/// A club's possession share (0–1) in a league from its detailed matches; None without any.
+pub fn ballbesitz(w: &World, club: usize, l: usize) -> Option<f32> {
+    w.vstat.iter().find(|x| x.club == club && x.l as usize == l && x.spiele > 0).map(|x| x.besitz as f32 / x.spiele as f32 / 100.0)
+}
+/// The wheel's values of one player's figures (None where the number has too little behind it).
+pub fn rad_werte(kz: &[RadWert], s: &Stat, besitz: Option<f32>) -> Vec<Option<f32>> {
+    kz.iter().map(|k| (k.f)(s).map(|x| if k.besitz { besitz_bereinigt(x, besitz) } else { x })).collect()
+}
+/// Few minutes: a value pulled toward the group's median as if 600 minutes at the median were added.
+pub fn glaetten(wert: f32, min: f32, median: f32) -> f32 { (wert * min + median * 600.0) / (min + 600.0) }
+pub fn median(v: &[f32]) -> Option<f32> {
+    if v.is_empty() { return None; }
+    let mut s = v.to_vec();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    Some(if s.len() % 2 == 1 { s[s.len() / 2] } else { (s[s.len() / 2 - 1] + s[s.len() / 2]) / 2.0 })
+}
+/// Percentile 0–100 of `eigen` among `werte` (`weniger`: fewer is better): the share he is better than, ties half.
+pub fn pz_von(werte: &[f32], eigen: f32, weniger: bool) -> f32 {
+    let unter = werte.iter().filter(|&&x| if weniger { x > eigen } else { x < eigen }).count() as f32 + 0.5 * werte.iter().filter(|&&x| x == eigen).count() as f32;
+    (unter / werte.len().max(1) as f32 * 100.0).clamp(0.0, 100.0)
+}
+/// The group's values of number `k`.
+fn spalte(gruppe: &[Vec<Option<f32>>], k: usize) -> Vec<f32> { gruppe.iter().filter_map(|g| g.get(k).copied().flatten()).collect() }
+/// The values of a player with `min` minutes as the wheel ranks them: under 900 minutes pulled toward the group's median.
+pub fn rad_geglaettet(eigen: &[Option<f32>], min: u32, gruppe: &[Vec<Option<f32>>]) -> Vec<Option<f32>> {
+    eigen.iter().enumerate().map(|(k, v)| v.map(|x| if min < 900 { median(&spalte(gruppe, k)).map_or(x, |m| glaetten(x, min as f32, m)) } else { x })).collect()
+}
+/// Percentile of each value against the group's (None with fewer than five group values or no own value).
+pub fn rad_perzentile(kz: &[RadWert], eigen: &[Option<f32>], gruppe: &[Vec<Option<f32>>]) -> Vec<Option<f32>> {
+    kz.iter().enumerate().map(|(k, z)| { let w = spalte(gruppe, k); eigen[k].filter(|_| w.len() >= 5).map(|e| pz_von(&w, e, z.weniger)) }).collect()
+}
+/// "Kurz": per area the mean of the single percentiles, and that mean ranked again against the means of the group, so an
+/// area reads like a number of its own.
+pub fn bereich_perzentile(kz: &[RadWert], n: usize, eigen: &[Option<f32>], gruppe: &[Vec<Option<f32>>]) -> Vec<Option<f32>> {
+    let mittel = |pz: &[Option<f32>]| -> Vec<Option<f32>> {
+        (0..n).map(|b| { let v: Vec<f32> = kz.iter().zip(pz).filter(|(z, _)| z.bereich == b).filter_map(|x| *x.1).collect(); (!v.is_empty()).then(|| v.iter().sum::<f32>() / v.len() as f32) }).collect()
+    };
+    let gm: Vec<Vec<Option<f32>>> = gruppe.iter().map(|g| mittel(&rad_perzentile(kz, g, gruppe))).collect();
+    let em = mittel(&rad_perzentile(kz, eigen, gruppe));
+    (0..n).map(|b| { let w = spalte(&gm, b); em[b].filter(|_| w.len() >= 5).map(|e| pz_von(&w, e, false)) }).collect()
+}
+/// The `n` strongest leagues of the world by liga_staerke, strongest first: first divisions only (tier 0 or 1), at most
+/// one per country (a league without a country counts as its own). shortcut: a league with unknown tier (0) counts as a
+/// first division, fine while worlds from fl26world carry country and tier.
+pub fn top_ligen(w: &World, n: usize) -> Vec<usize> {
+    let mut v: Vec<usize> = (0..w.leagues.len()).filter(|&l| w.leagues[l].stufe < 2 && !w.leagues[l].teams.is_empty()).collect();
+    v.sort_by(|&a, &b| liga_staerke(w, b).partial_cmp(&liga_staerke(w, a)).unwrap_or(std::cmp::Ordering::Equal));
+    let mut laender = std::collections::HashSet::new();
+    v.retain(|&l| laender.insert(if w.leagues[l].land.is_empty() { w.leagues[l].key.clone() } else { w.leagues[l].land.clone() }));
+    v.truncate(n);
+    v
+}
+/// The wheel's comparison group of a player in league `l`: (player, minutes, values) of the same position group in
+/// `ligen` (his own league, or the top 5 / top 10) with enough minutes, the values of other leagues brought to league `l`
+/// (Konzept 6.3).
+pub fn rad_gruppe(w: &World, l: usize, gr: &str, kz: &[RadWert], ligen: &[usize]) -> Vec<(usize, u32, Vec<Option<f32>>)> {
+    let mut v = vec![];
+    for &li in ligen {
+        for (q, s) in liga_vergleich_spieler(w, li, gr).0 {
+            let besitz = if w.players[q].team >= 0 { ballbesitz(w, w.players[q].team as usize, li) } else { None };
+            let werte = rad_werte(kz, &s, besitz).into_iter().zip(kz).map(|(x, z)| x.map(|x| umrechnen(w, x, li, l, z.art))).collect();
+            v.push((q, get(&s, MIN), werte));
+        }
+    }
+    v
+}
+
+/// FL27 matches (Fabian often plays 8 minutes): FL27 counts only some numbers, and at the level of the minutes really
+/// played. The match model (spiel) runs with the real score, scorers, minutes, substitutions and possession; the numbers
+/// FL27 does not count come from it, the counted ones keep each player's real share but are brought to the model's team
+/// total (a 90-minute level). Goals, assists, cards, own goals and goals against stay as they were; xG keeps the match's
+/// xG per shot. `res.stat` holds the measured figures.
+pub fn fl27_ergaenzen(w: &World, res: &mut MatchResult, rng: &mut Rng) {
+    if res.lh <= 0.0 && res.la <= 0.0 {
+        let staerke = |xi: &[(String, usize)]| xi.iter().map(|x| w.eff(x.1, &x.0)).sum::<f32>() / xi.len().max(1) as f32;
+        (res.lh, res.la) = World::rates(staerke(&res.xi_h), staerke(&res.xi_a), w.clubs[res.h].style, w.clubs[res.a].style);
+    }
+    let (modell, _) = spiel(w, res, rng, &Ablauf::voll(res, 0));
+    let seite: Vec<u8> = res.stat.iter().map(|x| res.seite(x.0)).collect();
+    let mut st: Vec<Stat> = res.stat.iter().map(|x| x.1.clone()).collect();
+    let mo: Vec<Stat> = res.stat.iter().map(|x| modell.iter().find(|m| m.0 == x.0).map_or(vec![0; N], |m| m.1.clone())).collect();
+    // not counted by FL27: the model's numbers (its assists are the real ones, so xA and key passes fit them)
+    for i in 0..st.len() {
+        for k in [XA, SCHLUESSEL, PROG_PAESSE, PROG_LAEUFE, DRIBB, DRIBB_OK, STRAFRAUM, KOPF, KOPF_OK, KLAER, BLOCKS, BALLVERL, PSXG, GEBLOCKT] { st[i][k] = mo[i][k]; }
+        st[i][SCHLUESSEL] = st[i][SCHLUESSEL].max(st[i][VORLAGEN]);
+    }
+    // counted: per side brought to the model's team total, the players' shares as in FL27; the successful ones with the
+    // same factor, so the quotes stay
+    for side in 0..2u8 {
+        let ix: Vec<usize> = (0..st.len()).filter(|&i| seite[i] == side).collect();
+        let summe = |v: &[Stat], k: usize| ix.iter().map(|&i| v[i][k]).sum::<u32>();
+        for (k, ok) in [(SCHUESSE, Some(AUFS_TOR)), (PAESSE, Some(PAESSE_OK)), (FLANKEN, None), (TACKL_OK, None), (ABGEF, None), (FOULS, None), (PARADEN, None)] {
+            // the goals are shots on target that stay as they were: only the shots without a goal are scaled
+            let fest: Vec<u32> = ix.iter().map(|&i| if k == SCHUESSE { st[i][TORE] } else { 0 }).collect();
+            let tore: u32 = fest.iter().sum();
+            let (gemessen, ziel) = (summe(&st, k).saturating_sub(tore), summe(&mo, k).saturating_sub(tore));
+            if gemessen == 0 {
+                // FL27 counted nothing of it: the model's numbers, so no number stays at 0 for FL27 players
+                for &i in &ix { st[i][k] = mo[i][k]; if let Some(o) = ok { st[i][o] = mo[i][o]; } if k == SCHUESSE { st[i][XG] = mo[i][XG]; } }
+                continue;
+            }
+            let f = ziel as f32 / gemessen as f32;
+            let neu = fair_runden(&ix.iter().enumerate().map(|(j, &i)| st[i][k].saturating_sub(fest[j]) as f32 * f).collect::<Vec<_>>());
+            let neu_ok = ok.map(|o| fair_runden(&ix.iter().enumerate().map(|(j, &i)| st[i][o].saturating_sub(fest[j]) as f32 * f).collect::<Vec<_>>()));
+            for (j, &i) in ix.iter().enumerate() {
+                if k == SCHUESSE { st[i][XG] = (st[i][XG] as f32 * f) as u32; }
+                st[i][k] = neu[j] + fest[j];
+                if let (Some(o), Some(n)) = (ok, &neu_ok) { st[i][o] = (n[j] + fest[j]).min(st[i][k]); }
+            }
+        }
+        // FL27 counts won tackles only: the attempts from the model's success rate of this side
+        let (tv, tok) = (summe(&mo, TACKL), summe(&mo, TACKL_OK));
+        let q = if tv > 0 { tok as f32 / tv as f32 } else { 0.6 };
+        for &i in &ix { st[i][TACKL] = (st[i][TACKL_OK] as f32 / q.max(0.05)).round() as u32; }
+        let (fv, fok) = (summe(&mo, FLANKEN), summe(&mo, FLANKEN_OK));
+        let q = if fv > 0 { fok as f32 / fv as f32 } else { 0.25 };
+        for &i in &ix { st[i][FLANKEN_OK] = ((st[i][FLANKEN] as f32 * q).round() as u32).min(st[i][FLANKEN]); }
+    }
+    for s in st.iter_mut() {
+        s[SCHUESSE] = s[SCHUESSE].max(s[TORE]);
+        s[AUFS_TOR] = s[AUFS_TOR].clamp(s[TORE], s[SCHUESSE]);
+        s[TACKL] = s[TACKL].max(s[TACKL_OK]);
+    }
+    for (x, s) in res.stat.iter_mut().zip(st) { x.1 = s; }
+}
+/// Rounds shares to whole numbers so their sum stays the rounded sum (largest remainders get the rest).
+pub fn fair_runden(v: &[f32]) -> Vec<u32> {
+    let ziel = v.iter().sum::<f32>().round() as u32;
+    let mut r: Vec<u32> = v.iter().map(|x| x.max(0.0).floor() as u32).collect();
+    let mut rest: Vec<(usize, f32)> = v.iter().enumerate().map(|(i, x)| (i, x - x.floor())).collect();
+    rest.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+    let fehlt = ziel.saturating_sub(r.iter().sum());
+    for &(i, _) in rest.iter().take(fehlt as usize) { r[i] += 1; }
+    r
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -595,7 +777,7 @@ mod tests {
     #[test]
     fn aehnlichkeit() {
         let mut w = crate::world::testwelt(11);
-        for k in 0..120 { let (h, a) = (k % 18, (k * 5 + 1) % 18); if h != a { let r = w.play(h, a, 0, None, None); w.apply_stats(&r); for (p, st) in &r.stat { let l = w.clubs[w.players[*p].team.max(0) as usize].league as u16; let x = &mut w.players[*p].profil.ligen; if x.is_empty() { x.push(crate::world::LigaStat { l, ..Default::default() }); } add(&mut x[0].st, st); } } }
+        for k in 0..120 { let (h, a) = (k % 18, (k * 5 + 1) % 18); if h != a { let r = w.play(h, a, 0, None, None); w.apply_stats(&r, "liga"); for (p, st) in &r.stat { let l = w.clubs[w.players[*p].team.max(0) as usize].league as u16; let x = &mut w.players[*p].profil.ligen; if x.is_empty() { x.push(crate::world::LigaStat { l, ..Default::default() }); } add(&mut x[0].st, st); } } }
         let alle: Vec<usize> = (0..w.players.len()).collect();
         let st = alle.iter().copied().find(|&p| w.players[p].pos == "CF" && get(&saison_von(&w, p).0, MIN) >= 450).unwrap();
         let r = aehnliche(&w, st, &alle, 10);
@@ -655,6 +837,174 @@ mod tests {
         eprintln!("Tore/xG {q:.3}, Schüsse je Team {s:.1}");
         assert!((0.9..=1.1).contains(&q), "goals / xG {q:.2}");
         assert!((9.0..=17.0).contains(&s), "shots per team {s:.1}");
+    }
+    /// The same matches once fully simulated and once as FL27 would count an 8-minute match (about 35 % of the actions,
+    /// the players' real shares, only the counted numbers), completed by fl27_ergaenzen: per position group and 90 minutes
+    /// within ±15 %, and no number stays at 0 for the FL27 players.
+    #[test]
+    fn fl27_kurzspiele_vergleichbar() {
+        let mut w = crate::world::testwelt(13);
+        let mut rng = Rng(77);
+        let gemessen = [MIN, SPIELE, TORE, VORLAGEN, GELB, ROT, EIGENTORE, GEGENTORE];
+        let duenn = [SCHUESSE, PAESSE, FLANKEN, TACKL_OK, ABGEF, FOULS, PARADEN];
+        let mut voll: std::collections::BTreeMap<&str, Stat> = Default::default();
+        let mut kurz = voll.clone();
+        // enough matches that even the small groups (second strikers, attacking midfielders) settle
+        for k in 0..9000 {
+            let (h, a) = (k % 18, (k * 7 + k / 18 + 3) % 18);
+            if h == a { continue; }
+            let res = w.play(h, a, 0, None, None);
+            let mut f = res.clone();
+            f.lh = 0.0; f.la = 0.0;
+            for (_, s) in f.stat.iter_mut() {
+                let mut n = vec![0u32; N];
+                for i in gemessen { n[i] = s[i]; }
+                for i in duenn { n[i] = binomial(&mut rng, s[i], 0.35); }
+                // the goals happened in the short match too: shots without a goal thinned, the goals kept
+                n[SCHUESSE] = s[TORE] + binomial(&mut rng, s[SCHUESSE] - s[TORE], 0.35);
+                n[AUFS_TOR] = s[TORE] + binomial(&mut rng, s[AUFS_TOR] - s[TORE], 0.35);
+                n[PAESSE_OK] = binomial(&mut rng, s[PAESSE_OK], 0.35).min(n[PAESSE]);
+                n[TACKL] = n[TACKL_OK];
+                n[XG] = (s[XG] as f32 * 0.35) as u32;
+                n[SCHUESSE] = n[SCHUESSE].max(n[TORE]); n[AUFS_TOR] = n[AUFS_TOR].clamp(n[TORE], n[SCHUESSE]);
+                *s = n;
+            }
+            fl27_ergaenzen(&w, &mut f, &mut rng);
+            for (ziel, r) in [(&mut voll, &res), (&mut kurz, &f)] {
+                for (p, s) in &r.stat {
+                    let e = ziel.entry(crate::scoutbericht::gruppe(&w.players[*p].pos)).or_insert_with(|| vec![0; N]);
+                    add(e, s);
+                    assert!(get(s, SCHUESSE) >= get(s, TORE) && get(s, AUFS_TOR) >= get(s, TORE) && get(s, PAESSE_OK) <= get(s, PAESSE) && get(s, TACKL_OK) <= get(s, TACKL));
+                }
+            }
+            for (p, s) in &f.stat { let v = res.stat.iter().find(|x| x.0 == *p).unwrap(); for i in [TORE, VORLAGEN, GELB, ROT, EIGENTORE, GEGENTORE, MIN] { assert_eq!(s[i], v.1[i], "{} never scaled", KEYS[i]); } assert!(s[SCHLUESSEL] >= s[VORLAGEN]); }
+        }
+        for (gr, v) in &voll {
+            let k = &kurz[gr];
+            for i in [PAESSE, SCHUESSE, TACKL, DRIBB, KOPF] {
+                let (a, b) = (get(v, i) as f32 * 90.0 / get(v, MIN) as f32, get(k, i) as f32 * 90.0 / get(k, MIN) as f32);
+                eprintln!("{gr:>3} {:>6} min {:<12} simuliert {a:6.2}  FL27 {b:6.2}  {:+.0} %", get(v, MIN), KEYS[i], (b / a - 1.0) * 100.0);
+                if a >= 0.3 { assert!((b / a - 1.0).abs() <= 0.15, "{gr} {}: {a:.2} vs {b:.2}", KEYS[i]); }
+            }
+            for i in 0..N { if get(v, i) >= 20 && ![EIGENTORE, ROT].contains(&i) { assert!(get(k, i) > 0, "{gr} {} systematically 0", KEYS[i]); } }
+        }
+    }
+    #[test]
+    fn fair_gerundet() {
+        let r = fair_runden(&[1.4, 1.4, 1.2]);
+        assert_eq!(r.iter().sum::<u32>(), 4);
+        assert_eq!(r, vec![2, 1, 1]);
+        assert_eq!(fair_runden(&[0.3, 0.3, 0.3]).iter().sum::<u32>(), 1);
+    }
+    fn stat(werte: &[(usize, u32)]) -> Stat { let mut s = vec![0; N]; for &(i, v) in werte { s[i] = v; } s }
+    #[test]
+    fn rad_kennzahlen_richtung_und_mindestmengen() {
+        for gr in ["iv", "av", "zm", "om", "st"] {
+            let a = rad_kennzahlen(gr, false);
+            assert_eq!(a.len(), 16);
+            assert!((0..4).all(|b| a.iter().filter(|k| k.bereich == b).count() == 4), "four per area");
+            assert!(a.iter().all(|k| !k.weniger), "every detailed number: more is better");
+            let k = rad_kennzahlen(gr, true);
+            assert!((0..6).all(|b| k.iter().any(|x| x.bereich == b)));
+            assert!(k.iter().find(|x| x.key == "ballverluste").unwrap().weniger, "ball losses: fewer is better");
+        }
+        let tw = rad_kennzahlen("tw", false);
+        assert_eq!(tw.len(), 7);
+        assert!((0..4).all(|b| tw.iter().any(|x| x.bereich == b)));
+        // quotes need enough attempts, counts 90 minutes
+        let pq = |s: &Stat| (rad_kennzahlen("zm", false).iter().find(|x| x.key == "passquote").unwrap().f)(s);
+        assert_eq!(pq(&stat(&[(MIN, 900), (PAESSE, 29), (PAESSE_OK, 25)])), None);
+        assert_eq!(pq(&stat(&[(MIN, 900), (PAESSE, 40), (PAESSE_OK, 30)])), Some(75.0));
+        let tq = |s: &Stat| (rad_kennzahlen("zm", true).iter().find(|x| x.key == "tackling_quote").unwrap().f)(s);
+        assert_eq!(tq(&stat(&[(MIN, 900), (TACKL, 9), (TACKL_OK, 5)])), None);
+        assert_eq!(rad_werte(&rad_kennzahlen("st", false), &stat(&[(MIN, 80), (TORE, 3)]), None)[0], None);
+        let t = rad_werte(&rad_kennzahlen("st", false), &stat(&[(MIN, 900), (TORE, 5), (XG, 4000)]), None);
+        assert!((t[0].unwrap() - 0.5).abs() < 1e-4 && (t[1].unwrap() - 0.4).abs() < 1e-4);
+    }
+    #[test]
+    fn ballbesitz_bereinigung() {
+        assert_eq!(besitz_bereinigt(3.0, Some(0.5)), 3.0);
+        assert!((besitz_bereinigt(3.0, Some(0.6)) - 3.75).abs() < 1e-5, "more of the ball: fewer chances to defend, counts go up");
+        assert!((besitz_bereinigt(3.0, Some(0.4)) - 2.5).abs() < 1e-5);
+        assert_eq!(besitz_bereinigt(3.0, None), 3.0);
+        let kz = rad_kennzahlen("iv", false);
+        let s = stat(&[(MIN, 900), (TACKL, 20), (TORE, 2)]);
+        let (a, b) = (rad_werte(&kz, &s, None), rad_werte(&kz, &s, Some(0.6)));
+        let ti = kz.iter().position(|k| k.key == "tacklings").unwrap();
+        assert!(b[ti].unwrap() > a[ti].unwrap() && a[0] == b[0], "only the marked defensive numbers move");
+    }
+    #[test]
+    fn glaettung_zur_mitte() {
+        assert_eq!(glaetten(1.0, 600.0, 0.0), 0.5);
+        assert!((glaetten(1.0, 5400.0, 0.0) - 0.9).abs() < 1e-5);
+        assert_eq!(median(&[3.0, 1.0, 2.0]), Some(2.0));
+        assert_eq!(median(&[1.0, 2.0, 3.0, 4.0]), Some(2.5));
+        let gruppe: Vec<Vec<Option<f32>>> = (0..10).map(|i| vec![Some(i as f32)]).collect();
+        assert_eq!(rad_geglaettet(&[Some(9.0)], 600, &gruppe)[0], Some((9.0 + 4.5) / 2.0));
+        assert_eq!(rad_geglaettet(&[Some(9.0)], 900, &gruppe)[0], Some(9.0), "from 900 minutes as it is");
+    }
+    /// Fabian 02.12.: the top 5 / top 10 groups: first divisions by strength, one per country; a Premier League regular is
+    /// no longer at 95–100 everywhere against the top leagues (the world group with every weak league did that).
+    #[test]
+    fn top_ligen_vergleich() {
+        let mut w = crate::world::testwelt(5);
+        let t10 = top_ligen(&w, 10);
+        assert_eq!(t10.len(), 10);
+        assert!(t10.windows(2).all(|x| liga_staerke(&w, x[0]) >= liga_staerke(&w, x[1])), "strongest first");
+        let laender: std::collections::HashSet<_> = t10.iter().filter(|&&l| !w.leagues[l].land.is_empty()).map(|&l| w.leagues[l].land.clone()).collect();
+        assert_eq!(laender.len(), t10.iter().filter(|&&l| !w.leagues[l].land.is_empty()).count(), "one league per country");
+        assert!(t10.iter().all(|&l| w.leagues[l].stufe < 2));
+        assert_eq!(top_ligen(&w, 5), t10[..5]);
+        // every club of the top 10 plays everyone once, the figures go to its league
+        for &l in &t10 {
+            w.leagues[l].detail = 0;
+            let t = w.leagues[l].teams.clone();
+            for i in 0..t.len() { for j in i + 1..t.len() {
+                let (h, a) = if (i + j) % 2 == 0 { (t[i], t[j]) } else { (t[j], t[i]) };
+                let r = w.play(h, a, 0, None, None);
+                w.wettbewerb_zaehlen(l, &r);
+                for (p, st) in &r.stat {
+                    let x = &mut w.players[*p].profil.ligen;
+                    if !x.iter().any(|y| y.l as usize == l) { x.push(crate::world::LigaStat { l: l as u16, ..Default::default() }); }
+                    add(&mut x.iter_mut().find(|y| y.l as usize == l).unwrap().st, st);
+                }
+            } }
+        }
+        let median_pz = |name: &str, ligen: &[usize]| -> Option<f32> {
+            let p = w.players.iter().position(|x| x.name == name && x.team >= 0)?;
+            let l = w.clubs[w.players[p].team as usize].league;
+            let gr = crate::scoutbericht::gruppe(&w.players[p].pos);
+            let kz = rad_kennzahlen(gr, false);
+            let g = rad_gruppe(&w, l, gr, &kz, if ligen.is_empty() { std::slice::from_ref(&l) } else { ligen });
+            let gv: Vec<Vec<Option<f32>>> = g.iter().map(|x| x.2.clone()).collect();
+            // as the wheel does: his own figures, also under the group's minute threshold
+            let st = w.players[p].in_liga(l).st;
+            let e = rad_werte(&kz, &st, ballbesitz(&w, w.players[p].team as usize, l));
+            let pz: Vec<f32> = rad_perzentile(&kz, &rad_geglaettet(&e, get(&st, MIN), &gv), &gv).into_iter().flatten().collect();
+            median(&pz)
+        };
+        let namen: Vec<String> = t10.iter().map(|&l| w.leagues[l].name.clone()).collect();
+        eprintln!("top 10: {namen:?}");
+        for n in ["Moisés Caicedo", "Cole Palmer"] {
+            let (a, b, c) = (median_pz(n, &[]), median_pz(n, &t10[..5]), median_pz(n, &t10));
+            eprintln!("{n}: league {a:?} top5 {b:?} top10 {c:?}");
+            if let Some(b) = b { assert!(b < 90.0, "{n} median percentile against the top 5: {b}"); }
+        }
+    }
+    #[test]
+    fn kurz_bereich_wird_neu_gerankt() {
+        let kz = [rw("a", 0, |_| None, 0), rw("b", 0, |_| None, 0), rw("c", 1, |_| None, 0)];
+        // ten players; number a and b go together, so player 9 is best in area 0 by both
+        let gruppe: Vec<Vec<Option<f32>>> = (0..10).map(|i| vec![Some(i as f32), Some(i as f32), Some(9.0 - i as f32)]).collect();
+        let r = bereich_perzentile(&kz, 2, &gruppe[9], &gruppe);
+        assert_eq!(r[0], Some(95.0), "best of ten area means");
+        assert_eq!(r[1], Some(5.0));
+        assert_eq!(rad_perzentile(&kz, &gruppe[9], &gruppe[..4])[0], None, "fewer than five: no percentile");
+        // the area mean is ranked again: a mean percentile of 50 can be the top when everyone else is spread
+        let g2: Vec<Vec<Option<f32>>> = (0..10).map(|i| vec![Some(i as f32), Some(9.0 - i as f32), None]).collect();
+        let r = bereich_perzentile(&kz, 2, &[Some(4.5), Some(9.0), None], &g2);
+        assert!(r[0].unwrap() > 90.0, "{r:?}");
+        assert_eq!(r[1], None);
     }
 }
 #[cfg(test)]

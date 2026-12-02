@@ -715,17 +715,45 @@ impl Career {
         let werte: i32 = woche.iter().map(|x| x.2).sum();
         let zeilen: Vec<&String> = woche.iter().flat_map(|x| x.3.iter()).collect();
         if werte == 0 && auf.is_empty() && ab.is_empty() && zeilen.is_empty() { return; }
-        let liste = |v: &[(usize, f32)]| v.iter().take(8).map(|(p, d)| {
-            let grund = pl(*p).ps.dyn_gruende.iter().rev().find(|g| g.2 * d > 0.0).map(|g| format!(", {}", crate::inhalt::t(&format!("ui.dyn.{}", g.1)))).unwrap_or_default();
-            format!("{} {:+.0} ({:.0}{grund})", pl(*p).name, d, pl(*p).ps.wo_wert)
-        }).collect::<Vec<_>>().join(", ");
+        // one line per player (Fabian 2.12.): how much, what he plays with now and where, and why in football words
+        let liste = |v: &[(usize, f32)]| v.iter().take(8).map(|(p, d)| format!("• {}", self.form_zeile(*p, *d))).collect::<Vec<_>>().join(crate::id("\n"));
+        let heute = self.world.heute();
+        let dauer: Vec<String> = woche.iter().filter(|x| x.0 != usize::MAX).filter_map(|x| {
+            let p = pl(x.0);
+            let g = p.ps.dyn_gruende.iter().rev().find(|g| g.0 + 7 > heute && (g.1 == "dauer_hoch" || g.1 == "dauer_runter"))?; // roh
+            Some(crate::tf!(&format!("ui.ent.woche.{}", g.1), &p.name, format!("{:.0}", p.ovr)))
+        }).collect();
         let mut body = vec![crate::tf!("ui.ent.woche.summe", format!("{werte:+}"))];
-        if !auf.is_empty() { body.push(crate::tf!("ui.ent.woche.auf", liste(&auf))); }
-        if !ab.is_empty() { body.push(crate::tf!("ui.ent.woche.ab", liste(&ab))); }
+        body.extend(dauer);
+        if !auf.is_empty() { body.push(crate::tf!("ui.ent.woche.auf", format!("\n{}", liste(&auf)))); }
+        if !ab.is_empty() { body.push(crate::tf!("ui.ent.woche.ab", format!("\n{}", liste(&ab)))); }
         body.extend(zeilen.into_iter().cloned());
         let spieler: Vec<(usize, f32)> = auf.iter().take(6).chain(ab.iter().take(3)).copied().collect();
         self.msg(1, crate::inhalt::t("en3.absender"), crate::inhalt::t("ui.ent.woche.titel"), &body.join(crate::id("\n")), Action::None);
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), spieler);
+    }
+    /// A player's line in the weekly report: the change of the week, the rating he plays with against his base, the three
+    /// abilities the form moves most, and why (a series of top or poor games, a run held for weeks, else the main event).
+    pub fn form_zeile(&self, p: usize, d: f32) -> String {
+        let pl = &self.world.players[p];
+        let z = crate::world::form_zuschlag(pl);
+        let dy = |k: &str| crate::regeln::f("entwicklung_pesm", &format!("dynamik.{k}"));
+        let mut wo = String::new();
+        if z != 0.0 && pl.attrs.len() == 25 {
+            let jetzt = crate::world::attrs_mit_zuschlag(pl);
+            let mut ix: Vec<(usize, f32)> = (0..25).map(|i| (i, jetzt[i].round() - pl.attrs[i].round())).filter(|x| x.1 != 0.0).collect();
+            ix.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+            wo = ix.iter().take(3).map(|(i, w)| format!("{} {:.0} ({:+.0})", crate::pesdb::attr_de_t()[*i], jetzt[*i], w).replace("(-", "(−")).collect::<Vec<_>>().join(", ");
+        }
+        let serie = |gut: bool| pl.last.iter().rev().take_while(|&&r| if gut { r >= dy("serie_top_ab") } else { r <= dy("serie_flop_bis") }).count();
+        let warum = if d > 0.0 && serie(true) as f32 >= dy("serie_ab") { crate::tf!("ui.ent.lauf.serie_top", serie(true)) }
+            else if d < 0.0 && serie(false) as f32 >= dy("serie_ab") { crate::tf!("ui.ent.lauf.serie_flop", serie(false)) }
+            else if d > 0.0 && pl.ps.dyn_tage as f32 >= dy("lauf_tage") { crate::inhalt::t("ui.ent.lauf.lauf").to_string() }
+            else if d < 0.0 && pl.ps.dyn_tage as f32 <= -dy("lauf_tage") { crate::inhalt::t("ui.ent.lauf.tief").to_string() }
+            else { pl.ps.dyn_gruende.iter().rev().find(|g| g.2 * d > 0.0).map(|g| crate::inhalt::t(&format!("ui.dyn.{}", g.1)).to_string()).unwrap_or_default() };
+        let dd = format!("{d:+.0}").replace('-', "−");
+        let kopf = if z != 0.0 { crate::tf!("ui.ent.woche.zeile", &pl.name, dd, format!("{:.0}", pl.ovr + z), format!("{:.0}", pl.ovr)) } else { crate::tf!("ui.ent.woche.zeile_basis", &pl.name, dd, format!("{:.0}", pl.ovr)) };
+        [kopf, wo, warum].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(crate::id(" · "))
     }
     /// Every fourth week: the month of the squad from the history (winners, losers, phases, leaps).
     fn ent_monatsbericht(&mut self) {

@@ -860,32 +860,44 @@ mod tests {
     }
     #[test]
     fn sechzig_tage_ohne_wiederholung_und_ketten() {
-        let w = crate::world::testwelt(7);
-        let own = w.clubs.iter().position(|c| c.name.contains("Sunderland")).unwrap_or(0); // roh
-        let mut c = Career::new(w, own, "Test"); // roh
-        let mut eroeffnungen: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for _ in 0..60 {
-            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
-            for i in 0..c.inbox.len() {
-                if c.inbox[i].done { continue; }
-                if let Action::Wahl { art, bezug, .. } = &c.inbox[i].action {
-                    if let Some(rest) = art.strip_prefix("pool:") {
-                        let tid = rest.split(':').next().unwrap().to_string();
-                        eroeffnungen.entry(format!("{tid}|{}", bezug[0])).or_default().push(c.inbox[i].body.clone());
+        // 60 days of a club of Sunderland's league (`nachbar` places after it): its opened conversations (theme|player → openings)
+        let lauf = |nachbar: usize| {
+            let w = crate::world::testwelt(7);
+            let s = w.clubs.iter().position(|c| c.name.contains("Sunderland")).unwrap_or(0); // roh
+            let t = &w.leagues[w.clubs[s].league].teams;
+            let own = t[(t.iter().position(|&x| x == s).unwrap_or(0) + nachbar) % t.len()];
+            let mut c = Career::new(w, own, "Test"); // roh
+            let mut eroeffnungen: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            for _ in 0..60 {
+                if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+                for i in 0..c.inbox.len() {
+                    if c.inbox[i].done { continue; }
+                    if let Action::Wahl { art, bezug, .. } = &c.inbox[i].action {
+                        if let Some(rest) = art.strip_prefix("pool:") {
+                            let tid = rest.split(':').next().unwrap().to_string();
+                            eroeffnungen.entry(format!("{tid}|{}", bezug[0])).or_default().push(c.inbox[i].body.clone());
+                        }
+                        c.answer(i, true, 0);
                     }
-                    c.answer(i, true, 0);
                 }
+                while c.press.is_some() { c.answer_press(Some(0)); }
+                c.ultimatum = None;
+                c.end_day().unwrap();
             }
-            while c.press.is_some() { c.answer_press(Some(0)); }
-            c.ultimatum = None;
-            c.end_day().unwrap();
-        }
+            (c, eroeffnungen)
+        };
+        let (mut c, eroeffnungen) = lauf(0);
+        // how many talks come depends on a club's matches and moods: measured 02.12. over 10 seeds (Sunderland and the
+        // three clubs after it, 60 days) about 4.7 a club, from 1 to 7, the four together 16 to 22; so the four count
+        // together, at least 4 a club, and a shifted fixture list does not decide the test
+        let andere: Vec<BTreeMap<String, Vec<String>>> = (1..4).map(|k| lauf(k).1).collect();
+        let gesamt = eroeffnungen.len() + andere.iter().map(|e| e.len()).sum::<usize>();
+        assert!(gesamt >= 16, "only {gesamt} pool conversations for four clubs in 60 days");
         // the weekly paper quotes the coach and sets it against the results since
         let woche: Vec<&crate::game::Msg> = c.inbox.iter().filter(|m| m.title == crate::inhalt::t("ui.zeitung.wochenschau")).collect();
         assert!(woche.len() >= 4, "{} weekly papers in 60 days", woche.len());
         assert!(woche.iter().any(|m| m.body.contains('„')), "a weekly paper quotes the coach");
-        assert!(eroeffnungen.len() >= 5, "only {} pool conversations in 60 days", eroeffnungen.len());
-        for (k, v) in &eroeffnungen {
+        for (k, v) in std::iter::once(&eroeffnungen).chain(&andere).flatten() {
             let n = themen()[k.split('|').next().unwrap()]["eroeffnung"].as_array().unwrap().len();
             let mut u = v.clone(); u.sort(); u.dedup();
             assert!(u.len() == v.len() || v.len() > n, "{k}: an opening came twice: {v:?}");

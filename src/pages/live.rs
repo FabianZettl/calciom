@@ -78,8 +78,12 @@ impl<'a> Nebenher<'a> {
         let andere = c.vorab.iter().filter(|x| x.0 == c.abs()).flat_map(|x| x.1.iter().map(|(_, r)| (r.h, r.a, r))).collect();
         Nebenher { eigen: (h, a, stand[0] as i32, stand[1] as i32), andere, minute }
     }
-    fn zeit(c: &Career, h: usize, a: usize) -> u16 {
-        c.world.leagues[c.league()].fixtures.iter().chain(c.world.cups.iter().filter(|k| (1..=3).contains(&k.kind)).flat_map(|k| k.fx.iter().map(|x| &x.f))).find(|f| f.day == c.world.day && f.h == h && f.a == a).map_or(0, |f| f.zeit)
+    /// Kick-off for the clock of the other grounds: European nights in CET (their times are shown in local time, an
+    /// English 20:00 kicks off with the 21:00 elsewhere).
+    pub(crate) fn zeit(c: &Career, h: usize, a: usize) -> u16 {
+        let heute = |f: &&Fixture| f.day == c.world.day && f.h == h && f.a == a;
+        if let Some(f) = c.world.leagues[c.league()].fixtures.iter().find(heute) { return f.zeit; }
+        c.world.cups.iter().filter(|k| (1..=3).contains(&k.kind)).flat_map(|k| k.fx.iter()).find(|x| heute(&&x.f)).map_or(0, |x| if x.f.zeit == 0 || x.neutral { x.f.zeit } else { (x.f.zeit as i64 - 60 * c.world.zeitzone(h)).max(1) as u16 })
     }
     /// The table of our match's competition before the day's matches; empty for a knock-out match.
     pub fn rang_vorher(&self, c: &Career) -> Vec<Row> {
@@ -265,7 +269,7 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
     let elf = aktuelle_elf(mv, side);
     let gespielt: Vec<usize> = mv.res.events.iter().filter(|e| e.side == side && e.kind == 5).flat_map(|e| [Some(e.pid), e.pid2]).flatten().collect();
     let start: Vec<usize> = (if side == 0 { &mv.res.xi_h } else { &mv.res.xi_a }).iter().map(|x| x.1).collect();
-    let bank: Vec<usize> = c.bank_fuer(&start).into_iter().filter(|p| !elf.contains(p) && !gespielt.contains(p) && c.world.players[*p].inj == 0 && c.world.players[*p].susp == 0).collect();
+    let bank: Vec<usize> = c.bank_fuer(&start).into_iter().filter(|p| !elf.contains(p) && !gespielt.contains(p) && c.world.verfuegbar(*p)).collect();
     let spw = (r.w - 8.0) / 2.0;
     let zh = ((r.h - 176.0) / 11.0).clamp(15.0, 22.0);
     let platz = ((r.h - 172.0) / zh).max(0.0) as usize;

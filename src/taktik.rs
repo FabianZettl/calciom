@@ -110,7 +110,7 @@ impl Career {
         let stil = match self.world.clubs[g].style { -1 => crate::inhalt::t("ui.taktik.steht_tief_und_kontert"), 1 => crate::inhalt::t("ui.taktik.spielt_offensiv_nach_vorn"), _ => crate::inhalt::t("ui.taktik.spielt_ausgewogen") };
         zeilen.push(crate::tf!("ui.taktik.spielweise", gn, stil));
         // the danger men: field players (a goalkeeper with "0 goals so far" was named first)
-        let mut beste: Vec<usize> = self.world.clubs[g].squad.iter().copied().filter(|&p| self.world.players[p].youth == 0 && self.world.players[p].available() && self.world.players[p].pos != "GK").collect();
+        let mut beste: Vec<usize> = self.world.clubs[g].squad.iter().copied().filter(|&p| self.world.players[p].youth == 0 && self.world.verfuegbar(p) && self.world.players[p].pos != "GK").collect();
         beste.sort_by(|a, b| (self.world.players[*b].ovr + self.world.players[*b].goals as f32).partial_cmp(&(self.world.players[*a].ovr + self.world.players[*a].goals as f32)).unwrap());
         let n = f("gegner", "schluessel.anzahl") as usize;
         zeilen.push(crate::tf!("ui.taktik.schluesselspieler", beste.iter().take(n).map(|&p| { let pl = &self.world.players[p]; format!("{} ({}{})", pl.name, pos_de(&pl.pos), if pl.goals as f32 >= f("gegner", "schluessel.torjaeger_ab") { crate::tf!("ui.taktik.tore", pl.goals) } else { String::new() }) }).collect::<Vec<_>>().join(", ")));
@@ -136,7 +136,7 @@ impl Career {
         let Some(f_) = self.next_match() else { return vec![] };
         let g = if f_.h == self.own { f_.a } else { f_.h };
         // the danger men: field players (a goalkeeper with "0 goals so far" was named first)
-        let mut beste: Vec<usize> = self.world.clubs[g].squad.iter().copied().filter(|&p| self.world.players[p].youth == 0 && self.world.players[p].available() && self.world.players[p].pos != "GK").collect();
+        let mut beste: Vec<usize> = self.world.clubs[g].squad.iter().copied().filter(|&p| self.world.players[p].youth == 0 && self.world.verfuegbar(p) && self.world.players[p].pos != "GK").collect();
         beste.sort_by(|a, b| (self.world.players[*b].ovr + self.world.players[*b].goals as f32).partial_cmp(&(self.world.players[*a].ovr + self.world.players[*a].goals as f32)).unwrap());
         beste.truncate(f("gegner", "schluessel.anzahl") as usize);
         beste
@@ -342,7 +342,7 @@ impl Career {
         if st >= 3.0 && tc.angriff != 0 { v.push((t("ui.gv.kontern"), Vorschlag::Angriff(0))); }
         if st <= -3.0 && tc.angriff != 1 { v.push((t("ui.gv.ballbesitz"), Vorschlag::Angriff(1))); }
         // tired or out-of-form starters with a fresh man of the same position on the bench
-        let bank: Vec<usize> = self.squad().into_iter().filter(|p| !self.xi.contains(p) && self.world.players[*p].available() && self.world.players[*p].youth == 0).collect();
+        let bank: Vec<usize> = self.squad().into_iter().filter(|p| !self.xi.contains(p) && self.world.verfuegbar(*p) && self.world.players[*p].youth == 0).collect();
         for &p in &self.xi {
             if v.len() >= 5 { break; }
             let pl = &self.world.players[p];

@@ -14,6 +14,8 @@ einblendung_sekunden = 5
 # TV graphics over FL27 (src/tv.rs): minutes of the live table and of the match figures, seconds on screen
 tv_tabelle = [20, 60, 85]
 tv_zahlen = [40, 75]
+# minute of the attendance picture (feature „zuschauer“), once a match
+tv_zuschauer = [80]
 tv_sekunden = 10
 tv_tor_sekunden = 6
 # goals elsewhere only when they matter: places up and down from ours, top match (both in the first n), the n biggest

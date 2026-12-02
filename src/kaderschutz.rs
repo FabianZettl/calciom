@@ -119,6 +119,16 @@ impl Career {
         von.and_then(|v| self.abgabe_verstoss(p, v, fee, leihe)).or_else(|| self.zugang_verstoss(p, nach, fee, leihe))
     }
 
+    /// A club of a world added later (nachtragen.rs) whose squad lost players the career already had: new young
+    /// players for the missing positions and up to the minimum, nothing taken from the other clubs.
+    pub fn kader_regens(&mut self, c: usize) {
+        for g in 0..6 { while self.gesund_in(c, g, usize::MAX) < gr(crate::id("min"), g) { self.regen_pos(c, crate::kimarkt::POS_JE_GRUPPE[g]); } }
+        while self.profis(c) < f("kader.min") as usize {
+            let g = (0..6).min_by(|&a, &b| (self.gesund_in(c, a, usize::MAX) as f32 / gr(crate::id("max"), a) as f32).partial_cmp(&(self.gesund_in(c, b, usize::MAX) as f32 / gr(crate::id("max"), b) as f32)).unwrap()).unwrap();
+            self.regen_pos(c, crate::kimarkt::POS_JE_GRUPPE[g]);
+        }
+    }
+
     /// Season change: every AI club gets its missing positions first (free agents of that group, else a new young
     /// player of that position), then free agents up to the refill size.
     pub fn kader_auffuellen(&mut self) {

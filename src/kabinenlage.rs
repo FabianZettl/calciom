@@ -30,7 +30,7 @@ fn schnitt(v: &[f32]) -> f32 { let v: Vec<f32> = v.iter().copied().filter(|x| *x
 
 impl Career {
     /// Who cannot play today, by id (before the match: bans are served in it).
-    pub fn fehlende(&self) -> Vec<u32> { self.squad().into_iter().map(|p| &self.world.players[p]).filter(|x| !x.available()).map(|x| x.id).collect() }
+    pub fn fehlende(&self) -> Vec<u32> { self.squad().into_iter().filter(|&p| !self.world.verfuegbar(p)).map(|p| self.world.players[p].id).collect() }
     /// Keep an own competitive match.
     pub fn elf_merken(&mut self, res: &MatchResult, fehlt: Vec<u32>) {
         let gt = if res.h == self.own { res.ag } else { res.hg };
@@ -69,7 +69,7 @@ impl Career {
     /// enough for the place and no poor grades when he did play.
     pub fn spielzeit_grund(&self, p: usize) -> bool {
         let pl = &self.world.players[p];
-        if pl.youth > 0 || !pl.available() || self.spielfrei() { return false; }
+        if pl.youth > 0 || !self.world.verfuegbar(p) || self.spielfrei() { return false; }
         let l = self.log(p);
         if l.len() < n("spiele_ab") { return false; }
         let (bank, abstand) = if pl.pos == "GK" { (n("bank_tw"), z("abstand_tw")) } else if pl.ps.rolle <= 3 { (n("bank_stamm"), z("abstand_stamm")) } else if pl.ps.rolle == 4 { (n("bank_rotation"), z("abstand_rotation")) } else { (n("bank_rand"), z("abstand_rand")) }; // roh
@@ -80,7 +80,7 @@ impl Career {
     /// The rival who has the place he claims: the same position only (Fabian 01.12.), with numbers behind it.
     pub fn platzrivale(&self, p: usize) -> Option<Rivale> {
         let pl = &self.world.players[p];
-        if pl.youth > 0 || !pl.available() || self.spielfrei() || self.log(p).len() < n("spiele_ab") { return None; }
+        if pl.youth > 0 || !self.world.verfuegbar(p) || self.spielfrei() || self.log(p).len() < n("spiele_ab") { return None; }
         let k = n("rivale_spiele");
         let mut gefunden: Vec<(usize, Rivale)> = vec![];
         for q in self.squad() {
@@ -136,7 +136,7 @@ impl Career {
         let mut aus: Vec<(&'static str, Vec<String>)> = vec![];
         let start = |x: &Einsatz| x.start && x.min > 0;
         let note = |v: &[Einsatz]| schnitt(&v.iter().map(|x| x.note).collect::<Vec<_>>());
-        if l.len() >= 6 && pl.available() {
+        if l.len() >= 6 && self.world.verfuegbar(p) {
             // the coach's decision: out of the side after a run of starts
             if l[0].min == 0 && l[1].min == 0 && l[2..6].iter().filter(|x| start(x)).count() >= 3 {
                 aus.push((if cw(pl, PROF) >= cw(pl, EGO) { "verdraengt_profi" } else { "verdraengt_ego" }, vec!["2".into()])); // roh

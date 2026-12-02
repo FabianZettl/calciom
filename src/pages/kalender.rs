@@ -46,8 +46,10 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if let Some((wo, _)) = fx.iter().find(|x| x.1.day == d) {
             let col = wo_look(c, *wo).c1;
             rrect(r.x, r.y, r.w, r.h, 6.0, alpha(col, 0.20));
-            draw_rectangle(r.x, r.y + 6.0, 5.0, r.h - 12.0, col);
+            draw_rectangle(r.x, r.y + 6.0, 5.0, r.h - 12.0, if Theme::oled() { lesbar(col, Theme::grund(), 2.0) } else { col });
         }
+        // past days are as black as the page there
+        if Theme::oled() { rrect_line(r.x, r.y, r.w, r.h, 6.0, Theme::linie()); }
         // the world's events we take no part in: dimmed, with their name on the first day
         let (y, mo, dt) = date::ymd(c.world.season, d);
         if let Some((name, erster)) = welt_termin(y, mo, dt) {

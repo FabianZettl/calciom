@@ -222,18 +222,44 @@ pub fn diagnose_paket() -> Result<PathBuf, String> {
     let tmp = d.join(format!("calciom-diagnose-{}", zeit()));
     std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
     let nutzer: Vec<String> = ["USERNAME", "USER"].iter().filter_map(|k| std::env::var(k).ok()).filter(|n| n.len() >= 2).collect();
-    let sauber = |t: String| nutzer.iter().fold(t, |t, n| t.replace(n.as_str(), "<user>"));
+    // the home folder first (it may hold a name other than the login), then the login name anywhere else
+    let heim: Vec<String> = ["HOME", "USERPROFILE"].iter().filter_map(|k| std::env::var(k).ok()).filter(|h| h.len() > 3).collect(); // roh
+    let sauber = |t: String| nutzer.iter().fold(heim.iter().fold(t, |t, h| t.replace(h.as_str(), "~")), |t, n| t.replace(n.as_str(), "<user>"));
     let g = spielordner();
     let quellen = [(d.join("calciom.log"), "calciom.log"), (sider().join("sider.log"), "sider.log"), (g.join("sider.log"), "sider-spiel.log"), (sider().join("sider.ini"), "sider.ini")]; // roh
     for (q, n) in quellen { if let Ok(b) = std::fs::read(&q) { let _ = std::fs::write(tmp.join(n), sauber(String::from_utf8_lossy(&b).into_owned())); } }
     let info = format!("CalcioM {}\nOS {} {}\nSpielordner {}\nWelten {}\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, g.display(), std::fs::read_dir(sider().join("livecpk")).map(|r| r.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>().join(", ")).unwrap_or_default()); // roh
-    std::fs::write(tmp.join("versionen.txt"), sauber(info)).map_err(|e| e.to_string())?; // roh
+    std::fs::write(tmp.join("versionen.txt"), sauber(info + &spiel_befund(&g))).map_err(|e| e.to_string())?; // roh
     #[cfg(windows)]
     let (ziel, st) = { let z = tmp.with_extension("zip"); let st = still(std::process::Command::new("powershell").args(["-NoProfile", "-Command", &format!("Compress-Archive -Path '{}\\*' -DestinationPath '{}' -Force", tmp.display(), z.display())])).status(); (z, st) }; // roh
     #[cfg(not(windows))]
     let (ziel, st) = { let z = tmp.with_extension("tar.gz"); let st = std::process::Command::new("tar").arg("czf").arg(&z).arg("-C").arg(&tmp).arg(".").status(); (z, st) }; // roh
     let _ = std::fs::remove_dir_all(&tmp);
     match st { Ok(s) if s.success() && ziel.exists() => Ok(ziel), _ => Err(format!("{}: Archiv nicht erstellt", ziel.display())) } // roh
+}
+/// For the help pack: name, size and sha256 of the game's exe, and why the world does not fit the game
+/// when it does not (exe missing, world folder missing, a database file it cannot read).
+fn spiel_befund(g: &Path) -> String {
+    let exe = g.join(EXE);
+    let mut t = match std::fs::metadata(&exe) {
+        Ok(m) => format!("Spiel-exe {EXE} {} Bytes sha256 {}\n", m.len(), sha_gross(&exe).unwrap_or_else(|e| e.to_string())), // roh
+        Err(_) => String::new(),
+    };
+    let welt = welt_ordner(&sider());
+    let pesdb = welt.join("common/etc/pesdb"); // roh
+    let mut gruende: Vec<String> = vec![];
+    if t.is_empty() { gruende.push(format!("{EXE} fehlt im Spielordner")); } // roh
+    if !welt.is_dir() { gruende.push(format!("Welt-Ordner fehlt: {}", welt.display())); } // roh
+    else { for f in ["Player.bin", "Team.bin", "Competition.bin", "PlayerAssignment.bin"] { if let Err(e) = pesdb_datei(&pesdb, f) { gruende.push(format!("Welt-Datenbank: {e}")); } } } // roh
+    t += &if gruende.is_empty() { "Welt passt zum Spiel: ja\n".to_string() } else { format!("Welt passt nicht zum Spiel: {}\n", gruende.join("; ")) }; // roh
+    t
+}
+/// sha256 of a big file read in pieces (the game exe has some 450 MB).
+fn sha_gross(p: &Path) -> std::io::Result<String> {
+    use sha2::Digest;
+    let (mut h, mut f, mut puffer) = (sha2::Sha256::new(), std::fs::File::open(p)?, vec![0u8; 1 << 20]);
+    loop { let n = f.read(&mut puffer)?; if n == 0 { break; } h.update(&puffer[..n]); }
+    Ok(h.finalize().iter().map(|x| format!("{x:02x}")).collect())
 }
 /// A whole folder copied (career copy), with the progress counters.
 pub fn ordner_kopieren(from: &Path, to: &Path) -> Result<usize, String> {
@@ -1280,11 +1306,13 @@ pub fn fl26match_wiederherstellen(s: &Path) -> Result<(), String> {
 }
 /// The only changes to the game's flow (fl27-direktstart/ablauf/README.md): file written, original it comes from,
 /// events and their new target. Schnell/* only count with schnell=1 (quick start: back to the side selection).
-pub const FLOW_UMLEITUNGEN: [(&str, &str, &[(&str, &str)]); 6] = [
+pub const FLOW_UMLEITUNGEN: [(&str, &str, &[(&str, &str)]); 7] = [
     ("Exhibition/ExhibiSideSetting", "Exhibition/ExhibiSideSetting", &[("proceed", "Exhibition/ExhibiChangeCompeDesignKind")]), // roh
     ("Match/MatchIdle", "Match/MatchIdle", &[("02_match_result", "Match/MatchPreResult")]), // roh
     ("Match/MatchPreResult", "Match/MatchPreResult", &[("proceed", "Match/MatchEnd")]), // roh
     ("Schnell/MatchEnd", "Match/MatchEnd", &[("01_discontinue", "Exhibition/ExhibiFlowInit"), ("04_postExhibition", "Exhibition/ExhibiFlowInit")]), // roh
+    // a match broken off in the pause menu ends here, not at MatchEnd: it must come back to the side selection too
+    ("Schnell/MatchDiscontinue", "Match/MatchDiscontinue", &[("0_discontinue", "Exhibition/ExhibiFlowInit"), ("2_modeEnd", "Exhibition/ExhibiFlowInit"), ("3_postExhibition", "Exhibition/ExhibiFlowInit")]), // roh
     ("Schnell/ExhibiFlowEnd", "Exhibition/ExhibiFlowEnd", &[("proceed", "Exhibition/ExhibiFlowInit")]), // roh
     // without the edit data (Fabian 26.11.: EDIT00000000 overwrote every change of the career database): after the
     // install step straight on, past Edit/Load/EditDataLoadProcess; the module takes it only with edit=0
@@ -1585,6 +1613,8 @@ fn lutris_starten(slug: &str) -> Result<(), String> {
 
 /// The steps of "Match starten", each one stops with a clear text (§5). Implemented by the career; faked in tests.
 pub trait Ablauf {
+    /// Why this match cannot be played in FL27 at all (a club from another world, nachtragen.rs); None: it can.
+    fn hindernis(&self) -> Option<String> { None }
     fn erlaubt(&self) -> bool;
     fn bestaetigt(&self) -> bool;
     fn speichern(&mut self) -> Result<(), String>;
@@ -1603,6 +1633,7 @@ pub trait Ablauf {
 pub fn match_starten(a: &mut dyn Ablauf) -> Result<(), String> {
     if !a.erlaubt() { return Err("Der Spielstart ist ausgeschaltet (Einstellungen › Spielstart erlaubt).".into()); }
     if !a.bestaetigt() { return Err("Bitte zuerst bestätigen, dass die Karriere in den Spielordner geladen wird.".into()); }
+    if let Some(e) = a.hindernis() { return Err(e); }
     a.speichern()?;
     // FL27 stays open between matches (Fabian 23.11.): database and patches for the running game, no restart
     if a.spiel_laeuft() {
@@ -1728,6 +1759,27 @@ pub fn xg(sp: &[Spieler]) -> f32 {
     let neben = (summe(sp, SHOOT) as f32 - auf - pk).max(0.0);
     ((pk * 0.76 + auf * 0.12 + neben * 0.04) * 100.0).round() / 100.0
 }
+/// Research dump (docs/FL27_SPEICHER_ARTEN.md), read-only: every block, every filled place, all ARTEN kinds with their
+/// nine sections, and the record's tail behind the last kind (u32 index → value, non-zero only) where a grid could sit.
+/// `wer(pid)` gives (name, position). Minutes are rough: sections 0..6 with running (LAUF) × 15.
+pub fn rohdump(m: &mut dyn Mem, wer: &dyn Fn(u32) -> (String, String)) -> serde_json::Value {
+    let ende = 8 + ARTEN * 0x24;
+    let bloecke: Vec<serde_json::Value> = bloecke(m).into_iter().map(|basis| {
+        let seiten: Vec<serde_json::Value> = (0..2).map(|side| {
+            let roh = m.read(basis + (side * SEITE) as u64, PLAETZE * REC).unwrap_or_default();
+            roh.chunks_exact(REC).enumerate().filter(|(_, r)| u32_at(r, 0) & 0xffff == KOPF[side] && u32_at(r, 4) > 0).map(|(platz, r)| {
+                let pid = u32_at(r, 4);
+                let art = |k: usize| -> Vec<u32> { (0..9).map(|ab| u32_at(r, 8 + k * 0x24 + ab * 4)).collect() };
+                let arten: serde_json::Map<String, serde_json::Value> = (0..ARTEN).filter_map(|k| { let v = art(k); v.iter().any(|x| *x > 0).then(|| (k.to_string(), serde_json::json!(v))) }).collect();
+                let rest: serde_json::Map<String, serde_json::Value> = (ende..REC).step_by(4).filter_map(|o| { let v = u32_at(r, o); (v > 0).then(|| (((o - ende) / 4).to_string(), serde_json::json!(v))) }).collect();
+                let (name, pos) = wer(pid);
+                serde_json::json!({"platz": platz, "id": pid, "name": name, "pos": pos, "minuten": art(LAUF as usize)[..7].iter().filter(|x| **x > 0).count() * 15, "arten": arten, "rest": rest})
+            }).collect()
+        }).collect();
+        serde_json::json!({"basis": format!("{basis:#x}"), "heim": seiten[0], "gast": seiten[1]})
+    }).collect();
+    serde_json::json!({"arten": ARTEN, "rest_ab_byte": ende, "bloecke": bloecke})
+}
 /// (minute, stoppage) from the section (0 = 0-15 … 5 = 75-90, 6 = stoppage); share 0..1 inside the section, else the middle.
 pub fn minute(ab: u8, anteil: Option<f64>) -> (u8, u8) {
     let a = anteil.unwrap_or(0.5).clamp(0.0, 0.99);
@@ -1840,11 +1892,15 @@ pub struct Mitlauf {
     pub tracker: cz::live::Tracker,
     /// FL27's process ended since the last beat: a match that ends now was broken off, not whistled (Discord 26.11.).
     pub abgebrochen: bool,
+    /// FL27 was already open at the match start: the first search notes the figures of the match before.
+    pub war_offen: bool,
+    /// Those figures (FL27 keeps them in memory until the next kick-off); they are not our match while they stand still.
+    alt: Vec<((Vec<u32>, Vec<u32>), u32)>,
 }
 pub const SUCHE_S: f64 = 30.0;
 impl Mitlauf {
     pub fn new(finder: Box<dyn FnMut() -> Result<Option<Box<dyn Mem>>, String> + Send>, team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>) -> Mitlauf {
-        Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false }
+        Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false, war_offen: false, alt: vec![] }
     }
     fn neu(&mut self) { self.start = None; self.gesehen.clear(); self.ab_start.clear(); self.wechsel.clear(); }
     fn lesen(&mut self, jetzt: f64) -> Option<cz::stats::Snapshot> {
@@ -1857,7 +1913,16 @@ impl Mitlauf {
         if let Some(b) = self.basis { if let Some(s) = schnappschuss(m.as_mut(), b) { return Some(s); } }
         if jetzt < self.suche_ab { return None; }
         self.suche_ab = jetzt + SUCHE_S; // at most one search (about 4 s of work) every 30 s
-        let bl = bloecke(m.as_mut());
+        let mut bl = bloecke(m.as_mut());
+        if self.war_offen || !self.alt.is_empty() {
+            let erste = std::mem::take(&mut self.war_offen);
+            bl.retain(|b| {
+                let Some(s) = lesen(m.as_mut(), *b) else { return true };
+                let x = (kennung(&s), umfang(&s));
+                if erste && x.1 > 0 { self.alt.push(x); return false; }
+                !self.alt.contains(&x)
+            });
+        }
         if bl.is_empty() { self.basis = None; return None; }
         let mut pick = bl[0];
         if let (Some(k), Some(alt)) = (&self.kenn, &self.st) {
@@ -2024,7 +2089,7 @@ impl Beobachter {
     pub fn jetzt_abschliessen(&self) { self.abschluss.store(true, std::sync::atomic::Ordering::Relaxed); }
 }
 impl Drop for Beobachter { fn drop(&mut self) { self.stop.store(true, std::sync::atomic::Ordering::Relaxed); } }
-pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>) -> Beobachter {
+pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool) -> Beobachter {
     let (tx, rx) = std::sync::mpsc::channel();
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let s2 = stop.clone();
@@ -2032,6 +2097,7 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>) -> Beobachter {
     let a2 = abschluss.clone();
     std::thread::spawn(move || {
         let mut ml = Mitlauf::new(Box::new(finder), team_fn);
+        ml.war_offen = war_offen;
         let t0 = std::time::Instant::now();
         let mut last = String::new();
         while !s2.load(std::sync::atomic::Ordering::Relaxed) {
@@ -2208,6 +2274,8 @@ mod t {
         let aus = std::process::Command::new("tar").arg("xzOf").arg(&p).output().unwrap();
         let t = String::from_utf8_lossy(&aus.stdout);
         assert!(t.contains("Test <user>") && t.contains("CalcioM"), "{t}");
+        assert!(t.contains("Welt passt"), "the verdict on the world is in versionen.txt: {t}"); // roh
+        if let Ok(h) = std::env::var("HOME") { assert!(!t.contains(&h), "no home folder in the pack"); } // roh
         let _ = std::fs::remove_file(p);
     }
     /// Beta 23.11.: another pack's stadiums.lua (here: ours without the addition, with other comments) gets the preset
@@ -2278,6 +2346,19 @@ mod t {
         assert_eq!(b, vec![0x10000 + 0x2000]);
         let mut m = mem(&[0x2000, 0x2000 + 2 * SEITE + 0x4000]);
         assert_eq!(bloecke(&mut m).len(), 2);
+    }
+
+    #[test]
+    fn rohdump_has_all_kinds_and_tail() {
+        let mut m = mem(&[0x2000]);
+        set(&mut m.data, 0x2000, 1, 3, ARTEN - 1, 8, 7);
+        set(&mut m.data, 0x2000, 0, 0, LAUF as usize, 0, 5);
+        put(&mut m.data, 0x2000 + REC - 4, 9);
+        let d = rohdump(&mut m, &|p| (format!("P{p}"), "CB".into()));
+        let b = &d["bloecke"][0];
+        assert_eq!(b["gast"][3]["arten"]["176"][8], 7);
+        assert_eq!((b["heim"][0]["minuten"].as_u64(), b["heim"][0]["name"].as_str()), (Some(15), Some("P1000")));
+        assert_eq!(b["heim"][0]["rest"][((REC - 4 - (8 + ARTEN * 0x24)) / 4).to_string()], 9);
     }
 
     #[test]
@@ -2354,6 +2435,16 @@ mod t {
         assert!(ml.abgebrochen && (d.hg, d.ag) == (1, 0));
         ml.abgebrochen = false;
         assert!(ml.takt(206.0).is_none());
+        // the next match start with FL27 open: the old figures still in memory are not shown, the new kick-off is
+        shared.lock().unwrap().alive = true;
+        w(&|d| set(d, at, 0, 2, PASS as usize, 0, 5));
+        let s3 = shared.clone();
+        let mut ml = Mitlauf::new(Box::new(move || Ok(Some(Box::new(Shared(s3.clone())) as Box<dyn Mem>))), Box::new(|_| 7));
+        ml.war_offen = true;
+        assert!(ml.takt(0.0).is_none() && ml.live().is_none());
+        assert!(ml.takt(31.0).is_none() && ml.live().is_none(), "still the match before");
+        w(&|d| { set(d, at, 0, 9, GOAL as usize, 0, 0); set(d, at, 0, 2, PASS as usize, 0, 0); });
+        assert!(ml.takt(62.0).is_none() && ml.live() == Some((0, 0)));
     }
 
     #[test]

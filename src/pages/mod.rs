@@ -213,6 +213,13 @@ mod scroll_t {
         assert_eq!(farbe("GERMANY_D1_LEAGUE", 9, "Deutschland"), 0xd20515); // roh
     }
 
+    /// thema.txt: every theme comes back as saved; files from before OLED, empty or unknown ones still load.
+    #[test]
+    fn thema_bleibt_gespeichert() {
+        for (i, n) in super::common::THEMEN.iter().enumerate() { assert_eq!(super::common::thema_aus(n), i); }
+        for (s, i) in [("", 0), ("unbekannt", 0), ("flutlicht\n", 1), ("oled\n", 2)] { assert_eq!(super::common::thema_aus(s), i, "{s}"); } // roh
+    }
+
     /// A squad of 40 in the portrait grid (4 a row, 3 rows fit) and a bench of 12 (8 fit): scrolling shows every one.
     #[test]
     fn nach_dem_scrollen_sind_alle_zu_sehen() {

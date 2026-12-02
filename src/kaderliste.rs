@@ -7,7 +7,14 @@ use crate::ligaregeln::Kader;
 fn akp(n: u16) -> bool { (44..=100).contains(&n) && ![44, 58, 70, 76, 92].contains(&n) }
 fn latein(n: u16) -> bool { n == 124 || (144..=155).contains(&n) }
 /// The season day of "09-01".
-fn tag(x: &str) -> Option<u32> { (0..crate::date::SEASON_DAYS).find(|&d| { let (_, m, t) = crate::date::ymd(0, d); format!("{m:02}-{t:02}") == x }) }
+fn tag(x: &str) -> Option<u32> {
+    // asked for every club every day: worked out once per date
+    thread_local! { static C: std::cell::RefCell<std::collections::HashMap<String, Option<u32>>> = Default::default(); }
+    if let Some(t) = C.with(|c| c.borrow().get(x).copied()) { return t; }
+    let t = (0..crate::date::SEASON_DAYS).find(|&d| { let (_, m, t) = crate::date::ymd(0, d); format!("{m:02}-{t:02}") == x });
+    C.with(|c| c.borrow_mut().insert(x.to_string(), t));
+    t
+}
 
 impl Career {
     /// The squad rules of the league club `c` plays in; None when switched off or the league has none.

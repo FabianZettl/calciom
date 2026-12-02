@@ -97,5 +97,10 @@
  "mk.karte.knopf": "Cargar personalidades",
  "mk.karte.fertig": "%1 de %2 jugadores emparejados.",
  "mk.karte.bilanz": "%1 de %2 emparejados, %3 no encontrados en el juego, %4 ambiguos.",
- "mk.fehler.allgemein": "No se pudo abrir el archivo: inténtalo de nuevo."
+ "mk.fehler.allgemein": "No se pudo abrir el archivo: inténtalo de nuevo.",
+ "merkmale.welt_fehlt": "Los datos de los jugadores aún no están listos. Espera un momento.",
+ "merkmale.vorlage_fehlt": "El archivo no existe o no se puede leer.",
+ "merkmale.laeuft": "Ya hay una carga en marcha.",
+ "merkmale.nichts_zugeordnet": "No se ha podido emparejar a ningún jugador.",
+ "merkmale.fehler": "No se pudo abrir el archivo: inténtalo de nuevo."
 }

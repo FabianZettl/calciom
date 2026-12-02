@@ -137,7 +137,7 @@ mod tests {
             for p in c.world.clubs[0].squad.clone() { let pl = &mut c.world.players[p]; pl.inj = 0; pl.fit = 100.0; pl.profil.schon = Schon { von: h, bis: h + 28, tage: 56, art: "Kreuzband".into() }; }
             let r = c.world.play(0, 1, k % 2, None, None);
             if let Some(&p) = r.rueckfall.first() {
-                c.world.apply_stats(&r);
+                c.world.apply_stats(&r, "liga");
                 let pl = &c.world.players[p];
                 assert!(pl.inj >= 34 && pl.inj_name == "Kreuzband" && pl.profil.schon.bis == 0, "{} {}", pl.inj, pl.inj_name);
                 gesehen = true;

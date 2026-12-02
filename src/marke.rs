@@ -65,7 +65,7 @@ mod t {
         // text colours of both themes read on the backgrounds (at least 4.5:1, brand sheet)
         use crate::ui::{kontrast, Theme};
         for dunkel in [false, true] {
-            Theme::set(dunkel, 0xd4152f, 0x38bdf8);
+            Theme::set(dunkel as usize, 0xd4152f, 0x38bdf8);
             for t in [Theme::text(), Theme::text2(), Theme::gedaempft()] {
                 for g in [Theme::grund(), Theme::flaeche()] { assert!(kontrast(t, g) >= 4.5, "dunkel={dunkel} {t:?} auf {g:?}: {}", kontrast(t, g)); }
             }

@@ -1,4 +1,7 @@
 {
  "optionen.sprache": "Idioma",
- "optionen.sprache_hinweis": "El idioma cambia al instante. Números, fechas y moneda siguen al idioma."
+ "optionen.sprache_aktuell": "%1",
+ "optionen.sprache_hinweis": "El idioma cambia al instante. Números, fechas y moneda siguen al idioma.",
+ "sprache.en": "Inglés",
+ "sprache.de": "Alemán"
 }

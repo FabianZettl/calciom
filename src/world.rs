@@ -197,6 +197,12 @@ pub struct Profil {
     /// Injury history (FC-26 wish, 23.11.): season, day, injury, days out; newest last, at most 30.
     #[serde(default)]
     pub verletzungen: Vec<(u32, u32, String, u16)>,
+    /// Open bans by competition: (key, matches), sperren.rs.
+    #[serde(default)]
+    pub sperren: Vec<(String, u8)>,
+    /// Yellow cards this season by competition (same keys), sperren.rs.
+    #[serde(default)]
+    pub gelbe: Vec<(String, u8)>,
     pub mindestpreis: f64,
     /// (season, club name, games, goals, average grade) per finished season.
     pub laufbahn: Vec<(u32, String, u16, u16, f32)>,
@@ -280,6 +286,9 @@ pub struct Club {
     /// The coach from the coach bank (trainerbank.rs); None: generated name or interim.
     #[serde(default)]
     pub trainer: Option<crate::trainerbank::Trainer>,
+    /// Taken over from another world (nachtragen.rs): not in FL27's database, never written there, never played there.
+    #[serde(default)]
+    pub fremd: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
@@ -560,11 +569,17 @@ pub struct World {
     pub koops: Vec<crate::farm::Koop>,
     #[serde(default)]
     pub farm_an: bool,
+    /// Bans are kept per competition (sperren.rs); false: a save from before.
+    #[serde(default)]
+    pub sperren_an: bool,
     /// Every move between clubs (Fabian 29.11.: a club's arrivals and departures of the last window), found by the
     /// daily comparison with `team_stand`; `abloese` holds the fee a move site noted until the comparison books it.
     #[serde(default)] pub wechsel: Vec<Wechsel>,
     #[serde(default)] pub team_stand: Vec<i32>,
     #[serde(default)] pub abloese: std::collections::HashMap<usize, f64>,
+    /// Kick-off times by the rules of 02.12. (ligaregeln.rs anstoss_nachtragen); false: a save from before.
+    #[serde(default)]
+    pub anstoss_neu: bool,
     /// Coach bank (trainerbank.rs): set up once; coaches without a club.
     #[serde(default)]
     pub trainer_an: bool,
@@ -656,7 +671,7 @@ pub fn echter_name(key: &str) -> Option<String> {
 /// Country of a fixed key (ENGLAND_D1_LEAGUE → England); FL_ keys have none.
 pub fn fest_land(key: &str) -> Option<String> {
     if key.starts_with("FL_") || fest_stufe(key) == 0 { return None; }
-    league_name(key).rsplit_once(' ').filter(|(_, t)| t.parse::<u32>().is_ok()).map(|(c, _)| c.to_string())
+    land_stufe(key).filter(|(_, t)| t.parse::<u32>().is_ok()).map(|x| x.0)
 }
 pub fn fest_stufe(key: &str) -> u8 { key.split("_D").nth(1).and_then(|t| t.split('_').next()).and_then(|t| t.parse().ok()).unwrap_or(0) }
 /// Lower case without accents ("München" → "munchen", "Atlético" → "atletico", "ß" → "ss") for the team search.
@@ -676,7 +691,7 @@ pub fn falten(s: &str) -> String {
 pub struct SuchIndex(Vec<[String; 4]>);
 impl World {
     pub fn such_index(&self) -> SuchIndex {
-        SuchIndex(self.clubs.iter().map(|c| { let l = &self.leagues[c.league]; [falten(&c.name), falten(&c.short), falten(&l.name), falten(&l.land)] }).collect())
+        SuchIndex(self.clubs.iter().map(|c| { let l = &self.leagues[c.league]; [falten(&c.name), falten(&c.short), falten(&l.name), falten(&format!("{} {}", l.land, crate::nationen::anzeige(&l.land)))] }).collect())
     }
     /// Clubs matching `q` (name, short name, league, country), the best match first: the name starts with it, a word of
     /// the name does, the name holds it, then short name, league and country; equal matches by strength.
@@ -695,19 +710,23 @@ impl World {
     }
 }
 pub fn league_name(key: &str) -> String {
-    let k = key.trim_end_matches("_LEAGUE");
-    if let Some((land, tier)) = k.rsplit_once("_D") {
-        let land = land.replace('_', " ");
-        let de = match land.as_str() { "ENGLAND" => "England", "GERMANY" => crate::inhalt::t("md.pool.land.DE"), "SPAIN" => crate::inhalt::t("md.pool.land.ES"), "ITALY" => crate::inhalt::t("md.pool.land.IT"), "FRANCE" => crate::inhalt::t("md.pool.land.FR"), // roh
-            "NETHERLANDS" => crate::inhalt::t("md.pool.land.NL"), "PORTUGAL" => crate::inhalt::t("md.pool.land.PT"), "BELGIUM" => crate::inhalt::t("md.pool.land.BE"), "SCOTLAND" => "Schottland", "TURKEY" => "Türkei", "GREECE" => crate::inhalt::t("ui.world.griechenland"), // roh
-            "RUSSIA" => crate::inhalt::t("ui.world.russland"), "DENMARK" => crate::inhalt::t("ui.world.daenemark"), "BRAZIL" => crate::inhalt::t("md.pool.land.BR"), "ARGENTINA" => crate::inhalt::t("md.pool.land.AR"), "CHILE" => crate::inhalt::t("ui.world.chile"), "COLOMBIA" => crate::inhalt::t("ui.world.kolumbien"),
-            "US" => "USA", "JAPAN" => crate::inhalt::t("md.pool.land.JP"), "CHINA" => crate::inhalt::t("ui.world.china"), "KSA" => "Saudi-Arabien", x => return format!("{} {}", titlecase(x), tier) };
-        return crate::tf!("ui.farm.text", de, tier);
-    }
-    k.replace('_', " ")
+    match land_stufe(key) { Some((land, tier)) => crate::tf!("ui.farm.text", crate::nationen::anzeige(&land), tier), None => key.trim_end_matches("_LEAGUE").replace('_', " ") }
+}
+/// Country (always the German name, the key of the country lists) and tier of a fixed key (GERMANY_D1_LEAGUE).
+fn land_stufe(key: &str) -> Option<(String, &str)> {
+    let (land, tier) = key.trim_end_matches("_LEAGUE").rsplit_once("_D")?;
+    let land = match land { "SCOTLAND" => "Schottland".into(), "TURKEY" => "Türkei".into(), "US" => "USA".into(), "KSA" => "Saudi-Arabien".into(), // roh
+        x => crate::nationen::FEST.iter().find(|e| e.0 == x).map_or_else(|| titlecase(&x.replace('_', " ")), |e| crate::inhalt::t_in(crate::inhalt::Sprache::De, e.1).to_string()) };
+    Some((land, tier))
 }
 fn titlecase(s: &str) -> String { s.split(' ').map(|w| { let mut c = w.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase()).unwrap_or_default() }).collect::<Vec<_>>().join(" ") }
 
+/// A whole number with the thousands mark of the chosen language: 51,234 / 51.234 / 51 234.
+pub fn ganzzahl(n: u32) -> String {
+    let marke = match crate::inhalt::sprache() { crate::inhalt::Sprache::En => ',', crate::inhalt::Sprache::Fr => ' ', _ => '.' };
+    let d = n.to_string();
+    d.chars().enumerate().flat_map(|(i, ch)| ((i > 0 && (d.len() - i) % 3 == 0).then_some(marke)).into_iter().chain([ch])).collect()
+}
 /// Money in the chosen language (the one place that formats it).
 pub fn money(v: f64) -> String { geld(crate::inhalt::sprache(), v) }
 /// German "1,2 Mrd. €", "1,2 Mio. €", "850 Tsd. €", "500 €"; English "€1.2bn", "€1.2m", "€850k", "€500"; negative with a minus sign.
@@ -896,7 +915,7 @@ impl World {
             for p in t.squad { squad.push(players.len()); let pl = mk(p, ci as i32, &mut rng); players.push(pl); }
             clubs.push(Club {
                 id: t.id, name: t.name.clone(), short: short_name(&t.name), league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
-                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None,
+                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, fremd: false,
                 manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None,
             });
         }
@@ -907,7 +926,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1271,7 +1290,7 @@ impl World {
     /// lineup_slots with a bonus per player on top of his strength for the slot (the co-trainer's criteria).
     pub fn lineup_slots_mit(&self, c: usize, slots: [&'static str; 11], pref: &[usize], bonus: &dyn Fn(usize) -> f32) -> (Vec<(String, usize, f32)>, Vec<usize>) {
         let squad: Vec<usize> = self.clubs[c].squad.iter().copied().filter(|&p| self.players[p].youth == 0 && self.spielberechtigt(p, c) && (self.ohne_meldung || self.nicht_gemeldet.get(&p) != Some(&c))).collect();
-        let mut pool: Vec<usize> = squad.iter().copied().filter(|&p| self.players[p].available()).collect();
+        let mut pool: Vec<usize> = squad.iter().copied().filter(|&p| self.verfuegbar(p)).collect();
         let mut forced = vec![];
         if pool.len() < 14 {
             let mut rest: Vec<usize> = squad.iter().copied().filter(|p| !pool.contains(p)).collect();
@@ -1294,19 +1313,22 @@ impl World {
                 if pool.contains(&p) && !used.contains(&p) { got[i] = Some(p); used.push(p); }
             }
         }
+        // each player's worth in each slot once: comparing asked for it again and again
+        let wert: Vec<[f32; 11]> = pool.iter().map(|&p| std::array::from_fn(|i| eff(p, slots[i]))).collect();
+        let eff = |k: usize, i: usize| wert[k][i];
         for i in 0..11 {
             if got[i].is_some() { continue; }
-            let free: Vec<usize> = pool.iter().copied().filter(|p| !used.contains(p)).collect();
+            let free: Vec<usize> = (0..pool.len()).filter(|&k| !used.contains(&pool[k])).collect();
             if free.is_empty() { break; }
-            let best = free.iter().map(|&p| eff(p, slots[i])).fold(f32::MIN, f32::max);
-            let nat = free.iter().copied().filter(|&p| self.players[p].pos == slots[i]).max_by(|a, b| eff(*a, slots[i]).partial_cmp(&eff(*b, slots[i])).unwrap());
+            let best = free.iter().map(|&k| eff(k, i)).fold(f32::MIN, f32::max);
+            let nat = free.iter().copied().filter(|&k| self.players[pool[k]].pos == slots[i]).max_by(|a, b| eff(*a, i).partial_cmp(&eff(*b, i)).unwrap());
             if let Some(n) = nat {
-                if eff(n, slots[i]) >= best - 8.0 { got[i] = Some(n); used.push(n); }
+                if eff(n, i) >= best - 8.0 { got[i] = Some(pool[n]); used.push(pool[n]); }
             }
         }
         for i in 0..11 {
             if got[i].is_some() { continue; }
-            let b = pool.iter().copied().filter(|p| !used.contains(p)).max_by(|a, b| eff(*a, slots[i]).partial_cmp(&eff(*b, slots[i])).unwrap());
+            let b = (0..pool.len()).filter(|&k| !used.contains(&pool[k])).max_by(|a, b| eff(*a, i).partial_cmp(&eff(*b, i)).unwrap()).map(|k| pool[k]);
             if let Some(b) = b { got[i] = Some(b); used.push(b); }
         }
         let xi: Vec<(String, usize, f32)> = (0..11).filter_map(|i| got[i].map(|p| (slots[i].to_string(), p, self.eff(p, slots[i]) - if forced.contains(&p) { 10.0 } else { 0.0 }))).collect();
@@ -1703,7 +1725,7 @@ impl World {
         let f = &mut self.leagues[l].fixtures[fi];
         f.hg = res.hg as i8;
         f.ag = res.ag as i8;
-        self.apply_stats(res);
+        self.apply_stats(res, crate::id("liga"));
         self.wettbewerb_zaehlen(l, res);
         // the awards of the week and month read these grades (ehrungen.rs)
         for &(p, r) in &res.ratings {
@@ -1743,7 +1765,9 @@ impl World {
         }
     }
     /// Player side of a played match (league or cup): bans, apps, fitness, goals, cards, injuries, grades, form, morale.
-    pub fn apply_stats(&mut self, res: &MatchResult) {
+    pub fn apply_stats(&mut self, res: &MatchResult, wb: &str) {
+        // a match of any detail serves one match of a ban: the general one, and the one of this competition only
+        for c in [res.h, res.a] { for &p in self.clubs.get(c).map_or(&vec![], |c| &c.squad) { let pl = &mut self.players[p]; pl.susp = pl.susp.saturating_sub(1); pl.profil.sperre_abbauen(wb); } }
         // the match page's report, made now with the squads of the match day (Fabian 26.11.): a summary-level match gets
         // one made up to fit its score, a light one keeps its scorers and gets made-up grades
         // (only club matches: amateur and national sides carry other numbers)
@@ -1756,8 +1780,6 @@ impl World {
         let ev = res.events.iter().filter(|e| matches!(e.kind, 0 | 1 | 2 | 3 | 5)).cloned().collect();
         let noten = if res.ratings.is_empty() && vereine { self.bericht_simulieren(self.season, self.day, res.h, res.a, res.hg, res.ag).noten } else { res.ratings.clone() };
         if vereine { self.berichte.push(Spielbericht { season: self.season, day: self.day, h: res.h, a: res.a, hg: res.hg, ag: res.ag, ev, noten, simuliert: false }); }
-        // welt.py _apply (line 266): every squad player of both clubs serves one match of a ban
-        for c in [res.h, res.a] { for &p in &self.clubs[c].squad { let pl = &mut self.players[p]; if pl.susp > 0 { pl.susp -= 1; } } }
         let heute = self.heute();
         let oben: Vec<bool> = res.minutes.iter().map(|(p, _)| self.players[*p].team >= 0 && self.zweite_von(self.players[*p].team as usize).is_some()).collect();
         for (p, s) in &res.stat { crate::statistik::add(&mut self.players[*p].profil.saison, s); }
@@ -1773,8 +1795,8 @@ impl World {
             let p = &mut self.players[e.pid];
             match e.kind {
                 0 => { p.goals += 1; p.morale = (p.morale + 1.0).min(95.0); }
-                2 => { p.yellow += 1; if p.yellow % 5 == 0 { p.susp += 1; } }
-                3 => { p.susp += 1; } // welt.py line 299: a red card is a one-match ban
+                2 => { p.yellow += 1; p.profil.gelbe_dazu(wb); }
+                3 => p.profil.sperre_dazu(wb, 1), // welt.py line 299: a red card is a one-match ban
                 _ => {}
             }
             if e.kind == 0 { if let Some(a) = e.pid2 { self.players[a].assists += 1; } }
@@ -1818,6 +1840,7 @@ impl World {
             }
         }
         for (p, k, w) in anstoss {
+            let w = welle_bremse(&self.players[p], w);
             let ps = &mut self.players[p].ps;
             ps.dyn_z = (ps.dyn_z + w).clamp(-d(crate::id("grenze")), d(crate::id("grenze")));
             ps.dyn_gruende.push((heute, k.to_string(), w));
@@ -1837,24 +1860,30 @@ impl World {
     /// One day passes for everybody (welt.py _recover): fitness, injuries, form and morale drift.
     pub fn recover_all(&mut self) {
         // the swing from events fades (a brace is forgotten in a few weeks) and old reasons go with it
-        let (abkling, heute) = (crate::regeln::f("entwicklung_pesm", "dynamik.abklingen_je_tag"), self.heute());
+        let (abkling, heute, grenze) = (crate::regeln::f("entwicklung_pesm", "dynamik.abklingen_je_tag"), self.heute(), crate::regeln::f("entwicklung_pesm", "dynamik.grenze"));
         let (bl_dichte, bl_ab, bl_je, bl_min, bl_kling) = (self.belastung_an(crate::belastung::DICHTE), crate::regeln::f("belastung", "dichte.ab"), crate::regeln::f("belastung", "dichte.erholung_je"), crate::regeln::f("belastung", "dichte.erholung_mindestens"), crate::regeln::f("belastung", "dichte.abklingen"));
+        let d_ab = crate::regeln::f("entwicklung_pesm", &format!("dauer.{}", crate::id("ab")));
+        let dauer: Vec<(f32, f32)> = (0..=u8::MAX).map(dauer_nach_alter).collect(); // age table read once a day, not per player
         for p in self.players.iter_mut() {
             p.profil.beine *= bl_kling;
-            // a swing confirmed for weeks becomes his new standard (Fabian 25.11.): one rating point moves from the swing
-            // into the abilities, at most a few a season, upwards only up to his potential (entwicklung_pesm.toml [dauer])
+            // a run confirmed for weeks becomes his new standard (Fabian 25.11., 1.12.): when the form bonus stays at
+            // `dauer.ab` or more (or as far below) day after day, one rating point moves from the swing into the abilities.
+            // Older players need longer and get fewer a season (entwicklung_pesm.toml [dauer]); a confirmed run may lift
+            // him above his old potential, which follows.
             {
-                let d = |k: &str| crate::regeln::f("entwicklung_pesm", &format!("dauer.{k}"));
-                let z = p.ps.dyn_z;
-                p.ps.dyn_tage = if z >= d(crate::id("ab")) { p.ps.dyn_tage.max(0) + 1 } else if z <= -d(crate::id("ab")) { p.ps.dyn_tage.min(0) - 1 } else { 0 };
+                p.ps.dyn_z = p.ps.dyn_z.clamp(-grenze, grenze); // older saves had a wider limit
+                let z = form_zuschlag(p);
+                p.ps.dyn_tage = if z >= d_ab { p.ps.dyn_tage.max(0) + 1 } else if z <= -d_ab { p.ps.dyn_tage.min(0) - 1 } else { 0 };
                 if p.ps.dyn_dauer.0 != self.season { p.ps.dyn_dauer = (self.season, 0.0); }
-                let rauf = p.ps.dyn_tage as f32 >= d(crate::id("tage")) && p.ovr + 1.0 <= p.pot && p.ps.dyn_dauer.1 < d("saison_max");
-                let runter = p.ps.dyn_tage as f32 <= -d(crate::id("tage")) && p.ps.dyn_dauer.1 > -d("saison_max");
+                let (tage, max) = dauer[p.age as usize];
+                let rauf = p.ps.dyn_tage as f32 >= tage && p.ovr + 1.0 <= 99.0 && p.ps.dyn_dauer.1 < max;
+                let runter = p.ps.dyn_tage as f32 <= -tage && p.ps.dyn_dauer.1 > -max;
                 if (rauf || runter) && p.attrs.len() == 25 {
                     let s = if rauf { 1.0 } else { -1.0 };
                     let pi = crate::pesdb::pos_index(&p.pos);
                     crate::pesdb::shift(&mut p.attrs, pi, s);
                     p.ovr = crate::pesdb::ovr(&p.attrs, pi).clamp(30.0, 99.0);
+                    if rauf { p.pot = p.pot.max(p.ovr); }
                     p.ps.dyn_z -= s;
                     p.ps.dyn_dauer.1 += s;
                     p.ps.dyn_tage = 0;
@@ -1970,6 +1999,7 @@ impl World {
                 let schritt = if gesamt.abs() >= w(crate::id("ab")) { gesamt.signum() * gesamt.abs().round().max(1.0) } else { 0.0 };
                 if schritt != 0.0 {
                     let grund = (0..5).max_by(|&x, &y| (t[x] * schritt).total_cmp(&(t[y] * schritt))).unwrap();
+                    let schritt = welle_bremse(&self.players[i], schritt);
                     let ps = &mut self.players[i].ps;
                     ps.dyn_z = (ps.dyn_z + schritt).clamp(-grenze, grenze);
                     ps.dyn_gruende.push((heute, ARTEN[grund].to_string(), schritt));
@@ -1982,12 +2012,14 @@ impl World {
     }
 }
 
-struct Zuschlag { pfeil: [f32; 5], sv: f32, tg: f32, hoechstens: f32, sv_neutral: f32 }
+struct Zuschlag { tief_unter: f32, tief: f32, niedrig_unter: f32, niedrig: f32, hoch_ueber: f32, hoch: f32, muede_unter: f32, muede: f32, grenze: f32, pfeil: [f32; 5], sv: f32, tg: f32, hoechstens: f32, sv_neutral: f32 }
 fn zahlen() -> &'static Zuschlag {
     static Z: std::sync::OnceLock<Zuschlag> = std::sync::OnceLock::new();
     Z.get_or_init(|| {
         let f = |k: &str| crate::regeln::f("entwicklung_pesm", k);
-        Zuschlag { pfeil: [0, 1, 2, 3, 4].map(|i| f(&format!("zuschlag.pfeil.{i}"))), sv: f("zuschlag.selbstvertrauen"), tg: f("zuschlag.teamgeist"),
+        let d = |k: &str| f(&format!("dynamik.{k}"));
+        Zuschlag { tief_unter: d("moral_tief_unter"), tief: d("moral_tief"), niedrig_unter: d("moral_niedrig_unter"), niedrig: d("moral_niedrig"), hoch_ueber: d("moral_hoch_ueber"), hoch: d("moral_hoch"), muede_unter: d("muede_unter"), muede: d(crate::id("muede")), grenze: d(crate::id("grenze")),
+            pfeil: [0, 1, 2, 3, 4].map(|i| f(&format!("zuschlag.pfeil.{i}"))), sv: f("zuschlag.selbstvertrauen"), tg: f("zuschlag.teamgeist"),
             hoechstens: f("zuschlag.seele_hoechstens"), sv_neutral: crate::regeln::f("entwicklung", "selbstvertrauen.neutral") }
     })
 }
@@ -1996,20 +2028,49 @@ fn zahlen() -> &'static Zuschlag {
 /// The rating bonus written into the game: the form arrow, the swing from recent events (a brace, three conceded …)
 /// and the state of mind and body (morale on the floor −3, tired −1, flying +1). Limits in entwicklung_pesm.toml [dynamik].
 pub fn form_zuschlag(p: &Player) -> f32 {
-    let d = |k: &str| crate::regeln::f("entwicklung_pesm", &format!("dynamik.{k}"));
-    let zustand = if p.morale < d("moral_tief_unter") { d("moral_tief") } else if p.morale < d("moral_niedrig_unter") { d("moral_niedrig") } else if p.morale > d("moral_hoch_ueber") { d("moral_hoch") } else { 0.0 }
-        + if p.fit < d("muede_unter") { d(crate::id("muede")) } else { 0.0 };
-    (zahlen().pfeil[crate::mensch::pfeil(p.form).min(4) as usize] + p.ps.dyn_z.round() + zustand).clamp(-d(crate::id("grenze")), d(crate::id("grenze")))
+    let z = zahlen();
+    let zustand = if p.morale < z.tief_unter { z.tief } else if p.morale < z.niedrig_unter { z.niedrig } else if p.morale > z.hoch_ueber { z.hoch } else { 0.0 }
+        + if p.fit < z.muede_unter { z.muede } else { 0.0 };
+    (z.pfeil[crate::mensch::pfeil(p.form).min(4) as usize] + p.ps.dyn_z.round() + zustand).clamp(-z.grenze, z.grenze)
 }
-/// Why the bonus is what it is, in words (newest first): the recent events and the state.
-pub fn zuschlag_gruende(p: &Player) -> Vec<String> {
+/// A rise of the swing near the top counts less (Fabian 1.12.: +5 only after a brutal run), and less again for older
+/// players (entwicklung_pesm.toml dynamik.oben_*). Falls are never braked.
+pub fn welle_bremse(p: &Player, w: f32) -> f32 {
     let d = |k: &str| crate::regeln::f("entwicklung_pesm", &format!("dynamik.{k}"));
-    let mut v: Vec<String> = p.ps.dyn_gruende.iter().rev().map(|(_, k, w)| format!("{} {:+.0}", crate::inhalt::t(&format!("ui.dyn.{k}")), w).replace('-', "−")).collect();
-    if p.morale < d("moral_tief_unter") { v.push(format!("{} {:+.0}", crate::inhalt::t("ui.dyn.moral_tief"), d("moral_tief")).replace('-', "−")); }
-    else if p.morale < d("moral_niedrig_unter") { v.push(format!("{} {:+.0}", crate::inhalt::t("ui.dyn.moral_niedrig"), d("moral_niedrig")).replace('-', "−")); }
-    else if p.morale > d("moral_hoch_ueber") { v.push(format!("{} {:+.0}", crate::inhalt::t("ui.dyn.moral_hoch"), d("moral_hoch"))); }
-    if p.fit < d("muede_unter") { v.push(format!("{} {:+.0}", crate::inhalt::t("ui.dyn.muede"), d(crate::id("muede"))).replace('-', "−")); }
-    v
+    if w <= 0.0 || form_zuschlag(p) < d("oben_ab") { return w; }
+    w * if p.age as f32 >= d("oben_alt_ab") { d("oben_faktor_alt") } else { d("oben_faktor") }
+}
+/// Days of a confirmed run and permanent steps a season, by age (entwicklung_pesm.toml [dauer]).
+pub fn dauer_nach_alter(alter: u8) -> (f32, f32) {
+    let a = |k: &str| crate::mensch::arr("entwicklung_pesm", &format!("dauer.{k}"));
+    let i = a("alter_ab").iter().filter(|g| alter as f64 >= g.as_f64().unwrap_or(99.0)).count();
+    (a(crate::id("tage"))[i].as_f64().unwrap_or(99.0) as f32, a("saison_max")[i].as_f64().unwrap_or(0.0) as f32)
+}
+/// The bonus in one line that adds up (Fabian 02.12.): curve, swing with its kinds (each once), state, and the cap.
+pub fn zuschlag_erklaerung(p: &Player) -> String {
+    let z = zahlen();
+    let n = |x: f32| format!("{x:+.0}").replace('-', "−");
+    let mut teile = Vec::new();
+    let kurve = z.pfeil[crate::mensch::pfeil(p.form).min(4) as usize];
+    if kurve != 0.0 { teile.push(crate::tf!("ui.wellen.teil_kurve", n(kurve))); }
+    let schwung = p.ps.dyn_z.round();
+    if schwung != 0.0 {
+        let mut arten: Vec<&str> = Vec::new();
+        for (_, k, w) in p.ps.dyn_gruende.iter().rev() {
+            if *w != 0.0 && w.signum() == schwung.signum() && !arten.contains(&k.as_str()) { arten.push(k); }
+        }
+        let arten: Vec<&str> = arten.iter().map(|k| crate::inhalt::t(&format!("ui.dyn.{k}"))).collect();
+        teile.push(if arten.is_empty() { crate::tf!("ui.wellen.teil_schwung_kurz", n(schwung)) } else { crate::tf!("ui.wellen.teil_schwung", n(schwung), arten.join(", ")) });
+    }
+    let mut zustand = 0.0;
+    let mut zu = |k: &str, w: f32| { zustand += w; teile.push(format!("{} {}", crate::inhalt::t(k), n(w))); };
+    if p.morale < z.tief_unter { zu("ui.dyn.moral_tief", z.tief); }
+    else if p.morale < z.niedrig_unter { zu("ui.dyn.moral_niedrig", z.niedrig); }
+    else if p.morale > z.hoch_ueber { zu("ui.dyn.moral_hoch", z.hoch); }
+    if p.fit < z.muede_unter { zu("ui.dyn.muede", z.muede); }
+    let fz = form_zuschlag(p);
+    if kurve + schwung + zustand != fz { teile.push(crate::tf!("ui.wellen.teil_grenze", n(fz))); }
+    format!("{}: {}", crate::tf!("ui.wellen.basis_tip", format!("{:.0}", p.ovr), n(fz)), teile.join(" · "))
 }
 /// The abilities to write for a player: the true ones moved so the overall changes by exactly the form bonus (pesdb::shift).
 pub fn attrs_mit_zuschlag(p: &Player) -> Vec<f32> {
@@ -2061,7 +2122,7 @@ mod t {
         for k in 0..300 {
             let (h, a) = (k % 10, 10 + k % 7);
             let r = w.play(h, a, 0, None, None);
-            w.apply_stats(&r);
+            w.apply_stats(&r, "liga");
             gk |= w.players.iter().any(|p| p.ps.dyn_gruende.iter().any(|g| g.1 == "drei_gegentore") && p.ps.dyn_z < 0.0); // roh
             doppel |= w.players.iter().any(|p| p.ps.dyn_gruende.iter().any(|g| g.1 == "doppelpack")); // roh
             if gk && doppel { break; }
@@ -2074,7 +2135,14 @@ mod t {
         p.morale = 60.0;
         assert!(form_zuschlag(&p) - tief >= 2.9, "morale on the floor costs three");
         p.morale = 20.0;
-        assert!(!zuschlag_gruende(&p).is_empty());
+        assert!(zuschlag_erklaerung(&p).contains(crate::inhalt::t("ui.dyn.moral_tief")));
+        // Fabian 02.12.: one line, each kind once, and the cap named when the parts add up to more
+        p.morale = 60.0; p.form = 5.0; p.ps.dyn_z = 3.0;
+        p.ps.dyn_gruende = vec![(1, "woche_leistung".into(), 1.0), (2, "note_top".into(), 1.0), (3, "woche_leistung".into(), 1.0)];
+        let e = zuschlag_erklaerung(&p);
+        assert!(!e.contains('\n'), "{e}");
+        assert_eq!(e.matches(crate::inhalt::t("ui.dyn.woche_leistung")).count(), 1, "{e}");
+        assert!(e.contains(&crate::tf!("ui.wellen.teil_grenze", "+5")), "{e}");
     }
     #[test]
     fn ranglisten_zaehlen_nur_die_liga() {
@@ -2235,22 +2303,52 @@ mod saison_realismus {
         w.wechsel_pruefen();
         assert_eq!(w.wechsel.len(), 2, "nothing twice");
     }
-    /// Fabian 25.11.: a swing confirmed for three weeks becomes the new standard (one point into the abilities, the
-    /// swing smaller by as much, so the rating in the game stays the same at that moment); never above the potential.
+    /// Fabian 25.11., 1.12.: a run confirmed for three weeks becomes the new standard (one point into the abilities, the
+    /// swing smaller by as much, so the rating in the game stays the same at that moment); a 31-year-old needs six weeks
+    /// and gets one a season, even above his old potential.
     #[test]
     fn bestaetigte_form_bleibt() {
         let mut w = crate::world::testwelt(3);
         let p = w.clubs[0].squad[0];
-        w.players[p].attrs = vec![70.0; 25];
-        w.players[p].ovr = crate::pesdb::ovr(&w.players[p].attrs, crate::pesdb::pos_index(&w.players[p].pos));
-        w.players[p].pot = w.players[p].ovr + 5.0;
-        let vorher = w.players[p].ovr;
+        let setzen = |w: &mut World, alter: u8| {
+            let pl = &mut w.players[p];
+            pl.attrs = vec![70.0; 25];
+            pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos));
+            (pl.pot, pl.age, pl.form, pl.morale, pl.fit, pl.ps.dyn_tage, pl.ps.dyn_dauer) = (pl.ovr, alter, 0.0, 60.0, 100.0, 0, (w.season, 0.0));
+            pl.ovr
+        };
+        let vorher = setzen(&mut w, 21);
         for _ in 0..22 { w.players[p].ps.dyn_z = 3.0; w.recover_all(); }
         assert!((w.players[p].ovr - vorher - 1.0).abs() < 0.2, "{} → {}", vorher, w.players[p].ovr);
-        w.players[p].pot = w.players[p].ovr;
+        assert!(w.players[p].pot >= w.players[p].ovr, "the potential follows");
+        let vorher = setzen(&mut w, 31);
+        for _ in 0..40 { w.players[p].ps.dyn_z = 3.0; w.recover_all(); }
+        assert!((w.players[p].ovr - vorher).abs() < 0.01, "six weeks for a 31-year-old");
+        for _ in 0..3 { w.players[p].ps.dyn_z = 3.0; w.recover_all(); }
+        assert!((w.players[p].ovr - vorher - 1.0).abs() < 0.2, "{} → {}", vorher, w.players[p].ovr);
         let jetzt = w.players[p].ovr;
-        for _ in 0..30 { w.players[p].ps.dyn_z = 3.0; w.recover_all(); }
-        assert!((w.players[p].ovr - jetzt).abs() < 0.01, "not above the potential");
+        for _ in 0..60 { w.players[p].ps.dyn_z = 3.0; w.recover_all(); }
+        assert!((w.players[p].ovr - jetzt).abs() < 0.01, "one a season at 31");
+    }
+    /// Fabian 1.12.: never more than +5, and the last points only after a brutal run (rises from +3 count half, a third
+    /// from 30); an old save with +8 comes back to +5 on the next day.
+    #[test]
+    fn zuschlag_hoechstens_fuenf() {
+        let mut w = crate::world::testwelt(3);
+        let p = w.clubs[0].squad[0];
+        let pl = &mut w.players[p];
+        (pl.form, pl.morale, pl.fit, pl.age, pl.ps.dyn_z) = (5.0, 90.0, 100.0, 25, 8.0);
+        assert_eq!(super::form_zuschlag(pl), 5.0);
+        w.recover_all();
+        assert!(w.players[p].ps.dyn_z <= 5.0);
+        let pl = &mut w.players[p];
+        pl.ps.dyn_z = 0.0;
+        assert_eq!(super::welle_bremse(pl, 2.0), 1.0, "half near the top");
+        pl.age = 31;
+        assert!((super::welle_bremse(pl, 3.0) - 0.99).abs() < 0.01, "a third from 30");
+        assert_eq!(super::welle_bremse(pl, -2.0), -2.0, "falls are never braked");
+        pl.form = 0.0;
+        assert_eq!(super::welle_bremse(pl, 2.0), 2.0, "below +3 nothing is braked");
     }
     /// Fabian 24.11.: last season's table and scorers stay readable after the season ends.
     /// The live table (0.9): today's matches at the score given, with deductions, imported base and split groups.
@@ -2288,7 +2386,7 @@ mod saison_realismus {
     fn spielbericht_gemerkt() {
         let mut w = crate::world::testwelt(3);
         let r = w.play(0, 1, 0, None, Some((2, 1)));
-        w.apply_stats(&r);
+        w.apply_stats(&r, "liga");
         let b = w.berichte.last().expect("a report");
         assert_eq!((b.h, b.a, b.hg, b.ag), (0, 1, 2, 1));
         assert!(!b.noten.is_empty() && b.ev.iter().filter(|e| e.kind <= 1).count() == 3, "{} goals", b.ev.len());

@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.3" }
+local m = { version = "1.6" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -320,8 +320,6 @@ local function load_all()
   if not ok then say("error in teams: " .. tostring(e)) end
   say(string.format("loaded: %d player values, %d teams (%d skipped) in %.1f s", w, tw, b + ts, os.clock() - t0))
 end
--- the direct-start module calls this when FL27 is back at side selection, so no F7 is needed there
-pesm_livepatch_laden = load_all
 
 function m.key_down(ctx, vkey)
   if tonumber(vkey) == KEY_LOAD then load_all() end
@@ -355,14 +353,45 @@ function m.overlay_on(ctx)
   return s
 end
 
--- Match rules from CalcioM (flw\spielregeln.txt, idea after BlankState222's two_legs, written anew): first and second
--- legs end after 90 minutes (CalcioM settles a tie on aggregate), a single knock-out match gets extra time and penalties.
+-- Match rules from CalcioM (flw\spielregeln.txt, idea after BlankState222's two_legs, written anew): first legs end
+-- after 90 minutes, a single knock-out match and (1.6) a second leg get extra time and penalties when level.
 -- Without the file the game's own choice stays.
+-- 1.6 (community 02.12.): the second leg knows the first. PES has its own two-leg rule in the match info (ctx.mis):
+-- +0x15 the first-leg goals of the CURRENT away team, +0x16 of the current home team, +0x2d/+0x2e away goals (normal /
+-- extra time). Filled in, the game plays extra time and penalties only when the AGGREGATE is level, and ends the match
+-- after 90 minutes when it is decided. Facts after BlankState222's two_legs module (credit), code written anew.
+-- CalcioM writes "hinspiel=<goals of the first leg's home team>:<its away team>" (first-leg home = today's away team).
+-- The structure is not reset between matches: every CalcioM match writes it (0:0 without a first leg), and the first
+-- match without CalcioM's file after one of ours sets it back to 0:0.
+local LEG = { gesetzt = false }
+local function mis_adresse(ctx)
+  local p = ctx.mis
+  if p == nil then return nil end
+  if type(p) == "number" then return p end
+  local hx = tostring(p):match("0x(%x+)")
+  return hx and tonumber(hx, 16) or nil
+end
+local function hinspiel_schreiben(ctx, gast_hin, heim_hin)
+  local a = mis_adresse(ctx)
+  if not a or a < 0x10000 then log("CalcioM-LivePatch: no match info (ctx.mis), first leg not written") return end
+  local function tor(x) x = math.floor(tonumber(x) or 0) if x < 0 then return 0 elseif x > 99 then return 99 end return x end
+  memory.write(a + 0x15, string.char(tor(gast_hin), tor(heim_hin)))
+  memory.write(a + 0x2d, "\0\0")
+  LEG.gesetzt = (tor(gast_hin) + tor(heim_hin)) > 0
+end
 function m.set_match_settings(ctx, options)
   local f = io.open((ctx.sider_dir or "") .. "flw\\spielregeln.txt", "r")
-  if not f then return nil end
+  if not f then
+    -- not CalcioM's match: a first leg of ours must not stay behind for it
+    if LEG.gesetzt then hinspiel_schreiben(ctx, 0, 0) log("CalcioM-LivePatch: first leg of the last match taken back") end
+    return nil
+  end
   local txt = f:read("*a") or ""
   f:close()
+  local hh, ha = string.match(txt, "hinspiel=(%d+):(%d+)")
+  -- the first leg's home team plays away today: its goals go to +0x15 (current away team)
+  hinspiel_schreiben(ctx, hh or 0, ha or 0)
+  if hh then log(string.format("CalcioM-LivePatch: second leg, first leg %s:%s (today's away team first)", hh, ha)) end
   local et = string.match(txt, "verlaengerung=(%d)")
   local pen = string.match(txt, "elfmeter=(%d)")
   if et then options.extra_time = tonumber(et) end
@@ -374,15 +403,27 @@ function m.set_match_settings(ctx, options)
   return options
 end
 
--- Competition look from CalcioM (flw\wettbewerb.txt, one tournament id): entrance, scoreboard and referee modules ask
--- CommonLib's tid_same_league in exhibition matches (tid 65535); the answer is CalcioM's competition while the file is
--- there. CommonLib itself stays untouched, so this also works with a CommonLib.lua without the CalcioM addition.
-local function wettbewerb(ctx)
+-- Competition look from CalcioM (flw\wettbewerb.txt, first number = tournament id): in exhibition matches (tid 65535)
+-- the modules see CalcioM's competition. Two ways, both only while the file is there:
+--  1. CommonLib's tid_same_league answers with it (entrance, scoreboards, referee, ball, sleeve badge ask that).
+--  2. 1.4: ctx.tournament_id itself is set at team selection and before every file the game loads, so the modules
+--     that only read ctx.tournament_id follow too (competition kits, trophy scenes, chants, ball boys, intro).
+--     Only 65535 is replaced: real FL27 competitions, Master League and edit mode (0) stay untouched.
+-- Optional research line "spiel=<competition id>" (Competition.bin id): also written into the game's own match info
+-- (first int and +0x84, idea after mochnaufals' CustomExhibitionMatch for PES 2021, written anew) for title,
+-- commentary and trophy. Off unless the line is there.
+local WB = { tid = nil, spiel = nil, gelesen = -10 }
+local function wettbewerb_lesen(ctx)
   local f = io.open((ctx.sider_dir or "") .. "flw\\wettbewerb.txt", "r")
-  if not f then return nil end
+  if not f then WB.tid, WB.spiel = nil, nil return end
   local t = f:read("*a") or ""
   f:close()
-  return tonumber(string.match(t, "^%s*(%d+)"))
+  WB.tid = tonumber(string.match(t, "^%s*(%d+)"))
+  WB.spiel = tonumber(string.match(t, "spiel%s*=%s*(%d+)"))
+end
+local function wettbewerb(ctx)
+  wettbewerb_lesen(ctx)
+  return WB.tid
 end
 
 local function wettbewerb_einhaengen(ctx)
@@ -393,11 +434,52 @@ local function wettbewerb_einhaengen(ctx)
   cl.pesm_wettbewerb = true
 end
 
+local AUS = 65535
+local function spielnummer(ctx)
+  if not WB.spiel or not FFI or not ctx.mis then return end
+  local ok, e = pcall(function()
+    local a = tonumber(("%p"):format(ctx.mis))
+    if not a or a == 0 then return end
+    local p0, p1 = FFI.cast("int*", a), FFI.cast("int*", a + 0x84)
+    -- check first: both places hold the same plausible competition id (-1 .. 1023), else nothing is written
+    if p0[0] ~= p1[0] or p0[0] < -1 or p0[0] > 1023 then
+      log(string.format("CalcioM-LivePatch: match info looks different (%d/%d), competition id not written", p0[0], p1[0]))
+      return
+    end
+    p0[0], p1[0] = WB.spiel, WB.spiel
+  end)
+  if not ok then log("CalcioM-LivePatch: competition id not written: " .. tostring(e)) end
+end
+local function turnier_setzen(ctx)
+  if ctx.tournament_id ~= AUS and ctx.tournament_id ~= WB.tid then return end
+  if not WB.tid then return end
+  if ctx.tournament_id ~= WB.tid then
+    log(string.format("CalcioM-LivePatch: exhibition shows competition %d", WB.tid))
+    ctx.tournament_id = WB.tid
+    WB.gesetzt = WB.tid
+  end
+  spielnummer(ctx)
+end
+function m.set_teams(ctx, home, away)
+  wettbewerb_lesen(ctx)
+  -- a number we set ourselves in an earlier match counts as exhibition (in case Sider keeps it)
+  if WB.gesetzt and ctx.tournament_id == WB.gesetzt then ctx.tournament_id = AUS end
+  WB.gesetzt = nil
+  if ctx.tournament_id == AUS then turnier_setzen(ctx) end
+end
+function m.make_key(ctx, filename)
+  if WB.tid and ctx.tournament_id == AUS then turnier_setzen(ctx) end
+  return nil
+end
+
 function m.init(ctx)
   wettbewerb_einhaengen(ctx)
   ctx_ref = ctx
+  ctx.pesm_livepatch_laden = load_all   -- the direct-start module calls it when the side selection is left (no F7 needed)
   DIR = ctx.sider_dir .. "content\\pesm-livepatch\\"
   ctx.register("set_match_settings", m.set_match_settings)
+  ctx.register("set_teams", m.set_teams)
+  ctx.register("livecpk_make_key", m.make_key)
   ctx.register("key_down", m.key_down)
   ctx.register("overlay_on", m.overlay_on)
   for _, n in ipairs({ "players.txt", "teams.txt" }) do   -- the game has just loaded the files as they are: older patches are in them already

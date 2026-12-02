@@ -97,5 +97,10 @@
  "mk.karte.knopf": "Charger les personnalités",
  "mk.karte.fertig": "%1 joueurs sur %2 associés.",
  "mk.karte.bilanz": "%1 sur %2 associés, %3 introuvables dans le jeu, %4 ambigus.",
- "mk.fehler.allgemein": "Impossible d'ouvrir le fichier : réessayez."
+ "mk.fehler.allgemein": "Impossible d'ouvrir le fichier : réessayez.",
+ "merkmale.welt_fehlt": "Les données des joueurs ne sont pas encore prêtes. Veuillez patienter un instant.",
+ "merkmale.vorlage_fehlt": "Le fichier est introuvable ou ne peut pas être lu.",
+ "merkmale.laeuft": "Un chargement est déjà en cours.",
+ "merkmale.nichts_zugeordnet": "Aucun joueur n'a pu être identifié.",
+ "merkmale.fehler": "Le fichier n'a pas pu être ouvert : veuillez réessayer."
 }

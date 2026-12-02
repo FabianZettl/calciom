@@ -201,8 +201,25 @@ pub fn modul_einrichten(sider: &Path, assets: &Path) -> Result<bool, String> {
 /// The sider.ini text with the module line (after the first lua.module line), unchanged when it is there.
 pub fn ini_mit_modul(t: &str) -> String { ini_mit_lua(t, "pesm-livepatch.lua") }
 /// The sider.ini text with `lua.module = "<name>"` (after the first lua.module line), unchanged when it is there.
+/// A line switched off after an earlier match is switched on again in its place, and further switched-off copies of it
+/// go (Fabian 02.12.: every match had added one more commented line).
 pub fn ini_mit_lua(t: &str, name: &str) -> String {
-    if t.lines().any(|z| z.contains(name) && !z.trim_start().starts_with(';')) { return t.to_string(); }
+    let modul = |z: &str| { let r = z.trim_start().trim_start_matches([';', '#']).trim_start(); r.starts_with("lua.module") && r.contains(&format!("\"{name}\"")) };
+    let aus = |z: &str| z.trim_start().starts_with([';', '#']);
+    if t.lines().any(|z| modul(z) && !aus(z)) { return t.to_string(); }
+    let nl = if t.contains(crate::id("\r\n")) { crate::id("\r\n") } else { crate::id("\n") };
+    let ende = if t.ends_with('\n') { nl } else { "" };
+    if t.lines().any(|z| modul(z) && aus(z)) {
+        let mut an = false;
+        let out: Vec<String> = t.lines().filter_map(|z| {
+            if !(modul(z) && aus(z)) { return Some(z.to_string()); }
+            if an { return None; }
+            an = true;
+            let einzug: String = z.chars().take_while(|c| c.is_whitespace()).collect();
+            Some(format!("{einzug}lua.module = \"{name}\""))
+        }).collect();
+        return out.join(nl) + ende;
+    }
     let mut out = vec![];
     let mut drin = false;
     for z in t.lines() {
@@ -308,6 +325,11 @@ mod tests {
         assert!(p.starts_with("COUNT 1000") && p.contains("7 20 7 7 81") && !p.contains("7 20 7 7 80"));
         assert_eq!(add_players(&db, &[], 1000).unwrap(), None);
         assert!(ini_mit_modul("[x]\n\tlua.module = \"a.lua\"\n").contains("\tlua.module = \"pesm-livepatch.lua\""));
+        let alt = "[sider]\r\n\tlua.module = \"lib\\CommonLib.lua\"\r\n\t;lua.module = \"pesm-livepatch.lua\"\r\n\t;lua.module = \"calciom_direktmatch.lua\"\r\n\t;lua.module = \"pesm-livepatch.lua\"\r\n\tlua.module = \"matchset.lua\"\r\n";
+        let neu = ini_mit_modul(alt);
+        assert_eq!(neu, "[sider]\r\n\tlua.module = \"lib\\CommonLib.lua\"\r\n\tlua.module = \"pesm-livepatch.lua\"\r\n\t;lua.module = \"calciom_direktmatch.lua\"\r\n\tlua.module = \"matchset.lua\"\r\n");
+        assert_eq!(ini_mit_modul(&neu), neu, "twice the same");
+        assert_eq!(ini_mit_lua(&neu, "calciom_direktmatch.lua").matches("calciom_direktmatch.lua").count(), 1);
         let ini = "\tcpk.root = \".\\livecpk\\CalcioM_DirectMatch\"\n\t;cpk.root = \".\\livecpk\\PESMArsenal01\"\n\tcpk.root = \".\\livecpk\\PESMChelseaFC01\"\n\tlua.module = \"pesm-livepatch.lua\"\n";
         assert!(ini_passt(ini, "PESMChelseaFC01") && !ini_passt(ini, "PESMArsenal01") && !ini_passt(&ini.replace("\tlua", "\t;lua"), "PESMChelseaFC01"));
         // only the teams of the match count; an old mark without teams still does

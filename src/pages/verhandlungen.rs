@@ -47,6 +47,11 @@ fn farbe(k: u8) -> Color { match k { 1 => Theme::gold(), 2 => Theme::akzent(), _
 fn zeilen(n: &Neg) -> Vec<Zeile> {
     use {Regler as R, Wahlfeld as W, Zelle as Z};
     let mut z = vec![];
+    // a loan: the fee with the club, then the talk with the player about his playing time
+    if n.leihe.is_some() {
+        if n.stage == 1 { return vec![Zeile::Kopf("ui.leihe.neg.abschnitt", 0), Zeile::Knoepfe(2)]; }
+        return vec![Zeile::Kopf("ui.leihe.neg.gebuehr", 0), Zeile::Voll(Z::R(R::Abloese)), Zeile::Kopf("ui.vh.abschnitt.tisch", 2), Zeile::Paar(Z::W(W::Ton), Z::W(W::Auftreten)), Zeile::Knoepfe(0)];
+    }
     if n.stage == 1 && !n.verkauf {
         z.extend([Zeile::Kopf("ui.vh.abschnitt.vertrag", 0), Zeile::Voll(Z::R(R::Gehalt)), Zeile::Paar(Z::R(R::Laufzeit), Z::R(R::Steigerung)),
             Zeile::Kopf("ui.vh.abschnitt.boni", 1), Zeile::Paar(Z::R(R::Tor), Z::R(R::Einsatz)), Zeile::Paar(Z::R(R::Meilenstein), Z::R(R::Titel)), Zeile::Paar(Z::R(R::Klassenerhalt), Z::W(W::Ausstieg))]);
@@ -93,6 +98,7 @@ fn regler_lage(c: &Career, n: &Neg, r: Regler) -> (i32, i32, i32, String, u8) {
 fn regler_setzen(n: &mut Neg, r: Regler, v: i32) {
     let u = v.max(0) as u8;
     match r {
+        Regler::Abloese if n.leihe.is_some() => n.fee = round_money(n.ask * v as f64 / 50.0),
         Regler::Abloese => n.fee = (n.ask.max(1.0) * v as f64 / 50.0 / 50000.0).round() * 50000.0,
         Regler::Gehalt => n.wage = (n.need.max(1.0) * v as f64 / 50.0 / 5000.0).round() * 5000.0,
         Regler::Laufzeit => n.years = v.clamp(1, 5) as u32,
@@ -171,8 +177,8 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     let r = Rect::new(ganz.x + 480.0, ganz.y, 660.0, ganz.h);
     let n = c.negs[i].clone();
     let pl = c.world.players[n.pid].clone();
-    ui.title(&crate::tf!("vhd.titel.buy", pl.name), r.x + 24.0, r.y + 44.0, 28.0, Theme::text());
-    let stage = if n.verkauf { t("ui.pages.verkauf_abloese_mit_dem_kaeufer") } else if n.renew { t("r.be.mock.system.art.vertrag") } else if n.stage == 0 { t("ui.pages.schritt_1_von_2_abloese") } else if n.stage == 1 { t("ui.pages.schritt_2_von_2_vertrag") } else { t("chat.abschluss.titel") };
+    ui.title(&crate::tf!(if n.leihe.is_some() { "vhd.titel.loan" } else { "vhd.titel.buy" }, pl.name), r.x + 24.0, r.y + 44.0, 28.0, Theme::text());
+    let stage = if n.verkauf { t("ui.pages.verkauf_abloese_mit_dem_kaeufer") } else if n.renew { t("r.be.mock.system.art.vertrag") } else if n.leihe.is_some() && n.stage < 2 { t(if n.stage == 0 { "ui.leihe.neg.schritt1" } else { "ui.leihe.neg.schritt2" }) } else if n.stage == 0 { t("ui.pages.schritt_1_von_2_abloese") } else if n.stage == 1 { t("ui.pages.schritt_2_von_2_vertrag") } else { t("chat.abschluss.titel") };
     ui.text_semi(stage, r.x + 24.0, r.y + 74.0, 18.0, Theme::akzent());
     let art = n.ph.as_ref().map(|p| crate::verhandlung::charakter_wort(&p.charakter)).unwrap_or(crate::id("fair"));
     let geduld = n.ph.as_ref().map(|p| p.geduld).unwrap_or(100.0);
@@ -253,6 +259,10 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
                 if n.zeit < crate::verhandlung::ZEIT_MAX && ui.button(Rect::new(x + 210.0, y + 10.0, 160.0, 32.0), t("ui.pages.zeit_erbitten"), false) { match c.neg_zeit(i) { Ok(()) => v.toast(t("vhd.art.zeit"), true), Err(e) => v.toast(&e, false) } }
                 if n.counter > 0.0 && ui.button(Rect::new(x + 380.0, y + 10.0, w - 380.0, 32.0), if n.stage == 0 { t("gs.ui.gegen_annehmen") } else { t("ui.pages.forderung_annehmen") }, false) { c.neg_annehmen(i); }
             }
+            Zeile::Knoepfe(2) if editable => {
+                if ui.button(Rect::new(x, y + 8.0, w / 2.0 - 8.0, 36.0), t("ui.leihe.neg.knopf_zeit"), true) { c.leihe_spieler(i, true); v.neg_tipp = get_time(); }
+                if ui.button(Rect::new(x + w / 2.0 + 8.0, y + 8.0, w / 2.0 - 8.0, 36.0), t("ui.leihe.neg.knopf_offen"), false) { c.leihe_spieler(i, false); v.neg_tipp = get_time(); }
+            }
             Zeile::Knoepfe(_) if editable => {
                 if !n.gefragt && ui.button(Rect::new(x, y + 10.0, 260.0, 32.0), t("ui.argument.frage"), false) {
                     match c.neg_frage(i) { Ok(x) => { c.negs[i].verlauf.push((0, t("ui.chat.frage").to_string())); c.negs[i].verlauf.push((1, x)); v.neg_tipp = get_time(); } Err(e) => v.toast(&e, false) }
@@ -265,7 +275,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     // the package at a glance: chance, what it costs a year, what the budget has free
     let n = c.negs[i].clone();
     let pk = Rect::new(r.x + 24.0, r.y + r.h - 138.0, r.w - 48.0, 62.0);
-    let ch = n.ph.as_ref().filter(|_| editable).map(|ph| {
+    let ch = n.ph.as_ref().filter(|_| editable && !(n.leihe.is_some() && n.stage == 1)).map(|ph| {
         let wert = if n.verkauf { -n.fee } else if n.stage == 0 { n.fee } else { n.wage } + c.klausel_kv(&n);
         let bonus = if n.stage == 0 { c.scout_bonus(n.pid) } else { 0.0 };
         ph.chance(wert, n.letzt, n.ton as usize, n.handlung as usize, 1, bonus)
@@ -277,7 +287,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
         let wort = if x >= 0.99 { t("ui.wort.sicher") } else if x >= 0.6 { t("ui.wort.gut") } else if x >= 0.3 { t("ui.wort.offen") } else if x > 0.0 { t("ui.wort.gering") } else { t("ui.wort.keine") };
         ui.text_semi(&crate::tf!("ui.pages.aussicht_auf_zusage", wort, format!("{:.0}", x * 100.0)), pk.x + 20.0, pk.y + 24.0, 17.0, ccol);
     }
-    let (zeile, ok) = if n.stage == 1 && !n.verkauf {
+    let (zeile, ok) = if n.stage == 1 && !n.verkauf && n.leihe.is_none() {
         let pr = c.praemien_erwartung(n.pid, &n.kl, n.wage);
         let frei = c.gehalt_frei() + if n.renew { pl.wage } else { 0.0 };
         (format!("{} · {}", crate::tf!("ui.vh.paket", money(n.wage), money(round_money(pr)), money(round_money(n.wage + pr))), crate::tf!("ui.vh.etat_frei", money(frei))), n.wage + pr <= frei)
@@ -285,7 +295,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     ui.text(&ui.fit(&zeile, 14.0, pk.w - 32.0), pk.x + 20.0, pk.y + 48.0, 14.0, if ok { Theme::text2() } else { Theme::problem() });
     let by = r.y + r.h - 64.0;
     let tippt = get_time() - v.neg_tipp < NEG_TIPP_S;
-    if editable && !tippt && ui.button_gold(Rect::new(r.x + 24.0, by, 280.0, 44.0), t("ui.pages.angebot_abschicken")) { c.submit_neg(i); v.neg_tipp = get_time(); ui.play(crate::id("bestaetigt")); }
+    if editable && !tippt && !(n.leihe.is_some() && n.stage == 1) && ui.button_gold(Rect::new(r.x + 24.0, by, 280.0, 44.0), t("ui.pages.angebot_abschicken")) { c.submit_neg(i); v.neg_tipp = get_time(); ui.play(crate::id("bestaetigt")); }
     if n.stage < 2 && ui.button(Rect::new(r.x + 316.0, by, 150.0, 44.0), t("fenster.pk.unterbrechen"), false) { c.negs[i].stage = 2; c.negs[i].state = NegState::Rejected; c.negs[i].text = t("ui.pages.du_hast_die_gespraeche_beendet").into(); }
     if ui.button(Rect::new(r.x + r.w - 160.0, by, 136.0, 44.0), t("aktion.schliessen"), false) || (is_key_pressed(KeyCode::Escape) && !offen) { v.modal = Modal::None; }
     // the choice fields last: an open list lies over everything

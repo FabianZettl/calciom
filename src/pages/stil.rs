@@ -194,14 +194,15 @@ pub(super) fn eignung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let pl = &c.world.players[p];
         rrect(r.x, r.y, r.w, r.h, 5.0, if p == im_platz { alpha(Theme::akzent(), 0.22) } else if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
         ui.text(pos_de(&pl.pos), r.x + 8.0, y + 20.0, 12.0, Theme::teil(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 14.0, r.w - 170.0), r.x + 48.0, y + 20.0, 14.0, if pl.available() { Theme::text() } else { Theme::problem() });
+        ui.text(&ui.fit(&pl.name, 14.0, r.w - 170.0), r.x + 48.0, y + 20.0, 14.0, if c.world.verfuegbar(p) { Theme::text() } else { Theme::problem() });
+        super::kader::sperr_karte(ui, c, p, Rect::new(r.x + 34.0, y + 9.0, 9.0, 13.0));
         match info {
             0 => ui.sterne(r.x + r.w - 76.0, y + 15.0, st, 6.0),
             4 => ui.smiley(r.x + r.w - 20.0, y + 15.0, 8.0, pl.morale),
             3 => ui.text_right(&form5(pl).map(|f| format!("{f:.1}")).unwrap_or("–".into()), r.x + r.w - 10.0, y + 20.0, 14.0, Theme::text()),
             _ => ui.text_right(&format!("{:.0}{}", wert(c, p, st), if info == 2 { "%" } else { "" }), r.x + r.w - 10.0, y + 20.0, 14.0, Theme::text()), // roh
         }
-        if ui.hit(r) && p != im_platz && pl.available() {
+        if ui.hit(r) && p != im_platz && c.world.verfuegbar(p) {
             let mut cur: Vec<usize> = xi.iter().map(|x| x.1).collect();
             if let Some(j) = cur.iter().position(|&x| x == p) { cur.swap(j, k); } else { cur[k] = p; }
             c.xi = cur;

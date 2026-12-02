@@ -16,7 +16,7 @@ const ABSCHNITT: [&str; 9] = ["live.abschnitt.1", "live.abschnitt.2", "live.absc
     "live.abschnitt.7", "live.abschnitt.8", "live.abschnitt.9"];
 
 /// FL27 player id → CalcioM player, for the two teams of the match.
-fn index(c: &Career, h: usize, a: usize) -> HashMap<u32, usize> {
+pub(crate) fn index(c: &Career, h: usize, a: usize) -> HashMap<u32, usize> {
     [h, a].iter().flat_map(|&k| c.world.clubs[k].squad.iter().map(|&p| (c.world.players[p].id, p))).collect()
 }
 fn spieler(m: &MatchView, side: usize, slot: usize) -> Option<&PlayerView> { m.players.iter().find(|p| p.side == side && p.slot == slot) }
@@ -372,9 +372,11 @@ pub fn beispiel(c: &Career) -> Option<MatchView> {
             let rating = (on || went).then(|| 6.0 + ((pl.id % 17) as f32 - 6.0) / 10.0 + if (side, slot) == (0, 9) { 1.1 } else { 0.0 });
             players.push(PlayerView { side, slot, id: pl.id, name: pl.name.clone(), full_name: pl.name.clone(), number: Some(pl.no as u32), position: None, ovr: None,
                 form: None, fitness: None, role: None, starter: slot < 11, on_pitch: on, came_on: came, went_off: went, sent_off: false, rating,
-                goals: if (side, slot) == (0, 9) { 2 } else if (side, slot) == (1, 10) { 1 } else { 0 }, assists: 0, shots: if on { (pl.id % 3) as u32 } else { 0 },
-                on_target: 0, passes: 20 + pl.id % 30, passes_ok: 16 + pl.id % 20, touches: 30, duels_won: 2, interceptions: 1, fouls: pl.id % 2, yellow: if (side, slot) == (1, 4) { 1 } else { 0 },
-                red: 0, saves: if slot == 0 { 3 } else { 0 } });
+                goals: if (side, slot) == (0, 9) { 2 } else if (side, slot) == (1, 10) { 1 } else { 0 }, assists: 0, shots: if (side, slot) == (0, 9) { 7 } else if on { (pl.id % 3) as u32 } else { 0 },
+                // a striker, a midfielder and the away keeper above the standout thresholds (herausragend.rs)
+                on_target: if (side, slot) == (0, 9) { 5 } else { 0 }, passes: if (side, slot) == (0, 6) { 76 } else { 20 + pl.id % 30 }, passes_ok: if (side, slot) == (0, 6) { 71 } else { 16 + pl.id % 20 },
+                touches: 30, duels_won: 2, interceptions: 1, fouls: pl.id % 2, yellow: if (side, slot) == (1, 4) { 1 } else { 0 },
+                red: 0, saves: if (side, slot) == (1, 0) { 6 } else if slot == 0 { 3 } else { 0 } });
         }
     }
     let ev = |seq: u32, minute: u32, side: usize, kind: EventKind, slot: usize, other: Option<usize>| Event { seq, minute, side, kind: kind.clone(), slot, other, detail: 0, key: kind.key(), text: String::new() };

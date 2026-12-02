@@ -18,6 +18,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("jugendakademie"), include_str!("../assets/regeln/jugendakademie.toml")),
     (crate::id("positionsrollen"), include_str!("../assets/regeln/positionsrollen.toml")),
     (crate::id("statistik"), include_str!("../assets/regeln/statistik.toml")),
+    ("herausragend", include_str!("../assets/regeln/herausragend.toml")), // roh
     (crate::id("nationaltrainer"), include_str!("../assets/regeln/nationaltrainer.toml")),
     (crate::id("nationalwettbewerbe"), include_str!("../assets/regeln/nationalwettbewerbe.toml")),
     (crate::id("praesidium"), include_str!("../assets/regeln/praesidium.toml")),
@@ -135,11 +136,16 @@ pub fn kopie_anlegen(n: &str) -> Result<std::path::PathBuf, String> {
 pub fn fehler() -> Vec<String> { FEHLER.lock().map(|x| x.clone()).unwrap_or_default() }
 /// The value at `datei` / `a.b.c` (array items by number).
 pub fn wert(datei: &str, pfad: &str) -> &'static serde_json::Value {
-    let mut v = &alle().iter().find(|x| x.0 == datei).unwrap_or_else(|| panic!("Regeldatei {datei} fehlt")).1; // roh
+    // asked millions of times a day: one look-up per path (the rules never change while running)
+    type Merk = std::collections::HashMap<&'static str, std::collections::HashMap<String, &'static serde_json::Value>>;
+    thread_local! { static C: std::cell::RefCell<Merk> = Default::default(); }
+    if let Some(v) = C.with(|c| c.borrow().get(datei).and_then(|m| m.get(pfad)).copied()) { return v; }
+    let (name, mut v) = alle().iter().find(|x| x.0 == datei).map(|x| (x.0, &x.1)).unwrap_or_else(|| panic!("Regeldatei {datei} fehlt")); // roh
     for teil in pfad.split('.') {
         v = match v { serde_json::Value::Array(a) => &a[teil.parse::<usize>().unwrap()], _ => &v[teil] };
     }
     if v.is_null() { panic!("Regelwert {datei}:{pfad} fehlt"); } // roh
+    C.with(|c| c.borrow_mut().entry(name).or_default().insert(pfad.to_string(), v));
     v
 }
 /// A value of assets/texte/mensch.json in the chosen language (crate::inhalt::eigen).

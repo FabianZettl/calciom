@@ -84,20 +84,31 @@ fn korridor_roh(w: &World, von: usize, nach: usize, alter: u8) -> f32 {
     if alter as f32 >= k("gewicht.geld_ab_alter") && geld.as_array().into_iter().flatten().any(|x| x.as_str() == Some(ln.as_str())) { g *= k("gewicht.geld"); }
     g
 }
+/// Two leagues: same country, same continent, the second in a money country; per day, like the corridor.
+fn paar(w: &World, von: usize, nach: usize) -> (bool, bool, bool) {
+    thread_local! { static C: std::cell::RefCell<((u32, u32), std::collections::HashMap<(usize, usize), (bool, bool, bool)>)> = Default::default(); }
+    C.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.0 != (w.season, w.day) { *c = ((w.season, w.day), Default::default()); }
+        *c.1.entry((von, nach)).or_insert_with(|| {
+            let (lv, ln) = (land(w, von), land(w, nach));
+            let geld = crate::regeln::wert("korridore", "geld.laender").as_array().into_iter().flatten().any(|x| x.as_str() == Some(ln.as_str()));
+            (lv == ln, land_info(&lv).0 == land_info(&ln).0, geld)
+        })
+    })
+}
 /// The market radius of a player for a target league: 1 inside, a fraction at its edge, 0 outside.
 pub fn radius(w: &World, p: usize, nach: usize) -> f32 {
     let pl = &w.players[p];
     if pl.team < 0 { return 1.0; }
     let von = w.clubs[pl.team as usize].league;
-    let (lv, ln) = (land(w, von), land(w, nach));
-    let ((kv, _), (kn, _)) = (land_info(&lv), land_info(&ln));
-    let geld = crate::regeln::wert("korridore", "geld.laender").as_array().into_iter().flatten().any(|x| x.as_str() == Some(ln.as_str()));
+    let (land_gleich, kont_gleich, geld) = paar(w, von, nach);
     let heimat = pl.nat != 0 && liga_nat(w, nach) == pl.nat;
     if pl.ovr >= k("radius.weltklasse_ab") { return if stufe(w, nach) <= 1 || geld && pl.age >= 30 { 1.0 } else { 0.1 }; }
     if heimat { return 1.0; }
-    if pl.ovr >= k("radius.gut_ab") { return if kv == kn || geld { 1.0 } else { 0.4 }; }
-    if pl.age as f32 >= k("radius.alt_ab") || pl.ovr < 65.0 { return if lv == ln && stufe(w, nach) >= stufe(w, von) { 1.0 } else { 0.05 }; }
-    if lv == ln { 1.0 } else if kv == kn { 0.5 } else { 0.15 }
+    if pl.ovr >= k("radius.gut_ab") { return if kont_gleich || geld { 1.0 } else { 0.4 }; }
+    if pl.age as f32 >= k("radius.alt_ab") || pl.ovr < 65.0 { return if land_gleich && stufe(w, nach) >= stufe(w, von) { 1.0 } else { 0.05 }; }
+    if land_gleich { 1.0 } else if kont_gleich { 0.5 } else { 0.15 }
 }
 /// Corridor × radius, with the exceptions (back home, or 34+ without a club): the factor on a club's fit score.
 pub fn faktor(w: &World, p: usize, kaeufer: usize) -> f32 {

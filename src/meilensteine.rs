@@ -191,21 +191,29 @@ impl Career {
         if !sperre && pl.inj < crate::regeln::f("medizin", "vollbild_ab_tagen") as u16 { return; }
         if self.feiern.iter().any(|f| (f.spieler == Some(p) || f.sammel.as_ref().is_some_and(|s| s.spieler().contains(&p))) && (f.art == "verletzung" || f.art == "sperre")) { return; } // roh
         let (heute, bis) = (self.world.day, self.world.day + pl.inj as u32);
-        let mut spiele: Vec<crate::world::Fixture> = self.own_fixtures().into_iter().map(|x| x.1).filter(|f| f.hg < 0 && f.day > heute).collect();
-        spiele.sort_by_key(|f| f.day);
-        let verpasst: Vec<crate::world::Fixture> = if sperre { spiele.into_iter().take(pl.susp.max(1) as usize).collect() } else { spiele.into_iter().filter(|f| f.day < bis).collect() };
+        let spiele = self.own_fixtures().into_iter().filter(|x| x.1.hg < 0 && x.1.day > heute);
+        let verpasst: Vec<crate::world::Fixture> = if sperre {
+            let (mut offen, mut allg) = (pl.profil.clone(), pl.susp);
+            spiele.filter(|x| {
+                let k = self.world.sperr_key(x.0);
+                let fehlt = allg > 0 || offen.sperren.iter().any(|s| s.0 == k);
+                offen.sperre_abbauen(&k);
+                allg = allg.saturating_sub(1);
+                fehlt
+            }).map(|x| x.1).collect()
+        } else { spiele.map(|x| x.1).filter(|f| f.day < bis).collect() };
         let gegner = |f: &crate::world::Fixture| self.world.club(if f.h == self.own { f.a } else { f.h }).name.clone();
         // no match missed (summer, international break, no date yet): the message is enough, there is no opponent to name
         let Some(naechster) = verpasst.first().map(gegner) else { return };
         let (titel, text) = if sperre {
-            let text = if verpasst.len() <= 1 { crate::tf!("ui.feier.sperre_text_1", pl.name, naechster) } else { crate::tf!("ui.feier.sperre_text", pl.name, verpasst.len(), naechster) };
+            let text = crate::tf!("ui.feier.sperre_text", pl.name, self.world.sperren_text(p), naechster);
             (crate::tf!("ui.feier.sperre", pl.name), text)
         } else {
             (crate::tf!("ui.feier.verletzung", pl.name, pl.inj), if verpasst.len() == 1 { crate::tf!("ui.feier.verletzung_text_1", pl.name, pl.inj_name, naechster) } else { crate::tf!("ui.feier.verletzung_text", pl.name, pl.inj_name, verpasst.len(), naechster) })
         };
         // the stand-in: the best fit player of the same line who is not in the eleven
         let teil = crate::world::part_of(&pl.pos);
-        let ersatz = self.squad().into_iter().filter(|&q| q != p && !self.xi.contains(&q) && self.world.players[q].available() && crate::world::part_of(&self.world.players[q].pos) == teil)
+        let ersatz = self.squad().into_iter().filter(|&q| q != p && !self.xi.contains(&q) && self.world.verfuegbar(q) && crate::world::part_of(&self.world.players[q].pos) == teil)
             .max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap());
         let stimmen = ersatz.map(|q| vec![(self.co_name.clone(), crate::tf!("ui.feier.ersatz", self.world.players[q].name.clone()))]).unwrap_or_default();
         let own = self.own;

@@ -741,6 +741,59 @@ mod tests {
         if zeigen { eprintln!("ohne Eintrag: {ohne:?}"); }
         assert!(bl);
     }
+    /// Fabian 02.12.: a Champions League evening has early and late matches (18:45 and 21:00 CET), an English home
+    /// match shows the local time, the Europa League plays at both times, a Premier League weekend spreads.
+    #[test]
+    fn anstoss_europa_und_premier_league() {
+        let mut w = crate::world::testwelt(3);
+        let l = w.leagues.iter().position(|x| x.land == "England" && x.stufe == 1).unwrap_or(0);
+        w.leagues[l].land = "England".into();
+        w.leagues[l].stufe = 1;
+        w.setup_cups(None);
+        let land = |c: usize| w.leagues[w.clubs[c].league].land.clone();
+        let mez = |z: u16, c: usize| z as i64 - 60 * crate::regeln::wert_oder("anstoss", &format!("zeitzone.{}", land(c))).and_then(|v| v.as_i64()).unwrap_or(0); // roh
+        for kind in [1u8, 2] {
+            let cup = w.cups.iter().find(|c| c.kind == kind).unwrap();
+            let mut abende: std::collections::HashMap<u32, std::collections::BTreeSet<i64>> = Default::default();
+            for x in cup.fx.iter().filter(|x| x.stage < 10) { abende.entry(x.f.day).or_default().insert(mez(x.f.zeit, x.f.h)); }
+            assert!(abende.values().all(|z| z.is_subset(&[18 * 60 + 45, 21 * 60].into())), "{}: {abende:?}", cup.name);
+            assert!(abende.values().filter(|z| z.len() == 2).count() * 2 >= abende.len(), "{}: early and late on most evenings {abende:?}", cup.name);
+        }
+        let cl = w.cups.iter().find(|c| c.kind == 1).unwrap();
+        let england: Vec<u16> = cl.fx.iter().filter(|x| land(x.f.h) == "England" && x.stage < 10).map(|x| x.f.zeit).collect();
+        assert!(!england.is_empty() && england.iter().all(|&z| z == 17 * 60 + 45 || z == 20 * 60), "{england:?}");
+        let fx = &w.leagues[l].fixtures;
+        let wochenende: Vec<_> = fx.iter().filter(|f| matches!(crate::date::weekday(f.day), 4 | 5 | 6 | 0)).collect();
+        let sa15 = wochenende.iter().filter(|f| crate::date::weekday(f.day) == 5 && f.zeit == 15 * 60).count();
+        let zeiten: std::collections::BTreeSet<(usize, u16)> = wochenende.iter().map(|f| (crate::date::weekday(f.day), f.zeit)).collect();
+        assert!(sa15 * 2 < wochenende.len() && zeiten.len() >= 6, "{sa15} of {} on Saturday 15:00, {zeiten:?}", wochenende.len());
+        assert!(zeiten.iter().any(|z| z.0 == 4) && zeiten.iter().any(|z| z.0 == 0), "Friday and Monday sometimes: {zeiten:?}");
+    }
+    /// An older save (every time 0): the future matches get their times, nothing played, today or tomorrow changes,
+    /// no match lands before the day after tomorrow, nobody plays twice within a day.
+    #[test]
+    fn anstoss_nachtrag_nur_kuenftig() {
+        let mut w = crate::world::testwelt(5);
+        // as an old save: the league rounds on their plain days without a time
+        for l in 0..w.leagues.len() { w.make_fixtures(l); }
+        w.day = 60;
+        for l in w.leagues.iter_mut() { for f in l.fixtures.iter_mut() { f.zeit = 0; if f.day <= 60 { f.hg = 1; f.ag = 0; } } }
+        for c in w.cups.iter_mut() { for x in c.fx.iter_mut() { x.f.zeit = 0; if x.f.day <= 60 { x.f.hg = 1; x.f.ag = 0; } } }
+        let alt = |w: &crate::world::World| { let mut v: Vec<(usize, usize, u32, u16)> = w.leagues.iter().flat_map(|l| l.fixtures.iter()).chain(w.cups.iter().flat_map(|c| c.fx.iter().map(|x| &x.f))).filter(|f| f.day < 62).map(|f| (f.h, f.a, f.day, f.zeit)).collect(); v.sort(); v };
+        // days on which a club has two matches (from the day after tomorrow)
+        let doppelt = |w: &crate::world::World| {
+            let mut tage: std::collections::HashMap<usize, Vec<u32>> = Default::default();
+            for f in w.leagues.iter().flat_map(|l| l.fixtures.iter()).chain(w.cups.iter().flat_map(|c| c.fx.iter().map(|x| &x.f))) { for c in [f.h, f.a] { tage.entry(c).or_default().push(f.day); } }
+            tage.values_mut().map(|v| { v.sort_unstable(); v.windows(2).filter(|x| x[0] >= 62 && x[1] == x[0]).count() }).sum::<usize>()
+        };
+        let (vorher, doppelt_vorher) = (alt(&w), doppelt(&w));
+        let n = w.anstoss_nachtragen();
+        assert!(n > 0 && w.anstoss_neu);
+        assert_eq!(alt(&w), vorher, "played, today and tomorrow unchanged");
+        assert!(w.leagues.iter().flat_map(|l| l.fixtures.iter()).chain(w.cups.iter().flat_map(|c| c.fx.iter().map(|x| &x.f))).all(|f| f.day < 62 || f.zeit > 0), "every future match has a time");
+        assert!(doppelt(&w) <= doppelt_vorher, "no new match on a day a club already plays");
+        assert_eq!(w.anstoss_nachtragen(), 0, "a second run changes nothing");
+    }
     /// A pack's fixture list: taken for a league with exactly these clubs in its season, else the own plan.
     #[test]
     fn spielplan_aus_paket() {
@@ -1133,42 +1186,87 @@ pub struct PlanTage { pub saison: u32, pub pausen: [(u32, u32); 4], pub europa: 
 fn tag_lesen(s: &str) -> Option<u32> { let (m, d) = s.split_once('-')?; let z: (u32, u32) = (m.parse().ok()?, d.parse().ok()?); (0..crate::date::SEASON_DAYS).find(|&t| { let x = crate::date::ymd(0, t); (x.1, x.2) == z }) }
 /// "HH:MM" of a kick-off (0 = not set: an old save, shown as "15:30").
 pub fn zeit_text(z: u16) -> String { let z = if z == 0 { 15 * 60 + 30 } else { z }; format!("{:02}:{:02}", z / 60, z % 60) }
-/// Kick-off of a cup match by the kind of competition and the day.
-pub fn anstoss_pokal(kind: u8, tag: u32, stage: u8) -> u16 {
-    let w = |k: &str| crate::regeln::wert_oder("anstoss", &format!("pokal.{k}")).cloned();
-    let liste = |k: &str| -> Vec<String> { w(k).and_then(|v| v.as_array().cloned()).unwrap_or_default().iter().filter_map(|x| x.as_str().map(String::from)).collect() };
-    let eins = |k: &str| w(k).and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| "20:30".into());
-    let wt = crate::date::weekday(tag);
-    let s = match kind {
-        1..=3 => { let l = liste(&format!("k{kind}")); if l.is_empty() { "21:00".into() } else { l[(tag as usize * 7 + stage as usize) % l.len()].clone() } }
-        0 if stage == 34 => eins("k0_finale"),
-        0 if wt >= 4 => eins("k0_wochenende"),
-        0 => eins("k0_woche"),
-        k => eins(&format!("k{k}")),
-    };
-    zeit_lesen(&s)
-}
 impl World {
+    /// Kick-off of match `i` of cup `ci` (anstoss.toml [pokal]). European nights (Fabian 02.12.: every match of an
+    /// evening had the same time): the evening's matches go through the list in turn from a start that differs per
+    /// day, in CET, shown in the home club's local time ([zeitzone]); finals on neutral ground stay in CET. National
+    /// cups: one time per match from the day's list.
+    pub fn anstoss_pokal(&self, ci: usize, i: usize) -> u16 {
+        let (cup, x) = (&self.cups[ci], &self.cups[ci].fx[i]);
+        let (d, h, a) = (x.f.day, x.f.h, x.f.a);
+        let w = |k: &str| crate::regeln::wert_oder("anstoss", &format!("pokal.{k}")); // roh
+        let liste = |k: &str| -> Vec<String> { w(k).map(|v| v.as_array().cloned().unwrap_or_else(|| vec![v.clone()])).unwrap_or_default().iter().filter_map(|x| x.as_str().map(String::from)).collect() };
+        let wahl = |l: Vec<String>, n: u64| if l.is_empty() { "20:30".to_string() } else { l[n as usize % l.len()].clone() };
+        let mix = |v: u64| v.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 33;
+        let zone = |c: usize| self.zeitzone(c);
+        let wt = crate::date::weekday(d);
+        let s = match cup.kind {
+            k @ 1..=3 if x.stage == 34 => wahl(liste(&format!("k{k}_finale")), 0),
+            3 if zone(h) >= 2 && !x.neutral => wahl(liste("k3_frueh"), 0),
+            k @ 1..=3 => {
+                let l = match (k, x.stage) { (1, 31) => liste("k1_achtel"), (1, 32 | 33) => liste("k1_ko"), _ => liste(&format!("k{k}")) };
+                // the n-th match of this evening in this cup
+                let n = cup.fx[..i].iter().filter(|y| y.f.day == d).count() as u64;
+                wahl(l, n + mix(d as u64))
+            }
+            0 if cup.key.is_empty() && cup.country.is_empty() && x.stage == 34 => wahl(liste("supercup"), 0),
+            0 if x.stage == 34 => wahl(liste("k0_finale"), 0),
+            0 => wahl(liste(match wt { 6 => "k0_sonntag", 4 | 5 => "k0_wochenende", _ => "k0_woche" }), mix(h as u64 * 7919 + a as u64 * 104_729 + d as u64 * 31)),
+            k => wahl(liste(&format!("k{k}")), 0),
+        };
+        let ort = if (1..=3).contains(&cup.kind) && !x.neutral { zone(h) * 60 } else { 0 };
+        (zeit_lesen(&s) as i64 + ort).clamp(1, 24 * 60 - 1) as u16
+    }
+    /// Hours from CET of club `c`'s home ground (anstoss.toml [zeitzone], by the country of its league).
+    pub fn zeitzone(&self, c: usize) -> i64 {
+        self.leagues.get(self.clubs[c].league).and_then(|l| crate::regeln::wert_oder("anstoss", &format!("zeitzone.{}", l.land))).and_then(|v| v.as_i64()).unwrap_or(0) // roh
+    }
+    /// Saves from before the spread kick-offs (Fabian 02.12.: everything at 15:30, a whole European evening at one
+    /// time): future rounds without a time spread over the league's days and times, future cup matches their time by
+    /// the rules (the day stays). Played matches, today and tomorrow stay as they are. Returns the matches changed.
+    pub fn anstoss_nachtragen(&mut self) -> usize {
+        self.anstoss_neu = true;
+        let ab = self.day + 2;
+        let mut n = 0;
+        for ci in 0..self.cups.len() {
+            for i in 0..self.cups[ci].fx.len() {
+                let f = &self.cups[ci].fx[i].f;
+                if f.hg >= 0 || f.day < ab { continue; }
+                let z = self.anstoss_pokal(ci, i);
+                if z != self.cups[ci].fx[i].f.zeit { self.cups[ci].fx[i].f.zeit = z; n += 1; }
+            }
+        }
+        let pokal: std::collections::HashSet<(usize, u32)> = self.cups.iter().flat_map(|c| c.fx.iter().flat_map(|x| [(x.f.h, x.f.day), (x.f.a, x.f.day)])).collect();
+        for l in 0..self.leagues.len() {
+            let offen = |w: &World| w.leagues[l].fixtures.iter().filter(|f| f.zeit == 0 && f.hg < 0 && f.day >= ab).count();
+            let vor = offen(self);
+            if vor == 0 { continue; }
+            self.anstoss_mit(l, &pokal, ab);
+            n += vor - offen(self);
+        }
+        n
+    }
     /// The matches of each round spread over the league's real days and times: weekend rounds Friday to Monday,
     /// midweek rounds Tuesday to Thursday, in proportion to the slots' weights; the same order every season.
     pub fn anstoss_verteilen(&mut self, l: usize) {
         let pokal: std::collections::HashSet<(usize, u32)> = self.cups.iter().flat_map(|c| c.fx.iter().flat_map(|x| [(x.f.h, x.f.day), (x.f.a, x.f.day)])).collect();
-        self.anstoss_mit(l, &pokal);
+        self.anstoss_mit(l, &pokal, 0);
     }
     /// All leagues, with the cup days counted once.
     pub fn anstoss_alle(&mut self) {
         let pokal: std::collections::HashSet<(usize, u32)> = self.cups.iter().flat_map(|c| c.fx.iter().flat_map(|x| [(x.f.h, x.f.day), (x.f.a, x.f.day)])).collect();
-        for l in 0..self.leagues.len() { self.anstoss_mit(l, &pokal); }
+        for l in 0..self.leagues.len() { self.anstoss_mit(l, &pokal, 0); }
     }
     /// The league's entry in anstoss.toml.
     fn anstoss_eintrag(&self, l: usize) -> Option<serde_json::Value> {
         let lg = &self.leagues[l];
         crate::regeln::wert_oder("anstoss", "liga")?.as_array()?.iter().find(|e| e["land"].as_str() == Some(lg.land.as_str()) && e["stufe"].as_u64() == Some(lg.stufe as u64)).cloned()
     }
-    fn anstoss_mit(&mut self, l: usize, pokal: &std::collections::HashSet<(usize, u32)>) {
+    /// Only rounds and days from `ab` on (0: all; a save made up later: from the day after tomorrow).
+    fn anstoss_mit(&mut self, l: usize, pokal: &std::collections::HashSet<(usize, u32)>, ab: u32) {
         let eintrag = self.anstoss_eintrag(l);
         // days already taken by this league's matches with a time (a split's second part, the round before)
-        let mut belegt: std::collections::HashSet<(usize, u32)> = self.leagues[l].fixtures.iter().filter(|f| f.zeit > 0).flat_map(|f| [(f.h, f.day), (f.a, f.day)]).collect();
+        let mut belegt: std::collections::HashSet<(usize, u32)> = self.leagues[l].fixtures.iter().filter(|f| f.zeit > 0 || f.day < ab).flat_map(|f| [(f.h, f.day), (f.a, f.day)]).collect();
         let mut tops: std::collections::HashMap<usize, u32> = Default::default();
         let schluss = eintrag.as_ref().and_then(|e| e.get("schluss")).and_then(|v| v.as_str()).map(zeit_lesen);
         let letzter = self.leagues[l].fixtures.iter().map(|f| f.day).max();
@@ -1180,13 +1278,13 @@ impl World {
         // clubs with a cup or European match: no league match the day before or after it (Fabian 25.11.: Thursday in
         // Europe, then not on Friday)
         let frei = |h: usize, a: usize, tag: u32| ![h, a].iter().any(|&t| (tag.saturating_sub(1)..=tag + 1).any(|d| pokal.contains(&(t, d))));
-        let mut tage: Vec<u32> = self.leagues[l].fixtures.iter().filter(|f| f.zeit == 0).map(|f| f.day).collect();
+        let mut tage: Vec<u32> = self.leagues[l].fixtures.iter().filter(|f| f.zeit == 0 && f.hg < 0 && f.day >= ab).map(|f| f.day).collect();
         tage.sort_unstable();
         tage.dedup();
         for d in tage {
             let liste = if crate::date::weekday(d) >= 4 { &wochenende } else { &woche };
             if liste.is_empty() { continue; }
-            let mut idx: Vec<usize> = (0..self.leagues[l].fixtures.len()).filter(|&i| self.leagues[l].fixtures[i].day == d && self.leagues[l].fixtures[i].zeit == 0).collect();
+            let mut idx: Vec<usize> = (0..self.leagues[l].fixtures.len()).filter(|&i| self.leagues[l].fixtures[i].day == d && self.leagues[l].fixtures[i].zeit == 0 && self.leagues[l].fixtures[i].hg < 0).collect();
             // the last match day: everybody at the same time
             if let (Some(z), true) = (schluss, Some(d) == letzter && crate::date::weekday(d) == 5) {
                 for i in idx { let f = &mut self.leagues[l].fixtures[i]; f.zeit = z; belegt.insert((f.h, d)); belegt.insert((f.a, d)); }
@@ -1201,7 +1299,9 @@ impl World {
             let gesamt: u32 = liste.iter().map(|s| s.2).sum::<u32>().max(1);
             let n = idx.len().max(1) as u32;
             // the slots of this round, in proportion to the weights; `top` first when the league names one
-            let mut plaetze: Vec<(i32, u16, u32)> = (0..n).map(|k| { let ziel = k * gesamt / n; let mut summe = 0; liste.iter().find(|s| { summe += s.2; ziel < summe }).copied().unwrap_or(liste[0]) }).collect();
+            // more weight than matches: which slots stay empty changes from round to round (a Monday match only sometimes)
+            let off = (los(&Fixture { day: d, h: 0, a: 0, hg: -1, ag: -1, zeit: 0 }) % gesamt as u64) as u32;
+            let mut plaetze: Vec<(i32, u16, u32)> = (0..n).map(|k| { let ziel = (k * gesamt / n + off) % gesamt; let mut summe = 0; liste.iter().find(|s| { summe += s.2; ziel < summe }).copied().unwrap_or(liste[0]) }).collect();
             let top = eintrag.as_ref().and_then(|e| e.get("top")).and_then(|v| v.as_str()).filter(|_| crate::date::weekday(d) >= 4).and_then(|t| { let x: Vec<&str> = t.splitn(2, ':').collect(); Some((x.first()?.parse::<i32>().ok()?, zeit_lesen(x.get(1)?))) });
             if let (Some(t), Some(i)) = (top, topspiel) {
                 { let f = &self.leagues[l].fixtures[i]; for c in [f.h, f.a] { *tops.entry(c).or_default() += 1; } }
@@ -1213,7 +1313,7 @@ impl World {
             for i in idx {
                 let (h, a) = (self.leagues[l].fixtures[i].h, self.leagues[l].fixtures[i].a);
                 // own slot order first, then any other day of the round; never within a day of another match of either club
-                let ok = |t: u32, b: &std::collections::HashSet<(usize, u32)>| frei(h, a, t) && ![h, a].iter().any(|&c| (t.saturating_sub(1)..=t + 1).any(|e| b.contains(&(c, e))));
+                let ok = |t: u32, b: &std::collections::HashSet<(usize, u32)>| t >= ab && frei(h, a, t) && ![h, a].iter().any(|&c| (t.saturating_sub(1)..=t + 1).any(|e| b.contains(&(c, e))));
                 let p = plaetze.iter().position(|s| ok(tag(s), &belegt));
                 let s = match p { Some(p) => plaetze.remove(p), None => { if !plaetze.is_empty() { plaetze.pop(); } liste.iter().find(|x| ok(tag(x), &belegt)).copied().unwrap_or((0, liste[0].1, 1)) } };
                 let t = tag(&s);

@@ -34,12 +34,12 @@ pub(super) fn posteingang(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if list.is_empty() { ui.title(crate::inhalt::t("pe.hub.leer"), area.x + 16.0, area.y + oben + 40.0, 22.0, Theme::text2()); }
     for (k, &i) in list.iter().skip(start).take(vis).enumerate() {
         let r = Rect::new(area.x + 6.0, area.y + oben + 6.0 + k as f32 * 60.0, area.w - 22.0, 56.0);
-        meldung_zeile(ui, c, r, &c.inbox[i], v.sel_msg == Some(i));
-        if ui.hit(r) { v.sel_msg = Some(i); v.post_folgen = None; }
+        meldung_zeile(ui, c, r, &c.inbox[i], v.sel_msg == Some(c.inbox[i].id));
+        if ui.hit(r) { v.sel_msg = Some(c.inbox[i].id); v.post_folgen = None; }
     }
     let rd = Rect::new(x0() + lw + 18.0, seite_oben(), cbreite() - lw - 14.0, hoehe() - seite_oben() - 16.0);
     ui.card(rd);
-    let Some(i) = v.sel_msg.filter(|&i| i < c.inbox.len()) else {
+    let Some(i) = v.sel_msg.and_then(|id| c.inbox.iter().position(|m| m.id == id)) else {
         ui.text(crate::inhalt::t("meldung.waehlen"), rd.x + 20.0, rd.y + 40.0, 19.0, Theme::text2());
         return;
     };

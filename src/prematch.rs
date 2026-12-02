@@ -44,7 +44,7 @@ impl Career {
         let fd = self.form_von(self.own) - self.form_von(geg);
         punkte += fd;
         if fd >= 2 { gruende.push(crate::id("form_besser")); } else if fd <= -2 { gruende.push(crate::id("form_schlechter")); }
-        let aus = self.squad().iter().filter(|&&p| !self.world.players[p].available()).count() as i32;
+        let aus = self.squad().iter().filter(|&&p| !self.world.verfuegbar(p)).count() as i32;
         if aus > 2 { punkte -= aus - 2; gruende.push(crate::id("ausfaelle")); }
         let anspruch = gleiche_liga && gespielt >= 5 && pe > self.club().goal_pos as i32;
         gruende.push(if anspruch { crate::id("ziel_verfehlt") } else { crate::id("ziel_erreicht") });

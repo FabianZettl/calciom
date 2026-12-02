@@ -976,10 +976,13 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         if let Some((opt, ja)) = geklickt {
             let f = folgen(c, i, opt, ja);
             let e = ergebnis_text(c, i, &f);
+            let nein = match c.inbox[i].action { Action::TransferOffer { pid, club, .. } if ja && opt == 0 => c.verkauf_verweigert(pid, club), _ => None };
+            let id = c.inbox[i].id;
             c.answer(i, ja, opt);
-            if let Some(m) = c.inbox.get_mut(i) { m.body = format!("{}\n\n{e}", m.body); }
+            // by its number: the answer may have put new messages on top
+            if let Some(m) = c.inbox.iter_mut().find(|m| m.id == id) { m.body = format!("{}\n\n{e}", m.body); }
             v.post_folgen = None;
-            v.toast(crate::inhalt::t("vg.ausgang.kurz.abgeschlossen"), true);
+            match nein { Some(n) => v.toast(&n, false), None => v.toast(crate::inhalt::t("vg.ausgang.kurz.abgeschlossen"), true) }
             return;
         }
         // delegate: the assistant answers it (Fabian 23.11.)

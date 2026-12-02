@@ -111,8 +111,11 @@ fn ticker(ui: &mut Ui, c: &Career, r: Rect) {
 pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let sq = c.squad();
     let p = v.sel_player.filter(|&p| p < c.world.players.len()).unwrap_or(sq[0]);
-    let pl = c.world.players[p].clone();
+    let mut pl = c.world.players[p].clone();
     let own = c.gehoert_uns(p);
+    // own players: the values he plays with now (form bonus on top of the base, Fabian 2.12.); the base stays for the marks
+    let basis = pl.attrs.clone();
+    if own && crate::world::form_zuschlag(&pl) != 0.0 && pl.attrs.len() == 25 { pl.attrs = crate::world::attrs_mit_zuschlag(&pl); }
     let im_kader = pl.team == c.own as i32;
     let ohne_werte = pl.attrs.len() != 25;
     let sicht = if own { 5 } else { c.sicht(p) };
@@ -210,7 +213,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let thema = if pl.last.last().map_or(false, |&r| r >= 7.5) { crate::id("lob") } else if pl.last.last().map_or(false, |&r| r < 5.5) { crate::id("kritik") } else if pl.benched >= 3 { crate::id("spielzeit") } else if c.monate_rest(p) <= 8.0 { crate::id("zukunft") } else if pl.form < 0.0 { crate::id("form") } else { crate::id("rolle") };
             let n = c.inbox.len();
             c.anliegen(p, thema, true);
-            if c.inbox.len() > n { v.sel_msg = Some(0); v.go(Page::Posteingang); return; } else { v.toast(crate::inhalt::t("ui.seiten.ihr_habt_ueber_dieses_thema"), false); }
+            if c.inbox.len() > n { v.sel_msg = Some(c.inbox[0].id); v.go(Page::Posteingang); return; } else { v.toast(crate::inhalt::t("ui.seiten.ihr_habt_ueber_dieses_thema"), false); }
         }
         if !im_kader {
             if let Some(le) = &pl.leihe { ui.text(&crate::tf!("ui.seiten.verliehen_bis", le.rueckkehr()), bt(3).x + 4.0, bt(3).y + 21.0, 14.0, fg); }
@@ -258,7 +261,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // own players: the form bonus next to the strength (works in the match, not for good)
     let z = if own { crate::world::form_zuschlag(&pl) } else { 0.0 };
     let staerke = if hi - lo <= 1.0 { format!("{:.0}", pl.ovr) } else { format!("{lo:.0}–{hi:.0}") };
-    let kaesten = [(tx("spp.staerke"), if z != 0.0 { crate::tf!("ui.wellen.mit_zuschlag", staerke, format!("{z:+.0}").replace('-', "−")) } else { staerke }), (tx("spp.spielstil"), stil), (tx("spp.kaderstatus"), kaderstatus(c, p)),
+    let kaesten = [(tx("spp.staerke"), if z != 0.0 { crate::tf!("ui.wellen.mit_zuschlag", format!("{:.0}", pl.ovr + z), staerke) } else { staerke }), (tx("spp.spielstil"), stil), (tx("spp.kaderstatus"), kaderstatus(c, p)),
         (tx("spp.marktwert"), spanne(pl.value)), (tx("spp.gehalt"), tx("spp.pro_jahr").replace("%1", &spanne(pl.wage)))];
     let kw = (cbreite() - 4.0 * 10.0) / 5.0;
     for (i, (t, w)) in kaesten.iter().enumerate() {
@@ -317,6 +320,13 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
                         if kennt[k] {
                             ui.bar(x + 128.0, y - 8.0, cw2 - 160.0, 7.0, pl.attrs[k] / 99.0, *col);
                             ui.text_right(&format!("{:.0}", pl.attrs[k]), x + cw2, y, 14.0, Theme::skala(pl.attrs[k]));
+                            // changed by the form: a small arrow, the base on hover
+                            let d = pl.attrs[k].round() - basis.get(k).copied().unwrap_or(pl.attrs[k]).round();
+                            if d != 0.0 {
+                                let (fc, ax) = (if d > 0.0 { Theme::gut() } else { Theme::problem() }, x + cw2 - 30.0);
+                                if d > 0.0 { draw_triangle(vec2(ax, y - 2.0), vec2(ax + 8.0, y - 2.0), vec2(ax + 4.0, y - 9.0), fc); } else { draw_triangle(vec2(ax, y - 9.0), vec2(ax + 8.0, y - 9.0), vec2(ax + 4.0, y - 2.0), fc); }
+                                if Rect::new(x, y - 14.0, cw2, 18.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(crate::tf!("ui.wellen.basis_tip", format!("{:.0}", basis[k]), format!("{d:+.0}").replace('-', "−"))); }
+                            }
                         } else { ui.text_right("?", x + cw2, y, 14.0, Theme::gedaempft()); }
                         spalte[s] += 21.0;
                     }

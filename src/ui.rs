@@ -8,10 +8,11 @@ pub fn alpha(c: Color, a: f32) -> Color {
     Color::new(c.r, c.g, c.b, a)
 }
 
-// Design tokens from the "Gestaltungsleitfaden" (§4): two themes ("Sonntag" light, default; "Flutlicht" dark)
+// Design tokens from the "Gestaltungsleitfaden" (§4): three themes ("Sonntag" light, default; "Flutlicht" dark; "OLED" black)
 // and club colours that tint the game. Set once per frame with Theme::set.
 thread_local! {
-    static DARK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// 0 "Sonntag", 1 "Flutlicht", 2 "OLED" (the order of pages::THEMEN).
+    static THEMA: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static CLUB: std::cell::Cell<u32> = const { std::cell::Cell::new(0xd4152f) };
     static AREA: std::cell::Cell<u32> = const { std::cell::Cell::new(0x38bdf8) };
     /// Accent of the theme: from the own crest (Ui::wappen_farbe) or CalcioM's lawn green.
@@ -22,7 +23,7 @@ pub const MARKE_GRUEN: u32 = 0x34c47c;
 pub const MARKE_GRUEN_HELL: u32 = 0x146b43;
 pub const MARKE_TIEFGRUEN: u32 = 0x0e3b2a;
 pub const MARKE_GOLD: u32 = 0xd9a441;
-fn pick(dark: u32, light: u32) -> Color { hex(if Theme::dark() { dark } else { light }) }
+fn pick(dark: u32, light: u32, oled: u32) -> Color { hex(if Theme::oled() { oled } else if Theme::dark() { dark } else { light }) }
 /// The colours of a competition while its page or card is drawn: ground, card; card head from left to right; rows in turn; own row; accent.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Stil { pub farben: [Color; 2], pub verlauf: [Color; 2], pub zeilen: [Color; 2], pub eigen: Color, pub akzent: Color, pub schraeg: bool }
@@ -132,25 +133,26 @@ impl Rolle {
 
 pub struct Theme;
 impl Theme {
-    pub fn set(dark: bool, club: u32, area: u32) { DARK.with(|d| d.set(dark)); CLUB.with(|c| c.set(club)); AREA.with(|a| a.set(area)); }
-    pub fn dark() -> bool { DARK.with(|d| d.get()) || SEITE.with(|s| s.get().is_some()) }
-    pub fn grund() -> Color { seite(0, 0.0, pick(0x0d1310, 0xe9eef5)) }
-    pub fn grund_tief() -> Color { seite(0, 0.0, pick(0x090d0b, 0xdfe6ef)) }
-    pub fn flaeche() -> Color { seite(1, 0.0, pick(0x141c18, 0xffffff)) }
-    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1b2520, 0xf2f5f9)) }
-    pub fn ueberlagerung() -> Color { seite(1, 0.12, pick(0x26332c, 0xe3e9f1)) }
-    pub fn linie() -> Color { seite(1, 0.12, pick(0x26332c, 0xd3dce7)) }
-    pub fn text() -> Color { pick(0xeef3ef, 0x0d1310) }
-    pub fn text2() -> Color { pick(0x9aa6b8, 0x5d6676) }
-    pub fn gedaempft() -> Color { pick(0x8a95a6, 0x5f6673) }
+    pub fn set(thema: usize, club: u32, area: u32) { THEMA.with(|t| t.set(thema)); CLUB.with(|c| c.set(club)); AREA.with(|a| a.set(area)); }
+    pub fn oled() -> bool { THEMA.with(|t| t.get()) == 2 }
+    pub fn dark() -> bool { THEMA.with(|t| t.get()) != 0 || SEITE.with(|s| s.get().is_some()) }
+    pub fn grund() -> Color { seite(0, 0.0, pick(0x0d1310, 0xe9eef5, 0x000000)) }
+    pub fn grund_tief() -> Color { seite(0, 0.0, pick(0x090d0b, 0xdfe6ef, 0x000000)) }
+    pub fn flaeche() -> Color { seite(1, 0.0, pick(0x141c18, 0xffffff, 0x0c0c0c)) }
+    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1b2520, 0xf2f5f9, 0x161616)) }
+    pub fn ueberlagerung() -> Color { seite(1, 0.12, pick(0x26332c, 0xe3e9f1, 0x242424)) }
+    pub fn linie() -> Color { seite(1, 0.12, pick(0x26332c, 0xd3dce7, 0x262626)) }
+    pub fn text() -> Color { pick(0xeef3ef, 0x0d1310, 0xededed) }
+    pub fn text2() -> Color { pick(0x9aa6b8, 0x5d6676, 0xa0a0a0) }
+    pub fn gedaempft() -> Color { pick(0x8a95a6, 0x5f6673, 0x909090) }
     /// The accent, made readable on the current background: at least 3:1 against it (buttons, bars, markings).
     pub fn akzent() -> Color {
         if let Some(s) = seite_stil() { return lesbar(s.akzent, s.farben[1], 4.0); }
         let a = AKZENT.with(|a| a.get());
-        lesbar(hex(if a == MARKE_GRUEN && !Theme::dark() { MARKE_GRUEN_HELL } else { a }), Theme::grund(), 3.0)
+        lesbar(hex(if a == MARKE_GRUEN && !Theme::dark() { MARKE_GRUEN_HELL } else { a }), if Theme::oled() { Theme::flaeche() } else { Theme::grund() }, if Theme::oled() { 4.5 } else { 3.0 })
     }
     /// Frame and ground of a chosen tab or pill: the club's, on a competition page its accent.
-    pub fn wahl() -> Color { if seite_stil().is_some() { Theme::akzent() } else { Theme::verein() } }
+    pub fn wahl() -> Color { if seite_stil().is_some() { Theme::akzent() } else if Theme::oled() { lesbar(Theme::verein(), Theme::flaeche(), 3.0) } else { Theme::verein() } }
     pub fn wahl_grund() -> Color { if seite_stil().is_some() { let (a, f) = (Theme::akzent(), Theme::flaeche()); Color::new(a.r * 0.25 + f.r * 0.75, a.g * 0.25 + f.g * 0.75, a.b * 0.25 + f.b * 0.75, 1.0) } else if Theme::dark() { Theme::verein_tief() } else { Theme::verein_weich() } }
     /// The accent under the mouse, a little towards the ground.
     pub fn akzent_hell() -> Color { let (a, g) = (Theme::akzent(), Theme::flaeche()); Color::new(a.r * 0.85 + g.r * 0.15, a.g * 0.85 + g.g * 0.15, a.b * 0.85 + g.b * 0.15, 1.0) }
@@ -169,7 +171,8 @@ impl Theme {
     pub fn gold() -> Color { hex(MARKE_GOLD) }
     pub fn kontur() -> Color { Theme::linie() }
     pub fn schatten() -> Color { Color::new(0.0, 0.0, 0.0, if Theme::dark() { 0.35 } else { 0.07 }) }
-    pub fn verein() -> Color { hex(CLUB.with(|c| c.get())) }
+    /// The club's colour; on black a navy or black one a little lighter, else its marks and buttons vanish.
+    pub fn verein() -> Color { let f = hex(CLUB.with(|c| c.get())); if Theme::oled() { lesbar(f, Theme::grund(), 2.0) } else { f } }
     pub fn verein_auf() -> Color { on(Theme::verein()) }
     pub fn verein_tief() -> Color { with_light(Theme::verein(), 0.2, 0.9) }
     pub fn verein_weich() -> Color { with_light(Theme::verein(), 0.94, 0.5) }
@@ -413,8 +416,10 @@ impl Ui {
     /// Cut a string to fit a width (adds an ellipsis).
     pub fn fit(&self, s: &str, size: f32, maxw: f32) -> String {
                 if self.measure(s, size) <= maxw { return s.to_string(); }
-        let mut out: String = s.chars().collect();
-        while !out.is_empty() && self.measure(&(out.clone() + "…"), size) > maxw { out.pop(); }
+        // the longest beginning that fits, by halving (a long text measured letter by letter cost the inbox 40 ms a frame)
+        let enden: Vec<usize> = s.char_indices().map(|x| x.0).skip(1).collect();
+        let n = enden.partition_point(|&e| self.measure(&format!("{}…", &s[..e]), size) <= maxw);
+        let out = s[..if n == 0 { 0 } else { enden[n - 1] }].to_string();
         if pruefung_an() { if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() { p.gekuerzt.insert(s.to_string()); } }
         out + "…"
     }

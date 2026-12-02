@@ -30,6 +30,7 @@ mod pool;
 mod vereinsfuehrung;
 mod taktik9;
 mod transferki;
+mod transferliste;
 mod spielgefuehl;
 mod klauseln;
 mod ehrungen;
@@ -37,6 +38,7 @@ mod preise;
 mod privat;
 mod meldung;
 mod sammeln;
+mod sperren;
 mod vorbereitung;
 mod touren;
 mod trainerbank;
@@ -57,6 +59,7 @@ mod date;
 mod fl27;
 mod trikots;
 mod tv;
+mod herausragend;
 mod game;
 mod mensch;
 mod regeln;
@@ -119,6 +122,9 @@ mod ui;
 mod world;
 #[cfg(test)]
 mod qa_tests;
+#[cfg(test)]
+mod tempo;
+mod nachtragen;
 
 use game::Career;
 use macroquad::prelude::*;
@@ -258,7 +264,7 @@ fn verein_info(ui: &mut Ui, r: Rect, w: &world::World, t: usize, zoom: &mut f32,
     ui.club_crest(r.x + 44.0, r.y + 44.0, 28.0, cl.id, hex(cl.c1), &cl.short);
     let nm = ui.fit(&cl.name, 24.0, r.w - 100.0);
     ui.title(&nm, r.x + 84.0, r.y + 40.0, 24.0, Theme::text());
-    let unter = ui.fit(&format!("{} · {}", lg.name, lg.land), 15.0, r.w - 100.0);
+    let unter = ui.fit(&format!("{} · {}", lg.name, nationen::anzeige(&lg.land)), 15.0, r.w - 100.0);
     ui.text(&unter, r.x + 84.0, r.y + 62.0, 15.0, Theme::text2());
     ui.text(&stufe_wort(cl.level), r.x + 84.0, r.y + 82.0, 14.0, Theme::akzent());
     // strength per part of the team: the mean of the best players of each part (1 keeper, 4, 4, 2)
@@ -457,7 +463,7 @@ impl App {
                 }
             }
         }
-        Theme::set(self.v.dark, crate::ui::MARKE_GRUEN, crate::ui::MARKE_GRUEN);
+        Theme::set(self.v.thema, crate::ui::MARKE_GRUEN, crate::ui::MARKE_GRUEN);
         Theme::set_akzent(crate::ui::MARKE_GRUEN);
         clear_background(Theme::grund());
         self.ui.begin();
@@ -796,7 +802,7 @@ impl App {
                 if let Some(g) = gewaehlt {
                     if let Some(p) = g {
                         let (tx, rx) = std::sync::mpsc::channel();
-                        std::thread::spawn(move || { let _ = tx.send(mlimport::lesen(&p).and_then(|st| { let (w, n) = mlimport::welt_waehlen(&st).ok_or_else(|| crate::inhalt::t("ui.mlimport.keine_welt").to_string())?; let v = mlimport::vorschau(&st, &w, n); Ok((st, w, v)) })); });
+                        std::thread::spawn(move || { let _ = tx.send(mlimport::lesen(&p).and_then(|st| { let (w, n) = mlimport::welt_waehlen(&st)?; let v = mlimport::vorschau(&st, &w, n); Ok((st, w, v)) })); });
                         *ML_LESEN.lock().unwrap() = Some(rx);
                     }
                 }
@@ -842,13 +848,14 @@ impl App {
                 if s.such != alt { s.treffer = 0; }
                 let mut laender: Vec<&str> = w.leagues.iter().map(|l| l.land.as_str()).filter(|l| !l.is_empty()).collect();
                 laender.sort(); laender.dedup();
+                laender.sort_by_cached_key(|l| nationen::anzeige(l));
                 let ligen: Vec<usize> = (0..w.leagues.len()).filter(|&l| s.f_land.as_deref().map_or(true, |x| w.leagues[l].land == x)).collect();
                 let li = s.f_land.as_deref().and_then(|x| laender.iter().position(|l| *l == x));
                 // first the country, then its league, each a list with search (Fabian 23.11.); "all" on top
                 let gi = s.f_liga.and_then(|x| ligen.iter().position(|l| *l == x));
                 let alle = crate::inhalt::t("ui.wort.alle").to_string();
                 start_felder = vec![
-                    pages::Auswahl { r: Rect::new(rr.x + 284.0, y0, 190.0, 36.0), titel: crate::inhalt::t("ui.wettbewerbe.land").into(), items: std::iter::once(alle.clone()).chain(laender.iter().map(|x| x.to_string())).collect(), sel: li.map_or(0, |i| i + 1) },
+                    pages::Auswahl { r: Rect::new(rr.x + 284.0, y0, 190.0, 36.0), titel: crate::inhalt::t("ui.wettbewerbe.land").into(), items: std::iter::once(alle.clone()).chain(laender.iter().map(|x| nationen::anzeige(x))).collect(), sel: li.map_or(0, |i| i + 1) },
                     pages::Auswahl { r: Rect::new(rr.x + 484.0, y0, 210.0, 36.0), titel: crate::inhalt::t("ui.wettbewerbe.wettbewerb").into(), items: std::iter::once(alle).chain(ligen.iter().map(|&l| w.leagues[l].name.clone())).collect(), sel: gi.map_or(0, |i| i + 1) },
                 ];
                 match pages::auswahl_vorher(ui, &mut self.v, &start_felder) {
@@ -891,7 +898,7 @@ impl App {
                             let ln = if breit { ln } else { ui.fit(&ln, 15.0, r.w - 320.0 - 10.0) };
                             ui.text(&ln, r.x + 320.0, r.y + 24.0, 15.0, Theme::text2());
                             if breit {
-                                let la = ui.fit(&lg.land, 15.0, 140.0);
+                                let la = ui.fit(&nationen::anzeige(&lg.land), 15.0, 140.0);
                                 ui.text(&la, r.x + 550.0, r.y + 24.0, 15.0, Theme::gedaempft());
                                 ui.text(&stufe_wort(cl.level), r.x + 700.0, r.y + 24.0, 15.0, Theme::text2());
                             }
@@ -905,11 +912,11 @@ impl App {
                     if let Some(k) = ui.segment(Rect::new(rr.x + 14.0, top, lw, 28.0), &[crate::inhalt::t("ui.start.nach_staerke"), crate::inhalt::t("ui.start.nach_land")], s.liga_sort as usize) { s.liga_sort = k as u8; s.scroll = 0; }
                     let wert = |l: usize| { let t = &w.leagues[l].teams; if t.is_empty() { 0.0 } else { t.iter().map(|&c| w.clubs[c].level).sum::<f32>() / t.len() as f32 } };
                     let mut sortiert = ligen.clone();
-                    if s.liga_sort == 0 { sortiert.sort_by(|a, b| wert(*b).partial_cmp(&wert(*a)).unwrap()); } else { sortiert.sort_by(|a, b| (w.leagues[*a].land.as_str(), w.leagues[*a].stufe, -(wert(*a) as i32)).cmp(&(w.leagues[*b].land.as_str(), w.leagues[*b].stufe, -(wert(*b) as i32)))); }
+                    if s.liga_sort == 0 { sortiert.sort_by(|a, b| wert(*b).partial_cmp(&wert(*a)).unwrap()); } else { sortiert.sort_by_cached_key(|&l| (nationen::anzeige(&w.leagues[l].land), w.leagues[l].stufe, -(wert(l) as i32))); }
                     // rows: a country head before its leagues when grouped
                     let mut zeilen: Vec<Option<usize>> = vec![];
                     for (k, &l) in sortiert.iter().enumerate() { if s.liga_sort == 1 && (k == 0 || w.leagues[sortiert[k - 1]].land != w.leagues[l].land) { zeilen.push(None); } zeilen.push(Some(l)); }
-                    let laender_kopf: Vec<String> = { let mut v = vec![]; for (k, &l) in sortiert.iter().enumerate() { if s.liga_sort == 1 && (k == 0 || w.leagues[sortiert[k - 1]].land != w.leagues[l].land) { v.push(w.leagues[l].land.clone()); } } v };
+                    let laender_kopf: Vec<String> = { let mut v = vec![]; for (k, &l) in sortiert.iter().enumerate() { if s.liga_sort == 1 && (k == 0 || w.leagues[sortiert[k - 1]].land != w.leagues[l].land) { v.push(nationen::anzeige(&w.leagues[l].land)); } } v };
                     let top_l = top + 36.0;
                     let vis = ((hoehe - 36.0) / 32.0) as usize;
                     let la = Rect::new(rr.x + 14.0, top_l, lw, hoehe - 36.0);
@@ -924,7 +931,7 @@ impl App {
                             continue;
                         };
                         if i == s.league { rrect(r.x, r.y, r.w, r.h, 4.0, alpha(Theme::akzent(), 0.18)); } else if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 4.0, Theme::erhoehung()); }
-                        let zusatz = if s.liga_sort == 0 { format!("  {}", w.leagues[i].land) } else { String::new() };
+                        let zusatz = if s.liga_sort == 0 { format!("  {}", nationen::anzeige(&w.leagues[i].land)) } else { String::new() };
                         let nm = ui.fit(&format!("{}{zusatz}", w.leagues[i].name), 16.0, lw - 60.0);
                         ui.text(&nm, r.x + 10.0, r.y + 21.0, 16.0, if i == s.league { Theme::akzent() } else { Theme::text() });
                         ui.pill(r.x + r.w - 22.0, r.y + 15.0, wert(i), 34.0);
@@ -988,11 +995,12 @@ impl App {
                 let mut laender: Vec<String> = w.leagues.iter().map(|l| l.land.clone()).filter(|l| !l.is_empty()).collect();
                 laender.sort();
                 laender.dedup();
+                laender.sort_by_cached_key(|l| nationen::anzeige(l));
                 if p.nation.is_empty() { p.nation = laender.iter().find(|l| l.as_str() == crate::id("Deutschland")).or(laender.first()).cloned().unwrap_or_default(); }
                 ui.text_semi(t_("tp.nation"), rr.x + 20.0, y + 20.0, 15.0, Theme::text());
                 let ni = laender.iter().position(|l| *l == p.nation).unwrap_or(0);
                 if ui.button(Rect::new(rr.x + 220.0, y, 32.0, 30.0), "<", false) && !laender.is_empty() { p.nation = laender[(ni + laender.len() - 1) % laender.len()].clone(); } // roh
-                ui.text_center(&p.nation, rr.x + 386.0, y + 21.0, 16.0, Theme::text());
+                ui.text_center(&nationen::anzeige(&p.nation), rr.x + 386.0, y + 21.0, 16.0, Theme::text());
                 if ui.button(Rect::new(rr.x + 520.0, y, 32.0, 30.0), ">", false) && !laender.is_empty() { p.nation = laender[(ni + 1) % laender.len()].clone(); } // roh
                 y += 44.0;
                 let reihen: [(&str, &str, u8); 3] = [("tp.vorwissen", "tp.vw", p.vorwissen), ("tp.karriere", "tp.ka", p.karriere), ("tp.stil", "tp.st", p.stil)]; // roh
@@ -1020,7 +1028,7 @@ impl App {
                 };
                 if s.profil.nation.is_empty() { s.profil.nation = w.leagues.iter().map(|l| l.land.clone()).find(|l| l.as_str() == crate::id("Deutschland")).or_else(|| w.leagues.first().map(|l| l.land.clone())).unwrap_or_default(); }
                 let liz = crate::inhalt::t(&format!("lb.lizenz.{}", s.profil.start_lizenz())); // roh
-                let lines = [crate::tf!("training.trainer_ist", s.coach.trim()), crate::tf!("tp.zusammenfassung", s.profil.nation.clone(), s.profil.alter(), liz), verein, crate::tf!("ui.main.welt", welt),
+                let lines = [crate::tf!("training.trainer_ist", s.coach.trim()), crate::tf!("tp.zusammenfassung", nationen::anzeige(&s.profil.nation), s.profil.alter(), liz), verein, crate::tf!("ui.main.welt", welt),
                     if s.welt.is_some() { crate::inhalt::t("ui.main.beim_start_sichert_pes_m").into() } else { crate::inhalt::t("ui.main.die_probewelt_hat_keine_faehigkeiten").into() }];
                 let mut y = rr.y + 120.0;
                 for l in lines { y = ui.paragraph(&l, rr.x + 20.0, y, 17.0, rr.w - 40.0, Theme::text()) + 6.0; }
@@ -1034,7 +1042,7 @@ impl App {
                         // up to three leagues, top divisions first
                         let mut ls: Vec<usize> = (0..w.leagues.len()).collect();
                         let st = |l: usize| if w.leagues[l].stufe == 0 { 99 } else { w.leagues[l].stufe };
-                        ls.sort_by(|a, b| (st(*a), &w.leagues[*a].land, &w.leagues[*a].name).cmp(&(st(*b), &w.leagues[*b].land, &w.leagues[*b].name)));
+                        ls.sort_by_cached_key(|&l| (st(l), nationen::anzeige(&w.leagues[l].land), w.leagues[l].name.clone()));
                         let liste = Rect::new(rr.x + 20.0, y, rr.w - 40.0, rr.y + rr.h - 80.0 - y);
                         if liste.contains(ui.mouse) && ui.wheel != 0.0 { s.ligen_scroll = (s.ligen_scroll as i32 - ui.wheel.signum() as i32 * 3).clamp(0, ls.len().saturating_sub(3) as i32) as usize; }
                         let sp = 3usize;
@@ -1045,7 +1053,8 @@ impl App {
                             let an = s.ligen.contains(&l);
                             rrect(r.x, r.y, r.w, r.h, 13.0, if an { Theme::akzent() } else if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
                             let lg = &w.leagues[l];
-                            let nm = if lg.land.is_empty() || lg.name.contains(&lg.land) { lg.name.clone() } else { format!("{} · {}", lg.land, lg.name) };
+                            let land = nationen::anzeige(&lg.land);
+                            let nm = if land.is_empty() || lg.name.contains(&land) { lg.name.clone() } else { format!("{land} · {}", lg.name) };
                             ui.text(&ui.fit(&nm, 13.0, r.w - 16.0), r.x + 10.0, r.y + 18.0, 13.0, if an { Theme::auf_akzent() } else { Theme::text() });
                             if ui.hit(r) { if an { s.ligen.retain(|&x| x != l); } else if s.ligen.len() < 3 { s.ligen.push(l); } }
                         }
@@ -1122,6 +1131,9 @@ impl App {
     /// In the background: the day, the autosave and the FL27 database write (before, that came two seconds later
     /// as a freeze of its own).
     fn tag_starten(&mut self) {
+        // a database write that is due (pages::fl27_und_db) and no day step: only the write, in the background
+        let nur_db = std::mem::take(&mut self.v.db_hintergrund) && self.tag_start.is_none() && self.tag_lauf.is_none();
+        if nur_db { self.db_starten(); return; }
         let Some(decisions) = self.tag_start.take() else { return };
         let Some(mut c) = self.career.take() else { return };
         let bild = Texture2D::from_image(&get_screen_data());
@@ -1145,11 +1157,29 @@ impl App {
         self.tag_lauf = Some(TagLauf { rx, bild, decisions });
     }
 
+    /// The FL27 database write alone in the background (after line-up or squad changes): before, it ran on the
+    /// window's thread and froze it for seconds on big worlds. Same ring and same way back as a day step.
+    fn db_starten(&mut self) {
+        if self.v.fl27_ende.is_some() { return; }
+        let Some(mut c) = self.career.take() else { return };
+        let bild = Texture2D::from_image(&get_screen_data());
+        let decisions = c.open_decisions();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            crate::live::SCHRITT.store(crate::live::SCHRITT_DATENBANK, std::sync::atomic::Ordering::Relaxed);
+            c.db_unruhe = None;
+            let db_r = Some(c.db_schreiben());
+            let _ = tx.send((c, Ok(()), -1.0, db_r));
+        });
+        self.tag_lauf = Some(TagLauf { rx, bild, decisions });
+    }
+
     /// The day step is back: the career again, then what advance did after the day before.
     fn tag_fertig(&mut self, decisions: usize, c: Career, r: Result<(), String>, ms: f32, db_r: Option<Result<String, String>>) {
         self.career = Some(c);
         let c = self.career.as_mut().unwrap();
-        if let Ok(mut t) = pages::TAGESZEIT.lock() { t.push(ms); if t.len() > 200 { t.remove(0); } }
+        // ms < 0: only a database write ran (db_starten), no day for the statistics
+        if ms >= 0.0 { if let Ok(mut t) = pages::TAGESZEIT.lock() { t.push(ms); if t.len() > 200 { t.remove(0); } } }
         match db_r { Some(Ok(s)) if !s.is_empty() => self.v.toast(&s, true), Some(Err(e)) if !crate::fl27::testmodus() => self.v.toast(&crate::tf!("ui.pages.datenbank_nicht_geschrieben", e), false), _ => {} }
         match r {
             Ok(()) => {
@@ -1194,7 +1224,7 @@ impl App {
         let bereich = spieltag.map_or(bereich, |x| x.0);
         // the tables and rankings wear the colour of the chosen competition
         let kopf = if matches!(v.page, Page::Tabellen | Page::Ranglisten | Page::Spielplan | Page::Vereinsstatistik | Page::LigaPreise) { pages::liga_farbe(v, c) } else if let Some(x) = spieltag { x.0 } else if let Some(wo) = matches!(v.page, Page::Zentrale | Page::Spieltag).then(|| pages::spieltag_wo(c)).flatten() { pages::thema_farben(&pages::wo_look(c, wo)).0 } else { akzent.unwrap_or(c.club().c1) };
-        Theme::set(v.dark, kopf, bereich);
+        Theme::set(v.thema, kopf, bereich);
         Theme::set_akzent(akzent.unwrap_or(crate::ui::MARKE_GRUEN));
         // the KIT window (kitstudio.rs) follows club, season, theme and language
         crate::kitstudio::lage_setzen(c, false);
@@ -1384,7 +1414,7 @@ impl App {
         draw_triangle(vec2(fr.x + 13.0, fr.y + 17.0), vec2(fr.x + 27.0, fr.y + 17.0), vec2(fr.x + 20.0, fr.y + 25.0), Theme::auf_akzent());
         if ui.hit(wr) {
             if c.fired { if !c.inbox.iter().any(|m| !m.done && matches!(m.action, game::Action::JobOffer { .. })) { c.angebote_ohne_verein(); } v.go(Page::Posteingang); } else if match_today { v.go(Page::Spieltag); }
-            else if let Some(z) = &zuerst { if let Some(p) = z.ziel { v.go(p); } if z.msg.is_some() { v.sel_msg = z.msg; } }
+            else if let Some(z) = &zuerst { if let Some(p) = z.ziel { v.go(p); } if let Some(i) = z.msg { v.sel_msg = c.inbox.get(i).map(|m| m.id); } }
             else { out = 1; }
         }
         if ui.hit(fr) && !match_today && !c.fired && zuerst.is_none() { out = 2; v.toast(crate::inhalt::t("ui.main.bis_zum_naechsten_termin"), true); }
@@ -1396,7 +1426,7 @@ impl App {
     fn sidebar(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let sw = x0() - 18.0;
         let zu = SEITENLEISTE_ZU.load(std::sync::atomic::Ordering::Relaxed);
-        draw_rectangle(0.0, 0.0, sw, hoehe(), if Theme::dark() { hex(0x0b0e13) } else { hex(0xffffff) });
+        draw_rectangle(0.0, 0.0, sw, hoehe(), if Theme::oled() { Theme::grund() } else if Theme::dark() { hex(0x0b0e13) } else { hex(0xffffff) });
         // a simple background (Fabian 23.11.): a soft wash of the club colour from the top and thin diagonal stripes
         gradient_v(0.0, 0.0, sw, 260.0, alpha(Theme::verein(), if Theme::dark() { 0.22 } else { 0.12 }), alpha(Theme::verein(), 0.0));
         let mut x = -hoehe();
@@ -1656,6 +1686,15 @@ async fn main() {
         let g = |k: usize| args.get(i + k).cloned().unwrap_or_default();
         match altimport::neue_karriere(&g(1), &g(2), &g(3)) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
+    // calciom --laender-nachtragen <save.json> <world folder> <country,country,…>: countries of another world into a career
+    if let Some(i) = args.iter().position(|a| a == "--laender-nachtragen") { // roh
+        let g = |k: usize| args.get(i + k).cloned().unwrap_or_default();
+        match nachtragen::kommando(&g(1), &g(2), &g(3)) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
+    // calciom --anstoss-nachtragen <save.json>: kick-off times of an older save's future matches by today's rules
+    if let Some(i) = args.iter().position(|a| a == "--anstoss-nachtragen") { // roh
+        match nachtragen::anstoss_kommando(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
     // pesm --kalibrieren <seasons> [<league>]: the calibration report (Statistik Teil 9)
     if let Some(i) = args.iter().position(|a| a == "--kalibrieren") { // roh
         let n = args.get(i + 1).and_then(|x| x.parse().ok()).unwrap_or(1);
@@ -1672,6 +1711,16 @@ async fn main() {
     // calciom --import-ml <save> [<welt>]: a career from a Master League save of FL27 (mlimport.rs), the save is only read
     if let Some(i) = args.iter().position(|a| a == crate::id("--import-ml")) {
         match mlimport::kommando(&args.get(i + 1).cloned().unwrap_or_default(), args.get(i + 2).map(|s| s.as_str())) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
+    // calciom --fl27-dump <out.json> [<Player.bin>]: all stat kinds of the running FL27 match, read only (docs/FL27_SPEICHER_ARTEN.md)
+    if let Some(i) = args.iter().position(|a| a == crate::id("--fl27-dump")) {
+        let pb = args.get(i + 2).and_then(|p| pesdb::PlayerBin::load(std::path::Path::new(p)).ok());
+        let wer = |pid: u32| pb.as_ref().and_then(|b| b.index.get(&pid).map(|&j| (b.name(j), pesdb::POS[b.position(j).min(12) as usize].to_string()))).unwrap_or_default();
+        let r = fl27::finder().and_then(|m| m.ok_or_else(|| "FL27 läuft nicht".to_string())).and_then(|mut m| { // roh
+            let d = fl27::rohdump(m.as_mut(), &wer);
+            std::fs::write(args.get(i + 1).cloned().unwrap_or_default(), serde_json::to_string_pretty(&d).unwrap_or_default()).map(|_| format!("{} Blöcke", d["bloecke"].as_array().map_or(0, |a| a.len()))).map_err(|e| e.to_string()) // roh
+        });
+        match r { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
     let selftest = arg(crate::id("--self-test"));
     // check runs never touch the real FL27 process or game folder (fl27::testmodus)
@@ -1714,7 +1763,7 @@ async fn main() {
     }
     // preview aid: CALCIOM_PAGE=start CALCIOM_ML=<Master League save> shows the import preview (the save is only read)
     if let (Some(_), Ok(f)) = (&shot, std::env::var("CALCIOM_ML")) {
-        if let Ok(st) = mlimport::lesen(std::path::Path::new(&f)) { if let Some((w, n)) = mlimport::welt_waehlen(&st) { let v = mlimport::vorschau(&st, &w, n); app.start.ml = Some((st, w, v)); } }
+        if let Ok(st) = mlimport::lesen(std::path::Path::new(&f)) { if let Ok((w, n)) = mlimport::welt_waehlen(&st) { let v = mlimport::vorschau(&st, &w, n); app.start.ml = Some((st, w, v)); } }
     }
     // preview aid: CALCIOM_WELT=<Weltordner> plays the preview on a real world (own club: the strongest of its first league)
     if let (Some(_), Ok(wp), true) = (&vorschau, std::env::var("CALCIOM_WELT"), std::env::var("CALCIOM_PAGE").as_deref() != Ok(crate::id("start"))) {
@@ -1791,8 +1840,13 @@ async fn main() {
         if let Ok(a) = std::env::var("CALCIOM_AUS") { app.career.as_mut().unwrap().aus = a.split(',').map(String::from).collect(); }
         // CALCIOM_SAISON_ZURUECK=<n>: the tables that many seasons back
         if let Ok(n) = std::env::var("CALCIOM_SAISON_ZURUECK") { pages::saison_zurueck(n.parse().unwrap_or(1)); }
-        // CALCIOM_RAD=1: the percentile wheel on the statistics tab
-        if std::env::var("CALCIOM_RAD").is_ok() { crate::pages::stat_rad_an(); }
+        // CALCIOM_RAD=1|kurz|vergleich|top5|top10: the wheel (summary, compared with the group's most-used player, against the top leagues)
+        if let Ok(r) = std::env::var("CALCIOM_RAD") {
+            crate::pages::stat_rad_an();
+            if r == "kurz" { crate::pages::stat_rad_kurz(); }
+            if r == "top5" || r == "top10" { crate::pages::stat_rad_top(if r == "top5" { 1 } else { 2 }); }
+            if let (true, Some(p)) = (r == "vergleich", app.v.sel_player) { crate::pages::stat_rad_vergleich(app.career.as_ref().unwrap(), p); }
+        }
         // CALCIOM_STAT_FENSTER=<area>:<row>: the league ranking of that number open (needs CALCIOM_SPIELER)
         if let (Ok(t), Some(p)) = (std::env::var("CALCIOM_STAT_FENSTER"), app.v.sel_player) { if let Some((b, z)) = t.split_once(':') { crate::pages::stat_fenster_auf(p, b.parse().unwrap_or(0), z.parse().unwrap_or(0)); } }
         // CALCIOM_AUSWAHL=<n>: that choice field open; CALCIOM_LEISTE=zu|alle: side bar folded in or all groups open
@@ -1815,9 +1869,9 @@ async fn main() {
         if let Ok(th) = std::env::var("CALCIOM_POOL") {
             let c = app.career.as_mut().unwrap();
             let p = c.squad()[0];
-            if c.pool_starten(p, &th) { app.v.sel_msg = Some(0); app.v.go(Page::Posteingang); }
+            if c.pool_starten(p, &th) { app.v.sel_msg = c.inbox.first().map(|m| m.id); app.v.go(Page::Posteingang); }
         }
-        if let Ok(m) = std::env::var("CALCIOM_MELDUNG") { app.v.sel_msg = m.parse().ok().or_else(|| app.career.as_ref().and_then(|c| c.inbox.iter().position(|x| x.title.contains(&m) || x.karte == m))); }
+        if let Ok(m) = std::env::var("CALCIOM_MELDUNG") { app.v.sel_msg = app.career.as_ref().and_then(|c| m.parse::<usize>().ok().or_else(|| c.inbox.iter().position(|x| x.title.contains(&m) || x.karte == m)).and_then(|i| c.inbox.get(i)).map(|x| x.id)); }
         // CALCIOM_VERLETZT=<n>: n squad players injured (5, 12, 25, 40 … days), for the medical page
         if let Ok(n) = std::env::var("CALCIOM_VERLETZT") {
             let c = app.career.as_mut().unwrap();

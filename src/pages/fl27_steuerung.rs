@@ -32,7 +32,11 @@ pub fn fl27_und_db(v: &mut View, c: &mut Career) {
     if v.fl27_ende.is_none() {
         let jetzt = std::time::Instant::now();
         if t - v.db_blick_t > 1.0 { v.db_blick_t = t; c.db_beobachten(jetzt); }
-        match c.db_tick(jetzt) { Some(Ok(s)) if !s.is_empty() => v.toast(&s, true), Some(Err(e)) if !crate::fl27::testmodus() => v.toast(&crate::tf!("ui.pages.datenbank_nicht_geschrieben", e), false), _ => {} } // previews have no original database to write
+        // a write is due after RUHE of calm. Not while the person is still setting up the team (line-up, opponent,
+        // squad): every pause there gave a freeze of its own (community 02.12.: "manual changes work, but laggy").
+        // When it is due, it runs in the background (App::tag_starten) with the ring, never on the window's thread.
+        let am_aufstellen = matches!(v.page, Page::Aufstellung | Page::Vorbereitung | Page::Kader);
+        if !am_aufstellen && c.db_faellig(jetzt) { v.db_hintergrund = true; }
     }
     if v.fl27_ende_wunsch && v.fl27.is_none() { fl27_beenden_starten(v); }
     if let Some(Ok(r)) = v.fl27_ende.as_ref().map(|rx| rx.try_recv()) {

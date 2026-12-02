@@ -204,7 +204,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let rein = bank_gezogen.and_then(|(p, _)| karten.iter().position(|k| k.contains(ui.mouse)).map(|j| (p, j))).or(bank_rein);
         if let Some((p, j)) = rein {
             {
-                if j < cur.len() && c.world.players[p].available() {
+                if j < cur.len() && c.world.verfuegbar(p) {
                     // the one coming off takes the bench place of the one coming on
                     let mut bank = c.bank_fuer(&cur);
                     if let Some(b) = bank.iter_mut().find(|b| **b == p) { *b = cur[j]; c.bank = bank; }
@@ -272,8 +272,9 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text(pos_de(&pl.pos), r.x + 8.0, my + 5.0, 12.0, Theme::teil(&pl.pos));
                 ui.player_photo(r.x + 50.0, my, 9.0, pl.id, &pl.name);
                 let rechts = 168.0;
-                let nm = ui.fit(&pl.name, 14.0, r.w - 64.0 - rechts);
-                ui.text(&nm, r.x + 64.0, my + 5.0, 14.0, if pl.available() { hex(0xffffff) } else { Theme::problem() });
+                let nm = ui.fit(&pl.name, 14.0, r.w - 78.0 - rechts);
+                super::kader::sperr_karte(ui, c, p, Rect::new(r.x + r.w - rechts - 12.0, my - 7.0, 10.0, 14.0));
+                ui.text(&nm, r.x + 64.0, my + 5.0, 14.0, if c.world.verfuegbar(p) { hex(0xffffff) } else { Theme::problem() });
                 ui.smiley(r.x + r.w - rechts + 10.0, my, 5.0, pl.morale);
                 ui.text(&format!("{:.0}%", pl.fit), r.x + r.w - rechts + 22.0, my + 4.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
                 if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 78.0, my + 4.0, 11.0, Theme::note(f)); }
@@ -281,7 +282,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 rrect(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0, 3.0, Theme::stufe(pl.ovr));
                 ui.text_center(&format!("{:.0}", pl.ovr), r.x + r.w - 18.0, my + 5.0, 13.0, hex(0x10141c));
                 if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {
-                    if i < cur.len() && pl.available() {
+                    if i < cur.len() && c.world.verfuegbar(p) {
                         let mut nb = bank_vorher.clone();
                         if let Some(b) = nb.iter_mut().find(|b| **b == p) { *b = cur[i]; c.bank = nb; }
                         cur[i] = p; c.xi = cur.clone(); c.co_lineup = false;
@@ -290,7 +291,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 // a bench player dropped on a reserve row (or the other way round) swaps the two (mbomb5810 29.11.)
                 if let Some((q, _)) = bank_gezogen.filter(|(q, _)| *q != p && is_mouse_button_released(MouseButton::Left) && r.contains(ui.mouse)) {
                     let (raus, rein) = if bank_vorher.contains(&q) { (q, p) } else { (p, q) };
-                    if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.players[rein].available() {
+                    if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.verfuegbar(rein) {
                         c.bank = bank_vorher.iter().map(|&b| if b == raus { rein } else { b }).collect();
                     }
                 }
@@ -298,7 +299,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 // a click without moving picks this player (again: unpick), the right button opens the profile (mysteini 02.12.)
                 if r.contains(ui.mouse) { auf_zeile = true; }
                 if is_mouse_button_released(MouseButton::Left) && bank_gezogen.is_none() && v.bank_zug.map_or(false, |b| b.0 == p) && r.contains(ui.mouse) {
-                    let verfuegbar = c.world.players[p].available();
+                    let verfuegbar = c.world.verfuegbar(p);
                     if gewaehlt { v.bank_wahl = None; }
                     else if let Some(a) = v.pick {
                         // a picked pitch player and a click on this row: this one comes on for him
@@ -311,7 +312,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     } else if let Some(q) = v.bank_wahl {
                         // bench and reserve swap places; two of the same list: the pick moves on
                         let (raus, rein) = if bank_vorher.contains(&q) { (q, p) } else { (p, q) };
-                        if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.players[rein].available() {
+                        if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.verfuegbar(rein) {
                             c.bank = bank_vorher.iter().map(|&b| if b == raus { rein } else { b }).collect();
                             v.bank_wahl = None;
                         } else { v.bank_wahl = Some(p); }

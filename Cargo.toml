@@ -1,6 +1,6 @@
 [package]
 name = "calciom"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 default-run = "calciom"
 
@@ -32,7 +32,9 @@ opt-level = 1
 [profile.dev.package."*"]
 opt-level = 3
 
-# small edits rebuild in seconds instead of a full crate rebuild (the game is not CPU-bound)
+# what players get (release.yml: cargo build --release): about a third faster days, loading and saving.
+# Working copies override this in .cargo/config.toml, which the public export leaves out (.gitattributes).
 [profile.release]
-incremental = true
-lto = "off"
+lto = "thin"
+codegen-units = 1
+incremental = false

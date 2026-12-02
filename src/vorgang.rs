@@ -69,6 +69,7 @@ impl Career {
     pub fn delegieren(&mut self, i: usize) { if i < self.inbox.len() && !self.inbox[i].done { self.cotrainer_uebernimmt(i); } }
     fn cotrainer_uebernimmt(&mut self, i: usize) {
         let a = self.inbox[i].action.clone();
+        let id = self.inbox[i].id; // answer() may put new messages on top: afterwards the message is found by its number
         match a {
             Action::Wahl { art, bezug, optionen } if art.starts_with("gespraech") => {
                 let thema = art.split_once(':').map(|x| x.1).unwrap_or("");
@@ -81,19 +82,20 @@ impl Career {
                 let n = self.world.players[p].name.clone();
                 let schon: f32 = self.mensch.gruende.iter().filter(|g| g.bezug == n && g.grund.starts_with("Der Co-Trainer") && abs < g.abs + 30).map(|g| g.wert).sum(); // roh
                 if schon > -3.0 { self.beziehung(p, -1.0 * (1.0 - 0.3 * (self.co_staerke() - 50.0) / 50.0), crate::inhalt::t("ui.vorgang.der_co_trainer_hat_das")); }
-                self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet");
+                { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
             }
-            Action::TransferOffer { .. } => { self.answer(i, false, 0); self.inbox[i].body += crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen"); }
+            Action::TransferOffer { .. } => { self.answer(i, false, 0); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen"); } }
             // a job offer runs out, an expiring contract is put off, a complaint gets the matter-of-fact answer, a graduate is kept
-            Action::JobOffer { .. } => { self.answer(i, false, 0); self.inbox[i].body += crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen"); }
-            Action::Expiring { .. } => { self.answer(i, true, 2); self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
-            Action::Complaint { .. } => { self.answer(i, true, 1); self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
-            Action::Graduate { .. } => { self.answer(i, true, 0); self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
+            Action::JobOffer { .. } => { self.answer(i, false, 0); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen"); } }
+            Action::Expiring { .. } => { self.answer(i, true, 2); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
+            Action::Complaint { .. } => { self.answer(i, true, 1); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
+            Action::Graduate { .. } => { self.answer(i, true, 0); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             // nobody promises, releases or buys in the coach's name (wechselmarkt.rs): put off, or the matter stays open
             Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf")) => { // roh
                 let k = optionen.iter().position(|o| o.0 == "spaeter" || o.0 == "lassen").or_else(|| (art == "berater:klient").then_some(1)); // roh
                 if let Some(k) = k { self.answer(i, true, k as u8); }
-                let m = &mut self.inbox[i];
+                let k = self.msg_platz(id, i);
+                let m = &mut self.inbox[k];
                 m.done = true;
                 m.read = true;
                 m.body += crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen");
@@ -103,7 +105,7 @@ impl Career {
                 let antw = crate::pages::antworten(&self.inbox[i]);
                 let k = antw.iter().find(|a| a.3 == 1).or_else(|| antw.iter().find(|a| a.3 == 0)).map(|a| a.1).unwrap_or(0);
                 self.answer(i, true, k);
-                self.inbox[i].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet");
+                { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
             }
             _ => { self.inbox[i].done = true; self.inbox[i].body += crate::inhalt::t("ui.vorgang.erledigt_durch_den_co_trainer"); }
         }
@@ -140,7 +142,7 @@ impl Career {
             else if pl.morale < r("stimmung.unzufrieden") { raete.push((crate::id("gespraech").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.ist_unzufrieden_rede_mit_ihm", zufall_v("ui.vorgang.ist_unzufrieden_rede_mit_ihm", abs, p)), n, if pl.morale < r("stimmung.sehr") { crate::inhalt::t("ui.vorgang.sehr_sogar") } else { "" }), pl.morale < r("stimmung.sehr"))); }
             else if pl.inj as f32 >= r("verletzt.lang_tage") { raete.push((crate::id("verletzt").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.faellt_lange_aus_tage_wir", zufall_v("ui.vorgang.faellt_lange_aus_tage_wir", abs, p)), n, pl.inj), false)); }
         }
-        let bereit = |teil: usize| self.squad().iter().filter(|&&p| self.world.players[p].available() && self.world.players[p].youth == 0 && part_of(&self.world.players[p].pos) == teil).count() as f32;
+        let bereit = |teil: usize| self.squad().iter().filter(|&&p| self.world.verfuegbar(p) && self.world.players[p].youth == 0 && part_of(&self.world.players[p].pos) == teil).count() as f32;
         for (teil, k, wort) in [(0usize, "luecken.tor", crate::inhalt::t("aka.pos.tw")), (1, "luecken.abwehr", crate::inhalt::t("ui.vorgang.abwehrspieler")), (2, "luecken.mittelfeld", crate::inhalt::t("ui.vorgang.mittelfeldspieler")), (3, "luecken.angriff", crate::inhalt::t("aka.pos.st"))] {
             if bereit(teil) < r(k) { raete.push((crate::id("luecke").into(), usize::MAX, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.uns_gehen_die_aus_wir", zufall_v("ui.vorgang.uns_gehen_die_aus_wir", abs, teil)), wort), true)); }
         }
@@ -193,6 +195,33 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// What an answer sets off goes on top of the inbox; the answer's own text stays in its message.
+    #[test]
+    fn antwort_bleibt_in_ihrer_meldung() {
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test");
+        let p = c.squad()[0];
+        let k = (0..c.world.clubs.len()).find(|&x| x != c.own).unwrap();
+        (c.world.players[p].ps.wunsch, c.world.players[p].ps.wb) = (true, 100.0);
+        c.msg(2, "x", "Angebot", "Text", Action::TransferOffer { pid: p, club: k, fee: 1e6 });
+        let (id, n) = (c.inbox[0].id, c.inbox.len());
+        c.delegieren(0);
+        assert!(c.inbox.len() > n, "the protest is a new message on top");
+        let ende = crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen");
+        assert!(c.inbox.iter().find(|m| m.id == id).unwrap().body.ends_with(ende));
+        assert!(!c.inbox[0].body.ends_with(ende), "the protest keeps its own text");
+    }
+    /// A sale he does not want is refused in one clear line, the offer stays open.
+    #[test]
+    fn verkauf_gegen_seinen_willen_sagt_nein() {
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test");
+        let p = c.squad()[0];
+        let k = (0..c.world.clubs.len()).find(|&x| x != c.own).unwrap();
+        c.world.players[p].ps.schub = -500.0;
+        c.msg(2, "x", "Angebot", "Text", Action::TransferOffer { pid: p, club: k, fee: 1e6 });
+        let nein = c.verkauf_verweigert(p, k).expect("he does not want to go");
+        c.answer(0, true, 0);
+        assert!(!c.inbox[0].done && c.inbox[0].body.contains(&nein) && c.world.players[p].team == c.own as i32);
+    }
     #[test]
     fn aufstellung_nach_kriterien() {
         let w = crate::world::testwelt(7);

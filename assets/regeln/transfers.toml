@@ -209,6 +209,7 @@ anfrage_leihliste = 0.35     # steht auf seiner Leihliste
 anfrage_pflicht = 0.25       # Kaufpflicht macht die Leihe für den Verein attraktiv
 anfrage_option = 0.05
 anfrage_lang_je_jahr = -0.08 # je Jahr über eins (der Verein will ihn zurück)
+spieler_ja_ab = 0.75         # ab dieser Lust kommt der Spieler auf Leihbasis (ohne zugesagte Spielzeit fehlen 0,25)
 
 # Spieler handeln selbst (Fabian 29.11., wechselwunsch.rs): Vertragsfrist eines Leistungsträgers, Reaktion auf Angebote
 [forderungen]
@@ -274,3 +275,28 @@ zieht_staerke_unter = 3         # der Leihverein zieht, wenn er stark genug für
 zieht_wert = 0.9                # der Marktwert den Preis hergibt
 zieht_spiele = 8                # und er gespielt hat
 leih_erinnerung = 21
+
+# Transfer- und Leihliste der KI-Vereine (Fabian 1.12.: jede Woche Bewegung, jede mit Grund; transferliste.rs)
+[liste]
+neu = 1                 # neue Namen je Verein, Liste und Woche außerhalb des Fensters …
+neu_fenster = 2         # … und im Fenster
+frist = 98              # nach so vielen Tagen (bis zum Doppelten) ohne Abnehmer …
+ende_chance = 0.3       # … nimmt ihn der Verein zwischen den Fenstern herunter (je Woche)
+sperre = 56             # wer herunter ist, kommt so lange nicht wieder drauf
+merken = 60             # so lange bleibt ein Abgang gespeichert
+dringend = 3.5          # ab diesem Gewicht verdrängt ein neuer Fall den schwächsten Gelisteten …
+vorrang_tage = 21       # … wenn der schon so lange draufsteht
+bank = 5                # so viele Spiele in Folge ohne Einsatz: auf die Liste
+wunsch_bank = 8         # … und wer gut genug wäre, will dann weg
+wunsch_abstand = 1.0    # „gut genug“: höchstens so viel unter der Klasse des Vereins
+form_spiele = 5         # Form zählt ab so vielen benoteten Spielen
+form_tief = -0.9
+form_gut = 0.9
+spielt = 3              # so viele Einsätze seit der Listung: er wird wieder gebraucht
+verletzt = 28           # Ausfalltage, ab denen ein Verkauf ruht (und ein Stammspieler ersetzt werden muss)
+vertrag_ab = 100        # Saisontag: auslaufende Verträge vor dem Winterfenster
+verlaengern = 0.04      # je Woche: er verlängert doch
+aufloesungen = 2        # Vertragsauflösungen je Woche (alle Vereine zusammen)
+aufloesung_tage = 42
+aufloesung_wert = 3_000_000
+frei_woche = 3          # vertragslose Spieler, die zwischen den Fenstern je Woche unterkommen

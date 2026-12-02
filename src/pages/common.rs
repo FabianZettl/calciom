@@ -194,7 +194,8 @@ pub struct View {
     pub vereine_liga: Option<usize>,
     /// Consequences of the answers of the open message, played out once: ((message, inbox size, day), per answer).
     pub post_folgen: Option<((usize, usize, u32), Vec<Vec<(String, f32)>>)>,
-    pub sel_msg: Option<usize>,
+    /// The open inbox message by its number (Msg::id), not its place: new messages go on top.
+    pub sel_msg: Option<u64>,
     pub msg_filter: usize,
     /// Vorbereitung: trips (0) or training camps (1), and the camp length chosen.
     pub lager_reiter: u8,
@@ -265,7 +266,8 @@ pub struct View {
     pub rollen_platz: usize,
     /// What its player list shows and sorts by ("Selection info"): 0 fit, 1 rating, 2 fitness, 3 form, 4 morale.
     pub rollen_info: usize,
-    pub dark: bool,
+    /// Index into THEMEN.
+    pub thema: usize,
     pub fl27: Option<crate::fl27::Beobachter>,
     pub fl27_status: String,
     pub fl27_live: Option<(u32, u32)>,
@@ -296,11 +298,18 @@ pub struct View {
     pub fl27_abgebrochen: Option<Box<crate::fl27::SpielDoc>>,
     /// The last match start failed on the restart hint: offer "start anyway".
     pub fl27_neustart_frage: bool,
+    /// The day (Career::abs) the match page in `mv` was opened for.
+    pub mv_tag: u32,
     pub fl27_auto_t: Option<f32>,
     pub fl27_uebernommen: Option<String>,
     pub db_blick_t: f32,
+    /// A database write is due (fl27_und_db): it runs in the background at the end of the frame (App::tag_starten),
+    /// the page dimmed with the ring, instead of freezing the window (line-up changes, community 02.12.).
+    pub db_hintergrund: bool,
     /// The tab last open on each main page (menu label → page).
     pub reiter_merk: std::collections::HashMap<&'static str, Page>,
+    /// Einstellungen › Features: which groups are open (bit i = FEATURE_GRUPPEN[i]), this session only.
+    pub features_offen: u8,
 }
 pub enum KoOffen { Doc(Box<crate::fl27::SpielDoc>), Hand(MatchResult) }
 pub(super) fn klang_file() -> std::path::PathBuf { save_dir().join(crate::id("../klang.txt")) }
@@ -318,6 +327,10 @@ pub(super) fn akzent_setzen(f: Option<u32>) {
     match f { Some(x) => { let _ = std::fs::write(akzent_file(), format!("{x:06x}")); } None => { let _ = std::fs::remove_file(akzent_file()); } }
     *AKZENT.lock().unwrap() = Some(f);
 }
+/// The themes as they stand in thema.txt: light, dark, black.
+pub(super) const THEMEN: [&str; 3] = ["sonntag", "flutlicht", "oled"]; // roh
+/// The theme named in thema.txt; anything unknown or empty is the light one.
+pub(super) fn thema_aus(s: &str) -> usize { THEMEN.iter().position(|t| *t == s.trim()).unwrap_or(0) }
 pub(super) fn theme_file() -> std::path::PathBuf { save_dir().join(crate::id("../thema.txt")) }
 /// Einstellungen → Sprache: "de" or "en", beside thema.txt (read at start in main.rs).
 pub fn skala_file() -> std::path::PathBuf { save_dir().join("../skala.txt") } // roh
@@ -329,8 +342,8 @@ impl View {
         View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
             market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
             table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0, rollen_platz: 0, rollen_info: 0,
-            fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_reiter: 0, fl27_seq: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, reiter_merk: Default::default(),
-            dark: std::env::var("CALCIOM_THEME").map(|t| t == crate::id("flutlicht")).unwrap_or_else(|_| std::fs::read_to_string(theme_file()).map(|t| t.trim() == crate::id("flutlicht")).unwrap_or(false)) }
+            mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_reiter: 0, fl27_seq: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0,
+            thema: thema_aus(&std::env::var("CALCIOM_THEME").or_else(|_| std::fs::read_to_string(theme_file())).unwrap_or_default()) }
     }
     pub fn go(&mut self, p: Page) {
         if p != self.page { self.back.push(self.page); self.fwd.clear(); }
@@ -445,13 +458,25 @@ pub(super) fn entwicklung_pfeil_mit(ui: &Ui, x: f32, y: f32, d: f32, mit_zahl: b
 }
 
 /// The form bonus next to a strength („+2“ green, „−1“ red); nothing at 0. It works in the match, not for good.
+/// The rating shown for an own player: his strength with the form bonus (Fabian 2.12.: the raised value, the base on hover).
+pub(super) fn wert_jetzt(p: &Player) -> f32 { p.ovr + crate::world::form_zuschlag(p) }
+/// The form icon beside a raised (or lowered) rating: one chevron up to ±2, two from ±3; the base value and the reasons
+/// on hover (Fabian 24.11., 2.12.: every change with its reason, the base stays visible).
 pub(super) fn zuschlag_text(ui: &Ui, x: f32, y: f32, p: &Player) {
     let z = crate::world::form_zuschlag(p);
-    if z != 0.0 {
-        let t = format!("{z:+.0}").replace('-', "−");
-        ui.text(&t, x, y, 14.0, if z > 0.0 { Theme::gut() } else { Theme::problem() });
-        // the reasons on hover (Fabian 24.11.: every change with its reason)
-        if Rect::new(x - 4.0, y - 16.0, ui.measure(&t, 14.0) + 8.0, 20.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(crate::world::zuschlag_gruende(p).join("\n")); }
+    if z == 0.0 { return; }
+    let (c, hoch) = if z > 0.0 { (Theme::gut(), true) } else { (Theme::problem(), false) };
+    let (mx, my) = (x + 7.0, y - 6.0);
+    draw_circle(mx, my, 9.0, alpha(c, 0.18));
+    let n = if z.abs() >= 3.0 { 2 } else { 1 };
+    for i in 0..n {
+        let dy = if n == 2 { if i == 0 { -2.5 } else { 2.5 } } else { 0.0 } * if hoch { 1.0 } else { -1.0 };
+        let (sp, fu) = if hoch { (my + dy - 3.5, my + dy + 1.5) } else { (my + dy + 3.5, my + dy - 1.5) };
+        draw_line(mx - 4.5, fu, mx, sp, 2.0, c);
+        draw_line(mx, sp, mx + 4.5, fu, 2.0, c);
+    }
+    if Rect::new(x - 3.0, y - 16.0, 20.0, 20.0).contains(ui.mouse) {
+        *ui.tooltip.borrow_mut() = Some(crate::world::zuschlag_erklaerung(p));
     }
 }
 pub(crate) fn form_arrow(ui: &Ui, x: f32, y: f32, f: f32) {
@@ -584,13 +609,13 @@ pub fn wettbewerb_gruppen(c: &Career) -> Vec<(String, Vec<usize>)> {
     let own_country = c.world.leagues[c.league()].land.clone();
     let mut laender: Vec<String> = c.world.leagues.iter().map(|l| l.land.clone()).collect();
     laender.sort(); laender.dedup();
-    laender.sort_by_key(|x| (x != &own_country, x.is_empty()));
+    laender.sort_by_cached_key(|x| (x != &own_country, x.is_empty(), crate::nationen::anzeige(x)));
     let mut out = vec![(crate::inhalt::t("ui.wettbewerbe.europa").to_string(), c.world.cups.iter().enumerate().filter(|(_, x)| (1..=3).contains(&x.kind)).map(|(i, _)| 1000 + i).collect::<Vec<_>>())];
     for land in &laender {
         let mut v: Vec<usize> = (0..c.world.leagues.len()).filter(|&l| &c.world.leagues[l].land == land).collect();
         v.sort_by_key(|&l| (c.world.leagues[l].stufe, l));
         v.extend(c.world.cups.iter().enumerate().filter(|(i, x)| !(1..=3).contains(&x.kind) && &land_von(1000 + i) == land).map(|(i, _)| 1000 + i));
-        out.push((if land.is_empty() { crate::inhalt::t("ui.wettbewerbe.weitere").to_string() } else { land.clone() }, v));
+        out.push((if land.is_empty() { crate::inhalt::t("ui.wettbewerbe.weitere").to_string() } else { crate::nationen::anzeige(land) }, v));
     }
     out.retain(|g| !g.1.is_empty());
     out
@@ -836,7 +861,7 @@ pub fn banner_mit(ui: &Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str, sch
     }
     match lk.muster.as_str() {
         "sterne" => { for k in 0..14 { let fx = ((k * 7919) % 100) as f32 / 100.0; let fy = ((k * 104729) % 100) as f32 / 100.0; stern(r.x + r.w * (0.45 + 0.53 * fx), r.y + 6.0 + (r.h - 12.0) * fy, 3.0 + (k % 3) as f32 * 1.6, alpha(lk.akzent, 0.55)); } }
-        "streifen" => { for k in 0..8 { let x0 = r.x + r.w * 0.55 + k as f32 * 26.0; draw_triangle(vec2(x0, r.y + r.h), vec2(x0 + 12.0, r.y + r.h), vec2(x0 + 34.0, r.y), alpha(lk.akzent, 0.18)); draw_triangle(vec2(x0, r.y + r.h), vec2(x0 + 34.0, r.y), vec2(x0 + 22.0, r.y), alpha(lk.akzent, 0.18)); } }
+        "streifen" => { for k in 0..8 { let x0 = r.x + r.w * 0.55 + k as f32 * 26.0; if x0 + 34.0 > r.x + r.w { break; } draw_triangle(vec2(x0, r.y + r.h), vec2(x0 + 12.0, r.y + r.h), vec2(x0 + 34.0, r.y), alpha(lk.akzent, 0.18)); draw_triangle(vec2(x0, r.y + r.h), vec2(x0 + 34.0, r.y), vec2(x0 + 22.0, r.y), alpha(lk.akzent, 0.18)); } }
         _ => {}
     }
     draw_rectangle(r.x + 10.0, r.y + r.h - 3.0, r.w - 20.0, 3.0, lk.akzent);

@@ -28,13 +28,35 @@ fn a(k: &str, i: usize) -> f64 { arr("vereinswelt", k).get(i).and_then(|x| x.as_
 fn lin(k: &str, x: f64) -> f64 { a(k, 0) + (a(k, 1) - a(k, 0)) * x }
 fn klemme(x: f64, lo: f64, hi: f64) -> f64 { x.clamp(lo, hi) }
 
-/// What kind of match: league, early cup round, European knockout, final.
+/// What kind of match: league, early cup round, European league or group phase, European knockout, final.
 #[derive(Clone, Copy, PartialEq)]
-pub enum Art { Liga, Pokal, EuropaKo, Finale }
-/// The day's circumstances of a home match (wirtschaft.py kontext).
+pub enum Art { Liga, Pokal, Europa, EuropaKo, Finale }
+/// The day's circumstances of a home match (wirtschaft.py kontext); `top` a top match (`Career::topspiel`), `tabelle`
+/// 0 (nothing at stake) … 1 (title or relegation fight at the end of the season), `unter_woche` Monday to Thursday.
 #[derive(Clone, Copy)]
-pub struct Ctx { pub gegner_ruf: f64, pub form: f64, pub wetter: usize, pub art: Art }
-pub const NEUTRAL: Ctx = Ctx { gegner_ruf: 0.5, form: 7.5, wetter: 2, art: Art::Liga };
+pub struct Ctx { pub gegner_ruf: f64, pub form: f64, pub wetter: usize, pub art: Art, pub top: bool, pub derby: bool, pub tabelle: f64, pub unter_woche: bool }
+pub const NEUTRAL: Ctx = Ctx { gegner_ruf: 0.5, form: 7.5, wetter: 2, art: Art::Liga, top: false, derby: false, tabelle: 0.0, unter_woche: false };
+impl Ctx {
+    /// Fewer come on a working day, except to a European night or a final.
+    fn woche(&self) -> f64 { if self.unter_woche && matches!(self.art, Art::Liga | Art::Pokal) { v("wirtschaft.unter_der_woche") } else { 1.0 } }
+    /// Demand from opponent, form, weather, table and weekday (1.0 for NEUTRAL apart from opponent and form).
+    fn ext(&self) -> f64 {
+        lin("wirtschaft.gegner", self.gegner_ruf) * lin("wirtschaft.form", self.form / 15.0) * a("wirtschaft.wetter", self.wetter) * (1.0 + v("wirtschaft.tabelle") * self.tabelle) * self.woche()
+    }
+    /// The filling the kind of match sets (early cup 52 %, European knockout 98 %, final 100 %) or, with `true`, at least
+    /// gives (top match 92 %, derby 96 %).
+    fn quote(&self) -> Option<(f64, bool)> {
+        let top = (self.top && matches!(self.art, Art::Liga | Art::Europa)).then(|| v("spielart.topspiel"));
+        let derby = (self.derby && matches!(self.art, Art::Liga | Art::Pokal)).then(|| v("spielart.derby"));
+        if let Some(q) = top.into_iter().chain(derby).reduce(f64::max) { return Some((q, true)); }
+        match self.art {
+            Art::Finale => Some((v("spielart.finale"), false)),
+            Art::EuropaKo => Some((v("spielart.europa_ko"), false)),
+            Art::Pokal => Some((v("spielart.pokal_frueh") * self.woche(), false)),
+            Art::Liga | Art::Europa => None,
+        }
+    }
+}
 
 /// One home match: spectators by area (season ticket, seat, terrace, away, boxes), money in and out, mood numbers.
 #[derive(Clone, Default)]
@@ -104,16 +126,10 @@ impl Career {
         let f_gast = posten(P_GAST, "faktoren", e[P_GAST]); // roh
         let f_dauer = posten(P_DAUER, "faktoren", e[P_DAUER]); // roh
         let ref_dauer = posten(P_DAUER, "faktoren", standard(P_DAUER)); // roh
-        let wet = a("wirtschaft.wetter", ctx.wetter);
-        let ext = lin("wirtschaft.gegner", ctx.gegner_ruf) * lin("wirtschaft.form", ctx.form / 15.0) * wet;
+        let ext = ctx.ext();
         let basis = v("einnahmen.auslastung_basis") + v("einnahmen.auslastung_je_fan") * fan / 100.0;
         let base = self.grundpreis();
-        let quote = match ctx.art {
-            Art::Finale => Some((v("spielart.finale"), false)),
-            Art::EuropaKo => Some((v("spielart.europa_ko"), false)),
-            Art::Pokal => Some((v("spielart.pokal_frueh"), false)),
-            Art::Liga => (ctx.gegner_ruf >= v("spielart.topspiel_ab_gegnerruf")).then(|| (v("spielart.topspiel"), true)),
-        };
+        let quote = ctx.quote();
         let fuellung = |atm_f: f64| -> [f64; 5] {
             let n = basis * ext * atm_f;
             let sitz_cap = kap * sitz_a;
@@ -121,7 +137,6 @@ impl Career {
             let mut z = [dauer * 0.97, (sitz_cap - dauer) * klemme(n * f_sitz.powf(-el), 0.0, 1.0), kap * steh_a * klemme(n * v("wirtschaft.steh_nachfrage") * f_steh.powf(-el), 0.0, 1.0),
                 kap * gast_a * klemme((0.5 + 0.5 * ctx.gegner_ruf) * f_gast.powf(-el), 0.0, 1.0), kap * vip_a * klemme((0.25 + 0.6 * ruf + 0.2 * (fan - 50.0) / 100.0) * ext.sqrt(), 0.05, 1.0)];
             let s: f64 = z.iter().sum();
-            // the kind of match sets the filling (early cup 52 %, top match at least 92 %, European knockout 98 %, final 100 %)
             if let Some((q, min)) = quote { if s > 0.0 && (!min || s < q * kap) { let k = q * kap / s; for x in z.iter_mut() { *x *= k; } } }
             z
         };
@@ -158,10 +173,55 @@ impl Career {
             Wo::Pokal(ci) => {
                 let cup = &self.world.cups[ci];
                 let st = cup.fx[i].stage;
-                if st == 34 || cup.fx[i].neutral { Art::Finale } else if (1..=3).contains(&cup.kind) && st >= 30 { Art::EuropaKo } else { Art::Pokal }
+                if st == 34 || cup.fx[i].neutral { Art::Finale } else if (1..=3).contains(&cup.kind) { if st >= 30 { Art::EuropaKo } else { Art::Europa } } else { Art::Pokal }
             }
         };
-        Ctx { gegner_ruf: (self.world.clubs[gegner].rep / 100.0) as f64, form: self.form_punkte(), wetter: wetter(self.world.season, self.world.day), art }
+        let tabelle = if let Wo::Liga(l) = t { self.tabellen_bedeutung(l) } else { 0.0 };
+        Ctx { gegner_ruf: (self.world.clubs[gegner].rep / 100.0) as f64, form: self.form_punkte(), wetter: wetter(self.world.season, self.world.day), art, top: self.topspiel(t, gegner),
+            derby: crate::game::is_derby(&self.club().name, &self.world.clubs[gegner].name).is_some(), tabelle, unter_woche: crate::date::weekday(self.world.day) < 4 }
+    }
+    /// A top match: in the league against one of its biggest clubs by reputation, in Europe against a big name.
+    fn topspiel(&self, wo: Wo, gast: usize) -> bool {
+        let Wo::Liga(l) = wo else { return self.world.clubs[gast].rep / 100.0 >= v("spielart.topspiel_ab_gegnerruf") as f32 };
+        let mut t = self.world.leagues[l].teams.clone();
+        t.sort_by(|a, b| self.world.clubs[*b].rep.total_cmp(&self.world.clubs[*a].rep));
+        t.iter().take(v("spielart.topspiel_groesste") as usize).any(|&k| k == gast)
+    }
+    /// What the table puts at stake for us: near the top or the bottom, more the later in the season. Judged by the table
+    /// before the day, so the number is the same during the match and when it is booked.
+    fn tabellen_bedeutung(&self, l: usize) -> f64 {
+        let lg = &self.world.leagues[l];
+        let heute: Vec<_> = lg.fixtures.iter().filter(|f| f.day == self.world.day).map(|f| (f.h, f.a, -1, -1)).collect();
+        let tab = self.world.table_live(l, &heute);
+        let Some(r) = tab.iter().position(|z| z.club == self.own) else { return 0.0 };
+        let k = v("wirtschaft.tabelle_plaetze");
+        let nah = (1.0 - r as f64 / k).max(1.0 - (tab.len() - 1 - r) as f64 / k).max(0.0);
+        let spiele = lg.fixtures.iter().filter(|f| f.h == self.own || f.a == self.own).count().max(1);
+        nah * (tab[r].p as f64 / spiele as f64).min(1.0)
+    }
+    /// Today's home match as it is booked: a fan boycott empties the home end (less ticket income, fewer people).
+    fn heimspiel_heute(&self) -> Spiel {
+        let e = self.einst();
+        let mut s = self.spiel_rechnen(&e, self.ctx_heute(), self.wi.stufen[0]);
+        let b = self.boykott_faktor();
+        if b < 1.0 { s.ein[0] *= b; s.zuschauer *= b; }
+        s
+    }
+    /// The crowd at today's match (spectators, capacity, sold out), None for a friendly or no match. At home exactly what
+    /// `heimspiel_buchen` books; away an estimate from the host's side: its capacity by reputation, its fans neutral, our
+    /// reputation as the opponent, the same day, derby and kind of match.
+    pub fn zuschauer_heute(&self) -> Option<(u32, u32, bool)> {
+        let (t, i) = self.today_match()?;
+        if matches!(t, Wo::Pokal(ci) if self.world.cups[ci].kind == 6) { return None; }
+        let fx = self.fixture((t, i));
+        let (z, kap) = if fx.h == self.own { let s = self.heimspiel_heute(); (s.zuschauer, s.kapazitaet) } else {
+            let ctx = Ctx { gegner_ruf: (self.club().rep / 100.0) as f64, form: NEUTRAL.form, top: self.topspiel(t, self.own), ..self.ctx_heute() };
+            let kap = v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * (self.world.clubs[fx.h].rep / 100.0) as f64;
+            let n = klemme((v("einnahmen.auslastung_basis") + v("einnahmen.auslastung_je_fan") * 0.5) * ctx.ext(), 0.0, 1.0);
+            let q = match ctx.quote() { Some((q, true)) => n.max(q), Some((q, false)) => q, None => n };
+            (kap * q.min(1.0), kap)
+        };
+        Some((z.round() as u32, kap.round() as u32, z >= kap * v("spielart.ausverkauft_ab")))
     }
     /// Points of the last five matches, scaled to five matches; without matches the neutral 7.5.
     pub fn form_punkte(&self) -> f64 {
@@ -171,15 +231,11 @@ impl Career {
     }
     /// Books a home match: every income and cost as its own line; remembers the crowd.
     pub fn heimspiel_buchen(&mut self) {
-        let e = self.einst();
-        let mut s = self.spiel_rechnen(&e, self.ctx_heute(), self.wi.stufen[0]);
-        // a fan boycott empties the home end: less ticket income and fewer people
-        let b = self.boykott_faktor();
-        if b < 1.0 { s.ein[0] *= b; s.zuschauer = (s.zuschauer as f64 * b) as _; }
+        let s = self.heimspiel_heute();
         for (i, k) in [crate::id("tickets"), crate::id("dauerkarten"), crate::id("vip"), crate::id("catering"), crate::id("werbung")].iter().enumerate() { if s.ein[i] > 0.0 { self.book(crate::inhalt::t(&format!("vw.art.{k}")), s.ein[i]); } } // roh
         for (i, k) in [crate::id("cateringkosten"), crate::id("sicherheit"), crate::id("verbandsstrafe")].iter().enumerate() { if s.aus[i] > 0.0 { self.book(crate::inhalt::t(&format!("vw.art.{k}")), -s.aus[i]); } } // roh
         if s.aus[2] > 0.0 { self.grund(crate::inhalt::t("bereich.verein"), crate::inhalt::t("vw.art.verbandsstrafe"), 0.0, &crate::tf!("sb.strafe", money(s.aus[2]))); }
-        self.wi.heimspiele.push((self.abs(), s.zuschauer as u32, s.auslastung as f32, s.netto()));
+        self.wi.heimspiele.push((self.abs(), s.zuschauer.round() as u32, s.auslastung as f32, s.netto()));
         if self.wi.heimspiele.len() > 40 { self.wi.heimspiele.remove(0); }
     }
     /// Merchandise of a month: (income, costs) with the range setting.
@@ -256,5 +312,47 @@ mod tests {
         assert!(c.club().balance < k0 && c.einst()[VIP] == 1);
         assert_eq!(stufenzahl(P_SITZ), 3);
         assert_eq!(stufenzahl(P_STEH), 5);
+    }
+    #[test]
+    fn zuschauer_nach_anlass() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.wirtschaft_an();
+        let e = c.einst();
+        let z = |ctx: Ctx| { let s = c.spiel_rechnen(&e, ctx, 1); assert!(s.zuschauer <= s.kapazitaet * 1.0001); s.zuschauer / s.kapazitaet };
+        // a grey day in poor form against a small side, so nothing is full yet
+        let mau = Ctx { gegner_ruf: 0.5, form: 3.0, wetter: 0, ..NEUTRAL };
+        assert!(z(Ctx { derby: true, ..mau }) > z(mau) && z(Ctx { derby: true, ..mau }) >= v("spielart.derby") - 1e-9, "a derby draws like a top match");
+        assert!(z(Ctx { tabelle: 1.0, ..mau }) > z(mau), "a title or relegation fight draws more than mid-table");
+        assert!(z(Ctx { unter_woche: true, ..mau }) < z(mau), "fewer on a working day");
+        assert!(z(Ctx { unter_woche: true, art: Art::Pokal, ..mau }) < z(Ctx { art: Art::Pokal, ..mau }));
+        for art in [Art::Europa, Art::EuropaKo] { assert_eq!(z(Ctx { unter_woche: true, art, ..mau }), z(Ctx { art, ..mau }), "a European night draws anyway"); }
+        for derby in [false, true] { for tabelle in [0.0, 1.0] { for art in [Art::Liga, Art::Pokal, Art::Europa, Art::EuropaKo, Art::Finale] {
+            assert!(z(Ctx { gegner_ruf: 1.0, form: 15.0, wetter: 3, art, top: true, derby, tabelle, unter_woche: false }) <= 1.0001, "never over capacity");
+        } } }
+    }
+    /// The crowd the TV picture and the report show is the one booked, at home; away an estimate; none for friendlies.
+    #[test]
+    fn zuschauer_heute_wie_gebucht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.wirtschaft_an();
+        let (mut heim, mut weg) = (0, 0);
+        for _ in 0..200 {
+            if let Some(t) = c.today_match() {
+                let z = c.zuschauer_heute();
+                let f = c.fixture(t);
+                let freund = matches!(t.0, Wo::Pokal(ci) if c.world.cups[ci].kind == 6);
+                assert_eq!(z.is_none(), freund);
+                let n = c.wi.heimspiele.len();
+                let r = c.prepare_match(None);
+                c.apply_own_match(r);
+                if let Some((z, kap, _)) = z {
+                    assert!(z > 0 && z <= kap);
+                    if f.h == c.own { heim += 1; assert_eq!(c.wi.heimspiele.last().map(|h| h.1), Some(z), "booked as shown"); } else { weg += 1; assert_eq!(c.wi.heimspiele.len(), n); }
+                }
+            }
+            c.ultimatum = None;
+            c.end_day().unwrap();
+        }
+        assert!(heim > 3 && weg > 3, "{heim} {weg}");
     }
 }

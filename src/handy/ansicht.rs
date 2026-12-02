@@ -81,7 +81,7 @@ fn kader(c: &Career) -> Value {
     let liste: Vec<Value> = c.squad().into_iter().map(|p| {
         let pl = &c.world.players[p];
         json!({"p": p, "fid": pl.id, "nr": pl.no, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "staerke": pl.ovr.round(), "potenzial": pl.pot.round(), "fitness": pl.fit.round(), "moral": pl.morale.round(),
-            "form": pl.form, "verletzt": pl.inj, "gesperrt": pl.susp, "elf": c.xi.contains(&p), "wert": money(pl.value), "vertrag": crate::date::START_YEAR as u32 + pl.contract_end + 1,
+            "form": pl.form, "verletzt": pl.inj, "gesperrt": c.world.gesperrt(p), "sperre": c.sperr_hinweis(p), "elf": c.xi.contains(&p), "wert": money(pl.value), "vertrag": crate::date::START_YEAR as u32 + pl.contract_end + 1,
             "tore": pl.goals, "spiele": pl.apps, "note": if pl.rn > 0 { (pl.avg_rating() * 10.0).round() / 10.0 } else { 0.0 }})
     }).collect();
     json!({"liste": liste})
@@ -90,7 +90,7 @@ fn kader(c: &Career) -> Value {
 fn taktik(c: &Career) -> Value {
     let slots = crate::world::formation_slots(c.formation);
     let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": pl.ovr.round(), "fitness": pl.fit.round()}) }).collect();
-    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": pl.ovr.round(), "fitness": pl.fit.round(), "verletzt": pl.inj > 0 || pl.susp > 0}) }).collect();
+    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": pl.ovr.round(), "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
     json!({"formation": c.formation, "formationen": FORMATIONS, "elf": elf, "bank": bank})
 }
 
