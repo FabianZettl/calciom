@@ -89,13 +89,13 @@ impl Career {
             if self.start_asg_datei().is_some_and(|p| p.exists()) { crate::livepatch::neustart_loeschen(&live); }
             if !neustart.is_empty() { crate::livepatch::neustart_merken(&live, &neustart)?; }
             self.db_zeiten += &format!(", livepatch {:.0} ms", ms(t_live)); // roh
-            if crate::fl27::fl27_pid().is_some() {
+            if crate::fl27::laeuft_gemerkt() {
                 // new or moved players: PESMLivePatch takes them in while FL27 runs (Fabian 24.11.: no restart hint)
                 if gepatcht && !self.db_hinweis { self.db_hinweis = true; return Ok(crate::inhalt::t("ui.live.livepatch_bereit").into()); }
             }
         }
         // FL27 reads its database at start: say so once while it runs
-        if !dateien.is_empty() && crate::fl27::fl27_pid().is_some() && !self.db_hinweis {
+        if !dateien.is_empty() && crate::fl27::laeuft_gemerkt() && !self.db_hinweis {
             self.db_hinweis = true;
             return Ok(crate::inhalt::t("ui.live.aenderungen_gespeichert_fl27_uebernimmt_").into());
         }

@@ -362,6 +362,7 @@ pub fn lage_setzen(c: &crate::game::Career, sofort: bool) {
         "liga": c.world.leagues.get(cl.league).map(|l| l.name.clone()).unwrap_or_default(), // roh
         "welt": fl27::welt_name(&c.welt()), // roh
         "dunkel": T::dark(), "sprache": crate::inhalt::sprache().code(), "texte": texte, // roh
+        "sponsoren": sponsoren_lage(c), // roh
         "farben": { // roh
             "grund": farbe(T::grund()), "grund_tief": farbe(T::grund_tief()), "flaeche": farbe(T::flaeche()), "erhoehung": farbe(T::erhoehung()), // roh
             "ueberlagerung": farbe(T::ueberlagerung()), "linie": farbe(T::linie()), "text": farbe(T::text()), "text2": farbe(T::text2()), // roh
@@ -372,6 +373,29 @@ pub fn lage_setzen(c: &crate::game::Career, sofort: bool) {
     });
     let mut g = sperre(&LAGE);
     if g.as_ref() != Some(&v) { *g = Some(v); STAND.fetch_add(1, Relaxed); }
+}
+
+// ---------------------------------------------------------------- the club's sponsors (kit = contract)
+/// The own club's running sponsors as the kit shows them: main sponsor on the chest, the two secondary sponsors on the
+/// sleeves and the back, every contract, and the investor.
+pub fn sponsoren_lage(c: &crate::game::Career) -> Value {
+    let name = |art: u8, k: usize| c.wi.vertraege.iter().filter(|s| s.art == art).nth(k).map(|s| s.name.clone());
+    json!({ // roh
+        "brust": name(0, 0), "aermel": name(3, 0), "ruecken": name(3, 1), // roh
+        "investor": c.wi.investor.as_ref().map(|i| json!({"name": i.name, "summe": i.summe, "anteil": i.anteil})), // roh
+        "vertraege": c.wi.vertraege.iter().map(|s| json!({"art": crate::wirtschaft::SPONSOR_ARTEN[s.art as usize], "name": s.name})).collect::<Vec<_>>(), // roh
+    })
+}
+/// The answer of /api/sponsoren: the career's sponsors (empty without a career) and every brand of the database with
+/// the pack's logo file where one is shipped.
+pub fn sponsoren_json(lage: Option<&Value>) -> Value {
+    let mut v = lage.filter(|x| x.is_object()).cloned().unwrap_or_else(|| json!({"brust": null, "aermel": null, "ruecken": null, "investor": null, "vertraege": []})); // roh
+    v["liste"] = crate::wirtschaft::sponsor_db().iter().map(|m| json!({"name": m.name, "logo": (!m.logo.is_empty()).then(|| m.logo.clone())})).collect(); // roh
+    v
+}
+async fn sponsoren_antwort() -> Response {
+    let lage = sperre(&LAGE).clone();
+    ([(header::CACHE_CONTROL, "no-store")], Json(sponsoren_json(lage.as_ref().map(|l| &l["sponsoren"])))).into_response() // roh
 }
 
 // ---------------------------------------------------------------- brand chosen by hand
@@ -415,6 +439,7 @@ pub fn starten() -> Result<u16, String> {
                 .route("/api/team", get(team_antwort)) // roh
                 .route("/api/datei/{i}", get(datei_antwort)) // roh
                 .route("/api/marke", post(marke_setzen)) // roh
+                .route("/api/sponsoren", get(sponsoren_antwort)) // roh
                 .route("/marken/{datei}", get(marken_datei)) // roh
                 .layer(middleware::from_fn(wache));
             let _ = axum::serve(l, app.into_make_service_with_connect_info::<SocketAddr>()).await;
@@ -1084,5 +1109,18 @@ mod tests {
         assert_eq!(dateien.len(), 4);
         assert!(bericht_finden(&w[0], &o).is_some());
         let _ = std::fs::remove_dir_all(&d);
+    }
+    /// /api/sponsoren: chest, sleeve and back from the contracts, the investor, and the database with logo files.
+    #[test]
+    fn api_sponsoren_form() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.wirtschaft_an();
+        let v = sponsoren_json(Some(&sponsoren_lage(&c)));
+        for k in ["brust", "aermel", "ruecken", "investor", "vertraege", "liste"] { assert!(v.get(k).is_some(), "{k}"); }
+        let haupt = c.wi.vertraege.iter().find(|s| s.art == 0).map(|s| s.name.clone());
+        assert_eq!(v["brust"].as_str().map(String::from), haupt);
+        assert!(v["liste"].as_array().is_some_and(|l| l.len() > 100 && l[0]["name"].is_string()));
+        let leer = sponsoren_json(None);
+        assert!(leer["brust"].is_null() && leer["liste"].as_array().is_some_and(|l| !l.is_empty()));
     }
 }

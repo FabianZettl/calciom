@@ -1,11 +1,11 @@
 # Konfiguration des Spieltag-Erlebnisses (Sitzung H2). Alles hier ist eine eigene Festlegung von CalcioM und austauschbar.
 
 [bericht]
-note_stark = 7.0            # Mannschaftsteil gilt als stark ab diesem Notenmittel
-note_schwach = 5.5
-note_spieler_des_spiels = 7.0
-note_schwach_spieler = 5.0
-note_torwart = 7.2
+note_stark = 7.25            # Mannschaftsteil gilt als stark ab diesem Notenmittel
+note_schwach = 5.75
+note_spieler_des_spiels = 7.25
+note_schwach_spieler = 5.25
+note_torwart = 7.45
 diff_debakel = 3
 tore_festival = 5
 heimvorteil = 6              # Rufpunkte

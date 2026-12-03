@@ -15,7 +15,7 @@ const NACHNAMEN: [&str; 14] = ["Lorenz", "Bakker", "Ilić", "Engel", "Demir", "R
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Stab { pub rolle: u8, pub name: String, pub f: f32, pub bereich: u8, pub gehalt: f64, pub bis: u32 }
 
-fn gehalt(rolle: u8, faehigkeit: f32) -> f64 {
+pub fn gehalt(rolle: u8, faehigkeit: f32) -> f64 {
     let basis = crate::regeln::f_oder("personal", &format!("gehalt.basis.{}", ROLLEN[rolle as usize]), 60000.0) as f64;
     round_money(basis * (1.0 + f("personal", "gehalt.je_punkt") as f64 * (faehigkeit as f64 - 50.0)).max(0.4))
 }
@@ -84,6 +84,8 @@ impl Career {
                 v.push(Stab { rolle: r as u8, name: self.stab_name(&k), f: fz, bereich, gehalt: gehalt(r as u8, fz), bis: 0 });
             }
         }
+        // former players who want to stay in football (ruhestand.rs)
+        v.extend(self.ehemalige_stab());
         v
     }
     pub fn stab_einstellen(&mut self, i: usize) -> Result<(), String> {

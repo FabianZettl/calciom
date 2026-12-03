@@ -78,7 +78,7 @@ impl Career {
             let fs = [0, 1, 2, 3].map(|k| (basis + z(&format!("f{k}")) * 30.0).clamp(20.0, 95.0).round());
             let name = format!("{} {}", vn[(z(crate::id("v")) * vn.len() as f32) as usize % vn.len()], nn[(z(crate::id("n")) * nn.len() as f32) as usize % nn.len()]);
             (name, Person { f: fs, spezial: (z(crate::id("s")) * 5.0) as u8 % 5, typ: (z(crate::id("t")) * 4.0) as u8 % 4, gehalt: gehalt(&fs), bis: 0, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
-        }).collect()
+        }).chain(self.ehemalige_scouts()).collect()
     }
     pub fn scout_einstellen(&mut self, i: usize) -> Result<(), String> {
         if self.scouts.len() >= self.scouts_max() { return Err(crate::tf!("ui.scouting.mehr_als_scouts_erlaubt_der", self.scouts_max())); }

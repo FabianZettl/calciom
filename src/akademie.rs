@@ -43,7 +43,7 @@ impl Career {
             let akademie = pl.youth == 17;
             let stamm = u23.iter().take(11).any(|&q| q == p) || pl.ps.u23_stamm;
             let quote = if akademie || !spielt { 0.0 } else if stamm { 1.0 } else { 0.3 };
-            let note = if quote > 0.0 { 6.0 + (pl.ovr - mittel) / 10.0 } else { 6.0 };
+            let note = if quote > 0.0 { 6.25 + (pl.ovr - mittel) / 10.0 } else { 6.25 };
             // the growth itself runs per ability in entwicklung.rs; the academy gives it the play share and the grade
             self.world.players[p].ent.u23 = Some((quote, note));
             // U23 without matches for 4 weeks: the parents ask (Paket 3p, §20 parents with effect)

@@ -939,7 +939,7 @@ mod tests {
             None => { let i = (z("m1") * 13.0) as usize % 13; let j = (i + 1 + (z("m2") * 12.0) as usize % 12) % 13; vec![MERKMALE[i].into(), MERKMALE[j].into()] }
         };
         let basis = match rolle { "gut" => 62.0, "normal" => 52.0, _ => 44.0 };
-        let (quote, mittel) = match rolle { "gut" => (0.9, 6.8), "normal" => (0.78, 6.4), _ => (0.03, 6.2) };
+        let (quote, mittel) = match rolle { "gut" => (0.9, 7.05), "normal" => (0.78, 6.65), _ => (0.03, 6.45) };
         let (mut moral, mut moral_vor) = (basis, basis);
         let (mut noten, mut siege, mut niederlagen): (Vec<f32>, u32, u32) = (vec![], 0, 0);
         for wo in 0..52u32 {
@@ -994,7 +994,7 @@ mod tests {
     fn phasen_aus_anlass_und_leistung() {
         let mut l = Lage::neutral(25, 12, 75.0, 72.0);
         l.quote = Some(0.8);
-        l.noten = vec![6.5; 4];
+        l.noten = vec![6.75; 4];
         l.heute = 200;
         let mut e = Ent::default();
         e.anlaesse = vec![("vertrag_verwehrt".into(), 199, 1.0)];
@@ -1004,7 +1004,7 @@ mod tests {
         e.anlaesse.push(("zusage_gebrochen".into(), 198, 1.0));
         assert_eq!(phase_bestimmen(&l, &e).phase, 3, "zwei Anlässe: Krise");
         let mut gut = l.clone();
-        gut.noten = vec![7.6, 7.4, 7.3, 7.2];
+        gut.noten = vec![7.85, 7.65, 7.55, 7.45];
         gut.moral = 60.0;
         assert_eq!(phase_bestimmen(&gut, &Ent::default()).phase, 1);
         assert_eq!(phase_bestimmen(&Lage { alter: 34, ..l.clone() }, &Ent::default()).phase, 5);
@@ -1013,7 +1013,7 @@ mod tests {
         let mut e = Ent::default();
         let mut a = werte(12, 72.0);
         let mut schlecht = l.clone();
-        schlecht.noten = vec![5.0; 4];
+        schlecht.noten = vec![5.25; 4];
         schritt(&schlecht, &mut e, &mut a);
         assert_eq!(e.phase, 2);
         assert!(e.sperre_bis >= schlecht.heute + 8 * 7);
@@ -1041,7 +1041,7 @@ mod tests {
         let mut l = Lage::neutral(18, 12, 82.0, 66.0);
         l.merkmale = vec!["fruehreif".into()];
         l.quote = Some(1.0);
-        l.noten = vec![7.5, 7.2, 7.0, 7.1];
+        l.noten = vec![7.75, 7.45, 7.25, 7.35];
         l.moral = 70.0;
         let w = vec![65.0; 25];
         let e = Ent::default();

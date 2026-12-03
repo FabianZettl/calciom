@@ -511,10 +511,14 @@ pub(super) fn pokal_runden(cup: &crate::cups::Cup) -> Vec<(String, Vec<Fixture>)
 thread_local! { static SPIELTAG: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) }; }
 /// A league's fixtures in its own colours: one matchday with a switcher, the matches by day, the score in two boxes
 /// (bilanz look) or one (kugeln look); opens at the running matchday.
-fn spieltag_seite(ui: &mut Ui, v: &mut View, c: &Career, l: usize, runden: &[(String, Vec<Fixture>)], s: &Seite, lk: &Look) {
+fn spieltag_seite(ui: &mut Ui, v: &mut View, c: &Career, l: usize, runden: &[(String, Vec<Fixture>)], s: &Seite, lk: &Look) -> Option<Fixture> {
     let x = x0() + 4.0;
     let tw = cbreite();
-    if runden.is_empty() { ui.text(crate::inhalt::t("ui.spielplan.leer"), x + 16.0, seite_oben() + 40.0, 15.0, Theme::text2()); return; }
+    if runden.is_empty() { ui.text(crate::inhalt::t("ui.spielplan.leer"), x + 16.0, seite_oben() + 40.0, 15.0, Theme::text2()); return None; }
+    let wo = if l >= 1000 { Wo::Pokal(l - 1000) } else { Wo::Liga(l) };
+    let mut klick = None;
+    // sandbox: room for the button on the right of each row
+    let knopf_b = if c.feature("sandbox") { 150.0 } else { 0.0 }; // roh
     let laufend = runden.iter().position(|r| r.1.iter().any(|f| f.hg < 0 && f.day >= c.world.day)).unwrap_or(runden.len() - 1);
     let n = SPIELTAG.with(|x| x.get()).filter(|x| x.0 == l).map_or(laufend, |x| x.1).min(runden.len() - 1);
     let mut wahl = None;
@@ -549,7 +553,7 @@ fn spieltag_seite(ui: &mut Ui, v: &mut View, c: &Career, l: usize, runden: &[(St
         let (h, a) = (c.world.club(f.h), c.world.club(f.a));
         let ty = r.y + 27.0;
         if !s.kugeln || f.hg >= 0 { ui.text(&crate::ligaregeln::zeit_text(f.zeit), r.x + 14.0, ty, 13.0, alpha(tf, 0.75)); }
-        let nw = area.w / 2.0 - 180.0;
+        let nw = area.w / 2.0 - 180.0 - knopf_b;
         let hn = ui.fit(&h.name.to_uppercase(), 18.0, nw);
         ui.title(&hn, mx - 84.0 - ui.measure_title(&hn, 18.0), ty, 18.0, tf);
         seite_wappen(ui, mx - 62.0, r.y + 21.0, 14.0, h, bg);
@@ -567,10 +571,12 @@ fn spieltag_seite(ui: &mut Ui, v: &mut View, c: &Career, l: usize, runden: &[(St
                 ui.title(t, b.x + 20.0 - ui.measure_title(t, 22.0) / 2.0, b.y + 33.0, 22.0, Theme::text());
             }
         }
+        if super::sandbox::knopf(ui, v, c, wo, f, Rect::new(r.x + r.w - knopf_b, r.y + 6.0, knopf_b - 8.0, 30.0)) { klick = Some(*f); }
         y += 46.0;
     }
     bereich_ende(innen, sc, y);
     if let Some(k) = wahl { SPIELTAG.with(|x| x.set(Some((l, k)))); }
+    klick
 }
 
 /// Competitions › Fixtures (Fabian 24.11.): the whole schedule of the chosen competition by matchday (by day for a
@@ -597,7 +603,8 @@ pub(super) fn spielplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
             Wo::Liga(_) => spieltage(&fx).into_iter().enumerate().map(|(n, r)| (crate::tf!("ui.spielplan.spieltag", n + 1), r)).collect(),
             Wo::Pokal(k) => pokal_runden(&c.world.cups[k]),
         };
-        spieltag_seite(ui, v, c, l, &runden, s, &lk);
+        if let Some(f) = spieltag_seite(ui, v, c, l, &runden, s, &lk) { super::sandbox::klick(v, c, wo, f); }
+        super::sandbox::leiste(ui, v, c);
         auswahl_zeichnen(ui, v, &felder);
         return;
     }
@@ -623,6 +630,8 @@ pub(super) fn spielplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let start = scroll_rows(ui, v, area, zeilen.len(), vis);
     let mut y = area.y + 24.0;
+    let mut klick = None;
+    let knopf_b = if c.feature("sandbox") { 150.0 } else { 0.0 }; // roh
     for (runde, f) in zeilen.iter().skip(start).take(vis) {
         if let Some(n) = runde {
             let d = tage[*n as usize - 1];
@@ -637,10 +646,13 @@ pub(super) fn spielplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let erg = if f.hg >= 0 { format!("{}:{}", f.hg, f.ag) } else { "–:–".into() };
             ui.text_center(&erg, mx, y, 15.0, if f.hg >= 0 { Theme::text() } else { Theme::gedaempft() });
             ui.club_crest(mx + 30.0, y - 5.0, 9.0, ac.id, hex(ac.c1), &ac.short);
-            ui.text(&ui.fit(&ac.name, 15.0, area.w / 2.0 - 90.0), mx + 46.0, y, 15.0, Theme::text());
+            ui.text(&ui.fit(&ac.name, 15.0, area.w / 2.0 - 90.0 - knopf_b), mx + 46.0, y, 15.0, Theme::text());
+            if super::sandbox::knopf(ui, v, c, wo, f, Rect::new(area.x + area.w - knopf_b - 8.0, y - 20.0, knopf_b - 8.0, rh - 4.0)) { klick = Some(*f); }
         }
         y += rh;
     }
+    if let Some(f) = klick { super::sandbox::klick(v, c, wo, f); }
+    super::sandbox::leiste(ui, v, c);
     auswahl_zeichnen(ui, v, &felder);
 }
 

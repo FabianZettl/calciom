@@ -65,8 +65,9 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if q.chars().count() >= 2 {
             t.extend(seiten.iter().enumerate().filter(|(_, x)| x.1.to_lowercase().contains(&q)).map(|(i, _)| (2u8, i)).take(4));
             t.extend(c.world.clubs.iter().enumerate().filter(|(_, x)| x.name.to_lowercase().contains(&q)).map(|(i, _)| (1u8, i)).take(5));
-            let mut sp: Vec<usize> = c.world.players.iter().enumerate().filter(|(_, x)| x.team >= -1 && x.name.to_lowercase().contains(&q)).map(|(i, _)| i).collect();
-            sp.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
+            // former players too (Fabian 3.12.), after the active ones
+            let mut sp: Vec<usize> = c.world.players.iter().enumerate().filter(|(_, x)| x.name.to_lowercase().contains(&q)).map(|(i, _)| i).collect();
+            sp.sort_by(|a, b| { let (x, y) = (&c.world.players[*a], &c.world.players[*b]); (x.team == -2).cmp(&(y.team == -2)).then(y.ovr.total_cmp(&x.ovr)) });
             t.extend(sp.into_iter().take(8).map(|i| (0u8, i)));
         }
         v.suche_treffer = t;
@@ -88,7 +89,7 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     for &(art, i) in v.suche_treffer.clone().iter() {
         let z = Rect::new(r.x + 12.0, y, r.w - 24.0, 34.0);
         let (name, wo) = match art {
-            0 => { let pl = &c.world.players[i]; (pl.name.clone(), if pl.team >= 0 { format!("{} · {}", crate::world::pos_de(&pl.pos), c.world.clubs[pl.team as usize].name) } else { crate::inhalt::t("sc.profil.vereinslos").to_string() }) }
+            0 => { let pl = &c.world.players[i]; (pl.name.clone(), if pl.team >= 0 { format!("{} · {}", crate::world::pos_de(&pl.pos), c.world.clubs[pl.team as usize].name) } else if pl.team == -2 { c.ruhestand_kurz(i) } else { crate::inhalt::t("sc.profil.vereinslos").to_string() }) }
             1 => (c.world.clubs[i].name.clone(), crate::inhalt::t("ui.suche.verein").to_string()),
             _ => (seiten[i].1.clone(), crate::inhalt::t("ui.suche.seite").to_string()),
         };

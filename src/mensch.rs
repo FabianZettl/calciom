@@ -748,7 +748,7 @@ impl Career {
                 else if pl.ps.rolle >= 5 && cw(pl, EGO) >= 60.0 && self.spielzeit_grund(p) && z(crate::id("rolle")) < 0.7 { Some(crate::id("rolle")) }
                 else if pfeil(pl.form) <= 1 && pl.morale < 50.0 && self.spielzeit_messbar(p) && z(crate::id("formtief")) < 0.25 { Some(crate::id("form")) }
                 else if pl.morale >= 65.0 && pfeil(pl.form) >= 3 && z(crate::id("lob")) < 0.3 { Some(crate::id("lob")) }
-                else if pl.last.last().map_or(false, |&r| r < 5.5) && z(crate::id("kritik")) < 0.2 { Some(crate::id("kritik")) }
+                else if pl.last.last().map_or(false, |&r| r < 5.75) && z(crate::id("kritik")) < 0.2 { Some(crate::id("kritik")) }
                 else if self.monate_rest(p) <= 8.0 && pl.ps.rolle <= 4 && z(crate::id("vertrag")) < 0.4 { Some(crate::id("zukunft")) }
                 else { None };
             if let Some(th) = thema { self.anliegen(p, th, false); }

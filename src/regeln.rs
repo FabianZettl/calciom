@@ -69,6 +69,8 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("berater"), include_str!("../assets/regeln/berater.toml")),
     (crate::id("trainingslager"), include_str!("../assets/regeln/trainingslager.toml")),
     (crate::id("wettbewerbslook"), include_str!("../assets/regeln/wettbewerbslook.toml")),
+    (crate::id("sponsoren"), include_str!("../assets/regeln/sponsoren.toml")),
+    ("ruhestand", include_str!("../assets/regeln/ruhestand.toml")), // roh
 ];
 const JSON: &[(&str, &str)] = &[
     (crate::id("persoenlichkeit"), include_str!("../assets/regeln/persoenlichkeit.json")),

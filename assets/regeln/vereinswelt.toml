@@ -75,7 +75,6 @@ ausruester = 300_000
 stadion = 400_000
 je_ruf = 25.0                      # Faktor 1 + je_ruf * ruf (Trikot: 1.5 Mio. bis 39 Mio.)
 laufzeiten = [1, 2, 3]
-bonus_anteil = 0.15
 angebote_je_art = 2
 frist_tage = 45
 runden = 3                         # Verhandlung mit Reglern: so viele Vorschläge, dann springt der Sponsor ab
@@ -84,7 +83,10 @@ je_jahr_laenger = 4                # Aussicht je Jahr mehr (weniger) als angebot
 neben = 120_000                    # Nebensponsor (Fabian 24.11.: Pyramide Haupt-, zwei Neben-, vier Bandensponsoren)
 bande = 30_000                     # Bandenwerbung, je Platz
 anfrage_chance = 0.45              # je Monat und freier Art: Chance, dass Anfragen kommen
-gross_ab = 0.55                    # ab dieser Wirtschaftskraft fragen auch die großen Marken an
+groesse_ab = [0.0, 0.03, 0.12, 0.35, 0.65]  # Wirtschaftskraft ab der ein Verein lokal … global ist (Sponsorendatenbank sponsoren.toml)
+spanne = [1, 1, 1, 2, 4]           # je Art: so viele Größen darunter fragen noch an (Bande: auch der Bäcker beim großen Verein)
+europa_bis_ziel = 7                # Bedingung Europa nur bis zu diesem Zielplatz, Klassenerhalt ab so vielen Plätzen vor dem Abstieg:
+klassenerhalt_abstand = 4
 
 
 [sponsor.plaetze]
@@ -94,18 +96,15 @@ stadion = 1
 neben = 2
 bande = 4
 
-# Namen der Sponsoren je Art. Erfunden; die großen echten Marken stammen aus der alten Markenliste (core/marken/marken.toml).
-[sponsor.marken]
-trikot = ["Nordlicht Energie", "Alpenbank", "Rheinwerk Versicherung", "Silberfluss Telekom", "Ostwind Airlines", "Kronfeld Technik", "Hansefracht", "Solvia Pharma", "Meridian Bank", "Atlas Mobil"]
-ausruester = ["Vantor Sport", "Kestrel Athletics", "Lindgren Sportswear", "Ardent Kit", "Ferrovia Sport"]
-stadion = ["Hafenblick Logistik", "Brückner Bau", "Sternquell Arena-Partner", "Talwind Mobil", "Auenland Energie", "Westfalia Versicherung"]
-neben = ["Sternquell Brauerei", "Vierlinden Reisen", "Auenland Molkerei", "Rheintal Mineralwasser", "Polaris Software", "Kesselberg Autohaus", "Grünfeld Bio", "Orbit Gaming"]
-bande = ["Bäckerei Hollmann", "Stadtwerke", "Autohaus Lenz", "Elektro Brandt", "Getränke Kuhn", "Fitness Arena", "Druckerei Weiß", "Pizzeria Bella", "Reisebüro Sonnenweg", "Malerbetrieb Vogt", "Optik Riedel", "Zahnarztpraxis am Markt"]
-gross_trikot = ["Emirates", "Telekom"]
-gross_ausruester = ["Nike", "adidas", "PUMA"]
-gross_stadion = ["Allianz"]
-gross_neben = ["Heineken"]
-gross_bande = ["REWE", "Westfalia Versicherung", "Polaris Software", "Atlas Mobil", "Kesselberg Autohaus", "Rheintal Mineralwasser", "Meridian Bank"]
+# Bonusbedingung je Vertrag (Anteil an der Jahressumme; schwerer = mehr, 1.0 verdoppelt das Jahr)
+[sponsor.bedingung]
+ziel = 0.15                        # das Saisonziel des Vorstands (alte Verträge)
+platz = 0.2                        # Liga-Platz X oder besser (X = Zielplatz)
+platz_schwer = 0.35                # … zwei Plätze besser als das Ziel
+pokal = 0.25                       # Pokal-Viertelfinale erreicht
+europa = 0.4                       # für Europa qualifiziert
+klassenerhalt = 0.15               # Klassenerhalt (kleine Vereine)
+titel = 1.0                        # Meistertitel (nur starke Vereine)
 
 [jugend]
 jahrgang_monat = 7

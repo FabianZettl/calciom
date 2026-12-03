@@ -42,12 +42,12 @@ pub(super) fn aktuelle_elf(mv: &MatchView, side: u8) -> Vec<usize> {
 /// A player's grade as it stands at `minute`: the events so far count at once, the rest of the final grade grows with the
 /// clock, so at the final whistle it is the match grade.
 pub fn live_note(res: &MatchResult, p: usize, minute: f32) -> f32 {
-    let Some(&(_, ende)) = res.ratings.iter().find(|x| x.0 == p) else { return 6.0 };
+    let Some(&(_, ende)) = res.ratings.iter().find(|x| x.0 == p) else { return 6.25 };
     let wert = |e: &MatchEvent| -> f32 { match e.kind { 0 if e.pid == p => 0.9, 0 if e.pid2 == Some(p) => 0.5, 1 if e.pid == p => -1.2, 2 if e.pid == p => -0.2, 3 if e.pid == p => -1.4, _ => 0.0 } };
     let bisher: f32 = res.events.iter().filter(|e| e.min as f32 <= minute).map(wert).sum();
     let alle: f32 = res.events.iter().map(wert).sum();
     let anteil = (minute / 90.0).clamp(0.0, 1.0);
-    (6.3 + bisher + (ende - 6.3 - alle) * anteil).clamp(3.0, 10.0)
+    (6.55 + bisher + (ende - 6.55 - alle) * anteil).clamp(3.0, 10.0)
 }
 /// Stamina in the match: fitness at kick-off minus what his minutes on the pitch so far have cost.
 pub fn live_kraft(res: &MatchResult, side: u8, p: usize, minute: f32, fit: f32) -> f32 {

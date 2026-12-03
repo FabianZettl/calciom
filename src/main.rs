@@ -6,6 +6,7 @@ mod leistung;
 mod bericht;
 mod redaktion;
 mod drama;
+mod sandbox;
 mod wechselwunsch;
 mod wechselmarkt;
 mod pakete;
@@ -42,6 +43,7 @@ mod sperren;
 mod vorbereitung;
 mod touren;
 mod trainerbank;
+mod ruhestand;
 mod realdaten;
 mod meilensteine;
 mod kimarkt;
@@ -233,7 +235,14 @@ fn stage_text(v: &View) -> (&'static str, &'static str, &'static str) {
 fn conf() -> Conf {
     // preview aid: CALCIOM_FENSTER=1920x1080 starts with that window size (checks of other screen shapes)
     let (w, h) = std::env::var(crate::id("CALCIOM_FENSTER")).ok().and_then(|s| { let (a, b) = s.split_once('x')?; Some((a.parse().ok()?, b.parse().ok()?)) }).unwrap_or((crate::ui::W_BASIS as i32, 900));
-    Conf { window_title: "CalcioM".into(), window_width: w, window_height: h, high_dpi: true, sample_count: 4, icon: Some(crate::marke::icon()), ..Default::default() } // roh
+    // Steam Deck in Gaming Mode (gamescope): a window bigger than the screen is shrunk to fit, but the pointer stops at
+    // the screen's edge, so the lower part of a 1400×900 window (Settings at the foot of the menu) could not be clicked
+    // (Zacstar 02.12.). There the window fills the screen; CALCIOM_VOLLBILD=1/0 forces it on or off.
+    let gamescope = std::env::var_os("GAMESCOPE_WAYLAND_DISPLAY").is_some() || std::env::var_os("SteamGamepadUI").is_some()
+        || std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.eq_ignore_ascii_case("gamescope")); // roh
+    let vollbild = match std::env::var(crate::id("CALCIOM_VOLLBILD")).as_deref() { Ok("1") => true, Ok("0") => false, _ => gamescope && std::env::var_os(crate::id("CALCIOM_FENSTER")).is_none() };
+    let (w, h) = if vollbild && std::env::var_os(crate::id("CALCIOM_FENSTER")).is_none() { (1280, 800) } else { (w, h) };
+    Conf { window_title: "CalcioM".into(), window_width: w, window_height: h, fullscreen: vollbild, high_dpi: true, sample_count: 4, icon: Some(crate::marke::icon()), ..Default::default() } // roh
 }
 
 /// Splash: the start picture (its start time, negative until the first frame), then the start screen.
@@ -416,7 +425,7 @@ impl App {
         ] {
             sfx.push((n.to_string(), macroquad::audio::load_sound_from_bytes(b).await.ok()));
         }
-        let ui = Ui { head, body, semi, mouse: Vec2::ZERO, clicked: false, released_consumed: false, wheel: 0.0, time: 0.0, typed: vec![], key_back: false, key_enter: false, sfx, sound_queue: vec![], hover_any: false, tooltip: Default::default(), rahmen: Default::default(), foto_orte: Default::default(), wappen_orte: Default::default(), inject_click: None, crests: Default::default(), lautstaerke: pages::klang_lesen(), wappen_farben: Default::default(), bilder: Default::default(), bilder_fuer: None, logos: Default::default(), fotos: Default::default(), stadien: Default::default(), trikots: Default::default(), foto_budget: std::cell::Cell::new(6), netz: Default::default(), nachweise: Default::default() };
+        let ui = Ui { head, body, semi, mouse: Vec2::ZERO, clicked: false, released_consumed: false, wheel: 0.0, time: 0.0, typed: vec![], key_back: false, key_enter: false, sfx, sound_queue: vec![], hover_any: false, tooltip: Default::default(), rahmen: Default::default(), foto_orte: Default::default(), wappen_orte: Default::default(), inject_click: None, crests: Default::default(), lautstaerke: pages::klang_lesen(), wappen_farben: Default::default(), bilder: Default::default(), bilder_fuer: None, logos: Default::default(), fotos: Default::default(), trainer_fotos: Default::default(), trainer_treffer: Default::default(), stadien: Default::default(), trikots: Default::default(), foto_budget: std::cell::Cell::new(6), netz: Default::default(), nachweise: Default::default() };
         let default_db = fl27::welt_ordner(&fl27::sider()).display().to_string();
         App {
             ui, v: View::new(), screen: Screen::Splash(-1.0),
@@ -1119,6 +1128,16 @@ impl App {
         if self.v.vorspulen_bis.is_some_and(|d| c.world.day >= d) { self.v.vorspulen_bis = None; self.fast = false; return false; }
         if c.today_match().is_some() || c.press.is_some() { self.v.vorspulen_bis = None; }
         if c.today_match().is_some() { self.v.go(Page::Spieltag); self.fast = false; return false; }
+        // sandbox picks today: stop once at the fixtures; the next step simulates what was not played
+        if let Some(&(wo, _)) = c.sandbox_heute().first().filter(|_| self.v.sandbox_halt != Some(c.abs())) {
+            self.v.sandbox_halt = Some(c.abs());
+            self.v.vorspulen_bis = None;
+            self.v.table_league = Some(match wo { game::Wo::Liga(l) => l, game::Wo::Pokal(ci) => 1000 + ci });
+            self.v.go(Page::Spielplan);
+            self.v.toast(crate::inhalt::t("ui.sandbox.heute"), true);
+            self.fast = false;
+            return false;
+        }
         let decisions = c.open_decisions();
         // the day itself runs in the background, started at the end of this frame (mysteini 02.12.: the page froze for
         // seconds after "next day"; now a turning ring shows exactly how long)
@@ -1325,6 +1344,8 @@ impl App {
             ui.text(&t, x + 10.0, y + 19.0, 15.0, Theme::text());
         }
         let key_weiter = !v.market_focus && v.auswahl.is_none() && v.modal == Modal::None && (is_key_pressed(KeyCode::Space));
+        // F10: Settings from anywhere (a key that can be put on a controller button, e.g. on the Steam Deck)
+        if v.modal == Modal::None && !v.market_focus && is_key_pressed(KeyCode::F10) { v.go(Page::Optionen); }
         // Ctrl+Z: the last day step or own match undone, exactly as it was
         if v.modal == Modal::None && is_key_pressed(KeyCode::Z) && (is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl)) {
             if let Some(c) = self.career.as_mut() {
@@ -1674,7 +1695,7 @@ async fn main() {
     // first start after the rename: the old folders move to CalcioM's names before anything writes there
     if !cfg!(test) { fl27::umzug(); }
     // one line at every start, so calciom.log always exists for bug reports (Discord 24.11.: not found on Windows)
-    if !cfg!(test) && !args.iter().any(|a| a == "--screenshot") { fl27::log(&format!("CalcioM {} gestartet ({})", env!("CARGO_PKG_VERSION"), std::env::consts::OS)); } // roh
+    if !cfg!(test) && !args.iter().any(|a| a == "--screenshot") { fl27::log(&format!("CalcioM {} gestartet ({})", env!("CARGO_PKG_VERSION"), std::env::consts::OS)); fl27::unter_wine(); fl27::protokolle_sichern(); } // roh
     // a crash leaves a report, the next start asks whether to send it
     if !cfg!(test) && !args.iter().any(|a| a == "--screenshot") { bericht::absturz_pruefen(); bericht::absturz_haken(); }
     if std::env::var("CALCIOM_DIALOG").is_ok_and(|d| d == crate::id("bericht")) { bericht::zeigen(); } // preview
@@ -1803,6 +1824,13 @@ async fn main() {
         if p == Page::Transfermarkt { app.v.sel_player = app.career.as_ref().unwrap().world.players.iter().position(|x| x.name.contains("Wirtz")); } // roh
         // CALCIOM_SPIELER=<Name>: that player; CALCIOM_REITER=<n>: that tab
         if let Ok(n) = std::env::var("CALCIOM_SPIELER") { app.v.sel_player = app.career.as_ref().unwrap().world.players.iter().position(|x| x.name.contains(&n)); }
+        // CALCIOM_RUHESTAND=1: that player stopped last summer (preview of the career end, ruhestand.rs)
+        // (without CALCIOM_SPIELER the best player of another club)
+        if std::env::var_os("CALCIOM_RUHESTAND").is_some() {
+            let c = app.career.as_mut().unwrap();
+            let p = app.v.sel_player.or_else(|| { let k = (c.own + 1) % c.world.clubs.len(); c.world.clubs[k].squad.iter().copied().max_by(|a, b| c.world.players[*a].ovr.total_cmp(&c.world.players[*b].ovr)) });
+            if let Some(p) = p { c.world.season += 1; c.karriere_beenden(p); c.world.players[p].profil.ende = c.world.season; app.v.sel_player = Some(p); }
+        }
         // CALCIOM_KIFOTO=1: that player waits for his AI pass photo (check of kifoto.rs without promoting)
         if std::env::var_os("CALCIOM_KIFOTO").is_some() { if let (Some(c), Some(p)) = (app.career.as_mut(), app.v.sel_player) { let id = c.world.players[p].id; c.ki_fotos.push(id); } }
         // CALCIOM_ST=1: the chosen player with points and a few bought nodes (preview of the Skill Tree)
@@ -1953,7 +1981,9 @@ async fn main() {
     if let Some(p) = arg(crate::id("--start-test")) { app.starttest = Some(StartTest { path: p, welt: arg(crate::id("--welt")), frame: 0, stage: 0, steps: vec![], team: String::new() }); }
     // the UI scale of the settings (skala.txt); CALCIOM_SKALA for previews
     if let Some(s) = std::env::var("CALCIOM_SKALA").ok().or_else(|| std::fs::read_to_string(pages::skala_file()).ok()).and_then(|x| x.trim().parse::<f32>().ok()) { crate::ui::ui_skala_setzen(s); }
+    if let Some(s) = std::env::var("CALCIOM_TEXT").ok().or_else(|| std::fs::read_to_string(pages::textgroesse_file()).ok()).and_then(|x| x.trim().parse::<f32>().ok()) { crate::ui::text_groesse_setzen(s); }
     let mut frames = 0;
+    let (mut maus, mut eingabe_t) = (mouse_position(), get_time());
     loop {
         hoehe_setzen(screen_width(), screen_height());
         crate::passfoto::vorbereiten();
@@ -1991,6 +2021,11 @@ async fn main() {
                 break;
             }
         }
+        // FL27 running and 2 s without input: about 11 frames a second, so CalcioM leaves the CPU (and on the Mac
+        // CrossOver's wineserver) to the game; any input brings the full rate back at once
+        let m = mouse_position();
+        if m != maus || mouse_wheel() != (0.0, 0.0) || !get_keys_down().is_empty() || [MouseButton::Left, MouseButton::Right, MouseButton::Middle].into_iter().any(is_mouse_button_down) { (maus, eingabe_t) = (m, get_time()); }
+        if shot.is_none() && get_time() - eingabe_t > 2.0 && fl27::laeuft_gemerkt() { std::thread::sleep(std::time::Duration::from_millis(80)); }
         next_frame().await;
     }
 }

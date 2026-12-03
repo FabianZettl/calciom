@@ -36,6 +36,7 @@ mod skilltree;
 mod spielerkarte;
 mod spielerprofil;
 mod stil;
+mod sandbox;
 mod spieltag;
 mod statistik;
 mod tabellen;

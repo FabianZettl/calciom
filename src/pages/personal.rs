@@ -45,7 +45,8 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let mut yy = r.y + 64.0 - sr;
         for (i, s) in bewerber.iter().enumerate().filter(|(_, s)| rollen.contains(&s.rolle)) {
             let bereich = if s.rolle == 0 { format!(" ({})", crate::personal::bereiche_t()[s.bereich as usize % 5]) } else { String::new() };
-            if zeile(ui, r, yy, &s.name, &[crate::tf!("ui.pages.koennen", crate::personal::rollen_de_t()[s.rolle as usize % 5], bereich, format!("{:.0}", s.f))], s.gehalt) {
+            let name = c.ehemaliger_vermerk(&s.name).map_or(s.name.clone(), |x| format!("{} · {x}", s.name));
+            if zeile(ui, r, yy, &name, &[crate::tf!("ui.pages.koennen", crate::personal::rollen_de_t()[s.rolle as usize % 5], bereich, format!("{:.0}", s.f))], s.gehalt) {
                 match c.stab_einstellen(i) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.eingestellt"), true), Err(e) => v.toast(&e, false) }
                 return;
             }
@@ -59,6 +60,7 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut yy = r.y + 64.0 - sr;
     for (i, (name, pe)) in c.bewerber().into_iter().enumerate() {
         let w: Vec<String> = crate::scouting::faehigkeiten_t().iter().zip(pe.f.iter()).map(|(n, x)| format!("{n} {x:.0}")).collect();
+        let name = c.ehemaliger_vermerk(&name).map_or(name.clone(), |x| format!("{name} · {x}"));
         if zeile(ui, r, yy, &name, &[w[..2].join(" · "), w[2..].join(" · ")], pe.gehalt) {
             match c.scout_einstellen(i) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.scout_eingestellt"), true), Err(e) => v.toast(&e, false) }
             return;

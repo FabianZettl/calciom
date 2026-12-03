@@ -8,8 +8,8 @@ wochentage = [1, 4]   # Nachrichtentage als Werte von date::weekday, drei Tage a
 je_tag = 3            # höchstens so viele Ligageschichten an einem Nachrichtentag
 serie = 4             # ab so vielen Siegen in Folge ein Lauf, ab so vielen Spielen plus eins ohne Sieg eine Krise
 wackeln_ab = 0.75     # Druck ab diesem Anteil der Geduld des Präsidiums: "der Trainerstuhl wackelt"
-ueberraschung_note = 7.2  # Schnittnote ab 10 Spielen für einen Spieler unter dem Niveau seines Vereins
-flop_note = 6.2       # Schnittnote ab 8 Spielen für einen Spieler deutlich über dem Niveau seines Vereins
+ueberraschung_note = 7.45  # Schnittnote ab 10 Spielen für einen Spieler unter dem Niveau seines Vereins
+flop_note = 6.45       # Schnittnote ab 8 Spielen für einen Spieler deutlich über dem Niveau seines Vereins
 
 [ausverkauf]          # nach dem Abstieg
 spieler = 3

@@ -15,7 +15,8 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
     seite_an(&mut lk);
     let name = match wo { Wo::Liga(x) => c.world.leagues[x].name.clone(), Wo::Pokal(x) => c.world.cups[x].name.clone() };
     let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben() - 44.0, cbreite(), 46.0), &lk, c.comp_cid(wo), &name);
-    let teams = match wo { Wo::Liga(x) => c.world.leagues[x].teams.clone(), Wo::Pokal(x) => c.world.cups[x].teams.clone() };
+    // amateur clubs of a cup (ids from pokalregeln::AMA on) have no squad here: they stay out of the club lists
+    let teams: Vec<usize> = match wo { Wo::Liga(x) => c.world.leagues[x].teams.clone(), Wo::Pokal(x) => c.world.cups[x].teams.iter().copied().filter(|&t| t < crate::pokalregeln::AMA).collect() };
     // only what was scored in this league counts (Fabian 23.11.: youth and U23 games stay out)
     let ls: std::collections::HashMap<usize, crate::world::LigaStat> = c.world.players.iter().enumerate().filter_map(|(p, pl)| pl.profil.ligen.iter().find(|x| x.l as usize == l).map(|x| (p, x.clone()))).collect();
     let mut alle: Vec<usize> = ls.keys().copied().collect();
@@ -195,11 +196,16 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let Some(tr) = cl.trainer.clone() {
         y = ueberschrift(ui, crate::inhalt::t("ui.verein.trainer"), y);
         let seit = match tr.seit.strip_prefix('S') { Some(s) => date::season_label(s.parse().unwrap_or(0)), None => tr.seit.clone() };
-        ui.text_semi(&crate::tf!("ui.trainer.zeile", tr.name, tr.nat, crate::tf!("tb.seit", seit)), links.x, y + 12.0, 15.0, Theme::text());
+        // the coach's photo from the game files, when there is one; the text moves beside it
+        let y0 = y;
+        let foto = ui.trainer_id(&tr.name).is_some_and(|id| ui.trainer_foto(links.x + 28.0, y + 30.0, 28.0, id));
+        let (tx, tw) = if foto { (links.x + 68.0, links.w - 68.0) } else { (links.x, links.w) };
+        ui.text_semi(&ui.fit(&crate::tf!("ui.trainer.zeile", tr.name, tr.nat, crate::tf!("tb.seit", seit)), 15.0, tw), tx, y + 12.0, 15.0, Theme::text());
         let tags: Vec<&str> = tr.tags.iter().take(5).map(|x| crate::inhalt::t(&format!("tb.tag.{x}"))).filter(|s| !s.is_empty()).collect();
         let zeile = if tr.formation.len() == 11 { format!("{} · {}", tags.join(" · "), crate::tf!("ui.trainer.formation", crate::fl27::formation_name(&tr.formation), crate::fl27::formation_name(&tr.ausweich))) } else { tags.join(" · ") };
-        ui.text(&ui.fit(&zeile, 13.0, links.w), links.x, y + 32.0, 13.0, farbe_lesbar(farbe));
-        y = if tr.stil.is_empty() { y + 44.0 } else { ui.paragraph(&tr.stil, links.x, y + 52.0, 13.0, links.w, Theme::text2()) + 8.0 };
+        ui.text(&ui.fit(&zeile, 13.0, tw), tx, y + 32.0, 13.0, farbe_lesbar(farbe));
+        y = if tr.stil.is_empty() { y + 44.0 } else { ui.paragraph(&tr.stil, tx, y + 52.0, 13.0, tw, Theme::text2()) + 8.0 };
+        if foto { y = y.max(y0 + 66.0); }
     }
     if let Some(rd) = rd {
         y = ueberschrift(ui, crate::inhalt::t("ui.real.titel"), y);

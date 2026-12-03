@@ -14,20 +14,57 @@ pub const SPONSOR_ARTEN: [&str; 5] = [crate::id("trikot"), crate::id("ausruester
 pub fn sponsor_de_t() -> [&'static str; 5] { [crate::inhalt::t("mk.rolle.trikot"), crate::inhalt::t("mk.rolle.ausruester"), crate::inhalt::t("ui.wirtschaft.stadionname"), crate::inhalt::t("ui.sponsor.neben"), crate::inhalt::t("ui.sponsor.bande")] }
 /// Places of a sponsor kind in the pyramid.
 pub fn plaetze(art: u8) -> usize { crate::regeln::wert_oder("vereinswelt", &format!("sponsor.plaetze.{}", SPONSOR_ARTEN[art as usize])).and_then(|x| x.as_u64()).unwrap_or(1) as usize } // roh
-/// Brand names of a kind (vereinswelt.toml [sponsor.marken]); the big brands (`gross_<kind>`) only ask big clubs.
-fn marken(art: u8, gross: bool) -> Vec<String> {
-    let k = SPONSOR_ARTEN[art as usize];
-    let liste = |n: &str| crate::regeln::wert_oder("vereinswelt", &format!("sponsor.marken.{n}")).and_then(|x| x.as_array().cloned()).unwrap_or_default().iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<String>>(); // roh
-    let mut v = liste(k);
-    // a big club's boards go to national brands, not to the bakery round the corner
-    if gross { let g = liste(&format!("gross_{k}")); if g.len() >= 5 { return g; } v.extend(g); }
-    v
+/// A brand of the shared sponsor database (assets/regeln/sponsoren.toml; a mod pack replaces `sponsor` or adds `zusatz`).
+#[derive(Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct Marke { pub name: String, pub land: String, pub ligen: Vec<u8>, pub groesse: String, pub branche: String, pub arten: Vec<String>, pub budget: f64, pub beschreibung: String, pub logo: String }
+pub const GROESSEN: [&str; 5] = [crate::id("lokal"), crate::id("regional"), crate::id("national"), crate::id("international"), crate::id("global")];
+impl Marke { pub fn stufe(&self) -> usize { GROESSEN.iter().position(|g| *g == self.groesse).unwrap_or(0) } }
+/// All brands, read once (the rules never change while running).
+pub fn sponsor_db() -> &'static [Marke] {
+    static DB: std::sync::OnceLock<Vec<Marke>> = std::sync::OnceLock::new();
+    DB.get_or_init(|| [crate::id("sponsor"), crate::id("zusatz")].iter().flat_map(|k| marken_aus(crate::regeln::wert_oder("sponsoren", k))).collect())
 }
+/// The brands of one `[[sponsor]]` list (a broken entry is skipped, not the whole list).
+pub fn marken_aus(v: Option<&serde_json::Value>) -> Vec<Marke> { v.and_then(|x| x.as_array()).into_iter().flatten().filter_map(|x| serde_json::from_value::<Marke>(x.clone()).ok()).filter(|m| !m.name.is_empty()).collect() }
+/// The brand of a sponsor name (description, logo), if the database has it.
+pub fn marke(name: &str) -> Option<&'static Marke> { sponsor_db().iter().find(|m| m.name == name) }
+/// Brands that fit a club for a kind of place: the kind, the country (or any), the league level (or any) and the size
+/// (the club's size down to `spanne` sizes below; `locker`: any size up to one above the club, the fallback). The club's own country comes first; brands
+/// for any country join when they are big (international, global) or the country has too few.
+pub fn passende_marken<'a>(db: &'a [Marke], art: u8, land: &str, stufe: u8, groesse: usize, locker: bool, belegt: &dyn Fn(&str) -> bool) -> Vec<&'a Marke> {
+    let k = SPONSOR_ARTEN[art as usize];
+    let spanne = crate::mensch::arr("vereinswelt", "sponsor.spanne").get(art as usize).and_then(|x| x.as_u64()).unwrap_or(1) as usize; // roh
+    let passt = |m: &&Marke| m.arten.iter().any(|a| a == k) && (m.ligen.is_empty() || stufe == 0 || m.ligen.contains(&stufe)) && (if locker { m.stufe() <= groesse + 1 } else { m.stufe() <= groesse && m.stufe() + spanne >= groesse }) && !belegt(&m.name);
+    let heim: Vec<&Marke> = db.iter().filter(|m| !m.land.is_empty() && m.land == land).filter(passt).collect();
+    let welt = db.iter().filter(|m| m.land.is_empty() && (m.stufe() >= 3 || heim.len() < 3)).filter(passt);
+    heim.iter().copied().chain(welt).collect()
+}
+/// The bonus conditions of a contract (`Sponsor::bedingung`: kind, place): 0 the board's season goal (old contracts),
+/// 1 league place X or better, 2 cup quarter-final, 3 qualified for Europe, 4 avoid relegation, 5 the league title.
+pub const BEDINGUNGEN: [&str; 6] = [crate::id("ziel"), crate::id("platz"), crate::id("pokal"), crate::id("europa"), crate::id("klassenerhalt"), crate::id("titel")];
+/// The condition in words.
+pub fn bedingung_text(b: (u8, u8)) -> String { crate::tf!(&format!("ui.sponsor.bed.{}", BEDINGUNGEN[(b.0 as usize).min(5)]), b.1) } // roh
+/// Is the condition met? (rank 0 = not in the table: only the old season goal counts it as met, as before)
+pub fn bedingung_erfuellt(b: (u8, u8), rank: usize, goal: usize, teams: usize, ab: usize, pokal_vf: bool, europa: bool, meister: bool) -> bool {
+    match b.0 {
+        0 => rank <= goal,
+        1 => rank > 0 && rank <= b.1 as usize,
+        2 => pokal_vf,
+        3 => europa,
+        4 => rank > 0 && rank + ab <= teams,
+        _ => meister,
+    }
+}
+/// Where a contract's bonus goes (`Sponsor::ziel`): the club account, or also into the transfer, wage or infrastructure pot.
+pub fn ziel_t(z: u8) -> &'static str { crate::inhalt::t(&format!("ui.sponsor.ziel.{}", z.min(3))) } // roh
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Sponsor { pub art: u8, pub name: String, pub jahr: f64, pub bis: u32, pub bonus: f64, pub frist: u32, #[serde(default)] pub versucht: bool,
     /// The own proposal on the sliders (percent on the yearly sum, years, bonus in percent of the sum; years 0 = untouched) and the rounds lost.
-    #[serde(default)] pub wunsch: (i32, u32, i32), #[serde(default)] pub runde: u8 }
+    #[serde(default)] pub wunsch: (i32, u32, i32), #[serde(default)] pub runde: u8,
+    /// The bonus condition (kind, place; BEDINGUNGEN) and where the bonus goes (0 account, 1 transfers, 2 wages, 3 infrastructure).
+    #[serde(default)] pub bedingung: (u8, u8), #[serde(default)] pub ziel: u8 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
@@ -174,10 +211,36 @@ impl Career {
         let lz = arr("vereinswelt", "sponsor.laufzeiten");
         let jahre = lz[(z(crate::id("l")) * lz.len() as f64) as usize % lz.len()].as_u64().unwrap() as u32;
         let jahr = round_money(basis * (0.85 + 0.3 * z(crate::id("h"))));
-        // a brand not yet with the club (running contracts and open offers)
-        let liste: Vec<String> = marken(art, self.kraft() >= v("sponsor.gross_ab")).into_iter().filter(|n| !self.wi.vertraege.iter().chain(self.wi.angebote.iter()).any(|s| &s.name == n)).collect();
-        let name = if liste.is_empty() { crate::inhalt::t("ui.sponsor.regional").to_string() } else { liste[(z(crate::id("n")) * liste.len() as f64) as usize % liste.len()].clone() };
-        Sponsor { art, name, jahr, bis: self.world.season + jahre - 1, bonus: round_money(jahr * v("sponsor.bonus_anteil")), frist: self.abs() + v("sponsor.frist_tage") as u32, versucht: false, wunsch: (0, 0, 0), runde: 0 }
+        // a brand of the database that fits the club and is not yet with it (running contracts and open offers);
+        // nothing fits the size: any smaller one; nothing at all: a regional partner without a name
+        let lg = &self.world.leagues[self.league()];
+        let land = crate::nationen::schluessel(&lg.land);
+        let belegt = |n: &str| self.wi.vertraege.iter().chain(self.wi.angebote.iter()).any(|s| s.name == n);
+        let db = sponsor_db();
+        let mut liste = passende_marken(db, art, land, lg.stufe, self.vereinsgroesse(), false, &belegt);
+        if liste.is_empty() { liste = passende_marken(db, art, land, lg.stufe, self.vereinsgroesse(), true, &belegt); }
+        let marke = (!liste.is_empty()).then(|| liste[(z(crate::id("n")) * liste.len() as f64) as usize % liste.len()]);
+        let name = marke.map_or_else(|| crate::inhalt::t("ui.sponsor.regional").to_string(), |m| m.name.clone());
+        // the brand pays at most its budget
+        let jahr = marke.filter(|m| m.budget > 0.0).map_or(jahr, |m| jahr.min(round_money(m.budget)));
+        let bedingung = self.sponsor_bedingung(z(crate::id("b")));
+        let anteil = v(&format!("sponsor.bedingung.{}", if bedingung.0 == 1 && (bedingung.1 as usize) < self.club().goal_pos { crate::id("platz_schwer") } else { BEDINGUNGEN[bedingung.0 as usize] })); // roh
+        Sponsor { art, name, jahr, bis: self.world.season + jahre - 1, bonus: round_money(jahr * anteil), frist: self.abs() + v("sponsor.frist_tage") as u32, versucht: false, wunsch: (0, 0, 0), runde: 0, bedingung, ziel: 0 }
+    }
+    /// The club's size for the sponsor database (0 local … 4 global) from its economic power.
+    pub fn vereinsgroesse(&self) -> usize { let k = self.kraft(); arr("vereinswelt", "sponsor.groesse_ab").iter().filter(|g| g.as_f64().is_some_and(|g| k >= g)).count().clamp(1, 5) - 1 }
+    /// A bonus condition that fits the club (roll `z` 0…1): the board's place or two better, the cup, Europe for the
+    /// upper half, avoiding relegation for the small, the title only for the strong.
+    fn sponsor_bedingung(&self, z: f64) -> (u8, u8) {
+        let lg = &self.world.leagues[self.league()];
+        let (ziel, n, ab) = (self.club().goal_pos.max(1), lg.teams.len(), lg.ab as usize);
+        let mut b: Vec<(u8, u8)> = vec![(0, 0), (1, ziel.min(255) as u8)];
+        if ziel > 2 { b.push((1, (ziel - 2) as u8)); }
+        if lg.pokal.is_some() || self.world.cups.iter().any(|c| c.kind == 0 && c.teams.contains(&self.own)) { b.push((2, 0)); }
+        if ziel <= v("sponsor.europa_bis_ziel") as usize && lg.stufe <= 1 { b.push((3, 0)); }
+        if ziel + ab + v("sponsor.klassenerhalt_abstand") as usize > n { b.push((4, 0)); }
+        if ziel == 1 || self.vereinsgroesse() >= 4 { b.push((5, 0)); }
+        b[(z * b.len() as f64) as usize % b.len()]
     }
     pub fn kapazitaet(&self) -> f64 { (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * self.kraft()) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (self.wi.stufen[0].max(1) as f64 - 1.0)) * self.neubau_faktor() }
     pub fn fanbasis(&self) -> f64 { v("verein.fanbasis") + v("verein.fanbasis_je_ruf") * self.kraft() }
@@ -279,13 +342,33 @@ impl Career {
         }
         tv + sp + m + beitrag - mk - vb - b
     }
-    /// Season end: contracts that ran out end; reaching the season goal pays the bonuses.
-    pub fn sponsoren_saisonende(&mut self, ziel_erreicht: bool) {
+    /// Season end: each contract's bonus is paid when its condition is met (into the account, and the chosen pot);
+    /// one message lists what was met and missed; contracts that ran out end. Returns the bonus for the transfer pot
+    /// (the season start sets that pot anew, so the caller adds it afterwards).
+    pub fn sponsoren_saisonende(&mut self, rank: usize, goal: usize) -> f64 {
         let season = self.world.season;
-        if ziel_erreicht { let b: f64 = self.wi.vertraege.iter().map(|s| s.bonus).sum(); if b > 0.0 { self.book(crate::inhalt::t("ui.wirtschaft.sponsoren_bonus"), b); } }
+        let l = self.league();
+        let (teams, ab) = (self.world.leagues[l].teams.len(), self.world.leagues[l].ab as usize);
+        let braucht = |k: u8| self.wi.vertraege.iter().any(|s| s.bedingung.0 == k && s.bonus > 0.0);
+        let own = self.own;
+        let pokal_vf = braucht(2) && self.world.cups.iter().filter(|c| c.kind == 0 && c.teams.contains(&own)).any(|c| c.winner == Some(own) || c.fx.iter().any(|x| x.leg == 0 && (x.f.h == own || x.f.a == own) && c.fx.iter().filter(|y| y.stage == x.stage && y.leg == 0).count() <= 4));
+        let europa = braucht(3) && self.world.euro_qualify().iter().any(|v| v.contains(&own));
+        let meister = braucht(5) && self.world.meister(l) == Some(own);
+        let (mut summe, mut transfer, mut zeilen) = (0.0, 0.0, vec![]);
+        for s in self.wi.vertraege.clone() {
+            if s.bonus <= 0.0 { continue; }
+            if bedingung_erfuellt(s.bedingung, rank, goal, teams, ab, pokal_vf, europa, meister) {
+                summe += s.bonus;
+                match s.ziel { 1 => transfer += s.bonus, 2 => self.gehalt_plus += s.bonus, 3 => self.infra_topf = Some(self.infra() + s.bonus), _ => {} }
+                zeilen.push(crate::tf!("ui.sponsor.bilanz.ja", s.name, bedingung_text(s.bedingung), money(s.bonus), ziel_t(s.ziel)));
+            } else { zeilen.push(crate::tf!("ui.sponsor.bilanz.nein", s.name, bedingung_text(s.bedingung), money(s.bonus))); }
+        }
+        if summe > 0.0 { self.book(crate::inhalt::t("ui.wirtschaft.sponsoren_bonus"), summe); }
+        if !zeilen.is_empty() { self.msg(3, crate::inhalt::t("ui.wirtschaft.marketing"), crate::inhalt::t("ui.sponsor.bilanz.titel"), &zeilen.join(crate::id("\n")), Action::None); }
         let aus: Vec<String> = self.wi.vertraege.iter().filter(|s| s.bis <= season).map(|s| format!("{} ({})", s.name, sponsor_de_t()[s.art as usize])).collect();
         self.wi.vertraege.retain(|s| s.bis > season);
         if !aus.is_empty() { self.msg(3, crate::inhalt::t("ui.wirtschaft.marketing"), crate::inhalt::t("ui.wirtschaft.sponsorenvertraege_laufen_aus"), &crate::tf!("ui.wirtschaft.ausgelaufen_neue_angebote_kommen_in", aus.join(", ")), Action::None); }
+        transfer
     }
     pub fn sponsor_annehmen(&mut self, i: usize) -> Result<(), String> {
         let Some(o) = self.wi.angebote.get(i).cloned() else { return Err(crate::inhalt::t("ui.wirtschaft.das_angebot_gibt_es_nicht").into()) };
@@ -296,6 +379,11 @@ impl Career {
         let voll = self.wi.vertraege.iter().filter(|s| s.art == o.art && s.bis > season).count() + 1 >= plaetze(o.art);
         if voll { self.wi.angebote.retain(|x| x.art != o.art); } else { self.wi.angebote.retain(|x| x.name != o.name); }
         self.grund(crate::inhalt::t("ui.wirtschaft.marketing"), crate::inhalt::t("vg.rolle.sponsor"), 0.0, &crate::tf!("ui.wirtschaft.im_jahr_bis", o.name, money(o.jahr), crate::date::season_label(o.bis)));
+        // a new name on the shirt (main sponsor, sleeves): the Kit Studio can put it on the kit
+        if o.art == 0 || o.art == 3 {
+            self.msg(3, crate::inhalt::t("ui.wirtschaft.marketing"), &crate::tf!("ui.sponsor.kit.titel", o.name.clone()), &crate::tf!("ui.sponsor.kit.text", o.name.clone(), sponsor_de_t()[o.art as usize]), Action::None);
+            if let Some(m) = self.inbox.first_mut() { m.karte = crate::id("kit_sponsor").into(); }
+        }
         self.wi.vertraege.push(o);
         Ok(())
     }
@@ -402,5 +490,102 @@ mod tests {
         assert_eq!(c.wi.stufen[2], s + 1, "finished after five months");
         // the same month gives the same offers
         assert_eq!(c.sponsor_angebot(0, 0, 3).jahr, c.sponsor_angebot(0, 0, 3).jahr);
+    }
+    /// The sponsor database: brands by country and size, any-country brands as fallback, no real brands built in.
+    #[test]
+    fn sponsor_db_nach_land_und_groesse() {
+        // the built-in file itself (an installed pack may lay its own list over sponsor_db())
+        let eingebaut = serde_json::to_value(toml::from_str::<toml::Value>(include_str!("../assets/regeln/sponsoren.toml")).unwrap()).unwrap();
+        let db = &marken_aus(eingebaut.get("sponsor"))[..];
+        assert!(db.len() > 100);
+        for land in ["England", "Deutschland", "Spanien", "Italien", "Frankreich", "Niederlande", "Portugal", "Schottland", "Türkei", "Belgien"] {
+            for g in 0..3 { assert!(passende_marken(db, 4, land, 1, g, false, &|_| false).iter().any(|m| m.land == land), "{land} {g}: no local board brand"); }
+        }
+        let frei = |_: &str| false;
+        // a small German club: German local brands; no global one
+        let klein = passende_marken(db, 0, "Deutschland", 3, 0, false, &frei);
+        assert!(!klein.is_empty() && klein.iter().all(|m| m.stufe() <= 1 && (m.land == "Deutschland" || m.land.is_empty())));
+        // a global club: global brands on the shirt
+        assert!(passende_marken(db, 0, "Spanien", 1, 4, false, &frei).iter().any(|m| m.groesse == "global"));
+        // a country without own brands: the any-country ones
+        let fremd = passende_marken(db, 0, "Island", 1, 1, false, &frei);
+        assert!(!fremd.is_empty() && fremd.iter().all(|m| m.land.is_empty()));
+        // taken names are not offered again
+        let alle: Vec<String> = passende_marken(db, 4, "England", 1, 0, false, &frei).iter().map(|m| m.name.clone()).collect();
+        assert!(passende_marken(db, 4, "England", 1, 0, false, &|n| alle.iter().any(|x| x == n)).iter().all(|m| !alle.contains(&m.name)));
+        for echt in ["Emirates", "Telekom", "Nike", "adidas", "PUMA", "Allianz", "Heineken", "REWE"] { assert!(!db.iter().any(|m| m.name == echt), "{echt}"); }
+    }
+    /// The offered sum never passes the brand's budget.
+    #[test]
+    fn sponsor_budget_deckel() {
+        let w = crate::world::testwelt(7);
+        let l = w.clubs[0].league;
+        let mut t = w.leagues[l].teams.clone();
+        t.sort_by(|a, b| crate::mensch::kaderstaerke(&w, *b).partial_cmp(&crate::mensch::kaderstaerke(&w, *a)).unwrap());
+        let mut c = Career::new(w, t[0], "Test");
+        c.wirtschaft_an();
+        c.wi.massstab = 50.0; // money far above any brand's budget
+        for art in 0..5u8 { for i in 0..4 {
+            let o = c.sponsor_angebot(art, i, 77);
+            if let Some(m) = marke(&o.name) { assert!(o.jahr <= m.budget + 1.0, "{} {} > {}", o.name, o.jahr, m.budget); }
+            assert!(o.bonus > 0.0 && (o.bedingung.0 as usize) < BEDINGUNGEN.len());
+        } }
+    }
+    /// Each condition on its own; a harder one carries a bigger bonus.
+    #[test]
+    fn sponsor_bedingungen() {
+        let e = |b: (u8, u8), rank: usize| bedingung_erfuellt(b, rank, 6, 18, 3, false, false, false);
+        assert!(e((0, 0), 6) && !e((0, 0), 7), "the board's goal, as before");
+        assert!(e((1, 4), 4) && !e((1, 4), 5) && !e((1, 4), 0));
+        assert!(e((4, 0), 15) && !e((4, 0), 16), "18 clubs, 3 go down");
+        assert!(!e((2, 0), 1) && bedingung_erfuellt((2, 0), 9, 6, 18, 3, true, false, false));
+        assert!(!e((3, 0), 1) && bedingung_erfuellt((3, 0), 9, 6, 18, 3, false, true, false));
+        assert!(!e((5, 0), 1) && bedingung_erfuellt((5, 0), 2, 6, 18, 3, false, false, true));
+        let a = |k: &str| v(&format!("sponsor.bedingung.{k}"));
+        assert!(a("titel") >= 1.0 && a("platz_schwer") > a("platz") && a("platz") >= a("ziel") && a("europa") > a("platz"));
+    }
+    /// Season end: every contract on its own, the bonus into the chosen pot, one message with met and missed.
+    #[test]
+    fn sponsoren_saisonende_je_vertrag() {
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        c.wirtschaft_an();
+        c.wi.vertraege.clear();
+        let s = |name: &str, bedingung: (u8, u8), ziel: u8, bis: u32| Sponsor { art: 3, name: name.into(), jahr: 1e6, bis, bonus: 100_000.0, frist: 0, versucht: false, wunsch: (0, 0, 0), runde: 0, bedingung, ziel };
+        let season = c.world.season;
+        c.wi.vertraege = vec![s("A", (1, 5), 2, season + 1), s("B", (1, 2), 0, season), s("C", (0, 0), 3, season + 1)];
+        let (geld, gehalt, infra) = (c.club().balance, c.gehalt_plus, c.infra());
+        let transfer = c.sponsoren_saisonende(4, 6);
+        assert_eq!(transfer, 0.0);
+        assert!((c.club().balance - geld - 200_000.0).abs() < 1.0, "A and C met, B missed");
+        assert!((c.gehalt_plus - gehalt - 100_000.0).abs() < 1.0 && (c.infra() - infra - 100_000.0).abs() < 1.0);
+        let m = c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.sponsor.bilanz.titel")).expect("message");
+        assert_eq!(m.body.lines().count(), 3);
+        assert!(c.wi.vertraege.iter().all(|x| x.name != "B"), "B ran out");
+        c.wi.vertraege[0].ziel = 1;
+        assert_eq!(c.sponsoren_saisonende(5, 6), 100_000.0);
+    }
+    /// Saves from before the conditions: the contract keeps the board's goal and pays into the account.
+    #[test]
+    fn alter_sponsor_laedt() {
+        let s: Sponsor = serde_json::from_str(r#"{"art":0,"name":"X","jahr":1000000.0,"bis":3,"bonus":150000.0,"frist":10}"#).unwrap();
+        assert_eq!((s.bedingung, s.ziel), ((0, 0), 0));
+    }
+    /// The real-sponsor pack of the mods repo (CALCIOM_MODS, else ../mods) reads in this format, every entry; skipped
+    /// without the repo.
+    #[test]
+    fn echte_sponsoren_paket_laedt() {
+        let wurzel = std::env::var("CALCIOM_MODS").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../mods").into());
+        let ordner = format!("{wurzel}/pakete/echte-sponsoren");
+        let Ok(text) = std::fs::read_to_string(format!("{ordner}/regeln/sponsoren.toml")) else { eprintln!("no pack in {ordner}: skipped"); return };
+        let manifest: toml::Value = toml::from_str(&std::fs::read_to_string(format!("{ordner}/calciom-paket.toml")).unwrap()).unwrap();
+        assert_eq!(manifest["paket"]["id"].as_str(), Some("echte-sponsoren"));
+        let v = serde_json::to_value(toml::from_str::<toml::Value>(&text).unwrap()).unwrap();
+        let m = marken_aus(v.get("sponsor"));
+        assert!(m.len() >= 150 && m.len() == v["sponsor"].as_array().unwrap().len(), "every entry reads");
+        assert!(m.iter().all(|x| GROESSEN.contains(&x.groesse.as_str()) && x.budget > 0.0 && !x.arten.is_empty() && x.arten.iter().all(|a| SPONSOR_ARTEN.contains(&a.as_str()))));
+        for land in ["England", "Deutschland", "Spanien", "Italien", "Frankreich", "Niederlande", "Portugal", "Schottland", "Türkei", "Belgien"] {
+            assert!(passende_marken(&m, 0, land, 1, 3, false, &|_| false).iter().any(|x| x.land == land), "{land}: no shirt sponsor");
+        }
     }
 }

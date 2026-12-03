@@ -321,10 +321,10 @@ impl Career {
             let mut hinten = false;
             for e in &b.ev { let fuer = match e.kind { 0 => e.side == wir, 1 => e.side != wir, _ => continue }; stand += if fuer { 1 } else { -1 }; hinten |= stand < 0; }
             d.comeback = hinten && gf > ga;
-            d.gegner_spieler = b.noten.iter().filter(|x| self.world.players.get(x.0).is_some_and(|pl| pl.team == geg as i32)).max_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal)).filter(|x| x.1 >= 7.5).map(|x| x.0);
+            d.gegner_spieler = b.noten.iter().filter(|x| self.world.players.get(x.0).is_some_and(|pl| pl.team == geg as i32)).max_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal)).filter(|x| x.1 >= 7.75).map(|x| x.0);
             d.zuletzt_bank = !gespielt(b) || eingewechselt(b);
             d.rot_zuletzt = b.ev.iter().any(|e| e.kind == 3 && e.pid == p);
-            d.patzer = !eingewechselt(b) && b.noten.iter().any(|x| x.0 == p && x.1 < 5.5);
+            d.patzer = !eingewechselt(b) && b.noten.iter().any(|x| x.0 == p && x.1 < 5.75);
             d.letzter_gegner = Some(if b.h == own { b.a } else { b.h });
         }
         // starts in a row without a goal

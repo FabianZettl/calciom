@@ -195,11 +195,11 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     rrect(rx, hr.y + 10.0, 54.0, 24.0, 6.0, Theme::teil(&pl.pos));
     ui.text_center(pos_de(&pl.pos), rx + 27.0, hr.y + 28.0, 15.0, hex(0xffffff));
     ui.text_semi(&crate::tf!("liga.nummer", pl.no), rx + 66.0, hr.y + 28.0, 16.0, fg);
-    let clubname = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -1 { crate::inhalt::t("ui.wort.vereinslos").into() } else { crate::inhalt::t("ui.pages.karriereende").into() };
+    let clubname = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -1 { crate::inhalt::t("ui.wort.vereinslos").into() } else { c.ruhestand_kurz(p) };
     if pl.team >= 0 { let cl = &c.world.clubs[pl.team as usize]; ui.club_crest(rx + 150.0, hr.y + 22.0, 13.0, cl.id, hex(cl.c1), &cl.short); }
     let cn = ui.fit(&clubname, 16.0, 200.0);
     ui.text_semi(&cn, rx + 170.0, hr.y + 28.0, 16.0, fg);
-    ui.text_right(&tx("spp.vertrag_bis").replace("%1", &(date::START_YEAR as u32 + pl.contract_end + 1).to_string()), hr.x + hr.w - 16.0, hr.y + 28.0, 16.0, fg);
+    if pl.team != -2 { ui.text_right(&tx("spp.vertrag_bis").replace("%1", &(date::START_YEAR as u32 + pl.contract_end + 1).to_string()), hr.x + hr.w - 16.0, hr.y + 28.0, 16.0, fg); }
     // buttons (own: club, watch, talk, transfer list; foreign: club, watch, scout, offer)
     // a foreign player has four buttons a row (sounding out: ask, talk, interest)
     let spalten = if pl.team >= 0 && pl.team != c.own as i32 { 4 } else { 3 };
@@ -210,7 +210,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if ui.button(bt(1), tx(if gemerkt { "spp.k.beobachtet" } else { "spp.k.beobachten" }), gemerkt) { if gemerkt { c.merkliste.retain(|&x| x != p); } else { c.merkliste.push(p); v.toast(crate::inhalt::t("ui.seiten.auf_die_merkliste_gesetzt"), true); } }
     if own {
         if ui.button(bt(2), tx("spp.k.gespraech"), false) {
-            let thema = if pl.last.last().map_or(false, |&r| r >= 7.5) { crate::id("lob") } else if pl.last.last().map_or(false, |&r| r < 5.5) { crate::id("kritik") } else if pl.benched >= 3 { crate::id("spielzeit") } else if c.monate_rest(p) <= 8.0 { crate::id("zukunft") } else if pl.form < 0.0 { crate::id("form") } else { crate::id("rolle") };
+            let thema = if pl.last.last().map_or(false, |&r| r >= 7.75) { crate::id("lob") } else if pl.last.last().map_or(false, |&r| r < 5.75) { crate::id("kritik") } else if pl.benched >= 3 { crate::id("spielzeit") } else if c.monate_rest(p) <= 8.0 { crate::id("zukunft") } else if pl.form < 0.0 { crate::id("form") } else { crate::id("rolle") };
             let n = c.inbox.len();
             c.anliegen(p, thema, true);
             if c.inbox.len() > n { v.sel_msg = Some(c.inbox[0].id); v.go(Page::Posteingang); return; } else { v.toast(crate::inhalt::t("ui.seiten.ihr_habt_ueber_dieses_thema"), false); }
@@ -252,17 +252,29 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if let Some(r) = r { match r { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) } }
             if let Some(st) = c.sond_status(p) { ui.text_passend(&st, bt(7).x, bt(7).y + 20.0, 13.0, bt(7).w, 1, fg); }
         }
+    } else {
+        // after the career (ruhestand.rs): last club and what he does today; in the first seasons a comeback for a lot of money
+        let breit = bt(5).x + bt(5).w - bt(3).x;
+        ui.text_passend(&c.ruhestand_zeile(p), bt(3).x + 4.0, bt(3).y + 20.0, 14.0, breit - 8.0, 1, fg);
+        match c.comeback_grund(p) {
+            None => {
+                let (handgeld, _) = c.comeback_preis(p);
+                if ui.button(bt(2), &crate::tf!("ru.cb.knopf", money(handgeld)), false) { match c.comeback(p) { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) } }
+            }
+            Some(g) => { if c.saisons_weg(p).is_some_and(|w| w <= crate::regeln::f("ruhestand", "comeback.bis_saisons") as u32 + 1) { ui.text_passend(&g, bt(2).x + 4.0, bt(2).y + 20.0, 13.0, bt(2).w - 8.0, 1, fg); } }
+        }
     }
 
     // ---- boxes: strength, playing style, squad status, market value, wage
     let (lo, hi) = c.ovr_range(p);
     let stil = if pl.attrs.len() == 25 && (own || sicht >= 3) { tx_liste("spp.stil").get(pl.style as usize).copied().unwrap_or(unbek).to_string() } else { unbek.to_string() };
-    let spanne = |x: f64| if own || sicht >= 5 { money(x) } else { format!("{} – {}", money(x * 0.9), money(x * 1.15)) };
+    // a former player has neither market value nor wage (ruhestand.rs)
+    let spanne = |x: f64| if pl.team == -2 { "–".to_string() } else if own || sicht >= 5 { money(x) } else { format!("{} – {}", money(x * 0.9), money(x * 1.15)) };
     // own players: the form bonus next to the strength (works in the match, not for good)
     let z = if own { crate::world::form_zuschlag(&pl) } else { 0.0 };
     let staerke = if hi - lo <= 1.0 { format!("{:.0}", pl.ovr) } else { format!("{lo:.0}–{hi:.0}") };
     let kaesten = [(tx("spp.staerke"), if z != 0.0 { crate::tf!("ui.wellen.mit_zuschlag", format!("{:.0}", pl.ovr + z), staerke) } else { staerke }), (tx("spp.spielstil"), stil), (tx("spp.kaderstatus"), kaderstatus(c, p)),
-        (tx("spp.marktwert"), spanne(pl.value)), (tx("spp.gehalt"), tx("spp.pro_jahr").replace("%1", &spanne(pl.wage)))];
+        (tx("spp.marktwert"), spanne(pl.value)), (tx("spp.gehalt"), if pl.team == -2 { "–".to_string() } else { tx("spp.pro_jahr").replace("%1", &spanne(pl.wage)) })];
     let kw = (cbreite() - 4.0 * 10.0) / 5.0;
     for (i, (t, w)) in kaesten.iter().enumerate() {
         let r = Rect::new(x0() + 4.0 + i as f32 * (kw + 10.0), seite_oben() + 154.0, kw, 54.0);

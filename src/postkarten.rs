@@ -360,7 +360,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                 Action::Wahl { art, .. } if art.starts_with("wv:sponsor|") => {
                     let name = art.trim_start_matches("wv:sponsor|");
                     if let Some(o) = c.wi.angebote.iter().find(|o| o.name == name).or_else(|| c.wi.vertraege.iter().find(|o| o.name == name)) {
-                        v.push(B::Zeitung { name: name.to_string(), schlagzeile: crate::wirtschaft::sponsor_de_t()[o.art as usize].to_string(), text: String::new() });
+                        v.push(B::Zeitung { name: name.to_string(), schlagzeile: crate::wirtschaft::sponsor_de_t()[o.art as usize].to_string(), text: crate::wirtschaft::marke(name).map(|m| m.beschreibung.clone()).unwrap_or_default() });
                         let jahre = o.bis + 1 - c.world.season.min(o.bis);
                         v.push(B::Reihe(vec![B::Zahl { titel: t("pro_jahr"), wert: money(o.jahr) }, B::Zahl { titel: t("laufzeit"), wert: crate::tf!("ui.post.jahre", jahre) }, B::Zahl { titel: t("bonus"), wert: money(o.bonus) }, B::Zahl { titel: t("gesamt"), wert: money(o.jahr * jahre as f64) }]));
                         let belegt = c.wi.vertraege.iter().filter(|s| s.art == o.art && s.bis > c.world.season).count();
@@ -1004,6 +1004,10 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         _ if art == Art::Angebot && m.spieler.len() == 1 && c.negs.iter().any(|n| n.pid == m.spieler[0]) => {
             if ui.button_gold(Rect::new(haupt.x, by, 220.0, 38.0), crate::inhalt::t("ui.post.zum_gespraech")) { if let Some(k) = c.negs.iter().rposition(|n| n.pid == m.spieler[0]) { v.modal = Modal::Neg(k); } }
         }
+        // a new name on the shirt: straight to the Kit Studio
+        _ if m.karte == "kit_sponsor" => {
+            if ui.button(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.sponsor.kit.knopf"), false) { v.go(Page::Kits); }
+        }
         _ if art == Art::Gegner => {
             if ui.button(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.post.zur_vorbereitung"), false) { v.go(Page::Vorbereitung); }
         }
@@ -1048,6 +1052,7 @@ fn meldung_zeile(ui: &mut Ui, c: &Career, r: Rect, m: &Msg, sel: bool) {
     art_symbol(art, r.x + 22.0, r.y + 22.0, 7.5, hex(0xffffff));
     let bild_x = r.x + 56.0;
     if let Some(p) = beteiligte(c, m).first() { ui.player_photo(bild_x, r.y + r.h / 2.0, 16.0, c.world.players[*p].id, &c.world.players[*p].name); }
+    else if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(bild_x, r.y + r.h / 2.0, 16.0, id)) {}
     else if let Some(&k) = vereine_von(c, m).first() { let (c1, _) = club_color(c, k); ui.club_crest(bild_x, r.y + r.h / 2.0, 15.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
     else { ui.avatar(bild_x, r.y + r.h / 2.0, 15.0, &sprecher(c, &m.from)); }
     let tx = r.x + 80.0;

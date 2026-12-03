@@ -134,7 +134,7 @@ impl Career {
             let pl = &self.world.players[p];
             if pl.youth > 0 || !pl.ps.an { continue; }
             let anteil = if pl.ps.einsatz.is_empty() { 0.0 } else { pl.ps.einsatz.iter().sum::<f32>() / pl.ps.einsatz.len() as f32 };
-            let note = if pl.last.is_empty() { 6.5 } else { pl.last.iter().sum::<f32>() / pl.last.len() as f32 };
+            let note = if pl.last.is_empty() { 6.75 } else { pl.last.iter().sum::<f32>() / pl.last.len() as f32 };
             let n = pl.name.clone();
             if (note >= r("form.gut_note") || pl.form >= r("form.gut_form")) && anteil < r("form.wenig_anteil") && pl.inj == 0 { raete.push((crate::id("bringen").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.ist_in_form_spielt_aber", zufall_v("ui.vorgang.ist_in_form_spielt_aber", abs, p)), n), false)); }
             else if (note <= r("form.schwach_note") || pl.form <= r("form.tief_form")) && anteil >= r("form.stamm_anteil") && !pl.last.is_empty() { raete.push((crate::id("rausnehmen").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.steckt_im_formtief_setz_ihn", zufall_v("ui.vorgang.steckt_im_formtief_setz_ihn", abs, p)), n), false)); }

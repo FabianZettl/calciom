@@ -177,13 +177,13 @@ Old PES M versions show the update notice too: the old repository link forwards 
 | Log file | `%APPDATA%\calciom\calciom.log` | `~/.local/share/calciom/calciom.log` |
 | Chosen game folder | `%APPDATA%\calciom\spielordner.txt` | `~/.local/share/calciom/spielordner.txt` |
 | SoFIFA exports | `%APPDATA%\calciom\sofifa\` | `~/.local/share/calciom/sofifa/` |
-| Careers (saves, career database, world backup) | see note below *(untested)* | `~/.local/share/calciom/karrieren/` |
+| Careers (saves, career database, world backup) | `%APPDATA%\calciom\karrieren\` *(untested)* | `~/.local/share/calciom/karrieren/` |
 | Career in the game | `<game folder>\SiderAddons\livecpk\CalcioM<Club><Number>` (old careers: `PESM…`) | same, inside the Wine prefix |
 | Match settings for FL27 | `<game folder>\SiderAddons\flw\` | same |
 
 Inside `karrieren` each career has a save file `<name>.json` and a folder `<name>` with the career database (`pesdb`) and the world backup (`original`). Older saves go to `karrieren/sicherungen/`, deleted careers to `karrieren/papierkorb/`.
 
-> **Windows careers folder (untested):** CalcioM builds this path from the `HOME` variable, which Windows usually does not set. Then the careers end up in `.local\share\calciom\karrieren` inside the folder CalcioM was started from (usually next to `calciom.exe`). Look there first if you need your saves.
+> **Windows careers folder (untested):** up to 1.0.1 CalcioM put the careers into `.local\share\calciom\karrieren` inside the folder it was started from (usually next to `calciom.exe`), so a new version unpacked into its own folder found none. From 1.0.2 on they live in `%APPDATA%\calciom\karrieren`. At the first start CalcioM looks for the old folder next to `calciom.exe` and in the folders beside it (for example `calciom-v1.0.1-windows-x86_64`) and moves the one with the newest save there. If it is on another drive, it stays where it is and CalcioM keeps using it.
 
 `%APPDATA%` is usually `C:\Users\<you>\AppData\Roaming`. Type `%APPDATA%\calciom` into the Explorer address bar to open it.
 

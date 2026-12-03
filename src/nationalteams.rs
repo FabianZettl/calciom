@@ -238,7 +238,7 @@ impl World {
         let pl = &self.players[p];
         let rang = pool.iter().filter(|&&q| self.players[q].ovr > pl.ovr).count() as f32;
         let staerke = 100.0 * (1.0 - rang / pool.len().max(1) as f32);
-        let form = if pl.last.is_empty() { 50.0 } else { ((pl.last.iter().sum::<f32>() / pl.last.len() as f32 - 6.0) / 2.0 * 100.0).clamp(0.0, 100.0) };
+        let form = if pl.last.is_empty() { 50.0 } else { ((pl.last.iter().sum::<f32>() / pl.last.len() as f32 - 6.25) / 2.0 * 100.0).clamp(0.0, 100.0) };
         let spiele = self.leagues.get(self.clubs[pl.team as usize].league).map_or(0, |l| l.fixtures.iter().filter(|f| f.hg >= 0 && (f.h == pl.team as usize || f.a == pl.team as usize)).count());
         let spielzeit = if spiele < 3 { 50.0 } else { (pl.apps as f32 / spiele as f32 * 100.0).min(100.0) };
         let treue = team.map_or(0.0, |t| {

@@ -108,6 +108,17 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::create_dir_all(save_dir());
         let _ = std::fs::write(skala_file(), format!("{}", stufen[k]));
     }
+    // the text size (jibibi 03.12.): only the letters grow, also where the interface size stops (Steam Deck)
+    ui.text_semi(crate::inhalt::t("ui.textgroesse.titel"), r.x + 640.0, r.y + 384.0, 17.0, Theme::text());
+    let stufen = [1.0f32, 1.15, 1.3];
+    let namen: Vec<String> = stufen.iter().map(|s| format!("{:.0} %", s * 100.0)).collect();
+    let nr: Vec<&str> = namen.iter().map(|s| s.as_str()).collect();
+    let jetzt = stufen.iter().position(|s| (s - crate::ui::text_groesse()).abs() < 0.01).unwrap_or(0);
+    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 402.0, 330.0, 38.0), &nr, jetzt) {
+        crate::ui::text_groesse_setzen(stufen[k]);
+        let _ = std::fs::create_dir_all(save_dir());
+        let _ = std::fs::write(textgroesse_file(), format!("{}", stufen[k]));
+    }
         }
         2 => {
             ui.card_titled(r, t("ui.einst.reiter.klang"), Theme::akzent());
@@ -232,7 +243,10 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             // groups with a master switch (Fabian 2.12.): An/Aus switches the whole group, Teils only shows a mix
             let mut y = r.y + 100.0;
             for (g, (name, fs)) in crate::game::FEATURE_GRUPPEN.iter().enumerate() {
-                let n = fs.iter().filter(|f| c.feature(f)).count();
+                // an opt-in feature (sandbox) stays out of the group switch: switched on only on its own
+                let fs: Vec<&str> = fs.iter().copied().filter(|f| !crate::game::OPT_IN.contains(f)).chain(fs.iter().copied().filter(|f| crate::game::OPT_IN.contains(f))).collect();
+                let gs: Vec<&str> = fs.iter().copied().filter(|f| !crate::game::OPT_IN.contains(f)).collect();
+                let n = gs.iter().filter(|f| c.feature(f)).count();
                 let offen = v.features_offen & (1 << g) != 0;
                 let kopf = Rect::new(r.x + 16.0, y, r.w - 32.0, 44.0);
                 rrect(kopf.x, kopf.y, kopf.w, kopf.h, 8.0, if ui.hover(kopf) { Theme::erhoehung() } else { Theme::flaeche() });
@@ -240,12 +254,11 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 if offen { draw_triangle(vec2(ax - 6.0, ay - 3.0), vec2(ax + 6.0, ay - 3.0), vec2(ax, ay + 4.0), Theme::text2()); }
                 else { draw_triangle(vec2(ax - 3.0, ay - 6.0), vec2(ax - 3.0, ay + 6.0), vec2(ax + 4.0, ay), Theme::text2()); }
                 ui.text_semi(t(&format!("ui.features.gruppe.{name}")), kopf.x + 36.0, kopf.y + 28.0, 17.0, Theme::text());
-                ui.text(&crate::tf!("ui.features.zaehler", n, fs.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
-                let stand = if n == fs.len() { 0 } else if n == 0 { 2 } else { 1 };
+                ui.text(&crate::tf!("ui.features.zaehler", n, gs.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
+                let stand = if n == gs.len() { 0 } else if n == 0 { 2 } else { 1 };
                 if let Some(k) = ui.segment(Rect::new(kopf.x + kopf.w - 300.0, kopf.y + 5.0, 290.0, 34.0), &[t("ui.features.an"), t("ui.features.teils"), t("ui.features.aus")], stand) {
                     if k != 1 {
-                        c.aus.retain(|a| !fs.contains(&a.as_str()));
-                        if k == 2 { c.aus.extend(fs.iter().map(|f| f.to_string())); }
+                        for f in &gs { c.set_feature(f, k == 0); }
                         c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
                     }
                 }
@@ -255,11 +268,14 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 for f in fs.iter() {
                     let an = c.feature(f);
                     if let Some(k) = ui.segment(Rect::new(r.x + 40.0, y, 180.0, 34.0), &[t("ui.features.an"), t("ui.features.aus")], (!an) as usize) {
-                        if (k == 0) != an { if an { c.aus.push(f.to_string()); } else { c.aus.retain(|a| a != f); } }
+                        if (k == 0) != an { c.set_feature(f, k == 0); }
                         c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
                     }
                     ui.text_semi(t(&format!("ui.features.{f}")), r.x + 236.0, y + 14.0, 16.0, Theme::text());
-                    ui.text(t(&format!("ui.features.{f}.info")), r.x + 236.0, y + 32.0, 12.0, Theme::text2());
+                    // Mac/CrossOver: following the match makes FL27 stutter there, so the switch recommends off (the save is not changed)
+                    let wine = *f == "live_mitlesen" && an && crate::fl27::unter_wine(); // roh
+                    ui.text(t(&format!("ui.features.{f}.info{}", if wine { ".wine" } else { "" })), r.x + 236.0, y + 32.0, 12.0, if wine { Theme::achtung() } else { Theme::text2() }); // roh
+
                     y += 56.0;
                 }
                 y += 4.0;

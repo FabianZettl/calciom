@@ -136,7 +136,7 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
                 ui.smiley(rr.x + rr.w * 0.6, y + 10.0, 6.0, pl.morale);
                 if mv.angesprochen.contains(p) { ui.text_right(t("ui.vorlauf.angesprochen"), rr.x + rr.w - 14.0, y + 15.0, 13.0, Theme::gut()); continue; }
                 if mv.angesprochen.len() >= 2 { continue; }
-                let note = form5(&pl).unwrap_or(6.5);
+                let note = form5(&pl).unwrap_or(6.75);
                 if ui.button(Rect::new(rr.x + rr.w - 170.0, y, 74.0, 24.0), t("ans.lob"), false) { let w = c.spieler_ansprechen(*p, true, note); mv.wirkung.push(w.clone()); mv.angesprochen.push(*p); v.toast(&w, true); }
                 if ui.button(Rect::new(rr.x + rr.w - 88.0, y, 74.0, 24.0), t("ui.vorlauf.anstacheln"), false) { let w = c.spieler_ansprechen(*p, false, note); mv.wirkung.push(w.clone()); mv.angesprochen.push(*p); v.toast(&w, true); }
             }
@@ -336,7 +336,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     c.fl27_trotzdem = false;
                     v.fl27_neustart_frage = r.is_err() && c.fl27_neustart;
                     match r {
-                        Ok(()) => { if let Some(w) = c.stadion_warnung() { v.fl27_log.push(w.clone()); v.toast(&w, false); } let tf = c.fl27_team_fn(); v.fl27 = Some(crate::fl27::beobachten(tf, c.fl27_offen)); v.fl27_live = None; v.fl27_status = crate::inhalt::t("ui.pages.warte_auf_fl27").into(); v.fl27_t0 = get_time() as f32; ui.play(crate::id("bestaetigt")); }
+                        Ok(()) => { if let Some(w) = c.stadion_warnung() { v.fl27_log.push(w.clone()); v.toast(&w, false); } let tf = c.fl27_team_fn(); v.fl27 = Some(crate::fl27::beobachten(tf, c.fl27_offen, c.feature("live_mitlesen"))); v.fl27_live = None; v.fl27_status = crate::inhalt::t("ui.pages.warte_auf_fl27").into(); v.fl27_t0 = get_time() as f32; ui.play(crate::id("bestaetigt")); }
                         Err(e) => { v.fl27_log.push(e.clone()); v.toast(&e, false); ui.play(crate::id("fehler")); }
                     }
                 }
@@ -389,7 +389,9 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text_semi(&format!("{status}{live}"), r2.x + 14.0, y + 26.0, 15.0, Theme::akzent());
                 if ui.button(Rect::new(r2.x + r2.w - 170.0, y + 8.0, 156.0, 28.0), crate::inhalt::t("ui.pages.mitlesen_beenden"), false) { v.fl27 = None; }
                 // the final whistle is not always seen (Fabian 24.11.): book the score and figures as they stand
-                if v.fl27_live.is_some() && ui.button_gold(Rect::new(r2.x + 14.0, y + 40.0, 220.0, 32.0), crate::inhalt::t("ui.pages.ergebnis_bestaetigen")) {
+                // not read live (Mac/CrossOver): after the final whistle the result is fetched once by this button
+                let holen = v.fl27.as_ref().is_some_and(|b| !b.live);
+                if (v.fl27_live.is_some() || holen) && ui.button_gold(Rect::new(r2.x + 14.0, y + 40.0, 220.0, 32.0), crate::inhalt::t(if holen { "ui.pages.ergebnis_holen" } else { "ui.pages.ergebnis_bestaetigen" })) {
                     if let Some(b) = &v.fl27 { b.jetzt_abschliessen(); }
                     v.fl27_live = None;
                     v.toast(crate::inhalt::t("ui.pages.ergebnis_wird_gebucht"), true);

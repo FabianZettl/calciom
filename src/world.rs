@@ -62,8 +62,8 @@ pub const RED_PER_TEAM: f32 = 0.06;
 pub const INJURY_PER_PLAYER: f32 = 0.02;
 pub const INJURY_DAYS: [(u16, f32); 6] = [(3, 0.3), (7, 0.25), (14, 0.2), (28, 0.12), (56, 0.08), (120, 0.05)];
 pub const FATIGUE_PER_MATCH: f32 = 16.0;
-/// Keeps the mean grade where it was before the actions counted (measured with statistik.rs notenschnitt_messen).
-const NOTE_AUSGLEICH: f32 = 0.22;
+/// Keeps the mean grade at 6.72 with the weights of fn ratings (measured with statistik.rs notenschnitt_messen).
+const NOTE_AUSGLEICH: f32 = 0.47;
 pub const RECOVERY_PER_DAY: f32 = 5.0;
 pub const OWN_GOAL: f32 = 0.04;
 // calendar (sim.json "calendar")
@@ -225,6 +225,18 @@ pub struct Profil {
     pub saison: crate::statistik::Stat,
     #[serde(default)]
     pub vorsaison: crate::statistik::Stat,
+    /// Career end (ruhestand.rs): the season he stopped as index + 1 (0: still playing, or before this was kept), his
+    /// last club, what he does now (ruhestand::TRAINER …), how often he came back, and the season (+1) we last asked.
+    #[serde(default)]
+    pub ende: u32,
+    #[serde(default)]
+    pub ende_verein: String,
+    #[serde(default)]
+    pub danach: u8,
+    #[serde(default)]
+    pub comebacks: u8,
+    #[serde(default)]
+    pub comeback_frage: u32,
     /// SoFIFA id of the player (0: not found, sofifa.rs) and his market value as a factor on the model's value (0: none).
     #[serde(default)]
     pub sofifa: u32,
@@ -1277,8 +1289,8 @@ impl World {
             }
             for &p in &elf {
                 let tore_p = ev.iter().filter(|e| e.kind == 0 && e.pid == p).count() as f32;
-                let note = 6.3 + (tore as f32 - gegen as f32).clamp(-3.0, 3.0) * 0.25 + (z(&[crate::id("note"), &p.to_string()]) - 0.5) * 1.2 + tore_p * 0.6;
-                noten.push((p, (note.clamp(4.5, 9.5) * 10.0).round() / 10.0));
+                let note = 6.55 + (tore as f32 - gegen as f32).clamp(-3.0, 3.0) * 0.25 + (z(&[crate::id("note"), &p.to_string()]) - 0.5) * 1.2 + tore_p * 0.6;
+                noten.push((p, (note.clamp(4.75, 9.75) * 10.0).round() / 10.0));
             }
         }
         ev.sort_by_key(|e| e.min);
@@ -1642,8 +1654,9 @@ impl World {
             let mut people: Vec<(usize, f32)> = xi.iter().map(|x| (x.1, x.2)).collect();
             for (p, s) in &subs { if *s == side { people.push((*p, self.eff(*p, &self.players[*p].pos.clone()))); } }
             for (p, e) in people {
-                let mut b = 6.3 + if gf > ga { 0.25 } else if gf < ga { -0.25 } else { 0.0 } + 0.04 * (e - 70.0) / 10.0;
-                b += 0.9 * res.events.iter().filter(|x| x.kind == 0 && x.pid == p).count() as f32;
+                // base 6.55 (Fabian 2.12.: real-site level, all grades +0.25; every grade threshold moved with it)
+                let mut b = 6.55 + if gf > ga { 0.25 } else if gf < ga { -0.25 } else { 0.0 } + 0.04 * (e - 70.0) / 10.0;
+                b += 0.7 * res.events.iter().filter(|x| x.kind == 0 && x.pid == p).count() as f32;
                 b += 0.5 * res.events.iter().filter(|x| x.kind == 0 && x.pid2 == Some(p)).count() as f32;
                 b -= 1.2 * res.events.iter().filter(|x| x.kind == 1 && x.pid == p).count() as f32;
                 b -= 1.4 * res.events.iter().filter(|x| x.kind == 3 && x.pid == p).count() as f32;
@@ -1652,9 +1665,13 @@ impl World {
                 if let Some((_, st)) = res.stat.iter().find(|x| x.0 == p) {
                     use crate::statistik::*;
                     let g = |i| get(st, i) as f32;
-                    b += (0.2 * g(PARADEN)).min(1.0) + (0.1 * g(SCHLUESSEL)).min(0.3) + (0.06 * g(TACKL_OK) + 0.04 * g(ABGEF)).min(0.35)
+                    // Fabian 2.12., as on real grade sites: defensive work and passing count more, a goal a little less,
+                    // and the better player stands out more over a season (quality 0.15 per 10 points in all)
+                    b += 0.11 * (e - 70.0) / 10.0;
+                    let abwehr = 0.12 * g(TACKL_OK) + 0.1 * g(ABGEF) + 0.035 * g(KLAER) + 0.1 * g(BLOCKS) + 0.025 * g(KOPF_OK);
+                    b += (0.12 * g(PARADEN)).min(0.7) + (0.1 * g(SCHLUESSEL)).min(0.3) + abwehr.min(0.8)
                         + (0.08 * (g(AUFS_TOR) - g(TORE))).min(0.24) + (0.05 * g(DRIBB_OK)).min(0.2) - (0.03 * g(BALLVERL)).min(0.3);
-                    if g(PAESSE) >= 20.0 { b += (g(PAESSE_OK) / g(PAESSE) - 0.82) * 1.5; }
+                    if g(PAESSE) >= 20.0 { b += (g(PAESSE_OK) / g(PAESSE) - 0.82) * 2.5; }
                     b -= NOTE_AUSGLEICH;
                 }
                 let jitter = ((self.players[p].id as u64).wrapping_mul(2654435761).wrapping_add(seed + self.rng.next() % 97) % 1000) as f32 / 1000.0 - 0.5;
@@ -1818,7 +1835,7 @@ impl World {
             pl.rn += 1;
             pl.last.push(*r);
             if pl.last.len() > 5 { pl.last.remove(0); }
-            pl.form = (pl.form * 0.8 + (r - 6.4) * 1.1).clamp(-3.0, 3.0);
+            pl.form = (pl.form * 0.8 + (r - 6.65) * 1.1).clamp(-3.0, 3.0);
         }
         // the swing from what happened in the match (Fabian 24.11.: a keeper who lets in three goes down, a brace up)
         let d = |k: &str| crate::regeln::f("entwicklung_pesm", &format!("dynamik.{k}"));
@@ -1828,7 +1845,7 @@ impl World {
             let tore = res.events.iter().filter(|e| e.kind == 0 && e.pid == p).count();
             if tore >= 3 { anstoss.push((p, crate::id("dreierpack"), d(crate::id("dreierpack")))); } else if tore == 2 { anstoss.push((p, crate::id("doppelpack"), d(crate::id("doppelpack")))); }
             if res.events.iter().any(|e| e.kind == 3 && e.pid == p) { anstoss.push((p, crate::id("rot"), d(crate::id("rot")))); }
-            let r = res.ratings.iter().find(|x| x.0 == p).map(|x| x.1).unwrap_or(6.5);
+            let r = res.ratings.iter().find(|x| x.0 == p).map(|x| x.1).unwrap_or(6.75);
             if r >= d("note_top_ab") { anstoss.push((p, "note_top", d("note_top"))); } else if r <= d("note_flop_bis") { anstoss.push((p, "note_flop", d("note_flop"))); }
             let pl = &self.players[p];
             let gegen = if pl.team == res.h as i32 { res.ag } else { res.hg };
@@ -1940,7 +1957,7 @@ impl World {
             };
             if young && p.ovr > 88.0 && d0 > 0.0 { tm *= (1.0 - (p.ovr - 88.0) / 20.0).max(0.3); } // top_soft
             let mut perf = 0.0;
-            if real && p.rn >= 8 { perf = ((p.avg_rating() - 6.5) * 0.8).clamp(-0.5, 1.0); if perf > 0.0 && ae > 28.0 { perf = 0.0; } }
+            if real && p.rn >= 8 { perf = ((p.avg_rating() - 6.75) * 0.8).clamp(-0.5, 1.0); if perf > 0.0 && ae > 28.0 { perf = 0.0; } }
             if young && d0 > 0.0 { let p = &self.players[i]; tm *= crate::entwicklung::tempo_faktor(tempo, ae, share, p.pot, p.ovr); }
             if young && d0 > 0.0 { tm *= self.players[i].ent.nw.wachstum(); }
             let noise = self.rng.gauss(sd) / 52f32.sqrt();

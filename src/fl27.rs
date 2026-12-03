@@ -34,6 +34,13 @@ pub fn neu_oder_alt(neu: PathBuf, alt: PathBuf) -> PathBuf { if !neu.exists() &&
 /// The careers folder (game::save_dir and the memory helper): next to the settings, old or new name as above.
 pub fn karrieren_ordner() -> PathBuf {
     if let Ok(d) = std::env::var("CALCIOM_KARRIEREN") { return PathBuf::from(d); }
+    if let Some(d) = windows_daten() {
+        let neu = d.join(crate::id("karrieren"));
+        if neu.is_dir() { return neu; }
+        // the old folder could not be moved (another drive): it is used where it is
+        if let Some(alt) = std::fs::read_to_string(d.join(crate::id("karrieren.txt"))).ok().map(|t| PathBuf::from(t.trim())).filter(|p| p.is_dir()) { return alt; }
+        return neu;
+    }
     neu_oder_alt(heim().join(".local/share/calciom"), heim().join(concat!(".local/share/pe", "sm-rust"))).join(crate::id("karrieren")) // roh
 }
 static GEWAEHLT: std::sync::Mutex<Option<Option<PathBuf>>> = std::sync::Mutex::new(None);
@@ -134,8 +141,56 @@ pub fn umzug() {
     let cache = std::env::var("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|_| home.join(crate::id(".cache")));
     paare.push((cache.join(concat!("pe", "sm")), cache.join("calciom")));
     for (alt, neu) in paare { umziehen(&alt, &neu); }
+    if let Some(d) = windows_daten() { karrieren_windows(&d, &alte_karrieren_orte()); }
     let d = datenordner();
     umziehen(&d.join(concat!("pesm", ".log")), &d.join("calciom.log"));
+}
+/// Windows without HOME (the usual case): the careers live in %APPDATA%\calciom\karrieren next to the settings.
+/// Up to 1.0.1 they were built from HOME and so landed in .local\share\calciom\karrieren inside the folder CalcioM was
+/// started from; a new version unpacked into its own folder found none (Discord 03.12.: "can't continue my career after
+/// updating"). Windows with HOME set (e.g. Git Bash) keeps the old place.
+fn windows_daten() -> Option<PathBuf> {
+    if std::env::var_os("HOME").is_some() || std::env::var_os("APPDATA").is_none() { return None; }
+    Some(datenordner())
+}
+/// Where old Windows careers can be: in the start folder, next to calciom.exe and in the folders beside it (each
+/// version unpacks into its own folder calciom-v…-windows-x86_64).
+fn alte_karrieren_orte() -> Vec<PathBuf> {
+    let mut basis = vec![];
+    if let Ok(c) = std::env::current_dir() { basis.push(c); }
+    if let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
+        if let Some(eltern) = exe.parent() {
+            if let Ok(rd) = std::fs::read_dir(eltern) { basis.extend(rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir())); }
+        }
+        basis.push(exe);
+    }
+    let mut v: Vec<PathBuf> = vec![];
+    for b in basis {
+        for n in [".local/share/calciom/karrieren", concat!(".local/share/pe", "sm-rust/karrieren")] { // roh
+            let p = b.join(n);
+            if p.is_dir() && !v.contains(&p) { v.push(p); }
+        }
+    }
+    v
+}
+/// Once, when `d`\karrieren does not exist yet: the old careers folder with the newest save moves there (with the
+/// interface size beside it). On another drive the move fails; then karrieren.txt names the old folder and it stays in use.
+pub fn karrieren_windows(d: &Path, orte: &[PathBuf]) -> Option<PathBuf> {
+    let neu = d.join(crate::id("karrieren"));
+    if neu.exists() || d.join(crate::id("karrieren.txt")).exists() { return None; }
+    let juengste = |p: &PathBuf| std::fs::read_dir(p).ok().and_then(|rd| rd.filter_map(|e| e.ok()).filter(|e| e.path().extension().is_some_and(|x| x == "json")).filter_map(|e| e.metadata().ok()?.modified().ok()).max());
+    let alt = orte.iter().filter_map(|p| Some((juengste(p)?, p))).max_by_key(|x| x.0).map(|x| x.1.clone())?;
+    let _ = std::fs::create_dir_all(d);
+    if let Some(sk) = alt.parent().map(|p| p.join(crate::id("skala.txt"))).filter(|p| p.exists()) {
+        if !d.join(crate::id("skala.txt")).exists() { let _ = std::fs::copy(sk, d.join(crate::id("skala.txt"))); }
+    }
+    if std::fs::rename(&alt, &neu).is_ok() {
+        log(&format!("Karrieren umgezogen: {} -> {}", alt.display(), neu.display())); // roh
+        return Some(neu);
+    }
+    let _ = std::fs::write(d.join(crate::id("karrieren.txt")), alt.display().to_string());
+    log(&format!("Karrieren bleiben in {} (Umzug nicht möglich)", alt.display())); // roh
+    Some(alt)
 }
 fn umziehen(alt: &Path, neu: &Path) {
     if neu.exists() || !alt.exists() || alt.is_symlink() { return; }
@@ -226,7 +281,9 @@ pub fn diagnose_paket() -> Result<PathBuf, String> {
     let heim: Vec<String> = ["HOME", "USERPROFILE"].iter().filter_map(|k| std::env::var(k).ok()).filter(|h| h.len() > 3).collect(); // roh
     let sauber = |t: String| nutzer.iter().fold(heim.iter().fold(t, |t, h| t.replace(h.as_str(), "~")), |t, n| t.replace(n.as_str(), "<user>"));
     let g = spielordner();
-    let quellen = [(d.join("calciom.log"), "calciom.log"), (sider().join("sider.log"), "sider.log"), (g.join("sider.log"), "sider-spiel.log"), (sider().join("sider.ini"), "sider.ini")]; // roh
+    let mut quellen: Vec<(PathBuf, String)> = [(d.join("calciom.log"), "calciom.log"), (sider().join("sider.log"), "sider.log"), (g.join("sider.log"), "sider-spiel.log"), (sider().join("sider.ini"), "sider.ini")].map(|(p, n)| (p, n.to_string())).into(); // roh
+    // the kept logs of earlier FL27 runs (protokolle_sichern)
+    quellen.extend(std::fs::read_dir(d.join("fl27-protokolle")).into_iter().flatten().flatten().map(|e| (e.path(), e.file_name().to_string_lossy().into_owned()))); // roh
     for (q, n) in quellen { if let Ok(b) = std::fs::read(&q) { let _ = std::fs::write(tmp.join(n), sauber(String::from_utf8_lossy(&b).into_owned())); } }
     let info = format!("CalcioM {}\nOS {} {}\nSpielordner {}\nWelten {}\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, g.display(), std::fs::read_dir(sider().join("livecpk")).map(|r| r.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>().join(", ")).unwrap_or_default()); // roh
     std::fs::write(tmp.join("versionen.txt"), sauber(info + &spiel_befund(&g))).map_err(|e| e.to_string())?; // roh
@@ -236,6 +293,35 @@ pub fn diagnose_paket() -> Result<PathBuf, String> {
     let (ziel, st) = { let z = tmp.with_extension("tar.gz"); let st = std::process::Command::new("tar").arg("czf").arg(&z).arg("-C").arg(&tmp).arg(".").status(); (z, st) }; // roh
     let _ = std::fs::remove_dir_all(&tmp);
     match st { Ok(s) if s.success() && ziel.exists() => Ok(ziel), _ => Err(format!("{}: Archiv nicht erstellt", ziel.display())) } // roh
+}
+/// FL27 overwrites sider.log at every start, so a crash is gone after the next one: before a start (and at CalcioM's
+/// start) the last run's sider.log and ReShade.log are kept in fl27-protokolle, the newest 5 runs. Errors only go to the log.
+pub fn protokolle_sichern() {
+    let ziel = datenordner().join("fl27-protokolle"); // roh
+    match protokolle_sichern_in(&sider().join("sider.log"), &spielordner().join("ReShade.log"), &ziel) { // roh
+        Ok(Some(sauber)) => log(&format!("FL27 endete beim letzten Mal {}, Protokolle gesichert nach {}", if sauber { "sauber" } else { "ohne sauberes Ende (Absturz oder Fenster geschlossen/beendet)" }, ziel.display())), // roh
+        Ok(None) => {}
+        Err(e) => log(&format!("FL27-Protokolle nicht gesichert: {e}")), // roh
+    }
+}
+/// Copies sider.log (and ReShade.log) to `ziel` as sider-<mtime>.log / reshade-<mtime>.log unless that run is kept already;
+/// keeps the newest 5 pairs. Some(clean end) when it copied.
+fn protokolle_sichern_in(sider_log: &Path, reshade: &Path, ziel: &Path) -> Result<Option<bool>, String> {
+    let Ok(m) = std::fs::metadata(sider_log) else { return Ok(None) };
+    let t = m.modified().map_err(|e| e.to_string())?.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let s = zeit_aus(t as i64);
+    // stamps sort like times; only the own sider-*.log files in this folder count
+    let mut alt: Vec<String> = std::fs::read_dir(ziel).into_iter().flatten().flatten().filter_map(|e| e.file_name().to_str()?.strip_prefix("sider-")?.strip_suffix(".log").map(String::from)).collect(); // roh
+    alt.sort();
+    if alt.last().is_some_and(|l| *l >= s) { return Ok(None); }
+    wache(ziel);
+    std::fs::create_dir_all(ziel).map_err(|e| format!("{}: {e}", ziel.display()))?;
+    let text = std::fs::read(sider_log).map_err(|e| format!("{}: {e}", sider_log.display()))?;
+    std::fs::write(ziel.join(format!("sider-{s}.log")), &text).map_err(|e| e.to_string())?; // roh
+    if reshade.is_file() { std::fs::copy(reshade, ziel.join(format!("reshade-{s}.log"))).map_err(|e| format!("{}: {e}", reshade.display()))?; } // roh
+    alt.push(s);
+    for a in &alt[..alt.len().saturating_sub(5)] { for n in [format!("sider-{a}.log"), format!("reshade-{a}.log")] { let _ = std::fs::remove_file(ziel.join(n)); } } // roh
+    Ok(Some(String::from_utf8_lossy(&text).contains("Unmapping from PES."))) // roh
 }
 /// For the help pack: name, size and sha256 of the game's exe, and why the world does not fit the game
 /// when it does not (exe missing, world folder missing, a database file it cannot read).
@@ -292,8 +378,8 @@ fn copy_dir(from: &Path, to: &Path, files: &mut Vec<PathBuf>, rel: &Path) -> Res
 }
 
 /// YYYYmmdd_HHMMSS (UTC) for backup names.
-fn zeit() -> String {
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+fn zeit() -> String { zeit_aus(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64) }
+fn zeit_aus(t: i64) -> String {
     let (d, r) = (t.div_euclid(86400), t.rem_euclid(86400));
     let z = d + 719468; let era = z.div_euclid(146097); let doe = z - era * 146097;
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
@@ -446,7 +532,9 @@ pub fn datei_ci(dir: &Path, name: &str) -> Option<PathBuf> {
 /// Order: the career's world, the other active cpk.root folders of sider.ini in their order, the other livecpk folders;
 /// the first folder with a file wins, inside a folder the best crest variant. assets/wappen comes after (ui.rs).
 #[derive(Default, Debug)]
-pub struct Bilder { pub verein: HashMap<u32, Quelle>, pub emblem: HashMap<u16, Quelle>, pub spieler: HashMap<u32, Quelle>, pub stadion: HashMap<u32, Quelle> }
+pub struct Bilder { pub verein: HashMap<u32, Quelle>, pub emblem: HashMap<u16, Quelle>, pub spieler: HashMap<u32, Quelle>, pub stadion: HashMap<u32, Quelle>,
+    /// Coach photos (symbol/coach/coach_<id>.png) and the names of the coaches that have one (lower case; the UI folds the accents).
+    pub trainer: HashMap<u32, Quelle>, pub trainer_namen: Vec<(String, u32)> }
 /// Where a picture is: a loose file, or an entry of a CPK archive (archive, (offset, size, unpacked size)).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Quelle { Datei(PathBuf), Cpk(PathBuf, (u64, u64, u64)) }
@@ -489,6 +577,7 @@ fn bild_schluessel(n: &str) -> Option<(u8, u32, usize)> {
         return Some((1, id, rang * 2 + dds));
     }
     if ordner.ends_with("symbol/player") || ordner == "player" { return Some((2, stamm.parse().ok()?, dds)); }
+    if ordner.ends_with("symbol/coach") || ordner == "coach" { return Some((3, stamm.strip_prefix("coach_")?.parse().ok()?, dds)); }
     None
 }
 impl Bilder {
@@ -500,7 +589,7 @@ impl Bilder {
             if best.get(&(art, id)).map_or(true, |x| rang < x.0) { best.insert((art, id), (rang, q)); }
         }
         for ((art, id), (_, q)) in best {
-            match art { 0 => { self.verein.entry(id).or_insert(q); } 1 => { self.emblem.entry(id as u16).or_insert(q); } _ => { self.spieler.entry(id).or_insert(q); } }
+            match art { 0 => { self.verein.entry(id).or_insert(q); } 1 => { self.emblem.entry(id as u16).or_insert(q); } 3 => { self.trainer.entry(id).or_insert(q); } _ => { self.spieler.entry(id).or_insert(q); } }
         }
     }
 }
@@ -515,7 +604,7 @@ pub fn bilder_index(welt: &Path, sider: &Path) -> Bilder {
     rest.retain(|p| !vorn.iter().any(|o| same(o, p)));
     let ordner = |o: &Path| -> Vec<(String, Quelle)> {
         let mut v = vec![];
-        for teil in ["flag", "emblemLc", "player"] {
+        for teil in ["flag", "emblemLc", "player", "coach"] {
             let Some(d) = ordner_ci(o, &["common", "render", "symbol", teil]) else { continue };
             for f in std::fs::read_dir(&d).into_iter().flatten().flatten() {
                 v.push((format!("symbol/{}/{}", teil.to_lowercase(), f.file_name().to_string_lossy().to_lowercase()), Quelle::Datei(f.path())));
@@ -539,7 +628,19 @@ pub fn bilder_index(welt: &Path, sider: &Path) -> Bilder {
     }
     for o in &rest { b.aufnehmen(ordner(o).into_iter()); }
     b.stadion = stadien_index(sider);
+    if !b.trainer.is_empty() {
+        b.trainer_namen = pesdb_datei(&welt.join("common/etc/pesdb"), "Coach.bin").map(|d| trainer_namen(&d)).unwrap_or_default(); // roh
+        b.trainer_namen.retain(|(_, id)| b.trainer.contains_key(id));
+    }
     b
+}
+/// Coach.bin: records of 100 bytes, u32 coach id at 0, the name (UTF-8, zero padded) at 8..54. (lower-case name, id)
+pub fn trainer_namen(d: &[u8]) -> Vec<(String, u32)> {
+    d.chunks_exact(100).filter_map(|r| {
+        let n = String::from_utf8_lossy(r[8..54].split(|x| *x == 0).next()?).trim().to_lowercase();
+        // a single word or a very short name would match far too much in a headline
+        (n.contains(' ') && n.len() >= 6).then(|| (n, u32::from_le_bytes(r[..4].try_into().unwrap())))
+    }).collect()
 }
 /// Stadium pictures: content/stadiums/map_teams.txt names each team's stadium folder; its preview
 /// common/render/thumbnail/stadium/stNNN.dds is the picture (first entry of a team; nothing is written).
@@ -1362,23 +1463,93 @@ pub fn fenster_nach_vorne() {
 pub fn direktmatch_schreiben(s: &Path, zeile: &str) -> Result<(), String> { atomic_write(&s.join("flw").join("direktmatch.txt"), format!("{zeile}\r\n").as_bytes()) }
 
 // ---------------------------------------------------------------- process and start (§5)
-/// FL_2027.exe by its command line; with several, the one with the most memory (statm field 2).
+/// FL_2027.exe from the process list (Toolhelp, no helper program: under Wine every started program is expensive);
+/// with several, the first.
 #[cfg(windows)]
 pub fn fl27_pid() -> Option<u32> {
     if testmodus() { return None; }
-    tasklist(&format!("IMAGENAME eq {EXE}")).into_iter().next()
+    win::prozesse().into_iter().find(|(_, n)| n.eq_ignore_ascii_case(EXE)).map(|(p, _)| p)
 }
 /// A Windows command without a console window popping up.
 #[cfg(windows)]
 fn still(c: &mut std::process::Command) -> &mut std::process::Command { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000) }
-/// Process ids that `tasklist /FI <filter>` lists (CSV: "name","pid",...).
 #[cfg(windows)]
-fn tasklist(filter: &str) -> Vec<u32> {
-    still(std::process::Command::new("tasklist").args(["/FI", filter, "/FO", "CSV", "/NH"])).output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.split("\",\"").nth(1)?.parse().ok()).collect()).unwrap_or_default()
+fn lebt(pid: u32) -> bool { win::lebt(pid) }
+/// kernel32 directly (like kitstudio's user32): process list, process alive, Wine.
+#[cfg(windows)]
+mod win {
+    #[repr(C)]
+    struct Pe32 { size: u32, usage: u32, pid: u32, heap: usize, module: u32, threads: u32, parent: u32, prio: i32, flags: u32, exe: [u16; 260] } // PROCESSENTRY32W
+    #[link(name = "kernel32")]
+    extern "system" { // roh
+        fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> isize;
+        fn Process32FirstW(h: isize, e: *mut Pe32) -> i32;
+        fn Process32NextW(h: isize, e: *mut Pe32) -> i32;
+        fn CloseHandle(h: isize) -> i32;
+        fn OpenProcess(access: u32, erben: i32, pid: u32) -> isize;
+        fn GetExitCodeProcess(h: isize, code: *mut u32) -> i32;
+        fn GetModuleHandleW(name: *const u16) -> isize;
+        fn GetProcAddress(m: isize, name: *const u8) -> *const std::ffi::c_void;
+    }
+    /// (pid, program name) of every process.
+    pub fn prozesse() -> Vec<(u32, String)> {
+        let mut out = vec![];
+        unsafe {
+            let snap = CreateToolhelp32Snapshot(0x2, 0); // TH32CS_SNAPPROCESS
+            if snap == -1 { return out; }
+            let mut e: Pe32 = std::mem::zeroed();
+            e.size = std::mem::size_of::<Pe32>() as u32;
+            let mut ok = Process32FirstW(snap, &mut e) != 0;
+            while ok {
+                let n = e.exe.iter().position(|c| *c == 0).unwrap_or(e.exe.len());
+                out.push((e.pid, String::from_utf16_lossy(&e.exe[..n])));
+                ok = Process32NextW(snap, &mut e) != 0;
+            }
+            CloseHandle(snap);
+        }
+        out
+    }
+    /// Still running (exit code STILL_ACTIVE); a process we may not open (FL27 started elevated): by the process list.
+    pub fn lebt(pid: u32) -> bool {
+        unsafe {
+            let h = OpenProcess(0x1000, 0, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+            if h == 0 { return prozesse().iter().any(|p| p.0 == pid); }
+            let mut code = 0u32;
+            let ok = GetExitCodeProcess(h, &mut code) != 0 && code == 259; // STILL_ACTIVE
+            CloseHandle(h);
+            ok
+        }
+    }
+    /// Wine's ntdll exports wine_get_version (CrossOver on the Mac, Proton, Wine).
+    pub fn wine() -> bool {
+        let name: Vec<u16> = "ntdll.dll".encode_utf16().chain([0]).collect(); // roh
+        unsafe { let m = GetModuleHandleW(name.as_ptr()); m != 0 && !GetProcAddress(m, b"wine_get_version\0".as_ptr()).is_null() } // roh
+    }
 }
-#[cfg(windows)]
-fn lebt(pid: u32) -> bool { !tasklist(&format!("PID eq {pid}")).is_empty() }
+/// Runs CalcioM's Windows build under Wine (CrossOver on the Mac)? Checked once, noted in calciom.log.
+pub fn unter_wine() -> bool {
+    static W: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *W.get_or_init(|| {
+        #[cfg(windows)]
+        let w = win::wine();
+        #[cfg(not(windows))]
+        let w = false;
+        if w { log("Läuft unter Wine/CrossOver"); } // roh
+        w
+    })
+}
+/// Is FL27 running, as a background thread last saw it (every 2 s). For the window's thread, which must never wait
+/// for the process list; ending FL27 and the "Bitte FL27 erst beenden" checks still ask directly.
+pub fn laeuft_gemerkt() -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static L: AtomicBool = AtomicBool::new(false);
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        L.store(fl27_pid().is_some(), Ordering::Relaxed);
+        std::thread::spawn(|| loop { std::thread::sleep(std::time::Duration::from_secs(2)); L.store(fl27_pid().is_some(), Ordering::Relaxed); });
+    });
+    L.load(Ordering::Relaxed)
+}
 #[cfg(unix)]
 pub fn fl27_pid() -> Option<u32> {
     if testmodus() { return ersatz_pid(); }
@@ -1477,6 +1648,7 @@ pub fn fl27_beenden() -> Result<String, String> {
 /// Starts FL27 with sider: on Windows the pack's launcher, on Linux through Lutris.
 pub fn spiel_starten() -> Result<&'static str, String> {
     if testmodus() { return Err("Testmodus: FL27 wird nicht gestartet.".into()); }
+    protokolle_sichern();
     #[cfg(windows)]
     {
         let g = spielordner();
@@ -1708,10 +1880,25 @@ fn u32_at(b: &[u8], i: usize) -> u32 { u32::from_le_bytes(b[i..i + 4].try_into()
 /// Our memory access seen as the Coaching Zone's (it reads through `&self`); regions over 1 GB stay out as before.
 struct CzMem<'a>(std::cell::RefCell<&'a mut dyn Mem>);
 impl cz::process::Memory for CzMem<'_> {
-    fn read(&self, addr: u64, len: usize) -> Option<Vec<u8>> { self.0.borrow_mut().read(addr, len) }
+    fn read(&self, addr: u64, len: usize) -> Option<Vec<u8>> {
+        let mut m = self.0.borrow_mut();
+        if unter_wine() { lesen_schonend(&mut **m, addr, len, WINE_STUECK, std::time::Duration::from_millis(4)) } else { m.read(addr, len) }
+    }
     fn regions(&self) -> Vec<cz::process::Region> {
         self.0.borrow_mut().regions().into_iter().filter(|(lo, hi)| hi - lo <= GB).map(|(lo, hi)| cz::process::Region { start: lo, len: hi - lo }).collect()
     }
+}
+/// Under Wine every ReadProcessMemory goes through wineserver, which FL27 needs too: the search's 64 MB reads in
+/// pieces of at most this size, with a short pause between them, so FL27 keeps its turn.
+pub const WINE_STUECK: usize = 4 << 20;
+fn lesen_schonend(m: &mut dyn Mem, adr: u64, len: usize, stueck: usize, pause: std::time::Duration) -> Option<Vec<u8>> {
+    if len <= stueck { return m.read(adr, len); }
+    let mut out = Vec::with_capacity(len);
+    for off in (0..len).step_by(stueck) {
+        if off > 0 { std::thread::sleep(pause); }
+        out.extend(m.read(adr + off as u64, stueck.min(len - off))?);
+    }
+    Some(out)
 }
 /// All statistics blocks (address of the first home record), found by the Coaching Zone: three records in a row with the
 /// home head, the away head one side further, a plausible player id; the head's upper 16 bits may vary between matches.
@@ -1898,6 +2085,8 @@ pub struct Mitlauf {
     alt: Vec<((Vec<u32>, Vec<u32>), u32)>,
 }
 pub const SUCHE_S: f64 = 30.0;
+/// Under Wine the search is slower and costs FL27 more: at most one every 90 s.
+pub fn suche_s(wine: bool) -> f64 { if wine { 90.0 } else { SUCHE_S } }
 impl Mitlauf {
     pub fn new(finder: Box<dyn FnMut() -> Result<Option<Box<dyn Mem>>, String> + Send>, team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>) -> Mitlauf {
         Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false, war_offen: false, alt: vec![] }
@@ -1912,7 +2101,7 @@ impl Mitlauf {
         let m = self.m.as_mut()?;
         if let Some(b) = self.basis { if let Some(s) = schnappschuss(m.as_mut(), b) { return Some(s); } }
         if jetzt < self.suche_ab { return None; }
-        self.suche_ab = jetzt + SUCHE_S; // at most one search (about 4 s of work) every 30 s
+        self.suche_ab = jetzt + suche_s(unter_wine()); // at most one search (about 4 s of work) every 30 s (Wine: 90 s)
         let mut bl = bloecke(m.as_mut());
         if self.war_offen || !self.alt.is_empty() {
             let erste = std::mem::take(&mut self.war_offen);
@@ -1998,8 +2187,9 @@ impl Mitlauf {
         let home = (self.team_fn)(&st.s[0].iter().map(|x| x.pid).collect::<Vec<_>>());
         let away = (self.team_fn)(&st.s[1].iter().map(|x| x.pid).collect::<Vec<_>>());
         let id = format!("{}-{home}-{away}", (self.start.unwrap_or(jetzt) as u64));
-        let w = self.wechsel.clone();
-        doc(&st, id, home, away, &self.anteile(), Some(&w))
+        // not followed from the kick-off and no sub seen (joined late, or read only after the match): subs from the sections
+        let w = (self.start.is_some() || !self.wechsel.is_empty()).then(|| self.wechsel.clone());
+        doc(&st, id, home, away, &self.anteile(), w.as_ref())
     }
 }
 
@@ -2083,13 +2273,15 @@ pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
 /// Runs a Mitlauf in its own thread (beat 2 s) and reports to the interface.
 /// Abgebrochen: FL27 was closed during the match; the figures so far, for the person to count or discard.
 pub enum Meldung { Status(String), Live(u32, u32), Ansicht(Box<cz::live::MatchView>), Fertig(Box<SpielDoc>), Abgebrochen(Box<SpielDoc>) }
-pub struct Beobachter { pub rx: std::sync::mpsc::Receiver<Meldung>, stop: std::sync::Arc<std::sync::atomic::AtomicBool>, abschluss: std::sync::Arc<std::sync::atomic::AtomicBool> }
+/// `live`: follows the match every 2 s; false (Einstellungen › Features › live_mitlesen off, for Macs with CrossOver):
+/// nothing is read during the match, only once on "Ergebnis aus FL27 holen" (FL27 keeps the figures until the next kick-off).
+pub struct Beobachter { pub rx: std::sync::mpsc::Receiver<Meldung>, pub live: bool, stop: std::sync::Arc<std::sync::atomic::AtomicBool>, abschluss: std::sync::Arc<std::sync::atomic::AtomicBool> }
 impl Beobachter {
     /// "Confirm result" (Fabian 24.11.: the final whistle is not always seen): the match as it stands is finished now.
     pub fn jetzt_abschliessen(&self) { self.abschluss.store(true, std::sync::atomic::Ordering::Relaxed); }
 }
 impl Drop for Beobachter { fn drop(&mut self) { self.stop.store(true, std::sync::atomic::Ordering::Relaxed); } }
-pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool) -> Beobachter {
+pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool, live: bool) -> Beobachter {
     let (tx, rx) = std::sync::mpsc::channel();
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let s2 = stop.clone();
@@ -2099,6 +2291,7 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool) -
         let mut ml = Mitlauf::new(Box::new(finder), team_fn);
         ml.war_offen = war_offen;
         let t0 = std::time::Instant::now();
+        if !live { return nach_dem_spiel(ml, &tx, &s2, &a2, t0); }
         let mut last = String::new();
         while !s2.load(std::sync::atomic::Ordering::Relaxed) {
             let mut doc = ml.takt(t0.elapsed().as_secs_f64());
@@ -2114,12 +2307,57 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool) -
             std::thread::sleep(std::time::Duration::from_secs(2));
         }
     });
-    Beobachter { rx, stop, abschluss }
+    Beobachter { rx, live, stop, abschluss }
+}
+/// Reading without following the match: before the kick-off at most one search (FL27 already open: the figures of the
+/// match before are noted, they are not ours), then nothing until the person asks for the result after the match.
+fn nach_dem_spiel(mut ml: Mitlauf, tx: &std::sync::mpsc::Sender<Meldung>, stop: &std::sync::atomic::AtomicBool, abschluss: &std::sync::atomic::AtomicBool, t0: std::time::Instant) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let _ = tx.send(Meldung::Status(crate::inhalt::t("ui.pages.nicht_live").into()));
+    if ml.war_offen { let _ = ml.takt(0.0); ml.st = None; ml.kenn = None; ml.basis = None; } // only the noted figures stay
+    while !stop.load(Relaxed) {
+        if abschluss.swap(false, Relaxed) {
+            let t = t0.elapsed().as_secs_f64();
+            ml.suche_ab = 0.0;
+            match ml.takt(t).or_else(|| ml.jetzt_fertig(t)) {
+                Some(d) => { if tx.send(Meldung::Fertig(Box::new(d))).is_err() { return; } }
+                None => { let _ = tx.send(Meldung::Status(ml.fehler.clone().unwrap_or_else(|| crate::inhalt::t("ui.pages.nicht_live_nichts").into()))); }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
 }
 
 // ---------------------------------------------------------------- tests without the game (§7.1)
 #[cfg(test)]
 mod t {
+    /// FL27 logs: a run is kept once, a crash shows as not clean, only the newest 5 runs stay (with their ReShade.log).
+    #[test]
+    fn protokolle_rotieren() {
+        use super::*;
+        let d = std::env::temp_dir().join(format!("calciom-protokolle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let (log, rs, ziel) = (d.join("sider.log"), d.join("ReShade.log"), d.join("fl27-protokolle"));
+        assert_eq!(protokolle_sichern_in(&log, &rs, &ziel), Ok(None), "no sider.log: nothing");
+        std::fs::write(&rs, "reshade").unwrap();
+        let lauf = |t: u64, text: &str| {
+            std::fs::write(&log, text).unwrap();
+            std::fs::File::options().write(true).open(&log).unwrap().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t)).unwrap();
+            protokolle_sichern_in(&log, &rs, &ziel)
+        };
+        assert_eq!(lauf(1_700_000_000, "ok\nUnmapping from PES.\n"), Ok(Some(true)));
+        assert!(ziel.join("sider-20231114_221320.log").is_file() && ziel.join("reshade-20231114_221320.log").is_file());
+        assert_eq!(lauf(1_700_000_000, "x"), Ok(None), "same run is not kept twice");
+        assert_eq!(lauf(1_699_000_000, "x"), Ok(None), "older than the newest copy");
+        for i in 1..=6 { assert_eq!(lauf(1_700_000_000 + i * 60, "crash"), Ok(Some(false))); }
+        let mut n: Vec<String> = std::fs::read_dir(&ziel).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        n.sort();
+        assert_eq!(n.len(), 10, "{n:?}");
+        assert_eq!(n[0], "reshade-20231114_221520.log");
+        assert_eq!(n[9], "sider-20231114_221920.log");
+        let _ = std::fs::remove_dir_all(&d);
+    }
     /// Rename CalcioM → CalcioM: old career folders still count as ours, the old direct start goes, the data folder moves.
     #[test]
     fn alte_namen_werden_uebernommen() {
@@ -2251,6 +2489,17 @@ mod t {
         assert_eq!(bild_schluessel("common/render/symbol/flag/e_002653.dds").map(|x| (x.0, x.1)), Some((0, 2653)), "Wappen ohne Variante");
         let (a, b) = (bild_schluessel("symbol/flag/e_000001_r_l.png").unwrap().2, bild_schluessel("symbol/flag/e_000001_zz.png").unwrap().2);
         assert!(a < b, "bekannte Varianten vor unbekannten");
+    }
+    #[test]
+    fn trainerfotos_und_namen() {
+        assert_eq!(bild_schluessel("common/render/symbol/coach/coach_100751.png").map(|x| (x.0, x.1)), Some((3, 100751)));
+        assert_eq!(bild_schluessel("common/render/symbol/coachml/6408.png"), None, "the other coach pictures are not portraits of the clubs' coaches");
+        let mut d = vec![0u8; 300];
+        for (k, (id, n)) in [(52u32, "Diego Simeone"), (7, "Pep"), (101986, "Vincent Kompany")].iter().enumerate() {
+            d[k * 100..k * 100 + 4].copy_from_slice(&id.to_le_bytes());
+            d[k * 100 + 8..k * 100 + 8 + n.len()].copy_from_slice(n.as_bytes());
+        }
+        assert_eq!(trainer_namen(&d), vec![("diego simeone".to_string(), 52), ("vincent kompany".to_string(), 101986)], "one-word names are left out");
     }
     #[test]
     fn wappen_und_logos_aus_der_welt() {
@@ -2475,6 +2724,42 @@ mod t {
         assert_eq!(a.score, [1, 0]);
         assert!(a.events.iter().any(|e| e.kind == cz::live::EventKind::Goal && e.side == 0 && e.slot == 9), "{:?}", a.events);
         assert!(a.players.iter().any(|p| p.id == 1009 && p.goals == 1 && p.rating.unwrap_or(0.0) > 6.0));
+    }
+
+    /// Mac/CrossOver (live reading off): one reading after the final whistle books the match; subs from the sections.
+    #[test]
+    fn nur_nach_dem_spiel_gelesen() {
+        let mut f = mem(&[0x2000]);
+        let at = 0x2000;
+        for pl in 0..11 { for side in 0..2 { for ab in 0..6 { if !(side == 0 && pl == 6 && ab >= 3) { set(&mut f.data, at, side, pl, LAUF as usize, ab, 1); } } } }
+        for ab in 3..6 { set(&mut f.data, at, 0, 12, LAUF as usize, ab, 1); }
+        set(&mut f.data, at, 0, 9, GOAL as usize, 4, 1);
+        set(&mut f.data, at, 0, 2, PASS as usize, 0, 30);
+        let mut ml = Mitlauf::new(Box::new(move || Ok(Some(Box::new(Fake { base: f.base, data: f.data.clone(), alive: true }) as Box<dyn Mem>))), Box::new(|_| 7));
+        assert!(ml.takt(500.0).is_none(), "one reading, no match closed yet");
+        let d = ml.jetzt_fertig(500.0).expect("the match read after the whistle");
+        assert_eq!((d.hg, d.ag), (1, 0));
+        let sub = d.ev.iter().find(|e| matches!(e.art, EvArt::Wechsel { .. })).expect("the sub from the sections");
+        assert_eq!((sub.pid, sub.art.clone(), sub.min), (1012, EvArt::Wechsel { raus: None }, 53));
+    }
+
+    /// Under Wine the search reads at most WINE_STUECK at once, the bytes are the same.
+    #[test]
+    fn schonend_in_stuecken() {
+        struct Zaehler(Fake, Vec<usize>);
+        impl Mem for Zaehler {
+            fn regions(&mut self) -> Vec<(u64, u64)> { self.0.regions() }
+            fn read(&mut self, a: u64, n: usize) -> Option<Vec<u8>> { self.1.push(n); self.0.read(a, n) }
+            fn alive(&mut self) -> bool { true }
+        }
+        let mut f = mem(&[0x2000]);
+        for (i, b) in f.data.iter_mut().enumerate() { *b = (i % 251) as u8; }
+        let ganz = f.data.clone();
+        let mut z = Zaehler(f, vec![]);
+        let r = lesen_schonend(&mut z, 0x10000, ganz.len(), 0x80000, std::time::Duration::ZERO).unwrap();
+        assert!(r == ganz && z.1 == vec![0x80000; 4], "{:?}", z.1);
+        assert!(lesen_schonend(&mut z, 0x10000, ganz.len() + 1, 0x80000, std::time::Duration::ZERO).is_none(), "a piece past the end: nothing");
+        assert_eq!((suche_s(false), suche_s(true)), (SUCHE_S, 90.0));
     }
 
     #[test]
@@ -2807,5 +3092,28 @@ mod anweisungen_forschung {
             eprintln!("team {team} key {k} sliders {:032b}", le32(&t, o + 8));
             for p in (0..f.len() / 12).map(|i| i * 12).filter(|&p| le32(&f, p) == k) { eprintln!("  {:02x?}", &f[p..p + 12]); }
         }
+    }
+}
+
+#[cfg(test)]
+mod karrieren_windows_test {
+    use super::*;
+    #[test]
+    fn neueste_alte_karrieren_ziehen_um() {
+        let t = std::env::temp_dir().join(format!("calciom-kw-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let (a, b, d) = (t.join("calciom-v1.0.0/.local/share/calciom/karrieren"), t.join("calciom-v0.9.0/.local/share/calciom/karrieren"), t.join("appdata/calciom"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join("Alt.json"), "{}").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(a.join("Neu.json"), "{}").unwrap();
+        std::fs::write(t.join("calciom-v1.0.0/.local/share/calciom/skala.txt"), "1.3").unwrap();
+        assert_eq!(karrieren_windows(&d, &[b.clone(), a.clone()]), Some(d.join("karrieren")));
+        assert!(d.join("karrieren/Neu.json").exists() && !a.exists() && b.join("Alt.json").exists());
+        assert_eq!(std::fs::read_to_string(d.join("skala.txt")).unwrap(), "1.3");
+        // only once: an existing careers folder is never replaced
+        assert_eq!(karrieren_windows(&d, &[b.clone()]), None);
+        let _ = std::fs::remove_dir_all(&t);
     }
 }

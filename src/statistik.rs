@@ -1018,3 +1018,37 @@ mod noten_mittel {
         eprintln!("Notenschnitt {:.3}", s / n as f32);
     }
 }
+#[cfg(test)]
+/// Grade level per full league after TAGE days (default 300, about half the league matches): mean, top 1/5/10/20 with at least 8 grades.
+mod noten_liga {
+    #[test]
+    #[ignore]
+    fn liga_top20_messen() {
+        let w = crate::world::testwelt(5);
+        let own = w.clubs.iter().position(|c| c.name.contains("Chelsea")).unwrap_or(0);
+        let mut c = crate::game::Career::new(w, own, "Test");
+        let tage: u32 = std::env::var("TAGE").ok().and_then(|x| x.parse().ok()).unwrap_or(300);
+        for _ in 0..tage {
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); c.answer_press(Some(1)); }
+            if c.fired { if let Some(j) = c.inbox.iter().position(|m| matches!(m.action, crate::game::Action::JobOffer { .. }) && !m.done) { c.answer(j, true, 0); } }
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            c.end_day().unwrap_or_else(|e| panic!("{e}"));
+        }
+        for (l, lg) in c.world.leagues.iter().enumerate() {
+            if lg.detail > 1 { continue; }
+            let alle: Vec<&crate::world::Player> = c.world.players.iter().filter(|p| p.team >= 0 && c.world.clubs[p.team as usize].league == l && p.rn > 0).collect();
+            if alle.is_empty() { continue; }
+            let mittel = alle.iter().map(|p| p.rsum).sum::<f32>() / alle.iter().map(|p| p.rn as f32).sum::<f32>();
+            let mut top: Vec<(f32, &str, u16)> = alle.iter().filter(|p| p.rn >= 8).map(|p| (p.avg_rating(), p.pos.as_str(), p.goals)).collect();
+            top.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+            let t = |i: usize| top.get(i).map_or(0.0, |x| x.0);
+            eprintln!("{:<28} Mittel {:.2}  Top1 {:.2}  Top5 {:.2}  Top10 {:.2}  Top20 {:.2}  (n>=8: {})", lg.name, mittel, t(0), t(4), t(9), t(19), top.len());
+            if top.len() >= 20 { eprintln!("  Top 20: {}", top[..20].iter().map(|x| format!("{} {:.2} ({}T)", x.1, x.0, x.2)).collect::<Vec<_>>().join(", ")); }
+            // mean grade per position (players with 8+ grades)
+            let mut je: Vec<(&str, f32, u32)> = vec![];
+            for x in &top { match je.iter_mut().find(|y| y.0 == x.1) { Some(y) => { y.1 += x.0; y.2 += 1; } None => je.push((x.1, x.0, 1)) } }
+            je.sort_by_key(|y| y.0);
+            eprintln!("  je Position: {}", je.iter().map(|y| format!("{} {:.2}", y.0, y.1 / y.2 as f32)).collect::<Vec<_>>().join(", "));
+        }
+    }
+}

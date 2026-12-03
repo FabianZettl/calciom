@@ -39,6 +39,9 @@ pub struct Trainer {
     pub formation: Vec<(u8, u8, u8)>,
     #[serde(default)]
     pub ausweich: Vec<(u8, u8, u8)>,
+    /// A former player of the world who became a coach after his career (ruhestand.rs): his player id, 0 otherwise.
+    #[serde(default)]
+    pub spieler: u32,
 }
 
 impl Trainer {
@@ -64,7 +67,7 @@ fn bank() -> &'static Bank {
                 name: s(&e["name"]), nat: s(&e["nat"]), land: s(&e["land"]), stil: s(&e["style"]), persona: s(&e["persona"]),
                 tags: e["tags_id"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(),
                 idee: s(&e["profil"]["idee"]), pressing: s(&e["profil"]["pressing"]), fame: e["fame"].as_u64().unwrap_or(1).clamp(1, 5) as u8,
-                seit: s(&e["since"]), echt: true, frei_ab: 0, formation: vec![], ausweich: vec![],
+                seit: s(&e["since"]), echt: true, frei_ab: 0, formation: vec![], ausweich: vec![], spieler: 0,
             };
             (s(&e["club"]), t, e["status"].as_str() == Some(crate::id("gesucht")))
         }).collect()).unwrap_or_default();
@@ -85,6 +88,9 @@ fn falten(c: char) -> &'static str {
         _ => "",
     }
 }
+
+/// Lower case without accents, everything else kept ("Niko Kovač" → "niko kovac"; names in headlines and the game).
+pub fn ohne_akzente(s: &str) -> String { s.to_lowercase().chars().map(|c| { let f = falten(c); if f.is_empty() { c.to_string() } else { f.to_string() } }).collect() }
 
 /// bank.py norm(): without accents, lower case, club additions (FC, SC …) and years dropped, a few spellings unified.
 pub fn norm(name: &str) -> String {
@@ -292,6 +298,8 @@ impl World {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn namen_ohne_akzente() { assert_eq!(ohne_akzente("Niko Kovač · Adi Hütter"), "niko kovac · adi hutter"); }
     #[test]
     fn trainer_haben_zwei_formationen_und_nehmen_sie_mit() {
         let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder

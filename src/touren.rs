@@ -315,6 +315,26 @@ mod tests {
         }
     }
     #[test]
+    fn pflichtspiel_am_tourtag_geht_vor() {
+        let mut c = karriere(127);
+        let sub = einladen(&mut c, "icc");
+        c.tour_antwort(&sub, "zusagen");
+        // a competitive match set later on the second tour day (like a cup round drawn after the booking)
+        let tag = c.touren[0].tage[1];
+        let l = c.league();
+        let own = c.own;
+        let fi = c.world.leagues[l].fixtures.iter().position(|f| f.hg < 0 && (f.h == own || f.a == own)).unwrap();
+        c.world.leagues[l].fixtures[fi].day = tag;
+        c.world.day = c.touren[0].tage[0];
+        let n = c.inbox.len();
+        c.pflichtspiel_geht_vor();
+        assert!(c.termine.iter().any(|x| x.art == 0 && x.tag == tag && !x.selbst), "the tour match is simulated");
+        assert!(!c.world.cups.iter().filter(|x| x.kind == 6).flat_map(|x| x.fx.iter()).any(|x| x.f.day == tag), "no second own match that day");
+        assert_eq!(c.inbox.len(), n + 1);
+        spielen(&mut c, Some((1, 0)), false);
+        assert_eq!(c.touren[0].stand, 3, "the tour still ends");
+    }
+    #[test]
     fn icc_als_spieltage_mit_tabelle_geld_und_reise() {
         let mut c = karriere(127);
         let sub = einladen(&mut c, "icc");

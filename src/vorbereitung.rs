@@ -425,6 +425,20 @@ impl Career {
         self.msg(1, &co, t("ui.gf.titel"), &format!("{co_zeile}\n{}", zeilen.join(crate::id("\n"))), Action::None);
         self.meldung_art(crate::pages::Art::Allgemein, sq.iter().take(3).copied().collect());
     }
+    /// A cup tie drawn after a friendly or tour match was booked can fall on its day: the competitive match comes first,
+    /// the friendly is then played by the reserves and simulated, so a tour still goes on.
+    pub fn pflichtspiel_geht_vor(&mut self) {
+        let pflicht: Vec<u32> = self.own_fixtures().iter().filter(|(w, f)| f.hg < 0 && !matches!(w, Wo::Pokal(ci) if self.world.cups[*ci].kind == 6)).map(|x| x.1.day).collect();
+        for i in 0..self.termine.len() {
+            let tm = &self.termine[i];
+            if tm.art != 0 || !tm.selbst || tm.ergebnis.is_some() || tm.tag < self.world.day || !pflicht.contains(&tm.tag) { continue; }
+            self.termine[i].selbst = false;
+            self.testspiel_als_spieltag(i);
+            let n = self.world.clubs[self.termine[i].gegner].name.clone();
+            let co = self.club().name.clone();
+            self.msg(1, &co, t("ui.vorb.pflicht_vor_titel"), &crate::tf!("ui.vorb.pflicht_vor_text", n), Action::None);
+        }
+    }
     /// A friendly the person plays in FL27 is a matchday like any other (Fabian 24.11.): it stands as a fixture of
     /// the own "friendlies" competition, so the match day page, the direct start, live reading and "Confirm result"
     /// all work; switched back to simulate, the fixture goes again.

@@ -237,6 +237,9 @@ pub struct Ui {
     pub bilder_fuer: Option<std::path::PathBuf>,
     pub logos: std::cell::RefCell<std::collections::HashMap<u16, Option<(Texture2D, bool)>>>,
     pub fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
+    /// Coach photos by coach id, and which coach a text names (by text), both kept per world.
+    pub trainer_fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
+    pub trainer_treffer: std::cell::RefCell<std::collections::HashMap<String, Option<u32>>>,
     pub stadien: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
     /// Kit textures of the kitserver (trikots.rs), over the shirt colour, by file.
     pub trikots: std::cell::RefCell<std::collections::HashMap<std::path::PathBuf, Option<Texture2D>>>,
@@ -283,6 +286,11 @@ pub fn hoehe() -> f32 { f32::from_bits(HOEHE.load(std::sync::atomic::Ordering::R
 static SKALA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000); // 1.0
 pub fn ui_skala() -> f32 { f32::from_bits(SKALA.load(std::sync::atomic::Ordering::Relaxed)) }
 pub fn ui_skala_setzen(s: f32) { SKALA.store(s.clamp(0.75, 1.5).to_bits(), std::sync::atomic::Ordering::Relaxed); }
+/// The text size of the settings (jibibi 03.12.: text too small, on a Steam Deck the interface size stops at the
+/// window width): only the letters grow, the layout stays; too long texts shrink into their card as before.
+static TEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000); // 1.0
+pub fn text_groesse() -> f32 { f32::from_bits(TEXT.load(std::sync::atomic::Ordering::Relaxed)) }
+pub fn text_groesse_setzen(s: f32) { TEXT.store(s.clamp(1.0, 1.3).to_bits(), std::sync::atomic::Ordering::Relaxed); }
 /// Widest the layout gets; a wider window keeps the content in the middle (no stretching over 21:9).
 pub const W_MAX: f32 = 1920.0;
 /// Once per frame, from the window size in pixels: a pixel size of one unit from the window height and the chosen
@@ -353,29 +361,32 @@ impl Ui {
     // drawn as given: fixed texts come translated from crate::inhalt::t / tf!, names never go through a translation
     pub fn text(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         let s = &*zeichen(s);
-        let (s, g) = self.im_rahmen(s, x, y, size, &|t, g| self.measure(t, g));
+        let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_body(t, g));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
         draw_text_ex(&s, x, y, TextParams { font: Some(&self.body), font_size: fs, font_scale: sc, color: c, ..Default::default() });
     }
     pub fn text_semi(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         let s = &*zeichen(s);
-        let (s, g) = self.im_rahmen(s, x, y, size, &|t, g| self.measure_semi(t, g));
+        let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_semi(t, g));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
         draw_text_ex(&s, x, y, TextParams { font: Some(&self.semi), font_size: fs, font_scale: sc, color: c, ..Default::default() });
     }
     pub fn title(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         let s = &*zeichen(s);
-        let (s, g) = self.im_rahmen(s, x, y, size, &|t, g| self.measure_title(t, g));
+        let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_head(t, g));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
         draw_text_ex(&s, x, y, TextParams { font: Some(&self.head), font_size: fs, font_scale: sc, color: c, ..Default::default() });
     }
-    pub fn measure_title(&self, s: &str, size: f32) -> f32 {
+    pub fn measure_title(&self, s: &str, size: f32) -> f32 { self.mess_head(s, size * text_groesse()) }
+    fn mess_head(&self, s: &str, size: f32) -> f32 {
         { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.head), fs, sc).width }
     }
-    pub fn measure(&self, s: &str, size: f32) -> f32 {
+    pub fn measure(&self, s: &str, size: f32) -> f32 { self.mess_body(s, size * text_groesse()) }
+    fn mess_body(&self, s: &str, size: f32) -> f32 {
         { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.body), fs, sc).width }
     }
-    pub fn measure_semi(&self, s: &str, size: f32) -> f32 {
+    pub fn measure_semi(&self, s: &str, size: f32) -> f32 { self.mess_semi(s, size * text_groesse()) }
+    fn mess_semi(&self, s: &str, size: f32) -> f32 {
         { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.semi), fs, sc).width }
     }
     pub fn text_right(&self, s: &str, right: f32, y: f32, size: f32, c: Color) {
@@ -466,7 +477,7 @@ impl Ui {
         if x + w <= rand { return (s.to_string(), size); }
         let maxw = (rand - x).max(10.0);
         let mut g = size;
-        while g > size * 0.8 && mess(s, g) > maxw { g -= 1.0; }
+        while g > size * 0.8 / text_groesse() && mess(s, g) > maxw { g -= 1.0; }
         if pruefung_an() { if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() { p.kartenrand.insert(format!("{s} (Karte bis {:.0}, Text bis {:.0})", r.x + r.w, x + w)); } }
         if mess(s, g) <= maxw { return (s.to_string(), g); }
         let mut out: String = s.to_string();
@@ -765,10 +776,13 @@ impl Ui {
         let sider = welt.as_ref().and_then(|w| w.parent()).and_then(|p| p.parent()).map(|p| p.to_path_buf());
         self.bilder = match (&welt, sider) { (Some(w), Some(s)) => crate::fl27::bilder_index(w, &s), _ => Default::default() };
         self.bilder_fuer = welt;
+        for n in &mut self.bilder.trainer_namen { n.0 = crate::trainerbank::ohne_akzente(&n.0); }
         self.crests.borrow_mut().clear();
         self.wappen_farben.borrow_mut().clear();
         self.logos.borrow_mut().clear();
         self.fotos.borrow_mut().clear();
+        self.trainer_fotos.borrow_mut().clear();
+        self.trainer_treffer.borrow_mut().clear();
         self.stadien.borrow_mut().clear();
     }
     /// A player's photo texture: loaded once and kept (world folders, game archives, then the picture cache of the
@@ -828,14 +842,35 @@ impl Ui {
     pub fn player_photo(&self, cx: f32, cy: f32, r: f32, id: u32, name: &str) {
         self.foto_orte.borrow_mut().push((id, vec2(cx, cy), r));
         let Some(t) = self.foto_tex(id) else { self.figur_mit(cx, cy, r, name, Rolle::Spieler, crate::gesichter::aussehen_von(id)); return };
-        draw_circle(cx, cy, r, Theme::erhoehung());
-        // the photo inside the circle (inscribed square, head at the top)
-        let s = r * 1.414;
-        let k = (s / t.width()).max(s / t.height());
-        let (w, h) = (t.width() * k, t.height() * k);
-        let src = Rect::new((w - s) / 2.0 / k, 0.0, s / k, s / k);
-        draw_texture_ex(&t, cx - s / 2.0, cy - s / 2.0, WHITE, DrawTextureParams { dest_size: Some(vec2(s, s)), source: Some(src), ..Default::default() });
-        draw_circle_lines(cx, cy, r, 1.5, Theme::linie());
+        foto_im_kreis(&t, cx, cy, r);
+    }
+    /// The coach with a photo of this name (any case, accents ignored), from the game's coach list.
+    pub fn trainer_id(&self, name: &str) -> Option<u32> { let n = crate::trainerbank::ohne_akzente(name.trim()); self.bilder.trainer_namen.iter().find(|x| x.0 == n).map(|x| x.1) }
+    /// The coach with a photo whom a text names (the longest name wins); worked out once per text.
+    pub fn trainer_im_text(&self, text: &str) -> Option<u32> {
+        if self.bilder.trainer_namen.is_empty() { return None; }
+        *self.trainer_treffer.borrow_mut().entry(text.to_string()).or_insert_with(|| {
+            let t = crate::trainerbank::ohne_akzente(text);
+            self.bilder.trainer_namen.iter().filter(|x| t.contains(x.0.as_str())).max_by_key(|x| x.0.len()).map(|x| x.1)
+        })
+    }
+    /// A coach's photo in a circle (game files, read at run time and kept); false draws nothing (no photo, or not
+    /// loaded yet in this frame), so the caller keeps its old look.
+    pub fn trainer_foto(&self, cx: f32, cy: f32, r: f32, id: u32) -> bool {
+        let gemerkt = self.trainer_fotos.borrow().get(&id).cloned();
+        let t = match gemerkt {
+            Some(t) => t,
+            None => {
+                if self.foto_budget.get() == 0 { return false; }
+                self.foto_budget.set(self.foto_budget.get() - 1);
+                let t = self.bilder.trainer.get(&id).and_then(|q| q.lesen()).and_then(|b| png_tex(&b));
+                self.trainer_fotos.borrow_mut().insert(id, t.clone());
+                t
+            }
+        };
+        let Some(t) = t else { return false };
+        foto_im_kreis(&t, cx, cy, r);
+        true
     }
     /// The player a right click points at: of the photos drawn in this frame, the nearest one in the mouse's row
     /// (at most the photo's height above or below, 320 units beside it). Its id.
@@ -1071,6 +1106,16 @@ pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
     }
 }
 /// A picture from a world folder; a broken file gives None (then the next source) instead of a crash.
+/// A portrait inside a circle (inscribed square, head at the top).
+fn foto_im_kreis(t: &Texture2D, cx: f32, cy: f32, r: f32) {
+    draw_circle(cx, cy, r, Theme::erhoehung());
+    let s = r * 1.414;
+    let k = (s / t.width()).max(s / t.height());
+    let (w, h) = (t.width() * k, t.height() * k);
+    let src = Rect::new((w - s) / 2.0 / k, 0.0, s / k, s / k);
+    draw_texture_ex(t, cx - s / 2.0, cy - s / 2.0, WHITE, DrawTextureParams { dest_size: Some(vec2(s, s)), source: Some(src), ..Default::default() });
+    draw_circle_lines(cx, cy, r, 1.5, Theme::linie());
+}
 fn png_tex(b: &[u8]) -> Option<Texture2D> { let i = Image::from_file_with_format(b, None).ok()?; let t = Texture2D::from_image(&i); t.set_filter(FilterMode::Linear); Some(t) }
 /// The crest files shipped with the game: the original crests (assets/wappen, not in the public version), then our own
 /// drawn ones (assets/wappen_eigen, 800 clubs), each next to the working folder or the program.

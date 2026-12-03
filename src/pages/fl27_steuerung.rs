@@ -15,14 +15,15 @@ pub fn fl27_beenden_klick(v: &mut View) {
 }
 /// Every frame: is FL27 running, live writing of the pesdb, the ending's answer, the automatic end.
 pub fn fl27_und_db(v: &mut View, c: &mut Career) {
+    super::sandbox::lesen(v, c);
     let t = get_time() as f32;
     if t - v.fl27_pruef_t > 2.0 {
         v.fl27_pruef_t = t;
-        v.fl27_laeuft = crate::fl27::fl27_pid().is_some();
+        v.fl27_laeuft = crate::fl27::laeuft_gemerkt();
         if v.fl27_laeuft { v.fl27_gesehen = true; }
         // FL27 is gone after a match (ended, closed or crashed), or CalcioM starts and old presets are still there: undo them.
         // Between writing the presets and FL27 appearing nothing happens (it hasn't been seen yet).
-        else if (v.fl27_gesehen || !v.fl27_erster_blick) && v.fl27_ende.is_none() && v.fl27.is_none() {
+        else if (v.fl27_gesehen || !v.fl27_erster_blick) && v.fl27_ende.is_none() && v.fl27.is_none() && v.sandbox_leser.is_none() {
             v.fl27_gesehen = false;
             if let Some(s) = c.vorgaben_aufraeumen() { v.toast(&s, true); }
         }

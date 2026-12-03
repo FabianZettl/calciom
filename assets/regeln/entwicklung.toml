@@ -96,7 +96,7 @@ ueberlastung_abzug = 2          # Belastung in der Zone „überlastet“ drück
 [selbstvertrauen]
 neutral = 50
 rueckkehr_zur_mitte = 0.03      # je Tag
-note_neutral = 6.0
+note_neutral = 6.25
 note_faktor = 4
 sieg = 2
 niederlage = -2.5

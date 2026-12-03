@@ -80,14 +80,18 @@ fn artikel_karte(ui: &mut Ui, r: Rect, n: &News, medium: &str, gross: bool) {
     let hfarbe = if typ == "tabloid_en" { hex(0x111111) } else { fg };
     if typ == "tabloid_en" { draw_rectangle(r.x, y - 4.0, r.w, r.h - (y - 4.0 - r.y), hex(0xffffff)); }
     let max_z = if gross { 3 } else { 2 };
-    for l in ui.wrap(&kopfzeile, hs, r.w - 28.0).into_iter().take(max_z) {
+    // a story about a coach shows his photo beside the text (game files; without one the card stays as it was)
+    let fr = if gross { 40.0 } else { 28.0 };
+    let foto = ui.trainer_im_text(&n.head).is_some_and(|id| ui.trainer_foto(r.x + r.w - 14.0 - fr, y + fr + 4.0, fr, id));
+    let bw = if foto { r.w - 40.0 - 2.0 * fr } else { r.w - 28.0 };
+    for l in ui.wrap(&kopfzeile, hs, bw).into_iter().take(max_z) {
         if typ == "boulevard" { draw_rectangle(r.x + 12.0, y + hs + 2.0, ui.measure_title(&l, hs) + 6.0, 3.0, akzent); }
         if typ == "boulevard" || typ == "tabloid_en" || typ == "fachmagazin" { ui.title(&l, r.x + 14.0, y + hs, hs, hfarbe); } else { ui.text_semi(&l, r.x + 14.0, y + hs, hs, hfarbe); }
         y += hs + 6.0;
     }
     let tz = if gross { 4 } else { 2 };
     let tfarbe = if typ == "tabloid_en" { hex(0x333333) } else { sub };
-    for l in ui.wrap(&n.text, 14.0, r.w - 28.0).into_iter().take(tz) { ui.text(&l, r.x + 14.0, y + 16.0, 14.0, tfarbe); y += 19.0; }
+    for l in ui.wrap(&n.text, 14.0, bw).into_iter().take(tz) { ui.text(&l, r.x + 14.0, y + 16.0, 14.0, tfarbe); y += 19.0; }
     ui.text(&datum, r.x + 14.0, r.y + r.h - 10.0, 12.0, tfarbe);
     // the outlet's real logo, when a free one exists (netzbilder.rs), bottom right
     ui.medium_logo(Rect::new(r.x + r.w - 74.0, r.y + r.h - 30.0, 64.0, 24.0), &name, crate::medien::pool_land(&name));

@@ -279,7 +279,7 @@ spiele = 5                       # Spiele, in denen die Bedingung gilt (Geduldig
 frist_tage_je_spiel = 8          # Frist = Spiele × Tage (Spiele sind etwa wöchentlich)
 tore_faktor = 1.5                # Ziel = erwartete Tore × Faktor
 tore_rate = { ST = 0.45, HS = 0.3, OM = 0.25, LA = 0.25, RA = 0.25, LM = 0.2, RM = 0.2, ZM = 0.12, DM = 0.06 }
-note_ziel = 6.5
+note_ziel = 6.75
 note_min_spiele = 3              # Note zählt erst ab so vielen Einsätzen in der Frist
 absage_sperre_tage = 60
 spaeter_beziehung = -1           # „Nicht jetzt“ kostet fast nichts, bei Sensiblen etwas
@@ -334,17 +334,17 @@ abstand_stamm = 3        # so viel schwächer als der schwächste Stammspieler s
 abstand_rotation = 2
 abstand_rand = 1
 abstand_tw = 1
-note_ab = 6.2            # mit schwächerem Schnitt klagt keiner
+note_ab = 6.45            # mit schwächerem Schnitt klagt keiner
 rivale_spiele = 6        # Vergleich der letzten gemeinsamen Spiele
 rivale_mehr = 4          # so viele Startelfeinsätze mehr hat der Konkurrent
 rivale_staerke = 2       # so viel stärker darf der Konkurrent höchstens sein
 rivale_note = 0.3        # um so viel besser ist der eigene Notenschnitt (Streit über Leistung)
 ruhe_spieler = 45        # Leistungsmeldungen: Tage Ruhe je Spieler …
 ruhe_art = 21            # … und je Art
-note_belohnt = 7.0
-note_patzer = 5.8
-note_serie = 7.2
-note_tief = 5.6
+note_belohnt = 7.25
+note_patzer = 6.05
+note_serie = 7.45
+note_tief = 5.85
 training_plus = 0.6      # Punkte je Fähigkeit in vier Wochen
 training_minus = 0.4
 training_alter = 31      # ab diesem Alter ist Abbau normal und keine Meldung

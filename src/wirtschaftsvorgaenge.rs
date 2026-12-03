@@ -167,7 +167,8 @@ impl Career {
         // better for him than his own offer, or the same: he signs
         let laufzeit = (jahre as f64 - angeboten) * v("sponsor.je_jahr_laenger");
         if neu <= alt * 1.001 && laufzeit >= 0.0 { return 100.0; }
-        let verh = neu / (1.0 + 0.5 * v("sponsor.bonus_anteil")) / markt.max(1.0);
+        // the bonus counts half, measured against the offer's own share (a hard condition carries a big bonus)
+        let verh = neu / (1.0 + 0.5 * s.bonus / s.jahr.max(1.0)) / markt.max(1.0);
         let cv = stueck(verh, &[(0.9, 92.0), (1.1, 65.0), (1.3, 30.0), (1.6, 6.0), (2.0, 0.0)]) + laufzeit + (self.media as f64 - 50.0) * 0.2 + (self.fans_eff() as f64 - 50.0) * 0.1;
         cv.clamp(0.0, 100.0).round()
     }
@@ -334,7 +335,8 @@ impl Career {
         let art = crate::wirtschaft::SPONSOR_ARTEN[o.art as usize];
         let jahre = o.bis + 1 - self.world.season.min(o.bis);
         let vk = self.vkey(&format!("ui.sponsor.anfrage.text.{art}"), &o.name);
-        let text = crate::tf!(&vk, o.name.clone(), money(o.jahr), jahre, money(o.bonus));
+        let beschreibung = crate::wirtschaft::marke(&o.name).map(|m| m.beschreibung.clone()).unwrap_or_default();
+        let text = format!("{}\n\n{}", crate::tf!(&vk, o.name.clone(), money(o.jahr), jahre, money(o.bonus)), crate::tf!("ui.sponsor.bedingung_zeile", money(o.bonus), crate::wirtschaft::bedingung_text(o.bedingung), beschreibung)).trim_end().to_string();
         let opts = vec![(crate::id("annehmen").to_string(), crate::tf!("ui.sponsor.opt.annehmen", money(o.jahr))), (crate::id("mehr").to_string(), crate::tf!("ui.sponsor.opt.mehr", crate::wirtschaftsvorgaenge::aussicht(self.sponsor_chance(i, 10)))), (crate::id("spaeter").to_string(), t("ui.sponsor.opt.spaeter").to_string())];
         self.msg(3, t("ui.wirtschaft.marketing"), &crate::tf!(&format!("ui.sponsor.anfrage.titel.{art}"), o.name.clone()), &text, Action::Wahl { art: format!("wv:sponsor|{}", o.name), bezug: vec![], optionen: opts }); // roh
         self.meldung_art(crate::pages::Art::Angebot, vec![]);

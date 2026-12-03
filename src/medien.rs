@@ -197,7 +197,7 @@ impl Career {
             let last = res.last().copied().unwrap_or('U');
             t.push((match last { 'S' => "sieg", 'N' => "niederlage", _ => crate::id("remis") }.into(), None));
             if let Some(r) = &self.last_result {
-                if let Some(b) = r.ratings.iter().filter(|x| self.world.players[x.0].team == self.own as i32).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) { if b.1 >= 7.5 { t.push((crate::id("star").into(), Some(b.0))); } }
+                if let Some(b) = r.ratings.iter().filter(|x| self.world.players[x.0].team == self.own as i32).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) { if b.1 >= 7.75 { t.push((crate::id("star").into(), Some(b.0))); } }
             }
         } else {
             t.push((crate::id("standard").into(), None));
