@@ -4,6 +4,9 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 1.1.1 – 03.12.2026
+- Fix: the Champions, Europa and Conference League table could crash when a club had league-phase matches but was missing from the competition's club list (possible after importing a career).
+
 ## 1.1.0 – 03.12.2026
 - **Lighter on Mac (CrossOver) and Windows:** no more helper process every two seconds to see whether FL27 runs, a gentler memory search under Wine, and fewer frames while FL27 runs and you do nothing. New switch "Read the match live" (Settings › Features › Matches): off, nothing is read during the match and the result is fetched once afterwards.
 - **Match grades** closer to real rating sites: they start from 6.55 instead of 6.3, defensive work (tackles, interceptions, clearances, blocks, headers) and pass accuracy count more, a goal a little less. Thresholds that compare grades moved along, so form, awards and talks come as often as before. Fix: a friendly or tour match on the same day as a newly drawn cup match is played by the reserves.

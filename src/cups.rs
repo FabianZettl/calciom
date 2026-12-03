@@ -562,7 +562,9 @@ impl World {
             let (hg, ag) = live.iter().find(|l| x.f.day == self.day && l.0 == x.f.h && l.1 == x.f.a).map_or((x.f.hg as i32, x.f.ag as i32), |l| (l.2, l.3));
             if hg < 0 { continue; }
             for (c, gf, ga) in [(x.f.h, hg, ag), (x.f.a, ag, hg)] {
-                let r = rows.iter_mut().find(|r| r.club == c).unwrap();
+                // a club playing here without being listed (crash report 1.0.1, an import replacing the own club) still counts
+                let i = rows.iter().position(|r| r.club == c).unwrap_or_else(|| { rows.push(Row { club: c, ..Default::default() }); rows.len() - 1 });
+                let r = &mut rows[i];
                 r.p += 1; r.gf += gf; r.ga += ga;
                 r.form.push(if gf > ga { r.w += 1; r.pts += 3; 'S' } else if gf == ga { r.d += 1; r.pts += 1; 'U' } else { r.l += 1; 'N' });
             }
@@ -765,6 +767,18 @@ mod t {
         c.auslosungen_pruefen();
         assert_eq!(c.auslosungen.len(), n, "only once");
         assert_eq!(c.world.cups[ci].fx.iter().filter(|f| f.stage < 10 && (f.f.h == c.own || f.f.a == c.own)).count(), 8, "eight opponents");
+    }
+    /// Crash report 1.0.1 (cups.rs:565): a league-phase match of a club missing from the competition's list.
+    #[test]
+    fn ligaphase_tabelle_ohne_gelisteten_verein() {
+        let mut w = crate::world::testwelt(3);
+        let ci = w.cups.iter().position(|x| x.kind == 1).expect("a Champions League");
+        let x = w.cups[ci].fx.iter_mut().find(|x| x.stage < 10).unwrap();
+        (x.f.hg, x.f.ag) = (2, 1);
+        let h = x.f.h;
+        w.cups[ci].teams.retain(|&t| t != h);
+        let tab = w.cup_table(ci);
+        assert_eq!(tab.iter().find(|r| r.club == h).map(|r| r.pts), Some(3), "the match counts");
     }
     /// Fabian 23.11.: the knock-out view showed odd pairings and semi-finals as finals. Over a whole season every cup:
     /// no club twice in a round, every club of a round won the one before (or had a bye), the last round is one tie.
