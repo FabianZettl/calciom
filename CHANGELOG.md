@@ -4,6 +4,9 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 1.2.1 – 04.12.2026
+- Fix: a crash at the end of the season when a young player had climbed above the potential ceiling of 95 (possible with MyWorld or Megapack databases). His potential now stays at his rating.
+
 ## 1.2.0 – 04.12.2026
 - **Fixes from community reports:** cards in every simulated match with line-ups; European qualifying rounds for the places left, with a champions path, losers drop a competition; Transfers filter on the news page in every language; job offers only from clubs with a reason; no club placed at a namesake abroad on the map; bench order into FL27 as on the line-up page; budgets below the third tier a quarter of the tier above. New test switch "Competition title (test)", off by default.
 - **Real careers:** with the new mod-store pack echte-laufbahnen the Career tab of a player profile shows his real club stations with games and goals up to and including 2025/26 (about 13,800 players of the FL27 world, from Wikipedia), loans marked, and a new "Career total" line that adds the seasons of your save. Without the pack nothing changes.

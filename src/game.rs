@@ -2882,7 +2882,8 @@ impl Career {
                 if (p.age as f32) <= d("bis_alter") && p.rn as f32 >= d("min_noten") {
                     let schnitt = p.rsum / p.rn as f32;
                     let plus = if schnitt >= d("top_ab") { d(crate::id("top")) } else if schnitt >= d("gut_ab") { d(crate::id("gut")) } else if schnitt <= d("schwach_bis") { d(crate::id("schwach")) } else { 0.0 };
-                    if plus != 0.0 { p.pot = (p.pot + plus).clamp(p.ovr, d(crate::id("decke"))); }
+                    // a player already above the ceiling keeps pot = ovr (clamp panics when min > max)
+                    if plus != 0.0 { p.pot = (p.pot + plus).clamp(p.ovr, d(crate::id("decke")).max(p.ovr)); }
                 }
             }
             p.age = age;
@@ -3993,6 +3994,17 @@ mod t {
         for f in super::FEATURES { assert_eq!(alle.iter().filter(|a| **a == f).count(), 1, "{f}"); }
     }
     use super::*;
+    /// A young player whose rating already passed the potential ceiling (95) at season end: season_end panicked
+    /// (clamp min 95.5 > max 95, Lamine Yamal in a real world); now pot stays at his rating.
+    #[test]
+    fn saisonende_spieler_ueber_der_potenzialdecke() {
+        let mut c = Career::new(crate::world::testwelt(4), 0, "Test"); // roh
+        let i = c.world.players.iter().position(|p| p.team >= 0 && p.age <= 20 && p.youth == 0).unwrap();
+        { let p = &mut c.world.players[i]; p.ovr = 95.5; p.pot = 95.5; p.rn = 30; p.rsum = 30.0 * 8.5; }
+        c.season_end();
+        let p = &c.world.players[i];
+        assert!(p.pot >= p.ovr.min(95.5) - 0.01 || p.team < 0, "pot {} ovr {}", p.pot, p.ovr);
+    }
     /// Fabian 29.11.: a career saved before the game folder was renamed still finds its world folder by name.
     #[test]
     fn welt_nach_umzug_des_spielordners() {
