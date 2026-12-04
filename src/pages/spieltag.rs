@@ -187,7 +187,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if v.mv.as_ref().is_some_and(|m| m.phase == 0) && v.mv_tag != c.abs() && !v.fl27_vorschau {
         v.mv = None; v.fl27 = None; v.fl27_live = None; v.fl27_ko = None; v.fl27_abgebrochen = None; v.fl27_neustart_frage = false;
     }
-    if v.fl27.is_none() && !v.fl27_vorschau { v.fl27_ansicht = None; v.fl27_seq = None; v.fl27_einblendung = None; }
+    if v.fl27.is_none() && !v.fl27_vorschau { v.fl27_ansicht = None; v.fl27_extra = Default::default(); v.fl27_seq = None; v.fl27_einblendung = None; }
     if let Some(wo) = spieltag_wo(c) { seite_an(&mut wo_look(c, wo)); }
     if v.mv.is_none() {
         let Some(fi) = c.today_match() else {
@@ -343,16 +343,8 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 y += if v.fl27_neustart_frage { 104.0 } else { 52.0 };
                 // match length, weather and difficulty as dropdowns in one row (Fabian 26.11.), only the direct start sets them
                 if c.direktstart {
-                    let t = crate::inhalt::t;
-                    let stufen = [0u8, 5, 8, 10, 15, 20, 30];
-                    let fw = (r2.w - 28.0 - 16.0) / 3.0;
-                    let feld = |k: usize| Rect::new(r2.x + 14.0 + k as f32 * (fw + 8.0), y + 2.0, fw, 40.0);
-                    let felder = vec![
-                        Auswahl { r: feld(0), titel: t("ui.fl27.spielminuten").into(), items: stufen.iter().map(|&m| if m == 0 { t("ui.fl27.spielminuten_spiel").to_string() } else { crate::tf!("ui.fl27.min", m) }).collect(), sel: stufen.iter().position(|&m| m == c.spielminuten).unwrap_or(0) },
-                        Auswahl { r: feld(1), titel: t("ui.fl27.wetter").into(), items: ["ui.fl27.wetter_real", "ui.fl27.sonnig", "ui.fl27.bewoelkt", "ui.fl27.regen", "ui.fl27.schnee"].iter().map(|k| t(k).to_string()).collect(), sel: c.wetter_wahl as usize },
-                        Auswahl { r: feld(2), titel: t("ui.fl27.schwierigkeit").into(), items: std::iter::once("ui.fl27.sk_spiel".to_string()).chain((0..7).map(|i| format!("ui.fl27.sk{i}"))).map(|k| t(&k).to_string()).collect(), sel: c.schwierigkeit as usize },
-                    ];
-                    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { match f { 0 => c.spielminuten = stufen[i], 1 => c.wetter_wahl = i as u8, _ => c.schwierigkeit = i as u8 } }
+                    let felder = anpfiff_felder(c, Rect::new(r2.x + 14.0, y + 2.0, r2.w - 28.0, 40.0));
+                    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { anpfiff_setzen(c, f, i); }
                     y += 56.0;
                     // the kits from the kitserver, as a picture, picked here (Fabian 26.11.)
                     let tag = c.today_match().map(|t| c.fixture(t).day).unwrap_or(c.world.day);
@@ -413,7 +405,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     match m {
                         crate::fl27::Meldung::Status(t) => v.fl27_status = t,
                         crate::fl27::Meldung::Live(h, a) => v.fl27_live = Some((h, a)),
-                        crate::fl27::Meldung::Ansicht(m) => v.fl27_ansicht = Some(*m),
+                        crate::fl27::Meldung::Ansicht(m, e) => { v.fl27_ansicht = Some(*m); v.fl27_extra = *e; }
                         crate::fl27::Meldung::Fertig(d) => { fertig = Some(d); v.fl27_live = None; ende = true; }
                         crate::fl27::Meldung::Abgebrochen(d) => { v.fl27_abgebrochen = Some(d); v.fl27_live = None; ui.play(crate::id("angebot")); ende = true; }
                     }
@@ -913,4 +905,23 @@ fn halbzeit_fl27(ui: &mut Ui, v: &mut View, c: &mut Career, h: usize, a: usize, 
         if let Some(t) = wahl { let txt = c.halbzeit_antwort(Career::halbzeit_stand(gf as u8, ga as u8), &t); v.toast(&txt, true); }
         v.halbzeit_fl27 = Some(key);
     }
+}
+
+const STUFEN: [u8; 7] = [0, 5, 8, 10, 15, 20, 30];
+/// The kick-off choices in one row of `r` (Fabian 26.11., 3.12.: each optional, its first entry leaves it as now and
+/// FL27's match menu can still change it): match length, weather, time of day, difficulty. Shared with the sandbox.
+pub(super) fn anpfiff_felder(c: &Career, r: Rect) -> Vec<Auswahl> {
+    let t = crate::inhalt::t;
+    let fw = (r.w - 24.0) / 4.0;
+    let feld = |k: usize| Rect::new(r.x + k as f32 * (fw + 8.0), r.y, fw, r.h);
+    vec![
+        Auswahl { r: feld(0), titel: t("ui.fl27.spielminuten").into(), items: STUFEN.iter().map(|&m| if m == 0 { t("ui.fl27.spielminuten_spiel").to_string() } else { crate::tf!("ui.fl27.min", m) }).collect(), sel: STUFEN.iter().position(|&m| m == c.spielminuten).unwrap_or(0) },
+        Auswahl { r: feld(1), titel: t("ui.fl27.wetter").into(), items: ["ui.fl27.wetter_real", "ui.fl27.sonnig", "ui.fl27.bewoelkt", "ui.fl27.regen", "ui.fl27.schnee", "ui.fl27.sk_spiel"].iter().map(|k| t(k).to_string()).collect(), sel: c.wetter_wahl as usize },
+        Auswahl { r: feld(2), titel: t("ui.fl27.tageszeit").into(), items: ["ui.fl27.tageszeit_anstoss", "ui.fl27.tag", "ui.fl27.nacht", "ui.fl27.sk_spiel"].iter().map(|k| t(k).to_string()).collect(), sel: c.tageszeit_wahl as usize },
+        Auswahl { r: feld(3), titel: t("ui.fl27.schwierigkeit").into(), items: std::iter::once("ui.fl27.sk_spiel".to_string()).chain((0..7).map(|i| format!("ui.fl27.sk{i}"))).map(|k| t(&k).to_string()).collect(), sel: c.schwierigkeit as usize },
+    ]
+}
+/// Entry `i` of field `f` of anpfiff_felder chosen.
+pub(super) fn anpfiff_setzen(c: &mut Career, f: usize, i: usize) {
+    match f { 0 => c.spielminuten = STUFEN[i], 1 => c.wetter_wahl = i as u8, 2 => c.tageszeit_wahl = i as u8, _ => c.schwierigkeit = i as u8 }
 }

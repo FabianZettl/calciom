@@ -492,11 +492,20 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             player_row_head(ui, l.x, l.y + 56.0, &[(tx("spp.t.saison"), 14.0), (tx("spp.t.verein"), 130.0), (tx("spp.t.spiele"), 430.0), (tx("spp.t.tore"), 510.0), (tx("spp.t.note"), 580.0)]);
             let mut stationen: Vec<(String, String, u16, u16, f32)> = pl.profil.laufbahn.iter().map(|(s, cl, a, g, n)| (date::season_label(*s), cl.clone(), *a, *g, *n)).collect();
             stationen.push((crate::tf!("ui.seiten.laeuft", date::season_label(c.world.season)), clubname.clone(), pl.apps, pl.goals, pl.avg_rating()));
-            // before CalcioM: the real career up to summer 2026 (realdaten spieler.json), oldest first
-            let echt: Vec<(String, String, u16, u16, f32)> = crate::realdaten::spieler(pl.id).map(|rs| { let mut st: Vec<&crate::realdaten::Station> = rs.stationen.iter().collect(); st.sort_by_key(|x| (x.von, x.bis.unwrap_or(9999))); st }).map(|st| st.into_iter().map(|st| (match st.bis { Some(b) if b != st.von => format!("{}–{}", st.von, b), Some(_) => st.von.to_string(), None => format!("{}–", st.von) }, st.verein.clone(), st.spiele.unwrap_or(0) as u16, st.tore.unwrap_or(0) as u16, 0.0)).collect()).unwrap_or_default();
+            // before CalcioM: the real career up to summer 2026 (packs echte-vereinsgeschichte / echte-laufbahnen), oldest first
+            let rs = crate::realdaten::spieler(pl.id);
+            let mut echte: Vec<&crate::realdaten::Station> = rs.map(|r| r.stationen.iter().collect()).unwrap_or_default();
+            echte.sort_by_key(|x| (x.von, x.bis.unwrap_or(9999)));
+            let leihe = crate::inhalt::t("ui.real.leihe");
+            let echt: Vec<(String, String, u16, u16, f32)> = echte.iter().map(|st| (match st.bis { Some(b) if b != st.von => format!("{}–{}", st.von, b), Some(_) => st.von.to_string(), None => format!("{}–", st.von) },
+                if st.leihe { format!("{} ({leihe})", st.verein) } else { st.verein.clone() }, st.spiele.unwrap_or(0) as u16, st.tore.unwrap_or(0) as u16, 0.0)).collect();
             let echt_leer = echt.is_empty();
+            // which games the real numbers count: all competitions, league only or a mix
+            let (alle, liga) = (echte.iter().any(|x| x.art == "alle"), echte.iter().any(|x| x.art == "liga"));
+            let art = match (alle, liga) { (true, false) => Some("ui.real.alle"), (false, true) => Some("ui.real.liga"), (true, true) => Some("ui.real.gemischt"), _ => None };
+            let (ges_sp, ges_to, mind) = crate::realdaten::gesamt(echte.iter().copied(), &pl.profil.laufbahn, (pl.apps, pl.goals));
             stationen.splice(0..0, echt);
-            let la = Rect::new(l.x, l.y + 64.0, l.w, l.h - 96.0);
+            let la = Rect::new(l.x, l.y + 64.0, l.w, l.h - if echt_leer { 96.0 } else { 122.0 });
             let sl = bereich(ui, v, la);
             for (j, (s, cl, a, g, n)) in stationen.iter().rev().enumerate() {
                 let y = l.y + 84.0 + j as f32 * 26.0 - sl;
@@ -510,7 +519,16 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             bereich_ende(la, sl, l.y + 84.0 + stationen.len() as f32 * 26.0 - sl);
             if pl.profil.laufbahn.is_empty() && echt_leer { ui.paragraph(tx("spp.laufbahn_leer"), l.x + 14.0, l.y + l.h - 40.0, 14.0, l.w - 28.0, Theme::gedaempft()); }
-            if !echt_leer { ui.text(&crate::inhalt::t("ui.real.titel"), l.x + 14.0, l.y + l.h - 14.0, 12.0, Theme::gedaempft()); }
+            if !echt_leer {
+                // career total: real seasons up to 2025-26, this save's finished ones and the running one
+                let y = l.y + l.h - 40.0;
+                let zahl = |n: u32| if mind { crate::tf!("ui.real.mind", n) } else { n.to_string() };
+                ui.text_semi(&crate::inhalt::t("ui.real.gesamt"), l.x + 130.0, y, 15.0, Theme::text());
+                ui.text_semi(&zahl(ges_sp), l.x + 430.0, y, 15.0, Theme::text());
+                ui.text_semi(&zahl(ges_to), l.x + 510.0, y, 15.0, Theme::text());
+                let fuss = match art { Some(k) => format!("{} · {}", crate::inhalt::t("ui.real.titel"), crate::inhalt::t(k)), None => crate::inhalt::t("ui.real.titel").to_string() };
+                ui.text(&fuss, l.x + 14.0, l.y + l.h - 14.0, 12.0, Theme::gedaempft());
+            }
             ui.card_titled(r, tx("spp.d.vertrag"), Theme::gold());
             let mut z: Vec<(String, String)> = vec![(tx("spp.d.vertrag").into(), (date::START_YEAR as u32 + pl.contract_end + 1).to_string()), (tx("spp.gehalt").into(), spanne(pl.wage)), (tx("spp.marktwert").into(), spanne(pl.value))];
             if let Some(le) = &pl.leihe { z.push((crate::inhalt::t("dlg.punkt.leihe").into(), crate::tf!("ui.seiten.von_bis", c.world.clubs[le.von].name, le.rueckkehr()))); }

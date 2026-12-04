@@ -1712,6 +1712,16 @@ async fn main() {
         let g = |k: usize| args.get(i + k).cloned().unwrap_or_default();
         match nachtragen::kommando(&g(1), &g(2), &g(3)) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
+    // calciom --ruhestand-nachtragen <save.json> [year] [--zurueck "A,B"] / --ruhestand-liste <save.json> <list.md> [year] …: former players of an
+    // older save matched against SoFIFA: back while under contract, otherwise career end in that summer (ruhestand.rs)
+    if let Some(i) = args.iter().position(|a| a == "--ruhestand-nachtragen" || a == "--ruhestand-liste") { // roh
+        let g = |k: usize| args.get(i + k).map(|s| s.as_str());
+        let liste = args[i] == "--ruhestand-liste"; // roh
+        // --zurueck "Name,Name": these come back in any case; the year is the next argument that is a number
+        let immer = args.iter().position(|a| a == "--zurueck").and_then(|k| args.get(k + 1)).cloned().unwrap_or_default(); // roh
+        let jahr = g(if liste { 3 } else { 2 }).filter(|x| x.parse::<u32>().is_ok());
+        match ruhestand::kommando(g(1).unwrap_or_default(), jahr, if liste { g(2) } else { None }, &immer) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
     // calciom --anstoss-nachtragen <save.json>: kick-off times of an older save's future matches by today's rules
     if let Some(i) = args.iter().position(|a| a == "--anstoss-nachtragen") { // roh
         match nachtragen::anstoss_kommando(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
@@ -1969,6 +1979,7 @@ async fn main() {
             let c = app.career.as_mut().unwrap();
             for _ in 0..21 { if c.today_match().is_some() { break; } let _ = c.end_day(); }
             app.v.fl27_ansicht = crate::livespiel::beispiel(c);
+            app.v.fl27_extra = crate::livespiel::beispiel_extra();
             // CALCIOM_LIVE=halbzeit: the same at the break (half-time talk)
             if std::env::var("CALCIOM_LIVE").as_deref() == Ok(crate::id("halbzeit")) { if let Some(m) = app.v.fl27_ansicht.as_mut() { m.minute = 45; m.period = 2; } }
             app.v.fl27_vorschau = app.v.fl27_ansicht.is_some();

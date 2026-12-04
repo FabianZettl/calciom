@@ -280,7 +280,7 @@ impl Career {
         if fertig > self.abs() && wert {
             let (nm, vn, bn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone(), self.world.clubs[nach].name.clone());
             let v = self.variante("km_geruecht", crate::inhalt::varianten("ui.km.geruecht"), &p.to_string()); // roh
-            self.news(&crate::tf!(&crate::inhalt::variante_key("ui.km.geruecht", v), bn, nm, vn), &crate::tf!("ui.km.geruecht_text", nm, vn, bn, money(preis)));
+            self.news_transfer(&crate::tf!(&crate::inhalt::variante_key("ui.km.geruecht", v), bn, nm, vn), &crate::tf!("ui.km.geruecht_text", nm, vn, bn, money(preis)));
         }
     }
     /// Deals whose day has come: done when the player is still there and the buyer can still pay; now and then one falls through.
@@ -296,7 +296,7 @@ impl Career {
             let (nm, vn, bn) = (self.world.players[a.p].name.clone(), self.world.clubs[a.von].name.clone(), self.world.clubs[a.nach].name.clone());
             let basis = format!("ui.km.stufe{neu}");
             let v = self.variante(&format!("km_{basis}"), crate::inhalt::varianten(&basis), &a.p.to_string());
-            self.news(&crate::tf!(&crate::inhalt::variante_key(&basis, v), nm.clone(), bn.clone(), vn.clone()), &crate::tf!("ui.km.stufe_text", nm, vn, bn, money(a.preis)));
+            self.news_transfer(&crate::tf!(&crate::inhalt::variante_key(&basis, v), nm.clone(), bn.clone(), vn.clone()), &crate::tf!("ui.km.stufe_text", nm, vn, bn, money(a.preis)));
         }
         let offen = self.in_window().is_some();
         let (faellig, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.anbahnung).into_iter().partition(|a| a.fertig <= abs || !offen);
@@ -309,7 +309,7 @@ impl Career {
             else if geht && platzt && a.fertig > abs.saturating_sub(1) {
                 let (nm, bn) = (self.world.players[a.p].name.clone(), self.world.clubs[a.nach].name.clone());
                 let v = self.variante("km_geplatzt", crate::inhalt::varianten("ui.km.geplatzt"), &nm); // roh
-                self.news(&crate::tf!(&crate::inhalt::variante_key("ui.km.geplatzt", v), nm, bn), crate::inhalt::t("ui.km.geplatzt_text"));
+                self.news_transfer(&crate::tf!(&crate::inhalt::variante_key("ui.km.geplatzt", v), nm, bn), crate::inhalt::t("ui.km.geplatzt_text"));
             }
         }
     }
@@ -441,7 +441,7 @@ impl Career {
             let (nm, vn, nn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone(), self.world.clubs[nach].name.clone());
             let warum = if grund.is_empty() { String::new() } else { self.grund_text(p, "ui.km.grund", &grund, von) };
             let k = self.vkey("ui.km.leihe", &nm); // roh
-            self.news(&crate::tf!(&k, vn, nm, nn), &warum);
+            self.news_transfer(&crate::tf!(&k, vn, nm, nn), &warum);
         }
     }
 
@@ -489,7 +489,7 @@ impl Career {
         elf.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
         if elf.iter().take(11).any(|&x| x == p) || self.world.players[p].ovr >= self.world.clubs[von].level + 2.0 { warum = format!("{warum} {}", crate::tf!("ui.km.stimme.fans_ab", sn.clone(), nm.clone())); }
         let v = self.variante("km_wechsel", crate::inhalt::varianten("ui.km.wechsel"), &nm); // roh
-        self.news(&crate::tf!(&crate::inhalt::variante_key("ui.km.wechsel", v), bn, pos, nm, sn, money(fee)), &warum);
+        self.news_transfer(&crate::tf!(&crate::inhalt::variante_key("ui.km.wechsel", v), bn, pos, nm, sn, money(fee)), &warum);
         self.welt_tag.push((p, von, nach, fee));
         // into the inbox only when it concerns us, with the reason (weltrelevanz.py)
         if let Some(g) = self.welt_bezug(p, von, nach, fee) {

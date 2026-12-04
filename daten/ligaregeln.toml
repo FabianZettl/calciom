@@ -90,6 +90,10 @@ verlustgrenze = 0.15
 rangliste = "UEFA-Verbandskoeffizient 2024 (gilt für 2025/26)"
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League#Association_team_allocation"
 leistungsplaetze_eps = 2
+# Qualifikation (Discord 04.12.): Plätze ohne direkten Ligaphasen-Einstieg spielen um die freien Plätze; dieser Anteil der
+# freien Plätze ist je Wettbewerb (CL, EL, UECL) für Landesmeister reserviert (UEFA 2025/26: CL 5 von 7 über den Meisterweg).
+# Wer scheitert, rutscht in den nächsten Wettbewerb. Eigene Vereinfachung von CalcioM: die Runden werden in einem Schritt entschieden.
+meisterweg = [0.71, 0.3, 0.4]
 eps_hinweis = "Die zwei Verbände mit dem besten Koeffizienten der Vorsaison bekommen je einen zusätzlichen CL-Platz (nächster Ligaplatz). 2025/26: England und Spanien. CalcioM soll das ab der 2. Saison selbst aus den simulierten Europapokal-Ergebnissen berechnen."
 weitergabe = "Hat sich der Pokalsieger schon über die Liga qualifiziert, geht sein Platz an den nächsten Ligaplatz, der noch nicht qualifiziert ist."
 titelverteidiger = "Sieger von CL und EL sind für die CL-Ligaphase gesetzt; der UECL-Sieger für die EL-Ligaphase. Ist er schon qualifiziert, rückt ein Platz im Zugangsschema nach."

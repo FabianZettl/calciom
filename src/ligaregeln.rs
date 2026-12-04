@@ -32,7 +32,7 @@ pub struct Groesse { pub ab_vereine: usize, pub absteiger: usize }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Zweite { pub erlaubt: Option<bool>, pub hoechste_stufe: Option<u8>, #[serde(default)] pub erkennung: Vec<String> }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Uefa { #[serde(flatten)] pub wechsel: WechselDatei, #[serde(flatten)] pub finanz: FinanzDatei, pub liste_fremde: Option<usize>, #[serde(default)] pub leistungsplaetze_eps: usize }
+pub struct Uefa { #[serde(flatten)] pub wechsel: WechselDatei, #[serde(flatten)] pub finanz: FinanzDatei, pub liste_fremde: Option<usize>, #[serde(default)] pub leistungsplaetze_eps: usize, #[serde(default)] pub meisterweg: Vec<f32> }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Land {
     #[serde(default)] pub code: String,
@@ -48,6 +48,9 @@ pub struct Land {
 pub struct Plaetze { #[serde(default)] pub plaetze: Vec<Platz> }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Platz { pub wettbewerb: String, pub plaetze: Vec<Ort>, #[serde(default)] pub phase: String }
+/// A club's way into a UEFA competition: the round it enters (0 = league phase) and whether it is a champion.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Zugang { pub club: usize, pub phase: u8, pub meister: bool }
 /// A place: a table position, or "pokal" / "ligapokal".
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
@@ -594,24 +597,33 @@ impl World {
     /// Next season's places in the UEFA competitions by the file: places in order, a place already taken (or a cup
     /// winner already in) passes to the next league place; `eps` countries (codes) get one more CL place.
     pub fn uefa_plaetze(&self, ranks: &std::collections::HashMap<String, Vec<usize>>, pokal: &std::collections::HashMap<String, usize>, eps: &[String], out: &mut [Vec<usize>; 3], taken: &mut std::collections::HashSet<usize>) {
+        for (t, e) in self.uefa_zugang(ranks, pokal, eps, taken).into_iter().enumerate() { out[t].extend(e.into_iter().map(|x| x.club)); }
+    }
+    /// The same places with their entry round (0 league phase, 1 play-off, 2… the qualifying rounds, by [uefa] phasen)
+    /// and whether the club comes as its country's champion.
+    pub fn uefa_zugang(&self, ranks: &std::collections::HashMap<String, Vec<usize>>, pokal: &std::collections::HashMap<String, usize>, eps: &[String], taken: &mut std::collections::HashSet<usize>) -> [Vec<Zugang>; 3] {
+        let mut out: [Vec<Zugang>; 3] = [vec![], vec![], vec![]];
+        let phase = |p: &str| ["ligaphase", "playoff", "quali_3", "quali_2", "quali_1"].iter().position(|x| *x == p).unwrap_or(0) as u8; // roh
         for (l, land) in self.uefa_ligen() {
             let rang: Vec<usize> = ranks.get(&self.leagues[l].key).map(|v| v.iter().copied().filter(|&c| self.erste_von(c).is_none()).collect()).unwrap_or_default();
             let cup = pokal.get(&self.leagues[l].land).copied().filter(|&c| self.erste_von(c).is_none());
             let naechster = |taken: &std::collections::HashSet<usize>| rang.iter().copied().find(|c| !taken.contains(c));
-            let mut add = |t: usize, c: Option<usize>, taken: &mut std::collections::HashSet<usize>| if let Some(c) = c { if taken.insert(c) { out[t].push(c); } };
+            let meister = rang.first().copied();
+            let mut add = |t: usize, c: Option<usize>, ph: u8, taken: &mut std::collections::HashSet<usize>| if let Some(c) = c { if taken.insert(c) { out[t].push(Zugang { club: c, phase: ph, meister: Some(c) == meister }); } };
             // the performance place comes after the country's own CL places and before the others: the 5th goes up, the rest moves
             let mut eps_frei = eps.contains(&land.code);
             for p in &land.europa.as_ref().unwrap().plaetze {
-                if eps_frei && p.wettbewerb != crate::id("cl") { let c = naechster(taken); add(0, c, taken); eps_frei = false; }
+                if eps_frei && p.wettbewerb != crate::id("cl") { let c = naechster(taken); add(0, c, 0, taken); eps_frei = false; }
                 let Some(t) = [crate::id("cl"), crate::id("el"), crate::id("uecl")].iter().position(|w| *w == p.wettbewerb) else { continue };
                 for o in &p.plaetze {
                     let c = match o { Ort::Platz(n) => rang.get(n.wrapping_sub(1)).copied(), Ort::Pokal(s) if s == "pokal" => cup, Ort::Pokal(s) if s == "ligapokal" => pokal.get(&format!("{}|ligapokal", self.leagues[l].land)).copied(), Ort::Pokal(_) => None }.filter(|c| !taken.contains(c));
                     let c = c.or_else(|| naechster(taken));
-                    add(t, c, taken);
+                    add(t, c, phase(&p.phase), taken);
                 }
             }
-            if eps_frei { let c = naechster(taken); add(0, c, taken); }
+            if eps_frei { let c = naechster(taken); add(0, c, 0, taken); }
         }
+        out
     }
     /// The top league of every UEFA country with European places in the file.
     pub fn uefa_ligen(&self) -> Vec<(usize, &Land)> {

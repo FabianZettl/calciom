@@ -216,7 +216,7 @@ fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h:
     }
 }
 
-fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect) {
+fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usize, a: usize, rr: Rect) {
     ui.card_titled(rr, t("live.verlauf"), Theme::akzent());
     ui.text(t("live.verlauf_sub"), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
     let (hc, _) = club_color(c, h);
@@ -231,24 +231,28 @@ fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect)
         let bw = rr.w - 210.0;
         rrect(bx, y + 3.0, bw * f.touches[0] as f32 / max, zh * 0.3, 2.0, hc);
         rrect(bx, y + 3.0 + zh * 0.35, bw * f.touches[1] as f32 / max, zh * 0.3, 2.0, ac);
-        if f.shots[0] + f.shots[1] > 0 { ui.text_right(&crate::tf!("live.schuesse_kurz", f.shots[0], f.shots[1]), rr.x + rr.w - 14.0, y + zh * 0.7, 12.0, Theme::text2()); }
+        // real possession of the 15 minutes when FL27's figures could be read, else the shots
+        let b = (f.period < 6).then(|| e.anteil(15 * f.period, 15 * f.period + 15)).flatten();
+        if let Some(b) = b { ui.text_right(&crate::tf!("live.besitz_kurz", b[0], b[1]), rr.x + rr.w - 14.0, y + zh * 0.7, 12.0, Theme::text2()); }
+        else if f.shots[0] + f.shots[1] > 0 { ui.text_right(&crate::tf!("live.schuesse_kurz", f.shots[0], f.shots[1]), rr.x + rr.w - 14.0, y + zh * 0.7, 12.0, Theme::text2()); }
     }
 }
 
-/// The team figures: label, home and away value, with decimals.
-pub fn team_zahlen(m: &MatchView) -> [(&'static str, [f32; 2], bool); 6] {
+/// The team figures: label, home and away value, with decimals; possession first when FL27's figures could be read.
+pub fn team_zahlen(m: &MatchView, besitz: Option<[u32; 2]>) -> Vec<(&'static str, [f32; 2], bool)> {
     let s = |f: &dyn Fn(&PlayerView) -> u32| -> [u32; 2] { [0, 1].map(|side| m.players.iter().filter(|p| p.side == side).map(f).sum()) };
     let (sch, auf, pa, pok, fo, pr) = (s(&|p| p.shots), s(&|p| p.on_target), s(&|p| p.passes), s(&|p| p.passes_ok), s(&|p| p.fouls), s(&|p| p.saves));
     let quote = [0, 1].map(|i| if pa[i] > 0 { (pok[i] * 100 / pa[i]) as f32 } else { 0.0 });
-    [(t("live.st.schuesse"), sch.map(|x| x as f32), false), (t("live.st.aufs_tor"), auf.map(|x| x as f32), false),
-        (t("live.st.xg"), m.xg, true), (t("live.st.passquote"), quote, false), (t("live.st.fouls"), fo.map(|x| x as f32), false), (t("live.st.paraden"), pr.map(|x| x as f32), false)]
+    besitz.map(|b| (t("live.st.besitz"), b.map(|x| x as f32), false)).into_iter().chain([(t("live.st.schuesse"), sch.map(|x| x as f32), false), (t("live.st.aufs_tor"), auf.map(|x| x as f32), false),
+        (t("live.st.xg"), m.xg, true), (t("live.st.passquote"), quote, false), (t("live.st.fouls"), fo.map(|x| x as f32), false), (t("live.st.paraden"), pr.map(|x| x as f32), false)]).collect()
 }
-fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect) {
+fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usize, a: usize, rr: Rect) {
     ui.card_titled(rr, t("live.st.titel"), Theme::akzent());
-    let reihen = team_zahlen(m);
+    let besitz = e.anteil(0, 120);
+    let reihen = team_zahlen(m, besitz);
     let (hc, _) = club_color(c, h);
     let (ac, _) = club_color(c, a);
-    let zh = ((rr.h - 72.0) / 6.0).min(30.0);
+    let zh = ((rr.h - 72.0) / reihen.len() as f32).min(30.0);
     for (i, (l, w, dez)) in reihen.iter().enumerate() {
         let y = rr.y + 42.0 + i as f32 * zh;
         let f = |x: f32| if *dez { format!("{x:.2}") } else { format!("{x:.0}") };
@@ -261,7 +265,7 @@ fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, h: usize, a: usize, rr: Rect) 
         rrect(bx, y + 17.0, bw * w[0] / sum, 4.0, 2.0, hc);
         rrect(bx + bw * w[0] / sum, y + 17.0, bw * w[1] / sum, 4.0, 2.0, ac);
     }
-    ui.text(&ui.fit(t("live.st.hinweis"), 12.0, rr.w - 32.0), rr.x + 16.0, rr.y + rr.h - 10.0, 12.0, Theme::gedaempft());
+    if besitz.is_none() { ui.text(&ui.fit(t("live.st.hinweis"), 12.0, rr.w - 32.0), rr.x + 16.0, rr.y + rr.h - 10.0, 12.0, Theme::gedaempft()); }
 }
 
 fn ideen(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, rr: Rect) {
@@ -306,12 +310,17 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     let stand = format!("{} : {}", m.score[0], m.score[1]);
     ui.title(&stand, sb.x + sb.w / 2.0 - ui.measure_title(&stand, 52.0) / 2.0, sb.y + 66.0, 52.0, Theme::text());
     ui.text_center(&format!("{}' · {}", m.minute, t(ABSCHNITT[m.period.min(8)])), sb.x + sb.w / 2.0, sb.y + 90.0, 15.0, Theme::akzent());
-    // ball touches of this period (FL27 keeps no possession)
+    // possession from FL27 (whole match and the last 15 minutes); not readable: ball touches of this period
+    let e = v.fl27_extra.clone();
+    let (anteil, zeile) = match (e.anteil(0, 120), e.anteil((m.minute as usize).saturating_sub(15), m.minute as usize)) {
+        (Some(g), l) => (g[0], { let l = l.unwrap_or(g); crate::tf!("live.besitz", g[0], g[1], l[0], l[1]) }),
+        (None, _) => (m.touch_share.min(100), crate::tf!("live.ballkontakte", m.touch_share, 100 - m.touch_share.min(100))),
+    };
     let bw = 360.0_f32.min(sb.w * 0.3);
     let bx = sb.x + sb.w / 2.0 - bw / 2.0;
-    rrect(bx, sb.y + 98.0, bw * m.touch_share as f32 / 100.0, 6.0, 3.0, hc);
-    rrect(bx + bw * m.touch_share as f32 / 100.0, sb.y + 98.0, bw * (100 - m.touch_share.min(100)) as f32 / 100.0, 6.0, 3.0, ac);
-    ui.text(&crate::tf!("live.ballkontakte", m.touch_share, 100 - m.touch_share.min(100)), sb.x + 100.0, sb.y + 104.0, 12.0, Theme::gedaempft());
+    rrect(bx, sb.y + 98.0, bw * anteil as f32 / 100.0, 6.0, 3.0, hc);
+    rrect(bx + bw * anteil as f32 / 100.0, sb.y + 98.0, bw * (100 - anteil) as f32 / 100.0, 6.0, 3.0, ac);
+    ui.text(&zeile, sb.x + 100.0, sb.y + 104.0, 12.0, Theme::gedaempft());
     ui.text(&if v.fl27_vorschau { t("live.demo").to_string() } else { v.fl27_status.clone() }, sb.x + 100.0, sb.y + 22.0, 13.0, Theme::gedaempft());
     if ui.button(Rect::new(sb.x + sb.w - 230.0, sb.y + 8.0, 156.0, 26.0), t("ui.pages.mitlesen_beenden"), false) { v.fl27 = None; v.fl27_ansicht = None; v.fl27_vorschau = false; return; }
     // the final whistle is not always seen (Fabian 24.11.): book the score and figures as they stand, once
@@ -330,8 +339,8 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     ticker(ui, v, c, &idx, &m, h, a, Rect::new(rr.x + sw + 10.0, top, mw, oh));
     mannschaft(ui, c, &idx, &m, 1, a, Rect::new(rr.x + sw + mw + 20.0, top, sw, oh));
     let uy = top + oh + 10.0;
-    verlauf(ui, c, &m, h, a, Rect::new(rr.x, uy, sw, unten));
-    zahlen(ui, c, &m, h, a, Rect::new(rr.x + sw + 10.0, uy, mw, unten));
+    verlauf(ui, c, &m, &e, h, a, Rect::new(rr.x, uy, sw, unten));
+    zahlen(ui, c, &m, &e, h, a, Rect::new(rr.x + sw + 10.0, uy, mw, unten));
     ideen(ui, c, &idx, &m, h, Rect::new(rr.x + sw + mw + 20.0, uy, sw, unten));
     if c.feature("parallel") { crate::pages::tormeldung(ui, c, &crate::pages::Nebenher::aus_fl27(c, h, a, m.score, m.minute as f32), rr); } // roh
     // new goals, cards and missed penalties: a card with a sound (old events when joining late stay quiet)
@@ -355,6 +364,12 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
         ui.text(&text, er.x + 24.0, er.y + 82.0, 17.0, Theme::text());
         ui.text(&c.world.clubs[if side == 0 { h } else { a }].name, er.x + 24.0, er.y + 104.0, 14.0, Theme::text2());
     }
+}
+
+/// Made-up possession and attacking sides to go with `beispiel` (grades stay the view's own).
+pub fn beispiel_extra() -> crate::fl27::Extra {
+    let besitz = (0..120).map(|i| if i < 67 { let h = 30.0 + (i % 7) as f32 * 2.0; [h, 60.0 - h] } else { [0.0, 0.0] }).collect();
+    crate::fl27::Extra { besitz: Some(besitz), noten: vec![], angriff: Some([[41, 33, 58], [22, 30, 19]]) }
 }
 
 /// Made-up numbers for previews and the window check (CALCIOM_LIVE=1): the next own match in minute 67, 2:1, with a goal,

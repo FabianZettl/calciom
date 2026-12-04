@@ -43,7 +43,13 @@ impl Career {
         let land = crate::nationen::schluessel(&self.world.leagues[self.league()].land);
         let dort = wert("budget_start", "liga_staerke.echt_laender").as_array().is_some_and(|a| a.iter().any(|x| x.as_str() == Some(land)));
         let echt = wert("budget_start", crate::id("umsatz_echt")).as_object().filter(|_| dort).and_then(|o| o.iter().find(|(n, _)| name.contains(n.as_str())).and_then(|(_, v)| v.as_f64()));
-        match echt { Some(m) => m * 1e6, None => self.klasse().1 * b("budget.referenz_umsatz") * self.liga_staerke_faktor() }
+        match echt { Some(m) => m * 1e6, None => self.klasse().1 * b("budget.referenz_umsatz") * self.liga_staerke_faktor() * self.tiefe_faktor() }
+    }
+    /// Below the third tier the class ladder ends (it clamps to tier 3): every tier below gets this share of the one
+    /// above (Fabian 04.12.: the fourth tier a quarter of the third; Glen: Rochdale in League Two had 6 Mio.).
+    pub fn tiefe_faktor(&self) -> f64 {
+        let stufe = self.world.leagues[self.league()].stufe as i32;
+        b("tiefe.je_stufe_unter_3").powi((stufe - 3).max(0))
     }
     /// The infrastructure pot (Fabian 23.11.): facilities are paid from it.
     pub fn infra(&self) -> f64 { self.infra_topf.unwrap_or_else(|| round_money(self.umsatz_prognose() * f("vereinswelt", "toepfe.infra_anteil") as f64)) }

@@ -1485,8 +1485,10 @@ impl World {
                         res.events.push(MatchEvent { min, side, kind: 0, pid: sc, pid2: assist });
                     }
                 }
-                if level == 0 {
-                    let ps: Vec<usize> = xi.iter().map(|x| x.1).collect();
+                // cards in every match with line-ups, not only in the own league (Discord 04.12.: clubs of other leagues
+                // and every European and cup match of others went without a single card)
+                let ps: Vec<usize> = xi.iter().map(|x| x.1).collect();
+                if !ps.is_empty() {
                     let n_y = self.rng.poisson(YELLOW_PER_TEAM);
                     for _ in 0..n_y {
                         let w: Vec<f32> = ps.iter().map(|&p| match self.players[p].pos.as_str() { "DMF" => 1.6, "CB" => 1.3, "CMF" => 1.2, "GK" => 0.2, _ => 1.0 }).collect();
@@ -1500,6 +1502,8 @@ impl World {
                         let min = self.rng.int(10, 90) as u8;
                         res.events.push(MatchEvent { min, side, kind: 3, pid: p, pid2: None });
                     }
+                }
+                if level == 0 {
                     // minutes and the substitutions after minute 55, all but at most one of those allowed, in the stoppages allowed
                     let mut mins: Vec<(usize, u8)> = ps.iter().map(|&p| (p, 90u8)).collect();
                     for e in res.events.iter().filter(|e| e.kind == 3 && e.side == side) {
@@ -1527,7 +1531,10 @@ impl World {
                     }
                     res.minutes.extend(mins);
                 } else {
-                    res.minutes.extend(xi.iter().map(|x| (x.1, 90u8)));
+                    // a player sent off played up to his red card
+                    let rot = |p: usize| res.events.iter().find(|e| e.kind == 3 && e.side == side && e.pid == p).map_or(90u8, |e| e.min);
+                    let mins: Vec<(usize, u8)> = xi.iter().map(|x| (x.1, rot(x.1))).collect();
+                    res.minutes.extend(mins);
                 }
                 for x in xi.iter() {
                     let rueck = self.rueckfall_im_spiel(x.1);

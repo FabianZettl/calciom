@@ -399,9 +399,40 @@ impl World {
         add(0, holders[0], &mut out, &mut taken); // cl_holder
         add(0, holders[1], &mut out, &mut taken); // el_winner_to_cl
         add(1, holders[2], &mut out, &mut taken); // ecl_winner_to_el
-        // the places of every UEFA country by daten/ligaregeln.toml (ligaregeln.rs)
-        self.uefa_plaetze(ranks, cup_winners, eps, &mut out, &mut taken);
+        // the places of every UEFA country by daten/ligaregeln.toml (ligaregeln.rs), each with the round it enters.
+        // Discord 04.12.: the list was simply cut after 36, so the champions of the smaller countries never played in
+        // Europe while their second and third reached the Conference League. Now the league-phase places go straight
+        // in, the rest play the qualifying rounds for the places left (a champions path as at UEFA), and who loses
+        // drops into the next competition, as at UEFA.
+        let zugang = self.uefa_zugang(ranks, cup_winners, eps, &mut taken);
+        let mut absteiger: Vec<crate::ligaregeln::Zugang> = vec![];
+        for (t, z) in zugang.into_iter().enumerate() {
+            let (mut direkt, mut quali): (Vec<_>, Vec<_>) = z.into_iter().partition(|z| z.phase == 0);
+            quali.extend(absteiger.drain(..).map(|z| crate::ligaregeln::Zugang { phase: 1, ..z }));
+            let platz = 36usize.saturating_sub(out[t].len());
+            if direkt.len() > platz { quali.extend(direkt.drain(platz..).map(|z| crate::ligaregeln::Zugang { phase: 1, ..z })); }
+            out[t].extend(direkt.iter().map(|z| z.club));
+            let (rein, raus) = self.qualifikation(quali, 36usize.saturating_sub(out[t].len()), t);
+            out[t].extend(rein);
+            absteiger = raus;
+        }
         self.fill(out, taken)
+    }
+    /// The qualifying rounds of competition `t` in one: `frei` places for the clubs of `quali`. A share of the places
+    /// (ligaregeln.toml [uefa] meisterweg) is kept for champions; the strength of each club, the later its entry round
+    /// the better its chances, and a draw of the season decide. Returns (through, out).
+    fn qualifikation(&self, quali: Vec<crate::ligaregeln::Zugang>, frei: usize, t: usize) -> (Vec<usize>, Vec<crate::ligaregeln::Zugang>) {
+        if quali.len() <= frei { return (quali.iter().map(|z| z.club).collect(), vec![]); }
+        let saison = self.season.to_string();
+        let wert = |z: &crate::ligaregeln::Zugang| self.clubs[z.club].level + 4.0 - z.phase as f32 + 8.0 * (crate::mensch::zufall(&[crate::id("euroquali"), &t.to_string(), &z.club.to_string(), &saison]) - 0.5);
+        let mut reihe: Vec<(f32, crate::ligaregeln::Zugang)> = quali.into_iter().map(|z| (wert(&z), z)).collect();
+        reihe.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let anteil = self.ligaregeln.uefa.meisterweg.get(t).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+        let n_meister = ((frei as f32 * anteil).round() as usize).min(reihe.iter().filter(|x| x.1.meister).count());
+        let mut rein: Vec<usize> = reihe.iter().filter(|x| x.1.meister).take(n_meister).map(|x| x.1.club).collect();
+        for x in &reihe { if rein.len() >= frei { break; } if !rein.contains(&x.1.club) { rein.push(x.1.club); } }
+        let raus = reihe.into_iter().filter(|x| !rein.contains(&x.1.club)).map(|x| x.1).collect();
+        (rein, raus)
     }
     /// uefa.py _fill: top up to 36 with the strongest clubs of the UEFA top leagues not yet qualified, at most FILL_CAP per country.
     fn fill(&self, mut out: [Vec<usize>; 3], mut taken: HashSet<usize>) -> [Vec<usize>; 3] {
@@ -1032,6 +1063,22 @@ mod t {
             let f = c.fx.iter().find(|x| x.stage == 34).expect("a final");
             assert!(f.neutral && f.f.day < crate::date::SEASON_DAYS - 30, "{name}: final on neutral ground in June ({})", f.f.day);
         }
+    }
+    /// Discord 04.12.: champions of smaller countries reach Europe over the champions path; who loses drops a competition.
+    #[test]
+    fn qualifikation_mit_meisterweg() {
+        let w = crate::world::testwelt(3);
+        let mut nach: Vec<usize> = (0..w.clubs.len()).collect();
+        nach.sort_by(|a, b| w.clubs[*a].level.total_cmp(&w.clubs[*b].level));
+        let (schwach, stark) = (nach[..5].to_vec(), nach[nach.len() - 5..].to_vec());
+        let z = |c: usize, meister: bool| crate::ligaregeln::Zugang { club: c, phase: 3, meister };
+        let quali: Vec<_> = schwach.iter().map(|&c| z(c, true)).chain(stark.iter().map(|&c| z(c, false))).collect();
+        let (rein, raus) = w.qualifikation(quali.clone(), 7, 0);
+        assert_eq!((rein.len(), raus.len()), (7, 3));
+        assert_eq!(rein.iter().filter(|c| schwach.contains(c)).count(), 5, "five of seven places for champions");
+        assert!(raus.iter().all(|z| stark.contains(&z.club)));
+        let (rein, raus) = w.qualifikation(quali, 12, 0);
+        assert_eq!((rein.len(), raus.len()), (10, 0), "enough places: all through");
     }
     #[test]
     fn twenty_seasons_of_cups() {

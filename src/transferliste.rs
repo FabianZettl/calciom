@@ -243,7 +243,7 @@ impl Career {
             pl.team = -1; pl.listed = false;
             let (nm, vn) = (pl.name.clone(), self.world.clubs[m.verein].name.clone());
             self.liste_raus(m.p, crate::id("aufgeloest"));
-            self.news(&crate::tf!("ui.km.frei_weg", vn, nm), &self.grund_text(m.p, "ui.km.ab", "aufgeloest", m.verein)); // roh
+            self.news_transfer(&crate::tf!("ui.km.frei_weg", vn, nm), &self.grund_text(m.p, "ui.km.ab", "aufgeloest", m.verein)); // roh
             n += 1;
         }
         // free agents: not the ones released since the window closed, they may not be registered elsewhere before the next
@@ -264,7 +264,7 @@ impl Career {
             pl.team = c as i32; pl.joined = abs; pl.listed = false; pl.contract_end = season; pl.wage = lohn;
             let (nm, cn) = (pl.name.clone(), self.world.clubs[c].name.clone());
             let k = self.vkey("ui.km.frei_da", &nm); // roh
-            self.news(&crate::tf!(&k, cn, nm), crate::inhalt::t(&format!("ui.km.bedarf.{grund}")));
+            self.news_transfer(&crate::tf!(&k, cn, nm), crate::inhalt::t(&format!("ui.km.bedarf.{grund}")));
             n += 1;
         }
         self.world.refresh_levels();

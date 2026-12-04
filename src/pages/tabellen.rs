@@ -586,8 +586,14 @@ pub(super) fn spielplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let l = v.table_league.unwrap_or(c.league());
     let x = x0() + 4.0;
     let tw = cbreite();
-    let felder = wettbewerb_felder(c, &gruppen, l, Rect::new(x + tw - 480.0, seite_oben() - 40.0, 470.0, 36.0));
-    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { v.table_league = Some(wahl_umsetzen(&gruppen, l, f, i)); v.league_scroll = 0; v.scrolls.clear(); }
+    let mut felder = wettbewerb_felder(c, &gruppen, l, Rect::new(x + tw - 480.0, seite_oben() - 40.0, 470.0, 36.0));
+    let n = felder.len();
+    felder.extend(super::sandbox::felder(v, c));
+    match auswahl_vorher(ui, v, &felder) {
+        Some((f, i)) if f < n => { v.table_league = Some(wahl_umsetzen(&gruppen, l, f, i)); v.league_scroll = 0; v.scrolls.clear(); }
+        Some((f, i)) => super::sandbox::feld_gewaehlt(c, f - n, i),
+        None => {}
+    }
     let l = v.table_league.unwrap_or(c.league());
     let wo = if l >= 1000 && l - 1000 < c.world.cups.len() { Wo::Pokal(l - 1000) } else { Wo::Liga(l.min(c.world.leagues.len() - 1)) };
     let (name, fx): (String, Vec<Fixture>) = match wo {

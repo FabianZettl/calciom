@@ -1250,7 +1250,22 @@ impl Career {
         let erfolg = self.vereins_ppg().unwrap_or(1.3) / 3.0;
         let vertrag_ende = (self.mensch.vertrag_bis.saturating_sub(abs) as f32 / 30.4) <= i("vertrag_ende_monate");
         let own_rep = self.club().rep;
-        let mut kand: Vec<(usize, f32)> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.angebot_erlaubt(c) && !self.mensch.job_sperre.iter().any(|x| x.0 == c)).map(|c| {
+        // Discord 04.12.: Real Madrid and Barcelona at the top of their leagues called a coach in 17th place. A club
+        // whose season goes as its size says keeps its coach (unless the post is free), and while the own team is in
+        // the lower half only clubs no bigger than ours call (unless a success just made us interesting)
+        let mut lage: std::collections::HashMap<usize, (usize, usize, u32)> = std::collections::HashMap::new(); // club -> (rank, expected rank, played)
+        for l in 0..self.world.leagues.len() {
+            let tab = self.world.table(l);
+            let mut nach_ruf: Vec<usize> = tab.iter().map(|r| r.club).collect();
+            nach_ruf.sort_by(|a, b| self.world.clubs[*b].rep.total_cmp(&self.world.clubs[*a].rep));
+            for (i, r) in tab.iter().enumerate() { lage.insert(r.club, (i, nach_ruf.iter().position(|&c| c == r.club).unwrap_or(i), r.p)); }
+        }
+        let min_spiele = i("zufrieden_ab_spielen") as u32;
+        let unten = lage.get(&self.own).is_some_and(|&(r, _, p)| p >= min_spiele && r * 2 >= self.world.leagues[self.league()].teams.len());
+        let zufrieden = |c: usize| lage.get(&c).is_some_and(|&(r, e, p)| p >= min_spiele && r <= e);
+        let mut kand: Vec<(usize, f32)> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.angebot_erlaubt(c) && !self.mensch.job_sperre.iter().any(|x| x.0 == c))
+            .filter(|&c| self.world.clubs[c].manager == "Interimstrainer" || !zufrieden(c)) // roh
+            .filter(|&c| self.fired || lockruf || !unten || self.world.clubs[c].rep <= own_rep).map(|c| {
             let cl = &self.world.clubs[c];
             let rc = cl.rep / 100.0;
             let ruf = if rc <= rt + i("ruf_luft") { (1.0 - (rt - rc).max(0.0) * 2.0).max(0.0) } else { 0.0 };

@@ -55,6 +55,8 @@ pub fn live_kraft(res: &MatchResult, side: u8, p: usize, minute: f32, fit: f32) 
     (fit - crate::world::FATIGUE_PER_MATCH * 1.4 * (minute.min(90.0) - rein).max(0.0) / 90.0).clamp(0.0, 100.0)
 }
 /// What runs beside our match: our score, the other matches, our minute (simulated or in FL27).
+/// MatchEvent kind of a final whistle elsewhere (Nebenher::meldungen); never stored in a result.
+pub const ENDE: u8 = 250;
 pub struct Nebenher<'a> { pub eigen: (usize, usize, i32, i32), pub andere: Vec<(usize, usize, &'a MatchResult)>, pub minute: f32 }
 /// The minute of a match kicked off at `zeit` when ours (kicked off at `eigen`, minutes after midnight) is in `minute`:
 /// None = not yet, 90 = over. Half-time is 15 minutes.
@@ -104,19 +106,22 @@ impl<'a> Nebenher<'a> {
         self.andere.iter().map(|&(h, a, res)| match self.minute_von(c, h, a) { Some(m) => { let (x, y) = tore_bis(res, m); (h, a, x, y) } None => (h, a, -1, -1) }).chain(std::iter::once(self.eigen)).collect()
     }
     /// The goals on the other grounds so far: (home, away, score after it, event), in the order they fell on the clock.
-    pub fn tore(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), MatchEvent)> {
+    pub fn tore(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), MatchEvent)> { self.meldungen(c).into_iter().filter(|x| x.3.kind <= 1).collect() }
+    /// Goals, red cards and final whistles (kind ENDE, the final score) on the other grounds so far, in clock order.
+    pub fn meldungen(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), MatchEvent)> {
         let mut v = vec![];
         for &(h, a, res) in &self.andere {
             let Some(m) = self.minute_von(c, h, a) else { continue };
-            let zeit = Self::zeit(c, h, a);
+            let zeit = Self::zeit(c, h, a) as i32;
+            let uhr = |min: i32| 2 * (zeit + if min > 45 { min + 15 } else { min });
             let mut st = (0, 0);
-            let mut ev: Vec<&MatchEvent> = res.events.iter().filter(|e| e.kind <= 1 && e.min as f32 <= m).collect();
+            let mut ev: Vec<&MatchEvent> = res.events.iter().filter(|e| (e.kind <= 1 || e.kind == 3) && e.min as f32 <= m).collect();
             ev.sort_by_key(|e| e.min);
             for e in ev {
-                if e.side == 0 { st.0 += 1; } else { st.1 += 1; }
-                let min = e.min as i32;
-                v.push((zeit as i32 + if min > 45 { min + 15 } else { min }, (h, a, st, e.clone())));
+                if e.kind <= 1 { if e.side == 0 { st.0 += 1; } else { st.1 += 1; } }
+                v.push((uhr(e.min as i32), (h, a, st, e.clone())));
             }
+            if m >= 90.0 { v.push((uhr(90) + 1, (h, a, tore_bis(res, 90.0), MatchEvent { min: 90, side: 0, kind: ENDE, pid: 0, pid2: None }))); }
         }
         v.sort_by_key(|x| x.0);
         v.into_iter().map(|x| x.1).collect()

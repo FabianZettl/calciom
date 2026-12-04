@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.35" }
+local m = { version = "1.36" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -128,6 +128,10 @@ local function an_matchidle(id, was)
     ffi.cast("void(*)(void*, void*)", 0x1412f6230)(ffi.cast("void*", obj), msg_buf)
     log("pesm_direktmatch: " .. was .. " gesendet")
 end
+-- 1.36 (Fabian 04.12.): Torwart immer im ersten Torwart-Platz (team<<14 | 0x80), nicht in der Nummer des Feldtrikots.
+-- Der Kitserver (kits.lua, set_gk) legt sein Torwart-Trikot nur in diesen ersten Platz; mit Auswaertstrikot 1 stand
+-- dort 0x81, und das Spiel zeigte sein eigenes Standard-Torwart-Trikot statt g1/g2 aus dem Kitserver.
+function torwart_kit(team) return team * 16384 + 0x80 end
 -- Schreibt CalcioMs Trikotwahl in S+0x120..0x12c (nur Speicher, kein Funktionsaufruf), wenn dort etwas anderes steht.
 function trikots_nachsetzen()
     local g = ffi.cast("uint64_t*", 0x143705e10)[0]
@@ -137,7 +141,7 @@ function trikots_nachsetzen()
     local k = ffi.cast("uint32_t*", sp + 0x35960 + 0x120)
     local h, gg = MENUE.heim * 16384 + MENUE.kh, MENUE.gast * 16384 + MENUE.kg
     if k[0] ~= h or k[1] ~= gg then
-        k[0], k[1], k[2], k[3] = h, gg, h + 0x80, gg + 0x80
+        k[0], k[1], k[2], k[3] = h, gg, torwart_kit(MENUE.heim), torwart_kit(MENUE.gast)
         log(string.format("pesm_direktmatch: TRIKOTS am Spieltag-Bildschirm gesetzt %d/%d", MENUE.kh, MENUE.kg))
     end
 end
@@ -272,7 +276,7 @@ end
 
 -- Trikots: im Direktstart bleiben die Kit-Felder der Match-Setup-Struktur leer (0xffffc000 Feld, 0xffffc080 Torwart)
 -- -> Spieler in Ersatz-Trikots. Struktur S = [[0x143705e10]+0x50]+0x35960; +0x120 Heim, +0x124 Gast (Feld),
--- +0x128/+0x12c (Torwart). Wert = team_id<<14 | Kit-Nummer, Torwart | 0x80 (im Spiel bestaetigt 22.11.).
+-- +0x128/+0x12c (Torwart). Wert = team_id<<14 | Kit-Nummer, Torwart = team_id<<14 | 0x80 (erster Torwart-Platz, 1.36).
 -- Sider-Ereignisse feuern im Direktstart nicht (set_teams anmelden laesst das Spiel sogar abstuerzen), darum ein
 -- kleiner Umweg im Code: direkt nach den zwei Team-Kopien (SIG+0x1e: mov rcx,rbp / call 0x140e525a0) springt das
 -- Spiel in eine Seite von uns, die die vier Felder schreibt, den Originalaufruf macht und zuruecksprigt.
@@ -300,7 +304,7 @@ function menue_hoehlen(erstmals)
         end
         c = c .. b(0x48) .. b(0xb8) .. q64(0x143705e10) .. "\x48\x8b\x00\x48\x8b\x40\x50"
         if mit_trikots then
-            for _, f in ipairs({ { 0x120, h }, { 0x124, g }, { 0x128, h + 0x80 }, { 0x12c, g + 0x80 } }) do
+            for _, f in ipairs({ { 0x120, h }, { 0x124, g }, { 0x128, torwart_kit(MENUE.heim) }, { 0x12c, torwart_kit(MENUE.gast) } }) do
                 c = c .. "\xc7\x80" .. d32(0x35960 + f[1]) .. d32(f[2])
             end
         end
@@ -357,7 +361,7 @@ local function trikots_haken(addr, heim, gast, kh, kg, minuten)
     -- Felder (Abstand in S, Wert): Trikots, dazu TEST 22.11.: Werte, die das normale Menue setzt und der Direktstart
     -- leer laesst (Vergleich Speicher normales Freundschaftsspiel gegen Direktstart). Bedeutung noch offen.
     local felder = {
-        { 0x120, h }, { 0x124, g }, { 0x128, h + 0x80 }, { 0x12c, g + 0x80 },
+        { 0x120, h }, { 0x124, g }, { 0x128, torwart_kit(heim) }, { 0x12c, torwart_kit(gast) },
         -- Liga-Wert wie im normalen Freundschaftsspiel (Test 22.11., ob er den Torjubel freischaltet; ungeprueft)
         { 0x34, 0x00d60009 },
     }

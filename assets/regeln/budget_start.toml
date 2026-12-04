@@ -26,6 +26,9 @@ umsatz = [1_000_000, 30_000_000]
 tv_europa = 0.0
 klassen = [0.0, 1.0]
 
+[tiefe]
+je_stufe_unter_3 = 0.25            # Fabian 04.12.: 4. Liga = 25 % der 3. Liga, 5. Liga = 25 % der 4. (änderbar)
+
 [liga_staerke]
 # Umsatz nach Ligastärke: e^(-(Stärke der stärksten ersten Liga - Stärke der eigenen - frei) / teiler), höchstens 1, mal [land].
 # Stärke = Mittel der Vereine (League.level); tiefere Ligen zählen mit der ersten Liga ihres Landes.

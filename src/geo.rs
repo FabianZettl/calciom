@@ -47,6 +47,15 @@ pub fn land_von(name: &str) -> Option<&'static Land> {
     daten().laender.iter().find(|l| l.de == n || l.en == n)
 }
 
+/// Whether a point lies inside the box around one of a country's outlines, widened by `rand` degrees.
+pub fn in_der_naehe(l: &Land, lon: f32, lat: f32, rand: f32) -> bool {
+    l.ringe.iter().filter(|r| !r.is_empty()).any(|r| {
+        let (mut x0, mut x1, mut y0, mut y1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        for p in r { x0 = x0.min(p.0); x1 = x1.max(p.0); y0 = y0.min(p.1); y1 = y1.max(p.1); }
+        lon >= x0 - rand && lon <= x1 + rand && lat >= y0 - rand && lat <= y1 + rand
+    })
+}
+
 /// Middle of a country: the mean of its largest ring.
 pub fn mitte(l: &Land) -> (f32, f32) {
     let r = l.ringe.iter().max_by_key(|r| r.len()).cloned().unwrap_or_default();
@@ -66,7 +75,10 @@ pub fn lage(w: &World, club: usize) -> Option<(f32, f32, bool)> {
     let k = crate::trainerbank::norm(&cl.name);
     let treffer = daten().vereine.get(&k).and_then(|v| {
         let l = land_von(&land);
-        v.iter().find(|x| l.map_or(false, |l| x.2 == l.de || x.2 == l.en || (l.iso == "GBR" && x.2.contains(crate::id("Vereinigtes"))))).or(if v.len() == 1 || l.is_none() { v.first() } else { None }).map(|x| (x.0, x.1, false))
+        // a single namesake abroad only when it lies at the league's country (Monaco in Ligue 1); else Everton (Chile)
+        // sat in Liverpool and Platense (Argentina) in Honduras (Discord 04.12.)
+        let nah = |x: &(f32, f32, String)| l.map_or(true, |l| in_der_naehe(l, x.0, x.1, 1.5));
+        v.iter().find(|x| l.map_or(false, |l| x.2 == l.de || x.2 == l.en || (l.iso == "GBR" && x.2.contains(crate::id("Vereinigtes"))))).or(if v.len() == 1 || l.is_none() { v.first().filter(|x| nah(x)) } else { None }).map(|x| (x.0, x.1, false))
     });
     // otherwise the town in the club's name (GeoNames: "Sunderland AFC" -> Sunderland), the biggest one that fits
     let treffer = treffer.or_else(|| {
@@ -205,6 +217,15 @@ mod tests {
         let (x, y) = mitte(de);
         assert!((5.0..16.0).contains(&x) && (47.0..56.0).contains(&y), "{x} {y}");
         assert!(land_von("England").is_some() && land_von("Schottland").is_some());
+    }
+
+    /// Discord 04.12.: a namesake abroad (Everton in Liverpool for the Chilean club) is no position.
+    #[test]
+    fn namensvetter_im_ausland_zaehlt_nicht() {
+        let cl = land_von("Chile").unwrap();
+        assert!(!in_der_naehe(cl, -3.0, 53.4, 1.5) && in_der_naehe(cl, -71.5, -33.0, 1.5));
+        assert!(!in_der_naehe(land_von("Argentinien").unwrap(), -87.9, 15.8, 1.5));
+        assert!(in_der_naehe(land_von("Frankreich").unwrap(), 7.41, 43.73, 1.5), "Monaco");
     }
 }
 

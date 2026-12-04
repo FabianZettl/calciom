@@ -32,7 +32,7 @@ impl Career {
     /// Puts a finished article into the paper (stories of other clubs through the same relevance filter as all news).
     fn artikel(&mut self, blatt: &str, head: String, text: String, eigen: bool) -> bool {
         if head.is_empty() || text.is_empty() || (!eigen && !self.nachricht_relevant(&format!("{head} {text}"))) { return false; }
-        self.feed.insert(0, News { day: self.world.day, season: self.world.season, paper: Self::blatt_name(blatt), medium: String::new(), head, text, sammel: None, verein: eigen.then_some(self.own) });
+        self.feed.insert(0, News { day: self.world.day, season: self.world.season, paper: Self::blatt_name(blatt), medium: String::new(), head, text, sammel: None, verein: eigen.then_some(self.own), transfer: false });
         if self.feed.len() > 200 { self.feed.truncate(200); }
         true
     }

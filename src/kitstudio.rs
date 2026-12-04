@@ -598,9 +598,20 @@ fn sichern(p: &Path) {
     if p.is_file() && !b.exists() { let _ = std::fs::copy(p, b); }
 }
 fn param(q: &HashMap<String, String>, k: &str) -> String { q.get(k).cloned().unwrap_or_default() }
+/// A set CalcioM made for the person (Save for Sider's own names: <season>_fantasy<n>, e.g. 2627_fantasy1): their own
+/// kits, which they may edit and save again. Every other folder (the packs' kits) is an original and is never written over.
+pub fn eigener_set(set: &Path) -> bool {
+    let n = set.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    n.split_once("_fantasy").map_or(false, |(s, nr)| s.len() == 4 && s.bytes().all(|b| b.is_ascii_digit()) && nr.bytes().all(|b| b.is_ascii_digit())) // roh
+}
+/// Is any file of the open kit (the current scan) one that `treffer` accepts?
+fn offene_datei(treffer: impl Fn(&Path) -> bool) -> bool {
+    sperre(&SCAN).as_ref().map_or(false, |(_, s)| s.dateien.iter().any(|(_, d)| d.datei().map_or(false, |p| treffer(p))))
+}
 /// Where "Save for Sider" will write: {"pfad", "set_pfad", "klub", "neu": [new folders], "karte": the new map.txt line,
 /// "karte_alt": the club's line now, "liste", "vorhanden", "dateien", "sets": [existing sets], "vorschlag": next free set,
-/// "kopie": kit folders of the current kits that can be copied into a new set}.
+/// "kopie": kit folders of the current kits that can be copied into a new set, "offen": the open kit's files are in that
+/// folder, "eigen": the set is one of the person's own (CalcioM made it), so the open kit may be saved over}.
 async fn sider_ziel_antwort(Query(q): Query<HashMap<String, String>>) -> Response {
     let (set, kit) = (param(&q, "set"), param(&q, "kit")); // roh
     let Some(z) = sider_ziel(if set.trim().is_empty() { "_" } else { &set }, &kit) else { return Json(json!({"fehler": crate::inhalt::t("kit.w.kein_ziel")})).into_response() }; // roh
@@ -611,7 +622,9 @@ async fn sider_ziel_antwort(Query(q): Query<HashMap<String, String>>) -> Respons
     let kopie: Vec<String> = sperre(&SCAN).as_ref().filter(|(t, s)| *t == z.team && s.quelle == "kitserver").map(|(_, s)| s.kits.iter().filter(|k| k.quelle == "kitserver").map(|k| k.ordner.clone()).filter(|o| !o.eq_ignore_ascii_case(&kit)).collect()).unwrap_or_default(); // roh
     Json(json!({"pfad": z.kit.display().to_string(), "set_pfad": z.set.display().to_string(), "klub": z.klub.display().to_string(), "neu": z.neue, // roh
         "karte": format!("{}, \"{}\"", z.team, z.rel), "karte_alt": alt, "liste": if gk { "gk_order.ini" } else { "order.ini" }, // roh
-        "vorhanden": z.kit.is_dir(), "dateien": dateien, "sets": sets_von(&z.klub), "vorschlag": naechster_set(&z.klub, &param(&q, "saison")), "kopie": kopie})).into_response() // roh
+        "vorhanden": z.kit.is_dir(), "dateien": dateien, "eigen": eigener_set(&z.set), // roh
+        "offen": z.kit.is_dir() && offene_datei(|p| p.parent().map_or(false, |d| same(d, &z.kit))), // roh
+        "sets": sets_von(&z.klub), "vorschlag": naechster_set(&z.klub, &param(&q, "saison")), "kopie": kopie})).into_response() // roh
 }
 /// One file of the new kit folder (the body is the file). Folders are made only where they are missing; a file of the
 /// kit that is open (any file of the current scan) is never written; an existing file only with ueberschreiben=1.
@@ -620,9 +633,12 @@ async fn sider_datei_antwort(Query(q): Query<HashMap<String, String>>, body: axu
     if set.trim().is_empty() || kit.trim().is_empty() || name.trim().is_empty() || sicherer_name(&name) != name.trim() { return (StatusCode::BAD_REQUEST, Json(json!({"fehler": "name"}))).into_response(); } // roh
     let Some(z) = sider_ziel(&set, &kit) else { return Json(json!({"fehler": crate::inhalt::t("kit.w.kein_ziel")})).into_response() }; // roh
     let ziel = z.kit.join(sicherer_name(&name));
-    let quelle = sperre(&SCAN).as_ref().map_or(false, |(_, s)| s.dateien.iter().any(|(_, d)| d.datei().map_or(false, |p| p == ziel.as_path() || p.canonicalize().ok() == ziel.canonicalize().ok() && ziel.exists())));
-    if quelle { return Json(json!({"fehler": crate::tf!("kit.w.ist_original", ziel.display())})).into_response(); } // roh
+    // a file of the open kit: an original stays untouched; the person's own CalcioM set (<season>_fantasy<n>) is
+    // updated in place (with "Overwrite"), its first version kept as *.bak-calciom
+    let offen = offene_datei(|p| p == ziel.as_path() || p.canonicalize().ok() == ziel.canonicalize().ok() && ziel.exists());
+    if offen && !eigener_set(&z.set) { return Json(json!({"fehler": crate::tf!("kit.w.ist_original", ziel.display())})).into_response(); } // roh
     if ziel.exists() && !q.contains_key("ueberschreiben") { return Json(json!({"fehler": crate::tf!("kit.w.existiert", ziel.display())})).into_response(); } // roh
+    if offen { sichern(&ziel); }
     let r = std::fs::create_dir_all(&z.kit).and_then(|_| std::fs::write(&ziel, &body));
     match r { Ok(()) => Json(json!({"ok": true, "pfad": ziel.display().to_string()})).into_response(), Err(e) => Json(json!({"fehler": e.to_string()})).into_response() } // roh
 }
@@ -1091,6 +1107,13 @@ mod tests {
         assert_eq!(karte_finden("101, \"a\"\n101, \"b\"\n", 101), Some((2, "b".to_string())));
         assert_eq!(reihenfolge_namen("p1\r\n; c\r\n[uefa]\r\np1xuefa\r\n"), ["p1", "p1xuefa"]);
         assert_eq!(sicherer_name("..\\x/y:"), "_x_y_");
+        // the person's own sets may be saved over, the packs' kits never
+        assert!(eigener_set(Path::new("kits/W/L/Sunderland AFC/2627_fantasy1")));
+        assert!(eigener_set(Path::new("2627_Fantasy12")));
+        assert!(eigener_set(Path::new("2627_fantasy")));
+        assert!(!eigener_set(Path::new("kits/Premier League/Sunderland")));
+        assert!(!eigener_set(Path::new("p2_2627")));
+        assert!(!eigener_set(Path::new("x2627_fantasy1")));
     }
     /// A kit server folder like FL27's content/kits: the club found by its team id, its kit folders and the report.
     #[test]

@@ -124,9 +124,9 @@ pub fn fest() -> HashMap<u32, u32> {
         .flatten().filter_map(|(k, v)| Some((k.parse().ok()?, v.parse().ok()?))).collect()
 }
 
-fn teile(s: &str) -> Vec<String> { norm(s).split_whitespace().map(String::from).collect() }
+pub fn teile(s: &str) -> Vec<String> { norm(s).split_whitespace().map(String::from).collect() }
 /// Same club: one name's words all in the other's ("Bayer Leverkusen" / "Bayer 04 Leverkusen").
-fn gleicher_verein(a: &[String], b: &[String]) -> bool { !a.is_empty() && !b.is_empty() && (a.iter().all(|x| b.contains(x)) || b.iter().all(|x| a.contains(x))) }
+pub fn gleicher_verein(a: &[String], b: &[String]) -> bool { !a.is_empty() && !b.is_empty() && (a.iter().all(|x| b.contains(x)) || b.iter().all(|x| a.contains(x))) }
 
 /// The club a loaned player belongs to ("30.06.2027 RC Lens" → "RC Lens").
 pub fn stammverein(r: &Zeile) -> Option<&str> { r.leihe_bis.and(r.vertrag.split_once(' ').map(|x| x.1.trim())).filter(|x| !x.is_empty()) }
@@ -134,7 +134,8 @@ pub fn stammverein(r: &Zeile) -> Option<&str> { r.leihe_bis.and(r.vertrag.split_
 /// Player index → row index: the name must fit (whole name, or surname + first initial, or all words in the full name),
 /// age within a year; club, loan club and nation add. Taken only when one row is clearly best, each row at most once.
 /// `fest`: player id → SoFIFA id chosen by hand in the FCFL Stats Converter (always first, when the age fits).
-pub fn zuordnen(w: &World, rows: &[Zeile], fest: &HashMap<u32, u32>) -> HashMap<usize, usize> {
+/// `ehemalige`: only the retired players (ruhestand.rs), otherwise only the others.
+pub fn zuordnen(w: &World, rows: &[Zeile], fest: &HashMap<u32, u32>, ehemalige: bool) -> HashMap<usize, usize> {
     let nach_id: HashMap<u32, usize> = rows.iter().enumerate().map(|(i, r)| (r.id, i)).collect();
     let mut nach_name: HashMap<String, Vec<usize>> = HashMap::new();
     let rt: Vec<(Vec<String>, Vec<String>, Vec<String>, Vec<String>)> = rows.iter().map(|r| (teile(&r.name), teile(&r.voll), teile(&r.verein), stammverein(r).map(teile).unwrap_or_default())).collect();
@@ -148,7 +149,7 @@ pub fn zuordnen(w: &World, rows: &[Zeile], fest: &HashMap<u32, u32>) -> HashMap<
     let im_verein: Vec<Vec<usize>> = vt.iter().map(|c| nach_verein.iter().filter(|(k, _)| gleicher_verein(c, k)).flat_map(|(_, v)| v.iter().copied()).collect()).collect();
     let mut beste: Vec<(i32, usize, usize)> = vec![];
     for (p, pl) in w.players.iter().enumerate() {
-        if !pl.db || pl.youth > 0 || pl.team == -2 { continue; }
+        if !pl.db || pl.youth > 0 || (pl.team == -2) != ehemalige { continue; }
         if let Some(&i) = fest.get(&pl.id).and_then(|x| nach_id.get(x)) { if (pl.age as i32 - rows[i].alter as i32).abs() <= 2 { beste.push((100, p, i)); continue; } }
         let n = teile(&pl.name);
         let Some(letzt) = n.last() else { continue };
@@ -190,14 +191,14 @@ fn abs_tag(y: i32, m: u32, d: u32) -> u32 {
     s * crate::date::SEASON_DAYS + t + d.saturating_sub(1)
 }
 /// Last season (index) of a contract that ends in year y, month m.
-fn letzte_saison(y: i32, m: u32) -> u32 { (y - crate::date::START_YEAR - if m < 8 { 1 } else { 0 }).max(0) as u32 }
+pub fn letzte_saison(y: i32, m: u32) -> u32 { (y - crate::date::START_YEAR - if m < 8 { 1 } else { 0 }).max(0) as u32 }
 
 pub struct Bericht { pub quelle: String, pub gefunden: usize, pub spieler: usize, pub leihen: usize }
 
 impl World {
     /// Takes the SoFIFA values over into the world (once, at the start of a career). Club incomes follow the new wage bill.
     pub fn sofifa_uebernehmen(&mut self, quelle: &str, rows: &[Zeile]) -> Bericht {
-        let zu = zuordnen(self, rows, &fest());
+        let zu = zuordnen(self, rows, &fest(), false);
         let lohn_vor: Vec<f64> = (0..self.clubs.len()).map(|c| self.clubs[c].squad.iter().map(|&p| self.players[p].wage).sum()).collect();
         let vt: Vec<Vec<String>> = self.clubs.iter().map(|c| teile(&c.name)).collect();
         let mut leihen = 0;

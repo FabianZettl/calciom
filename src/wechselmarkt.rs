@@ -405,7 +405,7 @@ impl Career {
             let key = self.wm_text(if l.pflicht { "ui.wm.leihe.pflicht" } else { "ui.wm.leihe.gezogen" }, p);
             self.msg(2, t("ui.game.transferabteilung"), &crate::tf!("ui.wm.leihe.titel", n.clone(), cn.clone()), &crate::tf!(&key, cn.clone(), n.clone(), money(l.option)), Action::None);
         } else { self.world.clubs[l.von].balance += l.option; }
-        if l.von == self.own || self.world.players[p].ovr >= 78.0 { self.news(&crate::tf!("ui.wm.leihe.titel", n.clone(), cn.clone()), &crate::tf!("ui.wm.leihe.news", cn, n, vn, money(l.option))); }
+        if l.von == self.own || self.world.players[p].ovr >= 78.0 { self.news_transfer(&crate::tf!("ui.wm.leihe.titel", n.clone(), cn.clone()), &crate::tf!("ui.wm.leihe.news", cn, n, vn, money(l.option))); }
         true
     }
     /// Three weeks before the loan of one of ours ends: he says where he stands, the option is ours to draw.

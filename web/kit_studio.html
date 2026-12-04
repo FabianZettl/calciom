@@ -6367,7 +6367,7 @@ function openSider() {
     <label class="chk" id="sdCopyL" hidden><input type="checkbox" id="sdCopy" checked> <span id="sdCopyT">Copy the club's other kits into the new set</span></label>
     ${nres ? `<label class="chk"><input type="checkbox" id="sdNums" checked> Include edited font/numbers (${nres})</label>` : ''}
     <p class="tiny" id="sdWarn"></p>
-    <p class="tiny"><b>The loaded kit is never changed.</b> Everything below is written as new files into the new folder only.</p>
+    <p class="tiny"><b>An original kit is never changed.</b> Only your own CalcioM sets (…_fantasy…) are saved over, with a backup.</p>
     <div class="sdplan" id="sdPlan"></div>
     <div class="actions"><button class="btn" id="sdCancel">Cancel</button><button class="btn" id="sdZip">Download ZIP</button><button class="btn primary" id="sdSave">Save to folder</button></div>`);
   /* the CalcioM target: kits\<world>\<league>\<club>\<set>\<kit type>; the set is offered as <season>_fantasy<n> */
@@ -6396,7 +6396,9 @@ function openSider() {
             + `<br>map.txt: <code>${tvEsc(z.karte)}   # CalcioM</code>${z.karte_alt ? ` (now: <code>${tvEsc(z.karte_alt)}</code> – kept as a comment)` : ''}`
             + `<br>${tvEsc(type)} is added to <code>${tvEsc(z.liste)}</code> of the set · backups: *.bak-calciom`;
           c.className = 'tiny';
-          if (z.vorhanden && z.dateien) { w = `${set}\\${type} already has ${z.dateien} file${z.dateien === 1 ? '' : 's'} – tick “Overwrite” to replace those with the same name.`; $('#sdOwL').hidden = false; }
+          if (z.offen && !z.eigen) { w = `${set}\\${type} is the kit you opened – an original, it is never written over. Choose another set (e.g. ${z.vorschlag || 'a new _fantasy set'}).`; }
+          else if (z.offen) { w = `${set}\\${type} is your own kit (made by CalcioM): saving updates it. The first version stays as *.bak-calciom.`; $('#sdOwL').hidden = false; $('#sdOw').checked = true; }
+          else if (z.vorhanden && z.dateien) { w = `${set}\\${type} already has ${z.dateien} file${z.dateien === 1 ? '' : 's'} – tick “Overwrite” to replace those with the same name.`; $('#sdOwL').hidden = false; }
           if (setNeu && z.kopie && z.kopie.length) { $('#sdCopyL').hidden = false; $('#sdCopyT').textContent = `Copy the club's other kits into the new set (${z.kopie.join(', ')}) – the game then has the whole set, not only ${type}`; }
         }
       } catch (_) { c.textContent = 'CalcioM does not answer.'; c.className = 'tiny warn'; }

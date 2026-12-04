@@ -60,6 +60,7 @@ bleiben_ruf = 1
 vertrag_ende_monate = 6    # läuft der Vertrag in so vielen Monaten aus, steigt das Interesse
 vertrag_ende_bonus = 0.10
 klausel_malus = 0.15       # hohe Klausel schreckt ab (bei Klausel ab zwei Jahresgehältern)
+zufrieden_ab_spielen = 6   # ab so vielen Ligaspielen sucht ein Verein, der mindestens so gut steht wie seine Größe, keinen neuen Trainer (Posten frei: immer); eigene Mannschaft in der unteren Hälfte: nur Vereine bis zur eigenen Größe
 
 [motor]
 intervall_tage = 7

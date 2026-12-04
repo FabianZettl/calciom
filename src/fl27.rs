@@ -701,13 +701,15 @@ pub fn heimstadion(text: &str, team: u32) -> Option<String> {
     })
 }
 
-pub const WETTER: [&str; 4] = ["sunny", "cloudy", "rainy", "snowy"];
-pub const TAGESZEIT: [&str; 2] = ["tag", "nacht"];
+/// "spiel" (Fabian 3.12.): weather.lua knows no such word, so it leaves what FL27's match menu set.
+pub const WETTER: [&str; 5] = ["sunny", "cloudy", "rainy", "snowy", "spiel"];
+pub const TAGESZEIT: [&str; 3] = ["tag", "nacht", "spiel"];
 /// Writes S/flw/{wettbewerb,wetter,stadion}.txt (UTF-8, CRLF, atomic). None removes the file (the modules choose).
-pub fn vorgaben_schreiben(s: &Path, turnier: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>) -> Result<(), String> { vorgaben_schreiben_mit(s, turnier, wetter, tageszeit, stadion, None) }
+pub fn vorgaben_schreiben(s: &Path, turnier: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>) -> Result<(), String> { vorgaben_schreiben_mit(s, turnier, None, wetter, tageszeit, stadion, None) }
 /// The same plus the match rules for the LivePatch module (spielregeln.txt: extra time and penalties on or off,
-/// the first leg's score as a note; idea after BlankState222's two_legs, written anew).
-pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>, regeln: Option<String>) -> Result<(), String> {
+/// the first leg's score as a note; idea after BlankState222's two_legs, written anew). `spiel`: a Competition.bin id as
+/// the line "spiel=<id>" in wettbewerb.txt (the LivePatch's research line; CommonLib reads only the first number).
+pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, spiel: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>, regeln: Option<String>) -> Result<(), String> {
     if let Some(w) = wetter { if !WETTER.contains(&w) { return Err(format!("Wetter {w:?} unbekannt")); } }
     if let Some(t) = tageszeit { if !TAGESZEIT.contains(&t) { return Err(format!("Tageszeit {t:?} unbekannt")); } }
     let o = s.join("flw");
@@ -718,7 +720,8 @@ pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, wetter: Option<&st
             None => { wache(&p); if p.exists() { std::fs::remove_file(&p).map_err(|e| e.to_string())?; } Ok(()) }
         }
     };
-    set("wettbewerb.txt", turnier.map(|t| format!("{t}\r\n")))?;
+    let wb = format!("{}{}", turnier.map(|t| format!("{t}\r\n")).unwrap_or_default(), spiel.map(|c| format!("spiel={c}\r\n")).unwrap_or_default()); // roh
+    set("wettbewerb.txt", (!wb.is_empty()).then_some(wb))?;
     let wz: String = [("wetter", wetter), ("tageszeit", tageszeit)].iter().filter_map(|(k, v)| v.map(|v| format!("{k}={v}\r\n"))).collect();
     set("wetter.txt", (!wz.is_empty()).then_some(wz))?;
     set("stadion.txt", stadion.filter(|x| !x.is_empty()).map(|x| format!("{x}\r\n")))?;
@@ -1946,6 +1949,76 @@ pub fn xg(sp: &[Spieler]) -> f32 {
     let neben = (summe(sp, SHOOT) as f32 - auf - pk).max(0.0);
     ((pk * 0.76 + auf * 0.12 + neben * 0.04) * 100.0).round() / 100.0
 }
+/// What FL27 keeps next to the player places and the Coaching Zone does not read: possession per minute, the game's own
+/// live grades and where the attacks went. Each part is checked when read; a part with implausible values stays empty
+/// and the views keep their own estimate (ball touches, CalcioM's grade). Offsets: docs/FL27_SPEICHER_ARTEN.md.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Extra {
+    /// Possession per match minute (0..120), [home, away]; the share is home / (home + away).
+    pub besitz: Option<Vec<[f32; 2]>>,
+    /// FL27's grade per (side, place).
+    pub noten: Vec<(u8, u8, f32)>,
+    /// Ball actions in the attacking third per side: [left, centre, right].
+    pub angriff: Option<[[u32; 3]; 2]>,
+}
+/// A side's own part starts this far before its first player place.
+pub const SEITENKOPF: u64 = 0x64D8;
+const BESITZ: usize = 0x2C;
+const BESITZ_MINUTEN: usize = 120;
+/// 14×10 u32 grid per section (0x234 bytes), section 6 = whole match; rows 9-13 = attacking third.
+const RASTER: usize = 0xAE8;
+const RASTER_ABSCHNITT: usize = 0x234;
+/// f32 grade at the place + 0x1933, the byte before it = on the pitch.
+const NOTE: usize = 0x1933;
+fn f32_at(b: &[u8], i: usize) -> Option<f32> { b.get(i..i + 4).map(|x| f32::from_le_bytes(x.try_into().unwrap())) }
+impl Extra {
+    /// Possession [home, away] in per cent over minutes `von..bis`; None without values there.
+    pub fn anteil(&self, von: usize, bis: usize) -> Option<[u32; 2]> {
+        let b = self.besitz.as_ref()?;
+        let s = b.iter().take(bis).skip(von).fold([0.0f32; 2], |a, x| [a[0] + x[0], a[1] + x[1]]);
+        (s[0] + s[1] > 0.0).then(|| { let h = (100.0 * s[0] / (s[0] + s[1])).round() as u32; [h, 100 - h] })
+    }
+    pub fn note(&self, side: usize, platz: usize) -> Option<f32> { self.noten.iter().find(|x| x.0 as usize == side && x.1 as usize == platz).map(|x| x.2) }
+}
+/// Reads the side heads and places of the block at `basis` (read only).
+pub fn extra_lesen(m: &mut dyn Mem, basis: u64) -> Extra {
+    let kopf = RASTER + 7 * RASTER_ABSCHNITT;
+    let koepfe: Vec<Option<Vec<u8>>> = (0..2).map(|s| basis.checked_sub(SEITENKOPF).and_then(|a| m.read(a + (s * SEITE) as u64, kopf))).collect();
+    let plaetze: Vec<Option<Vec<u8>>> = (0..2).map(|s| m.read(basis + (s * SEITE) as u64, PLAETZE * REC)).collect();
+    extra_aus([koepfe[0].as_deref(), koepfe[1].as_deref()], [plaetze[0].as_deref(), plaetze[1].as_deref()])
+}
+/// The checks: possession finite, 0..=100 per minute and something there; grades 1..=10 for every player on the pitch,
+/// the flag 0 or 1 and 7..=11 on the pitch per side; the grid below 100,000 per cell with something in the last third.
+pub fn extra_aus(kopf: [Option<&[u8]>; 2], plaetze: [Option<&[u8]>; 2]) -> Extra {
+    let mut e = Extra::default();
+    if let [Some(h), Some(a)] = kopf {
+        let b: Option<Vec<[f32; 2]>> = (0..BESITZ_MINUTEN).map(|i| Some([f32_at(h, BESITZ + 4 * i)?, f32_at(a, BESITZ + 4 * i)?])).collect();
+        e.besitz = b.filter(|v| v.iter().flatten().all(|x| x.is_finite() && (0.0..=100.0).contains(x)) && v.iter().flatten().sum::<f32>() > 0.0);
+        let drittel = |k: &[u8]| -> Option<[u32; 3]> {
+            let o = RASTER + 6 * RASTER_ABSCHNITT;
+            let z: Vec<u32> = (0..140).map(|i| k.get(o + 4 * i..o + 4 * i + 4).map(|_| u32_at(k, o + 4 * i))).collect::<Option<_>>()?;
+            if z.iter().any(|x| *x >= 100_000) { return None; }
+            let sp = |a: usize, b: usize| (9..14).flat_map(|r| (a..b).map(move |c| r * 10 + c)).map(|i| z[i]).sum::<u32>();
+            Some([sp(0, 3), sp(3, 7), sp(7, 10)])
+        };
+        e.angriff = drittel(h).zip(drittel(a)).map(|(x, y)| [x, y]).filter(|v| v.iter().flatten().sum::<u32>() > 0);
+    }
+    let mut noten = vec![];
+    for (side, p) in plaetze.iter().enumerate() {
+        let Some(p) = p else { return e };
+        let mut auf = 0;
+        for (platz, r) in p.chunks_exact(REC).enumerate() {
+            if u32_at(r, 0) & 0xffff != KOPF[side] || u32_at(r, 4) == 0 { continue; }
+            let (an, n) = (r[NOTE - 1], f32_at(r, NOTE).unwrap_or(f32::NAN));
+            if an > 1 || (an == 1 && !(1.0..=10.0).contains(&n)) { return e; }
+            auf += an as usize;
+            if (1.0..=10.0).contains(&n) { noten.push((side as u8, platz as u8, n)); }
+        }
+        if !(7..=11).contains(&auf) { return e; }
+    }
+    e.noten = noten;
+    e
+}
 /// Research dump (docs/FL27_SPEICHER_ARTEN.md), read-only: every block, every filled place, all ARTEN kinds with their
 /// nine sections, and the record's tail behind the last kind (u32 index → value, non-zero only) where a grid could sit.
 /// `wer(pid)` gives (name, position). Minutes are rough: sections 0..6 with running (LAUF) × 15.
@@ -1960,10 +2033,21 @@ pub fn rohdump(m: &mut dyn Mem, wer: &dyn Fn(u32) -> (String, String)) -> serde_
                 let arten: serde_json::Map<String, serde_json::Value> = (0..ARTEN).filter_map(|k| { let v = art(k); v.iter().any(|x| *x > 0).then(|| (k.to_string(), serde_json::json!(v))) }).collect();
                 let rest: serde_json::Map<String, serde_json::Value> = (ende..REC).step_by(4).filter_map(|o| { let v = u32_at(r, o); (v > 0).then(|| (((o - ende) / 4).to_string(), serde_json::json!(v))) }).collect();
                 let (name, pos) = wer(pid);
-                serde_json::json!({"platz": platz, "id": pid, "name": name, "pos": pos, "minuten": art(LAUF as usize)[..7].iter().filter(|x| **x > 0).count() * 15, "arten": arten, "rest": rest})
+                // the six bytes around FL27's own grade, to check its place (flag, f32)
+                let note_roh: String = r[NOTE - 2..NOTE + 4].iter().map(|x| format!("{x:02x}")).collect();
+                serde_json::json!({"platz": platz, "id": pid, "name": name, "pos": pos, "minuten": art(LAUF as usize)[..7].iter().filter(|x| **x > 0).count() * 15, "arten": arten, "rest": rest, "note_roh": note_roh})
             }).collect()
         }).collect();
-        serde_json::json!({"basis": format!("{basis:#x}"), "heim": seiten[0], "gast": seiten[1]})
+        let e = extra_lesen(m, basis);
+        // the side heads raw as well (possession floats, section-6 grid), so a dump confirms or corrects the offsets
+        let kopf: Vec<serde_json::Value> = (0..2).map(|s| {
+            let k = basis.checked_sub(SEITENKOPF).and_then(|a| m.read(a + (s * SEITE) as u64, RASTER + 7 * RASTER_ABSCHNITT)).unwrap_or_default();
+            let besitz: Vec<f32> = (0..BESITZ_MINUTEN).filter_map(|i| f32_at(&k, BESITZ + 4 * i)).collect();
+            let raster: Vec<u32> = (0..140).filter_map(|i| { let o = RASTER + 6 * RASTER_ABSCHNITT + 4 * i; k.get(o..o + 4).map(|_| u32_at(&k, o)) }).collect();
+            serde_json::json!({"besitz": besitz, "raster_gesamt": raster})
+        }).collect();
+        serde_json::json!({"basis": format!("{basis:#x}"), "heim": seiten[0], "gast": seiten[1], "kopf": kopf,
+            "geprueft": {"besitz": e.anteil(0, BESITZ_MINUTEN), "noten": e.noten.len(), "angriff": e.angriff}})
     }).collect();
     serde_json::json!({"arten": ARTEN, "rest_ab_byte": ende, "bloecke": bloecke})
 }
@@ -1982,7 +2066,9 @@ pub enum EvArt { Tor { vorlage: Option<u32>, eigentor: bool }, Karte { rot: bool
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ev { pub min: u8, pub plus: u8, pub seite: u8, pub pid: u32, pub art: EvArt, pub konfidenz: u8, pub unsicher: bool }
 #[derive(Clone, Debug)]
-pub struct SpielDoc { pub spiel_id: String, pub home: u32, pub away: u32, pub hg: u32, pub ag: u32, pub ev: Vec<Ev>, pub st: Stand, pub xg: [f32; 2] }
+pub struct SpielDoc { pub spiel_id: String, pub home: u32, pub away: u32, pub hg: u32, pub ag: u32, pub ev: Vec<Ev>, pub st: Stand, pub xg: [f32; 2],
+    /// FL27's own grades at the last reading (player id, grade); empty when they could not be read.
+    pub noten: Vec<(u32, f32)>, pub besitz: Option<[u32; 2]> }
 impl SpielDoc {
     pub fn team(&self, k: u8) -> [u32; 2] { [summe(&self.st.s[0], k), summe(&self.st.s[1], k)] }
     /// The match file (schema 1 of pesm/fl/beobachter/schema.json, reduced to what the reader knows).
@@ -2000,6 +2086,7 @@ impl SpielDoc {
         let mut werte = serde_json::Map::new();
         for (n, k) in STAT { werte.insert(n.into(), json!(self.team(k))); }
         werte.insert("xg".into(), json!(self.xg));
+        if let Some(b) = self.besitz { werte.insert("ballbesitz".into(), json!(b)); }
         let mut spieler = serde_json::Map::new();
         for (side, v) in self.st.s.iter().enumerate() {
             for x in v {
@@ -2012,7 +2099,7 @@ impl SpielDoc {
             "meta": {"home": self.home, "away": self.away, "modul": "speicher"},
             "endstand": {"home": self.hg, "away": self.ag, "quelle": "speicher", "konfidenz": 100},
             "aufstellung": {"home": kennung(&self.st).0, "away": kennung(&self.st).1, "quelle": "speicher"},
-            "ereignisse": ev, "statistik": {"quelle": "speicher", "werte": werte, "spieler": spieler, "warn": ["Ballbesitz aus Ballkontakten (nicht im Speicherblock)", "xG einfach (ohne Schussort)"]}})
+            "ereignisse": ev, "statistik": {"quelle": "speicher", "werte": werte, "spieler": spieler, "warn": if self.besitz.is_some() { json!(["xG einfach (ohne Schussort)"]) } else { json!(["Ballbesitz aus Ballkontakten (nicht im Speicherblock)", "xG einfach (ohne Schussort)"]) }}})
     }
 }
 
@@ -2058,7 +2145,7 @@ pub fn doc(st: &Stand, spiel_id: String, home: u32, away: u32, anteile: &HashMap
         Ev { min, plus, seite: side, pid, art, konfidenz, unsicher: a.is_none() }
     }).collect();
     let (hg, ag) = endstand(st);
-    SpielDoc { spiel_id, home, away, hg, ag, ev, xg: [xg(&st.s[0]), xg(&st.s[1])], st: st.clone() }
+    SpielDoc { spiel_id, home, away, hg, ag, ev, xg: [xg(&st.s[0]), xg(&st.s[1])], st: st.clone(), noten: vec![], besitz: None }
 }
 
 /// Follows the running match in a 2-second beat (§1.4).
@@ -2083,15 +2170,17 @@ pub struct Mitlauf {
     pub war_offen: bool,
     /// Those figures (FL27 keeps them in memory until the next kick-off); they are not our match while they stand still.
     alt: Vec<((Vec<u32>, Vec<u32>), u32)>,
+    /// Possession, FL27's grades and attack sides of the last beat (checked; empty parts when implausible).
+    pub extra: Extra,
 }
 pub const SUCHE_S: f64 = 30.0;
 /// Under Wine the search is slower and costs FL27 more: at most one every 90 s.
 pub fn suche_s(wine: bool) -> f64 { if wine { 90.0 } else { SUCHE_S } }
 impl Mitlauf {
     pub fn new(finder: Box<dyn FnMut() -> Result<Option<Box<dyn Mem>>, String> + Send>, team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>) -> Mitlauf {
-        Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false, war_offen: false, alt: vec![] }
+        Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false, war_offen: false, alt: vec![], extra: Extra::default() }
     }
-    fn neu(&mut self) { self.start = None; self.gesehen.clear(); self.ab_start.clear(); self.wechsel.clear(); }
+    fn neu(&mut self) { self.extra = Extra::default(); self.start = None; self.gesehen.clear(); self.ab_start.clear(); self.wechsel.clear(); }
     fn lesen(&mut self, jetzt: f64) -> Option<cz::stats::Snapshot> {
         if self.m.as_mut().is_some_and(|m| !m.alive()) { self.abgebrochen = true; }
         if self.m.as_mut().map(|m| !m.alive()).unwrap_or(true) {
@@ -2121,7 +2210,13 @@ impl Mitlauf {
         schnappschuss(m.as_mut(), pick)
     }
     /// The live view of the match being followed (score, minute, players with grades, events), from the Coaching Zone.
-    pub fn ansicht(&self) -> Option<cz::live::MatchView> { self.st.as_ref()?; self.tracker.view(None) }
+    /// FL27's own grade replaces the Coaching Zone's estimate for every player who has one.
+    pub fn ansicht(&self) -> Option<cz::live::MatchView> {
+        self.st.as_ref()?;
+        let mut v = self.tracker.view(None)?;
+        for p in v.players.iter_mut().filter(|p| p.rating.is_some()) { if let Some(n) = self.extra.note(p.side, p.slot) { p.rating = Some((n * 10.0).round() / 10.0); } }
+        Some(v)
+    }
     pub fn live(&self) -> Option<(u32, u32)> { self.st.as_ref().map(endstand) }
     pub fn takt(&mut self, jetzt: f64) -> Option<SpielDoc> {
         let snap = self.lesen(jetzt);
@@ -2142,6 +2237,8 @@ impl Mitlauf {
             self.kenn = Some(kennung(&st));
             self.start = (umfang(&st) == 0).then_some(jetzt); // joined mid-match: minutes only from the sections
         }
+        // after a finished match was closed above, so its grades stay with it
+        if let (Some(m), Some(b)) = (self.m.as_mut(), self.basis) { self.extra = extra_lesen(m.as_mut(), b); }
         let alt = self.st.take();
         self.vergleichen(alt.as_ref(), &st, jetzt);
         self.st = Some(st);
@@ -2189,7 +2286,10 @@ impl Mitlauf {
         let id = format!("{}-{home}-{away}", (self.start.unwrap_or(jetzt) as u64));
         // not followed from the kick-off and no sub seen (joined late, or read only after the match): subs from the sections
         let w = (self.start.is_some() || !self.wechsel.is_empty()).then(|| self.wechsel.clone());
-        doc(&st, id, home, away, &self.anteile(), w.as_ref())
+        let mut d = doc(&st, id, home, away, &self.anteile(), w.as_ref());
+        d.noten = self.extra.noten.iter().filter_map(|&(side, platz, n)| st.s[side as usize].iter().find(|x| x.platz == platz).map(|x| (x.pid, n))).collect();
+        d.besitz = self.extra.anteil(0, BESITZ_MINUTEN);
+        d
     }
 }
 
@@ -2272,7 +2372,7 @@ pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
 
 /// Runs a Mitlauf in its own thread (beat 2 s) and reports to the interface.
 /// Abgebrochen: FL27 was closed during the match; the figures so far, for the person to count or discard.
-pub enum Meldung { Status(String), Live(u32, u32), Ansicht(Box<cz::live::MatchView>), Fertig(Box<SpielDoc>), Abgebrochen(Box<SpielDoc>) }
+pub enum Meldung { Status(String), Live(u32, u32), Ansicht(Box<cz::live::MatchView>, Box<Extra>), Fertig(Box<SpielDoc>), Abgebrochen(Box<SpielDoc>) }
 /// `live`: follows the match every 2 s; false (Einstellungen › Features › live_mitlesen off, for Macs with CrossOver):
 /// nothing is read during the match, only once on "Ergebnis aus FL27 holen" (FL27 keeps the figures until the next kick-off).
 pub struct Beobachter { pub rx: std::sync::mpsc::Receiver<Meldung>, pub live: bool, stop: std::sync::Arc<std::sync::atomic::AtomicBool>, abschluss: std::sync::Arc<std::sync::atomic::AtomicBool> }
@@ -2302,7 +2402,7 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool, l
             let status = if let Some(e) = &ml.fehler { e.clone() } else if ml.m.is_none() { "FL27 läuft nicht.".into() } else if ml.basis.is_none() { "FL27 läuft, warte auf den Anstoß …".into() } else { "Partie läuft, CalcioM liest mit.".into() };
             if status != last { let _ = tx.send(Meldung::Status(status.clone())); last = status; }
             if let Some((h, a)) = ml.live() { let _ = tx.send(Meldung::Live(h, a)); }
-            if let Some(a) = ml.ansicht() { let _ = tx.send(Meldung::Ansicht(Box::new(a))); }
+            if let Some(a) = ml.ansicht() { let _ = tx.send(Meldung::Ansicht(Box::new(a), Box::new(ml.extra.clone()))); }
             if let Some(d) = doc { if tx.send(if weg { Meldung::Abgebrochen(Box::new(d)) } else { Meldung::Fertig(Box::new(d)) }).is_err() { break; } }
             std::thread::sleep(std::time::Duration::from_secs(2));
         }
@@ -2585,6 +2685,37 @@ mod t {
         let mut d = vec![0u8; 0x200000];
         for (i, b) in blocks.iter().enumerate() { block(&mut d, *b, 1000 * (i as u32 + 1)); }
         Fake { base: 0x10000, data: d, alive: true }
+    }
+
+    /// Possession, FL27's grades and attack sides beside the block: read when plausible, else empty (own estimate stays).
+    #[test]
+    fn extra_mit_pruefung() {
+        let at = 0x8000;
+        let mut m = mem(&[at]);
+        let basis = 0x10000 + at as u64;
+        let e = extra_lesen(&mut m, basis);
+        assert_eq!(e, Extra::default(), "nothing there yet: no possession, no grades (no one on the pitch), no grid");
+        let kopf = |side: usize| at - SEITENKOPF as usize + side * SEITE;
+        let f = |d: &mut [u8], o: usize, x: f32| d[o..o + 4].copy_from_slice(&x.to_le_bytes());
+        for min in 0..30 { f(&mut m.data, kopf(0) + BESITZ + 4 * min, if min < 15 { 40.0 } else { 20.0 }); f(&mut m.data, kopf(1) + BESITZ + 4 * min, 20.0); }
+        let zelle = |side: usize, row: usize, col: usize| kopf(side) + RASTER + 6 * RASTER_ABSCHNITT + 4 * (row * 10 + col);
+        put(&mut m.data, zelle(0, 9, 0), 3); put(&mut m.data, zelle(0, 13, 5), 5); put(&mut m.data, zelle(0, 12, 9), 2); put(&mut m.data, zelle(0, 2, 2), 99);
+        put(&mut m.data, zelle(1, 10, 8), 4);
+        for side in 0..2 { for pl in 0..14 { let o = at + side * SEITE + pl * REC + NOTE; m.data[o - 1] = (pl < 11) as u8; if pl < 12 { f(&mut m.data, o, 6.0 + pl as f32 / 10.0); } } }
+        let e = extra_lesen(&mut m, basis);
+        assert_eq!(e.anteil(0, 120), Some([60, 40]));
+        assert_eq!(e.anteil(0, 15), Some([67, 33]));
+        assert_eq!(e.anteil(15, 30), Some([50, 50]));
+        assert_eq!(e.anteil(60, 75), None, "not played yet");
+        assert_eq!(e.angriff, Some([[3, 5, 2], [0, 0, 4]]), "only the last third counts");
+        assert_eq!((e.note(0, 9), e.note(1, 11), e.noten.len()), (Some(6.9), Some(7.1), 24), "a sub off the pitch keeps his grade");
+        // one player on the pitch with a grade of 40: no grades at all; a NaN in possession: no possession
+        f(&mut m.data, at + 3 * REC + NOTE, 40.0);
+        f(&mut m.data, kopf(1) + BESITZ + 8, f32::NAN);
+        let e = extra_lesen(&mut m, basis);
+        assert!(e.noten.is_empty() && e.besitz.is_none() && e.angriff.is_some());
+        // a block at the very start of memory: no side head below it, still no panic
+        assert_eq!(extra_lesen(&mut mem(&[0x2000]), 0x12000).besitz, None);
     }
 
     #[test]
@@ -2915,9 +3046,15 @@ mod t {
         vorgaben_schreiben(&dir, Some(17), Some("rainy"), Some("nacht"), Some("England\\Stadium of Light")).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("flw/wetter.txt")).unwrap(), "wetter=rainy\r\ntageszeit=nacht\r\n");
         assert!(vorgaben_schreiben(&dir, None, Some("hagel"), None, None).is_err());
+        // "spiel": weather.lua sets nothing for an unknown word, so FL27's own match menu decides (Fabian 3.12.)
+        vorgaben_schreiben(&dir, None, Some("spiel"), Some("spiel"), None).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("flw/wetter.txt")).unwrap(), "wetter=spiel\r\ntageszeit=spiel\r\n");
         // the match rules for the LivePatch module (two legs): written with the presets, removed with them
-        vorgaben_schreiben_mit(&dir, None, None, None, None, Some("verlaengerung=0\r\nelfmeter=0\r\nhinspiel=2:1\r\n".into())).unwrap();
+        vorgaben_schreiben_mit(&dir, None, None, None, None, None, Some("verlaengerung=0\r\nelfmeter=0\r\nhinspiel=2:1\r\n".into())).unwrap();
         assert!(std::fs::read_to_string(dir.join("flw/spielregeln.txt")).unwrap().contains("hinspiel=2:1"));
+        // spieltitel: the Competition.bin id as a second line, the tournament id stays first (CommonLib reads only that)
+        vorgaben_schreiben_mit(&dir, Some(17), Some(42), None, None, None, None).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("flw/wettbewerb.txt")).unwrap(), "17\r\nspiel=42\r\n");
         vorgaben_schreiben(&dir, None, None, None, None).unwrap();
         // undo after the match: only what CalcioM wrote and nobody changed
         vorgaben_schreiben(&dir, Some(17), Some("rainy"), Some("nacht"), Some("England\\Stadium of Light")).unwrap();
