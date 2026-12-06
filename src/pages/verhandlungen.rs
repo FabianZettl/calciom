@@ -348,7 +348,7 @@ pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
     sortieren(v, 30, &mut sq, |p, col| {
         let pl = &c.world.players[p];
         match col {
-            0 => Sk::S(pl.name.to_lowercase()), 1 => Sk::N(pl.age as f32), 2 => Sk::N(pl.ovr), 3 => Sk::N(pl.wage as f32),
+            0 => Sk::S(pl.name.to_lowercase()), 1 => Sk::N(pl.age as f32), 2 => Sk::N(crate::wertung::anzeige(&pl)), 3 => Sk::N(pl.wage as f32),
             4 => Sk::N(-(pl.contract_end as f32)), _ => Sk::S(personas_t()[pl.persona as usize].to_string()),
         }
     });
@@ -367,7 +367,7 @@ pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let nm = ui.fit(&pl.name, 17.0, 240.0);
         ui.text_semi(&nm, r.x + 80.0, cy, 17.0, Theme::text());
         ui.text(&format!("{}", pl.age), r.x + 336.0, cy, 17.0, Theme::text());
-        ui.pill(r.x + 420.0, cy - 6.0, pl.ovr, 36.0);
+        ui.pill(r.x + 420.0, cy - 6.0, crate::wertung::anzeige(&pl), 36.0);
         ui.text(&money(pl.wage), r.x + 480.0, cy, 17.0, Theme::text());
         ui.text(&format!("{}", date::START_YEAR as u32 + pl.contract_end + 1), r.x + 640.0, cy, 17.0, if pl.contract_end <= c.world.season { Theme::achtung() } else { Theme::text() });
         ui.text(personas_t()[pl.persona as usize], r.x + 780.0, cy, 16.0, Theme::text2());

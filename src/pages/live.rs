@@ -301,7 +301,7 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         let pl = &c.world.players[p];
         ui.pos_tag(rr.x + 2.0, rr.y + zh * 0.5, pos_de(&pl.pos));
         ui.text(&ui.fit(&pl.name, 12.0, spw - 114.0), rr.x + 44.0, rr.y + zh * 0.7, 12.0, if aktiv { Theme::text() } else { Theme::text2() });
-        ui.text_right(&format!("{:.0} · {:.0}%", pl.ovr, pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
+        ui.text_right(&format!("{:.0} · {:.0}%", crate::wertung::anzeige(pl), pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
         if !fenster_frei && mv.eingriff.raus.is_some() && wechsel < regel.max as usize && ui.hit(rr) { v.toast(crate::inhalt::t("ui.live.fenster_leer"), false); }
         if aktiv && ui.hit(rr) {
             let raus = mv.eingriff.raus.take().unwrap();

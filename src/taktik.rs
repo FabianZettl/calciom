@@ -23,7 +23,9 @@ const AUSDAUER: usize = 16;
 /// Set pieces and saved tactics (Paket 4).
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
-pub struct Standards { pub elfer: Option<u32>, pub freistoss: Option<u32>, pub ecken: Option<u32>, pub kapitaen: Option<u32>, pub vorlagen: Vec<(String, usize, crate::game::Tactic)>,
+pub struct Standards { pub elfer: Option<u32>, pub freistoss: Option<u32>, pub ecken: Option<u32>, pub kapitaen: Option<u32>,
+    /// Vice-captain chosen by the coach: wears the armband when the captain is not in the starting eleven.
+    pub vize: Option<u32>, pub vorlagen: Vec<(String, usize, crate::game::Tactic)>,
     /// Role per slot of the starting eleven (rollen.json ids) and instruction per player (anweisungen_t()).
     pub rollen: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)>,
     /// Role per slot without the ball (spielideen.toml [ohne_ball]); `rollen` is the one with the ball.
@@ -186,8 +188,12 @@ impl Career {
     pub fn schuetze(&self, art: u8) -> Option<usize> {
         let gewaehlt = match art { 0 => self.std.elfer, 1 => self.std.freistoss, 2 => self.std.ecken, _ => self.std.kapitaen };
         let im_team = |p: usize| self.xi.contains(&p);
-        if let Some(id) = gewaehlt { if let Some(p) = self.pid(id) { if im_team(p) || art == 3 { return Some(p); } } }
-        if art == 3 { return self.kapitaen(); }
+        if let Some(id) = gewaehlt { if let Some(p) = self.pid(id) { if im_team(p) { return Some(p); } } }
+        if art == 3 {
+            // captain out of the eleven: the chosen vice, else the highest in the hierarchy who plays
+            if let Some(p) = self.std.vize.and_then(|id| self.pid(id)).filter(|&p| im_team(p)) { return Some(p); }
+            return self.xi.iter().copied().min_by_key(|&p| self.world.players[p].ps.rolle).or_else(|| self.kapitaen());
+        }
         let idx: &[usize] = match art { 0 => &[ABSCHLUSS, SCHUSSKRAFT], 1 => &[STANDARDS, SCHUSSKRAFT], _ => &[STANDARDS, EFFET] };
         self.xi.iter().copied().max_by(|&a, &b| faehig(&self.world.players[a], idx).unwrap_or(self.world.players[a].ovr).partial_cmp(&faehig(&self.world.players[b], idx).unwrap_or(self.world.players[b].ovr)).unwrap())
     }
@@ -198,7 +204,16 @@ impl Career {
         let jetzt = self.schuetze(art);
         let i = jetzt.and_then(|p| xi.iter().position(|&x| x == p)).map(|i| (i + 1) % xi.len()).unwrap_or(0);
         let id = Some(self.world.players[xi[i]].id);
-        match art { 0 => self.std.elfer = id, 1 => self.std.freistoss = id, 2 => self.std.ecken = id, _ => { self.std.kapitaen = id; self.kapitaen_setzen(xi[i]); } }
+        match art { 0 => self.std.elfer = id, 1 => self.std.freistoss = id, 2 => self.std.ecken = id, _ => { self.std.kapitaen = id; if self.std.vize == id { self.std.vize = None; } self.kapitaen_setzen(xi[i]); } }
+    }
+    /// The vice cycles through the starting eleven like a set-piece taker, never the captain himself.
+    pub fn vize_waehlen(&mut self) {
+        let kap = self.std.kapitaen.and_then(|id| self.pid(id));
+        let xi: Vec<usize> = self.xi.iter().copied().filter(|&p| Some(p) != kap).collect();
+        if xi.is_empty() { return; }
+        let i = self.std.vize.and_then(|id| self.pid(id)).and_then(|p| xi.iter().position(|&x| x == p)).map(|i| (i + 1) % xi.len()).unwrap_or(0);
+        self.std.vize = Some(self.world.players[xi[i]].id);
+        if self.std.vize == self.std.kapitaen { self.std.vize = None; }
     }
     /// A captain chosen by the coach needs no leadership threshold (hierarchie.json).
     pub fn kapitaen_setzen(&mut self, p: usize) {

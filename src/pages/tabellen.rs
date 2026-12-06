@@ -253,6 +253,14 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 /// A cup or European competition: league-phase table (Europe) and the knock-out rounds with results.
 static CUP_REITER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// Bracket (0) or list (1) of the knock-out rounds (Discord 06.12.: the early rounds stay reachable).
+static CUP_BAUM: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// "Save as image" pressed: the next frame draws the card without its buttons and hands it to main.rs to save.
+static BILD_WUNSCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static BILD_BEREIT: std::sync::Mutex<Option<(Rect, std::path::PathBuf)>> = std::sync::Mutex::new(None);
+/// The bracket card drawn this frame and the file it goes to (main.rs saves the screen part after the frame).
+pub fn turnierbaum_bild() -> Option<(Rect, std::path::PathBuf)> { BILD_BEREIT.lock().ok()?.take() }
+pub fn turnierbaum_bild_wuenschen() { BILD_WUNSCH.store(true, std::sync::atomic::Ordering::Relaxed); }
 /// The latest results and the next fixtures of a competition (Fabian 23.11.: always on the schedule); the own club's
 /// matches highlighted, the latest stage of play first.
 fn cup_spiele_kasten(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, r: Rect, lk: &Look) {
@@ -353,7 +361,9 @@ fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) {
         return;
     }
     let rr = Rect::new(rx, top, rw, hoehe() - top - 16.0);
-    ui.card_titled(rr, crate::inhalt::t("wb.liste.runden"), lk.c1);
+    let aufnahme = BILD_WUNSCH.swap(false, std::sync::atomic::Ordering::Relaxed);
+    let titel = if aufnahme { format!("{} {}", cup.name, date::season_label(c.world.season)) } else { crate::inhalt::t("wb.liste.runden").to_string() };
+    ui.card_titled(rr, &titel, lk.c1);
     let mut stages: Vec<u8> = cup.fx.iter().map(|f| f.stage).filter(|s| *s >= 20).collect();
     stages.sort();
     stages.dedup();
@@ -361,7 +371,20 @@ fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) {
     let mut y = rr.y + 54.0;
     if stages.is_empty() { ui.text(crate::inhalt::t("ui.pages.die_k_o_runden_folgen"), rr.x + 14.0, y, 15.0, Theme::text2()); }
     // from the last 16 on: a bracket, one half left, the other right, the final in the middle (Fabian 22.11.)
-    if turnierbaum(ui, c, ci, Rect::new(rr.x + 8.0, rr.y + 44.0, rr.w - 16.0, rr.h - 52.0), &lk) { return; }
+    if baum_start(cup).is_some() {
+        let mut modus = CUP_BAUM.load(std::sync::atomic::Ordering::Relaxed);
+        if !aufnahme {
+            if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - 230.0, rr.y + 8.0, 220.0, 28.0), &[crate::inhalt::t("ui.cup.baum"), crate::inhalt::t("ui.cup.liste")], modus) { modus = i; CUP_BAUM.store(i, std::sync::atomic::Ordering::Relaxed); }
+            if modus == 0 && ui.button(Rect::new(rr.x + rr.w - 420.0, rr.y + 8.0, 180.0, 28.0), crate::inhalt::t("ui.cup.bild_speichern"), false) { BILD_WUNSCH.store(true, std::sync::atomic::Ordering::Relaxed); }
+        }
+        if modus == 0 && turnierbaum(ui, c, ci, Rect::new(rr.x + 8.0, rr.y + 44.0, rr.w - 16.0, rr.h - 52.0), &lk) {
+            if aufnahme {
+                let name: String = format!("{}_{}", cup.name, date::season_label(c.world.season)).chars().map(|z| if z.is_alphanumeric() { z } else { '_' }).collect();
+                if let Ok(mut b) = BILD_BEREIT.lock() { *b = Some((rr, crate::fl27::datenordner().join(crate::id("turnierbaum")).join(format!("{name}.png")))); }
+            }
+            return;
+        }
+    }
     let ra = innen(rr);
     let sr = bereich(ui, v, ra);
     y -= sr;
@@ -390,11 +413,24 @@ struct Paarung { a: Option<usize>, b: Option<usize>, text: String, sieger: Optio
 /// The bracket of a cup from the first round with at most eight ties: the rounds as columns from both sides towards
 /// the final in the middle; ties of a round sit next to the tie of the next round their winners met in, rounds not
 /// drawn yet as empty boxes. False when no round is small enough yet (then the list is shown).
-fn turnierbaum(ui: &mut Ui, c: &Career, ci: usize, r: Rect, lk: &Look) -> bool {
-    let cup = &c.world.cups[ci];
+/// The knock-out stages in order and the index of the bracket's first round, None while no round fits.
+fn baum_start(cup: &crate::cups::Cup) -> Option<(Vec<u8>, usize)> {
     let mut stages: Vec<u8> = cup.fx.iter().map(|f| f.stage).filter(|s| *s >= 20).collect();
     stages.sort();
     stages.dedup();
+    let zahl: Vec<usize> = stages.iter().map(|&st| cup.fx.iter().filter(|f| f.stage == st).map(|f| (f.f.h.min(f.f.a), f.f.h.max(f.f.a))).collect::<std::collections::HashSet<_>>().len()).collect();
+    // the bracket starts at a round of 2, 4 or 8 ties after which every round halves (23.11.: a preliminary round
+    // with byes, e.g. 2 ties among 18 clubs, was taken as the semi-finals and the next round shown as the final)
+    let erste = (0..stages.len()).find(|&i| {
+        let n = zahl[i];
+        n > 0 && n <= 8 && n.is_power_of_two() && zahl[i + 1..].iter().enumerate().all(|(k, &m)| m == n >> (k + 1))
+    })?;
+    Some((stages, erste))
+}
+
+fn turnierbaum(ui: &mut Ui, c: &Career, ci: usize, r: Rect, lk: &Look) -> bool {
+    let cup = &c.world.cups[ci];
+    let Some((stages, erste)) = baum_start(cup) else { return false };
     let paare = |st: u8| -> Vec<Paarung> {
         let mut v: Vec<Paarung> = vec![];
         for f in cup.fx.iter().filter(|f| f.stage == st) {
@@ -413,13 +449,6 @@ fn turnierbaum(ui: &mut Ui, c: &Career, ci: usize, r: Rect, lk: &Look) -> bool {
         }
         v
     };
-    // the bracket starts at a round of 2, 4 or 8 ties after which every round halves (23.11.: a preliminary round
-    // with byes, e.g. 2 ties among 18 clubs, was taken as the semi-finals and the next round shown as the final)
-    let zahl: Vec<usize> = stages.iter().map(|&st| paare(st).len()).collect();
-    let Some(erste) = (0..stages.len()).find(|&i| {
-        let n = zahl[i];
-        n > 0 && n <= 8 && n.is_power_of_two() && zahl[i + 1..].iter().enumerate().all(|(k, &m)| m == n >> (k + 1))
-    }) else { return false };
     let n0 = paare(stages[erste]).len().next_power_of_two();
     let runden = (n0 as f32).log2() as usize + 1;
     let mut baum: Vec<Vec<Paarung>> = (0..runden).map(|k| stages.get(erste + k).map(|&st| paare(st)).unwrap_or_default()).collect();
@@ -446,7 +475,7 @@ fn turnierbaum(ui: &mut Ui, c: &Career, ci: usize, r: Rect, lk: &Look) -> bool {
     let kasten = |ui: &mut Ui, x: f32, y: f32, p: &Paarung, finale: bool| {
         let br = Rect::new(x - bw / 2.0, y - bh / 2.0, bw, bh);
         rrect(br.x, br.y, br.w, br.h, 6.0, if finale { alpha(lk.c1, 0.9) } else { Theme::erhoehung() });
-        if finale { rrect_line(br.x, br.y, br.w, br.h, 6.0, lk.akzent); }
+        if p.a == Some(c.own) || p.b == Some(c.own) { rrect_line(br.x, br.y, br.w, br.h, 6.0, Theme::gold()); } else if finale { rrect_line(br.x, br.y, br.w, br.h, 6.0, lk.akzent); }
         let farbe = if finale { lk.text } else { Theme::text() };
         for (j, t) in [p.a, p.b].iter().enumerate() {
             let yy = br.y + 14.0 + j as f32 * 18.0;
@@ -485,9 +514,11 @@ fn turnierbaum(ui: &mut Ui, c: &Career, ci: usize, r: Rect, lk: &Look) -> bool {
                 // connector towards the next round
                 let nx = if seite == 0 { x + sw / 2.0 } else { x - sw / 2.0 };
                 let kante = if seite == 0 { x + bw / 2.0 } else { x - bw / 2.0 };
-                draw_line(kante, y, nx, y, 1.5, linie);
+                // the own club's way through the rounds in gold (Discord 06.12.)
+                let (lf, ld) = if p.sieger.is_some() && p.sieger == Some(c.own) { (Theme::gold(), 3.0) } else { (linie, 1.5) };
+                draw_line(kante, y, nx, y, ld, lf);
                 let ny = if k + 2 == runden { (r.y + 24.0 + r.y + r.h - 6.0) / 2.0 } else { mitte_y(k + 1, i / 2, (haelfte / 2).max(1)) };
-                draw_line(nx, y, nx, ny, 1.5, linie);
+                draw_line(nx, y, nx, ny, ld, lf);
                 kasten(ui, x, y, p, false);
             }
         }

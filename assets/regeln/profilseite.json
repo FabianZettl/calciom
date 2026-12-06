@@ -1,5 +1,5 @@
 {
- "_hinweis": "Spielerprofil (Paket 5): Gruppen der 25 Werte und Spieler-DNA nach ui/seiten/Spieleruebersicht.qml, Indizes in der Reihenfolge von pesdb::ATTRS.",
+ "_hinweis": "Spielerprofil (Paket 5): Gruppen der 25 Werte und Spieler-DNA nach ui/seiten/Spieleruebersicht.qml, Indizes in der Reihenfolge von pesdb::ATTRS. gruppen: die Werteliste des Profils und die Achsen der Spinne für Feldspieler (ohne die mit \"spinne\": false), gruppen_tw: für Torhüter (Fabian 05.12.).",
  "gruppen": [
   {
    "id": "angriff",
@@ -66,7 +66,61 @@
     24,
     23
    ],
+   "farbe": "14B8A6",
+   "spinne": false
+  }
+ ],
+ "gruppen_tw": [
+  {
+   "id": "tw_gespuer",
+   "werte": [
+    20
+   ],
    "farbe": "14B8A6"
+  },
+  {
+   "id": "tw_fangen",
+   "werte": [
+    21
+   ],
+   "farbe": "0EA5E9"
+  },
+  {
+   "id": "tw_klaeren",
+   "werte": [
+    22
+   ],
+   "farbe": "64748B"
+  },
+  {
+   "id": "tw_reflexe",
+   "werte": [
+    23
+   ],
+   "farbe": "E4572E"
+  },
+  {
+   "id": "tw_reichweite",
+   "werte": [
+    24
+   ],
+   "farbe": "A78BFA"
+  },
+  {
+   "id": "tw_aufbau",
+   "werte": [
+    4,
+    5
+   ],
+   "farbe": "38BDF8"
+  },
+  {
+   "id": "tw_athletik",
+   "werte": [
+    11,
+    13
+   ],
+   "farbe": "22C55E"
   }
  ],
  "dna_feld": [

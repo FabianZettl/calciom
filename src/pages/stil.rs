@@ -11,7 +11,7 @@ fn daumen(x: f32, y: f32, col: Color) {
 }
 
 /// The name of a role: a game playing style ("stil:<n>", the game's own names) or one without the ball.
-fn rollen_name(id: &str) -> String {
+pub(super) fn rollen_name(id: &str) -> String {
     match id.strip_prefix("stil:") { // roh
         Some(n) => tx_liste("spp.stil").get(n.parse::<usize>().unwrap_or(0)).copied().unwrap_or("?").to_string(),
         None => crate::inhalt::t(&format!("ui.eignung.ohne.{id}")).to_string(),
@@ -108,107 +108,4 @@ pub(super) fn stil_seite(ui: &mut Ui, c: &mut Career) {
     ui.text(&crate::tf!("ui.stil.vertraut", format!("{fam:.0}"), lernt), x, y + 4.0, 14.0, Theme::text());
     ui.bar(x, y + 12.0, w, 6.0, fam / 100.0, Theme::akzent());
     ui.paragraph(t("ui.stil.hinweis"), x, (y + 34.0).max(rr.y + rr.h - 60.0), 12.0, w, Theme::gedaempft());
-}
-
-/// Tab "Tactic fit": per slot the role with and without the ball and the player's stars; a slot picked on the left
-/// lists the squad by how well each player fits it, a click puts him there.
-pub(super) fn eignung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let t = crate::inhalt::t;
-    let h = hoehe() - seite_oben() - 16.0;
-    let l = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.6, h);
-    ui.card_titled(l, t("ui.eignung.titel"), Theme::akzent());
-    let xi = c.current_xi();
-    let (sp_rolle_ip, sp_rolle_oop, sp_eig) = (l.x + 230.0, l.x + 230.0 + (l.w - 330.0) / 2.0, l.x + l.w - 90.0);
-    for (k, kopf) in [(sp_rolle_ip, t("ui.eignung.mit_ball")), (sp_rolle_oop, t("ui.eignung.gegen_ball")), (sp_eig, t("ui.eignung.spalte"))] { ui.text_semi(kopf, k, l.y + 62.0, 13.0, Theme::gedaempft()); }
-    let zh = ((l.h - 90.0) / 11.0).min(50.0);
-    let rw = (l.w - 330.0) / 2.0 - 10.0;
-    v.rollen_platz = v.rollen_platz.min(10);
-    // the role fields (two per slot) and "Selection info"; the open list lies over the page and takes the click first
-    let rr = Rect::new(l.x + l.w + 12.0, seite_oben(), cbreite() - l.w - 12.0, h);
-    let mut felder: Vec<Auswahl> = vec![];
-    let mut ids: Vec<Vec<String>> = vec![];
-    for (k, (slot, p, _)) in xi.iter().enumerate().take(11) {
-        for (spalte, ohne) in [(sp_rolle_ip, false), (sp_rolle_oop, true)] {
-            let moeglich: Vec<String> = if ohne { taktik9::rollen_ohne_ball(slot).into_iter().map(str::to_string).collect() } else { taktik9::spielstile(slot).into_iter().map(|n| format!("stil:{n}")).collect() }; // roh
-            let akt = c.rolle_platz(k, ohne).unwrap_or_default();
-            let items = moeglich.iter().map(|r| format!("{} · {:.1}/5", rollen_name(r), taktik9::rollen_sterne(&c.world.players[*p], slot, r))).collect();
-            felder.push(Auswahl { r: Rect::new(spalte, l.y + 76.0 + k as f32 * zh + 3.0, rw - 72.0, zh - 10.0), titel: String::new(), items, sel: moeglich.iter().position(|x| *x == akt).unwrap_or(usize::MAX) });
-            ids.push(moeglich);
-        }
-    }
-    felder.push(Auswahl { r: Rect::new(rr.x + 14.0, rr.y + 116.0, rr.w - 28.0, 40.0), titel: t("ui.eignung.info").into(), items: (0..5).map(|n| t(&format!("ui.eignung.info.{n}")).to_string()).collect(), sel: v.rollen_info });
-    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) {
-        match ids.get(f).map(|x| x[i].clone()) {
-            None => { v.rollen_info = i; v.scrolls.clear(); }
-            Some(id) => match id.strip_prefix("stil:") { // roh
-                // with the ball: the player's playing style, into Player.bin with the next write
-                Some(n) => c.world.players[xi[f / 2].1].style = n.parse().unwrap_or(0),
-                None => { c.std.rollen_ohne.retain(|x| x.0 != f / 2); c.std.rollen_ohne.push((f / 2, id)); }
-            },
-        }
-    }
-    for (k, (slot, p, _)) in xi.iter().enumerate().take(11) {
-        let y = l.y + 76.0 + k as f32 * zh;
-        let zeile = Rect::new(l.x + 8.0, y, l.w - 16.0, zh - 4.0);
-        rrect(zeile.x, zeile.y, zeile.w, zeile.h, 6.0, if v.rollen_platz == k { alpha(Theme::akzent(), 0.22) } else { Theme::erhoehung() });
-        let name = c.world.players[*p].name.clone();
-        ui.pos_tag(l.x + 16.0, y + zh / 2.0 - 2.0, pos_de(slot));
-        ui.text(&ui.fit(&name, 15.0, 150.0), l.x + 64.0, y + zh / 2.0 + 3.0, 15.0, Theme::text());
-        let mut summe = 0.0;
-        for (spalte, ohne) in [(sp_rolle_ip, false), (sp_rolle_oop, true)] {
-            let akt = c.rolle_platz(k, ohne).unwrap_or_default();
-            let st = taktik9::rollen_sterne(&c.world.players[*p], slot, &akt);
-            summe += st;
-            ui.sterne(spalte + rw - 64.0, y + zh / 2.0 - 2.0, st, 5.0);
-        }
-        // tactic fit: the mean of both roles' stars on this slot
-        ui.sterne(sp_eig, y + zh / 2.0, summe / 2.0, 6.0);
-        if ui.hit(Rect::new(zeile.x, zeile.y, sp_rolle_ip - zeile.x - 4.0, zeile.h)) { v.rollen_platz = k; }
-    }
-    // right: who fits the picked slot (the choice above switches the list)
-    ui.card_titled(rr, t("ui.eignung.liste"), Theme::gold());
-    let k = v.rollen_platz;
-    let Some((slot, _, _)) = xi.get(k).cloned() else { auswahl_zeichnen(ui, v, &felder); return };
-    let n = xi.len().min(11);
-    let neu = if ui.button(Rect::new(rr.x + 14.0, rr.y + 50.0, 30.0, 30.0), "<", false) { Some((k + n - 1) % n) } else if ui.button(Rect::new(rr.x + rr.w - 44.0, rr.y + 50.0, 30.0, 30.0), ">", false) { Some((k + 1) % n) } else { None }; // roh
-    let (ip, oop) = (c.rolle_platz(k, false).unwrap_or_default(), c.rolle_platz(k, true).unwrap_or_default());
-    let kopf = format!("{} · {} / {}", pos_de(&slot), rollen_name(&ip), rollen_name(&oop));
-    ui.text_center(&ui.fit(&kopf, 14.0, rr.w - 110.0), rr.x + rr.w / 2.0, rr.y + 70.0, 14.0, Theme::akzent());
-    if let Some(j) = neu { v.rollen_platz = j; }
-    // the player's own instruction in this slot (held position, gets forward, stays back, presses)
-    let wer = c.world.players[xi[k].1].id;
-    let anw = c.std.anweisungen.iter().find(|x| x.0 == wer).map(|x| x.1).unwrap_or(0);
-    if let Some(i) = ui.segment(Rect::new(rr.x + 14.0, rr.y + 84.0, rr.w - 28.0, 26.0), &crate::taktik::anweisungen_t(), anw as usize) { c.std.anweisungen.retain(|x| x.0 != wer); c.std.anweisungen.push((wer, i as u8)); }
-    let mut liste: Vec<(usize, f32)> = c.squad().into_iter().map(|p| { let pl = &c.world.players[p]; (p, (taktik9::rollen_sterne(pl, &slot, &ip) + taktik9::rollen_sterne(pl, &slot, &oop)) / 2.0) }).collect();
-    // the dropdown decides the figure shown and the order
-    let info = v.rollen_info;
-    let wert = |c: &Career, p: usize, st: f32| { let pl = &c.world.players[p]; match info { 1 => pl.ovr, 2 => pl.fit, 3 => form5(pl).unwrap_or(0.0), 4 => pl.morale, _ => st } };
-    liste.sort_by(|a, b| wert(c, b.0, b.1).partial_cmp(&wert(c, a.0, a.1)).unwrap().then(c.world.players[b.0].ovr.partial_cmp(&c.world.players[a.0].ovr).unwrap()));
-    let im_platz = xi[k].1;
-    let zh = 34.0;
-    let platz = ((rr.h - 238.0) / zh) as usize;
-    let start = scroll_schritt(ui, v, Rect::new(rr.x, rr.y + 164.0, rr.w, platz as f32 * zh), liste.len(), platz, zh);
-    for (z, &(p, st)) in liste.iter().skip(start).take(platz).enumerate() {
-        let y = rr.y + 164.0 + z as f32 * zh;
-        let r = Rect::new(rr.x + 8.0, y, rr.w - 16.0, zh - 4.0);
-        let pl = &c.world.players[p];
-        rrect(r.x, r.y, r.w, r.h, 5.0, if p == im_platz { alpha(Theme::akzent(), 0.22) } else if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
-        ui.text(pos_de(&pl.pos), r.x + 8.0, y + 20.0, 12.0, Theme::teil(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 14.0, r.w - 170.0), r.x + 48.0, y + 20.0, 14.0, if c.world.verfuegbar(p) { Theme::text() } else { Theme::problem() });
-        super::kader::sperr_karte(ui, c, p, Rect::new(r.x + 34.0, y + 9.0, 9.0, 13.0));
-        match info {
-            0 => ui.sterne(r.x + r.w - 76.0, y + 15.0, st, 6.0),
-            4 => ui.smiley(r.x + r.w - 20.0, y + 15.0, 8.0, pl.morale),
-            3 => ui.text_right(&form5(pl).map(|f| format!("{f:.1}")).unwrap_or("–".into()), r.x + r.w - 10.0, y + 20.0, 14.0, Theme::text()),
-            _ => ui.text_right(&format!("{:.0}{}", wert(c, p, st), if info == 2 { "%" } else { "" }), r.x + r.w - 10.0, y + 20.0, 14.0, Theme::text()), // roh
-        }
-        if ui.hit(r) && p != im_platz && c.world.verfuegbar(p) {
-            let mut cur: Vec<usize> = xi.iter().map(|x| x.1).collect();
-            if let Some(j) = cur.iter().position(|&x| x == p) { cur.swap(j, k); } else { cur[k] = p; }
-            c.xi = cur;
-            c.co_lineup = false;
-        }
-    }
-    ui.paragraph(t("ui.eignung.hinweis"), rr.x + 14.0, rr.y + rr.h - 40.0, 12.0, rr.w - 28.0, Theme::gedaempft());
-    auswahl_zeichnen(ui, v, &felder);
 }

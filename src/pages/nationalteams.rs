@@ -222,7 +222,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { String::new() };
         ui.text(&ui.fit(&club, 13.0, rr.w * 0.3), rr.x + rr.w * 0.52, rr.y + 17.0, 13.0, Theme::text2());
         ui.text_right(&format!("{}", pl.profil.laenderspiele), rr.x + rr.w - 44.0, rr.y + 17.0, 13.0, Theme::text2());
-        ui.pill(rr.x + rr.w - 18.0, rr.y + 12.0, pl.ovr, 30.0);
+        ui.pill(rr.x + rr.w - 18.0, rr.y + 12.0, crate::wertung::anzeige(pl), 30.0);
         if ui.hit(rr) { klick = Some(p); }
         yy += 26.0;
     }

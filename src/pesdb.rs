@@ -226,7 +226,10 @@ fn liga_meta(dir: &Path, comp_bytes: &[u8], comps: &[(u16, String)], ligen: &mut
 /// Reads clubs of the leagues with squads, and the pool of players without a league club (welt.py import_pesdb):
 /// a league ends in _LEAGUE, does not start with UEFA_/AFC_, has at least 10 teams with at least 11 players each;
 /// every player belongs to one league club only (the first one in league order).
-pub fn read_world(dir: &Path) -> Result<DbWorld, String> {
+pub fn read_world(dir: &Path) -> Result<DbWorld, String> { read_world_nur(dir, &HashSet::new()) }
+/// The world with only the leagues of `nur` (league keys; empty = all): the other clubs and their players stay out
+/// of the career, in FL27's database they stay as they are (Reddit 01.12.: the full GigaPack is slow).
+pub fn read_world_nur(dir: &Path, nur: &HashSet<String>) -> Result<DbWorld, String> {
     let team = rd(dir, "Team.bin")?;
     let mut names: HashMap<u32, String> = HashMap::new();
     for r in team.chunks_exact(1532) {
@@ -261,7 +264,7 @@ pub fn read_world(dir: &Path) -> Result<DbWorld, String> {
     let mut team_idx: HashMap<u32, usize> = HashMap::new();
     for (cid, key) in &comps {
         let ts = comp_teams.get(cid).cloned().unwrap_or_default();
-        if !key.ends_with("_LEAGUE") || key.starts_with("UEFA_") || key.starts_with("AFC_") || ts.len() < 10 || !ts.iter().all(|t| squad_ok(*t)) { continue; }
+        if !key.ends_with("_LEAGUE") || key.starts_with("UEFA_") || key.starts_with("AFC_") || ts.len() < 10 || !ts.iter().all(|t| squad_ok(*t)) || !nur.is_empty() && !nur.contains(key) { continue; }
         // a club in two leagues stays in the first; a league left with fewer than 10 clubs is not a league
         let ts: Vec<u32> = ts.into_iter().filter(|t| !team_idx.contains_key(t)).collect();
         if ts.len() < 10 { continue; }
@@ -462,8 +465,55 @@ mod t {
         let back = fl27::unpack(&pb2.bytes()).unwrap().1;
         assert_eq!(back, pb2.data);
         assert_eq!((pb2.age(i), pb2.name(j), pb2.id(j), pb2.positions(j)[5]), (30, "Jonas Krüger".to_string(), 9_000_001, 2));
+        // a promoted academy talent's style (game.rs promote, Fabian 04.12.) is in the record written back: saved to a temp
+        // file (never the world) and read again
+        let j3 = pb2.new_player(&cbs, 9_000_003, "Timo Brand", 1, &[0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], &a, 18, 15, 0);
+        pb2.set_style(j3, 9);
+        let tmp = std::env::temp_dir().join(format!("calciom-stil-{}.bin", std::process::id())); // roh
+        std::fs::write(&tmp, pb2.bytes()).unwrap();
+        let pb3 = PlayerBin::load(&tmp).unwrap();
+        let _ = std::fs::remove_file(&tmp);
+        assert_eq!(pb3.style(pb3.index[&9_000_003]), 9);
         let got = ovr(&pb2.attrs(i).iter().map(|x| *x as f32).collect::<Vec<_>>(), pb2.position(i));
         assert!((got - refs[0].1).abs() <= 3.5, "{got}");
+    }
+
+    /// Only chosen countries (Reddit 01.12.): the other clubs stay out of the career and untouched in PlayerAssignment.bin,
+    /// the season runs with cups and national teams.
+    #[test]
+    fn nur_gewaehlte_laender() {
+        let w = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        if !fl27::echte_welt(&w) { return; }
+        let p = w.join("common/etc/pesdb");
+        let voll = crate::world::World::from_pesdb(&p, 7).unwrap();
+        let laender = ["England", "Spanien", "Italien", "Deutschland", "Frankreich", "Portugal", "Niederlande", "Türkei", "Belgien", "Schottland"];
+        let keys: HashSet<String> = voll.leagues.iter().filter(|l| laender.contains(&l.land.as_str())).map(|l| l.key.clone()).collect();
+        let t = std::time::Instant::now();
+        let nur = crate::world::World::from_pesdb_nur(&p, 7, &keys).unwrap();
+        eprintln!("{} of {} leagues, {} of {} clubs, {} of {} players, read in {:?}", nur.leagues.len(), voll.leagues.len(), nur.clubs.len(), voll.clubs.len(), nur.players.len(), voll.players.len(), t.elapsed());
+        assert!(nur.leagues.iter().all(|l| laender.contains(&l.land.as_str())) && nur.leagues.len() == keys.len());
+        assert!(nur.clubs.iter().any(|c| c.name.contains("Celtic")) && nur.clubs.len() * 3 < voll.clubs.len());
+        // the database sync touches no record of a club that is not in the career
+        let (_, a0) = fl27::asg_laden(&p).unwrap();
+        let known: HashSet<u32> = PlayerBin::load(&p.join("Player.bin")).unwrap().index.keys().copied().collect();
+        let drin: HashSet<u32> = nur.clubs.iter().map(|c| c.id).collect();
+        let mut a = a0.clone();
+        crate::game::asg_abgleichen(&nur, &mut a, &known, &[]).unwrap();
+        let fremd = |a: &[fl27::Asg]| a.iter().filter(|x| !drin.contains(&x.team)).map(|x| (x.pid, x.team)).collect::<HashSet<_>>();
+        let nur_ids: HashSet<u32> = nur.players.iter().map(|p| p.id).collect();
+        assert_eq!(fremd(&a).into_iter().filter(|x| !nur_ids.contains(&x.0)).collect::<HashSet<_>>(), fremd(&a0).into_iter().filter(|x| !nur_ids.contains(&x.0)).collect::<HashSet<_>>(), "other clubs untouched");
+        let own = nur.clubs.iter().position(|c| c.name.contains("Chelsea")).unwrap();
+        let mut c = crate::game::Career::new(nur, own, "Test");
+        c.mensch.vertrag_bis = u32::MAX;
+        let t = std::time::Instant::now();
+        for _ in 0..150 {
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            (c.ultimatum, c.press, c.fired) = (None, None, false);
+            c.end_day().unwrap();
+        }
+        eprintln!("150 days in {:?}, {} national teams, {} cups", t.elapsed(), c.world.nationalteams.len(), c.world.cups.len());
+        assert!(c.world.cups.iter().any(|x| x.kind == 1 && x.teams.len() >= 32), "Champions League full");
+        assert!(c.world.nationalteams.iter().any(|t| t.nat == 204), "England plays");
     }
 
     #[test]

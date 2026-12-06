@@ -58,8 +58,10 @@ impl Career {
         if t >= 0 { self.world.clubs[t as usize].squad.retain(|&x| x != i); }
         self.xi.retain(|&x| x != i);
         let danach = danach_waehlen(id, ovr);
+        let cm = crate::wertung::wert(&self.world, i);
         let p = &mut self.world.players[i];
         if p.apps > 0 && !club.is_empty() { let st = (season, club.clone(), p.apps, p.goals, p.avg_rating()); p.profil.laufbahn.push(st); }
+        p.profil.staerke_merken(season, p.ovr, cm);
         p.team = -2;
         p.listed = false;
         p.leihe = None;

@@ -149,51 +149,52 @@ teil = 3
 gewichte = { ausdauer = 3, defensivgeist = 3, balleroberung = 2 }
 
 # Rollen mit Ball = die Spielstile des Spiels (Player.bin, spielstile.toml je Position; Fabian 29.11.): Gewichte der
-# Fähigkeiten für die Sterne. Der Stil geht mit dem nächsten Schreiben ins Spiel.
+# Fähigkeiten für die Sterne und für den CalcioM-Gesamtwert (wertung.rs: der Stil ist die Rolle, 4 hoch, 2 mittel,
+# 1 etwas; vorläufig). Der Stil geht mit dem nächsten Schreiben ins Spiel.
 [spielstil.0]
 gewichte = { flachpass = 2, ballkontrolle = 2, defensivgeist = 2, ausdauer = 2 }
 [spielstil.1]
-gewichte = { abschluss = 4, offensivgeist = 4, antritt = 2 }
+gewichte = { abschluss = 4, offensivgeist = 4, antritt = 2, ballkontrolle = 1, kopfball = 1, balance = 1 }
 [spielstil.2]
-gewichte = { offensivgeist = 3, antritt = 3, schnelligkeit = 2, ballkontrolle = 1 }
+gewichte = { offensivgeist = 4, antritt = 3, schnelligkeit = 3, ausdauer = 2, ballkontrolle = 1, abschluss = 1 }
 [spielstil.3]
-gewichte = { abschluss = 4, offensivgeist = 3, koerperkontakt = 2, balance = 1 }
+gewichte = { abschluss = 4, offensivgeist = 4, koerperkontakt = 2, balance = 2, kopfball = 2, ballkontrolle = 1 }
 [spielstil.4]
-gewichte = { schnelligkeit = 3, dribbling = 3, abschluss = 3, antritt = 2 }
+gewichte = { abschluss = 3, dribbling = 3, schnelligkeit = 3, antritt = 2, ballkontrolle = 2, offensivgeist = 2, enge_ballfuehrung = 1 }
 [spielstil.5]
-gewichte = { flachpass = 3, steilpass = 2, ballkontrolle = 3, enge_ballfuehrung = 2 }
+gewichte = { flachpass = 4, ballkontrolle = 4, enge_ballfuehrung = 3, steilpass = 2, dribbling = 2, effet = 1, balance = 1, freistoss = 1 }
 [spielstil.6]
-gewichte = { offensivgeist = 3, abschluss = 3, flachpass = 2, ballkontrolle = 2 }
+gewichte = { offensivgeist = 4, abschluss = 3, flachpass = 2, ballkontrolle = 2, antritt = 2, dribbling = 1, ausdauer = 1, schusskraft = 1 }
 [spielstil.7]
-gewichte = { ausdauer = 4, defensivgeist = 2, offensivgeist = 2, flachpass = 2 }
+gewichte = { offensivgeist = 3, ausdauer = 3, ballkontrolle = 2, flachpass = 2, dribbling = 2, abschluss = 1, antritt = 1, defensivgeist = 1, balleroberung = 1 }
 [spielstil.8]
-gewichte = { defensivgeist = 4, balleroberung = 3, koerperkontakt = 2 }
+gewichte = { defensivgeist = 4, balleroberung = 4, flachpass = 3, ballkontrolle = 2, enge_ballfuehrung = 2, koerperkontakt = 2, aggressivitaet = 1, kopfball = 1, ausdauer = 1 }
 [spielstil.9]
-gewichte = { balleroberung = 4, aggressivitaet = 3, defensivgeist = 3, koerperkontakt = 2 }
+gewichte = { balleroberung = 4, defensivgeist = 3, aggressivitaet = 3, koerperkontakt = 2, kopfball = 1, sprungkraft = 1, ausdauer = 1, schnelligkeit = 1 }
 [spielstil.10]
-gewichte = { offensivgeist = 3, steilpass = 2, flachpass = 2, defensivgeist = 2 }
+gewichte = { defensivgeist = 4, balleroberung = 3, enge_ballfuehrung = 2, dribbling = 2, flachpass = 2, schnelligkeit = 2, aggressivitaet = 1, kopfball = 1, koerperkontakt = 1, offensivgeist = 1 }
 [spielstil.11]
-gewichte = { ausdauer = 3, schnelligkeit = 3, steilpass = 2, offensivgeist = 2 }
+gewichte = { schnelligkeit = 3, ausdauer = 3, steilpass = 3, antritt = 2, dribbling = 2, offensivgeist = 2, defensivgeist = 2, balleroberung = 1, effet = 1 }
 [spielstil.12]
-gewichte = { defensivgeist = 4, balleroberung = 3, schnelligkeit = 2 }
+gewichte = { defensivgeist = 4, balleroberung = 4, schnelligkeit = 2, ausdauer = 2, antritt = 1, koerperkontakt = 1, aggressivitaet = 1 }
 [spielstil.13]
-gewichte = { kopfball = 4, koerperkontakt = 4, sprungkraft = 2, ballkontrolle = 1 }
+gewichte = { kopfball = 4, koerperkontakt = 4, sprungkraft = 2, abschluss = 2, ballkontrolle = 2, offensivgeist = 1 }
 [spielstil.14]
-gewichte = { flachpass = 3, dribbling = 3, ballkontrolle = 3, steilpass = 2 }
+gewichte = { flachpass = 4, ballkontrolle = 4, dribbling = 3, steilpass = 2, enge_ballfuehrung = 2, offensivgeist = 1, effet = 1, balance = 1 }
 [spielstil.15]
-gewichte = { flachpass = 4, steilpass = 3, defensivgeist = 2, ballkontrolle = 1 }
+gewichte = { defensivgeist = 4, balleroberung = 3, flachpass = 3, steilpass = 2, ballkontrolle = 2, kopfball = 1, koerperkontakt = 1, enge_ballfuehrung = 1 }
 [spielstil.16]
-gewichte = { torwartgefuehl = 3, klaeren = 3, flachpass = 2, schnelligkeit = 1 }
+gewichte = { torwartgefuehl = 4, reflexe = 3, klaeren = 2, flachpass = 2, steilpass = 2, reichweite = 2, ballkontrolle = 1, balance = 1 }
 [spielstil.17]
-gewichte = { reflexe = 4, fangen = 3, torwartgefuehl = 3, reichweite = 2 }
+gewichte = { reflexe = 4, torwartgefuehl = 4, reichweite = 3, fangen = 3, koerperkontakt = 1, sprungkraft = 1, balance = 1 }
 [spielstil.18]
-gewichte = { dribbling = 3, antritt = 3, ballkontrolle = 2, offensivgeist = 2 }
+gewichte = { dribbling = 4, antritt = 3, ballkontrolle = 2, enge_ballfuehrung = 2, offensivgeist = 2, flachpass = 1, balance = 1 }
 [spielstil.19]
-gewichte = { steilpass = 4, effet = 3, ausdauer = 2 }
+gewichte = { steilpass = 4, effet = 4, ausdauer = 2, schnelligkeit = 2, flachpass = 1, dribbling = 1, freistoss = 1 }
 [spielstil.20]
-gewichte = { flachpass = 4, steilpass = 3, ballkontrolle = 2, enge_ballfuehrung = 1 }
+gewichte = { flachpass = 4, steilpass = 3, ballkontrolle = 3, enge_ballfuehrung = 2, defensivgeist = 2, balance = 1, effet = 1 }
 [spielstil.21]
-gewichte = { offensivgeist = 3, abschluss = 3, schnelligkeit = 2, ausdauer = 2 }
+gewichte = { schnelligkeit = 3, ausdauer = 3, offensivgeist = 2, abschluss = 2, dribbling = 2, antritt = 2, defensivgeist = 2, balleroberung = 1, steilpass = 1 }
 
 [wirkung]
 # zusätzliche Wirkung in der Simulation je Stufe über/unter der Mitte (Startwerte): eigene Torgefahr, Gegentore

@@ -210,6 +210,12 @@ impl Career {
         let off = (zufall(&["2026", crate::id("schaetzung"), &pl.id.to_string()]) - 0.5) * s * (1.0 - f("scouting", "persoenlichkeit.bias_anteil")) + self.scout_bias(s);
         ((pl.ovr + off - s).round().max(30.0), (pl.ovr + off + s).round().min(99.0))
     }
+    /// The scout's range of the overall as SHOWN (settings: FL27 or the CalcioM formula); decisions use ovr_range.
+    pub fn anzeige_range(&self, p: usize) -> (f32, f32) {
+        let (a, b) = self.ovr_range(p);
+        let d = crate::wertung::versatz(&self.world.players[p]);
+        ((a + d).clamp(30.0, 99.0), (b + d).clamp(30.0, 99.0))
+    }
     pub fn pot_range(&self, p: usize) -> (f32, f32) {
         let pl = &self.world.players[p];
         let own = self.gehoert_uns(p);

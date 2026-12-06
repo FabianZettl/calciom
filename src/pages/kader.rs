@@ -168,27 +168,38 @@ fn spieler_blick(ui: &mut Ui, v: &mut View, c: &mut Career, dr: Rect) {
 fn kader_list(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut sq = c.squad();
     let liste = 10 + if v.tab == 0 { 1 } else { 2 };
+    // player comparison by CalcioM (feature): the choices above the list, the strength column shows the chosen value
+    let vg = v.tab == 0 && vg_an(c);
+    let felder = if vg { vg_felder(v, x0() + 4.0, seite_oben()) } else { vec![] };
+    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { vg_setzen(v, f, i, liste, 4); }
+    let vg_aktiv = vg && vg_aktiv(v, c);
+    if vg_aktiv { vg_filtern(v, c, &mut sq); }
     sortieren(v, liste, &mut sq, |p, col| {
         let pl = &c.world.players[p];
         let n = |x: f32| Sk::N(x);
         match (v.tab == 0, col) {
             (_, 0) => n(-(pl.no as f32)),
             (_, 1) => Sk::S(pl.name.to_lowercase()),
+            // with the comparison on, the position column sorts by role (keeper to striker)
+            (true, 2) if vg => n(-(vg_rolle(v, c, p).map_or(99, |r| r.0) as f32)),
             (_, 2) => n(-(crate::pesdb::pos_index(&pl.pos) as f32)),
-            (true, 3) => n(pl.age as f32), (true, 4) => n(pl.ovr), (true, 5) => n(pl.pot), (true, 6) => n(pl.form),
-            (true, 7) => n(pl.fit), (true, 8) => n(pl.morale), (true, 9) => n(pl.value as f32), (true, _) => n(-(pl.contract_end as f32)),
+            (true, 3) => n(pl.age as f32), (true, 4) if vg_aktiv => vg_sort(v, c, p), (true, 4) => n(crate::wertung::anzeige(pl)), (true, 5) => n(pl.pot), (true, 6) => n(c.trend(p).1.unwrap_or(0.0)), (true, 7) => n(pl.form),
+            (true, 8) => n(pl.fit), (true, 9) => n(pl.morale), (true, 10) => n(pl.value as f32), (true, _) => n(-(pl.contract_end as f32)),
             (false, 3) => n(pl.apps as f32), (false, 4) => n(pl.goals as f32), (false, 5) => n(pl.assists as f32), (false, 6) => n(pl.avg_rating()),
             (false, 7) => n(if pl.last.is_empty() { 0.0 } else { pl.last.iter().sum::<f32>() / pl.last.len() as f32 }),
             (false, 8) => n(pl.yellow as f32), (false, _) => n(pl.wage as f32),
         }
     });
     let blick = 330.0;
-    let area = Rect::new(x0() + 4.0, seite_oben(), if v.tab == 0 { cbreite() - blick - 12.0 } else { cbreite() }, hoehe() - seite_oben() - 16.0);
+    let oben = seite_oben() + if vg { 46.0 } else { 0.0 };
+    if vg { vg_minimum(ui, v, c, x0() + 4.0, seite_oben(), x0() + cbreite()); }
+    let area = Rect::new(x0() + 4.0, oben, if v.tab == 0 { cbreite() - blick - 12.0 } else { cbreite() }, hoehe() - oben - 16.0);
     ui.card(area);
     // the columns right of the name share what is left beside the player card
-    let z = (area.w / 868.0).max(0.9);
+    let z = (area.w / 958.0).max(0.9);
+    let staerke_kopf = vg_kopf(ui, v, c, crate::inhalt::t("ui.pages.staerke"), 80.0 * z);
     let head: Vec<(&str, f32)> = if v.tab == 0 {
-        vec![(crate::inhalt::t("ui.kader.kopf.nr"), 14.0), (crate::inhalt::t("ui.kader.kopf.name"), 48.0), (crate::inhalt::t("ui.kader.kopf.pos"), 262.0 * z), (crate::inhalt::t("ui.kader.kopf.alter"), 310.0 * z), (crate::inhalt::t("ui.pages.staerke"), 356.0 * z), (crate::inhalt::t("ui.kader.kopf.potenzial"), 436.0 * z), (crate::inhalt::t("ui.kader.kopf.form"), 520.0 * z), (crate::inhalt::t("ui.kader.kopf.fitness"), 600.0 * z), (crate::inhalt::t("ui.kader.kopf.moral"), 672.0 * z), (crate::inhalt::t("ui.kader.kopf.marktwert"), 716.0 * z), (crate::inhalt::t("ui.kader.kopf.vertrag"), 806.0 * z)]
+        vec![(crate::inhalt::t("ui.kader.kopf.nr"), 14.0), (crate::inhalt::t("ui.kader.kopf.name"), 48.0), (crate::inhalt::t("ui.kader.kopf.pos"), 262.0 * z), (crate::inhalt::t("ui.kader.kopf.alter"), 310.0 * z), (staerke_kopf.as_str(), 356.0 * z), (crate::inhalt::t("ui.kader.kopf.potenzial"), 436.0 * z), (crate::inhalt::t("ui.kader.kopf.trend"), 520.0 * z), (crate::inhalt::t("ui.kader.kopf.form"), 610.0 * z), (crate::inhalt::t("ui.kader.kopf.fitness"), 690.0 * z), (crate::inhalt::t("ui.kader.kopf.moral"), 762.0 * z), (crate::inhalt::t("ui.kader.kopf.marktwert"), 806.0 * z), (crate::inhalt::t("ui.kader.kopf.vertrag"), 896.0 * z)]
     } else {
         vec![(crate::inhalt::t("ui.kader.kopf.nr"), 14.0), (crate::inhalt::t("ui.kader.kopf.name"), 60.0), (crate::inhalt::t("ui.kader.kopf.pos"), 330.0), (crate::inhalt::t("ui.kader.kopf.spiele"), 400.0), (crate::inhalt::t("ui.kader.kopf.tore"), 480.0), (crate::inhalt::t("ui.kader.kopf.vorlagen"), 550.0), (crate::inhalt::t("ui.pages.note"), 650.0), (crate::inhalt::t("ui.pages.letzte_fuenf"), 740.0), (crate::inhalt::t("ui.kader.kopf.gelb"), 960.0), (crate::inhalt::t("ui.kader.kopf.gehalt"), 1030.0)]
     };
@@ -210,21 +221,36 @@ fn kader_list(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if pl.inj > 0 { ui.text_semi("+", if schmal { r.x + 262.0 * z - 34.0 } else { r.x + 300.0 }, cy, 20.0, Theme::problem()); }
         sperr_karte(ui, c, p, Rect::new(if schmal { r.x + 262.0 * z - 34.0 } else { r.x + 300.0 }, cy - 13.0, 10.0, 14.0));
         if pl.listed { ui.text_semi(crate::inhalt::t("ui.wort.buchstabe_t"), if schmal { r.x + 262.0 * z - 20.0 } else { r.x + 314.0 }, cy, 15.0, Theme::gold()); }
-        ui.pos_tag(if schmal { r.x + 262.0 * z - 4.0 } else { r.x + 326.0 }, cy - 5.0, pos_de(&pl.pos));
+        let tag_x = if schmal { r.x + 262.0 * z - 4.0 } else { r.x + 326.0 };
+        ui.pos_tag(tag_x, cy - 5.0, pos_de(&pl.pos));
+        // the role (his FL27 playing style) always beside the position (Fabian 04.12.: roles are for everyone now)
+        if v.tab == 0 { vg_rolle_zeichen(ui, v, c, p, tag_x + pos_breite(ui, pos_de(&pl.pos)) + 10.0, cy - 5.0); }
         if v.tab == 0 {
             ui.text(&format!("{}", pl.age), r.x + 314.0 * z, cy, 17.0, Theme::text());
-            ui.pill(r.x + 376.0 * z, cy - 6.0, wert_jetzt(pl), 38.0);
-            zuschlag_text(ui, r.x + 376.0 * z + 25.0, cy - 1.0, &pl);
+            if vg_aktiv { vg_zelle(ui, v, c, p, r.x + 376.0 * z, cy - 6.0, 34.0 * z); } else {
+                ui.pill(r.x + 376.0 * z, cy - 6.0, wert_jetzt(pl), 38.0);
+                zuschlag_text(ui, r.x + 376.0 * z + 25.0, cy - 1.0, &pl);
+            }
             let stars = ((pl.pot - 50.0) / 10.0).clamp(0.5, 5.0);
             for s in 0..5 { let full = (s as f32) < stars; draw_poly(r.x + 440.0 * z + s as f32 * 14.0, cy - 6.0, 5, 6.0, -90.0, if full { Theme::gold() } else { Theme::ueberlagerung() }); }
+            // trend: the strength of the last eight weeks and the change since the season's start
+            let (tv, seit) = c.trend(p);
+            if tv.len() >= 2 {
+                let (lo, hi) = tv.iter().fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
+                let (tx, tw) = (r.x + 520.0 * z, 40.0 * z);
+                let ty = |v: f32| cy - 2.0 - if hi - lo < 0.5 { 7.0 } else { (v - lo) / (hi - lo) * 14.0 };
+                let farbe = match seit { Some(d) if d >= 1.0 => Theme::gut(), Some(d) if d <= -1.0 => Theme::problem(), _ => Theme::gedaempft() };
+                for j in 1..tv.len() { let f = |k: usize| tx + k as f32 / (tv.len() - 1) as f32 * tw; draw_line(f(j - 1), ty(tv[j - 1]), f(j), ty(tv[j]), 1.6, farbe); }
+            }
+            if let Some(d) = seit { ui.text(&if d == 0.0 { "±0".to_string() } else { format!("{d:+.0}").replace('-', "−") }, r.x + 566.0 * z, cy, 15.0, if d >= 1.0 { Theme::gut() } else if d <= -1.0 { Theme::problem() } else { Theme::text2() }); }
             // the grades of the last five games as bars (Fabian 24.11.), the arrow while there are none
-            if pl.last.is_empty() { form_arrow(ui, r.x + 540.0 * z, cy - 6.0, pl.form); }
-            for (j, rt) in pl.last.iter().rev().take(5).rev().enumerate() { let h = ((rt - 3.0) / 7.0 * 24.0).clamp(3.0, 24.0); draw_rectangle(r.x + 518.0 * z + j as f32 * 13.0, cy + 2.0 - h, 10.0, h, Theme::note(*rt)); }
-            ui.bar(r.x + 598.0 * z, cy - 10.0, 34.0 * z, 8.0, pl.fit / 100.0, if pl.fit >= 80.0 { Theme::gut() } else if pl.fit >= 60.0 { Theme::achtung() } else { Theme::problem() });
-            ui.text(&format!("{:.0}", pl.fit), r.x + 598.0 * z + 34.0 * z + 5.0, cy, 15.0, Theme::text2());
-            ui.smiley(r.x + 686.0 * z, cy - 6.0, 10.0, pl.morale);
-            ui.text(&money(pl.value), r.x + 714.0 * z, cy, 17.0, Theme::text());
-            ui.text(&(date::START_YEAR as u32 + pl.contract_end + 1).to_string(), r.x + 804.0 * z, cy, 17.0, if pl.contract_end <= c.world.season { Theme::achtung() } else { Theme::text() });
+            if pl.last.is_empty() { form_arrow(ui, r.x + 630.0 * z, cy - 6.0, pl.form); }
+            for (j, rt) in pl.last.iter().rev().take(5).rev().enumerate() { let h = ((rt - 3.0) / 7.0 * 24.0).clamp(3.0, 24.0); draw_rectangle(r.x + 608.0 * z + j as f32 * 13.0, cy + 2.0 - h, 10.0, h, Theme::note(*rt)); }
+            ui.bar(r.x + 688.0 * z, cy - 10.0, 34.0 * z, 8.0, pl.fit / 100.0, if pl.fit >= 80.0 { Theme::gut() } else if pl.fit >= 60.0 { Theme::achtung() } else { Theme::problem() });
+            ui.text(&format!("{:.0}", pl.fit), r.x + 688.0 * z + 34.0 * z + 5.0, cy, 15.0, Theme::text2());
+            ui.smiley(r.x + 776.0 * z, cy - 6.0, 10.0, pl.morale);
+            ui.text(&money(pl.value), r.x + 804.0 * z, cy, 17.0, Theme::text());
+            ui.text(&(date::START_YEAR as u32 + pl.contract_end + 1).to_string(), r.x + 894.0 * z, cy, 17.0, if pl.contract_end <= c.world.season { Theme::achtung() } else { Theme::text() });
         } else {
             ui.text(&format!("{}", pl.apps), r.x + 410.0, cy, 17.0, Theme::text());
             ui.text(&format!("{}", pl.goals), r.x + 490.0, cy, 17.0, Theme::text());
@@ -239,6 +265,7 @@ fn kader_list(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if ui.hit(r) { if v.tab == 0 && v.sel_player != Some(p) { v.sel_player = Some(p); } else { v.modal = Modal::Player(p); } }
     }
     if v.tab == 0 { spieler_blick(ui, v, c, Rect::new(area.x + area.w + 12.0, area.y, blick, area.h)); }
+    auswahl_zeichnen(ui, v, &felder);
 }
 
 /// Squad › Out on loan: our players at other clubs, where, until when, how they play and grow there.
@@ -365,7 +392,7 @@ fn meldung_zeilen(ui: &mut Ui, c: &Career, gr: Rect, liste: &[usize], farbe: Col
         rrect(rr.x + 6.0, rr.y + 4.0 - d / 2.0, 30.0, 22.0 - d, 5.0, alpha(farbe, 0.85));
         ui.text_center(&if pl.no > 0 { pl.no.to_string() } else { "–".into() }, rr.x + 21.0, rr.y + 20.0 - d, 14.0, on(farbe));
         ui.pos_tag(rr.x + 44.0, rr.y + 15.0 - d, pos_de(&pl.pos));
-        let rechts = format!("{}{} · {:.0}", zusatz(p), crate::tf!("ui.meldung.alter", pl.age), pl.ovr);
+        let rechts = format!("{}{} · {:.0}", zusatz(p), crate::tf!("ui.meldung.alter", pl.age), crate::wertung::anzeige(pl));
         ui.text(&ui.fit(&pl.name, 14.0, rr.w - 190.0), rr.x + 86.0, rr.y + 20.0 - d, 14.0, Theme::text());
         ui.text_right(&rechts, rr.x + rr.w - 40.0, rr.y + 20.0 - d, 12.0, Theme::text2());
         if let Some(kn) = knopf(p) { if ui.button(Rect::new(rr.x + rr.w - 32.0, rr.y + 2.0 - d / 3.0, 28.0, 26.0 - d * 1.4), kn, false) { gedrueckt = Some(p); } }

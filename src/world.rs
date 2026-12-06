@@ -206,6 +206,9 @@ pub struct Profil {
     pub mindestpreis: f64,
     /// (season, club name, games, goals, average grade) per finished season.
     pub laufbahn: Vec<(u32, String, u16, u16, f32)>,
+    /// Strength at the end of each season of this save (season, FL27 overall, CalcioM overall), oldest first, at most 25.
+    #[serde(default)]
+    pub staerke: Vec<(u32, u8, u8)>,
     /// Abs day + 1 of the last game for a first team that has a second team (0: never; eligibility below, farm.rs).
     #[serde(default)]
     pub oben: u32,
@@ -257,6 +260,14 @@ pub struct Profil {
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct LigaStat { pub l: u16, pub apps: u16, pub goals: u16, pub assists: u16, pub rsum: f32, pub rn: u16, #[serde(default)] pub st: crate::statistik::Stat }
 impl LigaStat { pub fn note(&self) -> f32 { if self.rn == 0 { 0.0 } else { self.rsum / self.rn as f32 } } }
+impl Profil {
+    /// Notes the strength a season ended with (season end and career end).
+    pub fn staerke_merken(&mut self, season: u32, ovr: f32, ovr_cm: f32) {
+        self.staerke.retain(|x| x.0 != season);
+        self.staerke.push((season, ovr.round().clamp(0.0, 99.0) as u8, ovr_cm.round().clamp(0.0, 99.0) as u8));
+        if self.staerke.len() > 25 { self.staerke.remove(0); }
+    }
+}
 impl Player {
     /// The player's figures in league `l` this season (zero when he has not played there).
     pub fn in_liga(&self, l: usize) -> LigaStat { self.profil.ligen.iter().find(|x| x.l as usize == l).cloned().unwrap_or_default() }
@@ -875,8 +886,10 @@ impl World {
         w
     }
     /// A world straight from a pesdb folder of an FL world (Paket 1: no Python, no pesdb-cache.json).
-    pub fn from_pesdb(dir: &std::path::Path, seed: u64) -> Result<World, String> {
-        let d = crate::pesdb::read_world(dir)?;
+    pub fn from_pesdb(dir: &std::path::Path, seed: u64) -> Result<World, String> { Self::from_pesdb_nur(dir, seed, &Default::default()) }
+    /// Only the leagues of `nur` (league keys; empty = all), see pesdb::read_world_nur.
+    pub fn from_pesdb_nur(dir: &std::path::Path, seed: u64, nur: &std::collections::HashSet<String>) -> Result<World, String> {
+        let d = crate::pesdb::read_world_nur(dir, nur)?;
         let meta: Vec<_> = d.leagues.iter().map(|l| (l.land.clone(), l.stufe, l.ueber.clone(), l.auf, l.ab, l.pokal.clone(), l.land_nr)).collect();
         let leagues = d.leagues.into_iter().map(|l| (l.name, l.key, l.teams)).collect();
         let n = d.teams.len();
@@ -1906,7 +1919,9 @@ impl World {
                     let s = if rauf { 1.0 } else { -1.0 };
                     let pi = crate::pesdb::pos_index(&p.pos);
                     crate::pesdb::shift(&mut p.attrs, pi, s);
+                    let vorher = p.ovr;
                     p.ovr = crate::pesdb::ovr(&p.attrs, pi).clamp(30.0, 99.0);
+                    if p.ent.an { p.ent.dauer_woche += p.ovr - vorher; }
                     if rauf { p.pot = p.pot.max(p.ovr); }
                     p.ps.dyn_z -= s;
                     p.ps.dyn_dauer.1 += s;

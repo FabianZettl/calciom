@@ -31,7 +31,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
             let ende = pl.contract_end <= season;
             ui.text(&ui.fit(&pl.name, 13.0, l.w * 0.5), l.x + 34.0, y, 13.0, if ende { Theme::achtung() } else { Theme::text2() });
-            ui.text_right(&format!("{} · {:.0}", pl.age, pl.ovr), l.x + l.w - 14.0, y, 13.0, Theme::text2());
+            ui.text_right(&format!("{} · {:.0}", pl.age, crate::wertung::anzeige(pl)), l.x + l.w - 14.0, y, 13.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
             y += 20.0;
         }
@@ -57,7 +57,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
             ui.pos_tag(m.x + 14.0, y - 4.5, pos_de(&pl.pos));
             ui.text(&ui.fit(&pl.name, 13.0, m.w * 0.6 - 44.0), m.x + 58.0, y, 13.0, Theme::text());
-            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, pl.ovr, pl.pot, money(pl.wage)), m.x + m.w - 14.0, y, 12.0, Theme::text2());
+            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), pl.pot + crate::wertung::versatz(pl), money(pl.wage)), m.x + m.w - 14.0, y, 12.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
             y += 20.0;
         }
@@ -127,7 +127,7 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     rrect(rr.x, rr.y, rr.w, rr.h, 4.0, if ui.hover(rr) { Theme::ueberlagerung() } else { Theme::erhoehung() });
                     let pl = &c.world.players[*p];
                     let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].short.clone() } else { "–".into() };
-                    ui.text(&ui.fit(&format!("{} · {} · {:.0}", pl.name, club, pl.ovr), 13.0, rr.w - 12.0), rr.x + 6.0, rr.y + 17.0, 13.0, Theme::text());
+                    ui.text(&ui.fit(&format!("{} · {} · {:.0}", pl.name, club, crate::wertung::anzeige(pl)), 13.0, rr.w - 12.0), rr.x + 6.0, rr.y + 17.0, 13.0, Theme::text());
                     if ui.hit(rr) { v.vergleich[k] = Some(*p); v.vergleich_suche = (usize::MAX, String::new()); }
                 }
                 if !treffer.is_empty() { continue; }
@@ -148,7 +148,7 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         (t("ui.vgl.groesse").into(), Box::new(|p| (if p.profil.koerper[0] > 0 { format!("{} cm", p.profil.koerper[0]) } else { "–".into() }, p.profil.koerper[0] as f32))),
         (t("ui.vgl.gewicht").into(), Box::new(|p| (if p.profil.koerper[1] > 0 { format!("{} kg", p.profil.koerper[1]) } else { "–".into() }, f32::NAN))),
         (t("ui.vgl.position").into(), Box::new(|p| (pos_de(&p.pos).to_string(), f32::NAN))),
-        (t("ui.vgl.staerke").into(), Box::new(|p| (format!("{:.0}", p.ovr), p.ovr))),
+        (t("ui.vgl.staerke").into(), Box::new(|p| (format!("{:.0}", crate::wertung::anzeige(p)), crate::wertung::anzeige(p)))),
         (t("ui.vgl.potenzial").into(), Box::new(|p| (format!("{:.0}", p.pot), p.pot))),
         (t("ui.vgl.marktwert").into(), Box::new(|p| (money(p.value), p.value as f32))),
         (t("ui.vgl.gehalt").into(), Box::new(|p| (money(p.wage), -(p.wage as f32)))),
@@ -174,7 +174,8 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     // the spider of the ability groups, all players on top of each other in their colours (Fabian 23.11.)
     if aktive.iter().all(|&(_, p)| c.world.players[p].attrs.len() == 25) && !aktive.is_empty() {
-        let gr = gruppen();
+        // keeper axes only when all compared players are keepers, a keeper against a field player on the field axes
+        let gr = achsen(aktive.iter().all(|&(_, p)| c.world.players[p].pos == crate::id("GK")));
         let n = gr.len();
         let (mx, my, rad) = (area.x + area.w - 135.0, area.y + 200.0, 90.0);
         let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };

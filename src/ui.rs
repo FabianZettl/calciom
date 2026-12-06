@@ -41,15 +41,47 @@ fn lum(c: Color) -> f32 {
     0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
 }
 /// The colour with the higher contrast on `bg`: white or near black (guide: verein_auf, at least 4.5:1).
-/// Characters the Barlow fonts do not have (Fabian 25.11.: a box instead of „→“) drawn as ones they have; emoji left out.
+/// Characters the Barlow fonts do not have (Fabian 25.11.: a box instead of „→“) drawn as ones they have; emoji and
+/// anything else the font lacks left out. A line break stays (multi-line texts split at it before drawing).
 pub fn zeichen(s: &str) -> std::borrow::Cow<'_, str> {
-    let fehlt = |c: char| matches!(c, '→' | '←' | '✓' | '▲' | '▼' | '↔' | '♪' | '►' | '⌫' | '★' | '⏳') || c as u32 >= 0x1F000;
+    let fehlt = |c: char| !(c == '\n' || (' '..='~').contains(&c) || glyphen().contains(&(c as u32)));
     if !s.chars().any(fehlt) { return std::borrow::Cow::Borrowed(s); }
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {
-        match c { '→' => o.push('»'), '←' | '⌫' => o.push('«'), '✓' => o.push('√'), '▲' => o.push('+'), '▼' => o.push('−'), '↔' => o.push_str("‹›"), '►' => o.push('›'), '♪' | '★' => o.push('*'), _ if fehlt(c) => {}, _ => o.push(c) } // roh
+        match c { '→' => o.push('»'), '←' | '⌫' => o.push('«'), '✓' => o.push('√'), '▲' => o.push('+'), '▼' => o.push('−'), '↔' => o.push_str("‹›"), '►' | '▶' => o.push('›'), '◀' => o.push('‹'), '●' | '▮' => o.push('•'), '✗' => o.push('×'), '♪' | '★' => o.push('*'), _ if fehlt(c) => {}, _ => o.push(c) } // roh
     }
     std::borrow::Cow::Owned(o.trim_end().to_string())
+}
+/// A role value and how it comes about: the style (icon), its name and value, a note (style recommended or not fitting
+/// his position), and per ability its name, his value and its weight (share 0–1).
+pub struct Rechnung { pub stil: u8, pub kopf: String, pub wert: f32, pub hinweis: Option<String>, pub zeilen: Vec<(String, f32, f32)> }
+/// The characters the text fonts have (the cmap of the body font, format 4; the three Barlow fonts share it), read once.
+pub fn glyphen() -> &'static std::collections::HashSet<u32> {
+    static G: std::sync::OnceLock<std::collections::HashSet<u32>> = std::sync::OnceLock::new();
+    G.get_or_init(|| cmap4(include_bytes!("../assets/fonts/BarlowSemiCondensed-Medium.ttf")))
+}
+/// The code points a TrueType font maps to a glyph (Windows Unicode BMP subtable, format 4).
+fn cmap4(f: &[u8]) -> std::collections::HashSet<u32> {
+    let w = |o: usize| f.get(o..o + 2).map_or(0, |b| u16::from_be_bytes([b[0], b[1]])) as usize;
+    let d = |o: usize| f.get(o..o + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]])) as usize;
+    let mut s = std::collections::HashSet::new();
+    let Some(c) = (0..w(4)).map(|i| 12 + 16 * i).find(|&o| f.get(o..o + 4) == Some(b"cmap")).map(|o| d(o + 8)) else { return s }; // roh
+    for k in 0..w(c + 2) {
+        let e = c + 4 + 8 * k;
+        let t = c + d(e + 4);
+        if (w(e), w(e + 2), w(t)) != (3, 1, 4) { continue; }
+        let seg = w(t + 6);
+        let (enden, anfaenge) = (t + 14, t + 16 + seg);
+        let (deltas, bereiche) = (anfaenge + seg, anfaenge + 2 * seg);
+        for i in 0..seg / 2 {
+            let (von, bis, delta, ro) = (w(anfaenge + 2 * i), w(enden + 2 * i), w(deltas + 2 * i) as u16, w(bereiche + 2 * i));
+            for ch in von..=bis.min(0xFFFE) {
+                let g = if ro == 0 { (ch as u16).wrapping_add(delta) } else { match w(bereiche + 2 * i + ro + 2 * (ch - von)) as u16 { 0 => 0, x => x.wrapping_add(delta) } };
+                if g != 0 { s.insert(ch as u32); }
+            }
+        }
+    }
+    s
 }
 pub fn on(bg: Color) -> Color { if (1.05 / (lum(bg) + 0.05)) >= ((lum(bg) + 0.05) / 0.0625) { hex(0xffffff) } else { hex(0x1b1f27) } }
 /// Contrast ratio of two colours (WCAG).
@@ -219,6 +251,8 @@ pub struct Ui {
     pub hover_any: bool,
     /// Full text of a cut text under the mouse (text_passend, buttons); drawn last in the frame.
     pub tooltip: std::cell::RefCell<Option<String>>,
+    /// How a role value comes about, under the mouse (pages::rechnung_zeichnen): drawn last in the frame, as a block.
+    pub rechnung: std::cell::RefCell<Option<Rechnung>>,
     /// The frames of the cards and tiles drawn in this frame: every text is checked against the innermost one it starts in.
     pub rahmen: std::cell::RefCell<Vec<Rect>>,
     /// Where player photos were drawn this frame (player id, centre, radius): a right click takes the nearest (Punkt 6).
@@ -315,6 +349,8 @@ impl Ui {
         self.wappen_orte.borrow_mut().clear();
         self.nachweise.borrow_mut().clear();
         self.mouse = Vec2::from(mouse_position()) * view_scale() - vec2(versatz(), 0.0);
+        // preview aid for screenshots: CALCIOM_MAUS=<x>,<y> holds the mouse there (to show a tooltip)
+        if let Some(m) = std::env::var("CALCIOM_MAUS").ok().and_then(|t| t.split_once(',').and_then(|(x, y)| Some(vec2(x.trim().parse().ok()?, y.trim().parse().ok()?)))) { self.mouse = m; }
         self.clicked = is_mouse_button_pressed(MouseButton::Left);
         if let Some(p) = self.inject_click.take() {
             self.mouse = p;
@@ -330,6 +366,7 @@ impl Ui {
         self.key_enter = is_key_pressed(KeyCode::Enter);
         self.hover_any = false;
         *self.tooltip.borrow_mut() = None;
+        *self.rechnung.borrow_mut() = None;
     }
 
     pub fn play(&mut self, name: &'static str) {
@@ -1164,6 +1201,34 @@ mod farb_tests {
         assert_eq!(super::zeichen("45 → 48"), "45 » 48");
         assert_eq!(super::zeichen("Feuer 🔥"), "Feuer");
         assert!(matches!(super::zeichen("normal – €"), std::borrow::Cow::Borrowed(_)));
+        assert_eq!(super::zeichen("● Saison ◀ ▶"), "• Saison ‹ ›");
+    }
+    /// Fabian 04.12.: boxes in the tactics menu. Every character of every text of every language is one the font has, one
+    /// `zeichen` replaces, a line break, or an emoji (left out on purpose): a new one fails here before it is a box.
+    #[test]
+    fn alle_texte_mit_glyphen() {
+        let g = super::glyphen();
+        assert!(g.contains(&('ä' as u32)) && g.contains(&('€' as u32)) && g.contains(&('·' as u32)) && !g.contains(&('→' as u32)), "cmap gelesen");
+        let ersetzt = "→←⌫✓▲▼↔►▶◀●▮✗♪★⏳"; // roh
+        let mut dateien = vec![];
+        let mut ordner = vec![std::path::PathBuf::from("assets/texte"), std::path::PathBuf::from("assets/inhalt")]; // roh
+        while let Some(o) = ordner.pop() {
+            for e in std::fs::read_dir(&o).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() { ordner.push(p); } else if p.extension().is_some_and(|x| x == "json") { dateien.push(p); } // roh
+            }
+        }
+        assert!(dateien.len() > 10);
+        let mut schlecht = vec![];
+        for p in dateien {
+            let t = std::fs::read_to_string(&p).unwrap();
+            for c in t.chars() {
+                if c as u32 >= 0x1F000 || c < ' ' || g.contains(&(c as u32)) || ersetzt.contains(c) { continue; }
+                schlecht.push(format!("{} U+{:04X} {c}", p.display(), c as u32)); // roh
+            }
+        }
+        schlecht.dedup();
+        assert!(schlecht.is_empty(), "Zeichen ohne Glyphe: {schlecht:?}");
     }
     use super::*;
 

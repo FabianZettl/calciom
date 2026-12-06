@@ -13,11 +13,11 @@ fn wert_marke(ui: &Ui, cx: f32, cy: f32, wert: f32, jetzt: f32) {
 }
 
 pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    // the line-up first, it is opened most (Fabian 01.12.); then style, roles, instructions and FL27, set pieces;
+    // the line-up first, it is opened most (Fabian 01.12.); then style, instructions and FL27, set pieces (roles sit on the cards);
     // the opponent has his own tab in the head
-    tabs(ui, v, &[crate::inhalt::t("aktion.aufstellung"), crate::inhalt::t("ui.stil.reiter"), crate::inhalt::t("ui.eignung.reiter"), crate::inhalt::t("ui.anw.reiter"), crate::inhalt::t("ui.pages.standards_und_vorlagen")]);
-    if v.tab != 2 { v.auswahl = None; }
-    match v.tab { 1 => { stil_seite(ui, c); return; } 2 => { eignung_seite(ui, v, c); return; } 3 => { fl27_taktik_seite(ui, c); return; } 4 => { standards_seite(ui, v, c); return; } _ => {} }
+    tabs(ui, v, &[crate::inhalt::t("aktion.aufstellung"), crate::inhalt::t("ui.stil.reiter"), crate::inhalt::t("ui.anw.reiter"), crate::inhalt::t("ui.pages.standards_und_vorlagen")]);
+    if v.tab != 0 { v.auswahl = None; }
+    match v.tab { 1 => { stil_seite(ui, c); return; } 2 => { fl27_taktik_seite(ui, c); return; } 3 => { standards_seite(ui, v, c); return; } _ => {} }
     // left: Meine Taktik
     let lt = Rect::new(x0() + 4.0, seite_oben(), 280.0, hoehe() - seite_oben() - 16.0);
     ui.card(lt);
@@ -147,12 +147,49 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             v.pick = None;
         }
     } else if is_mouse_button_released(MouseButton::Left) { v.tafel_zug = None; }
+    // the role of each player on his card (Fabian 04.12., moved here from the tab "Roles & fit"): with the ball his
+    // FL27 playing style, from the styles the game allows on his slot (into Player.bin with the next write); in the view
+    // against the ball his role without it. The role line of the card opens the list, which takes the click first.
+    let gegen = ansicht == 2;
+    let rolle_von = |c: &Career, slot: &str, p: usize| -> (u8, Vec<u8>) {
+        let pl = &c.world.players[p];
+        let st = crate::taktik9::spielstile(slot);
+        let s = if st.contains(&pl.style) || st.is_empty() { pl.style } else { st.iter().copied().max_by(|a, b| crate::wertung::stilwert(pl, *a).total_cmp(&crate::wertung::stilwert(pl, *b))).unwrap_or(0) };
+        (s, st)
+    };
+    let rolle_rect = |i: usize| { let (sx, sy) = spots[i]; let (cx, cy) = (pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0)); Rect::new(cx - 44.0, cy + 23.0, 88.0, 18.0) };
+    // per card: the field, the role ids ("stil:<n>" or a role without the ball) and the current one
+    let mut felder: Vec<Auswahl> = vec![];
+    let mut rollen_ids: Vec<(Vec<String>, String)> = vec![];
+    for (i, (slot, p, _)) in xi.iter().enumerate() {
+        let pl = &c.world.players[*p];
+        let (ids, akt, items): (Vec<String>, String, Vec<String>) = if gegen {
+            let ids: Vec<String> = crate::taktik9::rollen_ohne_ball(slot).into_iter().map(str::to_string).collect();
+            let items = ids.iter().map(|r| format!("{:.1}/5  {}", crate::taktik9::rollen_sterne(pl, slot, r), rollen_name(r))).collect(); // roh
+            (ids, c.rolle_platz(i, true).unwrap_or_default(), items)
+        } else {
+            let (s, st) = rolle_von(c, slot, *p);
+            let h = crate::wertung::heute(&c.world, *p, slot);
+            let items = st.iter().map(|&n| format!("{:.0}  {}", (crate::wertung::rollenwert_platz(pl, slot, n) + h).clamp(1.0, 99.0), stil_name(n))).collect(); // roh
+            (st.iter().map(|n| format!("stil:{n}")).collect(), format!("stil:{s}"), items) // roh
+        };
+        felder.push(Auswahl { r: rolle_rect(i), titel: String::new(), items, sel: ids.iter().position(|x| *x == akt).unwrap_or(usize::MAX) });
+        rollen_ids.push((ids, akt));
+    }
+    let liste_offen = v.auswahl.is_some();
+    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) {
+        let id = rollen_ids[f].0[i].clone();
+        match id.strip_prefix("stil:") { // roh
+            Some(n) => c.world.players[xi[f].1].style = n.parse().unwrap_or(0),
+            None => { c.std.rollen_ohne.retain(|x| x.0 != f); c.std.rollen_ohne.push((f, id)); }
+        }
+    }
     for (i, (slot, p, e)) in xi.iter().enumerate() {
         let (sx, sy) = spots[i];
         let mut cx = pitch.x + 40.0 + sx * (pitch.w - 80.0);
         let mut cy = pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0);
         if gezogen.map_or(false, |g| g.0 == i) && i > 0 { cx = ui.mouse.x; cy = ui.mouse.y; }
-        if is_mouse_button_pressed(MouseButton::Left) && Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0).contains(ui.mouse) { v.tafel_zug = Some((i, ui.mouse)); }
+        if is_mouse_button_pressed(MouseButton::Left) && !liste_offen && !rolle_rect(i).contains(ui.mouse) && Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0).contains(ui.mouse) { v.tafel_zug = Some((i, ui.mouse)); }
         let r = Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0);
         let pl = &c.world.players[*p];
         let sel = v.pick == Some(i);
@@ -160,8 +197,14 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if ui.hover(r) { rrect_line(r.x, r.y, r.w, r.h, 6.0, Theme::akzent()); }
         rrect(r.x + 4.0, r.y + 4.0, 22.0, 18.0, 3.0, Theme::akzent());
         ui.text_center(&format!("{}", pl.no), r.x + 15.0, r.y + 18.0, 14.0, hex(0x10141c));
-        rrect(r.x + r.w - 30.0, r.y + 4.0, 26.0, 18.0, 3.0, Theme::stufe(*e));
-        ui.text_center(&format!("{:.0}", e), r.x + r.w - 17.0, r.y + 18.0, 14.0, hex(0x10141c));
+        // with the CalcioM overall: his value in the chosen role (style) on this slot plus today's change (form, morale,
+        // fitness), live with the role and the same number as in the role list; with FL27 the match strength as before
+        let (stil, _) = rolle_von(c, slot, *p);
+        let basis = crate::wertung::rollenwert_platz(pl, slot, stil);
+        let heute = crate::wertung::heute(&c.world, *p, slot);
+        let wert = if crate::wertung::an() && pl.attrs.len() == 25 { (basis + heute).clamp(1.0, 99.0) } else { *e };
+        rrect(r.x + r.w - 30.0, r.y + 4.0, 26.0, 18.0, 3.0, Theme::stufe(wert));
+        ui.text_center(&format!("{:.0}", wert), r.x + r.w - 17.0, r.y + 18.0, 14.0, hex(0x10141c));
         ui.player_photo(cx, r.y + 32.0, 14.0, pl.id, &pl.name);
         draw_circle_lines(cx, r.y + 32.0, 14.0, 2.0, Theme::akzent());
         let last = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
@@ -169,7 +212,28 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_center(&nm, cx, r.y + 60.0, 15.0, hex(0xffffff));
         let slot = alt_slots.map(|s| s[i]).unwrap_or(slot);
         let tag = pos_de(slot);
-        ui.text_center(tag, cx, r.y + 74.0, 12.0, if pos_penalty(&pl.pos, slot) > 0.0 { Theme::achtung() } else { Theme::teil(slot) });
+        // the role line: position, the role's icon and name (shortened; the mouse shows it whole and how the value comes
+        // about), a warning dot when his own style is not one of this slot; a click opens the list
+        let rl = Rect::new(r.x + 2.0, r.y + 63.0, r.w - 4.0, 18.0);
+        let offen = v.auswahl == Some(i);
+        if offen || (!gezogen.is_some() && rl.contains(ui.mouse)) { rrect(rl.x, rl.y, rl.w, rl.h, 4.0, alpha(Theme::akzent(), if offen { 0.45 } else { 0.25 })); }
+        ui.text(tag, r.x + 6.0, r.y + 76.0, 12.0, if pos_penalty(&pl.pos, slot) > 0.0 { Theme::achtung() } else { Theme::teil(slot) });
+        let mut tx = r.x + 6.0 + ui.measure(tag, 12.0) + 4.0;
+        let name = if gegen { rollen_name(&rollen_ids[i].1) } else {
+            rollen_icon(stil, tx + 7.0, r.y + 72.0, Theme::teil(slot));
+            if pl.style != stil { draw_circle(tx + 13.0, r.y + 66.0, 2.5, Theme::achtung()); }
+            tx += 17.0;
+            stil_name(stil).to_string()
+        };
+        ui.text(&ui.fit(&name, 11.0, r.x + r.w - 6.0 - tx), tx, r.y + 76.0, 11.0, hex(0xe6e9ee));
+        if !liste_offen && gezogen.is_none() && rl.contains(ui.mouse) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else {
+            rechnung(ui, pl, stil);
+            if let Some(r) = ui.rechnung.borrow_mut().as_mut() {
+                r.wert = (basis + heute).clamp(1.0, 99.0);
+                let z = crate::tf!("ui.svg.heute", format!("{basis:.0}"), format!("{heute:+.0}"));
+                r.hinweis = Some(match r.hinweis.take() { Some(x) => format!("{z} · {x}"), None => z }); // roh
+            }
+        } }
         // fitness, morale and form of the last five (Fabian 23.11.)
         ui.text(&format!("{:.0}%", pl.fit), r.x + 6.0, r.y + 89.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
         ui.smiley(cx, r.y + 85.0, 6.0, pl.morale);
@@ -187,10 +251,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         if is_mouse_button_pressed(MouseButton::Right) && r.contains(ui.mouse) { v.modal = Modal::Player(*p); }
         // a picked bench/reserve player: his strength on this spot; a picked pitch player: this one's strength on his spot
-        if let Some(q) = v.bank_wahl { wert_marke(ui, cx, r.y + r.h + 4.0, c.world.eff(q, slot), *e); }
+        if let Some(q) = v.bank_wahl { wert_marke(ui, cx, r.y - 8.0, c.world.eff(q, slot), *e); }
         if let Some(k) = v.pick.filter(|&k| k != i && k < xi.len()) {
             let ks = alt_slots.map(|s| s[k]).unwrap_or(xi[k].0.as_str());
-            wert_marke(ui, cx, r.y + r.h + 4.0, c.world.eff(*p, ks), xi[k].2);
+            wert_marke(ui, cx, r.y - 8.0, c.world.eff(*p, ks), xi[k].2);
         }
     }
     if c.frei.len() == 11 && ui.button(Rect::new(pitch.x + pitch.w - 200.0, pitch.y + 10.0, 190.0, 28.0), crate::inhalt::t("ui.taktik.frei_zurueck"), false) { c.frei.clear(); c.auto_lineup(); }
@@ -279,8 +343,8 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text(&format!("{:.0}%", pl.fit), r.x + r.w - rechts + 22.0, my + 4.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
                 if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 78.0, my + 4.0, 11.0, Theme::note(f)); }
                 if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 54.0, my, c.world.eff(p, spot), jetzt); }
-                rrect(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0, 3.0, Theme::stufe(pl.ovr));
-                ui.text_center(&format!("{:.0}", pl.ovr), r.x + r.w - 18.0, my + 5.0, 13.0, hex(0x10141c));
+                rrect(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
+                ui.text_center(&format!("{:.0}", crate::wertung::anzeige(pl)), r.x + r.w - 18.0, my + 5.0, 13.0, hex(0x10141c));
                 if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {
                     if i < cur.len() && c.world.verfuegbar(p) {
                         let mut nb = bank_vorher.clone();
@@ -353,24 +417,67 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let cy = rr.y + rr.h - 230.0;
     draw_rectangle(rr.x + 10.0, cy, rr.w - 20.0, 1.0, Theme::kontur());
-    ui.text_semi(&crate::tf!("ui.pages.co_trainer_rat", c.co_name), rr.x + 12.0, cy + 24.0, 14.0, Theme::akzent());
-    let op = c.co_opinion();
-    let mut ty = cy + 46.0;
-    for l in ui.wrap(&op, 15.0, rr.w - 24.0).into_iter().take(8) { ui.text(&l, rr.x + 12.0, ty, 15.0, Theme::text()); ty += 19.0; }
-    if ui.button(Rect::new(rr.x + 12.0, rr.y + rr.h - 44.0, rr.w - 24.0, 34.0), crate::inhalt::t("ui.pages.vorschlag_uebernehmen"), false) { c.auto_lineup(); v.toast(crate::inhalt::t("ui.pages.aufstellung_vom_co_trainer_uebernommen"), true); }
+    if let Some(k) = v.pick.filter(|&k| k < xi.len()) {
+        // a picked card: who fits this slot (moved here from the tab "Roles & fit"), by the stars of both its roles;
+        // a click puts him there
+        let slot = xi[k].0.clone();
+        let (ip, oop) = (c.rolle_platz(k, false).unwrap_or_default(), c.rolle_platz(k, true).unwrap_or_default());
+        ui.text_semi(&ui.fit(&format!("{} · {} / {}", crate::inhalt::t("ui.eignung.liste"), rollen_name(&ip), rollen_name(&oop)), 14.0, rr.w - 24.0), rr.x + 12.0, cy + 24.0, 14.0, Theme::akzent());
+        let mut wer: Vec<(usize, f32)> = c.squad().into_iter().map(|p| { let pl = &c.world.players[p]; (p, (crate::taktik9::rollen_sterne(pl, &slot, &ip) + crate::taktik9::rollen_sterne(pl, &slot, &oop)) / 2.0) }).collect();
+        wer.sort_by(|a, b| b.1.total_cmp(&a.1).then(c.world.players[b.0].ovr.total_cmp(&c.world.players[a.0].ovr)));
+        let im_platz = xi[k].1;
+        // his own instruction in this slot (held position, gets forward, stays back, presses)
+        let id = c.world.players[im_platz].id;
+        let anw = c.std.anweisungen.iter().find(|x| x.0 == id).map(|x| x.1).unwrap_or(0);
+        if let Some(i) = ui.segment(Rect::new(rr.x + 10.0, cy + 34.0, rr.w - 20.0, 24.0), &crate::taktik::anweisungen_t(), anw as usize) { c.std.anweisungen.retain(|x| x.0 != id); c.std.anweisungen.push((id, i as u8)); }
+        let zh = 24.0;
+        let platz = ((230.0 - 66.0 - 8.0) / zh) as usize;
+        let lr = Rect::new(rr.x, cy + 66.0, rr.w, platz as f32 * zh);
+        let start = scroll_schritt(ui, v, lr, wer.len(), platz, zh);
+        for (z, &(p, st)) in wer.iter().skip(start).take(platz).enumerate() {
+            let r = Rect::new(rr.x + 8.0, lr.y + z as f32 * zh, rr.w - 16.0, zh - 2.0);
+            let pl = &c.world.players[p];
+            rrect(r.x, r.y, r.w, r.h, 5.0, if p == im_platz { alpha(Theme::akzent(), 0.22) } else if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+            ui.text(pos_de(&pl.pos), r.x + 8.0, r.y + 15.0, 12.0, Theme::teil(&pl.pos));
+            ui.text(&ui.fit(&pl.name, 13.0, r.w - 130.0), r.x + 44.0, r.y + 15.0, 13.0, if c.world.verfuegbar(p) { Theme::text() } else { Theme::problem() });
+            ui.sterne(r.x + r.w - 72.0, r.y + 10.0, st, 6.0);
+            if ui.hit(r) && p != im_platz && c.world.verfuegbar(p) {
+                let mut neu: Vec<usize> = xi.iter().map(|x| x.1).collect();
+                if let Some(j) = neu.iter().position(|&x| x == p) { neu.swap(j, k); } else { neu[k] = p; }
+                c.xi = neu;
+                c.co_lineup = false;
+                v.pick = None;
+            }
+        }
+    } else {
+        ui.text_semi(&crate::tf!("ui.pages.co_trainer_rat", c.co_name), rr.x + 12.0, cy + 24.0, 14.0, Theme::akzent());
+        let op = c.co_opinion();
+        let mut ty = cy + 46.0;
+        for l in ui.wrap(&op, 15.0, rr.w - 24.0).into_iter().take(8) { ui.text(&l, rr.x + 12.0, ty, 15.0, Theme::text()); ty += 19.0; }
+        if ui.button(Rect::new(rr.x + 12.0, rr.y + rr.h - 44.0, rr.w - 24.0, 34.0), crate::inhalt::t("ui.pages.vorschlag_uebernehmen"), false) { c.auto_lineup(); v.toast(crate::inhalt::t("ui.pages.aufstellung_vom_co_trainer_uebernommen"), true); }
+    }
+    auswahl_liste_zeichnen(ui, v, &felder);
 }
 
 fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let r = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, crate::inhalt::t("ui.pages.standards_und_kapitaen"), Theme::akzent());
-    for (k, n) in [crate::inhalt::t("gb.schluessel.standard_elfmeter"), crate::inhalt::t("gb.schluessel.standard_freistoss_lang"), crate::inhalt::t("beob.stat.ecken"), "Kapitän"].iter().enumerate() { // roh
+    for (k, n) in [crate::inhalt::t("gb.schluessel.standard_elfmeter"), crate::inhalt::t("gb.schluessel.standard_freistoss_lang"), crate::inhalt::t("beob.stat.ecken"), crate::inhalt::t("hierarchie.rolle.kapitaen")].iter().enumerate() {
         let yy = r.y + 70.0 + k as f32 * 56.0;
         ui.text_semi(n, r.x + 14.0, yy, 18.0, Theme::text());
         let wer = c.schuetze(k as u8).map(|p| c.world.players[p].name.clone()).unwrap_or("–".into());
         ui.text(&wer, r.x + 150.0, yy, 18.0, Theme::text2());
         if ui.button(Rect::new(r.x + r.w - 140.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.wechseln"), false) { c.schuetze_waehlen(k as u8); }
+        if k == 3 && c.std.kapitaen.is_some() && ui.button(Rect::new(r.x + r.w - 276.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.binde_auto"), false) { c.std.kapitaen = None; c.hierarchie(); }
     }
-    ui.paragraph(crate::inhalt::t("ui.pages.ohne_eigene_wahl_uebernimmt_der"), r.x + 14.0, r.y + 320.0, 15.0, r.w - 28.0, Theme::gedaempft());
+    // the vice: fixed by the coach or, without a choice, whoever stands highest in the dressing room and plays
+    let yy = r.y + 70.0 + 4.0 * 56.0;
+    ui.text_semi(crate::inhalt::t("hierarchie.rolle.vizekapitaen"), r.x + 14.0, yy, 18.0, Theme::text());
+    let wer = c.std.vize.and_then(|id| c.pid(id)).map(|p| c.world.players[p].name.clone()).unwrap_or("–".into());
+    ui.text(&wer, r.x + 150.0, yy, 18.0, Theme::text2());
+    if ui.button(Rect::new(r.x + r.w - 140.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.wechseln"), false) { c.vize_waehlen(); c.hierarchie(); }
+    if c.std.vize.is_some() && ui.button(Rect::new(r.x + r.w - 276.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.binde_auto"), false) { c.std.vize = None; c.hierarchie(); }
+    ui.paragraph(crate::inhalt::t("ui.pages.ohne_eigene_wahl_uebernimmt_der"), r.x + 14.0, r.y + 370.0, 15.0, r.w - 28.0, Theme::gedaempft());
     let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r2, crate::inhalt::t("ui.wort.taktik_vorlagen"), Theme::gold());
     // Plan B (Taktik-Konzept 1.7): from a minute on, when the score says so, the mentality changes by itself

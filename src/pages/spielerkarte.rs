@@ -14,11 +14,11 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
     let clubname = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -1 { crate::inhalt::t("ui.wort.vereinslos").into() } else { crate::inhalt::t("ui.pages.karriereende").into() };
     ui.pos_tag(r.x + 150.0, r.y + 78.0, pos_de(&pl.pos));
     ui.text_semi(&crate::tf!("ui.pages.jahre_verein", pl.age, clubname), r.x + 194.0, r.y + 84.0, 18.0, c2);
-    let (lo, hi) = c.ovr_range(p);
+    let (lo, hi) = c.anzeige_range(p);
     let (pa, pb) = c.pot_range(p);
     let mut y = r.y + 170.0;
     let items = [
-        (crate::inhalt::t("ui.pages.staerke"), if hi - lo <= 1.0 { format!("{:.0}", pl.ovr) } else { format!("{lo}–{hi}") }),
+        (crate::inhalt::t("ui.pages.staerke"), if hi - lo <= 1.0 { format!("{:.0}", crate::wertung::anzeige(&pl)) } else { format!("{lo}–{hi}") }),
         (crate::id("POTENZIAL"), format!("{pa}–{pb}")),
         (crate::id("MARKTWERT"), money(pl.value)),
         (crate::id("GEHALT"), money(pl.wage)),
@@ -51,7 +51,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
     } else {
         // what the knowledge shows (scouting.toml sterne.stufen): stars, then 30 % / 60 % / all abilities, character, traits
         let st = c.sicht(p);
-        let (lo2, hi2) = c.ovr_range(p);
+        let (lo2, hi2) = c.anzeige_range(p);
         let mut zeilen = vec![];
         if st >= 1 { zeilen.push(crate::tf!("ui.pages.einschaetzung_bis", crate::scouting::sterne_text(crate::scouting::sterne(lo2)), crate::scouting::sterne_text(crate::scouting::sterne(hi2)))); }
         if st >= 2 && pl.attrs.len() == 25 {

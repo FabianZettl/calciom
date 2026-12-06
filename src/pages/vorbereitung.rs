@@ -57,8 +57,8 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let gold = schluessel.contains(p);
             ui.player_photo(x, y, 17.0, pl.id, &pl.name);
             draw_circle_lines(x, y, 17.0, if gold { 3.0 } else { 2.0 }, if gold { Theme::gold() } else { Theme::teil(slot) });
-            rrect(x + 8.0, y - 22.0, 22.0, 14.0, 3.0, Theme::stufe(pl.ovr));
-            ui.text_center(&format!("{:.0}", pl.ovr), x + 19.0, y - 11.0, 11.0, hex(0x10141c));
+            rrect(x + 8.0, y - 22.0, 22.0, 14.0, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
+            ui.text_center(&format!("{:.0}", crate::wertung::anzeige(pl)), x + 19.0, y - 11.0, 11.0, hex(0x10141c));
             let kurz = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
             ui.text_center(&ui.fit(&kurz, 11.0, feld.w / 5.5), x, y + 30.0, 11.0, hex(0xffffff));
         }

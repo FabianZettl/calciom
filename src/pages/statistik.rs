@@ -585,17 +585,284 @@ fn rangliste_fenster(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, b
     zu
 }
 
+thread_local! { static ANSICHT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
 pub(super) fn entwicklung_reiter(ui: &mut Ui, c: &Career, p: usize, cy: f32, ch: f32) {
-    use crate::entwicklung::{GRUPPEN, PHASEN};
+    use crate::entwicklung::PHASEN;
     let pl = &c.world.players[p];
     let (l, r) = (Rect::new(x0() + 4.0, cy, cbreite() * 0.62 - 6.0, ch), Rect::new(x0() + cbreite() * 0.62 + 10.0, cy, cbreite() * 0.38 - 6.0, ch));
-    ui.card_titled(l, crate::inhalt::t("ui.ent.verlauf"), Theme::akzent());
     let e = &pl.ent;
     if !c.gehoert_uns(p) || !e.an || e.verlauf.is_empty() {
+        ui.card_titled(l, crate::inhalt::t("ui.wv.titel"), Theme::akzent());
         ui.paragraph(crate::inhalt::t(if c.gehoert_uns(p) { "ui.ent.noch_kein_verlauf" } else { "ui.ent.nur_eigene" }), l.x + 14.0, l.y + 64.0, 15.0, l.w - 28.0, Theme::text2());
         ui.card_titled(r, crate::inhalt::t("ui.ent.stand"), Theme::gold());
+        prognose(ui, c, p, Rect::new(r.x + 14.0, r.y + 56.0, r.w - 28.0, 200.0));
         return;
     }
+    // the strength curve with its account, or the earlier lines per ability group
+    let ansicht = ANSICHT.with(|a| a.get());
+    ui.card_titled(l, crate::inhalt::t(if ansicht == 0 { "ui.wv.titel" } else { "ui.ent.verlauf" }), Theme::akzent());
+    let teile = [crate::inhalt::t("ui.wv.ansicht.staerke"), crate::inhalt::t("ui.wv.ansicht.bereiche")];
+    if let Some(i) = ui.segment(Rect::new(l.x + l.w - 274.0, l.y + 6.0, 260.0, 24.0), &teile, ansicht) { ANSICHT.with(|a| a.set(i)); }
+    if ansicht == 0 { wertung_karte(ui, c, p, l); } else { bereiche_karte(ui, c, p, l); }
+    // state: phase, expected development, focus, load, outlook, traits, progress paths
+    ui.card_titled(r, crate::inhalt::t("ui.ent.stand"), Theme::gold());
+    let abs = c.abs();
+    let phase = crate::inhalt::t(&format!("en3.phase.{}", PHASEN[e.phase as usize]));
+    let phase = if (1..=3).contains(&e.phase) && e.bis > abs { crate::tf!("ui.ent.phase_bis", phase, (e.bis - abs) / 7 + 1) } else { phase.to_string() };
+    let fokus = crate::entwicklung::fokus_von(pl);
+    let z: Vec<(String, String)> = vec![
+        (crate::inhalt::t("ui.ent.phase").into(), phase),
+        (crate::inhalt::t("ui.ent.fokus").into(), if fokus.is_empty() { crate::inhalt::t("ui.ent.kein_fokus").into() } else { crate::inhalt::t(&format!("ui.ent.fokus.{fokus}")).into() }),
+        (crate::inhalt::t("ui.ent.belastung").into(), format!("{:.0}", pl.ps.last)),
+    ];
+    let z: Vec<(String, String)> = z.into_iter().chain(c.kurve_text(p).map(|t| (crate::inhalt::t("ui.nw.titel").into(), t))).collect();
+    // with the CalcioM formula: how well he fits the styles (roles) of his position, best first
+    let rollen: String = if crate::wertung::an() { crate::wertung::rollen_werte(pl).iter().take(2).map(|(n, w)| format!("{} {w:.0}", stil_name(*n))).collect::<Vec<_>>().join(" · ") } else { String::new() };
+    let z: Vec<(String, String)> = z.into_iter().chain((!rollen.is_empty()).then(|| (crate::inhalt::t("ui.wertung.rollen").into(), rollen))).collect();
+    zeilen(ui, r, &z, 64.0);
+    let mut y = r.y + 64.0 + z.len() as f32 * 30.0;
+    ui.text(crate::inhalt::t("ui.ent.erwartet"), r.x + 14.0, y, 15.0, Theme::text2());
+    entwicklung_pfeil(ui, r.x + 220.0, y - 5.0, c.ent_erwartung(p));
+    y += 16.0;
+    y += prognose(ui, c, p, Rect::new(r.x + 14.0, y, r.w - 28.0, 200.0));
+    y += 14.0;
+    ui.text_semi(crate::inhalt::t("ui.ent.merkmale"), r.x + 14.0, y, 14.0, Theme::gedaempft());
+    y += 10.0;
+    let mut x = r.x + 14.0;
+    for m in &e.merkmale {
+        let t = crate::inhalt::t(&format!("mk.{m}"));
+        let w = ui.measure(t, 14.0) + 20.0;
+        if x + w > r.x + r.w - 14.0 { x = r.x + 14.0; y += 30.0; }
+        rrect(x, y, w, 24.0, 12.0, alpha(Theme::akzent(), 0.16));
+        ui.text(t, x + 10.0, y + 17.0, 14.0, Theme::text());
+        x += w + 8.0;
+    }
+    y += 46.0;
+    ui.text_semi(crate::inhalt::t("ui.ent.wege"), r.x + 14.0, y, 14.0, Theme::gedaempft());
+    y += 20.0;
+    let bis = crate::regeln::f("entwicklung2", "wege.treffer_bis");
+    if e.wege.is_empty() { ui.text(crate::inhalt::t("ui.ent.keine_wege"), r.x + 14.0, y + 4.0, 14.0, Theme::text2()); }
+    for (id, t, _) in &e.wege {
+        if y > r.y + r.h - 20.0 { break; }
+        ui.text(&ui.fit(crate::inhalt::t(&format!("en2.weg.{id}")), 15.0, r.w * 0.5), r.x + 14.0, y + 4.0, 15.0, Theme::text());
+        if *t as f32 >= bis { ui.text_right(crate::inhalt::t("ui.ent.erreicht"), r.x + r.w - 14.0, y + 4.0, 14.0, Theme::gut()); }
+        else { ui.bar(r.x + r.w * 0.55, y - 4.0, r.w * 0.45 - 14.0, 8.0, *t as f32 / bis, Theme::akzent()); }
+        y += 26.0;
+    }
+}
+
+/// A number with sign and one decimal in the language's style (−, decimal comma in German).
+fn plus_eins(x: f32) -> String {
+    let s = format!("{x:+.1}").replace('-', "−");
+    if crate::inhalt::sprache() == crate::inhalt::Sprache::De { s.replace('.', ",") } else { s }
+}
+/// A cause's name inside a sentence: German nouns keep their capital, the other languages start small.
+fn satz_name(k: &str) -> String {
+    let n = crate::entwicklung::anteil_name(k);
+    if crate::inhalt::sprache() == crate::inhalt::Sprache::De { return n.to_string(); }
+    let mut ch = n.chars();
+    ch.next().map(|f| f.to_lowercase().chain(ch).collect()).unwrap_or_default()
+}
+/// What happened on the curve (abs day, colour, text), oldest first: phases begun, leaps, runs made permanent,
+/// injuries and loans in the weeks shown.
+fn kurven_ereignisse(c: &Career, p: usize, von: u32) -> Vec<(u32, Color, String)> {
+    let pl = &c.world.players[p];
+    let mut v: Vec<(u32, Color, String)> = vec![];
+    let mut vorher = 0u8;
+    for w in pl.ent.verlauf.iter().filter(|w| w.tag >= von) {
+        if (1..=3).contains(&w.phase) && w.phase != vorher { v.push((w.tag, [Theme::gut(), Theme::achtung(), Theme::problem()][w.phase as usize - 1], crate::inhalt::t(&format!("ui.wv.ev.phase.{}", w.phase)).into())); }
+        vorher = w.phase;
+        if w.gruende.iter().any(|g| g == "sprung+") { v.push((w.tag, Theme::gold(), crate::inhalt::t("ui.wv.ev.sprung").into())); }
+        if w.gruende.iter().any(|g| g == "dauer+") { v.push((w.tag, Theme::gut(), crate::inhalt::t("ui.wv.ev.dauer_hoch").into())); }
+        if w.gruende.iter().any(|g| g == "dauer-") { v.push((w.tag, Theme::problem(), crate::inhalt::t("ui.wv.ev.dauer_runter").into())); }
+    }
+    for (s, d, name, tage) in &pl.profil.verletzungen {
+        let t = crate::game::abs_day(*s, *d);
+        if t >= von { v.push((t, Theme::problem(), crate::tf!("ui.wv.ev.verletzung", name, tage))); }
+    }
+    let verein = |t: i32| if t >= 0 { c.world.clubs[t as usize].name.clone() } else { "–".into() };
+    for w in c.world.wechsel.iter().filter(|w| w.p == p && w.art == 1 && w.abs >= von) { v.push((w.abs, Theme::akzent(), crate::tf!("ui.wv.ev.leihe", verein(w.von), verein(w.nach)))); }
+    v.sort_by_key(|x| x.0);
+    v
+}
+
+/// The strength curve (base as steps, with form dashed, phases as bands, events marked), the events beside it and
+/// below the season's account: the change by cause as bars and two sentences.
+fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
+    let pl = &c.world.players[p];
+    let e = &pl.ent;
+    let ws: Vec<&crate::entwicklung::Woche> = e.verlauf.iter().filter(|w| w.ovr > 0.0).collect();
+    // the overall as chosen in the settings (FL27 or the CalcioM formula, both kept per week)
+    let wv = |w: &crate::entwicklung::Woche| if crate::wertung::an() && w.ovr_cm > 0.0 { w.ovr_cm } else { w.ovr };
+    let (gx, gy, gw, gh) = (l.x + 48.0, l.y + 52.0, l.w * 0.6 - 60.0, (l.h * 0.36).clamp(130.0, 240.0));
+    rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung());
+    let (ex, ew) = (l.x + l.w * 0.6 + 4.0, l.w * 0.4 - 18.0);
+    ui.text_semi(crate::inhalt::t("ui.wv.ereignisse"), ex, gy + 10.0, 14.0, Theme::gedaempft());
+    if ws.len() < 2 {
+        ui.paragraph(crate::inhalt::t("ui.ent.noch_kein_verlauf"), gx + 12.0, gy + 30.0, 15.0, gw - 24.0, Theme::text2());
+    } else {
+        let (t0, t1) = (ws[0].tag.saturating_sub(7), ws[ws.len() - 1].tag);
+        let werte = ws.iter().flat_map(|w| [wv(w).round(), (wv(w) + w.zuschlag).round()]);
+        let (lo, hi) = werte.fold((99.0f32, 0.0f32), |(a, b), x| (a.min(x), b.max(x)));
+        let (lo, hi) = (lo - 1.0, hi + 1.0);
+        let xv = |t: u32| gx + 6.0 + (t.saturating_sub(t0)) as f32 / (t1 - t0).max(1) as f32 * (gw - 12.0);
+        let yv = |v: f32| gy + 8.0 + (hi - v) / (hi - lo) * (gh - 16.0);
+        // the limited phases as bands: upswing, slump, crisis
+        for (i, w) in ws.iter().enumerate() {
+            if !(1..=3).contains(&w.phase) { continue; }
+            let a = if i > 0 { ws[i - 1].tag } else { t0 };
+            let f = [Theme::gut(), Theme::achtung(), Theme::problem()][w.phase as usize - 1];
+            draw_rectangle(xv(a), gy, xv(w.tag) - xv(a), gh, alpha(f, 0.13));
+        }
+        for v in [hi - 1.0, ((hi + lo) / 2.0).round(), lo + 1.0] {
+            draw_line(gx, yv(v), gx + gw, yv(v), 1.0, alpha(Theme::linie(), 0.6));
+            ui.text_right(&format!("{v:.0}"), gx - 6.0, yv(v) + 4.0, 12.0, Theme::gedaempft());
+        }
+        // the base strength as steps; the strength with the form bonus dashed
+        let mut a = (xv(t0), yv(wv(ws[0]).round() - ws[0].anteile.iter().map(|x| x.1).sum::<f32>().round()));
+        for w in &ws {
+            let (x, y) = (xv(w.tag), yv(wv(w).round()));
+            draw_line(a.0, a.1, x, a.1, 2.5, Theme::akzent());
+            draw_line(x, a.1, x, y, 2.5, Theme::akzent());
+            a = (x, y);
+        }
+        draw_circle(a.0, a.1, 4.0, Theme::akzent());
+        for k in 1..ws.len() {
+            let (x0_, y0_, x1_, y1_) = (xv(ws[k - 1].tag), yv((wv(ws[k - 1]) + ws[k - 1].zuschlag).round()), xv(ws[k].tag), yv((wv(ws[k]) + ws[k].zuschlag).round()));
+            let n = (((x1_ - x0_).powi(2) + (y1_ - y0_).powi(2)).sqrt() / 7.0).max(1.0) as usize;
+            for j in (0..n).step_by(2) {
+                let (f0, f1) = (j as f32 / n as f32, ((j + 1) as f32 / n as f32).min(1.0));
+                draw_line(x0_ + (x1_ - x0_) * f0, y0_ + (y1_ - y0_) * f0, x0_ + (x1_ - x0_) * f1, y0_ + (y1_ - y0_) * f1, 1.6, Theme::gold());
+            }
+        }
+        // markers: a dot on the top edge, its text on hover and in the list beside
+        let ev = kurven_ereignisse(c, p, t0);
+        for (t, f, text) in &ev {
+            let x = xv((*t).clamp(t0, t1));
+            draw_line(x, gy + 12.0, x, gy + gh, 1.0, alpha(*f, 0.35));
+            draw_circle(x, gy + 8.0, 5.0, *f);
+            if Rect::new(x - 7.0, gy, 14.0, 16.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(format!("{} · {}", date::short(*t / date::SEASON_DAYS, *t % date::SEASON_DAYS), text)); }
+        }
+        // legend
+        let ly = gy + gh + 18.0;
+        draw_line(gx, ly - 4.0, gx + 18.0, ly - 4.0, 2.5, Theme::akzent());
+        let t = format!("{} {:.0}", crate::inhalt::t("ui.wv.legende.basis"), crate::wertung::anzeige(pl));
+        ui.text(&t, gx + 24.0, ly, 13.0, Theme::text2());
+        let x = gx + 40.0 + ui.measure(&t, 13.0);
+        for j in 0..3 { draw_line(x + j as f32 * 7.0, ly - 4.0, x + j as f32 * 7.0 + 4.0, ly - 4.0, 1.6, Theme::gold()); }
+        ui.text(&format!("{} {:.0}", crate::inhalt::t("ui.wv.legende.form"), crate::wertung::anzeige(pl) + crate::world::form_zuschlag(pl)), x + 26.0, ly, 13.0, Theme::text2());
+        // the events, newest first
+        let mut y = gy + 34.0;
+        if ev.is_empty() { ui.paragraph(crate::inhalt::t("ui.wv.ev.keine"), ex, y, 14.0, ew, Theme::text2()); }
+        for (t, f, text) in ev.iter().rev() {
+            if y > gy + gh + 10.0 { break; }
+            draw_circle(ex + 5.0, y - 5.0, 4.5, *f);
+            ui.text(&date::short(*t / date::SEASON_DAYS, *t % date::SEASON_DAYS), ex + 16.0, y, 13.0, Theme::gedaempft());
+            ui.text(&ui.fit(text, 14.0, ew - 80.0), ex + 80.0, y, 14.0, Theme::text());
+            y += 22.0;
+        }
+    }
+    // the season's account: every week's change by cause, summed
+    let (von, bis) = (crate::game::abs_day(c.world.season, 0), c.abs() + 1);
+    let mut y = gy + gh + 50.0;
+    ui.text_semi(crate::inhalt::t("ui.wv.bilanz"), l.x + 14.0, y, 14.0, Theme::gedaempft());
+    let summe: f32 = e.verlauf.iter().filter(|w| w.tag >= von && w.tag < bis).flat_map(|w| w.anteile.iter().map(|a| a.1)).sum();
+    let bil = crate::entwicklung::bilanz(e, von, bis);
+    if bil.is_empty() { ui.text(crate::inhalt::t("ui.wv.bilanz_leer"), l.x + 14.0, y + 26.0, 14.0, Theme::text2()); return; }
+    ui.text_right(&crate::tf!("ui.wv.summe", plus_eins(summe)), l.x + l.w - 14.0, y, 14.0, Theme::text());
+    y += 12.0;
+    let gross = bil.iter().map(|x| x.1.abs()).fold(0.1f32, f32::max);
+    let (bx, bw) = (l.x + 200.0, l.w - 280.0);
+    let mitte = bx + bw / 2.0;
+    let platz = ((l.y + l.h - 64.0 - y) / 22.0).max(1.0) as usize;
+    for (k, x) in bil.iter().take(platz) {
+        y += 22.0;
+        ui.text(&ui.fit(crate::entwicklung::anteil_name(k), 14.0, 180.0), l.x + 14.0, y, 14.0, Theme::text());
+        let len = x.abs() / gross * (bw / 2.0 - 4.0);
+        let f = if k == "offen" { Theme::gedaempft() } else if *x >= 0.0 { Theme::gut() } else { Theme::problem() }; // roh
+        if *x >= 0.0 { rrect(mitte, y - 12.0, len.max(2.0), 12.0, 3.0, f); } else { rrect(mitte - len.max(2.0), y - 12.0, len.max(2.0), 12.0, 3.0, f); }
+        ui.text_right(&plus_eins(*x), l.x + l.w - 14.0, y, 14.0, Theme::text2());
+    }
+    draw_line(mitte, y - 22.0 * bil.len().min(platz) as f32 - 4.0, mitte, y + 2.0, 1.0, Theme::kontur());
+    // two sentences in football words: the main cause, then what pulled the other way or added to it
+    let ohne: Vec<&(String, f32)> = bil.iter().filter(|x| x.0 != "offen").collect(); // roh
+    let vk = |basis: &str| crate::inhalt::variante_key(basis, (pl.id as usize + c.world.season as usize) % crate::inhalt::varianten(basis));
+    let haupt = ohne.iter().find(|x| x.1 * summe > 0.0);
+    let s1 = match haupt {
+        Some(h) if summe.abs() >= 0.5 => crate::tf!(&vk(if summe > 0.0 { "ui.wv.s1.auf" } else { "ui.wv.s1.ab" }), plus_eins(summe), satz_name(&h.0)),
+        _ => crate::tf!(&vk("ui.wv.s1.gleich"), plus_eins(summe)),
+    };
+    let gegen = ohne.iter().find(|x| x.1 * summe < 0.0 && x.1.abs() >= 0.3);
+    let mit = ohne.iter().filter(|x| x.1 * summe > 0.0).nth(1).filter(|x| x.1.abs() >= 0.3);
+    let s2 = match (gegen, mit) {
+        (Some(g), _) => crate::tf!(&vk(if summe >= 0.0 { "ui.wv.s2.bremse" } else { "ui.wv.s2.halt" }), satz_name(&g.0), plus_eins(g.1)),
+        (None, Some(m)) => crate::tf!(&vk("ui.wv.s2.mit"), satz_name(&m.0), plus_eins(m.1)),
+        _ => String::new(),
+    };
+    // a sentence that starts with a cause's name starts with a capital
+    let gross_anfang = |t: String| { let mut ch = t.chars(); ch.next().map(|f| f.to_uppercase().chain(ch).collect::<String>()).unwrap_or_default() };
+    ui.paragraph(&format!("{} {}", gross_anfang(s1), gross_anfang(s2)).trim().to_string(), l.x + 14.0, y + 28.0, 15.0, l.w - 28.0, Theme::text());
+}
+
+/// The outlook of a player up to 23: a band to age 27 from his strength (the scout's range for others), the expected
+/// change per season, the growth profile by age and game time (top of the band with it, bottom without), capped by the
+/// potential. Returns the height used (0 when not shown).
+fn prognose(ui: &mut Ui, c: &Career, p: usize, r: Rect) -> f32 {
+    let pl = &c.world.players[p];
+    if pl.age > 23 || pl.attrs.len() != 25 || pl.team == -2 { return 0.0; }
+    let ((olo, ohi), (plo, phi)) = (c.anzeige_range(p), c.pot_range(p));
+    let (plo, phi) = (plo + crate::wertung::versatz(pl), phi + crate::wertung::versatz(pl));
+    let streu = (ohi - olo) / 2.0;
+    let decke_mitte = (plo + phi) / 2.0;
+    let erw = c.ent_erwartung(p);
+    let ei = |k: &str| crate::regeln::f("entwicklung3", &format!("einsatz.{k}"));
+    let l = c.ent_lage(p);
+    let fq = crate::entwicklung::faktoren(&l, 0).iter().find(|x| x.0 == "spielzeit").map(|x| x.1).unwrap_or(1.0).max(0.1); // roh
+    let kurve = |a: f32| crate::sofifa::kurve(pl.profil.wachstum, a);
+    let (mut lo, mut mitte, mut hi) = ((olo + ohi) / 2.0, (olo + ohi) / 2.0, (olo + ohi) / 2.0);
+    let mut band = vec![(pl.age, lo - streu, mitte, hi + streu)];
+    for a in pl.age..27 {
+        let g = erw * kurve(a as f32) / kurve(pl.age as f32).max(0.1);
+        let (x, y) = (g * ei("faktor_oben") / fq, g * ei("faktor_unten") / fq);
+        hi = (hi + x.max(y)).min(phi);
+        mitte = (mitte + g).min(decke_mitte.max(mitte));
+        lo = (lo + x.min(y)).min(phi);
+        band.push((a + 1, lo.min(mitte) - streu, mitte, hi.max(mitte) + streu));
+    }
+    ui.text_semi(crate::inhalt::t("ui.wv.prognose"), r.x, r.y + 14.0, 14.0, Theme::gedaempft());
+    let ende = band.last().unwrap();
+    ui.text_right(&crate::tf!("ui.wv.prognose_ziel", format!("{:.0}–{:.0}", ende.1.round(), ende.3.round())), r.x + r.w, r.y + 14.0, 14.0, Theme::text());
+    let (gx, gy, gw, gh) = (r.x + 30.0, r.y + 26.0, r.w - 36.0, 96.0);
+    rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung());
+    let ymin = band.iter().map(|b| b.1).fold(99.0f32, f32::min).floor() - 1.0;
+    let ymax = band.iter().map(|b| b.3).fold(phi, f32::max).ceil() + 1.0;
+    let xv = |a: u8| gx + 8.0 + (a - pl.age) as f32 / (27 - pl.age).max(1) as f32 * (gw - 16.0);
+    let yv = |v: f32| gy + 6.0 + (ymax - v) / (ymax - ymin).max(1.0) * (gh - 12.0);
+    for k in 1..band.len() {
+        let (a, b) = (band[k - 1], band[k]);
+        let f = alpha(Theme::akzent(), 0.22);
+        draw_triangle(vec2(xv(a.0), yv(a.3)), vec2(xv(b.0), yv(b.3)), vec2(xv(b.0), yv(b.1)), f);
+        draw_triangle(vec2(xv(a.0), yv(a.3)), vec2(xv(b.0), yv(b.1)), vec2(xv(a.0), yv(a.1)), f);
+        draw_line(xv(a.0), yv(a.2), xv(b.0), yv(b.2), 2.0, Theme::akzent());
+    }
+    // the ceiling: the potential (the scout's upper estimate for others)
+    let mut x = gx;
+    while x < gx + gw { draw_line(x, yv(phi), (x + 5.0).min(gx + gw), yv(phi), 1.2, Theme::gold()); x += 9.0; }
+    ui.text_right(&format!("{:.0}", phi), gx - 4.0, yv(phi) + 4.0, 11.0, Theme::gold());
+    ui.text_right(&format!("{:.0}", band[0].2), gx - 4.0, yv(band[0].2) + 4.0, 11.0, Theme::gedaempft());
+    for a in [pl.age, 27] { ui.text_center(&crate::tf!("ui.wv.prognose_alter", a), xv(a).clamp(gx + 24.0, gx + gw - 24.0), gy + gh + 14.0, 11.0, Theme::gedaempft()); }
+    ui.text_center(&crate::tf!("ui.wv.prognose_deckel", format!("{phi:.0}")), gx + gw / 2.0, gy + gh + 14.0, 11.0, Theme::gold());
+    let satz = crate::inhalt::t("ui.wv.prognose_satz");
+    ui.paragraph(satz, r.x, gy + gh + 34.0, 13.0, r.w, Theme::text2());
+    gh + 62.0 + ui.wrap(satz, 13.0, r.w).len() as f32 * 18.0
+}
+
+/// The earlier view: the change per ability group as lines and the reasons of the last weeks.
+fn bereiche_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
+    use crate::entwicklung::{GRUPPEN, PHASEN};
+    let pl = &c.world.players[p];
+    let e = &pl.ent;
     let farben = [hex(0xE04A4A), hex(0xE0A526), hex(0x3BA3DA), hex(0x8E44AD), hex(0x27AE60)];
     let gruppe_name = |g: usize| crate::inhalt::t(&format!("ui.ent.gruppe.{}", GRUPPEN[g]));
     let zahl = |x: f32| { let s = format!("{x:+.1}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::De { s.replace('.', ",") } else { s } };
@@ -643,45 +910,5 @@ pub(super) fn entwicklung_reiter(ui: &mut Ui, c: &Career, p: usize, cy: f32, ch:
         ui.text(&date::short(c.world.season, w.tag % date::SEASON_DAYS), l.x + 14.0, y, 14.0, Theme::text2());
         ui.text(&ui.fit(&zeile, 15.0, l.w - 120.0), l.x + 100.0, y, 15.0, if w.gruppen[g] >= 0.0 { Theme::text() } else { Theme::problem() });
         y += 22.0;
-    }
-    // state: phase, expected development, focus, load, traits, progress paths
-    ui.card_titled(r, crate::inhalt::t("ui.ent.stand"), Theme::gold());
-    let abs = c.abs();
-    let phase = crate::inhalt::t(&format!("en3.phase.{}", PHASEN[e.phase as usize]));
-    let phase = if (1..=3).contains(&e.phase) && e.bis > abs { crate::tf!("ui.ent.phase_bis", phase, (e.bis - abs) / 7 + 1) } else { phase.to_string() };
-    let fokus = crate::entwicklung::fokus_von(pl);
-    let z: Vec<(String, String)> = vec![
-        (crate::inhalt::t("ui.ent.phase").into(), phase),
-        (crate::inhalt::t("ui.ent.fokus").into(), if fokus.is_empty() { crate::inhalt::t("ui.ent.kein_fokus").into() } else { crate::inhalt::t(&format!("ui.ent.fokus.{fokus}")).into() }),
-        (crate::inhalt::t("ui.ent.belastung").into(), format!("{:.0}", pl.ps.last)),
-    ];
-    let z: Vec<(String, String)> = z.into_iter().chain(c.kurve_text(p).map(|t| (crate::inhalt::t("ui.nw.titel").into(), t))).collect();
-    zeilen(ui, r, &z, 64.0);
-    let mut y = r.y + 64.0 + z.len() as f32 * 30.0;
-    ui.text(crate::inhalt::t("ui.ent.erwartet"), r.x + 14.0, y, 15.0, Theme::text2());
-    entwicklung_pfeil(ui, r.x + 220.0, y - 5.0, c.ent_erwartung(p));
-    y += 30.0;
-    ui.text_semi(crate::inhalt::t("ui.ent.merkmale"), r.x + 14.0, y, 14.0, Theme::gedaempft());
-    y += 10.0;
-    let mut x = r.x + 14.0;
-    for m in &e.merkmale {
-        let t = crate::inhalt::t(&format!("mk.{m}"));
-        let w = ui.measure(t, 14.0) + 20.0;
-        if x + w > r.x + r.w - 14.0 { x = r.x + 14.0; y += 30.0; }
-        rrect(x, y, w, 24.0, 12.0, alpha(Theme::akzent(), 0.16));
-        ui.text(t, x + 10.0, y + 17.0, 14.0, Theme::text());
-        x += w + 8.0;
-    }
-    y += 46.0;
-    ui.text_semi(crate::inhalt::t("ui.ent.wege"), r.x + 14.0, y, 14.0, Theme::gedaempft());
-    y += 20.0;
-    let bis = crate::regeln::f("entwicklung2", "wege.treffer_bis");
-    if e.wege.is_empty() { ui.text(crate::inhalt::t("ui.ent.keine_wege"), r.x + 14.0, y + 4.0, 14.0, Theme::text2()); }
-    for (id, t, _) in &e.wege {
-        if y > r.y + r.h - 20.0 { break; }
-        ui.text(&ui.fit(crate::inhalt::t(&format!("en2.weg.{id}")), 15.0, r.w * 0.5), r.x + 14.0, y + 4.0, 15.0, Theme::text());
-        if *t as f32 >= bis { ui.text_right(crate::inhalt::t("ui.ent.erreicht"), r.x + r.w - 14.0, y + 4.0, 14.0, Theme::gut()); }
-        else { ui.bar(r.x + r.w * 0.55, y - 4.0, r.w * 0.45 - 14.0, 8.0, *t as f32 / bis, Theme::akzent()); }
-        y += 26.0;
     }
 }

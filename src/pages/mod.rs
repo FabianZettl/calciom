@@ -48,6 +48,8 @@ mod verhandlungen;
 mod vorbereitung;
 mod welt;
 mod zentrale;
+mod vergleichswerte;
+pub use vergleichswerte::rechnung_zeichnen;
 use akademie::*;
 use analyse::*;
 use awards::*;
@@ -62,7 +64,7 @@ use kaderplanung::*;
 use kalender::*;
 use kits::*;
 pub use live::*;
-pub use tabellen::{liga_zonen, tabellen_zone, zone_farbe};
+pub use tabellen::{liga_zonen, tabellen_zone, turnierbaum_bild, turnierbaum_bild_wuenschen, zone_farbe};
 use manager::*;
 use medizin::*;
 use nationalteams::*;
@@ -88,6 +90,7 @@ pub use verhandlungen::*;
 use vorbereitung::*;
 use welt::*;
 use zentrale::*;
+use vergleichswerte::*;
 
 
 // ================================================================ dispatch

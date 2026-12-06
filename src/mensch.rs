@@ -349,6 +349,16 @@ impl Career {
     pub fn hierarchie(&mut self) {
         let sq = self.squad();
         if sq.is_empty() { return; }
+        // a chosen captain or vice who left the club: the choice ends, the dressing room's order takes over again
+        for vize in [false, true] {
+            let Some(id) = (if vize { self.std.vize } else { self.std.kapitaen }) else { continue };
+            if self.pid(id).is_some() { continue; }
+            if vize { self.std.vize = None } else { self.std.kapitaen = None }
+            let Some(n) = self.world.players.iter().find(|p| p.id == id).map(|p| p.name.clone()) else { continue };
+            let rolle = crate::inhalt::t(if vize { "hierarchie.rolle.vizekapitaen" } else { "hierarchie.rolle.kapitaen" });
+            let von = self.co_name.clone();
+            self.msg(1, &von, &crate::tf!("ui.taktik.binde_frei_titel", rolle), &crate::tf!("ui.taktik.binde_frei", n, rolle), crate::game::Action::None);
+        }
         let h = crate::id("hierarchie");
         let (lo, hi) = sq.iter().fold((f32::MAX, f32::MIN), |a, &p| (a.0.min(self.world.players[p].ovr), a.1.max(self.world.players[p].ovr)));
         let spielzeit = |c: &Career, p: usize| -> f32 {
@@ -389,6 +399,10 @@ impl Career {
         if let Some(k) = self.std.kapitaen.and_then(|id| self.pid(id)) {
             for &p in &sq { if self.world.players[p].ps.rolle == 0 && p != k { self.world.players[p].ps.rolle = 1; } }
             self.world.players[k].ps.rolle = 0;
+        }
+        if let Some(v) = self.std.vize.and_then(|id| self.pid(id)).filter(|&v| self.world.players[v].ps.rolle != 0) {
+            for &p in &sq { if self.world.players[p].ps.rolle == 1 && p != v { self.world.players[p].ps.rolle = 2; } }
+            self.world.players[v].ps.rolle = 1;
         }
         self.mentoren();
     }
@@ -1371,6 +1385,35 @@ mod tests {
         assert!(arten.len() <= 365 / ruhe + 1, "{} incidents in a year", arten.len());
         assert!(arten.len() >= 3, "slackers still cause incidents");
         assert!(arten.windows(2).all(|w| w[0] != w[1]), "same kind twice in a row: {arten:?}");
+    }
+
+    /// Community wish (RLP): a captain and vice fixed by the coach stay; vice covers, a departure ends the choice.
+    #[test]
+    fn fester_kapitaen_und_vize() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.psyche_an();
+        c.auto_lineup();
+        let (k, v) = (c.xi[3], c.xi[5]);
+        c.std.kapitaen = Some(c.world.players[k].id);
+        c.std.vize = Some(c.world.players[v].id);
+        c.hierarchie();
+        assert_eq!((c.world.players[k].ps.rolle, c.world.players[v].ps.rolle), (0, 1), "the choice survives the weekly hierarchy");
+        assert_eq!(c.schuetze(3), Some(k));
+        c.xi.retain(|&p| p != k);
+        assert_eq!(c.schuetze(3), Some(v), "captain out of the eleven: the vice wears the armband");
+        c.xi.retain(|&p| p != v);
+        let auto = c.schuetze(3).unwrap();
+        assert!(c.xi.contains(&auto) && auto != k && auto != v, "neither plays: the automatic choice from the eleven");
+        c.world.clubs[c.own].squad.retain(|&p| p != k);
+        c.world.players[k].team = -1;
+        let n = c.inbox.len();
+        c.hierarchie();
+        assert_eq!(c.std.kapitaen, None, "a departed captain is no longer chosen");
+        assert_eq!(c.std.vize, Some(c.world.players[v].id), "the vice does not move up by itself");
+        assert_eq!(c.inbox.len(), n + 1, "the manager hears about it");
+        // an old save without the vice field loads
+        let s: crate::taktik::Standards = serde_json::from_str(r#"{"kapitaen": 7}"#).unwrap();
+        assert_eq!((s.kapitaen, s.vize), (Some(7), None));
     }
 
     #[test]

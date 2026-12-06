@@ -80,7 +80,7 @@ fn post(c: &Career) -> Value {
 fn kader(c: &Career) -> Value {
     let liste: Vec<Value> = c.squad().into_iter().map(|p| {
         let pl = &c.world.players[p];
-        json!({"p": p, "fid": pl.id, "nr": pl.no, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "staerke": pl.ovr.round(), "potenzial": pl.pot.round(), "fitness": pl.fit.round(), "moral": pl.morale.round(),
+        json!({"p": p, "fid": pl.id, "nr": pl.no, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "staerke": crate::wertung::anzeige(pl).round(), "potenzial": pl.pot.round(), "fitness": pl.fit.round(), "moral": pl.morale.round(),
             "form": pl.form, "verletzt": pl.inj, "gesperrt": c.world.gesperrt(p), "sperre": c.sperr_hinweis(p), "elf": c.xi.contains(&p), "wert": money(pl.value), "vertrag": crate::date::START_YEAR as u32 + pl.contract_end + 1,
             "tore": pl.goals, "spiele": pl.apps, "note": if pl.rn > 0 { (pl.avg_rating() * 10.0).round() / 10.0 } else { 0.0 }})
     }).collect();
@@ -89,8 +89,8 @@ fn kader(c: &Career) -> Value {
 
 fn taktik(c: &Career) -> Value {
     let slots = crate::world::formation_slots(c.formation);
-    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": pl.ovr.round(), "fitness": pl.fit.round()}) }).collect();
-    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": pl.ovr.round(), "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
+    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::anzeige(pl).round(), "fitness": pl.fit.round()}) }).collect();
+    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::anzeige(pl).round(), "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
     json!({"formation": c.formation, "formationen": FORMATIONS, "elf": elf, "bank": bank})
 }
 
@@ -106,7 +106,7 @@ fn tabelle(c: &Career) -> Value {
 fn markt(c: &Career) -> Value {
     let zeile = |p: usize| {
         let pl = &c.world.players[p];
-        let (lo, hi) = c.ovr_range(p);
+        let (lo, hi) = c.anzeige_range(p);
         let urteil = if c.know_of(p) >= crate::regeln::f("scouting", "wissen.bericht_ab") / 100.0 { t(&format!("ui.sb.urteil.{}", c.scout_urteil(p).urteil)) } else { "" };
         json!({"p": p, "fid": pl.id, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "verein": if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.wort.vereinslos").to_string() },
             "staerke": if hi - lo <= 1.0 { format!("{:.0}", (lo + hi) / 2.0) } else { format!("{lo:.0}–{hi:.0}") }, "preis": if pl.team >= 0 { money(c.ask_price(p)) } else { t("iq.wechsel.frei").to_string() }, "urteil": urteil, "gemerkt": c.merkliste.contains(&p)})
@@ -120,7 +120,7 @@ fn markt(c: &Career) -> Value {
 fn scouting(c: &Career) -> Value {
     let auftraege: Vec<Value> = c.auftraege.iter().rev().take(8).map(|x| {
         let titel = format!("{} · {}", t(&format!("ui.auftrag.art.{}", crate::auftraege::ARTEN[x.art as usize])), if x.gruppe.is_empty() { x.spieler.map(|p| c.world.players[p].name.clone()).unwrap_or_default() } else { t(&format!("ui.auftrag.gruppe.{}", x.gruppe)).to_string() });
-        let vorschlaege: Vec<Value> = x.vorschlaege.iter().map(|&(p, _)| { let pl = &c.world.players[p]; let (lo, hi) = c.ovr_range(p);
+        let vorschlaege: Vec<Value> = x.vorschlaege.iter().map(|&(p, _)| { let pl = &c.world.players[p]; let (lo, hi) = c.anzeige_range(p);
             json!({"p": p, "fid": pl.id, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "verein": if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { String::new() }, "staerke": format!("{lo:.0}–{hi:.0}"), "preis": money(c.ask_price(p)), "urteil": t(&format!("ui.sb.urteil.{}", c.scout_urteil(p).urteil)), "gemerkt": c.merkliste.contains(&p)}) }).collect();
         json!({"titel": titel, "scout": x.scout, "fertig": x.fertig, "tage": x.ende.saturating_sub(c.abs()), "vorschlaege": vorschlaege})
     }).collect();

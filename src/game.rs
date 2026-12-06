@@ -293,18 +293,19 @@ pub fn tone_effect(t: u8) -> (f32, f32, f32, f32) {
 
 /// The switchable features (Einstellungen › Features): id and text key; off means no messages, popups or effects.
 fn tempo_standard() -> u8 { 1 }
-pub const FEATURES: [&str; 33] = ["live_mitlesen", "sandbox", "privat", "sponsoren", "medien", "feiern", "skilltree", "gespraeche", "manager", "gegnertaktik", "gedaechtnis", "parallel", "tormeldungen", "gleichstand", "berater", "kaufoption", "wechselwunsch", "touren", "nachwuchs", "leihen", "ffp", "gehaltsgrenzen", "tv_platz", "vorstandsziele", "fanerwartung", "entlassung", "tv", "herausragend", "zuschauer", "tv_angriff", "tv_torkarte", "tv_serien", "spieltitel"]; // roh
+pub const FEATURES: [&str; 34] = ["live_mitlesen", "sandbox", "privat", "sponsoren", "medien", "feiern", "skilltree", "gespraeche", "manager", "gegnertaktik", "gedaechtnis", "parallel", "tormeldungen", "gleichstand", "berater", "kaufoption", "wechselwunsch", "touren", "nachwuchs", "leihen", "ffp", "gehaltsgrenzen", "tv_platz", "vorstandsziele", "fanerwartung", "entlassung", "tv", "herausragend", "zuschauer", "tv_angriff", "tv_torkarte", "tv_serien", "spieltitel", "spielervergleich"]; // roh
 /// The same features in collapsible groups with one master switch each (Einstellungen › Features); every id in exactly one group.
 pub const FEATURE_GRUPPEN: [(&str, &[&str]); 6] = [ // roh
     ("spiele", &["live_mitlesen", "tv", "tv_torkarte", "tv_angriff", "tv_serien", "zuschauer", "parallel", "tormeldungen", "gegnertaktik", "gleichstand", "touren", "sandbox", "spieltitel"]), // roh
-    ("kader", &["gespraeche", "wechselwunsch", "nachwuchs", "herausragend"]), // roh
+    ("kader", &["gespraeche", "wechselwunsch", "nachwuchs", "herausragend", "spielervergleich"]), // roh
     ("transfers", &["berater", "kaufoption", "leihen"]), // roh
     ("geld", &["ffp", "gehaltsgrenzen", "tv_platz", "sponsoren"]), // roh
     ("verein", &["vorstandsziele", "fanerwartung", "entlassung", "manager", "skilltree", "gedaechtnis"]), // roh
     ("extras", &["privat", "medien", "feiern"]), // roh
 ];
-/// Features that start switched off (Fabian 3.12.: sandbox; 04.12.: spieltitel, a test); `aus` holds "+id" once one is switched on.
-pub const OPT_IN: [&str; 2] = ["sandbox", "spieltitel"]; // roh
+/// Features that start switched off (Fabian 3.12.: sandbox; 04.12.: spieltitel, a test; spielervergleich, display only);
+/// `aus` holds "+id" once one is switched on.
+pub const OPT_IN: [&str; 3] = ["sandbox", "spieltitel", "spielervergleich"]; // roh
 impl Career {
     pub fn feature(&self, f: &str) -> bool {
         if OPT_IN.contains(&f) { return self.aus.iter().any(|a| a.strip_prefix('+') == Some(f)); }
@@ -1391,7 +1392,7 @@ impl Career {
         self.last_result = Some(res);
         let q = self.press_question(true);
         self.press = Some(q);
-        if self.co_press { self.answer_press(Some(0)); }
+        if self.co_press { self.presse_assistent(); }
     }
 
     pub fn book(&mut self, what: &str, v: f64) {
@@ -1448,6 +1449,8 @@ impl Career {
         if self.fired { return Err(crate::inhalt::t("ui.game.du_bist_ohne_verein_nimm").into()); }
         if self.today_match().is_some() { return Err(crate::inhalt::t("ui.game.heute_ist_spieltag_erst_das").into()); }
         // sandbox picks not played today are simulated below like every other match
+        // a conference left half answered by the assistant before the fix 06.12.
+        if self.co_press { self.presse_assistent(); }
         let heute = self.abs();
         self.sandbox.retain(|x| x.3 > heute);
         self.sandbox_aktiv = None;
@@ -1585,7 +1588,7 @@ impl Career {
         self.wg_ligatag();
         self.spielplan_melden();
         if let Some(dl) = self.ultimatum { if self.abs() >= dl { self.ultimatum_end(); } }
-        if let Some(f) = self.next_match() { if f.day == day + 1 { self.gegnerbericht_senden(); self.mind_games_frage(); let q = self.press_question(false); self.press = Some(q); if self.co_press { self.answer_press(Some(0)); } } }
+        if let Some(f) = self.next_match() { if f.day == day + 1 { self.gegnerbericht_senden(); self.mind_games_frage(); let q = self.press_question(false); self.press = Some(q); if self.co_press { self.presse_assistent(); } } }
         self.world.day += 1;
         if self.world.day >= date::SEASON_DAYS { self.season_end(); }
         self.meilensteine_pruefen();
@@ -1826,6 +1829,9 @@ impl Career {
         let season = self.world.season;
         let pl = &mut self.world.players[p];
         pl.youth = 0;
+        // an academy talent has no playing style yet: he gets the one of his position he fills best (Fabian 04.12.),
+        // it reaches the game with the next database write like any other style
+        if pl.style == 0 { pl.style = crate::wertung::empfohlen(pl); }
         pl.contract_end = season + 2;
         pl.wage = fair_wage(pl, lv);
         let n = pl.name.clone();
@@ -2833,6 +2839,7 @@ impl Career {
                 self.msg(5, "Präsidium", crate::inhalt::t("ui.game.saisonbilanz"), &crate::tf!("ui.game.platz_ziel_erreicht_das_praesidium", rank), Action::None); // roh
             }
         }
+        self.ent_saisonrueckblick();
         for z in self.ehrungen_saison() { self.history.push(format!("{} {z}", date::season_label(self.world.season))); }
         self.leihen_ende();
         self.massstab_saison();
@@ -2873,8 +2880,10 @@ impl Career {
                 continue;
             }
             let club = if self.world.players[i].team >= 0 { self.world.clubs[self.world.players[i].team as usize].name.clone() } else { String::new() };
+            let cm = crate::wertung::wert(&self.world, i);
             let p = &mut self.world.players[i];
             if p.apps > 0 && !club.is_empty() { let st = (self.world.season, club, p.apps, p.goals, p.avg_rating()); p.profil.laufbahn.push(st); }
+            p.profil.staerke_merken(self.world.season, p.ovr, cm);
             // dynamic potential (Fabian 25.11., like FC's): a young player's season on the pitch moves his ceiling a
             // little, every club; never below what he is (entwicklung_pesm.toml [potenzial])
             {
@@ -4076,6 +4085,28 @@ mod t {
         c.world.day = WINDOWS[1].0;
         c.geplante_wechsel();
         assert_eq!(c.world.players[p].team, c.own as i32, "moved when the window opens");
+    }
+    #[test]
+    fn saisonwechsel_schreibt_staerke() {
+        let mut c = Career::new(crate::world::testwelt(5), 0, "Test");
+        // the built-in world has no abilities: give the squad some, so the weekly development runs
+        for p in c.squad() { let pl = &mut c.world.players[p]; pl.attrs = vec![pl.ovr.clamp(45.0, 90.0).round(); 25]; pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos)).clamp(30.0, 99.0); }
+        for _ in 0..22 { if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.ultimatum = None; c.end_day().unwrap(); }
+        let fremd = (0..c.world.players.len()).find(|&p| c.world.players[p].team > 0 && c.world.players[p].team != c.own as i32 && c.world.players[p].youth == 0).unwrap();
+        let ovr = c.world.players[fremd].ovr;
+        c.inbox.clear();
+        c.world.day = date::SEASON_DAYS - 1;
+        c.season_end();
+        let st = &c.world.players[fremd].profil.staerke;
+        assert!(st.len() == 1 && st[0].0 == 0 && (st[0].1 as f32 - ovr).abs() <= 1.0, "Stärke am Saisonende auch für fremde Spieler: {st:?} bei {ovr}");
+        assert!(c.squad().iter().all(|&p| c.world.players[p].profil.staerke.len() == 1), "jeder eigene Spieler");
+        assert_eq!(c.inbox.iter().filter(|m| m.title == crate::inhalt::t("ui.wv.rb.titel")).count(), 1, "Saisonrückblick der Entwicklung");
+        let rb = c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.wv.rb.titel")).unwrap();
+        assert!(rb.body.lines().last().is_some_and(|z| z.starts_with(crate::inhalt::t("ui.wv.rb.zahlen").split(':').next().unwrap())), "Sprünge und dauerhafte +1 am Ende: {}", rb.body);
+        let mut pr = crate::world::Profil::default();
+        for s in 0..30 { pr.staerke_merken(s, 70.0 + s as f32 * 0.4, 71.0); }
+        assert_eq!(pr.staerke.len(), 25);
+        assert_eq!(pr.staerke[0], (5, 72, 71));
     }
     #[test]
     fn two_seasons() {

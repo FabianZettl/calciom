@@ -25,7 +25,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let nm = ui.fit(&pl.name, 17.0, 160.0);
         ui.text_semi(&nm, r.x + 76.0, r.y + 24.0, 17.0, Theme::text());
         ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), r.x + 240.0, r.y + 24.0, 16.0, Theme::text2());
-        ui.pill(r.x + 310.0, r.y + 18.0, pl.ovr, 34.0);
+        ui.pill(r.x + 310.0, r.y + 18.0, crate::wertung::anzeige(&pl), 34.0);
         let (pa, pb) = c.pot_range(p);
         ui.text(&crate::tf!("ui.pages.pot", pa, pb), r.x + 336.0, r.y + 24.0, 15.0, Theme::gold());
         entwicklung_pfeil_mit(ui, r.x + 422.0, r.y + 18.0, c.ent_erwartung(p), false);
@@ -122,7 +122,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let gaeste: Vec<usize> = jung.iter().copied().filter(|&p| c.world.players[p].ps.gast).collect();
     ui.text_semi(&crate::tf!("ui.jugend.gaeste", gaeste.len(), crate::regeln::f("jugendakademie", "hochziehen.gast_hoechstens")), r.x + 16.0, r.y + 30.0, 16.0, Theme::text());
     let mut y = r.y + 58.0;
-    for &p in &gaeste { let pl = &c.world.players[p]; ui.pos_tag(r.x + 16.0, y - 5.0, pos_de(&pl.pos)); ui.text(&format!("{} · {:.0}", pl.name, pl.ovr), r.x + 60.0, y, 15.0, Theme::text2()); y += 24.0; }
+    for &p in &gaeste { let pl = &c.world.players[p]; ui.pos_tag(r.x + 16.0, y - 5.0, pos_de(&pl.pos)); ui.text(&format!("{} · {:.0}", pl.name, crate::wertung::anzeige(pl)), r.x + 60.0, y, 15.0, Theme::text2()); y += 24.0; }
     y += 14.0;
     ui.text_semi(crate::inhalt::t("ui.jugend.talente"), r.x + 16.0, y, 16.0, Theme::text());
     y += 12.0;
@@ -135,7 +135,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.pos_tag(rr.x + 6.0, rr.y + 16.0, pos_de(&pl.pos));
         ui.text_semi(&ui.fit(&pl.name, 15.0, 200.0), rr.x + 50.0, rr.y + 21.0, 15.0, Theme::text());
         ui.text(&format!("{} · {}", pl.age, if pl.youth == 17 { crate::inhalt::t("ui.wort.gross_u17") } else { crate::inhalt::t("ui.wort.gross_u19") }), rr.x + 260.0, rr.y + 21.0, 14.0, Theme::text2());
-        ui.pill(rr.x + 360.0, rr.y + 15.0, pl.ovr, 34.0);
+        ui.pill(rr.x + 360.0, rr.y + 15.0, crate::wertung::anzeige(&pl), 34.0);
         let (pa, pb) = c.pot_range(p);
         let st = (((pa + pb) / 2.0 - 50.0) / 9.0).round().clamp(1.0, 5.0) as usize;
         for s in 0..5 { draw_poly(rr.x + 400.0 + s as f32 * 16.0, rr.y + 16.0, 5, 6.0, -90.0, if s < st { Theme::gold() } else { Theme::ueberlagerung() }); }

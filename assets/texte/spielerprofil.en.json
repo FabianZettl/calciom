@@ -37,6 +37,13 @@
  "spp.gruppe.mentalitaet": "Mentality",
  "spp.gruppe.abwehr": "Defence",
  "spp.gruppe.torwart": "Goalkeeping",
+ "spp.gruppe.tw_gespuer": "GK Awareness",
+ "spp.gruppe.tw_fangen": "Catching",
+ "spp.gruppe.tw_klaeren": "Clearing",
+ "spp.gruppe.tw_reflexe": "Reflexes",
+ "spp.gruppe.tw_reichweite": "Reach",
+ "spp.gruppe.tw_aufbau": "Distribution",
+ "spp.gruppe.tw_athletik": "Athleticism",
  "spp.spielform": "Match form",
  "spp.letzte5": "last 5 games",
  "spp.keine_spiele": "No appearances yet this season.",
@@ -98,8 +105,7 @@
   "Personality",
   "Performance",
   "Career",
-  "Development"
-,
+  "Development",
   "Statistics",
   "Skill Tree"
  ],

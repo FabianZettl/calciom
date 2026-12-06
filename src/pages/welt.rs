@@ -256,7 +256,7 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(rechts.x + 50.0, y + 12.0, pos_de(&pl.pos));
             ui.text(&ui.fit(&pl.name, 14.0, rechts.w - 214.0), rechts.x + 94.0, y + 17.0, 14.0, Theme::text());
             ui.text_right(&crate::tf!("as.ent.talent", pl.age, money(pl.value)), rechts.x + rechts.w - 40.0, y + 17.0, 13.0, Theme::text2());
-            ui.pill(rechts.x + rechts.w - 16.0, y + 12.0, pl.ovr, 30.0);
+            ui.pill(rechts.x + rechts.w - 16.0, y + 12.0, crate::wertung::anzeige(pl), 30.0);
             if ui.hit(rr) { v.modal = Modal::Player(p); }
             y += 25.0;
         }

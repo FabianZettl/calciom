@@ -37,6 +37,13 @@
  "spp.gruppe.mentalitaet": "Mentalität",
  "spp.gruppe.abwehr": "Abwehr",
  "spp.gruppe.torwart": "Torwart",
+ "spp.gruppe.tw_gespuer": "Torwartgespür",
+ "spp.gruppe.tw_fangen": "Fangen",
+ "spp.gruppe.tw_klaeren": "Klären",
+ "spp.gruppe.tw_reflexe": "Reflexe",
+ "spp.gruppe.tw_reichweite": "Reichweite",
+ "spp.gruppe.tw_aufbau": "Spielaufbau",
+ "spp.gruppe.tw_athletik": "Athletik",
  "spp.spielform": "Spielform",
  "spp.letzte5": "letzte 5 Spiele",
  "spp.keine_spiele": "In dieser Saison noch ohne Einsatz.",
@@ -98,8 +105,7 @@
   "Persönlichkeit",
   "Leistung",
   "Karriere",
-  "Entwicklung"
-,
+  "Entwicklung",
   "Statistik",
   "Skill Tree"
  ],

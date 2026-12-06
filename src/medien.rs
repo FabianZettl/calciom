@@ -298,6 +298,11 @@ impl Career {
         erste.rest = fragen;
         erste
     }
+    /// The assistant takes the whole conference (Fabian 06.12.: he answered only the first question, the rest stayed
+    /// open and "press conference pending" never went away); he never gives a public promise.
+    pub fn presse_assistent(&mut self) {
+        while let Some(pq) = &self.press { let i = pq.answers.iter().position(|a| a.1 < 10).unwrap_or(0); self.answer_press(Some(i)); }
+    }
     /// Answer the current question (None = not attended); after the last one the effects are booked, at most ±6 per target.
     pub fn answer_press(&mut self, choice: Option<usize>) {
         let Some(mut pq) = self.press.take() else { return };
@@ -660,6 +665,27 @@ mod tests {
         assert_ne!(a, b);
     }
     use super::*;
+    #[test]
+    fn medium_wechselt_je_aufruf() {
+        // why the blog stores an outlet once (presse.rs webblog): asked again, the shuffle bag names another one
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        let own = c.club().name.clone();
+        let h = format!("{own} gewinnt");
+        let v: std::collections::HashSet<String> = (0..4).map(|_| c.medium_fuer(&h, "")).collect();
+        assert!(v.len() > 1, "the same article gets different outlets: never pick it per frame");
+    }
+    #[test]
+    fn assistent_beantwortet_die_ganze_konferenz() {
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        let mut pq = c.press_question(false);
+        let zweite = c.press_question(true);
+        pq.rest = vec![zweite.clone(), zweite];
+        c.press = Some(pq);
+        c.presse_assistent();
+        assert!(c.press.is_none(), "no question of the conference stays open");
+    }
     #[test]
     fn pressekonferenz_vier_fragen_und_deckel() {
         let w = crate::world::testwelt(7);

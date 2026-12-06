@@ -271,7 +271,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(r.x + 40.0, y + 9.0, pos_de(&pl.pos));
             ui.text(&ui.fit(&format!("{} · {} {}", pl.name, pl.age, club), 14.0, r.w * 0.5 - 44.0), r.x + 84.0, y + 14.0, 14.0, Theme::text());
             ui.text(t(&format!("ui.sb.urteil.{}", b.urteil)), r.x + r.w * 0.56, y + 14.0, 13.0, urteil_farbe(b.urteil));
-            let (lo, hi) = c.ovr_range(p);
+            let (lo, hi) = c.anzeige_range(p);
             ui.text_right(&format!("{lo:.0}–{hi:.0} · {}", money(c.ask_price(p))), r.x + r.w - 20.0, y + 14.0, 13.0, Theme::text2());
             if ui.hit(rr) { klick = Some(p); }
             y += 26.0;
@@ -343,8 +343,22 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.paragraph(&crate::tf!("ui.pages.ein_scout_lernt_je_tag", c.scouts_max()), r.x + 14.0, r.y + 56.0, 16.0, r.w - 28.0, Theme::text2());
         }
     } else {
-        let reps: Vec<usize> = (0..c.inbox.len()).filter(|&i| c.inbox[i].cat == 6).collect();
-        let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
+        let mut reps: Vec<usize> = (0..c.inbox.len()).filter(|&i| c.inbox[i].cat == 6).collect();
+        // player comparison by CalcioM (feature): the reports sorted and filtered by the chosen value of their player
+        let vg = vg_an(c);
+        let felder = if vg { vg_felder(v, x0() + 4.0, seite_oben()) } else { vec![] };
+        if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { vg_setzen(v, f, i, 97, 0); }
+        let vg_aktiv = vg_aktiv(v, c);
+        let spieler = |c: &Career, i: usize| if let Action::Report { pid } = c.inbox[i].action { Some(pid) } else { None };
+        if vg_aktiv {
+            let mut ps: Vec<usize> = reps.iter().filter_map(|&i| spieler(c, i)).collect();
+            vg_filtern(v, c, &mut ps);
+            reps.retain(|&i| spieler(c, i).is_some_and(|p| ps.contains(&p)));
+            reps.sort_by(|a, b| { let k = |i: usize| crate::wertung::sortwert(spieler(c, i).and_then(|p| vg_wert(v, c, p))); k(*b).total_cmp(&k(*a)) });
+        }
+        let oben = seite_oben() + if vg { 46.0 } else { 0.0 };
+        if vg { vg_minimum(ui, v, c, x0() + 4.0, seite_oben(), x0() + cbreite()); }
+        let area = Rect::new(x0() + 4.0, oben, cbreite(), hoehe() - oben - 16.0);
         ui.card(area);
         if reps.is_empty() { ui.text(crate::inhalt::t("ui.pages.noch_keine_berichte_die_scouts"), area.x + 20.0, area.y + 40.0, 18.0, Theme::text2()); }
         let vis = ((area.h - 10.0) / 70.0) as usize;
@@ -354,9 +368,12 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let r = Rect::new(area.x + 8.0, area.y + 8.0 + k as f32 * 70.0, area.w - 16.0, 64.0);
             rrect(r.x, r.y, r.w, r.h, 6.0, if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
             ui.text_semi(&m.title, r.x + 14.0, r.y + 24.0, 18.0, if m.title.starts_with("Geheimtipp") { Theme::gold() } else { Theme::text() }); // roh
-            let t = ui.fit(&m.body, 15.0, r.w - 28.0);
+            let rechts = if vg_aktiv { 150.0 } else { 0.0 };
+            let t = ui.fit(&m.body, 15.0, r.w - 28.0 - rechts);
             ui.text(&t, r.x + 14.0, r.y + 48.0, 15.0, Theme::text2());
+            if let (true, Some(p)) = (vg_aktiv, spieler(c, i)) { vg_zelle(ui, v, c, p, r.x + r.w - 130.0, r.y + 32.0, 100.0); }
             if ui.hit(r) { if let Action::Report { pid } = m.action { v.modal = Modal::Player(pid); c.inbox[i].read = true; } }
         }
+        auswahl_zeichnen(ui, v, &felder);
     }
 }

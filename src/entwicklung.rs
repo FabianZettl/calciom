@@ -86,10 +86,69 @@ pub struct Ent {
     /// Leaps and standstills, loans (nachwuchs.rs).
     #[serde(default)]
     pub nw: crate::nachwuchs::Nw,
+    /// Rating moved outside the weekly step since the last week: permanent steps of a confirmed run, injury after-effects.
+    #[serde(default)]
+    pub dauer_woche: f32,
+    #[serde(default)]
+    pub folge_woche: f32,
 }
 /// One week of the history: the change per group (mean points per ability), its reasons and the phase.
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
-pub struct Woche { pub tag: u32, pub gruppen: [f32; 5], pub gruende: Vec<String>, pub phase: u8 }
+pub struct Woche {
+    pub tag: u32,
+    pub gruppen: [f32; 5],
+    pub gruende: Vec<String>,
+    pub phase: u8,
+    /// Base strength after the week and the form bonus on top of it (0: kept before this was saved).
+    #[serde(default)]
+    pub ovr: f32,
+    #[serde(default)]
+    pub zuschlag: f32,
+    /// The same base strength by the CalcioM formula (display setting; 0: not kept).
+    #[serde(default)]
+    pub ovr_cm: f32,
+    /// Why the strength moved since the last week, in rating points (cause, points); they add up to the change.
+    #[serde(default)]
+    pub anteile: Vec<(String, f32)>,
+}
+
+/// Why a week's points came, in rating points (the position's weights): the base of age and talent, each factor of
+/// `faktoren` (split by its share of the product, ln f), the mentor and the form phase. They add up to the week's points.
+pub fn anteile_woche(l: &Lage, phase: u8, werte: &[f32], punkte: &[f32; 25], mentor: &[(usize, f32)]) -> Vec<(String, f32)> {
+    let w = crate::pesdb::wvec(l.pos as u8);
+    let ovr = |pt: &[f32; 25]| pt.iter().zip(w).map(|(a, b)| a * b).sum::<f32>();
+    let b = if (1..=3).contains(&phase) { basisphase(l) } else { phase };
+    let n0 = Neu { phase: b, dauer: 0, staerke: 1.0, tiefe: 0.0, gruende: vec![], neu: false, sperre_wochen: 0, verbraucht: false };
+    let mut neutral = Lage::neutral(l.alter, l.pos, l.pot, l.gw);
+    (neutral.rate, neutral.abbau, neutral.heute, neutral.seed) = (l.rate, l.abbau, l.heute, l.seed.clone());
+    let p0 = ovr(&wochenpunkte(&neutral, &n0, werte, &mut [0.0; 25], &mut [0.0; 25]));
+    let p1 = ovr(&wochenpunkte(l, &n0, werte, &mut [0.0; 25], &mut [0.0; 25]));
+    let m: f32 = mentor.iter().map(|(i, d)| d * w[*i]).sum();
+    let mut v = vec![(crate::id("alter").to_string(), p0)];
+    let fk: Vec<(&str, f32)> = faktoren(l, b).into_iter().filter(|x| x.0 != PHASEN[b as usize] && x.1 > 0.0).collect();
+    let s: f32 = fk.iter().map(|x| x.1.ln()).sum();
+    // shortcut: factors that cancel out (Σ ln f ≈ 0) leave their small rest with the base
+    if s.abs() >= 0.02 { for (k, x) in fk { v.push((k.into(), (p1 - p0) * x.ln() / s)); } } else { v[0].1 += p1 - p0; }
+    v.push((crate::id("mentor").into(), m));
+    v.push((crate::id("phase").into(), ovr(punkte) - m - p1));
+    v
+}
+/// One decimal in the language's style (decimal comma in German).
+fn komma(x: f32) -> String { let s = format!("{x:.1}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::De { s.replace('.', ",") } else { s } }
+/// The name of a cause of the season's account (labels `ui.wv.k.*`).
+pub fn anteil_name(k: &str) -> &'static str { crate::inhalt::t(&format!("ui.wv.k.{k}")) }
+/// Adds a cause to a list of shares (one entry per cause).
+pub fn anteil_dazu(v: &mut Vec<(String, f32)>, k: &str, x: f32) {
+    match v.iter_mut().find(|a| a.0 == k) { Some(a) => a.1 += x, None => v.push((k.into(), x)) }
+}
+/// The shares of the weeks from `von` to before `bis` (abs days) summed per cause, biggest first; their sum is the change.
+pub fn bilanz(e: &Ent, von: u32, bis: u32) -> Vec<(String, f32)> {
+    let mut v = vec![];
+    for w in e.verlauf.iter().filter(|w| w.tag >= von && w.tag < bis) { for (k, x) in &w.anteile { anteil_dazu(&mut v, k, *x); } }
+    v.retain(|x| x.1.abs() >= 0.05);
+    v.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+    v
+}
 
 /// Everything the week of one player depends on (phasen.py `e`).
 #[derive(Clone, Debug)]
@@ -619,6 +678,8 @@ impl Career {
                 pl.ent.moral_vorher = pl.morale;
             }
             let l = self.ent_lage(p);
+            let werte_vorher = self.world.players[p].attrs.clone();
+            let mentor = mentor_vorbild(&l, &werte_vorher);
             let mut gruende: Vec<String> = faktoren(&l, self.world.players[p].ent.phase).into_iter().filter(|x| (x.1 - 1.0).abs() >= 0.04).map(|x| format!("{}{}", x.0, if x.1 > 1.0 { "+" } else { "-" })).collect();
             let pl = &mut self.world.players[p];
             let mut e = std::mem::take(&mut pl.ent);
@@ -644,7 +705,20 @@ impl Career {
             if !b.sprung.is_empty() { gruende.insert(0, crate::id("sprung+").into()); }
             if e.nw.kurve > 0 { gruende.insert(0, if e.nw.kurve == 1 { "schub+" } else { "stillstand-" }.into()); } // roh
             if l.alter >= 29 && gr.iter().sum::<f32>() < 0.0 { gruende.push(crate::id("alter-").into()); }
-            e.verlauf.push(Woche { tag: abs, gruppen: gr, gruende, phase: e.phase });
+            // the week in rating points by cause; with the steps outside the week (a confirmed run, an injury's after-effect)
+            // and a rest (fractions not booked yet, other moves) the shares add up to the change since the last week
+            let (dauer, folge) = (std::mem::take(&mut e.dauer_woche), std::mem::take(&mut e.folge_woche));
+            if dauer != 0.0 { gruende.push(if dauer > 0.0 { "dauer+" } else { "dauer-" }.into()); } // roh
+            let wv = crate::pesdb::wvec(pos);
+            let mut anteile = anteile_woche(&l, e.phase, &werte_vorher, &b.punkte, &mentor);
+            for (k, x) in [(crate::id("sprung"), b.sprung.iter().map(|(i, d)| *d as f32 * wv[*i]).sum::<f32>()), (crate::id("dauer"), dauer), (crate::id("verletzung"), folge)] { anteil_dazu(&mut anteile, k, x); }
+            let vorher = e.verlauf.last().map(|w| w.ovr).filter(|x| *x > 0.0).unwrap_or(ovr_vorher - dauer - folge);
+            anteile.retain(|x| x.1.abs() >= 0.001);
+            let rest = pl.ovr - vorher - anteile.iter().map(|x| x.1).sum::<f32>();
+            anteil_dazu(&mut anteile, crate::id("offen"), rest);
+            let zuschlag = crate::world::form_zuschlag(pl);
+            let ovr_cm = crate::wertung::wert_spieler(pl);
+            e.verlauf.push(Woche { tag: abs, gruppen: gr, gruende, phase: e.phase, ovr: pl.ovr, zuschlag, ovr_cm, anteile });
             let behalten = kp("anzeige.verlauf_wochen") as usize;
             if e.verlauf.len() > behalten { let weg = e.verlauf.len() - behalten; e.verlauf.drain(..weg); }
             let name = pl.name.clone();
@@ -775,6 +849,64 @@ impl Career {
         self.msg(1, crate::inhalt::t("en3.absender"), crate::inhalt::t("ui.ent.monat.titel"), &body.join(crate::id("\n")), Action::None);
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), spieler);
     }
+    /// Strength at the start of this season: what the last one ended with, else before the first week kept this season.
+    pub fn staerke_saisonstart(&self, p: usize) -> Option<f32> {
+        let pl = &self.world.players[p];
+        let s = self.world.season;
+        if let Some(x) = pl.profil.staerke.iter().rev().find(|x| x.0 + 1 == s) { return Some(x.1 as f32); }
+        let von = crate::game::abs_day(s, 0);
+        pl.ent.verlauf.iter().find(|w| w.tag >= von && w.ovr > 0.0).map(|w| w.ovr - w.anteile.iter().map(|a| a.1).sum::<f32>())
+    }
+    /// The start of this season as SHOWN (settings: FL27 or the CalcioM formula).
+    pub fn anzeige_saisonstart(&self, p: usize) -> Option<f32> {
+        if !crate::wertung::an() { return self.staerke_saisonstart(p); }
+        let pl = &self.world.players[p];
+        let s = self.world.season;
+        if let Some(x) = pl.profil.staerke.iter().rev().find(|x| x.0 + 1 == s && x.2 > 0) { return Some(x.2 as f32); }
+        let von = crate::game::abs_day(s, 0);
+        // the first week of the season, moved back by its own change (kept in FL27 points)
+        pl.ent.verlauf.iter().find(|w| w.tag >= von && w.ovr_cm > 0.0).map(|w| w.ovr_cm - w.anteile.iter().map(|a| a.1).sum::<f32>())
+    }
+    /// The squad list's trend: the shown strength of the last eight weeks and the change since the season's start.
+    pub fn trend(&self, p: usize) -> (Vec<f32>, Option<f32>) {
+        let pl = &self.world.players[p];
+        let cm = crate::wertung::an();
+        let mut v: Vec<f32> = pl.ent.verlauf.iter().rev().filter(|w| w.ovr > 0.0 && (!cm || w.ovr_cm > 0.0)).take(8).map(|w| if cm { w.ovr_cm } else { w.ovr }).collect();
+        v.reverse();
+        (v, self.anzeige_saisonstart(p).map(|s| crate::wertung::anzeige(pl).round() - s.round()))
+    }
+    /// At the season's end: the squad's risers and fallers with the main cause from the season's account, the squad
+    /// average at the start and now, leaps and runs made permanent.
+    pub fn ent_saisonrueckblick(&mut self) {
+        let (von, bis) = (crate::game::abs_day(self.world.season, 0), self.abs() + 1);
+        let sq: Vec<usize> = self.squad().into_iter().filter(|&p| self.world.players[p].youth == 0 && self.world.players[p].ent.an).collect();
+        let mut v: Vec<(usize, f32, f32)> = sq.iter().filter_map(|&p| self.anzeige_saisonstart(p).map(|s| (p, s.round(), crate::wertung::anzeige(&self.world.players[p]).round()))).collect();
+        if v.is_empty() { return; }
+        let n = v.len() as f32;
+        let (vorher, nachher) = (v.iter().map(|x| x.1).sum::<f32>() / n, v.iter().map(|x| x.2).sum::<f32>() / n);
+        v.sort_by(|a, b| (b.2 - b.1).total_cmp(&(a.2 - a.1)));
+        let zeile = |x: &(usize, f32, f32)| {
+            let pl = &self.world.players[x.0];
+            let d = x.2 - x.1;
+            let grund = bilanz(&pl.ent, von, bis).into_iter().find(|g| g.1 * d > 0.0 && g.0 != "offen").map(|g| anteil_name(&g.0)).unwrap_or_default(); // roh
+            crate::tf!("ui.wv.rb.zeile", &pl.name, x.1, x.2, format!("{d:+.0}").replace('-', "−"), grund)
+        };
+        let auf: Vec<String> = v.iter().filter(|x| x.2 - x.1 >= 1.0).take(3).map(zeile).collect();
+        let ab: Vec<String> = v.iter().rev().filter(|x| x.2 - x.1 <= -1.0).take(3).map(zeile).collect();
+        let wochen = |p: usize| self.world.players[p].ent.verlauf.iter().filter(|w| w.tag >= von && w.tag < bis).cloned().collect::<Vec<_>>();
+        let spruenge: usize = sq.iter().map(|&p| wochen(p).iter().filter(|w| w.gruende.iter().any(|g| g == "sprung+")).count()).sum();
+        let dauer: f32 = sq.iter().map(|&p| wochen(p).iter().flat_map(|w| w.anteile.iter().filter(|a| a.0 == "dauer" && a.1 > 0.0).map(|a| a.1).collect::<Vec<_>>()).sum::<f32>()).sum(); // roh
+        let einleitung = self.vkey("ui.wv.rb.intro", &self.world.season.to_string());
+        // one line for the start: a message card shows ten lines
+        let mut body = vec![format!("{} {}", crate::tf!(&einleitung, crate::date::season_label(self.world.season)), crate::tf!("ui.wv.rb.schnitt", komma(vorher), komma(nachher)))];
+        if !auf.is_empty() { body.push(crate::tf!("ui.wv.rb.auf", format!("\n{}", auf.join(crate::id("\n"))))); }
+        if !ab.is_empty() { body.push(crate::tf!("ui.wv.rb.ab", format!("\n{}", ab.join(crate::id("\n"))))); }
+        if auf.is_empty() && ab.is_empty() { body.push(crate::inhalt::t("ui.wv.rb.keiner").into()); }
+        body.push(crate::tf!("ui.wv.rb.zahlen", spruenge, dauer.round().max(0.0) as u32));
+        let spieler: Vec<(usize, f32)> = v.iter().filter(|x| x.2 > x.1).take(3).chain(v.iter().rev().filter(|x| x.2 < x.1).take(3)).map(|x| (x.0, x.2 - x.1)).collect();
+        self.msg(1, crate::inhalt::t("en3.absender"), crate::inhalt::t("ui.wv.rb.titel"), &body.join(crate::id("\n")), Action::None);
+        self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), spieler);
+    }
     /// Expected change of the overall per season from this week's model (training and academy arrows); nothing is changed.
     pub fn ent_erwartung(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
@@ -807,7 +939,9 @@ impl Career {
             let verlust = if tage as f32 >= v("schwer_ab_tage") { v("schwer_verlust") } else { v(crate::id("verlust")) };
             let pl = &mut self.world.players[p];
             pl.attrs[i] = (pl.attrs[i] - verlust).max(40.0);
+            let vorher = pl.ovr;
             pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos)).clamp(30.0, 99.0);
+            pl.ent.folge_woche += pl.ovr - vorher;
             let n = pl.name.clone();
             let fa = crate::inhalt::t(&format!("faehigkeit.{}", NAMEN[i]));
             self.msg(1, crate::inhalt::t("med.vg.absender"), &crate::tf!("ui.ent.folge_titel", n), &crate::tf!("ui.ent.folge_text", n, tage, fa, verlust), Action::None);
@@ -1112,6 +1246,52 @@ mod tests {
         assert!(titel("ui.ent.monat.titel") >= 1, "Monatsbericht");
         assert!((1..=8).contains(&titel("ui.tp.bericht.titel")), "ein Trainingsbericht je Woche, {}", titel("ui.tp.bericht.titel"));
         assert_eq!(titel("en3.betreff.sprung") + titel("en3.betreff.formtief") + titel("en3.betreff.genesung"), 0, "keine Einzelmeldungen mehr");
+    }
+    /// Strength history: every week keeps the base strength and the form bonus, and its shares add up to the change.
+    #[test]
+    fn woche_speichert_staerke_und_anteile() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        // the built-in world has no abilities: give the squad some, so the weekly development runs
+        for p in c.squad() { let pl = &mut c.world.players[p]; pl.attrs = vec![pl.ovr.clamp(45.0, 90.0).round(); 25]; pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos)).clamp(30.0, 99.0); }
+        for _ in 0..36 { if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.ultimatum = None; c.end_day().unwrap(); }
+        let mut gesehen = 0;
+        for p in c.squad() {
+            let pl = &c.world.players[p];
+            for k in 1..pl.ent.verlauf.len() {
+                let (a, b) = (&pl.ent.verlauf[k - 1], &pl.ent.verlauf[k]);
+                assert!(b.ovr >= 30.0 && b.zuschlag.is_finite(), "Stärke je Woche");
+                let summe: f32 = b.anteile.iter().map(|x| x.1).sum();
+                assert!((summe - (b.ovr - a.ovr)).abs() < 1e-3, "{}: Anteile {summe} gegen Änderung {}", pl.name, b.ovr - a.ovr);
+                gesehen += 1;
+            }
+            // the season's account: the bars (without the tiny ones) come to the season's change
+            let von = crate::game::abs_day(c.world.season, 0);
+            let wochen: Vec<&Woche> = pl.ent.verlauf.iter().filter(|w| w.tag >= von).collect();
+            if let (Some(erste), Some(letzte)) = (wochen.first(), wochen.last()) {
+                let start = erste.ovr - erste.anteile.iter().map(|x| x.1).sum::<f32>();
+                let b = bilanz(&pl.ent, von, c.abs() + 1);
+                assert!((b.iter().map(|x| x.1).sum::<f32>() - (letzte.ovr - start)).abs() <= 0.05 * 20.0, "Bilanz von {}", pl.name);
+                assert!(b.windows(2).all(|x| x[0].1.abs() >= x[1].1.abs()), "größter Grund zuerst");
+                assert_eq!(c.staerke_saisonstart(p).map(|x| (x * 100.0).round()), Some((start * 100.0).round()), "Saisonstart aus der ersten Woche");
+            }
+        }
+        assert!(gesehen > 20, "Wochen mit Verlauf: {gesehen}");
+    }
+    /// A save from before the strength history loads: the new fields are empty.
+    #[test]
+    fn alter_spielstand_ohne_wertungsverlauf() {
+        let w: Woche = serde_json::from_str(r#"{"tag":7,"gruppen":[0,0,0,0,0],"gruende":[],"phase":0}"#).unwrap();
+        assert!(w.ovr == 0.0 && w.anteile.is_empty());
+        let mut e = serde_json::to_value(Ent::default()).unwrap();
+        for k in ["dauer_woche", "folge_woche"] { e.as_object_mut().unwrap().remove(k); }
+        assert_eq!(serde_json::from_value::<Ent>(e).unwrap().dauer_woche, 0.0);
+        let mut pr = serde_json::to_value(crate::world::Profil::default()).unwrap();
+        pr.as_object_mut().unwrap().remove("staerke");
+        assert!(serde_json::from_value::<crate::world::Profil>(pr).unwrap().staerke.is_empty());
+        // and the account of a week without shares is empty, not a panic
+        let mut e = Ent::default();
+        e.verlauf.push(w);
+        assert!(bilanz(&e, 0, 100).is_empty());
     }
     #[test]
     fn merkmale_stabil_und_zwei_bis_vier() {

@@ -22,7 +22,7 @@ beziehung_neutral = 50            # ohne Beziehungswert (−100…100 wird auf 0
 [anzeige]
 # Erwartete Entwicklung als Pfeil (Gesamtwert je Saison): ab +2 steil hoch, ab +0,5 hoch, über −0,5 gleich, über −2 runter, sonst steil runter
 pfeil = [-2.0, -0.5, 0.5, 2.0]
-verlauf_wochen = 52               # so viele Wochen stehen im Verlauf je Spieler
+verlauf_wochen = 56               # so viele Wochen stehen im Verlauf je Spieler (eine ganze Saison für die Bilanz)
 gruende_wochen = 8                # so viele Wochen stehen mit Gründen im Profil
 spielzeit_viel = 1.2              # Einsatzfaktor, ab dem „viel Spielzeit“ als Grund steht
 spielzeit_wenig = 0.8

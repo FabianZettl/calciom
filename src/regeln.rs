@@ -54,6 +54,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("entwicklung2"), include_str!("../assets/regeln/entwicklung2.toml")),
     (crate::id("entwicklung3"), include_str!("../assets/regeln/entwicklung3.toml")),
     ("entwicklung_pesm", include_str!("../assets/regeln/entwicklung_pesm.toml")),
+    ("wertegruppen", include_str!("../assets/regeln/wertegruppen.toml")), // roh
     ("live_spiel", include_str!("../assets/regeln/live_spiel.toml")),
     (crate::id("posteingang"), include_str!("../assets/regeln/posteingang.toml")),
     (crate::id("drosselung"), include_str!("../assets/regeln/drosselung.toml")),

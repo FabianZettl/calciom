@@ -175,7 +175,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
         if let Some(&p) = m.spieler.first().filter(|&&p| p < c.world.players.len()) {
             let pl = &c.world.players[p];
             let mut v = vec![B::Transfer { pid: p, nach: m.vereine[1], wert: m.werte.first().copied().unwrap_or(0.0) as f64 }];
-            let (lo, hi) = c.ovr_range(p);
+            let (lo, hi) = c.anzeige_range(p);
             v.push(B::Reihe(vec![B::Zahl { titel: t("staerke"), wert: if hi - lo <= 1.0 { format!("{:.0}", (lo + hi) / 2.0) } else { format!("{lo:.0}–{hi:.0}") } }, B::Zahl { titel: t("alter"), wert: pl.age.to_string() },
                 B::Zahl { titel: t("position"), wert: pos_de(&pl.pos).to_string() }, B::Zahl { titel: t("marktwert"), wert: money(pl.value) }]));
             if pl.last.len() >= 2 { v.push(B::Diagramm { titel: t("letzte_noten"), werte: pl.last.iter().map(|n| n * 10.0).collect() }); }
@@ -192,7 +192,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
         let aus = art_von(m) == Art::Verletzung;
         let kacheln: Vec<(usize, String, Color, String)> = wer.iter().take(9).map(|&p| {
             let pl = &c.world.players[p];
-            if aus && pl.inj > 0 { (p, pl.inj.to_string(), Theme::problem(), crate::tf!("ui.post.tage", pl.inj)) } else { let (lo, hi) = c.ovr_range(p); (p, format!("{:.0}", (lo + hi) / 2.0), Theme::akzent(), pos_de(&pl.pos).to_string()) }
+            if aus && pl.inj > 0 { (p, pl.inj.to_string(), Theme::problem(), crate::tf!("ui.post.tage", pl.inj)) } else { let (lo, hi) = c.anzeige_range(p); (p, format!("{:.0}", (lo + hi) / 2.0), Theme::akzent(), pos_de(&pl.pos).to_string()) }
         }).collect();
         let mut v = if kacheln.is_empty() { vec![B::Gesicht { name: sprecher(c, &m.from) }] } else { vec![B::Kacheln(kacheln)] };
         v.push(B::Text(m.body.clone()));
@@ -203,7 +203,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
             let pl = &c.world.players[p];
             match m.karte.as_str() {
                 "ehrung" => (p, format!("{w:.1}"), Theme::gold(), crate::tf!("ui.post.karte_ehrung", pos_de(&pl.pos), pl.goals)),
-                _ => (p, format!("{:+.0}", w).replace('-', "−"), if w >= 0.0 { Theme::gut() } else { Theme::problem() }, crate::tf!("ui.post.karte_staerke", format!("{:.0}", pl.ovr), pos_de(&pl.pos))),
+                _ => (p, format!("{:+.0}", w).replace('-', "−"), if w >= 0.0 { Theme::gut() } else { Theme::problem() }, crate::tf!("ui.post.karte_staerke", format!("{:.0}", crate::wertung::anzeige(pl)), pos_de(&pl.pos))),
             }
         }).collect();
         let mut v = vec![];
@@ -218,7 +218,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
             let pl = &c.world.players[p];
             let sp = spieler_spanne(c, p);
             let bekannt = bekannte_werte(c, p);
-            let gr = gruppen();
+            let gr = achsen(pl.pos == crate::id("GK"));
             let (namen, werte): (Vec<String>, Vec<f32>) = gr.iter().map(|(id, idx, _)| {
                 let w: Vec<f32> = idx.iter().filter(|&&i| bekannt.get(i).copied().unwrap_or(false)).map(|&i| pl.attrs[i]).collect();
                 (tx(&format!("spp.gruppe.{id}")).to_string(), if w.is_empty() { 0.0 } else { w.iter().sum::<f32>() / w.len() as f32 })
@@ -553,7 +553,7 @@ fn farbe_von(f: u8) -> Color { match f { 1 => Theme::gut(), 2 => Theme::problem(
 /// Draws the blocks top down into `r`; when they do not all fit, the area scrolls block by block (wheel or bar).
 /// Something a name in a message text leads to (Fabian 23.11.: clubs and players clickable).
 #[derive(Clone, Copy, PartialEq)]
-pub enum Ziel { Spieler(usize), Verein(usize) }
+pub enum Ziel { Spieler(usize), Verein(usize), Spiel(usize, usize) }
 thread_local! {
     /// The names of the message being drawn with their targets, and the one clicked in this frame.
     static LINKS: std::cell::RefCell<Vec<(String, Ziel)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -672,7 +672,10 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             let w = r.w / 2.0 - 8.0;
             for (k, (h, a, hg, ag)) in v.iter().enumerate() {
                 let (x, y) = (r.x + (k % 2) as f32 * (w + 8.0), r.y + (k / 2) as f32 * 36.0);
-                rrect(x, y, w, 32.0, 16.0, Theme::erhoehung());
+                // a click opens the match: scorers, line-ups, grades (Fabian 06.12.)
+                let feld = Rect::new(x, y, w, 32.0);
+                rrect(x, y, w, 32.0, 16.0, if feld.contains(ui.mouse) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+                if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(Ziel::Spiel(*h, *a)))); }
                 wappen(*h, x + 16.0, y + 16.0, 11.0); wappen(*a, x + w - 16.0, y + 16.0, 11.0);
                 let s = crate::tf!("ui.post.ergebnis_text", c.world.clubs[*h].short, hg, ag, c.world.clubs[*a].short);
                 ui.text_center(&ui.fit(&s, 14.0, w - 60.0), x + w / 2.0, y + 21.0, 14.0, if *h == c.own || *a == c.own { Theme::akzent() } else { Theme::text() });
@@ -704,7 +707,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             ui.text_semi(&ui.fit(&pl.name, 17.0, r.w * 0.36), r.x + 72.0, r.y + 30.0, 17.0, tf);
             ui.pos_tag(r.x + 72.0, r.y + 44.0, pos_de(&pl.pos));
             ui.text(&ui.fit(&crate::tf!("ui.wort.jahre_alt", pl.age), 13.0, 120.0), r.x + 116.0, r.y + 54.0, 13.0, alpha(tf, 0.85));
-            ui.pill(r.x + r.w * 0.5, r.y + 35.0, pl.ovr, 44.0);
+            ui.pill(r.x + r.w * 0.5, r.y + 35.0, crate::wertung::anzeige(pl), 44.0);
             for (k, (titel, wert)) in [(crate::inhalt::t("ui.post.stimmung"), pl.morale), (crate::inhalt::t("ui.post.fitness"), pl.fit)].iter().enumerate() {
                 let bx = r.x + r.w * 0.58 + k as f32 * (r.w * 0.2);
                 let bw = r.w * 0.17;
@@ -949,6 +952,11 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     match KLICK.with(|k| k.take()) {
         Some(Ziel::Spieler(p)) => { v.modal = Modal::Player(p); ui.clicked = false; }
         Some(Ziel::Verein(k)) => { v.sel_club = Some(k); v.go(Page::Vereine); ui.clicked = false; return; }
+        Some(Ziel::Spiel(h, a)) => {
+            // the latest played meeting of the two in this order: the one the message shows
+            v.spiel_wahl = crate::pages::spiele_des_vereins(c, h).iter().rev().find(|x| x.f.h == h && x.f.a == a && x.f.hg >= 0).map(|x| (x.f.day, h, a));
+            v.modal = Modal::Spielplan(h); ui.clicked = false;
+        }
         None => {}
     }
     if m.done { ui.text(crate::inhalt::t("md.ui.ok.erledigt"), haupt.x, haupt.y + haupt.h - 6.0, 16.0, Theme::gut()); }
@@ -1025,7 +1033,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 6.0, Theme::erhoehung()); }
         ui.player_photo(r.x + 20.0, r.y + 20.0, 15.0, pl.id, &pl.name);
         ui.text(&ui.fit(&pl.name, 14.0, r.w - 90.0), r.x + 42.0, r.y + 25.0, 14.0, Theme::text());
-        ui.pill(r.x + r.w - 20.0, r.y + 20.0, pl.ovr, 30.0);
+        ui.pill(r.x + r.w - 20.0, r.y + 20.0, crate::wertung::anzeige(pl), 30.0);
         if ui.hit(r) { v.modal = Modal::Player(p); }
         ky2 += 44.0;
     }

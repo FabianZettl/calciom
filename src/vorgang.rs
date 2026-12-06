@@ -51,6 +51,13 @@ impl Career {
                 _ => false,
             };
             if weg { m.done = true; m.read = true; m.body += crate::inhalt::t("ui.vorgang.ueberholt_er_ist_nicht_mehr"); }
+            // a contract that was extended meanwhile (Fabian 06.12.: the assistant answered the old warning with "extend"
+            // and opened new talks with a player who had just signed, which then stood as a task for ever)
+            let verlaengert = match &m.action {
+                Action::Wahl { art, bezug, .. } if art == "vvwarn:x" => bezug.first().map_or(false, |&p| self.world.players[p].contract_end > self.world.season),
+                _ => false,
+            };
+            if verlaengert { m.done = true; m.read = true; m.body += crate::inhalt::t("ui.vorgang.ueberholt_verlaengert"); }
         }
         // Fabian 23.11.: nothing stays open for ever. A case left unanswered runs out at its deadline (a week for those
         // without one); the assistant answers it. A must-case first escalates and gets three more days.
@@ -237,6 +244,18 @@ mod tests {
         c.world.players[p].fit = 30.0;
         c.auto_lineup();
         assert!(!c.xi.contains(&p), "fitness alone leaves the exhausted out");
+    }
+    #[test]
+    fn warnung_nach_verlaengerung_ueberholt() {
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        let p = c.squad()[3];
+        c.msg(1, "Test", "Vertrag läuft aus", "", Action::Wahl { art: "vvwarn:x".into(), bezug: vec![p], optionen: vec![("verlaengern".into(), "x".into()), ("lassen".into(), "y".into())] });
+        c.world.players[p].contract_end = c.world.season + 3;
+        c.posteingang_tag();
+        let i = c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art == "vvwarn:x")).unwrap();
+        assert!(c.inbox[i].done, "the extended contract makes the warning outdated");
+        assert!(!c.negs.iter().any(|n| n.pid == p), "no new talks opened");
     }
     #[test]
     fn soll_uebernimmt_der_co_trainer() {

@@ -209,6 +209,9 @@ pub struct View {
     /// Exact position (0 any, 1..=13 PES position + 1) and how well he must play it (0 can play, 1 plays it well).
     pub market_genau: usize,
     pub market_gut: usize,
+    /// Player comparison by CalcioM (feature spielervergleich): choice (crate::wertung::wahlen index), role (0 best, else
+    /// STILE index + 1) and the minimum (0 any), shared by squad, scouting, market and profile.
+    pub vg: (usize, usize, u8),
     /// Free search (Konzept Scouting 5.1): a statistic to filter and sort by (0 none, else MARKT_ZAHLEN index + 1).
     pub market_stat: usize,
     pub market_scope: usize,
@@ -262,10 +265,6 @@ pub struct View {
     pub verein_kontext: Option<(usize, Vec2)>,
     /// Which formation the tactics pitch shows: 0 combined (kick-off), 1 with the ball, 2 against the ball, 3 both.
     pub taktik_ansicht: u8,
-    /// The slot picked on the tactic fit tab (its player list).
-    pub rollen_platz: usize,
-    /// What its player list shows and sorts by ("Selection info"): 0 fit, 1 rating, 2 fitness, 3 form, 4 morale.
-    pub rollen_info: usize,
     /// Index into THEMEN.
     pub thema: usize,
     pub fl27: Option<crate::fl27::Beobachter>,
@@ -353,8 +352,8 @@ pub fn sprache_file() -> std::path::PathBuf { save_dir().join(crate::id("../spra
 impl View {
     pub fn new() -> View {
         View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
-            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
-            table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0, rollen_platz: 0, rollen_info: 0,
+            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, vg: (0, 0, 0), market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
+            table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0,
             mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_extra: Default::default(), fl27_reiter: 0, fl27_seq: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0, sandbox_leser: None, sandbox_status: String::new(), sandbox_live: None, sandbox_ko: None, sandbox_halt: None, sandbox_wahl: None,
             thema: thema_aus(&std::env::var("CALCIOM_THEME").or_else(|_| std::fs::read_to_string(theme_file())).unwrap_or_default()) }
     }
@@ -472,7 +471,7 @@ pub(super) fn entwicklung_pfeil_mit(ui: &Ui, x: f32, y: f32, d: f32, mit_zahl: b
 
 /// The form bonus next to a strength („+2“ green, „−1“ red); nothing at 0. It works in the match, not for good.
 /// The rating shown for an own player: his strength with the form bonus (Fabian 2.12.: the raised value, the base on hover).
-pub(super) fn wert_jetzt(p: &Player) -> f32 { p.ovr + crate::world::form_zuschlag(p) }
+pub(super) fn wert_jetzt(p: &Player) -> f32 { crate::wertung::anzeige(p) + crate::world::form_zuschlag(p) }
 /// The form icon beside a raised (or lowered) rating: one chevron up to ±2, two from ±3; the base value and the reasons
 /// on hover (Fabian 24.11., 2.12.: every change with its reason, the base stays visible).
 pub(super) fn zuschlag_text(ui: &Ui, x: f32, y: f32, p: &Player) {
@@ -553,7 +552,7 @@ pub(super) fn sortieren(v: &View, liste: u8, sq: &mut Vec<usize>, key: impl Fn(u
 }
 
 pub(super) fn strength_cell(ui: &Ui, c: &Career, p: usize, cx: f32, cy: f32) {
-    let (lo, hi) = c.ovr_range(p);
+    let (lo, hi) = c.anzeige_range(p);
     if hi - lo <= 1.0 { ui.pill(cx, cy, (lo + hi) / 2.0, 38.0); } else {
         let col = Theme::skala((lo + hi) / 2.0);
         rrect(cx - 30.0, cy - 11.0, 60.0, 22.0, 11.0, alpha(col, 0.25));
@@ -703,6 +702,10 @@ pub fn auswahl_zeichnen(ui: &mut Ui, v: &View, felder: &[Auswahl]) {
         let (ax, ay) = (a.r.x + a.r.w - 16.0, a.r.y + a.r.h / 2.0);
         if v.auswahl == Some(k) { draw_triangle(vec2(ax - 5.0, ay + 3.0), vec2(ax + 5.0, ay + 3.0), vec2(ax, ay - 3.0), Theme::text2()); } else { draw_triangle(vec2(ax - 5.0, ay - 3.0), vec2(ax + 5.0, ay - 3.0), vec2(ax, ay + 3.0), Theme::text2()); }
     }
+    auswahl_liste_zeichnen(ui, v, felder);
+}
+/// Only the open list of the fields (for fields the page draws in its own way, e.g. the role line of a line-up card).
+pub fn auswahl_liste_zeichnen(ui: &mut Ui, v: &View, felder: &[Auswahl]) {
     if let Some(a) = v.auswahl.and_then(|f| felder.get(f)) {
         let lr = auswahl_liste(a);
         rrect(lr.x - 2.0, lr.y - 2.0, lr.w + 4.0, lr.h + 4.0, 10.0, Theme::schatten());

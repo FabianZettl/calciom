@@ -100,9 +100,12 @@ fn artikel_karte(ui: &mut Ui, r: Rect, n: &News, medium: &str, gross: bool) {
 /// The media page as a web blog (Fabian 23.11.): filters, a lead story, the cards of the outlets, and a sidebar with
 /// the most read, the rumour mill and the next press conference. Only what concerns us (nachricht_relevant).
 fn webblog(ui: &mut Ui, v: &mut View, c: &mut Career, y0: f32) {
+    // an older article without its outlet gets one once and keeps it (Fabian 06.12.: chosen anew each frame, the
+    // shuffle bag gave a different outlet every time and the cards blinked)
+    for i in 0..c.feed.len() { if c.feed[i].medium.is_empty() { let (h, t) = (c.feed[i].head.clone(), c.feed[i].text.clone()); c.feed[i].medium = c.medium_fuer(&h, &t); } }
     let alle = c.feed.clone();
     let mut liste: Vec<(News, String)> = vec![];
-    for n in alle { if c.artikel_relevant(&n) { let m = if n.medium.is_empty() { c.medium_fuer(&n.head, &n.text).to_string() } else { n.medium.clone() }; liste.push((n, m)); } }
+    for n in alle { if c.artikel_relevant(&n) { let m = n.medium.clone(); liste.push((n, m)); } }
     let filter = [crate::id("alle"), crate::id("transfer"), crate::id("eigen"), crate::id("liga")];
     let fl: Vec<&str> = filter.iter().map(|f| crate::inhalt::t(&format!("ui.blog.filter.{f}"))).collect();
     if let Some(k) = ui.segment(Rect::new(x0() + 4.0, y0, 520.0, 32.0), &fl, v.blog_filter as usize) { v.blog_filter = k as u8; v.scrolls.clear(); }

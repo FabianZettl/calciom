@@ -277,6 +277,13 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     ui.text(t(&format!("ui.features.{f}.info{}", if wine { ".wine" } else { "" })), r.x + 236.0, y + 32.0, 12.0, if wine { Theme::achtung() } else { Theme::text2() }); // roh
 
                     y += 56.0;
+                    // the overall shown (Fabian 04.12.) belongs to the player comparison: FL27 by default, or CalcioM's formula
+                    if *f == crate::id("spielervergleich") && an {
+                        ui.text_semi(t("ui.einst.gesamtwert"), r.x + 236.0, y + 14.0, 15.0, Theme::text());
+                        if let Some(k) = ui.segment(Rect::new(r.x + 236.0, y + 24.0, 330.0, 34.0), &[t("ui.einst.gesamtwert.fl27"), t("ui.einst.gesamtwert.calciom")], crate::wertung::gewaehlt() as usize) { crate::wertung::speichern(k == 1); }
+                        ui.paragraph(t("ui.einst.gesamtwert.hinweis"), r.x + 580.0, y + 22.0, 12.0, (r.w - 600.0).max(200.0), Theme::gedaempft());
+                        y += 70.0;
+                    }
                 }
                 y += 4.0;
             }
