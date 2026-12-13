@@ -3237,9 +3237,10 @@ impl Career {
         let _ = crate::livepatch::modul_einrichten(&fl27::sider(), &fl27_assets());
         let bin = self.karriere_dir().join(crate::id("original")).join(fl27::welt_name(&self.welt())).join(crate::id("common/etc/pesdb/Player.bin"));
         let b = crate::spielersync::uebernehmen(&mut self.world.players, &bin, &fl27::sider())?;
-        if b.geaendert == 0 { return Ok(crate::inhalt::t("ui.fl27.sync_leer").into()); }
+        if b.geaendert == 0 { crate::spielersync::hinweis_gesehen(); return Ok(crate::inhalt::t("ui.fl27.sync_leer").into()); }
         self.namen_datei()?;
         self.save()?;
+        crate::spielersync::hinweis_gesehen();
         let (von, nach) = b.beispiele.first().cloned().unwrap_or_default();
         Ok(crate::tf!("ui.fl27.sync_ok", b.geaendert, von, nach))
     }

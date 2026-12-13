@@ -48,9 +48,19 @@ fn erste_woche_karte(ui: &mut Ui, c: &mut Career, r: Rect) {
 /// The start page of the office (Fabian 01.12.: hub and overview in one): the next match, what has to be done, form and
 /// club on the left; season, table, scorers and fixtures on the right. What comes from a competition wears its look,
 /// on a match day the whole page does.
+/// The sync steps on the home page, in the page itself: Hide puts it away, a finished sync does too.
+fn sync_karte(ui: &mut Ui, r: Rect) {
+    ui.card_titled(r, crate::inhalt::t("ui.fl27.sync"), Theme::gold());
+    ui.paragraph(crate::inhalt::t("ui.fl27.sync_hinweis"), r.x + 16.0, r.y + 46.0, 13.0, r.w - 130.0, Theme::text2());
+    if ui.button(Rect::new(r.x + r.w - 100.0, r.y + 44.0, 84.0, 26.0), crate::inhalt::t("ui.woche.aus"), false) { crate::spielersync::hinweis_gesehen(); }
+}
+
 pub(super) fn zentrale(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let Some(wo) = spieltag_wo(c) { seite_an(&mut wo_look(c, wo)); }
-    let (x, y, b, h) = (x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
+    let band = if !cfg!(test) && crate::spielersync::hinweis_offen() { 124.0 } else { 0.0 };
+    let (x, y0, b, h0) = (x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
+    if band > 0.0 { sync_karte(ui, Rect::new(x, y0, b, band - 8.0)); }
+    let (y, h) = (y0 + band, h0 - band);
     let lw = (b - 12.0) * 0.63;
     let (rx, rw) = (x + lw + 12.0, b - lw - 12.0);
     naechstes_spiel(ui, v, c, Rect::new(x, y, lw, 228.0));
