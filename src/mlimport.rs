@@ -411,6 +411,73 @@ fn saisontag(season: u32, (y, m, t): (i32, u32, u32)) -> Option<u32> {
 /// Form arrow of the game (0 very bad … 4 top) as CalcioM form, in the middle of each step (mensch::pfeil).
 const FORM: [f32; 5] = [-5.0, -2.3, 0.0, 2.3, 5.0];
 
+/// The Master League competition that belongs to each database league, judged on the database squads
+/// (`mannschaften`): a competition needs at least half of that league inside it and as few outsiders as possible.
+/// One competition is given to one league. `zeilen` is (club, competition, games played).
+/// The map sends a club to the league of the competition it actually has a row in (the one with more games played
+/// when a save still holds two). Clubs with no row in a chosen competition are absent from the map and stay put.
+fn liga_aus_tabellen(mannschaften: &[Vec<usize>], zeilen: &[(usize, u16, i32)]) -> (Vec<Option<u16>>, HashMap<usize, usize>) {
+    let mut wahl: Vec<Option<(u16, i32, i32)>> = vec![None; mannschaften.len()];
+    for (l, teams) in mannschaften.iter().enumerate() {
+        if teams.is_empty() { continue; }
+        let drin: HashSet<usize> = teams.iter().copied().collect();
+        let mut zahl: HashMap<u16, (i32, i32)> = HashMap::new();
+        let mut gesehen: HashSet<(usize, u16)> = HashSet::new();
+        for &(k, nr, _) in zeilen {
+            if !gesehen.insert((k, nr)) { continue; }
+            let z = zahl.entry(nr).or_default();
+            if drin.contains(&k) { z.0 += 1; } else { z.1 += 1; }
+        }
+        wahl[l] = zahl.into_iter().filter(|(_, z)| z.0 > 0 && z.0 * 2 >= teams.len() as i32).max_by_key(|(_, z)| (z.0 - z.1, z.0)).map(|(nr, z)| (nr, z.0 - z.1, z.0));
+    }
+    let mut sieger: HashMap<u16, usize> = HashMap::new();
+    for (l, w) in wahl.iter().enumerate() {
+        let Some((nr, score, innen)) = *w else { continue };
+        match sieger.get(&nr).copied() {
+            Some(other) => {
+                let (_, s, inn) = wahl[other].unwrap();
+                if (score, innen) > (s, inn) { sieger.insert(nr, l); }
+            }
+            None => { sieger.insert(nr, l); }
+        }
+    }
+    let comp: Vec<Option<u16>> = (0..mannschaften.len()).map(|l| wahl[l].and_then(|(nr, _, _)| (sieger.get(&nr) == Some(&l)).then_some(nr))).collect();
+    // A cup holds far more clubs than the league. Keep that competition for the fixture import, but do not
+    // rebuild the squad from it: promotion only follows a competition about the size of the database league.
+    let liga_von: HashMap<u16, usize> = comp.iter().enumerate().filter_map(|(l, nr)| {
+        let nr = (*nr)?;
+        let mut wer = HashSet::new();
+        for &(k, n, _) in zeilen { if n == nr { wer.insert(k); } }
+        let soll = mannschaften[l].len();
+        (wer.len() <= soll * 3 / 2 + 6).then_some((nr, l))
+    }).collect();
+    let mut beste: HashMap<usize, (i32, usize)> = HashMap::new();
+    for &(k, nr, spiele) in zeilen {
+        let Some(&l) = liga_von.get(&nr) else { continue };
+        match beste.get(&k).copied() {
+            Some((bisher, _)) if spiele <= bisher => {}
+            _ => { beste.insert(k, (spiele, l)); }
+        }
+    }
+    (comp, beste.into_iter().map(|(k, (_, l))| (k, l)).collect())
+}
+
+/// Database squads after promotion and relegation. Clubs in `ziel` play in that league; everyone else stays
+/// in the database league. A club is in one league.
+fn teams_danach(mannschaften: &[Vec<usize>], ziel: &HashMap<usize, usize>) -> Vec<Vec<usize>> {
+    let mut aus = vec![Vec::new(); mannschaften.len()];
+    let mut gesetzt = HashSet::new();
+    let mut zugeordnet: Vec<(usize, usize)> = ziel.iter().map(|(&k, &l)| (l, k)).collect();
+    zugeordnet.sort_unstable();
+    for (l, k) in zugeordnet {
+        if l < aus.len() && gesetzt.insert(k) { aus[l].push(k); }
+    }
+    for (l, teams) in mannschaften.iter().enumerate() {
+        for &k in teams { if gesetzt.insert(k) { aus[l].push(k); } }
+    }
+    aus
+}
+
 /// Builds the career on the world `welt`: date, coach, squads of every club, players (age, position, contract, wage,
 /// the 15 abilities the save holds, the other 10 moved by the same amount, fitness, form, injury), coaches of the
 /// other clubs, league tables and fixtures, the season's player figures and the own budget. Cups and Europe are played
@@ -492,18 +559,25 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     // coaches of the clubs
     for v in &st.vereine { if let Some(&k) = club_ix.get(&v.id) { if !v.trainer.is_empty() && k != own { c.world.clubs[k].manager = v.trainer.clone(); } } }
 
-    // this season's matches (1 August to 31 July)
+    // this season's matches (1 August to 31 July). Membership follows the save: a club that was promoted or
+    // relegated in Master League leaves its database league and joins the competition it has a table row in.
     let in_saison = |s: &MlSpiel| saisontag(season, s.datum).is_some();
+    let ursprung: Vec<Vec<usize>> = c.world.leagues.iter().map(|l| l.teams.clone()).collect();
+    let zeilen: Vec<(usize, u16, i32)> = st.vereine.iter().filter_map(|v| club_ix.get(&v.id).map(|&k| v.tabelle.iter().map(move |t| (k, t.0, t.1[0])).collect::<Vec<_>>())).flatten().collect();
+    let (comp, ziel) = liga_aus_tabellen(&ursprung, &zeilen);
+    for (l, teams) in teams_danach(&ursprung, &ziel).into_iter().enumerate() {
+        c.world.leagues[l].teams = teams;
+        for &k in &c.world.leagues[l].teams { c.world.clubs[k].league = l; }
+        if ziel.values().any(|&x| x == l) { if let Some(nr) = comp[l] { if let Some(name) = st.comps.get(&nr).filter(|s| !s.is_empty()) { c.world.leagues[l].name = name.clone(); } } }
+    }
     let mut nachholen = vec![];
     for l in 0..c.world.leagues.len() {
         let teams: HashSet<usize> = c.world.leagues[l].teams.iter().copied().collect();
-        // the competition whose table holds this league's clubs and the fewest others
-        let mut zahl: HashMap<u16, (i32, i32)> = HashMap::new();
-        for v in &st.vereine {
-            let drin = club_ix.get(&v.id).is_some_and(|k| teams.contains(k));
-            for (nr, _) in &v.tabelle { let z = zahl.entry(*nr).or_default(); if drin { z.0 += 1; } else { z.1 += 1; } }
-        }
-        let Some((&nr, _)) = zahl.iter().filter(|(_, z)| z.0 * 2 >= teams.len() as i32).max_by_key(|(n, z)| (z.0 - z.1, std::cmp::Reverse(**n))) else { nachholen.push(l); continue };
+        let Some(nr) = comp[l] else {
+            nachholen.push(l);
+            c.world.leagues[l].fixtures.retain(|f| teams.contains(&f.h) && teams.contains(&f.a));
+            continue;
+        };
         let alt = c.world.leagues[l].fixtures.clone();
         let fx: Vec<Fixture> = st.spiele.iter().filter(|s| s.comp == nr && in_saison(s)).filter_map(|s| {
             let (h, a) = (*club_ix.get(&s.h)?, *club_ix.get(&s.a)?);
@@ -514,7 +588,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
         }).collect();
         // the table as in the save: what the fixtures do not hold comes in as a base
         let tab: HashMap<usize, [i32; 7]> = st.vereine.iter().filter_map(|v| Some((*club_ix.get(&v.id)?, v.tabelle.iter().find(|t| t.0 == nr)?.1))).filter(|(k, _)| teams.contains(k)).collect();
-        if fx.is_empty() { c.world.leagues[l].fixtures.retain(|f| f.day >= tag); } else { c.world.leagues[l].fixtures = fx; }
+        if fx.is_empty() { c.world.leagues[l].fixtures.retain(|f| f.day >= tag && teams.contains(&f.h) && teams.contains(&f.a)); } else { c.world.leagues[l].fixtures = fx; }
         c.world.leagues[l].basis = vec![];
         let gerechnet: HashMap<usize, crate::world::Row> = c.world.table(l).into_iter().map(|r| (r.club, r)).collect();
         c.world.leagues[l].basis = tab.iter().filter_map(|(&k, z)| {
@@ -649,6 +723,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&t);
         n.sort();
         assert_eq!(n, ["ML00000000", "ML00000001"]);
+    }
+    /// Livorno and Spezia leave Serie C for the competition they have a table in; Parma drops out of Serie A the same way.
+    /// A cup that contains everybody does not become the league.
+    #[test]
+    fn aufsteiger_wechselt_die_liga() {
+        let mannschaften = vec![vec![1, 2], vec![3, 4], vec![5, 6, 7, 8]];
+        let zeilen = vec![
+            (1, 82, 5), (1, 24, 1),
+            (2, 10, 5), (2, 24, 1),
+            (3, 82, 5), (3, 24, 1),
+            (4, 82, 5),
+            (5, 82, 5),
+            (6, 94, 14), (6, 24, 1),
+            (7, 94, 14),
+            (8, 82, 5),
+            (9, 82, 5),
+        ];
+        let (comp, ziel) = liga_aus_tabellen(&mannschaften, &zeilen);
+        assert_eq!(comp, vec![Some(10), Some(82), Some(94)]);
+        assert_eq!(ziel.get(&5).copied(), Some(1));
+        assert_eq!(ziel.get(&8).copied(), Some(1));
+        assert_eq!(ziel.get(&1).copied(), Some(1));
+        assert_eq!(ziel.get(&2).copied(), Some(0));
+        let mut neu = teams_danach(&mannschaften, &ziel);
+        for v in &mut neu { v.sort_unstable(); }
+        assert_eq!(neu[0], vec![2]);
+        assert_eq!(neu[1], vec![1, 3, 4, 5, 8, 9]);
+        assert_eq!(neu[2], vec![6, 7]);
     }
     #[test]
     fn saisontage() {
