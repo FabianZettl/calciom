@@ -221,6 +221,10 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ];
     let mut y = r2.y + 134.0;
     for l in lines { y = ui.paragraph(&l, r2.x + 16.0, y, 15.0, r2.w - 300.0, Theme::text2()) + 2.0; }
+    if ui.button(Rect::new(r2.x + 16.0, y + 8.0, 460.0, 34.0), crate::inhalt::t("ui.fl27.sync"), false) {
+        match c.namen_aus_spiel() { Ok(t) => v.toast(&t, true), Err(e) => v.toast(&e, false) }
+    }
+    y = ui.paragraph(crate::inhalt::t("ui.fl27.sync_hinweis"), r2.x + 16.0, y + 48.0, 13.0, r2.w - 300.0, Theme::text2()) + 8.0;
     if cfg!(unix) {
         ui.text_semi(crate::inhalt::t("ui.fl27.startweg"), r2.x + 16.0, y + 22.0, 16.0, Theme::text());
         let w = [0, 1, 2, 3, 4].map(|i| crate::inhalt::t(["ui.fl27.startweg.0", "ui.fl27.startweg.1", "ui.fl27.startweg.2", "ui.fl27.startweg.3", "ui.fl27.startweg.4"][i]));
