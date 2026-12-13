@@ -38,19 +38,34 @@ fn farbe(cfg: &str, key: &str) -> Option<u32> {
     })
 }
 
-/// The kits of an FL27 team: the kitserver's in its order, else the game's own (standard teams, Cassual 27.11.:
-/// "the game's default kits are stored in CPK files"); empty when neither has any.
+/// The kits of an FL27 team. The kitserver replaces the game's slots in order (kits.lua `ctx.kits.set` only while
+/// `ctx.kits.get` still has that slot). A shirt the folder does not list, and the game's uniform list still has, stays:
+/// the game's own fourth kit after a folder that only has p1, p2, p3. Goalkeepers the game picks itself.
 pub fn trikots(sider: &Path, team: u32) -> Vec<Trikot> {
-    let v = kitserver(sider, team);
-    if v.is_empty() { standard(sider, team) } else { v }
+    let server = kitserver(sider, team);
+    let spiel = spiel(sider, team);
+    let mut v = if server.is_empty() { spiel } else {
+        let mut v = server;
+        if spiel.len() > v.len() { v.extend(spiel.into_iter().skip(v.len())); }
+        v
+    };
+    // a fourth shirt made in the game editor is not a p4 folder: it is kit number 3 in the system save
+    if v.len() == 3 && crate::mlimport::eigenes_trikot(team) {
+        v.push(Trikot { name: crate::id("4th").into(), farben: [0xf4f4f4, 0x1a1a1a, 0x1a1a1a, 0x1a1a1a], textur: None });
+    }
+    v
 }
 const TEAM_DIR: &str = "common/character0/model/character/uniform/team";
 const TEX_DIR: &str = "asset/model/character/uniform/texture/#windx11";
-/// The game's kits without the kitserver: uniform/team/<id>/<id>_def_<1st..4th>_realuni.bin (120 bytes: colours as RGB
-/// from 0x04, texture name at 0x28) and the texture <name>.ftex. Kit number n is the n-th of these that exists, goalkeeper
-/// kits the game picks itself. Loose files in the active cpk.root folders come first, then Data/ and download/ (a later
-/// archive wins, as in the game).
-/// shortcut: the kit order 1st, 2nd, 3rd, 4th = kit 0, 1, 2, 3 is assumed (UniformParameter.bin not read); check in game.
+/// The game's own outfield kits: UniformParameter.bin (the list the game walks, one 120-byte realuni per shirt, texture
+/// name at 0x28), and where that file has no row for the team the loose `*_def_<1st..4th>_realuni.bin` files. Goalkeeper
+/// rows (`u0235g1`) are not shirts the player picks. Loose files in the active cpk.root folders come first, then Data/
+/// and download/ (a later archive wins, as in the game); a loose UniformParameter.bin replaces the rows it contains.
+fn spiel(sider: &Path, team: u32) -> Vec<Trikot> {
+    parameter(sider).get(&team).filter(|v| !v.is_empty()).cloned().unwrap_or_else(|| standard(sider, team))
+}
+/// uniform/team/<id>/<id>_def_<1st..4th>_realuni.bin (120 bytes: colours as RGB from 0x04, texture name at 0x28).
+/// Kit number n is the n-th of these that exists.
 fn standard(sider: &Path, team: u32) -> Vec<Trikot> {
     let idx = cpk_index(sider);
     let wurzeln = crate::fl27::aktive_wurzeln(sider);
@@ -81,14 +96,89 @@ fn cpk_index(sider: &Path) -> std::sync::Arc<HashMap<String, Quelle>> {
     for a in &archive {
         let Ok(k) = pesm_coaching_zone::cpk::Cpk::open(a) else { continue };
         for (n, e) in k.files {
-            if (n.starts_with(TEAM_DIR) && n.ends_with("_realuni.bin")) || (n.starts_with(TEX_DIR) && n.ends_with(crate::id(".ftex"))) {
-                idx.insert(n, Quelle::Cpk(a.clone(), (e.offset, e.size, e.extract_size)));
+            let nl = n.to_ascii_lowercase();
+            if (nl.starts_with(TEAM_DIR) && nl.ends_with("_realuni.bin")) || (nl.starts_with(TEX_DIR) && nl.ends_with(crate::id(".ftex"))) || nl.ends_with("/uniformparameter.bin") {
+                idx.insert(nl, Quelle::Cpk(a.clone(), (e.offset, e.size, e.extract_size)));
             }
         }
     }
     let i = std::sync::Arc::new(idx);
     *c = Some((sider.to_path_buf(), i.clone()));
     i
+}
+const PARAMETER: &str = "common/character0/model/character/uniform/team/UniformParameter.bin";
+/// Outfield rows of one UniformParameter.bin. A row is the same 120 bytes as a realuni.bin; the rows share one alignment
+/// (the file starts with a header). `u0235p1` is a shirt, `u0235g1` is the goalkeeper and is left out.
+fn parameter_lesen(daten: &[u8]) -> HashMap<u32, Vec<Trikot>> {
+    let mut aus = None;
+    let mut i = 0x28;
+    while i + 16 <= daten.len() {
+        if daten[i - 0x28] == 1 && trikot_name(&daten[i..i + 16]).is_some() {
+            let start = i - 0x28;
+            let treffer = (0..4).filter(|k| start + 120 * k + 0x38 <= daten.len() && daten[start + 120 * k] == 1 && trikot_name(&daten[start + 120 * k + 0x28..start + 120 * k + 0x38]).is_some()).count();
+            if treffer >= 2 { aus = Some(start % 120); break; }
+        }
+        i += 1;
+    }
+    let Some(aus) = aus else { return HashMap::new() };
+    let mut map: HashMap<u32, Vec<Trikot>> = HashMap::new();
+    let mut start = aus;
+    while start + 0x38 <= daten.len() {
+        if daten[start] == 1 {
+            if let Some((team, name)) = trikot_name(&daten[start + 0x28..start + 0x38]).filter(|(_, n)| n.starts_with('p')) {
+                let rgb = |o: usize| daten.get(start + o..start + o + 3).map(|x| u32::from_be_bytes([0, x[0], x[1], x[2]]));
+                if let Some(s1) = rgb(0x04) {
+                    let textur_name: String = daten[start + 0x28..start + 0x38].iter().take_while(|&&c| c != 0).map(|&c| c as char).collect();
+                    map.entry(team).or_default().push(Trikot { name, farben: [s1, rgb(0x07).unwrap_or(s1), rgb(0x0d).unwrap_or(s1), rgb(0x10).unwrap_or(s1)], textur: Some(Quelle::Datei(PathBuf::from(textur_name))) });
+                }
+            }
+        }
+        start += 120;
+    }
+    map
+}
+/// "u0235p1" → (235, "p1"), "u0124g1" → (124, "g1"). A suffix (`u0235p1_back`) is not a kit row.
+fn trikot_name(raw: &[u8]) -> Option<(u32, String)> {
+    let end = raw.iter().position(|&c| c == 0).unwrap_or(raw.len());
+    let s = std::str::from_utf8(raw.get(..end)?).ok()?;
+    let rest = s.strip_prefix('u')?;
+    let i = rest.find(|c: char| !c.is_ascii_digit())?;
+    let art = *rest.as_bytes().get(i)?;
+    if art != b'p' && art != b'g' { return None; }
+    let n = &rest[i + 1..];
+    if n.is_empty() || !n.bytes().all(|c| c.is_ascii_digit()) { return None; }
+    Some((rest[..i].parse().ok()?, format!("{}{n}", art as char)))
+}
+fn entpacken(b: Vec<u8>) -> Vec<u8> {
+    if b.len() > 16 && &b[3..8] == b"WESYS" { crate::fl27::unpack(&b).map(|x| x.1).unwrap_or(b) } else { b }
+}
+/// Every team's outfield kits from UniformParameter.bin, read once per game folder. The texture name is kept in
+/// `textur` as a stand-in path until `anwenden` resolves the .ftex.
+fn parameter_roh(sider: &Path) -> HashMap<u32, Vec<Trikot>> {
+    let mut map = cpk_index(sider).iter().find(|(k, _)| k.ends_with("/uniformparameter.bin")).and_then(|(_, q)| q.lesen()).map(entpacken).map(|b| parameter_lesen(&b)).unwrap_or_default();
+    let lose = crate::fl27::aktive_wurzeln(sider).into_iter().find_map(|w| teil_pfad(&w, PARAMETER).and_then(|p| std::fs::read(p).ok()));
+    if let Some(b) = lose { for (id, v) in parameter_lesen(&entpacken(b)) { map.insert(id, v); } }
+    map
+}
+fn parameter(sider: &Path) -> std::sync::Arc<HashMap<u32, Vec<Trikot>>> {
+    static CACHE: std::sync::Mutex<Option<(PathBuf, std::sync::Arc<HashMap<u32, Vec<Trikot>>>)>> = std::sync::Mutex::new(None);
+    let mut c = CACHE.lock().unwrap();
+    if let Some((p, m)) = c.as_ref() { if p == sider { return m.clone(); } }
+    let idx = cpk_index(sider);
+    let wurzeln = crate::fl27::aktive_wurzeln(sider);
+    let mut map = parameter_roh(sider);
+    for kits in map.values_mut() {
+        for k in kits.iter_mut() {
+            let datei = match k.textur.take() { Some(Quelle::Datei(p)) => p.to_string_lossy().to_string(), _ => String::new() };
+            k.textur = (!datei.is_empty()).then(|| {
+                let rel = format!("{TEX_DIR}/{}.ftex", datei.to_ascii_lowercase());
+                wurzeln.iter().find_map(|w| teil_pfad(w, &rel)).map(Quelle::Datei).or_else(|| idx.get(&rel).cloned())
+            }).flatten();
+        }
+    }
+    let m = std::sync::Arc::new(map);
+    *c = Some((sider.to_path_buf(), m.clone()));
+    m
 }
 /// The kitserver's kits of a team in its order; empty when it has none for it.
 fn kitserver(sider: &Path, team: u32) -> Vec<Trikot> {
@@ -171,14 +261,45 @@ mod tests {
         std::fs::remove_dir_all(&s).ok();
     }
     #[test]
+    fn viertes_aus_der_uniformliste() {
+        let s = std::env::temp_dir().join(format!("calciom-trikots-uni-{}", std::process::id()));
+        let k = s.join("content/kits/Liga/Verein");
+        for (d, farbe) in [("p1", "#ff0000"), ("p2", "#00ff00"), ("p3", "#0000ff")] {
+            std::fs::create_dir_all(k.join(d)).unwrap();
+            std::fs::write(k.join(d).join("config.txt"), format!("ShirtColor1={farbe}\n")).unwrap();
+        }
+        std::fs::write(s.join("content/kits/map.txt"), "7, \"Liga\\Verein\"\n").unwrap();
+        std::fs::write(k.join("order.ini"), "p1\np2\np3\n").unwrap();
+        std::fs::write(s.join("sider.ini"), "cpk.root = \".\\livecpk\\welt\"\n").unwrap();
+        let mut bin = vec![0u8; 72];
+        let zeile = |tex: &str, shirt: [u8; 3]| { let mut r = [0u8; 120]; r[0] = 1; r[4..7].copy_from_slice(&shirt); r[0x28..0x28 + tex.len()].copy_from_slice(tex.as_bytes()); r };
+        for r in [zeile("u0007p1", [1, 0, 0]), zeile("u0007p2", [2, 0, 0]), zeile("u0007p3", [3, 0, 0]), zeile("u0007g1", [9, 9, 9]), zeile("u0007p4", [4, 0, 0]), zeile("u0009p1", [5, 0, 0]), zeile("u0009g1", [8, 8, 8]), zeile("u0009p2", [6, 0, 0])] {
+            bin.extend(r);
+        }
+        let p = s.join("livecpk/welt").join(PARAMETER);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, &bin).unwrap();
+        let v = trikots(&s, 7);
+        assert_eq!(v.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["p1", "p2", "p3", "p4"]);
+        assert_eq!(v[0].farben[0], 0xff0000, "the folder's shirt stays");
+        assert_eq!(v[3].farben[0], 0x040000, "the game's fourth shirt is appended");
+        assert!(v.iter().all(|t| !t.name.starts_with('g')));
+        assert_eq!(trikots(&s, 9).iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["p1", "p2"]);
+        std::fs::remove_dir_all(&s).ok();
+    }
+    #[test]
     fn standardtrikots_aus_den_cpk() {
         let s = crate::fl27::sider();
         if !s.parent().unwrap().join("Data").is_dir() { return; }
         // 184 has no kitserver kits, only the game's own in dt34_g4.cpk; 101 (red home kit) read without the kitserver;
         // 1009's realuni names u1009p1, which no archive has: chosen all the same, shown in flat colours
         let v = trikots(&s, 184);
-        assert!(v.len() >= 2 && v[0].name == "1st" && v[1].name == "2nd", "{v:?}");
+        assert!(v.len() >= 2 && (v[0].name == "p1" || v[0].name == "1st") && (v[1].name == "p2" || v[1].name == "2nd"), "{v:?}");
         assert_eq!(standard(&s, 101)[0].farben[0], 0xc03031);
+        // 124 is one of the few clubs whose uniform list has a fourth outfield shirt; 235 (Empoli) stops at three
+        let vier = trikots(&s, 124);
+        assert!(vier.len() >= 4 && vier.iter().any(|t| t.name == "p4" || t.name == "4th"), "{vier:?}");
+        assert_eq!(trikots(&s, 235).len(), 3, "{:?}", trikots(&s, 235));
         assert!(trikots(&s, 1009).len() >= 2);
         let t = v[0].textur.as_ref().and_then(|q| q.lesen()).expect("u0184p1.ftex in the archive");
         assert!(ftex_rgba(&t, 256).is_some(), "the texture decodes");
