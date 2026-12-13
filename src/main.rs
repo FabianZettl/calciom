@@ -57,6 +57,7 @@ mod weltgeschehen;
 mod berater;
 mod altimport;
 mod mlimport;
+mod spielersync;
 mod taktikprobe;
 mod nationen;
 mod geo;
