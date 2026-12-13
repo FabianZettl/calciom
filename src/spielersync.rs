@@ -98,6 +98,15 @@ pub fn basis_aus(player_bin: &Path) -> HashMap<u32, Basis> {
     (0..pb.n()).map(|i| (pb.id(i), Basis { alter: pb.age(i), name: pb.name(i) })).collect()
 }
 
+fn hinweis_pfad() -> PathBuf { crate::fl27::datenordner().join(crate::id("sync_hinweis")) }
+/// The home-page card is open until the person hides it, or a sync succeeds.
+pub fn hinweis_offen() -> bool { !hinweis_pfad().is_file() }
+pub fn hinweis_gesehen() {
+    let p = hinweis_pfad();
+    if let Some(d) = p.parent() { let _ = std::fs::create_dir_all(d); }
+    let _ = std::fs::write(p, "");
+}
+
 /// Puts the live names onto the career. Errors when there is no live dump, or it is from another world.
 pub fn uebernehmen(spieler: &mut [Player], player_bin: &Path, sider: &Path) -> Result<Bericht, String> {
     let dump = neuester(sider).ok_or_else(|| crate::inhalt::t("ui.fl27.sync_keine").to_string())?;
