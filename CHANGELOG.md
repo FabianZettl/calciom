@@ -4,6 +4,9 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 1.4.1 – 14.12.2026
+- Fix: with a career FL27 had never loaded, or with many changed squads, the step "LivePatch FL27" took several seconds after every day. It is skipped when the game has no folder of the career, and otherwise reads the database once instead of once per club.
+
 ## 1.4.0 – 14.12.2026
 - **Season review in chapters:** after the last day of the season a short documentary looks back in five chapters (the season, the squad, team of the season, board and finances, the football world); older reviews stay under Club › History. Every league and cup names its **team of the season** when it ends; your own players in it gain a little morale and market value, the club a little reputation. Switch: Settings › Features (Octoh).
 - **Packs in your language:** names, descriptions and licences in the pack store follow the language you picked; the first-start window fits all packs, with Tick all. LivePatch 1.7 hooks the competition look at team selection too, so scoreboards follow the competition when CommonLib loads later. Little tested.

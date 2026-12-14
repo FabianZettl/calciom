@@ -74,17 +74,19 @@ impl Career {
             self.db_zeiten += &format!(", spiegeln {:.0} ms", ms(t)); // roh
         }
         let t_live = std::time::Instant::now();
-        if !self.fl27_cpk.is_empty() { SCHRITT.store(SCHRITT_LIVEPATCH, std::sync::atomic::Ordering::Relaxed); }
+        let live = crate::fl27::sider().join(crate::id("livecpk")).join(&self.fl27_cpk).join("common/etc/pesdb");
+        if !self.fl27_cpk.is_empty() && live.is_dir() { SCHRITT.store(SCHRITT_LIVEPATCH, std::sync::atomic::Ordering::Relaxed); }
         let uhr = crate::fl27::uhrzeit();
         if !dateien.is_empty() { self.db_zuletzt = crate::tf!("ui.live.zuletzt_geschrieben_spieler_geaendert", uhr, n); }
         // LivePatch (livepatch.rs): the changes as patch files for the running game, F7 in the Sider overlay takes them in
-        if !dateien.is_empty() && !self.fl27_cpk.is_empty() {
-            let live = crate::fl27::sider().join(crate::id("livecpk")).join(&self.fl27_cpk).join("common/etc/pesdb");
+        // no folder in the game: FL27 never loaded this career, so there is nothing running to patch (Fabian 14.12.: the
+        // step compared with another career's squads and read the game's own archives instead, 4 s every day)
+        if !dateien.is_empty() && !self.fl27_cpk.is_empty() && live.is_dir() {
             let (attr, teams, neustart) = std::mem::take(&mut self.live_aenderung);
             let n_spieler = crate::pesdb::PlayerBin::load(&live.join("Player.bin")).map(|pb| pb.n()).unwrap_or(0);
             let mut gepatcht = false;
             if n_spieler > 0 { gepatcht |= matches!(crate::livepatch::add_players(&live, &attr, n_spieler)?, Some(k) if k > 0); }
-            for t in teams { gepatcht |= crate::livepatch::add_team(&live, t).unwrap_or(false); }
+            gepatcht |= crate::livepatch::add_teams(&live, &teams).unwrap_or(false);
             // against the snapshot of what FL27 loaded the list is complete and replaces the mark; without it, it adds up
             if self.start_asg_datei().is_some_and(|p| p.exists()) { crate::livepatch::neustart_loeschen(&live); }
             if !neustart.is_empty() { crate::livepatch::neustart_merken(&live, &neustart)?; }

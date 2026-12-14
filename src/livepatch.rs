@@ -153,24 +153,35 @@ fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 
 /// Squad order, shirt numbers and formations of team `tid` as they are in the files now into teams.txt (a newer entry
 /// replaces the team's older one). false when it cannot be patched (unknown team, no locator).
-pub fn add_team(pesdb: &Path, tid: u32) -> Result<bool, String> {
+pub fn add_team(pesdb: &Path, tid: u32) -> Result<bool, String> { add_teams(pesdb, &[tid]) }
+/// The same for many teams, with the database read once (Fabian 14.12.: 240 teams a day took 4 s, each read it anew).
+pub fn add_teams(pesdb: &Path, tids: &[u32]) -> Result<bool, String> {
     let Some(d) = live_dir(pesdb) else { return Ok(false) };
+    if tids.is_empty() { return Ok(false); }
     let (rang, kens, sets) = team_tabellen(pesdb)?;
-    let Some(&r) = rang.get(&tid) else { return Ok(false) };
-    let pa = crate::fl27::pesdb_datei(pesdb, "PlayerAssignment.bin")?;
-    let mut sq: Vec<(u32, u32, u32)> = crate::fl27::asg_parse(&pa).into_iter().filter(|a| a.team == tid).map(|a| ((a.k >> 10) & 63, a.pid, (a.k & 127) + 1)).collect();
-    sq.sort();
-    sq.truncate(40);
-    let mut mein = vec![format!("T {r} {}", sq.iter().map(|x| x.1.to_string()).collect::<Vec<_>>().join(" ")), format!("N {r} {}", sq.iter().map(|x| x.2.to_string()).collect::<Vec<_>>().join(" "))];
+    let pa = crate::fl27::asg_parse(&crate::fl27::pesdb_datei(pesdb, "PlayerAssignment.bin")?);
     let werte = plan_werte(pesdb)?;
-    for (i, &k) in kens.get(&tid).map(|v| v.as_slice()).unwrap_or(&[]).iter().take(2).enumerate() {
-        if let Some(b) = block(&sets, k) { mein.push(format!("F {r} {} {}", i + 1, hex(&b))); }
-        if let Some(&v) = werte.get(&k) { mein.push(format!("P {r} {} {}", i + 1, hex(&plan_bytes(v)))); }
+    let mut kader: HashMap<u32, Vec<(u32, u32, u32)>> = tids.iter().filter(|t| rang.contains_key(t)).map(|&t| (t, vec![])).collect();
+    for a in &pa { if let Some(v) = kader.get_mut(&a.team) { v.push(((a.k >> 10) & 63, a.pid, (a.k & 127) + 1)); } }
+    let (mut mein, mut neu) = (vec![], std::collections::HashSet::new());
+    for tid in tids {
+        let Some(mut sq) = kader.remove(tid) else { continue };
+        let r = rang[tid];
+        neu.insert(r);
+        sq.sort();
+        sq.truncate(40);
+        mein.push(format!("T {r} {}", sq.iter().map(|x| x.1.to_string()).collect::<Vec<_>>().join(" ")));
+        mein.push(format!("N {r} {}", sq.iter().map(|x| x.2.to_string()).collect::<Vec<_>>().join(" ")));
+        for (i, &k) in kens.get(tid).map(|v| v.as_slice()).unwrap_or(&[]).iter().take(2).enumerate() {
+            if let Some(b) = block(&sets, k) { mein.push(format!("F {r} {} {}", i + 1, hex(&b))); }
+            if let Some(&v) = werte.get(&k) { mein.push(format!("P {r} {} {}", i + 1, hex(&plan_bytes(v)))); }
+        }
     }
+    if neu.is_empty() { return Ok(false); }
     let datei = d.join("teams.txt");
-    let alt: Vec<String> = zeilen(&datei).into_iter().filter(|z| matches!(z.chars().next(), Some('T' | 'N' | 'F' | 'P')) && z.split_whitespace().nth(1) != Some(&r.to_string())).collect();
+    let alt: Vec<String> = zeilen(&datei).into_iter().filter(|z| matches!(z.chars().next(), Some('T' | 'N' | 'F' | 'P')) && z.split_whitespace().nth(1).and_then(|x| x.parse().ok()).map_or(true, |x: usize| !neu.contains(&x))).collect();
     let mut raenge: std::collections::HashSet<usize> = alt.iter().filter_map(|z| z.split_whitespace().nth(1)?.parse().ok()).collect();
-    raenge.insert(r);
+    raenge.extend(neu);
     // the locator: a team not patched whose first formation is unique among all formations
     let mut anzahl: HashMap<Vec<u8>, usize> = HashMap::new();
     for ks in kens.values() { for &k in ks { if let Some(b) = block(&sets, k) { *anzahl.entry(b).or_default() += 1; } } }
@@ -317,6 +328,9 @@ mod tests {
         assert!(add_team(&db, 20).unwrap() && add_team(&db, 30).unwrap());
         let teams = std::fs::read_to_string(live_dir(&db).unwrap().join("teams.txt")).unwrap();
         assert_eq!(teams.lines().filter(|l| l.starts_with("T ")).count(), 2);
+        // both at once (and an unknown team) give the same file as one after the other
+        assert!(add_teams(&db, &[20, 99, 30]).unwrap() && !add_teams(&db, &[99]).unwrap() && !add_teams(&db, &[]).unwrap());
+        assert_eq!(std::fs::read_to_string(live_dir(&db).unwrap().join("teams.txt")).unwrap(), teams);
         let loc: usize = teams.lines().next().unwrap().split_whitespace().nth(1).unwrap().parse().unwrap();
         assert!(loc != 1 && loc != 2);
         assert_eq!(add_players(&db, &[(7, vec![(10, 80), (16, 70)])], 1000).unwrap(), Some(2));
