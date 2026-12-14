@@ -3231,8 +3231,8 @@ impl Career {
         }
         xi.iter().map(|x| x.1).chain(bench).filter(|&p| self.world.verfuegbar(p)).map(|p| self.world.players[p].id).filter(|id| known.contains(id)).collect()
     }
-    /// Names the running game shows (fl26regen and other Mod Studio modules) into this career. The world database is the
-    /// age and the old name; the dump is the live table (CalcioM-LivePatch F8, or Gaffer's PlayerDump).
+    /// Names the running game shows (regens and Mod Studio modules) into this career. The world database is the
+    /// age and the old name; the dump is the live table CalcioM-LivePatch writes with F8.
     pub fn namen_aus_spiel(&mut self) -> Result<String, String> {
         let _ = crate::livepatch::modul_einrichten(&fl27::sider(), &fl27_assets());
         let bin = self.karriere_dir().join(crate::id("original")).join(fl27::welt_name(&self.welt())).join(crate::id("common/etc/pesdb/Player.bin"));

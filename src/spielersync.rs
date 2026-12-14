@@ -1,7 +1,6 @@
-//! Names the running game is actually showing (Fabian: fl26regen and other Mod Studio modules rewrite them in memory
-//! only; Player.bin keeps the old name). Gaffer reads them with PlayerDump (F7). CalcioM-LivePatch writes the same
-//! 380-byte table with F8 (`spieler_live.bin`). A dump is used only when its meta says `live=1`: the database copy
-//! still has the retired player's name.
+//! Names the running game is actually showing. Regen and Mod Studio modules rewrite them in memory only; Player.bin
+//! keeps the old name. CalcioM-LivePatch writes the same 380-byte table with F8 (`spieler_live.bin`). A dump is used
+//! only when its meta says `live=1`: the database copy still has the retired player's name.
 use crate::world::Player;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -24,7 +23,7 @@ pub fn lesen(daten: &[u8]) -> Vec<Live> {
     }).collect()
 }
 
-/// A regen: the game made the same id young again (Gaffer, revision 6). `basis` is the age in the world database.
+/// A regen: the game made the same id young again. `basis` is the age in the world database.
 pub fn regen(basis: u8, live: u8) -> bool {
     live > 0 && basis > live && ((live <= 17 && basis >= live.saturating_add(3)) || basis >= live.saturating_add(6))
 }
@@ -81,7 +80,7 @@ pub fn ist_live(bin: &Path) -> bool {
     meta_daneben(bin).and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|t| t.lines().any(|l| l.trim() == crate::id("live=1")))
 }
 
-/// The newest live dump CalcioM or Gaffer wrote under the game's Sider folder.
+/// The newest live dump under the game's Sider folder (`spieler_live.bin` from F8, or a dump of the same table already there).
 pub fn neuester(sider: &Path) -> Option<PathBuf> {
     let mut v = vec![
         sider.join(crate::id("content")).join(crate::id("pesm-livepatch")).join(crate::id("spieler_live.bin")),
