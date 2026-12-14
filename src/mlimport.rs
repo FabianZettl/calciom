@@ -118,6 +118,50 @@ pub fn oeffnen(roh: &[u8]) -> Result<(String, Vec<u8>), String> {
     Err("Spielstand nicht lesbar (Schlüssel oder Datei unvollständig)".into()) // roh
 }
 
+/// A kit built in the game's editor is not a folder in the kit server. The system save marks that club with
+/// `72 FF 00 00` and then its team id (Livorno, 13.12.).
+pub fn eigenes_trikot(team: u32) -> bool {
+    static DATEN: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    marke(DATEN.get_or_init(|| system_daten().unwrap_or_default()), team)
+}
+fn marke(daten: &[u8], team: u32) -> bool {
+    let mut m = [0x72, 0xFF, 0, 0, 0, 0, 0, 0];
+    m[4..8].copy_from_slice(&team.to_le_bytes());
+    daten.windows(8).any(|w| w == m)
+}
+fn system_daten() -> Option<Vec<u8>> {
+    let roh = std::fs::read(system_datei()?).ok()?;
+    bereich_daten(&roh, "SYSTEM")
+}
+fn system_datei() -> Option<std::path::PathBuf> {
+    let mut v = vec![];
+    if let Some(dc) = crate::fl27::spielordner().ancestors().find(|a| a.ends_with(crate::id("drive_c"))) {
+        for u in std::fs::read_dir(dc.join(crate::id("users"))).into_iter().flatten().flatten() {
+            v.push(u.path().join("Documents/SPGAME/Football Life/2027/save/SYSTEM00000000")); // roh
+        }
+    }
+    if let Ok(h) = std::env::var(crate::id("USERPROFILE")) {
+        let h = std::path::PathBuf::from(h);
+        v.push(h.join("Documents/SPGAME/Football Life/2027/save/SYSTEM00000000")); // roh
+        v.push(h.join("OneDrive/Documents/SPGAME/Football Life/2027/save/SYSTEM00000000")); // roh
+    }
+    v.into_iter().find(|p| p.is_file())
+}
+fn bereich_daten(roh: &[u8], art: &str) -> Option<Vec<u8>> {
+    if roh.len() < 528 { return None; }
+    for key in [KEY_FL27, KEY_FL26] {
+        let lauf = laufschluessel(&roh[..320], &hex(key));
+        let kopf = entschluesseln(&roh[320..528], &bereich(&lauf, 208));
+        let l = |k: usize| u32::from_le_bytes(kopf[0x40 + 4 * k..0x44 + 4 * k].try_into().unwrap()) as usize;
+        let (data, logo, desc, serial) = (l(0), l(1), l(2), l(3));
+        if 528usize.saturating_add(desc).saturating_add(logo).saturating_add(data).saturating_add(2 * serial) != roh.len() { continue; }
+        if text(&kopf[0x90..0xB0]) != art { continue; }
+        let ab = 528 + desc + logo;
+        return Some(entschluesseln(&roh[ab..ab + data], &bereich(&lauf, 2)));
+    }
+    None
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // What the save holds
 
@@ -663,6 +707,11 @@ pub fn vorschau(st: &MlStand, welt: &Path, treffer: usize) -> String {
 /// Builds and saves the career with its own database copy, like a new career (the save stays as it is).
 pub fn karriere_anlegen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     let mut c = aufbauen(st, welt)?;
+    // a live dump from this world (F8, or Gaffer): regens keep the name the game shows, not the retired player's
+    let bin = welt.join(crate::id("common/etc/pesdb/Player.bin"));
+    if crate::spielersync::neuester(&crate::fl27::sider()).is_some() {
+        let _ = crate::spielersync::uebernehmen(&mut c.world.players, &bin, &crate::fl27::sider());
+    }
     // a name free in the game and among the careers: existing careers of the club stay untouched
     let lc = crate::fl27::sider().join(crate::id("livecpk"));
     let erster = crate::fl27::cpk_name(&c.club().name.clone(), &lc);
@@ -696,6 +745,14 @@ mod tests {
         let mut m = Mt::new(&[0x123, 0x234, 0x345, 0x456]);
         assert_eq!(m.next(), 1067595299);
         assert_eq!(m.next(), 955945823);
+    }
+    #[test]
+    fn eigenbau_marke_ist_das_trikot_aus_dem_editor() {
+        let mut d = vec![0u8; 8];
+        d.extend([0x72, 0xFF, 0, 0]);
+        d.extend(71740u32.to_le_bytes());
+        assert!(marke(&d, 71740));
+        assert!(!marke(&d, 235));
     }
     #[test]
     fn xor_zweimal_ist_original() {

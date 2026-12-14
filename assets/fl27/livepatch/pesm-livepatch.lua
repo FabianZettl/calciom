@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.6" }
+local m = { version = "1.7" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -17,6 +17,7 @@ if not pcall then
 end
 
 local KEY_LOAD = 0x76   -- F7
+local KEY_SYNC = 0x77   -- F8: write the names the game is showing (regens, Mod Studio)
 local BLOCK, IDOFF = 0x17C, 0x30                          -- player table: 380 byte blocks, player id at +0x30
 local TOBJ, SQ, NUM, FM1, FM2 = 1680, 0, 330, 784, 944    -- team objects
 local ctx_ref, DIR
@@ -321,8 +322,75 @@ local function load_all()
   say(string.format("loaded: %d player values, %d teams (%d skipped) in %.1f s", w, tw, b + ts, os.clock() - t0))
 end
 
+-- The career table, not the database copy: morale at +0x13E is filled in only for the running career (same check as Gaffer).
+local function morale_live(base, count)
+  local tot, live, k = 0, 0, 0
+  while k < math.min(count, 2000) do
+    local d = RPM(base + k * BLOCK + 0x13E, 2)
+    if not d then break end
+    tot = tot + 1
+    if math.floor((d:byte(1) + d:byte(2) * 256) / 4) % 128 ~= 0 then live = live + 1 end
+    k = k + 5
+  end
+  return tot > 20 and live >= tot * 0.3
+end
+
+local function tabelle_ab(addr)
+  if addr < 0x10000 or not (valid(addr) and valid(addr + BLOCK)) then return nil end
+  local a = addr
+  while valid(a - BLOCK) do a = a - BLOCK end
+  local n, b = 0, a
+  while n < 1000000 and valid(b) do b = b + BLOCK; n = n + 1 end
+  if n < 1000 then return nil end
+  return a, n, morale_live(a, n)
+end
+
+local function dump_live()
+  if not RPM then say("no ffi: no player dump"); return end
+  say("reading the names the game is showing")
+  local best, seen = nil, {}
+  local seeds = { "Erling Haaland", "Lionel Messi", "Cristiano Ronaldo", "Kylian Mbapp", "Mohamed Salah" }
+  for _, name in ipairs(seeds) do
+    for _, hit in ipairs(scan(name, 12)) do
+      local base, n, live = tabelle_ab(hit - 0x38)
+      if base and not seen[base] then
+        seen[base] = true
+        local key = (live and 10000000 or 0) + n
+        if not best or key > best.key then best = { base = base, n = n, live = live, key = key } end
+      end
+    end
+    if best and best.live then break end
+  end
+  if not best or not best.live then say("career table not found: open the master league career, then F8"); return end
+  local acc = ctx_ref.sider_dir
+  if FFI then
+    pcall(FFI.cdef, [[ int CM_CreateDirectoryA(const char*, void*) __asm__("CreateDirectoryA"); ]])
+    for part in ("content\\pesm-livepatch"):gmatch("[^\\]+") do
+      acc = acc .. part .. "\\"
+      pcall(function() FFI.C.CM_CreateDirectoryA(acc, nil) end)
+    end
+  end
+  local f = io.open(DIR .. "spieler_live.bin", "wb")
+  if not f then say("cannot write spieler_live.bin"); return end
+  local i, wrote = 0, 0
+  while i < best.n do
+    local c = math.min(64, best.n - i)
+    local s = RPM(best.base + i * BLOCK, c * BLOCK)
+    if not s or #s ~= c * BLOCK then break end
+    f:write(s)
+    wrote = wrote + c
+    i = i + c
+  end
+  f:close()
+  local mf = io.open(DIR .. "spieler_live.meta", "w")
+  if mf then mf:write(string.format("live=1\ncount=%d\n", wrote)); mf:close() end
+  say(string.format("player dump: %d names. In CalcioM: Settings, Football Life, take the names.", wrote))
+end
+
 function m.key_down(ctx, vkey)
-  if tonumber(vkey) == KEY_LOAD then load_all() end
+  local k = tonumber(vkey)
+  if k == KEY_LOAD then load_all() end
+  if k == KEY_SYNC then dump_live() end
 end
 
 local pending_t, pending_txt = -10, ""
@@ -347,7 +415,10 @@ function m.overlay_on(ctx)
   s = s .. "\n    The changes are there at once.\n"
   s = s .. "\n Live: line-ups, shirt numbers, formations, game plan, attributes."
   s = s .. "\n Live too: transfers between clubs the game knows (1.3)."
-  s = s .. "\n Needs a restart: skills, positions, names, brand-new players.\n"
+  s = s .. "\n Needs a restart: skills, positions, names, brand-new players."
+  s = s .. "\n F8 saves the names this career is showing."
+  s = s .. "\n Then in CalcioM: Settings, Football Life, Take player names from the game."
+  s = s .. "\n Quit FL27 before the next match so those names load.\n"
   s = s .. "\n " .. pending()
   for _, l in ipairs(STATUS) do s = s .. "\n " .. l end
   return s
@@ -486,7 +557,7 @@ function m.init(ctx)
     local f = io.open(DIR .. n, "w")
     if f then f:close() end
   end
-  log(string.format("CalcioM-LivePatch %s: ready (F7 in the overlay), ffi %s", m.version, RPM and "ok" or "MISSING"))
+  log(string.format("CalcioM-LivePatch %s: ready (F7 load, F8 player names), ffi %s", m.version, RPM and "ok" or "MISSING"))
 end
 
 return m
