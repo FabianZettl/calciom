@@ -60,6 +60,7 @@ mod nationen;
 mod geo;
 mod date;
 mod fl27;
+mod fl27werte;
 mod trikots;
 mod tv;
 mod herausragend;
@@ -1379,6 +1380,7 @@ impl App {
             match v.modal {
                 Modal::Player(p) => { v.sel_player = Some(p); v.modal = Modal::None; v.go(Page::Spielerprofil); }
                 Modal::Aktionen(p) => player_modal(ui, v, c, p),
+                Modal::Anfrage(p, leihe) => anfrage_modal(ui, v, c, p, leihe),
                 Modal::Neg(i) => neg_modal(ui, v, c, i),
                 Modal::Suche => pages::suche_overlay(ui, v, c),
                 Modal::Spielplan(k) => pages::spielplan_modal(ui, v, c, k),
@@ -1977,9 +1979,9 @@ async fn main() {
         if let Ok(k) = std::env::var("CALCIOM_SPIELPLAN") { let c = app.career.as_ref().unwrap(); app.v.modal = pages::Modal::Spielplan(k.parse().ok().filter(|&k: &usize| k < c.world.clubs.len()).unwrap_or(c.own)); }
         // CALCIOM_SAISON_ZURUECK=<n>: the tables that many seasons back
         if let Ok(n) = std::env::var("CALCIOM_SAISON_ZURUECK") { pages::saison_zurueck(n.parse().unwrap_or(1)); }
-        // CALCIOM_RAD=1|kurz|vergleich|top5|top10: the wheel (summary, compared with the group's most-used player, against the top leagues)
+        // CALCIOM_RAD=fl27: the values measured in FL27; 1|kurz|vergleich|top5|top10: the wheel (summary, compared with the group's most-used player, against the top leagues)
         if let Ok(r) = std::env::var("CALCIOM_RAD") {
-            crate::pages::stat_rad_an();
+            if r == "fl27" { crate::pages::stat_fl27_an(); } else { crate::pages::stat_rad_an(); } // roh
             if r == "kurz" { crate::pages::stat_rad_kurz(); }
             if r == "top5" || r == "top10" { crate::pages::stat_rad_top(if r == "top5" { 1 } else { 2 }); }
             if let (true, Some(p)) = (r == "vergleich", app.v.sel_player) { crate::pages::stat_rad_vergleich(app.career.as_ref().unwrap(), p); }
@@ -2050,6 +2052,11 @@ async fn main() {
                 }
             }
         }
+        // CALCIOM_ANFRAGE=<name>: the choice between transfer and loan for that player of another club; CALCIOM_LEIHE=1: loan chosen
+        if let Ok(n) = std::env::var("CALCIOM_ANFRAGE") {
+            let c = app.career.as_ref().unwrap();
+            if let Some(p) = c.world.players.iter().position(|x| x.team >= 0 && x.team != c.own as i32 && x.name.contains(&n)) { app.v.modal = pages::Modal::Anfrage(p, std::env::var_os("CALCIOM_LEIHE").is_some()); }
+        }
         // CALCIOM_TICKER=<minute|ende>: the simulated match on the ticker at that minute, or after the final whistle
         if let Ok(t) = std::env::var("CALCIOM_TICKER") {
             let c = app.career.as_mut().unwrap();
@@ -2071,14 +2078,25 @@ async fn main() {
                 app.v.go(Page::Spieltag);
             }
         }
+        // CALCIOM_WERTE=1: the next own match as if read from FL27, with made-up values (Analysis › FL27, profile, report)
+        if std::env::var("CALCIOM_WERTE").is_ok() {
+            let c = app.career.as_mut().unwrap();
+            for _ in 0..21 { if c.today_match().is_some() { break; } let _ = c.end_day(); }
+            c.auslosungen.clear();
+            if let Some(f) = c.today_match().map(|t| c.fixture(t)) {
+                let (d, _) = crate::fl27werte::beispiel(c, f.h, f.a);
+                if let Ok(r) = c.fl27_ergebnis(&d, f) { c.apply_own_match(r); c.press = None; }
+            }
+        }
         // CALCIOM_TORMELDUNG=1: the note of the latest goal elsewhere; CALCIOM_LIVE_REITER=<n>: that tab of the FL27 ticker
         if std::env::var("CALCIOM_LIVE").is_ok() { app.v.fl27_reiter = std::env::var("CALCIOM_LIVE_REITER").ok().and_then(|x| x.parse().ok()).unwrap_or(0); }
         // CALCIOM_LIVE=1: the live view of a match in FL27 with made-up numbers (the next match day, minute 67)
         if std::env::var("CALCIOM_LIVE").is_ok() {
             let c = app.career.as_mut().unwrap();
             for _ in 0..21 { if c.today_match().is_some() { break; } let _ = c.end_day(); }
+            c.auslosungen.clear();
             app.v.fl27_ansicht = crate::livespiel::beispiel(c);
-            app.v.fl27_extra = crate::livespiel::beispiel_extra();
+            app.v.fl27_extra = app.v.fl27_ansicht.as_ref().map(crate::livespiel::beispiel_extra).unwrap_or_default();
             // CALCIOM_LIVE=halbzeit: the same at the break (half-time talk)
             if std::env::var("CALCIOM_LIVE").as_deref() == Ok(crate::id("halbzeit")) { if let Some(m) = app.v.fl27_ansicht.as_mut() { m.minute = 45; m.period = 2; } }
             app.v.fl27_vorschau = app.v.fl27_ansicht.is_some();

@@ -31,6 +31,9 @@ tv_gross = 4
 tv_tabelle_ab = 3
 # Live statistics (3.12.): attacking sides and the own club's run as pictures, at these minutes (shown at the next break)
 tv_angriff = [60]
+# … the momentum curve and who ran most (only when FL27's values passed the check)
+tv_momentum = [45, 85]
+tv_laufweg = [70]
 tv_serie = [3]
 # a run worth a picture: wins in a row, unbeaten, without a win
 serie_siege = 3
@@ -47,3 +50,21 @@ tv_pause_fenster = 8
 tv_pause_sekunden = 6
 # a big picture still waiting for a break after this many seconds is dropped
 tv_verfall = 180
+# The momentum curve: minutes until pressure counts half, and the pressure that fills the scale at least (a quiet match stays flat)
+[momentum]
+halbwert = 5
+mindestens = 4
+# FL27's measured values (src/fl27werte.rs): share of completed forward passes taken as progressive (no pass has a place
+# in the memory, so this is an estimate), matches for the assistant's trend
+[werte]
+prog_anteil = 0.3
+trend_spiele = 3
+# Player of the match: added to the grade per goal, assist, save, ball won, less per ball lost; winners ahead; minutes at least
+[mann]
+tor = 0.5
+vorlage = 0.3
+parade = 0.08
+ballgewinn = 0.04
+ballverlust = 0.02
+sieger = 0.2
+ab_minuten = 30

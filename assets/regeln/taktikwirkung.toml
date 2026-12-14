@@ -30,6 +30,16 @@ muede_gegner = 0.05
 
 # Konzept 5.3: Taktik-Bilanz im Spielbericht (Maßstab je Team und Spiel)
 [bilanz]
+# measured in FL27: opponent passes per own defensive action with pressing on (at most; the one full match we have shows
+# 3.4 and 7.1), the back line in metres from the own goal for a high (slider from / at least) and a deep one, share of sideways and
+# of forward passes worth a word
+ppda = 6
+linie_ab = 7
+linie_hoch = 38
+linie_bis = 3
+linie_tief = 30
+quer = 45
+vorwaerts = 65
 ballbesitz = 55
 konter = 20                     # progressive Läufe
 flanken = 18

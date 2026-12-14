@@ -124,9 +124,10 @@ fn zeile(ui: &Ui, c: &Career, idx: &HashMap<u32, usize>, p: &PlayerView, farbe: 
     if let Some(q) = q {
         let pl = &c.world.players[q];
         form_arrow(ui, rechts - 84.0, cy, pl.form);
-        // fitness before the kick-off: FL27's live fitness is not read yet (wish for the Coaching Zone)
-        let k = (pl.fit / 100.0).clamp(0.0, 1.0);
-        let kc = if pl.fit >= 60.0 { Theme::gut() } else if pl.fit >= 30.0 { Theme::achtung() } else { Theme::problem() };
+        // FL27's own stamina when it could be read, else the fitness before the kick-off
+        let fit = p.fitness.map_or(pl.fit, |x| x as f32);
+        let k = (fit / 100.0).clamp(0.0, 1.0);
+        let kc = if fit >= 60.0 { Theme::gut() } else if fit >= 30.0 { Theme::achtung() } else { Theme::problem() };
         rrect(rechts - 64.0, cy - 3.0, 40.0, 6.0, 3.0, Theme::ueberlagerung());
         rrect(rechts - 64.0, cy - 3.0, 40.0 * k, 6.0, 3.0, kc);
     }
@@ -136,7 +137,7 @@ fn zeile(ui: &Ui, c: &Career, idx: &HashMap<u32, usize>, p: &PlayerView, farbe: 
 fn mannschaft(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, side: usize, club: usize, rr: Rect) {
     let (c1, _) = club_color(c, club);
     ui.card_titled(rr, &c.world.clubs[club].name, c1);
-    ui.text(t("live.legende"), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
+    ui.text(t(if m.players.iter().any(|p| p.fitness.is_some()) { "live.legende_live" } else { "live.legende" }), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
     let mut auf: Vec<&PlayerView> = m.players.iter().filter(|p| p.side == side && (p.on_pitch || (p.slot < 11 && !p.went_off && !p.sent_off && !p.came_on))).collect();
     auf.sort_by_key(|p| (p.slot >= 11, p.slot));
     let weg: Vec<&PlayerView> = m.players.iter().filter(|p| p.side == side && !auf.iter().any(|a| a.slot == p.slot) && (p.went_off || p.came_on || p.sent_off)).collect();
@@ -161,7 +162,7 @@ fn ticker(ui: &mut Ui, v: &mut View, c: &Career, idx: &HashMap<u32, usize>, m: &
     if neben { reiter.extend([t("ui.live.reiter.tabelle"), t("ui.live.reiter.parallel")]); }
     let sw = if neben { (rr.w - 90.0).min(540.0) } else { 320.0 };
     if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - sw - 10.0, rr.y + 6.0, sw, 24.0), &reiter, v.fl27_reiter.min(reiter.len() - 1)) { v.fl27_reiter = i; }
-    if v.fl27_reiter == 2 { return tabelle(ui, c, idx, m, h, a, rr); }
+    if v.fl27_reiter == 2 { return tabelle(ui, c, idx, m, &v.fl27_extra, h, a, rr); }
     if neben && v.fl27_reiter > 2 {
         let n = crate::pages::Nebenher::aus_fl27(c, h, a, m.score, m.minute as f32);
         let innen = Rect::new(rr.x + 10.0, rr.y + 46.0, rr.w - 20.0, rr.h - 54.0);
@@ -194,10 +195,16 @@ fn ticker(ui: &mut Ui, v: &mut View, c: &Career, idx: &HashMap<u32, usize>, m: &
     }
 }
 
-fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, a: usize, rr: Rect) {
+fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, e: &crate::fl27::Extra, h: usize, a: usize, rr: Rect) {
     let x = rr.x + 14.0;
     let w = rr.w - 28.0;
     let spalten = [(t("live.tab.tore"), 0.52), (t("live.tab.vorlagen"), 0.6), (t("live.tab.schuesse"), 0.68), (t("live.tab.paesse"), 0.78), (t("live.tab.note"), 0.9)];
+    // the distance: kilometres once FL27's unit is clear, before that the share of the outfield average
+    let laeuft = e.plaetze.iter().filter(|p| p.pos != 0 && p.minuten(m.minute) >= 5).filter_map(|p| p.weg.map(|w| w[0] / p.minuten(m.minute) as f32)).collect::<Vec<_>>();
+    let km = e.km_faktor(m.minute);
+    let lauf = |p: &PlayerView| { let q = e.platz(p.side, p.slot)?; let w = q.weg?[0]; match km { Some(f) => Some(crate::fl27werte::dez1(w * f)), None if q.minuten(m.minute) >= 5 => Some(format!("{:.0} %", 100.0 * w / q.minuten(m.minute) as f32 * laeuft.len() as f32 / laeuft.iter().sum::<f32>())), _ => None } };
+    let mit_lauf = c.feature("fl27_werte") && laeuft.len() >= 7; // roh
+    if mit_lauf { ui.text_semi(t(if km.is_some() { "ui.werte.sp.km" } else { "ui.werte.sp.lauf" }), x + w * 0.43, rr.y + 58.0, 13.0, Theme::gedaempft()); }
     ui.text_semi(t("live.tab.spieler"), x, rr.y + 58.0, 13.0, Theme::gedaempft());
     for (s, f) in spalten { ui.text_semi(s, x + w * f, rr.y + 58.0, 13.0, Theme::gedaempft()); }
     let mut liste: Vec<&PlayerView> = m.players.iter().filter(|p| p.rating.is_some()).collect();
@@ -208,7 +215,8 @@ fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h:
         let (col, _) = club_color(c, if p.side == 0 { h } else { a });
         draw_rectangle(x, y + 4.0, 4.0, 16.0, col);
         let nm = idx.get(&p.id).map(|&q| c.world.players[q].name.clone()).unwrap_or_else(|| p.name.clone());
-        ui.text(&ui.fit(&nm, 14.0, w * 0.5 - 14.0), x + 10.0, y + 17.0, 14.0, Theme::text());
+        ui.text(&ui.fit(&nm, 14.0, w * if mit_lauf { 0.42 } else { 0.5 } - 14.0), x + 10.0, y + 17.0, 14.0, Theme::text());
+        if let Some(s) = lauf(p).filter(|_| mit_lauf) { ui.text(&s, x + w * 0.43, y + 17.0, 14.0, Theme::text2()); }
         for (k, v) in [p.goals, p.assists, p.shots].iter().enumerate() { ui.text(&v.to_string(), x + w * spalten[k].1, y + 17.0, 14.0, Theme::text2()); }
         ui.text(&format!("{}/{}", p.passes_ok, p.passes), x + w * 0.78, y + 17.0, 14.0, Theme::text2());
         note_chip(ui, x + w * 0.9 - 4.0, y + 1.0, p.rating);
@@ -217,10 +225,20 @@ fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h:
 }
 
 fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usize, a: usize, rr: Rect) {
+    // two views of the same match: per 15 minutes, or the momentum curve
+    static KURVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+    let kurve = if c.feature("momentum") { crate::fl27werte::momentum(&e.druck) } else { vec![] }; // roh
     ui.card_titled(rr, t("live.verlauf"), Theme::akzent());
-    ui.text(t("live.verlauf_sub"), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
+    let zeigen = kurve.len() > 1 && KURVE.load(std::sync::atomic::Ordering::Relaxed);
+    if kurve.len() > 1 { if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - 230.0, rr.y + 6.0, 220.0, 24.0), &[t("ui.werte.momentum"), t("live.je_viertel")], !zeigen as usize) { KURVE.store(i == 0, std::sync::atomic::Ordering::Relaxed); } }
     let (hc, _) = club_color(c, h);
     let (ac, _) = club_color(c, a);
+    if zeigen {
+        ui.text(&ui.fit(t("ui.werte.momentum_info"), 13.0, rr.w - 32.0), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
+        crate::pages::momentum_balken(Rect::new(rr.x + 16.0, rr.y + 64.0, rr.w - 32.0, rr.h - 78.0), &kurve, [hc, ac].map(|x| lesbar(x, Theme::flaeche(), 1.5)), Theme::linie(), 90);
+        return;
+    }
+    ui.text(t("live.verlauf_sub"), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
     let max = m.flow.iter().flat_map(|f| f.touches).max().unwrap_or(1).max(1) as f32;
     let zeilen = m.flow.len().max(1) as f32;
     let zh = ((rr.h - 70.0) / zeilen).min(24.0);
@@ -239,17 +257,27 @@ fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: us
 }
 
 /// The team figures: label, home and away value, with decimals; possession first when FL27's figures could be read.
-pub fn team_zahlen(m: &MatchView, besitz: Option<[u32; 2]>) -> Vec<(&'static str, [f32; 2], bool)> {
+/// `mehr`: FL27's measured values for the pressing (PPDA), the share of the last third and the distance behind them.
+pub fn team_zahlen(m: &MatchView, besitz: Option<[u32; 2]>, mehr: Option<&crate::fl27::Extra>) -> Vec<(&'static str, [f32; 2], bool)> {
     let s = |f: &dyn Fn(&PlayerView) -> u32| -> [u32; 2] { [0, 1].map(|side| m.players.iter().filter(|p| p.side == side).map(f).sum()) };
     let (sch, auf, pa, pok, fo, pr) = (s(&|p| p.shots), s(&|p| p.on_target), s(&|p| p.passes), s(&|p| p.passes_ok), s(&|p| p.fouls), s(&|p| p.saves));
     let quote = [0, 1].map(|i| if pa[i] > 0 { (pok[i] * 100 / pa[i]) as f32 } else { 0.0 });
+    let mut werte = vec![];
+    if let Some(e) = mehr {
+        let abseits = [0, 1].map(|s| m.events.iter().filter(|x| x.kind == EventKind::Offside && x.side == s).count() as u32);
+        let ab = { let x = s(&|p| p.duels_won + p.interceptions + p.fouls); [0, 1].map(|i| x[i].saturating_sub(abseits[i])) };
+        if ab.iter().all(|x| *x >= 5) { werte.push((t("ui.werte.ppda"), [pa[1] as f32 / ab[0] as f32, pa[0] as f32 / ab[1] as f32], true)); }
+        if let Some(x) = e.tilt() { werte.push((t("ui.werte.tilt"), [x, 100.0 - x], false)); }
+        if let (Some(x), Some(y)) = (e.km_team(0, m.minute), e.km_team(1, m.minute)) { werte.push((t("ui.werte.km"), [x, y], true)); }
+    }
     besitz.map(|b| (t("live.st.besitz"), b.map(|x| x as f32), false)).into_iter().chain([(t("live.st.schuesse"), sch.map(|x| x as f32), false), (t("live.st.aufs_tor"), auf.map(|x| x as f32), false),
-        (t("live.st.xg"), m.xg, true), (t("live.st.passquote"), quote, false), (t("live.st.fouls"), fo.map(|x| x as f32), false), (t("live.st.paraden"), pr.map(|x| x as f32), false)]).collect()
+        (t("live.st.xg"), m.xg, true), (t("live.st.passquote"), quote, false), (t("live.st.fouls"), fo.map(|x| x as f32), false), (t("live.st.paraden"), pr.map(|x| x as f32), false)]).chain(werte).collect()
 }
 fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usize, a: usize, rr: Rect) {
     ui.card_titled(rr, t("live.st.titel"), Theme::akzent());
     let besitz = e.anteil(0, 120);
-    let reihen = team_zahlen(m, besitz);
+    let mut reihen = team_zahlen(m, besitz, Some(e).filter(|_| c.feature("fl27_werte"))); // roh
+    reihen.truncate((((rr.h - 72.0) / 19.5) as usize).max(7));
     let (hc, _) = club_color(c, h);
     let (ac, _) = club_color(c, a);
     let zh = ((rr.h - 72.0) / reihen.len() as f32).min(30.0);
@@ -366,10 +394,10 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     }
 }
 
-/// Made-up possession and attacking sides to go with `beispiel` (grades stay the view's own).
-pub fn beispiel_extra() -> crate::fl27::Extra {
-    let besitz = (0..120).map(|i| if i < 67 { let h = 30.0 + (i % 7) as f32 * 2.0; [h, 60.0 - h] } else { [0.0, 0.0] }).collect();
-    crate::fl27::Extra { besitz: Some(besitz), noten: vec![], angriff: Some([[41, 33, 58], [22, 30, 19]]) }
+/// Made-up values from FL27 to go with `beispiel` (grades stay the view's own).
+pub fn beispiel_extra(m: &MatchView) -> crate::fl27::Extra {
+    let ids = [0usize, 1].map(|side| { let mut v: Vec<(usize, u32)> = m.players.iter().filter(|p| p.side == side && p.slot < 11).map(|p| (p.slot, p.id)).collect(); v.sort(); v.into_iter().map(|x| x.1).collect::<Vec<_>>() });
+    crate::fl27werte::beispiel_extra([&ids[0], &ids[1]], m.minute)
 }
 
 /// Made-up numbers for previews and the window check (CALCIOM_LIVE=1): the next own match in minute 67, 2:1, with a goal,

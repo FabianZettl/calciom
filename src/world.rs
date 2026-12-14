@@ -438,6 +438,9 @@ pub struct MatchResult {
     /// Every shot with minute, shooter, xG and outcome (statistik.rs).
     #[serde(default)]
     pub schuesse: Vec<crate::statistik::Schuss>,
+    /// What FL27 measured beyond the counted figures (fl27werte.rs); only for matches read from the game.
+    #[serde(default)]
+    pub fl27: Option<Box<crate::fl27werte::SpielWerte>>,
     #[serde(default)]
     pub et: bool,
 }

@@ -1423,8 +1423,9 @@ pub const FLOW_UMLEITUNGEN: [(&str, &str, &[(&str, &str)]); 7] = [
     ("Schnell/MatchDiscontinue", "Match/MatchDiscontinue", &[("0_discontinue", "Exhibition/ExhibiFlowInit"), ("2_modeEnd", "Exhibition/ExhibiFlowInit"), ("3_postExhibition", "Exhibition/ExhibiFlowInit")]), // roh
     ("Schnell/ExhibiFlowEnd", "Exhibition/ExhibiFlowEnd", &[("proceed", "Exhibition/ExhibiFlowInit")]), // roh
     // without the edit data (Fabian 26.11.: EDIT00000000 overwrote every change of the career database): after the
-    // install step straight on, past Edit/Load/EditDataLoadProcess; the module takes it only with edit=0
-    ("Ohne/ProcInstall", "Intro/ProcInstall", &[("proceed", "Exhibition/ExhibiFlowInit")]), // roh
+    // install step straight on, past Edit/Load/EditDataLoadProcess; the module takes it only with edit=0. Into the main
+    // menu: only its "Local match" sets the exhibition mode, a jump past it played every match without the entrance
+    ("Ohne/ProcInstall", "Intro/ProcInstall", &[("proceed", "TopMenu/TopMenu")]), // roh
 ];
 /// The flow text with the "to" of `events.<ev>` set to `to`, everything else byte for byte as it was; None when the
 /// event is missing or the result differs from the original in anything but that target.
@@ -1845,6 +1846,16 @@ pub const GOAL: u8 = 0; pub const OWNGOAL: u8 = 1; pub const ASSIST: u8 = 4; pub
 pub const SHOOT_PK: u8 = 21; pub const PASS: u8 = 22; pub const PASS_OK: u8 = 23; pub const CENTERING: u8 = 30; pub const TACKLE_OK: u8 = 50;
 pub const FOUL: u8 = 55; pub const OFFSIDE: u8 = 56; pub const CARD_Y: u8 = 57; pub const CARD_R: u8 = 58; pub const FK: u8 = 61; pub const CK: u8 = 63;
 pub const BALLTOUCH: u8 = 67; pub const CUTPASS: u8 = 78; pub const GKSAVE: u8 = 133; pub const LAUF: u8 = 173;
+/// Dribbles tried / won and balls lost (names from the game's own table).
+pub const DRIBBLE: u8 = 65; pub const DRIBBLE_OK: u8 = 66; pub const VERLOREN: u8 = 89;
+/// Shots split by body part: header + strong foot + weak foot = SHOOT. Passes split by direction, each tried / arrived:
+/// forward + sideways + backward = PASS / PASS_OK. The sums hold for every player of the match of 20.11. (docs).
+pub const KOPFSCHUSS: u8 = 9; pub const STARKER_FUSS: u8 = 10; pub const SCHWACHER_FUSS: u8 = 11; pub const SCHUSS_BOX: u8 = 19;
+pub const PASS_RICHTUNG: [u8; 6] = [40, 41, 42, 43, 44, 45];
+/// Further kinds kept in the match file beside STAT.
+pub const ZUSATZ: [(&str, u8); 13] = [("schuesse_kopf", KOPFSCHUSS), ("schuesse_starker_fuss", STARKER_FUSS), ("schuesse_schwacher_fuss", SCHWACHER_FUSS), ("schuesse_strafraum", SCHUSS_BOX),
+    ("paesse_vor", 40), ("paesse_vor_ok", 41), ("paesse_quer", 42), ("paesse_quer_ok", 43), ("paesse_rueck", 44), ("paesse_rueck_ok", 45),
+    ("dribblings", DRIBBLE), ("dribblings_ok", DRIBBLE_OK), ("ballverluste", VERLOREN)];
 pub const STAT: [(&str, u8); 14] = [("schuesse", SHOOT), ("schuesse_aufs_tor", SHOOT_INFRAME), ("paesse", PASS), ("paesse_erfolgreich", PASS_OK),
     ("flanken", CENTERING), ("fouls", FOUL), ("abseits", OFFSIDE), ("freistoesse", FK), ("ecken", CK), ("paraden", GKSAVE),
     ("abgefangene_paesse", CUTPASS), ("zweikaempfe_gewonnen", TACKLE_OK), ("gelb", CARD_Y), ("rot", CARD_R)];
@@ -1964,7 +1975,27 @@ pub struct Extra {
     pub noten: Vec<(u8, u8, f32)>,
     /// Ball actions in the attacking third per side: [left, centre, right].
     pub angriff: Option<[[u32; 3]; 2]>,
+    /// Everyone who is or was on the pitch, from behind the kinds of his place (empty when implausible).
+    pub plaetze: Vec<Platz>,
+    /// Pressure per match minute [home, away] (DRUCK), collected while following the match; the momentum curve is made of it.
+    pub druck: Vec<[f32; 2]>,
 }
+/// A player's values behind the kinds. Every group was checked on its own: None / empty = implausible, not shown.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct Platz { pub side: u8, pub platz: u8, pub pid: u32, pub auf: bool, pub pos: u8,
+    /// On the pitch from this minute, until this one (None: still on).
+    pub von: u32, pub bis: Option<u32>,
+    /// FL27's stamina in per cent.
+    pub kraft: Option<u8>,
+    /// Distance run, with the ball, of his passes; in FL27's own unit (see `km_faktor`).
+    pub weg: Option<[f32; 3]>,
+    /// Seconds really played (a match of 2 × 2.5 minutes has about 330), the time the distances belong to.
+    pub sek: u32,
+    /// Where he was: RASTER_REIHEN rows from the own goal line × RASTER_SPALTEN columns from the left.
+    pub raster: Vec<u32> }
+impl Platz { pub fn minuten(&self, jetzt: u32) -> u32 { self.bis.unwrap_or(jetzt).saturating_sub(self.von) } }
+pub const RASTER_REIHEN: usize = 14;
+pub const RASTER_SPALTEN: usize = 10;
 /// A side's own part starts this far before its first player place.
 pub const SEITENKOPF: u64 = 0x64D8;
 const BESITZ: usize = 0x2C;
@@ -1972,8 +2003,14 @@ const BESITZ_MINUTEN: usize = 120;
 /// 14×10 u32 grid per section (0x234 bytes), section 6 = whole match; rows 9-13 = attacking third.
 const RASTER: usize = 0xAE8;
 const RASTER_ABSCHNITT: usize = 0x234;
-/// f32 grade at the place + 0x1933, the byte before it = on the pitch.
-const NOTE: usize = 0x1933;
+/// Behind the last kind of a place (docs/FL27_SPEICHER_ARTEN.md, to be confirmed for FL27 with a dump): minutes on and
+/// off, position (0 keeper … 12, 13 bench), captain, starter, grade (f32), 14×10 u32 grid, time, stamina, distances (f32).
+const R_EIN: usize = 0x18EC; const R_AUS: usize = 0x18ED; const R_WECHSEL: usize = 0x18F0; const R_POS: usize = 0x18F8; const R_POSZEIT: usize = 0x18FC;
+const R_KAPITAEN: usize = 0x1932; const R_STARTELF: usize = 0x1933; const NOTE: usize = 0x1934; const R_RASTER: usize = 0x1938;
+const R_ZEIT: usize = 0x1B68; const R_KRAFT: usize = 0x1B88; const R_WEG: usize = 0x1B8C;
+const BANK: u8 = 13;
+/// A minute field with a real minute in it (0 and 0xFF = none).
+fn minute_gesetzt(b: u8) -> Option<u32> { (1..=130).contains(&b).then_some(b as u32) }
 fn f32_at(b: &[u8], i: usize) -> Option<f32> { b.get(i..i + 4).map(|x| f32::from_le_bytes(x.try_into().unwrap())) }
 impl Extra {
     /// Possession [home, away] in per cent over minutes `von..bis`; None without values there.
@@ -1982,6 +2019,24 @@ impl Extra {
         let s = b.iter().take(bis).skip(von).fold([0.0f32; 2], |a, x| [a[0] + x[0], a[1] + x[1]]);
         (s[0] + s[1] > 0.0).then(|| { let h = (100.0 * s[0] / (s[0] + s[1])).round() as u32; [h, 100 - h] })
     }
+    pub fn platz(&self, side: usize, platz: usize) -> Option<&Platz> { self.plaetze.iter().find(|x| x.side as usize == side && x.platz as usize == platz) }
+    /// FL27's metres → km of a full-length match: a match in FL27 lasts a few real minutes, so the metres are scaled from
+    /// the seconds played to the minutes on the clock. None before minute 10 or when the middle outfield player would not
+    /// run 5–20 km per 90 minutes (then only comparisons within the match are shown). Seen in game 14.12.: 1.6–4.4 m/s.
+    pub fn km_faktor(&self, minute: u32) -> Option<f32> {
+        let mut v: Vec<(f32, f32)> = self.plaetze.iter().filter(|x| x.pos != 0 && x.minuten(minute) >= 10 && x.sek > 0)
+            .filter_map(|x| x.weg.map(|w| (w[0] / x.sek as f32, x.minuten(minute) as f32 * 60.0 / x.sek as f32))).collect();
+        if v.len() < 7 { return None; }
+        let mitte = v.len() / 2;
+        v.sort_by(|a, b| a.0.total_cmp(&b.0));
+        if !(5.0..=20.0).contains(&(v[mitte].0 * 5.4)) { return None; }
+        v.sort_by(|a, b| a.1.total_cmp(&b.1));
+        Some(v[mitte].1 / 1000.0)
+    }
+    /// Kilometres of a whole side.
+    pub fn km_team(&self, side: usize, minute: u32) -> Option<f32> { let f = self.km_faktor(minute)?; Some(self.plaetze.iter().filter(|x| x.side as usize == side).filter_map(|x| x.weg).map(|w| w[0] * f).sum()) }
+    /// Field tilt: the home side's share (per cent) of both sides' actions in the attacking third.
+    pub fn tilt(&self) -> Option<f32> { let s = self.angriff?.map(|x| x.iter().sum::<u32>() as f32); (s[0] + s[1] > 0.0).then(|| 100.0 * s[0] / (s[0] + s[1])) }
     pub fn note(&self, side: usize, platz: usize) -> Option<f32> { self.noten.iter().find(|x| x.0 as usize == side && x.1 as usize == platz).map(|x| x.2) }
 }
 /// Reads the side heads and places of the block at `basis` (read only).
@@ -1991,8 +2046,10 @@ pub fn extra_lesen(m: &mut dyn Mem, basis: u64) -> Extra {
     let plaetze: Vec<Option<Vec<u8>>> = (0..2).map(|s| m.read(basis + (s * SEITE) as u64, PLAETZE * REC)).collect();
     extra_aus([koepfe[0].as_deref(), koepfe[1].as_deref()], [plaetze[0].as_deref(), plaetze[1].as_deref()])
 }
-/// The checks: possession finite, 0..=100 per minute and something there; grades 1..=10 for every player on the pitch,
-/// the flag 0 or 1 and 7..=11 on the pitch per side; the grid below 100,000 per cell with something in the last third.
+/// The checks: possession finite, 0..=100 per minute and something there; the side grid below 100,000 per cell with
+/// something in the last third. The places: 7..=11 on the pitch per side with exactly one keeper, else nothing of them;
+/// then each on its own: grades 1..=10 for everyone on the pitch; stamina 0..=100; distances finite, with the ball ≤ all; the grids
+/// filled for everyone with the keepers behind their team (else the rows run the other way).
 pub fn extra_aus(kopf: [Option<&[u8]>; 2], plaetze: [Option<&[u8]>; 2]) -> Extra {
     let mut e = Extra::default();
     if let [Some(h), Some(a)] = kopf {
@@ -2007,21 +2064,80 @@ pub fn extra_aus(kopf: [Option<&[u8]>; 2], plaetze: [Option<&[u8]>; 2]) -> Extra
         };
         e.angriff = drittel(h).zip(drittel(a)).map(|(x, y)| [x, y]).filter(|v| v.iter().flatten().sum::<u32>() > 0);
     }
-    let mut noten = vec![];
+    let mut roh: Vec<(u8, u8, Roh)> = vec![];
     for (side, p) in plaetze.iter().enumerate() {
         let Some(p) = p else { return e };
-        let mut auf = 0;
-        for (platz, r) in p.chunks_exact(REC).enumerate() {
-            if u32_at(r, 0) & 0xffff != KOPF[side] || u32_at(r, 4) == 0 { continue; }
-            let (an, n) = (r[NOTE - 1], f32_at(r, NOTE).unwrap_or(f32::NAN));
-            if an > 1 || (an == 1 && !(1.0..=10.0).contains(&n)) { return e; }
-            auf += an as usize;
-            if (1.0..=10.0).contains(&n) { noten.push((side as u8, platz as u8, n)); }
-        }
-        if !(7..=11).contains(&auf) { return e; }
+        roh.extend(p.chunks_exact(REC).enumerate().filter(|(_, r)| u32_at(r, 0) & 0xffff == KOPF[side] && u32_at(r, 4) != 0).map(|(pl, r)| (side as u8, pl as u8, Roh::aus(r))));
     }
-    e.noten = noten;
+    // "off" runs along with the clock for everyone still playing (seen in game 14.12.: 10 for all 22 in minute 10), so
+    // only who stopped before the latest minute is off
+    let letzte = roh.iter().filter_map(|x| minute_gesetzt(x.2.aus)).max().unwrap_or(0);
+    let raus = |x: &Roh| minute_gesetzt(x.aus).filter(|m| *m < letzte);
+    let auf = |x: &Roh| x.position < BANK && x.ein != 0xFF && raus(x).is_none();
+    for side in 0..2u8 {
+        let da: Vec<&Roh> = roh.iter().filter(|x| x.0 == side && auf(&x.2)).map(|x| &x.2).collect();
+        // in the minute of a change the one who went off still has the latest minute too
+        let frisch = da.iter().filter(|x| letzte > 0 && x.ein as u32 == letzte).count();
+        if da.len() < 7 || da.len() > 11 + frisch || da.iter().filter(|x| x.position == 0).count() != 1 { return e; }
+    }
+    let gut = |n: f32| (1.0..=10.0).contains(&n);
+    if roh.iter().all(|x| !auf(&x.2) || gut(x.2.note)) { e.noten = roh.iter().filter(|x| gut(x.2.note)).map(|x| (x.0, x.1, x.2.note)).collect(); }
+    // everyone on the pitch, for the checks: (side, keeper, values)
+    let da: Vec<(u8, bool, &Roh)> = roh.iter().filter(|x| auf(&x.2)).map(|x| (x.0, x.2.position == 0, &x.2)).collect();
+    let mittel = |f: &dyn Fn(&Roh) -> f32, side: u8, tw: bool| { let v: Vec<f32> = da.iter().filter(|x| x.1 == tw && side == x.0).map(|x| f(x.2)).collect(); v.iter().sum::<f32>() / v.len().max(1) as f32 };
+    let kraft = da.iter().all(|x| x.2.kondition <= 100) && da.iter().any(|x| x.2.kondition > 0);
+    let weg_gut = |w: &[f32; 3]| w.iter().all(|x| x.is_finite() && (0.0..=1e7).contains(x)) && w[1] <= w[0];
+    let weg = da.iter().all(|x| weg_gut(&x.2.wege));
+    let raster = da.iter().all(|x| x.2.raster.iter().all(|z| *z < 10_000_000) && reihe(&x.2.raster).is_some())
+        && (0..2).all(|s| mittel(&|x| reihe(&x.raster).unwrap_or(0.0), s, true) < mittel(&|x| reihe(&x.raster).unwrap_or(0.0), s, false));
+    e.plaetze = roh.into_iter().filter(|x| auf(&x.2) || (x.2.ein != 0xFF && raus(&x.2).is_some())).map(|(side, platz, x)| Platz { side, platz, pid: x.id, auf: auf(&x), pos: x.position,
+        von: if platz < STARTELF { 0 } else { minute_gesetzt(x.ein).unwrap_or(0) }, bis: raus(&x), sek: x.spielzeit,
+        kraft: (kraft && x.kondition <= 100).then_some(x.kondition as u8), weg: (weg && weg_gut(&x.wege)).then_some(x.wege), raster: if raster && x.raster.iter().all(|z| *z < 10_000_000) { x.raster } else { vec![] } }).collect();
     e
+}
+/// The mean row of a grid (0 = own goal line … 13); None when it is empty.
+pub fn reihe(raster: &[u32]) -> Option<f32> {
+    let n: u64 = raster.iter().map(|x| *x as u64).sum();
+    (n > 0).then(|| raster.iter().enumerate().map(|(i, x)| (i / RASTER_SPALTEN) as f64 * *x as f64).sum::<f64>() as f32 / n as f32)
+}
+/// The same across the pitch: the mean column (0 left … 9 right).
+pub fn spalte(raster: &[u32]) -> Option<f32> {
+    let n: u64 = raster.iter().map(|x| *x as u64).sum();
+    (n > 0).then(|| raster.iter().enumerate().map(|(i, x)| (i % RASTER_SPALTEN) as f64 * *x as f64).sum::<f64>() as f32 / n as f32)
+}
+/// The end of a place as it lies in memory, unchecked; the dump writes it whole.
+#[derive(Clone, Debug, serde::Serialize)]
+struct Roh { id: u32, ein: u8, aus: u8, wechsel: u8, position: u8, positionszeit: u32, kapitaen: u8, startelf: u8, note: f32, spielzeit: u32, kondition: u32, wege: [f32; 3], raster: Vec<u32> }
+impl Roh {
+    /// `r`: one whole place (REC bytes).
+    fn aus(r: &[u8]) -> Roh {
+        let f = |o: usize| f32_at(r, o).unwrap_or(f32::NAN);
+        Roh { id: u32_at(r, 4), ein: r[R_EIN], aus: r[R_AUS], wechsel: r[R_WECHSEL], position: r[R_POS], positionszeit: u32_at(r, R_POSZEIT), kapitaen: r[R_KAPITAEN], startelf: r[R_STARTELF], note: f(NOTE),
+            spielzeit: u32_at(r, R_ZEIT), kondition: u32_at(r, R_KRAFT), wege: [f(R_WEG), f(R_WEG + 4), f(R_WEG + 8)], raster: (0..RASTER_REIHEN * RASTER_SPALTEN).map(|i| u32_at(r, R_RASTER + 4 * i)).collect() }
+    }
+}
+/// CalcioM's own momentum weights: what puts the other side under pressure, per action. A shot on target is a shot too
+/// (3 together); an offside is a foul too (−0.5 together).
+const DRUCK: [(u8, f32); 8] = [(SHOOT, 1.0), (SHOOT_INFRAME, 2.0), (CK, 1.0), (CENTERING, 0.5), (TACKLE_OK, 0.6), (CUTPASS, 0.4), (FOUL, -0.4), (OFFSIDE, -0.1)];
+/// Adds what happened since the last beat to the minutes of `d`. The first reading of a match already under way (or over)
+/// is spread evenly over the minutes of its 15-minute sections.
+fn druck_dazu(d: &mut Vec<[f32; 2]>, alt: Option<&Stand>, neu: &Stand, minute: u32) {
+    let jetzt = (minute.max(1) as usize - 1).min(129);
+    if d.len() <= jetzt { d.resize(jetzt + 1, [0.0; 2]); }
+    for side in 0..2 {
+        for x in &neu.s[side] {
+            let x0 = alt.and_then(|a| a.s[side].iter().find(|y| y.pid == x.pid));
+            for (k, g) in DRUCK {
+                let (v, v0) = (x.art(k), x0.map_or([0; 9], |y| y.art(k)));
+                for ab in (0..ABSCHNITTE_SUMME).filter(|&ab| v[ab] > v0[ab]) {
+                    let wert = g * (v[ab] - v0[ab]) as f32;
+                    let (von, bis) = match ab { _ if alt.is_some() => (jetzt, jetzt), 0..=5 => (15 * ab, 15 * ab + 14), 6 => (89, 89), _ => (15 * ab - 15, 15 * ab - 1) };
+                    let (von, bis) = (von.min(jetzt), bis.min(jetzt));
+                    for m in von..=bis { d[m][side] += wert / (bis - von + 1) as f32; }
+                }
+            }
+        }
+    }
 }
 /// Research dump (docs/FL27_SPEICHER_ARTEN.md), read-only: every block, every filled place, all ARTEN kinds with their
 /// nine sections, and the record's tail behind the last kind (u32 index → value, non-zero only) where a grid could sit.
@@ -2037,9 +2153,10 @@ pub fn rohdump(m: &mut dyn Mem, wer: &dyn Fn(u32) -> (String, String)) -> serde_
                 let arten: serde_json::Map<String, serde_json::Value> = (0..ARTEN).filter_map(|k| { let v = art(k); v.iter().any(|x| *x > 0).then(|| (k.to_string(), serde_json::json!(v))) }).collect();
                 let rest: serde_json::Map<String, serde_json::Value> = (ende..REC).step_by(4).filter_map(|o| { let v = u32_at(r, o); (v > 0).then(|| (((o - ende) / 4).to_string(), serde_json::json!(v))) }).collect();
                 let (name, pos) = wer(pid);
-                // the six bytes around FL27's own grade, to check its place (flag, f32)
+                // the bytes around FL27's own grade (captain, starter, f32), to check its place
                 let note_roh: String = r[NOTE - 2..NOTE + 4].iter().map(|x| format!("{x:02x}")).collect();
-                serde_json::json!({"platz": platz, "id": pid, "name": name, "pos": pos, "minuten": art(LAUF as usize)[..7].iter().filter(|x| **x > 0).count() * 15, "arten": arten, "rest": rest, "note_roh": note_roh})
+                let roh = serde_json::to_value(Roh::aus(r)).unwrap_or_default();
+                serde_json::json!({"platz": platz, "id": pid, "name": name, "pos": pos, "minuten": art(LAUF as usize)[..7].iter().filter(|x| **x > 0).count() * 15, "arten": arten, "rest": rest, "note_roh": note_roh, "ende": roh})
             }).collect()
         }).collect();
         let e = extra_lesen(m, basis);
@@ -2051,7 +2168,8 @@ pub fn rohdump(m: &mut dyn Mem, wer: &dyn Fn(u32) -> (String, String)) -> serde_
             serde_json::json!({"besitz": besitz, "raster_gesamt": raster})
         }).collect();
         serde_json::json!({"basis": format!("{basis:#x}"), "heim": seiten[0], "gast": seiten[1], "kopf": kopf,
-            "geprueft": {"besitz": e.anteil(0, BESITZ_MINUTEN), "noten": e.noten.len(), "angriff": e.angriff}})
+            "geprueft": {"besitz": e.anteil(0, BESITZ_MINUTEN), "noten": e.noten.len(), "angriff": e.angriff, "plaetze": e.plaetze.len(), "kondition": e.plaetze.iter().any(|x| x.kraft.is_some()),
+                "laufweg": e.plaetze.iter().any(|x| x.weg.is_some()), "raster": e.plaetze.iter().any(|x| !x.raster.is_empty()), "km_bei_45_min": e.km_faktor(45), "km_bei_90_min": e.km_faktor(90)}})
     }).collect();
     serde_json::json!({"arten": ARTEN, "rest_ab_byte": ende, "bloecke": bloecke})
 }
@@ -2072,7 +2190,9 @@ pub struct Ev { pub min: u8, pub plus: u8, pub seite: u8, pub pid: u32, pub art:
 #[derive(Clone, Debug)]
 pub struct SpielDoc { pub spiel_id: String, pub home: u32, pub away: u32, pub hg: u32, pub ag: u32, pub ev: Vec<Ev>, pub st: Stand, pub xg: [f32; 2],
     /// FL27's own grades at the last reading (player id, grade); empty when they could not be read.
-    pub noten: Vec<(u32, f32)>, pub besitz: Option<[u32; 2]> }
+    pub noten: Vec<(u32, f32)>, pub besitz: Option<[u32; 2]>,
+    /// The checked values beside the kinds at the last reading, with the pressure per minute.
+    pub extra: Extra }
 impl SpielDoc {
     pub fn team(&self, k: u8) -> [u32; 2] { [summe(&self.st.s[0], k), summe(&self.st.s[1], k)] }
     /// The match file (schema 1 of pesm/fl/beobachter/schema.json, reduced to what the reader knows).
@@ -2091,11 +2211,14 @@ impl SpielDoc {
         for (n, k) in STAT { werte.insert(n.into(), json!(self.team(k))); }
         werte.insert("xg".into(), json!(self.xg));
         if let Some(b) = self.besitz { werte.insert("ballbesitz".into(), json!(b)); }
+        if !self.extra.druck.is_empty() { werte.insert("druck_je_minute".into(), json!(self.extra.druck)); }
+        if let Some(a) = self.extra.angriff { werte.insert("angriffsdrittel".into(), json!(a)); }
         let mut spieler = serde_json::Map::new();
         for (side, v) in self.st.s.iter().enumerate() {
             for x in v {
                 let mut d = json!({"seite": if side == 0 { "h" } else { "a" }, "platz": x.platz, "im_spiel": x.im_spiel(), "tore": x.sum(GOAL), "vorlagen": x.sum(ASSIST), "eigentore": x.sum(OWNGOAL)});
-                for (n, k) in STAT { if x.sum(k) > 0 { d[n] = x.sum(k).into(); } }
+                for (n, k) in STAT.into_iter().chain(ZUSATZ) { if x.sum(k) > 0 { d[n] = x.sum(k).into(); } }
+                if let Some(p) = self.extra.platz(side, x.platz as usize) { d["fl27"] = json!(p); }
                 spieler.insert(x.pid.to_string(), d);
             }
         }
@@ -2149,7 +2272,7 @@ pub fn doc(st: &Stand, spiel_id: String, home: u32, away: u32, anteile: &HashMap
         Ev { min, plus, seite: side, pid, art, konfidenz, unsicher: a.is_none() }
     }).collect();
     let (hg, ag) = endstand(st);
-    SpielDoc { spiel_id, home, away, hg, ag, ev, xg: [xg(&st.s[0]), xg(&st.s[1])], st: st.clone(), noten: vec![], besitz: None }
+    SpielDoc { spiel_id, home, away, hg, ag, ev, xg: [xg(&st.s[0]), xg(&st.s[1])], st: st.clone(), noten: vec![], besitz: None, extra: Extra::default() }
 }
 
 /// Follows the running match in a 2-second beat (§1.4).
@@ -2219,6 +2342,7 @@ impl Mitlauf {
         self.st.as_ref()?;
         let mut v = self.tracker.view(None)?;
         for p in v.players.iter_mut().filter(|p| p.rating.is_some()) { if let Some(n) = self.extra.note(p.side, p.slot) { p.rating = Some((n * 10.0).round() / 10.0); } }
+        for p in v.players.iter_mut() { p.fitness = self.extra.platz(p.side, p.slot).and_then(|x| x.kraft); }
         Some(v)
     }
     pub fn live(&self) -> Option<(u32, u32)> { self.st.as_ref().map(endstand) }
@@ -2242,8 +2366,9 @@ impl Mitlauf {
             self.start = (umfang(&st) == 0).then_some(jetzt); // joined mid-match: minutes only from the sections
         }
         // after a finished match was closed above, so its grades stay with it
-        if let (Some(m), Some(b)) = (self.m.as_mut(), self.basis) { self.extra = extra_lesen(m.as_mut(), b); }
+        if let (Some(m), Some(b)) = (self.m.as_mut(), self.basis) { let druck = std::mem::take(&mut self.extra.druck); self.extra = extra_lesen(m.as_mut(), b); self.extra.druck = druck; }
         let alt = self.st.take();
+        druck_dazu(&mut self.extra.druck, alt.as_ref(), &st, self.tracker.view(None).map_or(1, |v| v.minute));
         self.vergleichen(alt.as_ref(), &st, jetzt);
         self.st = Some(st);
         fertig
@@ -2293,6 +2418,7 @@ impl Mitlauf {
         let mut d = doc(&st, id, home, away, &self.anteile(), w.as_ref());
         d.noten = self.extra.noten.iter().filter_map(|&(side, platz, n)| st.s[side as usize].iter().find(|x| x.platz == platz).map(|x| (x.pid, n))).collect();
         d.besitz = self.extra.anteil(0, BESITZ_MINUTEN);
+        d.extra = self.extra.clone();
         d
     }
 }
@@ -2691,6 +2817,79 @@ mod t {
         Fake { base: 0x10000, data: d, alive: true }
     }
 
+    /// The end of a place as the notes describe it: starters on the pitch (0 keeper), the rest on the bench; 1 km per
+    /// place number in metres, stamina 90 (keeper 99), a grid with one cell in the row of his number.
+    fn platz(d: &mut [u8], at: usize, side: usize, pl: usize) {
+        let o = at + side * SEITE + pl * REC;
+        let auf = pl < 11;
+        (d[o + R_EIN], d[o + R_AUS], d[o + R_POS], d[o + R_STARTELF]) = (if auf { 0 } else { 0xFF }, if auf { 90 } else { 0xFF }, if auf { pl as u8 } else { BANK }, auf as u8);
+        put(d, o + R_ZEIT, if auf { 5400 } else { 0 });
+        put(d, o + R_KRAFT, if !auf { 0 } else if pl == 0 { 99 } else { 90 });
+        for (i, x) in [3000.0 + 500.0 * pl as f32, 400.0, 900.0].into_iter().enumerate() { put(d, o + R_WEG + 4 * i, if auf { f32::to_bits(x) } else { 0 }); }
+        if auf { put(d, o + R_RASTER + 4 * (pl * RASTER_SPALTEN + 5), 70); }
+    }
+    /// The values behind the kinds: each group is taken when plausible, dropped on its own when not.
+    #[test]
+    fn ende_des_platzes_mit_pruefung() {
+        let at = 0x8000;
+        let basis = 0x10000 + at as u64;
+        let neu = || { let mut m = mem(&[at]); for side in 0..2 { for pl in 0..14 { platz(&mut m.data, at, side, pl); } } m };
+        let lesen = |m: &mut Fake| extra_lesen(m, basis);
+        let e = lesen(&mut neu());
+        assert_eq!((e.plaetze.len(), e.noten.len()), (22, 0), "grades still 0 at the kick-off: none");
+        let p = e.platz(1, 4).unwrap();
+        assert_eq!((p.pid, p.auf, p.pos, p.kraft, p.weg, reihe(&p.raster), spalte(&p.raster)), (1104, true, 4, Some(90), Some([5000.0, 400.0, 900.0]), Some(4.0), Some(5.0)));
+        assert_eq!((e.km_faktor(90), e.km_faktor(9)), (Some(1e-3), None), "metres; too early to judge");
+        assert!((e.km_team(0, 90).unwrap() - 60.5).abs() < 0.01);
+        // a sub: 12 for 5 in minute 60, both stay in the list with their minutes
+        let mut m = neu();
+        let o = |pl: usize| at + pl * REC;
+        (m.data[o(5) + R_AUS], m.data[o(5) + R_POS]) = (60, BANK);
+        platz(&mut m.data, at, 0, 5 + 7);
+        (m.data[o(12) + R_EIN], m.data[o(12) + R_AUS], m.data[o(12) + R_POS]) = (60, 90, 5);
+        put(&mut m.data, o(12) + R_WEG, 3500f32.to_bits()); put(&mut m.data, o(12) + R_RASTER + 4 * 99, 3);
+        let e = lesen(&mut m);
+        assert_eq!(e.plaetze.len(), 23);
+        assert_eq!((e.platz(0, 5).unwrap().minuten(90), e.platz(0, 12).unwrap().minuten(90), e.platz(0, 5).unwrap().auf), (60, 30, false));
+        // the minute of a change: both have the latest minute, the values stay
+        m.data[o(5) + R_AUS] = 90; m.data[o(5) + R_POS] = 5; m.data[o(12) + R_EIN] = 90;
+        assert_eq!(lesen(&mut m).plaetze.len(), 23);
+        // a match of 330 real seconds: 900 m are 14.7 km on the clock
+        let mut m = neu();
+        for side in 0..2 { for pl in 0..11 { let o = at + side * SEITE + pl * REC; put(&mut m.data, o + R_ZEIT, 330); put(&mut m.data, o + R_WEG, 900f32.to_bits()); } }
+        assert!((lesen(&mut m).km_faktor(90).unwrap() * 900.0 - 14.7).abs() < 0.1);
+        // stamina out of range, a broken distance, grids with the keeper in front: only that part goes
+        let mut m = neu();
+        put(&mut m.data, o(0) + R_KRAFT, 500);
+        let e = lesen(&mut m);
+        assert!(e.plaetze.iter().all(|x| x.kraft.is_none() && x.weg.is_some() && !x.raster.is_empty()));
+        put(&mut m.data, o(3) + R_WEG, f32::NAN.to_bits());
+        put(&mut m.data, o(0) + R_RASTER + 4 * 135, 9000);
+        let e = lesen(&mut m);
+        assert!(e.plaetze.len() == 22 && e.plaetze.iter().all(|x| x.weg.is_none() && x.raster.is_empty()));
+        // two keepers: nothing of the places
+        m.data[o(1) + R_POS] = 0;
+        assert!(lesen(&mut m).plaetze.is_empty());
+    }
+    /// Pressure per minute: a beat counts in its minute, a match joined late is spread over its sections.
+    #[test]
+    fn druck_je_minute() {
+        let at = 0x2000;
+        let mut m = mem(&[at]);
+        let mut stand = |v: &[(usize, u8, usize, u32)]| { for &(side, k, ab, n) in v { set(&mut m.data, at, side, 9, k as usize, ab, n); } super::lesen(&mut m, 0x10000 + at as u64).unwrap() };
+        let mut d = vec![];
+        let a = stand(&[]);
+        druck_dazu(&mut d, None, &a, 1);
+        let b = stand(&[(0, SHOOT, 0, 1), (0, SHOOT_INFRAME, 0, 1), (1, FOUL, 0, 1)]);
+        druck_dazu(&mut d, Some(&a), &b, 12);
+        druck_dazu(&mut d, Some(&b), &b, 14);
+        assert_eq!((d.len(), d[11]), (14, [3.0, -0.4]));
+        assert!((d.iter().map(|x| x[0]).sum::<f32>() - 3.0).abs() < 1e-5, "nothing counts twice");
+        let mut spaet = vec![];
+        druck_dazu(&mut spaet, None, &stand(&[(1, CK, 1, 3)]), 20);
+        assert!(spaet.len() == 20 && (spaet[0][0] - 0.2).abs() < 1e-5 && (spaet[15][1] - 0.6).abs() < 1e-5 && (spaet.iter().map(|x| x[0]).sum::<f32>() - 3.0).abs() < 1e-4);
+    }
+
     /// Possession, FL27's grades and attack sides beside the block: read when plausible, else empty (own estimate stays).
     #[test]
     fn extra_mit_pruefung() {
@@ -2705,7 +2904,7 @@ mod t {
         let zelle = |side: usize, row: usize, col: usize| kopf(side) + RASTER + 6 * RASTER_ABSCHNITT + 4 * (row * 10 + col);
         put(&mut m.data, zelle(0, 9, 0), 3); put(&mut m.data, zelle(0, 13, 5), 5); put(&mut m.data, zelle(0, 12, 9), 2); put(&mut m.data, zelle(0, 2, 2), 99);
         put(&mut m.data, zelle(1, 10, 8), 4);
-        for side in 0..2 { for pl in 0..14 { let o = at + side * SEITE + pl * REC + NOTE; m.data[o - 1] = (pl < 11) as u8; if pl < 12 { f(&mut m.data, o, 6.0 + pl as f32 / 10.0); } } }
+        for side in 0..2 { for pl in 0..14 { platz(&mut m.data, at, side, pl); f(&mut m.data, at + side * SEITE + pl * REC + NOTE, if pl < 12 { 6.0 + pl as f32 / 10.0 } else { 0.0 }); } }
         let e = extra_lesen(&mut m, basis);
         assert_eq!(e.anteil(0, 120), Some([60, 40]));
         assert_eq!(e.anteil(0, 15), Some([67, 33]));
@@ -2738,10 +2937,12 @@ mod t {
         set(&mut m.data, 0x2000, 1, 3, ARTEN - 1, 8, 7);
         set(&mut m.data, 0x2000, 0, 0, LAUF as usize, 0, 5);
         put(&mut m.data, 0x2000 + REC - 4, 9);
+        platz(&mut m.data, 0x2000, 0, 4);
         let d = rohdump(&mut m, &|p| (format!("P{p}"), "CB".into()));
         let b = &d["bloecke"][0];
         assert_eq!(b["gast"][3]["arten"]["176"][8], 7);
         assert_eq!((b["heim"][0]["minuten"].as_u64(), b["heim"][0]["name"].as_str()), (Some(15), Some("P1000")));
+        assert_eq!((b["heim"][4]["ende"]["position"].as_u64(), b["heim"][4]["ende"]["wege"][0].as_f64(), b["heim"][4]["ende"]["raster"][45].as_u64()), (Some(4), Some(5000.0), Some(70)));
         assert_eq!(b["heim"][0]["rest"][((REC - 4 - (8 + ARTEN * 0x24)) / 4).to_string()], 9);
     }
 

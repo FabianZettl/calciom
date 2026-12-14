@@ -427,6 +427,7 @@ impl Career {
                 if best.map_or(true, |b| s > b.0) && self.zugang_verstoss(p, n, gebuehr, true).is_none() { best = Some((s, n)); }
             }
             let Some((_, nach)) = best else { continue };
+            let talent = self.leih_talent(p, von);
             self.world.clubs[nach].balance -= gebuehr;
             self.world.clubs[von].balance += gebuehr;
             self.world.clubs[von].squad.retain(|&x| x != p);
@@ -435,7 +436,7 @@ impl Career {
             pl.team = nach as i32;
             pl.listed = false;
             pl.joined = abs;
-            let option = if kauf && zufall(&[crate::id("kioption"), &pl.id.to_string(), &season.to_string()]) < crate::regeln::f("transfers", "wechselmarkt.ki_option") { round_money(pl.value * 1.1) } else { 0.0 };
+            let option = if kauf && !talent && zufall(&[crate::id("kioption"), &pl.id.to_string(), &season.to_string()]) < crate::regeln::f("transfers", "wechselmarkt.ki_option") { round_money(pl.value * 1.1) } else { 0.0 };
             pl.leihe = Some(crate::transfer::Leihe { von, bis: season, anteil: 0.7, option, spielzeit: true, grund: grund.clone(), start: 0.0, bis_tag: 0, pflicht: false });
             self.liste_raus(p, crate::id("verliehen"));
             let (nm, vn, nn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone(), self.world.clubs[nach].name.clone());

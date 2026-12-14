@@ -377,7 +377,7 @@ mod tests {
         let p = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
         if !crate::fl27::echte_welt(&p) { return; }
         let mut w = World::from_pesdb(&p, 5).unwrap();
-        let groesse = |w: &World, n: &str| w.cups.iter().find(|c| c.name == n).map_or(0, |c| c.teams.len());
+        let groesse = |w: &World, n: &str| w.cups.iter().find(|c| c.name.contains(n)).map_or(0, |c| c.teams.len());
         for c in w.cups.iter().filter(|c| c.kind == 0) { println!("{} ({}): {} Vereine, {} Amateure", c.name, c.country, c.teams.len(), c.teams.iter().filter(|&&t| t >= AMA).count()); }
         if paket {
         assert_eq!(groesse(&w, "DFB-Pokal"), 64);
@@ -418,7 +418,7 @@ mod tests {
             let uecl = w.cups.iter().find(|c| c.kind == 3).unwrap();
             assert!(uecl.teams.iter().all(|&t| uecl.fx.iter().filter(|x| x.stage < 10 && (x.f.h == t || x.f.a == t)).count() == 6), "Conference League: six league-phase matches");
             if paket && s == 1 {
-                for n in ["Supercopa de España", "Supercoppa Italiana", "DFL-Supercup", "Johan Cruijff Schaal"] { assert!(w.cups.iter().any(|c| c.name == n && c.winner.is_some()), "{n}"); }
+                for n in ["Supercopa de España", "Supercoppa Italiana", "Franz Beckenbauer Supercup", "Johan Cruijff Schaal"] { assert!(w.cups.iter().any(|c| c.name == n && c.winner.is_some()), "{n}"); }
                 assert_eq!(w.cups.iter().find(|c| c.name == "Supercopa de España").unwrap().teams.len(), 4);
             }
             let q = w.euro_qualify();

@@ -1003,7 +1003,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
             if ui.button(Rect::new(haupt.x, by, 160.0, 38.0), crate::inhalt::t("kue.menu.profil"), false) { v.modal = Modal::Player(pid); }
             let gemerkt = c.merkliste.contains(&pid);
             if ui.button(Rect::new(haupt.x + 168.0, by, 150.0, 38.0), crate::inhalt::t("ui.post.beobachten"), gemerkt) && !gemerkt { c.merkliste.push(pid); v.toast(crate::inhalt::t("ui.post.auf_merkliste"), true); }
-            if c.world.players[pid].team != c.own as i32 && ui.button_gold(Rect::new(haupt.x + 326.0, by, (haupt.w - 330.0).min(184.0), 38.0), crate::inhalt::t("ui.post.angebot")) { match c.open_neg(pid) { Ok(n) => v.modal = Modal::Neg(n), Err(e) => v.toast(&e, false) } }
+            if c.world.players[pid].team != c.own as i32 && ui.button_gold(Rect::new(haupt.x + 326.0, by, (haupt.w - 330.0).min(184.0), 38.0), crate::inhalt::t("ui.post.angebot")) { crate::pages::anfrage_oeffnen(v, c, pid, false); }
         }
         Action::TransferOffer { pid, club, fee } if !m.done => {
             if ui.button(Rect::new(haupt.x, by, 220.0, 38.0), crate::inhalt::t("aktion.vertragsgespraech"), false) { c.inbox[i].done = true; let k = c.verkauf_verhandeln(pid, club, fee); v.modal = Modal::Neg(k); }

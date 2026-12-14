@@ -245,7 +245,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 None => v.toast(crate::inhalt::t("ui.pages.alle_scouts_haben_schon_einen"), false),
             }
         }
-        if ui.button(bt(3), tx("spp.k.angebot"), false) { match c.open_neg(p) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) } }
+        if ui.button(bt(3), tx("spp.k.angebot"), false) { anfrage_oeffnen(v, c, p, false); return; }
         // sounding out before the offer (sondierung.rs); what is known so far under the buttons
         if pl.team >= 0 {
             let mut r = None;

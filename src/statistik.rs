@@ -689,7 +689,7 @@ pub fn fl27_ergaenzen(w: &World, res: &mut MatchResult, rng: &mut Rng) {
     let mo: Vec<Stat> = res.stat.iter().map(|x| modell.iter().find(|m| m.0 == x.0).map_or(vec![0; N], |m| m.1.clone())).collect();
     // not counted by FL27: the model's numbers (its assists are the real ones, so xA and key passes fit them)
     for i in 0..st.len() {
-        for k in [XA, SCHLUESSEL, PROG_PAESSE, PROG_LAEUFE, DRIBB, DRIBB_OK, STRAFRAUM, KOPF, KOPF_OK, KLAER, BLOCKS, BALLVERL, PSXG, GEBLOCKT] { st[i][k] = mo[i][k]; }
+        for k in [XA, SCHLUESSEL, PROG_LAEUFE, STRAFRAUM, KOPF, KOPF_OK, KLAER, BLOCKS, PSXG, GEBLOCKT] { st[i][k] = mo[i][k]; }
         st[i][SCHLUESSEL] = st[i][SCHLUESSEL].max(st[i][VORLAGEN]);
     }
     // counted: per side brought to the model's team total, the players' shares as in FL27; the successful ones with the
@@ -697,7 +697,7 @@ pub fn fl27_ergaenzen(w: &World, res: &mut MatchResult, rng: &mut Rng) {
     for side in 0..2u8 {
         let ix: Vec<usize> = (0..st.len()).filter(|&i| seite[i] == side).collect();
         let summe = |v: &[Stat], k: usize| ix.iter().map(|&i| v[i][k]).sum::<u32>();
-        for (k, ok) in [(SCHUESSE, Some(AUFS_TOR)), (PAESSE, Some(PAESSE_OK)), (FLANKEN, None), (TACKL_OK, None), (ABGEF, None), (FOULS, None), (PARADEN, None)] {
+        for (k, ok) in [(SCHUESSE, Some(AUFS_TOR)), (PAESSE, Some(PAESSE_OK)), (FLANKEN, None), (TACKL_OK, None), (ABGEF, None), (FOULS, None), (PARADEN, None), (DRIBB, Some(DRIBB_OK)), (BALLVERL, None), (PROG_PAESSE, None)] {
             // the goals are shots on target that stay as they were: only the shots without a goal are scaled
             let fest: Vec<u32> = ix.iter().map(|&i| if k == SCHUESSE { st[i][TORE] } else { 0 }).collect();
             let tore: u32 = fest.iter().sum();
@@ -728,6 +728,7 @@ pub fn fl27_ergaenzen(w: &World, res: &mut MatchResult, rng: &mut Rng) {
         s[SCHUESSE] = s[SCHUESSE].max(s[TORE]);
         s[AUFS_TOR] = s[AUFS_TOR].clamp(s[TORE], s[SCHUESSE]);
         s[TACKL] = s[TACKL].max(s[TACKL_OK]);
+        s[PROG_PAESSE] = s[PROG_PAESSE].min(s[PAESSE_OK]);
     }
     for (x, s) in res.stat.iter_mut().zip(st) { x.1 = s; }
 }

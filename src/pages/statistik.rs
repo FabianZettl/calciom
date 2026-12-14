@@ -57,7 +57,10 @@ static STAT_FENSTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicU
 static STAT_VORSAISON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static STAT_UMGERECHNET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static STAT_AEHNLICH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Third switch of the view: the values measured in FL27 (fl27_werte.rs).
+static STAT_FL27: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static STAT_RAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn stat_fl27_an() { STAT_FL27.store(true, std::sync::atomic::Ordering::Relaxed); }
 pub fn stat_rad_an() { STAT_RAD.store(true, std::sync::atomic::Ordering::Relaxed); }
 pub fn stat_fenster_offen(p: usize) -> bool { let f = STAT_FENSTER.load(std::sync::atomic::Ordering::Relaxed); f > 0 && (f - 1) / 1024 == p }
 pub fn stat_fenster_auf(p: usize, b: usize, z: usize) { STAT_FENSTER.store(p * 1024 + b * 32 + z + 1, std::sync::atomic::Ordering::Relaxed); }
@@ -317,11 +320,16 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     let aehnlich = STAT_AEHNLICH.load(std::sync::atomic::Ordering::Relaxed);
     // one switch for the three views: numbers, percentile wheel, look-alikes
     let rad = STAT_RAD.load(std::sync::atomic::Ordering::Relaxed);
-    let ansicht = if aehnlich { 2 } else { rad as usize };
-    if let Some(i) = ui.segment(Rect::new(kopf.x + kopf.w - 1010.0, kopf.y + 14.0, 396.0, 32.0), &[crate::inhalt::t("ui.stat.zahlen"), crate::inhalt::t("ui.stat.rad"), crate::inhalt::t("ui.stat.wie_ihn")], ansicht) {
+    let fl27 = own && c.feature("fl27_werte"); // roh
+    let ansicht = if fl27 && STAT_FL27.load(std::sync::atomic::Ordering::Relaxed) { 3 } else if aehnlich { 2 } else { rad as usize };
+    let mut wahl = vec![crate::inhalt::t("ui.stat.zahlen"), crate::inhalt::t("ui.stat.rad"), crate::inhalt::t("ui.stat.wie_ihn")];
+    if fl27 { wahl.push(crate::inhalt::t("ui.werte.reiter")); }
+    if let Some(i) = ui.segment(Rect::new(kopf.x + kopf.w - 1010.0, kopf.y + 14.0, if fl27 { 680.0 } else { 396.0 }, 32.0), &wahl, ansicht) {
+        STAT_FL27.store(i == 3, std::sync::atomic::Ordering::Relaxed);
         STAT_RAD.store(i == 1, std::sync::atomic::Ordering::Relaxed);
         STAT_AEHNLICH.store(i == 2, std::sync::atomic::Ordering::Relaxed);
     }
+    if ansicht == 3 { werte_profil(ui, c, p, Rect::new(x0() + 4.0, cy + 76.0, cbreite(), ch - 76.0)); return; }
     if aehnlich {
         STAT_FENSTER.store(0, std::sync::atomic::Ordering::Relaxed);
         let r = Rect::new(x0() + 4.0, cy + 76.0, cbreite(), ch - 76.0);

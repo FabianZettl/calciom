@@ -3,7 +3,7 @@
 This guide takes you from the first launch of CalcioM to a running career, and then to your first match played in Football Life 2027 (FL27).
 
 > [!NOTE]
-> CalcioM 1.0 is the current stable release. Linux is the tested platform. **Windows has not been tested on a real Windows PC yet**, so every Windows step below comes from the code and may be wrong. If something does not match, please tell us on Discord (link at the end).
+> CalcioM 1.5 is the current stable release. Linux is the tested platform. **Windows has not been tested on a real Windows PC yet**, so every Windows step below comes from the code and may be wrong. If something does not match, please tell us on Discord (link at the end).
 
 ## What you need
 
@@ -120,7 +120,7 @@ CalcioM now does this, step by step:
 - It writes the match settings into `SiderAddons\flw\`: `wettbewerb.txt` (competition look: scoreboard, walk-out, ball), `stadion.txt` (home stadium), `wetter.txt` (weather), `spielregeln.txt`.
 - It starts FL27:
   - **Windows:** with `FL 2027 start.exe` from the game folder. If that is missing, with `sider.exe` and then `FL_2027.exe`. Windows may ask for admin rights (UAC), click **Yes**. *(untested)*
-  - **Linux:** through Lutris. **Known limit:** CalcioM starts Lutris game number 7 (the author's install). If FL27 does not open, or a different game opens, start FL27 yourself in Lutris. CalcioM waits up to 4 minutes for it.
+  - **Linux:** through Steam, Lutris or Heroic, as chosen in **Settings › Football Life 2027** (automatic by default, or *I start it myself*). CalcioM only starts a game it finds in your own launchers and waits up to 4 minutes for it.
 
 Then, in FL27 (CalcioM shows these steps on screen too):
 
@@ -136,7 +136,7 @@ Tip: switch on **Settings › Football Life 2027 › "Quit FL27 after full time"
 
 ### Direct start and quick start
 
-**The first time you open CalcioM 0.5** it asks once: *"Play your matches with direct start?"*
+**The first time you open CalcioM** it asks once: *"Play your matches with direct start?"*
 
 - **Yes, switch it on:** CalcioM sets everything up right away, on Linux and Windows. It reads the game's own flow files from `Data\dt16_all.cpk`, changes only a few targets and writes them to `SiderAddons\content\calciom-direktmatch\flow`. It also installs the Sider module `calciom_direktmatch.lua` and its `sider.ini` line, and allows the match launch. **Quick start** is switched on too: FL27 stays open between matches. If you have GigaPack's `modules\fl26match.lua`, CalcioM comments out its statistics file call (`fl26_match_statsfile`): its background thread makes FL27 crash at random, mostly at half-time or when a match ends. The mod keeps working; the original is kept as `fl26match.lua.pesm-original` and is put back when you switch direct start off. A short guide follows. New careers get the same answer.
 - **No, keep the menus:** nothing changes, FL27 starts with its normal menus.
@@ -146,8 +146,8 @@ You can change both any time under **Settings › Football Life 2027** (*Direct 
 **How a match goes:**
 
 1. On match day click **Start match in FL27**. Set the **match length** right below it.
-2. FL27 starts and goes straight to the **side selection**: move your controller left or right and confirm.
-3. The match day screen comes up with both teams and kits. You press **Kick-off** yourself.
+2. FL27 starts in its **main menu**: choose **Football › Local Match** and confirm twice. Then comes the **side selection**: move your controller left or right and confirm.
+3. The match day screen comes up with both teams and kits. You press **Kick-off** yourself, and the entrance plays (players walking in, anthem, line-up).
 4. At **half-time** the menu stays: substitutions and tactics as usual.
 5. After the final whistle FL27 skips the stats and result screens and CalcioM books the result. With quick start, FL27 waits at the side selection.
 6. Play on in CalcioM. On the next match day click **Start match in FL27** again: CalcioM writes the next match, your line-up and attribute changes, stadium and weather into the waiting game and brings the FL27 window to the front. You only confirm your side.
@@ -156,7 +156,7 @@ You can change both any time under **Settings › Football Life 2027** (*Direct 
 
 Without direct start, FL27 can stay open too: in FL27 open the Sider overlay (**Space**), pick the module **CalcioM-LivePatch** (key **1**), press **F7**, close the overlay and start the match.
 
-Not there yet: the entrance animation before kick-off. Direct start is tested on Linux; Windows is not tested yet.
+Known issue: the entrance of a second match in the same FL27 session can get stuck on a shot of the crowd; pressing A and then START skipped it in our test. Direct start is tested on Linux; Windows is not tested yet.
 
 ### Undo everything
 
@@ -209,7 +209,7 @@ You picked a folder that is not an FL27 world. Pick the `SP Football Life 2027` 
 ### FL27 does not start, or "FL27 didn't start within 240 s"
 
 - Windows: check that `FL 2027 start.exe` or `sider.exe` and `FL_2027.exe` are in the game folder.
-- Linux: start FL27 yourself in Lutris (see the known limit above).
+- Linux: choose your launcher in **Settings › Football Life 2027**, or pick *I start it myself* and start FL27 by hand.
 - Or enter the result by hand.
 
 ### The match result does not come back (Linux)

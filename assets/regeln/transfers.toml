@@ -209,6 +209,10 @@ anfrage_leihliste = 0.35     # steht auf seiner Leihliste
 anfrage_pflicht = 0.25       # Kaufpflicht macht die Leihe für den Verein attraktiv
 anfrage_option = 0.05
 anfrage_lang_je_jahr = -0.08 # je Jahr über eins (der Verein will ihn zurück)
+# Octoh 14.12.: ein junger Spieler mit Zukunft im Verein geht nur ohne Kaufklausel (auch Leihen unter KI-Vereinen)
+talent_bis_alter = 23        # so jung höchstens
+talent_luft = 6              # Potenzial mindestens so viel über der Stärke …
+                             # … und mindestens auf dem Niveau des Vereins
 spieler_ja_ab = 0.75         # ab dieser Lust kommt der Spieler auf Leihbasis (ohne zugesagte Spielzeit fehlen 0,25)
 
 # Spieler handeln selbst (Fabian 29.11., wechselwunsch.rs): Vertragsfrist eines Leistungsträgers, Reaktion auf Angebote

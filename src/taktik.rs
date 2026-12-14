@@ -172,6 +172,7 @@ impl Career {
         let hinten = self.absicherung_mit_ball();
         if (hinten as f32) < crate::regeln::f("spielideen", "wirkung.absicherung_soll") { v.push(crate::tf!("ui.taktik.absicherung_duenn", hinten)); }
         if self.t9.flanken >= 4 && get("luft_angriff").map_or(false, |l| l < crate::regeln::f("spielideen", "wirkung.flanken_luft_ab")) { v.push(crate::inhalt::t("ui.taktik.flanken_ohne_kopf").into()); }
+        v.extend(self.fl27_trend());
         if self.tactic.pressing == 0 && ausdauer.map_or(false, |a| a < 68.0) { v.push(crate::inhalt::t("ui.taktik.hohes_pressing_kostet_kraft_die").into()); }
         if self.tactic.linie >= f("gegner", "schwelle.linie_hoch") as i32 && get("tempo_abwehr").map_or(false, |t| t < f("gegner", "schwelle.iv_tempo_schwach")) { v.push(crate::inhalt::t("ui.taktik.die_hohe_abwehrlinie_ist_riskant").into()); }
         if self.tactic.aufbau == 1 && get("technik_zentrum").map_or(false, |t| t < 68.0) { v.push(crate::inhalt::t("ui.taktik.kurzpassspiel_verlangt_technik_im_zentru").into()); }

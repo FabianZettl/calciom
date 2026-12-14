@@ -12,7 +12,7 @@ const S: f32 = 2.0;
 
 /// Tor(k): news from another ground (goal, red card, final score); EigenesTor(seq): a goal of our match with its card.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Art { Tor(usize), Tabelle, Zahlen, Herausragend(usize), Zuschauer, Angriff, Serie, EigenesTor(u32) }
+pub enum Art { Tor(usize), Tabelle, Zahlen, Herausragend(usize), Zuschauer, Angriff, Serie, Momentum, Laufweg, EigenesTor(u32) }
 impl Art {
     /// Big pictures cover part of the play (Fabian 3.12.): they wait for a break in the match.
     fn gross(self) -> bool { !matches!(self, Art::Tor(_) | Art::EigenesTor(_)) }
@@ -200,6 +200,8 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
     // the preview has no matches behind it: a made-up run
     let serie = if probe.is_some() { serie.or_else(|| Some(crate::tf!("ui.saison.serie_ungeschlagen", 9))) } else { serie };
     let besitz = v.fl27_extra.anteil(0, 120);
+    let kurve = if c.feature("tv_momentum") { crate::fl27werte::momentum(&v.fl27_extra.druck) } else { vec![] }; // roh
+    let laeufer = if c.feature("tv_laufweg") { laeufer(c, m, &v.fl27_extra, f.h, f.a) } else { vec![] }; // roh
     use pesm_coaching_zone::live::EventKind as K;
     let ev: Vec<(u32, bool, bool)> = m.events.iter().map(|e| (e.seq, e.kind != K::Chance, matches!(e.kind, K::Goal | K::OwnGoal) && c.feature("tv_torkarte"))).collect(); // roh
     let umfang: u32 = m.players.iter().map(|p| p.touches + p.passes).sum();
@@ -213,6 +215,7 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
             Some(_) => match std::env::var("CALCIOM_TV_ART").as_deref() { Ok("tabelle") => Some(Art::Tabelle), Ok("tor") => tore.len().checked_sub(1).map(Art::Tor), // roh
                 Ok("rot") => tore.iter().rposition(|t| t.3.kind == 3).map(Art::Tor), Ok("ende") => tore.iter().rposition(|t| t.3.kind == crate::pages::ENDE).map(Art::Tor), // roh
                 Ok("herausragend") => karten.first().map(|k| Art::Herausragend(k.p)), Ok("zuschauer") => Some(Art::Zuschauer), // roh
+                Ok("momentum") => Some(Art::Momentum), Ok("laufweg") => Some(Art::Laufweg), // roh
                 Ok("angriff") => Some(Art::Angriff), Ok("serie") => Some(Art::Serie), Ok("torkarte") => m.events.iter().rev().find(|e| e.kind == K::Goal).map(|e| Art::EigenesTor(e.seq)), _ => Some(Art::Zahlen) }, // roh
             None => {
                 let spiel = (c.abs(), f.h, f.a);
@@ -224,24 +227,25 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
                 let leer: Vec<u32> = vec![];
                 let wenn = |an: bool, k: &str| if an { minuten(k) } else { leer.clone() };
                 let (ta, za, zu, an, se) = (minuten("tv_tabelle"), minuten("tv_zahlen"), wenn(c.feature("zuschauer"), "tv_zuschauer"), wenn(angriff.is_some(), "tv_angriff"), wenn(serie.is_some(), "tv_serie")); // roh
-                s.naechstes(spiel, m.minute, tore.len(), &[(Art::Tabelle, &ta), (Art::Zahlen, &za), (Art::Zuschauer, &zu), (Art::Angriff, &an), (Art::Serie, &se)], lage, jetzt)
+                let (mo, la) = (wenn(kurve.len() > 1, "tv_momentum"), wenn(!laeufer.is_empty(), "tv_laufweg")); // roh
+                s.naechstes(spiel, m.minute, tore.len(), &[(Art::Tabelle, &ta), (Art::Zahlen, &za), (Art::Zuschauer, &zu), (Art::Angriff, &an), (Art::Serie, &se), (Art::Momentum, &mo), (Art::Laufweg, &la)], lage, jetzt)
             }
         };
         let Some(art) = art else { return };
         if art == Art::Tabelle && (!liga || n.rang(c).is_none()) { return; }
         let karte_von = |p: usize| karten.iter().find(|k| k.p == p);
         if let Art::Herausragend(p) = art { if karte_von(p).is_none() { return; } }
-        if art == Art::Angriff && angriff.is_none() || art == Art::Serie && serie.is_none() { return; }
+        if art == Art::Angriff && angriff.is_none() || art == Art::Serie && serie.is_none() || art == Art::Momentum && kurve.len() < 2 || art == Art::Laufweg && laeufer.is_empty() { return; }
         let tor = match art { Art::EigenesTor(q) => match torkarte_daten(c, m, f.h, f.a, t.0, q) { Some(x) => Some(x), None => return }, _ => None };
         // the same numbers the match report gets and the club books (stadionbetrieb.rs)
         let zus = if art == Art::Zuschauer { match c.zuschauer_heute() { Some(z) => Some(z), None => return } } else { None };
         let ziel = probe.clone().unwrap_or_else(|| crate::fl27::sider().join("content/calciom-tv/bild.bin")); // roh
         if std::env::var_os("CALCIOM_TV").is_none() && !crate::fl27::spielordner().join(ADDON).is_file() { return; }
-        let reihen = team_zahlen(m, besitz).len() as f32;
+        let reihen = team_zahlen(m, besitz, None).len() as f32;
         // place as in the add-on: 0 bottom centre, 1 left middle, 2 bottom right
         // Fabian 7.12.: everything but the table small at the bottom right, news and figures as squares
         let (w, h, platz, sek) = match art { Art::Tabelle => (640.0, 292.0, 1, r("tv_tabelle_sekunden")), Art::Zahlen => (380.0, KOPF + 52.0 + 30.0 * reihen, 2, r("tv_sekunden")), Art::Tor(_) => (Q, Q, 2, r("tv_tor_sekunden")), // roh
-            Art::Herausragend(_) => (Q, Q, 2, crate::regeln::f("herausragend", "tv.sekunden")), Art::Zuschauer | Art::Serie | Art::Angriff => (Q, Q, 2, r("tv_sekunden")), // roh
+            Art::Herausragend(_) => (Q, Q, 2, crate::regeln::f("herausragend", "tv.sekunden")), Art::Zuschauer | Art::Serie | Art::Angriff | Art::Momentum | Art::Laufweg => (Q, Q, 2, r("tv_sekunden")), // roh
             Art::EigenesTor(_) => (Q, Q, 2, r("tv_torkarte_sekunden")) }; // roh
         // a short break (dead ball while the touches still move) gets the shorter time
         let sek = if art.gross() && lage.laeuft { sek.min(r("tv_pause_sekunden")) } else { sek };
@@ -266,11 +270,25 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
             Art::Herausragend(p) => if let Some(k) = karte_von(p) { karte_quadrat(ui, c, &lk, b.cid, [f.h, f.a][k.seite as usize], k) },
             Art::Zuschauer => if let Some(z) = zus { b.zuschauer(z, crate::game::is_derby(&c.world.clubs[f.h].name, &c.world.clubs[f.a].name).is_some(), m.minute, &c.comp_name(t)) },
             Art::Angriff => if let Some(x) = angriff { b.angriff(x, f.h, f.a, m.minute, &c.comp_name(t)) },
+            Art::Momentum => b.momentum(&kurve, f.h, f.a, m.minute),
+            Art::Laufweg => b.laufweg(&laeufer, m.minute),
             Art::Serie => if let Some(x) = &serie { b.serie(x, m.minute, &c.comp_name(t)) },
             Art::EigenesTor(_) => if let Some(x) = &tor { torkarte(ui, c, &lk, b.cid, x) },
         });
         ausgeben(s, nr, &ziel, &bild, 1, sek, platz, jetzt);
     });
+}
+
+/// The three who ran most: player, club, text. Before FL27's unit is clear the share of the outfield average per minute.
+fn laeufer(c: &Career, m: &pesm_coaching_zone::live::MatchView, e: &crate::fl27::Extra, h: usize, a: usize) -> Vec<(usize, usize, String)> {
+    let idx = crate::livespiel::index(c, h, a);
+    let km = e.km_faktor(m.minute);
+    let mut v: Vec<(usize, usize, f32)> = e.plaetze.iter().filter(|x| x.pos != 0 && (km.is_some() || x.minuten(m.minute) >= 15))
+        .filter_map(|x| Some((*idx.get(&x.pid)?, [h, a][x.side as usize], x.weg?[0] * km.unwrap_or(1.0 / x.minuten(m.minute).max(1) as f32)))).collect();
+    if v.len() < 10 { return vec![]; }
+    let schnitt = v.iter().map(|x| x.2).sum::<f32>() / v.len() as f32;
+    v.sort_by(|a, b| b.2.total_cmp(&a.2));
+    v.into_iter().take(3).map(|(p, k, x)| (p, k, if km.is_some() { format!("{} km", crate::fl27werte::dez1(x)) } else { format!("{:.0} %", 100.0 * x / schnitt) })).collect()
 }
 
 /// The own club's run before this match (competitive matches, all seasons): wins in a row, unbeaten or without a win,
@@ -539,7 +557,7 @@ impl Bild<'_> {
         let my = KOPF + 26.0;
         for (k, x) in [(h, 30.0), (a, w - 30.0)] { seite_wappen(ui, x, my, 17.0, &c.world.clubs[k], boden); }
         self.stand(m.score[0] as i32, m.score[1] as i32, w / 2.0, my, 24.0, boden);
-        for (i, (l, x, dez)) in team_zahlen(m, besitz).iter().enumerate() {
+        for (i, (l, x, dez)) in team_zahlen(m, besitz, None).iter().enumerate() {
             let y = KOPF + 52.0 + i as f32 * 30.0;
             let bg = self.se.zeile(i, false);
             let f = on(bg);
@@ -615,6 +633,31 @@ impl Bild<'_> {
                 self.titel_mitte(&format!("{p}%"), cx, y + rh / 2.0 + 6.0, 22.0, f); // roh
                 draw_rectangle(cx - (cw - 14.0) / 2.0, y + rh / 2.0 + 16.0, (cw - 14.0) * p as f32 / 100.0, 5.0, col);
             }
+        }
+    }
+    /// Who had the upper hand when: both crests, the home side's pressure up, the away side's down.
+    fn momentum(&self, kurve: &[f32], h: usize, a: usize, minute: u32) {
+        let (c, w) = (self.c, self.w);
+        self.kopf(crate::inhalt::t("ui.werte.momentum"), &format!("{minute}'")); // roh
+        let bg = self.grund();
+        let farben = [h, a].map(|k| lesbar(club_color(c, k).0, bg, 1.8));
+        let r = Rect::new(52.0, KOPF + 20.0, w - 66.0, Q - KOPF - 40.0);
+        for (i, k) in [h, a].into_iter().enumerate() { seite_wappen(self.ui, 27.0, r.y + r.h * (0.25 + 0.5 * i as f32), 17.0, &c.world.clubs[k], bg); }
+        crate::pages::momentum_balken(r, kurve, farben, alpha(on(bg), 0.4), 90);
+    }
+    /// Who ran most: the first three with photo, name and kilometres (or per cent of the average while the unit is unclear).
+    fn laufweg(&self, l: &[(usize, usize, String)], minute: u32) {
+        let (ui, c, w) = (self.ui, self.c, self.w);
+        self.kopf(crate::inhalt::t("ui.werte.laufweg"), &format!("{minute}'")); // roh
+        let rh = (Q - KOPF) / 3.0;
+        for (i, (p, klub, wert)) in l.iter().enumerate() {
+            let (y, bg) = (KOPF + i as f32 * rh, self.se.zeile(i, false));
+            let f = on(bg);
+            draw_rectangle(0.0, y, w, rh, bg);
+            let pl = &c.world.players[*p];
+            ui.player_photo_nr(36.0, y + rh / 2.0, 24.0, pl.id, &pl.name, pl.no, lesbar(club_color(c, *klub).0, bg, 1.8));
+            self.titel(wert, 72.0, y + rh / 2.0 - 2.0, 24.0, w - 84.0, f);
+            ui.text_semi(&pl.name, 72.0, y + rh / 2.0 + 19.0, klein(ui, &pl.name, 14.0, w - 84.0, false), alpha(f, 0.85));
         }
     }
     /// The own club's run before this match: crest, name and the run.

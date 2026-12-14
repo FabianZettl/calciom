@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.36" }
+local m = { version = "1.37" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -66,7 +66,7 @@ local function flow_key(ctx, filename)
     -- edit=0 (CalcioM 26.11.): ohne die Edit-Daten (EDIT00000000) starten, sie ueberschrieben die Karriere-Datenbank.
     -- Nach dem Installationsschritt direkt weiter, an Edit/Load/EditDataLoadProcess vorbei.
     if MENUE and REGELN.edit == 0 and flow_dir and bereich == "Intro" and name == "ProcInstall" and datei_da(flow_dir .. "Ohne\\ProcInstall.json") then
-        log("pesm_direktmatch: OHNE EDIT-DATEN (Intro/ProcInstall -> Exhibition/ExhibiFlowInit)")
+        log("pesm_direktmatch: OHNE EDIT-DATEN (Intro/ProcInstall -> TopMenu/TopMenu)")
         return "pesm_flow_Ohne_ProcInstall"
     end
     if MENUE and REGELN.schnell == 1 and flow_dir and ((bereich == "Exhibition" and name == "ExhibiFlowEnd") or
@@ -266,11 +266,13 @@ end
 
 -- Sider-Lua hat kein os.rename/os.remove: die Ablaufdatei wird umgeschrieben statt umbenannt.
 -- "aus" = Inhalt wie das Original (proceed -> TopMenu/TopMenu).
--- Weg "menue": normaler Freundschaftsspiel-Ablauf ab der Seitenwahl (Controller zuordnen), Teamwahl uebersprungen,
+-- Weg "menue": Hauptmenue (der Spieler waehlt Fussball -> Lokales Spiel), dann ab der Seitenwahl ohne Teamwahl weiter,
 -- Teams setzt das Modul vor dem Spieltag-Bildschirm selbst (0x141522c30, wie der Direkt-Setup).
 local function schalte(flow, an, weg)
     local ziel = "TopMenu/TopMenu"
-    if an then ziel = (weg == "menue" or weg == "menuefrei") and "Exhibition/ExhibiFlowInit" or "Match/MatchDirectSetup" end
+    -- 1.37: im Weg "menue" ins Hauptmenue: erst dessen "Lokales Spiel" richtet den Spielmodus ein, ein Sprung daran
+    -- vorbei liess jedes Spiel ohne Einlauf beginnen
+    if an and weg ~= "menue" and weg ~= "menuefrei" then ziel = "Match/MatchDirectSetup" end
     return schreibe(flow, flow_json(ziel))
 end
 

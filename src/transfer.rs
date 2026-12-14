@@ -396,6 +396,10 @@ impl Career {
         let fee = round_money(pl.value * (r("gebuehr_jahr") * jahre * if pflicht { r("gebuehr_pflicht") } else { 1.0 }) as f64);
         let preis = if kauf == 0 { 0.0 } else { round_money(pl.value * if pflicht { r("preis_pflicht") } else { r("preis_option") } as f64) };
         if fee > self.transfer_budget { return Err(crate::inhalt::t("ui.transfer.die_leihgebuehr_sprengt_das_transferbudg").into()); }
+        // Octoh 14.12.: a club lends a young player with a future at the club only without a buy clause, and nobody it
+        // has no replacement for
+        if kauf > 0 && self.leih_talent(p, von) { return Err(crate::tf!("ui.leihe.anfrage_talent", self.world.clubs[von].name.clone(), self.world.players[p].name.clone())); }
+        if self.abgabe_kader_verstoss(p, von).is_some() { return Err(crate::tf!("ui.leihe.anfrage_ersatz", self.world.clubs[von].name.clone(), self.world.players[p].name.clone())); }
         let auf_liste = self.status_von(p).map_or(false, |s| s.status == crate::kimarkt::Status::Leihliste);
         let bereit = [r(crate::id("stamm")), r(crate::id("rotation")), r(crate::id("rand")), r(crate::id("rand"))][self.kaderrolle(p) as usize] + if auf_liste { r(crate::id("leihliste")) } else { 0.0 }
             + match kauf { 2 => r("pflicht"), 1 => r("option"), _ => 0.0 } + (jahre - 1.0).max(0.0) * r("lang_je_jahr");
@@ -413,6 +417,13 @@ impl Career {
         n.leihe = Some((monate, kauf, preis));
         n.text = crate::tf!("ui.leihe.neg.verein", vn, name, monate, money(fee), kaufzeile);
         Ok(i)
+    }
+    /// A young player the club `von` builds on (Octoh 14.12.): young, with room to grow and the potential to become a
+    /// regular there. It lends him, but puts no price on him: no option, no obligation to buy.
+    pub(crate) fn leih_talent(&self, p: usize, von: usize) -> bool {
+        let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.talent_{k}"));
+        let pl = &self.world.players[p];
+        pl.age as f32 <= r("bis_alter") && pl.pot - pl.ovr >= r(crate::id("luft")) && pl.pot >= self.world.clubs[von].level
     }
     fn leih_kaufzeile(&self, kauf: u8, preis: f64) -> String { match kauf { 2 => crate::tf!("ui.leihe.mit_pflicht", money(preis)), 1 => crate::tf!("ui.leihe.mit_option", money(preis)), _ => String::new() } }
     /// The club agrees to the loan fee: now the player has his say.
@@ -776,6 +787,30 @@ mod tests {
         c.leihen_tag();
         assert!(c.world.players[rand].leihe.is_none() && c.world.players[rand].team == 0, "obligation: he stays");
         assert_eq!(c.world.players[rand2].team, other as i32, "without: back to his club");
+    }
+    /// Octoh 14.12.: a young talent comes on loan only without a buy clause; nobody leaves a club without cover.
+    #[test]
+    fn leihanfrage_talent_und_ersatz() {
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        c.transfer_budget = 1e9;
+        let other = (1..c.world.clubs.len()).find(|&k| c.world.clubs[k].squad.len() > 22).unwrap();
+        let mut sq = c.world.clubs[other].squad.clone();
+        sq.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
+        sq.retain(|&q| c.world.players[q].youth == 0);
+        let (talent, alter) = (sq[sq.len() - 1], sq[sq.len() - 2]);
+        let lv = c.world.clubs[other].level;
+        { let pl = &mut c.world.players[talent]; pl.age = 19; pl.pot = lv + 5.0; pl.ovr = pl.ovr.min(pl.pot - 10.0); }
+        { let pl = &mut c.world.players[alter]; pl.age = 30; pl.pot = pl.ovr; }
+        assert!(c.leih_talent(talent, other) && !c.leih_talent(alter, other));
+        let e = c.leihanfrage(talent, 12, 1).unwrap_err();
+        assert_eq!(e, crate::tf!("ui.leihe.anfrage_talent", c.world.clubs[other].name.clone(), c.world.players[talent].name.clone()));
+        assert!(c.leihanfrage(talent, 12, 0).is_ok(), "without a buy clause the club lends him");
+        // the last healthy players of a position: the club cannot spare him
+        let g = crate::kimarkt::gruppe(&c.world.players[alter].pos);
+        for q in c.world.clubs[other].squad.clone() { if q != alter && crate::kimarkt::gruppe(&c.world.players[q].pos) == g { c.world.players[q].inj = 100; } }
+        let e = c.leihanfrage(alter, 6, 2).unwrap_err();
+        assert_eq!(e, crate::tf!("ui.leihe.anfrage_ersatz", c.world.clubs[other].name.clone(), c.world.players[alter].name.clone()));
     }
     #[test]
     fn leihe_hin_und_zurueck() {

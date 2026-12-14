@@ -5,7 +5,7 @@
 **A football manager that uses Football Life 2027 as its match engine.**
 
 > [!NOTE]
-> **CalcioM (Calcio Management), formerly PES M.** Current version: 1.4.1. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
+> **CalcioM (Calcio Management), formerly PES M.** Current version: 1.5.0. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
 > **Coming from PES M?** Unpack CalcioM into the same folder and start it: your saves move over by themselves ([details](docs/GETTING-STARTED.md#upgrading-from-pes-m)). Old PES M versions show the update notice too (the old repository link forwards here).
 > **New here?** Read the [Getting started guide](docs/GETTING-STARTED.md): from the first launch to a career and your first FL27 match, for Windows and Linux.
 > CalcioM never touches your original FL27 database: it always works on **its own copy of the database in a separate LiveCPK folder** per career.
@@ -68,14 +68,14 @@ On match day you can simulate the match in CalcioM (with a live ticker) or play 
 
 - CalcioM writes squads, transfers and **both line-ups** into your career's own copy of the pesdb and mounts it through Sider.
 - It sets the **competition** (scoreboard, walk-out, ball), the home team's **stadium** and the **weather**.
-- FL27 starts through Lutris and **boots straight into the match**, skipping the main menu and team selection, with the right kits. Switch it on under *Settings › Football Life 2027 › Direct start*; CalcioM builds the files it needs from your own game install.
+- FL27 starts through Steam, Lutris, Heroic or by hand and opens in its main menu: choose **Football › Local Match**, confirm twice, and CalcioM brings teams, kits and settings, **without the team selection** and with the entrance before kick-off. Switch it on under *Settings › Football Life 2027 › Direct start*; CalcioM builds the files it needs from your own game install.
 - **Quick start:** FL27 stays open between matches. After the final whistle it waits at the side selection; on the next match day CalcioM loads the next fixture, your line-up, stadium and weather into the waiting game and brings it to the front.
 - After the match CalcioM reads the **real statistics** (goals, assists, shots, passes, cards, saves …) from the game's memory and rates the players from them. Reading only.
 - Goes well with the [PESM Coaching Zone](https://github.com/FabianZettl/pesm-coaching-zone): live stats on your phone while you play.
 
 CalcioM backs up the originals before it changes anything in your game folder; "Rückbau" in the settings restores them. The flow files for the direct start are **not** in this repository: CalcioM builds them on your PC from your own game files.
 
-**Status:** stable (1.0), still actively developed. Tested on Linux (Proton via Lutris); Windows is not tested on a real PC yet.
+**Status:** stable (1.5), still actively developed. Tested on Linux (Proton via Lutris); Windows is not tested on a real PC yet.
 
 ### Build
 

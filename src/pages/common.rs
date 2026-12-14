@@ -98,8 +98,9 @@ pub fn zaehler(p: Page, c: &Career) -> usize {
 
 #[derive(Clone, Copy, PartialEq)]
 /// Player opens the full-page profile at once (Fabian 23.11.: no quick view in between); Aktionen is the old card with
-/// the actions the page has no room for (shirt number, loan, retraining, release, buy option).
-pub enum Modal { None, Player(usize), Aktionen(usize), Neg(usize), Suche, Spielplan(usize) }
+/// the actions the page has no room for (shirt number, loan, retraining, release, buy option). Anfrage asks another club
+/// for a player: permanent transfer or loan (true = loan chosen).
+pub enum Modal { None, Player(usize), Aktionen(usize), Anfrage(usize, bool), Neg(usize), Suche, Spielplan(usize) }
 
 #[derive(Clone)]
 pub struct MatchView {

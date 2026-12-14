@@ -27,8 +27,11 @@ impl Career {
             v.push((crate::tf!("ui.tb.konter", x, b(crate::id("konter"))), x >= b(crate::id("konter"))));
         }
         if t.breite == 0 { let x = res.summe(side, FLANKEN) as f32; v.push((crate::tf!("ui.tb.fluegel", x, b(crate::id("flanken"))), x >= b(crate::id("flanken")))); }
-        if t.pressing == 0 { let x = (res.summe(side, TACKL) + res.summe(side, ABGEF)) as f32; v.push((crate::tf!("ui.tb.pressing", x, b(crate::id("pressing"))), x >= b(crate::id("pressing")))); }
+        // a match read from FL27 is judged by what was measured there (fl27werte.rs), the pressing by the PPDA
+        let gemessen = self.fl27_urteil(res);
+        if t.pressing == 0 && !(self.feature("fl27_werte") && res.fl27.as_ref().is_some_and(|w| w.team[side as usize].ppda.is_some())) { let x = (res.summe(side, TACKL) + res.summe(side, ABGEF)) as f32; v.push((crate::tf!("ui.tb.pressing", x, b(crate::id("pressing"))), x >= b(crate::id("pressing")))); }
         if t.haltung == 0 { let x = res.summe(1 - side, AUFS_TOR) as f32; v.push((crate::tf!("ui.tb.sicher", x, b("gegen_aufs_tor")), x <= b("gegen_aufs_tor"))); }
+        v.extend(gemessen);
         v
     }
     /// Konzept Taktik 5.1: the note for FL27 — what to set in the game's tactics before kick-off (at most 6 lines).

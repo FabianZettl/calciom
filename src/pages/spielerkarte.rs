@@ -1,5 +1,45 @@
 use super::*;
 
+/// The way into talks about a player: for one of another club the choice between transfer and loan, else the talks at once.
+pub fn anfrage_oeffnen(v: &mut View, c: &mut Career, p: usize, leihe: bool) {
+    let pl = &c.world.players[p];
+    if pl.team >= 0 && pl.team != c.own as i32 && pl.leihe.is_none() { v.modal = Modal::Anfrage(p, leihe); return; }
+    match c.open_neg(p) { Ok(i) => v.modal = Modal::Neg(i), Err(e) => v.toast(&e, false) }
+}
+/// Transfer or loan in one window (Fabian 14.12.); a loan with its duration and buy terms. It comes before the talks,
+/// because a club also lends players it would never sell.
+pub fn anfrage_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, leihe: bool) {
+    const MONATE: [u32; 4] = [6, 12, 18, 24];
+    let t = crate::inhalt::t;
+    let pl = c.world.players[p].clone();
+    if pl.team < 0 { v.modal = Modal::None; return; }
+    let r = Rect::new(breite() / 2.0 - 300.0, 220.0, 600.0, 340.0);
+    rrect(r.x, r.y, r.w, r.h, 10.0, Theme::ueberlagerung());
+    let (x, w) = (r.x + 24.0, r.w - 48.0);
+    ui.player_photo(x + 24.0, r.y + 46.0, 24.0, pl.id, &pl.name);
+    ui.title(&ui.fit(&pl.name, 26.0, w - 66.0), x + 62.0, r.y + 46.0, 26.0, Theme::text());
+    ui.text(&ui.fit(&crate::tf!("ui.pages.jahre_verein", pl.age, c.world.clubs[pl.team as usize].name.clone()), 16.0, w - 66.0), x + 62.0, r.y + 68.0, 16.0, Theme::text2());
+    if let Some(i) = ui.segment(Rect::new(x, r.y + 92.0, w, 40.0), &[t("ui.anfrage.transfer"), t("ui.verein.art_leihe")], leihe as usize) { v.modal = Modal::Anfrage(p, i == 1); }
+    if leihe {
+        let (m, k) = v.leih_wahl;
+        if let Some(i) = ui.segment(Rect::new(x, r.y + 160.0, w, 36.0), &[t("ui.leihe.m6"), t("ui.leihe.m12"), t("ui.leihe.m18"), t("ui.leihe.m24")], m) { v.leih_wahl.0 = i; }
+        if let Some(i) = ui.segment(Rect::new(x, r.y + 208.0, w, 36.0), &[t("ui.leihe.ohne_kauf"), t("ui.leihe.kaufoption"), t("ui.leihe.kaufpflicht")], k) { v.leih_wahl.1 = i; }
+    } else {
+        ui.text(&crate::tf!("ui.pages.wert_gehalt", money(pl.value), money(pl.wage)), x, r.y + 176.0, 16.0, Theme::text());
+        ui.text(&crate::tf!("ui.pages.vertrag_bis_preis", date::START_YEAR as u32 + pl.contract_end + 1, money(c.ask_price(p))), x, r.y + 202.0, 16.0, Theme::text());
+    }
+    let by = r.y + r.h - 64.0;
+    if ui.button_gold(Rect::new(x, by, 260.0, 44.0), t(if leihe { "ui.leihe.anfragen" } else { "ui.wort.gross_verhandeln" })) {
+        let (m, k) = v.leih_wahl;
+        match if leihe { c.leihanfrage(p, MONATE[m.min(3)], k.min(2) as u8) } else { c.open_neg(p) } {
+            Ok(i) => { v.modal = Modal::Neg(i); ui.play(crate::id("angebot")); }
+            Err(e) => { v.toast(&e, false); ui.play(crate::id("fehler")); }
+        }
+        return;
+    }
+    if ui.button(Rect::new(r.x + r.w - 160.0, by, 136.0, 44.0), t("aktion.schliessen"), false) || is_key_pressed(KeyCode::Escape) { v.modal = Modal::None; }
+}
+
 // ================================================================ player profile modal
 pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
     let r = Rect::new(breite() / 2.0 - 380.0, 110.0, 760.0, 640.0);
@@ -116,18 +156,10 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         }
         if ui.button(Rect::new(r.x + 408.0, by, 160.0, 40.0), crate::inhalt::t("aka.entlassen.ja"), false) { if c.squad().len() > 18 { c.release(p); v.toast(crate::inhalt::t("ui.pages.vertrag_aufgeloest"), true); v.modal = Modal::None; return; } else { v.toast(crate::inhalt::t("ui.pages.der_kader_ist_zu_klein"), false); } }
     } else if pl.team != -2 && !unser {
-        if ui.button_gold(Rect::new(r.x + 24.0, by, 200.0, 40.0), crate::inhalt::t("ui.wort.gross_verhandeln")) { match c.open_neg(p) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) } }
+        if ui.button_gold(Rect::new(r.x + 24.0, by, 200.0, 40.0), crate::inhalt::t("ui.wort.gross_verhandeln")) { anfrage_oeffnen(v, c, p, false); return; }
         if pl.team >= 0 && pl.profil.klauseln.ausstieg > 0.0 && c.feature("berater") && c.know_of(p) >= 0.6 // roh
             && ui.button(Rect::new(r.x + 24.0, by - 94.0, 300.0, 36.0), &crate::tf!("ui.wm.klausel.knopf", money(pl.profil.klauseln.ausstieg)), false) {
             match c.klausel_ziehen(p) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) }
-        }
-        // a loan request: duration and buy terms, then the club answers (Fabian 23.11.)
-        if pl.team >= 0 {
-            const MONATE: [u32; 4] = [6, 12, 18, 24];
-            let (m, k) = v.leih_wahl;
-            if let Some(i) = ui.segment(Rect::new(r.x + 236.0, by - 46.0, 300.0, 34.0), &[crate::inhalt::t("ui.leihe.m6"), crate::inhalt::t("ui.leihe.m12"), crate::inhalt::t("ui.leihe.m18"), crate::inhalt::t("ui.leihe.m24")], m) { v.leih_wahl.0 = i; }
-            if let Some(i) = ui.segment(Rect::new(r.x + 546.0, by - 46.0, 330.0, 34.0), &[crate::inhalt::t("ui.leihe.ohne_kauf"), crate::inhalt::t("ui.leihe.kaufoption"), crate::inhalt::t("ui.leihe.kaufpflicht")], k) { v.leih_wahl.1 = i; }
-            if ui.button(Rect::new(r.x + 236.0, by, 200.0, 40.0), crate::inhalt::t("ui.leihe.anfragen"), false) { match c.leihanfrage(p, MONATE[m.min(3)], k.min(2) as u8) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) } }
         }
     }
     if ui.button(Rect::new(r.x + r.w - 160.0, by, 136.0, 40.0), crate::inhalt::t("aktion.schliessen"), false) || is_key_pressed(KeyCode::Escape) { v.modal = Modal::None; }

@@ -1061,7 +1061,7 @@ mod t {
         if crate::pakete::datei("regeln/pokalnamen.toml").is_none() { eprintln!("ÜBERSPRUNGEN: Paket echte-wettbewerbe fehlt"); return; }
         let mut w = crate::world::testwelt(3);
         w.setup_cups(None);
-        let fa = w.cups.iter().position(|c| c.name == "FA Cup").expect("FA Cup in the demo world");
+        let fa = w.cups.iter().position(|c| c.name.ends_with("FA Cup")).expect("FA Cup in the demo world");
         let sieger = *w.cups[fa].teams.iter().filter(|&&t| !w.ist_amateur(t)).nth(3).unwrap();
         w.cups[fa].winner = Some(sieger);
         let eu = [w.cups.iter().find(|c| c.kind == 1).map(|c| c.teams.clone()).unwrap_or_default(), vec![], vec![]];
@@ -1070,11 +1070,11 @@ mod t {
         assert_eq!(sc.teams.len(), 2);
         assert!(sc.teams.contains(&sieger));
         assert_eq!(sc.fx.len(), 1, "one match");
-        assert_eq!(w.titelverteidiger.get("FA Cup"), Some(&sieger));
+        assert_eq!(w.titelverteidiger.iter().find(|x| x.0.ends_with("FA Cup")).map(|x| x.1), Some(&sieger));
         // Fabian 24.11.: the champion of the season just ended, not the first row of the new, empty table
         let mut w = crate::world::testwelt(3);
         w.setup_cups(None);
-        let fa = w.cups.iter().position(|c| c.name == "FA Cup").unwrap();
+        let fa = w.cups.iter().position(|c| c.name.ends_with("FA Cup")).unwrap();
         let l = (0..w.leagues.len()).find(|&l| w.leagues[l].land == w.cups[fa].country && w.leagues[l].key.contains("_D1_")).unwrap();
         let meister = w.leagues[l].teams[5];
         w.cups[fa].winner = Some(sieger);
@@ -1204,7 +1204,7 @@ mod t {
         if !crate::fl27::echte_welt(&p) { return; }
         let w = World::from_pesdb(&p, 5).unwrap();
         let dom: Vec<&Cup> = w.cups.iter().filter(|c| c.kind == 0).collect();
-        assert!(dom.iter().any(|c| c.key == "ENGLAND_D1_CUP" && (!paket || c.name == "FA Cup")), "{:?}", dom.iter().map(|c| (&c.key, &c.name)).collect::<Vec<_>>());
+        assert!(dom.iter().any(|c| c.key == "ENGLAND_D1_CUP" && (!paket || c.name.ends_with("FA Cup"))), "{:?}", dom.iter().map(|c| (&c.key, &c.name)).collect::<Vec<_>>());
         let sa = dom.iter().filter(|c| KONTINENTAL.iter().any(|x| x.0 == c.name)).count();
         assert_eq!(dom.len(), w.db_cups.len() + 1 + sa, "the database's cups, the EFL Cup and the continental cups outside Europe");
         let db = w.db_euro.clone().unwrap();

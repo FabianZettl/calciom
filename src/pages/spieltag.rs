@@ -371,8 +371,10 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 }
                 for l in v.fl27_log.iter().rev().take(3) { let t = ui.fit(l, 14.0, r2.w - 28.0); ui.text(&t, r2.x + 14.0, y + 14.0, 14.0, Theme::text2()); y += 18.0; }
             } else {
-                // the direct start does it all: no instructions, only what FL27 is doing (Fabian 26.11.)
+                // the direct start: no instructions but the two presses in the main menu, only what FL27 is doing (Fabian 26.11.)
                 if !c.direktstart { for l in c.fl27_ansage() { y = ui.paragraph(&format!("• {l}"), r2.x + 14.0, y + 14.0, 15.0, r2.w - 28.0, Theme::text()) - 8.0; } }
+                // a fresh start waits in FL27's main menu (a waiting FL27 stands at the side selection already)
+                else if !c.fl27_offen { y = ui.paragraph(crate::inhalt::t("ui.fl27.hauptmenue"), r2.x + 14.0, y + 14.0, 15.0, r2.w - 28.0, Theme::text()) - 8.0; }
                 // §5.9: FL27 must be running within 240 s
                 if v.fl27_status == "FL27 läuft nicht." && get_time() as f32 - v.fl27_t0 > 240.0 { v.fl27_status = crate::inhalt::t("ui.pages.fl27_ist_nach_240_s").into(); } // roh
                 let live = v.fl27_live.map(|(h, a)| crate::tf!("ui.pages.stand", h, a)).unwrap_or_default();
@@ -857,6 +859,7 @@ fn match_report(ui: &mut Ui, c: &Career, res: &MatchResult, r: Rect) {
         for (i, k) in karten.iter().enumerate() { crate::tv::karte(ui, c, &lk, c.comp_cid(wo), r.x + 16.0 + i as f32 * (kw + 10.0), y, kw, [res.h, res.a][k.seite as usize], k); }
         y += crate::tv::KARTE + 12.0;
     }
+    if mann_zeile(ui, c, res, r.x + 16.0, y - 8.0, r.w - 32.0) { y += 34.0; }
     ui.text_semi(crate::inhalt::t("bericht.noten"), r.x + 16.0, y + 8.0, 16.0, Theme::text());
     let col_w = r.w / 2.0 - 20.0;
     for (k, side) in [res.h, res.a].iter().enumerate() {

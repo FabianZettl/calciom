@@ -576,8 +576,11 @@ mod tests {
         assert!(c.inbox.iter().any(|m| matches!(&m.action, Action::Wahl { art, .. } if art == "lager:zimmer")));
         // the board with little confidence stops an expensive camp
         c.mensch.vorstand = 20.0;
-        let d2 = c.freie_tage(1, 10)[0];
-        assert!(c.lager_buchen("alpen", d2, 10).is_err());
+        // as long as the calendar allows (the packs' real fixtures leave no ten free days), at a place over the board's limit
+        let (d2, n) = (3..=10).rev().find_map(|n| c.freie_tage(1, n).first().map(|&d| (d, n))).expect("a few free days");
+        let teuer = lager_orte().iter().filter_map(|o| o["id"].as_str()).find(|o| c.lager_kosten(o, n) > lg("grenze_knapp") as f64).expect("an expensive place");
+        let nein = crate::tf!("ui.lager.vorstand_nein", money(c.lager_kosten(teuer, n)));
+        assert_eq!(c.lager_buchen(teuer, d2, n), Err(nein));
         assert!(c.lager_antwort("zimmer", "los").len() > 5);
         // fast-forward: a second camp runs to its end, the assistant answers its questions
         let mut c = karriere();

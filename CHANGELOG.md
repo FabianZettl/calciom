@@ -4,6 +4,15 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 1.5.0 – 14.12.2026
+- **Transfer or loan in one window:** asking for another club's player starts with the choice, a loan with its length (6 to 24 months) and buy terms (none, option, obligation). Clubs lend a talent of 23 or younger with a big future only without a buy clause, and never a player they cannot replace; they say why. AI clubs follow the same rules (idea: Octoh).
+- **More statistics from FL27:** distance, stamina, average positions, heatmaps, pass direction, shots by body part, pressing (PPDA) and the share of the last third, read from the running match. In the live view, under Tactics › Analysis › FL27, and per player for the season under Statistics › FL27. Progressive passes and entries into the last third are estimates and marked so. A value that looks wrong is left out. Distances are scaled from the few real minutes of an FL27 match to 90 minutes.
+- **Momentum curve** in the live view, the analysis and as a TV graphic; a TV graphic with the three players who ran most; **player of the match** in the report. All can be switched off under Settings › Features.
+- **Feedback on your tactics from measured values** after matches in FL27: did the pressing bite, how high was the back line, how much went sideways. The result of a match doesn't change.
+- Progressive passes, dribbles and balls lost of matches in FL27 are now split between the players by what FL27 counted; the team totals stay at the level of the simulation.
+- Fix: FL27's own player ratings were read one byte off and never used; with the new place they count once they pass the check.
+- **Entrance before kick-off with direct start:** players walking in, anthem and line-up play again. For that FL27 now starts in its main menu: pick Football → Local Match (confirm twice), then teams, kits and settings come from CalcioM as before, without the team selection. Between matches (quick start) FL27 still waits at the side selection.
+
 ## 1.4.1 – 14.12.2026
 - Fix: with a career FL27 had never loaded, or with many changed squads, the step "LivePatch FL27" took several seconds after every day. It is skipped when the game has no folder of the career, and otherwise reads the database once instead of once per club.
 

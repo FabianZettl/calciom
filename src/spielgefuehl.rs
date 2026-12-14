@@ -127,9 +127,10 @@ impl Career {
             let id = self.world.players[p].id;
             self.noten_verlauf.entry(id).or_default().push(r);
         }
+        self.fl27_werte_buchen(res);
     }
     /// At the end of a season the per-competition figures and the grade curves start again (the match lines stay).
-    pub fn statistik_saisonende(&mut self) { self.spieler_saison.clear(); self.noten_verlauf.clear(); }
+    pub fn statistik_saisonende(&mut self) { self.spieler_saison.clear(); self.noten_verlauf.clear(); self.fl27_saison.clear(); self.fl27_team.clear(); }
     /// The points of the running season.
     pub fn verlauf_saison(&self) -> Vec<VerlaufPunkt> {
         let ab = abs_day(self.world.season, 0);

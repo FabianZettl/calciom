@@ -342,7 +342,7 @@ pub fn kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match wahl {
         Some(0) => { v.kontext = None; v.modal = Modal::Player(p); }
         Some(1) => { v.kontext = None; if gemerkt { c.merkliste.retain(|&x| x != p); } else { c.merkliste.push(p); } v.toast(if gemerkt { t("ui.kontext.ist_weg") } else { t("ui.post.auf_merkliste") }, true); }
-        Some(_) => { v.kontext = None; match c.open_neg(p) { Ok(k) => v.modal = Modal::Neg(k), Err(e) => v.toast(&e, false) } }
+        Some(_) => { v.kontext = None; anfrage_oeffnen(v, c, p, false); }
         None => if (ui.clicked && !r.contains(ui.mouse)) || is_key_pressed(KeyCode::Escape) { v.kontext = None; },
     }
 }

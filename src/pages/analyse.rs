@@ -125,7 +125,8 @@ fn saison_seite(ui: &mut Ui, c: &Career) {
 }
 
 pub(super) fn analyse_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("ui.verlauf.reiter_spiel"), crate::inhalt::t("ui.verlauf.reiter_verlauf"), crate::inhalt::t("ui.saison.reiter")]);
+    tabs(ui, v, &[crate::inhalt::t("ui.verlauf.reiter_spiel"), crate::inhalt::t("ui.verlauf.reiter_verlauf"), crate::inhalt::t("ui.saison.reiter")].into_iter().chain(c.feature("fl27_werte").then(|| crate::inhalt::t("ui.werte.reiter"))).collect::<Vec<_>>()); // roh
+    if v.tab == 3 && c.feature("fl27_werte") { werte_seite(ui, v, c); return; } // roh
     if v.tab == 1 { verlauf_seite(ui, c); return; }
     if v.tab == 2 { saison_seite(ui, c); return; }
     let (l, r) = links_rechts();
@@ -161,6 +162,7 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         (t("ui.bericht.xg"), xg(0), xg(1), dez2(xg(0)), dez2(xg(1))),
     ];
     let mut y = band.y + band.h + 30.0;
+    if mann_zeile(ui, c, res, l.x + 12.0, band.y + band.h + 8.0, l.w - 24.0) { y += 34.0; }
     let mx = l.x + l.w / 2.0;
     let halb = l.w / 2.0 - 90.0;
     for (name, a, b, ta, tb) in zeilen {
