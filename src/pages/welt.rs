@@ -26,7 +26,7 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let kurz = |p: usize| c.world.clubs[c.world.players[p].team.max(0) as usize].short.clone();
     // a ranking card (Fabian 22.11.: more spectacular): the top three as podium cards with photo (players) or crest
     // (clubs), gold/silver/bronze edge and the big value, then the rest as rows with crest
-    let liste = |ui: &mut Ui, k: usize, titel: &str, farbe: Color, z: Vec<(Option<usize>, usize, String, String)>, satz: String| {
+    let mut liste = |ui: &mut Ui, k: usize, titel: &str, farbe: Color, z: Vec<(Option<usize>, usize, String, String)>, satz: String| {
         let r = feld(k);
         ui.card_titled(r, titel, farbe);
         ui.text(&ui.fit(&satz, 14.0, r.w - 28.0), r.x + 14.0, r.y + 56.0, 14.0, Theme::text2());
@@ -43,6 +43,11 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
             rrect_line(hx, hy, bw, hh, 10.0, medaille[j]);
             // our players stand out (Fabian 24.11.: so we find them)
             if *club == c.own { rrect(hx, hy, bw, hh, 10.0, alpha(Theme::akzent(), 0.14)); rrect_line(hx - 2.0, hy - 2.0, bw + 4.0, hh + 4.0, 11.0, Theme::akzent()); }
+            if let Some(p) = *sp {
+                let hr = Rect::new(hx, hy, bw, hh);
+                if ui.hover(hr) { rrect(hx, hy, bw, hh, 10.0, alpha(Theme::text(), 0.10)); }
+                if ui.hit(hr) { v.modal = Modal::Player(p); }
+            }
             let cl = &c.world.clubs[*club];
             let mx = hx + bw / 2.0;
             match sp {
@@ -62,9 +67,14 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let mut zeilen: Vec<usize> = (3..z.len()).take(platz).collect();
         if let (Some(i), Some(letzte)) = (eigen_unten, zeilen.last_mut()) { if !(3..3 + platz).contains(&i) { *letzte = i; } }
         for (j, &idx) in zeilen.iter().enumerate() {
-            let (_, club, a, b) = &z[idx];
+            let (sp, club, a, b) = &z[idx];
             let y = start_y + j as f32 * 24.0;
-            let (t1, t2) = ui.zeile(Rect::new(r.x + 1.0, y - 17.0, r.w - 2.0, 24.0), j, *club == c.own);
+            let rr = Rect::new(r.x + 1.0, y - 17.0, r.w - 2.0, 24.0);
+            let (t1, t2) = ui.zeile(rr, j, *club == c.own);
+            if let Some(p) = *sp {
+                if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(t1, 0.10)); }
+                if ui.hit(rr) { v.modal = Modal::Player(p); }
+            }
             ui.text(&format!("{}.", idx + 1), r.x + 14.0, y, 14.0, t2);
             let cl = &c.world.clubs[*club];
             ui.club_crest(r.x + 48.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);

@@ -27,6 +27,7 @@ mod nationalteams;
 mod optionen;
 mod overlays;
 mod personal;
+mod rueckblick;
 mod posteingang;
 mod praesidium;
 mod presse;
@@ -71,6 +72,7 @@ use nationalteams::*;
 use optionen::*;
 pub use overlays::*;
 use personal::*;
+use rueckblick::*;
 use posteingang::*;
 use praesidium::*;
 pub use presse::*;
@@ -128,6 +130,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Stadion => stadion(ui, v, c),
         Page::Personalmarkt => personalmarkt(ui, v, c),
         Page::Geschichte => geschichte(ui, v, c),
+        Page::Saisonrueckblick => rueckblick_seite(ui, v, c),
         Page::Tagebuch => tagebuch(ui, v, c),
         Page::Privat => privat_seite(ui, v, c),
         Page::Klima => klima_seite(ui, v, c),
@@ -192,7 +195,7 @@ mod scroll_t {
             for z in s.zeilen { let d = (s.eigen.r - z.r).abs() + (s.eigen.g - z.g).abs() + (s.eigen.b - z.b).abs(); assert!(d > 0.3, "{key} {kind} {land}: own row {d}"); } // by colour, not only brightness
             for z in [s.zeilen[0], s.zeilen[1], s.eigen] { assert!(crate::ui::kontrast(crate::ui::on(z), z) >= 4.0, "{key} {kind} {land}: text"); }
         }
-        for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
+        for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup, 0).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
     }
     /// Fabian 01.12.: ten entries, at most five tabs each, every page in exactly one place.
     #[test]
@@ -202,7 +205,7 @@ mod scroll_t {
             assert!(!crate::inhalt::t(name).is_empty() && hs.len() <= 5, "{name}");
             for h in hs.iter() { assert!(!crate::inhalt::t(h.0).is_empty(), "{}", h.0); for (p, l) in h.1 { assert!(!crate::inhalt::t(l).is_empty() && !gesehen.contains(p), "{l}"); gesehen.push(*p); } }
         }
-        assert_eq!(gesehen.len(), 60);
+        assert_eq!(gesehen.len(), 61);
     }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.

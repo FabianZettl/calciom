@@ -29,7 +29,9 @@ pub struct Stand { spiel: Option<(u32, usize, usize)>, minute: u32, tore: usize,
     /// The full-time round was due by the minute; else the cards of the read-back result wait here (`abpfiff`).
     ende_da: bool, abpfiff: std::collections::VecDeque<(crate::herausragend::Karte, usize, Wo)>,
     /// Breaks: touches and passes so far and since when they stand still, the last event looked at, end of a dead-ball break.
-    umfang: u32, ruhe_seit: f64, seq: Option<u32>, pause_bis: f64 }
+    umfang: u32, ruhe_seit: f64, seq: Option<u32>, pause_bis: f64,
+    /// The clubs in the order the live table showed them last in this match (its rows slide from there).
+    tab: Vec<usize> }
 impl Stand {
     fn neues_spiel(&mut self, spiel: (u32, usize, usize), minute: u32, tore: usize) {
         if self.spiel != Some(spiel) { *self = Stand { spiel: Some(spiel), minute, tore, ..Default::default() }; }
@@ -156,12 +158,12 @@ pub fn abpfiff(c: &Career, wo: Wo) {
     });
 }
 
-/// Writes a picture for the add-on; the next one waits until this one is gone.
-fn ausgeben(s: &mut Stand, nr: &mut u32, ziel: &std::path::Path, bild: &image::RgbaImage, sek: f32, platz: u32, jetzt: f64) {
+/// Writes a picture (`bilder` frames stacked) for the add-on; the next one waits until this one is gone.
+fn ausgeben(s: &mut Stand, nr: &mut u32, ziel: &std::path::Path, bild: &image::RgbaImage, bilder: u32, sek: f32, platz: u32, jetzt: f64) {
     *nr += 1;
     // written whole and renamed, so the game never reads half a picture
-    match crate::fl27::atomic_write(ziel, &datei(bild, *nr, (sek * 1000.0) as u32, platz)) {
-        Ok(()) => s.frei = jetzt + sek as f64 + 1.0,
+    match crate::fl27::atomic_write(ziel, &datei(bild, *nr, (sek * 1000.0) as u32, platz, bilder, TAB_MS)) {
+        Ok(()) => s.frei = jetzt + (sek + r("tv_abstand")) as f64,
         // one line in the log, next try with the next picture
         Err(e) => { s.frei = jetzt + 10.0; crate::fl27::log(&format!("TV: {e}")); } // roh
     }
@@ -180,8 +182,8 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
         let lk = wo_look(c, wo);
         if lk.seite.is_none() { return; }
         ui.bild_beginnen();
-        let bild = malen(560.0, KARTE, || karte(ui, c, &lk, c.comp_cid(wo), 0.0, 0.0, 560.0, klub, &k));
-        ausgeben(s, nr, &crate::fl27::sider().join("content/calciom-tv/bild.bin"), &bild, crate::regeln::f("herausragend", "tv.sekunden"), 2, jetzt); // roh
+        let bild = malen(Q, Q, || karte_quadrat(ui, c, &lk, c.comp_cid(wo), klub, &k));
+        ausgeben(s, nr, &crate::fl27::sider().join("content/calciom-tv/bild.bin"), &bild, 1, crate::regeln::f("herausragend", "tv.sekunden"), 2, jetzt); // roh
     }); }
     if v.fl27.is_none() && probe.is_none() { return; }
     let (Some(m), Some(t)) = (&v.fl27_ansicht, c.today_match()) else { return };
@@ -233,13 +235,14 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
         let tor = match art { Art::EigenesTor(q) => match torkarte_daten(c, m, f.h, f.a, t.0, q) { Some(x) => Some(x), None => return }, _ => None };
         // the same numbers the match report gets and the club books (stadionbetrieb.rs)
         let zus = if art == Art::Zuschauer { match c.zuschauer_heute() { Some(z) => Some(z), None => return } } else { None };
-        let ziel = probe.unwrap_or_else(|| crate::fl27::sider().join("content/calciom-tv/bild.bin")); // roh
+        let ziel = probe.clone().unwrap_or_else(|| crate::fl27::sider().join("content/calciom-tv/bild.bin")); // roh
         if std::env::var_os("CALCIOM_TV").is_none() && !crate::fl27::spielordner().join(ADDON).is_file() { return; }
         let reihen = team_zahlen(m, besitz).len() as f32;
         // place as in the add-on: 0 bottom centre, 1 left middle, 2 bottom right
-        let (w, h, platz, sek) = match art { Art::Tabelle => (640.0, 292.0, 1, r("tv_sekunden")), Art::Zahlen => (760.0, KOPF + 60.0 + 38.0 * reihen, 0, r("tv_sekunden")), Art::Tor(_) => (600.0, 100.0, 2, r("tv_tor_sekunden")), // roh
-            Art::Herausragend(_) => (560.0, KARTE, 2, crate::regeln::f("herausragend", "tv.sekunden")), Art::Zuschauer | Art::Serie => (520.0, KOPF + 84.0, 0, r("tv_sekunden")), // roh
-            Art::Angriff => (640.0, KOPF + 30.0 + 2.0 * 52.0, 0, r("tv_sekunden")), Art::EigenesTor(_) => (560.0, KARTE, 2, r("tv_torkarte_sekunden")) }; // roh
+        // Fabian 7.12.: everything but the table small at the bottom right, news and figures as squares
+        let (w, h, platz, sek) = match art { Art::Tabelle => (640.0, 292.0, 1, r("tv_tabelle_sekunden")), Art::Zahlen => (380.0, KOPF + 52.0 + 30.0 * reihen, 2, r("tv_sekunden")), Art::Tor(_) => (Q, Q, 2, r("tv_tor_sekunden")), // roh
+            Art::Herausragend(_) => (Q, Q, 2, crate::regeln::f("herausragend", "tv.sekunden")), Art::Zuschauer | Art::Serie | Art::Angriff => (Q, Q, 2, r("tv_sekunden")), // roh
+            Art::EigenesTor(_) => (Q, Q, 2, r("tv_torkarte_sekunden")) }; // roh
         // a short break (dead ball while the touches still move) gets the shorter time
         let sek = if art.gross() && lage.laeuft { sek.min(r("tv_pause_sekunden")) } else { sek };
         let lk = wo_look(c, t.0);
@@ -247,17 +250,26 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
         let Some(se) = lk.seite.clone() else { return };
         let b = Bild { ui, c, lk: &lk, se: &se, cid: c.comp_cid(t.0), w };
         ui.bild_beginnen();
+        if art == Art::Tabelle {
+            let jetzt_folge: Vec<usize> = n.rang(c).map(|x| x.1.iter().map(|z| z.club).collect()).unwrap_or_default();
+            let mut vorher = if s.tab.is_empty() { n.rang_vorher(c).iter().map(|z| z.club).collect() } else { s.tab.clone() };
+            // the preview has nothing moving: the own club comes up one place
+            if probe.is_some() { if let Some(i) = jetzt_folge.iter().position(|&k| k == c.own).filter(|&i| i + 1 < jetzt_folge.len()) { vorher = jetzt_folge.clone(); vorher.swap(i, i + 1); } }
+            let bilder: Vec<_> = (0..TAB_BILDER).map(|i| { ui.bild_beginnen(); malen(w, h, || b.tabelle(&n, &vorher, tab_schritt(i))) }).collect();
+            s.tab = jetzt_folge;
+            return ausgeben(s, nr, &ziel, &stapeln(&bilder), TAB_BILDER, sek, platz, jetzt);
+        }
         let bild = malen(w, h, || match art {
-            Art::Tabelle => b.tabelle(&n),
+            Art::Tabelle => {}
             Art::Zahlen => b.zahlen(m, besitz, f.h, f.a, &c.comp_name(t)),
             Art::Tor(k) => if let Some(t) = tore.get(k) { b.tor(t) },
-            Art::Herausragend(p) => if let Some(k) = karte_von(p) { karte(ui, c, &lk, b.cid, 0.0, 0.0, w, [f.h, f.a][k.seite as usize], k) },
+            Art::Herausragend(p) => if let Some(k) = karte_von(p) { karte_quadrat(ui, c, &lk, b.cid, [f.h, f.a][k.seite as usize], k) },
             Art::Zuschauer => if let Some(z) = zus { b.zuschauer(z, crate::game::is_derby(&c.world.clubs[f.h].name, &c.world.clubs[f.a].name).is_some(), m.minute, &c.comp_name(t)) },
             Art::Angriff => if let Some(x) = angriff { b.angriff(x, f.h, f.a, m.minute, &c.comp_name(t)) },
             Art::Serie => if let Some(x) = &serie { b.serie(x, m.minute, &c.comp_name(t)) },
-            Art::EigenesTor(_) => if let Some(x) = &tor { torkarte(ui, c, &lk, b.cid, w, x) },
+            Art::EigenesTor(_) => if let Some(x) = &tor { torkarte(ui, c, &lk, b.cid, x) },
         });
-        ausgeben(s, nr, &ziel, &bild, sek, platz, jetzt);
+        ausgeben(s, nr, &ziel, &bild, 1, sek, platz, jetzt);
     });
 }
 
@@ -296,26 +308,45 @@ fn torkarte_daten(c: &Career, m: &pesm_coaching_zone::live::MatchView, h: usize,
 }
 /// The goal card in the competition's look: banner "Goal" with the minute, photo with number, scorer, club, assist and
 /// the scorer list.
-fn torkarte(ui: &Ui, c: &Career, lk: &Look, cid: Option<u16>, w: f32, k: &TorKarte) {
-    let Some(se) = &lk.seite else { return };
+fn torkarte(ui: &Ui, c: &Career, lk: &Look, cid: Option<u16>, k: &TorKarte) {
     let t = crate::inhalt::t;
-    banner_mit(ui, Rect::new(0.0, 0.0, w, KOPF), lk, cid, &format!("{} · {}'", t(if k.eigentor { "ui.tv.eigentor" } else { "ui.tv.tor" }), k.minute), 0.86, 0.8); // roh
-    let (bg, yy) = (se.zeilen[0], KOPF);
+    let kopf = format!("{} · {}'", t(if k.eigentor { "ui.tv.eigentor" } else { "ui.tv.tor" }), k.minute); // roh
+    let mut z = vec![];
+    if let Some(v) = k.vorlage { z.push((crate::tf!("ui.tv.vorlage", c.world.players[v].name), 15.0, 1.0)); }
+    if let Some((tore, rang)) = k.liste { z.push((crate::tf!("ui.tv.torjaeger", tore, rang), 13.0, 0.85)); }
+    spieler_quadrat(ui, c, lk, cid, &kopf, None, k.p, k.klub, &z);
+}
+/// A standout card as a square for the TV picture (the match report keeps the wide `karte`).
+fn karte_quadrat(ui: &Ui, c: &Career, lk: &Look, cid: Option<u16>, klub: usize, k: &crate::herausragend::Karte) {
+    let (gross, label, zusatz) = crate::herausragend::texte(k);
+    spieler_quadrat(ui, c, lk, cid, crate::inhalt::t(&format!("ui.hr.kat.{}", k.kat)), k.note, k.p, klub, &[(format!("{gross} {label}"), 18.0, 1.0), (zusatz, 13.0, 0.8)]); // roh
+}
+/// Side of the square cards at the bottom right.
+const Q: f32 = 280.0;
+/// A text too wide for `maxw` gets smaller (title or plain type).
+fn klein(ui: &Ui, s: &str, g: f32, maxw: f32, titel: bool) -> f32 { let m = if titel { ui.measure_title(s, g) } else { ui.measure_semi(s, g) }; if m > maxw { g * maxw / m } else { g } }
+/// A player's square card: banner, photo with number, name, club and up to two lines (text, size, opacity).
+fn spieler_quadrat(ui: &Ui, c: &Career, lk: &Look, cid: Option<u16>, kopf: &str, note: Option<f32>, p: usize, klub: usize, zeilen: &[(String, f32, f32)]) {
+    let Some(se) = &lk.seite else { return };
+    let w = Q;
+    let schild = if note.is_some() { 0.68 } else { 0.86 };
+    banner_mit(ui, Rect::new(0.0, 0.0, w, KOPF), lk, cid, kopf, schild, schild - 0.06);
+    if let Some(n) = note { ui.note_pill(w - 28.0, KOPF / 2.0, n); }
+    let bg = se.zeilen[0];
     let f = on(bg);
-    draw_rectangle(0.0, yy, w, KARTE - KOPF, bg);
-    let pl = &c.world.players[k.p];
-    let pr = (w * 0.13).clamp(28.0, 44.0);
-    let klein = |s: &str, g: f32, maxw: f32, titel: bool| { let m = if titel { ui.measure_title(s, g) } else { ui.measure(s, g) }; if m > maxw { g * maxw / m } else { g } };
-    ui.player_photo_nr(14.0 + pr, yy + (KARTE - KOPF) / 2.0, pr, pl.id, &pl.name, pl.no, lesbar(club_color(c, k.klub).0, bg, 1.8));
-    let tx = 2.0 * pr + 30.0;
-    let platz = w - 14.0 - tx;
-    ui.title(&pl.name, tx, yy + 34.0, klein(&pl.name, 26.0, platz, true), f);
-    let kl = &c.world.clubs[k.klub];
-    seite_wappen(ui, tx + 9.0, yy + 52.0, 9.0, kl, bg);
-    ui.text(&kl.name, tx + 24.0, yy + 57.0, klein(&kl.name, 14.0, platz - 24.0, false), alpha(f, 0.8));
-    let mut y = yy + 84.0;
-    if let Some(v) = k.vorlage { let s = crate::tf!("ui.tv.vorlage", c.world.players[v].name); ui.text(&s, tx, y, klein(&s, 15.0, platz, false), f); y += 22.0; }
-    if let Some((tore, rang)) = k.liste { let s = crate::tf!("ui.tv.torjaeger", tore, rang); ui.text(&s, tx, y, klein(&s, 15.0, platz, false), alpha(f, 0.85)); }
+    draw_rectangle(0.0, KOPF, w, Q - KOPF, bg);
+    let pl = &c.world.players[p];
+    ui.player_photo_nr(w / 2.0, KOPF + 50.0, 38.0, pl.id, &pl.name, pl.no, lesbar(club_color(c, klub).0, bg, 1.8));
+    let g = klein(ui, &pl.name, 22.0, w - 28.0, true);
+    ui.title(&pl.name, (w - ui.measure_title(&pl.name, g)) / 2.0, KOPF + 120.0, g, f);
+    let kl = &c.world.clubs[klub];
+    let gk = klein(ui, &kl.name, 14.0, w - 52.0, false);
+    let x = (w - ui.measure_semi(&kl.name, gk) - 24.0) / 2.0;
+    seite_wappen(ui, x + 9.0, KOPF + 139.0, 9.0, kl, bg);
+    ui.text_semi(&kl.name, x + 24.0, KOPF + 144.0, gk, alpha(f, 0.8));
+    for (i, (s, g, a)) in zeilen.iter().enumerate() {
+        ui.text_center(s, w / 2.0, KOPF + 178.0 + i as f32 * 26.0, klein(ui, s, *g, w - 28.0, false), alpha(f, *a));
+    }
 }
 
 /// Which of the others matter to us (Fabian 01.12.: goals from every ground were too many): a derby, a neighbour in the
@@ -340,22 +371,34 @@ fn wichtige_tore(c: &Career, n: &Nebenher) -> Vec<(usize, usize, (i32, i32), cra
     n.meldungen(c).into_iter().filter(|t| wichtig(c, t.0, t.1, &vorher, &gross)).collect()
 }
 
-/// The file the add-on reads (struct Head there): magic, number, width, height, milliseconds, place, then RGBA.
-fn datei(b: &image::RgbaImage, nr: u32, ms: u32, platz: u32) -> Vec<u8> {
-    let mut o = b"CTV1".to_vec();
-    for x in [nr, b.width(), b.height(), ms, platz] { o.extend(x.to_le_bytes()); }
+/// The file the add-on reads (struct Head there): magic, number, width, height, milliseconds, place, then RGBA. Several
+/// frames (stacked, each `b.height() / bilder` high) make a CTV2 with frame count and milliseconds per frame; one frame
+/// stays CTV1, which older add-ons read too.
+fn datei(b: &image::RgbaImage, nr: u32, ms: u32, platz: u32, bilder: u32, bild_ms: u32) -> Vec<u8> {
+    let mut o = if bilder > 1 { b"CTV2".to_vec() } else { b"CTV1".to_vec() };
+    for x in [nr, b.width(), b.height() / bilder, ms, platz] { o.extend(x.to_le_bytes()); }
+    if bilder > 1 { for x in [bilder, bild_ms] { o.extend(x.to_le_bytes()); } }
     o.extend(b.as_raw());
     o
 }
+/// Frames of the table animation and their length: the first few hold the old order, then the rows slide.
+const TAB_BILDER: u32 = 14;
+const TAB_MS: u32 = 80;
+fn tab_schritt(i: u32) -> f32 { ((i as f32 - 4.0) / (TAB_BILDER - 5) as f32).clamp(0.0, 1.0) }
+/// Frames one under the other, as the add-on reads them.
+fn stapeln(b: &[image::RgbaImage]) -> image::RgbaImage {
+    let (w, h) = b[0].dimensions();
+    image::RgbaImage::from_fn(w, h * b.len() as u32, |x, y| *b[(y / h) as usize].get_pixel(x, y % h))
+}
 
 /// Draws into a picture of w×h points; text is rasterised for the S times finer target.
-fn malen(w: f32, h: f32, f: impl FnOnce()) -> image::RgbaImage {
+fn malen(w: f32, h: f32, f: impl Fn()) -> image::RgbaImage {
     let rt = render_target((w * S) as u32, (h * S) as u32);
     push_camera_state();
     set_camera(&Camera2D { render_target: Some(rt.clone()), ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, w, h)) });
     bild_dichte(Some(S));
-    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
-    f();
+    // twice: glyphs new to the font atlas in the first pass can come out blank (the atlas grows mid-picture)
+    for _ in 0..2 { clear_background(Color::new(0.0, 0.0, 0.0, 0.0)); f(); }
     bild_dichte(None);
     pop_camera_state();
     let d = rt.texture.get_texture_data();
@@ -418,30 +461,41 @@ impl Bild<'_> {
     fn titel_rechts(&self, s: &str, x: f32, y: f32, g: f32, maxw: f32, f: Color) { let s = self.kurz(s, g, maxw); self.ui.title(&s, x - self.ui.measure_title(&s, g), y, g, f); }
     fn titel_mitte(&self, s: &str, x: f32, y: f32, g: f32, f: Color) { self.ui.title(s, x - self.ui.measure_title(s, g) / 2.0, y, g, f); }
     fn kopf(&self, name: &str, rechts: &str) {
-        banner_mit(self.ui, Rect::new(0.0, 0.0, self.w, KOPF), self.lk, self.cid, name, 0.68, 0.66);
+        // a square card leaves the minute only a corner
+        let (schild, g) = if self.w < 300.0 { (0.76, 18.0) } else { (0.68, 24.0) };
+        banner_mit(self.ui, Rect::new(0.0, 0.0, self.w, KOPF), self.lk, self.cid, name, schild, schild - 0.02);
         let f = on(self.se.verlauf[1]);
-        self.titel_rechts(rechts, self.w - 16.0, 33.0, 24.0, 150.0, f);
+        self.titel_rechts(rechts, self.w - 12.0, 30.0, g, (self.w * (1.0 - schild) - 30.0).clamp(36.0, 150.0), f);
     }
-    /// Seven rows of the live table around the own club: the columns, zones and marks of the table page.
-    fn tabelle(&self, n: &Nebenher) {
+    /// Seven rows of the live table around the own club: the columns, zones and marks of the table page. Each row slides
+    /// from its place in `vorher` to its new one (`e` 0 → 1); a club that went up or down gets a small arrow.
+    fn tabelle(&self, n: &Nebenher, vorher: &[usize], e: f32) {
         let (ui, c, w) = (self.ui, self.c, self.w);
         let l = c.league();
         let Some((pokal, rang)) = n.rang(c) else { return };
         let (ab, rel, pout, auf, po, euro) = liga_zonen(c, l);
         draw_rectangle(0.0, 0.0, w, 400.0, self.se.farben[1]);
-        self.kopf(pokal.map_or(&c.world.leagues[l].name, |k| &c.world.cups[k].name), &format!("{:.0}'", n.minute)); // roh
         let ich = rang.iter().position(|z| z.club == c.own).unwrap_or(0);
         let von = ich.saturating_sub(3).min(rang.len().saturating_sub(7));
-        for (i, z) in rang.iter().enumerate().skip(von).take(7) {
-            let (y, rh) = (KOPF + (i - von) as f32 * 35.0, 35.0);
+        let e = e * e * (3.0 - 2.0 * e);
+        let mut zeilen: Vec<(usize, usize, f32)> = (0..rang.len()).map(|i| {
+            let j = vorher.iter().position(|&k| k == rang[i].club).unwrap_or(i);
+            (i, j, j as f32 + (i as f32 - j as f32) * e - von as f32)
+        }).filter(|x| x.2 > -1.0 && x.2 < 7.0).collect();
+        // the rows that move most are drawn last, over the others
+        zeilen.sort_by_key(|x| x.0.abs_diff(x.1));
+        for (i, j, pos) in zeilen {
+            let z = &rang[i];
+            let (y, rh) = (KOPF + pos * 35.0, 35.0);
             let bg = self.se.zeile(i, z.club == c.own);
             let f = on(bg);
             draw_rectangle(0.0, y, w, rh, bg);
             // Europe: the last 16 at once, the play-offs, out (as on the cup page)
-            let zone = if pokal.is_some() { Some(if i < 8 { Theme::gut() } else if i < 24 { Theme::achtung() } else { Theme::problem() }) } else { tabellen_zone(i + 1, rang.len(), ab, rel, &pout, auf, &po, &euro).map(zone_farbe) };
+            let zone = if pokal.is_some() { Some(if i < 8 { Theme::gut() } else if i < 24 { Theme::achtung() } else { Theme::problem() }) } else { tabellen_zone(i + 1, rang.len(), ab, &rel, &pout, auf, &po, &euro).map(zone_farbe) };
             if let Some(z) = zone { draw_rectangle(0.0, y + 1.0, 6.0, rh - 2.0, z); }
             let ty = y + rh * 0.7;
-            self.titel_rechts(&(i + 1).to_string(), 38.0, ty, 20.0, 40.0, f);
+            // the old place until the row is half way
+            self.titel_rechts(&(if e < 0.5 { j } else { i } + 1).to_string(), 38.0, ty, 20.0, 40.0, f);
             let k = &c.world.clubs[z.club];
             seite_wappen(ui, 60.0, y + rh / 2.0, 13.0, k, bg);
             self.titel(&k.name.to_uppercase(), 84.0, ty, 20.0, w - 84.0 - 300.0, f);
@@ -455,8 +509,15 @@ impl Bild<'_> {
                 }
             } else { ui.text_center(&format!("{}-{}-{}", z.w, z.d, z.l), w - 190.0, ty, 18.0, f); } // roh
             ui.text_center(&format!("{:+}", z.gf - z.ga).replace('-', "−"), w - 88.0, ty, 18.0, f);
-            self.titel_rechts(&z.pts.to_string(), w - 18.0, ty, 23.0, 60.0, f);
+            self.titel_rechts(&z.pts.to_string(), w - 20.0, ty, 23.0, 60.0, f);
+            // up or down: a small arrow at the right edge, fading in with the move
+            if i != j {
+                let (cx, cy, d) = (w - 9.0, y + rh / 2.0, if i < j { -1.0 } else { 1.0 });
+                draw_triangle(vec2(cx - 5.0, cy - 3.0 * d), vec2(cx + 5.0, cy - 3.0 * d), vec2(cx, cy + 4.0 * d), alpha(if i < j { Theme::gut() } else { Theme::problem() }, e));
+            }
         }
+        // the banner last: rows sliding in from above go under it
+        self.kopf(pokal.map_or(&c.world.leagues[l].name, |k| &c.world.cups[k].name), &format!("{:.0}'", n.minute)); // roh
     }
     /// A score in two boxes, as in the lists of a competition page.
     fn stand(&self, h: i32, a: i32, x: f32, y: f32, g: f32, boden: Color) {
@@ -468,106 +529,104 @@ impl Bild<'_> {
             self.titel_mitte(&t.to_string(), cx, y + g * 0.36, g, on(col));
         }
     }
-    /// The figures of both teams, as in CalcioM's live view.
+    /// The figures of both teams, as in CalcioM's live view, as a narrow panel: crests and score, then one row a figure.
     fn zahlen(&self, m: &pesm_coaching_zone::live::MatchView, besitz: Option<[u32; 2]>, h: usize, a: usize, name: &str) {
         let (ui, c, w) = (self.ui, self.c, self.w);
         draw_rectangle(0.0, 0.0, w, 400.0, self.se.farben[1]);
         self.kopf(name, &format!("{}'", m.minute)); // roh
         let boden = self.se.zeilen[1];
-        let f = on(boden);
-        draw_rectangle(0.0, KOPF, w, 60.0, boden);
-        let my = KOPF + 30.0;
-        for (k, x) in [(h, 34.0), (a, w - 34.0)] { seite_wappen(ui, x, my, 21.0, &c.world.clubs[k], boden); }
-        let platz = w / 2.0 - 64.0 - 62.0;
-        self.titel(&c.world.clubs[h].name.to_uppercase(), 64.0, my + 9.0, 24.0, platz, f);
-        self.titel_rechts(&c.world.clubs[a].name.to_uppercase(), w - 64.0, my + 9.0, 24.0, platz, f);
-        self.stand(m.score[0] as i32, m.score[1] as i32, w / 2.0, my, 30.0, boden);
+        draw_rectangle(0.0, KOPF, w, 52.0, boden);
+        let my = KOPF + 26.0;
+        for (k, x) in [(h, 30.0), (a, w - 30.0)] { seite_wappen(ui, x, my, 17.0, &c.world.clubs[k], boden); }
+        self.stand(m.score[0] as i32, m.score[1] as i32, w / 2.0, my, 24.0, boden);
         for (i, (l, x, dez)) in team_zahlen(m, besitz).iter().enumerate() {
-            let y = KOPF + 60.0 + i as f32 * 38.0;
+            let y = KOPF + 52.0 + i as f32 * 30.0;
             let bg = self.se.zeile(i, false);
             let f = on(bg);
-            draw_rectangle(0.0, y, w, 38.0, bg);
+            draw_rectangle(0.0, y, w, 30.0, bg);
             let z = |x: f32| if *dez { format!("{x:.2}") } else { format!("{x:.0}") };
-            self.titel(&z(x[0]), 20.0, y + 27.0, 23.0, 80.0, f);
-            self.titel_rechts(&z(x[1]), w - 20.0, y + 27.0, 23.0, 80.0, f);
-            ui.text_center(l, w / 2.0, y + 19.0, 16.0, f);
-            let (bx, bw) = (100.0, w - 200.0);
+            self.titel(&z(x[0]), 14.0, y + 22.0, 18.0, 60.0, f);
+            self.titel_rechts(&z(x[1]), w - 14.0, y + 22.0, 18.0, 60.0, f);
+            ui.text_center(l, w / 2.0, y + 14.0, klein(ui, l, 13.0, w - 140.0, false), f);
+            let (bx, bw) = (66.0, w - 132.0);
             let anteil = if x[0] + x[1] > 0.0 { x[0] / (x[0] + x[1]) } else { 0.5 };
             // club colours moved until they stand out from the row
             let [hc, ac] = [h, a].map(|k| lesbar(club_color(c, k).0, bg, 1.8));
-            draw_rectangle(bx, y + 25.0, bw * anteil - 1.0, 6.0, hc);
-            draw_rectangle(bx + bw * anteil + 1.0, y + 25.0, bw * (1.0 - anteil) - 1.0, 6.0, ac);
+            draw_rectangle(bx, y + 20.0, bw * anteil - 1.0, 4.0, hc);
+            draw_rectangle(bx + bw * anteil + 1.0, y + 20.0, bw * (1.0 - anteil) - 1.0, 4.0, ac);
         }
     }
+    /// The ground of a square card under its banner.
+    fn grund(&self) -> Color { let bg = self.se.zeilen[0]; draw_rectangle(0.0, KOPF, self.w, Q - KOPF, bg); bg }
     /// The crowd: the number big, below it sold out or how full, and a derby as such.
     fn zuschauer(&self, (z, kap, voll): (u32, u32, bool), derby: bool, minute: u32, name: &str) {
         let (ui, w, t) = (self.ui, self.w, crate::inhalt::t);
         self.kopf(name, &format!("{minute}'")); // roh
-        let bg = self.se.zeilen[0];
-        let f = on(bg);
-        draw_rectangle(0.0, KOPF, w, 84.0, bg);
-        let label = t("ui.zuschauer.titel");
-        ui.text(label, 20.0, KOPF + 40.0, 18.0, alpha(f, 0.8));
-        self.titel(&crate::world::ganzzahl(z), 20.0 + ui.measure(label, 18.0) + 12.0, KOPF + 42.0, 34.0, w - 200.0, f);
+        let f = on(self.grund());
+        ui.text_center(t("ui.zuschauer.titel"), w / 2.0, KOPF + 58.0, 17.0, alpha(f, 0.8));
+        let zahl = crate::world::ganzzahl(z);
+        self.titel_mitte(&zahl, w / 2.0, KOPF + 118.0, klein(ui, &zahl, 44.0, w - 28.0, true), f);
         let zeile = if voll { t("ui.zuschauer.tv_ausverkauft").to_string() } else { crate::tf!("ui.zuschauer.voll", (z * 100 / kap.max(1)).to_string()) };
-        let zeile = if derby { format!("{} · {zeile}", t("ui.zuschauer.derby")) } else { zeile }; // roh
-        ui.text(&zeile, 20.0, KOPF + 70.0, 15.0, f);
+        ui.text_center(&zeile, w / 2.0, KOPF + 160.0, klein(ui, &zeile, 16.0, w - 28.0, false), f);
+        if derby { ui.text_center(t("ui.zuschauer.derby"), w / 2.0, KOPF + 190.0, 16.0, f); }
     }
+    /// News from another ground: both clubs one under the other with their goals, below the scorer, a red card or full time.
     fn tor(&self, t: &(usize, usize, (i32, i32), crate::world::MatchEvent)) {
         let (ui, c, w) = (self.ui, self.c, self.w);
         let (heim, gast, st, e) = t;
         let ende = e.kind == crate::pages::ENDE;
-        self.kopf(crate::inhalt::t(if e.kind <= 1 { "ui.neben.titel" } else { "ui.tv.anderswo" }), &if ende { crate::inhalt::t("ui.tv.endstand").to_string() } else { format!("{}'", e.min) }); // roh
-        let bg = self.se.zeilen[0];
+        self.kopf(crate::inhalt::t("ui.tv.anderswo"), &if ende { crate::inhalt::t("ui.tv.endstand").to_string() } else { format!("{}'", e.min) }); // roh
+        let bg = self.grund();
         let f = on(bg);
-        draw_rectangle(0.0, KOPF, w, 54.0, bg);
-        let y = KOPF + 18.0;
-        for (k, x) in [(*heim, 22.0), (*gast, w - 22.0)] { seite_wappen(ui, x, y, 13.0, &c.world.clubs[k], bg); }
-        let platz = w / 2.0 - 42.0 - 40.0;
-        self.titel(&c.world.clubs[*heim].name.to_uppercase(), 42.0, y + 7.0, 20.0, platz, f);
-        self.titel_rechts(&c.world.clubs[*gast].name.to_uppercase(), w - 42.0, y + 7.0, 20.0, platz, f);
-        self.stand(st.0, st.1, w / 2.0, y + 1.0, 20.0, bg);
-        if ende { ui.text_center(crate::inhalt::t("ui.tv.abpfiff"), w / 2.0, KOPF + 48.0, 15.0, f); return; }
-        let name = &c.world.players[e.pid].name;
-        ui.text_center(name, w / 2.0, KOPF + 48.0, 15.0, f);
+        let col = if kontrast(self.se.eigen, bg) > 1.3 { self.se.eigen } else { f };
+        for (i, (k, tore)) in [(*heim, st.0), (*gast, st.1)].into_iter().enumerate() {
+            let y = KOPF + 46.0 + i as f32 * 58.0;
+            seite_wappen(ui, 30.0, y, 17.0, &c.world.clubs[k], bg);
+            self.titel(&c.world.clubs[k].name.to_uppercase(), 56.0, y + 8.0, 20.0, w - 56.0 - 62.0, f);
+            draw_rectangle(w - 50.0, y - 18.0, 36.0, 36.0, col);
+            self.titel_mitte(&tore.to_string(), w - 32.0, y + 10.0, 26.0, on(col));
+        }
+        draw_rectangle(14.0, KOPF + 140.0, w - 28.0, 1.0, alpha(f, 0.3));
+        let zeile = if ende { crate::inhalt::t("ui.tv.abpfiff").to_string() } else { c.world.players[e.pid].name.clone() };
+        let g = klein(ui, &zeile, 18.0, w - 50.0, false);
+        ui.text_center(&zeile, w / 2.0, KOPF + 184.0, g, f);
         // a red card: the card in front of the name
-        if e.kind == 3 { draw_rectangle(w / 2.0 - ui.measure(name, 15.0) / 2.0 - 16.0, KOPF + 36.0, 9.0, 13.0, hex(0xe5152f)); }
+        if e.kind == 3 { draw_rectangle(w / 2.0 - ui.measure_semi(&zeile, g) / 2.0 - 16.0, KOPF + 170.0, 10.0, 14.0, hex(0xe5152f)); }
     }
     /// Where each team attacked: share of its actions in the last third down the left, through the centre, down the
     /// right (from its own direction of play).
-    fn angriff(&self, x: [[u32; 3]; 2], h: usize, a: usize, minute: u32, name: &str) {
+    fn angriff(&self, x: [[u32; 3]; 2], h: usize, a: usize, minute: u32, _name: &str) {
         let (ui, c, w, t) = (self.ui, self.c, self.w, crate::inhalt::t);
-        self.kopf(name, &format!("{minute}'")); // roh
+        self.kopf(t("ui.tv.angriff"), &format!("{minute}'")); // roh
         let boden = self.se.zeilen[1];
-        draw_rectangle(0.0, KOPF, w, 30.0, boden);
-        let (x0, cw) = (250.0, (w - 270.0) / 3.0);
-        ui.text(t("ui.tv.angriff"), 20.0, KOPF + 20.0, 14.0, on(boden));
-        for (j, k) in ["ui.tv.links", "ui.tv.mitte", "ui.tv.rechts"].iter().enumerate() { ui.text_center(t(k), x0 + cw * (j as f32 + 0.5), KOPF + 20.0, 14.0, on(boden)); } // roh
+        draw_rectangle(0.0, KOPF, w, 28.0, boden);
+        let (x0, cw) = (64.0, (w - 76.0) / 3.0);
+        for (j, k) in ["ui.tv.links", "ui.tv.mitte", "ui.tv.rechts"].iter().enumerate() { ui.text_center(t(k), x0 + cw * (j as f32 + 0.5), KOPF + 19.0, 13.0, on(boden)); } // roh
+        let rh = (Q - KOPF - 28.0) / 2.0;
         for (i, (k, v)) in [h, a].iter().zip(x).enumerate() {
-            let (y, bg) = (KOPF + 30.0 + i as f32 * 52.0, self.se.zeile(i, false));
+            let (y, bg) = (KOPF + 28.0 + i as f32 * rh, self.se.zeile(i, false));
             let f = on(bg);
-            draw_rectangle(0.0, y, w, 52.0, bg);
-            seite_wappen(ui, 32.0, y + 26.0, 15.0, &c.world.clubs[*k], bg);
-            self.titel(&c.world.clubs[*k].name.to_uppercase(), 58.0, y + 34.0, 20.0, x0 - 70.0, f);
+            draw_rectangle(0.0, y, w, rh, bg);
+            seite_wappen(ui, 32.0, y + rh / 2.0, 18.0, &c.world.clubs[*k], bg);
             let sum = v.iter().sum::<u32>().max(1);
             let col = lesbar(club_color(c, *k).0, bg, 1.8);
             for (j, n) in v.iter().enumerate() {
                 let (cx, p) = (x0 + cw * (j as f32 + 0.5), n * 100 / sum);
-                self.titel_mitte(&format!("{p}%"), cx, y + 28.0, 22.0, f); // roh
-                draw_rectangle(cx - (cw - 24.0) / 2.0, y + 36.0, (cw - 24.0) * p as f32 / 100.0, 6.0, col);
+                self.titel_mitte(&format!("{p}%"), cx, y + rh / 2.0 + 6.0, 22.0, f); // roh
+                draw_rectangle(cx - (cw - 14.0) / 2.0, y + rh / 2.0 + 16.0, (cw - 14.0) * p as f32 / 100.0, 5.0, col);
             }
         }
     }
-    /// The own club's run before this match, in one line under its crest and name.
+    /// The own club's run before this match: crest, name and the run.
     fn serie(&self, text: &str, minute: u32, name: &str) {
         let (ui, c, w) = (self.ui, self.c, self.w);
         self.kopf(name, &format!("{minute}'")); // roh
-        let bg = self.se.zeilen[0];
+        let bg = self.grund();
         let f = on(bg);
-        draw_rectangle(0.0, KOPF, w, 84.0, bg);
-        seite_wappen(ui, 40.0, KOPF + 42.0, 22.0, c.club(), bg);
-        self.titel(&c.club().name.to_uppercase(), 76.0, KOPF + 34.0, 20.0, w - 96.0, alpha(f, 0.8));
-        self.titel(text, 76.0, KOPF + 68.0, 26.0, w - 96.0, f);
+        seite_wappen(ui, w / 2.0, KOPF + 62.0, 32.0, c.club(), bg);
+        let n = c.club().name.to_uppercase();
+        self.titel_mitte(&n, w / 2.0, KOPF + 130.0, klein(ui, &n, 18.0, w - 28.0, true), alpha(f, 0.8));
+        self.titel_mitte(text, w / 2.0, KOPF + 176.0, klein(ui, text, 26.0, w - 28.0, true), f);
     }
 }
 
@@ -730,8 +789,14 @@ mod tests {
     }
     #[test]
     fn datei_wie_das_zusatzprogramm_sie_liest() {
-        let b = datei(&image::RgbaImage::new(3, 2), 7, 9000, 1);
+        let b = datei(&image::RgbaImage::new(3, 2), 7, 9000, 1, 1, 80);
         assert_eq!((&b[..4], b.len()), (&b"CTV1"[..], 24 + 3 * 2 * 4));
         assert_eq!(b[4..24].chunks(4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).collect::<Vec<_>>(), [7, 3, 2, 9000, 1]);
+        // three frames of 3×2, one under the other: CTV2 with the frame height, count and length
+        let b = datei(&stapeln(&[image::RgbaImage::new(3, 2), image::RgbaImage::new(3, 2), image::RgbaImage::from_pixel(3, 2, image::Rgba([1, 2, 3, 4]))]), 8, 3000, 1, 3, 80);
+        assert_eq!((&b[..4], b.len()), (&b"CTV2"[..], 32 + 3 * 6 * 4));
+        assert_eq!(b[4..32].chunks(4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).collect::<Vec<_>>(), [8, 3, 2, 3000, 1, 3, 80]);
+        assert_eq!(&b[32 + 3 * 4 * 4..32 + 3 * 4 * 4 + 4], [1, 2, 3, 4], "the last frame comes last");
+        assert_eq!((tab_schritt(0), tab_schritt(4), tab_schritt(TAB_BILDER - 1)), (0.0, 0.0, 1.0));
     }
 }

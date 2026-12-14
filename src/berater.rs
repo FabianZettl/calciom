@@ -108,7 +108,7 @@ impl Career {
         let w = prioritaeten(pl);
         let g = crate::kimarkt::gruppe(&pl.pos);
         let besser = self.squad().iter().filter(|&&x| x != p && crate::kimarkt::gruppe(&self.world.players[x].pos) == g && self.world.players[x].ovr > pl.ovr).count();
-        let europa = self.world.cups.iter().any(|c| (1..=3).contains(&c.kind) && c.teams.contains(&self.own));
+        let europa = (0..self.world.cups.len()).any(|k| (1..=3).contains(&self.world.cups[k].kind) && self.world.europa_dabei(k, self.own));
         let (gewicht, glaubhaft) = match a {
             1 => (w[1], besser <= 1),
             2 => (w[3], self.world.rank_of(self.own) <= 4 || europa),

@@ -150,5 +150,7 @@
  "wbk.trophaeen.art.europa": "Europapokal",
  "wbk.sieger.saisons": "%1 Saisons",
  "wbk.sieger.alle": "Alle %1 anzeigen",
- "wbk.sieger.weniger": "Weniger anzeigen"
+ "wbk.sieger.weniger": "Weniger anzeigen",
+ "wb.runde.quali": "%1. Qualifikationsrunde",
+ "wb.runde.quali_playoff": "Play-off-Runde"
 }

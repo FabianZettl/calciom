@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.6" }
+local m = { version = "1.7" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -426,12 +426,22 @@ local function wettbewerb(ctx)
   return WB.tid
 end
 
+-- 1.7 (Reddit 07.12.): also tried again at team selection, so the hook is in when CommonLib is loaded after this
+-- module in sider.ini; the log says once whether it worked (the first thing to check when scoreboards don't change).
 local function wettbewerb_einhaengen(ctx)
   local cl = ctx.common_lib
-  if type(cl) ~= "table" or type(cl.tid_same_league) ~= "function" or cl.pesm_wettbewerb then return end
+  if type(cl) ~= "table" or type(cl.tid_same_league) ~= "function" then
+    if not WB.ohne_cl_gemeldet then
+      WB.ohne_cl_gemeldet = true
+      log("CalcioM-LivePatch: CommonLib not loaded (yet), competition look only via the tournament id")
+    end
+    return
+  end
+  if cl.pesm_wettbewerb then return end
   local alt = cl.tid_same_league
   cl.tid_same_league = function(home, away) return wettbewerb(ctx) or alt(home, away) end
   cl.pesm_wettbewerb = true
+  log("CalcioM-LivePatch: competition look hooked into CommonLib")
 end
 
 local AUS = 65535
@@ -461,6 +471,7 @@ local function turnier_setzen(ctx)
   spielnummer(ctx)
 end
 function m.set_teams(ctx, home, away)
+  wettbewerb_einhaengen(ctx)
   wettbewerb_lesen(ctx)
   -- a number we set ourselves in an earlier match counts as exhibition (in case Sider keeps it)
   if WB.gesetzt and ctx.tournament_id == WB.gesetzt then ctx.tournament_id = AUS end

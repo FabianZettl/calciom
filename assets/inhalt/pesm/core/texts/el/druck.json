@@ -1,0 +1,75 @@
+{
+ "gs.druck.knopf": "Πίεση για απάντηση",
+ "gs.druck.zeile.vertrag": "Ο παίκτης πρέπει να απαντήσει σήμερα. Μπορεί να πάει καλά, αλλά μπορεί και να κοστίσει στην καλή θέληση.",
+ "gs.druck.zeile.angebot": "Ο σύλλογος πρέπει να απαντήσει σήμερα. Μπορεί επίσης να κλείσει την πόρτα του.",
+ "gs.druck.gesperrt.benutzt": "Έχετε ήδη ασκήσει πίεση σε αυτόν τον γύρο.",
+ "gs.druck.gesperrt.ruht": "Οι συνομιλίες είναι σε παύση έως %1.",
+ "gs.druck.gesperrt.keine_antwort": "Αυτή τη στιγμή δεν εκκρεμεί απάντηση στην οποία θα μπορούσατε να ασκήσετε πίεση.",
+ "gs.druck.ruht_bis": "σε παύση έως %1",
+ "gs.druck.einschaetzung.titel": "Η άποψή τους",
+ "gs.druck.einschaetzung.vertrag.gut": "Ο μάνατζέρ του πιστεύει: Θα το καταλάβει.",
+ "gs.druck.einschaetzung.vertrag.offen": "Ο μάνατζέρ του πιστεύει: Δύσκολο να προβλεφθεί πώς θα αντιδράσει.",
+ "gs.druck.einschaetzung.vertrag.heikel": "Ο μάνατζέρ του πιστεύει: Μπορεί να πάει στραβά.",
+ "gs.druck.einschaetzung.angebot.gut": "Ο αθλητικός διευθυντής πιστεύει: Ο σύλλογος θα το καταλάβει.",
+ "gs.druck.einschaetzung.angebot.offen": "Ο αθλητικός διευθυντής πιστεύει: Δύσκολο να προβλεφθεί πώς θα αντιδράσει ο σύλλογος.",
+ "gs.druck.einschaetzung.angebot.heikel": "Ο αθλητικός διευθυντής πιστεύει: Μπορεί να πάει στραβά.",
+ "gs.druck.ausgang_kurz.beeindruckt": "Αυτό έκανε εντύπωση.",
+ "gs.druck.ausgang_kurz.ohne_folgen": "Η απάντηση ήρθε γρήγορα, χωρίς συνέπειες.",
+ "gs.druck.ausgang_kurz.stimmung": "Η απάντηση ήρθε γρήγορα, αλλά το κλίμα χειροτερεύει.",
+ "gs.druck.ausgang_kurz.blockade": "Η άλλη πλευρά έκλεισε την πόρτα.",
+ "gs.druck.ausgang.beeindruckt": [
+  "%1 εντυπωσιάζεται από την αποφασιστικότητά σας και κάνει ένα βήμα προς εσάς.",
+  "%1 γνέφει με έγκριση: όποιος μιλά τόσο καθαρά, παίρνει καθαρή απάντηση."
+ ],
+ "gs.druck.ausgang.ohne_folgen": [
+  "%1 απαντά σήμερα και δεν σας κρατά κακία.",
+  "%1 κατανοεί τη βιασύνη και απαντά αμέσως."
+ ],
+ "gs.druck.ausgang.stimmung": [
+  "%1 απαντά σήμερα, αλλά ο τόνος είναι αισθητά ψυχρότερος.",
+  "%1 υποχωρεί, αλλά δεν χωνεύει την πίεση."
+ ],
+ "gs.druck.ausgang.blockade": [
+  "%1 δεν δέχεται βιασύνη. Οι συνομιλίες είναι σε παύση για λίγες μέρες.",
+  "%1 κλείνει την πόρτα: με πίεση εδώ δεν κερδίζεις τίποτα."
+ ],
+ "gs.klima.titel": "Κλίμα των συνομιλιών",
+ "gs.klima.gut": "Καλό",
+ "gs.klima.ruhig": "Ήρεμο",
+ "gs.klima.angespannt": "Τεταμένο",
+ "gs.klima.gereizt": "Εκνευρισμένο",
+ "gs.klima.veraergert": "Οργισμένο",
+ "gs.vertrag.bedenk.wartet": "Χρόνος για σκέψη έως %1.",
+ "gs.vertrag.bedenk.titel": "Σε τι εξαρτάται",
+ "gs.vertrag.erwartung.unbekannt": "Δεν είναι ακόμα σαφές τι περιμένει.",
+ "gs.vertrag.erwartung.deutlich_mehr": "Περιμένει σημαντικά περισσότερα από όσα έχει τώρα.",
+ "gs.vertrag.erwartung.mehr": "Περιμένει λίγο περισσότερα από όσα έχει τώρα.",
+ "gs.vertrag.erwartung.gleich": "Περιμένει περίπου όσα παίρνει τώρα.",
+ "gs.vertrag.erwartung.weniger": "Θα δεχόταν λίγο λιγότερα.",
+ "gs.vertrag.grund.spielzeit": "Του είχαν υποσχεθεί πολύ λίγο χρόνο συμμετοχής.",
+ "gs.vertrag.sachlich.bedenkzeit": [
+  "%1: \"Είμαστε κοντά. Χρειαζόμαστε λίγο χρόνο για να το σκεφτούμε.\""
+ ],
+ "gs.vertrag.fordernd.bedenkzeit": [
+  "%1: \"Μόνο λίγο χρόνο. Ο παίκτης μου θα το σκεφτεί και θα σας δώσουμε απάντηση.\""
+ ],
+ "gs.vertrag.freundlich.bedenkzeit": [
+  "%1: \"Ακούγεται καλά. Ας το σκεφτούμε μέχρι αύριο.\""
+ ],
+ "gs.spielzeit.talent": "Ρόλος ταλέντου με εγγυημένη εξέλιξη",
+ "gs.ui.fehler.bedenkzeit": "Ο παίκτης σκέφτεται ακόμα, η απάντηση είναι καθ' οδόν.",
+ "gs.ui.fehler.ruht": "Οι διαπραγματεύσεις βρίσκονται ακόμα σε αναμονή.",
+ "gs.ui.fehler.benutzt": "Έχετε ήδη πιέσει σε αυτόν τον γύρο.",
+ "gs.ui.fehler.keine_antwort": "Δεν εκκρεμεί καμία απάντηση αυτή τη στιγμή.",
+ "gs.ui.fehler.kein_druck_moeglich": "Εδώ δεν υπάρχει περιθώριο για πίεση.",
+ "gs.vorfall.vertrag_antwort.betreff": "Ο %1 αποφάσισε",
+ "gs.vorfall.vertrag_antwort.text": "Έληξε ο χρόνος σκέψης του %1. Η απάντησή του βρίσκεται στη διαπραγμάτευση.",
+ "tv.grund.druck": "Η πίεση τερμάτισε τις διαπραγματεύσεις.",
+ "gs.druck.zeile.anfrage": "Ο σύλλογος πρέπει να απαντήσει στο αίτημα σήμερα. Μπορεί και να κλειστεί στον εαυτό του.",
+ "gs.druck.einschaetzung.anfrage.gut": "Ο αθλητικός διευθυντής λέει: ο σύλλογος θα κατανοήσει.",
+ "gs.druck.einschaetzung.anfrage.offen": "Ο αθλητικός διευθυντής λέει: είναι δύσκολο να προβλεφθεί η αντίδραση του συλλόγου.",
+ "gs.druck.einschaetzung.anfrage.heikel": "Ο αθλητικός διευθυντής λέει: αυτό μπορεί να πάει στραβά.",
+ "tv.druck.rueck.anfrage.antwort": "Ο αθλητικός διευθυντής πίεσε τον σύλλογο: η απάντησή του βρίσκεται στα εισερχόμενά σας.",
+ "tv.druck.rueck.blockade": "Η άλλη πλευρά έκλεισε τα χαρτιά της. Καμία απάντηση πριν από %1.",
+ "tv.druck.rueck.abbruch": "Οι διαπραγματεύσεις διακόπηκαν."
+}

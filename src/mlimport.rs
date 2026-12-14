@@ -413,6 +413,7 @@ const FORM: [f32; 5] = [-5.0, -2.3, 0.0, 2.3, 5.0];
 
 /// The Master League competition that belongs to each database league, judged on the database squads
 /// (`mannschaften`): a competition needs at least half of that league inside it and as few outsiders as possible.
+/// A cup can hold exactly the same clubs: on a tie the one with more games played, the league, wins.
 /// One competition is given to one league. `zeilen` is (club, competition, games played).
 /// The map sends a club to the league of the competition it actually has a row in (the one with more games played
 /// when a save still holds two). Clubs with no row in a chosen competition are absent from the map and stay put.
@@ -422,13 +423,16 @@ fn liga_aus_tabellen(mannschaften: &[Vec<usize>], zeilen: &[(usize, u16, i32)]) 
         if teams.is_empty() { continue; }
         let drin: HashSet<usize> = teams.iter().copied().collect();
         let mut zahl: HashMap<u16, (i32, i32)> = HashMap::new();
+        let mut runden: HashMap<u16, i32> = HashMap::new();
         let mut gesehen: HashSet<(usize, u16)> = HashSet::new();
-        for &(k, nr, _) in zeilen {
+        for &(k, nr, spiele) in zeilen {
+            let r = runden.entry(nr).or_default();
+            *r = spiele.max(*r);
             if !gesehen.insert((k, nr)) { continue; }
             let z = zahl.entry(nr).or_default();
             if drin.contains(&k) { z.0 += 1; } else { z.1 += 1; }
         }
-        wahl[l] = zahl.into_iter().filter(|(_, z)| z.0 > 0 && z.0 * 2 >= teams.len() as i32).max_by_key(|(_, z)| (z.0 - z.1, z.0)).map(|(nr, z)| (nr, z.0 - z.1, z.0));
+        wahl[l] = zahl.into_iter().filter(|(_, z)| z.0 > 0 && z.0 * 2 >= teams.len() as i32).max_by_key(|(nr, z)| (z.0 - z.1, z.0, runden[nr], std::cmp::Reverse(*nr))).map(|(nr, z)| (nr, z.0 - z.1, z.0));
     }
     let mut sieger: HashMap<u16, usize> = HashMap::new();
     for (l, w) in wahl.iter().enumerate() {
@@ -563,8 +567,11 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     // relegated in Master League leaves its database league and joins the competition it has a table row in.
     let in_saison = |s: &MlSpiel| saisontag(season, s.datum).is_some();
     let ursprung: Vec<Vec<usize>> = c.world.leagues.iter().map(|l| l.teams.clone()).collect();
-    let zeilen: Vec<(usize, u16, i32)> = st.vereine.iter().filter_map(|v| club_ix.get(&v.id).map(|&k| v.tabelle.iter().map(move |t| (k, t.0, t.1[0])).collect::<Vec<_>>())).flatten().collect();
-    let (comp, ziel) = liga_aus_tabellen(&ursprung, &zeilen);
+    // clubs the world does not know count as outsiders (numbers behind the world's clubs): a cup is full of them
+    let bekannt = c.world.clubs.len();
+    let zeilen: Vec<(usize, u16, i32)> = st.vereine.iter().enumerate().flat_map(|(i, v)| { let k = club_ix.get(&v.id).copied().unwrap_or(bekannt + i); v.tabelle.iter().map(move |t| (k, t.0, t.1[0])) }).collect();
+    let (comp, mut ziel) = liga_aus_tabellen(&ursprung, &zeilen);
+    ziel.retain(|&k, _| k < bekannt);
     for (l, teams) in teams_danach(&ursprung, &ziel).into_iter().enumerate() {
         c.world.leagues[l].teams = teams;
         for &k in &c.world.leagues[l].teams { c.world.clubs[k].league = l; }
@@ -751,6 +758,17 @@ mod tests {
         assert_eq!(neu[0], vec![2]);
         assert_eq!(neu[1], vec![1, 3, 4, 5, 8, 9]);
         assert_eq!(neu[2], vec![6, 7]);
+    }
+    /// A cup never takes the league's place: not with exactly the league's clubs (whichever number is lower), and not
+    /// with more of them than the league after promotion, because its many outsiders count.
+    #[test]
+    fn pokal_verdraengt_die_liga_nicht() {
+        for (liga, pokal) in [(20, 88), (155, 122)] {
+            let zeilen: Vec<_> = (0..18).flat_map(|k| [(k, liga, 11), (k, pokal, 1)]).collect();
+            assert_eq!(liga_aus_tabellen(&[(0..18).collect()], &zeilen).0, [Some(liga)]);
+        }
+        let zeilen: Vec<_> = (0..15).chain(100..103).map(|k| (k, 20, 11)).chain((0..17).chain(100..123).map(|k| (k, 26, 1))).collect();
+        assert_eq!(liga_aus_tabellen(&[(0..18).collect()], &zeilen).0, [Some(20)]);
     }
     #[test]
     fn saisontage() {

@@ -66,7 +66,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 172.0, 580.0, 38.0), &[crate::inhalt::t("ui.thema.immer_gleich"), crate::inhalt::t("ui.thema.wettbewerb")], c.thema_wettbewerb as usize) { c.thema_wettbewerb = t == 1; }
     ui.text_semi(crate::inhalt::t("optionen.sprache"), r.x + 16.0, r.y + 474.0, 17.0, Theme::text());
     // Fabian 26.11.: Spanish and French as well; their own names, so everyone finds theirs
-    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, 580.0, 38.0), &[crate::inhalt::t("sprache.de"), crate::inhalt::t("sprache.en"), "Español", "Français", "Italiano"], crate::inhalt::sprache() as usize) { // roh
+    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, 580.0, 38.0), &[crate::inhalt::t("sprache.de"), crate::inhalt::t("sprache.en"), "Español", "Français", "Italiano", "Ελληνικά"], crate::inhalt::sprache() as usize) { // roh
         let s = crate::inhalt::SPRACHEN[t];
         crate::inhalt::sprache_setzen(s);
         let _ = std::fs::create_dir_all(save_dir());
@@ -366,32 +366,46 @@ fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
         if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
         ui.hit(b)
     };
-    // the first-time window: every pack with its licence and note, nothing ticked (Fabian 28.11.: users choose actively)
+    // the first-time window: every pack with its licence and note, nothing ticked (Fabian 28.11.: users choose actively).
+    // Two columns and a "tick all" button (Reddit 07.12.: with 11 packs the lower ones fell under the buttons and out of
+    // the window, and "Load selected" with nothing ticked did nothing at all)
     if !p::gefragt() {
         let (w, h) = (breite(), hoehe());
         draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
-        let hoch = (220.0 + 104.0 * angebote.len().max(1) as f32).min(h - 40.0);
-        let f = Rect::new(w / 2.0 - 460.0, h / 2.0 - hoch / 2.0, 920.0, hoch);
+        let zeilen = angebote.len().div_ceil(2).max(1) as f32;
+        let hoch = (250.0 + 96.0 * zeilen).min(h - 40.0);
+        // centred right of the sidebar, which is drawn on top of the page
+        let breit = (w - x0() - 40.0).min(1240.0);
+        let f = Rect::new(x0() + (w - x0() - breit) / 2.0, h / 2.0 - hoch / 2.0, breit, hoch);
         ui.card_titled(f, t("ui.pakete.frage_titel"), Theme::akzent());
-        let mut y = ui.paragraph(t("ui.pakete.frage_text"), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
+        let y = ui.paragraph(t("ui.pakete.frage_text"), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
         if laedt { ui.text(t("ui.pakete.laedt"), f.x + 20.0, y + 20.0, 15.0, Theme::text2()); }
         if !laedt && angebote.is_empty() { ui.paragraph(&crate::tf!("ui.pakete.offline", fehler.join(" · ")), f.x + 20.0, y + 20.0, 14.0, f.w - 40.0, Theme::achtung()); }
         let mut wahl = WAHL.lock().unwrap();
-        for a in &angebote {
+        let spalte = (f.w - 40.0) / 2.0;
+        // rows share the room left above the buttons, so every pack stays visible on a low window too
+        let zeile = ((f.y + f.h - 80.0 - y) / zeilen).min(96.0);
+        for (n, a) in angebote.iter().enumerate() {
+            let (x, yy) = (f.x + 20.0 + (n % 2) as f32 * spalte, y + (n / 2) as f32 * zeile);
             let an = wahl.contains(&a.id);
-            if haken(ui, f.x + 20.0, y + 8.0, an) { if an { wahl.retain(|x| x != &a.id); } else { wahl.push(a.id.clone()); } }
-            ui.text_semi(&format!("{}  ·  {}", a.name, groesse(a.groesse)), f.x + 58.0, y + 26.0, 16.0, Theme::text());
-            ui.text_passend(&a.beschreibung, f.x + 58.0, y + 48.0, 13.0, f.w - 80.0, 1, Theme::text2());
-            ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), f.x + 58.0, y + 68.0, 12.0, f.w - 80.0, 1, Theme::text2());
-            ui.text_passend(&a.hinweis, f.x + 58.0, y + 86.0, 12.0, f.w - 80.0, 2, Theme::gedaempft());
-            y += 104.0;
+            if haken(ui, x, yy + 8.0, an) || ui.hit(Rect::new(x + 30.0, yy + 8.0, spalte - 50.0, 24.0)) { if an { wahl.retain(|x| x != &a.id); } else { wahl.push(a.id.clone()); } }
+            ui.text_passend(&format!("{}  ·  {}", a.name, groesse(a.groesse)), x + 38.0, yy + 26.0, 16.0, spalte - 50.0, 1, Theme::text());
+            ui.text_passend(&a.beschreibung, x + 38.0, yy + 46.0, 13.0, spalte - 50.0, 1, Theme::text2());
+            if zeile >= 80.0 { ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), x + 38.0, yy + 64.0, 12.0, spalte - 50.0, 1, Theme::text2()); }
+            if zeile >= 96.0 { ui.text_passend(&a.hinweis, x + 38.0, yy + 82.0, 12.0, spalte - 50.0, 1, Theme::gedaempft()); }
         }
         let k = f.y + f.h - 60.0;
-        if ui.button_gold(Rect::new(f.x + 20.0, k, 320.0, 44.0), t("ui.pakete.auswahl_laden")) && !wahl.is_empty() {
-            p::installieren(angebote.iter().filter(|a| wahl.contains(&a.id)).cloned().collect());
-            p::gefragt_setzen();
+        if ui.button_gold(Rect::new(f.x + 20.0, k, 320.0, 44.0), t("ui.pakete.auswahl_laden")) {
+            if wahl.is_empty() { v.toast(t("ui.pakete.nichts_gewaehlt"), false); } else {
+                p::installieren(angebote.iter().filter(|a| wahl.contains(&a.id)).cloned().collect());
+                p::gefragt_setzen();
+            }
         }
-        if ui.button(Rect::new(f.x + 360.0, k + 4.0, 320.0, 36.0), t("ui.pakete.ohne"), false) { p::gefragt_setzen(); }
+        let alle = !angebote.is_empty() && angebote.iter().all(|a| wahl.contains(&a.id));
+        if !angebote.is_empty() && ui.button(Rect::new(f.x + 360.0, k + 4.0, 240.0, 36.0), t(if alle { "ui.pakete.keins" } else { "ui.pakete.alle" }), false) {
+            *wahl = if alle { vec![] } else { angebote.iter().map(|a| a.id.clone()).collect() };
+        }
+        if ui.button(Rect::new(f.x + 620.0, k + 4.0, 320.0, 36.0), t("ui.pakete.ohne"), false) { p::gefragt_setzen(); }
         return;
     }
     ui.card_titled(r, t("ui.einst.reiter.pakete"), Theme::akzent());

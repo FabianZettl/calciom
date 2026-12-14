@@ -3,9 +3,10 @@
 | What | Source | Licence |
 |---|---|---|
 | Barlow fonts (`assets/fonts/`) | Jeremy Tribby, https://github.com/jpt/barlow | SIL Open Font License 1.1 |
+| Greek letters in the Barlow fonts | Open Sans Condensed, The Open Sans Project Authors (added by `tools/schrift_griechisch.py`) | SIL Open Font License 1.1 |
+| Greek translation (`assets/texte/*.el.json`) | LampropoulosAntoine; the content texts in `assets/inhalt/pesm/core/texts/el` are machine-translated | MIT |
 | Interface sounds (`assets/sfx/`) | Kenney, https://kenney.nl | CC0 |
 | Club positions and places (`assets/geo/`) | Wikidata (built with `tools/geo_bauen.py`) | CC0 |
-| Real career data of selected players and clubs (`assets/inhalt/pesm/fl/sim/config/realdaten/`) | Facts from Wikipedia season articles, written up by hand | facts |
 | League rules 2025/26 (`daten/ligaregeln.toml`) | Wikipedia season articles, UEFA access list (sources listed in the file) | facts |
 | Sample world (`assets/world.json`) | League and club structure of a Football Life world; **all player names are made up** | MIT |
 | Rules, texts, stories, content pool (`assets/regeln`, `assets/texte`, `assets/story`, `assets/inhalt`) | Written for CalcioM (Python original, then called PES M), list in `assets/inhalt/QUELLEN.txt` | MIT |

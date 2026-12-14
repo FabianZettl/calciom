@@ -1,0 +1,18 @@
+{
+ "r.ad.vereinssuche.name_gleich": "Το όνομα ταιριάζει",
+ "r.ad.vereinssuche.kurzname_gleich": "Το σύντομο όνομα ταιριάζει",
+ "r.ad.vereinssuche.mehrere_vereine_mit_diesem": "αρκετοί σύλλογοι με αυτό το όνομα",
+ "r.ad.vereinssuche.teiluebereinstimmung": "μερική αντιστοιχία",
+ "r.ad.datenbank.keine_pesm_datenbank_erst": "Δεν υπάρχει ακόμη αρχείο %1: διάβασε πρώτα την αποθήκευση",
+ "r.ad.datenbank.schema_version_fehlt_tabelle": "λείπει η έκδοση σχήματος (ο πίνακας meta δεν είναι αναγνώσιμος)",
+ "r.ad.datenbank.schema_version_fehlt_datei": "λείπει η έκδοση σχήματος (το αρχείο είναι παλαιότερο από την έκδοση ή δεν εισήχθη ποτέ πλήρως)",
+ "r.ad.datenbank.schema_version_unlesbar": "η έκδοση σχήματος δεν είναι αναγνώσιμη (%1)",
+ "r.ad.datenbank.schema_version_ist_aelter": "η έκδοση σχήματος %1 είναι παλαιότερη από την %2",
+ "r.ad.datenbank.schema_version_ist_neuer": "η έκδοση σχήματος %1 είναι νεότερη από αυτή την έκδοση του CalcioM (%2)",
+ "r.ad.datenbank.keine_pesm_datenbank": "Δεν υπάρχει ακόμη αρχείο %1",
+ "r.ad.datenbank.datei_nicht_lesbar": "το αρχείο δεν είναι αναγνώσιμο (%1)",
+ "r.ad.datenbank.bestaetigter_alias": "επιβεβαιωμένο ψευδώνυμο",
+ "r.ad.datenbank.name_gleich_liga_passt": "το όνομα ταιριάζει, το πρωτάθλημα συμφωνεί",
+ "r.ad.datenbank.automatischer_alias": "αυτόματο ψευδώνυμο",
+ "r.ad.taktikkraft.spieler": "Παίκτης %1"
+}

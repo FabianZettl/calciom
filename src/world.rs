@@ -516,6 +516,9 @@ pub struct World {
     /// Paket 2: domestic cups and European competitions of the season, honours, country points, prize money not yet booked.
     #[serde(default)]
     pub cups: Vec<crate::cups::Cup>,
+    /// The European qualifying rounds while they run in August (cups.rs quali_weiter), empty otherwise.
+    #[serde(default)]
+    pub euro_quali: Vec<crate::cups::EuroQuali>,
     /// The last winner of each competition by name (title holder, Fabian 23.11.), kept over the season change.
     #[serde(default)]
     pub titelverteidiger: std::collections::HashMap<String, usize>,
@@ -951,7 +954,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();

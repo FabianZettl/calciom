@@ -352,7 +352,7 @@ impl Career {
         let braucht = |k: u8| self.wi.vertraege.iter().any(|s| s.bedingung.0 == k && s.bonus > 0.0);
         let own = self.own;
         let pokal_vf = braucht(2) && self.world.cups.iter().filter(|c| c.kind == 0 && c.teams.contains(&own)).any(|c| c.winner == Some(own) || c.fx.iter().any(|x| x.leg == 0 && (x.f.h == own || x.f.a == own) && c.fx.iter().filter(|y| y.stage == x.stage && y.leg == 0).count() <= 4));
-        let europa = braucht(3) && self.world.euro_qualify().iter().any(|v| v.contains(&own));
+        let europa = braucht(3) && self.world.euro_qualify().enthaelt(own);
         let meister = braucht(5) && self.world.meister(l) == Some(own);
         let (mut summe, mut transfer, mut zeilen) = (0.0, 0.0, vec![]);
         for s in self.wi.vertraege.clone() {

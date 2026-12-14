@@ -44,7 +44,7 @@ impl Career {
             return w(crate::tf!("ui.wj.spiel.titel", self.world.clubs[g].name), t("ui.wj.spiel.grund").into(), t("ui.wj.frist.heute").into(), t("ui.wj.spiel.knopf"), Page::Spieltag, None, false);
         }
         if let Some((i, m)) = offen(2) { return w(m.title.clone(), t("ui.wj.muss.grund").into(), frist(m.frist), t("ui.wj.muss.knopf"), Page::Posteingang, Some(i), false); }
-        let negs = self.negs.iter().filter(|n| n.state == NegState::Counter && n.stage < 2).count();
+        let negs = self.negs.iter().filter(|n| n.am_zug()).count();
         if negs > 0 { return w(crate::tf!("ui.wj.verhandlung.titel", negs), t("ui.wj.verhandlung.grund").into(), String::new(), t("ui.wj.verhandlung.knopf"), Page::Verhandlungen, None, false); }
         if let Some((i, m)) = offen(1) { return w(m.title.clone(), t("ui.wj.soll.grund").into(), frist(m.frist), t("ui.wj.soll.knopf"), Page::Posteingang, Some(i), false); }
         let d = self.world.day;

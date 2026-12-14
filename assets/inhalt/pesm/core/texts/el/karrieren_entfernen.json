@@ -1,0 +1,17 @@
+{
+ "karrieren.entfernen.knopf": "Αφαίρεση από το CalcioM",
+ "karrieren.entfernen.titel": "Αφαίρεση καριέρας από το CalcioM;",
+ "karrieren.entfernen.text": "Όλα όσα έχει αποθηκεύσει το CalcioM για το %1 (συνομιλίες, αναφορές, εξέλιξη, σχέδια) θα αφαιρεθούν. Η αποθήκευσή σας στο παιχνίδι μένει ανέπαφη. Προηγουμένως, το CalcioM δημιουργεί αντίγραφο ασφαλείας στον φάκελο ~/pesm-backup.",
+ "karrieren.entfernen.tippen": "Πληκτρολογήστε το όνομα για επιβεβαίωση",
+ "karrieren.entfernen.oder": "ή κρατήστε πατημένο σκόπιμα",
+ "karrieren.entfernen.halten": "Κρατήστε πατημένο",
+ "karrieren.entfernen.gehalten": "Επιβεβαιώθηκε",
+ "karrieren.entfernen.abbrechen": "Ακύρωση",
+ "karrieren.entfernen.ja": "Αφαίρεση",
+ "karrieren.entfernen.wartet": "Το αρχείο συσκευάζεται …",
+ "karrieren.entfernen.fertig": "Το %1 αφαιρέθηκε. Αντίγραφο ασφαλείας: %2",
+ "karrieren.entfernen.fertig_ohne": "Το %1 αφαιρέθηκε.",
+ "karrieren.entfernen.schliessen": "Συνέχεια",
+ "karrieren.entfernen.aktiv": "Αυτή η καριέρα είναι ανοιχτή αυτή τη στιγμή.",
+ "karrieren.entfernen.fehler": "Δεν ολοκληρώθηκε. Η καριέρα παραμένει όπως ήταν."
+}

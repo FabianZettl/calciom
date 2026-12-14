@@ -13,7 +13,7 @@ pub struct Meldung { pub key: String, pub season: u32, pub liste_a: Vec<usize>, 
 
 impl Career {
     /// The European competitions we play this season (cup indices).
-    pub fn europa_wettbewerbe(&self) -> Vec<usize> { (0..self.world.cups.len()).filter(|&k| (1..=3).contains(&self.world.cups[k].kind) && self.world.cups[k].teams.contains(&self.own)).collect() }
+    pub fn europa_wettbewerbe(&self) -> Vec<usize> { (0..self.world.cups.len()).filter(|&k| (1..=3).contains(&self.world.cups[k].kind) && self.world.europa_dabei(k, self.own)).collect() }
     /// List B: own players up to the age limit, from the first team, the second team or the academy; free to play.
     pub fn liste_b(&self, p: usize) -> bool {
         let pl = &self.world.players[p];

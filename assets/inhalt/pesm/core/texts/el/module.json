@@ -1,0 +1,21 @@
+{
+ "module.zustand.lesend": "ανάγνωση",
+ "module.zustand.gesperrt": "κλειδωμένο",
+ "module.zustand.aus": "ανενεργό",
+ "module.zustand.fehlt": "δεν φορτώθηκε",
+ "module.zustand.keine_meldung": "καμία αναφορά",
+ "module.zustand.nicht_eingebunden": "δεν είναι εγκατεστημένο",
+ "module.zustand.spiel_aus": "το παιχνίδι δεν εκτελείται",
+ "module.zustand.fehler": "σφάλμα",
+ "module.hinweis.nicht_geladen": "Η μονάδα δεν φορτώθηκε: είναι καταχωρημένη, αλλά σιωπηλή. Κάντε επανεκκίνηση του παιχνιδιού.",
+ "module.hinweis.nicht_eingebunden": "Η μονάδα δεν είναι εγκατεστημένη.",
+ "module.hinweis.unlesbar": "Η αναφορά της μονάδας δεν μπορεί να διαβαστεί.",
+ "module.hinweis.andere_sitzung": "Η αναφορά προέρχεται από διαφορετική συνεδρία παιχνιδιού.",
+ "module.hinweis.veraltet": "Η μονάδα δεν έχει στείλει αναφορά εδώ και αρκετή ώρα.",
+ "module.hinweis.aus": "Η μονάδα απενεργοποιήθηκε μόνη της μετά από σφάλματα.",
+ "module.hinweis.spiel_aus": "Το παιχνίδι δεν εκτελείται ή δεν στέλνει αναφορές.",
+ "module.hinweis.veraltet_version": "Η έκδοση στον φάκελο του παιχνιδιού είναι παλαιότερη από αυτή που συνοδεύει το CalcioM: ενημερώστε την.",
+ "module.hinweis.datei_fehlt": "Το αρχείο της μονάδας λείπει από τον φάκελο του παιχνιδιού.",
+ "module.hinweis.neustart": "Μια νέα έκδοση είναι έτοιμη: κάντε επανεκκίνηση του παιχνιδιού.",
+ "module.zustand.ruht": "αδρανές (ανενεργό)"
+}

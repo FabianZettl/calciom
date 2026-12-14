@@ -28,8 +28,14 @@ pub struct Paket { pub id: String, pub name: String, pub version: String, pub li
 fn manifest(ordner: &Path) -> Option<Paket> {
     let v: toml::Value = toml::from_str(&std::fs::read_to_string(ordner.join(crate::id("calciom-paket.toml"))).ok()?).ok()?;
     let p = v.get(crate::id("paket"))?;
-    let s = |k: &str| p.get(k).and_then(|x| x.as_str()).unwrap_or_default().to_string();
+    let s = |k: &str| sprachfeld(|x| p.get(x).and_then(|v| v.as_str()).map(str::to_string), k);
     Some(Paket { id: s("id"), name: s("name"), version: s("version"), lizenz: s("lizenz"), beschreibung: s("beschreibung"), hinweis: s("hinweis"), ordner: ordner.to_path_buf() }) // roh
+}
+/// A text of a manifest or catalogue in the chosen language (Reddit 07.12.: the packs showed in German in an English
+/// CalcioM): `<field>_<language>` when it is there (e.g. name_de), else the field itself, which is English.
+fn sprachfeld(get: impl Fn(&str) -> Option<String>, k: &str) -> String { sprachfeld_in(crate::inhalt::sprache().code(), get, k) }
+fn sprachfeld_in(sprache: &str, get: impl Fn(&str) -> Option<String>, k: &str) -> String {
+    get(&format!("{k}_{sprache}")).filter(|x| !x.trim().is_empty()).or_else(|| get(k)).unwrap_or_default() // roh
 }
 /// All installed packs (first root wins for the same id), sorted by id.
 pub fn installiert() -> Vec<Paket> {
@@ -103,7 +109,7 @@ fn holen(url: &str) -> Result<Vec<u8>, String> {
 }
 fn katalog_lesen(quelle: &str, daten: &[u8]) -> Result<Vec<Angebot>, String> {
     let v: serde_json::Value = serde_json::from_slice(daten).map_err(|e| format!("{quelle}: {e}"))?;
-    let s = |x: &serde_json::Value, k: &str| x[k].as_str().unwrap_or_default().to_string();
+    let s = |x: &serde_json::Value, k: &str| sprachfeld(|f| x[f].as_str().map(str::to_string), k);
     let mut aus = vec![];
     for p in v[crate::id("pakete")].as_array().into_iter().flatten() {
         let dateien: Vec<(String, u64, String)> = p[crate::id("dateien")].as_array().into_iter().flatten().map(|d| (s(d, "pfad"), d[crate::id("groesse")].as_u64().unwrap_or(0), s(d, "sha256"))).collect(); // roh
@@ -179,6 +185,17 @@ mod tests {
         assert!(include_str!("../assets/wettbewerbsnamen.json").trim() == "{}");
         // no real data in the program's own folder any more (Fabian 28.11.: only from the store)
         assert!(!std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/pakete")).exists());
+    }
+    /// Texts in the chosen language: <field>_<code> first, else the field itself (English); empty counts as missing.
+    #[test]
+    fn sprachfelder() {
+        let v: serde_json::Value = serde_json::from_str(r#"{"name": "Real press", "name_de": "Echte Presse", "hinweis": "Note", "hinweis_de": " "}"#).unwrap();
+        let get = |f: &str| v[f].as_str().map(str::to_string);
+        assert_eq!(super::sprachfeld_in("de", get, "name"), "Echte Presse");
+        assert_eq!(super::sprachfeld_in("en", get, "name"), "Real press");
+        assert_eq!(super::sprachfeld_in("it", get, "name"), "Real press", "no Italian text: the English one");
+        assert_eq!(super::sprachfeld_in("de", get, "hinweis"), "Note", "an empty translation counts as missing");
+        assert_eq!(super::sprachfeld_in("de", get, "fehlt"), "");
     }
     #[test]
     fn pfade_nur_daten_im_paket() {

@@ -1,0 +1,88 @@
+{
+ "gs.angebot.eroeffnung": [
+  "Ο σύλλογος %1 έκανε προσφορά για %2: %3. Ο χρόνος πιέζει, πρέπει να μιλήσουμε.",
+  "Ο σύλλογος %1 το εννοεί, αθλητικά και οικονομικά: %3 για %2."
+ ],
+ "gs.angebot.haltung.unbedingt": [
+  "«%1; Εκεί θέλω να πάω. Σας παρακαλώ, αφήστε με να φύγω, Κόουτς.»",
+  "«Το να παίξω για %1 ήταν πάντα όνειρό μου. Αν βγει, θα είμαι ο πιο ευτυχισμένος άνθρωπος στον κόσμο.»"
+ ],
+ "gs.angebot.haltung.chance": [
+  "«Με %1, το βλέπω ως μεγάλη ευκαιρία για το μέλλον μου.»",
+  "«Ανέβασμα επιπέδου. Ευκαιρία με %1 δεν έρχεται δύο φορές.»"
+ ],
+ "gs.angebot.haltung.offen": [
+  "«Θα ακούσω τι προτείνει %1. Τίποτα δεν έχει αποφασιστεί ακόμα.»",
+  "«Η πρόταση από %1 είναι ενδιαφέρουσα. Είμαι ανοιχτός αν οι όροι είναι σωστοί.»"
+ ],
+ "gs.angebot.haltung.zoegernd": [
+  "«Έχω δίλημμα για %1. Πρέπει να συμβούν αρκετά πράγματα σωστά.»",
+  "«Ειλικρινά, δεν ξέρω αν θέλω %1. Ας μιλήσουμε.»"
+ ],
+ "gs.angebot.haltung.bleiben": [
+  "«Δεν θέλω να φύγω, ούτε για %1. Μένω.»",
+  "«Ευχαριστώ για %1, αλλά εδώ είναι το σπίτι μου. Σας παρακαλώ, μην με πουλήσετε, Κόουτς.»"
+ ],
+ "gs.angebot.grund.ehrgeiz.plus": "Θέλει να πετύχει περισσότερα.",
+ "gs.angebot.grund.ehrgeiz.minus": "Οι φιλοδοξίες του είναι μετριοπαθείς.",
+ "gs.angebot.grund.ruf.plus": "Ο σύλλογος %1 είναι μεγαλύτερος.",
+ "gs.angebot.grund.ruf.minus": "Ο σύλλογος %1 δεν είναι βήμα μπροστά.",
+ "gs.angebot.grund.loyalitaet.plus": "Ο δεσμός του με τον σύλλογο δεν είναι ισχυρός.",
+ "gs.angebot.grund.loyalitaet.minus": "Είναι δεμένος με τον σύλλογο.",
+ "gs.angebot.grund.wechselbereitschaft.plus": "Έχει ήδη σκεφτεί να φύγει.",
+ "gs.angebot.grund.wechselbereitschaft.minus": "Το να φύγει είναι μακριά από το μυαλό του.",
+ "gs.angebot.grund.rolle.plus": "Δεν είναι αναντικατάστατος εδώ.",
+ "gs.angebot.grund.rolle.minus": "Είναι σημαντικός παίκτης για την ομάδα.",
+ "gs.angebot.grund.spielzeit.plus": "Δεν αγωνίζεται αρκετά.",
+ "gs.angebot.grund.spielzeit.minus": "Αγωνίζεται πολύ και θέλει να συνεχίσει έτσι.",
+ "gs.angebot.grund.moral.plus": "Είναι δυσαρεστημένος.",
+ "gs.angebot.grund.moral.minus": "Νιώθει σαν στο σπίτι του.",
+ "gs.angebot.grund.vertrag.plus": "Το συμβόλαιό του λήγει σύντομα.",
+ "gs.angebot.grund.vertrag.minus": "Το συμβόλαιό του έχει ακόμα πολύ διάρκεια.",
+ "gs.angebot.grund.gehalt.plus": "Εκεί θα έπαιρνε μεγαλύτερο μισθό.",
+ "gs.angebot.grund.gehalt.minus": "Εκεί θα έπαιρνε μικρότερο μισθό.",
+ "gs.angebot.ohne_zustimmung": "Δεν θα πουληθεί χωρίς τη συγκατάθεσή του. Μιλήστε μαζί του πρώτα.",
+ "gs.ui.angebot.wartet": "Αναμένεται απάντηση από τον σύλλογο στις %1.",
+ "gs.ui.angebot.einig": "Συμφωνία με %1. Η μεταγραφή μπορεί να ολοκληρωθεί.",
+ "gs.ui.angebot.vollziehen": "Ολοκλήρωση μεταγραφής",
+ "gs.ui.angebot_spieler": "Ακρόαση του παίκτη",
+ "gs.ui.angebot_ablehnen": "Απόρριψη προσφοράς",
+ "gs.ui.ok.angebot_begonnen": "Οι διαπραγματεύσεις για την προσφορά ξεκινούν.",
+ "gs.ui.ok.angebot_spieler": "Μιλάτε με τον παίκτη.",
+ "gs.ui.ok.angebot_abgelehnt": "Η προσφορά απορρίφθηκε. Ο παίκτης μένει.",
+ "gs.ui.fehler.spieler_will_bleiben": "Θέλει να μείνει και δεν συμφωνεί με την πώληση. Μιλήστε μαζί του πρώτα.",
+ "gs.ui.fehler.wartet": "Ο σύλλογος δεν έχει απαντήσει ακόμη.",
+ "gs.ui.fehler.angebot_vorbei": "Η προσφορά δεν ισχύει πια.",
+ "gs.ui.fehler.kein_angebot": "Δεν υπάρχουν διαπραγματεύσεις για αυτή την προσφορά.",
+ "gs.vorfall.angebot_antwort_annahme.betreff": "Συμφωνία για %1",
+ "gs.vorfall.angebot_antwort_annahme.text": "Η πώληση του %1 έχει συμφωνηθεί. Ολοκληρώστε τη μεταγραφή όταν είστε έτοιμοι.",
+ "gs.vorfall.angebot_antwort_gegen.betreff": "Νέα προσφορά για %1",
+ "gs.vorfall.angebot_antwort_gegen.text": "Ο σύλλογος απάντησε στην πρότασή σας και κάνει νέα προσφορά για %1. Ρίξτε μια ματιά.",
+ "gs.vorfall.angebot_antwort_ablehnung.betreff": "Ο σύλλογος αποσύρεται: %1",
+ "gs.vorfall.angebot_antwort_ablehnung.text": "Ο σύλλογος απέρριψε την πρότασή σας για %1 και αποσύρει την προσφορά.",
+ "gs.vorfall.angebot_antwort_offen.betreff": "Απάντηση στην προσφορά για %1",
+ "gs.vorfall.angebot_antwort_offen.text": "Ο σύλλογος απάντησε, οι λεπτομέρειες είναι στη συνομιλία.",
+ "gs.vorfall.angebot_antwort_spieler_will_bleiben.betreff": "Ο %1 θέλει να μείνει",
+ "gs.vorfall.angebot_antwort_spieler_will_bleiben.text": "Ο παίκτης δεν συμφωνεί με την πώληση. Μιλήστε μαζί του.",
+ "dlg.punkt.verkauf_ok": "συναίνεση για τη μεταγραφή",
+ "dlg.stufe.verkauf_ok.0": "καμία ειδική υπόσχεση",
+ "dlg.stufe.verkauf_ok.1": "μια ανοιχτή κουβέντα για το μέλλον σας",
+ "dlg.stufe.verkauf_ok.2": "ένα μπόνους μεταγραφής",
+ "dlg.stufe.verkauf_ok.3": "ένα μερίδιο του ποσού μεταγραφής",
+ "dlg.anliegen.verkauf_ok": [
+  "Γι' αυτό περιμένω %3."
+ ],
+ "dlg.einigung.verkauf_ok": [
+  "Έτσι κλείνει το θέμα: %3."
+ ],
+ "dlg.eroeffnung.angebot": [
+  "Ο %1 έμαθε για την προσφορά: «Υπάρχει προσφορά. Ποια είναι τα σχέδιά σας;»",
+  "Ο %1 λέει: «Ακούω ότι μια ομάδα με θέλει. Ας το συζητήσουμε.»"
+ ],
+ "gs.thema.angebot": "Συζήτηση για την προσφορά",
+ "gs.frage.angebot.0": [
+  "Έχω προσφορά. Ποια είναι τα σχέδιά σας;"
+ ],
+ "tf.aktion.besprechen": "Συζήτηση",
+ "tv.aktion.besprechen": "Συζήτηση"
+}

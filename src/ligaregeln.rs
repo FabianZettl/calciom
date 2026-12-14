@@ -59,6 +59,8 @@ pub enum Ort { Platz(usize), Pokal(String) }
 pub struct Liga {
     pub stufe: u8,
     #[serde(default)] pub name: String,
+    /// From a pack for one world (regeln/ligaregeln_welt.toml): this entry is for the world's league of this name only.
+    #[serde(default)] pub welt_name: String,
     pub schluessel: Option<String>,
     pub vereine: Option<usize>,
     pub staffeln: Option<usize>,
@@ -89,7 +91,11 @@ pub struct Kader {
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Playoffs { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default)] pub aufsteiger: usize, #[serde(default)] pub format: String, pub ziel: Option<String> }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Relegation { pub platz: usize, #[serde(default)] pub gegen: String, #[serde(default)] pub format: String }
+pub struct Relegation { pub platz: usize, #[serde(default)] pub gegen: String, #[serde(default)] pub format: String, #[serde(default)] pub anzahl: Option<usize> }
+impl Relegation {
+    /// The places playing a relegation tie (anzahl: several in a row, Ukraine 13 and 14, Discord 07.12.).
+    pub fn plaetze(&self) -> std::ops::Range<usize> { self.platz..self.platz + self.anzahl.unwrap_or(1).max(1) }
+}
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Playout { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default)] pub absteiger: usize, #[serde(default)] pub format: String }
 #[derive(Deserialize, Default, Clone, Debug)]
@@ -139,16 +145,41 @@ pub fn regionen() -> &'static Vec<(String, Vec<String>)> {
 }
 pub fn eingebaut() -> Arc<Datei> {
     static D: OnceLock<Arc<Datei>> = OnceLock::new();
-    D.get_or_init(|| Arc::new(toml::from_str(include_str!("../daten/ligaregeln.toml")).unwrap_or_else(|e| panic!("daten/ligaregeln.toml: {e}")))).clone() // roh
+    D.get_or_init(|| Arc::new(mit_paket(include_str!("../daten/ligaregeln.toml")).unwrap_or_else(|e| panic!("daten/ligaregeln.toml: {e}")))).clone() // roh
+}
+/// The rules with a pack's additions for one world (regeln/ligaregeln_welt.toml, e.g. liga-regeln-gigapack).
+fn mit_paket(text: &str) -> Result<Datei, toml::de::Error> {
+    let mut d: toml::Value = toml::from_str(text)?;
+    if let Some(p) = crate::pakete::echt("regeln/ligaregeln_welt.toml") { paket_anwenden(&mut d, &p); }
+    d.try_into()
+}
+/// Each [[liga]] of the pack names its country (land = [[land]] name) and tier; its fields go over the file's league
+/// of that tier (the rest, such as squad rules, stays). With welt_name it becomes an entry of its own for the world's
+/// league of that name (several leagues on one tier: Regionalliga Nord, Bayern …). A pack that doesn't read changes nothing.
+fn paket_anwenden(d: &mut toml::Value, paket: &str) {
+    let Ok(p) = toml::from_str::<toml::Value>(paket) else { return };
+    let Some(laender) = d.get_mut(crate::id("land")).and_then(|x| x.as_array_mut()) else { return };
+    for e in p.get("liga").and_then(|x| x.as_array()).into_iter().flatten() {
+        let (Some(land), Some(stufe), Some(felder)) = (e.get("land").and_then(|x| x.as_str()), e.get("stufe").and_then(|x| x.as_integer()), e.as_table()) else { continue };
+        let Some(ligen) = laender.iter_mut().find(|x| x.get("name").and_then(|n| n.as_str()) == Some(land)).and_then(|x| x.as_table_mut())
+            .and_then(|t| t.entry("liga").or_insert(toml::Value::Array(vec![])).as_array_mut()) else { continue };
+        let basis = ligen.iter().position(|g| g.get("stufe").and_then(|s| s.as_integer()) == Some(stufe) && g.get("welt_name").is_none());
+        let mut neu = basis.map(|i| ligen[i].clone()).unwrap_or_else(|| toml::Value::Table(Default::default()));
+        let Some(t) = neu.as_table_mut() else { continue };
+        for (k, v) in felder.iter().filter(|(k, _)| k.as_str() != "land") { t.insert(k.clone(), v.clone()); }
+        match (felder.contains_key("welt_name"), basis) { (false, Some(i)) => ligen[i] = neu, _ => ligen.insert(0, neu) }
+    }
 }
 /// The career folder's ligaregeln.toml if there is one and it reads, else the built-in file (with the error).
 pub fn laden(karriere: &std::path::Path) -> (Arc<Datei>, Option<String>) {
     let p = karriere.join("ligaregeln.toml");
     let Ok(t) = std::fs::read_to_string(&p) else { return (eingebaut(), None) };
-    match toml::from_str::<Datei>(&t) { Ok(d) => (Arc::new(d), None), Err(e) => (eingebaut(), Some(format!("{}: {e}", p.display()))) }
+    match mit_paket(&t) { Ok(d) => (Arc::new(d), None), Err(e) => (eingebaut(), Some(format!("{}: {e}", p.display()))) }
 }
 
 impl World {
+    /// Has this world a league below `l` (else nobody goes down, and no relegation tie is played)?
+    pub fn hat_unter(&self, l: usize) -> bool { self.unter(l).next().is_some() }
     fn unter(&self, l: usize) -> impl Iterator<Item = usize> + '_ {
         let k = self.leagues[l].key.clone();
         (0..self.leagues.len()).filter(move |&u| self.leagues[u].ueber.as_deref() == Some(k.as_str()))
@@ -171,7 +202,7 @@ impl World {
         let land = self.regel_land(l)?;
         let key = self.leagues[l].key.as_str();
         let st = self.stufe_von(l);
-        land.liga.iter().find(|g| g.schluessel.as_deref() == Some(key)).or_else(|| land.liga.iter().find(|g| st > 0 && g.stufe == st))
+        land.liga.iter().find(|g| !g.welt_name.is_empty() && g.welt_name == self.leagues[l].name).or_else(|| land.liga.iter().find(|g| g.schluessel.as_deref() == Some(key) && g.welt_name.is_empty())).or_else(|| land.liga.iter().find(|g| st > 0 && g.stufe == st && g.welt_name.is_empty()))
     }
     /// Direct relegations: the file, else by size ([standard]); a league with nothing below relegates nobody.
     pub fn ab_von(&self, l: usize) -> usize {
@@ -277,6 +308,11 @@ impl World {
         let n = self.leagues[l].teams.len();
         let ende = s.gruppen.last()?.plaetze[1];
         if ende == r.vereine.unwrap_or(n) || ende > n { s.gruppen.last_mut()?.plaetze[1] = n; }
+        // whole round robins before the split stay whole with another club count (Gigapack: Belgium 18 instead of 16
+        // played 30 of 34 rounds, Bulgaria 14 instead of 16 a third round of four days); the file may count an odd league's
+        // round robin in matches per club (Egypt, 21 clubs: 20)
+        let v = r.vereine.unwrap_or(n);
+        if let Some(k) = [runden_je_durchgang(v), v.saturating_sub(1)].into_iter().find(|&x| x > 0 && s.nach_spieltagen % x == 0) { s.nach_spieltagen = s.nach_spieltagen / k * runden_je_durchgang(n); }
         let mut bis = 0;
         for g in &s.gruppen { if g.plaetze[0] != bis + 1 || g.plaetze[1] < g.plaetze[0] { return None; } bis = g.plaetze[1]; }
         (bis == n).then_some(s)
@@ -286,8 +322,8 @@ impl World {
         let n = self.leagues[l].teams.len();
         let r = self.regel(l);
         match &self.split_fuer(l) {
-            Some(s) => (s.nach_spieltagen, s.gruppen.iter().map(|g| 2 * (g.plaetze[1] + 1).saturating_sub(g.plaetze[0]).saturating_sub(1)).max().unwrap_or(0)),
-            None => (r.runden * n.saturating_sub(1), 0),
+            Some(s) => (s.nach_spieltagen, s.gruppen.iter().map(|g| 2 * runden_je_durchgang((g.plaetze[1] + 1).saturating_sub(g.plaetze[0]))).max().unwrap_or(0)),
+            None => (r.runden * runden_je_durchgang(n), 0),
         }
     }
     pub fn spieltage(&self, l: usize) -> Vec<u32> {
@@ -342,6 +378,27 @@ impl World {
         self.leagues[l].gruppen.clear();
         self.leagues[l].meister = None;
     }
+    /// Saves from before the fix for odd leagues (10.12.: 17 clubs met only 8 of the others, four times each): a league
+    /// whose pairs don't meet `runden` times gets its plan anew while none of its matches is played and its first match
+    /// day is after tomorrow; a league already under way keeps its plan to the season's end (the next one is right).
+    /// A league with an imported table base (a season taken over midway) is left alone. Returns the leagues planned anew.
+    pub fn spielplan_ungerade_nachtragen(&mut self) -> Vec<usize> {
+        let mut out = vec![];
+        for l in 0..self.leagues.len() {
+            let lg = &self.leagues[l];
+            if lg.teams.len() % 2 == 0 || !lg.gruppen.is_empty() || !lg.basis.is_empty() || lg.fixtures.is_empty() || lg.fixtures.iter().any(|f| f.hg >= 0 || f.day <= self.day + 1) { continue; }
+            if self.split_fuer(l).is_some() { continue; }
+            let mut z: std::collections::HashMap<(usize, usize), usize> = Default::default();
+            for f in &lg.fixtures { *z.entry((f.h.min(f.a), f.h.max(f.a))).or_default() += 1; }
+            let n = lg.teams.len();
+            let runden = self.regel(l).runden;
+            if z.len() == n * (n - 1) / 2 && z.values().all(|&k| k == runden) { continue; }
+            self.make_fixtures(l);
+            self.anstoss_verteilen(l);
+            out.push(l);
+        }
+        out
+    }
     /// Split seasons: when every match before the split is played, the table is cut into its groups, the points
     /// change by the rule, and each group plays a double round robin on the days kept free. Returns the leagues split.
     pub fn split_pruefen(&mut self) -> Vec<usize> {
@@ -357,7 +414,7 @@ impl World {
             let table = self.table(l);
             let gruppen = split_gruppen(&table, &s);
             for (club, alt, neu) in split_punkte(&table, &s) { if alt != neu { self.leagues[l].deduct.push((club, alt - neu)); } }
-            for g in &gruppen { for (rd, h, a) in rundenplan(g, 2 * g.len().saturating_sub(1)) { if let Some(&d) = rest.get(rd) { self.leagues[l].fixtures.push(Fixture { day: d, h, a, hg: -1, ag: -1, zeit: 0 }); } } }
+            for g in &gruppen { for (rd, h, a) in rundenplan(g, 2 * runden_je_durchgang(g.len())) { if let Some(&d) = rest.get(rd) { self.leagues[l].fixtures.push(Fixture { day: d, h, a, hg: -1, ag: -1, zeit: 0 }); } } }
             self.anstoss_verteilen(l);
             self.leagues[l].gruppen = gruppen;
             out.push(l);
@@ -563,7 +620,9 @@ impl World {
                 }
             }
             let mut auf: Vec<(usize, usize, &'static str)> = vec![];
-            let mut gegner: Option<(usize, usize)> = None;
+            // the lower league's clubs for the relegation ties, the play-off winner first
+            let n_rel = ro.relegation.as_ref().map_or(0, |r| r.plaetze().len());
+            let mut gegner: Vec<(usize, usize)> = vec![];
             for &u in &unten {
                 let ru = self.regel(u);
                 let order: Vec<usize> = tables[u].iter().map(|r| r.club).filter(|&c| self.darf_aufsteigen(c, oben)).collect();
@@ -577,15 +636,19 @@ impl World {
                         self.art(u, crate::id("playoff"));
                         let s = self.ko_runde(&teil).unwrap();
                         // with a relegation tie above, the play-off winner plays it; else it goes up when the rule says so
-                        if ro.relegation.is_some() { if gegner.is_none() { gegner = Some((s, u)); } } else if po.aufsteiger > 0 { auf.push((s, u, crate::id("Play-off"))); }
+                        if ro.relegation.is_some() { if gegner.len() < n_rel { gegner.push((s, u)); } } else if po.aufsteiger > 0 { auf.push((s, u, crate::id("Play-off"))); }
                     }
                 }
-                if gegner.is_none() && ro.relegation.is_some() { if let Some(&c) = order.get(i) { gegner = Some((c, u)); } }
+                while gegner.len() < n_rel { let Some(&c) = order.get(i) else { break }; gegner.push((c, u)); i += 1; }
             }
             let n = ab.len().min(auf.len());
             for j in 0..n { let (ziel, geschaetzt) = self.region_fuer(ab[j].0, &unten, auf[j].1); out.push(Wechsel { ab: ab[j].0, auf: auf[j].0, oben, unten: auf[j].1, grund: if auf[j].2 == crate::id("direkt") { ab[j].1 } else { auf[j].2 }, ziel, geschaetzt }); }
-            if let (Some(rel), Some((g, u))) = (&ro.relegation, gegner) {
-                if let Some(&c) = to.get(rel.platz.wrapping_sub(1)) {
+            if let Some(rel) = &ro.relegation {
+                // the higher place meets the weaker challenger (Ukraine: 13th against the 4th, 14th against the 3rd)
+                let plaetze: Vec<usize> = rel.plaetze().collect();
+                for (j, &platz) in plaetze.iter().enumerate() {
+                    let Some(&(g, u)) = gegner.get(plaetze.len() - 1 - j).or(gegner.first().filter(|_| plaetze.len() == 1)) else { continue };
+                    let Some(&c) = to.get(platz.wrapping_sub(1)) else { continue };
                     self.art(oben, crate::id("relegation"));
                     if !ab[..n].iter().any(|d| d.0 == c) && self.duell(c, g) == g { let (ziel, geschaetzt) = self.region_fuer(c, &unten, u); out.push(Wechsel { ab: c, auf: g, oben, unten: u, grund: "Relegation", ziel, geschaetzt }); } // roh
                 }
@@ -662,11 +725,17 @@ pub fn split_gruppen(table: &[Row], s: &Split) -> Vec<Vec<usize>> {
     s.gruppen.iter().map(|g| table.iter().skip(g.plaetze[0].saturating_sub(1)).take((g.plaetze[1] + 1).saturating_sub(g.plaetze[0])).map(|r| r.club).collect()).collect()
 }
 /// Circle method: (round, home, away) for `runden` rounds; every second round robin swaps home and away.
+/// Rounds of one round robin: an odd league needs one more, each club sits out once.
+pub fn runden_je_durchgang(n: usize) -> usize { (n + n % 2).saturating_sub(1) }
 pub fn rundenplan(ts: &[usize], runden: usize) -> Vec<(usize, usize, usize)> {
-    let n = ts.len();
-    if n < 2 { return vec![]; }
-    let half = n - 1;
+    if ts.len() < 2 { return vec![]; }
+    // an odd league gets a free slot (usize::MAX): the circle method only pairs everyone with an even number (with 17 clubs
+    // each met only 8 others, four times a season: Regionalliga Nordost); in the fixed first place home and away
+    // still alternate (at the end: three home matches in a row around the free round)
     let mut arr = ts.to_vec();
+    if arr.len() % 2 == 1 { arr.insert(0, usize::MAX); }
+    let n = arr.len();
+    let half = n - 1;
     let mut paare: Vec<Vec<(usize, usize)>> = vec![];
     for round in 0..half {
         // home and away swap every round for each slot: a club moving along one side then alternates (with (round + i) it
@@ -675,7 +744,7 @@ pub fn rundenplan(ts: &[usize], runden: usize) -> Vec<(usize, usize, usize)> {
         let last = arr.pop().unwrap();
         arr.insert(1, last);
     }
-    (0..runden).flat_map(|rd| paare[rd % half].iter().map(move |&(h, a)| if (rd / half) % 2 == 0 { (rd, h, a) } else { (rd, a, h) }).collect::<Vec<_>>()).collect()
+    (0..runden).flat_map(|rd| paare[rd % half].iter().filter(|p| p.0 != usize::MAX && p.1 != usize::MAX).map(move |&(h, a)| if (rd / half) % 2 == 0 { (rd, h, a) } else { (rd, a, h) }).collect::<Vec<_>>()).collect()
 }
 
 impl Career {
@@ -701,6 +770,154 @@ impl Career {
 
 #[cfg(test)]
 mod tests {
+    /// Every pair meets once per round robin, once at home per double; odd leagues (Regionalliga Nordost, 17 clubs) too.
+    fn paarungen_pruefen(fx: &[(usize, usize, usize)], ts: &[usize], runden: usize) {
+        let mut z: std::collections::HashMap<(usize, usize), usize> = Default::default();
+        let mut tag: std::collections::HashSet<(usize, usize)> = Default::default();
+        for &(rd, h, a) in fx { *z.entry((h, a)).or_default() += 1; assert!(tag.insert((rd, h)) && tag.insert((rd, a)), "one match per round"); }
+        let n = ts.len();
+        for &h in ts { for &a in ts { if h != a { assert_eq!(z.get(&(h, a)).copied().unwrap_or(0) + z.get(&(a, h)).copied().unwrap_or(0), runden, "{n} clubs: {h}-{a}"); } } }
+        if runden == 2 { assert!(z.values().all(|&k| k == 1), "{n} clubs: each at home once"); }
+    }
+    /// Every league of the Gigapack world against fl26world.txt (clubs, legs, split, poff) and what CalcioM plays:
+    /// CALCIOM_MODUS_AUS=<file.tsv>, one row per league.
+    #[test]
+    #[ignore]
+    fn gigapack_modus_liste() {
+        let wd = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        let text = std::fs::read_to_string(wd.join("fl26world.txt")).unwrap();
+        let feld = |z: &str, k: &str| z.split_whitespace().find_map(|x| x.strip_prefix(&format!("{k}="))).unwrap_or("").to_string();
+        let mut w = crate::world::World::from_pesdb(&wd.join("common/etc/pesdb"), 3).unwrap();
+        let mut aus = String::from("fl_id\tname\tland\tstufe\tn_welt\tfl_clubs\tfl_legs\tfl_promote\tfl_demote\tfl_split\tfl_poff\tregel_liga\tdatei_vereine\tdatei_runden\tdatei_split\tsplit_aktiv\tendrunde\tplayoffs\trelegation\tplayout\tauf\tab\tspiele_je_team\tsicher\n");
+        let namen: std::collections::HashSet<&str> = text.lines().filter_map(|z| z.strip_prefix("league ")).filter_map(|z| z.split_once("name=")).map(|x| x.1.trim()).collect();
+        let basis: Vec<String> = w.leagues.iter().filter(|x| !namen.contains(x.name.as_str())).map(|x| format!("league - name={}", x.name)).collect();
+        for z in text.lines().filter(|z| z.starts_with("league ")).chain(basis.iter().map(|x| x.as_str())) {
+            let id = z.split_whitespace().nth(1).unwrap().to_string();
+            let name = z.split_once("name=").map(|x| x.1.trim()).unwrap_or("");
+            let fl_split = text.lines().find(|y| y.starts_with(&format!("split {id} "))).map(|y| feld(y, "groups").split(',').count().to_string()).unwrap_or_default();
+            let fl_poff: Vec<String> = text.lines().filter(|y| y.starts_with("poff ") && (feld(y, "up") == id || feld(y, "low") == id)).map(|y| if feld(y, "up") == id { format!("oben:{}", feld(y, "entry")) } else { format!("unten:{}", feld(y, "entry")) }).collect();
+            let Some(l) = w.leagues.iter().position(|x| x.name == name) else { aus += &format!("{id}\t{name}\tFEHLT IN WELT\n"); continue };
+            w.make_fixtures(l);
+            let r = w.regel(l);
+            let g = w.regel_liga(l).cloned();
+            let lg = &w.leagues[l];
+            let spiele = lg.teams.first().map_or(0, |&t| lg.fixtures.iter().filter(|f| f.h == t || f.a == t).count());
+            aus += &format!("{id}\t{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{fl_split}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{spiele}\t{}\n",
+                lg.land, w.stufe_von(l), lg.teams.len(), feld(z, "clubs"), feld(z, "legs"), feld(z, "promote"), feld(z, "demote"), fl_poff.join(" "),
+                g.as_ref().map_or("-".to_string(), |g| g.name.clone()), r.vereine.map_or("-".into(), |v| v.to_string()), g.as_ref().and_then(|g| g.runden).map_or("-".into(), |v| v.to_string()),
+                r.split.as_ref().map_or("-".into(), |s| format!("nach {} {:?}", s.nach_spieltagen, s.gruppen.iter().map(|g| g.plaetze).collect::<Vec<_>>())),
+                w.split_fuer(l).is_some(), w.endrunde(l).map_or("-".into(), |k| k.to_string()),
+                r.playoffs.as_ref().map_or("-".into(), |p| format!("{:?} auf {} {}", p.plaetze, p.aufsteiger, p.format)),
+                r.relegation.as_ref().map_or("-".into(), |p| format!("{} {}", p.platz, p.format)),
+                r.playout.as_ref().map_or("-".into(), |p| format!("{:?} ab {}", p.plaetze, p.absteiger)), r.auf, r.ab, r.sicher);
+        }
+        std::fs::write(std::env::var("CALCIOM_MODUS_AUS").unwrap(), aus).unwrap();
+    }
+    /// A pack for one world: fields over the league of the tier, the rest kept; welt_name an entry of its own.
+    #[test]
+    fn paket_fuer_eine_welt() {
+        let mut d: toml::Value = toml::from_str(include_str!("../daten/ligaregeln.toml")).unwrap();
+        super::paket_anwenden(&mut d, r#"
+[[liga]]
+land = "Schottland"
+stufe = 2
+runden = 4
+[[liga]]
+land = "Dänemark"
+stufe = 3
+welt_name = "2. division"
+split = { nach_spieltagen = 20, gruppen = [{ name = "Aufstieg", plaetze = [1, 6] }, { name = "Abstieg", plaetze = [7, 12] }] }
+[[liga]]
+land = "Nirgendwo"
+stufe = 1
+runden = 3
+"#);
+        let d: super::Datei = d.try_into().unwrap();
+        let land = |n: &str| d.land.iter().find(|x| x.name == n).unwrap();
+        let sco: Vec<_> = land("Schottland").liga.iter().filter(|g| g.stufe == 2).collect();
+        assert_eq!((sco.len(), sco[0].runden), (1, Some(4)), "over the entry of the tier");
+        assert!(sco[0].relegation.is_some(), "the rest stays");
+        let dk = &land("Dänemark").liga;
+        assert_eq!(dk[0].welt_name, "2. division");
+        assert_eq!(dk[0].split.as_ref().unwrap().nach_spieltagen, 20);
+        assert_eq!(dk.iter().filter(|g| g.stufe == 3).count(), 2, "the tier's own entry stays for other worlds");
+        let mut w = crate::world::testwelt(3);
+        w.ligaregeln = std::sync::Arc::new(d);
+        let l = w.leagues.iter().position(|x| w.leagues.iter().all(|u| u.ueber.as_deref() != Some(x.key.as_str()))).unwrap();
+        w.leagues[l].key = "DK2".into();
+        w.leagues[l].land = "Dänemark".into();
+        w.leagues[l].land_nr = 0;
+        w.leagues[l].stufe = 3;
+        w.leagues[l].name = "2. division".into();
+        assert_eq!(w.regel(l).split.map(|s| s.nach_spieltagen), Some(20), "the world's league finds its entry by name");
+        w.leagues[l].name = "Andere Liga".into();
+        assert_eq!(w.regel(l).split.map(|s| s.nach_spieltagen), Some(22), "another league of the tier: the built-in entry");
+    }
+    /// The pack liga-regeln-gigapack (data repo next to this one), read as the program reads it, on the real Gigapack world, with the built-in corrections
+    /// (Scotland, Switzerland four rounds; Serbia 2, Denmark 3 split).
+    #[test]
+    fn gigapack_mit_paket_und_regeln() {
+        let wd = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        if crate::pakete::echt("regeln/ligaregeln_welt.toml").is_none() { eprintln!("ÜBERSPRUNGEN: Paket liga-regeln-gigapack fehlt"); return; } // roh
+        if !crate::fl27::echte_welt(&wd) { eprintln!("ÜBERSPRUNGEN: keine Gigapack-Welt"); return; }
+        let mut w = crate::world::World::from_pesdb(&wd.join("common/etc/pesdb"), 3).unwrap();
+        w.ligaregeln = super::eingebaut();
+        let mut spiele = |name: &str| { let l = w.leagues.iter().position(|x| x.name == name).unwrap_or_else(|| panic!("{name}")); w.make_fixtures(l); let t = w.leagues[l].teams[0]; (w.leagues[l].fixtures.iter().filter(|f| f.h == t || f.a == t).count(), w.split_fuer(l).map(|s| s.nach_spieltagen)) };
+        for (name, soll) in [("Scottish Championship", (36, None)), ("Scottish League Two", (36, None)), ("Challenge League", (36, None)), ("Jordanian Pro League", (27, None)),
+            ("Brasileirão Série C", (19, None)), ("Saudi Second Division", (31, None)), ("Primera C", (18, None)), ("Prva liga Srbije", (30, Some(30))), ("2. division", (22, Some(22))), ("Liga 2 România", (21, Some(21)))] {
+            assert_eq!(spiele(name), soll, "{name}");
+        }
+        assert_eq!(spiele("Regionalliga Nordost"), (32, None), "untouched");
+    }
+    #[test]
+    fn rundenplan_jeder_gegen_jeden() {
+        for n in 2..=21 {
+            let ts: Vec<usize> = (0..n).map(|i| 100 + i).collect();
+            let r = super::runden_je_durchgang(n);
+            paarungen_pruefen(&super::rundenplan(&ts, 2 * r), &ts, 2);
+            paarungen_pruefen(&super::rundenplan(&ts, 4 * r), &ts, 4);
+        }
+    }
+    /// The Regionalliga Nordost of the Gigapack world (17 clubs): with the real world on the disk, a whole season.
+    #[test]
+    fn regionalliga_nordost_gigapack() {
+        let w = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        if !crate::fl27::echte_welt(&w) { eprintln!("ÜBERSPRUNGEN: keine Gigapack-Welt"); return; }
+        let mut w = crate::world::World::from_pesdb(&w.join("common/etc/pesdb"), 3).unwrap();
+        let mut ungerade = 0;
+        for l in 0..w.leagues.len() {
+            if w.endrunde(l).is_some() { continue; }
+            w.make_fixtures(l);
+            if let Some(s) = w.split_fuer(l) {
+                // before the split: whole round robins, every pair alike (Belgium 18, Bulgaria 14, Wales 16 clubs)
+                let n = w.leagues[l].teams.len();
+                let r = super::runden_je_durchgang(n);
+                assert_eq!(s.nach_spieltagen % r, 0, "{}", w.leagues[l].name);
+                let mut z: std::collections::HashMap<(usize, usize), usize> = Default::default();
+                for f in &w.leagues[l].fixtures { *z.entry((f.h.min(f.a), f.h.max(f.a))).or_default() += 1; }
+                assert!(z.len() == n * (n - 1) / 2 && z.values().all(|&k| k == s.nach_spieltagen / r), "{}: {:?}", w.leagues[l].name, z.values().collect::<std::collections::HashSet<_>>());
+                continue;
+            }
+            let ts = w.leagues[l].teams.clone();
+            ungerade += ts.len() % 2;
+            let tage: Vec<u32> = { let mut d: Vec<u32> = w.leagues[l].fixtures.iter().map(|f| f.day).collect(); d.sort(); d.dedup(); d };
+            let fx: Vec<(usize, usize, usize)> = w.leagues[l].fixtures.iter().map(|f| (tage.binary_search(&f.day).unwrap(), f.h, f.a)).collect();
+            paarungen_pruefen(&fx, &ts, w.regel(l).runden);
+        }
+        let l = w.leagues.iter().position(|x| x.name == "Regionalliga Nordost").expect("Regionalliga Nordost");
+        assert_eq!(w.leagues[l].teams.len(), 17);
+        assert!(ungerade > 0);
+        // a save from before: the old plan (17 clubs, 32 rounds) is made anew while nothing is played, else it stays
+        assert!(w.spielplan_ungerade_nachtragen().is_empty(), "right plans stay");
+        let alt = |w: &mut crate::world::World| { let ts = w.leagues[l].teams.clone(); let d = w.spieltage(l); w.leagues[l].fixtures = super::rundenplan(&ts[..16], 30).into_iter().map(|(rd, h, a)| super::Fixture { day: d[rd], h, a, hg: -1, ag: -1, zeit: 0 }).collect(); };
+        alt(&mut w);
+        assert_eq!(w.spielplan_ungerade_nachtragen(), vec![l]);
+        assert_eq!(w.leagues[l].fixtures.len(), 17 * 16);
+        alt(&mut w);
+        w.leagues[l].fixtures[0].hg = 1;
+        w.leagues[l].fixtures[0].ag = 0;
+        assert!(w.spielplan_ungerade_nachtragen().is_empty(), "a season under way keeps its plan");
+    }
     /// Fabian 25.11.: a Bundesliga round spreads over Friday to Sunday with real kick-off times; nobody plays twice a day.
     #[test]
     fn anstoss_wie_echt() {
@@ -862,11 +1079,12 @@ mod tests {
     #[test]
     fn heim_und_auswaerts_wechseln_sich_ab() {
         // no club plays more than two home or two away matches in a row in a double round robin
-        for n in [10usize, 18, 20] {
+        for n in [10usize, 17, 18, 20] {
             let ts: Vec<usize> = (0..n).collect();
-            let plan = super::rundenplan(&ts, 2 * (n - 1));
+            let r = super::runden_je_durchgang(n);
+            let plan = super::rundenplan(&ts, 2 * r);
             for t in 0..n {
-                let folge: Vec<bool> = (0..2 * (n - 1)).filter_map(|rd| plan.iter().find(|x| x.0 == rd && (x.1 == t || x.2 == t)).map(|x| x.1 == t)).collect();
+                let folge: Vec<bool> = (0..2 * r).filter_map(|rd| plan.iter().find(|x| x.0 == rd && (x.1 == t || x.2 == t)).map(|x| x.1 == t)).collect();
                 let mut serie = 1; let mut max = 1;
                 for k in 1..folge.len() { if folge[k] == folge[k - 1] { serie += 1; max = max.max(serie); } else { serie = 1; } }
                 assert!(max <= 2, "{n} clubs, club {t}: {max} in a row {folge:?}");
@@ -923,11 +1141,36 @@ mod tests {
         assert!(w.entscheid.is_empty());
     }
 
+    /// Discord 07.12. (Ukraine, Romania, Czechia, Georgia …): two places play relegation ties, the higher one against
+    /// the weaker challenger; both are real matches and decide who goes down. No zone where nothing is below.
+    #[test]
+    fn zwei_relegationsplaetze() {
+        let (mut w, [bl, zwei, drei]) = deutschland();
+        let ger = std::sync::Arc::make_mut(&mut w.ligaregeln).land.iter_mut().find(|l| l.code == "GER").unwrap(); // roh
+        let r = ger.liga.iter_mut().find(|g| g.stufe == 1).unwrap().relegation.as_mut().unwrap();
+        r.platz = 15;
+        r.anzahl = Some(2);
+        assert_eq!(w.regel(bl).relegation.unwrap().plaetze().collect::<Vec<_>>(), vec![15, 16]);
+        let t1 = ordnen(&mut w, bl);
+        let t2 = ordnen(&mut w, zwei);
+        for l in 0..w.leagues.len() { w.leagues[l].fixtures.clear(); }
+        w.day = crate::world::LEAGUE_END;
+        w.entscheidungen_planen();
+        let ci = w.cups.iter().position(|c| c.kind == 5 && c.key == w.leagues[bl].key).expect("Relegation als Wettbewerb");
+        let paar = |a: usize, b: usize| w.cups[ci].fx.iter().filter(|x| (x.f.h, x.f.a) == (a, b) || (x.f.h, x.f.a) == (b, a)).count();
+        assert_eq!((paar(t1[14], t2[3]), paar(t1[15], t2[2])), (2, 2), "15th against the 4th, 16th against the 3rd, two legs each");
+        for d in w.day..crate::date::SEASON_DAYS { w.day = d; w.cup_day(d, OFFEN); w.entscheidungen_planen(); }
+        let unten: Vec<bool> = [(t1[14], t2[3]), (t1[15], t2[2])].iter().map(|&(a, b)| w.winner_of(ci, 33, a, b) == b).collect();
+        let wechsel = w.saisonwechsel(&tabellen(&w));
+        assert_eq!(wechsel.iter().filter(|x| x.grund == "Relegation" && x.oben == bl).count(), unten.iter().filter(|x| **x).count());
+        assert_eq!(w.leagues[bl].teams.len(), 18);
+        assert!(w.hat_unter(zwei) && !w.hat_unter(drei) || w.hat_unter(drei));
+    }
     #[test]
     fn datei_laedt() {
         let d = eingebaut();
         assert_eq!(d.land.len(), 195);
-        assert_eq!(d.land.iter().map(|l| l.liga.len()).sum::<usize>(), 306);
+        assert_eq!(d.land.iter().map(|l| l.liga.iter().filter(|g| g.welt_name.is_empty()).count()).sum::<usize>(), 306);
     }
     #[test]
     fn bundesliga_relegation_und_absteiger() {

@@ -1,0 +1,107 @@
+{
+ "gs.tisch.titel": "Κατάσταση των συζητήσεων",
+ "gs.tisch.vorschlag.knopf": "Κατάθεση πρότασης",
+ "gs.tisch.vorschlag.zeile": "Βάζεις το σχέδιο στο τραπέζι ως άσκηση σκέψης. Τίποτα δεν σε δεσμεύει, αλλά κάθε πρόταση κοστίζει λίγη υπομονή.",
+ "gs.tisch.naehe.titel": "Απόσταση",
+ "gs.tisch.naehe.keine": "Δεν υπάρχει ακόμη πρόταση στο τραπέζι",
+ "gs.tisch.naehe.einigung": "Συμφωνία",
+ "gs.tisch.naehe.nah": "Κοντά ο ένας στον άλλο",
+ "gs.tisch.naehe.stueck": "Ακόμη αρκετά μακριά",
+ "gs.tisch.naehe.weit": "Πολύ μακριά",
+ "gs.tisch.geduld.titel": "Υπομονή",
+ "gs.tisch.geduld.reichlich": "Άφθονη",
+ "gs.tisch.geduld.da": "Ακόμη εδώ",
+ "gs.tisch.geduld.knapp": "Εξαντλείται",
+ "gs.tisch.geduld.ende": "Τελείωσε",
+ "gs.tisch.verbindlich": "Δεσμευτικές προσφορές: απομένουν %1",
+ "gs.tisch.wuensche.titel": "Ανοιχτές επιθυμίες",
+ "gs.tisch.wuensche.keine": "Δεν υπάρχουν ανοιχτές επιθυμίες",
+ "gs.tisch.wunsch.status.offen": "Ανοιχτή",
+ "gs.tisch.wunsch.status.abgelehnt": "Απορρίφθηκε, αλλά του έχει σημασία ακόμη",
+ "gs.tisch.wunsch.status.erfuellt": "Ικανοποιήθηκε",
+ "gs.tisch.wunsch.status.uebernommen": "Υιοθετήθηκε",
+ "gs.tisch.wunsch.status.gegen": "Ικανοποιήθηκε εν μέρει",
+ "gs.tisch.wunsch.uebernehmen": "Αποδοχή επιθυμίας",
+ "gs.tisch.wunsch.ablehnen": "Απόρριψη",
+ "gs.tisch.wunsch.gegen": "Αντιπρόταση",
+ "gs.tisch.wunsch.warum": "Γιατί",
+ "gs.tisch.wunsch.titel.laufzeit": "%1 χρόνια συμβολαίου",
+ "gs.tisch.wunsch.titel.spielzeit": "Ρόλος: %1",
+ "gs.tisch.wunsch.titel.praemie_titel": "Υψηλότερο μπόνους για τρόπαια",
+ "gs.tisch.wunsch.titel.wechselbonus": "Υψηλότερο μπόνους υπογραφής",
+ "gs.tisch.wunsch.titel.mindestabloese": "Λιγότερη ρήτρα αποδέσμευσης",
+ "gs.tisch.wunsch.satz.laufzeit": [
+  "Θα προτιμούσα %2 χρόνια, όχι %3.",
+  "Διάρκεια %2 χρόνια μου ταιριάζει καλύτερα από %3."
+ ],
+ "gs.tisch.wunsch.satz.spielzeit.stammspieler": [
+  "Θέλω εγγυημένη θέση βασικού.",
+  "Χωρίς μια σταθερή υπόσχεση ότι θα είμαι βασικός, δεν προχωράει τίποτα."
+ ],
+ "gs.tisch.wunsch.satz.spielzeit.rotation": [
+  "Χρειάζομαι την υπόσχεση για τακτική συμμετοχή.",
+  "Μια σταθερή θέση στην εναλλαγή, αυτό θα ήθελα."
+ ],
+ "gs.tisch.wunsch.satz.praemie_titel": [
+  "Με μεγαλύτερο μπόνους για τρόπαια είναι πιο πιθανό να συνεργαστούμε.",
+  "Αν κατακτούμε τρόπαια, να μου αποδίδει και εμένα."
+ ],
+ "gs.tisch.wunsch.satz.wechselbonus": [
+  "Το μπόνους υπογραφής πρέπει να είναι υψηλότερο.",
+  "Υπάρχει ακόμα περιθώριο στο ποσό μεταγραφής."
+ ],
+ "gs.tisch.wunsch.satz.mindestabloese": [
+  "Με αυτή τη ρήτρα αποδέσμευσης δεν θα τα βρούμε.",
+  "Δεν θα δεχτώ μια τέτοια ρήτρα αποδέσμευσης."
+ ],
+ "gs.tisch.wunsch.stufe.stammspieler": "Βασικός",
+ "gs.tisch.wunsch.stufe.rotation": "Εναλλαγή",
+ "gs.tisch.reaktion.einigung": [
+  "Νομίζω ότι συμφωνούμε. Κλείνουμε;",
+  "Με βολεύει. Κλείνουμε;"
+ ],
+ "gs.tisch.reaktion.nah": [
+  "Πάμε καλά. Δεν λείπει και πολλά.",
+  "Είμαστε κοντά."
+ ],
+ "gs.tisch.reaktion.stueck": [
+  "Απέχουμε ακόμα αρκετά.",
+  "Υπάρχει ακόμα περιθώριο."
+ ],
+ "gs.tisch.reaktion.weit": [
+  "Απέχουμε ακόμα πολύ από αυτό.",
+  "Έτσι δεν θα φτάσουμε πουθενά."
+ ],
+ "gs.tisch.richtung.besser": "Τον συναντήσατε στη μέση.",
+ "gs.tisch.richtung.schlechter": "Αυτό ήταν βήμα πίσω.",
+ "gs.tisch.richtung.gleich": "Σχεδόν τίποτα δεν άλλαξε.",
+ "gs.tisch.hinweis.gehalt": "Λείπει ακόμα κάτι στον μισθό.",
+ "gs.tisch.hinweis.spielzeit": "Δεν έχει υποσχεθεί αρκετό χρόνο συμμετοχής.",
+ "gs.tisch.hinweis.laufzeit": "Διαφωνείτε στη διάρκεια του συμβολαίου.",
+ "gs.tisch.hinweis.moral": "Δεν είναι διατεθειμένος να κάνει παραχωρήσεις αυτή τη στιγμή.",
+ "gs.tisch.hinweis.misstrauen": "Δεν εμπιστεύεται ακόμα τη συνεννόηση.",
+ "gs.tisch.hinweis.beziehung": "Η σχέση σας έχει ακόμα περιθώριο να βελτιωθεί.",
+ "gs.tisch.stillstand": "Έχουμε ξαναβρεθεί σε αυτό το σημείο. Θέλω να δω κινήσεις.",
+ "gs.tisch.chat.vorschlag": "Η πρότασή μου, χωρίς δέσμευση: %1",
+ "gs.tisch.chat.wunsch.uebernehmen": "Εντάξει, το αναλαμβάνω: %1.",
+ "gs.tisch.chat.wunsch.ablehnen": "Δεν θα το συμπεριλάβω: %1.",
+ "gs.tisch.chat.wunsch.gegen": "Τι λες για αυτό: %1;",
+ "gs.tisch.chat.gegen_ja": "Μπορώ να το δεχτώ.",
+ "gs.tisch.chat.gegen_nein": "Θα πρέπει να προσφέρετε περισσότερα από αυτό.",
+ "gs.tisch.einigung.text": "Είναι έτοιμος να υπογράψει. Μπορείτε να κλείσετε τη συμφωνία ή να συνεχίσετε τις διαπραγματεύσεις.",
+ "gs.tisch.einigung.knopf": "Κλείσιμο συμφωνίας",
+ "gs.tisch.ende.ich": "Τερματίσατε τη συζήτηση.",
+ "gs.tisch.ende.geduld": "%1 τερματίζει τη συζήτηση: η υπομονή εξαντλήθηκε.",
+ "gs.tisch.ende.klima": "%1 τερματίζει τη συζήτηση: το κλίμα χάλασε.",
+ "gs.tisch.ende.frist": "%1 τερματίζει τη συζήτηση: η προθεσμία έληξε.",
+ "gs.tisch.ruht": "Οι διαπραγματεύσεις είναι σε αναμονή έως %1.",
+ "gs.tisch.ok.vorschlag": "Η πρότασή σας είναι στο τραπέζι. Δεν σας δεσμεύει σε τίποτα.",
+ "gs.tisch.ok.wunsch.uebernehmen": "Συμπεριλάβατε το αίτημα στο προσχέδιο.",
+ "gs.tisch.ok.wunsch.ablehnen": "Απορρίψατε το αίτημα. Εξακολουθεί να τον απασχολεί.",
+ "gs.tisch.ok.wunsch.gegen": "Κάνατε ένα αντιαίτημα.",
+ "gs.tisch.ok.beendet": "Κλείσατε τη συνομιλία. Θα μείνει σε ηρεμία για λίγο.",
+ "gs.tisch.fehler.keine_einigung": "Δεν έχει συμφωνήσει ακόμη με το τρέχον σχέδιο. Προτείνετε πρώτα μια πρόταση.",
+ "gs.tisch.fehler.bedenkzeit": "Εξακολουθεί να σκέφτεται την πρότασή σας.",
+ "gs.tisch.fehler.erledigt": "Αυτό το αίτημα έχει ήδη διευθετηθεί.",
+ "gs.tisch.fehler.budget": "Ο μισθολογικός προϋπολογισμός δεν επιτρέπει αυτό το σχέδιο."
+}

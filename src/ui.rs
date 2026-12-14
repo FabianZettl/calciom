@@ -45,12 +45,20 @@ fn lum(c: Color) -> f32 {
 /// anything else the font lacks left out. A line break stays (multi-line texts split at it before drawing).
 pub fn zeichen(s: &str) -> std::borrow::Cow<'_, str> {
     let fehlt = |c: char| !(c == '\n' || (' '..='~').contains(&c) || glyphen().contains(&(c as u32)));
+    if s.chars().any(|c| TONOS.iter().any(|t| t.0 == c)) && ohne_tonos(s) != s { return std::borrow::Cow::Owned(zeichen(&ohne_tonos(s)).into_owned()); }
     if !s.chars().any(fehlt) { return std::borrow::Cow::Borrowed(s); }
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {
         match c { '→' => o.push('»'), '←' | '⌫' => o.push('«'), '✓' => o.push('√'), '▲' => o.push('+'), '▼' => o.push('−'), '↔' => o.push_str("‹›"), '►' | '▶' => o.push('›'), '◀' => o.push('‹'), '●' | '▮' => o.push('•'), '✗' => o.push('×'), '♪' | '★' => o.push('*'), _ if fehlt(c) => {}, _ => o.push(c) } // roh
     }
     std::borrow::Cow::Owned(o.trim_end().to_string())
+}
+const TONOS: [(char, char); 7] = [('Ά', 'Α'), ('Έ', 'Ε'), ('Ή', 'Η'), ('Ί', 'Ι'), ('Ό', 'Ο'), ('Ύ', 'Υ'), ('Ώ', 'Ω')]; // roh
+/// Greek words in capitals carry no accent (ΜΕΤΑΓΡΑΦΕΣ); a capital that only starts a word keeps it (Ήχος).
+fn ohne_tonos(s: &str) -> String {
+    let c: Vec<char> = s.chars().collect();
+    let gross = |i: Option<usize>| i.and_then(|i| c.get(i)).is_some_and(|x| x.is_uppercase());
+    (0..c.len()).map(|i| TONOS.iter().find(|t| t.0 == c[i] && (gross(i.checked_sub(1)) || gross(Some(i + 1)))).map_or(c[i], |t| t.1)).collect()
 }
 /// A role value and how it comes about: the style (icon), its name and value, a note (style recommended or not fitting
 /// his position), and per ability its name, his value and its weight (share 0–1).
@@ -611,6 +619,7 @@ impl Ui {
         rrect(r.x, r.y, r.w, r.h, 10.0, if h { Theme::akzent_hell() } else { Theme::akzent() });
         let size = (r.h * 0.48).clamp(14.0, 24.0);
         let t = label.to_uppercase();
+        let size = size * ((r.w - 20.0) / self.measure_title(&t, size).max(1.0)).min(1.0); // a long translation shrinks instead of running over the edge
         let w = self.measure_title(&t, size);
         self.title(&t, r.x + r.w / 2.0 - w / 2.0, r.y + r.h / 2.0 + size * 0.35, size, Theme::auf_akzent());
         if self.hit(r) { self.play(crate::id("klick")); true } else { false }
@@ -1202,6 +1211,7 @@ mod farb_tests {
         assert_eq!(super::zeichen("Feuer 🔥"), "Feuer");
         assert!(matches!(super::zeichen("normal – €"), std::borrow::Cow::Borrowed(_)));
         assert_eq!(super::zeichen("● Saison ◀ ▶"), "• Saison ‹ ›");
+        assert_eq!(super::zeichen("ΈΞΙ ΜΕΤΑΓΡΑΦΈΣ → Ήχος Ό,τι"), "ΕΞΙ ΜΕΤΑΓΡΑΦΕΣ » Ήχος Ό,τι"); // roh
     }
     /// Fabian 04.12.: boxes in the tactics menu. Every character of every text of every language is one the font has, one
     /// `zeichen` replaces, a line break, or an emoji (left out on purpose): a new one fails here before it is a box.

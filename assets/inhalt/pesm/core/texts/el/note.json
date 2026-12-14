@@ -1,0 +1,15 @@
+{
+ "note.komma": ".",
+ "note.quelle.geschaetzt": "εκτιμώμενη",
+ "note.quelle.keine": "χωρίς βαθμολογία",
+ "note.quelle.spiel": "Βαθμολογία από το παιχνίδι",
+ "note.satz": "%1: %2",
+ "note.satz_ohne": "Δεν έχει αγωνιστεί ακόμα, οπότε δεν υπάρχει βαθμολογία.",
+ "note.treiber.ausgeglichen": "ισορροπημένο",
+ "note.treiber.spiel.minus": "αδύναμες εμφανίσεις",
+ "note.treiber.spiel.plus": "δυνατές εμφανίσεις",
+ "note.treiber.training.minus": "αδύναμος στην προπόνηση (εκτίμηση)",
+ "note.treiber.training.plus": "δυνατός στην προπόνηση (εκτίμηση)",
+ "note.treiber.verhalten.minus": "η συμπεριφορά αποτελεί ανησυχία",
+ "note.treiber.verhalten.plus": "exemplary conduct"
+}

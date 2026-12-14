@@ -1,0 +1,314 @@
+{
+ "pool.spieler_elfmeter_wunsch.e.e1": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Θέλω να είμαι εγώ ο εκτελεστής στα πέναλτι. Δώσ' μου τη μπάλα."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e2": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Στο επόμενο πέναλτι θέλω να το πάρω εγώ. Θα το βάλω."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e3": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Ειλικρινά, δεν καταλαβαίνω γιατί τα παίρνει άλλος όταν εγώ είμαι σε τέτοια φόρμα."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e4": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Με κουράζει να βλέπω. Τα πέναλτι είναι το δικό μου, το ξέρεις."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e5": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Δεν θέλω να σπρώχνω, αλλά θα ήθελα να αναλάβω εγώ τα πέναλτι."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e6": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Οι επιθετικοί στις μεγάλες ομάδες εκτελούν τα δικά τους πέναλτι. Γιατί όχι εγώ;"
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a1": [
+  "Συμφωνώ. Από τον επόμενο αγώνα, είναι δικά σου."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a2": [
+  "Η σειρά ακολουθεί τις ασκήσεις για πέναλτι στην προπόνηση. Δείξε το εκεί."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a3": [
+  "Είσαι δεύτερος στη σειρά. Αν ο πρώτος δεν είναι στο γήπεδο, η μπάλα είναι δική σου."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a4": [
+  "Όχι. Εγώ αποφασίζω ποιος σουτάρει, όχι τα στατιστικά."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a5": [
+  "Βλέπω πόσο καλά είσαι αυτή τη στιγμή. Ας το αποφασίσουμε μαζί, ήρεμα."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a6": [
+  "Μίλα με τον βοηθό προπονητή, αυτός σχεδιάζει τις στημένες φάσεις."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a7": [
+  "Κι αν αστοχήσεις, στο τελευταίο λεπτό, στο ντέρμπι. Αντέχεις αυτό;"
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a8": [
+  "Η σειρά μένει. Επικεντρώσου στα γκολ από την κίνηση."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r1": [
+  "{b.gut} Ευχαριστώ, Κόουτς. Δεν θα σε απογοητεύσω."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r2": [
+  "{b.gut} Αυτό ήθελα να ακούσω. Το επόμενο πέναλτι μπαίνει."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r3": [
+  "{b.gut} Δίκαιο. Θα αναλάβω όποιο ρόλο βοηθάει την ομάδα."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r4": [
+  "{b.neutral} Εντάξει. Θα το δείξω στην προπόνηση."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r5": [
+  "{b.neutral} Καλά. Περίμενα κάτι παραπάνω."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r6": [
+  "{b.neutral} Χωρίς δράμα. Θα ξαναμιλήσουμε σε λίγες εβδομάδες."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r7": [
+  "{b.schlecht} Καλά, τότε όχι."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r8": [
+  "{b.schlecht} Αστείο είναι. Σκοράρω σε ό,τι παίζω εδώ και δεν με αφήνεις να σουτάρω;"
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r9": [
+  "{b.schlecht} Κάπου αλλού θα μου έδιναν τη μπάλα."
+ ],
+ "pool.spieler_elfmeter_wunsch.x.x1": [
+  "Γνέφει και κατευθύνεται στην προπόνηση. {entscheidung}"
+ ],
+ "pool.spieler_elfmeter_wunsch.x.x2": [
+  "Φεύγει χωρίς πολλά λόγια. {entscheidung} Όλοι θα κοιτάνε στο επόμενο πέναλτι."
+ ],
+ "pool.spieler_elfmeter_wunsch.x.x3": [
+  "Κλείνει την πόρτα με δύναμη. {entscheidung} Το ζήτημα των πέναλτι γίνεται θέμα στα αποδυτήρια."
+ ],
+ "pool.spieler_belastung_pause.e.e1": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Χρειάζομαι ένα ματς ξεκούραση. Αλλιώς κάτι θα γίνει."
+ ],
+ "pool.spieler_belastung_pause.e.e2": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Δεν προσπαθώ να ξεφύγω από τίποτα, αλλά είμαι ψόφιος."
+ ],
+ "pool.spieler_belastung_pause.e.e3": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Το νιώθω στα σπριντ, δεν αντέχω πια το ρυθμό."
+ ],
+ "pool.spieler_belastung_pause.e.e4": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Αν με παίζεις κάθε εβδομάδα, θα τραυματιστώ μέχρι την άνοιξη."
+ ],
+ "pool.spieler_belastung_pause.e.e5": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Μπορώ να είμαι στον πάγκο αυτό το Σαββατοκύριακο; Μόνο αυτή τη φορά."
+ ],
+ "pool.spieler_belastung_pause.e.e6": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Ο γιατρός δεν λέει τίποτα, αλλά το σώμα μου λέει πολλά."
+ ],
+ "pool.spieler_belastung_pause.a.a1": [
+  "Έχεις ξεκούραση στον επόμενο αγώνα. Ανάρρωσε."
+ ],
+ "pool.spieler_belastung_pause.a.a2": [
+  "Θα μειώσουμε το φορτίο στην προπόνηση, αλλά πρέπει να παίξεις."
+ ],
+ "pool.spieler_belastung_pause.a.a3": [
+  "Ξεκινάς από τον πάγκο και μπαίνεις μετά από μία ώρα."
+ ],
+ "pool.spieler_belastung_pause.a.a4": [
+  "Όλοι είναι κουρασμένοι. Χρειαζόμαστε εσένα στο γήπεδο."
+ ],
+ "pool.spieler_belastung_pause.a.a5": [
+  "Ευχαριστώ που μου το είπες ειλικρινά. Προτιμώ να το ακούσω παρά να σε δω τραυματία."
+ ],
+ "pool.spieler_belastung_pause.a.a6": [
+  "Πέρνα από τους φυσιοθεραπευτές, μετά θα αποφασίσουμε."
+ ],
+ "pool.spieler_belastung_pause.a.a7": [
+  "Ποιος να σε αντικαταστήσει; Δώσε μου ένα όνομα."
+ ],
+ "pool.spieler_belastung_pause.a.a8": [
+  "Συνεχίζεις μέχρι το διεθνές διάλειμμα."
+ ],
+ "pool.spieler_belastung_pause.r.r1": [
+  "{b.gut} Ευχαριστώ. Μετά από αυτό θα επιστρέψω με πλήρεις δυνάμεις."
+ ],
+ "pool.spieler_belastung_pause.r.r2": [
+  "{b.gut} Το εκτιμώ, Κόουτς."
+ ],
+ "pool.spieler_belastung_pause.r.r3": [
+  "{b.gut} Καλό είναι να ξέρω ότι εδώ κάποιος ακούει."
+ ],
+ "pool.spieler_belastung_pause.r.r4": [
+  "{b.neutral} Εντάξει, θα προσπαθήσω."
+ ],
+ "pool.spieler_belastung_pause.r.r5": [
+  "{b.neutral} Τότε θα σφίξω τα δόντια."
+ ],
+ "pool.spieler_belastung_pause.r.r6": [
+  "{b.neutral} Θα πάει καλά."
+ ],
+ "pool.spieler_belastung_pause.r.r7": [
+  "{b.schlecht} Αν τραυματιστώ, θα ξέρετε γιατί."
+ ],
+ "pool.spieler_belastung_pause.r.r8": [
+  "{b.schlecht} Δεν είμαι μηχανή!"
+ ],
+ "pool.spieler_belastung_pause.r.r9": [
+  "{b.schlecht} Τότε δεν θα πω τίποτα άλλο."
+ ],
+ "pool.spieler_belastung_pause.x.x1": [
+  "Φαίνεται ανακουφισμένος. {entscheidung}"
+ ],
+ "pool.spieler_belastung_pause.x.x2": [
+  "Ανασηκώνει τους ώμους. {entscheidung} Οι επόμενες εβδομάδες θα δείξουν αν θα αντέξει."
+ ],
+ "pool.spieler_belastung_pause.x.x3": [
+  "Φεύγει χωρίς να πει λέξη. {entscheidung} Άλλοι στα αποδυτήρια αναρωτιούνται αν τους σπρώχνουν κι εκείνους στα όρια."
+ ],
+ "pool.spieler_kapitaensbinde.e.e1": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Θέλω να γίνω αρχηγός. Νομίζω ότι η ομάδα το βλέπει το ίδιο."
+ ],
+ "pool.spieler_kapitaensbinde.e.e2": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Το περιβραχιόνιο θα ήταν τιμή για μένα. Σκεφτείτε το."
+ ],
+ "pool.spieler_kapitaensbinde.e.e3": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Ήδη μιλάω στα αποδυτήρια όταν τα πράγματα πάνε στραβά. Θα μπορούσα κι εγώ να φορέσω το περιβραχιόνιο."
+ ],
+ "pool.spieler_kapitaensbinde.e.e4": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Με όλο τον σεβασμό, το περιβραχιόνιο είναι αυτή τη στιγμή στο λάθος μπράτσο."
+ ],
+ "pool.spieler_kapitaensbinde.e.e5": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Δεν θέλω να πάρω τίποτα από κανέναν, αλλά θα ανελάμβανα την ευθύνη."
+ ],
+ "pool.spieler_kapitaensbinde.e.e6": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Άλλοι παίκτες έρχονται πάντως σε μένα με τα προβλήματά τους. Κάντε το επίσημο."
+ ],
+ "pool.spieler_kapitaensbinde.a.a1": [
+  "Έχεις δίκιο. Από τώρα φοράς εσύ το περιβραχιόνιο."
+ ],
+ "pool.spieler_kapitaensbinde.a.a2": [
+  "Ο αρχηγός δεν ζητιέται, μεγαλώνει μέσα στον ρόλο. Είσαι στον δρόμο."
+ ],
+ "pool.spieler_kapitaensbinde.a.a3": [
+  "Θα είσαι αντιαρχηγός και θα προεδρεύεις στο συμβούλιο των παικτών."
+ ],
+ "pool.spieler_kapitaensbinde.a.a4": [
+  "Εγώ αποφασίζω ποιος είναι αρχηγός. Το ζήτημα δεν τίθεται."
+ ],
+ "pool.spieler_kapitaensbinde.a.a5": [
+  "Χαίρομαι που σκέφτεσαι έτσι. Συνέχισε να το δείχνεις, το βλέπω."
+ ],
+ "pool.spieler_kapitaensbinde.a.a6": [
+  "Η ομάδα πρέπει να εκλέξει τον αρχηγό. Κατέβα υποψήφιος."
+ ],
+ "pool.spieler_kapitaensbinde.a.a7": [
+  "Και τι λες στον αρχηγό όταν του αφαιρείς το περιβραχιόνιο;"
+ ],
+ "pool.spieler_kapitaensbinde.a.a8": [
+  "Το περιβραχιόνιο μένει εκεί που είναι. Μπορείς να ηγηθείς και χωρίς αυτό."
+ ],
+ "pool.spieler_kapitaensbinde.r.r1": [
+  "{b.gut} Δεν θα σας απογοητεύσω."
+ ],
+ "pool.spieler_kapitaensbinde.r.r2": [
+  "{b.gut} Αυτό είναι μεγάλο βήμα για μένα."
+ ],
+ "pool.spieler_kapitaensbinde.r.r3": [
+  "{b.gut} Θα πάρω τη δουλειά στα σοβαρά, το υπόσχομαι."
+ ],
+ "pool.spieler_kapitaensbinde.r.r4": [
+  "{b.neutral} Κατάλαβα. Θα συνεχίσω να δουλεύω."
+ ],
+ "pool.spieler_kapitaensbinde.r.r5": [
+  "{b.neutral} Ελπίζω να το εννοείτε."
+ ],
+ "pool.spieler_kapitaensbinde.r.r6": [
+  "{b.neutral} Εντάξει. Για μένα είναι θέμα της ομάδας, όχι ενός κομματιού υφάσματος."
+ ],
+ "pool.spieler_kapitaensbinde.r.r7": [
+  "{b.schlecht} Τότε ξέρω πού βρίσκομαι."
+ ],
+ "pool.spieler_kapitaensbinde.r.r8": [
+  "{b.schlecht} Τυπικό. Εδώ όσοι μιλούν δυνατά δεν ακούγονται ποτέ."
+ ],
+ "pool.spieler_kapitaensbinde.r.r9": [
+  "{b.schlecht} Ίσως κάπου αλλού να με εκτιμούν περισσότερο."
+ ],
+ "pool.spieler_kapitaensbinde.x.x1": [
+  "Φεύγει με το κεφάλι ψηλά. {entscheidung}"
+ ],
+ "pool.spieler_kapitaensbinde.x.x2": [
+  "Κάνει ένα σύντομο νεύμα. {entscheidung} Η ιεραρχία στα αποδυτήρια μένει θέμα συζήτησης."
+ ],
+ "pool.spieler_kapitaensbinde.x.x3": [
+  "Γίνεται φασαρία. {entscheidung} Ο αρχηγός το μαθαίνει την ίδια μέρα."
+ ],
+ "pool.spieler_sponsortermin.e.e1": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Αύριο δεν πάω στην εκδήλωση του χορηγού. Δεν έχω διάθεση για φωτογραφίες."
+ ],
+ "pool.spieler_sponsortermin.e.e2": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Μπορεί να πάει κάποιος άλλος στον χορηγό; Χρειάζομαι τη μέρα για τον εαυτό μου."
+ ],
+ "pool.spieler_sponsortermin.e.e3": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Είμαι ποδοσφαιριστής, όχι διαφημιστικό πρόσωπο."
+ ],
+ "pool.spieler_sponsortermin.e.e4": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Τρεις εμφανίσεις μέσα σε μία εβδομάδα είναι πάρα πολλές. Το ακυρώνω."
+ ],
+ "pool.spieler_sponsortermin.e.e5": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Μη με παρεξηγήσεις, αλλά αύριο δεν θέλω να χαμογελάσω στην κάμερα."
+ ],
+ "pool.spieler_sponsortermin.e.e6": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Ο χορηγός πληρώνει τον σύλλογο, όχι εμένα. Γιατί να πάω;"
+ ],
+ "pool.spieler_sponsortermin.a.a1": [
+  "Εντάξει, θα στείλω κάποιον άλλον. Πάρε τη μέρα ρεπό."
+ ],
+ "pool.spieler_sponsortermin.a.a2": [
+  "Οι χορηγοί βοηθούν και στον μισθό σου. Μία ώρα και είσαι ελεύθερος."
+ ],
+ "pool.spieler_sponsortermin.a.a3": [
+  "Θα το κόψουμε σε μισή ώρα, χωρίς συνέντευξη."
+ ],
+ "pool.spieler_sponsortermin.a.a4": [
+  "Υπάρχει στο συμβόλαιό σου. Πηγαίνεις."
+ ],
+ "pool.spieler_sponsortermin.a.a5": [
+  "Τι συμβαίνει; Ας μιλήσουμε πρώτα γι' αυτό και μετά για την εκδήλωση."
+ ],
+ "pool.spieler_sponsortermin.a.a6": [
+  "Τακτοποίησε το θέμα με το τμήμα μάρκετινγκ."
+ ],
+ "pool.spieler_sponsortermin.a.a7": [
+  "Και αν η αυριανή εφημερίδα γράψει ότι θεωρείς πως είσαι πάνω απ' αυτά;"
+ ],
+ "pool.spieler_sponsortermin.a.a8": [
+  "Πηγαίνεις. Μετά θα μιλήσουμε για την εβδομάδα."
+ ],
+ "pool.spieler_sponsortermin.r.r1": [
+  "{b.gut} Ευχαριστώ, αυτό με βοηθάει τώρα."
+ ],
+ "pool.spieler_sponsortermin.r.r2": [
+  "{b.gut} Εντάξει, τότε θα είμαι σύντομος."
+ ],
+ "pool.spieler_sponsortermin.r.r3": [
+  "{b.gut} Καλά που ρωτάς τι συμβαίνει."
+ ],
+ "pool.spieler_sponsortermin.r.r4": [
+  "{b.neutral} Εντάξει. Αλλά δεν θα χαμογελάω."
+ ],
+ "pool.spieler_sponsortermin.r.r5": [
+  "{b.neutral} Τότε θα το κάνω."
+ ],
+ "pool.spieler_sponsortermin.r.r6": [
+  "{b.neutral} Μία ώρα, και τελείωσε."
+ ],
+ "pool.spieler_sponsortermin.r.r7": [
+  "{b.schlecht} Όπως θέλεις."
+ ],
+ "pool.spieler_sponsortermin.r.r8": [
+  "{b.schlecht} Τότε θα πάω να πω τη γνώμη μου."
+ ],
+ "pool.spieler_sponsortermin.r.r9": [
+  "{b.schlecht} Θα δούμε πόσο ακόμα θα το αντέχω."
+ ],
+ "pool.spieler_sponsortermin.x.x1": [
+  "Το θέμα έκλεισε. {entscheidung}"
+ ],
+ "pool.spieler_sponsortermin.x.x2": [
+  "Φεύγει, με χαλασμένη διάθεση. {entscheidung} Ο χορηγός θα το προσέξει."
+ ],
+ "pool.spieler_sponsortermin.x.x3": [
+  "Την επόμενη μέρα δεν εμφανίζεται. {entscheidung} Το μάρκετινγκ είναι έξαλλο."
+ ]
+}

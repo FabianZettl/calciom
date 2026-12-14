@@ -9,14 +9,17 @@
 #include <vector>
 
 // The file: this header, then w*h RGBA pixels with premultiplied alpha, top row first. Same layout in src/tv.rs.
+// CTV2 adds frames (stacked top to bottom, h each) and the milliseconds of each frame; the last frame then holds.
 struct Head { char magic[4]; uint32_t seq, w, h, ms, place; };
 static_assert(sizeof(Head) == 24);
+struct Anim { uint32_t frames, frame_ms; };
 
 static HMODULE g_mod;
 static wchar_t g_path[MAX_PATH];
 static FILETIME g_seen;
 static ULONGLONG g_poll, g_start;
 static Head g_head;
+static Anim g_anim;
 static bool g_first = true, g_on = false, g_broken = false, g_told = false;
 static ID3D11Device *g_dev;
 static ID3D11DeviceContext *g_def;
@@ -34,9 +37,9 @@ static void drop_all() { drop(g_tex); drop(g_cb); drop(g_samp); drop(g_depth); d
 static void say(const char *s) { reshade::log::message(reshade::log::level::info, s); }
 
 static const char HLSL[] =
-"cbuffer C : register(b0) { float4 r; float a; };\n"
+"cbuffer C : register(b0) { float4 r; float a; float f; float n; };\n"
 "struct V { float4 p : SV_Position; float2 t : TEXCOORD0; };\n"
-"V vs(uint i : SV_VertexID) { V o; o.t = float2(i & 1, i >> 1); o.p = float4(r.x + o.t.x * r.z, r.y - o.t.y * r.w, 0, 1); return o; }\n"
+"V vs(uint i : SV_VertexID) { V o; o.t = float2(i & 1, i >> 1); o.p = float4(r.x + o.t.x * r.z, r.y - o.t.y * r.w, 0, 1); o.t.y = (f + o.t.y) / n; return o; }\n"
 "Texture2D x : register(t0); SamplerState s : register(s0);\n"
 "float4 ps(V v) : SV_Target { return x.Sample(s, v.t) * a; }\n";
 
@@ -75,22 +78,25 @@ static void poll()
 	if (!there || CompareFileTime(&a.ftLastWriteTime, &g_seen) == 0) return;
 	HANDLE f = CreateFileW(g_path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
 	if (f == INVALID_HANDLE_VALUE) return;
-	Head h = {}; DWORD n = 0;
-	bool ok = ReadFile(f, &h, sizeof h, &n, nullptr) && n == sizeof h && memcmp(h.magic, "CTV1", 4) == 0
-		&& h.w >= 1 && h.w <= 2048 && h.h >= 1 && h.h <= 2048 && h.ms <= 60000 && h.place <= 2;
+	Head h = {}; Anim an = { 1, 0 }; DWORD n = 0;
+	bool ok = ReadFile(f, &h, sizeof h, &n, nullptr) && n == sizeof h;
+	bool v2 = ok && memcmp(h.magic, "CTV2", 4) == 0;
+	if (v2) ok = ReadFile(f, &an, sizeof an, &n, nullptr) && n == sizeof an;
+	ok = ok && (v2 || memcmp(h.magic, "CTV1", 4) == 0) && h.w >= 1 && h.w <= 2048 && h.h >= 1 && h.h <= 2048 && h.ms <= 60000 && h.place <= 2
+		&& an.frames >= 1 && an.frames <= 64 && h.h * an.frames <= 8192 && an.frame_ms <= 10000;
 	std::vector<uint8_t> px;
-	if (ok) { px.resize(size_t(h.w) * h.h * 4); ok = ReadFile(f, px.data(), DWORD(px.size()), &n, nullptr) && n == px.size(); }
+	if (ok) { px.resize(size_t(h.w) * h.h * an.frames * 4); ok = ReadFile(f, px.data(), DWORD(px.size()), &n, nullptr) && n == px.size(); }
 	CloseHandle(f);
 	g_seen = a.ftLastWriteTime;
 	if (!ok) return;
-	D3D11_TEXTURE2D_DESC d = { h.w, h.h, 1, 1, DXGI_FORMAT_R8G8B8A8_UNORM, { 1, 0 }, D3D11_USAGE_IMMUTABLE, D3D11_BIND_SHADER_RESOURCE };
+	D3D11_TEXTURE2D_DESC d = { h.w, h.h * an.frames, 1, 1, DXGI_FORMAT_R8G8B8A8_UNORM, { 1, 0 }, D3D11_USAGE_IMMUTABLE, D3D11_BIND_SHADER_RESOURCE };
 	D3D11_SUBRESOURCE_DATA s = { px.data(), h.w * 4 };
 	ID3D11Texture2D *t = nullptr;
 	drop(g_tex); g_on = false;
 	if (FAILED(g_dev->CreateTexture2D(&d, &s, &t))) return;
 	g_on = SUCCEEDED(g_dev->CreateShaderResourceView(t, nullptr, &g_tex));
 	t->Release();
-	g_head = h; g_start = now;
+	g_head = h; g_anim = an; g_start = now;
 	if (!g_told) { g_told = true; say("CalcioM TV: first picture shown"); }
 }
 
@@ -113,7 +119,9 @@ static void draw(IDXGISwapChain *sc)
 		float x = g_head.place == 0 ? (W - w) / 2 : g_head.place == 1 ? m : W - w - m;
 		float y = g_head.place == 1 ? (H - h) / 2 : H - h - m * 2;
 		if (g_head.place == 0) y += (1 - in) * m * 2; else x += (g_head.place == 1 ? -1 : 1) * (1 - in) * m * 2;
-		float c[8] = { x / W * 2 - 1, 1 - y / H * 2, w / W * 2, h / H * 2, in };
+				uint32_t fr = g_anim.frame_ms ? uint32_t(age / g_anim.frame_ms) : 0;
+		if (fr >= g_anim.frames) fr = g_anim.frames - 1;
+		float c[8] = { x / W * 2 - 1, 1 - y / H * 2, w / W * 2, h / H * 2, in, float(fr), float(g_anim.frames) };
 		D3D11_VIEWPORT vp = { 0, 0, W, H, 0, 1 };
 		g_def->ClearState();
 		g_def->UpdateSubresource(g_cb, 0, nullptr, c, 0, 0);

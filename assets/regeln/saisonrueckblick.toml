@@ -1,0 +1,28 @@
+# Season review and team of the season (saisonrueckblick.rs).
+[elf]
+# least games with a grade, as a share of the competition's games (league: the most games of any club; cup: the winner's games)
+anteil_liga = 0.5
+anteil_pokal = 0.6
+# a cup whose winner played fewer games gets no team (super cups, small tournaments)
+pokal_min_spiele = 4
+# at most this many players of one club
+verein_max = 5
+# seasons kept
+saisons = 5
+
+[wirkung]
+# own players in the team: morale each time, market value (factor) once per player and season, the club's reputation once per team
+moral = 3.0
+marktwert = 1.02
+ruf = 0.2
+
+[rueckblick]
+# seasons kept
+saisons = 10
+# rows per list
+zeilen = 5
+# first divisions shown in the chapter on the football world
+ligen = 6
+# board confidence and fan mood: from here high, below this low
+hoch_ab = 65.0
+tief_unter = 40.0

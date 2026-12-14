@@ -1,0 +1,414 @@
+{
+ "pool.vertrag_laeuft_aus.e.e1": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Πρέπει να μιλήσουμε για το μέλλον.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Θα ήθελα να ξεκαθαρίσουμε από νωρίς πώς θα προχωρήσουν τα πράγματα από εδώ και πέρα."
+ ],
+ "pool.vertrag_laeuft_aus.e.e2": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ενδιαφέρεται ο σύλλογος για ανανέωση;",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ποια σχέδια έχει ο σύλλογος για εκείνον;"
+ ],
+ "pool.vertrag_laeuft_aus.e.e3": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Το κλίμα δεν είναι στα καλύτερά του αυτή τη στιγμή, και δεν θέλω να μείνει αυτό στον αέρα.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ο πελάτης μου δεν αισθάνεται ότι εκτιμάται, και πρέπει να το αντιμετωπίσουμε."
+ ],
+ "pool.vertrag_laeuft_aus.e.e4": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Δεν θα τον κρατήσω να περιμένει για πάντα, η πρόταση πρέπει να έρθει τώρα!",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ή έρχεται πρόταση τώρα, ή αρχίζω να ψάχνω τριγύρω."
+ ],
+ "pool.vertrag_laeuft_aus.e.e5": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Είναι άνετα εδώ και θα χαρεί να μείνει αν οι όροι είναι σωστοί.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Δεν βιάζομαι, αλλά πρέπει να κλείσουμε ραντεβού."
+ ],
+ "pool.vertrag_laeuft_aus.e.e6": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Άλλοι σύλλογοι έχουν ρωτήσει, και πρέπει να το εξετάσω.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Θέλει να κάνει το επόμενο βήμα, αθλητικά και οικονομικά. Τι προσφέρετε;"
+ ],
+ "pool.vertrag_laeuft_aus.e.e7": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Του έχετε υποσχεθεί κάτι, και μέχρι σήμερα δεν έχει γίνει τίποτα. Αυτό βαραίνει τη διαπραγμάτευση.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Η υπόσχεσή σας εκκρεμεί ακόμα, και πλέον μετράω και το συμβόλαιο με βάση αυτήν."
+ ],
+ "pool.vertrag_laeuft_aus.e.e8": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ανησυχεί για το μέλλον του, αλλά δεν το λέει φωναχτά.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Είναι ανήσυχος, γιατί κανείς δεν έχει μιλήσει μαζί του για το συμβόλαιο."
+ ],
+ "pool.vertrag_laeuft_aus.e.e9": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Η διάθεσή του να φύγει έχει ανέβει αισθητά τελευταία, να το ξέρετε.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Τον κυνηγούν έντονα, και δεν είναι εύκολο για εκείνον να πει όχι."
+ ],
+ "pool.vertrag_laeuft_aus.a.a1": [
+  "Θέλουμε ανανέωση. Θα σας στείλω πρόταση μέσα σε {frist} ημέρες.",
+  "Θέλω να τον κρατήσω και θα σας απαντήσω μέσα σε {frist} ημέρες με συγκεκριμένη πρόταση συμβολαίου."
+ ],
+ "pool.vertrag_laeuft_aus.a.a2": [
+  "Υπολογίζουμε σταθερά πάνω του. Πρώτα κλείνουμε τους στόχους της σεζόν, μετά συζητάμε τις λεπτομέρειες.",
+  "Γνωρίζουμε την απόδοσή του και ο σύλλογος τον εκτιμά. Το χρονοδιάγραμμα εξαρτάται από το μπάτζετ."
+ ],
+ "pool.vertrag_laeuft_aus.a.a3": [
+  "Σας παρακαλώ υπομονή, κάτι θα βρεθεί.",
+  "Ας το συζητήσουμε μετά τη σεζόν, μέχρι τότε όλα μένουν ανοιχτά."
+ ],
+ "pool.vertrag_laeuft_aus.a.a4": [
+  "Δεν θα υπάρξει πρόταση. Αν φύγει ο πελάτης σας, φεύγει.",
+  "Δεν διαπραγματεύομαι υπό απειλή. Για μένα το θέμα είναι κλειστό."
+ ],
+ "pool.vertrag_laeuft_aus.a.a5": [
+  "Σας προσφέρω μπόνους υπογραφής, ώστε να δει πόσο σημαντικός είναι για εμάς. Τον μισθό θα τον συζητήσουμε σύντομα.",
+  "Θα κάνουμε ένα βήμα προς το μέρος του με μπόνους, και θα παραμείνει σταθερό κομμάτι του ρόστερ."
+ ],
+ "pool.vertrag_laeuft_aus.a.a6": [
+  "Τι ακριβώς έχει στο μυαλό του ο πελάτης σας;",
+  "Πείτε μου πρώτα τι τον ενδιαφέρει: μισθό, διάρκεια ή ρόλο;"
+ ],
+ "pool.vertrag_laeuft_aus.a.a7": [
+  "Διαπραγματεύομαι μόνο με τους δικούς μας όρους. Όποιος ασκεί πίεση, δεν παίρνει τίποτα από εμένα.",
+  "Η γραμμή μου είναι καθορισμένη, και δεν αλλάζει ούτε λόγω ενδιαφερόμενων συλλόγων."
+ ],
+ "pool.vertrag_laeuft_aus.a.a8": [
+  "Ξέρω ότι αυτό τον επιβαρύνει. Είναι σημαντικός για εμάς, και πρέπει να το νιώθει.",
+  "Πείτε του παρακαλώ ότι κατανοώ την κατάστασή του και δεν θα τον αφήσω στον αέρα."
+ ],
+ "pool.vertrag_laeuft_aus.a.a9": [
+  "Τα θέματα συμβολαίων τα χειρίζεται ο αθλητικός διευθυντής. Παρακαλώ συντονιστείτε μαζί του.",
+  "Υπεύθυνη για αυτό είναι η γραμματεία του συλλόγου, και θα σας ονομάσω έναν υπεύθυνο επικοινωνίας."
+ ],
+ "pool.vertrag_laeuft_aus.a.a10": [
+  "Θα τα καταφέρουμε: σε {frist} μέρες καθόμαστε να μιλήσουμε, και τον καφέ τον φέρνω εγώ.",
+  "Μια χειραψία, και σε {frist} μέρες μιλάμε για τα νούμερα, χαλαρά και οι δύο, ελπίζω."
+ ],
+ "pool.vertrag_laeuft_aus.a.a11": [
+  "Μια πρόωρη ανανέωση δεν είναι στο τραπέζι προς το παρόν. Θα το ξαναδούμε τον χειμώνα.",
+  "Σε αυτό το σημείο αρνούμαι, δεν ταιριάζει στο σχέδιό μου."
+ ],
+ "pool.vertrag_laeuft_aus.r.r1": [
+  "{b.vertrag_laeuft_aus_gut} Θα επανέλθω με πρόταση.",
+  "{b.vertrag_laeuft_aus_gut} Τότε ας το προχωρήσουμε."
+ ],
+ "pool.vertrag_laeuft_aus.r.r2": [
+  "Αυτό με καθησυχάζει. Θα το μεταφέρω ακριβώς έτσι.",
+  "Καλό, αυτό ήθελα να ακούσω."
+ ],
+ "pool.vertrag_laeuft_aus.r.r3": [
+  "Τότε ας μπούμε στο ψητό, και σύντομα.",
+  "Περιμένω σύντομα το προσχέδιο, και μετά συμφωνούμε γρήγορα."
+ ],
+ "pool.vertrag_laeuft_aus.r.r4": [
+  "{b.vertrag_laeuft_aus_gut} Τον παίρνω τηλέφωνο αμέσως.",
+  "{b.vertrag_laeuft_aus_gut} Θα χαρεί πολύ."
+ ],
+ "pool.vertrag_laeuft_aus.r.r5": [
+  "{b.vertrag_laeuft_aus_neutral} Προς το παρόν δεν μπορώ να πω περισσότερα.",
+  "{b.vertrag_laeuft_aus_neutral} Θα μένουμε σε επαφή."
+ ],
+ "pool.vertrag_laeuft_aus.r.r6": [
+  "{b.vertrag_laeuft_aus_neutral} Περιμένω σύντομα μια πιο ξεκάθαρη θέση.",
+  "{b.vertrag_laeuft_aus_neutral} Αυτό δεν είναι ούτε ναι ούτε όχι."
+ ],
+ "pool.vertrag_laeuft_aus.r.r7": [
+  "Δεν ξέρω ακόμα τι να πιστέψω, θέλω να το σκεφτώ μέχρι αύριο.",
+  "Θα δούμε, πρώτα θα το χωνέψω."
+ ],
+ "pool.vertrag_laeuft_aus.r.r8": [
+  "{b.vertrag_laeuft_aus_schlecht} Δεν περίμενα κάτι τέτοιο.",
+  "{b.vertrag_laeuft_aus_schlecht} Έτσι δεν θα συμφωνήσουμε ποτέ."
+ ],
+ "pool.vertrag_laeuft_aus.r.r9": [
+  "{b.vertrag_laeuft_aus_schlecht} Θα το θέσω στην επόμενη συνάντηση.",
+  "{b.vertrag_laeuft_aus_schlecht} Θα πρέπει να συμβουλέψω τον πελάτη μου να μην υπογράψει."
+ ],
+ "pool.vertrag_laeuft_aus.r.r10": [
+  "Κρίμα, ήλπιζα σε περισσότερα.",
+  "Λυπάμαι που χωρίζουμε έτσι."
+ ],
+ "pool.vertrag_laeuft_aus.x.x1": [
+  "Η συζήτηση τελειώνει με συμφωνία. {entscheidung} Ο μάνατζερ φεύγει ικανοποιημένος.",
+  "{entscheidung} Χωρίζουν με καλή διάθεση, και ο μάνατζερ ακούγεται σίγουρος."
+ ],
+ "pool.vertrag_laeuft_aus.x.x2": [
+  "Το ζήτημα του συμβολαίου μένει ανοιχτό. {entscheidung} Ο μάνατζερ θα επικοινωνήσει ξανά.",
+  "{entscheidung} Τίποτα δεν έχει κλείσει, ο χρόνος τρέχει."
+ ],
+ "pool.vertrag_laeuft_aus.x.x3": [
+  "Ο μάνατζερ φεύγει από τη συζήτηση εκνευρισμένος. {entscheidung} Η κατάσταση γύρω από το συμβόλαιο οξύνεται.",
+  "{entscheidung} Υπονοεί ότι θα εξετάσει και άλλους συλλόγους."
+ ],
+ "pool.vertrag_laeuft_aus.x.x4": [
+  "Η δέσμευση παραμένει. {entscheidung} Ο μάνατζερ θυμίζει στον σύλλογο τον λόγο του.",
+  "{entscheidung} Και οι δύο πλευρές ξέρουν πλέον πού βρίσκονται."
+ ],
+ "pool.vertrag_laeuft_aus.x.x5": [
+  "Η συζήτηση διακόπτεται. {entscheidung} Ο μάνατζερ σηκώνεται και φεύγει.",
+  "{entscheidung} Σήμερα δεν υπάρχει τίποτα άλλο να ειπωθεί, και ο μάνατζερ βγαίνει από την αίθουσα."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e1": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Ήθελα να σας το πω εγώ ο ίδιος.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Θέλω να το ακούσετε από μένα, Κόουτς."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e2": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} {b.wechselwunsch_leistungstraeger_grund}",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} {b.wechselwunsch_leistungstraeger_grund} Θα ήθελα να το συζητήσουμε ανοιχτά."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e3": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Το κλίμα ανάμεσά μας δεν βοηθάει καθόλου.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Η ατμόσφαιρα αυτή τη στιγμή δεν βοηθάει, το αντίθετο μάλιστα."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e4": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Θέλω απάντηση τώρα, αλλιώς πάω στη διοίκηση!",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Θέλω να μάθω σήμερα πού στέκομαι!"
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e5": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Καλύτερα να το μάθεις από μένα και όχι από την εφημερίδα.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Ήθελα να μιλήσουμε ανοιχτά πριν διαρρεύσει οτιδήποτε."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e6": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Μου τηλεφώνησε άλλος σύλλογος και θέλω να ξέρω τι λες γι' αυτό.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Υπάρχει ενδιαφέρον για μένα και θέλω να μάθω αν θα με κρατήσεις."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e7": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Μου έχεις υποσχεθεί κάτι και ακόμα το περιμένω.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Ο λόγος σου δόθηκε, αλλά μέχρι τώρα δεν έχει γίνει τίποτα."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e8": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Πάμε χειρότερα από ό,τι σχεδιάζαμε και αμφιβάλλω αν θα πετύχουμε τους στόχους μας.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Τα πράγματα στη βαθμολογία δεν πάνε όπως θέλαμε."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e9": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Μου κόστισε πολύ να το πω αυτό.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Ελπίζω να μη μου το κρατήσεις."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a1": [
+  "Είσαι βασικός άνθρωπος για μένα και θέλω να σε κρατήσω. Σε {frist} μέρες θα σου βάλω μπροστά ένα νέο συμβόλαιο.",
+  "Σχεδιάζω μακροπρόθεσμα μαζί σου και θα επιστρέψω με λύση μετά από {frist} μέρες."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a2": [
+  "Με χαρά θα σου εξηγήσω πώς σχεδιάζω τα επόμενα χρόνια: είσαι σταθερό κομμάτι αυτού.",
+  "Ο σύλλογος επενδύει στο ρόστερ, και εσύ είσαι ένας από τους λόγους."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a3": [
+  "Περίμενε μέχρι το τέλος της σεζόν και τότε θα μιλήσουμε ήρεμα.",
+  "Θα περάσει και πάλι, πίστεψέ με."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a4": [
+  "Έχεις συμβόλαιο και ισχύει. Δεν συζητάμε καμία μετακίνηση.",
+  "Όχι. Δεν θα σε αποδεσμεύσω, και με αυτό κλείνει το θέμα."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a5": [
+  "Θα βελτιώσουμε το συμβόλαιό σου, με μεγαλύτερο μισθό και μπόνους πίστης. Δείξε μου ότι θέλεις να μείνεις.",
+  "Θέλω να κάνω ένα βήμα προς εσένα, ώστε να μείνεις εδώ και οικονομικά."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a6": [
+  "Τι θα έπρεπε να αλλάξει για να μείνεις;",
+  "Έχεις ήδη συγκεκριμένες προτάσεις ή είναι μόνο μια σκέψη μέχρι τώρα;"
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a7": [
+  "Δεν αφήνω να φύγει όποιος χρειάζομαι. Μια πρόταση δεν αλλάζει αυτό.",
+  "Η θέση μου είναι ξεκάθαρη: μένεις, και περιμένω εμφανίσεις."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a8": [
+  "Σε ακούω και το παίρνω στα σοβαρά. Για την ομάδα είσαι πολύ περισσότερο από έναν παίκτη.",
+  "Το καταλαβαίνω, θα ένιωθα το ίδιο. Ας βρούμε μαζί έναν τρόπο."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a9": [
+  "Μίλα με τον αθλητικό διευθυντή, ξέρει τα νούμερα. Μετά θα καθίσουμε μαζί.",
+  "Ο μάνατζέρ σου και η διοίκηση κλείνουν τις λεπτομέρειες, και μετά έλα να μιλήσουμε."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a10": [
+  "Συμφωνημένο: αν έρθει πραγματικά καλή πρόταση, καθόμαστε μετά από {frist} μέρες. Μέχρι τότε δίνεις τα πάντα.",
+  "Σε περίπτωση ανάγκης θα σε αφήσω να φύγεις, αλλά μόνο μετά από {frist} μέρες, και μέχρι τότε παλεύεις για εμάς."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a11": [
+  "Σε καταλαβαίνω, αλλά δεν μπορώ να σε αφήσω να φύγεις. Το ρόστερ σε χρειάζεται.",
+  "Αυτή τη στιγμή δεν μπορώ να αντέξω μια αποχώρηση, όσο κι αν σε καταλαβαίνω."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r1": [
+  "{b.gut} Αυτό πάει προς τη σωστή κατεύθυνση.",
+  "{b.gut} Μπορώ να δουλέψω με αυτό."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r2": [
+  "{b.gut} Θα μείνω, και θα το ανταποδώσω.",
+  "{b.gut} Ευχαριστώ που με πήρες στα σοβαρά."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r3": [
+  "{b.gut} Αν το εννοείς, θα ανταποκριθώ.",
+  "{b.gut} Αν ισχύει αυτό, πάμε μπροστά."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r4": [
+  "{b.neutral} Θέλω να το σκεφτώ με την ησυχία μου.",
+  "{b.neutral} Τουλάχιστον ήσασταν ειλικρινής."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r5": [
+  "{b.neutral} Δεν ξέρω αν αρκεί, πρέπει πρώτα να το ακούσω μέσα μου.",
+  "{b.neutral} Σήμερα δεν μπορώ να πω τίποτα, θα σας ξαναμιλήσω."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r6": [
+  "{b.neutral} Θα σας δώσω λίγο χρόνο, όχι όμως για πάντα.",
+  "{b.neutral} Θα μείνω προς το παρόν, αλλά το ζήτημα παραμένει ανοιχτό."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r7": [
+  "{b.schlecht} Έτσι δεν πάμε πουθενά.",
+  "{b.schlecht} Για μένα με αυτό δεν έχει λυθεί τίποτα."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r8": [
+  "{b.schlecht} Τότε φεύγω, και θα το καταλάβετε όταν θα είναι πια αργά!",
+  "{b.schlecht} Θα δείτε τι θα βγάλετε από αυτό!"
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r9": [
+  "{b.schlecht} Τότε θα τηλεφωνήσω στον άλλο σύλλογο.",
+  "{b.schlecht} Τότε ξέρω πού βρίσκομαι και θα πράξω ανάλογα."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x1": [
+  "Η συζήτηση τελειώνει με συμφιλιωτικό τόνο, και η σκέψη της αποχώρησης υποχωρεί στο βάθος. {entscheidung}",
+  "{entscheidung} Φεύγει ανακουφισμένος και πεπεισμένος ότι η θέση του είναι ακόμα εδώ."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x2": [
+  "Το ζήτημα μένει στον αέρα. {entscheidung} Θα παρακολουθεί τις εξελίξεις.",
+  "{entscheidung} Η αποχώρηση δεν έχει αποκλειστεί."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x3": [
+  "Φεύγει από τη συζήτηση με πέτρινο πρόσωπο. {entscheidung} Η επιθυμία του να φύγει πιθανότατα θα μεγαλώσει.",
+  "{entscheidung} Σύντομα θα γίνει γνωστό στο ρόστερ."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x4": [
+  "Η δέσμευση ισχύει. {entscheidung} Θα το παρακολουθεί.",
+  "{entscheidung} Αυτός έχει σχέδιο, κι εσείς έχετε προθεσμία."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x5": [
+  "Διακόπτει τη συζήτηση και φεύγει. {entscheidung} Σήμερα δεν υπάρχει τίποτα άλλο να ειπωθεί.",
+  "{entscheidung} Δεν κλείνει την πόρτα με θόρυβο, αλλά την αφήνει ανοιχτή."
+ ],
+ "pool.gehalt_unter_schnitt.e.e1": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} {b.gehalt_unter_schnitt_forderung}",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Έτσι το θέλετε;"
+ ],
+ "pool.gehalt_unter_schnitt.e.e2": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Μπορείτε να μου εξηγήσετε πώς προέκυψε αυτό;",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Με ποιο κριτήριο έχει οριστεί τελικά αυτό;"
+ ],
+ "pool.gehalt_unter_schnitt.e.e3": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Μαζί με όλα τα υπόλοιπα, με εκνευρίζει αυτή τη στιγμή.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Έρχεται να προστεθεί σε μια ήδη κακή διάθεση."
+ ],
+ "pool.gehalt_unter_schnitt.e.e4": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} {b.gehalt_unter_schnitt_forderung} Δεν θα περιμένω για πάντα!",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Λύστε το, αλλιώς θα το λύσω εγώ με τον τρόπο μου!"
+ ],
+ "pool.gehalt_unter_schnitt.e.e5": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Χωρίς δράματα, απλώς ήθελα να το θέσω μία φορά.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Δεν θέλω καυγά, απλώς μια ανοιχτή κουβέντα γι' αυτό."
+ ],
+ "pool.gehalt_unter_schnitt.e.e6": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Περιμένω μια πρόταση που να αντιστοιχεί στην αξία μου.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} {b.gehalt_unter_schnitt_forderung} Ο μάνατζέρ μου το βλέπει το ίδιο."
+ ],
+ "pool.gehalt_unter_schnitt.e.e7": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Μου υποσχεθήκατε αναπροσαρμογή, και την περιμένω.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Μου υποσχεθήκατε κάτι για τον μισθό, και δεν έγινε τίποτα."
+ ],
+ "pool.gehalt_unter_schnitt.e.e8": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Τώρα, που τα πράγματα δεν πάνε καλά για μένα, με πικάρει ιδιαίτερα.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Δεν πάω καλά ούτως ή άλλως, και αυτό το συμπληρώνει."
+ ],
+ "pool.gehalt_unter_schnitt.e.e9": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Και το συμβόλαιό μου λήγει σε {monate} μήνες, γι' αυτό το θέτω τώρα στο τραπέζι.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Με μόλις {monate} μήνες να απομένουν στο συμβόλαιό μου, η ώρα είναι τώρα."
+ ],
+ "pool.gehalt_unter_schnitt.a.a1": [
+  "Έχετε δίκιο, θα το διορθώσουμε. Σε {frist} μέρες θα πάρετε ένα νέο συμβόλαιο για να το εξετάσετε.",
+  "Θα φροντίσω να προσαρμοστούν οι αποδοχές σας και θα επανέλθω σε {frist} μέρες."
+ ],
+ "pool.gehalt_unter_schnitt.a.a2": [
+  "Η δομή έχει μεγαλώσει, και άλλα συμβόλαια είναι παλαιότερα. Θα χαρώ να σας εξηγήσω πώς το βλέπουμε.",
+  "Ο σύλλογος πρέπει να τηρεί μια κλίμακα αμοιβών, και αυτό δεν έχει καμία σχέση με την απόδοσή σας."
+ ],
+ "pool.gehalt_unter_schnitt.a.a3": [
+  "Κοιτάξτε, αυτό θα λυθεί κάποια στιγμή, τώρα δεν είναι η κατάλληλη ώρα.",
+  "Μην ανησυχείτε, θα επανέλθουμε στο θέμα."
+ ],
+ "pool.gehalt_unter_schnitt.a.a4": [
+  "Οι αποδοχές σας είναι γραμμένες στο συμβόλαιο, και το συμβόλαιο ισχύει. Η συζήτηση έληξε.",
+  "Όχι, οι αποδοχές σας δεν διαπραγματεύονται τώρα, και σίγουρα όχι υπό πίεση."
+ ],
+ "pool.gehalt_unter_schnitt.a.a5": [
+  "Θα σας δώσω ένα μπόνους ως αποζημίωση μέχρι να ασχοληθούμε σωστά με το συμβόλαιο.",
+  "Θα λάβετε μια έκτακτη πληρωμή ώστε να δείτε ότι σας εκτιμούμε."
+ ],
+ "pool.gehalt_unter_schnitt.a.a6": [
+  "Ποιο θα ήταν ένα δίκαιο ποσό για εσάς;",
+  "Από πού πήρατε τα νούμερα και τι έχετε στον νου σας;"
+ ],
+ "pool.gehalt_unter_schnitt.a.a7": [
+  "Επιμένω: ένα συμβόλαιο είναι συμβόλαιο, και η απόδοση αποφασίζει το επόμενο.",
+  "Δεν αποφασίζω με συγκρίσεις, αλλά με βάση την αξία."
+ ],
+ "pool.gehalt_unter_schnitt.a.a8": [
+  "Καταλαβαίνω ότι σας ενοχλεί. Προσφέρετε πολλά, και πρέπει να νιώθετε ότι εκτιμάται αυτό.",
+  "Είναι ένα δικαιολογημένο συναίσθημα, και το παίρνω στα σοβαρά."
+ ],
+ "pool.gehalt_unter_schnitt.a.a9": [
+  "Τα βρίσκετε με τον αθλητικό διευθυντή, αυτός έχει τη λίστα αμοιβών. Σας στηρίζω.",
+  "Στείλτε παρακαλώ τον μάνατζέρ σας στα γραφεία του συλλόγου, τα νούμερα είναι εκεί."
+ ],
+ "pool.gehalt_unter_schnitt.a.a10": [
+  "Σημειώστε το: σε {frist} μέρες γίνεται γύρος αυξήσεων, και εσείς είστε πρώτος στη λίστα.",
+  "Συμφωνούμε, σε {frist} μέρες θα μιλήσουμε για περισσότερες αποδοχές, και εσείς κρατάτε την επιπλέον αύξηση."
+ ],
+ "pool.gehalt_unter_schnitt.a.a11": [
+  "Τώρα δεν υπάρχει άλμα στις αποδοχές, ίσως με το επόμενο συμβόλαιο.",
+  "Το μπάτζετ δεν το επιτρέπει αυτή τη στιγμή, οπότε πρέπει να αρνηθώ."
+ ],
+ "pool.gehalt_unter_schnitt.r.r1": [
+  "{b.gut} Τότε είμαι ήρεμος.",
+  "{b.gut} Είναι δίκαιο."
+ ],
+ "pool.gehalt_unter_schnitt.r.r2": [
+  "{b.gut} Για μένα δεν ήταν ποτέ μόνο θέμα χρημάτων, αλλά σεβασμού.",
+  "{b.gut} Τότε για μένα το θέμα έχει κλείσει."
+ ],
+ "pool.gehalt_unter_schnitt.r.r3": [
+  "{b.gut} Τότε θα σας δείξω ότι άξιζε.",
+  "{b.gut} Αν φτάσουμε εκεί, συμφωνούμε."
+ ],
+ "pool.gehalt_unter_schnitt.r.r4": [
+  "{b.neutral} Θα περιμένω να δω τι θα έρθει.",
+  "{b.neutral} Θα επανέλθω στο θέμα."
+ ],
+ "pool.gehalt_unter_schnitt.r.r5": [
+  "{b.neutral} Δεν ξέρω ακόμη αν με καθησυχάζει αυτό.",
+  "{b.neutral} Δώστε μου μια στιγμή, δεν είμαι σίγουρος αυτή τη στιγμή."
+ ],
+ "pool.gehalt_unter_schnitt.r.r6": [
+  "{b.neutral} Το θέμα δεν είναι κλεισμένο, αλλά θα περιμένω.",
+  "{b.neutral} Θα παρακολουθήσω πώς εξελίσσεται."
+ ],
+ "pool.gehalt_unter_schnitt.r.r7": [
+  "{b.schlecht} Με αυτό δεν μπορώ να κάνω τίποτα.",
+  "{b.schlecht} Αυτό θα με απασχολεί για πολύ καιρό."
+ ],
+ "pool.gehalt_unter_schnitt.r.r8": [
+  "{b.schlecht} Σίγουρα δεν θα συμφωνήσω αν μείνει έτσι!",
+  "{b.schlecht} Τότε πείτε το και στην ομάδα!"
+ ],
+ "pool.gehalt_unter_schnitt.r.r9": [
+  "{b.schlecht} Τότε ας δείξουν άλλοι τι αξίζω.",
+  "{b.schlecht} Ο μάνατζέρ μου θα χαρεί να το ακούσει."
+ ],
+ "pool.gehalt_unter_schnitt.x.x1": [
+  "Η συνομιλία κλείνει με έναν αντίχειρα. {entscheidung}",
+  "{entscheidung} Προσθέτει ένα γρήγορο ευχαριστώ."
+ ],
+ "pool.gehalt_unter_schnitt.x.x2": [
+  "Το θέμα του μισθού μένει αναπάντητο. {entscheidung} Θα το ξαναθέσει.",
+  "{entscheidung} Δεν υπάρχει αποτέλεσμα, μόνο μια ανάσα."
+ ],
+ "pool.gehalt_unter_schnitt.x.x3": [
+  "Τώρα απαντά μόνο κοφτά και εκνευρισμένα. {entscheidung} Το θέμα δεν ξεμπερδεύει.",
+  "{entscheidung} Η συνομιλία κλείνει χωρίς χαιρετισμό."
+ ],
+ "pool.gehalt_unter_schnitt.x.x4": [
+  "Η δέσμευση είναι γραπτή μέσα στη συνομιλία. {entscheidung} Θα τη δείξει όταν έρθει η ώρα.",
+  "{entscheidung} Το έχει μαύρο σε άσπρο."
+ ],
+ "pool.gehalt_unter_schnitt.x.x5": [
+  "Κόβει τη συνομιλία. {entscheidung} Δεν έρχονται άλλα μηνύματα.",
+  "{entscheidung} Προς το παρόν δεν είναι δυνατή η επικοινωνία μαζί του."
+ ]
+}

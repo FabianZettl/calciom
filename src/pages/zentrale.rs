@@ -132,7 +132,7 @@ fn ansteht(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     if c.press.is_some() { tasks.push((crate::inhalt::t("vorbereitung.pk_offen").into(), Page::Presse, hex(0x38bdf8))); }
     let dec = c.open_decisions();
     if dec > 0 { tasks.push((crate::tf!("ui.pages.entscheidungen_im_posteingang", dec), Page::Posteingang, Theme::achtung())); }
-    let negs = c.negs.iter().filter(|n| n.state == NegState::Counter && n.stage < 2).count();
+    let negs = c.negs.iter().filter(|n| n.am_zug()).count();
     if negs > 0 { tasks.push((crate::tf!("ui.pages.verhandlungen_warten_auf_dein_angebot", negs), Page::Verhandlungen, hex(0xfb923c))); }
     let sad = c.squad().iter().filter(|&&p| c.world.players[p].morale < 40.0).count();
     if sad > 0 { tasks.push((crate::tf!("ui.pages.spieler_sind_unzufrieden", sad), Page::Kabine, hex(0xa78bfa))); }

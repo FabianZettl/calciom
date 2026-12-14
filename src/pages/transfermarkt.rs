@@ -329,7 +329,8 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         match c.comeback_grund(p) {
             None => {
                 let (handgeld, gehalt) = c.comeback_preis(p);
-                let y = ui.paragraph(&crate::tf!("ru.cb.preis", money(handgeld), money(gehalt), format!("{:.0}", c.comeback_chance(p) * 100.0)), dr.x + 14.0, y + 10.0, 14.0, dr.w - 28.0, Theme::text2());
+                let preis = if c.feature(crate::id("chancen")) { crate::tf!("ru.cb.preis", money(handgeld), money(gehalt), format!("{:.0}", c.comeback_chance(p) * 100.0)) } else { crate::tf!("ru.cb.preis_ohne", money(handgeld), money(gehalt)) };
+                let y = ui.paragraph(&preis, dr.x + 14.0, y + 10.0, 14.0, dr.w - 28.0, Theme::text2());
                 if ui.button_gold(Rect::new(dr.x + 10.0, y + 10.0, dr.w - 20.0, 42.0), crate::inhalt::t("ru.cb.anfragen")) {
                     match c.comeback(p) { Ok(m) => { v.toast(&m, true); ui.play(crate::id("angebot")); } Err(e) => { v.toast(&e, false); ui.play(crate::id("fehler")); } }
                 }

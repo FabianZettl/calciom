@@ -1,0 +1,790 @@
+{
+ "pool.co_spaete_gegentore.a.a1": [
+  "Περισσότερη δουλειά στην αντοχή και νωρίτερες αλλαγές. Θα δουλέψουμε το φινάλε των αγώνων."
+ ],
+ "pool.co_spaete_gegentore.a.a2": [
+  "Ευχαριστώ που το επισήμανες. Ας το συζητήσουμε με το ρόστερ αύριο."
+ ],
+ "pool.co_spaete_gegentore.a.a3": [
+  "Είναι θέμα μυαλού. Όποιος δεν δίνει τα πάντα για ενενήντα λεπτά δεν παίζει."
+ ],
+ "pool.co_spaete_gegentore.a.a4": [
+  "Είναι θέμα φυσικής κατάστασης ή τακτικής; Εσύ τι λες;"
+ ],
+ "pool.co_spaete_gegentore.titel": "Γκολ στο φινάλε",
+ "pool.co_spaete_gegentore.e.e1": [
+  "{b.gruss} Στις τελευταίες αγωνιστικές δεχτήκαμε {spaete_gt} γκολ μετά το εβδομηκοστό πέμπτο λεπτό. Στο φινάλε μάς τελειώνουν τα πόδια."
+ ],
+ "pool.co_spaete_gegentore.e.e2": [
+  "{b.gruss} Το έχεις προσέξει πόσο συχνά καταρρέουμε στο φινάλε; Πρέπει να το συζητήσουμε."
+ ],
+ "pool.co_spaete_gegentore.e.e3": [
+  "{b.gruss} Άλλο ένα γκολ στο φινάλε! Χαρίζουμε βαθμούς, και αυτό πρέπει να αλλάξει."
+ ],
+ "pool.co_spaete_gegentore.e.e4": [
+  "{b.gruss} Απλή παρατήρηση: μετά το εξηκοστό λεπτό πέφτει η συγκέντρωση. Ίσως από εκεί πρέπει να ξεκινήσουμε."
+ ],
+ "pool.co_spaete_gegentore.r.r1": [
+  "{b.gut} Η απάντησή σας για τα γκολ στο φινάλε έπεσε καλά."
+ ],
+ "pool.co_spaete_gegentore.r.r2": [
+  "{b.gut} Για τα γκολ στο φινάλε, όλοι νιώθουν ότι τους παίρνετε στα σοβαρά."
+ ],
+ "pool.co_spaete_gegentore.r.r3": [
+  "{b.neutral} Αν αυτό θα λύσει το θέμα με τα γκολ στο φινάλε, θα φανεί."
+ ],
+ "pool.co_spaete_gegentore.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για τα γκολ στο φινάλε."
+ ],
+ "pool.co_spaete_gegentore.x.x1": [
+  "{entscheidung} Αυτό βοηθά να ξεπεράσουμε τα γκολ στο φινάλε."
+ ],
+ "pool.co_spaete_gegentore.x.x2": [
+  "{entscheidung} Με τα γκολ στο φινάλε δεν έχουμε τελειώσει ακόμα."
+ ],
+ "pool.co_spaete_gegentore.x.x3": [
+  "{entscheidung} Θα μιλούν για τα γκολ στο φινάλε για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.co_rotation.a.a1": [
+  "Καλή ιδέα, κάνουμε εναλλαγές. Όλοι θα πάρουν τα λεπτά τους."
+ ],
+ "pool.co_rotation.a.a2": [
+  "Ξεκουράζουμε μόνο όσους έχουν παίξει τα περισσότερα λεπτά."
+ ],
+ "pool.co_rotation.a.a3": [
+  "Παίζει η καλύτερη ενδεκάδα. Η κούραση δεν είναι δικαιολογία."
+ ],
+ "pool.co_rotation.a.a4": [
+  "Εσείς φτιάξτε το πλάνο, εγώ απλώς θα το κοιτάξω."
+ ],
+ "pool.co_rotation.titel": "Φορτωμένη εβδομάδα",
+ "pool.co_rotation.e.e1": [
+  "{b.gruss} Έχουμε {dichte} αγώνες τις επόμενες μέρες. Θα έκανα εναλλαγές, αλλιώς τα παιδιά θα μείνουν χωρίς καύσιμα."
+ ],
+ "pool.co_rotation.e.e2": [
+  "{b.gruss} Το πρόγραμμα γίνεται πυκνό. Να ξεκουράσουμε κάποιους βασικούς;"
+ ],
+ "pool.co_rotation.e.e3": [
+  "{b.gruss} Αν δεν κάνουμε εναλλαγές τώρα, μέχρι το τέλος της εβδομάδας θα έχουμε γεμάτο το ιατρείο!"
+ ],
+ "pool.co_rotation.e.e4": [
+  "{b.gruss} Έχω ετοιμάσει πλάνο εναλλαγών για τους επόμενους αγώνες. Ρίξτε μια ματιά όταν μπορείτε."
+ ],
+ "pool.co_rotation.r.r1": [
+  "{b.gut} Η απάντησή σας για τη φορτωμένη εβδομάδα έπεσε καλά."
+ ],
+ "pool.co_rotation.r.r2": [
+  "{b.gut} Για τη φορτωμένη εβδομάδα, όλοι νιώθουν ότι τους παίρνετε στα σοβαρά."
+ ],
+ "pool.co_rotation.r.r3": [
+  "{b.neutral} Αν αυτό θα λύσει το θέμα της φορτωμένης εβδομάδας, θα φανεί."
+ ],
+ "pool.co_rotation.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για τη φορτωμένη εβδομάδα."
+ ],
+ "pool.co_rotation.x.x1": [
+  "{entscheidung} Αυτό βοηθά να περάσουμε από τη φορτωμένη εβδομάδα."
+ ],
+ "pool.co_rotation.x.x2": [
+  "{entscheidung} Με τη φορτωμένη εβδομάδα δεν έχουμε τελειώσει ακόμα."
+ ],
+ "pool.co_rotation.x.x3": [
+  "{entscheidung} Θα μιλούν για τη φορτωμένη εβδομάδα για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.praesident_blamage.a.a1": [
+  "Αναλύσαμε τα λάθη. Στον επόμενο αγώνα θα δείτε άλλη ομάδα."
+ ],
+ "pool.praesident_blamage.a.a2": [
+  "Κι εγώ είμαι εξίσου εκνευρισμένος. Η ευθύνη είναι δική μου."
+ ],
+ "pool.praesident_blamage.a.a3": [
+  "Δεν θα επιτρέψω στη διοίκηση να ανακατεύεται στη δουλειά μου."
+ ],
+ "pool.praesident_blamage.a.a4": [
+  "Είδατε καν τον αγώνα;"
+ ],
+ "pool.praesident_blamage.titel": "Τηλεφώνημα μετά την ήττα",
+ "pool.praesident_blamage.e.e1": [
+  "{b.gruss} Η ήττα από {letzter_gegner} δεν ήταν αυτό που περιμέναμε. Περιμένω αντίδραση."
+ ],
+ "pool.praesident_blamage.e.e2": [
+  "{b.gruss} Η ήττα από {letzter_gegner} είναι κάτι που κανείς στη διοίκηση δεν καταλαβαίνει. Πώς το εξηγείτε;"
+ ],
+ "pool.praesident_blamage.e.e3": [
+  "{b.gruss} Ντροπή απέναντι σε {letzter_gegner}! Κάτι τέτοιο δεν πρέπει να μας ξανασυμβεί!"
+ ],
+ "pool.praesident_blamage.e.e4": [
+  "{b.gruss} Ένα λάθος μπορεί να συμβεί. Ήθελα απλώς να ακούσω πώς βλέπετε τα πράγματα."
+ ],
+ "pool.praesident_blamage.r.r1": [
+  "{b.gut} Η απάντησή σας για την ήττα πιάνει τόπο."
+ ],
+ "pool.praesident_blamage.r.r2": [
+  "{b.gut} Για την ήττα, ο κόσμος νιώθει ότι τον παίρνουν στα σοβαρά."
+ ],
+ "pool.praesident_blamage.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα της ήττας, θα φανεί."
+ ],
+ "pool.praesident_blamage.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε μια τέτοια απάντηση για την ήττα."
+ ],
+ "pool.praesident_blamage.x.x1": [
+  "{entscheidung} Αυτό βρίσκει τρόπο να περάσει πάνω από την ήττα."
+ ],
+ "pool.praesident_blamage.x.x2": [
+  "{entscheidung} Το θέμα με την ήττα δεν έχει κλείσει ακόμα."
+ ],
+ "pool.praesident_blamage.x.x3": [
+  "{entscheidung} Θα μιλούν για την ήττα για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.praesident_derbysieg.a.a1": [
+  "Η νίκη ανήκει στους οπαδούς και στην ομάδα. Ευχαριστώ για τη στήριξη."
+ ],
+ "pool.praesident_derbysieg.a.a2": [
+  "Αν η διοίκηση προσκαλούσε την ομάδα σε δείπνο, θα ήταν ωραία κίνηση."
+ ],
+ "pool.praesident_derbysieg.a.a3": [
+  "Σας ευχαριστώ. Αλλά ο επόμενος αγώνας μετράει εξίσου."
+ ],
+ "pool.praesident_derbysieg.a.a4": [
+  "Ένα ντέρμπι είναι απλώς ένας ακόμα αγώνας. Δεν υπάρχει λόγος για μεγάλη φασαρία."
+ ],
+ "pool.praesident_derbysieg.titel": "Συγχαρητήρια για τη νίκη στο ντέρμπι",
+ "pool.praesident_derbysieg.e.e1": [
+  "{b.gruss} Τι νίκη στο ντέρμπι κόντρα σε {letzter_gegner}! Όλη η πόλη μιλάει γι' αυτήν."
+ ],
+ "pool.praesident_derbysieg.e.e2": [
+  "{b.gruss} Η διοίκηση ενθουσιάστηκε με τη νίκη κόντρα σε {letzter_gegner}. Σας ευχαριστούμε γι' αυτό."
+ ],
+ "pool.praesident_derbysieg.e.e3": [
+  "{b.gruss} Αυτός είναι ο σωστός τρόπος για να νικήσεις {letzter_gegner}! Συνεχίστε έτσι!"
+ ],
+ "pool.praesident_derbysieg.e.e4": [
+  "{b.gruss} Ωραία νίκη κόντρα σε {letzter_gegner}. Ήθελα να σας το πω προσωπικά."
+ ],
+ "pool.praesident_derbysieg.r.r1": [
+  "{b.gut} Η απάντησή σας για τη νίκη στο ντέρμπι πιάνει τόπο."
+ ],
+ "pool.praesident_derbysieg.r.r2": [
+  "{b.gut} Για τη νίκη στο ντέρμπι, ο κόσμος νιώθει ότι τον παίρνουν στα σοβαρά."
+ ],
+ "pool.praesident_derbysieg.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα της νίκης στο ντέρμπι, θα φανεί."
+ ],
+ "pool.praesident_derbysieg.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε μια τέτοια απάντηση για τη νίκη στο ντέρμπι."
+ ],
+ "pool.praesident_derbysieg.x.x1": [
+  "{entscheidung} Αυτό βρίσκει τρόπο να περάσει μέσα από τη νίκη στο ντέρμπι."
+ ],
+ "pool.praesident_derbysieg.x.x2": [
+  "{entscheidung} Το θέμα με τη νίκη στο ντέρμπι δεν έχει κλείσει ακόμα."
+ ],
+ "pool.praesident_derbysieg.x.x3": [
+  "{entscheidung} Θα μιλούν για τη νίκη στο ντέρμπι για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.praesident_pokalpraemie.a.a1": [
+  "Παίρνουμε σοβαρά το κύπελλο και θα βάλουμε την καλύτερη ενδεκάδα μας."
+ ],
+ "pool.praesident_pokalpraemie.a.a2": [
+  "Καταλαβαίνω τι διακυβεύεται. Θα δώσουμε τα πάντα."
+ ],
+ "pool.praesident_pokalpraemie.a.a3": [
+  "Πρώτα έρχεται το πρωτάθλημα. Οι δευτεροκλασάτοι παίζουν στο κύπελλο."
+ ],
+ "pool.praesident_pokalpraemie.a.a4": [
+  "Και αν αποκλειστούμε, τι γίνεται τότε με το μπάτζετ;"
+ ],
+ "pool.praesident_pokalpraemie.titel": "Η διοίκηση και το κύπελλο",
+ "pool.praesident_pokalpraemie.e.e1": [
+  "{b.gruss} Απέναντι σε {naechster_gegner} διακυβεύονται πολλά χρήματα στο κύπελλο. Θα θέλαμε να δούμε το μπόνους."
+ ],
+ "pool.praesident_pokalpraemie.e.e2": [
+  "{b.gruss} Το κύπελλο μας ενδιαφέρει, και για τα οικονομικά. Πώς σκοπεύετε να αντιμετωπίσετε τον αγώνα με {naechster_gegner};"
+ ],
+ "pool.praesident_pokalpraemie.e.e3": [
+  "{b.gruss} Περιμένω να περάσουμε απέναντι σε {naechster_gegner}. Οτιδήποτε άλλο θα ήταν απογοήτευση!"
+ ],
+ "pool.praesident_pokalpraemie.e.e4": [
+  "{b.gruss} Χωρίς πίεση, but το να ξεπεράσουμε {naechster_gegner} θα μας έκανε όλους καλό."
+ ],
+ "pool.praesident_pokalpraemie.r.r1": [
+  "{b.gut} Η απάντησή σας για το κύπελλο πιάνει τόπο."
+ ],
+ "pool.praesident_pokalpraemie.r.r2": [
+  "{b.gut} Για το κύπελλο, ο κόσμος νιώθει ότι τον παίρνουν στα σοβαρά."
+ ],
+ "pool.praesident_pokalpraemie.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα του κυπέλλου, θα φανεί."
+ ],
+ "pool.praesident_pokalpraemie.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε μια τέτοια απάντηση για το κύπελλο."
+ ],
+ "pool.praesident_pokalpraemie.x.x1": [
+  "{entscheidung} Αυτό βρίσκει τρόπο να περάσει μέσα από το κύπελλο."
+ ],
+ "pool.praesident_pokalpraemie.x.x2": [
+  "{entscheidung} Το θέμα με το κύπελλο δεν έχει κλείσει ακόμα."
+ ],
+ "pool.praesident_pokalpraemie.x.x3": [
+  "{entscheidung} Θα μιλούν για το κύπελλο για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.scout_gegnerstar.a.a1": [
+  "Ναι, στείλε κάποιον να παρακολουθήσει τους επόμενους αγώνες του {gegner_spieler}."
+ ],
+ "pool.scout_gegnerstar.a.a2": [
+  "Καλή παρατήρηση. Βάλ' τον στη λίστα."
+ ],
+ "pool.scout_gegnerstar.a.a3": [
+  "Δεν υπογράφουμε παίκτες μόνο επειδή έπαιξαν καλά εναντίον μας."
+ ],
+ "pool.scout_gegnerstar.a.a4": [
+  "Πόσο θα κόστιζε και πού τον βλέπεις να παίζει;"
+ ],
+ "pool.scout_gegnerstar.titel": "Μια υπόδειξη από τον τελευταίο αγώνα",
+ "pool.scout_gegnerstar.e.e1": [
+  "{b.gruss} Ο {gegner_spieler} ({letzter_gegner}) με εντυπωσίασε. Να τον παρακολουθήσουμε πιο στενά;"
+ ],
+ "pool.scout_gegnerstar.e.e2": [
+  "{b.gruss} Ο σκάουτερ μας γύρισε από τον αγώνα με {letzter_gegner} ενθουσιασμένος για τον {gegner_spieler}. Τον είδες;"
+ ],
+ "pool.scout_gegnerstar.e.e3": [
+  "{b.gruss} Ο {gegner_spieler} σχεδόν μας διέλυσε μόνος του! Χρειαζόμαστε κάτι τέτοιο!"
+ ],
+ "pool.scout_gegnerstar.e.e4": [
+  "{b.gruss} Μόνο ένα όνομα για τη λίστα: {gegner_spieler} ({letzter_gegner}). Ίσως κάποτε μας ταιριάξει."
+ ],
+ "pool.scout_gegnerstar.r.r1": [
+  "{b.gut} Η απάντησή σου στην υπόδειξη έκανε εντύπωση."
+ ],
+ "pool.scout_gegnerstar.r.r2": [
+  "{b.gut} Με την υπόδειξη, οι άνθρωποι νιώθουν ότι τους παίρνουν στα σοβαρά."
+ ],
+ "pool.scout_gegnerstar.r.r3": [
+  "{b.neutral} Θα δούμε αν αυτό κλείνει το θέμα της υπόδειξης."
+ ],
+ "pool.scout_gegnerstar.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για την υπόδειξη."
+ ],
+ "pool.scout_gegnerstar.x.x1": [
+  "{entscheidung} Αυτό βρίσκει διέξοδο μέσω της υπόδειξης."
+ ],
+ "pool.scout_gegnerstar.x.x2": [
+  "{entscheidung} Με την υπόδειξη δεν έχουμε τελειώσει ακόμη."
+ ],
+ "pool.scout_gegnerstar.x.x3": [
+  "{entscheidung} Για καιρό θα μιλάνε για την υπόδειξη, και όχι με καλά λόγια."
+ ],
+ "pool.scout_vertragstipp.a.a1": [
+  "Θα τον δω στον αγώνα. Μετά τα λέμε."
+ ],
+ "pool.scout_vertragstipp.a.a2": [
+  "Ευχαριστώ, καλό είναι να το ξέρω."
+ ],
+ "pool.scout_vertragstipp.a.a3": [
+  "Δεν με ενδιαφέρει, έχουμε αρκετούς παίκτες σε αυτή τη θέση."
+ ],
+ "pool.scout_vertragstipp.a.a4": [
+  "Μίλα με τον μάνατζερ του, χωρίς δεσμεύσεις."
+ ],
+ "pool.scout_vertragstipp.titel": "Συμβόλαιο που λήγει στον επόμενο αντίπαλο",
+ "pool.scout_vertragstipp.e.e1": [
+  "{b.gruss} Στον επόμενο αντίπαλό μας ({naechster_gegner}) λήγει το συμβόλαιο του {tipp_spieler}. Δες τον στον αγώνα."
+ ],
+ "pool.scout_vertragstipp.e.e2": [
+  "{b.gruss} Ο {tipp_spieler} θα μείνει ελεύθερος το καλοκαίρι. Στον αγώνα με {naechster_gegner} μπορείς να τον δεις live."
+ ],
+ "pool.scout_vertragstipp.e.e3": [
+  "{b.gruss} Τέτοιες ευκαιρίες είναι σπάνιες: ο {tipp_spieler} ελεύθερος! Πρέπει να προλάβουμε!"
+ ],
+ "pool.scout_vertragstipp.e.e4": [
+  "{b.gruss} Δεν είναι υποχρέωση, απλώς μια σημείωση: ο {tipp_spieler} ({naechster_gegner}) σύντομα θα μείνει χωρίς συμβόλαιο."
+ ],
+ "pool.scout_vertragstipp.r.r1": [
+  "{b.gut} Η απάντησή σου στην υπόδειξη για το συμβόλαιο έκανε εντύπωση."
+ ],
+ "pool.scout_vertragstipp.r.r2": [
+  "{b.gut} Με την υπόδειξη για το συμβόλαιο, οι άνθρωποι νιώθουν ότι τους παίρνουν στα σοβαρά."
+ ],
+ "pool.scout_vertragstipp.r.r3": [
+  "{b.neutral} Θα δούμε αν αυτό κλείνει το θέμα της υπόδειξης για το συμβόλαιο."
+ ],
+ "pool.scout_vertragstipp.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για την υπόδειξη του συμβολαίου."
+ ],
+ "pool.scout_vertragstipp.x.x1": [
+  "{entscheidung} Αυτό βρίσκει διέξοδο μέσω της υπόδειξης για το συμβόλαιο."
+ ],
+ "pool.scout_vertragstipp.x.x2": [
+  "{entscheidung} Με την υπόδειξη για το συμβόλαιο δεν έχουμε τελειώσει ακόμη."
+ ],
+ "pool.scout_vertragstipp.x.x3": [
+  "{entscheidung} Για καιρό θα μιλάνε για την υπόδειξη για το συμβόλαιο, και όχι με καλά λόγια."
+ ],
+ "pool.jugend_talent_hochziehen.a.a1": [
+  "Να προπονηθεί μαζί μας την επόμενη εβδομάδα."
+ ],
+ "pool.jugend_talent_hochziehen.a.a2": [
+  "Πρώτα τα βασικά, μετά η πρώτη ομάδα. Θα πάρει την ευκαιρία του."
+ ],
+ "pool.jugend_talent_hochziehen.a.a3": [
+  "Δεν είναι κοντά στο να είναι έτοιμος για την πρώτη ομάδα."
+ ],
+ "pool.jugend_talent_hochziehen.a.a4": [
+  "Πες του ότι τον έχω στο μάτι."
+ ],
+ "pool.jugend_talent_hochziehen.titel": "Νεαρός για προπόνηση με την πρώτη ομάδα",
+ "pool.jugend_talent_hochziehen.e.e1": [
+  "{b.gruss} Ο {talent} δεν δοκιμάζεται αρκετά εδώ. Ανέβασέ τον στην προπόνηση της πρώτης ομάδας."
+ ],
+ "pool.jugend_talent_hochziehen.e.e2": [
+  "{b.gruss} Ο {talent} κάνει τεράστια πρόοδο. Μερικές προπονήσεις με τους επαγγελματίες θα του κάνουν καλό."
+ ],
+ "pool.jugend_talent_hochziehen.e.e3": [
+  "{b.gruss} Αν ο {talent} δεν βρει σύντομα μέλλον εδώ, θα τον πάρουν άλλοι σύλλογοι!"
+ ],
+ "pool.jugend_talent_hochziehen.e.e4": [
+  "{b.gruss} Μια σκέψη: ο {talent} θα ήθελε πολύ μια πρόσκληση στην προπόνηση της πρώτης ομάδας."
+ ],
+ "pool.jugend_talent_hochziehen.r.r1": [
+  "{b.gut} Η απάντησή σας στην πρόταση της ακαδημίας βρίσκει καλή απήχηση."
+ ],
+ "pool.jugend_talent_hochziehen.r.r2": [
+  "{b.gut} Με την πρόταση της ακαδημίας, οι άνθρωποι νιώθουν ότι τους παίρνουν στα σοβαρά."
+ ],
+ "pool.jugend_talent_hochziehen.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα της πρότασης της ακαδημίας, θα φανεί."
+ ],
+ "pool.jugend_talent_hochziehen.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε μια τέτοια απάντηση για την πρόταση της ακαδημίας."
+ ],
+ "pool.jugend_talent_hochziehen.x.x1": [
+  "{entscheidung} Έτσι προχωρά η πρόταση της ακαδημίας."
+ ],
+ "pool.jugend_talent_hochziehen.x.x2": [
+  "{entscheidung} Η ιστορία με την πρόταση της ακαδημίας δεν έχει τελειώσει ακόμη."
+ ],
+ "pool.jugend_talent_hochziehen.x.x3": [
+  "{entscheidung} Θα μιλούν για την πρόταση της ακαδημίας για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.gegner_trainer_stichelt.a.a1": [
+  "Είμαστε ευχαριστημένοι με τους βαθμούς. Για τον αντίπαλο δεν θα πω τίποτα."
+ ],
+ "pool.gegner_trainer_stichelt.a.a2": [
+  "Η τύχη κερδίζεται με δουλειά. Χαιρετισμούς στον συνάδελφό μου."
+ ],
+ "pool.gegner_trainer_stichelt.a.a3": [
+  "Όσοι χάνουν ψάχνουν δικαιολογίες. Δεν έχω τίποτα άλλο να πω."
+ ],
+ "pool.gegner_trainer_stichelt.a.a4": [
+  "Είπε και ποιος κέρδισε τελικά τον αγώνα;"
+ ],
+ "pool.gegner_trainer_stichelt.titel": "Ο αντίπαλος προπονητής πετά ένα πείραγμα",
+ "pool.gegner_trainer_stichelt.e.e1": [
+  "{b.gruss} Ο {gegner_trainer} είπε μετά τον αγώνα ότι απλώς ήσασταν τυχεροί. Θέλετε να απαντήσετε;"
+ ],
+ "pool.gegner_trainer_stichelt.e.e2": [
+  "{b.gruss} Σύμφωνα με τον {gegner_trainer}, καλύτερη ομάδα ήταν η ομάδα {letzter_gegner}. Τι απαντάτε;"
+ ],
+ "pool.gegner_trainer_stichelt.e.e3": [
+  "{b.gruss} Ο {gegner_trainer} χαρακτήρισε δημόσια βαρετό το ποδόσφαιρό σας! Πώς απαντάτε;"
+ ],
+ "pool.gegner_trainer_stichelt.e.e4": [
+  "{b.gruss} Ο {gegner_trainer} ήταν αρκετά πικραμένος μετά τον αγώνα. Πώς βλέπετε εσείς τον αγώνα;"
+ ],
+ "pool.gegner_trainer_stichelt.r.r1": [
+  "{b.gut} Η απάντησή σας στο πείραγμα βρίσκει καλή απήχηση."
+ ],
+ "pool.gegner_trainer_stichelt.r.r2": [
+  "{b.gut} Με το πείραγμα, οι άνθρωποι νιώθουν ότι τους παίρνουν στα σοβαρά."
+ ],
+ "pool.gegner_trainer_stichelt.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα του πειράγματος, θα φανεί."
+ ],
+ "pool.gegner_trainer_stichelt.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε μια τέτοια απάντηση για το πείραγμα."
+ ],
+ "pool.gegner_trainer_stichelt.x.x1": [
+  "{entscheidung} Έτσι προχωρά το θέμα του πειράγματος."
+ ],
+ "pool.gegner_trainer_stichelt.x.x2": [
+  "{entscheidung} Το θέμα του πειράγματος δεν έχει ακόμη κλείσει εντελώς."
+ ],
+ "pool.gegner_trainer_stichelt.x.x3": [
+  "{entscheidung} Θα μιλούν για το πείραγμα για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.presse_titelkandidat.a.a1": [
+  "Παίρνουμε τα παιχνίδια ένα ένα. Ο λογαριασμός θα βγει στο τέλος."
+ ],
+ "pool.presse_titelkandidat.a.a2": [
+  "Τα όνειρα επιτρέπονται, αλλά μετά την προπόνηση."
+ ],
+ "pool.presse_titelkandidat.a.a3": [
+  "Τέτοιες ερωτήσεις μόνο αναστάτωση προκαλούν. Η επόμενη ερώτηση, παρακαλώ."
+ ],
+ "pool.presse_titelkandidat.a.a4": [
+  "Ναι, θέλουμε να διεκδικήσουμε την κορυφή. Γιατί όχι;"
+ ],
+ "pool.presse_titelkandidat.titel": "Διεκδικητές του τίτλου;",
+ "pool.presse_titelkandidat.e.e1": [
+  "{b.gruss} {serie_s} σερί νίκες! Είναι πλέον διεκδικήτρια του τίτλου η ομάδα {verein};"
+ ],
+ "pool.presse_titelkandidat.e.e2": [
+  "{b.gruss} Είναι δύσκολο να σας νικήσει κανείς. Μέχρι πού μπορεί να φτάσει η ομάδα σας;"
+ ],
+ "pool.presse_titelkandidat.e.e3": [
+  "{b.gruss} Οι οπαδοί ονειρεύονται ήδη τον τίτλο. Εσείς;"
+ ],
+ "pool.presse_titelkandidat.e.e4": [
+  "{b.gruss} Δυνατό σερί. Εξακολουθείτε να είστε επιφυλακτικοί;"
+ ],
+ "pool.presse_titelkandidat.r.r1": [
+  "{b.gut} Η απάντησή σας για το θέμα του τίτλου βρίσκει καλή απήχηση."
+ ],
+ "pool.presse_titelkandidat.r.r2": [
+  "{b.gut} Με το θέμα του τίτλου, οι άνθρωποι νιώθουν ότι τους παίρνουν στα σοβαρά."
+ ],
+ "pool.presse_titelkandidat.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα του τίτλου, θα φανεί."
+ ],
+ "pool.presse_titelkandidat.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε μια τέτοια απάντηση για το θέμα του τίτλου."
+ ],
+ "pool.presse_titelkandidat.x.x1": [
+  "{entscheidung} Έτσι προχωρά το θέμα του τίτλου."
+ ],
+ "pool.presse_titelkandidat.x.x2": [
+  "{entscheidung} Το θέμα του τίτλου δεν έχει ακόμη κλείσει εντελώς."
+ ],
+ "pool.presse_titelkandidat.x.x3": [
+  "{entscheidung} Θα μιλούν για το θέμα του τίτλου για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.presse_trainer_wackelt.a.a1": [
+  "Ξέρουμε τι δεν πάει καλά και δουλεύουμε πάνω σε αυτό κάθε μέρα."
+ ],
+ "pool.presse_trainer_wackelt.a.a2": [
+  "Η ομάδα είναι ενωμένη. Το νιώθω σε κάθε προπόνηση."
+ ],
+ "pool.presse_trainer_wackelt.a.a3": [
+  "Η δουλειά μου δεν είναι δική σας υπόθεση."
+ ],
+ "pool.presse_trainer_wackelt.a.a4": [
+  "Ποιος σας το είπε αυτό;"
+ ],
+ "pool.presse_trainer_wackelt.titel": "Είναι υπό πίεση ο προπονητής;",
+ "pool.presse_trainer_wackelt.e.e1": [
+  "{b.gruss} {serie_n} ήττες στη σειρά. Φοβάστε για τη θέση σας;"
+ ],
+ "pool.presse_trainer_wackelt.e.e2": [
+  "{b.gruss} Στην πόλη ήδη μιλούν για αλλαγή προπονητή. Πώς το διαχειρίζεστε;"
+ ],
+ "pool.presse_trainer_wackelt.e.e3": [
+  "{b.gruss} Το σερί είναι καταστροφή! Έχετε ακόμα την ομάδα υπό έλεγχο;"
+ ],
+ "pool.presse_trainer_wackelt.e.e4": [
+  "{b.gruss} Δύσκολες εβδομάδες για {verein}. Τι σας δίνει ελπίδα;"
+ ],
+ "pool.presse_trainer_wackelt.r.r1": [
+  "{b.gut} Η απάντησή σας για το θέμα του προπονητή έκανε καλή εντύπωση."
+ ],
+ "pool.presse_trainer_wackelt.r.r2": [
+  "{b.gut} Στο θέμα του προπονητή, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.presse_trainer_wackelt.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα του προπονητή, θα φανεί."
+ ],
+ "pool.presse_trainer_wackelt.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για το θέμα του προπονητή."
+ ],
+ "pool.presse_trainer_wackelt.x.x1": [
+  "{entscheidung} Αυτό ξεπερνά το θέμα του προπονητή."
+ ],
+ "pool.presse_trainer_wackelt.x.x2": [
+  "{entscheidung} Το θέμα του προπονητή δεν έχει τελειώσει ακόμα."
+ ],
+ "pool.presse_trainer_wackelt.x.x3": [
+  "{entscheidung} Ο κόσμος θα μιλά για το θέμα του προπονητή για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.presse_derbypleite.a.a1": [
+  "Κατανοώ την απογοήτευση των οπαδών. Το ρεβανς θα είναι δικό μας."
+ ],
+ "pool.presse_derbypleite.a.a2": [
+  "Χάσαμε τις κρίσιμες μονομαχίες. Θα το αναλύσουμε."
+ ],
+ "pool.presse_derbypleite.a.a3": [
+  "Είναι απλώς τρεις βαθμοί, όπως σε κάθε άλλο αγώνα."
+ ],
+ "pool.presse_derbypleite.a.a4": [
+  "Είδατε και πώς παίξαμε το δεύτερο ημίχρονο;"
+ ],
+ "pool.presse_derbypleite.titel": "Μετά την ήττα στο ντέρμπι",
+ "pool.presse_derbypleite.e.e1": [
+  "{b.gruss} Η ήττα στο ντέρμπι με {letzter_gegner} πονάει τους οπαδούς. Τι τους λέτε;"
+ ],
+ "pool.presse_derbypleite.e.e2": [
+  "{b.gruss} Η ήττα από {letzter_gegner} είναι για πολλούς το χειρότερο απ' όλα. Πώς το εξηγείτε;"
+ ],
+ "pool.presse_derbypleite.e.e3": [
+  "{b.gruss} Ήττα στο ντέρμπι! Οι οπαδοί είναι έξαλλοι. Η αντίδρασή σας;"
+ ],
+ "pool.presse_derbypleite.e.e4": [
+  "{b.gruss} Χάθηκε το ντέρμπι. Πώς σηκώνει κεφάλι η ομάδα;"
+ ],
+ "pool.presse_derbypleite.r.r1": [
+  "{b.gut} Η απάντησή σας για την ήττα στο ντέρμπι έκανε καλή εντύπωση."
+ ],
+ "pool.presse_derbypleite.r.r2": [
+  "{b.gut} Για την ήττα στο ντέρμπι, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.presse_derbypleite.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα της ήττας στο ντέρμπι, θα φανεί."
+ ],
+ "pool.presse_derbypleite.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για την ήττα στο ντέρμπι."
+ ],
+ "pool.presse_derbypleite.x.x1": [
+  "{entscheidung} Αυτό ξεπερνά την ήττα στο ντέρμπι."
+ ],
+ "pool.presse_derbypleite.x.x2": [
+  "{entscheidung} Η ήττα στο ντέρμπι δεν έχει τελειώσει ακόμα."
+ ],
+ "pool.presse_derbypleite.x.x3": [
+  "{entscheidung} Ο κόσμος θα μιλά για την ήττα στο ντέρμπι για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.fans_auswaertspleite.a.a1": [
+  "Η ομάδα προσκαλεί τους οπαδούς της εκτός έδρας στον επόμενο αγώνα στην έδρα."
+ ],
+ "pool.fans_auswaertspleite.a.a2": [
+  "Σας ευχαριστούμε που είστε πάντα δίπλα μας. Η εμφάνιση δεν ήταν αρκετά καλή."
+ ],
+ "pool.fans_auswaertspleite.a.a3": [
+  "Οι ήττες είναι μέρος του παιχνιδιού. Όποιος δεν μπορεί να το αντέξει, δεν χρειάζεται να ταξιδέψει."
+ ],
+ "pool.fans_auswaertspleite.a.a4": [
+  "Είχαμε απουσίες και μια κακή μέρα. Θα το αλλάξουμε."
+ ],
+ "pool.fans_auswaertspleite.titel": "Οι οπαδοί της εκτός έδρας επικοινωνούν",
+ "pool.fans_auswaertspleite.e.e1": [
+  "{b.gruss} Ταξιδέψαμε μέχρι {letzter_gegner} και είδαμε ένα τέτοιο παιχνίδι. Πονάει."
+ ],
+ "pool.fans_auswaertspleite.e.e2": [
+  "{b.gruss} Οι οπαδοί της εκτός έδρας θέλουν να μάθουν τι συνέβη στο παιχνίδι με {letzter_gegner}."
+ ],
+ "pool.fans_auswaertspleite.e.e3": [
+  "{b.gruss} Δεν ταξιδεύουμε μισή Ελλάδα για μια τέτοια εμφάνιση!"
+ ],
+ "pool.fans_auswaertspleite.e.e4": [
+  "{b.gruss} Στηρίζουμε την ομάδα. Θα ήταν όμως ωραία μια χειρονομία προς τους οπαδούς της εκτός έδρας."
+ ],
+ "pool.fans_auswaertspleite.r.r1": [
+  "{b.gut} Η απάντησή σας για την εκτός έδρας ήττα έπιασε καλά."
+ ],
+ "pool.fans_auswaertspleite.r.r2": [
+  "{b.gut} Για την εκτός έδρας ήττα, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.fans_auswaertspleite.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα της εκτός έδρας ήττας, θα φανεί."
+ ],
+ "pool.fans_auswaertspleite.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για την εκτός έδρας ήττα."
+ ],
+ "pool.fans_auswaertspleite.x.x1": [
+  "{entscheidung} Με αυτό βρίσκεται τρόπος να ξεπεραστεί η εκτός έδρας ήττα."
+ ],
+ "pool.fans_auswaertspleite.x.x2": [
+  "{entscheidung} Η εκτός έδρας ήττα δεν έχει κλείσει ακόμη."
+ ],
+ "pool.fans_auswaertspleite.x.x3": [
+  "{entscheidung} Για πολύ καιρό θα μιλάνε για την εκτός έδρας ήττα, και όχι με καλά λόγια."
+ ],
+ "pool.fans_comeback.a.a1": [
+  "Μας σηκώσατε στα πόδια. Η νίκη ανήκει και σε εσάς."
+ ],
+ "pool.fans_comeback.a.a2": [
+  "Ευχαριστούμε. Καλύτερα να μην είχαμε πέσει πίσω από την αρχή."
+ ],
+ "pool.fans_comeback.a.a3": [
+  "Δεν έχουμε λόγο για πανηγύρια. Ξεκινήσαμε άσχημα."
+ ],
+ "pool.fans_comeback.a.a4": [
+  "Και για εσάς υπήρξε δράμα. Την επόμενη φορά θα κρατήσουμε πιο ψύχραιμα."
+ ],
+ "pool.fans_comeback.titel": "Οι οπαδοί γιορτάζουν την ανατροπή",
+ "pool.fans_comeback.e.e1": [
+  "{b.gruss} Τι ανατροπή απέναντι στην {letzter_gegner}! Η κερκίδα έτρεμε."
+ ],
+ "pool.fans_comeback.e.e2": [
+  "{b.gruss} Πίσω στο σκορ και κερδίσαμε. Ακριβώς έτσι θέλουμε να βλέπουμε την ομάδα."
+ ],
+ "pool.fans_comeback.e.e3": [
+  "{b.gruss} Απίστευτη ανατριχίλα απέναντι στην {letzter_gegner}! Ευχαριστούμε για αυτό το πνεύμα!"
+ ],
+ "pool.fans_comeback.e.e4": [
+  "{b.gruss} Η οργανωμένη ομάδα οπαδών ήθελε απλώς να πει ευχαριστώ. Ήταν ένα ξεχωριστό βράδυ."
+ ],
+ "pool.fans_comeback.r.r1": [
+  "{b.gut} Η απάντησή σας για την ανατροπή έπιασε καλά."
+ ],
+ "pool.fans_comeback.r.r2": [
+  "{b.gut} Για την ανατροπή, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.fans_comeback.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει το θέμα της ανατροπής, θα φανεί."
+ ],
+ "pool.fans_comeback.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για την ανατροπή."
+ ],
+ "pool.fans_comeback.x.x1": [
+  "{entscheidung} Με αυτό βρίσκεται τρόπος να ξεπεραστεί η ανατροπή."
+ ],
+ "pool.fans_comeback.x.x2": [
+  "{entscheidung} Η ανατροπή δεν έχει κλείσει ακόμη."
+ ],
+ "pool.fans_comeback.x.x3": [
+  "{entscheidung} Για πολύ καιρό θα μιλάνε για την ανατροπή, και όχι με καλά λόγια."
+ ],
+ "pool.presse_torflaute.a.a1": [
+  "Στηρίζω τον {name} με 100%. Το γκολ θα έρθει."
+ ],
+ "pool.presse_torflaute.a.a2": [
+  "Δουλεύει σκληρά για την ομάδα. Τα γκολ δεν είναι τα πάντα."
+ ],
+ "pool.presse_torflaute.a.a3": [
+  "Ο ίδιος ξέρει ότι δεν αρκεί."
+ ],
+ "pool.presse_torflaute.a.a4": [
+  "Μετράτε και τις ασίστ του;"
+ ],
+ "pool.presse_torflaute.titel": "Ο Τύπος και η γκολική ξηρασία",
+ "pool.presse_torflaute.e.e1": [
+  "{b.gruss} Ο {name} δεν έχει σκοράρει σε {torlos} αγώνες. Συνεχίζετε να τον εμπιστεύεστε;"
+ ],
+ "pool.presse_torflaute.e.e2": [
+  "{b.gruss} Η κριτική για τον {name} δυναμώνει. Για πόσο ακόμη έχει την εμπιστοσύνη σας;"
+ ],
+ "pool.presse_torflaute.e.e3": [
+  "{b.gruss} {torlos} αγώνες χωρίς γκολ! Ο {name} είναι ακόμη ο σωστός επιθετικός για τον {verein};"
+ ],
+ "pool.presse_torflaute.e.e4": [
+  "{b.gruss} Πολλοί αναρωτιούνται τι συμβαίνει με τον {name}. Μπορείτε να μας πείτε κάτι;"
+ ],
+ "pool.presse_torflaute.r.r1": [
+  "{b.gut} Η απάντησή σας για τα ερωτήματα γύρω από τη γκολική ξηρασία έπιασε καλά."
+ ],
+ "pool.presse_torflaute.r.r2": [
+  "{b.gut} Για τα ερωτήματα γύρω από τη γκολική ξηρασία, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.presse_torflaute.r.r3": [
+  "{b.neutral} Αν αυτό κλείνει τα ερωτήματα γύρω από τη γκολική ξηρασία, θα φανεί."
+ ],
+ "pool.presse_torflaute.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για τα ερωτήματα γύρω από τη γκολική ξηρασία."
+ ],
+ "pool.presse_torflaute.x.x1": [
+  "{entscheidung} Με αυτό βρίσκεται τρόπος να ξεπεραστούν τα ερωτήματα γύρω από τη γκολική ξηρασία."
+ ],
+ "pool.presse_torflaute.x.x2": [
+  "{entscheidung} Τα ερωτήματα γύρω από τη γκολική ξηρασία δεν έχουν κλείσει ακόμη."
+ ],
+ "pool.presse_torflaute.x.x3": [
+  "{entscheidung} Για πολύ καιρό θα μιλάνε για τα ερωτήματα γύρω από τη γκολική ξηρασία, και όχι με καλά λόγια."
+ ],
+ "pool.presse_joker.a.a1": [
+  "Ο {name} έδειξε τι αξίζει. Θα ξεκινήσει βασικός από την αρχή."
+ ],
+ "pool.presse_joker.a.a2": [
+  "Ως σούπερ σαμπ είναι το μεγαλύτερο όπλο μας αυτή τη στιγμή."
+ ],
+ "pool.presse_joker.a.a3": [
+  "Εγώ επιλέγω την ενδεκάδα, όχι οι εφημερίδες."
+ ],
+ "pool.presse_joker.a.a4": [
+  "Και ποιον θα έβγαζες από την ενδεκάδα;"
+ ],
+ "pool.presse_joker.titel": "Ο Τύπος ρωτά για τον σούπερ σαμπ",
+ "pool.presse_joker.e.e1": [
+  "{b.gruss} Ο {name} συνεχίζει να σκοράρει ως σούπερ σαμπ. Γιατί δεν ξεκινά βασικός;"
+ ],
+ "pool.presse_joker.e.e2": [
+  "{b.gruss} Οι οπαδοί θέλουν τον {name} στη βασική ενδεκάδα. Θα τους ακούσετε;"
+ ],
+ "pool.presse_joker.e.e3": [
+  "{b.gruss} {joker_tore} γκολ από τον πάγκο και συνεχίζει να είναι στον πάγκο; Κανείς δεν το καταλαβαίνει!"
+ ],
+ "pool.presse_joker.e.e4": [
+  "{b.gruss} Ο {name} φαίνεται να αποδίδει πολύ καλά στον ρόλο του σούπερ σαμπ. Θα συνεχίσει έτσι;"
+ ],
+ "pool.presse_joker.r.r1": [
+  "{b.gut} Η απάντησή σας στην ερώτηση του Τύπου για τον σούπερ σαμπ έκανε καλή εντύπωση."
+ ],
+ "pool.presse_joker.r.r2": [
+  "{b.gut} Στην ερώτηση του Τύπου για τον σούπερ σαμπ, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.presse_joker.r.r3": [
+  "{b.neutral} Το αν θα κλείσει με αυτό η ερώτηση του Τύπου για τον σούπερ σαμπ, θα το δούμε."
+ ],
+ "pool.presse_joker.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση στην ερώτηση του Τύπου για τον σούπερ σαμπ."
+ ],
+ "pool.presse_joker.x.x1": [
+  "{entscheidung} Αυτό βρίσκει διέξοδο στην ερώτηση του Τύπου για τον σούπερ σαμπ."
+ ],
+ "pool.presse_joker.x.x2": [
+  "{entscheidung} Η ερώτηση του Τύπου για τον σούπερ σαμπ δεν έχει κλείσει ακόμη."
+ ],
+ "pool.presse_joker.x.x3": [
+  "{entscheidung} Θα μιλούν για την ερώτηση του Τύπου για τον σούπερ σαμπ για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.presse_joker.x.x4": [
+  "{entscheidung} Μετά την υπόσχεση για τον σούπερ σαμπ στον Τύπο, κάτι πρέπει να ακολουθήσει."
+ ],
+ "pool.presse_torwartfrage.a.a1": [
+  "Ο {name} θα πάρει τα παιχνίδια του, για παράδειγμα στο κύπελλο."
+ ],
+ "pool.presse_torwartfrage.a.a2": [
+  "Έχουμε δύο καλούς τερματοφύλακες. Αυτό δεν με ανησυχεί."
+ ],
+ "pool.presse_torwartfrage.a.a3": [
+  "Ο βασικός τερματοφύλακας είναι δεδομένος. Δεν υπάρχει συζήτηση."
+ ],
+ "pool.presse_torwartfrage.a.a4": [
+  "Πώς ξέρετε τι γίνεται στην προπόνηση;"
+ ],
+ "pool.presse_torwartfrage.titel": "Ο Τύπος και το ζήτημα του τερματοφύλακα",
+ "pool.presse_torwartfrage.e.e1": [
+  "{b.gruss} Ο {name} πιέζει για συμμετοχή στην εστία. Υπάρχει συζήτηση για τον τερματοφύλακα;"
+ ],
+ "pool.presse_torwartfrage.e.e2": [
+  "{b.gruss} Λέγεται ότι ο {name} είναι εξαιρετικός στις προπονήσεις. Θα πάρει σύντομα την ευκαιρία του;"
+ ],
+ "pool.presse_torwartfrage.e.e3": [
+  "{b.gruss} Ο εφεδρικός σας τερματοφύλακας {name} είναι τόσο καλός όσο ο βασικός! Γιατί δεν παίζει;"
+ ],
+ "pool.presse_torwartfrage.e.e4": [
+  "{b.gruss} Πόσο ικανοποιημένος είστε με τους τερματοφύλακές σας, συμπεριλαμβανομένου του {name};"
+ ],
+ "pool.presse_torwartfrage.r.r1": [
+  "{b.gut} Η απάντησή σας για το ζήτημα του τερματοφύλακα έκανε καλή εντύπωση."
+ ],
+ "pool.presse_torwartfrage.r.r2": [
+  "{b.gut} Στο ζήτημα του τερματοφύλακα, ο κόσμος νιώθει ότι τον παίρνετε στα σοβαρά."
+ ],
+ "pool.presse_torwartfrage.r.r3": [
+  "{b.neutral} Το αν θα κλείσει με αυτό το ζήτημα του τερματοφύλακα, θα το δούμε."
+ ],
+ "pool.presse_torwartfrage.r.r4": [
+  "{b.schlecht} Κανείς δεν περίμενε αυτή την απάντηση για το ζήτημα του τερματοφύλακα."
+ ],
+ "pool.presse_torwartfrage.x.x1": [
+  "{entscheidung} Αυτό βρίσκει διέξοδο στο ζήτημα του τερματοφύλακα."
+ ],
+ "pool.presse_torwartfrage.x.x2": [
+  "{entscheidung} Το ζήτημα του τερματοφύλακα δεν έχει κλείσει ακόμη."
+ ],
+ "pool.presse_torwartfrage.x.x3": [
+  "{entscheidung} Θα μιλούν για το ζήτημα του τερματοφύλακα για πολύ καιρό, και όχι με καλά λόγια."
+ ],
+ "pool.presse_torwartfrage.x.x4": [
+  "{entscheidung} Μετά την υπόσχεση για το ζήτημα του τερματοφύλακα, κάτι πρέπει να ακολουθήσει."
+ ]
+}

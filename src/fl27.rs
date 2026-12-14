@@ -419,6 +419,8 @@ pub fn pack(head: [u8; 8], data: &[u8]) -> Vec<u8> {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Asg { pub nr: u32, pub pid: u32, pub team: u32, pub k: u32 }
 const PLATZ_MASK: u32 = 63 << 10;
+/// Set-piece takers and captain (schuetzen_setzen): bits 16..21.
+const SCHUETZEN_MASK: u32 = 0x3f << 16;
 impl Asg {
     pub fn platz(&self) -> u32 { (self.k >> 10) & 63 }
     pub fn nummer(&self) -> u32 { (self.k & 0x7f) + 1 }
@@ -482,7 +484,9 @@ pub fn transfer(a: &mut Vec<Asg>, pid: u32, from: u32, to: u32, wish: u32) -> Re
     let used: HashSet<u32> = a.iter().filter(|x| x.team == to).map(|x| x.nummer()).collect();
     let no = if (1..=128).contains(&wish) && !used.contains(&wish) { wish } else { (1..=128).find(|n| !used.contains(n)).ok_or("keine Rückennummer frei")? };
     let platz = a.iter().filter(|x| x.team == to).map(|x| x.platz() + 1).max().unwrap_or(0).min(63);
-    let k_new = |k: u32| (k & !0x7f & !PLATZ_MASK) | (no - 1) | (platz << 10);
+    // the set-piece and captain flags (bits 16..21) stay at the old club (Discord 07.12.: a departed captain took the
+    // armband along and left his old side without one)
+    let k_new = |k: u32| (k & !0x7f & !PLATZ_MASK & !SCHUETZEN_MASK) | (no - 1) | (platz << 10);
     match old {
         Some(i) => { a[i].team = to; a[i].k = k_new(a[i].k); }
         None => {
@@ -2926,6 +2930,9 @@ mod t {
         assert!(set_lineup(&mut a, 5, &[20]).is_err());
         assert!(set_lineup(&mut a, 5, &[10, 10]).is_err());
         assert_eq!(a, before);
+        transfer(&mut a, 12, 5, 6, 0).unwrap();
+        assert_eq!(a.iter().find(|x| x.pid == 12).unwrap().k & SCHUETZEN_MASK, 0, "the flags stay at the old club");
+        transfer(&mut a, 12, 6, 5, 10).unwrap();
         transfer(&mut a, 11, 5, 6, 1).unwrap();             // number 1 is taken at team 6 -> first free is 2
         let x = a.iter().find(|x| x.pid == 11).unwrap();
         assert_eq!((x.team, x.nummer(), x.platz()), (6, 2, 1));

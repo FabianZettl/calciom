@@ -16,7 +16,7 @@ pub(super) fn oben_setzen(p: Page) {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Page {
-    Posteingang, Kalender, Kits, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer,
+    Posteingang, Kalender, Kits, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer, Saisonrueckblick,
     Transfermarkt, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
     Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz,
 }
@@ -49,7 +49,7 @@ pub const MENU: [(&str, &[Haupt]); 10] = [
         ("bereich.finanzen", &[(Page::Finanzen, "bereich.finanzen"), (Page::Marken, "ui.main.marken_und_sponsoren")]),
         ("ui.menu.stadion", &[(Page::Stadion, "menu.stadion_und_anlagen.titel")]),
         ("md.ui.chip.personal", &[(Page::Trainerteam, "ui.main.trainerteam"), (Page::Personalmarkt, "ui.main.personalmarkt")]),
-        ("ui.menu.geschichte", &[(Page::Geschichte, "menu.vereinsgeschichte.titel")])]),
+        ("ui.menu.geschichte", &[(Page::Geschichte, "menu.vereinsgeschichte.titel"), (Page::Saisonrueckblick, "ui.rb.seite")])]),
     ("ui.menu.wettbewerbe", &[("ui.menu.tabelle", &[(Page::Tabellen, "ui.pages.tabellen")]),
         ("ui.spielplan.seite", &[(Page::Spielplan, "ui.spielplan.seite")]),
         ("ux.abschnitt.rankings", &[(Page::Ranglisten, "ux.abschnitt.rankings"), (Page::Vereinsstatistik, "ui.vstat.seite")]),
@@ -90,10 +90,10 @@ pub fn nur_mit_verein(p: Page) -> bool {
         || haupt_von(p).is_some_and(|(g, _)| (1..=5).contains(&g))
 }
 /// The tabs shown for a main page (the second team only when the club has one, no club pages without a club).
-pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| !(c.fired && nur_mit_verein(x.0))).filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
+pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| !(c.fired && nur_mit_verein(x.0))).filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).filter(|x| x.0 != Page::Saisonrueckblick || c.feature("saisonrueckblick")).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
 /// Counters at a menu item and its tab: unread mail, open negotiations.
 pub fn zaehler(p: Page, c: &Career) -> usize {
-    match p { Page::Posteingang => c.unread(), Page::Verhandlungen => c.negs.iter().filter(|n| n.state == crate::game::NegState::Counter && n.stage < 2).count(), _ => 0 }
+    match p { Page::Posteingang => c.unread(), Page::Verhandlungen => c.negs.iter().filter(|n| n.am_zug()).count(), _ => 0 }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -867,8 +867,11 @@ pub fn banner_mit(ui: &Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str, sch
         draw_triangle(vec2(k, r.y), vec2(k + r.h * 0.6, r.y), vec2(k, r.y + r.h), s.verlauf[0]);
         let mut tx = r.x + 16.0;
         if cid.is_some() && ui.wettbewerb_logo(r.x + 30.0, r.y + r.h / 2.0, 17.0, cid) { tx = r.x + 58.0; }
-        let nm = ui.fit(&name.to_uppercase(), 26.0, k - tx - 10.0);
-        ui.title(&nm, tx, r.y + r.h / 2.0 + 10.0, 26.0, crate::ui::on(s.verlauf[0]));
+        // a long name gets smaller (down to 20) before it is cut
+        let (nm, g) = (name.to_uppercase(), 26.0);
+        let g = (g * (k - tx - 10.0) / ui.measure_title(&nm, g).max(1.0)).clamp(20.0, g);
+        let nm = ui.fit(&nm, g, k - tx - 10.0);
+        ui.title(&nm, tx, r.y + r.h / 2.0 + 8.0 + g / 13.0, g, crate::ui::on(s.verlauf[0]));
         return k + r.h * 0.6;
     }
     if let Some(s) = &lk.seite { gradient_h(r.x, r.y, r.w, r.h, s.verlauf[0], s.verlauf[1]); } else {

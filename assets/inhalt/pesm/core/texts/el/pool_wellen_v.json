@@ -1,0 +1,782 @@
+{
+ "pool.presse_siegesserie_demut.e.e1": [
+  "{b.presse_siegesserie_demut_gruss} {b.presse_siegesserie_demut_lage} Πώς κρατάτε τους παίκτες με τα πόδια στη γη μετά από τόσες νίκες;"
+ ],
+ "pool.presse_siegesserie_demut.e.e2": [
+  "{b.presse_siegesserie_demut_gruss} {b.presse_siegesserie_demut_lage} Λέτε πια τη λέξη τίτλος φωναχτά, ή την έχετε απαγορεύσει στα αποδυτήρια;"
+ ],
+ "pool.presse_siegesserie_demut.e.e3": [
+  "{b.presse_siegesserie_demut_gruss} {b.presse_siegesserie_demut_lage} Πότε τελειώνει ένα σερί, αν όχι από υπερβολική αυτοπεποίθηση;"
+ ],
+ "pool.presse_siegesserie_demut.e.e4": [
+  "{b.presse_siegesserie_demut_gruss} {b.presse_siegesserie_demut_lage} Έχουν πια μελετήσει οι αντίπαλοι την ομάδα σας;"
+ ],
+ "pool.presse_siegesserie_demut.e.e5": [
+  "{b.presse_siegesserie_demut_gruss} {b.presse_siegesserie_demut_lage} Να είμαι ειλικρινής: υποτιμάτε την επιτυχία επειδή φοβάστε την πτώση;"
+ ],
+ "pool.presse_siegesserie_demut.e.e6": [
+  "{b.presse_siegesserie_demut_gruss} {b.presse_siegesserie_demut_lage} Λένε ότι η διάθεση στο ρόστερ είναι υπερβολικά ενθουσιώδης, αυτό δεν είναι ρίσκο;"
+ ],
+ "pool.presse_siegesserie_demut.a.a1": [
+  "Εμείς οι ίδιοι εκπλησσόμαστε με το πόσο καλά πάνε τα πράγματα, αλλά η προπόνηση μένει αυστηρή και εμείς μένουμε στη δουλειά μας."
+ ],
+ "pool.presse_siegesserie_demut.a.a2": [
+  "Καταλαβαίνω ότι η πόλη ονειρεύεται, και δεν στερώ από τους οπαδούς ούτε μια στιγμή από αυτό. Οι παίκτες ξέρουν ότι όλα ξεκινούν πάλι από το μηδέν."
+ ],
+ "pool.presse_siegesserie_demut.a.a3": [
+  "Ας ξεχωρίσουμε το όνειρο από τον σχεδιασμό: τα όνειρα ανήκουν στο σπίτι, τα σχέδια στο γήπεδο προπόνησης."
+ ],
+ "pool.presse_siegesserie_demut.a.a4": [
+  "Δεν θα πω τίποτα για τίτλους, σε τέτοιες ερωτήσεις απαντάω τον Μάιο και ούτε μέρα νωρίτερα."
+ ],
+ "pool.presse_siegesserie_demut.a.a5": [
+  "Ας ελπίσουμε ότι το σερί θα κρατήσει για πάντα, τότε δεν θα χρειαστεί ποτέ να ξαναπαντήσω στην ερώτησή σας."
+ ],
+ "pool.presse_siegesserie_demut.a.a6": [
+  "Θέλετε να χάσουμε για να γίνει καλύτερη η ιστορία σας; Απλώς ρωτάω."
+ ],
+ "pool.presse_siegesserie_demut.a.a7": [
+  "Για το να μένουμε με τα πόδια στη γη, το συμβούλιο των παικτών μπορεί να σας πει περισσότερα από μένα, μιλήστε με τους έμπειρους ποδοσφαιριστές."
+ ],
+ "pool.presse_siegesserie_demut.a.a8": [
+  "Τον κάθε αγώνα τον παίρνουμε ξεχωριστά, όπως κάθε προπονητής, και σήμερα δεν έχω τίποτα άλλο να πω."
+ ],
+ "pool.presse_siegesserie_demut.r.r1": [
+  "{b.gut} Ακούγεται ψύχραιμο, και αυτή η στάση είναι που κρατάει ένα σερί."
+ ],
+ "pool.presse_siegesserie_demut.r.r2": [
+  "{b.gut} Ευχαριστώ, αυτό μου επιτρέπει να γράψω ένα ήρεμο κείμενο για το σερί."
+ ],
+ "pool.presse_siegesserie_demut.r.r3": [
+  "{b.gut} Έχετε τους παίκτες σας υπό έλεγχο, φαίνεται από κάθε σας πρόταση."
+ ],
+ "pool.presse_siegesserie_demut.r.r4": [
+  "{b.neutral} Είναι η συνηθισμένη απάντηση, αλλά μάλλον είναι αληθινή."
+ ],
+ "pool.presse_siegesserie_demut.r.r5": [
+  "{b.neutral} Θα το γράψω έτσι και θα δω αν η ομάδα τα καταφέρνει."
+ ],
+ "pool.presse_siegesserie_demut.r.r6": [
+  "{b.neutral} Καλά το είπατε, αν θα κρατήσει, θα το δείξει ο επόμενος αγώνας."
+ ],
+ "pool.presse_siegesserie_demut.r.r7": [
+  "{b.schlecht} Ακούγεται αγέρωχο, και έτσι ακριβώς θα διαβαστεί στην εφημερίδα."
+ ],
+ "pool.presse_siegesserie_demut.r.r8": [
+  "{b.schlecht} Με αυτή την αλαζονεία το σερί θα τελειώσει άσχημα."
+ ],
+ "pool.presse_siegesserie_demut.r.r9": [
+  "{b.schlecht} Το να αποφεύγετε την ερώτηση δεν σημαίνει ότι μένετε με τα πόδια στη γη, είναι φυγή από την ερώτηση."
+ ],
+ "pool.presse_siegesserie_demut.x.x1": [
+  "Ο δημοσιογράφος γνέφει με κατανόηση. {entscheidung} Το ρεπορτάζ κλείνει με σεβασμό για την ψυχραιμία στον σύλλογο."
+ ],
+ "pool.presse_siegesserie_demut.x.x2": [
+  "Το δωμάτιο περιμένει ακόμη. {entscheidung} Αν το σερί θα κρατήσει, θα το κρίνει το γήπεδο."
+ ],
+ "pool.presse_siegesserie_demut.x.x3": [
+  "Η διάθεση αλλάζει αισθητά. {entscheidung} Η ιστορία της επιτυχίας γίνεται ιστορία υπερβολικής αυτοπεποίθησης."
+ ],
+ "pool.presse_schuldfrage_niederlage.e.e1": [
+  "{b.presse_schuldfrage_niederlage_gruss} {b.presse_schuldfrage_niederlage_lage} Ποιος φταίει για αυτόν τον αγώνα, εσείς ή η ομάδα;"
+ ],
+ "pool.presse_schuldfrage_niederlage.e.e2": [
+  "{b.presse_schuldfrage_niederlage_gruss} {b.presse_schuldfrage_niederlage_lage} Έχασε αυτόν τον αγώνα ένας παίκτης, και τολμάτε να τον κατονομάσετε;"
+ ],
+ "pool.presse_schuldfrage_niederlage.e.e3": [
+  "{b.presse_schuldfrage_niederlage_gruss} {b.presse_schuldfrage_niederlage_lage} Αν κοιτάξετε πίσω, θα αλλάζατε κάποια απόφαση;"
+ ],
+ "pool.presse_schuldfrage_niederlage.e.e4": [
+  "{b.presse_schuldfrage_niederlage_gruss} {b.presse_schuldfrage_niederlage_lage} Μπήκε η ομάδα σε αυτόν τον αγώνα κακοπροετοιμασμένη;"
+ ],
+ "pool.presse_schuldfrage_niederlage.e.e5": [
+  "{b.presse_schuldfrage_niederlage_gruss} {b.presse_schuldfrage_niederlage_lage} Να είμαι ειλικρινής, μοιάζει με λάθη του τεχνικού επιτελείου, πώς το βλέπετε εσείς;"
+ ],
+ "pool.presse_schuldfrage_niederlage.e.e6": [
+  "{b.presse_schuldfrage_niederlage_gruss} {b.presse_schuldfrage_niederlage_lage} Λένε ότι η σύνθεση αμφισβητήθηκε μέσα στο ρόστερ, ισχύει;"
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a1": [
+  "Φέρω την ευθύνη, γιατί εγώ επιλέγω την ενδεκάδα και καθορίζω την κατεύθυνση. Τα λάθη τα συζητάω εσωτερικά."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a2": [
+  "Κανείς στην ομάδα δεν ήθελε να χάσει, και δεν θα εκθέσω κανέναν ατομικά, θα ήταν άδικο."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a3": [
+  "Υπήρξαν πολλά λάθη σε πολλά σημεία, και το δικό μου συμπεριλαμβάνεται. Θα τα συζητήσουμε μαζί και ήρεμα."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a4": [
+  "Δεν θα απαντήσω στην ερώτηση για τις ευθύνες. Όποιος ρωτάει έτσι θέλει ένα όνομα, όχι τα γεγονότα."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a5": [
+  "Φταίνε το γήπεδο, ο καιρός και το πρόγραμμα των αγώνων. Διαλέξτε ένα."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a6": [
+  "Ξέρετε ποιος φταίει στη σύνταξή σας για ένα άρθρο που πήγε στράφι; Τότε έχουμε και οι δυο την απάντηση."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a7": [
+  "Την ανάλυση του αγώνα την κάνει ο βοηθός προπονητή. Ρωτήστε εκείνον για τις φάσεις, έχει το υλικό."
+ ],
+ "pool.presse_schuldfrage_niederlage.a.a8": [
+  "Έχουμε ήδη περάσει από τον αγώνα και θέλουμε να κοιτάξουμε μπροστά. Δεν υπάρχει τίποτα άλλο να προσθέσω."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r1": [
+  "{b.gut} Αυτό είναι ειλικρινές, και σέβεται κανείς έναν προπονητή έτσι, ακόμα και μετά από ήττα."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r2": [
+  "{b.gut} Ευχαριστώ που δεν μεταθέτετε τις ευθύνες σε άλλους."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r3": [
+  "{b.gut} Θα το γράψω έτσι, δίκαια και χωρίς κυνήγι αποδιοπομπαίου τράγου."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r4": [
+  "{b.neutral} Το καταλαβαίνω, αλλά τα ερωτήματα για τη σύνθεση μένουν."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r5": [
+  "{b.neutral} Το σημειώνω, σίγουρα ο σύλλογος θα συνεχίσει τη συζήτηση."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r6": [
+  "{b.neutral} Αυτή είναι στάση, όχι όμως ακόμα εξήγηση."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r7": [
+  "{b.schlecht} Ακούγεται σαν δικαιολογία, και ο αναγνώστης θα το καταλάβει αμέσως."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r8": [
+  "{b.schlecht} Όποιος δεν φταίει ποτέ, δεν μπορεί να βελτιώσει τίποτα."
+ ],
+ "pool.presse_schuldfrage_niederlage.r.r9": [
+  "{b.schlecht} Τότε απλά θα γράψω ότι ο προπονητής αρνήθηκε να απαντήσει."
+ ],
+ "pool.presse_schuldfrage_niederlage.x.x1": [
+  "Ο δημοσιογράφος χαμηλώνει το στυλό. {entscheidung} Την επομένη η εφημερίδα δημοσιεύει για τον προπονητή ένα δίκαιο σχόλιο."
+ ],
+ "pool.presse_schuldfrage_niederlage.x.x2": [
+  "Η ερώτηση μένει μισο-απαντημένη. {entscheidung} Η συζήτηση για τις ευθύνες συνεχίζεται στα φόρουμ."
+ ],
+ "pool.presse_schuldfrage_niederlage.x.x3": [
+  "Ο τόνος γίνεται καυστικός. {entscheidung} Την επομένη η ερώτηση για τις ευθύνες βρίσκεται στο πρωτοσέλιδο."
+ ],
+ "pool.presse_verletzungswelle_belastung.e.e1": [
+  "{b.presse_verletzungswelle_belastung_gruss} {b.presse_verletzungswelle_belastung_lage} Εκπαιδεύετε τους παίκτες σας πολύ σκληρά;"
+ ],
+ "pool.presse_verletzungswelle_belastung.e.e2": [
+  "{b.presse_verletzungswelle_belastung_gruss} {b.presse_verletzungswelle_belastung_lage} Πόσοι παίκτες είναι πραγματικά διαθέσιμοι αυτή την περίοδο;"
+ ],
+ "pool.presse_verletzungswelle_belastung.e.e3": [
+  "{b.presse_verletzungswelle_belastung_gruss} {b.presse_verletzungswelle_belastung_lage} Θα μπορούσαν κάποιες απουσίες να είχαν αποφευχθεί με περισσότερες εναλλαγές;"
+ ],
+ "pool.presse_verletzungswelle_belastung.e.e4": [
+  "{b.presse_verletzungswelle_belastung_gruss} {b.presse_verletzungswelle_belastung_lage} Υπάρχει διαφωνία ανάμεσα στο τεχνικό επιτελείο και το ιατρικό τμήμα για το φορτίο;"
+ ],
+ "pool.presse_verletzungswelle_belastung.e.e5": [
+  "{b.presse_verletzungswelle_belastung_gruss} {b.presse_verletzungswelle_belastung_lage} Θα ρωτήσω ευθέως: παίζετε σε βάρος της υγείας;"
+ ],
+ "pool.presse_verletzungswelle_belastung.e.e6": [
+  "{b.presse_verletzungswelle_belastung_gruss} {b.presse_verletzungswelle_belastung_lage} Τι ρόλο παίζει το πρόγραμμα των αγώνων στους τραυματισμούς;"
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a1": [
+  "Ελέγχουμε το φορτίο κάθε εβδομάδα με το ιατρικό τμήμα, και η υγεία μπαίνει πριν από οποιοδήποτε αποτέλεσμα."
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a2": [
+  "Κάθε απουσία με πονάει προσωπικά, και στέκομαι δίπλα στους παίκτες σε αυτή τη δύσκολη περίοδο."
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a3": [
+  "Είναι ένας συνδυασμός κακής τύχης, προγράμματος και φορτίου, και προσαρμοζόμαστε βήμα βήμα."
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a4": [
+  "Όποιος με κατηγορεί για υπερφόρτωση να κοιτάξει τα νούμερα, όχι μόνο τους τίτλους."
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a5": [
+  "Έχω ήδη μετρήσει τους τραυματίες, είναι λιγότεροι από όσους υποψιάζεστε."
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a6": [
+  "Γιατί να μην ρωτήσετε τη δική σας σύνταξη πόσες ιατρικές άδειες είχε αυτή την εβδομάδα;"
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a7": [
+  "Το ιατρικό τμήμα θα δώσει πληροφορίες με χαρά. Εγώ ασχολούμαι με την τακτική, όχι με διαγνώσεις."
+ ],
+ "pool.presse_verletzungswelle_belastung.a.a8": [
+  "Θα παρακολουθούμε την κατάσταση και θα αντιδράσουμε αν χρειαστεί. Αυτό είναι το μόνο που μπορώ να πω σήμερα."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r1": [
+  "{b.gut} Αυτό με καθησυχάζει, φαίνεται η φροντίδα για τους παίκτες."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r2": [
+  "{b.gut} Καλό που το ιατρικό τμήμα και το τεχνικό επιτελείο συνεργάζονται, χαίρομαι που το αναφέρετε."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r3": [
+  "{b.gut} Ακούγεται υπεύθυνο, το είδος προπονητή που θα ήθελε κανείς."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r4": [
+  "{b.neutral} Έτσι έχουν τα πράγματα, θα δω πώς εξελίσσεται η κατάσταση."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r5": [
+  "{b.neutral} Η απάντησή σας ακούγεται εύλογη, η επόμενη εβδομάδα θα δείξει περισσότερα."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r6": [
+  "{b.neutral} Το σημειώνω, αλλά μένουν ανοιχτά ερωτήματα."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r7": [
+  "{b.schlecht} Ακούγεται σαν να υποβαθμίζετε το πρόβλημα."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r8": [
+  "{b.schlecht} Αν αντιμετωπίζετε έτσι την υγεία των παικτών, θα το κάνω θέμα."
+ ],
+ "pool.presse_verletzungswelle_belastung.r.r9": [
+  "{b.schlecht} Οι παίκτες δεν είναι μηχανές, και το να το γράψω αυτό είναι δικό μου καθήκον."
+ ],
+ "pool.presse_verletzungswelle_belastung.x.x1": [
+  "Ο δημοσιογράφος γράφει με φόρα. {entscheidung} Το άρθρο επαινεί τη φροντίδα που δείχνεται στους παίκτες."
+ ],
+ "pool.presse_verletzungswelle_belastung.x.x2": [
+  "Η ανησυχία αιωρείται στον αέρα. {entscheidung} Το θέμα των τραυματισμών παραμένει στο προσκήνιο των ρεπορτάζ."
+ ],
+ "pool.presse_verletzungswelle_belastung.x.x3": [
+  "Στα αποδυτήρια ανεβαίνει η ένταση. {entscheidung} Η εφημερίδα αμφισβητεί δημόσια την προπόνηση."
+ ],
+ "pool.presse_wechselgeruecht_star.e.e1": [
+  "{b.presse_wechselgeruecht_star_gruss} {b.presse_wechselgeruecht_star_lage} Θα είναι ακόμα ο καλύτερος παίκτης σας στην {verein} του χρόνου;"
+ ],
+ "pool.presse_wechselgeruecht_star.e.e2": [
+  "{b.presse_wechselgeruecht_star_gruss} {b.presse_wechselgeruecht_star_lage} Έχετε μιλήσει με τον παίκτη για το μέλλον του;"
+ ],
+ "pool.presse_wechselgeruecht_star.e.e3": [
+  "{b.presse_wechselgeruecht_star_gruss} {b.presse_wechselgeruecht_star_lage} Θα δεχόσασταν να φύγει για τη σωστή προσφορά;"
+ ],
+ "pool.presse_wechselgeruecht_star.e.e4": [
+  "{b.presse_wechselgeruecht_star_gruss} {b.presse_wechselgeruecht_star_lage} Ισχύει ότι ένας μάνατζερ μιλά ήδη με άλλους συλλόγους;"
+ ],
+ "pool.presse_wechselgeruecht_star.e.e5": [
+  "{b.presse_wechselgeruecht_star_gruss} {b.presse_wechselgeruecht_star_lage} Πείτε μου, παρακαλώ, αν η φήμη χρειάζεται διάψευση ή επιβεβαίωση."
+ ],
+ "pool.presse_wechselgeruecht_star.e.e6": [
+  "{b.presse_wechselgeruecht_star_gruss} {b.presse_wechselgeruecht_star_lage} Πώς επηρεάζουν οι φήμες το ηθικό στα αποδυτήρια;"
+ ],
+ "pool.presse_wechselgeruecht_star.a.a1": [
+  "Ο παίκτης είναι σημαντικός για εμάς, μιλάμε μαζί του τακτικά, και κανείς δεν σχεδιάζει αποχώρηση."
+ ],
+ "pool.presse_wechselgeruecht_star.a.a2": [
+  "Οι φήμες είναι μέρος της δουλειάς, και τις παίρνω στα σοβαρά, γιατί ένας παίκτης σε αυτή την κατάσταση χρειάζεται ηρεμία."
+ ],
+ "pool.presse_wechselgeruecht_star.a.a3": [
+  "Τέτοια θέματα τα συζητάω με τον παίκτη και τον σύλλογο, όχι δημόσια, αλλά λέω καθαρά τι μας ενδιαφέρει."
+ ],
+ "pool.presse_wechselgeruecht_star.a.a4": [
+  "Έναν παίκτη που θέλουμε να κρατήσουμε δεν τον πουλάμε, και δεν θα σχολιάσω άλλο τις φήμες."
+ ],
+ "pool.presse_wechselgeruecht_star.a.a5": [
+  "Αν ήθελα να διαψεύδω κάθε φήμη, δεν θα μου έμενε χρόνος για προπόνηση."
+ ],
+ "pool.presse_wechselgeruecht_star.a.a6": [
+  "Ποιος σας το είπε, ο μάνατζερ, κάποιος οπαδός ή η κρυστάλλινη μπάλα;"
+ ],
+ "pool.presse_wechselgeruecht_star.a.a7": [
+  "Οι μεταγραφές είναι δουλειά του αθλητικού διευθυντή, απευθυνθείτε σε εκείνον, εγώ διαχειρίζομαι την ομάδα."
+ ],
+ "pool.presse_wechselgeruecht_star.a.a8": [
+  "Συζητάμε για μεταγραφές, και αν υπάρχει κάτι να ανακοινωθεί, θα είστε οι πρώτοι που θα το μάθετε."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r1": [
+  "{b.gut} Καθαρά λόγια, με αυτά μπορώ να βάλω τις φήμες στη θέση τους."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r2": [
+  "{b.gut} Καλό που ο σύλλογος εκπέμπει ηρεμία, καθησυχάζει και τους οπαδούς."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r3": [
+  "{b.gut} Πριν δεν ήταν τόσο ξεκάθαρα τα πράγματα, ευχαριστώ για τη σαφήνεια."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r4": [
+  "{b.neutral} Αφήνει περιθώριο, θα παρακολουθήσω τι θα συμβεί τις επόμενες εβδομάδες."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r5": [
+  "{b.neutral} Ούτε διάψευση ούτε επιβεβαίωση, θα το κρατήσω υπόψη."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r6": [
+  "{b.neutral} Το θέμα μένει ανοιχτό, και θα παραμείνω πάνω του."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r7": [
+  "{b.schlecht} Τότε φαίνεται πως υπάρχει περισσότερο στη φήμη απ' όσο παραδέχεστε."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r8": [
+  "{b.schlecht} Αν δεν διαψεύδετε τίποτα, θα το γράψω ως επιβεβαίωση."
+ ],
+ "pool.presse_wechselgeruecht_star.r.r9": [
+  "{b.schlecht} Αυτό ακούγεται σαν νευρικότητα, και οι οπαδοί θα το διαβάσουν έτσι."
+ ],
+ "pool.presse_wechselgeruecht_star.x.x1": [
+  "Ο δημοσιογράφος βάζει στην άκρη τη φήμη. {entscheidung} Το δημοσίευμα κυκλοφορεί με σαφή διάψευση από τον προπονητή."
+ ],
+ "pool.presse_wechselgeruecht_star.x.x2": [
+  "Η φήμη αιωρείται στα αποδυτήρια. {entscheidung} Οι εφημερίδες συνεχίζουν ευχαρίστως να γράφουν για το μέλλον του παίκτη."
+ ],
+ "pool.presse_wechselgeruecht_star.x.x3": [
+  "Τα αποδυτήρια ανησυχούν. {entscheidung} Την επομένη η μεταγραφή βρίσκεται στις εφημερίδες ως τετελεσμένη."
+ ],
+ "pool.presse_vorstand_rueckendeckung.e.e1": [
+  "{b.presse_vorstand_rueckendeckung_gruss} {b.presse_vorstand_rueckendeckung_lage} Η διοίκηση σας έχει εκφράσει πλήρη εμπιστοσύνη;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.e.e2": [
+  "{b.presse_vorstand_rueckendeckung_gruss} {b.presse_vorstand_rueckendeckung_lage} Πόσο χρόνο δίνετε στον εαυτό σας για να αλλάξει η κατάσταση;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.e.e3": [
+  "{b.presse_vorstand_rueckendeckung_gruss} {b.presse_vorstand_rueckendeckung_lage} Υπήρξε έκτακτη συνάντηση με τη διοίκηση αυτή την εβδομάδα;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.e.e4": [
+  "{b.presse_vorstand_rueckendeckung_gruss} {b.presse_vorstand_rueckendeckung_lage} Θα παραιτούσασταν οικειοθελώς αν αυτό βοηθούσε τον σύλλογο;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.e.e5": [
+  "{b.presse_vorstand_rueckendeckung_gruss} {b.presse_vorstand_rueckendeckung_lage} Θα το πω ευθέως: κλονίζεται η θέση σας, και το ξέρετε ήδη;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.e.e6": [
+  "{b.presse_vorstand_rueckendeckung_gruss} {b.presse_vorstand_rueckendeckung_lage} Νιώθουν οι παίκτες ότι υπάρχουν αμφιβολίες για εσάς εκεί πάνω;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a1": [
+  "Μιλάμε τακτικά και ανοιχτά, και ό,τι συζητιέται εσωτερικά μένει μεταξύ μας, αλλά νιώθω στήριξη."
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a2": [
+  "Κατανοώ την ανυπομονησία, γιατί όλοι θέλουν επιτυχίες, και δουλεύω καθημερινά για να τις φέρω."
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a3": [
+  "Ιδιαίτερα στις δύσκολες φάσεις ένας σύλλογος χρειάζεται ηρεμία, και στεκόμαστε μαζί για να βελτιώσουμε την κατάσταση."
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a4": [
+  "Δεν ασχολούμαι με τις κουβέντες σας για την καρέκλα μου, έχω πιο σημαντικά πράγματα να κάνω."
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a5": [
+  "Η καρέκλα μου είναι καλά στρωμένη, ευχαριστώ που ρωτάτε, απλώς την ζεσταίνω."
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a6": [
+  "Και ποιος ρωτάει αν ο αρχισυντάκτης σας σάς στηρίζει ακόμα, όταν κάνετε τέτοιες ερωτήσεις;"
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a7": [
+  "Η διοίκηση μιλάει από μόνη της για το θέμα, εγώ είμαι υπεύθυνος για τον αθλητικό τομέα."
+ ],
+ "pool.presse_vorstand_rueckendeckung.a.a8": [
+  "Δεν δίνω πληροφορίες για θέματα προσωπικού, αυτό είναι δουλειά της διοίκησης."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r1": [
+  "{b.gut} Αυτή είναι μια αξιόπιστη εικόνα, η σχέση φαίνεται γερή."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r2": [
+  "{b.gut} Ευχαριστώ που είστε τόσο ξεκάθαροι, βοηθάει να μπουν τα πράγματα στη σωστή διάσταση."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r3": [
+  "{b.gut} Με αυτή την ηρεμία θα καθησύχαζα και τον σύλλογο."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r4": [
+  "{b.neutral} Είναι διπλωματικό, αλλά δεν αποτελεί εγγύηση."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r5": [
+  "{b.neutral} Θα παρακολουθήσω τι λέει η διοίκηση για το θέμα."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r6": [
+  "{b.neutral} Προς το παρόν ο λόγος σας μένει, τα αποτελέσματα όμως πρέπει να τον στηρίξουν."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r7": [
+  "{b.schlecht} Αυτό ακούγεται σαν προπονητής που δεν είναι σίγουρος για τον εαυτό του."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r8": [
+  "{b.schlecht} Όποιος δεν απαντά σε τέτοιες ερωτήσεις επιβεβαιώνει την υποψία."
+ ],
+ "pool.presse_vorstand_rueckendeckung.r.r9": [
+  "{b.schlecht} Έτσι μιλάνε οι προπονητές πριν φύγουν, και έτσι θα το γράψω."
+ ],
+ "pool.presse_vorstand_rueckendeckung.x.x1": [
+  "Ο δημοσιογράφος κλείνει το σημειωματάριό του. {entscheidung} Το ρεπορτάζ αναφέρει ότι ο προπονητής είναι καλά ριζωμένος στον σύλλογο."
+ ],
+ "pool.presse_vorstand_rueckendeckung.x.x2": [
+  "Η ερώτηση μένει αναπάντητη. {entscheidung} Το μέλλον του προπονητή συνεχίζει να συζητιέται."
+ ],
+ "pool.presse_vorstand_rueckendeckung.x.x3": [
+  "Στην αίθουσα επικρατεί σιωπή. {entscheidung} Την επομένη, ο τίτλος γράφει: Ο προπονητής κλονίζεται."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.e.e1": [
+  "{b.presse_taktikwechsel_nachfrage_gruss} {b.presse_taktikwechsel_nachfrage_lage} Γιατί αλλάξατε τον σχηματισμό;"
+ ],
+ "pool.presse_taktikwechsel_nachfrage.e.e2": [
+  "{b.presse_taktikwechsel_nachfrage_gruss} {b.presse_taktikwechsel_nachfrage_lage} Ήταν συνέπεια των τελευταίων εμφανίσεων ή μακροπρόθεσμη ιδέα;"
+ ],
+ "pool.presse_taktikwechsel_nachfrage.e.e3": [
+  "{b.presse_taktikwechsel_nachfrage_gruss} {b.presse_taktikwechsel_nachfrage_lage} Σημαίνει ότι το παλιό στιλ παιχνιδιού απέτυχε;"
+ ],
+ "pool.presse_taktikwechsel_nachfrage.e.e4": [
+  "{b.presse_taktikwechsel_nachfrage_gruss} {b.presse_taktikwechsel_nachfrage_lage} Πώς αντέδρασαν οι παίκτες στην αλλαγή;"
+ ],
+ "pool.presse_taktikwechsel_nachfrage.e.e5": [
+  "{b.presse_taktikwechsel_nachfrage_gruss} {b.presse_taktikwechsel_nachfrage_lage} Θα ρωτήσω ειλικρινά: η αλλαγή ήταν αντανακλαστική κίνηση από απελπισία;"
+ ],
+ "pool.presse_taktikwechsel_nachfrage.e.e6": [
+  "{b.presse_taktikwechsel_nachfrage_gruss} {b.presse_taktikwechsel_nachfrage_lage} Θα μείνετε σε αυτόν τον σχηματισμό ή θα αλλάξετε ξανά στον επόμενο αγώνα;"
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a1": [
+  "Αναλύσαμε τους αντιπάλους και τον εαυτό μας και είδαμε ότι αυτό μας δίνει μεγαλύτερη σταθερότητα, και έχει αποδείξει την αξία του."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a2": [
+  "Ξέρω ότι η αλλαγή ταράζει, και μίλησα αναλυτικά με τους παίκτες ώστε ο καθένας να νιώθει μέρος της ομάδας."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a3": [
+  "Το παλιό στιλ παραμένει μέρος μας, το νέο το συμπληρώνει, και μαζί μας κάνουν πιο ευέλικτους."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a4": [
+  "Δεν εξηγώ την τακτική στον Τύπο πριν την εξηγήσω στον αντίπαλο, θα έπρεπε να το καταλαβαίνετε."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a5": [
+  "Αλλάζω τον σχηματισμό τόσο συχνά όσο και τη γραβάτα μου, δηλαδή όποτε μου κατέβει."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a6": [
+  "Θα άλλαζες τη μέθοδό σου αν δεν λειτουργούσε; Ορίστε."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a7": [
+  "Ο βοηθός μου θα εξηγήσει με χαρά τις τακτικές λεπτομέρειες, είναι δικός του τομέας."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.a.a8": [
+  "Μένουμε ευέλικτοι και βλέπουμε από αγώνα σε αγώνα τι χρειάζεται."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r1": [
+  "{b.gut} Έχει λογική, άρα η αλλαγή είναι σωστή."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r2": [
+  "{b.gut} Ευχαριστώ, με αυτό μπορώ να εξηγήσω την τακτική εικόνα στους αναγνώστες."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r3": [
+  "{b.gut} Αυτό δείχνει προπονητή που μαθαίνει και προσαρμόζεται, και μου αρέσει αυτό."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r4": [
+  "{b.neutral} Θα το κρατήσω υπόψη, οι επόμενοι αγώνες θα δείξουν."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r5": [
+  "{b.neutral} Ωραία εξήγηση, θα φανεί αν στέκει."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r6": [
+  "{b.neutral} Αυτή είναι μία άποψη, άλλοι παρατηρητές το βλέπουν αλλιώς."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r7": [
+  "{b.schlecht} Δεν με πείθει αυτό, η αλλαγή μοιάζει χωρίς στόχο."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r8": [
+  "{b.schlecht} Όποιος δεν θέλει να εξηγήσει, μάλλον δεν έχει τι να εξηγήσει."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.r.r9": [
+  "{b.schlecht} Οι αναγνώστες θα πάρουν την απάντησή σας για αλαζονεία."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.x.x1": [
+  "Ο δημοσιογράφος σημειώνει το σχέδιο. {entscheidung} Το σχόλιο δείχνει εκτίμηση για την προσαρμοστικότητα."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.x.x2": [
+  "Η συζήτηση για την τακτική συνεχίζεται. {entscheidung} Οπαδοί και Τύπος μένουν στις αντίστοιχες απόψεις τους."
+ ],
+ "pool.presse_taktikwechsel_nachfrage.x.x3": [
+  "Η ανταλλαγή γίνεται έντονη. {entscheidung} Το ζήτημα της τακτικής μετατρέπεται σε καβγά για το ύφος του προπονητή."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.e.e1": [
+  "{b.presse_spielerstreit_oeffentlich_gruss} {b.presse_spielerstreit_oeffentlich_lage} Ισχύει ότι δύο από τους παίκτες σας μάλωσαν;"
+ ],
+ "pool.presse_spielerstreit_oeffentlich.e.e2": [
+  "{b.presse_spielerstreit_oeffentlich_gruss} {b.presse_spielerstreit_oeffentlich_lage} Ποιος ξεκίνησε τον καβγά και πώς αντιδράσατε;"
+ ],
+ "pool.presse_spielerstreit_oeffentlich.e.e3": [
+  "{b.presse_spielerstreit_oeffentlich_gruss} {b.presse_spielerstreit_oeffentlich_lage} Είναι πραγματικά τόσο άσχημη η atmosphere στα αποδυτήρια όσο λένε;"
+ ],
+ "pool.presse_spielerstreit_oeffentlich.e.e4": [
+  "{b.presse_spielerstreit_oeffentlich_gruss} {b.presse_spielerstreit_oeffentlich_lage} Θα υπάρξουν τιμωρίες για τους εμπλεκόμενους παίκτες;"
+ ],
+ "pool.presse_spielerstreit_oeffentlich.e.e5": [
+  "{b.presse_spielerstreit_oeffentlich_gruss} {b.presse_spielerstreit_oeffentlich_lage} Θα το πω ευθέως: ο προπονητής έχει ακόμα τον έλεγχο των αποδυτηρίων;"
+ ],
+ "pool.presse_spielerstreit_oeffentlich.e.e6": [
+  "{b.presse_spielerstreit_oeffentlich_gruss} {b.presse_spielerstreit_oeffentlich_lage} Πώς σκοπεύετε να αποτρέψετε να βγαίνουν εσωτερικά θέματα προς τα έξω στο μέλλον;"
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a1": [
+  "Υπήρξε μια διαφωνία που τη λύσαμε εσωτερικά, και οι εμπλεκόμενοι τα βρήκαν μεταξύ τους."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a2": [
+  "Μερικές φορές γίνεται φασαρία ανάμεσα στους παίκτες γιατί όλοι θέλουν να νικήσουν, και το βλέπω ως σημάδι πάθους."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a3": [
+  "Άκουσα και τις δύο πλευρές και μίλησα με την ομάδα ώστε να συνεχίσουμε με σεβασμό."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a4": [
+  "Αυτό που γίνεται στα αποδυτήριά μου δεν είναι δική σας υπόθεση, και δεν απαντώ σε ερωτήσεις γι' αυτό."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a5": [
+  "Καβγάς; Είχαμε μια ζωηρή συζήτηση για το καλύτερο επιδόρπιο, και εγώ ήμουν σαφώς υπέρ του πουτίγκας."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a6": [
+  "Ξέρετε ποιος σας το είπε; Τότε ας μιλήσουμε για εσωτερικά θέματα, αλλά στο δικό σας γραφείο."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a7": [
+  "Το συμβούλιο των παικτών μιλάει για τα αποδυτήρια, παρακαλώ ρωτήστε εκεί, εγώ διαχειρίζομαι το γήπεδο."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.a.a8": [
+  "Το λύσαμε εσωτερικά, και δεν έχω κάτι άλλο να πω."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r1": [
+  "{b.gut} Ακούγεται ψύχραιμο, έτσι αντιμετωπίζονται οι συγκρούσεις σε μια ομάδα."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r2": [
+  "{b.gut} Ευχαριστώ που είστε ανοιχτοί, αυτό μικραίνει την ιστορία."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r3": [
+  "{b.gut} Καλό που ακούσατε και τις δύο πλευρές, αυτό μιλάει για ηγεσία."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r4": [
+  "{b.neutral} Είναι η επίσημη εκδοχή, θα συνεχίσω να ακούω γύρω μου."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r5": [
+  "{b.neutral} Το θέμα φαίνεται κλεισμένο, αλλά θα μείνω σε εγρήγορση."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r6": [
+  "{b.neutral} Αυτό απαντά στην ερώτηση μόνο εν μέρει."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r7": [
+  "{b.schlecht} Ακούγεται σαν αποδυτήρια που βράζουν, και θα το περιγράψω έτσι."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r8": [
+  "{b.schlecht} Όποιος το υποβαθμίζει έτσι, κάτι έχει να κρύψει."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.r.r9": [
+  "{b.schlecht} Τότε θα μιλήσω εγώ με τους ίδιους τους παίκτες, αυτοί σίγουρα θα είναι πιο ανοιχτοί."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.x.x1": [
+  "Ο δημοσιογράφος αφήνει το θέμα να κλείσει. {entscheidung} Το ρεπορτάζ παρουσιάζει τον καβγά ως λυμένο και δίκαια διευθετημένο."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.x.x2": [
+  "Το θέμα δεν έχει κλείσει εντελώς. {entscheidung} Μια επίμονη υποψία παραμένει στην κάλυψη."
+ ],
+ "pool.presse_spielerstreit_oeffentlich.x.x3": [
+  "Η κατάσταση κλιμακώνεται. {entscheidung} Την επόμενη μέρα η συζήτηση είναι για κρίση στα αποδυτήρια."
+ ],
+ "pool.presse_titelkampf_druck.e.e1": [
+  "{b.presse_titelkampf_druck_gruss} {b.presse_titelkampf_druck_lage} Είναι η {verein} φτιαγμένη καν για κούρσα στην κορυφή;"
+ ],
+ "pool.presse_titelkampf_druck.e.e2": [
+  "{b.presse_titelkampf_druck_gruss} {b.presse_titelkampf_druck_lage} Θα δηλώνατε τον τίτλο ως επίσημο στόχο;"
+ ],
+ "pool.presse_titelkampf_druck.e.e3": [
+  "{b.presse_titelkampf_druck_gruss} {b.presse_titelkampf_druck_lage} Τι κάνει η πίεση στους νέους παίκτες που δεν το έχουν ζήσει ποτέ;"
+ ],
+ "pool.presse_titelkampf_druck.e.e4": [
+  "{b.presse_titelkampf_druck_gruss} {b.presse_titelkampf_druck_lage} Είναι αρκετό το ρόστερ και η εφεδρεία για να αντέξει η σεζόν;"
+ ],
+ "pool.presse_titelkampf_druck.e.e5": [
+  "{b.presse_titelkampf_druck_gruss} {b.presse_titelkampf_druck_lage} Θα ρωτήσω ευθέως: θέλετε όντως να κερδίσετε το πρωτάθλημα ή το φοβάστε;"
+ ],
+ "pool.presse_titelkampf_druck.e.e6": [
+  "{b.presse_titelkampf_druck_gruss} {b.presse_titelkampf_druck_lage} Έχει ανεβάσει μέχρι τώρα η διοίκηση τις προσδοκίες της για εσάς;"
+ ],
+ "pool.presse_titelkampf_druck.a.a1": [
+  "Δεχόμαστε τον ρόλο χωρίς να βάζουμε πίεση στον εαυτό μας, και συνεχίζουμε να δουλεύουμε με τον ρυθμό των τελευταίων εβδομάδων."
+ ],
+ "pool.presse_titelkampf_druck.a.a2": [
+  "Βλέπω πόσο ονειρεύονται οι οπαδοί, και αυτό μας δίνει δύναμη, παρότι προστατεύω τους παίκτες από υπερβολικές προσδοκίες."
+ ],
+ "pool.presse_titelkampf_druck.a.a3": [
+  "Στόχος μας είναι να κερδίζουμε κάθε αγώνα, και ό,τι προκύψει από αυτό, η βαθμολογία θα το κρίνει τον Μάιο."
+ ],
+ "pool.presse_titelkampf_druck.a.a4": [
+  "Δεν μιλάω για πρωτάθλημα, φέρνει μόνο αναστάτωση, και δεν μπορώ να την αξιοποιήσω."
+ ],
+ "pool.presse_titelkampf_druck.a.a5": [
+  "Πρωταθλητές; Χαίρομαι αν αύριο μπούμε στο λεωφορείο στην ώρα μας, για τα υπόλοιπα θα δούμε μετά."
+ ],
+ "pool.presse_titelkampf_druck.a.a6": [
+  "Και εσείς, γράφετε ήδη τα εγκωμιαστικά κείμενα ή η συντακτική ομάδα περιμένει ακόμα;"
+ ],
+ "pool.presse_titelkampf_druck.a.a7": [
+  "Η διοίκηση μιλάει για στόχους, εγώ σχολιάζω μόνο τη δουλειά μέσα στο γήπεδο."
+ ],
+ "pool.presse_titelkampf_druck.a.a8": [
+  "Κοιτάμε εβδομάδα με την εβδομάδα, και αυτό κρατάει μικρή την πίεση."
+ ],
+ "pool.presse_titelkampf_druck.r.r1": [
+  "{b.gut} Είναι φιλόδοξο και ταυτόχρονα ψύχραιμο, ακριβώς το σωστό μείγμα."
+ ],
+ "pool.presse_titelkampf_druck.r.r2": [
+  "{b.gut} Ευχαριστώ, με αυτό μπορώ να γράψω για φιλοδοξία χωρίς να το παρακάνω."
+ ],
+ "pool.presse_titelkampf_druck.r.r3": [
+  "{b.gut} Αυτό ακούγεται σαν προπονητής που μπορεί να διαχειριστεί την πίεση."
+ ],
+ "pool.presse_titelkampf_druck.r.r4": [
+  "{b.neutral} Είναι συγκρατημένο, αλλά μένει ανοιχτό μέχρι πού φτάνει."
+ ],
+ "pool.presse_titelkampf_druck.r.r5": [
+  "{b.neutral} Θα παρακολουθήσω πώς η ομάδα αντιμετωπίζει τις προσδοκίες."
+ ],
+ "pool.presse_titelkampf_druck.r.r6": [
+  "{b.neutral} Μια απάντηση που αφήνει ανοιχτές όλες τις πόρτες."
+ ],
+ "pool.presse_titelkampf_druck.r.r7": [
+  "{b.schlecht} Αυτό ακούγεται δειλό, και μια ομάδα στον αγώνα για τον τίτλο χρειάζεται περισσότερο θάρρος."
+ ],
+ "pool.presse_titelkampf_druck.r.r8": [
+  "{b.schlecht} Με αυτή τη στάση δεν γίνεσαι πρωταθλητής."
+ ],
+ "pool.presse_titelkampf_druck.r.r9": [
+  "{b.schlecht} Όποιος το υποβαθμίζει έτσι, παίρνει το όνειρο από τους οπαδούς."
+ ],
+ "pool.presse_titelkampf_druck.x.x1": [
+  "Ο δημοσιογράφος χαμογελά. {entscheidung} Το ρεπορτάζ παρουσιάζει τον σύλλογο ως ψύχραιμο πρωτοπόρο."
+ ],
+ "pool.presse_titelkampf_druck.x.x2": [
+  "Η αίθουσα μένει τεταμένη. {entscheidung} Οι επόμενες εβδομάδες θα αλλάξουν τη διάθεση."
+ ],
+ "pool.presse_titelkampf_druck.x.x3": [
+  "Ένας ψίθυρος περνάει από την αίθουσα. {entscheidung} Την επόμενη μέρα ο προπονητής περιγράφεται ως φρένο του ονείρου."
+ ],
+ "pool.presse_schiedsrichter_zorn.e.e1": [
+  "{b.presse_schiedsrichter_zorn_gruss} {b.presse_schiedsrichter_zorn_lage} Είδατε την απόφαση του διαιτητή, και τι έχετε να πείτε γι' αυτήν;"
+ ],
+ "pool.presse_schiedsrichter_zorn.e.e2": [
+  "{b.presse_schiedsrichter_zorn_gruss} {b.presse_schiedsrichter_zorn_lage} Νιώθετε ότι αδικηθήκατε από τον διαιτητή;"
+ ],
+ "pool.presse_schiedsrichter_zorn.e.e3": [
+  "{b.presse_schiedsrichter_zorn_gruss} {b.presse_schiedsrichter_zorn_lage} Θα υποβάλετε καταγγελία στην Ομοσπονδία;"
+ ],
+ "pool.presse_schiedsrichter_zorn.e.e4": [
+  "{b.presse_schiedsrichter_zorn_gruss} {b.presse_schiedsrichter_zorn_lage} Θα είχε τελειώσει αλλιώς το παιχνίδι χωρίς εκείνη τη στιγμή;"
+ ],
+ "pool.presse_schiedsrichter_zorn.e.e5": [
+  "{b.presse_schiedsrichter_zorn_gruss} {b.presse_schiedsrichter_zorn_lage} Θα ρωτήσω ευθέως: δεν ψάχνετε απλώς μια δικαιολογία για την ήττα;"
+ ],
+ "pool.presse_schiedsrichter_zorn.e.e6": [
+  "{b.presse_schiedsrichter_zorn_gruss} {b.presse_schiedsrichter_zorn_lage} Μιλήσατε με τους διαιτητές στο ημίχρονο;"
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a1": [
+  "Είδα τη σκηνή και τη συζήτησα, αλλά δεν κρίνω δημόσια την απόφαση."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a2": [
+  "Κατανοώ τον θυμό των οπαδών και των παικτών, αλλά πρέπει να δεχθούμε ότι οι διαιτητές παίρνουν αποφάσεις."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a3": [
+  "Υπήρξαν στιγμές που θα μπορούσαν να κριθούν διαφορετικά, αλλά δεν χάσαμε μόνο εξαιτίας αυτού, και το λέω ανοιχτά."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a4": [
+  "Δεν σχολιάζω διαιτητές, και όποιος ελπίζει σε τίτλους ειδήσεων περιμένει μάταια."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a5": [
+  "Ο διαιτητής είχε καλή μέρα, απλώς όχι για εμάς, τον συγχαίρω θερμά."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a6": [
+  "Και εσείς, θα είχατε κρίνει αλλιώς τη στιγμή; Τότε ανυπομονώ να δω το ντεμπούτο σας."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a7": [
+  "Για ερωτήσεις σχετικά με τους διαιτητές υπάρχουν επαφές στον σύλλογο, παρακαλώ απευθυνθείτε στο γραφείο Τύπου."
+ ],
+ "pool.presse_schiedsrichter_zorn.a.a8": [
+  "Ήταν ένας αγώνας με πολλές στιγμές, και μένω στο αποτέλεσμα."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r1": [
+  "{b.gut} Είναι δίκαιο και ήρεμο, μπορεί κανείς να συμπεριφέρεται έτσι ακόμα και μετά από ήττα."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r2": [
+  "{b.gut} Ευχαριστώ που βάλατε το επεισόδιο σε πλαίσιο χωρίς να ξεσπάσετε αμέσως."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r3": [
+  "{b.gut} Αυτό ακούγεται συγκρατημένο, και έτσι μπορεί κανείς να γράψει για το παιχνίδι."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r4": [
+  "{b.neutral} Θα το σημειώσω, η συζήτηση για το επεισόδιο πάντως συνεχίζεται."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r5": [
+  "{b.neutral} Ακούγεται διπλωματικό, αλλά νομίζω ότι διακρίνω λίγο θυμό."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r6": [
+  "{b.neutral} Σημειώθηκε, θα συγκεντρώσω και άλλες απόψεις."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r7": [
+  "{b.schlecht} Αυτό ακούγεται σαν κατηγορία, και οι αναγνώστες δεν το συμπαθούν."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r8": [
+  "{b.schlecht} Όποιος επιτίθεται στον διαιτητή αποσπά την προσοχή από τα δικά του λάθη."
+ ],
+ "pool.presse_schiedsrichter_zorn.r.r9": [
+  "{b.schlecht} Θα το γράψω, και η ομοσπονδία θα το διαβάσει."
+ ],
+ "pool.presse_schiedsrichter_zorn.x.x1": [
+  "Ο δημοσιογράφος κουνά το κεφάλι με συμφιλιωτικό τρόπο. {entscheidung} Στο ρεπορτάζ το επεισόδιο μένει μια παρένθεση."
+ ],
+ "pool.presse_schiedsrichter_zorn.x.x2": [
+  "Το επεισόδιο παραμένει θέμα συζήτησης. {entscheidung} Οπαδοί και Τύπος συνεχίζουν να διαφωνούν για τη σωστή κρίση."
+ ],
+ "pool.presse_schiedsrichter_zorn.x.x3": [
+  "Ο τόνος ανεβαίνει. {entscheidung} Την επομένη η εφημερίδα γράφει ότι ο προπονητής επιτίθεται στον διαιτητή."
+ ],
+ "pool.presse_fanprotest_stimmung.e.e1": [
+  "{b.presse_fanprotest_stimmung_gruss} {b.presse_fanprotest_stimmung_lage} Τι έχετε να πείτε στους οπαδούς που σας σφύριξαν;"
+ ],
+ "pool.presse_fanprotest_stimmung.e.e2": [
+  "{b.presse_fanprotest_stimmung_gruss} {b.presse_fanprotest_stimmung_lage} Κατανοείτε τις διαμαρτυρίες στις κερκίδες;"
+ ],
+ "pool.presse_fanprotest_stimmung.e.e3": [
+  "{b.presse_fanprotest_stimmung_gruss} {b.presse_fanprotest_stimmung_lage} Φταίνε εν μέρει οι οπαδοί όταν η ομάδα δεν αποδίδει;"
+ ],
+ "pool.presse_fanprotest_stimmung.e.e4": [
+  "{b.presse_fanprotest_stimmung_gruss} {b.presse_fanprotest_stimmung_lage} Θέλετε να αναζητήσετε συνομιλία με τους εκπροσώπους των οπαδών;"
+ ],
+ "pool.presse_fanprotest_stimmung.e.e5": [
+  "{b.presse_fanprotest_stimmung_gruss} {b.presse_fanprotest_stimmung_lage} Θα ρωτήσω ανοιχτά: ο προπονητής έχασε την επαφή με τις κερκίδες;"
+ ],
+ "pool.presse_fanprotest_stimmung.e.e6": [
+  "{b.presse_fanprotest_stimmung_gruss} {b.presse_fanprotest_stimmung_lage} Η διάθεση στο γήπεδο ανησυχεί τους παίκτες σας;"
+ ],
+ "pool.presse_fanprotest_stimmung.a.a1": [
+  "Κατανοώ την απογοήτευση, γιατί οι οπαδοί υποφέρουν μαζί με τον σύλλογο, και πρέπει να κάνουμε καλύτερα."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a2": [
+  "Οι φίλαθλοι έχουν κάθε δικαίωμα να εκφράσουν τη γνώμη τους, και με χαρά προσκαλώ τους εκπροσώπους τους σε συζήτηση."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a3": [
+  "Χρειαζόμαστε τους οπαδούς, εκείνοι χρειάζονται εμάς, και θέλω να βγούμε από αυτή τη φάση μαζί τους."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a4": [
+  "Τα σφυρίγματα δεν βοηθούν καμία ομάδα, και ο πραγματικός οπαδός στέκεται δίπλα στην ομάδα και στα δύσκολα."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a5": [
+  "Σφυρίγματα; Νόμιζα ότι ήταν το μεξικανικό κύμα με σφιγμένα χείλη, ήμουν τόσο μέσα στο παιχνίδι."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a6": [
+  "Και ποιος σφυρίζει εσάς όταν το κείμενό σας είναι κακό; Εσείς δεν το προσέχετε ποτέ."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a7": [
+  "Οι υπεύθυνοι επικοινωνίας με τους οπαδούς του συλλόγου είναι εκεί για αυτό και βρίσκονται σε επαφή, οι ανησυχίες βρίσκονται σε καλά χέρια."
+ ],
+ "pool.presse_fanprotest_stimmung.a.a8": [
+  "Η διάθεση είναι μέρος του ποδοσφαίρου, και εγώ συγκεντρώνομαι στη δουλειά με την ομάδα."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r1": [
+  "{b.gut} Είναι ειλικρινής τόνος, και ο διάλογος με τις κερκίδες ακούγεται λογικός."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r2": [
+  "{b.gut} Ευχαριστώ που παίρνετε στα σοβαρά τους οπαδούς, αυτό θα αρέσει."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r3": [
+  "{b.gut} Έτσι κερδίζεται ξανά η εμπιστοσύνη, βήμα βήμα."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r4": [
+  "{b.neutral} Είμαι περίεργος αν τα λόγια θα συνοδευτούν από έργα."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r5": [
+  "{b.neutral} Είναι μια απάντηση, αλλά οι οπαδοί θα ψάξουν άλλα σημάδια."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r6": [
+  "{b.neutral} Θα το σημειώσω, η διάθεση θα κριθεί από τα αποτελέσματα."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r7": [
+  "{b.schlecht} Ακούγεται σαν να φταίνε οι οπαδοί, και έτσι θα το γράψω."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r8": [
+  "{b.schlecht} Όποιος κάνει κήρυγμα στους φιλάθλους τους χάνει για πάντα."
+ ],
+ "pool.presse_fanprotest_stimmung.r.r9": [
+  "{b.schlecht} Αυτή η απάντηση σίγουρα δεν θα ηρεμήσει τις κερκίδες."
+ ],
+ "pool.presse_fanprotest_stimmung.x.x1": [
+  "Ο δημοσιογράφος γράφει συμφιλιωτικά. {entscheidung} Η εφημερίδα κάνει λόγο για προπονητή που παίρνει στα σοβαρά τους οπαδούς."
+ ],
+ "pool.presse_fanprotest_stimmung.x.x2": [
+  "Η κατάσταση παραμένει τεταμένη. {entscheidung} Το γήπεδο θα κοχλάζει μέχρι τον επόμενο αγώνα στην έδρα."
+ ],
+ "pool.presse_fanprotest_stimmung.x.x3": [
+  "Το κλίμα ανεβαίνει. {entscheidung} Την επομένη η εφημερίδα προειδοποιεί για σύγκρουση προπονητή και κερκίδων."
+ ]
+}

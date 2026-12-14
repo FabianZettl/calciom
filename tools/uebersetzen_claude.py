@@ -22,12 +22,15 @@ NACHTRAG = ROOT / "assets/inhalt/texts/en/nachtrag.json"
 EIGEN = ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte"]
 MODELL = "claude-haiku-5-5"
 PREIS_EIN, PREIS_AUS = 0.10, 0.50  # $ per million tokens (prompt under 100k tokens)
-SPRACHE = {"it": "Italian (Italy)", "es": "Spanish (Spain)", "fr": "French (France)"}
+SPRACHE = {"it": "Italian (Italy)", "es": "Spanish (Spain)", "fr": "French (France)", "el": "Greek (Greece)"}
 STIL = {
     "it": "Write the way Italian football is talked about on Sky Sport Italia, in La Gazzetta dello Sport and in the "
           "dressing room. The interface speaks to the user with 'tu'. Players and staff address the manager as 'Mister'.",
     "es": "Write the way football is talked about in Spain (Marca, AS, the dressing room). The interface uses 'tú'.",
     "fr": "Write the way football is talked about in France (L'Équipe, the dressing room). The interface uses 'vous'.",
+    "el": "Write the way football is talked about in Greece (Gazzetta.gr, SDNA, the dressing room), modern demotic Greek "
+          "with correct accents. The interface speaks to the user in the polite plural. Players and staff address the "
+          "manager as 'Κόουτς'. Never leave English words that have a usual Greek football word.",
 }
 # football words with one fixed rendering, so the same thing has the same name on every page
 GLOSSAR = {
@@ -49,8 +52,23 @@ GLOSSAR = {
         "morale": "morale", "press conference": "conferenza stampa", "fans": "tifosi", "derby": "derby",
         "rating (OVR)": "valutazione (OVR)", "budget": "budget",
     },
+    "el": {
+        "squad": "ρόστερ", "manager / head coach": "προπονητής", "assistant coach": "βοηθός προπονητή", "board": "διοίκηση",
+        "chairman / president": "πρόεδρος", "sporting director": "αθλητικός διευθυντής", "scout": "σκάουτερ",
+        "agent": "μάνατζερ", "transfer market": "αγορά μεταγραφών", "transfer window": "μεταγραφική περίοδος",
+        "transfer fee": "ποσό μεταγραφής", "loan": "δανεισμός", "release clause": "ρήτρα αποδέσμευσης", "wage": "μισθός",
+        "contract": "συμβόλαιο", "free agent": "ελεύθερος", "youth academy": "ακαδημία", "first team": "πρώτη ομάδα",
+        "league": "πρωτάθλημα", "table / standings": "βαθμολογία", "matchday": "αγωνιστική", "fixture / match": "αγώνας",
+        "friendly": "φιλικό", "cup": "κύπελλο", "promotion": "άνοδος", "relegation": "υποβιβασμός",
+        "goalkeeper": "τερματοφύλακας", "defender": "αμυντικός", "midfielder": "μέσος", "winger": "εξτρέμ",
+        "striker": "επιθετικός", "captain": "αρχηγός", "dressing room": "αποδυτήρια", "training": "προπόνηση",
+        "injury": "τραυματισμός", "suspension": "τιμωρία", "yellow card": "κίτρινη κάρτα", "red card": "κόκκινη κάρτα",
+        "penalty": "πέναλτι", "formation": "σχηματισμός", "tactics": "τακτική", "form": "φόρμα", "morale": "ηθικό",
+        "press conference": "συνέντευξη Τύπου", "fans": "οπαδοί", "derby": "ντέρμπι", "budget": "μπάτζετ", "club": "σύλλογος",
+        "season": "σεζόν", "hub": "κέντρο ελέγχου", "inbox": "εισερχόμενα", "settings": "ρυθμίσεις", "sold out": "εξαντλημένα",
+    },
 }
-BEISPIEL = {"it": ", e.g. Impostazioni, Display, Attivatore"}
+BEISPIEL = {"it": ", e.g. Impostazioni, Display, Attivatore", "el": ", e.g. Ρυθμίσεις, Οθόνη"}
 KEEP = ("Keep unchanged: CalcioM, FL27, Football Life, sider, LivePatch, OVR and other abbreviations of ratings or "
         "positions, names of people, clubs, stadiums and competitions (Champions League, Serie A …).")
 PLATZ = re.compile(r"\{[^}]*\}|%\d+|%[sd]|<[^>]+>|\n")

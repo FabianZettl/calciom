@@ -17,7 +17,7 @@ pub(super) fn verhandlungen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_semi(&pl.name, r.x + 84.0, r.y + 27.0, 19.0, Theme::text());
         let stage = if n.renew { crate::inhalt::t("r.be.mock.system.art.vertrag") } else if n.stage == 0 { crate::inhalt::t("ui.pages.gespraech_mit_dem_verein") } else if n.stage == 1 { crate::inhalt::t("tf.phase.spieler") } else { crate::inhalt::t("chat.abschluss.titel") };
         ui.text(stage, r.x + 54.0, r.y + 48.0, 15.0, Theme::text2());
-        let (st, col) = match n.state { NegState::Waiting => (crate::inhalt::t("ui.pages.wartet_auf_antwort"), Theme::achtung()), NegState::Counter => (crate::inhalt::t("ui.pages.du_bist_dran"), Theme::akzent()), NegState::Accepted => (crate::inhalt::t("gs.status.einig"), Theme::gut()), NegState::Rejected => (crate::id("gescheitert"), Theme::problem()) };
+        let (st, col) = match n.state { NegState::Counter if n.liegt_bis > 0 => (crate::inhalt::t("ui.pages.wartet_auf_antwort"), Theme::achtung()), NegState::Waiting => (crate::inhalt::t("ui.pages.wartet_auf_antwort"), Theme::achtung()), NegState::Counter => (crate::inhalt::t("ui.pages.du_bist_dran"), Theme::akzent()), NegState::Accepted => (crate::inhalt::t("gs.status.einig"), Theme::gut()), NegState::Rejected => (crate::id("gescheitert"), Theme::problem()) };
         ui.text_semi(st, r.x + 340.0, r.y + 27.0, 17.0, col);
         let t = ui.fit(&n.text, 15.0, r.w - 520.0);
         ui.text(&t, r.x + 340.0, r.y + 48.0, 15.0, Theme::text2());
@@ -280,10 +280,14 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
         let bonus = if n.stage == 0 { c.scout_bonus(n.pid) } else { 0.0 };
         ph.chance(wert, n.letzt, n.ton as usize, n.handlung as usize, 1, bonus)
     });
-    let ccol = match ch { Some(x) if x >= 0.6 => Theme::gut(), Some(x) if x >= 0.3 => Theme::achtung(), Some(_) => Theme::problem(), None => Theme::akzent() };
+    // the odds can be hidden (feature chancen): no figure, no word and no colour that gives them away
+    let zeigen = c.feature(crate::id("chancen"));
+    let ccol = match ch { Some(_) if !zeigen => Theme::text2(), Some(x) if x >= 0.6 => Theme::gut(), Some(x) if x >= 0.3 => Theme::achtung(), Some(_) => Theme::problem(), None => Theme::akzent() };
     rrect(pk.x, pk.y, pk.w, pk.h, 12.0, alpha(ccol, 0.14));
     rrect(pk.x, pk.y, 8.0, pk.h, 4.0, ccol);
-    if let Some(x) = ch {
+    if ch.is_some() && !zeigen {
+        ui.text_semi(t("ui.pages.aussicht_verborgen"), pk.x + 20.0, pk.y + 24.0, 17.0, ccol);
+    } else if let Some(x) = ch {
         let wort = if x >= 0.99 { t("ui.wort.sicher") } else if x >= 0.6 { t("ui.wort.gut") } else if x >= 0.3 { t("ui.wort.offen") } else if x > 0.0 { t("ui.wort.gering") } else { t("ui.wort.keine") };
         ui.text_semi(&crate::tf!("ui.pages.aussicht_auf_zusage", wort, format!("{:.0}", x * 100.0)), pk.x + 20.0, pk.y + 24.0, 17.0, ccol);
     }

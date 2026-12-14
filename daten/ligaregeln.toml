@@ -90,10 +90,12 @@ verlustgrenze = 0.15
 rangliste = "UEFA-Verbandskoeffizient 2024 (gilt für 2025/26)"
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League#Association_team_allocation"
 leistungsplaetze_eps = 2
-# Qualifikation (Discord 04.12.): Plätze ohne direkten Ligaphasen-Einstieg spielen um die freien Plätze; dieser Anteil der
-# freien Plätze ist je Wettbewerb (CL, EL, UECL) für Landesmeister reserviert (UEFA 2025/26: CL 5 von 7 über den Meisterweg).
-# Wer scheitert, rutscht in den nächsten Wettbewerb. Eigene Vereinfachung von CalcioM: die Runden werden in einem Schritt entschieden.
-meisterweg = [0.71, 0.3, 0.4]
+# Qualifikation (Discord 04.12./07.12.): Plätze ohne direkten Ligaphasen-Einstieg spielen im August echte Runden (Q1, Q2, Q3,
+# Play-off, je Hin- und Rückspiel). Dieser Anteil der freien Ligaphasen-Plätze gehört je Wettbewerb (CL, EL, UECL) dem
+# Meisterweg (UEFA 2025/26: CL 5 von 7, UECL 5 von 24, EL ohne eigenen Meisterweg); Meister spielen dort nur gegen Meister.
+# Wer scheitert, rutscht wie bei der UEFA in den nächsten Wettbewerb (cups.rs quali_weg). Die UEFA spielt Q1/Q2 schon im Juli,
+# CalcioMs Saison beginnt am 1. August: die Runden liegen deshalb enger beieinander.
+meisterweg = [0.71, 0.0, 0.21]
 eps_hinweis = "Die zwei Verbände mit dem besten Koeffizienten der Vorsaison bekommen je einen zusätzlichen CL-Platz (nächster Ligaplatz). 2025/26: England und Spanien. CalcioM soll das ab der 2. Saison selbst aus den simulierten Europapokal-Ergebnissen berechnen."
 weitergabe = "Hat sich der Pokalsieger schon über die Liga qualifiziert, geht sein Platz an den nächsten Ligaplatz, der noch nicht qualifiziert ist."
 titelverteidiger = "Sieger von CL und EL sind für die CL-Ligaphase gesetzt; der UECL-Sieger für die EL-Ligaphase. Ist er schon qualifiziert, rückt ein Platz im Zugangsschema nach."
@@ -746,6 +748,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Czech_First_League"
 platz = 14
 gegen = "2./3. der ČNFL"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 14 und 15 spielen Relegation gegen 2. und 3. der ČNFL."
 [land.liga.split]
 nach_spieltagen = 30
@@ -796,6 +799,7 @@ punkte = "behalten"
 stufe = 2
 name = "Scottish Championship"
 vereine = 10
+runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
 absteiger_direkt = 1
 sicher = true
@@ -812,6 +816,7 @@ format = "hin_rueck"
 stufe = 3
 name = "Scottish League One"
 vereine = 10
+runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
 absteiger_direkt = 1
 sicher = true
@@ -823,6 +828,7 @@ format = "hin_rueck"
 stufe = 4
 name = "Scottish League Two"
 vereine = 10
+runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
 absteiger_direkt = 0
 sicher = true
@@ -868,6 +874,7 @@ punkte = "behalten"
 stufe = 2
 name = "Challenge League"
 vereine = 10
+runden = 4 # 36 Spieltage, je viermal gegeneinander (Swiss Football League)
 aufsteiger_direkt = 1
 absteiger_direkt = 1
 sicher = true
@@ -1072,6 +1079,10 @@ aufsteiger_direkt = 2
 absteiger_direkt = 2
 sicher = false
 
+[land.liga.split]
+nach_spieltagen = 22
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
+punkte = "behalten"
 [[land]]
 code = "ISR"
 name = "Israel"
@@ -1140,6 +1151,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Ukrainian_Premier_League
 platz = 13
 gegen = "3./4. der Persha Liha"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 13 und 14 spielen Relegation."
 [[land.liga]]
 stufe = 2
@@ -1186,6 +1198,10 @@ vereine = 16
 aufsteiger_direkt = 2
 absteiger_direkt = 4
 sicher = false
+[land.liga.split]
+nach_spieltagen = 30
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 8] }, { name = "Abstiegsrunde", plaetze = [9, 16] }]
+punkte = "behalten"
 [[land.liga]]
 stufe = 3
 name = "Srpska liga"
@@ -1329,6 +1345,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Russian_Premier_League"
 platz = 13
 gegen = "3./4. der Perwaja Liga"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 13 und 14 spielen Relegation."
 [[land.liga]]
 stufe = 2
@@ -1502,6 +1519,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Liga_I"
 platz = 13
 gegen = "3./4. der Liga 2"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 13 und 14 der Abstiegsrunde spielen Relegation."
 [land.liga.split]
 nach_spieltagen = 30
@@ -1545,6 +1563,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_First_Professional_Footb
 platz = 14
 gegen = "2./3. der Vtora Liga"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 14 und 15 spielen Relegation."
 [land.liga.split]
 nach_spieltagen = 30
@@ -2208,6 +2227,7 @@ sicher = false
 platz = 8
 gegen = "2./3. der Liga 2"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 8 und 9 spielen Relegation."
 
 [[land]]
@@ -2347,6 +2367,7 @@ sicher = false
 platz = 8
 gegen = "3./4. der Vtora Liga"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 8 und 9 spielen Relegation."
 
 [[land]]
@@ -2444,6 +2465,7 @@ sicher = false
 platz = 8
 gegen = "2./3. der Druga liga"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "Plätze 8 und 9 spielen Relegation."
 
 [[land]]

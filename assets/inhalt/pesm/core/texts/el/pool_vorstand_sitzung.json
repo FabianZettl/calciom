@@ -1,0 +1,434 @@
+{
+ "pool.vorstand_stadionausbau.e.e1": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Η επέκταση στοχεύει στην αύξηση των εσόδων, και γι' αυτό χρειάζομαι τη στήριξή σας για το ρόστερ."
+ ],
+ "pool.vorstand_stadionausbau.e.e2": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Το κόστος της κατασκευής θα περικόψει αισθητά το μπάτζετ μεταγραφών. Ποια είναι η θέση σας;"
+ ],
+ "pool.vorstand_stadionausbau.e.e3": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Ακόμη κι αν τα πράγματα μεταξύ μας δεν πηγαίνουν ομαλά, θα ήθελα να ακούσω την ειλικρινή γνώμη σας για την επέκταση."
+ ],
+ "pool.vorstand_stadionausbau.e.e4": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Μην μου πείτε όμως ότι είναι πολύ ακριβή, αυτό το έχω ακούσει ήδη από άλλους!"
+ ],
+ "pool.vorstand_stadionausbau.e.e5": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Δεν είναι θέμα βιασύνης αλλά σταθερότητας. Παίρνουμε τον χρόνο μας και αποφασίζουμε από κοινού."
+ ],
+ "pool.vorstand_stadionausbau.e.e6": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Ένα γεμάτο γήπεδο φέρνει περισσότερα χρήματα για ενισχύσεις, αν το χειριστούμε σωστά."
+ ],
+ "pool.vorstand_stadionausbau.e.e7": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Θέλω να εξηγήσετε στο ρόστερ γιατί χτίζουμε τώρα και γιατί αυτό ωφελεί όλους μας."
+ ],
+ "pool.vorstand_stadionausbau.e.e8": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Η στήριξη για την επέκταση μέσα στη διοίκηση είναι ισχυρή, και το κόστος σχεδόν δεν αμφισβητείται πια."
+ ],
+ "pool.vorstand_stadionausbau.e.e9": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Οι οπαδοί ζητούν εδώ και καιρό περισσότερες θέσεις, και η επέκταση θα ήταν η απάντηση."
+ ],
+ "pool.vorstand_stadionausbau.e.e10": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Με αυτή τη θέση στη βαθμολογία, η επέκταση δείχνει ότι πιστεύουμε στον εαυτό μας."
+ ],
+ "pool.vorstand_stadionausbau.a.a1": [
+  "Στηρίζω την επέκταση, γιατί ένα δυνατό γήπεδο σηκώνει την ομάδα. Θα εξηγήσω στο ρόστερ γιατί έχει σημασία."
+ ],
+ "pool.vorstand_stadionausbau.a.a2": [
+  "Η επέκταση έχει νόημα αν την πληρώσουμε σταδιακά. Έτσι το μπάτζετ μεταγραφών μένει ικανό να δράσει."
+ ],
+ "pool.vorstand_stadionausbau.a.a3": [
+  "Όσο το γήπεδο βρίσκεται σε εργασίες, οι παίκτες να είναι οι πρώτοι που θα χαρούν τις νέες εγκαταστάσεις. Αυτό ανεβάζει το ηθικό."
+ ],
+ "pool.vorstand_stadionausbau.a.a4": [
+  "Στηρίζω την επέκταση και σχεδιάζω το ρόστερ ώστε να είμαστε ανταγωνιστικοί στο νέο γήπεδο."
+ ],
+ "pool.vorstand_stadionausbau.a.a5": [
+  "Θα προτιμούσα να πάρω την απόφαση μετά τη σεζόν, όταν θα γνωρίζουμε περισσότερα για την κατάσταση."
+ ],
+ "pool.vorstand_stadionausbau.a.a6": [
+  "Πόσο από το μπάτζετ θα πάει στην κατασκευή και τι θα μείνει για το ρόστερ;"
+ ],
+ "pool.vorstand_stadionausbau.a.a7": [
+  "Ο διευθύνων σύμβουλος πρέπει να ελέγξει τα οικονομικά. Εγώ εκτιμώ την επίδραση στο αθλητικό σκέλος."
+ ],
+ "pool.vorstand_stadionausbau.a.a8": [
+  "Νομίζω ότι η επέκταση είναι λάθος αυτή τη στιγμή. Τα χρήματα ανήκουν πρώτα στο ρόστερ και μετά στο τσιμέντο."
+ ],
+ "pool.vorstand_stadionausbau.a.a9": [
+  "Αν το έργο φάει το μπάτζετ μεταγραφών, δεν θα συναινέσω. Το ρόστερ προηγείται του τσιμέντου, χωρίς εξαίρεση."
+ ],
+ "pool.vorstand_stadionausbau.a.a10": [
+  "Χτίστε ό,τι θέλετε, αλλά μην κόψετε ούτε ένα ευρώ από το ρόστερ, αλλιώς θα έχετε καυγά μαζί μου!"
+ ],
+ "pool.vorstand_stadionausbau.a.a11": [
+  "Προχωρήστε με την κατασκευή. Σας υπόσχομαι σήμερα ότι θα νικήσουμε κάθε αντίπαλο στο νέο γήπεδο."
+ ],
+ "pool.vorstand_stadionausbau.r.r1": [
+  "{b.gut} Βλέπετε την εικόνα στο σύνολό της, και το εκτιμώ. Έτσι προχωράμε μπροστά ως σύλλογος."
+ ],
+ "pool.vorstand_stadionausbau.r.r2": [
+  "{b.gut} Ακριβώς αυτή η στάση ήταν που ήλπιζα. Είμαστε στην ίδια βάρκα, και το γήπεδο θα είναι το κοινό μας έργο."
+ ],
+ "pool.vorstand_stadionausbau.r.r3": [
+  "{b.gut} Τότε ορίζουμε τα στάδια των εργασιών, και θα έχετε τα κονδύλια που χρειάζεται το ρόστερ."
+ ],
+ "pool.vorstand_stadionausbau.r.r4": [
+  "{b.neutral} Το σημειώνω. Θα το θέσουμε στην επόμενη συνεδρίαση και θα ψηφίσουμε εκεί."
+ ],
+ "pool.vorstand_stadionausbau.r.r5": [
+  "{b.neutral} Δεν είμαι βέβαιος ότι σας κατάλαβα σωστά, αλλά δεν είμαι θυμωμένος μαζί σας."
+ ],
+ "pool.vorstand_stadionausbau.r.r6": [
+  "{b.neutral} Εντάξει, τότε αφήνουμε τα σχέδια στην άκρη και βλέπουμε τι φέρνουν οι επόμενες εβδομάδες."
+ ],
+ "pool.vorstand_stadionausbau.r.r7": [
+  "{b.schlecht} Αυτό δεν μας βοηθά, και η διοίκηση δεν θα χαρεί να ακούσει την άρνηση."
+ ],
+ "pool.vorstand_stadionausbau.r.r8": [
+  "{b.schlecht} Συγγνώμη; Εσείς σταματάτε την επέκταση; Δεν θα το αφήσω έτσι!"
+ ],
+ "pool.vorstand_stadionausbau.r.r9": [
+  "{b.schlecht} Τότε θα ψάξω κάποιον που στηρίζει την πορεία του συλλόγου."
+ ],
+ "pool.vorstand_stadionausbau.r.r10": [
+  "{b.schlecht} Θα περίμενα περισσότερη εμπιστοσύνη στον σύλλογο από εσάς, και αυτό με απογοητεύει."
+ ],
+ "pool.vorstand_stadionausbau.x.x1": [
+  "Ο πρόεδρος γνέφει ικανοποιημένος. {entscheidung} Τα σχέδια προχωρούν στον επόμενο γύρο με τη δική σας στήριξη."
+ ],
+ "pool.vorstand_stadionausbau.x.x2": [
+  "Το θέμα μένει μετέωρο. {entscheidung} Η διοίκηση αναβάλλει την επέκταση για μια μεταγενέστερη συνεδρίαση."
+ ],
+ "pool.vorstand_stadionausbau.x.x3": [
+  "Ο πρόεδρος αποχωρεί από την αίθουσα εκνευρισμένος. {entscheidung} Η διαφωνία για την επέκταση δεν έχει λυθεί."
+ ],
+ "pool.vorstand_stadionausbau.x.x4": [
+  "Συμφωνήσατε στην επέκταση, και ο πρόεδρος το καταγράφει. {entscheidung} Οι φάσεις κατασκευής θα σχεδιαστούν τώρα."
+ ],
+ "pool.vorstand_stadionausbau.x.x5": [
+  "Ο πρόεδρος τερματίζει τη συζήτηση. {entscheidung} Αφήνει στην άκρη τα σχέδια κατασκευής χωρίς να συζητηθούν."
+ ],
+ "pool.vorstand_sparrunde.e.e1": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Η διοίκηση ζητά να επανεξεταστούν οι μισθοί. Τι μπορείτε να προσφέρετε σε αυτό;"
+ ],
+ "pool.vorstand_sparrunde.e.e2": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Το ρόστερ είναι μεγαλύτερο από όσο μπορούμε να αντέξουμε. Πρέπει να συζητήσουμε ποιος μπορεί να φύγει."
+ ],
+ "pool.vorstand_sparrunde.e.e3": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Το κλίμα μεταξύ μας είναι θολό, όμως παρόλα αυτά πρέπει να σας παρουσιάσω τις περικοπές."
+ ],
+ "pool.vorstand_sparrunde.e.e4": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Και μην μου έρχεστε με αντιαιτήματα, τα ταμεία είναι άδεια και το ίδιο και η υπομονή της διοίκησης!"
+ ],
+ "pool.vorstand_sparrunde.e.e5": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Δεν θέλουμε να επιβαρύνουμε κανέναν, αλλά να βρούμε έναν ανεκτό τρόπο να εξοικονομήσουμε μαζί."
+ ],
+ "pool.vorstand_sparrunde.e.e6": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Το μπάτζετ για τον επόμενο γύρο πρέπει να περικοπεί, και θέλω να βοηθήσετε στη διαμόρφωση της περικοπής."
+ ],
+ "pool.vorstand_sparrunde.e.e7": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Χρειάζομαι τον λόγο σας ότι θα στηρίξετε τις περικοπές μπροστά στο ρόστερ."
+ ],
+ "pool.vorstand_sparrunde.e.e8": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Η στήριξη της διοίκησης προς εσάς είναι χαμηλή, γι' αυτό πρέπει να επιμείνω σε σαφείς περικοπές."
+ ],
+ "pool.vorstand_sparrunde.e.e9": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Ακόμα και οι εξέδρες νιώθουν την κατάσταση, και οι οπαδοί περιμένουν να διαχειριστούμε υπεύθυνα."
+ ],
+ "pool.vorstand_sparrunde.e.e10": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Με αυτή τη θέση στη βαθμολογία δεν μπορούμε να αντέξουμε ακριβά λάθη, και αυτό ισχύει και για το μπάτζετ."
+ ],
+ "pool.vorstand_sparrunde.a.a1": [
+  "Κατανοώ την κατάσταση και στηρίζω τις περικοπές. Θα εξηγήσω στο ρόστερ γιατί είναι απαραίτητες."
+ ],
+ "pool.vorstand_sparrunde.a.a2": [
+  "Ας δούμε τα έξοδα κάθε τομέα ξεχωριστά. Έτσι θα εξοικονομήσουμε εκεί που πονάει λιγότερο."
+ ],
+ "pool.vorstand_sparrunde.a.a3": [
+  "Αν περικόψουμε, τότε μαζί: και η διοίκηση θα μπορούσε να εγκαταλείψει τα έξοδα μετακινήσεων."
+ ],
+ "pool.vorstand_sparrunde.a.a4": [
+  "Δεσμεύομαι να μειώσω τα έξοδα, και θα εξετάσουμε την πρόοδο στην επόμενη συνεδρίαση."
+ ],
+ "pool.vorstand_sparrunde.a.a5": [
+  "Θα πρότεινα να αναβληθεί η απόφαση μετά τη μεταγραφική περίοδο, τότε θα βλέπουμε πιο καθαρά."
+ ],
+ "pool.vorstand_sparrunde.a.a6": [
+  "Πόσο μεγάλη πρέπει να είναι η εξοικονόμηση, και πού βλέπετε το περισσότερο περιθώριο;"
+ ],
+ "pool.vorstand_sparrunde.a.a7": [
+  "Τα ζητήματα μισθών πρέπει να τα κλείσει ο διευθύνων σύμβουλος με τους μάνατζερ των παικτών, εγώ μένω στο αγωνιστικό."
+ ],
+ "pool.vorstand_sparrunde.a.a8": [
+  "Δεν θα περικόψω το ρόστερ, και τους μισθούς τους αφήνω επίσης ανέγγιχτους. Το μπάτζετ μένει όπως είναι."
+ ],
+ "pool.vorstand_sparrunde.a.a9": [
+  "Όποιος αποδυναμώσει το ρόστερ μου δεν θα πάρει πια ομάδα που κερδίζει αγώνες. Το κρατάω."
+ ],
+ "pool.vorstand_sparrunde.a.a10": [
+  "Κάντε περικοπές στα δικά σας έξοδα, όχι στους παίκτες μου, αλλιώς τελικά θα χάσετε περισσότερα απ' όσα εξοικονομείτε!"
+ ],
+ "pool.vorstand_sparrunde.a.a11": [
+  "Καμία δυσκολία με τις περικοπές. Σας υπόσχομαι ότι η ομάδα θα παίζει και πάλι στην κορυφή, χωρίς ούτε ένα ευρώ παραπάνω."
+ ],
+ "pool.vorstand_sparrunde.r.r1": [
+  "{b.gut} Είναι λογικό, και εκτιμώ τη στάση σας. Έτσι ο σύλλογος ξαναβρίσκει τον δρόμο του."
+ ],
+ "pool.vorstand_sparrunde.r.r2": [
+  "{b.gut} Ο σύλλογος μπορεί να βασιστεί σε ανθρώπους σαν εσάς. Σας ευχαριστώ που μοιράζεστε το βάρος."
+ ],
+ "pool.vorstand_sparrunde.r.r3": [
+  "{b.gut} Καλά, τότε το καταγράφουμε, και σε αντάλλαγμα θα φροντίσω να μη διαλυθεί το ρόστερ."
+ ],
+ "pool.vorstand_sparrunde.r.r4": [
+  "{b.neutral} Το σημειώνω, και θα συζητήσουμε τις λεπτομέρειες στην επόμενη συνεδρίαση."
+ ],
+ "pool.vorstand_sparrunde.r.r5": [
+  "{b.neutral} Δεν ξέρω ακριβώς τι να πιστέψω, όμως θα ακούσω ξανά τα επιχειρήματά σας."
+ ],
+ "pool.vorstand_sparrunde.r.r6": [
+  "{b.neutral} Εντάξει, έχουμε ακόμα λίγο χρόνο, αρκεί τα νούμερα να μη χειροτερέψουν."
+ ],
+ "pool.vorstand_sparrunde.r.r7": [
+  "{b.schlecht} Αυτό δεν αρκεί για τη διοίκηση, και θα πρέπει να τους το αναφέρω έτσι."
+ ],
+ "pool.vorstand_sparrunde.r.r8": [
+  "{b.schlecht} Παρακαλώ; Τα ταμεία είναι άδεια και εσείς θέτετε όρους; Αυτό είναι απαράδεκτο!"
+ ],
+ "pool.vorstand_sparrunde.r.r9": [
+  "{b.schlecht} Τότε θα βρω έναν προπονητή που μπορεί να τα βγάλει πέρα με περιορισμένα μέσα."
+ ],
+ "pool.vorstand_sparrunde.r.r10": [
+  "{b.schlecht} Ήλπιζα ότι θα μοιραζόμασταν τις έγνοιες μαζί, και τώρα νιώθω μόνος."
+ ],
+ "pool.vorstand_sparrunde.x.x1": [
+  "Ο πρόεδρος αναπνέει με ανακούφιση. {entscheidung} Το πρόγραμμα περικοπών εφαρμόζεται από κοινού και τα ταμεία ισορροπούν."
+ ],
+ "pool.vorstand_sparrunde.x.x2": [
+  "Το ερώτημα μένει αναπάντητο. {entscheidung} Η διοίκηση αναβάλλει τον γύρο περικοπών και περιμένει τα επόμενα στοιχεία."
+ ],
+ "pool.vorstand_sparrunde.x.x3": [
+  "Ο πρόεδρος χάνει την ψυχραιμία του. {entscheidung} Η διοίκηση ανακοινώνει ότι θα αποφασίσει τις περικοπές χωρίς εσάς."
+ ],
+ "pool.vorstand_sparrunde.x.x4": [
+  "Υποσχεθήκατε περικοπές, και ο πρόεδρος το σημειώνει. {entscheidung} Η διοίκηση θα ελέγξει την πρόοδο."
+ ],
+ "pool.vorstand_sparrunde.x.x5": [
+  "Ο πρόεδρος κλείνει τη συνάντηση. {entscheidung} Τα σχέδια εξοικονόμησης μένουν στο συρτάρι χωρίς συζήτηση."
+ ],
+ "pool.vorstand_sponsor_druck.e.e1": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Ο χορηγός θέλει η ομάδα να εμφανίζεται πιο δυναμικά στις εκδηλώσεις του. Πώς μπορεί να κανονιστεί αυτό;"
+ ],
+ "pool.vorstand_sponsor_druck.e.e2": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Τα αποτελέσματα πρέπει να βελτιωθούν, αλλιώς ο χορηγός θα ξανασκεφτεί τη συνεργασία μας."
+ ],
+ "pool.vorstand_sponsor_druck.e.e3": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Τελευταία μιλάμε χωρίς να συμφωνούμε, αλλά αυτή τη φορά πρόκειται για τον σύλλογο, όχι για εμάς τους δύο."
+ ],
+ "pool.vorstand_sponsor_druck.e.e4": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Ο χορηγός ζητά απαντήσεις, και εγώ τις ζητώ από εσάς τώρα, χωρίς περιστροφές!"
+ ],
+ "pool.vorstand_sponsor_druck.e.e5": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Δεν υπάρχει μομφή στα λόγια μου, απλώς μεταφέρω όσα μας είπαν."
+ ],
+ "pool.vorstand_sponsor_druck.e.e6": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Αν κρατήσουμε τον χορηγό ευχαριστημένο, μεγαλώνει και το περιθώριό μας στην αγορά, και αυτό μπορεί να ωφελήσει όλους."
+ ],
+ "pool.vorstand_sponsor_druck.e.e7": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Θέλω να εξηγήσετε στον χορηγό πώς σκοπεύετε να αναπτύξετε το ρόστερ."
+ ],
+ "pool.vorstand_sponsor_druck.e.e8": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Η στήριξη στη διοίκηση είναι χαμηλή, και ο χορηγός δεν κάνει την κατάστασή σας ευκολότερη."
+ ],
+ "pool.vorstand_sponsor_druck.e.e9": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Τα ΜΜΕ πιάσαν το θέμα, και ο σύλλογος δεν φαίνεται καλά. Πρέπει να το αλλάξουμε αυτό."
+ ],
+ "pool.vorstand_sponsor_druck.e.e10": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Μετά την πρόσφατη σειρά ηττών ο χορηγός ανησυχεί, και δεν μπορώ να τον αναβάλλω για πάντα."
+ ],
+ "pool.vorstand_sponsor_druck.a.a1": [
+  "Κατανοώ την επιθυμία του χορηγού και θα κανονίσω περισσότερες εμφανίσεις. Η ομάδα είναι έτοιμη γι' αυτό."
+ ],
+ "pool.vorstand_sponsor_druck.a.a2": [
+  "Δείχνουμε στον χορηγό πρόοδο, όχι μόνο υποσχέσεις. Θα εξηγήσω πώς εξελίσσεται η ομάδα."
+ ],
+ "pool.vorstand_sponsor_druck.a.a3": [
+  "Μια κοινή βραδιά με τον χορηγό με έξοδα του συλλόγου σίγουρα θα ανέβαζε τη διάθεση."
+ ],
+ "pool.vorstand_sponsor_druck.a.a4": [
+  "Υπόσχομαι ότι η ομάδα θα συμμετέχει στις εκδηλώσεις του χορηγού και ότι τα αποτελέσματα θα παραμένουν στο επίκεντρο."
+ ],
+ "pool.vorstand_sponsor_druck.a.a5": [
+  "Θα πρότεινα ο χορηγός να κρίνει μετά τη σεζόν, καθώς τώρα είναι πολύ νωρίς."
+ ],
+ "pool.vorstand_sponsor_druck.a.a6": [
+  "Τι ακριβώς περιμένει ο χορηγός, και με ποια κριτήρια μετρά την επιτυχία, ώστε να δουλέψω με στόχο;"
+ ],
+ "pool.vorstand_sponsor_druck.a.a7": [
+  "Τις ημερομηνίες με τον χορηγό καλύτερα να τις συντονίζει το γραφείο· εγώ εστιάζω στους αγώνες."
+ ],
+ "pool.vorstand_sponsor_druck.a.a8": [
+  "Οι εκδηλώσεις του χορηγού κοστίζουν συγκέντρωση, και εγώ τη χρειάζομαι για την ομάδα. Ζητώ να περιοριστούν."
+ ],
+ "pool.vorstand_sponsor_druck.a.a9": [
+  "Δεν κάνω επίδειξη για έναν χορηγό. Η ομάδα παίζει ποδόσφαιρο, όχι διαφημιστική εκδήλωση."
+ ],
+ "pool.vorstand_sponsor_druck.a.a10": [
+  "Αν ο χορηγός δεν είναι ευχαριστημένος, μπορεί να ψάξει άλλον σύλλογο. Δεν θα δεχτώ εκβιασμούς!"
+ ],
+ "pool.vorstand_sponsor_druck.a.a11": [
+  "Πείτε στον χορηγό ότι η ομάδα θα ξεπεράσει όλες τις προσδοκίες σε σύντομο χρονικό διάστημα, το εγγυώμαι."
+ ],
+ "pool.vorstand_sponsor_druck.r.r1": [
+  "{b.gut} Με καθησυχάζει αυτό, και θα καθησυχάσει και τον χορηγό. Ευχαριστώ για την ξεκάθαρη θέση σας."
+ ],
+ "pool.vorstand_sponsor_druck.r.r2": [
+  "{b.gut} Η αξιοπιστία σας είναι ο λόγος που σας καλύπτω. Θα τα καταφέρουμε."
+ ],
+ "pool.vorstand_sponsor_druck.r.r3": [
+  "{b.gut} Ακούγεται σαν σχέδιο, και είμαι σίγουρος ότι ο χορηγός θα το διαβάσει με ενδιαφέρον."
+ ],
+ "pool.vorstand_sponsor_druck.r.r4": [
+  "{b.neutral} Το σημειώνω και θα μεταφέρω τη γνώμη σας στον χορηγό χωρίς να την κρίνω."
+ ],
+ "pool.vorstand_sponsor_druck.r.r5": [
+  "{b.neutral} Δεν είμαι σίγουρος πώς θα το δεχτεί ο χορηγός, όμως θα κάνω ό,τι μπορώ."
+ ],
+ "pool.vorstand_sponsor_druck.r.r6": [
+  "{b.neutral} Εντάξει, τότε περιμένουμε. Ο χορηγός θα επικοινωνήσει μαζί μας αν αργήσει πολύ."
+ ],
+ "pool.vorstand_sponsor_druck.r.r7": [
+  "{b.schlecht} Με αυτά τα λόγια δεν θα προχωρήσω πουθενά με τον χορηγό, και αυτό θα έχει συνέπειες."
+ ],
+ "pool.vorstand_sponsor_druck.r.r8": [
+  "{b.schlecht} Δεν μπορώ να αντικρίσω τον χορηγό έτσι! Μου δυσκολεύετε άσκοπα τη δουλειά!"
+ ],
+ "pool.vorstand_sponsor_druck.r.r9": [
+  "{b.schlecht} Αν μιλάτε έτσι, αναρωτιέμαι αν ένας άλλος προπονητής θα κρατούσε καλύτερα τον χορηγό."
+ ],
+ "pool.vorstand_sponsor_druck.r.r10": [
+  "{b.schlecht} Σας στάθηκα, και τώρα νιώθω ότι με έχετε αφήσει στον αέρα."
+ ],
+ "pool.vorstand_sponsor_druck.x.x1": [
+  "Ο πρόεδρος ανακουφίζεται. {entscheidung} Ο χορηγός παίρνει αυτό που ήθελε να δει, και η πίεση υποχωρεί."
+ ],
+ "pool.vorstand_sponsor_druck.x.x2": [
+  "Η κατάσταση μένει ανοιχτή. {entscheidung} Η διοίκηση αναβάλλει τον χορηγό και περιμένει το επόμενο αποτέλεσμα."
+ ],
+ "pool.vorstand_sponsor_druck.x.x3": [
+  "Ο πρόεδρος είναι έξαλλος. {entscheidung} Ο χορηγός μαθαίνει για τη συνομιλία και η σχέση τους κλονίζεται."
+ ],
+ "pool.vorstand_sponsor_druck.x.x4": [
+  "Έχετε αναλάβει δεσμεύσεις απέναντι στον χορηγό, και ο πρόεδρος τις καταγράφει. {entscheidung} Ο χορηγός θα σας τις ζητήσει."
+ ],
+ "pool.vorstand_sponsor_druck.x.x5": [
+  "Ο πρόεδρος διακόπτει τη συζήτηση. {entscheidung} Τα αιτήματα του χορηγού μένουν αναπάντητα μέσα στην αίθουσα."
+ ],
+ "pool.vorstand_fanproteste.e.e1": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Οι οπαδοί απαιτούν ορατές αλλαγές. Τι έχετε να τους πείτε;"
+ ],
+ "pool.vorstand_fanproteste.e.e2": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Η διαμαρτυρία στρέφεται και κατά της σύνθεσης και της τακτικής σας. Πώς τις δικαιολογείτε;"
+ ],
+ "pool.vorstand_fanproteste.e.e3": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Το κλίμα μεταξύ μας είναι ήδη τεταμένο, και η διαμαρτυρία δεν βοηθά. Πρέπει να μιλήσουμε."
+ ],
+ "pool.vorstand_fanproteste.e.e4": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Μην μου πείτε τώρα ότι οι οπαδοί δεν ξέρουν τίποτα, γιατί οι οπαδοί είναι το κοινό μας!"
+ ],
+ "pool.vorstand_fanproteste.e.e5": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Κανείς δεν σας κατηγορεί, θέλουμε απλώς να βρούμε μαζί τρόπο να βγούμε από την κακή φόρμα."
+ ],
+ "pool.vorstand_fanproteste.e.e6": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Με μια ξεκάθαρη απάντηση ίσως καταφέρουμε να συμφιλιώσουμε τους οπαδούς και να αλλάξουμε το κλίμα."
+ ],
+ "pool.vorstand_fanproteste.e.e7": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Θέλω να μιλήσετε δημόσια, κατά προτίμηση σε συνάντηση με οπαδούς στο γήπεδο."
+ ],
+ "pool.vorstand_fanproteste.e.e8": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Η διοίκηση δεν βρίσκεται σε καλή θέση αυτή τη στιγμή, και οι οπαδοί στρέφουν τώρα και πάνω σας την οργή τους."
+ ],
+ "pool.vorstand_fanproteste.e.e9": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Τον τύπο έχει πιάσει επίσης η διαμαρτυρία, και ο σύλλογος πρέπει τώρα να δείξει αποφασιστικότητα."
+ ],
+ "pool.vorstand_fanproteste.e.e10": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Με αυτή τη βαθμολογική θέση η οργή είναι κατανοητή, πρέπει όμως να αποτρέψουμε να ξεσπάσει."
+ ],
+ "pool.vorstand_fanproteste.a.a1": [
+  "Παίρνω στα σοβαρά την οργή των οπαδών και θα τους αντιμετωπίσω. Θα ζητήσω συνομιλία πριν γίνει ακόμη πιο έντονη."
+ ],
+ "pool.vorstand_fanproteste.a.a2": [
+  "Θα εξηγήσω στους οπαδούς τι σχεδιάζουμε και γιατί τα αποτελέσματα εξακολουθούν να λείπουν. Το οφείλω σε αυτούς."
+ ],
+ "pool.vorstand_fanproteste.a.a3": [
+  "Ένας γύρος δωρεάν μπύρας με τους οπαδούς μετά την προπόνηση θα μας βάλει γρήγορα σε κουβέντα. Έτσι η κατάσταση ηρεμεί."
+ ],
+ "pool.vorstand_fanproteste.a.a4": [
+  "Υπόσχομαι ότι θα μιλήσω προσωπικά στην επόμενη συνάντηση με τους οπαδούς και θα απαντήσω σε ερωτήσεις."
+ ],
+ "pool.vorstand_fanproteste.a.a5": [
+  "Ας περιμένουμε μέχρι η ομάδα να κερδίσει μερικούς αγώνες. Τότε η διαμαρτυρία θα ηρεμήσει από μόνη της."
+ ],
+ "pool.vorstand_fanproteste.a.a6": [
+  "Τι ακριβώς ζητούν οι οπαδοί, και ποιος μιλά εξ ονόματός τους; Δεν θέλω να μιλάω στο κενό."
+ ],
+ "pool.vorstand_fanproteste.a.a7": [
+  "Τον διάλογο με τους εκπροσώπους των οπαδών είναι καλύτερα να τον αναλάβει το γραφείο. Εγώ επικεντρώνομαι στην προπόνηση."
+ ],
+ "pool.vorstand_fanproteste.a.a8": [
+  "Μιλώ μόνο για το άθλημα. Όλα τα υπόλοιπα να τα βρουν η διοίκηση και οι υπεύθυνοι οπαδών."
+ ],
+ "pool.vorstand_fanproteste.a.a9": [
+  "Δεν θα με καθοδηγούν τα σφυρίγματα. Η σύνθεση μένει όπως είναι, και οι οπαδοί θα πρέπει να έχουν υπομονή."
+ ],
+ "pool.vorstand_fanproteste.a.a10": [
+  "Όποιος σφυρίζει πρέπει πρώτα να δείξει ότι αγαπά τον σύλλογο. Δεν θα ζητήσω συγγνώμη!"
+ ],
+ "pool.vorstand_fanproteste.a.a11": [
+  "Οι οπαδοί θα εκπλαγούν: θα αντιστρέψουμε την κατάσταση και σύντομα θα τραγουδούν ξανά το όνομά μου, το ορκίζομαι."
+ ],
+ "pool.vorstand_fanproteste.r.r1": [
+  "{b.gut} Αυτή ακριβώς είναι η απάντηση που ήθελα να ακούσω. Οι οπαδοί θα νιώσουν ότι τους παίρνουμε στα σοβαρά."
+ ],
+ "pool.vorstand_fanproteste.r.r2": [
+  "{b.gut} Η στάση σας απέναντι στον σύλλογο με καθησυχάζει. Με αυτήν θα φέρουμε πίσω τις κερκίδες στο πλευρό μας."
+ ],
+ "pool.vorstand_fanproteste.r.r3": [
+  "{b.gut} Καλά, τότε ας πιάσουμε δουλειά και ας ορίσουμε ημερομηνία. Περιμένω τα λόγια σας."
+ ],
+ "pool.vorstand_fanproteste.r.r4": [
+  "{b.neutral} Το σημειώνω και το μεταφέρω στη διοίκηση. Τίποτα δεν έχει αποφασιστεί ακόμα."
+ ],
+ "pool.vorstand_fanproteste.r.r5": [
+  "{b.neutral} Δεν ξέρω αν οι οπαδοί το βλέπουν το ίδιο, αλλά είμαι πρόθυμος να προσπαθήσω."
+ ],
+ "pool.vorstand_fanproteste.r.r6": [
+  "{b.neutral} Τότε περιμένουμε να δούμε πώς θα εξελιχθεί η διάθεση. Δεν υπάρχει βιασύνη."
+ ],
+ "pool.vorstand_fanproteste.r.r7": [
+  "{b.schlecht} Αυτό δεν θα ηρεμήσει τους οπαδούς, και η διοίκηση δεν θα μείνει ικανοποιημένη."
+ ],
+ "pool.vorstand_fanproteste.r.r8": [
+  "{b.schlecht} Πώς μπορείτε να μεταχειρίζεστε έτσι τους οπαδούς; Είναι απαράδεκτο και βλάπτει ολόκληρο τον σύλλογο!"
+ ],
+ "pool.vorstand_fanproteste.r.r9": [
+  "{b.schlecht} Αν έτσι βλέπετε τον σύλλογο, θα σκεφτώ το μέλλον της θέσης του προπονητή."
+ ],
+ "pool.vorstand_fanproteste.r.r10": [
+  "{b.schlecht} Ήλπιζα σε περισσότερη κατανόηση για τους οπαδούς, και τώρα ο σύλλογος φαίνεται ακόμα χειρότερα."
+ ],
+ "pool.vorstand_fanproteste.x.x1": [
+  "Ο πρόεδρος είναι ικανοποιημένος. {entscheidung} Η διαμαρτυρία υποχωρεί και οι οπαδοί περιμένουν τον λόγο σας."
+ ],
+ "pool.vorstand_fanproteste.x.x2": [
+  "Το θέμα μένει ανοιχτό. {entscheidung} Η διοίκηση παρακολουθεί τη διάθεση στις κερκίδες και αναβάλλει την απάντηση."
+ ],
+ "pool.vorstand_fanproteste.x.x3": [
+  "Ο πρόεδρος χάνει την ψυχραιμία του. {entscheidung} Οι οπαδοί μαθαίνουν για τη διένεξη και η διαμαρτυρία δυναμώνει."
+ ],
+ "pool.vorstand_fanproteste.x.x4": [
+  "Είχατε υποσχεθεί εμφάνιση μπροστά στους οπαδούς και ο πρόεδρος την καταγράφει. {entscheidung} Η ημερομηνία θα ανακοινωθεί."
+ ],
+ "pool.vorstand_fanproteste.x.x5": [
+  "Ο πρόεδρος λύνει τη συνάντηση. {entscheidung} Η απάντηση προς τους οπαδούς δεν έρχεται και οι κερκίδες δεν σωπαίνουν."
+ ]
+}

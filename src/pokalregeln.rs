@@ -422,7 +422,7 @@ mod tests {
                 assert_eq!(w.cups.iter().find(|c| c.name == "Supercopa de España").unwrap().teams.len(), 4);
             }
             let q = w.euro_qualify();
-            assert!(q.iter().flatten().all(|&t| t < AMA));
+            assert!(q.direkt.iter().flatten().all(|&t| t < AMA) && q.quali.iter().flatten().all(|z| z.club < AMA));
             w.season_honours();
             w.season += 1;
             for l in 0..w.leagues.len() { w.make_fixtures(l); }

@@ -33,7 +33,7 @@ pub fn tv_gewicht(platz: usize, n: usize, s: f64) -> f64 {
 }
 
 impl Career {
-    fn im_europapokal(&self) -> bool { self.world.cups.iter().any(|c| (1..=3).contains(&c.kind) && c.teams.contains(&self.own)) }
+    fn im_europapokal(&self) -> bool { (0..self.world.cups.len()).any(|k| (1..=3).contains(&self.world.cups[k].kind) && self.world.europa_dabei(k, self.own)) }
     /// The squad cost limit (wages and spread fees as a share of the revenue) that counts for the own club; the stricter of league and UEFA.
     pub fn ffp_kaderkosten_grenze(&self) -> Option<f64> {
         let liga = self.world.finanz(self.league()).kaderkosten;

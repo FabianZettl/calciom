@@ -24,5 +24,5 @@ paraden = 5
 minuten = [45, 90]
 # a player newly above a threshold during the match gets his card once, at most every abstand minutes
 live = true
-abstand = 10
-sekunden = 8
+abstand = 20
+sekunden = 6

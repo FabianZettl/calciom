@@ -87,8 +87,8 @@ pub enum B {
     Urteil { stufe: usize, satz: String, sicher: String },
     /// The own players of his position with the candidate among them: (player, role strength, is the candidate, note).
     Rang(Vec<(usize, f32, bool, String)>),
-    /// A team of the week on a pitch: (player, grade) in the order keeper, four defenders, three midfielders, three forwards.
-    Elf(Vec<(usize, f32)>),
+    /// A team of the week or season on a pitch: (player, grade, club) in the order keeper, four defenders, three midfielders, three forwards.
+    Elf(Vec<(usize, f32, Option<usize>)>),
     Reihe(Vec<B>),
     /// A banner in the club's colours for the player a message is about (Fabian 24.11.): photo, name, position,
     /// rating, morale and fitness as they are today.
@@ -184,7 +184,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
         }
     }
     if m.karte == "elf" && m.spieler.len() == 11 {
-        let elf: Vec<(usize, f32)> = m.spieler.iter().copied().zip(m.werte.iter().copied().chain(std::iter::repeat(0.0))).filter(|x| x.0 < c.world.players.len()).collect();
+        let elf = m.spieler.iter().copied().zip(m.werte.iter().copied().chain(std::iter::repeat(0.0))).filter(|x| x.0 < c.world.players.len()).map(|(p, n)| (p, n, verein_von(c, p))).collect();
         return vec![B::Elf(elf), B::Text(m.body.clone())];
     }
     // several players in one message (sammeln.rs): a tile each, the days out or the rating, then everyone's text
@@ -759,16 +759,16 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             let reihen: [(usize, usize, f32); 4] = [(0, 1, 0.86), (1, 4, 0.63), (5, 3, 0.39), (8, 3, 0.15)];
             for (ab, n, fy) in reihen {
                 for j in 0..n {
-                    let Some(&(p, note)) = elf.get(ab + j) else { continue };
+                    let Some(&(p, note, verein)) = elf.get(ab + j) else { continue };
                     let pl = &c.world.players[p];
                     let (cx, cy) = (r.x + r.w * (j as f32 + 1.0) / (n as f32 + 1.0), r.y + r.h * fy);
                     ui.player_photo(cx, cy - 10.0, 17.0, pl.id, &pl.name);
                     if note > 0.0 { ui.note_pill(cx + 30.0, cy - 18.0, note); }
                     let nach = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
                     let nw = ui.measure_semi(&nach, 14.0);
-                    rrect(cx - nw / 2.0 - 6.0, cy + 9.0, nw + 12.0, 20.0, 6.0, alpha(hex(0x0b0f17), if pl.team == c.own as i32 { 0.9 } else { 0.65 }));
-                    ui.text_semi(&nach, cx - nw / 2.0, cy + 24.0, 14.0, if pl.team == c.own as i32 { Theme::gold() } else { hex(0xffffff) });
-                    if pl.team >= 0 { let k = pl.team as usize; let (c1, _) = club_color(c, k); ui.club_crest(cx - 22.0, cy - 24.0, 8.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
+                    rrect(cx - nw / 2.0 - 6.0, cy + 9.0, nw + 12.0, 20.0, 6.0, alpha(hex(0x0b0f17), if verein == Some(c.own) { 0.9 } else { 0.65 }));
+                    ui.text_semi(&nach, cx - nw / 2.0, cy + 24.0, 14.0, if verein == Some(c.own) { Theme::gold() } else { hex(0xffffff) });
+                    if let Some(k) = verein.filter(|&k| k < c.world.clubs.len()) { let (c1, _) = club_color(c, k); ui.club_crest(cx - 22.0, cy - 24.0, 8.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
                 }
             }
         }
@@ -1015,6 +1015,9 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         // a new name on the shirt: straight to the Kit Studio
         _ if m.karte == "kit_sponsor" => {
             if ui.button(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.sponsor.kit.knopf"), false) { v.go(Page::Kits); }
+        }
+        _ if m.karte == "rueckblick" => {
+            if ui.button_gold(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.rb.oeffnen")) { v.go(Page::Saisonrueckblick); }
         }
         _ if art == Art::Gegner => {
             if ui.button(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.post.zur_vorbereitung"), false) { v.go(Page::Vorbereitung); }

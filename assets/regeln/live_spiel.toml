@@ -13,12 +13,16 @@ form_ab_minute = 65
 einblendung_sekunden = 5
 # TV graphics over FL27 (src/tv.rs): minutes of the live table (46 = after the restart, 90 = full time) and of the match
 # figures, seconds on screen
-tv_tabelle = [20, 46, 70, 90]
-tv_zahlen = [40, 75]
+tv_tabelle = [46, 70, 90]
+tv_zahlen = [45, 90]
 # minute of the attendance picture (feature „zuschauer“), once a match
 tv_zuschauer = [80]
-tv_sekunden = 10
-tv_tor_sekunden = 6
+tv_sekunden = 6
+# the live table, seconds on screen
+tv_tabelle_sekunden = 3
+# seconds without any picture between two pictures
+tv_abstand = 12
+tv_tor_sekunden = 5
 # goals elsewhere only when they matter: places up and down from ours, top match (both in the first n), the n biggest
 # clubs of the competition, table counts from this many own matches; derbies always
 tv_nachbar = 2
@@ -26,14 +30,14 @@ tv_top = 4
 tv_gross = 4
 tv_tabelle_ab = 3
 # Live statistics (3.12.): attacking sides and the own club's run as pictures, at these minutes (shown at the next break)
-tv_angriff = [30, 70]
+tv_angriff = [60]
 tv_serie = [3]
 # a run worth a picture: wins in a row, unbeaten, without a win
 serie_siege = 3
 serie_ungeschlagen = 5
 serie_ohne_sieg = 4
 # the goal card of our match, seconds on screen (it comes once play restarts after the replay)
-tv_torkarte_sekunden = 7
+tv_torkarte_sekunden = 5
 # Big pictures (table, figures, attacking sides, streak, standout cards, crowd) only in a break of play (Fabian 3.12.):
 # touches standing still this many seconds (clock stopped, replay, half-time, full time) …
 tv_ruhe_sekunden = 4

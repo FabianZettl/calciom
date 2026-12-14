@@ -5,7 +5,7 @@
 **A football manager that uses Football Life 2027 as its match engine.**
 
 > [!NOTE]
-> **CalcioM (Calcio Management), formerly PES M.** Current version: 1.3.0. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
+> **CalcioM (Calcio Management), formerly PES M.** Current version: 1.4.0. Downloads for Linux and Windows are on the [Releases page](https://github.com/FabianZettl/calciom/releases) (Windows is not tested on a real PC yet). Or build it yourself (see [Build](#build)).
 > **Coming from PES M?** Unpack CalcioM into the same folder and start it: your saves move over by themselves ([details](docs/GETTING-STARTED.md#upgrading-from-pes-m)). Old PES M versions show the update notice too (the old repository link forwards here).
 > **New here?** Read the [Getting started guide](docs/GETTING-STARTED.md): from the first launch to a career and your first FL27 match, for Windows and Linux.
 > CalcioM never touches your original FL27 database: it always works on **its own copy of the database in a separate LiveCPK folder** per career.
@@ -44,7 +44,7 @@ CalcioM (formerly PES M) started as a small companion app for Master League. It 
 - **People and media:** inbox, player talks, dressing room, press conferences, newspaper, fans, stories that unfold over weeks.
 - **Matches as scenes:** the simulated match plays goals and chances on one pitch and its result stays open; you change tactics while it runs.
 - **Club memory:** records, the balance against every opponent and the tables of the last seasons.
-- **Four languages** (English, German, Spanish, French) and two themes (light "Sonntag", dark "Flutlicht").
+- **Six languages** (English, German, Spanish, French, Italian, Greek) and two themes (light "Sonntag", dark "Flutlicht").
 
 ### New in 1.0
 

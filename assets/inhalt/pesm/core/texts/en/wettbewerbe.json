@@ -150,5 +150,7 @@
  "wbk.trophaeen.art.europa": "Europe",
  "wbk.sieger.saisons": "%1 seasons",
  "wbk.sieger.alle": "Show all %1",
- "wbk.sieger.weniger": "Show fewer"
+ "wbk.sieger.weniger": "Show fewer",
+ "wb.runde.quali": "Qualifying round %1",
+ "wb.runde.quali_playoff": "Play-off round"
 }

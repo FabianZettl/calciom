@@ -1,0 +1,9 @@
+{
+ "optionen.groesse.titel": "Μέγεθος διεπαφής",
+ "optionen.groesse.wert": "%1%",
+ "optionen.groesse.hinweis": "Κείμενο, διαστήματα και εικονίδια σε ολόκληρη τη διεπαφή. Εφαρμόζεται αμέσως και αποθηκεύεται. Το 100% είναι το τυπικό μέγεθος για το παράθυρό σας.",
+ "optionen.groesse.vorschau": "Προεπισκόπηση",
+ "optionen.groesse.vorschau_titel": "Τακτική και σύνθεση",
+ "optionen.groesse.vorschau_text": "Έτσι εμφανίζονται τα μεγάλα κείμενα, οι αριθμοί και τα κουμπιά.",
+ "optionen.groesse.standard": "Επαναφορά στο 100%"
+}
