@@ -1,6 +1,7 @@
 // Read-only memory helper for CalcioM (FL27-Anbindung §1.1). The person gives it the read right once
 // (capability cap_sys_ptrace, see the settings page of CalcioM for the exact command).
-// It answers JSON lines on stdin/stdout and can only search statistics blocks and read bytes, never write.
+// It answers JSON lines on stdin/stdout and can only search statistics blocks, read bytes and ask FL27 for one substitution
+// (fl27::wechsel, checked against FL27's own line-up); it writes nothing else.
 /// An identifier in the code (see src/main.rs).
 pub const fn id(s: &'static str) -> &'static str { s }
 #[path = "../fl27.rs"]
@@ -46,6 +47,10 @@ fn main() {
                     None => serde_json::json!({"ok": false, "fehler": inhalt::t("ui.speicher.nicht_lesbar")}),
                 }
             }
+            (Some("wechsel"), Some(m)) => match fl27::wechsel(m, q["seite"].as_u64().unwrap_or(9) as usize, q["rein"].as_u64().unwrap_or(99) as u32, q["raus"].as_u64().unwrap_or(99) as u32) {
+                Ok(()) => serde_json::json!({"ok": true}),
+                Err(e) => serde_json::json!({"ok": false, "fehler": e}),
+            },
             _ => serde_json::json!({"ok": false, "fehler": crate::id("unbekannt")}),
         };
         if writeln!(out, "{r}").is_err() || out.flush().is_err() { break; }

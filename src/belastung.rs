@@ -19,8 +19,9 @@ fn km(a: (f32, f32), c: (f32, f32)) -> f32 {
 /// A long injury is over (the player still has its name): the old spot is at risk for a while.
 pub fn genesen(p: &mut Player, heute: u32) {
     let Some(v) = p.profil.verletzungen.last() else { return };
-    if (v.3 as f32) < b("rueckfall.ab_tagen") { return; }
-    let dauer = (v.3 as f32 * b("rueckfall.dauer_anteil")).min(b("rueckfall.dauer_hoechstens")).round() as u32;
+    if (v.3 as f32) < b("rueckfall.ab_tagen") { p.profil.behandlung = 0; return; }
+    let dauer = ((v.3 as f32 * b("rueckfall.dauer_anteil")).min(b("rueckfall.dauer_hoechstens")) * crate::behandlung::fenster_faktor(p.profil.behandlung)).round() as u32;
+    p.profil.behandlung = 0;
     p.profil.schon = Schon { von: heute, bis: heute + dauer, tage: v.3, art: p.inj_name.clone() };
 }
 /// The risk window after an injury: from and to (days of `World::heute`), days out and name of the injury.

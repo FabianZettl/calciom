@@ -48,3 +48,12 @@ moral_hoch = 75
 vertrag_monate = 6
 serie_ab = 3
 tore_ab = 8
+
+# Schiedsrichter (Immersion Idee 11, 15.12., geschätzt und änderbar): Faktor auf Gelbe und Rote Karten eines detailliert
+# gespielten Spiels zwischen `min` (lässt laufen) und `max` (pfeift kleinlich); im Gegnerbericht ab `streng_ab` „streng“,
+# bis `locker_bis` „lässt laufen“.
+[schiri]
+min = 0.7
+max = 1.3   # Mittel 1,0: über die Saison so viele Karten wie ohne Schiedsrichter
+streng_ab = 1.15
+locker_bis = 0.85

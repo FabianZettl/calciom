@@ -167,6 +167,7 @@ fn teamgespraech_karte(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, opp: 
     let drei = ["favorit", "favorit", "offen", "aussenseiter", "offen"][e.einordnung]; // roh
     let mut txt = crate::tf!(&format!("sp.vor.einordnung.{drei}"), c.world.clubs[opp].name.clone()); // roh
     if e.einordnung == 0 || e.einordnung == 4 { txt = format!("{} {txt}", crate::inhalt::t(&format!("pm.einordnung.{}", EINORDNUNG[e.einordnung]))); } // roh
+    if let Some(satz) = c.rivalitaet_satz(opp) { txt = format!("{satz} {txt}"); }
     let mut y = r.y + 38.0 + 22.0 * ui.text_passend(&txt, r.x, r.y + 52.0, 14.0, r.w, 2, Theme::text2()) as f32;
     let schon = c.ansprache_vor.is_some_and(|x| x.tag == abs);
     let reihen: [(&str, Vec<&str>); 3] = [("pm.ziel", ZIELE.iter().map(|z| crate::inhalt::t(&format!("sp.ziel.{z}"))).collect()), ("pm.ton", TOENE.iter().map(|z| crate::inhalt::t(&format!("sp.ton.vor.{z}"))).collect()), ("pm.fokus", FOKUS.iter().map(|z| crate::inhalt::t(&format!("sp.fokus.{z}"))).collect())]; // roh
@@ -401,7 +402,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             if v.fl27.is_none() && v.fl27_laeuft && v.fl27_ende.is_none() && c.fl27_bestaetigt && ui.button(Rect::new(r2.x + r2.w - 174.0, r2.y + 8.0, 160.0, 28.0), crate::inhalt::t("ui.main.fl27_beenden"), false) { fl27_beenden_klick(v); }
             // reader messages
-            let (mut fertig, mut ende) = (None, false);
+            let (mut fertig, mut ende, mut wechsel) = (None, false, None);
             if let Some(b) = &v.fl27 {
                 while let Ok(m) = b.rx.try_recv() {
                     match m {
@@ -410,9 +411,11 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                         crate::fl27::Meldung::Ansicht(m, e) => { v.fl27_ansicht = Some(*m); v.fl27_extra = *e; }
                         crate::fl27::Meldung::Fertig(d) => { fertig = Some(d); v.fl27_live = None; ende = true; }
                         crate::fl27::Meldung::Abgebrochen(d) => { v.fl27_abgebrochen = Some(d); v.fl27_live = None; ui.play(crate::id("angebot")); ende = true; }
+                        crate::fl27::Meldung::Wechsel(r) => wechsel = Some(r),
                     }
                 }
             }
+            if let Some(r) = wechsel { match r { Ok(()) => v.toast(crate::inhalt::t("ui.lw.angemeldet"), true), Err(e) => v.toast(&e, false) } }
             if ende { if let Some(e) = c.vorgaben_nach_spiel() { v.toast(&e, false); } }
             // FL27 closed mid-match (Discord 26.11.): the last figures only count when the person says so
             if let Some(d) = &v.fl27_abgebrochen {

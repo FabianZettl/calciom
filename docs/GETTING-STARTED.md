@@ -3,7 +3,7 @@
 This guide takes you from the first launch of CalcioM to a running career, and then to your first match played in Football Life 2027 (FL27).
 
 > [!NOTE]
-> CalcioM 1.5 is the current stable release. Linux is the tested platform. **Windows has not been tested on a real Windows PC yet**, so every Windows step below comes from the code and may be wrong. If something does not match, please tell us on Discord (link at the end).
+> CalcioM 1.6 is the current stable release. Linux is the tested platform. **Windows has not been tested on a real Windows PC yet**, so every Windows step below comes from the code and may be wrong. If something does not match, please tell us on Discord (link at the end).
 
 ## What you need
 
@@ -229,4 +229,4 @@ Quit FL27 and click **Start match in FL27** again.
 
 ## Help and feedback
 
-Questions, bugs, ideas: join us on Discord: **https://discord.gg/ACW3wF2MqW**
+Questions, bugs, ideas: join us on Discord: **https://discord.gg/UcPWyG4cTc**

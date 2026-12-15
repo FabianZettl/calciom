@@ -37,7 +37,9 @@ pub struct TeamWerte {
     /// Shots: header, strong foot, weak foot, from the box.
     pub schuesse: Option<[u32; 4]>,
     /// Metres from the own goal line to the last line (the four deepest outfield players on average).
-    pub linie: Option<f32>, pub prog: Option<f32>, pub eintritte: Option<f32> }
+    pub linie: Option<f32>, pub prog: Option<f32>, pub eintritte: Option<f32>,
+    /// Attacks in the last third over the left, the centre and the right (per cent, from the attacking side's view).
+    pub seiten: Option<[f32; 3]> }
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct SpielWerte { pub spieler: Vec<SpielerWerte>, pub team: [TeamWerte; 2], pub druck: Vec<[f32; 2]> }
 
@@ -96,6 +98,7 @@ pub fn aus(d: &SpielDoc, idx: &std::collections::HashMap<u32, usize>) -> SpielWe
         t.ppda = (aktionen >= 5).then(|| d.team(fl27::PASS)[1 - side] as f32 / aktionen as f32);
         t.km = km.and_then(|_| d.extra.km_team(side, ende));
         t.tilt = tilt.map(|x| if side == 0 { x } else { 100.0 - x });
+        t.seiten = d.extra.angriff.map(|a| a[side].map(|x| x as f32)).filter(|a| a.iter().sum::<f32>() >= r("werte.seiten_ab")).map(|a| { let n: f32 = a.iter().sum(); a.map(|x| 100.0 * x / n) });
         t.schuesse = schuesse_gut.then(|| [fl27::KOPFSCHUSS, fl27::STARKER_FUSS, fl27::SCHWACHER_FUSS, fl27::SCHUSS_BOX].map(s));
         let teile = [0, 2, 4].map(|i| s(pr[i]) as f32);
         let summe: f32 = teile.iter().sum();
@@ -178,17 +181,69 @@ impl Career {
         }
         v
     }
-    /// The assistant's reading of the last matches with FL27 values against the current tactic (at least three of them).
-    pub fn fl27_trend(&self) -> Option<String> {
+    /// The own team over the last matches with FL27 values (at least `werte.trend_spiele` of them), or the opponent `g`
+    /// in our last matches against him (one is enough): each value the mean of the matches that have it.
+    pub fn fl27_profil(&self, g: Option<usize>) -> Option<(usize, TeamWerte)> {
         let n = r("werte.trend_spiele") as usize;
-        if !self.feature("fl27_werte") || self.tactic.pressing != 0 || self.fl27_team.len() < n { return None; } // roh
-        let v: Vec<f32> = self.fl27_team.iter().rev().take(n).filter_map(|x| x.team[0].ppda).collect();
-        if v.len() < n { return None; }
-        let x = v.iter().sum::<f32>() / v.len() as f32;
-        let ziel = crate::regeln::f("taktikwirkung", "bilanz.ppda");
-        (x > ziel).then(|| crate::tf!("ui.taktik.ppda_trend", n, dez1(x), dez1(ziel)))
+        if !self.feature("fl27_werte") { return None; } // roh
+        let z: Vec<&TeamWerte> = match g {
+            None => self.fl27_team.iter().rev().take(n).map(|x| &x.team[0]).collect(),
+            Some(g) => self.fl27_team.iter().rev().filter(|x| x.gegner == g).take(n).map(|x| &x.team[1]).collect(),
+        };
+        if z.len() < if g.is_none() { n } else { 1 } { return None; }
+        let m = |f: &dyn Fn(&TeamWerte) -> Option<f32>| { let v: Vec<f32> = z.iter().filter_map(|x| f(x)).collect(); (!v.is_empty()).then(|| v.iter().sum::<f32>() / v.len() as f32) };
+        let seiten = m(&|x| x.seiten.map(|s| s[0])).zip(m(&|x| x.seiten.map(|s| s[1]))).zip(m(&|x| x.seiten.map(|s| s[2]))).map(|((a, b), c)| [a, b, c]);
+        let richtung = m(&|x| x.richtung.map(|s| s[0])).zip(m(&|x| x.richtung.map(|s| s[1]))).zip(m(&|x| x.richtung.map(|s| s[2]))).map(|((a, b), c)| [a, b, c]);
+        Some((z.len(), TeamWerte { ppda: m(&|x| x.ppda), km: m(&|x| x.km), tilt: m(&|x| x.tilt), linie: m(&|x| x.linie), seiten, richtung, ..Default::default() }))
+    }
+    /// The assistant's reading of the last matches with FL27 values against the current tactic: does the team play
+    /// the pressing, the line and the width it was told to?
+    pub fn fl27_trend(&self) -> Vec<String> {
+        let Some((n, p)) = self.fl27_profil(None) else { return vec![] };
+        let (b, t) = (|k: &str| crate::regeln::f("taktikwirkung", &format!("bilanz.{k}")), &self.tactic);
+        let mut v = vec![];
+        if let Some(x) = p.ppda.filter(|x| t.pressing == 0 && *x > b(crate::id("ppda"))) { v.push(crate::tf!("ui.taktik.ppda_trend", n, dez1(x), dez1(b(crate::id("ppda"))))); }
+        if let Some(x) = p.linie {
+            if t.linie >= b(crate::id("linie_ab")) as i32 && x < b(crate::id("linie_hoch")) { v.push(crate::tf!("ui.taktik.linie_trend_tief", n, format!("{x:.0}"))); }
+            if t.linie <= b(crate::id("linie_bis")) as i32 && x > b(crate::id("linie_tief")) { v.push(crate::tf!("ui.taktik.linie_trend_hoch", n, format!("{x:.0}"))); }
+        }
+        if let Some(s) = p.seiten {
+            if t.breite == 0 && s[1] >= k("fl27.mitte_ab") { v.push(crate::tf!("ui.taktik.breite_trend_mitte", n, format!("{:.0}", s[1]))); }
+            if t.breite == 1 && s[0] + s[2] >= k("fl27.fluegel_ab") { v.push(crate::tf!("ui.taktik.breite_trend_fluegel", n, format!("{:.0}", s[0] + s[2]))); }
+        }
+        v
+    }
+    /// What FL27 measured of the next opponent in our matches against him, as one line of the report.
+    pub fn fl27_gegnerzeile(&self, g: usize) -> Option<String> {
+        let (n, p) = self.fl27_profil(Some(g))?;
+        let mut v = vec![];
+        if let Some(x) = p.ppda { if x <= k("fl27.presst_ab") { v.push(crate::tf!("ui.taktik.g.presst", dez1(x))); } else if x >= k("fl27.laesst_ab") { v.push(crate::tf!("ui.taktik.g.laesst", dez1(x))); } }
+        if let Some(x) = p.linie { if x >= k("fl27.linie_hoch") { v.push(crate::tf!("ui.taktik.g.linie_hoch", format!("{x:.0}"))); } else if x <= k("fl27.linie_tief") { v.push(crate::tf!("ui.taktik.g.linie_tief", format!("{x:.0}"))); } }
+        // their left is our right
+        if let Some(s) = p.seiten {
+            let (i, x) = s.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, x)| (i, *x)).unwrap_or((1, 0.0));
+            if x >= k("fl27.seite_ab") { v.push(crate::tf!(["ui.taktik.g.ueber_rechts", "ui.taktik.g.ueber_mitte", "ui.taktik.g.ueber_links"][i], format!("{x:.0}"))); }
+        }
+        (!v.is_empty()).then(|| crate::tf!(if n == 1 { "ui.taktik.g.gemessen1" } else { "ui.taktik.g.gemessen" }, n, v.join(", ")))
+    }
+    /// Suggestions from what FL27 measured: against the opponent's pressing and line, and where the own line drops off.
+    pub fn fl27_vorschlaege(&self, g: usize) -> Vec<(String, crate::taktik::Vorschlag)> {
+        use crate::taktik::Vorschlag as V;
+        let (t, tc) = (|k: &str| crate::inhalt::t(k).to_string(), &self.tactic);
+        let mut v = vec![];
+        if let Some((_, p)) = self.fl27_profil(Some(g)) {
+            if p.ppda.is_some_and(|x| x <= k("fl27.presst_ab")) && tc.aufbau != 0 { v.push((crate::tf!("ui.gv.fl27_presst", dez1(p.ppda.unwrap_or(0.0))), V::Aufbau(0))); }
+            if p.linie.is_some_and(|x| x >= k("fl27.linie_hoch")) && tc.angriff != 0 { v.push((crate::tf!("ui.gv.fl27_linie_hoch", format!("{:.0}", p.linie.unwrap_or(0.0))), V::Angriff(0))); }
+            if p.linie.is_some_and(|x| x <= k("fl27.linie_tief")) && tc.breite != 0 { v.push((crate::tf!("ui.gv.fl27_linie_tief", format!("{:.0}", p.linie.unwrap_or(0.0))), V::Breite(0))); }
+        }
+        let b = |k: &str| crate::regeln::f("taktikwirkung", &format!("bilanz.{k}"));
+        if let Some(x) = self.fl27_profil(None).and_then(|p| p.1.linie) {
+            if tc.linie >= b(crate::id("linie_ab")) as i32 && x < b(crate::id("linie_hoch")) { v.push((t("ui.gv.fl27_eigene_linie"), V::Linie(tc.linie - 2))); }
+        }
+        v
     }
 }
+fn k(p: &str) -> f32 { crate::regeln::f("taktikwirkung", p) }
 /// One decimal with the language's separator.
 pub fn dez1(x: f32) -> String { let s = format!("{x:.1}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::En { s } else { s.replace('.', ",") } }
 /// What the last third, the line … say in one sentence for the report in the inbox (nothing without FL27 values).
@@ -257,6 +312,8 @@ mod tests {
         assert!((95.0..=130.0).contains(&km), "{km} km of eleven players");
         let l = w.team[0].linie.unwrap();
         assert!((28.0..=45.0).contains(&l) && w.team[1].linie.unwrap() < l, "{l} m");
+        let sx = w.team[0].seiten.unwrap();
+        assert!((sx[2] - 100.0 * 58.0 / 132.0).abs() < 1e-3 && w.team[1].seiten.is_some(), "attacks per side from the side grid");
         assert!(w.team[0].prog.unwrap() > 10.0 && w.team[0].prog.unwrap() < 77.0 && w.team[0].eintritte.unwrap() > 0.0);
         // the season: two matches add up, the opponent's players stay out
         res.fl27 = Some(Box::new(w));
@@ -271,6 +328,32 @@ mod tests {
         assert!(satz(&c.world, &res, c.own).is_some());
         c.set_feature("fl27_werte", false); // roh
         assert!(c.fl27_urteil(&res).is_empty());
+    }
+    /// Several FL27 matches make a profile: our line and width against the plan, the opponent's pressing and line in the
+    /// report and the suggestions.
+    #[test]
+    fn profil_trend_und_gegner() {
+        let mut c = Career::new(crate::world::testwelt(7), 3, "Test"); // roh
+        let g = c.naechster_gegner().expect("a next match");
+        let wir = TeamWerte { ppda: Some(9.0), linie: Some(31.0), seiten: Some([20.0, 60.0, 20.0]), ..Default::default() };
+        let die = TeamWerte { ppda: Some(4.0), linie: Some(44.0), seiten: Some([50.0, 30.0, 20.0]), ..Default::default() };
+        c.fl27_team.push(TeamZeile { abs: 0, gegner: g, team: [wir.clone(), die.clone()] });
+        assert!(c.fl27_profil(None).is_none() && c.fl27_trend().is_empty(), "one match is no trend");
+        assert_eq!(c.fl27_profil(Some(g)).map(|x| x.0), Some(1));
+        for _ in 0..2 { c.fl27_team.push(TeamZeile { abs: 0, gegner: g + 1, team: [wir.clone(), TeamWerte::default()] }); }
+        (c.tactic.pressing, c.tactic.linie, c.tactic.breite, c.tactic.aufbau, c.tactic.angriff) = (0, 8, 0, 1, 1);
+        let (n, p) = c.fl27_profil(None).unwrap();
+        assert_eq!((n, p.linie, p.seiten), (3, Some(31.0), Some([20.0, 60.0, 20.0])));
+        assert_eq!(c.fl27_trend().len(), 3, "pressing, line and width all miss the plan: {:?}", c.fl27_trend());
+        let z = c.fl27_gegnerzeile(g).unwrap();
+        assert!(z.contains("4") && z.contains("44") && z.contains("50"), "{z}");
+        let v = c.gegner_vorschlaege();
+        use crate::taktik::Vorschlag as V;
+        assert!(matches!(v[0].1, V::Aufbau(0)) && matches!(v[1].1, V::Angriff(0)) && v.iter().any(|x| matches!(x.1, V::Linie(6))), "{:?}", v.iter().map(|x| &x.0).collect::<Vec<_>>());
+        assert!(v.iter().filter(|x| matches!(x.1, V::Aufbau(_))).count() <= 1, "one suggestion per setting");
+        assert!(c.gegnerbericht().unwrap().1.iter().any(|x| x == &z));
+        c.set_feature("fl27_werte", false); // roh
+        assert!(c.fl27_trend().is_empty() && c.fl27_gegnerzeile(g).is_none() && c.fl27_vorschlaege(g).is_empty());
     }
     /// Kinds that don't add up and places that failed the checks leave their values empty.
     #[test]

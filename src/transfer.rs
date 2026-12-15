@@ -306,7 +306,10 @@ impl Career {
         self.psyche_an();
         let id = self.world.players[p].id.to_string();
         let (pos, ovr, name) = (self.world.players[p].pos.clone(), self.world.players[p].ovr, self.world.players[p].name.clone());
-        if zufall(&["2026", crate::id("anschluss"), &id]) < 0.5 { self.moral_wirkung(p, 2.0, 0, crate::inhalt::t("ui.transfer.findet_schnell_anschluss_im_neuen")); } else { self.moral_wirkung(p, -1.5, 0, crate::inhalt::t("ui.transfer.braucht_wochen_um_anzukommen")); }
+        // with settling in on, the reasons decide (eingewoehnung.rs); else the coin of the original
+        self.eingewoehnung_start(p);
+        let schnell = if self.feature("eingewoehnung") { self.world.players[p].ps.eingew <= 0.0 } else { zufall(&["2026", crate::id("anschluss"), &id]) < 0.5 }; // roh
+        if schnell { self.moral_wirkung(p, 2.0, 0, crate::inhalt::t("ui.transfer.findet_schnell_anschluss_im_neuen")); } else { self.moral_wirkung(p, -1.5, 0, crate::inhalt::t("ui.transfer.braucht_wochen_um_anzukommen")); }
         let mut rivals: Vec<usize> = self.squad().into_iter().filter(|&q| q != p && self.world.players[q].pos == pos && self.world.players[q].ovr >= ovr - 8.0).collect();
         rivals.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
         let mut summe = 0.0;

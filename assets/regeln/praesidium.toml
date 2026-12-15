@@ -69,3 +69,29 @@ weit_anteil = 0.35             # so viel der Liga unter dem Ziel: weit verfehlt
 luft_abstieg = 18              # entlassen, wenn das Vertrauen höchstens so viel über der Ultimatum-Schwelle liegt
 luft_zweimal = 10
 luft_weit = 8
+
+# Rivalitäten aus der eigenen Geschichte (Immersion Idee 3, 15.12., alle Zahlen geschätzt und änderbar). Hitze je Ereignis:
+# verlorenes Finale, gewonnenes Finale, ein Ergebnis mit mindestens `hoch_ab` Toren Abstand, je Rote Karte, ein Titelrennen
+# (Platz 1 und 2, wir dabei, höchstens `titel_abstand` Punkte auseinander). Ab `ab` zählt das nächste Spiel wie ein Derby.
+# Jeden Sommer mal `abkuehlen`; unter `vergessen` ist sie weg.
+[rivalitaet]
+finale = 3.0
+finale_sieg = 2.0
+hoch_ab = 3
+hoch = 1.5
+rot = 1.0
+titelrennen = 3.0
+titel_abstand = 3
+ab = 3.0
+abkuehlen = 0.5
+vergessen = 0.5
+
+# Der Sportdirektor redet mit (Immersion Idee 13, 15.12., geschätzt und änderbar): Einwand beim Start von Gesprächen,
+# wenn die Ablöse über `budget_faktor` × Transferbudget liegt, ein Spieler ab `alter_ab` zu einem geduldigen oder
+# traditionellen Verein soll, oder bei einem sparsamen Verein der Gehaltswunsch über `lohn_faktor` × Durchschnittsgehalt
+# liegt. Kommt der Spieler trotzdem, kostet das `vorstand` Punkte Vorstandsvertrauen.
+[sd_einwand]
+budget_faktor = 1.25
+alter_ab = 30
+lohn_faktor = 2.0
+vorstand = 4.0

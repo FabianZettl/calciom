@@ -304,3 +304,20 @@ aufloesungen = 2        # Vertragsauflösungen je Woche (alle Vereine zusammen)
 aufloesung_tage = 42
 aufloesung_wert = 3_000_000
 frei_woche = 3          # vertragslose Spieler, die zwischen den Fenstern je Woche unterkommen
+
+# Eingewöhnung (Immersion Idee 2, 15.12., alle Zahlen geschätzt und änderbar): ein Neuzugang aus einem anderen Land spielt
+# anfangs `malus` Stärkepunkte unter seinem Niveau. Die Wochen: `wochen`, mal `landsleute` (mindestens ein Landsmann im Kader)
+# oder `allein`, mal `jung` bis `jung_bis` Jahre, mal `heimat` ab dieser Gewichtung „Heimat“ (Berater-Prioritäten).
+# Je Woche schneller mit Mentor (`mentor`) und mit Landsleuten (`landsleute_schritt`). Angekommen: Moral.
+[eingewoehnung]
+malus = 3.0
+wochen = 8
+landsleute = 0.6
+allein = 1.3
+jung_bis = 21
+jung = 1.2
+heimat_ab = 25
+heimat = 1.3
+mentor = 1.25
+landsleute_schritt = 1.2
+moral_angekommen = 2.0

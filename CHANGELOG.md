@@ -4,6 +4,15 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 1.6.0 – 15.12.2026
+- Fix: bench and reserve rows in the line-up kept only a few pixels for the name with a larger interface size; the name now gets the free room (surname when short of space), a missing grade shows a dash.
+- **More life around your matches**, each with its own switch: the assistant names the hardest worker of an FL27 match; signings from abroad need a few weeks to settle (compatriots and a mentor help); rivalries grow from finals, red cards, heavy results and title races; training against the opponent's strength lifts team spirit; the assistant follows a player chasing the club's scoring record; a choice of treatment for long injuries; lenient, normal or strict referees; the technical director objects to signings far over budget or against the club's way. The effects are estimates.
+- **Note for Linux:** the memory helper `calciom-speicher` can now also hand a substitution to FL27 (only with the "Subs into FL27 (test)" switch on); run the `setcap` command again after unpacking.
+- **Tactics verdict from FL27:** your settings against what FL27 measured over the last 3 matches (line height, pressing, attacks left, centre and right).
+- **Opponent report:** their pressing, back line and favourite side from your FL27 matches against them, with suggestions.
+- Test (off by default, Linux): an "In FL27" button on the live sub ideas hands the change to the running match.
+- **Stadium atmosphere:** celebrations, derby and final announcements and cup draws now stand in a night stadium with floodlights in the club's or competition's colours; the pages get a faint, slowly moving glow behind them (dark theme stronger, light theme subtle, off in OLED). The celebration card lands with a little spring and page changes fade more softly. Switch it off under Settings › Features › Stadium atmosphere.
+
 ## 1.5.0 – 14.12.2026
 - **Transfer or loan in one window:** asking for another club's player starts with the choice, a loan with its length (6 to 24 months) and buy terms (none, option, obligation). Clubs lend a talent of 23 or younger with a big future only without a buy clause, and never a player they cannot replace; they say why. AI clubs follow the same rules (idea: Octoh).
 - **More statistics from FL27:** distance, stamina, average positions, heatmaps, pass direction, shots by body part, pressing (PPDA) and the share of the last third, read from the running match. In the live view, under Tactics › Analysis › FL27, and per player for the season under Statistics › FL27. Progressive passes and entries into the last third are estimates and marked so. A value that looks wrong is left out. Distances are scaled from the few real minutes of an FL27 match to 90 minutes.

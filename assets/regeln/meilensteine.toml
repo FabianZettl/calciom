@@ -166,3 +166,9 @@ ziel = 1
 id = "laenderspiele50"
 zaehlt = "laenderspiele"
 ziel = 50
+
+# Jagd auf den Vereinsrekord (Immersion Idee 7, 15.12., geschätzt und änderbar): ab `nahe` fehlenden Toren meldet sich der
+# Co-Trainer (einmal je Abstand); der neue Rekordhalter bekommt `moral` Punkte Moral.
+[rekordjagd]
+nahe = 3
+moral = 4.0

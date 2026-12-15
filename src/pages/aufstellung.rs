@@ -296,15 +296,18 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // bench and reserve as one-line rows (mysteini 02.12.): big cards meant scrolling down while dragging to reach the
     // reserve; rows keep the whole squad in view. Sorted by part of the pitch; the position tag carries its colour.
     enum Zeile { Titel(String), Spieler(usize) }
-    let zh = 24.0f32;
     let mut zeilen: Vec<Zeile> = vec![];
     for (titel, liste) in [(crate::tf!("ui.taktik.bank", bank.len()), &bank), (crate::tf!("ui.taktik.reserve", reserve.len()), &reserve)] {
         zeilen.push(Zeile::Titel(titel));
         for &p in liste.iter() { zeilen.push(Zeile::Spieler(p)); }
     }
+    let liste = Rect::new(rr.x, rr.y + 44.0, rr.w, rr.h - 230.0 - 50.0);
+    // rows grow into free room (a short squad left half the card empty), 24 to 30 high
+    let zh = ((liste.h - 56.0) / (zeilen.len() - 2).max(1) as f32 - 2.0).clamp(24.0, 30.0);
+    // the widest position tag sets where photo and name start (DMF / AMF at 130 % text ran into the photo)
+    let tag_w = zeilen.iter().filter_map(|z| if let Zeile::Spieler(p) = z { Some(ui.measure(pos_de(&c.world.players[*p].pos), 12.0)) } else { None }).fold(16.0f32, f32::max);
     let hoehe_von = |z: &Zeile| match z { Zeile::Titel(_) => 28.0, Zeile::Spieler(_) => zh + 2.0 };
     let gesamt: f32 = zeilen.iter().map(hoehe_von).sum();
-    let liste = Rect::new(rr.x, rr.y + 44.0, rr.w, rr.h - 230.0 - 50.0);
     // while dragging (a pitch card or a bench row), the list scrolls by itself at its top and bottom edge
     if (bank_gezogen.is_some() || gezogen.is_some()) && ui.mouse.x >= liste.x && ui.mouse.x <= liste.x + liste.w {
         let key = (liste.x as i32, liste.y as i32);
@@ -334,15 +337,21 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let my = r.y + r.h / 2.0;
                 draw_rectangle(r.x, r.y + 3.0, 3.0, r.h - 6.0, Theme::teil(&pl.pos));
                 ui.text(pos_de(&pl.pos), r.x + 8.0, my + 5.0, 12.0, Theme::teil(&pl.pos));
-                ui.player_photo(r.x + 50.0, my, 9.0, pl.id, &pl.name);
-                let rechts = 168.0;
-                let nm = ui.fit(&pl.name, 14.0, r.w - 78.0 - rechts);
-                super::kader::sperr_karte(ui, c, p, Rect::new(r.x + r.w - rechts - 12.0, my - 7.0, 10.0, 14.0));
-                ui.text(&nm, r.x + 64.0, my + 5.0, 14.0, if c.world.verfuegbar(p) { hex(0xffffff) } else { Theme::problem() });
-                ui.smiley(r.x + r.w - rechts + 10.0, my, 5.0, pl.morale);
-                ui.text(&format!("{:.0}%", pl.fit), r.x + r.w - rechts + 22.0, my + 4.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
-                if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 78.0, my + 4.0, 11.0, Theme::note(f)); }
-                if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 54.0, my, c.world.eff(p, spot), jetzt); }
+                let foto_x = r.x + 12.0 + tag_w + zh * 0.38;
+                ui.player_photo(foto_x, my, zh * 0.38, pl.id, &pl.name);
+                let name_x = foto_x + zh * 0.38 + 5.0;
+                // fixed columns from the right (ban, morale, fitness, form or the value on the picked spot, strength);
+                // the name takes the rest, the surname alone when the full name does not fit (Fabian 15.12.: only "…")
+                let rechts = 128.0;
+                let platz = r.x + r.w - rechts - 4.0 - name_x;
+                let nm = if ui.measure(&pl.name, 14.0) <= platz { pl.name.clone() } else { ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 14.0, platz) };
+                super::kader::sperr_karte(ui, c, p, Rect::new(r.x + r.w - rechts, my - 7.0, 10.0, 14.0));
+                ui.text(&nm, name_x, my + 5.0, 14.0, if c.world.verfuegbar(p) { hex(0xffffff) } else { Theme::problem() });
+                ui.smiley(r.x + r.w - 110.0, my, 5.0, pl.morale);
+                ui.text_right(&format!("{:.0}%", pl.fit), r.x + r.w - 76.0, my + 4.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
+                if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 55.0, my, c.world.eff(p, spot), jetzt); }
+                else if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 40.0, my + 4.0, 11.0, Theme::note(f)); }
+                else { ui.text_right("–", r.x + r.w - 40.0, my + 4.0, 11.0, Theme::gedaempft()); } // roh
                 rrect(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
                 ui.text_center(&format!("{:.0}", crate::wertung::anzeige(pl)), r.x + r.w - 18.0, my + 5.0, 13.0, hex(0x10141c));
                 if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {

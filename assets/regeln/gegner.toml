@@ -50,3 +50,17 @@ spielaufbau_druck = "technik"
 kombinationsspiel = "technik"
 luftduelle = "physis"
 fernschuss = "schuss"
+
+# Trainingswoche auf den Gegner (Immersion Idee 5, 15.12., geschätzt und änderbar): Einheiten der Woche, die auf die größte
+# Stärke des Gegners antworten (dazu immer Videoanalyse). Ab `ab` solchen Einheiten steigt der Teamgeist um `teamgeist`.
+[vorbereitung]
+ab = 2
+teamgeist = 3.0
+[vorbereitung.einheiten]
+tempo_aussen = ["defensivarbeit", "stellungsspiel"]
+tempo_abwehr = ["spielaufbau", "taktikschulung"]
+luftduelle = ["eckenvariationen", "freistoesse", "kopfballpendel"]
+technik_zentrum = ["zweikampf", "defensivarbeit"]
+abschluss = ["defensivarbeit", "stellungsspiel"]
+standards = ["eckenvariationen", "freistoesse", "kopfballpendel"]
+luft_angriff = ["kopfballpendel", "zweikampf"]

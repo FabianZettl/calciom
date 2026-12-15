@@ -250,6 +250,9 @@ pub struct Profil {
     pub beine: f32,
     #[serde(default)]
     pub schon: crate::belastung::Schon,
+    /// The way of treatment chosen for the running injury (behandlung.rs): 0 none, 1 surgery, 2 conservative, 3 specialist.
+    #[serde(default)]
+    pub behandlung: u8,
     /// SoFIFA emotion (1 very calm … 5 explosive) and growth profile (sofifa::kurve); 0 unknown.
     #[serde(default)]
     pub emotion: u8,
@@ -501,6 +504,9 @@ pub struct World {
     /// Parts of the load model that are switched off (bits in belastung.rs), default all on.
     #[serde(default)]
     pub belastung_aus: u8,
+    /// Referees on (schiri.rs): the cards of a detailed match follow the strictness of its referee. Set by the career.
+    #[serde(default)]
+    pub schiri_an: bool,
     /// Details of the played matches (Spielbericht), for every club's match page.
     #[serde(default)]
     pub berichte: Vec<Spielbericht>,
@@ -957,7 +963,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1508,14 +1514,15 @@ impl World {
                 // and every European and cup match of others went without a single card)
                 let ps: Vec<usize> = xi.iter().map(|x| x.1).collect();
                 if !ps.is_empty() {
-                    let n_y = self.rng.poisson(YELLOW_PER_TEAM);
+                    let streng = if self.schiri_an { crate::schiri::strenge(self.season, self.day, h) } else { 1.0 };
+                    let n_y = self.rng.poisson(YELLOW_PER_TEAM * streng);
                     for _ in 0..n_y {
                         let w: Vec<f32> = ps.iter().map(|&p| match self.players[p].pos.as_str() { "DMF" => 1.6, "CB" => 1.3, "CMF" => 1.2, "GK" => 0.2, _ => 1.0 }).collect();
                         let p = ps[self.rng.weighted(&w)];
                         let min = self.rng.int(5, 90) as u8;
                         res.events.push(MatchEvent { min, side, kind: 2, pid: p, pid2: None });
                     }
-                    if self.rng.chance(RED_PER_TEAM) {
+                    if self.rng.chance(RED_PER_TEAM * streng) {
                         let w: Vec<f32> = ps.iter().map(|&p| match self.players[p].pos.as_str() { "DMF" => 1.6, "CB" => 1.4, "GK" => 0.3, _ => 1.0 }).collect();
                         let p = ps[self.rng.weighted(&w)];
                         let min = self.rng.int(10, 90) as u8;
@@ -2076,7 +2083,7 @@ pub fn form_zuschlag(p: &Player) -> f32 {
     let z = zahlen();
     let zustand = if p.morale < z.tief_unter { z.tief } else if p.morale < z.niedrig_unter { z.niedrig } else if p.morale > z.hoch_ueber { z.hoch } else { 0.0 }
         + if p.fit < z.muede_unter { z.muede } else { 0.0 };
-    (z.pfeil[crate::mensch::pfeil(p.form).min(4) as usize] + p.ps.dyn_z.round() + zustand).clamp(-z.grenze, z.grenze)
+    (z.pfeil[crate::mensch::pfeil(p.form).min(4) as usize] + p.ps.dyn_z.round() + zustand - p.ps.eingew.round()).clamp(-z.grenze, z.grenze)
 }
 /// A rise of the swing near the top counts less (Fabian 1.12.: +5 only after a brutal run), and less again for older
 /// players (entwicklung_pesm.toml dynamik.oben_*). Falls are never braked.
@@ -2460,6 +2467,7 @@ mod saison_realismus {
         }
         let wl = &c.world;
         let mut spanne: Vec<(f32, f32)> = vec![];
+        let mut heimsiege: Vec<f32> = vec![];
         for (li, l) in wl.leagues.iter().enumerate() {
             let fx: Vec<&Fixture> = l.fixtures.iter().filter(|f| f.hg >= 0).collect();
             if fx.len() < 100 || l.detail > 1 || !l.gruppen.is_empty() { continue; }
@@ -2470,7 +2478,9 @@ mod saison_realismus {
             eprintln!("{}: Tore {tore:.2} (Profil {:.2}), Remis {:.0} %, Heimsiege {:.0} %", l.name, ph + pa, remis * 100.0, heim * 100.0);
             assert!((tore - (ph + pa)).abs() < 0.5, "{}: {tore} goals", l.name);
             assert!((0.16..0.34).contains(&remis), "{}: draws {remis}", l.name);
-            assert!(heim > 0.36 && heim < 0.56, "{}: home wins {heim}", l.name);
+            // one league with one season may come out low by chance (Fabian 15.12.): 30–60 % each, 36–56 % on average below
+            assert!(heim > 0.30 && heim < 0.60, "{}: home wins {heim}", l.name);
+            heimsiege.push(heim);
             let t = wl.table(li);
             let ppg = |r: &Row| r.pts as f32 / r.p.max(1) as f32;
             // one league alone may come out close by chance (Fabian 30.11.); the spread counts over all of them, below
@@ -2488,6 +2498,8 @@ mod saison_realismus {
                 assert!((best as f32) < 0.5 * alle as f32, "{}: top scorer {best} of {alle}", wl.clubs[club].name);
             }
         }
+        let heim_schnitt = heimsiege.iter().sum::<f32>() / heimsiege.len().max(1) as f32;
+        assert!(heim_schnitt > 0.36 && heim_schnitt < 0.56, "home wins on average {heim_schnitt}");
         let mittel = |x: &dyn Fn(&(f32, f32)) -> f32| spanne.iter().map(x).sum::<f32>() / spanne.len().max(1) as f32;
         let (erster, letzter) = (mittel(&|x| x.0), mittel(&|x| x.1));
         eprintln!("spread over {} leagues: first {erster:.3}, last {letzter:.3}", spanne.len());

@@ -108,6 +108,7 @@ impl Career {
                 self.msg(2, t("ui.game.transferabteilung"), &crate::tf!("vv.da_titel", nm.clone()), &crate::tf!("vv.da_text", nm, vn.clone()), Action::None);
                 self.msg_sammeln("vv_da", Some(v.pid), &nm);
                 self.feier_neuzugang(v.pid, &vn, 0.0);
+                self.eingewoehnung_start(v.pid);
             }
         }
     }

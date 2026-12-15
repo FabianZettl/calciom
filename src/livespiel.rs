@@ -296,7 +296,7 @@ fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usi
     if besitz.is_none() { ui.text(&ui.fit(t("live.st.hinweis"), 12.0, rr.w - 32.0), rr.x + 16.0, rr.y + rr.h - 10.0, 12.0, Theme::gedaempft()); }
 }
 
-fn ideen(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, rr: Rect) {
+fn ideen(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, rr: Rect, b: Option<&crate::fl27::Beobachter>) {
     ui.card_titled(rr, t("live.wechselideen"), Theme::akzent());
     let side = if h == c.own { 0 } else { 1 };
     let limit = if m.subs.from_memory && m.subs.limit[side] > 0 { m.subs.limit[side] as usize } else { c.wechsel_regel().max as usize };
@@ -310,8 +310,13 @@ fn ideen(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: u
     for (raus, rein, grund) in l.iter().take(rest) {
         if y + 46.0 > rr.y + rr.h - 30.0 { break; }
         rrect(rr.x + 10.0, y, rr.w - 20.0, 42.0, 8.0, Theme::erhoehung());
-        ui.text_semi(&crate::tf!("live.idee", c.world.players[*raus].name, c.world.players[*rein].name), rr.x + 20.0, y + 17.0, 14.0, Theme::text());
-        ui.text(grund, rr.x + 20.0, y + 35.0, 12.0, Theme::text2());
+        // experiment (feature live_wechsel): hand the sub to FL27 itself
+        let slot = |p: usize| m.players.iter().find(|x| x.side == side && idx.get(&x.id) == Some(&p)).map(|x| x.slot as u32);
+        let knopf = b.filter(|_| c.feature("live_wechsel")).zip(slot(*rein).zip(slot(*raus))); // roh
+        let tw = if knopf.is_some() { rr.w - 120.0 } else { rr.w - 40.0 };
+        ui.text_semi(&ui.fit(&crate::tf!("live.idee", c.world.players[*raus].name, c.world.players[*rein].name), 14.0, tw), rr.x + 20.0, y + 17.0, 14.0, Theme::text());
+        ui.text(&ui.fit(grund, 12.0, tw), rr.x + 20.0, y + 35.0, 12.0, Theme::text2());
+        if let Some((b, (i, o))) = knopf { if ui.button(Rect::new(rr.x + rr.w - 96.0, y + 8.0, 78.0, 26.0), t("live.in_fl27"), false) { b.wechseln(side, i, o); } }
         y += 48.0;
     }
     ui.text(t("live.wechsel_hinweis"), rr.x + 16.0, rr.y + rr.h - 12.0, 12.0, Theme::gedaempft());
@@ -369,7 +374,7 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     let uy = top + oh + 10.0;
     verlauf(ui, c, &m, &e, h, a, Rect::new(rr.x, uy, sw, unten));
     zahlen(ui, c, &m, &e, h, a, Rect::new(rr.x + sw + 10.0, uy, mw, unten));
-    ideen(ui, c, &idx, &m, h, Rect::new(rr.x + sw + mw + 20.0, uy, sw, unten));
+    ideen(ui, c, &idx, &m, h, Rect::new(rr.x + sw + mw + 20.0, uy, sw, unten), v.fl27.as_ref());
     if c.feature("parallel") { crate::pages::tormeldung(ui, c, &crate::pages::Nebenher::aus_fl27(c, h, a, m.score, m.minute as f32), rr); } // roh
     // new goals, cards and missed penalties: a card with a sound (old events when joining late stay quiet)
     let neu: Vec<&Event> = match v.fl27_seq { None => vec![], Some(s) => m.events.iter().filter(|e| e.seq > s).collect() };

@@ -76,6 +76,9 @@ pub struct Psyche {
     /// Offers of other clubs (abs day), they count 60 days.
     pub angebote: Vec<u32>,
     pub mentor: Option<u32>,
+    /// Settling in (eingewoehnung.rs): strength points still missing after a signing from abroad, and the weekly step.
+    pub eingew: f32,
+    pub eingew_schritt: f32,
     /// On the own loan list: clubs make loan offers (transfer.rs leihangebote_tag).
     pub leihliste: bool,
     /// In the extended squad instead of the first squad (ideas of other FL tools, 23.11.): no playing-time demands, a
@@ -1063,6 +1066,8 @@ impl Career {
             "boykott" => self.boykott_antwort(key),
             "vvwarn" => if key == "verlaengern" { match self.open_neg(bezug[0]) { Ok(_) => crate::inhalt::t("ui.sd.verhandlung_offen").into(), Err(e) => e } } else { crate::inhalt::t("ui.sd.abgelehnt").into() }, // roh
             "sd" => self.sd_antwort(sub, bezug[0], key),
+            "behandlung" => self.behandlung_antwort(bezug[0], key),
+            "sdeinwand" => self.sd_einwand_antwort(bezug[0], key),
             "bewerbung" => self.bewerbung_antwort(key),
             "jobverh" => self.job_antwort(key),
             "mv" => self.versammlung_antwort(sub, key),

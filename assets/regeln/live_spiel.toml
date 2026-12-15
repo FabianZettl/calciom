@@ -59,6 +59,8 @@ mindestens = 4
 [werte]
 prog_anteil = 0.3
 trend_spiele = 3
+# actions in the last third at least, before the share per side (left, centre, right) says anything
+seiten_ab = 10
 # Player of the match: added to the grade per goal, assist, save, ball won, less per ball lost; winners ahead; minutes at least
 [mann]
 tor = 0.5
@@ -68,3 +70,12 @@ ballgewinn = 0.04
 ballverlust = 0.02
 sieger = 0.2
 ab_minuten = 30
+# The assistant on the running after an own FL27 match (Immersion idea 1, 15.12., all numbers estimated and changeable):
+# outfield players from ab_minuten on, at least mindestens_spieler of them; the hardest worker from fleiss_ab per cent of
+# the match average on gets moral points of morale and a development occasion; one at wenig_bis per cent or below is named
+[laufarbeit]
+ab_minuten = 45
+mindestens_spieler = 6
+fleiss_ab = 112
+wenig_bis = 82
+moral = 3

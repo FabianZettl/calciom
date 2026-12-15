@@ -5,7 +5,7 @@
 [anlass]
 # Gewicht eines Anlasses für die Phasen (phasen.py NEGATIV / POSITIV): belastend zieht in Formtief oder Krise, gut in den Aufschwung
 negativ = { vertrag_verwehrt = 1.0, bedingung_verfehlt = 0.8, zusage_gebrochen = 0.7, kritik = 0.4, strafe = 0.4 }
-positiv = { lob = 0.5, zusage_gehalten = 0.4 }
+positiv = { lob = 0.5, zusage_gehalten = 0.4, laufarbeit = 0.3 }
 behalten_tage = 40                # so lange bleibt ein Anlass gespeichert (auslösen kann er nur in den ersten 21 Tagen)
 
 [plan]

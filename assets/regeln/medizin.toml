@@ -61,3 +61,16 @@ dauerschaden_je_nutzung = 0.15  # ab der zweiten Nutzung in der Saison: (n − 1
 dauerschaden_punkte = 1
 dauerschaden_felder = ["schnelligkeit", "sprungkraft", "antritt", "ausdauer"]
 saison_beginn_monat = 7
+
+# Behandlungsweg (Immersion Idee 8, 15.12., geschätzt und änderbar): ab `ab_tagen` Ausfall bietet der Arzt eine Wahl.
+# *_tage: Faktor auf die restliche Ausfallzeit; *_fenster: Faktor auf die Schonzeit mit Rückfallrisiko danach (belastung.toml).
+# Spezialist: Anteil des Jahresgehalts, mindestens `spezialist_mindestens`.
+[behandlung]
+ab_tagen = 21
+op_tage = 1.15
+op_fenster = 0.3
+konservativ_tage = 0.85
+konservativ_fenster = 1.6
+spezialist_tage = 0.85
+spezialist_lohnanteil = 0.05
+spezialist_mindestens = 50000

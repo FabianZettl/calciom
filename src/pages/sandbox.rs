@@ -46,7 +46,7 @@ pub fn lesen(v: &mut View, c: &mut Career) {
             match m {
                 crate::fl27::Meldung::Status(t) => v.sandbox_status = t,
                 crate::fl27::Meldung::Live(h, a) => v.sandbox_live = Some((h, a)),
-                crate::fl27::Meldung::Ansicht(..) => {}
+                crate::fl27::Meldung::Ansicht(..) | crate::fl27::Meldung::Wechsel(_) => {}
                 crate::fl27::Meldung::Fertig(d) => fertig = Some(d),
                 crate::fl27::Meldung::Abgebrochen(_) => { v.sandbox_leser = None; c.sandbox_aktiv = None; v.toast(crate::inhalt::t("ui.sandbox.abgebrochen"), false); return; }
             }

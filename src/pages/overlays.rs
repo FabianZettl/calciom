@@ -376,9 +376,9 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for f in cup.fx.iter().filter(|f| f.stage == st) { if !paare.iter().any(|p| (p.0 == f.f.h && p.1 == f.f.a) || (p.0 == f.f.a && p.1 == f.f.h)) { paare.push((f.f.h, f.f.a)); } }
     }
     let (w, h) = (breite(), hoehe());
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.8));
-    let r = Rect::new(w / 2.0 - 420.0, 60.0, 840.0, h - 120.0);
     let lk = wo_look(c, Wo::Pokal(ci));
+    crate::atmosphaere::buehne(c.feature("atmosphaere"), lk.c1); // roh
+    let r = Rect::new(w / 2.0 - 420.0, 60.0, 840.0, h - 120.0);
     let vorher = look_an(&lk);
     rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 6.0, Theme::akzent());
     rrect(r.x, r.y, r.w, r.h, 4.0, Theme::grund());
@@ -478,7 +478,6 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let Some(f) = c.feiern.first().cloned() else { return };
     if !v.feier_ton { ui.play(match f.art.as_str() { "meilenstein" | "lizenz" | "privat" => crate::id("meilenstein"), "verletzung" => crate::id("verletzung"), "sperre" => crate::id("karte"), _ => crate::id("titel") }); v.feier_ton = true; } // roh
     let (w, h) = (breite(), hoehe());
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.80));
     let t = get_time() as f32;
     let art = f.art.as_str();
     let gross = matches!(art, "titel" | "gala" | "siegerehrung");
@@ -496,10 +495,11 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (k1, k2) = club_color(c, own);
     let mut vorher = crate::ui::seite_stil();
     let band = match f.wo { Some((pokal, i)) if spiel || (gross && art != "gala") => { let lk = wo_look(c, if pokal { Wo::Pokal(i) } else { Wo::Liga(i) }); vorher = look_an(&lk); lk.seite.as_ref().map_or(lk.c1, |s| if on(s.verlauf[0]) == WHITE { s.verlauf[0] } else { s.verlauf[1] }) } _ if ausfall => hex(0x2a2f38), _ => k1 };
+    crate::atmosphaere::buehne(c.feature("atmosphaere") && !ausfall, band); // roh
     // appearing: the card drops in from a little above over a quarter second
     if v.feier_start <= 0.0 || v.feier_start > t { v.feier_start = t; }
-    let auf = ((t - v.feier_start) * 4.0).clamp(0.0, 1.0);
-    let r = Rect::new(r.x, r.y - 40.0 * (1.0 - auf), r.w, r.h);
+    let auf = crate::ui::federn((t - v.feier_start) * 2.2);
+    let r = Rect::new(r.x, r.y - 70.0 * (1.0 - auf), r.w, r.h);
     rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, if gross { Theme::gold() } else { band });
     rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
     let kopf = Rect::new(r.x, r.y, r.w, 250.0);

@@ -1868,6 +1868,10 @@ pub trait Mem: Send {
     fn alive(&mut self) -> bool;
     /// The helper searches itself (one round trip instead of gigabytes over the pipe).
     fn bloecke(&mut self) -> Option<Vec<u64>> { None }
+    /// Writes bytes into the game; only `wechsel` uses it. False where writing is not possible.
+    fn schreiben(&mut self, _adr: u64, _b: &[u8]) -> bool { false }
+    /// The helper makes the substitution itself (it holds the right to the game's memory).
+    fn wechsel_dienst(&mut self, _side: usize, _rein: u32, _raus: u32) -> Option<Result<(), String>> { None }
 }
 #[cfg(unix)]
 pub struct ProcMem { pub pid: u32, file: std::fs::File }
@@ -1891,6 +1895,10 @@ impl Mem for ProcMem {
         self.file.read_exact_at(&mut b, adr).ok().map(|_| b)
     }
     fn alive(&mut self) -> bool { Path::new(&format!("/proc/{}", self.pid)).exists() }
+    fn schreiben(&mut self, adr: u64, b: &[u8]) -> bool {
+        use std::os::unix::fs::FileExt;
+        std::fs::OpenOptions::new().write(true).open(format!("/proc/{}/mem", self.pid)).and_then(|f| f.write_all_at(b, adr)).is_ok()
+    }
 }
 
 fn u32_at(b: &[u8], i: usize) -> u32 { u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) }
@@ -1906,6 +1914,46 @@ impl cz::process::Memory for CzMem<'_> {
         self.0.borrow_mut().regions().into_iter().filter(|(lo, hi)| hi - lo <= GB).map(|(lo, hi)| cz::process::Region { start: lo, len: hi - lo }).collect()
     }
 }
+// ---------------------------------------------------------------- live substitution (experiment, feature live_wechsel)
+/// FL27 keeps both line-ups of the running match in one object; its pointer sits at a fixed place of FL_2027.exe 1.00
+/// (read by the game's own getter at 0x1408e1af0). The home list is at +0x14, the away list 0x248 behind it, the
+/// substitution queues as in `cz::lineup` (one block of 0x340 per side).
+pub const AUFSTELLUNG_ZEIGER: u64 = 0x1436f38a0;
+const AUFSTELLUNG_AB: u64 = 0x14;
+/// The home list of the running match: through the fixed pointer, else by searching (both checked like the Coaching Zone does).
+fn aufstellung_finden(m: &mut dyn Mem) -> Option<u64> {
+    let g = m.read(AUFSTELLUNG_ZEIGER, 8).map(|b| u64::from_le_bytes(b[..8].try_into().unwrap()));
+    let cm = CzMem(std::cell::RefCell::new(m));
+    if let Some(l) = g.filter(|g| *g > 0x10000).map(|g| g + AUFSTELLUNG_AB) { if cz::lineup::verify(&cm, l) { return Some(l); } }
+    let v = cz::lineup::find(&cm);
+    (v.len() == 1).then(|| v[0])
+}
+/// Asks FL27 for a substitution the way its own queue holds them: entry (in, out, requested) and the queue head pointing at
+/// the player going off; FL27 makes it at the next stoppage. Seen working twice (21.11., both times slot 10) and failing
+/// at other times, so it stays an experiment. `rein`/`raus`: squad slots (places in the stats block).
+pub fn wechsel(m: &mut dyn Mem, side: usize, rein: u32, raus: u32) -> Result<(), String> {
+    use crate::inhalt::t;
+    if let Some(r) = m.wechsel_dienst(side, rein, raus) { return r; }
+    use cz::lineup::{AWAY, QUEUE, QUEUE_LEN, STATUS_DONE, STATUS_REQUESTED};
+    if side > 1 || rein >= 40 || raus >= 40 { return Err(t("ui.lw.nicht_gefunden").into()); }
+    let l = aufstellung_finden(m).ok_or_else(|| t("ui.lw.keine_aufstellung").to_string())?;
+    let lu = cz::lineup::read(&CzMem(std::cell::RefCell::new(m)), l).ok_or_else(|| t("ui.lw.keine_aufstellung").to_string())?;
+    let liste = m.read(l + side as u64 * AWAY, 40).ok_or_else(|| t("ui.lw.keine_aufstellung").to_string())?;
+    let (elf, bank) = liste.split_at(11);
+    let (xi, q) = (&lu.xi[side], &lu.queue[side]);
+    // FL27 drops a sub unless its own list has the man going off in the eleven and the one coming on on the bench
+    if !elf.contains(&(raus as u8)) || !bank.contains(&(rein as u8)) || !xi.contains(&raus) || xi.contains(&rein) { return Err(t("ui.lw.passt_nicht").into()); }
+    if q.iter().any(|e| e.status == STATUS_REQUESTED && (e.in_slot == rein || e.out_slot == raus)) { return Err(t("ui.lw.schon_angemeldet").into()); }
+    if q.iter().any(|e| e.status == STATUS_DONE && e.out_slot == rein) { return Err(t("ui.lw.schon_raus").into()); }
+    let frei = q.iter().position(|e| e.free()).filter(|_| q.iter().filter(|e| !e.free()).count() < lu.limit[side] as usize).ok_or_else(|| t("ui.lw.keine_mehr").to_string())?;
+    let e = l + QUEUE[side] + frei as u64 * 12;
+    let mut b = rein.to_le_bytes().to_vec();
+    b.extend(raus.to_le_bytes());
+    if !m.schreiben(e, &b) || !m.schreiben(e + 8, &STATUS_REQUESTED.to_le_bytes()) || !m.schreiben(l + QUEUE[side] - 4, &[raus as u8]) { return Err(t("ui.lw.nicht_schreibbar").into()); }
+    debug_assert!(QUEUE_LEN == 6);
+    Ok(())
+}
+
 /// Under Wine every ReadProcessMemory goes through wineserver, which FL27 needs too: the search's 64 MB reads in
 /// pieces of at most this size, with a short pause between them, so FL27 keeps its turn.
 pub const WINE_STUECK: usize = 4 << 20;
@@ -2425,7 +2473,7 @@ impl Mitlauf {
 
 // ---------------------------------------------------------------- helper process (read-only, cap_sys_ptrace)
 /// Talks to the small helper binary (calciom-speicher, `setcap cap_sys_ptrace+ep`) over JSON lines: it can only
-/// search blocks and read bytes, never write. CalcioM itself stays unprivileged.
+/// search blocks, read bytes and ask for one substitution (`wechsel`), nothing else is written. CalcioM itself stays unprivileged.
 pub struct DienstMem { pid: u32, child: std::process::Child, inp: std::process::ChildStdin, out: BufReader<std::process::ChildStdout> }
 /// The local clock as HH:MM (no time-zone crate: the system's own command).
 pub fn uhrzeit() -> String {
@@ -2469,6 +2517,10 @@ impl Mem for DienstMem {
         let r = self.frage(serde_json::json!({"op": "bloecke", "pid": self.pid})).ok()?;
         r["bloecke"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64()).collect())
     }
+    fn wechsel_dienst(&mut self, side: usize, rein: u32, raus: u32) -> Option<Result<(), String>> {
+        Some(self.frage(serde_json::json!({"op": "wechsel", "pid": self.pid, "seite": side, "rein": rein, "raus": raus}))
+            .and_then(|r| if r["ok"] == true { Ok(()) } else { Err(r["fehler"].as_str().unwrap_or_default().to_string()) }))
+    }
 }
 /// Windows reads FL27's memory directly through the Coaching Zone (OpenProcess/ReadProcessMemory).
 #[cfg(windows)]
@@ -2502,11 +2554,13 @@ pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
 
 /// Runs a Mitlauf in its own thread (beat 2 s) and reports to the interface.
 /// Abgebrochen: FL27 was closed during the match; the figures so far, for the person to count or discard.
-pub enum Meldung { Status(String), Live(u32, u32), Ansicht(Box<cz::live::MatchView>, Box<Extra>), Fertig(Box<SpielDoc>), Abgebrochen(Box<SpielDoc>) }
+pub enum Meldung { Status(String), Live(u32, u32), Ansicht(Box<cz::live::MatchView>, Box<Extra>), Fertig(Box<SpielDoc>), Abgebrochen(Box<SpielDoc>), Wechsel(Result<(), String>) }
 /// `live`: follows the match every 2 s; false (Einstellungen › Features › live_mitlesen off, for Macs with CrossOver):
 /// nothing is read during the match, only once on "Ergebnis aus FL27 holen" (FL27 keeps the figures until the next kick-off).
-pub struct Beobachter { pub rx: std::sync::mpsc::Receiver<Meldung>, pub live: bool, stop: std::sync::Arc<std::sync::atomic::AtomicBool>, abschluss: std::sync::Arc<std::sync::atomic::AtomicBool> }
+pub struct Beobachter { pub rx: std::sync::mpsc::Receiver<Meldung>, pub live: bool, stop: std::sync::Arc<std::sync::atomic::AtomicBool>, abschluss: std::sync::Arc<std::sync::atomic::AtomicBool>, wunsch: std::sync::Arc<std::sync::Mutex<Option<(usize, u32, u32)>>> }
 impl Beobachter {
+    /// A substitution for FL27 (side, slot coming on, slot going off); the answer comes as `Meldung::Wechsel`.
+    pub fn wechseln(&self, side: usize, rein: u32, raus: u32) { if let Ok(mut w) = self.wunsch.lock() { *w = Some((side, rein, raus)); } }
     /// "Confirm result" (Fabian 24.11.: the final whistle is not always seen): the match as it stands is finished now.
     pub fn jetzt_abschliessen(&self) { self.abschluss.store(true, std::sync::atomic::Ordering::Relaxed); }
 }
@@ -2517,6 +2571,8 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool, l
     let s2 = stop.clone();
     let abschluss = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let a2 = abschluss.clone();
+    let wunsch = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let w2 = wunsch.clone();
     std::thread::spawn(move || {
         let mut ml = Mitlauf::new(Box::new(finder), team_fn);
         ml.war_offen = war_offen;
@@ -2533,11 +2589,14 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool, l
             if status != last { let _ = tx.send(Meldung::Status(status.clone())); last = status; }
             if let Some((h, a)) = ml.live() { let _ = tx.send(Meldung::Live(h, a)); }
             if let Some(a) = ml.ansicht() { let _ = tx.send(Meldung::Ansicht(Box::new(a), Box::new(ml.extra.clone()))); }
+            if let Some((s, i, o)) = w2.lock().ok().and_then(|mut w| w.take()) {
+                let _ = tx.send(Meldung::Wechsel(ml.m.as_mut().map_or(Err(crate::inhalt::t("ui.lw.keine_aufstellung").into()), |m| wechsel(m.as_mut(), s, i, o))));
+            }
             if let Some(d) = doc { if tx.send(if weg { Meldung::Abgebrochen(Box::new(d)) } else { Meldung::Fertig(Box::new(d)) }).is_err() { break; } }
             std::thread::sleep(std::time::Duration::from_secs(2));
         }
     });
-    Beobachter { rx, live, stop, abschluss }
+    Beobachter { rx, live, stop, abschluss, wunsch }
 }
 /// Reading without following the match: before the kick-off at most one search (FL27 already open: the figures of the
 /// match before are noted, they are not ours), then nothing until the person asks for the result after the match.
@@ -2806,6 +2865,48 @@ mod t {
         fn alive(&mut self) -> bool { self.alive }
     }
     fn put(d: &mut [u8], o: usize, v: u32) { d[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
+    /// A live substitution goes into FL27's queue like the game's own: found through the fixed pointer (or by searching),
+    /// entry (in, out, requested), queue head on the player going off; wrong or repeated changes are refused unwritten.
+    #[test]
+    fn wechsel_in_die_warteschlange() {
+        struct Schreib(Fake);
+        impl Mem for Schreib {
+            fn regions(&mut self) -> Vec<(u64, u64)> { self.0.regions() }
+            fn read(&mut self, adr: u64, n: usize) -> Option<Vec<u8>> { self.0.read(adr, n) }
+            fn alive(&mut self) -> bool { true }
+            fn schreiben(&mut self, adr: u64, b: &[u8]) -> bool { let o = (adr - self.0.base) as usize; self.0.data[o..o + b.len()].copy_from_slice(b); true }
+        }
+        use cz::lineup::{AWAY, QUEUE};
+        let base = AUFSTELLUNG_ZEIGER & !0xfff;
+        let l = base + 0x1000 + AUFSTELLUNG_AB;
+        let mut d = vec![0u8; 0x3000];
+        let o = |a: u64| (a - base) as usize;
+        for t in [l, l + AWAY] {
+            for i in 0..40 { d[o(t) + i] = i as u8; }
+            for i in 0..6 { d[o(t) + 0x28 + i] = i as u8; }
+            d[o(t) + 0x2e..o(t) + 0x31].fill(0xff);
+            for i in 0..11 { put(&mut d, o(t) + 0x38 + i * 4, i as u32); }
+        }
+        for (side, kopf) in [[0xff, 0xff, 0, 5], [0x05, 0xff, 0, 5]].iter().enumerate() {
+            d[o(l + QUEUE[side]) - 4..o(l + QUEUE[side])].copy_from_slice(kopf);
+            for e in 0..6 { put(&mut d, o(l + QUEUE[side]) + e * 12, 0xff); put(&mut d, o(l + QUEUE[side]) + e * 12 + 4, 0xff); }
+        }
+        d[o(AUFSTELLUNG_ZEIGER)..o(AUFSTELLUNG_ZEIGER) + 8].copy_from_slice(&(l - AUFSTELLUNG_AB).to_le_bytes());
+        let mut m = Schreib(Fake { base, data: d, alive: true });
+        let vorher = m.0.data.clone();
+        assert!(wechsel(&mut m, 0, 5, 9).is_err() && wechsel(&mut m, 0, 20, 30).is_err() && wechsel(&mut m, 2, 20, 9).is_err(), "on the pitch already / not on the pitch / no side");
+        assert!(m.0.data == vorher, "a refused change writes nothing");
+        wechsel(&mut m, 0, 20, 9).unwrap();
+        let q = o(l + QUEUE[0]);
+        assert_eq!((&m.0.data[q..q + 12], m.0.data[q - 4]), (&[20, 0, 0, 0, 9, 0, 0, 0, 1, 0, 0, 0][..], 9));
+        assert!(wechsel(&mut m, 0, 20, 8).is_err(), "already part of a sub");
+        // without the pointer the search finds the list; the away side gets its own queue
+        let z = o(AUFSTELLUNG_ZEIGER);
+        m.0.data[z..z + 8].fill(0);
+        wechsel(&mut m, 1, 15, 3).unwrap();
+        let q = o(l + QUEUE[1]);
+        assert_eq!((&m.0.data[q..q + 9], m.0.data[q - 4]), (&[15, 0, 0, 0, 3, 0, 0, 0, 1][..], 3));
+    }
     /// A block at `at` with 14 players per side; set(side, place, kind, section, value)
     fn block(d: &mut [u8], at: usize, ids: u32) {
         for side in 0..2 { for pl in 0..14 { let o = at + side * SEITE + pl * REC; put(d, o, KOPF[side]); put(d, o + 4, ids + (side * 100 + pl) as u32); } }

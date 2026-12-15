@@ -323,6 +323,10 @@ static HOEHE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0
 /// Height of the layout: the width (1400) is the reference, the height follows the window, at least 760.
 /// Seconds since start (for cards that stay a while).
 pub fn jetzt() -> f64 { static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new(); T0.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() }
+/// Ease-out with a small overshoot (0 → 1, briefly past 1): cards that land with a little spring.
+pub fn federn(t: f32) -> f32 { let t = t.clamp(0.0, 1.0) - 1.0; 1.0 + 2.7 * t * t * t + 1.7 * t * t }
+/// Ease-out cubic (0 → 1): fast start, soft stop.
+pub fn sanft(t: f32) -> f32 { 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3) }
 pub fn hoehe() -> f32 { f32::from_bits(HOEHE.load(std::sync::atomic::Ordering::Relaxed)) }
 /// The UI scale chosen in the settings (0.75 … 1.5, Fabian 23.11.: on 3440×1440 everything looked like a touch screen).
 static SKALA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000); // 1.0

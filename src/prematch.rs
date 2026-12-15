@@ -50,7 +50,7 @@ impl Career {
         gruende.push(if anspruch { crate::id("ziel_verfehlt") } else { crate::id("ziel_erreicht") });
         let n = self.world.leagues[self.league()].teams.len() as i32;
         let schwach = gleiche_liga && gespielt >= 5 && pg >= n - 2;
-        let derby = is_derby(&self.club().name, &self.world.clubs[geg].name).is_some();
+        let derby = is_derby(&self.club().name, &self.world.clubs[geg].name).is_some() || self.rivale_verein(geg).is_some();
         let e = if derby { 4 } else if punkte >= 8 || (schwach && heim && (anspruch || abstand >= 6)) { 0 } else if punkte >= 3 { 1 } else if punkte <= -5 { 3 } else { 2 };
         let (mut ziel, ton, fokus) = [(0, 2, 1), (0, 1, 1), (1, 1, 1), (1, 0, 0), (2, 2, 1)][e];
         if e == 2 && anspruch && heim { ziel = 0; }

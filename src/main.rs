@@ -2,6 +2,7 @@
 /// An identifier in the code (compared, stored, looked up), never shown and never translated.
 pub const fn id(s: &'static str) -> &'static str { s }
 mod update;
+mod atmosphaere;
 mod leistung;
 mod bericht;
 mod redaktion;
@@ -64,6 +65,14 @@ mod fl27werte;
 mod trikots;
 mod tv;
 mod herausragend;
+mod laufarbeit;
+mod eingewoehnung;
+mod rivalitaet;
+mod spielvorbereitung;
+mod rekordjagd;
+mod behandlung;
+mod schiri;
+mod sdeinwand;
 mod game;
 mod mensch;
 mod regeln;
@@ -1315,6 +1324,7 @@ impl App {
         // the KIT window (kitstudio.rs) follows club, season, theme and language
         crate::kitstudio::lage_setzen(c, false);
         clear_background(Theme::grund());
+        if c.feature("atmosphaere") && !Theme::oled() { atmosphaere::zeichnen(Theme::grund(), Theme::verein(), if Theme::dark() { 1.0 } else { 0.35 }, 1.0); } // roh
         let (over, title, question) = stage_text(v);
         Self::kopf(ui, v, c, title, if over.is_empty() { "" } else { question });
         // content
@@ -1361,8 +1371,8 @@ impl App {
         match v.page { Page::Kader => c.erste_woche_schritt(0), Page::Aufstellung => c.erste_woche_schritt(2), _ => {} }
         // a frame holds only the texts of its own area: what is drawn later (bar, sidebar, windows, toasts) starts free
         ui.rahmen.borrow_mut().clear();
-        let t = (get_time() as f32 - v.changed_at) / 0.25;
-        if t < 1.0 { draw_rectangle(x0() - 4.0, 130.0, breite() - x0() + 4.0, hoehe() - 130.0, alpha(Theme::grund(), 1.0 - t)); }
+        let t = (get_time() as f32 - v.changed_at) / 0.3;
+        if t < 1.0 { draw_rectangle(x0() - 4.0, 130.0, breite() - x0() + 4.0, hoehe() - 130.0, alpha(Theme::grund(), 1.0 - crate::ui::sanft(t))); }
         ui.clicked = saved_click && !modal_open && !kontext_offen;
         let weiter = Self::top_bar(ui, v, c);
         Self::sidebar(ui, v, c);

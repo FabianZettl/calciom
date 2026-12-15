@@ -130,6 +130,7 @@ impl Career {
             Some(_) => crate::inhalt::t("ui.taktik.geduldig_aufbauen_und_die_luecken"),
             None => if st >= 3.0 { crate::inhalt::t("ui.taktik.kompakt_stehen_und_auf_konter") } else { crate::inhalt::t("ui.taktik.das_eigene_spiel_durchziehen") },
         };
+        zeilen.extend(self.fl27_gegnerzeile(g));
         zeilen.push(crate::tf!("ui.taktik.plan", plan));
         Some((gn, zeilen))
     }
@@ -145,7 +146,8 @@ impl Career {
     }
     /// The day before a match the assistant sends the report.
     pub fn gegnerbericht_senden(&mut self) {
-        if let Some((gn, z)) = self.gegnerbericht() {
+        if let Some((gn, mut z)) = self.gegnerbericht() {
+            if let Some(f) = self.next_match() { let g = if f.h == self.own { f.a } else { f.h }; z.extend(self.vorbereitung_zeile(g)); z.extend(self.schiri_zeile(&f)); }
             let co = self.co_name.clone();
             self.msg(0, &co, &crate::tf!("ui.pages.gegnerbericht", gn), &z.join(" · "), Action::None);
             self.meldung_art(crate::pages::Art::Gegner, self.schluesselspieler());
@@ -346,6 +348,8 @@ impl Career {
         let mut v: Vec<(String, Vorschlag)> = vec![];
         let st = crate::mensch::kaderstaerke(&self.world, g) - crate::mensch::kaderstaerke(&self.world, self.own);
         let tc = &self.tactic;
+        // what FL27 measured goes first: it is what really happened on the pitch
+        v.extend(self.fl27_vorschlaege(g));
         for (bereich, schwach, _) in schwaechen(&self.world, g, self.own) {
             match (bereich, schwach) {
                 ("tempo_abwehr", true) if tc.aufbau != 0 => v.push((t("ui.gv.lang"), Vorschlag::Aufbau(0))), // roh
@@ -369,6 +373,9 @@ impl Career {
             let grund = if muede { crate::tf!("ui.gv.muede", pl.name.clone(), format!("{:.0}", pl.fit), self.world.players[q].name.clone()) } else { crate::tf!("ui.gv.form", pl.name.clone(), self.world.players[q].name.clone()) };
             v.push((grund, Vorschlag::Tausch(p, q)));
         }
+        // one suggestion per setting: the first (measured) one wins
+        let mut gesehen = vec![];
+        v.retain(|x| matches!(x.1, Vorschlag::Tausch(..)) || { let d = std::mem::discriminant(&x.1); let neu = !gesehen.contains(&d); gesehen.push(d); neu });
         v.truncate(5);
         v
     }
