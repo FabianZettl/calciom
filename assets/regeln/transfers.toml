@@ -321,3 +321,10 @@ heimat = 1.3
 mentor = 1.25
 landsleute_schritt = 1.2
 moral_angekommen = 2.0
+
+[tausch]
+# Spieler als Teil der Ablöse (Spielertausch): Wert für den abgebenden Verein = Marktwert * anteil * Bedarf
+anteil = 0.85              # Vereine nehmen lieber Geld als Spieler
+je_punkt = 0.03            # Bedarf: je Punkt Gesamtwert über dem Schnitt seines Mannschaftsteils dort
+bedarf_min = 0.5
+bedarf_max = 1.2

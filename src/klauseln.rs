@@ -92,7 +92,7 @@ impl Career {
     pub fn klausel_kv(&self, n: &Neg) -> f64 {
         // instalments and add-ons on the fee (Fabian 24.11.): for a purchase they change what the seller gets; for a sale
         // (our demand against the buyer) the buyer saves what we give up
-        if n.verkauf { -self.klausel_kosten_kaeufer(n.pid, &n.kl, n.fee) - n.fee * zahlweise_anteil(&n.kl) } else if n.stage == 1 { self.klausel_wert_spieler(n.pid, &n.kl, n.wage, n.years) } else { n.fee * zahlweise_anteil(&n.kl) }
+        if n.verkauf { -self.klausel_kosten_kaeufer(n.pid, &n.kl, n.fee) - n.fee * zahlweise_anteil(&n.kl) } else if n.stage == 1 { self.klausel_wert_spieler(n.pid, &n.kl, n.wage, n.years) } else { n.fee * zahlweise_anteil(&n.kl) + self.tauschwert(n) }
     }
     /// The signed contract takes the clauses (purchase or renewal; for a sale the buyer's club holds them for us).
     pub fn klauseln_unterschrift(&mut self, n: &Neg) {

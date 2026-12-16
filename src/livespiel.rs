@@ -375,6 +375,17 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     verlauf(ui, c, &m, &e, h, a, Rect::new(rr.x, uy, sw, unten));
     zahlen(ui, c, &m, &e, h, a, Rect::new(rr.x + sw + 10.0, uy, mw, unten));
     ideen(ui, c, &idx, &m, h, Rect::new(rr.x + sw + mw + 20.0, uy, sw, unten), v.fl27.as_ref());
+    // the opponent's bench at half-time (feature gegner_pause_fl27): his new plan, applied by the LivePatch module itself in the break
+    let (pv, pb) = (crate::regeln::f("gegner", "plan_b.pause_von") as u32, crate::regeln::f("gegner", "plan_b.pause_bis") as u32); // roh
+    if !v.fl27_vorschau && (pv..=pb).contains(&m.minute) && v.gegner_pause.as_ref().map_or(true, |x| x.0 != c.abs()) {
+        let gs = if h == c.own { 1 } else { 0 };
+        let rot = m.events.iter().any(|e| e.side == gs && matches!(e.kind, EventKind::Red | EventKind::SecondYellow));
+        let diff = m.score[gs] as i32 - m.score[1 - gs] as i32;
+        v.gegner_pause = Some((c.abs(), c.gegner_pause_fl27(if gs == 1 { a } else { h }, diff, rot).unwrap_or_default()));
+    }
+    if let Some((_, hinweis)) = v.gegner_pause.as_ref().filter(|x| !x.1.is_empty() && m.minute <= pb + 10) {
+        ui.text(&ui.fit(hinweis, 14.0, sb.w - 200.0), sb.x + 100.0, sb.y + 40.0, 14.0, Theme::achtung());
+    }
     if c.feature("parallel") { crate::pages::tormeldung(ui, c, &crate::pages::Nebenher::aus_fl27(c, h, a, m.score, m.minute as f32), rr); } // roh
     // new goals, cards and missed penalties: a card with a sound (old events when joining late stay quiet)
     let neu: Vec<&Event> = match v.fl27_seq { None => vec![], Some(s) => m.events.iter().filter(|e| e.seq > s).collect() };

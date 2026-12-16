@@ -25,7 +25,7 @@ pub fn anfrage_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, leihe:
         if let Some(i) = ui.segment(Rect::new(x, r.y + 160.0, w, 36.0), &[t("ui.leihe.m6"), t("ui.leihe.m12"), t("ui.leihe.m18"), t("ui.leihe.m24")], m) { v.leih_wahl.0 = i; }
         if let Some(i) = ui.segment(Rect::new(x, r.y + 208.0, w, 36.0), &[t("ui.leihe.ohne_kauf"), t("ui.leihe.kaufoption"), t("ui.leihe.kaufpflicht")], k) { v.leih_wahl.1 = i; }
     } else {
-        ui.text(&crate::tf!("ui.pages.wert_gehalt", money(pl.value), money(pl.wage)), x, r.y + 176.0, 16.0, Theme::text());
+        ui.text(&crate::tf!("ui.pages.wert_gehalt", money(pl.value), crate::world::lohn(pl.wage)), x, r.y + 176.0, 16.0, Theme::text());
         ui.text(&crate::tf!("ui.pages.vertrag_bis_preis", date::START_YEAR as u32 + pl.contract_end + 1, money(c.ask_price(p))), x, r.y + 202.0, 16.0, Theme::text());
     }
     let by = r.y + r.h - 64.0;
@@ -61,7 +61,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         (crate::inhalt::t("ui.pages.staerke"), if hi - lo <= 1.0 { format!("{:.0}", crate::wertung::anzeige(&pl)) } else { format!("{lo}–{hi}") }),
         (crate::id("POTENZIAL"), format!("{pa}–{pb}")),
         (crate::id("MARKTWERT"), money(pl.value)),
-        (crate::id("GEHALT"), money(pl.wage)),
+        (crate::id("GEHALT"), crate::world::lohn(pl.wage)),
         (crate::id("VERTRAG"), crate::tf!("zentrale.bis", date::START_YEAR as u32 + pl.contract_end + 1)),
     ];
     for (i, (k, val)) in items.iter().enumerate() {

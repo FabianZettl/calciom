@@ -1,0 +1,37 @@
+# CalcioM: realistic stamina (Einstellungen › Features › Kader › "Realistische Ausdauer", on by default).
+# Only used while the switch is on; switched off the old numbers apply (16 per 90 minutes, 5 a day).
+# Startwerte, änderbar (eigene Kopie unter Einstellungen › Regeln).
+
+[spiel]
+# fitness lost in a match, per 90 minutes on the pitch
+verlust_90 = 19.0
+ausdauer_mitte = 70        # stamina value that loses exactly verlust_90
+ausdauer_je_10 = 0.08      # per 10 stamina points above the middle so much share less loss (below: more)
+torwart = 0.4              # a keeper loses this share
+alter_ab = 30              # from this age …
+alter_je = 0.02            # … so much share more loss per year
+verlaengerung_minuten = 30 # extra time: those on the pitch at the end play this much longer …
+verlaengerung_faktor = 1.3 # … and each of these minutes costs this much more
+leistung_gewicht = 0.25    # strength in the simulated match × (1 − this × missing fitness share); off: 0.15
+
+[erholung]
+# share of the old daily recovery (5 points), then the factors below; the busy-weeks brake (belastung.toml) stays on top
+grund = 0.9
+ausdauer_je_10 = 0.06      # per 10 stamina points above the middle so much share more recovery
+alter_ab = 30
+alter_je = 0.03            # per year from alter_ab so much share less recovery
+moral_je_10 = 0.02         # per 10 morale points above 50 so much share more (below: less)
+stab_je = 0.15             # own club: medical staff quality 100 adds this share, 0 takes it away (50 is neutral)
+anlagen_je_stufe = 0.03    # own club: per medical facility level above 1 so much share more
+mindestens = 0.4
+hoechstens = 1.3
+
+[ueberlastung]
+# muscle injury from overload, rolled after each match for those with at least `ab_minuten` minutes
+ab_minuten = 45
+unter_fitness = 75         # fitness at kick-off below this …
+je_punkt = 0.003           # … adds this risk per point below
+je_spiel_beine = 0.01      # each full match in the legs above belastung.toml dichte.ab adds this risk
+hoechstens = 0.12
+tage = [3, 7, 14]          # days out: muscle tightness, strain, torn muscle fibre
+gewichte = [0.5, 0.35, 0.15]

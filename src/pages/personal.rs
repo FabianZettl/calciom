@@ -17,7 +17,7 @@ pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_semi(&s.name, sx, yy, 17.0, Theme::text());
         let bereich = if s.rolle == 0 { format!(" ({})", crate::personal::bereiche_t()[s.bereich as usize % 5]) } else { String::new() };
         let jahre = s.bis.saturating_sub(c.abs()) / crate::date::SEASON_DAYS;
-        ui.text(&crate::tf!("ui.pages.koennen_im_jahr_vertrag_noch", crate::personal::rollen_de_t()[s.rolle as usize % 5], bereich, format!("{:.0}", s.f), money(s.gehalt), jahre.max(1), if jahre <= 1 { crate::inhalt::t("vertraege.jahr") } else { crate::inhalt::t("gl.kd.alter.unter") }), sx, yy + 20.0, 14.0, Theme::text2());
+        ui.text(&crate::tf!(crate::world::lohn_key("ui.pages.koennen_im_jahr_vertrag_noch", "ui.lohn.personal_zeile"), crate::personal::rollen_de_t()[s.rolle as usize % 5], bereich, format!("{:.0}", s.f), crate::world::lohn(s.gehalt), jahre.max(1), if jahre <= 1 { crate::inhalt::t("vertraege.jahr") } else { crate::inhalt::t("gl.kd.alter.unter") }), sx, yy + 20.0, 14.0, Theme::text2());
         if ui.button(Rect::new(sx + spalte - 130.0, yy - 14.0, 106.0, 28.0), crate::inhalt::t("aka.entlassen.ja"), false) { c.stab_entlassen(i); v.toast(crate::inhalt::t("aka.entlassen.ja"), true); break; }
     }
     bereich_ende(ra, sr, r.y + 96.0 + ((n + 1) / 2) as f32 * 52.0 - sr);
@@ -31,7 +31,7 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // name, value lines and salary on the left; the right column stays free for the button
     let zeile = |ui: &mut Ui, r: Rect, yy: f32, name: &str, werte: &[String], gehalt: f64| -> bool {
         ui.text_semi(&ui.fit(name, 17.0, r.w - 140.0), r.x + 14.0, yy, 17.0, Theme::text());
-        for (k, w) in werte.iter().chain(std::iter::once(&crate::tf!("uebersicht.gehalt_jahr", money(gehalt)))).enumerate() {
+        for (k, w) in werte.iter().chain(std::iter::once(&if crate::world::geldanzeige().woche { crate::world::lohn(gehalt) } else { crate::tf!("uebersicht.gehalt_jahr", money(gehalt)) })).enumerate() {
             ui.text(&ui.fit(w, 14.0, r.w - 140.0), r.x + 14.0, yy + 20.0 + 18.0 * k as f32, 14.0, Theme::text2());
         }
         ui.button(Rect::new(r.x + r.w - 120.0, yy - 14.0, 106.0, 28.0), crate::inhalt::t("menu.staff.reiter.1"), false)

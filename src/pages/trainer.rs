@@ -6,7 +6,7 @@ pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let y = seite_oben();
     let w3 = (cbreite() - 24.0) / 3.0;
     kpi(ui, Rect::new(x0() + 4.0, y, w3, 96.0), crate::inhalt::t("ui.wort.gross_ruf"), &format!("{:.0}", c.mgr_rep), if c.mgr_rep >= 70.0 { crate::inhalt::t("ui.pages.grosser_name") } else if c.mgr_rep >= 50.0 { crate::inhalt::t("ui.pages.bekannter_name") } else if c.mgr_rep >= 30.0 { crate::inhalt::t("ui.pages.solider_ruf") } else { crate::inhalt::t("ui.pages.kaum_bekannt") }, Theme::akzent());
-    kpi(ui, Rect::new(x0() + 16.0 + w3, y, w3, 96.0), crate::inhalt::t("ui.wort.gross_gehalt"), &money(c.mgr_wage), crate::inhalt::t("welt.pro_jahr"), Theme::gold());
+    kpi(ui, Rect::new(x0() + 16.0 + w3, y, w3, 96.0), crate::inhalt::t("ui.wort.gross_gehalt"), &crate::world::lohn(c.mgr_wage), if crate::world::geldanzeige().woche { "" } else { crate::inhalt::t("welt.pro_jahr") }, Theme::gold());
     kpi(ui, Rect::new(x0() + 28.0 + 2.0 * w3, y, w3, 96.0), crate::inhalt::t("ui.pages.eigenes_konto"), &money(c.mgr_money), crate::inhalt::t("ui.wort.angespart"), Theme::gut());
     let r = Rect::new(x0() + 4.0, y + 110.0, cbreite() * 0.5 - 6.0, hoehe() - y - 126.0);
     ui.card_titled(r, crate::inhalt::t("menu.trainerprofil.reiter.4"), Theme::akzent());

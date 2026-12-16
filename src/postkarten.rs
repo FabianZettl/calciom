@@ -235,7 +235,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
             let pk = if passung >= 1.0 { "ui.post.passung_stamm" } else if passung >= 0.93 { "ui.post.passung_rotation" } else { "ui.post.passung_breite" };
             let mut v = vec![B::Reihe(vec![B::Foto { pid: p, r: 44.0 }, verein_von(c, p).map(|k| B::Wappen { club: k }).unwrap_or(B::Text(crate::inhalt::t("ui.wort.vereinslos").into())), B::Ring { titel: t("wissen"), anteil: c.know_of(p), text: format!("{:.0} %", c.know_of(p) * 100.0) }]),
                 B::Reihe(vec![B::Zahl { titel: t("alter"), wert: pl.age.to_string() }, B::Zahl { titel: t("position"), wert: pos_de(&pl.pos).into() }, B::Zahl { titel: t("vertrag"), wert: crate::date::season_label(pl.contract_end) }]),
-                B::Reihe(vec![B::Zahl { titel: t("marktwert"), wert: money(pl.value) }, B::Zahl { titel: t("gehalt"), wert: money(pl.wage) }, B::Balken { titel: t("passung"), anteil: passung.min(1.2) / 1.2, text: crate::inhalt::t(pk).into(), farbe: if passung >= 0.93 { 1 } else { 3 } }]),
+                B::Reihe(vec![B::Zahl { titel: t("marktwert"), wert: money(pl.value) }, B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(pl.wage) }, B::Balken { titel: t("passung"), anteil: passung.min(1.2) / 1.2, text: crate::inhalt::t(pk).into(), farbe: if passung >= 0.93 { 1 } else { 3 } }]),
                 B::Reihe(vec![B::Sterne { titel: t("staerke"), von: profil_sterne(pl.ovr - sp), bis: profil_sterne(pl.ovr + sp) }, B::Sterne { titel: t("potenzial"), von: profil_sterne(pl.pot - sp), bis: profil_sterne(pl.pot + sp) }]),
             ];
             // the verdict and the squad effect of the scouting concept (scoutbericht.rs), right under the head
@@ -296,7 +296,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                 // costs and who else is after him (Konzept 4.1 Block 8, 4.6), and how often this scout was right
                 let gehalt = crate::verhandlung::wunschgehalt(pl, c.world.leagues[c.league()].level, 2);
                 let machbar = c.machbar(p, false).map(|k| crate::inhalt::t(k).to_string()).unwrap_or_else(|| t("machbar"));
-                v.push(B::Reihe(vec![B::Zahl { titel: t("wunschgehalt"), wert: money(gehalt) }, B::Zahl { titel: t("machbarkeit"), wert: machbar }]));
+                v.push(B::Reihe(vec![B::Zahl { titel: t("wunschgehalt"), wert: crate::world::lohn(gehalt) }, B::Zahl { titel: t("machbarkeit"), wert: machbar }]));
                 let konkurrenz = if c.anbahnung.iter().any(|a| a.p == p) { t("konkurrenz.angebot") } else if c.grundwissen(p) >= 0.40 { t("konkurrenz.bekannt") } else { t("konkurrenz.niemand") };
                 v.push(B::Text(konkurrenz));
                 if let Some(pe) = c.scouts.iter().find(|s| s.name == m.from).and_then(|s| s.p.as_ref()) {
@@ -340,7 +340,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                 Action::TransferOffer { pid, club, fee } => {
                     let pl = &c.world.players[*pid];
                     v.push(B::Reihe(vec![B::Foto { pid: *pid, r: 36.0 }, B::Titel(pl.name.clone()), B::Wappen { club: *club }]));
-                    v.push(B::Reihe(vec![B::Zahl { titel: t("abloese"), wert: money(*fee) }, B::Zahl { titel: t("raten"), wert: t("raten_keine") }, B::Zahl { titel: t("gehalt"), wert: money(pl.wage) }, B::Zahl { titel: t("vertrag"), wert: crate::date::season_label(pl.contract_end) }]));
+                    v.push(B::Reihe(vec![B::Zahl { titel: t("abloese"), wert: money(*fee) }, B::Zahl { titel: t("raten"), wert: t("raten_keine") }, B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(pl.wage) }, B::Zahl { titel: t("vertrag"), wert: crate::date::season_label(pl.contract_end) }]));
                     v.push(B::Balken { titel: t("gegen_marktwert"), anteil: (*fee / pl.value.max(1.0) / 2.0) as f32, text: format!("{:.0} %", fee / pl.value.max(1.0) * 100.0), farbe: if *fee >= pl.value { 1 } else { 2 } });
                     v.push(B::Zahl { titel: t("klauseln"), wert: t("klauseln_keine") });
                 }
@@ -348,13 +348,13 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                     let pl = &c.world.players[*pid];
                     let wunsch = crate::verhandlung::wunschgehalt(pl, c.world.leagues[c.league()].level, pl.ps.rolle);
                     v.push(B::Reihe(vec![B::Foto { pid: *pid, r: 36.0 }, B::Titel(pl.name.clone())]));
-                    v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: money(pl.wage) }, B::Zahl { titel: t("wunsch"), wert: money(wunsch) }, B::Zahl { titel: t("laufzeit"), wert: crate::tf!("ui.post.jahre", crate::verhandlung::wunschlaufzeit(pl.age)) }]));
+                    v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(pl.wage) }, B::Zahl { titel: t("wunsch"), wert: crate::world::lohn(wunsch) }, B::Zahl { titel: t("laufzeit"), wert: crate::tf!("ui.post.jahre", crate::verhandlung::wunschlaufzeit(pl.age)) }]));
                     v.push(B::Balken { titel: t("wunsch_gegen_gehalt"), anteil: (pl.wage / wunsch.max(1.0)).min(1.0) as f32, text: format!("{:.0} %", pl.wage / wunsch.max(1.0) * 100.0), farbe: 3 });
                 }
                 Action::JobOffer { club, wage } => {
                     let k = &c.world.clubs[*club];
                     v.push(B::Reihe(vec![B::Wappen { club: *club }, B::Titel(k.name.clone())]));
-                    v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: money(*wage) }, B::Zahl { titel: t("liga"), wert: c.world.leagues[k.league].name.clone() }, B::Zahl { titel: t("platz"), wert: c.world.rank_of(*club).to_string() }]));
+                    v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(*wage) }, B::Zahl { titel: t("liga"), wert: c.world.leagues[k.league].name.clone() }, B::Zahl { titel: t("platz"), wert: c.world.rank_of(*club).to_string() }]));
                 }
                 // a sponsor request (Fabian 24.11.): the brand as a word mark, the deal in figures, its place in the pyramid
                 Action::Wahl { art, .. } if art.starts_with("wv:sponsor|") => {
@@ -581,6 +581,13 @@ fn links_zeichnen(ui: &Ui, zeile: &str, x: f32, y: f32) {
         }
     });
 }
+/// A player's name in a message block as a link: underlined under the mouse, a click opens his profile.
+fn name_klick(ui: &Ui, p: usize, s: &str, x: f32, y: f32, size: f32) {
+    let w = ui.measure(s, size);
+    let feld = Rect::new(x, y - size, w, size * 1.3);
+    if feld.contains(ui.mouse) { draw_line(x, y + 2.0, x + w, y + 2.0, 1.0, Theme::akzent()); }
+    if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(Ziel::Spieler(p)))); }
+}
 fn b_bereich(ui: &Ui, v: &mut View, c: &Career, r: Rect, bs: &[B]) {
     let w = r.w - 18.0;
     let hs: Vec<f32> = bs.iter().map(|b| b_hoehe(ui, b, w) + 8.0).collect();
@@ -704,7 +711,9 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             rrect(r.x, r.y, r.w - 8.0, r.h - 6.0, 10.0, farbe);
             let tf = crate::ui::on(farbe);
             ui.player_photo(r.x + 36.0, r.y + 35.0, 26.0, pl.id, &pl.name);
-            ui.text_semi(&ui.fit(&pl.name, 17.0, r.w * 0.36), r.x + 72.0, r.y + 30.0, 17.0, tf);
+            let nm = ui.fit(&pl.name, 17.0, r.w * 0.36);
+            ui.text_semi(&nm, r.x + 72.0, r.y + 30.0, 17.0, tf);
+            name_klick(ui, *pid, &nm, r.x + 72.0, r.y + 30.0, 17.0);
             ui.pos_tag(r.x + 72.0, r.y + 44.0, pos_de(&pl.pos));
             ui.text(&ui.fit(&crate::tf!("ui.wort.jahre_alt", pl.age), 13.0, 120.0), r.x + 116.0, r.y + 54.0, 13.0, alpha(tf, 0.85));
             ui.pill(r.x + r.w * 0.5, r.y + 35.0, crate::wertung::anzeige(pl), 44.0);
@@ -721,7 +730,9 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             let pl = &c.world.players[*pid];
             rrect(r.x, r.y, r.w - 8.0, r.h - 4.0, 10.0, Theme::erhoehung());
             ui.player_photo(r.x + 28.0, r.y + 30.0, 20.0, pl.id, &pl.name);
-            ui.text_semi(&ui.fit(&pl.name, 14.0, r.w - 100.0), r.x + 54.0, r.y + 24.0, 14.0, Theme::text());
+            let nm = ui.fit(&pl.name, 14.0, r.w - 100.0);
+            ui.text_semi(&nm, r.x + 54.0, r.y + 24.0, 14.0, Theme::text());
+            name_klick(ui, *pid, &nm, r.x + 54.0, r.y + 24.0, 14.0);
             ui.text(&ui.fit(&crate::tf!("ui.post.nach_wert", c.world.clubs[*nach].short, money(*wert)), 13.0, r.w - 100.0), r.x + 54.0, r.y + 44.0, 13.0, Theme::text2());
             wappen(*nach, r.x + r.w - 30.0, r.y + 30.0, 13.0);
         }
@@ -741,7 +752,9 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 if *kandidat { rrect(r.x, y, r.w - 6.0, 32.0, 6.0, alpha(Theme::akzent(), 0.16)); }
                 ui.title(&format!("{}", k + 1), r.x + 10.0, y + 24.0, 20.0, Theme::text2());
                 ui.player_photo(r.x + 50.0, y + 16.0, 13.0, pl.id, &pl.name);
-                ui.text_semi(&ui.fit(&pl.name, 15.0, r.w * 0.4), r.x + 70.0, y + 21.0, 15.0, if *kandidat { Theme::akzent() } else { Theme::text() });
+                let nm = ui.fit(&pl.name, 15.0, r.w * 0.4);
+                ui.text_semi(&nm, r.x + 70.0, y + 21.0, 15.0, if *kandidat { Theme::akzent() } else { Theme::text() });
+                name_klick(ui, *q, &nm, r.x + 70.0, y + 21.0, 15.0);
                 ui.text(&format!("{} J.", pl.age), r.x + r.w * 0.5, y + 21.0, 14.0, Theme::text2()); // roh
                 ui.pill(r.x + r.w * 0.62, y + 15.0, *s, 34.0);
                 ui.text(&ui.fit(hinweis, 13.0, r.w * 0.3), r.x + r.w * 0.68, y + 21.0, 13.0, if *kandidat { Theme::akzent() } else { Theme::achtung() });
@@ -781,7 +794,9 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 let pl = &c.world.players[*p];
                 ui.player_photo(x + 40.0, y + 44.0, 28.0, pl.id, &pl.name);
                 ui.title(gross, x + kw - 14.0 - ui.measure_title(gross, 34.0), y + 52.0, 34.0, *farbe);
-                ui.text_semi(&ui.fit(&pl.name, 15.0, kw - 20.0), x + 14.0, y + 92.0, 15.0, Theme::text());
+                let nm = ui.fit(&pl.name, 15.0, kw - 20.0);
+                ui.text_semi(&nm, x + 14.0, y + 92.0, 15.0, Theme::text());
+                name_klick(ui, *p, &nm, x + 14.0, y + 92.0, 15.0);
                 ui.text(&ui.fit(unter, 13.0, kw - 20.0), x + 14.0, y + 109.0, 13.0, Theme::text2());
             }
         }

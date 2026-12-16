@@ -304,29 +304,10 @@ impl crate::game::Career {
     /// The opponent's plan for a match against us: his coach's style, and (feature "gegnertaktik") adapted to the gap
     /// in strength and to how we play: a clearly weaker side sits deeper and more careful, a stronger one pushes on;
     /// against our high press they go long, against our possession they press or stay compact, against our wing play
-    /// they defend wide. Used by the simulation and written into FL27 at kick-off.
+    /// they defend wide; his coach's type, the situation and what he knows of us on top (gegnerplan.rs). Used by the
+    /// simulation and written into FL27 at kick-off.
     /// None with the feature off: the opponent keeps the world's own tactic, nothing of his is written or simulated.
-    pub fn gegner_taktik(&self, club: usize) -> Option<(Taktik9, crate::game::Tactic)> {
-        if !self.feature("gegnertaktik") { return None; } // roh
-        let mut k = Taktik9::aus_idee(self.trainer_stil(club));
-        {
-            let d = crate::mensch::kaderstaerke(&self.world, self.own) - crate::mensch::kaderstaerke(&self.world, club);
-            let a = |k: &mut Taktik9, n: &str, um: i8| { if let Some(i) = REGLER.iter().position(|x| *x == n) { k.regler[i] = (k.regler[i] as i8 + um).clamp(1, 5) as u8; } };
-            let m = if d > 6.0 { -2 } else if d > 2.0 { -1 } else if d < -4.0 { 1 } else { 0 };
-            k.mentalitaet = (k.mentalitaet as i8 + m).clamp(1, 7) as u8;
-            if d > 6.0 { a(&mut k, "linie", -1); a(&mut k, "kompakt", 1); a(&mut k, "pressing", -1); } // roh
-            else if d > 2.0 { a(&mut k, "linie", -1); } // roh
-            else if d < -4.0 { a(&mut k, "pressing", 1); a(&mut k, "linie", 1); } // roh
-            let wir = &self.t9;
-            if wir.r("pressing") >= 4 || wir.s("gegenpressing") { a(&mut k, "passweg", 1); } // roh
-            if wir.r("tempo") <= 2 { if d > 6.0 { a(&mut k, "kompakt", 1); } else { a(&mut k, "pressing", 1); } } // roh
-            if wir.r("seite") >= 4 { a(&mut k, "kompakt", -1); } // roh
-            k.angepasst = true;
-        }
-        let mut t = crate::game::Tactic::default();
-        uebersetzen(&k, &mut t, false);
-        Some((k, t))
-    }
+    pub fn gegner_taktik(&self, club: usize) -> Option<(Taktik9, crate::game::Tactic)> { self.gegner_plan(club).map(|p| (p.k, p.t)) }
     /// The rest defence of our plan with the ball (taktik9::absicherung on the in-possession formation).
     pub fn absicherung_mit_ball(&self) -> usize {
         let stile: Vec<u8> = self.current_xi().iter().map(|x| self.world.players[x.1].style).collect();

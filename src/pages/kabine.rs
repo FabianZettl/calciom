@@ -31,6 +31,7 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.player_photo_nr(r.x + 34.0, y + 28.0, 20.0, pl.id, &pl.name, pl.no, Theme::verein());
                 ui.smiley(r.x + 52.0, y + 42.0, 8.0, pl.morale);
                 ui.text_semi(&pl.name, r.x + 70.0, y + 22.0, 17.0, Theme::text());
+                name_link(ui, v, p, &pl.name, r.x + 70.0, y + 22.0, 17.0);
                 // Grund-Chips: Spielzeit, Gehalt, Rang; the role in the hierarchy first (Fabian 24.11.: make it felt)
                 let mut chips: Vec<(&str, Color)> = vec![];
                 if pl.ps.an && pl.ps.rolle <= 2 { chips.push((crate::inhalt::t(&format!("ui.kabine.rolle.{}", pl.ps.rolle)), Theme::gold())); }

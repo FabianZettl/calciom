@@ -27,12 +27,20 @@ saison_spaet = 0.7         # Anteil der Saison, ab dem Abstiegsangst gilt
 
 # je Typ: serie = Niederlagen in Folge bis zum Wechsel; sperre = Wochen Pause nach einem Wechsel (Trägheit); fest = wechselt die Formation nur in der Not (zu wenig Spieler);
 # marge_faktor = Geduld mit der Bank (hoch = bleibt bei den Stammkräften); rotiert = rotiert müde Spieler
+# Gegner-Taktik (gegnerplan.rs, geschätzt, änderbar): anpassung = wie stark er sich auf uns einstellt; rueckstand_ab / fuehrung_ab = ab
+# dieser Minute macht er bei Rückstand auf bzw. verwaltet eine Führung (0 = nie); pause = stellt bei Rückstand zur Pause um;
+# ueberraschung = Anteil der Spiele, in denen er mit einer anderen Idee kommt
 [typ.starr]
 serie = 6
 sperre = 8
 fest = true
 marge_faktor = 1.6
 rotiert = false
+anpassung = 0.5
+rueckstand_ab = 70
+fuehrung_ab = 85
+pause = false
+ueberraschung = 0.0
 
 [typ.reaktiv]
 serie = 3
@@ -40,6 +48,11 @@ sperre = 3
 fest = false
 marge_faktor = 0.8
 rotiert = true
+anpassung = 1.2
+rueckstand_ab = 55
+fuehrung_ab = 70
+pause = true
+ueberraschung = 0.0
 
 [typ.experimentierfreudig]
 serie = 4
@@ -47,6 +60,11 @@ sperre = 2
 fest = false
 marge_faktor = 0.7
 rotiert = true
+anpassung = 0.9
+rueckstand_ab = 50
+fuehrung_ab = 80
+pause = true
+ueberraschung = 0.25
 
 [typ.dogmatisch]
 serie = 8
@@ -54,6 +72,11 @@ sperre = 10
 fest = true
 marge_faktor = 1.4
 rotiert = false
+anpassung = 0.4
+rueckstand_ab = 75
+fuehrung_ab = 0
+pause = false
+ueberraschung = 0.0
 
 [typ.pragmatisch]
 serie = 3
@@ -61,3 +84,8 @@ sperre = 4
 fest = false
 marge_faktor = 1.0
 rotiert = true
+anpassung = 1.4
+rueckstand_ab = 60
+fuehrung_ab = 75
+pause = true
+ueberraschung = 0.0

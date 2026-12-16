@@ -496,6 +496,15 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut vorher = crate::ui::seite_stil();
     let band = match f.wo { Some((pokal, i)) if spiel || (gross && art != "gala") => { let lk = wo_look(c, if pokal { Wo::Pokal(i) } else { Wo::Liga(i) }); vorher = look_an(&lk); lk.seite.as_ref().map_or(lk.c1, |s| if on(s.verlauf[0]) == WHITE { s.verlauf[0] } else { s.verlauf[1] }) } _ if ausfall => hex(0x2a2f38), _ => k1 };
     crate::atmosphaere::buehne(c.feature("atmosphaere") && !ausfall, band); // roh
+    // a picture of our match from FL27 behind it, darkened (ingamebilder.rs)
+    if c.feature("ingame_bilder") { if let Some(t) = crate::ingamebilder::passend(&c.ingame_bilder, art, f.spieler, c.abs()).and_then(|b| crate::ingamebilder::textur(c, &b.datei, false)) { crate::ingamebilder::zeichnen(&t, Rect::new(0.0, 0.0, w, h), Color::new(0.45, 0.45, 0.45, 1.0)); } } // roh
+    // a single signing as the detailed announcement (switch "neuzugang_details", on by default)
+    if let (true, None, Some(p)) = (art == "neuzugang" && c.feature(crate::id("neuzugang_details")), alle, f.spieler) {
+        let weiter = neuzugang_details(ui, v, c, &f, p, band, (k1, k2));
+        if weiter || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Escape) { feier_weg(v, c); }
+        let _ = crate::ui::seite_setzen(vorher);
+        return;
+    }
     // appearing: the card drops in from a little above over a quarter second
     if v.feier_start <= 0.0 || v.feier_start > t { v.feier_start = t; }
     let auf = crate::ui::federn((t - v.feier_start) * 2.2);
@@ -603,12 +612,157 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.button_gold(Rect::new(x, r.y + r.h - 70.0, bw, 48.0), crate::inhalt::t("ui.feier.weiter"))
     } else { ui.button_gold(Rect::new(cx - 120.0, r.y + r.h - 70.0, 240.0, 48.0), crate::inhalt::t(if spiel { "ui.feier.los" } else { "ui.feier.weiter" })) };
     if let Some(s) = ziel { v.go(s); }
-    if weiter || ziel.is_some() || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Escape) {
-        c.feiern.remove(0);
-        v.feier_ton = false;
-        v.feier_start = 0.0;
-    }
+    if weiter || ziel.is_some() || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Escape) { feier_weg(v, c); }
     let _ = crate::ui::seite_setzen(vorher);
+}
+fn feier_weg(v: &mut View, c: &mut Career) {
+    let f = c.feiern.remove(0);
+    c.moment_merken(f);
+    v.feier_ton = false;
+    v.feier_start = 0.0;
+    v.feier_mehr = false;
+}
+/// The detailed signing announcement (Fabian 16.12.): a short band with photo, name and shirt; below the contract,
+/// the scouting facts and the shirt number he picks (taken at once, also outside a window) with the reactions.
+/// Sized to fit a 760 high layout. Returns true on Continue.
+fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meilensteine::Feier, p: usize, band: Color, (k1, k2): (Color, Color)) -> bool {
+    let t = crate::inhalt::t;
+    let (w, h) = (breite(), hoehe());
+    let (bw, bh) = (1100f32.min(w - 40.0), 640f32.min(h - 30.0));
+    let jetzt = get_time() as f32;
+    if v.feier_start <= 0.0 || v.feier_start > jetzt { v.feier_start = jetzt; }
+    let auf = crate::ui::federn((jetzt - v.feier_start) * 2.2);
+    let r = Rect::new(w / 2.0 - bw / 2.0, h / 2.0 - bh / 2.0 - 70.0 * (1.0 - auf), bw, bh);
+    rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, band);
+    rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
+    // the band: photo left, shirt right, the name in the middle
+    let kh = 170.0;
+    rrect(r.x, r.y, r.w, kh, 18.0, band);
+    draw_rectangle(r.x, r.y + kh - 18.0, r.w, 18.0, band);
+    for k in 0..8 { if k % 2 == 0 { draw_rectangle(r.x + k as f32 * r.w / 8.0, r.y + 18.0, r.w / 8.0, kh - 18.0, alpha(BLACK, 0.06)); } }
+    let pl = c.world.players[p].clone();
+    let fg = on(band);
+    draw_circle(r.x + 100.0, r.y + kh / 2.0, 64.0, alpha(WHITE, 0.9));
+    ui.player_photo(r.x + 100.0, r.y + kh / 2.0, 58.0, pl.id, &pl.name);
+    trikot(ui, r.x + r.w - 100.0, r.y + kh / 2.0 + 4.0, 128.0, WHITE, WHITE, pl.no);
+    trikot(ui, r.x + r.w - 100.0, r.y + kh / 2.0 + 4.0, 118.0, k1, k2, pl.no);
+    let cx = r.x + r.w / 2.0;
+    let breit = r.w - 440.0;
+    ui.text_center(&t("ui.feier.art.neuzugang").to_uppercase(), cx, r.y + 36.0, 15.0, alpha(fg, 0.8));
+    let size = (40.0 * breit / ui.measure_title(&f.titel, 40.0).max(1.0)).min(40.0);
+    ui.title(&f.titel, cx - ui.measure_title(&f.titel, size) / 2.0, r.y + 84.0, size, fg);
+    let von = f.gegner.map_or_else(|| t("ui.wort.vereinslos").to_string(), |k| c.world.clubs[k].name.clone());
+    let land = crate::nationen::name_anzeige(&c.world, pl.nat);
+    let kopf: Vec<String> = [crate::world::pos_de(&pl.pos).to_string(), crate::tf!("ui.feier.d.alter", pl.age), land, crate::tf!("ui.feier.d.von", von.clone())].into_iter().filter(|x| !x.is_empty()).collect();
+    ui.text_center(&ui.fit(&kopf.join(" · "), 16.0, breit), cx, r.y + 112.0, 16.0, alpha(fg, 0.85)); // roh
+    let stempel = t("ui.feier.stempel_neu");
+    let sw = ui.measure_title(stempel, 20.0) + 20.0;
+    rrect(cx - sw / 2.0, r.y + 126.0, sw, 32.0, 6.0, alpha(Theme::gold(), 0.95));
+    ui.title(stempel, cx - sw / 2.0 + 10.0, r.y + 150.0, 20.0, hex(0x1b1f27));
+    // three columns under the band
+    let (y0, unten) = (r.y + kh + 20.0, r.y + r.h - 84.0);
+    let sp = (r.w - 48.0 - 32.0) / 3.0;
+    let spalte = |i: usize| Rect::new(r.x + 24.0 + i as f32 * (sp + 16.0), y0, sp, unten - y0);
+    let kasten = |ui: &Ui, q: Rect, kopf: &str| { rrect(q.x, q.y, q.w, q.h, 12.0, Theme::erhoehung()); ui.text(&kopf.to_uppercase(), q.x + 16.0, q.y + 26.0, 13.0, Theme::gedaempft()); };
+    let zeile = |ui: &Ui, q: Rect, y: f32, l: &str, wert: &str| {
+        ui.text(l, q.x + 16.0, y, 15.0, Theme::text2());
+        let lw = ui.measure(l, 15.0) + 16.0;
+        ui.text_right(&ui.fit(wert, 15.0, q.w - 32.0 - lw), q.x + q.w - 16.0, y, 15.0, Theme::text());
+    };
+    // 1: the contract
+    let q = spalte(0);
+    kasten(ui, q, t("ui.feier.d.vertrag"));
+    let mut y = q.y + 58.0;
+    let ablose = match &pl.leihe {
+        Some(l) if l.von != c.own => crate::tf!("ui.feier.d.leihe", l.rueckkehr()),
+        _ if f.abloese > 0.0 => money(f.abloese),
+        _ => t("ui.feier.d.ablosefrei").to_string(),
+    };
+    let mut zeilen = vec![(t("ui.feier.d.abloese").to_string(), ablose)];
+    if let Some(l) = pl.leihe.as_ref().filter(|l| l.von != c.own && l.option > 0.0) { zeilen.push((t(if l.pflicht { "ui.feier.d.kaufpflicht" } else { "ui.feier.d.kaufoption" }).to_string(), money(l.option))); }
+    zeilen.push((t("ui.feier.d.gehalt").to_string(), if crate::world::geldanzeige().woche { crate::world::lohn(pl.wage) } else { crate::tf!("ui.vh.pro_jahr", money(pl.wage)) }));
+    zeilen.push((t("ui.feier.d.bis").to_string(), crate::date::short(pl.contract_end, 333)));
+    zeilen.push((t("ui.feier.d.vorverein").to_string(), von));
+    zeilen.extend(c.klausel_zeilen(p));
+    for (l, wert) in zeilen.iter().take(((q.y + q.h - y) / 30.0) as usize) { zeile(ui, q, y, l, wert); y += 30.0; }
+    // 2: what the scouts see: his three best abilities, his figures, his role here
+    let q = spalte(1);
+    kasten(ui, q, t("ui.feier.d.bericht"));
+    let mut y = q.y + 56.0;
+    let namen = crate::pesdb::attr_de_t();
+    let torwart = pl.pos == crate::id("GK");
+    let mut beste: Vec<usize> = (0..pl.attrs.len().min(25)).filter(|&i| (i >= 20) == torwart).collect();
+    beste.sort_by(|a, b| pl.attrs[*b].total_cmp(&pl.attrs[*a]));
+    if !beste.is_empty() { ui.text(&t("ui.feier.d.staerken").to_uppercase(), q.x + 16.0, y, 13.0, Theme::gedaempft()); y += 26.0; }
+    for &i in beste.iter().take(3) {
+        let wert = pl.attrs[i];
+        ui.text(&ui.fit(namen[i], 15.0, q.w - 110.0), q.x + 16.0, y, 15.0, Theme::text());
+        let bx = q.x + q.w - 90.0;
+        rrect(bx, y - 10.0, 50.0, 8.0, 4.0, Theme::linie());
+        rrect(bx, y - 10.0, 50.0 * (wert / 99.0).clamp(0.05, 1.0), 8.0, 4.0, Theme::gut());
+        ui.text_right(&format!("{wert:.0}"), q.x + q.w - 16.0, y, 15.0, Theme::text());
+        y += 28.0;
+    }
+    if !beste.is_empty() { y += 12.0; }
+    let (kopf, zahlen) = if pl.apps > 0 {
+        (t("ui.feier.d.saison").to_string(), crate::tf!("ui.feier.d.zahlen", pl.apps, pl.goals, pl.assists, format!("{:.1}", pl.rsum / pl.rn.max(1) as f32)))
+    } else if let Some((_, verein, spiele, tore, note)) = pl.profil.laufbahn.last() {
+        (crate::tf!("ui.feier.d.vorsaison", verein.clone()), crate::tf!("ui.feier.d.zahlen_kurz", spiele, tore, format!("{note:.1}")))
+    } else { (t("ui.feier.d.saison").to_string(), t("ui.feier.d.keine_zahlen").to_string()) };
+    ui.text(&ui.fit(&kopf.to_uppercase(), 13.0, q.w - 32.0), q.x + 16.0, y, 13.0, Theme::gedaempft());
+    ui.text(&ui.fit(&zahlen, 15.0, q.w - 32.0), q.x + 16.0, y + 24.0, 15.0, Theme::text());
+    y += 62.0;
+    ui.text(&t("ui.feier.d.rolle").to_uppercase(), q.x + 16.0, y, 13.0, Theme::gedaempft());
+    y += 24.0;
+    for z in ui.wrap(t(&format!("ui.feier.rolle.{}", c.neuzugang_rolle(p))), 15.0, q.w - 32.0).into_iter().take(((q.y + q.h - y) / 22.0).max(0.0) as usize) { ui.text(&z, q.x + 16.0, y, 15.0, Theme::text()); y += 22.0; }
+    // 3: the shirt number and the reactions
+    let q = spalte(2);
+    kasten(ui, q, t("ui.feier.d.nummer"));
+    let frei = c.freie_nummern(p);
+    let kw = (q.w - 32.0 - 4.0 * 8.0) / 5.0;
+    let mut wahl = None;
+    for (i, &n) in frei.iter().take(5).enumerate() {
+        let k = Rect::new(q.x + 16.0 + i as f32 * (kw + 8.0), q.y + 40.0, kw, 44.0);
+        let an = n == pl.no;
+        let hov = ui.hover(k);
+        rrect(k.x, k.y, k.w, k.h, 8.0, if an { Theme::akzent() } else if hov { Theme::linie() } else { Theme::flaeche() });
+        let s = n.to_string();
+        ui.title(&s, k.x + k.w / 2.0 - ui.measure_title(&s, 24.0) / 2.0, k.y + 32.0, 24.0, if an { Theme::auf_akzent() } else { Theme::text() });
+        if ui.hit(k) { wahl = Some(n); }
+    }
+    // any other free number: step through them
+    let i = frei.iter().position(|&n| n == pl.no);
+    let schritt = |d: i32| i.map_or(frei.first().copied(), |i| frei.get((i as i32 + d).rem_euclid(frei.len() as i32) as usize).copied());
+    let ny = q.y + 94.0;
+    if ui.button(Rect::new(q.x + 16.0, ny, 40.0, 32.0), "‹", false) { wahl = schritt(-1); } // roh
+    ui.text_center(&crate::tf!("ui.feier.d.nummer_jetzt", pl.no), q.x + q.w / 2.0, ny + 22.0, 15.0, Theme::text());
+    if ui.button(Rect::new(q.x + q.w - 56.0, ny, 40.0, 32.0), "›", false) { wahl = schritt(1); } // roh
+    if let Some(n) = wahl { c.nummer_neuzugang(p, n); }
+    ui.text(&ui.fit(t("ui.feier.d.nummer_hinweis"), 13.0, q.w - 32.0), q.x + 16.0, ny + 54.0, 13.0, Theme::gedaempft());
+    let mut y = ny + 86.0;
+    ui.text(&t("ui.feier.d.stimmen").to_uppercase(), q.x + 16.0, y, 13.0, Theme::gedaempft());
+    y += 24.0;
+    // the player first, then fans, press and captain, then his old club and the assistant
+    let alle: Vec<&(String, String)> = f.mehr.iter().take(1).chain(f.stimmen.iter()).chain(f.mehr.iter().skip(1)).collect();
+    let mehr = alle.len() > 3;
+    let zeigen: Vec<&&(String, String)> = if v.feier_mehr { alle.iter().skip(3).collect() } else { alle.iter().take(3).collect() };
+    let platz = q.y + q.h - y - if mehr { 40.0 } else { 0.0 };
+    let je = (platz / 3.0).max(40.0);
+    for (wer, was) in zeigen {
+        ui.text(&ui.fit(wer, 13.0, q.w - 32.0), q.x + 16.0, y, 13.0, Theme::gold());
+        let zz = ui.wrap(&format!("\"{was}\""), 14.0, q.w - 32.0);
+        let n = (((je - 18.0) / 18.0) as usize).max(1);
+        for (k, z) in zz.iter().take(n).enumerate() {
+            let z = if k + 1 == n && zz.len() > n { ui.fit(&format!("{z} …"), 14.0, q.w - 32.0) } else { z.clone() }; // roh
+            ui.text(&z, q.x + 16.0, y + 18.0 + k as f32 * 18.0, 14.0, Theme::text());
+        }
+        y += je;
+    }
+    if mehr {
+        let l = if v.feier_mehr { t("ui.feier.d.zurueck").to_string() } else { crate::tf!("ui.feier.d.mehr", alle.len() - 3) };
+        if ui.button(Rect::new(q.x + 16.0, q.y + q.h - 42.0, q.w - 32.0, 30.0), &l, false) { v.feier_mehr = !v.feier_mehr; }
+    }
+    ui.button_gold(Rect::new(cx - 120.0, r.y + r.h - 66.0, 240.0, 48.0), t("ui.feier.weiter"))
 }
 
 /// Yes to the direct start: on for this career with everything it needs, then the guide (or the error page).

@@ -35,7 +35,7 @@ fn verlauf_seite(ui: &mut Ui, c: &Career) {
 
 /// Season (Teil 3, Mannschaft and Rekorde): home and away, streaks, the record against every opponent (derbies marked),
 /// best and weakest own players by grade. Each card leads with one sentence.
-fn saison_seite(ui: &mut Ui, c: &Career) {
+fn saison_seite(ui: &mut Ui, v: &mut View, c: &Career) {
     use crate::inhalt::t;
     let s = c.world.season;
     let diese: Vec<&crate::spielgefuehl::SpielZeile> = c.spiele.iter().filter(|x| x.season == s).collect();
@@ -117,7 +117,9 @@ fn saison_seite(ui: &mut Ui, c: &Career) {
             let y = r.y + 92.0 + k as f32 * 28.0 + if n > 6 && k >= 3 { 10.0 } else { 0.0 };
             let pl = &c.world.players[*p];
             ui.player_photo(r.x + 28.0, y - 5.0, 10.0, pl.id, &pl.name);
-            ui.text(&ui.fit(&pl.name, 15.0, r.w * 0.55), r.x + 46.0, y, 15.0, Theme::text());
+            let nm = ui.fit(&pl.name, 15.0, r.w * 0.55);
+            ui.text(&nm, r.x + 46.0, y, 15.0, Theme::text());
+            name_link(ui, v, *p, &nm, r.x + 46.0, y, 15.0);
             ui.text(&crate::tf!("ui.saison.spiele_kurz", anz), r.x + r.w * 0.68, y, 13.0, Theme::gedaempft());
             ui.note_pill(r.x + r.w - 36.0, y - 5.0, *avg);
         }
@@ -128,7 +130,7 @@ pub(super) fn analyse_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     tabs(ui, v, &[crate::inhalt::t("ui.verlauf.reiter_spiel"), crate::inhalt::t("ui.verlauf.reiter_verlauf"), crate::inhalt::t("ui.saison.reiter")].into_iter().chain(c.feature("fl27_werte").then(|| crate::inhalt::t("ui.werte.reiter"))).collect::<Vec<_>>()); // roh
     if v.tab == 3 && c.feature("fl27_werte") { werte_seite(ui, v, c); return; } // roh
     if v.tab == 1 { verlauf_seite(ui, c); return; }
-    if v.tab == 2 { saison_seite(ui, c); return; }
+    if v.tab == 2 { saison_seite(ui, v, c); return; }
     let (l, r) = links_rechts();
     let Some(res) = c.last_result.clone() else { ui.card_titled(l, crate::inhalt::t("menu.analyse.titel"), Theme::akzent()); ui.text(crate::inhalt::t("spielbericht.kein_spiel"), l.x + 14.0, l.y + 64.0, 16.0, Theme::text2()); return; };
     spielbericht(ui, v, c, &res, l, r);
@@ -162,7 +164,7 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         (t("ui.bericht.xg"), xg(0), xg(1), dez2(xg(0)), dez2(xg(1))),
     ];
     let mut y = band.y + band.h + 30.0;
-    if mann_zeile(ui, c, res, l.x + 12.0, band.y + band.h + 8.0, l.w - 24.0) { y += 34.0; }
+    if mann_zeile(ui, v, c, res, l.x + 12.0, band.y + band.h + 8.0, l.w - 24.0) { y += 34.0; }
     let mx = l.x + l.w / 2.0;
     let halb = l.w / 2.0 - 90.0;
     for (name, a, b, ta, tb) in zeilen {
@@ -207,11 +209,25 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         let dy = if seite { -14.0 } else { 40.0 } + if k % 2 == 1 { if seite { -14.0 } else { 14.0 } } else { 0.0 };
         ui.text_center(&format!("{nm} {}'", e.min), x, ly + dy, 12.0, Theme::text());
     }
+    // the goals as FL27 showed them (ingamebilder.rs): one picture each, under the line, as far as there is room
+    let fy = l.y + l.h - 40.0;
+    let bilder = if c.feature("ingame_bilder") { crate::ingamebilder::vom_spiel(&c.ingame_bilder, res.h, res.a, "tor") } else { vec![] }; // roh
+    let (oben, n) = (ly + 64.0, bilder.len().min(4)); // below the away scorers
+    let bw = if n == 0 { 0.0 } else { ((l.w - 24.0 - 8.0 * (n - 1) as f32) / n as f32).min((fy - 34.0 - oben) * 16.0 / 9.0) };
+    if bw >= 90.0 {
+        for (k, b) in bilder.iter().take(n).enumerate() {
+            let rr = Rect::new(l.x + 12.0 + k as f32 * (bw + 8.0), oben, bw, bw * 9.0 / 16.0);
+            match crate::ingamebilder::textur(c, &b.datei, true) { Some(t) => crate::ingamebilder::zeichnen(&t, rr, WHITE), None => rrect(rr.x, rr.y, rr.w, rr.h, 8.0, Theme::erhoehung()) }
+            let wer = b.spieler.map(|p| c.world.players[p].name.split(' ').last().unwrap_or("").to_string()).unwrap_or_default();
+            draw_rectangle(rr.x, rr.y + rr.h - 22.0, rr.w, 22.0, alpha(BLACK, 0.6));
+            ui.text(&ui.fit(&format!("{wer} {}'", b.minute), 12.0, rr.w - 12.0), rr.x + 6.0, rr.y + rr.h - 6.0, 12.0, WHITE);
+            if ui.hit(rr) { crate::ingamebilder::gross_oeffnen(&b.datei); }
+        }
+    }
     // the coach's verdict in one line
     let (sf, sg) = if res.h == c.own { res.shots } else { (res.shots.1, res.shots.0) };
     let bb = if res.h == c.own { res.possession } else { 100 - res.possession };
     let fazit = if sf < sg && bb < 45 { t("ui.taktik.wir_hatten_zu_wenig_vom") } else if sf > sg + 5 { t("ui.taktik.viele_abschluesse_an_der_chancenverwertu") } else { t("ui.taktik.ein_ausgeglichenes_spiel") };
-    let fy = l.y + l.h - 40.0;
     rrect(l.x + 12.0, fy - 22.0, l.w - 24.0, 34.0, 8.0, alpha(Theme::akzent(), 0.14));
     ui.text(&ui.fit(fazit, 15.0, l.w - 48.0), l.x + 24.0, fy, 15.0, Theme::text());
     // right: every player of ours with his grade as a bar, his goals and assists

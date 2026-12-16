@@ -55,8 +55,8 @@ impl World {
         if pl.profil.sperren.is_empty() || pl.team < 0 { return false; }
         self.spiel_von(pl.team as usize, false).is_some_and(|wo| { let k = self.sperr_key(wo); pl.profil.sperren.iter().any(|s| s.0 == k) })
     }
-    /// Fit and not banned for his club's next match.
-    pub fn verfuegbar(&self, p: usize) -> bool { self.players[p].inj == 0 && !self.gesperrt(p) }
+    /// Fit, not banned for his club's next match and not away with a national team.
+    pub fn verfuegbar(&self, p: usize) -> bool { self.players[p].inj == 0 && !self.gesperrt(p) && self.abgestellt_bis(p).is_none() }
     fn wb_name<'a>(&'a self, k: &'a str) -> (&'static str, &'a str) {
         match k.strip_prefix("pokal:") { // roh
             None => (match k { "liga" => "liga", "uefa" => "uefa", "test" => "test", _ => "allg" }, ""), // roh

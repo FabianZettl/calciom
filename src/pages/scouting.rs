@@ -180,6 +180,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { String::new() };
                     ui.player_photo(l.x + 26.0, y + 10.0, 11.0, pl.id, &pl.name);
                     ui.text(&ui.fit(&format!("{} · {}", pl.name, club), 13.0, l.w - 60.0), l.x + 44.0, y + 15.0, 13.0, Theme::akzent());
+                    name_link(ui, v, q, &pl.name, l.x + 44.0, y + 15.0, 13.0);
                     y += 28.0;
                 }
             }
@@ -203,7 +204,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     if let Some(i) = ui.segment(Rect::new(l.x + 14.0, y, l.w - 28.0, 30.0), &[t("ui.auftrag.tage14"), t("ui.auftrag.tage28")], fm.lang as usize) { fm.lang = i == 1; }
     y += 44.0;
-    y = ui.paragraph(&crate::tf!("ui.auftrag.budget_hinweis", money(c.transfer_frei()), money(c.gehalt_frei())), l.x + 14.0, y, 13.0, l.w - 28.0, Theme::gedaempft()) + 10.0;
+    y = ui.paragraph(&crate::tf!(crate::world::lohn_key("ui.auftrag.budget_hinweis", "ui.lohn.budget_hinweis"), money(c.transfer_frei()), crate::world::lohn(c.gehalt_frei())), l.x + 14.0, y, 13.0, l.w - 28.0, Theme::gedaempft()) + 10.0;
     // what the scout is told, in one sentence
     let was = match fm.art {
         0 => if fm.profil > 0 { let liste = crate::regeln::wert_oder("scouting", "profil_liste").and_then(|v| v.as_array().cloned()).unwrap_or_default(); let k = liste.get(fm.profil - 1).and_then(|x| x.as_str()).unwrap_or(""); if k == crate::id("wie") { crate::tf!("ui.auftrag.satz.wie", vorbild_finden(c, &fm.vorbild).map(|q| c.world.players[q].name.clone()).unwrap_or_else(|| "?".into())) } else { t(&format!("ui.auftrag.satz.profil.{k}")).to_string() } } else { t(&format!("ui.auftrag.gruppe.{}", GRUPPEN[fm.gruppe])).to_string() },
@@ -308,7 +309,7 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let fw: Vec<String> = (0..4).map(|k| format!("{} {}", crate::scouting::faehigkeiten_t()[k], if pe.f[k] >= 70.0 { crate::id("stark") } else if pe.f[k] >= 50.0 { crate::id("solide") } else { crate::id("schwach") })).collect();
                 ui.text(&crate::tf!("ui.pages.fachgebiet", fw.join(", "), crate::scouting::gruppen_t()[pe.spezial as usize % 5], crate::scouting::typ_wort_t()[pe.typ as usize % 4]), r.x + 16.0, r.y + 58.0, 15.0, Theme::text2());
                 let vt = if pe.vertrauen >= 60.0 { crate::inhalt::t("md.pool.tag.verlässlich") } else if pe.vertrauen >= 40.0 { crate::inhalt::t("zentrale.k.keins") } else { crate::inhalt::t("ui.pages.lag_oft_daneben") }; // roh: key
-                ui.text_right(&crate::tf!("ui.pages.im_jahr_urteil", money(pe.gehalt), if pe.auftrag_bis > abs { crate::tf!("ui.pages.auftrag_noch_tage", pe.auftrag_bis - abs) } else { crate::inhalt::t("ui.pages.kein_auftrag").into() }, vt), r.x + r.w - 16.0, r.y + 34.0, 15.0, Theme::text2());
+                ui.text_right(&crate::tf!(crate::world::lohn_key("ui.pages.im_jahr_urteil", "ui.lohn.scout_zeile"), crate::world::lohn(pe.gehalt), if pe.auftrag_bis > abs { crate::tf!("ui.pages.auftrag_noch_tage", pe.auftrag_bis - abs) } else { crate::inhalt::t("ui.pages.kein_auftrag").into() }, vt), r.x + r.w - 16.0, r.y + 34.0, 15.0, Theme::text2());
             } else {
                 ui.text(&crate::tf!("ui.pages.spieler_gesichtet", sc.seen), r.x + 16.0, r.y + 58.0, 16.0, Theme::text2());
             }

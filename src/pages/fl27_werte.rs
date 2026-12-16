@@ -190,7 +190,7 @@ pub(super) fn werte_profil(ui: &mut Ui, c: &Career, p: usize, r: Rect) {
     } else { ui.text(t("ui.werte.kein_raster"), feld.x, feld.y + 10.0, 14.0, Theme::gedaempft()); }
 }
 /// The line "Player of the match" of a match report: photo, name, grade.
-pub(super) fn mann_zeile(ui: &mut Ui, c: &Career, res: &MatchResult, x: f32, y: f32, w: f32) -> bool {
+pub(super) fn mann_zeile(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, x: f32, y: f32, w: f32) -> bool {
     let Some(p) = crate::fl27werte::mann_des_spiels(res).filter(|_| c.feature("mann_des_spiels")) else { return false }; // roh
     let pl = &c.world.players[p];
     rrect(x, y, w, 30.0, 8.0, alpha(Theme::gold(), 0.16));
@@ -198,7 +198,9 @@ pub(super) fn mann_zeile(ui: &mut Ui, c: &Career, res: &MatchResult, x: f32, y: 
     let s = t("ui.werte.mann");
     ui.text(s, x + 38.0, y + 20.0, 13.0, Theme::text2());
     let nx = x + 48.0 + ui.measure(s, 13.0);
-    ui.text_semi(&ui.fit(&pl.name, 15.0, x + w - 56.0 - nx), nx, y + 20.0, 15.0, Theme::text());
+    let nm = ui.fit(&pl.name, 15.0, x + w - 56.0 - nx);
+    ui.text_semi(&nm, nx, y + 20.0, 15.0, Theme::text());
+    name_link(ui, v, p, &nm, nx, y + 20.0, 15.0);
     if let Some(n) = res.ratings.iter().find(|n| n.0 == p) { ui.note_pill(x + w - 28.0, y + 15.0, n.1); }
     true
 }

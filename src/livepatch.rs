@@ -182,22 +182,47 @@ pub fn add_teams(pesdb: &Path, tids: &[u32]) -> Result<bool, String> {
     let alt: Vec<String> = zeilen(&datei).into_iter().filter(|z| matches!(z.chars().next(), Some('T' | 'N' | 'F' | 'P')) && z.split_whitespace().nth(1).and_then(|x| x.parse().ok()).map_or(true, |x: usize| !neu.contains(&x))).collect();
     let mut raenge: std::collections::HashSet<usize> = alt.iter().filter_map(|z| z.split_whitespace().nth(1)?.parse().ok()).collect();
     raenge.extend(neu);
-    // the locator: a team not patched whose first formation is unique among all formations
-    let mut anzahl: HashMap<Vec<u8>, usize> = HashMap::new();
-    for ks in kens.values() { for &k in ks { if let Some(b) = block(&sets, k) { *anzahl.entry(b).or_default() += 1; } } }
-    let mut teams: Vec<&u32> = kens.keys().collect();
-    teams.sort();
-    let loc = teams.into_iter().find_map(|t2| {
-        let rr = *rang.get(t2)?;
-        if raenge.contains(&rr) { return None; }
-        let b = block(&sets, kens[t2][0])?;
-        (anzahl[&b] == 1).then(|| format!("LOC {rr} {}", hex(&b)))
-    });
-    let Some(loc) = loc else { return Ok(false) };
+    let Some(loc) = locator(&rang, &kens, &sets, &raenge) else { return Ok(false) };
     let mut out = vec![loc];
     out.extend(alt);
     out.extend(mein);
     speichern(&datei, &out)?;
+    Ok(true)
+}
+
+/// The locator: a team not patched whose first formation is unique among all formations.
+#[allow(clippy::type_complexity)]
+fn locator(rang: &HashMap<u32, usize>, kens: &HashMap<u32, Vec<u32>>, sets: &HashMap<u32, HashMap<u16, HashMap<u16, (u8, u8, u8)>>>, raenge: &std::collections::HashSet<usize>) -> Option<String> {
+    let mut anzahl: HashMap<Vec<u8>, usize> = HashMap::new();
+    for ks in kens.values() { for &k in ks { if let Some(b) = block(sets, k) { *anzahl.entry(b).or_default() += 1; } } }
+    let mut teams: Vec<&u32> = kens.keys().collect();
+    teams.sort();
+    teams.into_iter().find_map(|t2| {
+        let rr = *rang.get(t2)?;
+        if raenge.contains(&rr) { return None; }
+        let b = block(sets, kens[t2][0])?;
+        (anzahl[&b] == 1).then(|| format!("LOC {rr} {}", hex(&b)))
+    })
+}
+
+/// The opponent's half-time plan (Fabian 15.12.: by itself, without F7): halbzeit.txt with a stamp, the locator, his
+/// squad (the module checks it is still the same team) and the game plan lines of team `tid` as they are in the files
+/// now. The module applies only the plan, once per stamp, when the match clock stands still in the break.
+pub fn halbzeit_plan(pesdb: &Path, tid: u32, stempel: &str) -> Result<bool, String> {
+    let Some(d) = live_dir(pesdb) else { return Ok(false) };
+    let (rang, kens, sets) = team_tabellen(pesdb)?;
+    let Some(&r) = rang.get(&tid) else { return Ok(false) };
+    let werte = plan_werte(pesdb)?;
+    let mut sq: Vec<(u32, u32)> = crate::fl27::asg_parse(&crate::fl27::pesdb_datei(pesdb, "PlayerAssignment.bin")?).iter().filter(|a| a.team == tid).map(|a| ((a.k >> 10) & 63, a.pid)).collect();
+    if sq.is_empty() { return Ok(false); }
+    sq.sort();
+    sq.truncate(40);
+    let Some(loc) = locator(&rang, &kens, &sets, &[r].into_iter().collect()) else { return Ok(false) };
+    let mut out = vec![format!("HZ {stempel}"), loc, format!("T {r} {}", sq.iter().map(|x| x.1.to_string()).collect::<Vec<_>>().join(" "))];
+    for (i, k) in kens.get(&tid).map(|v| v.as_slice()).unwrap_or(&[]).iter().take(2).enumerate() {
+        if let Some(&v) = werte.get(k) { out.push(format!("P {r} {} {}", i + 1, hex(&plan_bytes(v)))); }
+    }
+    speichern(&d.join("halbzeit.txt"), &out)?;
     Ok(true)
 }
 
@@ -333,6 +358,15 @@ mod tests {
         assert_eq!(std::fs::read_to_string(live_dir(&db).unwrap().join("teams.txt")).unwrap(), teams);
         let loc: usize = teams.lines().next().unwrap().split_whitespace().nth(1).unwrap().parse().unwrap();
         assert!(loc != 1 && loc != 2);
+        // the half-time plan: stamp, locator (another team), the squad and only plan lines, in its own file
+        assert!(halbzeit_plan(&db, 30, "a1").unwrap() && !halbzeit_plan(&db, 99, "a2").unwrap());
+        let hz = std::fs::read_to_string(live_dir(&db).unwrap().join("halbzeit.txt")).unwrap();
+        let z: Vec<&str> = hz.lines().collect();
+        assert_eq!(z[0], "HZ a1");
+        assert!(z[1].starts_with("LOC ") && !z[1].starts_with("LOC 2 "));
+        assert!(z[2].starts_with("T 2 3000 3001"));
+        assert!(z[3..].iter().all(|l| l.starts_with("P 2 ")) && z.len() == 5, "{hz}");
+        assert_eq!(std::fs::read_to_string(live_dir(&db).unwrap().join("teams.txt")).unwrap(), teams, "teams.txt untouched");
         assert_eq!(add_players(&db, &[(7, vec![(10, 80), (16, 70)])], 1000).unwrap(), Some(2));
         assert_eq!(add_players(&db, &[(7, vec![(10, 81)]), (8, vec![(13, 60)])], 1000).unwrap(), Some(3));
         let p = std::fs::read_to_string(live_dir(&db).unwrap().join("players.txt")).unwrap();

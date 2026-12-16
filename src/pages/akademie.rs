@@ -24,6 +24,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.player_photo(r.x + 56.0, r.y + 18.0, 13.0, pl.id, &pl.name);
         let nm = ui.fit(&pl.name, 17.0, 160.0);
         ui.text_semi(&nm, r.x + 76.0, r.y + 24.0, 17.0, Theme::text());
+        name_link(ui, v, p, &nm, r.x + 76.0, r.y + 24.0, 17.0);
         ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), r.x + 240.0, r.y + 24.0, 16.0, Theme::text2());
         ui.pill(r.x + 310.0, r.y + 18.0, crate::wertung::anzeige(&pl), 34.0);
         let (pa, pb) = c.pot_range(p);
@@ -122,7 +123,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let gaeste: Vec<usize> = jung.iter().copied().filter(|&p| c.world.players[p].ps.gast).collect();
     ui.text_semi(&crate::tf!("ui.jugend.gaeste", gaeste.len(), crate::regeln::f("jugendakademie", "hochziehen.gast_hoechstens")), r.x + 16.0, r.y + 30.0, 16.0, Theme::text());
     let mut y = r.y + 58.0;
-    for &p in &gaeste { let pl = &c.world.players[p]; ui.pos_tag(r.x + 16.0, y - 5.0, pos_de(&pl.pos)); ui.text(&format!("{} · {:.0}", pl.name, crate::wertung::anzeige(pl)), r.x + 60.0, y, 15.0, Theme::text2()); y += 24.0; }
+    for &p in &gaeste { let pl = &c.world.players[p]; ui.pos_tag(r.x + 16.0, y - 5.0, pos_de(&pl.pos)); ui.text(&format!("{} · {:.0}", pl.name, crate::wertung::anzeige(pl)), r.x + 60.0, y, 15.0, Theme::text2()); name_link(ui, v, p, &pl.name, r.x + 60.0, y, 15.0); y += 24.0; }
     y += 14.0;
     ui.text_semi(crate::inhalt::t("ui.jugend.talente"), r.x + 16.0, y, 16.0, Theme::text());
     y += 12.0;

@@ -119,6 +119,27 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::create_dir_all(save_dir());
         let _ = std::fs::write(textgroesse_file(), format!("{}", stufen[k]));
     }
+    // money (TicTac 15.12.): wages per week instead of a year, and another currency at a fixed rate; display only, the game counts in euros
+    let mut g = crate::world::geldanzeige();
+    let alt = g;
+    ui.text_semi(t("ui.lohn.titel"), r.x + 640.0, r.y + 474.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 492.0, 330.0, 38.0), &[t("ui.lohn.jahr"), t("ui.lohn.woche")], g.woche as usize) { g.woche = k == 1; }
+    ui.text_semi(t("ui.geld.waehrung"), r.x + 16.0, r.y + 564.0, 17.0, Theme::text());
+    let namen = ["€ EUR", "£ GBP", "$ USD", "CHF"]; // roh
+    if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 582.0, 580.0, 38.0), &namen, g.waehrung) { g.waehrung = k; }
+    if g.waehrung > 0 {
+        let w = g.waehrung;
+        ui.text(&crate::tf!("ui.geld.kurs", format!("{:.2} {}", g.kurse[w], crate::world::WAEHRUNGEN[w].0)), r.x + 640.0, r.y + 606.0, 16.0, Theme::text());
+        // in cents, never zero
+        if ui.button(Rect::new(r.x + 860.0, r.y + 584.0, 50.0, 36.0), "−", false) { g.kurse[w] = (g.kurse[w] * 100.0 - 1.0).round().max(1.0) / 100.0; } // roh
+        if ui.button(Rect::new(r.x + 920.0, r.y + 584.0, 50.0, 36.0), "+", false) { g.kurse[w] = (g.kurse[w] * 100.0 + 1.0).round() / 100.0; } // roh
+    }
+    ui.paragraph(t("ui.geld.hinweis"), r.x + 16.0, r.y + 636.0, 13.0, 600.0, Theme::text2());
+    if g != alt {
+        crate::world::geldanzeige_setzen(g);
+        let _ = std::fs::create_dir_all(save_dir());
+        let _ = std::fs::write(geld_file(), g.text());
+    }
         }
         2 => {
             ui.card_titled(r, t("ui.einst.reiter.klang"), Theme::akzent());

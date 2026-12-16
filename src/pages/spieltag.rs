@@ -78,7 +78,9 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
                     if y > kr.y + kr.h - 20.0 { break; }
                     let pl = &c.world.players[p];
                     ui.player_photo(kr.x + 32.0, y, 17.0, pl.id, &pl.name);
-                    ui.text(&ui.fit(&pl.name, 15.0, kr.w - 130.0), kr.x + 58.0, y - 2.0, 15.0, Theme::text());
+                    let nm = ui.fit(&pl.name, 15.0, kr.w - 130.0);
+                    ui.text(&nm, kr.x + 58.0, y - 2.0, 15.0, Theme::text());
+                    name_link(ui, v, p, &nm, kr.x + 58.0, y - 2.0, 15.0);
                     ui.pos_tag(kr.x + 58.0, y + 12.0, pos_de(&pl.pos));
                     ui.text(&crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists), kr.x + 102.0, y + 16.0, 12.0, Theme::text2());
                     ui.pill(kr.x + kr.w - 30.0, y, pl.ovr, 32.0);
@@ -132,7 +134,9 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
                 let y = rr.y + 96.0 + i as f32 * 30.0 - sr;
                 let pl = c.world.players[*p].clone();
                 ui.player_photo(rr.x + 26.0, y + 10.0, 11.0, pl.id, &pl.name);
-                ui.text(&ui.fit(&pl.name, 15.0, rr.w * 0.45), rr.x + 44.0, y + 15.0, 15.0, Theme::text());
+                let nm = ui.fit(&pl.name, 15.0, rr.w * 0.45);
+                ui.text(&nm, rr.x + 44.0, y + 15.0, 15.0, Theme::text());
+                name_link(ui, v, *p, &nm, rr.x + 44.0, y + 15.0, 15.0);
                 ui.smiley(rr.x + rr.w * 0.6, y + 10.0, 6.0, pl.morale);
                 if mv.angesprochen.contains(p) { ui.text_right(t("ui.vorlauf.angesprochen"), rr.x + rr.w - 14.0, y + 15.0, 13.0, Theme::gut()); continue; }
                 if mv.angesprochen.len() >= 2 { continue; }
@@ -194,7 +198,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let Some(fi) = c.today_match() else {
             ui.title(crate::inhalt::t("ui.pages.heute_ist_kein_spiel"), x0() + 10.0, seite_oben() + 40.0, 30.0, Theme::text());
             if let Some(f) = c.next_match() { ui.text(&crate::tf!("ui.pages.naechstes_spiel_gegen", date::long(c.world.season, f.day), c.world.clubs[if f.h == c.own { f.a } else { f.h }].name), x0() + 10.0, seite_oben() + 76.0, 19.0, Theme::text2()); }
-            if let Some(r) = c.last_result.clone() { match_report(ui, c, &r, Rect::new(x0() + 4.0, seite_oben() + 110.0, cbreite(), hoehe() - seite_oben() - 126.0)); }
+            if let Some(r) = c.last_result.clone() { match_report(ui, v, c, &r, Rect::new(x0() + 4.0, seite_oben() + 110.0, cbreite(), hoehe() - seite_oben() - 126.0)); }
             return;
         };
         let f = c.fixture(fi);
@@ -291,6 +295,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.pos_tag(r.x + 14.0, yy - 5.0, pos_de(slot));
                 ui.player_photo(r.x + 66.0, yy - 5.0, 11.0, c.world.players[*p].id, &c.world.players[*p].name);
                 ui.text(&c.world.players[*p].name, r.x + 84.0, yy, 17.0, Theme::text());
+                name_link(ui, v, *p, &c.world.players[*p].name, r.x + 84.0, yy, 17.0);
                 ui.pill(r.x + r.w - 40.0, yy - 6.0, *e, 36.0);
                 zuschlag_text(ui, r.x + r.w - 82.0, yy - 1.0, &c.world.players[*p]);
             }
@@ -646,7 +651,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 v.mv = Some(mv);
                 return;
             }
-            match_report(ui, c, &mv.res, Rect::new(body.x, body.y, body.w * 0.66, body.h));
+            match_report(ui, v, c, &mv.res, Rect::new(body.x, body.y, body.w * 0.66, body.h));
             // guide §3.4: a short win banner with confetti in the club colour
             let won = if mv.res.h == c.own { mv.res.hg > mv.res.ag } else { mv.res.ag > mv.res.hg };
             let age = get_time() as f32 - mv.ended_at;
@@ -693,7 +698,9 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     if y > r2.y + r2.h - 130.0 { break; }
                     let pl = &c.world.players[p];
                     ui.player_photo(r2.x + 26.0, y + 14.0, 11.0, pl.id, &pl.name);
-                    ui.text(&ui.fit(&pl.name, 14.0, r2.w - 230.0), r2.x + 44.0, y + 19.0, 14.0, Theme::text());
+                    let nm = ui.fit(&pl.name, 14.0, r2.w - 230.0);
+                    ui.text(&nm, r2.x + 44.0, y + 19.0, 14.0, Theme::text());
+                    name_link(ui, v, p, &nm, r2.x + 44.0, y + 19.0, 14.0);
                     ui.note_pill(r2.x + r2.w - 186.0, y + 13.0, note);
                     if !mv.angesprochen.contains(&p) {
                         if ui.button(Rect::new(r2.x + r2.w - 160.0, y + 2.0, 70.0, 24.0), crate::inhalt::t("ans.lob"), false) { let t = c.spieler_ansprechen(p, true, note); mv.wirkung.push(t); mv.angesprochen.push(p); }
@@ -782,7 +789,9 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
         ui.text_semi(t("ui.nach.des_spiels"), pr.x + 14.0, y + 12.0, 13.0, Theme::gedaempft());
         let pl = &c.world.players[p];
         ui.player_photo(pr.x + 44.0, y + 52.0, 28.0, pl.id, &pl.name);
-        ui.title(&ui.fit(&pl.name, 22.0, pr.w - 150.0), pr.x + 84.0, y + 50.0, 22.0, Theme::text());
+        let nm = ui.fit(&pl.name, 22.0, pr.w - 150.0);
+        ui.title(&nm, pr.x + 84.0, y + 50.0, 22.0, Theme::text());
+        name_link(ui, v, p, &nm, pr.x + 84.0, y + 50.0, 22.0);
         if pl.team >= 0 { ui.text(&c.world.clubs[pl.team as usize].name.clone(), pr.x + 84.0, y + 72.0, 13.0, Theme::text2()); }
         ui.note_pill(pr.x + pr.w - 50.0, y + 44.0, n);
         y += 104.0;
@@ -794,7 +803,9 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
         let pl = &c.world.players[*p];
         ui.player_photo(pr.x + 28.0, y + 12.0, 12.0, pl.id, &pl.name);
         ui.pos_tag(pr.x + 46.0, y + 12.0, pos_de(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 13.0, pr.w - 170.0), pr.x + 90.0, y + 17.0, 13.0, Theme::text());
+        let nm = ui.fit(&pl.name, 13.0, pr.w - 170.0);
+        ui.text(&nm, pr.x + 90.0, y + 17.0, 13.0, Theme::text());
+        name_link(ui, v, *p, &nm, pr.x + 90.0, y + 17.0, 13.0);
         if pl.team >= 0 { ui.club_crest(pr.x + pr.w - 74.0, y + 12.0, 9.0, c.world.clubs[pl.team as usize].id, club_color(c, pl.team as usize).0, &c.world.clubs[pl.team as usize].short); }
         ui.note_pill(pr.x + pr.w - 40.0, y + 6.0, *n);
         y += 30.0;
@@ -802,7 +813,7 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
     if ui.button_gold(Rect::new(pr.x + 14.0, pr.y + pr.h - 58.0, pr.w - 28.0, 44.0), t("ui.wort.gross_weiter")) { v.go(Page::Zentrale); }
 }
 
-fn match_report(ui: &mut Ui, c: &Career, res: &MatchResult, r: Rect) {
+fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rect) {
     ui.card_titled(r, crate::inhalt::t("bericht.titel"), Theme::akzent());
     let mut y = r.y + 54.0;
     if res.et { ui.text_center(&crate::tf!("ui.pages.nach_verlaengerung", res.pens.map(|p| crate::tf!("ui.pages.komma_ie", crate::cups::pens_score(p))).unwrap_or_default()), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold()); }
@@ -862,7 +873,7 @@ fn match_report(ui: &mut Ui, c: &Career, res: &MatchResult, r: Rect) {
         for (i, k) in karten.iter().enumerate() { crate::tv::karte(ui, c, &lk, c.comp_cid(wo), r.x + 16.0 + i as f32 * (kw + 10.0), y, kw, [res.h, res.a][k.seite as usize], k); }
         y += crate::tv::KARTE + 12.0;
     }
-    if mann_zeile(ui, c, res, r.x + 16.0, y - 8.0, r.w - 32.0) { y += 34.0; }
+    if mann_zeile(ui, v, c, res, r.x + 16.0, y - 8.0, r.w - 32.0) { y += 34.0; }
     ui.text_semi(crate::inhalt::t("bericht.noten"), r.x + 16.0, y + 8.0, 16.0, Theme::text());
     let col_w = r.w / 2.0 - 20.0;
     for (k, side) in [res.h, res.a].iter().enumerate() {
@@ -877,6 +888,7 @@ fn match_report(ui: &mut Ui, c: &Career, res: &MatchResult, r: Rect) {
             ui.player_photo(x + 9.0, yy - 5.0, 9.0, c.world.players[*p].id, &c.world.players[*p].name);
             let nm = ui.fit(&c.world.players[*p].name, 15.0, col_w - 92.0);
             ui.text(&nm, x + 22.0, yy, 15.0, Theme::text());
+            name_link(ui, v, *p, &nm, x + 22.0, yy, 15.0);
             ui.note_pill(x + col_w - 30.0, yy - 5.0, *rt);
         }
     }

@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.7" }
+local m = { version = "1.8" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -230,8 +230,9 @@ local function write_squad(o, pids)
   return true
 end
 
-local function load_teams()
-  local L = readfile("teams.txt")
+-- `nur_plan` (1.8): only the game plan lines (P) are written, squads, numbers and formations stay as they are
+local function load_teams(datei, nur_plan)
+  local L = readfile(datei or "teams.txt")
   if not L or #L < 2 then return 0, 0 end
   local loc, T, N, FMS, PLAN = nil, {}, {}, {}, {}
   for _, l in ipairs(L) do
@@ -273,14 +274,15 @@ local function load_teams()
     local mem = RPM(o + SQ, 40 * 8)
     local gleich = mem and squad_matches(mem, pids)
     if mem and (gleich or same_team(mem, pids)) then
-      if gleich then
+      if nur_plan then
+      elseif gleich then
         for j, p in ipairs(pids) do pcall(memory.write, o + SQ + (j - 1) * 8, memory.pack("u32", p)) end
       elseif not write_squad(o + SQ, pids) then
         say("squad of team " .. r .. " not written (slot marker unknown)")
       end
-      if N[r] then for j, n in ipairs(N[r]) do pcall(memory.write, o + NUM + (j - 1) * 2, memory.pack("u16", n)) end end
+      if N[r] and not nur_plan then for j, n in ipairs(N[r]) do pcall(memory.write, o + NUM + (j - 1) * 2, memory.pack("u16", n)) end end
       for _, fm in ipairs(FMS) do
-        if fm.rank == r and #fm.s == 99 then pcall(memory.write, o + (fm.which == 1 and FM1 or FM2), fm.s) end
+        if fm.rank == r and #fm.s == 99 and not nur_plan then pcall(memory.write, o + (fm.which == 1 and FM1 or FM2), fm.s) end
       end
       -- 1.2 (29.11.): the game plan behind each formation: 7 switch bytes at +99, support +140, line +142, compactness +143
       -- (read in game with Fabian); written only when the bytes there look like a game plan (switches 0/1, sliders 1-10)
@@ -325,6 +327,32 @@ function m.key_down(ctx, vkey)
   if tonumber(vkey) == KEY_LOAD then load_all() end
 end
 
+-- 1.8 (Fabian 15.12.: "the half-time change must come by itself, without F7"): CalcioM writes halbzeit.txt (a stamp,
+-- the locator, the opponent's squad for the check and his game plan lines). Once per stamp, when the match clock has stood
+-- still for 2 s between 45:00 and 59:59 (the break, or a stoppage early in the second half), only his game plan is
+-- written into the team object, with the same checks as F7. Nothing else of the file is used.
+local HZ = { stempel = nil, uhr = nil, seit = 0, pruef = -10 }
+local function halbzeit_frame(ctx)
+  local t = os.clock()
+  if t - HZ.pruef < 1.0 then return end
+  HZ.pruef = t
+  local st = match and match.stats and match.stats()
+  if not st then return end
+  local mi, se = st.clock_minutes or 0, st.clock_seconds or 0
+  local uhr = mi * 60 + se
+  if uhr ~= HZ.uhr then HZ.uhr = uhr; HZ.seit = t; return end
+  if mi < 45 or mi >= 60 or t - HZ.seit < 2 or not RPM then return end
+  local L = readfile("halbzeit.txt")
+  local stempel = L and L[1] and L[1]:match("^HZ (%S+)")
+  if not stempel or stempel == HZ.stempel then return end
+  HZ.stempel = stempel
+  local ok, e = pcall(function()
+    local w, sk = load_teams("halbzeit.txt", true)
+    say(string.format("half-time plan %s at %d:%02d: %d team(s), %d skipped", stempel, mi, se, w, sk))
+  end)
+  if not ok then say("error in the half-time plan: " .. tostring(e)) end
+end
+
 local pending_t, pending_txt = -10, ""
 local function pending()
   if os.clock() - pending_t > 2 then
@@ -347,7 +375,8 @@ function m.overlay_on(ctx)
   s = s .. "\n    The changes are there at once.\n"
   s = s .. "\n Live: line-ups, shirt numbers, formations, game plan, attributes."
   s = s .. "\n Live too: transfers between clubs the game knows (1.3)."
-  s = s .. "\n Needs a restart: skills, positions, names, brand-new players.\n"
+  s = s .. "\n Needs a restart: skills, positions, names, brand-new players."
+  s = s .. "\n The opponent's half-time change comes by itself in the break (1.8).\n"
   s = s .. "\n " .. pending()
   for _, l in ipairs(STATUS) do s = s .. "\n " .. l end
   return s
@@ -493,7 +522,8 @@ function m.init(ctx)
   ctx.register("livecpk_make_key", m.make_key)
   ctx.register("key_down", m.key_down)
   ctx.register("overlay_on", m.overlay_on)
-  for _, n in ipairs({ "players.txt", "teams.txt" }) do   -- the game has just loaded the files as they are: older patches are in them already
+  ctx.register("display_frame", halbzeit_frame)
+  for _, n in ipairs({ "players.txt", "teams.txt", "halbzeit.txt" }) do   -- the game has just loaded the files as they are: older patches are in them already
     local f = io.open(DIR .. n, "w")
     if f then f:close() end
   end

@@ -125,7 +125,9 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let kennt = bekannte_werte(c, p);
     let alle = kennt.iter().all(|x| *x) && pl.attrs.len() == 25;
     let unbek = tx("spp.unbekannt");
-    let reiter = tx_liste("spp.reiter");
+    let mut reiter = tx_liste("spp.reiter");
+    // the in-game pictures given to him: the last tab, only with the feature
+    if !c.feature("ingame_bilder") { reiter.truncate(7); } // roh
     // why values are missing: the world has none (demo world), or the scout does not know them yet
     let luecke = if ohne_werte { tx("spp.ohne_werte").to_string() } else { format!("{} {}", tx("spp.scout_fehlt"), tx("spp.sicht_ab")) };
     // an open league ranking on the statistics tab is modal: the page under it gets no mouse
@@ -277,7 +279,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let z = if own { crate::world::form_zuschlag(&pl) } else { 0.0 };
     let staerke = if hi - lo <= 1.0 { format!("{:.0}", crate::wertung::anzeige(&c.world.players[p])) } else { format!("{lo:.0}–{hi:.0}") };
     let kaesten = [(tx("spp.staerke"), if z != 0.0 { crate::tf!("ui.wellen.mit_zuschlag", format!("{:.0}", crate::wertung::anzeige(&c.world.players[p]) + z), staerke) } else { staerke }), (tx("spp.spielstil"), stil), (tx("spp.kaderstatus"), kaderstatus(c, p)),
-        (tx("spp.marktwert"), spanne(pl.value)), (tx("spp.gehalt"), if pl.team == -2 { "–".to_string() } else { tx("spp.pro_jahr").replace("%1", &spanne(pl.wage)) })];
+        (tx("spp.marktwert"), spanne(pl.value)), (tx("spp.gehalt"), if pl.team == -2 { "–".to_string() } else { if crate::world::geldanzeige().woche { crate::tf!("ui.lohn.je_woche", spanne(pl.wage / 52.0)) } else { tx("spp.pro_jahr").replace("%1", &spanne(pl.wage)) } })];
     let kw = (cbreite() - 4.0 * 10.0) / 5.0;
     for (i, (t, w)) in kaesten.iter().enumerate() {
         let r = Rect::new(x0() + 4.0 + i as f32 * (kw + 10.0), seite_oben() + 154.0, kw, 54.0);
@@ -492,6 +494,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             aehnliche_karte(ui, v, c, p, r);
         }
         4 => entwicklung_reiter(ui, c, p, cy, ch),
+        7 if c.feature("ingame_bilder") => bilder_reiter(ui, v, c, p, cy, ch), // roh
         6 if own => skilltree_reiter(ui, v, c, p, cy, ch),
         6 => { ui.card(Rect::new(x0() + 4.0, cy, cbreite(), ch)); ui.text(crate::inhalt::t("ui.st.nur_eigene"), x0() + 20.0, cy + 40.0, 16.0, Theme::text2()); }
         5 => { if stat_modal { ui.mouse = maus; ui.clicked = klick; } statistik_reiter(ui, v, c, p, own, cy, ch) }
@@ -552,7 +555,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text(&fuss, l.x + 14.0, l.y + l.h - 14.0, 12.0, Theme::gedaempft());
             }
             ui.card_titled(r, tx("spp.d.vertrag"), Theme::gold());
-            let mut z: Vec<(String, String)> = vec![(tx("spp.d.vertrag").into(), (date::START_YEAR as u32 + pl.contract_end + 1).to_string()), (tx("spp.gehalt").into(), spanne(pl.wage)), (tx("spp.marktwert").into(), spanne(pl.value))];
+            let mut z: Vec<(String, String)> = vec![(tx("spp.d.vertrag").into(), (date::START_YEAR as u32 + pl.contract_end + 1).to_string()), (tx("spp.gehalt").into(), if crate::world::geldanzeige().woche { crate::tf!("ui.lohn.je_woche", spanne(pl.wage / 52.0)) } else { spanne(pl.wage) }), (tx("spp.marktwert").into(), spanne(pl.value))];
             if let Some(le) = &pl.leihe { z.push((crate::inhalt::t("dlg.punkt.leihe").into(), crate::tf!("ui.seiten.von_bis", c.world.clubs[le.von].name, le.rueckkehr()))); }
             z.extend(c.klausel_zeilen(p));
             // real titles up to summer 2026: the three biggest collections
@@ -650,4 +653,29 @@ fn aehnliche_karte(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect)
         if ui.hit(rr) { v.sel_player = Some(q); v.tab = 0; }
     }
     bereich_ende(ra, sr, r.y + 74.0 + n as f32 * 46.0 - sr);
+}
+
+/// The in-game pictures given to the player (Gallery › picture › assign), newest first; a click shows one full size.
+fn bilder_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, cy: f32, ch: f32) {
+    let ganz = Rect::new(x0() + 4.0, cy, cbreite(), ch);
+    let mut l: Vec<&crate::ingamebilder::Bild> = c.ingame_bilder.iter().filter(|b| b.zu == Some(p)).collect();
+    if l.is_empty() { ui.card(ganz); ui.empty(ganz, crate::inhalt::t("ui.galerie.spieler_leer")); return; }
+    l.sort_by_key(|b| (std::cmp::Reverse(b.abs), std::cmp::Reverse(b.minute)));
+    let sr = bereich(ui, v, ganz);
+    let spalten = ((ganz.w + 12.0) / 312.0).floor().max(1.0) as usize;
+    let bw = (ganz.w - 12.0 * (spalten - 1) as f32 - 14.0) / spalten as f32;
+    let (bh, zh) = (bw * 9.0 / 16.0, 30.0);
+    let mut unten = ganz.y;
+    for (k, b) in l.iter().enumerate() {
+        let r = Rect::new(ganz.x + (k % spalten) as f32 * (bw + 12.0), ganz.y + (k / spalten) as f32 * (bh + zh + 12.0) - sr, bw, bh + zh);
+        unten = unten.max(r.y + r.h);
+        if r.y + r.h < ganz.y || r.y > ganz.y + ganz.h { continue; }
+        ui.card(r);
+        let bild = Rect::new(r.x, r.y, r.w, bh);
+        match crate::ingamebilder::textur(c, &b.datei, true) { Some(tx) => crate::ingamebilder::zeichnen(&tx, bild, WHITE), None => rrect(bild.x, bild.y, bild.w, bild.h, 10.0, Theme::erhoehung()) }
+        let zeile = format!("{}' · {} – {} · {}", b.minute, c.world.clubs[b.h].short, c.world.clubs[b.a].short, date::short(b.abs / date::SEASON_DAYS, b.abs % date::SEASON_DAYS)); // roh
+        ui.text(&ui.fit(&zeile, 13.0, r.w - 20.0), r.x + 10.0, r.y + bh + 20.0, 13.0, Theme::text2());
+        if ui.hit(bild) { crate::ingamebilder::gross_oeffnen(&b.datei); }
+    }
+    bereich_ende(ganz, sr, unten);
 }

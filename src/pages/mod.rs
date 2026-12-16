@@ -29,6 +29,7 @@ mod optionen;
 mod overlays;
 mod personal;
 mod rueckblick;
+mod galerie;
 mod posteingang;
 mod praesidium;
 mod presse;
@@ -101,10 +102,13 @@ use vergleichswerte::*;
 pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if c.fired && nur_mit_verein(v.page) { v.page = Page::Posteingang; }
     oben_setzen(v.page);
+    // an open in-game picture lies over the page: the page gets no click
+    let gross_klick = crate::ingamebilder::gross_offen() && std::mem::take(&mut ui.clicked);
     seite_zeichnen(ui, v, c);
     // a page that returned inside a scrolled panel leaves no clipping behind
     crate::ui::clip_setzen(None);
     let _ = crate::ui::seite_setzen(None);
+    crate::ingamebilder::gross(ui, v, c, gross_klick);
 }
 fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match v.page {
@@ -133,6 +137,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Personalmarkt => personalmarkt(ui, v, c),
         Page::Geschichte => geschichte(ui, v, c),
         Page::Saisonrueckblick => rueckblick_seite(ui, v, c),
+        Page::Galerie => galerie::galerie_seite(ui, v, c),
         Page::Tagebuch => tagebuch(ui, v, c),
         Page::Privat => privat_seite(ui, v, c),
         Page::Klima => klima_seite(ui, v, c),
@@ -207,7 +212,7 @@ mod scroll_t {
             assert!(!crate::inhalt::t(name).is_empty() && hs.len() <= 5, "{name}");
             for h in hs.iter() { assert!(!crate::inhalt::t(h.0).is_empty(), "{}", h.0); for (p, l) in h.1 { assert!(!crate::inhalt::t(l).is_empty() && !gesehen.contains(p), "{l}"); gesehen.push(*p); } }
         }
-        assert_eq!(gesehen.len(), 61);
+        assert_eq!(gesehen.len(), 62);
     }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.

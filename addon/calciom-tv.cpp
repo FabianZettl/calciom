@@ -1,5 +1,6 @@
 // CalcioM TV graphics: a ReShade add-on that shows the pictures CalcioM writes over the game (Direct3D 11 only).
 // CalcioM draws every picture (src/tv.rs); this only slides it in, holds it and slides it out.
+// It also takes a picture of the game when CalcioM asks for one (shot.req), before its own picture is drawn.
 // Build: addon/bauen.sh. ReShade's headers are BSD-3-Clause OR MIT (c) Patrick Mours.
 #include <reshade.hpp>
 #include <d3d11.h>
@@ -14,8 +15,15 @@ struct Head { char magic[4]; uint32_t seq, w, h, ms, place; };
 static_assert(sizeof(Head) == 24);
 struct Anim { uint32_t frames, frame_ms; };
 
+// A picture of the game: this header, then w*h RGBA pixels (alpha as the game left it), top row first. Read in src/ingamebilder.rs.
+struct Shot { char magic[4]; uint32_t nr, w, h; };
+static_assert(sizeof(Shot) == 16);
+
 static HMODULE g_mod;
-static wchar_t g_path[MAX_PATH];
+static wchar_t g_path[MAX_PATH], g_dir[MAX_PATH], g_req[MAX_PATH];
+static FILETIME g_req_seen;
+static ULONGLONG g_req_poll;
+static bool g_req_first = true, g_shot_told = false;
 static FILETIME g_seen;
 static ULONGLONG g_poll, g_start;
 static Head g_head;
@@ -100,6 +108,66 @@ static void poll()
 	if (!g_told) { g_told = true; say("CalcioM TV: first picture shown"); }
 }
 
+// CalcioM's request: shot.req holds a number; the answer is shot-<number>.bin. A request there when the game starts is old.
+static uint32_t shot_wanted()
+{
+	ULONGLONG now = GetTickCount64();
+	if (now - g_req_poll < 100) return 0;
+	g_req_poll = now;
+	WIN32_FILE_ATTRIBUTE_DATA a;
+	bool there = GetFileAttributesExW(g_req, GetFileExInfoStandard, &a);
+	if (g_req_first) { g_req_first = false; if (there) g_req_seen = a.ftLastWriteTime; return 0; }
+	if (!there || CompareFileTime(&a.ftLastWriteTime, &g_req_seen) == 0) return 0;
+	HANDLE f = CreateFileW(g_req, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+	if (f == INVALID_HANDLE_VALUE) return 0;
+	char b[16] = {}; DWORD n = 0;
+	bool ok = ReadFile(f, b, sizeof b - 1, &n, nullptr);
+	CloseHandle(f);
+	g_req_seen = a.ftLastWriteTime;
+	uint32_t nr = 0;
+	for (DWORD i = 0; ok && i < n && b[i] >= '0' && b[i] <= '9'; i++) nr = nr * 10 + uint32_t(b[i] - '0');
+	return nr;
+}
+
+struct Job { std::vector<uint8_t> data; wchar_t path[MAX_PATH], tmp[MAX_PATH]; };
+// written beside the game's thread (a full HD picture is 8 MB), whole and renamed so CalcioM never reads half of one
+static DWORD WINAPI write_shot(LPVOID p)
+{
+	Job *j = static_cast<Job *>(p);
+	HANDLE f = CreateFileW(j->tmp, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (f != INVALID_HANDLE_VALUE) {
+		DWORD n = 0;
+		bool ok = WriteFile(f, j->data.data(), DWORD(j->data.size()), &n, nullptr) && n == j->data.size();
+		CloseHandle(f);
+		if (!ok || !MoveFileExW(j->tmp, j->path, MOVEFILE_REPLACE_EXISTING)) DeleteFileW(j->tmp);
+	}
+	delete j;
+	return 0;
+}
+
+static void shoot(reshade::api::effect_runtime *rt, uint32_t nr)
+{
+	uint32_t w = 0, h = 0;
+	rt->get_screenshot_width_and_height(&w, &h);
+	if (w == 0 || h == 0 || w > 8192 || h > 8192) return;
+	Job *j = new Job;
+	j->data.resize(sizeof(Shot) + size_t(w) * h * 4);
+	Shot s = { { 'C', 'S', 'H', '1' }, nr, w, h };
+	memcpy(j->data.data(), &s, sizeof s);
+	// shortcut: ReShade hands 8- and 10-bit back buffers over as RGBA8; an HDR (16-bit float) buffer fails and no picture comes, convert when someone plays in HDR
+	if (!rt->capture_screenshot(j->data.data() + sizeof s)) {
+		delete j;
+		if (!g_shot_told) { g_shot_told = true; say("CalcioM TV: this back buffer format can't be captured, no in-game pictures"); }
+		return;
+	}
+	wchar_t num[16]; _ultow(nr, num, 10);
+	if (wcslen(g_dir) + wcslen(num) + 16 > MAX_PATH) { delete j; return; }
+	wcscpy(j->path, g_dir); wcscat(j->path, L"shot-"); wcscat(j->path, num); wcscat(j->path, L".bin");
+	wcscpy(j->tmp, j->path); wcscat(j->tmp, L".tmp");
+	HANDLE t = CreateThread(nullptr, 0, write_shot, j, 0, nullptr);
+	if (t) CloseHandle(t); else delete j;
+}
+
 static void draw(IDXGISwapChain *sc)
 {
 	ULONGLONG age = GetTickCount64() - g_start;
@@ -154,13 +222,17 @@ static void on_present(reshade::api::effect_runtime *rt)
 	IDXGISwapChain *sc = nullptr;
 	if (!u || FAILED(u->QueryInterface(__uuidof(IDXGISwapChain), (void **)&sc))) return;
 	if (!init(sc)) { g_broken = true; say("CalcioM TV: Direct3D 11 is not available, nothing is shown"); }
-	else { poll(); if (g_on) draw(sc); }
+	else {
+		// the picture of the game first, so our own picture is never in it
+		if (uint32_t nr = shot_wanted()) shoot(rt, nr);
+		poll(); if (g_on) draw(sc);
+	}
 	sc->Release();
 }
 static void on_gone(reshade::api::effect_runtime *) { drop_all(); }
 
 extern "C" __declspec(dllexport) const char *NAME = "CalcioM TV";
-extern "C" __declspec(dllexport) const char *DESCRIPTION = "Shows CalcioM's live table, goals elsewhere and match figures over the game.";
+extern "C" __declspec(dllexport) const char *DESCRIPTION = "Shows CalcioM's live table, goals elsewhere and match figures over the game, and takes pictures of goals and cards for CalcioM.";
 
 BOOL APIENTRY DllMain(HMODULE m, DWORD why, LPVOID)
 {
@@ -172,6 +244,8 @@ BOOL APIENTRY DllMain(HMODULE m, DWORD why, LPVOID)
 		static const wchar_t TAIL[] = L"\\SiderAddons\\content\\calciom-tv\\bild.bin";
 		if (!end || size_t(end - g_path) + sizeof(TAIL) / sizeof(wchar_t) > MAX_PATH) { reshade::unregister_addon(m); return FALSE; }
 		memcpy(end, TAIL, sizeof TAIL);
+		wcscpy(g_dir, g_path); *(wcsrchr(g_dir, L'\\') + 1) = 0;
+		wcscpy(g_req, g_dir); wcscat(g_req, L"shot.req");
 		reshade::register_event<reshade::addon_event::reshade_present>(on_present);
 		reshade::register_event<reshade::addon_event::destroy_effect_runtime>(on_gone);
 	} else if (why == DLL_PROCESS_DETACH) reshade::unregister_addon(m);

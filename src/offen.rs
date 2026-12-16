@@ -196,7 +196,9 @@ impl Career {
         let (s, geg) = if res.h == self.own { (0u8, res.a) } else { (1, res.h) };
         let tore = |x: u8| res.events.iter().filter(|e| e.side == x && e.kind <= 1 && e.min as f32 <= m).count() as i32;
         let d = tore(1 - s) - tore(s);
-        let neu = if d < 0 && m >= 60.0 { 1 } else if d > 0 && m >= 75.0 { -1 } else { 0 };
+        // when his bench reacts depends on his coach (gegnerplan.rs; 60 and 75 with the feature off)
+        let (auf, zu) = if self.feature("gegner_plan_b") { self.gegner_minuten(geg) } else { (60.0, 75.0) }; // roh
+        let neu = if d < 0 && m >= auf { 1 } else if d > 0 && m >= zu { -1 } else { 0 };
         if neu != o.gegner_ment {
             o.gegner_ment = neu;
             o.meldungen.push((m as u8, crate::tf!(match neu { 1 => "ui.offen.m_auf", -1 => "ui.offen.m_zu", _ => "ui.offen.m_normal" }, self.world.clubs[geg].name.clone())));
@@ -300,7 +302,8 @@ mod tests {
         let nichts = spielen(n, 99.0, &|_, _, _, _| {});
         let off = spielen(n, 30.0, &|_, _, _, m| *m = 1);
         let def = spielen(n, 30.0, &|_, _, _, m| *m = -1);
-        let zehn = spielen(n, 30.0, &|c, r, _, _| { let s = if r.h == c.own { 0 } else { 1 }; let p = elf_um(r, s, 30.0)[2].unwrap(); r.events.push(MatchEvent { min: 30, side: s, kind: 3, pid: p, pid2: None }); });
+        // the first outfield player still on: slot 2 may be empty after an early red card
+        let zehn = spielen(n, 30.0, &|c, r, _, _| { let s = if r.h == c.own { 0 } else { 1 }; let p = elf_um(r, s, 30.0).into_iter().skip(2).flatten().next().unwrap(); r.events.push(MatchEvent { min: 30, side: s, kind: 3, pid: p, pid2: None }); });
         assert!(off[0] > def[0] && off[1] > def[1], "{off:?} {def:?}");
         assert!(zehn[1] > nichts[1] && zehn[0] < nichts[0], "{zehn:?} {nichts:?}");
     }

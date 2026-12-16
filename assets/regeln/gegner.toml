@@ -64,3 +64,91 @@ technik_zentrum = ["zweikampf", "defensivarbeit"]
 abschluss = ["defensivarbeit", "stellungsspiel"]
 standards = ["eckenvariationen", "freistoesse", "kopfballpendel"]
 luft_angriff = ["kopfballpendel", "zweikampf"]
+
+# Der Gegner stellt sich auf uns ein (Fabian 15.12., gegnerplan.rs). Alles geschätzt, änderbar.
+# Wünsche sind Stufen der Regler (1–5) und der Mentalität (1–7); der Trainertyp (ki_trainer.toml typ.*.anpassung) verstärkt
+# oder dämpft sie, gerundet wird erst am Ende: ein starrer Trainer lässt kleine Wünsche ganz fallen.
+[plan]
+heim_mentalitaet = 0.5      # zu Hause mutiger
+heim_pressing = 0.5
+auswaerts_mentalitaet = -0.5
+auswaerts_linie = -0.5
+respekt_ab = 25.0           # so viel mehr Ruf (0–100) haben wir: er hat Respekt
+respekt_mentalitaet = -1.0
+respekt_linie = -1.0
+abstieg_platz = 3           # so nah am Tabellenende: Abstiegskampf
+titel_punkte = 6            # so knapp vorn oder dahinter unter den ersten zwei: Titelrennen
+spaet = 0.7                 # Anteil der Saison, ab dem die Tabelle zählt
+letzter_faktor = 1.5        # letzter Spieltag: alles der Tabelle stärker
+form_spiele = 4             # die letzten so vielen Spiele
+form_ab = 3                 # so viele Siege oder Niederlagen darunter zählen als Serie
+derby_haerte = 1.0
+derby_pressing = 1.0
+muede_unter = 78.0          # Mittel der Fitness seiner Elf: darunter müde Beine (englische Woche)
+muede_pressing = -1.0
+muede_mentalitaet = -0.5
+wissen_vage = 0.25          # unser Wissen über seinen Kader (0–1): darunter sagt der Bericht nur die grobe Richtung
+wissen_genau = 0.5          # darüber alle Gründe
+gruende = 3                 # so viele Gründe nennt der Bericht höchstens
+ballbesitz_ab = 55.0        # unser Ballbesitz im Schnitt der Saison: er rechnet mit unserem Ballbesitz
+torjaeger_ab = 6            # Saisontore unseres besten Schützen: er stellt ihn eng zu
+lern_klar = 2               # mit so vielen Toren Unterschied verloren: er hat etwas gelernt
+lern_staerker = 0.5         # so viel stärker passt er sich danach an
+lern_sieg = 0.8             # nach einem Sieg gegen uns: kaum etwas ändern
+lern_saisons = 1            # so viele Saisons zurück zählt das letzte Duell
+
+# Was Schlagworte des Trainers (Trainerbank) an seiner Grundidee färben: Stufen je Regler, "mentalitaet", Schalter als true.
+# "anpassung": Faktor auf die Anpassung an uns (Taktiker passen sich mehr an, Kontinuität weniger).
+[plan.tags.offensiv]
+mentalitaet = 1
+tempo = 1
+[plan.tags.gegenpressing]
+gegenpressing = true
+pressing = 1
+[plan.tags.pressing]
+pressing = 1
+[plan.tags.intensiv]
+pressing = 1
+haerte = 1
+[plan.tags.intensitat]
+pressing = 1
+[plan.tags.kompakt]
+kompakt = 1
+[plan.tags.defensivorientiert]
+mentalitaet = -1
+linie = -1
+[plan.tags.konter]
+tempo = 1
+passweg = 1
+[plan.tags.umschalten]
+tempo = 1
+[plan.tags.direkt]
+passweg = 1
+[plan.tags.ballbesitz]
+tempo = -1
+passweg = -1
+[plan.tags.positionsspiel]
+freiheit = -1
+[plan.tags.emotional]
+haerte = 1
+[plan.tags.taktiker]
+anpassung = 1.25
+[plan.tags.analytisch]
+anpassung = 1.25
+[plan.tags.pragmatisch]
+anpassung = 1.2
+[plan.tags.kontinuitat]
+anpassung = 0.8
+[plan.tags.struktur]
+anpassung = 0.85
+
+# Reaktionen im Spiel (Plan B des Gegners): Faktoren auf seine Tore und unsere Tore für den Rest des Spiels.
+[plan_b]
+aufmachen = [1.05, 1.0]
+verwalten = [0.86, 0.92]
+rot = [0.92, 0.95]
+pause = [1.03, 1.0]
+pokal_frueher = 10          # im Pokal macht er so viele Minuten früher auf
+rot_nach = 3                # so viele Minuten nach einer Roten Karte stellt er um
+pause_von = 45              # FL27: in diesen Minuten wird die Pausen-Umstellung vorbereitet
+pause_bis = 50

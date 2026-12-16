@@ -107,7 +107,7 @@ impl Career {
                 let vn = self.world.clubs[v.von].name.clone();
                 self.msg(2, t("ui.game.transferabteilung"), &crate::tf!("vv.da_titel", nm.clone()), &crate::tf!("vv.da_text", nm, vn.clone()), Action::None);
                 self.msg_sammeln("vv_da", Some(v.pid), &nm);
-                self.feier_neuzugang(v.pid, &vn, 0.0);
+                self.feier_neuzugang(v.pid, Some(v.von), 0.0);
                 self.eingewoehnung_start(v.pid);
             }
         }
@@ -127,7 +127,7 @@ mod tests {
         assert!(!c.vorvertrag_moeglich(p), "not before 1 January");
         c.world.day = AB_TAG;
         assert!(c.vorvertrag_moeglich(p));
-        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, leihe: None, verlauf: vec![], verein: i32::MIN };
+        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, leihe: None, verlauf: vec![], verein: i32::MIN };
         c.vorvertrag_abschliessen(&n);
         assert_eq!(c.world.players[p].team, andere as i32, "he stays until the summer");
         c.vorvertraege_vollziehen();

@@ -263,6 +263,12 @@ impl World {
         }
         kader
     }
+    /// Away with a national team (senior or U21) in the international break around `day`: the break's last day.
+    pub fn abgestellt_am(&self, p: usize, day: u32) -> Option<u32> {
+        let &(_, bis) = self.pausen().iter().find(|(a, b)| (*a..=*b).contains(&day))?;
+        self.nationalteams.iter().any(|t| t.kader.contains(&p) || t.u21.contains(&p)).then_some(bis)
+    }
+    pub fn abgestellt_bis(&self, p: usize) -> Option<u32> { self.abgestellt_am(p, self.day) }
     /// The first day of an international break: every nation with enough players nominates and plays two matches.
     /// Returns per own-club-relevant player what happened: (player, first call-up, called up, dropped, injured days, goals).
     pub fn laenderspielfenster(&mut self, day: u32) -> Vec<(usize, bool, bool, bool, u16, u16)> {

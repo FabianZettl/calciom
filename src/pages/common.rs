@@ -18,7 +18,7 @@ pub(super) fn oben_setzen(p: Page) {
 pub enum Page {
     Posteingang, Kalender, Kits, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer, Saisonrueckblick,
     Transfermarkt, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
-    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz,
+    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Manager, Stadion, Personalmarkt, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz, Galerie,
 }
 
 /// The side menu (Fabian 01.12.: ten fixed entries): entry → tabs in the page head → the pages of a tab (a switch on the
@@ -49,7 +49,7 @@ pub const MENU: [(&str, &[Haupt]); 10] = [
         ("bereich.finanzen", &[(Page::Finanzen, "bereich.finanzen"), (Page::Marken, "ui.main.marken_und_sponsoren")]),
         ("ui.menu.stadion", &[(Page::Stadion, "menu.stadion_und_anlagen.titel")]),
         ("md.ui.chip.personal", &[(Page::Trainerteam, "ui.main.trainerteam"), (Page::Personalmarkt, "ui.main.personalmarkt")]),
-        ("ui.menu.geschichte", &[(Page::Geschichte, "menu.vereinsgeschichte.titel"), (Page::Saisonrueckblick, "ui.rb.seite")])]),
+        ("ui.menu.geschichte", &[(Page::Geschichte, "menu.vereinsgeschichte.titel"), (Page::Saisonrueckblick, "ui.rb.seite"), (Page::Galerie, "ui.galerie.seite")])]),
     ("ui.menu.wettbewerbe", &[("ui.menu.tabelle", &[(Page::Tabellen, "ui.pages.tabellen")]),
         ("ui.spielplan.seite", &[(Page::Spielplan, "ui.spielplan.seite")]),
         ("ux.abschnitt.rankings", &[(Page::Ranglisten, "ux.abschnitt.rankings"), (Page::Vereinsstatistik, "ui.vstat.seite")]),
@@ -90,7 +90,7 @@ pub fn nur_mit_verein(p: Page) -> bool {
         || haupt_von(p).is_some_and(|(g, _)| (1..=5).contains(&g))
 }
 /// The tabs shown for a main page (the second team only when the club has one, no club pages without a club).
-pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| !(c.fired && nur_mit_verein(x.0))).filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).filter(|x| x.0 != Page::Saisonrueckblick || c.feature("saisonrueckblick")).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
+pub fn reiter(h: Haupt, c: &Career) -> Vec<(Page, &'static str)> { h.1.iter().copied().filter(|x| !(c.fired && nur_mit_verein(x.0))).filter(|x| x.0 != Page::ZweiteMannschaft || c.zweite_mannschaft().is_some()).filter(|x| x.0 != Page::Saisonrueckblick || c.feature("saisonrueckblick")).filter(|x| x.0 != Page::Galerie || c.feature("ingame_bilder")).map(|(p, k)| (p, crate::inhalt::t(k))).collect() }
 /// Counters at a menu item and its tab: unread mail, open negotiations.
 pub fn zaehler(p: Page, c: &Career) -> usize {
     match p { Page::Posteingang => c.unread(), Page::Verhandlungen => c.negs.iter().filter(|n| n.am_zug()).count(), _ => 0 }
@@ -144,6 +144,8 @@ pub struct View {
     pub feier_ton: bool,
     /// When the current full-screen moment appeared (for its grow-in).
     pub feier_start: f32,
+    /// The detailed signing announcement shows its other reactions instead of the first three.
+    pub feier_mehr: bool,
     pub page: Page,
     pub back: Vec<Page>,
     pub fwd: Vec<Page>,
@@ -210,6 +212,9 @@ pub struct View {
     /// Exact position (0 any, 1..=13 PES position + 1) and how well he must play it (0 can play, 1 plays it well).
     pub market_genau: usize,
     pub market_gut: usize,
+    /// Nationality filter of the transfer market (several at once) and the countries to choose from (filled once).
+    pub market_nat: Vec<u16>,
+    pub market_laender: Vec<(u16, String)>,
     /// Player comparison by CalcioM (feature spielervergleich): choice (crate::wertung::wahlen index), role (0 best, else
     /// STILE index + 1) and the minimum (0 any), shared by squad, scouting, market and profile.
     pub vg: (usize, usize, u8),
@@ -288,6 +293,8 @@ pub struct View {
     pub fl27_extra: crate::fl27::Extra,
     pub fl27_reiter: usize,
     pub fl27_seq: Option<u32>,
+    /// The opponent's half-time change for FL27 (gegnerplan.rs): the day it was checked and the hint ("" nothing to do).
+    pub gegner_pause: Option<(u32, String)>,
     pub fl27_einblendung: Option<(pesm_coaching_zone::live::EventKind, &'static str, String, usize, f64)>,
     pub fl27_vorschau: bool,
     pub fl27_pruef_t: f32,
@@ -350,12 +357,14 @@ pub fn textgroesse_file() -> std::path::PathBuf { save_dir().join("../textgroess
 /// Answer to the first-start question about the direct start ("ja"/"nein"); missing means not asked yet.
 pub fn direktstart_file() -> std::path::PathBuf { save_dir().join(crate::id("../direktstart.txt")) }
 pub fn sprache_file() -> std::path::PathBuf { save_dir().join(crate::id("../sprache.txt")) }
+/// Einstellungen › Anzeige: currency, wages per week, rates (world::Geldanzeige), read at start in main.rs.
+pub fn geld_file() -> std::path::PathBuf { save_dir().join("../geld.txt") } // roh
 impl View {
     pub fn new() -> View {
-        View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
-            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, vg: (0, 0, 0), market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
+        View { karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, feier_mehr: false, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
+            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_nat: vec![], market_laender: vec![], vg: (0, 0, 0), market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_auswahl: None, blog_filter: 0, tp_zelle: None,
             table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0,
-            mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_extra: Default::default(), fl27_reiter: 0, fl27_seq: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0, sandbox_leser: None, sandbox_status: String::new(), sandbox_live: None, sandbox_ko: None, sandbox_halt: None, sandbox_wahl: None,
+            mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_extra: Default::default(), fl27_reiter: 0, fl27_seq: None, gegner_pause: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0, sandbox_leser: None, sandbox_status: String::new(), sandbox_live: None, sandbox_ko: None, sandbox_halt: None, sandbox_wahl: None,
             thema: thema_aus(&std::env::var("CALCIOM_THEME").or_else(|_| std::fs::read_to_string(theme_file())).unwrap_or_default()) }
     }
     pub fn go(&mut self, p: Page) {
@@ -504,6 +513,14 @@ pub(crate) fn form_arrow(ui: &Ui, x: f32, y: f32, f: f32) {
     let _ = ui;
 }
 
+/// A player's name as a link: the text the caller drew at (x, baseline y) in this size is underlined under the mouse,
+/// a click opens the profile like the scorer lists do (Back returns). Called before a row's own click so the name wins.
+pub fn name_link(ui: &mut Ui, v: &mut View, p: usize, s: &str, x: f32, y: f32, size: f32) {
+    let (w, h) = (ui.measure(s, size), size * crate::ui::text_groesse());
+    let r = Rect::new(x, y - h, w, h * 1.3);
+    if ui.hover(r) { draw_line(x, y + 2.0, x + w, y + 2.0, 1.0, Theme::akzent()); }
+    if ui.hit(r) { v.modal = Modal::Player(p); }
+}
 pub fn club_color(c: &Career, club: usize) -> (Color, Color) {
     let cl = c.world.club(club);
     (hex(crate::ui::wappen_farbe_von(cl.id).unwrap_or(cl.c1)), hex(cl.c2))

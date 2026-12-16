@@ -1087,10 +1087,18 @@ pub fn formation_schreiben_saetze(pesdb: &Path, team: u32, saetze: [&[(u8, u8, u
 }
 /// Sliders of a team in the game (Tactics.bin, first record; confirmed in game 22.11.: shown value = half-byte + 1):
 /// compactness (half-byte 0), support range (1) and defensive line (2), each 1..10; None leaves a value as it is.
-pub fn regler_schreiben(pesdb: &Path, team: u32, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> {
+pub fn regler_schreiben(pesdb: &Path, team: u32, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> { regler_schreiben_satz(pesdb, team, 0, kompakt, unterstuetzung, linie) }
+/// The record of set `satz` (0/1) of a team in Tactics.bin: the one whose bit 24 says so (docs/FORSCHUNG-TAKTIK.md),
+/// else the team's `satz`-th record.
+fn satz_ort(t: &[u8], team: u32, satz: usize) -> Result<usize, String> {
+    let orte: Vec<usize> = (0..t.len() / 12).map(|i| i * 12).filter(|&o| le32(t, o + 4) == team).collect();
+    orte.iter().copied().find(|&o| (le32(t, o + 8) >> 24 & 1) as usize == satz).or_else(|| orte.get(satz).copied()).ok_or_else(|| format!("Team {team} nicht in Tactics.bin")) // roh
+}
+/// The sliders into set `satz` (1: the second set, the opponent's Plan B, feature gegner_satz2, unconfirmed in the game).
+pub fn regler_schreiben_satz(pesdb: &Path, team: u32, satz: usize, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> {
     let p = pesdb.join("Tactics.bin");
     let (kopf, mut t) = unpack(&std::fs::read(&p).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-    let o = (0..t.len() / 12).map(|i| i * 12).find(|&o| le32(&t, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))?; // roh
+    let o = if satz == 0 { (0..t.len() / 12).map(|i| i * 12).find(|&o| le32(&t, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))? } else { satz_ort(&t, team, satz)? }; // roh
     let alt = le32(&t, o + 8);
     let mut v = alt;
     for (sh, w) in [(0u32, kompakt), (4, unterstuetzung), (8, linie)] {
@@ -1106,10 +1114,12 @@ pub fn regler_schreiben(pesdb: &Path, team: u32, kompakt: Option<u8>, unterstuet
 /// positioning 23 (1 flexible), defensive style 29 (1 all-out defence), containment area 27 (1 wide), pressing 26
 /// (1 conservative). `w` in that order, in Tactic's own encoding, which is the same; the other bits stay. (Plain values:
 /// this file is part of the calciom-speicher binary too, which has no game module.)
-pub fn schalter_schreiben(pesdb: &Path, team: u32, w: [u8; 7]) -> Result<bool, String> {
+pub fn schalter_schreiben(pesdb: &Path, team: u32, w: [u8; 7]) -> Result<bool, String> { schalter_schreiben_satz(pesdb, team, 0, w) }
+/// The switches into set `satz` (see regler_schreiben_satz).
+pub fn schalter_schreiben_satz(pesdb: &Path, team: u32, satz: usize, w: [u8; 7]) -> Result<bool, String> {
     let p = pesdb.join("Tactics.bin");
     let (kopf, mut d) = unpack(&std::fs::read(&p).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-    let o = (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))?; // roh
+    let o = if satz == 0 { (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))? } else { satz_ort(&d, team, satz)? }; // roh
     let alt = le32(&d, o + 8);
     let mut v = alt;
     for (bit, w) in [25u32, 30, 28, 23, 29, 27, 26].into_iter().zip(w) {
@@ -1121,10 +1131,12 @@ pub fn schalter_schreiben(pesdb: &Path, team: u32, w: [u8; 7]) -> Result<bool, S
     Ok(true)
 }
 /// A team's game plan (sliders and switches, Tactics.bin first record) back to the one in `original`.
-pub fn plan_zurueck(pesdb: &Path, original: &Path, team: u32) -> Result<bool, String> {
+pub fn plan_zurueck(pesdb: &Path, original: &Path, team: u32) -> Result<bool, String> { plan_zurueck_satz(pesdb, original, team, 0) }
+/// The same for set `satz` (1: the second set, after the feature gegner_satz2 is switched off).
+pub fn plan_zurueck_satz(pesdb: &Path, original: &Path, team: u32, satz: usize) -> Result<bool, String> {
     let lesen = |d: &Path| -> Result<(Vec<u8>, usize, Vec<u8>), String> {
         let (kopf, d) = unpack(&pesdb_roh(d, "Tactics.bin").or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { pesdb_aus_cpk(&spielordner(), "Tactics.bin").ok_or(e) } else { Err(e) }).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-        let o = (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))?; // roh
+        let o = if satz == 0 { (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))? } else { satz_ort(&d, team, satz)? }; // roh
         Ok((d, o, kopf.to_vec()))
     };
     let ((alt, oa, _), (mut d, o, kopf)) = (lesen(original)?, lesen(pesdb)?);
@@ -3302,6 +3314,28 @@ mod t {
         let (_, tw) = unpack(&std::fs::read(welt.join("Tactics.bin")).unwrap()).unwrap();
         assert_eq!(tb, tw, "only the plan differed");
         assert!(!plan_zurueck(&d, &welt, 102).unwrap(), "second time unchanged");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn zweiter_satz() {
+        // a team with two records, the second marked by bit 24: set 1 gets the plan, set 0 stays, and back again
+        let d = std::env::temp_dir().join(format!("calciom-satz2-{}", std::process::id()));
+        let o = d.join("original");
+        std::fs::create_dir_all(&o).unwrap();
+        let mut t = vec![];
+        for (k, team, v) in [(1u32, 7u32, 0x0000_0555u32), (2, 7, 0x0100_0555), (3, 8, 0)] { for x in [k, team, v] { t.extend(x.to_le_bytes()); } }
+        for p in [&d, &o] { std::fs::write(p.join("Tactics.bin"), pack([0, 0, 1, b'W', b'E', b'S', b'Y', b'S'], &t)).unwrap(); }
+        assert!(regler_schreiben_satz(&d, 7, 1, Some(9), Some(2), Some(3)).unwrap());
+        assert!(schalter_schreiben_satz(&d, 7, 1, [1, 1, 1, 1, 1, 1, 1]).unwrap());
+        let (_, b) = unpack(&std::fs::read(d.join("Tactics.bin")).unwrap()).unwrap();
+        assert_eq!(le32(&b, 8), 0x555, "set 0 untouched");
+        let v = le32(&b, 20);
+        assert_eq!((v & 15, v >> 4 & 15, v >> 8 & 15, v >> 24 & 1), (8, 1, 2, 1), "set 1 written, its mark kept");
+        assert!([25, 30, 28, 23, 29, 27, 26].iter().all(|&x| v >> x & 1 == 1));
+        assert!(plan_zurueck_satz(&d, &o, 7, 1).unwrap());
+        assert_eq!(unpack(&std::fs::read(d.join("Tactics.bin")).unwrap()).unwrap().1, t);
+        assert!(regler_schreiben_satz(&d, 9, 1, Some(1), None, None).is_err(), "unknown team");
         let _ = std::fs::remove_dir_all(&d);
     }
 

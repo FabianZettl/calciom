@@ -57,7 +57,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
             ui.pos_tag(m.x + 14.0, y - 4.5, pos_de(&pl.pos));
             ui.text(&ui.fit(&pl.name, 13.0, m.w * 0.6 - 44.0), m.x + 58.0, y, 13.0, Theme::text());
-            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), pl.pot + crate::wertung::versatz(pl), money(pl.wage)), m.x + m.w - 14.0, y, 12.0, Theme::text2());
+            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), pl.pot + crate::wertung::versatz(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 12.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
             y += 20.0;
         }
@@ -65,7 +65,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let lohn = c.world.wage_bill(c.own);
     abschnitt(ui, &mut y, t("ui.kp.geld"));
-    ui.text(&crate::tf!("ui.kp.geld_zeile", money(lohn), money(c.gehalt_frei()), money(c.transfer_budget)), m.x + 14.0, y, 13.0, Theme::text2());
+    ui.text(&crate::tf!("ui.kp.geld_zeile", crate::world::lohn(lohn), crate::world::lohn(c.gehalt_frei()), money(c.transfer_budget)), m.x + 14.0, y, 13.0, Theme::text2());
     bereich_ende(ma, sm, y + 10.0);
     // 3) ideas with reasons
     ui.card_titled(r, t("ui.kp.ideen"), Theme::akzent());
@@ -74,7 +74,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let slots: Vec<&str> = c.eigene_slots().iter().map(|s| crate::scoutbericht::gruppe(s)).collect();
     for gr in GR { if c.kaderluecke(gr) == 2 && slots.contains(&gr) { ideen.push((crate::tf!("ui.kp.idee_kaufen", t(&format!("ui.auftrag.gruppe.{gr}"))), None, Some(gr))); } }
     for &p in &enden_jetzt { let pl = &c.world.players[p]; if pl.ovr >= c.team_strength() - 2.0 && pl.age <= 30 { ideen.push((crate::tf!("ui.kp.idee_verlaengern", pl.name.clone()), Some(p), None)); } }
-    for &p in &sq { let pl = &c.world.players[p]; if pl.age >= 30 && pl.apps < 5 && pl.wage > lohn / sq.len().max(1) as f64 * 1.3 && c.world.day > 60 { ideen.push((crate::tf!("ui.kp.idee_verkaufen", pl.name.clone(), money(pl.wage)), Some(p), None)); } }
+    for &p in &sq { let pl = &c.world.players[p]; if pl.age >= 30 && pl.apps < 5 && pl.wage > lohn / sq.len().max(1) as f64 * 1.3 && c.world.day > 60 { ideen.push((crate::tf!(crate::world::lohn_key("ui.kp.idee_verkaufen", "ui.lohn.idee_verkaufen"), pl.name.clone(), crate::world::lohn(pl.wage)), Some(p), None)); } }
     for &p in &sq { let pl = &c.world.players[p]; if pl.age <= 21 && pl.pot >= pl.ovr + 8.0 && pl.apps < 3 && c.world.day > 45 && pl.leihe.is_none() { ideen.push((crate::tf!("ui.kp.idee_leihen", pl.name.clone()), Some(p), None)); } }
     for &p in &talente { let pl = &c.world.players[p]; if pl.youth > 0 && pl.ovr >= c.team_strength() - 8.0 { ideen.push((crate::tf!("ui.kp.idee_hochziehen", pl.name.clone()), Some(p), None)); } }
     for &p in &alt { let pl = &c.world.players[p]; if pl.ps.rolle <= 3 && pl.age >= 33 { ideen.push((crate::tf!("ui.kp.idee_nachfolger", pl.name.clone()), Some(p), None)); } }
@@ -137,7 +137,9 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let pl = &c.world.players[p];
         ui.player_photo(x + 34.0, area.y + 86.0, 26.0, pl.id, &pl.name);
         draw_circle_lines(x + 34.0, area.y + 86.0, 27.0, 2.5, farben[k]);
-        ui.text_semi(&ui.fit(&pl.name, 16.0, sw - 80.0), x + 68.0, area.y + 80.0, 16.0, Theme::text());
+        let nm = ui.fit(&pl.name, 16.0, sw - 80.0);
+        ui.text_semi(&nm, x + 68.0, area.y + 80.0, 16.0, Theme::text());
+        name_link(ui, v, p, &nm, x + 68.0, area.y + 80.0, 16.0);
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.vgl.vereinslos").to_string() };
         ui.text(&ui.fit(&club, 13.0, sw - 80.0), x + 68.0, area.y + 100.0, 13.0, Theme::text2());
         if spieler.iter().flatten().count() > 1 && ui.button(Rect::new(x + sw - 34.0, area.y + 60.0, 26.0, 24.0), "×", false) { v.vergleich[k] = None; } // roh
@@ -151,7 +153,7 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         (t("ui.vgl.staerke").into(), Box::new(|p| (format!("{:.0}", crate::wertung::anzeige(p)), crate::wertung::anzeige(p)))),
         (t("ui.vgl.potenzial").into(), Box::new(|p| (format!("{:.0}", p.pot), p.pot))),
         (t("ui.vgl.marktwert").into(), Box::new(|p| (money(p.value), p.value as f32))),
-        (t("ui.vgl.gehalt").into(), Box::new(|p| (money(p.wage), -(p.wage as f32)))),
+        (t("ui.vgl.gehalt").into(), Box::new(|p| (crate::world::lohn(p.wage), -(p.wage as f32)))),
         (t("ui.vgl.vertrag").into(), Box::new(|p| ((crate::date::START_YEAR as u32 + p.contract_end + 1).to_string(), f32::NAN))),
         (t("ui.vgl.spiele_tore").into(), Box::new(|p| (format!("{} / {}", p.apps, p.goals), p.goals as f32))),
     ];

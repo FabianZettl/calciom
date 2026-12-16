@@ -73,7 +73,9 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         rrect(kr.x, kr.y, kr.w, kr.h, 8.0, Theme::erhoehung());
         rrect_line(kr.x, kr.y, kr.w, kr.h, 8.0, alpha(Theme::gold(), 0.6));
         ui.player_photo(kr.x + kr.w / 2.0, kr.y + 28.0, 20.0, pl.id, &pl.name);
-        ui.text_center(&ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 13.0, kr.w - 8.0), kr.x + kr.w / 2.0, kr.y + 64.0, 13.0, Theme::text());
+        let nm = ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 13.0, kr.w - 8.0);
+        ui.text_center(&nm, kr.x + kr.w / 2.0, kr.y + 64.0, 13.0, Theme::text());
+        name_link(ui, v, p, &nm, kr.x + kr.w / 2.0 - ui.measure(&nm, 13.0) / 2.0, kr.y + 64.0, 13.0);
         ui.pos_tag(kr.x + kr.w / 2.0 - 18.0, kr.y + 80.0, pos_de(&pl.pos));
         if kr.h > 100.0 { ui.text_center(&crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists), kr.x + kr.w / 2.0, kr.y + 104.0, 11.0, Theme::text2()); }
     }

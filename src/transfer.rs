@@ -759,6 +759,28 @@ mod tests {
         c.world.players[own].contract_end = c.world.season + 4;
         let r = c.open_neg(own); assert!(r.is_ok(), "{:?}", r.err());
     }
+    /// Reddit 15.12.: one of our players as part of the fee; worth more to a club that needs him, the money part is
+    /// what is left, and he joins the selling club when the deal is signed.
+    #[test]
+    fn spieler_im_tausch() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.transfer_budget = 1e9;
+        let other = (1..c.world.clubs.len()).find(|&k| c.world.clubs[k].squad.len() > 22).unwrap();
+        let p = c.world.clubs[other].squad[0];
+        let i = c.neg_anlegen(p);
+        let ohne = c.klausel_kv(&c.negs[i]);
+        let q = *c.squad().iter().max_by(|a, b| c.world.players[**a].value.partial_cmp(&c.world.players[**b].value).unwrap()).unwrap();
+        c.negs[i].mit = Some(q);
+        let tw = c.tauschwert(&c.negs[i]);
+        assert!(tw > c.world.players[q].value * 0.4 && tw < c.world.players[q].value * 1.1, "{tw}");
+        assert!((c.klausel_kv(&c.negs[i]) - ohne - tw).abs() < 1.0, "the player counts like money in the offer");
+        // a player worth more than the asking price: the club pays nothing back
+        c.neg_einig(i, -1e6);
+        assert!(c.negs[i].stage == 1 && c.negs[i].fee == 0.0);
+        c.tausch_vollziehen(p, q);
+        assert_eq!(c.world.players[q].team, other as i32);
+        assert!(c.world.clubs[other].squad.contains(&q) && !c.squad().contains(&q));
+    }
     /// Fabian 23.11.: a loan request with duration and an obligation to buy; a regular says no, a fringe player yes;
     /// at the end day the obligation buys him, without it he goes back.
     #[test]

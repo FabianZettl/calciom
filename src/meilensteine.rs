@@ -25,6 +25,12 @@ pub struct Feier {
     pub tag: u32,
     #[serde(default)]
     pub sammel: Option<crate::sammeln::Sammel>,
+    /// A signing (detailed announcement): the fee paid (`gegner` holds the club he came from) and the voices beyond
+    /// fans, press and captain (the player, his old club, the assistant), shown only in the detailed version.
+    #[serde(default)]
+    pub abloese: f64,
+    #[serde(default)]
+    pub mehr: Vec<(String, String)>,
 }
 
 /// (id, kind of count, target) of the milestones, from meilensteine.toml.
@@ -176,13 +182,39 @@ impl Career {
         self.spieler_ms = Some(erreicht);
     }
     /// A signing for the own club, celebrated full screen: photo, crest, number and what the scout said.
-    pub fn feier_neuzugang(&mut self, p: usize, von: &str, abloese: f64) {
+    /// `von`: the club he leaves (None: he was without a club).
+    pub fn feier_neuzugang(&mut self, p: usize, von: Option<usize>, abloese: f64) {
+        let von_name = von.map_or_else(|| crate::inhalt::t("ui.wort.vereinslos").to_string(), |k| self.world.clubs[k].name.clone());
         let pl = &self.world.players[p];
-        let text = crate::tf!("ui.feier.neuzugang_text", pl.name, von, crate::world::money(abloese), crate::world::pos_de(&pl.pos), pl.no);
+        let text = crate::tf!("ui.feier.neuzugang_text", pl.name, von_name, crate::world::money(abloese), crate::world::pos_de(&pl.pos), pl.no);
         let titel = crate::tf!("ui.feier.neuzugang", pl.name);
         let own = self.own;
         let stimmen = self.feier_stimmen(p, false);
-        self.feier_sammeln("f_neuzugang", Feier { art: crate::id("neuzugang").into(), titel, text, spieler: Some(p), club: Some(own), stimmen, ..Default::default() });
+        let mehr = self.neuzugang_stimmen(p, von, abloese);
+        self.feier_sammeln("f_neuzugang", Feier { art: crate::id("neuzugang").into(), titel, text, spieler: Some(p), club: Some(own), stimmen, gegner: von, abloese, mehr, ..Default::default() });
+    }
+    /// His place in the own squad as a word: "stamm" (best at his position), "kampf" (one ahead of him), "breite",
+    /// or "zukunft" for a young player who is not first choice yet.
+    pub fn neuzugang_rolle(&self, p: usize) -> &'static str {
+        let pl = &self.world.players[p];
+        let vor = self.squad().into_iter().filter(|&q| q != p && self.world.players[q].youth == 0 && self.world.players[q].pos == pl.pos && self.world.players[q].ovr > pl.ovr).count();
+        match vor { 0 => "stamm", _ if pl.age <= 21 => "zukunft", 1 => "kampf", _ => "breite" } // roh
+    }
+    /// The detailed announcement's other voices (Fabian 16.12.): the player himself, the club he left and the assistant,
+    /// each by the deal (fee, age, free) or his role, each from its own shuffle bag.
+    pub fn neuzugang_stimmen(&mut self, p: usize, von: Option<usize>, abloese: f64) -> Vec<(String, String)> {
+        let (n, alter) = (self.world.players[p].name.clone(), self.world.players[p].age);
+        // a star signing as in `complete`: the fee is a real share of the club's turnover
+        let gross = abloese / self.umsatz_prognose().max(1.0) >= 0.04;
+        let spieler = if abloese <= 0.0 { "frei" } else if gross { "star" } else if alter <= 21 { "jung" } else if alter >= 31 { "alt" } else { "normal" }; // roh
+        let z = |c: &mut Career, wer: String, k: String| { let v = c.variante(&format!("neuzugang_{k}"), 2, &n); (wer, crate::tf!(&format!("ui.feier.stimme.neuzugang.{k}.{v}"), n.clone())) };
+        let mut out = vec![z(self, n.clone(), format!("spieler.{spieler}"))];
+        if let Some(k) = von {
+            let art = if abloese <= 0.0 { "frei" } else if gross { "star" } else { "normal" }; // roh
+            out.push(z(self, self.world.clubs[k].name.clone(), format!("exverein.{art}")));
+        }
+        if !self.co_name.is_empty() { let rolle = self.neuzugang_rolle(p); out.push(z(self, crate::tf!("ui.feier.d.co", self.co_name.clone()), format!("co.{rolle}"))); }
+        out
     }
     /// An own player out for a while, full screen like a signing (Fabian 29.11.): an injury from 7 days on (he misses
     /// a match), a ban always. The matches he misses, and the assistant's stand-in from the same line.
@@ -277,6 +309,33 @@ mod tests {
         assert!(c.feier_stimmen(klein, true).is_empty());
         let b = c.feier_stimmen(gross, false);
         assert_ne!(a[0].1, b[0].1, "the fans don't say the same twice");
+    }
+    /// Fabian 16.12.: the detailed signing announcement carries the fee, the old club and the player's, his old club's
+    /// and the assistant's words; the number he picks there is his at once, also outside a transfer window.
+    #[test]
+    fn neuzugang_details_und_nummer() {
+        let mut c = Career::new(crate::world::testwelt(3), 2, "Test"); // roh
+        let von = (0..c.world.clubs.len()).find(|&k| k != c.own).unwrap();
+        let p = c.world.clubs[von].squad[0];
+        c.world.players[p].team = c.own as i32;
+        c.world.clubs[c.own].squad.push(p);
+        c.feiern.clear();
+        c.feier_neuzugang(p, Some(von), 5_000_000.0);
+        let f = c.feiern.last().unwrap().clone();
+        assert_eq!((f.gegner, f.abloese), (Some(von), 5_000_000.0));
+        assert!(f.mehr.len() >= 2 && f.mehr.iter().all(|(w, t)| !w.is_empty() && !t.is_empty() && !t.contains("ui.")), "{:?}", f.mehr);
+        assert!(f.mehr.iter().any(|(w, _)| *w == c.world.clubs[von].name), "the old club speaks");
+        assert!(["stamm", "kampf", "breite", "zukunft"].contains(&c.neuzugang_rolle(p)));
+        // outside a window the profile refuses a new number, the welcome moment does not
+        while c.in_window().is_some() { c.world.day += 1; }
+        assert!(c.rueckennummer(p, 1).is_err());
+        let frei = c.freie_nummern(p);
+        let belegt: Vec<u8> = c.squad().into_iter().filter(|&q| q != p).map(|q| c.world.players[q].no).collect();
+        assert!(!frei.is_empty() && frei.iter().all(|n| (1..=99).contains(n) && !belegt.contains(n)));
+        let n = *frei.last().unwrap();
+        assert!(c.nummer_neuzugang(p, n));
+        assert_eq!(c.world.players[p].no, n);
+        if let Some(&b) = belegt.iter().find(|&&b| b > 0) { assert!(!c.nummer_neuzugang(p, b), "a number another player wears stays his"); }
     }
     /// An own goal carries the side it counts for: report (the decisive goal) and the late goals against.
     #[test]

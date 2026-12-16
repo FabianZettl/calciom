@@ -21,6 +21,7 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(area.x + 16.0, y + 22.0, pos_de(&pl.pos));
             ui.player_photo(area.x + 70.0, y + 22.0, 18.0, pl.id, &pl.name);
             ui.text_semi(&pl.name, area.x + 96.0, y + 20.0, 20.0, Theme::text());
+            name_link(ui, v, p, &pl.name, area.x + 96.0, y + 20.0, 20.0);
             ui.text(&pl.inj_name, area.x + 96.0, y + 44.0, 16.0, Theme::problem());
             ui.text(&crate::tf!("med.hinweis.prognose", crate::tf!("med.dauer.tage", von, bis)), area.x + 300.0, y + 20.0, 16.0, Theme::text());
             ui.text_passend(&crate::tf!("med.hinweis.phase", crate::inhalt::t(&format!("med.phase.{}", ["behandlung", "aufbau", "mannschaftstraining", "einsatzbereit"][st.phase])), st.phase_rest), area.x + 300.0, y + 44.0, 15.0, colw, 1, Theme::text2()); // roh
@@ -61,6 +62,7 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(area.x + 16.0, y + 14.0, pos_de(&pl.pos));
             ui.player_photo(area.x + 66.0, y + 14.0, 13.0, pl.id, &pl.name);
             ui.text(&pl.name, area.x + 86.0, y + 20.0, 17.0, Theme::text());
+            name_link(ui, v, p, &pl.name, area.x + 86.0, y + 20.0, 17.0);
             let col = if pl.fit >= 80.0 { Theme::gut() } else if pl.fit >= 60.0 { Theme::achtung() } else { Theme::problem() };
             ui.bar(area.x + 320.0, y + 10.0, 400.0, 10.0, pl.fit / 100.0, col);
             ui.text(&format!("{:.0} %", pl.fit), area.x + 730.0, y + 20.0, 16.0, col);

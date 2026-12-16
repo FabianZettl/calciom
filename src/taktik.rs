@@ -98,6 +98,10 @@ pub fn schwaechen(w: &World, gegner: usize, eigen: usize) -> Vec<(&'static str, 
     aus
 }
 
+/// The usual shirt numbers of a position's part (keeper, defence, midfield, attack), best first.
+pub fn uebliche_nummern(pos: &str) -> &'static [u8] {
+    match part_of(pos) { 0 => &[1, 12, 13, 21, 30, 33, 40], 1 => &[2, 3, 4, 5, 15, 16, 23, 24, 26, 28], 2 => &[6, 8, 10, 14, 17, 18, 20, 27], _ => &[9, 7, 11, 19, 29] }
+}
 impl Career {
     /// The opponent report before a match (gegner/bericht.py): strength, form, key players, strengths and weaknesses, a plan.
     pub fn gegnerbericht(&self) -> Option<(String, Vec<String>)> {
@@ -131,6 +135,7 @@ impl Career {
             None => if st >= 3.0 { crate::inhalt::t("ui.taktik.kompakt_stehen_und_auf_konter") } else { crate::inhalt::t("ui.taktik.das_eigene_spiel_durchziehen") },
         };
         zeilen.extend(self.fl27_gegnerzeile(g));
+        zeilen.extend(self.gegner_erwartung(g));
         zeilen.push(crate::tf!("ui.taktik.plan", plan));
         Some((gn, zeilen))
     }
@@ -243,6 +248,21 @@ impl Career {
         self.world.players[p].no = n as u8;
         Ok(())
     }
+    /// The numbers a new signing may pick in his welcome moment (Fabian 16.12.): none another first-team player wears;
+    /// his own first, then the usual ones of his part, then the rest of 1…99.
+    pub fn freie_nummern(&self, p: usize) -> Vec<u8> {
+        let belegt: Vec<u8> = self.world.clubs[self.own].squad.iter().filter(|&&q| q != p && self.world.players[q].youth == 0).map(|&q| self.world.players[q].no).collect();
+        let pl = &self.world.players[p];
+        let mut out: Vec<u8> = vec![];
+        for n in std::iter::once(pl.no).chain(uebliche_nummern(&pl.pos).iter().copied()).chain(1..=99) { if n > 0 && !belegt.contains(&n) && !out.contains(&n) { out.push(n); } }
+        out
+    }
+    /// A new signing takes a free number at once, in a window or not: the window rule is for numbers already worn.
+    pub fn nummer_neuzugang(&mut self, p: usize, n: u8) -> bool {
+        if !self.freie_nummern(p).contains(&n) { return false; }
+        self.world.players[p].no = n;
+        true
+    }
     /// Own first-team players without a number or with one already taken (new signings, promoted youth) get one: who was
     /// here first keeps his number, the newcomer his old one if free, else the first free of the usual ones for his part.
     pub fn nummern_vergeben(&mut self) {
@@ -252,8 +272,7 @@ impl Career {
         for p in sq {
             let pl = &self.world.players[p];
             if pl.no != 0 && !belegt.contains(&pl.no) { belegt.push(pl.no); continue; }
-            let ueblich: &[u8] = match part_of(&pl.pos) { 0 => &[1, 12, 13, 21, 30, 33, 40], 1 => &[2, 3, 4, 5, 15, 16, 23, 24, 26, 28], 2 => &[6, 8, 10, 14, 17, 18, 20, 27], _ => &[9, 7, 11, 19, 29] };
-            let Some(n) = ueblich.iter().copied().chain(1..=99).find(|n| !belegt.contains(n)) else { continue };
+            let Some(n) = uebliche_nummern(&pl.pos).iter().copied().chain(1..=99).find(|n| !belegt.contains(n)) else { continue };
             belegt.push(n);
             self.world.players[p].no = n;
         }

@@ -34,8 +34,7 @@ impl Career {
         belegt.extend(extra.iter().filter(|&&q| q != p).map(|&q| self.world.players[q].no));
         let pl = &self.world.players[p];
         if pl.no > 0 && !belegt.contains(&pl.no) { return pl.no; }
-        let ueblich: &[u8] = match crate::world::part_of(&pl.pos) { 0 => &[1, 12, 13, 21, 30, 33, 40], 1 => &[2, 3, 4, 5, 15, 16, 23, 24, 26, 28], 2 => &[6, 8, 10, 14, 17, 18, 20, 27], _ => &[9, 7, 11, 19, 29] };
-        ueblich.iter().copied().chain(1..=99).find(|n| !belegt.contains(n)).unwrap_or(99)
+        crate::taktik::uebliche_nummern(&pl.pos).iter().copied().chain(1..=99).find(|n| !belegt.contains(n)).unwrap_or(99)
     }
     /// "+": registers a player of the second team or the academy (list B up to 21, else he counts for list A) and gives
     /// him a shirt number nobody else wears; again: takes him off.

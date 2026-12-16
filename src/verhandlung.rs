@@ -140,6 +140,8 @@ impl Phase {
     }
 }
 
+/// The colour bands of the odds in the negotiation window (verhandlungen.rs): 2 from 60 %, 1 from 30 %, else 0.
+pub fn stufe(x: f32) -> u8 { if x >= 0.6 { 2 } else if x >= 0.3 { 1 } else { 0 } }
 /// Contract demand of an own player (werte.py:122): base × clamp(1 + (Ego − 0.5)·0.3 + (50 − Moral)/100·0.3
 /// − (Loyalität − 0.5)·0.15 − Beziehung/100·0.1 + max(0, 50 − Vertrauen)/100·0.2 + (Gier − 40)/100·0.15, 0.7, 1.6).
 pub fn forderung(basis: f64, ego: f32, moral: f32, loyal: f32, beziehung: f32, vertrauen: f32, gier: f32) -> f64 {

@@ -507,6 +507,9 @@ pub struct World {
     /// Referees on (schiri.rs): the cards of a detailed match follow the strictness of its referee. Set by the career.
     #[serde(default)]
     pub schiri_an: bool,
+    /// Realistic stamina on (ausdauer.rs): own club and its staff's share on recovery. Set by the career; None = the old model.
+    #[serde(default)]
+    pub ausdauer: Option<crate::ausdauer::Ausdauer>,
     /// Details of the played matches (Spielbericht), for every club's match page.
     #[serde(default)]
     pub berichte: Vec<Spielbericht>,
@@ -762,26 +765,53 @@ pub fn ganzzahl(n: u32) -> String {
     let d = n.to_string();
     d.chars().enumerate().flat_map(|(i, ch)| ((i > 0 && (d.len() - i) % 3 == 0).then_some(marke)).into_iter().chain([ch])).collect()
 }
-/// Money in the chosen language (the one place that formats it).
-pub fn money(v: f64) -> String { geld(crate::inhalt::sprache(), v) }
-/// German "1,2 Mrd. €", "1,2 Mio. €", "850 Tsd. €", "500 €"; English "€1.2bn", "€1.2m", "€850k", "€500"; negative with a minus sign.
-pub fn geld(sprache: crate::inhalt::Sprache, v: f64) -> String {
+/// Money in the chosen language and currency (the one place that formats it); amounts are stored in euros.
+pub fn money(v: f64) -> String { let g = geldanzeige(); geld(crate::inhalt::sprache(), v * g.kurse[g.waehrung], WAEHRUNGEN[g.waehrung].0) }
+/// A wage as shown: a year as stored, or a week (Einstellungen › Anzeige), then marked "/wk".
+pub fn lohn(v: f64) -> String { if geldanzeige().woche { crate::tf!("ui.lohn.je_woche", money(v / 52.0)) } else { money(v) } }
+/// The key of a sentence with a wage in it: the one that says "a year", or its twin without a period when the wage carries "/wk".
+pub fn lohn_key(jahr: &'static str, woche: &'static str) -> &'static str { if geldanzeige().woche { woche } else { jahr } }
+
+/// Display currencies (Einstellungen › Anzeige): sign and the default units per euro.
+pub const WAEHRUNGEN: [(&str, f64); 4] = [("€", 1.0), ("£", 0.86), ("$", 1.16), ("CHF", 0.93)]; // roh
+/// How money is shown, stored in geld.txt beside sprache.txt. Display only: the game counts in euros a year.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Geldanzeige { pub waehrung: usize, pub kurse: [f64; 4], pub woche: bool }
+impl Geldanzeige {
+    pub const STANDARD: Geldanzeige = Geldanzeige { waehrung: 0, kurse: [1.0, 0.86, 1.16, 0.93], woche: false };
+    /// "1 0 1 0.86 1.16 0.93": currency, per week (0/1), the four rates; whatever is unreadable keeps its default.
+    pub fn aus(s: &str) -> Geldanzeige {
+        let mut g = Self::STANDARD;
+        let z: Vec<f64> = s.split_whitespace().map(|x| x.parse().unwrap_or(f64::NAN)).collect();
+        if let Some(&w) = z.first().filter(|w| (0.0..4.0).contains(*w)) { g.waehrung = w as usize; }
+        g.woche = z.get(1) == Some(&1.0);
+        for (k, &x) in z.iter().enumerate().skip(3).take(3) { if x.is_finite() && x > 0.0 { g.kurse[k - 2] = x; } }
+        g
+    }
+    pub fn text(&self) -> String { format!("{} {} {}", self.waehrung, self.woche as u8, self.kurse.map(|k| format!("{k}")).join(" ")) }
+}
+static GELDANZEIGE: std::sync::RwLock<Geldanzeige> = std::sync::RwLock::new(Geldanzeige::STANDARD);
+pub fn geldanzeige() -> Geldanzeige { *GELDANZEIGE.read().unwrap_or_else(|e| e.into_inner()) }
+pub fn geldanzeige_setzen(g: Geldanzeige) { *GELDANZEIGE.write().unwrap_or_else(|e| e.into_inner()) = g }
+/// German "1,2 Mrd. €", "1,2 Mio. €", "850 Tsd. €", "500 €"; English "€1.2bn", "€1.2m", "€850k", "€500" ("CHF 1.2m"); negative with a minus sign.
+pub fn geld(sprache: crate::inhalt::Sprache, v: f64, zeichen: &str) -> String {
     let en = sprache != crate::inhalt::Sprache::De;
+    let vor = if zeichen.chars().all(char::is_alphabetic) { format!("{zeichen} ") } else { zeichen.to_string() };
     let a = v.abs();
     let zehntel_mio = (a / 1e5).round() as i64;
     let tsd = (a / 1e3).round() as i64;
     let zehntel_mrd = (a / 1e8).round() as i64;
     let s = if a >= 1e9 || zehntel_mio >= 10_000 {
         let (g, z) = (zehntel_mrd / 10, zehntel_mrd % 10);
-        if en { format!("€{g}.{z}bn") } else { format!("{g},{z} Mrd. €") } // roh: number format of each language
+        if en { format!("{vor}{g}.{z}bn") } else { format!("{g},{z} Mrd. {zeichen}") } // roh: number format of each language
     } else if a >= 1e6 || tsd >= 1000 {
         let (g, z) = (zehntel_mio / 10, zehntel_mio % 10);
-        if en { format!("€{g}.{z}m") } else { format!("{g},{z} Mio. €") } // roh: number format of each language
+        if en { format!("{vor}{g}.{z}m") } else { format!("{g},{z} Mio. {zeichen}") } // roh: number format of each language
     } else if a >= 1e3 {
-        if en { format!("€{tsd}k") } else { format!("{tsd} Tsd. €") } // roh: number format of each language
+        if en { format!("{vor}{tsd}k") } else { format!("{tsd} Tsd. {zeichen}") } // roh: number format of each language
     } else {
         let e = a.round() as i64;
-        if en { format!("€{e}") } else { format!("{e} €") }
+        if en { format!("{vor}{e}") } else { format!("{e} {zeichen}") }
     };
     if v < 0.0 { format!("−{s}") } else { s }
 }
@@ -963,7 +993,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1274,7 +1304,7 @@ impl World {
     pub fn eff(&self, p: usize, slot: &str) -> f32 {
         let pl = &self.players[p];
         let mut v = pl.ovr - pos_penalty(&pl.pos, slot);
-        v *= 1.0 - FITNESS_WEIGHT * (1.0 - pl.fit / 100.0);
+        v *= 1.0 - self.fitness_gewicht() * (1.0 - pl.fit / 100.0);
         v + (pl.morale - 50.0) / 50.0 * MORALE_SCALE + form_zuschlag(pl) + self.seele(pl)
     }
     /// Self-confidence and the own club's team spirit on the strength in a match, together at most ± seele_hoechstens.
@@ -1604,7 +1634,10 @@ impl World {
         res.events.retain(|e| e.min <= ab);
         let club = if side == 0 { res.h } else { res.a };
         let neu = xi.iter().map(|&p| self.eff(p, &self.players[p].pos.clone())).sum::<f32>() / 11.0 + self.fam_bonus(club);
-        let alt = if side == 0 { res.sh } else { res.sa };
+        // the kick-off eleven measured the same way (each on his own position), so an unchanged eleven changes nothing:
+        // against the slot strength of the kick-off (res.sh) every redraw raised the side's goals a little
+        let start: Vec<usize> = (if side == 0 { &res.xi_h } else { &res.xi_a }).iter().map(|x| x.1).collect();
+        let alt = if start.is_empty() { if side == 0 { res.sh } else { res.sa } } else { start.iter().map(|&p| self.eff(p, &self.players[p].pos.clone())).sum::<f32>() / 11.0 + self.fam_bonus(club) };
         let d = neu - alt;
         let (l_eigen, l_gegner) = if side == 0 { (res.lh, res.la) } else { (res.la, res.lh) };
         let le = l_eigen * rest * (0.06 * d).exp() * f_eigen;
@@ -1837,10 +1870,10 @@ impl World {
             let pl = &mut self.players[*p];
             if oben[k] { pl.profil.oben = heute + 1; }
             pl.apps += 1;
-            pl.fit = (pl.fit - FATIGUE_PER_MATCH * *m as f32 / 90.0).max(20.0);
             pl.profil.beine += *m as f32 / 90.0;
             pl.benched = 0;
         }
+        self.ermueden_nach_spiel(res);
         for e in &res.events {
             let p = &mut self.players[e.pid];
             match e.kind {
@@ -1914,7 +1947,8 @@ impl World {
         let (bl_dichte, bl_ab, bl_je, bl_min, bl_kling) = (self.belastung_an(crate::belastung::DICHTE), crate::regeln::f("belastung", "dichte.ab"), crate::regeln::f("belastung", "dichte.erholung_je"), crate::regeln::f("belastung", "dichte.erholung_mindestens"), crate::regeln::f("belastung", "dichte.abklingen"));
         let d_ab = crate::regeln::f("entwicklung_pesm", &format!("dauer.{}", crate::id("ab")));
         let dauer: Vec<(f32, f32)> = (0..=u8::MAX).map(dauer_nach_alter).collect(); // age table read once a day, not per player
-        for p in self.players.iter_mut() {
+        let au: Vec<f32> = if self.ausdauer.is_some() { (0..self.players.len()).map(|p| self.erholung_faktor(p)).collect() } else { vec![] };
+        for (i, p) in self.players.iter_mut().enumerate() {
             p.profil.beine *= bl_kling;
             // a run confirmed for weeks becomes his new standard (Fabian 25.11., 1.12.): when the form bonus stays at
             // `dauer.ab` or more (or as far below) day after day, one rating point moves from the swing into the abilities.
@@ -1952,7 +1986,7 @@ impl World {
             // base fitness (own squad, vorbereitung.rs) caps the condition: 60 + 0.4 × base fitness
             let deckel = if p.gf > 0.0 { (crate::regeln::f("vorbereitung", "grundfitness.kondition_basis") + crate::regeln::f("vorbereitung", "grundfitness.kondition_je_gf") * p.gf).min(100.0) } else { 100.0 };
             let erholung = if bl_dichte { (1.0 - bl_je * (p.profil.beine - bl_ab).max(0.0)).max(bl_min) } else { 1.0 };
-            p.fit = (p.fit + RECOVERY_PER_DAY * erholung).min(deckel.max(p.fit.min(100.0)));
+            p.fit = (p.fit + RECOVERY_PER_DAY * erholung * au.get(i).copied().unwrap_or(1.0)).min(deckel.max(p.fit.min(100.0)));
             if p.inj > 0 { p.inj -= 1; if p.inj == 0 { crate::belastung::genesen(p, heute); p.inj_name.clear(); } }
             p.form *= 0.97;
             p.morale += (50.0 - p.morale) * 0.02;
@@ -2299,21 +2333,32 @@ mod t {
     #[test]
     fn geld_in_beiden_sprachen() {
         use crate::inhalt::Sprache::{De, En};
-        assert_eq!(super::geld(De, 1_200_000.0), "1,2 Mio. €");
-        assert_eq!(super::geld(De, 850_000.0), "850 Tsd. €");
-        assert_eq!(super::geld(De, 500.0), "500 €");
-        assert_eq!(super::geld(De, -2_350_000.0), "−2,4 Mio. €");
-        assert_eq!(super::geld(De, 999_960.0), "1,0 Mio. €", "no „1000 Tsd.“");
-        assert_eq!(super::geld(En, 1_200_000.0), "€1.2m");
-        assert_eq!(super::geld(En, 850_000.0), "€850k");
-        assert_eq!(super::geld(En, 500.0), "€500");
-        assert_eq!(super::geld(En, -2_350_000.0), "−€2.4m");
-        assert_eq!(super::geld(De, 0.0), "0 €");
-        assert_eq!(super::geld(En, 0.0), "€0");
-        assert_eq!(super::geld(De, 1_250_000_000.0), "1,3 Mrd. €");
-        assert_eq!(super::geld(En, 1_250_000_000.0), "€1.3bn");
-        assert_eq!(super::geld(De, -3_000_000_000.0), "−3,0 Mrd. €");
-        assert_eq!(super::geld(En, 999_990_000.0), "€1.0bn", "no „€1000.0m“");
+        assert_eq!(super::geld(De, 1_200_000.0, "€"), "1,2 Mio. €");
+        assert_eq!(super::geld(De, 850_000.0, "€"), "850 Tsd. €");
+        assert_eq!(super::geld(De, 500.0, "€"), "500 €");
+        assert_eq!(super::geld(De, -2_350_000.0, "€"), "−2,4 Mio. €");
+        assert_eq!(super::geld(De, 999_960.0, "€"), "1,0 Mio. €", "no „1000 Tsd.“");
+        assert_eq!(super::geld(En, 1_200_000.0, "€"), "€1.2m");
+        assert_eq!(super::geld(En, 850_000.0, "€"), "€850k");
+        assert_eq!(super::geld(En, 500.0, "€"), "€500");
+        assert_eq!(super::geld(En, -2_350_000.0, "€"), "−€2.4m");
+        assert_eq!(super::geld(De, 0.0, "€"), "0 €");
+        assert_eq!(super::geld(En, 0.0, "€"), "€0");
+        assert_eq!(super::geld(De, 1_250_000_000.0, "€"), "1,3 Mrd. €");
+        assert_eq!(super::geld(En, 1_250_000_000.0, "€"), "€1.3bn");
+        assert_eq!(super::geld(De, -3_000_000_000.0, "€"), "−3,0 Mrd. €");
+        assert_eq!(super::geld(En, 999_990_000.0, "€"), "€1.0bn", "no „€1000.0m“");
+    }
+    #[test]
+    fn geld_in_anderer_waehrung() {
+        use crate::inhalt::Sprache::{De, En};
+        assert_eq!(super::geld(En, 1_200_000.0, "£"), "£1.2m");
+        assert_eq!(super::geld(En, -850_000.0, "CHF"), "−CHF 850k");
+        assert_eq!(super::geld(De, 1_200_000.0, "$"), "1,2 Mio. $");
+        let g = super::Geldanzeige { waehrung: 1, kurse: [1.0, 0.9, 1.2, 0.95], woche: true };
+        assert_eq!(super::Geldanzeige::aus(&g.text()), g, "saved and read back");
+        assert_eq!(super::Geldanzeige::aus(""), super::Geldanzeige::STANDARD, "no file: euros a year");
+        assert_eq!(super::Geldanzeige::aus("7 x 2 -1 nan 0"), super::Geldanzeige::STANDARD, "nonsense keeps the defaults");
     }
     use super::*;
     #[test]

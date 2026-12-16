@@ -2,8 +2,14 @@ use super::*;
 
 // ================================================================ Training
 pub(super) fn training(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("menu.training.reiter.0"), crate::inhalt::t("gm.tr.kz.einzel"), crate::inhalt::t("profil.entwicklung_verlauf")]);
+    // the Skill points tab only with the Skill Tree switched on, its count in the label
+    let st = c.feature("skilltree");
+    let sp_reiter = crate::tf!("ui.st.uebersicht.reiter", c.squad().iter().filter(|&&p| c.world.players[p].st.konto > 0).count());
+    let mut reiter = vec![crate::inhalt::t("menu.training.reiter.0"), crate::inhalt::t("gm.tr.kz.einzel"), crate::inhalt::t("profil.entwicklung_verlauf")];
+    if st { reiter.push(&sp_reiter); }
+    tabs(ui, v, &reiter);
     if v.tab == 2 { entwicklung(ui, v, c); return; }
+    if v.tab == 3 && st { skillpunkte(ui, v, c); return; }
     let y = seite_oben();
     let w4 = (cbreite() - 36.0) / 4.0;
     let days = c.plan.iter().filter(|&&u| u >= 2).count();
@@ -206,9 +212,37 @@ pub(super) fn entwicklung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let phase = ["", crate::inhalt::t("en3.phase.aufschwung"), crate::inhalt::t("en3.betreff.formtief"), crate::inhalt::t("en3.betreff.krise")][pl.ps.phase.min(3) as usize];
         ui.player_photo(area.x + 24.0, yy - 5.0, 10.0, pl.id, &pl.name);
         ui.pos_tag(area.x + 40.0, yy - 5.0, pos_de(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 15.0, 170.0), area.x + 84.0, yy, 15.0, Theme::text());
+        let nm = ui.fit(&pl.name, 15.0, 170.0);
+        ui.text(&nm, area.x + 84.0, yy, 15.0, Theme::text());
+        name_link(ui, v, p, &nm, area.x + 84.0, yy, 15.0);
         ui.text(&crate::tf!("ui.seiten.jahre_potenzial", pl.age, stufe_wort(pl.ovr), stufe_wort((a + b) / 2.0)), area.x + 260.0, yy, 15.0, Theme::text2());
         let extra = [phase.to_string(), pl.ps.umschulung.as_ref().map(|u| crate::tf!("ui.seiten.lernt", pos_de(&u.0))).unwrap_or_default(), if pl.ps.mentor.is_some() { crate::inhalt::t("ui.seiten.hat_einen_mentor").into() } else { String::new() }, if pl.ps.last >= 70.0 { crate::inhalt::t("r.ui.demo.ueberlastet").into() } else { String::new() }].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(", ");
         ui.text_right(&extra, area.x + area.w - 14.0, yy, 15.0, Theme::achtung());
+    }
+}
+
+/// Skill points still to spend across the squad (community wish): most points first, then by name; a click opens
+/// the player's Skill Tree. Players whose points the assistant spends are marked, he buys his suggestion each week.
+fn skillpunkte(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    let t = |k: &str| crate::inhalt::t(k);
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
+    ui.card_titled(area, t("ui.st.uebersicht.titel"), Theme::gold());
+    let mut sq: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].st.konto > 0).collect();
+    sq.sort_by(|&a, &b| { let (x, y) = (&c.world.players[a], &c.world.players[b]); y.st.konto.cmp(&x.st.konto).then_with(|| x.name.cmp(&y.name)) });
+    if sq.is_empty() { ui.empty(Rect::new(area.x, area.y + 50.0, area.w, area.h - 50.0), t("ui.st.uebersicht.leer")); return; }
+    ui.text(t("ui.st.uebersicht.hinweis"), area.x + 14.0, area.y + 60.0, 14.0, Theme::gedaempft());
+    let vis = ((area.h - 84.0) / 40.0) as usize;
+    let start = scroll_rows(ui, v, area, sq.len(), vis);
+    for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
+        let r = Rect::new(area.x + 6.0, area.y + 74.0 + k as f32 * 40.0, area.w - 12.0, 36.0);
+        if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 4.0, Theme::ueberlagerung()); }
+        let co = c.st_assistent(p);
+        let pl = &c.world.players[p];
+        ui.player_photo(r.x + 20.0, r.y + 18.0, 14.0, pl.id, &pl.name);
+        ui.pos_tag(r.x + 44.0, r.y + 18.0, pos_de(&pl.pos));
+        ui.text_semi(&ui.fit(&pl.name, 17.0, 240.0), r.x + 96.0, r.y + 24.0, 17.0, Theme::text());
+        ui.text_semi(&format!("+{}", pl.st.konto), r.x + 350.0, r.y + 24.0, 18.0, Theme::gold());
+        ui.text(t(if co { "ui.st.vergabe.co" } else { "ui.st.vergabe.ich" }), r.x + 410.0, r.y + 24.0, 15.0, if co { Theme::gedaempft() } else { Theme::text2() });
+        if ui.hit(r) { v.sel_player = Some(p); v.go(Page::Spielerprofil); v.tab = 6; return; }
     }
 }

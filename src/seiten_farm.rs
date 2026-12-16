@@ -64,6 +64,7 @@ fn kooperationen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let pl = &c.world.players[p];
             let t = ui.fit(&format!("{} · {}", pl.name, pl.leihe.as_ref().map(|x| x.grund.clone()).unwrap_or_default()), 14.0, r.w - 150.0);
             ui.text(&t, r.x + 14.0, yy + 16.0, 14.0, Theme::text2());
+            crate::pages::name_link(ui, v, p, &pl.name, r.x + 14.0, yy + 16.0, 14.0);
             if ui.button(Rect::new(r.x + r.w - 124.0, yy, 112.0, 22.0), crate::inhalt::t("ui.seiten.zurueckrufen"), false) { rueck = Some(p); }
         }
         if ui.button(Rect::new(r.x + 14.0, r.y + r.h - 40.0, 140.0, 30.0), crate::inhalt::t("ui.pages.verlaengern"), false) { aktion = Some((ki, 0)); }

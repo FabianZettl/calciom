@@ -115,7 +115,9 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let pl = &c.world.players[*p];
         ui.player_photo(r.x + 26.0, y - 5.0, 10.0, pl.id, &pl.name);
         let n = if pl.team == c.own as i32 { pl.name.clone() } else { crate::tf!("ui.geschichte.ehemalig", pl.name) };
-        ui.text(&ui.fit(&n, 15.0, r.w * 0.55), r.x + 44.0, y, 15.0, Theme::text());
+        let n = ui.fit(&n, 15.0, r.w * 0.55);
+        ui.text(&n, r.x + 44.0, y, 15.0, Theme::text());
+        name_link(ui, v, *p, &n, r.x + 44.0, y, 15.0);
         ui.text(&a.to_string(), r.x + r.w * 0.66, y, 15.0, Theme::text2());
         ui.text(&g.to_string(), r.x + r.w * 0.84, y, 15.0, Theme::text2());
     }

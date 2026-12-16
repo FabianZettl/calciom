@@ -1,0 +1,25 @@
+# Pictures of the running FL27 match (src/ingamebilder.rs, feature "ingame_bilder"): the TV add-on takes them, CalcioM
+# keeps them in the career. Seconds after CalcioM sees the moment until a picture is taken.
+# a goal of the match: the celebration and the replay
+tor = [2, 5, 9]
+# a yellow or red card
+karte = [1]
+# the kick-off, when CalcioM sees the match from its first minute
+anpfiff = [1]
+# the final whistle: after minute 90 the touches standing still `abpfiff_ruhe` seconds (whistle, players stop); every
+# such stop gets a picture, the last one of the match stays
+abpfiff = [1]
+abpfiff_ruhe = 4
+# kept pictures: at most this wide (pixels), JPG quality
+breite = 1280
+qualitaet = 85
+# disk space for all pictures of one career (MB): when it is full, the oldest ordinary matches go first, matches with a
+# full-screen moment (derby, final, title) last
+max_mb = 500
+# seconds between two requests to the add-on, and how long an answer may take before it is given up
+abstand = 0.5
+warten = 20
+# near black: brightness up to this (0-255). A picture nearly all black (a fade between two scenes) is dropped and taken
+# once more `schwarz_neu` seconds later; black bars at the edges (16:9 on a wider screen) are cut off
+schwarz_grenze = 16
+schwarz_neu = 1

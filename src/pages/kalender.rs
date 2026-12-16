@@ -122,7 +122,9 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(&crate::tf!("ui.kal.planen", date::long(c.world.season, tag)), bar.x + 12.0, bar.y + 26.0, 14.0, Theme::text());
             let px = bar.x + 250.0;
             if ui.button(Rect::new(px, bar.y + 6.0, 28.0, 28.0), "<", false) { TAG.with(|x| x.set(Some((tag, wahl + sq.len() - 1)))); }
-            ui.text_center(&ui.fit(&c.world.players[p].name, 14.0, 180.0), px + 124.0, bar.y + 26.0, 14.0, Theme::text());
+            let nm = ui.fit(&c.world.players[p].name, 14.0, 180.0);
+            ui.text_center(&nm, px + 124.0, bar.y + 26.0, 14.0, Theme::text());
+            name_link(ui, v, p, &nm, px + 124.0 - ui.measure(&nm, 14.0) / 2.0, bar.y + 26.0, 14.0);
             if ui.button(Rect::new(px + 220.0, bar.y + 6.0, 28.0, 28.0), ">", false) { TAG.with(|x| x.set(Some((tag, wahl + 1)))); }
             let abs = date::SEASON_DAYS * c.world.season + tag;
             for (k, (art, key)) in [(0u8, "ui.kal.knopf_gespraech"), (1u8, "ui.kal.knopf_vertrag")].iter().enumerate() {

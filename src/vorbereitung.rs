@@ -68,6 +68,11 @@ impl Career {
         self.termine.push(Termin { tag, art: 0, gegner, selbst: true, ..Default::default() });
         self.testspiel_als_spieltag(self.termine.len() - 1);
     }
+    /// For a friendly on day d in an international break: how many of the squad are away with national teams.
+    fn weg_hinweis(&self, d: u32) -> String {
+        let n = self.squad().into_iter().filter(|&p| self.world.abgestellt_am(p, d).is_some()).count();
+        if n == 0 { String::new() } else { format!(" {}", crate::tf!("ui.vorb.weg_bei_nati", n)) } // roh
+    }
     /// Ask a club for a friendly on day d: a stronger club says no more often. Ok(text) or Err(text).
     pub fn testspiel_anfragen(&mut self, gegner: usize, d: u32) -> Result<String, String> {
         if !self.tag_frei(d, 1) { return Err(t("ui.vorb.tag_belegt").into()); }
@@ -76,7 +81,7 @@ impl Career {
         let n = self.world.clubs[gegner].name.clone();
         if zufall(&[crate::id("testspiel"), &self.world.clubs[gegner].id.to_string(), &d.to_string()]) >= chance { return Err(crate::tf!("ui.vorb.absage", n)); }
         self.testspiel_neu(d, gegner);
-        Ok(crate::tf!("ui.vorb.zusage", n, crate::date::short(self.world.season, d)))
+        Ok(crate::tf!("ui.vorb.zusage", n, crate::date::short(self.world.season, d)) + &self.weg_hinweis(d))
     }
     /// Book a trip with its tournament from day d: the costs go out now, the travel load comes on the first day.
     pub fn reise_buchen(&mut self, id: &str, d: u32) -> Result<String, String> {
@@ -98,7 +103,7 @@ impl Career {
         let res = self.world.play(h, a, 0, own, None);
         let grund = t("ui.vorb.testspiel");
         // the half-time eleven (Konzept 2.3, 11 changes): the starters play the first half, the bench the second
-        let mut zweite: Vec<usize> = self.squad().into_iter().filter(|p| !self.xi.contains(p) && self.world.players[*p].inj == 0).collect();
+        let mut zweite: Vec<usize> = self.squad().into_iter().filter(|p| !self.xi.contains(p) && self.world.verfuegbar(*p)).collect();
         zweite.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
         zweite.truncate(11);
         let mut einsatz: Vec<(usize, f32)> = res.minutes.iter().filter(|(p, _)| self.world.players[*p].team == self.own as i32).map(|&(p, m)| (p, (m as f32).min(45.0))).collect();
@@ -203,7 +208,7 @@ impl Career {
             let frist = frist.min(tag.saturating_sub(d + 1).max(1));
             let n = self.world.clubs[g].name.clone();
             let opts = vec![(crate::id("zusagen").to_string(), t("ui.vorb.anfrage_zusagen").to_string()), (crate::id("absagen").to_string(), t("ui.vorb.anfrage_absagen").to_string())];
-            let body = crate::tf!("ui.vorb.anfrage_text", n, crate::date::long(self.world.season, tag), crate::stufe_wort(self.world.clubs[g].level), frist);
+            let body = crate::tf!("ui.vorb.anfrage_text", n, crate::date::long(self.world.season, tag), crate::stufe_wort(self.world.clubs[g].level), frist) + &self.weg_hinweis(tag);
             self.msg(1, &n, &crate::tf!("ui.vorb.anfrage_titel", n), &body, Action::Wahl { art: format!("testanfrage:{g}:{tag}"), bezug: vec![], optionen: opts });
             self.inbox[0].frist = abs + frist;
         }
@@ -634,6 +639,26 @@ mod tests {
         c.world.day += 11;
         c.vorbereitung_tag();
         assert!(c.inbox.iter().filter(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("testanfrage:"))).all(|m| m.done || m.frist > c.abs()));
+    }
+
+    /// Reddit 16.12.: players away with their national team can't play a friendly in the international break.
+    #[test]
+    fn abgestellte_fehlen_im_testspiel() {
+        let mut c = Career::new(crate::world::testwelt(7), 2, "Test");
+        for (i, p) in c.world.players.iter_mut().enumerate() { p.nat = if i % 2 == 0 { 210 } else { 208 }; }
+        let (von, bis) = crate::world::INTL_BREAKS[0];
+        c.world.day = von;
+        c.world.laenderspielfenster(von);
+        let weg: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.abgestellt_bis(p).is_some()).collect();
+        assert!(!weg.is_empty(), "some of the own squad are called up");
+        assert!(weg.iter().all(|&p| !c.world.verfuegbar(p)));
+        c.world.day = von + 2;
+        let (xi, _) = c.world.lineup(c.own, 0, &weg);
+        assert!(xi.iter().all(|x| !weg.contains(&x.1)), "not in the line-up");
+        assert!(c.bank_fuer(&[]).iter().all(|p| !weg.contains(p)), "not on the bench");
+        assert!(!c.weg_hinweis(von + 3).is_empty(), "the request says how many are away");
+        c.world.day = bis + 1;
+        assert!(weg.iter().all(|&p| c.world.abgestellt_bis(p).is_none()), "back after the break");
     }
 
     /// Fabian 24.11.: a friendly played in FL27 is a real matchday: it is today's match, its result books like one and

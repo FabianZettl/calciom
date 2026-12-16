@@ -30,7 +30,7 @@ pub(super) fn verhandlungen(ui: &mut Ui, v: &mut View, c: &mut Career) {
 enum Regler { Abloese, Gehalt, Laufzeit, Tor, Einsatz, Meilenstein, Titel, Klassenerhalt, Steigerung, Weiterverkauf, Bonus }
 /// A choice field of the offer (opens a list).
 #[derive(Clone, Copy, PartialEq)]
-enum Wahlfeld { Ausstieg, Rueckkauf, Raten, Ton, Auftreten, Argument }
+enum Wahlfeld { Ausstieg, Rueckkauf, Raten, Ton, Auftreten, Argument, Tausch }
 #[derive(Clone, Copy, PartialEq)]
 enum Zelle { R(Regler), W(Wahlfeld), Leer }
 /// One row of the offer: a section head (title, colour), one cell over the full width, two cells, or buttons.
@@ -59,6 +59,7 @@ fn zeilen(n: &Neg) -> Vec<Zeile> {
         z.extend([Zeile::Kopf("ui.vh.abschnitt.abloese", 0), Zeile::Voll(Z::R(R::Abloese))]);
         if n.verkauf { z.push(Zeile::Paar(Z::R(R::Weiterverkauf), Z::W(W::Rueckkauf))); }
         if n.stage == 0 { z.push(Zeile::Paar(Z::W(W::Raten), Z::R(R::Bonus))); }
+        if n.stage == 0 && !n.verkauf { z.push(Zeile::Paar(Z::W(W::Tausch), Z::Leer)); }
     }
     z.extend([Zeile::Kopf("ui.vh.abschnitt.tisch", 2), Zeile::Paar(Z::W(W::Ton), Z::W(W::Auftreten))]);
     if n.stage == 1 && !n.verkauf { z.push(Zeile::Paar(Z::W(W::Argument), Z::Leer)); }
@@ -72,8 +73,8 @@ fn regler_lage(c: &Career, n: &Neg, r: Regler) -> (i32, i32, i32, String, u8) {
     let t = crate::inhalt::t;
     let lohn = |k: &str, i: u8, satz: &str| if i == 0 { t("ui.klausel.keine").to_string() } else { crate::tf!(satz, money(kl_stufe(k, i) * n.wage)) };
     match r {
-        Regler::Abloese => { let (lo, hi) = if n.verkauf { (50, 100) } else { (25, 100) }; (((n.fee / n.ask.max(1.0)) * 50.0).round() as i32, lo, hi, money(n.fee), 0) }
-        Regler::Gehalt => (((n.wage / n.need.max(1.0)) * 50.0).round() as i32, 25, 100, crate::tf!("ui.vh.pro_jahr", money(n.wage)), 0),
+        Regler::Abloese => { let (lo, hi) = if n.verkauf { (50, 100) } else if n.mit.is_some() { (0, 100) } else { (25, 100) }; (((n.fee / n.ask.max(1.0)) * 50.0).round() as i32, lo, hi, money(n.fee), 0) }
+        Regler::Gehalt => (((n.wage / n.need.max(1.0)) * 50.0).round() as i32, 25, 100, if crate::world::geldanzeige().woche { crate::world::lohn(n.wage) } else { crate::tf!("ui.vh.pro_jahr", money(n.wage)) }, 0),
         Regler::Laufzeit => (n.years as i32, 1, 5, if n.years == 1 { t("ui.vh.jahr").to_string() } else { crate::tf!("ui.vh.jahre", n.years) }, 0),
         Regler::Steigerung => (n.kl.steigerung as i32, 0, kl_n("steigerung.stufen") - 1, if n.kl.steigerung == 0 { t("ui.klausel.keine").into() } else { crate::tf!("ui.klausel.je_saison", format!("{:.0}", kl_stufe("steigerung.stufen", n.kl.steigerung) * 100.0)) }, 0),
         Regler::Tor => (n.kl.tor as i32, 0, kl_n("praemie.tor_stufen") - 1, lohn("praemie.tor_stufen", n.kl.tor, "ui.klausel.je_tor"), 1),
@@ -128,11 +129,23 @@ fn wahl_lage(c: &Career, n: &Neg, w: Wahlfeld) -> (&'static str, Vec<String>, us
         Wahlfeld::Ton => (t("ton.titel"), crate::verhandlung::toene_t().iter().map(|x| x.1.to_string()).collect(), n.ton as usize),
         Wahlfeld::Auftreten => (t("gb.trainer.auftreten_titel"), crate::verhandlung::handlungen_t().iter().map(|x| x.1.to_string()).collect(), n.handlung as usize),
         Wahlfeld::Argument => (t("ui.argument.titel"), (0..7).map(|k| t(&format!("ui.argument.{k}")).to_string()).collect(), n.argument as usize),
+        Wahlfeld::Tausch => {
+            let l = tauschkandidaten(c, n);
+            let items = std::iter::once(t("ui.klausel.keine").to_string()).chain(l.iter().map(|&q| { let p = &c.world.players[q]; format!("{} · {} · {}", p.name, crate::world::pos_de(&p.pos), money(p.value)) })).collect();
+            (t("ui.tauschspieler.feld"), items, n.mit.and_then(|q| l.iter().position(|&x| x == q)).map_or(0, |k| k + 1))
+        }
     }
 }
-fn wahl_setzen(n: &mut Neg, w: Wahlfeld, k: usize) {
+/// Our players that can go to the selling club in exchange: the first team, most valuable first.
+fn tauschkandidaten(c: &Career, n: &Neg) -> Vec<usize> {
+    let mut l: Vec<usize> = c.world.clubs[c.own].squad.iter().copied().filter(|&q| q != n.pid && c.world.players[q].youth == 0).collect();
+    l.sort_by(|a, b| c.world.players[*b].value.partial_cmp(&c.world.players[*a].value).unwrap());
+    l
+}
+fn wahl_setzen(c: &Career, n: &mut Neg, w: Wahlfeld, k: usize) {
+    if w == Wahlfeld::Tausch { n.mit = k.checked_sub(1).and_then(|k| tauschkandidaten(c, n).get(k).copied()); return; }
     let k = k as u8;
-    match w { Wahlfeld::Ausstieg => n.kl.ausstieg = k, Wahlfeld::Rueckkauf => n.kl.rueckkauf = k, Wahlfeld::Raten => n.kl.raten = k, Wahlfeld::Ton => n.ton = k, Wahlfeld::Auftreten => n.handlung = k, Wahlfeld::Argument => n.argument = k }
+    match w { Wahlfeld::Ausstieg => n.kl.ausstieg = k, Wahlfeld::Rueckkauf => n.kl.rueckkauf = k, Wahlfeld::Raten => n.kl.raten = k, Wahlfeld::Ton => n.ton = k, Wahlfeld::Auftreten => n.handlung = k, Wahlfeld::Argument => n.argument = k, Wahlfeld::Tausch => {} }
 }
 
 /// A slider with its name, value and steps; returns the new position while it is dragged (aktiv only).
@@ -216,12 +229,13 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
         for &(k, z) in &sicht { for (rr, ze) in zellen_von(k, z) { if let Zelle::W(wa) = ze {
             let (titel, items, sel) = wahl_lage(c, n, wa);
             let titel = if wa == Wahlfeld::Ausstieg && n.kl.ausstieg == 0 && c.will_ausstieg(n.pid) { format!("{titel} · {}", t("ui.klausel.will_kurz")) } else { titel.to_string() };
+            let titel = if wa == Wahlfeld::Tausch && n.mit.is_some() { format!("{titel} · {}", crate::tf!("ui.tauschspieler.wert", money(round_money(c.tauschwert(n))))) } else { titel };
             f.push(Auswahl { r: Rect::new(rr.x, rr.y + 6.0, rr.w, 40.0), titel, items, sel }); wf.push(wa);
         } } }
         (f, wf)
     };
     let (felder, wf) = felder_bauen(c, &c.negs[i]);
-    if editable { if let Some((f, k)) = auswahl_vorher(ui, v, &felder) { wahl_setzen(&mut c.negs[i], wf[f], k); } }
+    if editable { if let Some((f, k)) = auswahl_vorher(ui, v, &felder) { let mut n = c.negs[i].clone(); wahl_setzen(c, &mut n, wf[f], k); c.negs[i] = n; } }
     let offen = v.auswahl.is_some();
     let n = c.negs[i].clone();
     for &(k, z) in &sicht {
@@ -239,7 +253,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
                         let ft = if sp <= 0.001 { money(fo) } else { crate::tf!("stufe.spanne", money(round_money(fo * (1.0 - sp))), money(round_money(fo * (1.0 + sp)))) };
                         crate::tf!("ui.pages.marktwert_preisvorstellung", money(pl.value), ft)
                     }
-                    ("ui.vh.abschnitt.vertrag", _) => crate::tf!("ui.pages.bisher_forderung_etwa", if n.renew { money(pl.wage) } else { "–".into() }, money(n.need.max(n.counter))),
+                    ("ui.vh.abschnitt.vertrag", _) => crate::tf!("ui.pages.bisher_forderung_etwa", if n.renew { crate::world::lohn(pl.wage) } else { "–".into() }, crate::world::lohn(n.need.max(n.counter))),
                     _ => String::new(),
                 };
                 if !info.is_empty() { ui.text_right(&ui.fit(&info, 14.0, w - 220.0), x + w, y + 34.0, 14.0, Theme::text2()); }
@@ -282,7 +296,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     });
     // the odds can be hidden (feature chancen): no figure, no word and no colour that gives them away
     let zeigen = c.feature(crate::id("chancen"));
-    let ccol = match ch { Some(_) if !zeigen => Theme::text2(), Some(x) if x >= 0.6 => Theme::gut(), Some(x) if x >= 0.3 => Theme::achtung(), Some(_) => Theme::problem(), None => Theme::akzent() };
+    let ccol = match ch { Some(_) if !zeigen => Theme::text2(), Some(x) => [Theme::problem(), Theme::achtung(), Theme::gut()][crate::verhandlung::stufe(x) as usize], None => Theme::akzent() };
     rrect(pk.x, pk.y, pk.w, pk.h, 12.0, alpha(ccol, 0.14));
     rrect(pk.x, pk.y, 8.0, pk.h, 4.0, ccol);
     if ch.is_some() && !zeigen {
@@ -294,7 +308,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     let (zeile, ok) = if n.stage == 1 && !n.verkauf && n.leihe.is_none() {
         let pr = c.praemien_erwartung(n.pid, &n.kl, n.wage);
         let frei = c.gehalt_frei() + if n.renew { pl.wage } else { 0.0 };
-        (format!("{} · {}", crate::tf!("ui.vh.paket", money(n.wage), money(round_money(pr)), money(round_money(n.wage + pr))), crate::tf!("ui.vh.etat_frei", money(frei))), n.wage + pr <= frei)
+        (format!("{} · {}", crate::tf!(crate::world::lohn_key("ui.vh.paket", "ui.lohn.paket"), crate::world::lohn(n.wage), crate::world::lohn(round_money(pr)), crate::world::lohn(round_money(n.wage + pr))), crate::tf!("ui.vh.etat_frei", crate::world::lohn(frei))), n.wage + pr <= frei)
     } else if n.verkauf { (crate::tf!("ui.vh.verkauf_zeile", money(n.fee)), true) } else { (crate::tf!("ui.vh.budget_frei", money(n.fee), money(c.transfer_budget)), n.fee <= c.transfer_budget) };
     ui.text(&ui.fit(&zeile, 14.0, pk.w - 32.0), pk.x + 20.0, pk.y + 48.0, 14.0, if ok { Theme::text2() } else { Theme::problem() });
     let by = r.y + r.h - 64.0;
@@ -372,7 +386,7 @@ pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_semi(&nm, r.x + 80.0, cy, 17.0, Theme::text());
         ui.text(&format!("{}", pl.age), r.x + 336.0, cy, 17.0, Theme::text());
         ui.pill(r.x + 420.0, cy - 6.0, crate::wertung::anzeige(&pl), 36.0);
-        ui.text(&money(pl.wage), r.x + 480.0, cy, 17.0, Theme::text());
+        ui.text(&crate::world::lohn(pl.wage), r.x + 480.0, cy, 17.0, Theme::text());
         ui.text(&format!("{}", date::START_YEAR as u32 + pl.contract_end + 1), r.x + 640.0, cy, 17.0, if pl.contract_end <= c.world.season { Theme::achtung() } else { Theme::text() });
         ui.text(personas_t()[pl.persona as usize], r.x + 780.0, cy, 16.0, Theme::text2());
         if ui.button(Rect::new(r.x + r.w - 300.0, r.y + 4.0, 140.0, 30.0), crate::inhalt::t("ui.pages.verlaengern"), false) {
