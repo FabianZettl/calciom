@@ -2137,8 +2137,9 @@ async fn main() {
         if let Some(c) = app.career.as_mut() { if let Some((id, datei)) = crate::kifoto::takt(c) { app.ui.foto_neu(id, datei); } }
         if let Some(c) = app.career.as_mut() { crate::tv::takt(&app.ui, &app.v, c); }
         if let Some(c) = app.career.as_mut() { crate::ingamebilder::takt(&app.v, c); }
-        // the CalcioM overall is part of the feature spielervergleich: shown only while the career has it on
-        if let Some(c) = app.career.as_ref() { crate::wertung::setzen(crate::wertung::gewaehlt() && c.feature(crate::id("spielervergleich"))); }
+        // the CalcioM overall is part of the feature spielervergleich: shown only while the career has it on; the same for the
+        // FL27-style ability hexagon (feature spinne_fl27)
+        if let Some(c) = app.career.as_ref() { crate::wertung::setzen(crate::wertung::gewaehlt() && c.feature(crate::id("spielervergleich"))); pages::spinne_fl27_setzen(c.feature(crate::id("spinne_fl27"))); }
         let k = view_scale();
         let mut cam = Camera2D::from_display_rect(Rect::new(-versatz(), 0.0, screen_width() * k, screen_height() * k));
         cam.zoom.y = -cam.zoom.y; // from_display_rect is made for render targets; the window needs y pointing down

@@ -6577,6 +6577,8 @@
  "ui.wertung.rollen": "Idoneità per ruolo",
  "ui.features.spielervergleich": "Confronto giocatori secondo CalcioM",
  "ui.features.spielervergleich.info": "Rosa, osservatori, mercato e profilo ordinano e filtrano per singoli valori, gruppi di valori e un valore di ruolo. Solo visualizzazione: partite, valori e IA restano uguali. Contiene anche l'interruttore della valutazione mostrata (FL27 o formula CalcioM).",
+ "ui.features.spinne_fl27": "Esagono stile FL27",
+ "ui.features.spinne_fl27.info": "L'esagono di CalcioM, con le sue categorie e i suoi calcoli, in uno stile che ricorda quello di FL27. Solo visivo; i portieri mantengono il loro.",
  "ui.svg.vergleich": "Confronta per",
  "ui.svg.gesamt": "Valutazione",
  "ui.svg.rolle": "Valore di ruolo (provvisorio)",

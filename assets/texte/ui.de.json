@@ -6585,6 +6585,8 @@
  "ui.wertung.rollen": "Rollen-Eignung",
  "ui.features.spielervergleich": "Spielervergleich nach CalcioM",
  "ui.features.spielervergleich.info": "Kader, Scouting, Transfermarkt und Profil sortieren und filtern nach Einzelwerten, Wertegruppen und einem Rollenwert. Nur Anzeige: Spiele, Marktwerte und KI bleiben gleich. Enthält auch den Schalter für den angezeigten Gesamtwert (FL27 oder CalcioM-Formel).",
+ "ui.features.spinne_fl27": "Hexagon im FL27-Stil",
+ "ui.features.spinne_fl27.info": "CalcioMs Hexagon mit eigenen Kategorien und eigener Berechnung, in einem Stil, der an FL27 erinnert. Nur die Anzeige; Torhüter behalten ihres.",
  "ui.svg.vergleich": "Vergleichen nach",
  "ui.svg.gesamt": "Gesamtwert",
  "ui.svg.rolle": "Rollenwert (vorläufig)",

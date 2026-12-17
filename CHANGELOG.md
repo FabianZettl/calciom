@@ -3,6 +3,7 @@
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
 ## Next release (planned)
+- **FL27-style ability hexagon** (new opt-in feature under Settings › Features › Squad & players): CalcioM's hexagon, with its own categories and calculations, in a layout that resembles FL27's. Field players get CalcioM's categories where the game has its axes, clockwise from the top Finishing, Build-up, Physical, Defence, Movement and Technique (FL27: shooting, passing, physical, defence, speed, dribbling). Finishing and Build-up are the player DNA's, the others the usual hexagon groups, so their values stay the same. Display only; keepers keep their own hexagon.
 
 ## 1.7.0 – 16.12.2026
 - **Wages per week and your currency:** Settings › Display can show wages per week instead of per year, and money in EUR, GBP, USD or CHF with an adjustable fixed rate. Display only, saves stay as they are.

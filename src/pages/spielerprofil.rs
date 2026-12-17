@@ -11,7 +11,15 @@ fn indizes(v: &serde_json::Value) -> Vec<usize> { v.as_array().map(|a| a.iter().
 /// Groups of the 25 abilities: (id, indices, colour), all of them for the list of values.
 pub(super) fn gruppen() -> Vec<(&'static str, Vec<usize>, Color)> { gruppen_aus("gruppen", false) }
 /// The axes of the spider: the field groups without those marked "spinne": false, keepers their own (profilseite.json gruppen_tw).
-pub(super) fn achsen(tw: bool) -> Vec<(&'static str, Vec<usize>, Color)> { if tw { gruppen_aus("gruppen_tw", true) } else { gruppen_aus("gruppen", true) } }
+pub(super) fn achsen(tw: bool) -> Vec<(&'static str, Vec<usize>, Color)> { if tw { gruppen_aus("gruppen_tw", true) } else if spinne_fl27() { gruppen_aus("gruppen_fl27", true) } else { gruppen_aus("gruppen", true) } }
+/// The name of a spider axis: its group's, else the player DNA's (the FL27 arrangement takes finishing and build-up from there).
+pub(super) fn achsen_name(id: &str) -> &'static str { let n = tx(&format!("spp.gruppe.{id}")); if n.is_empty() { tx(&format!("spp.dna.{id}")) } else { n } }
+/// The feature spinne_fl27 (Settings › Features, set each frame from the career): the spider of field players with
+/// CalcioM's categories and values in a layout resembling FL27's hexagon (finishing, build-up, physical, defence, movement, technique where the
+/// game has shooting, passing, physical, defence, speed, dribbling); only the drawing, the value list keeps its groups.
+static SPINNE_FL27: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn spinne_fl27() -> bool { SPINNE_FL27.load(std::sync::atomic::Ordering::Relaxed) }
+pub fn spinne_fl27_setzen(an: bool) { SPINNE_FL27.store(an, std::sync::atomic::Ordering::Relaxed) }
 fn gruppen_aus(k: &str, spinne: bool) -> Vec<(&'static str, Vec<usize>, Color)> {
     pw(k).as_array().unwrap().iter().filter(|g| !spinne || g["spinne"].as_bool() != Some(false)).map(|g| (g["id"].as_str().unwrap(), indizes(&g["werte"]), hex(u32::from_str_radix(g["farbe"].as_str().unwrap(), 16).unwrap()))).collect()
 }
@@ -44,7 +52,7 @@ pub(super) fn spinne(ui: &Ui, pl: &Player, mx: f32, my: f32, rad: f32, werte: bo
         draw_line(p1.x, p1.y, p2.x, p2.y, 2.0, Theme::akzent());
         let e = pt(i, 1.0);
         draw_line(mx, my, e.x, e.y, 1.0, alpha(Theme::text(), 0.12));
-        let name = tx(&format!("spp.gruppe.{}", gr[i].0));
+        let name = achsen_name(gr[i].0);
         if werte {
             draw_circle(p1.x, p1.y, 3.0, Theme::akzent());
             let l = vec2(pt(i, 1.0).x + (pt(i, 1.0).x - mx) / rad * 24.0, pt(i, 1.0).y + (pt(i, 1.0).y - my) / rad * 15.0);
