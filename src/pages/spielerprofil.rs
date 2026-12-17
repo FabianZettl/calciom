@@ -30,13 +30,27 @@ pub(super) fn positionsfeld(ui: &Ui, pf: Rect, gr: f32, stufe: &dyn Fn(usize) ->
     }
 }
 /// The spider diagram of the ability groups (field player or keeper axes); `werte`: each group's mean under its name.
-pub(super) fn spinne(ui: &Ui, pl: &Player, mx: f32, my: f32, rad: f32, werte: bool) {
-    let gr = achsen(pl.pos == crate::id("GK"));
+pub(super) fn spinne(ui: &Ui, pl: &Player, mx: f32, my: f32, rad: f32, werte: bool) { spinne_vergleich(ui, pl, None, mx, my, rad, werte) }
+/// The spider with a second player's shape under it in gold (tactics board: the picked player against the one under the
+/// mouse), his value beside each group's; only when both have the same axes (two keepers or two field players).
+pub(super) fn spinne_vergleich(ui: &Ui, pl: &Player, gegen: Option<&Player>, mx: f32, my: f32, rad: f32, werte: bool) {
+    let tw = pl.pos == crate::id("GK");
+    let gr = achsen(tw);
     let n = gr.len();
     let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };
     for ring in [0.33, 0.66, 1.0] { for i in 0..n { let (p1, p2) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(p1.x, p1.y, p2.x, p2.y, 1.0, alpha(Theme::text(), 0.15)); } }
     let mw: Vec<f32> = gr.iter().map(|g| mittel(pl, &g.1).unwrap_or(40.0)).collect();
     let wert: Vec<f32> = mw.iter().map(|m| ((m - 40.0) / 59.0).clamp(0.05, 1.0)).collect();
+    let mw2: Option<Vec<f32>> = gegen.filter(|g| g.attrs.len() == 25 && (g.pos == crate::id("GK")) == tw).map(|g| gr.iter().map(|x| mittel(g, &x.1).unwrap_or(40.0)).collect());
+    if let Some(m2) = &mw2 {
+        let w2: Vec<f32> = m2.iter().map(|m| ((m - 40.0) / 59.0).clamp(0.05, 1.0)).collect();
+        for i in 0..n {
+            let j = (i + 1) % n;
+            let (p1, p2) = (pt(i, w2[i]), pt(j, w2[j]));
+            draw_triangle(vec2(mx, my), p1, p2, alpha(Theme::gold(), 0.18));
+            draw_line(p1.x, p1.y, p2.x, p2.y, 2.0, Theme::gold());
+        }
+    }
     for i in 0..n {
         let j = (i + 1) % n;
         let (p1, p2) = (pt(i, wert[i]), pt(j, wert[j]));
@@ -49,7 +63,14 @@ pub(super) fn spinne(ui: &Ui, pl: &Player, mx: f32, my: f32, rad: f32, werte: bo
             draw_circle(p1.x, p1.y, 3.0, Theme::akzent());
             let l = vec2(pt(i, 1.0).x + (pt(i, 1.0).x - mx) / rad * 24.0, pt(i, 1.0).y + (pt(i, 1.0).y - my) / rad * 15.0);
             ui.text_center(name, l.x, l.y - 1.0, 11.0, lesbar(gr[i].2, Theme::flaeche(), 3.5));
-            ui.text_center(&format!("{:.0}", mw[i]), l.x, l.y + 12.0, 13.0, Theme::text());
+            match &mw2 {
+                // compared: his value in the accent colour, the other's in gold beside it
+                Some(m2) => {
+                    ui.text_right(&format!("{:.0}", mw[i]), l.x - 3.0, l.y + 12.0, 13.0, Theme::akzent());
+                    ui.text(&format!("{:.0}", m2[i]), l.x + 3.0, l.y + 12.0, 13.0, Theme::gold());
+                }
+                None => ui.text_center(&format!("{:.0}", mw[i]), l.x, l.y + 12.0, 13.0, Theme::text()),
+            }
         } else { let l = pt(i, 1.28); ui.text_center(name, l.x, l.y + 4.0, 10.0, gr[i].2); }
     }
 }

@@ -3,6 +3,7 @@
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
 ## Next release (planned)
+- **Tactics › Line-up: ability spider on the overall.** Hover the overall of a player (top right of his pitch card, or right on his bench or reserve row) and his ability hexagon opens beside him, with photo, position and overall, so you no longer have to open each profile. With a player picked, the picked one's shape lies under it in gold, with both values on every axis (keepers are only compared with keepers).
 
 ## 1.7.0 – 16.12.2026
 - **Wages per week and your currency:** Settings › Display can show wages per week instead of per year, and money in EUR, GBP, USD or CHF with an adjustable fixed rate. Display only, saves stay as they are.
