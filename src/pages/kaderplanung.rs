@@ -182,7 +182,7 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let (mx, my, rad) = (area.x + area.w - 135.0, area.y + 200.0, 90.0);
         let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };
         for ring in [0.5, 0.75, 1.0] { for i in 0..n { let (a, b) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(a.x, a.y, b.x, b.y, 1.0, Theme::kontur()); } }
-        for (i, (id, _, _)) in gr.iter().enumerate() { let q = pt(i, 1.18); ui.text_center(&ui.fit(tx(&format!("spp.gruppe.{id}")), 11.0, 70.0), q.x, q.y + 4.0, 11.0, Theme::text2()); }
+        for (i, (id, _, _)) in gr.iter().enumerate() { let q = pt(i, 1.18); ui.text_center(&ui.fit(achsen_name(id), 11.0, 70.0), q.x, q.y + 4.0, 11.0, Theme::text2()); }
         for &(k, p) in &aktive {
             let pl = &c.world.players[p];
             let wert: Vec<f32> = gr.iter().map(|(_, ix, _)| ix.iter().map(|&i| pl.attrs[i]).sum::<f32>() / ix.len().max(1) as f32).collect();
