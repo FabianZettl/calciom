@@ -191,6 +191,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             None => { c.std.rollen_ohne.retain(|x| x.0 != f); c.std.rollen_ohne.push((f, id)); }
         }
     }
+    // the player whose overall is under the mouse (pitch card, bench or reserve row) for his spider card, like the role
+    // line opens how his value comes about; not while a button is held (picking, dragging) or a role list is open
+    let mut unter_maus: Option<(usize, Rect)> = None;
+    let maus_frei = !is_mouse_button_down(MouseButton::Left) && !liste_offen;
     for (i, (slot, p, e)) in xi.iter().enumerate() {
         let (sx, sy) = spots[i];
         let mut cx = pitch.x + 40.0 + sx * (pitch.w - 80.0);
@@ -209,7 +213,13 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let basis = crate::wertung::rollenwert_platz(pl, slot, stil);
         let heute = crate::wertung::heute(&c.world, *p, slot);
         let wert = karte(c, slot, *p);
-        rrect(r.x + r.w - 30.0, r.y + 4.0, 26.0, 18.0, 3.0, Theme::stufe(wert));
+        let ovr = Rect::new(r.x + r.w - 30.0, r.y + 4.0, 26.0, 18.0);
+        if maus_frei && gezogen.is_none() && pl.attrs.len() == 25 && ovr.contains(ui.mouse) {
+            // lit like the role line under the mouse: the accent, faint, behind it
+            rrect(ovr.x - 3.0, ovr.y - 3.0, ovr.w + 6.0, ovr.h + 6.0, 4.0, alpha(Theme::akzent(), 0.25));
+            unter_maus = Some((*p, r));
+        }
+        rrect(ovr.x, ovr.y, ovr.w, ovr.h, 3.0, Theme::stufe(wert));
         ui.text_center(&format!("{:.0}", wert), r.x + r.w - 17.0, r.y + 18.0, 14.0, hex(0x10141c));
         ui.player_photo(cx, r.y + 32.0, 14.0, pl.id, &pl.name);
         draw_circle_lines(cx, r.y + 32.0, 14.0, 2.0, Theme::akzent());
@@ -365,7 +375,12 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 55.0, my, karte(c, spot, p), jetzt); }
                 else if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 40.0, my + 4.0, 11.0, Theme::note(f)); }
                 else { ui.text_right("–", r.x + r.w - 40.0, my + 4.0, 11.0, Theme::gedaempft()); } // roh
-                rrect(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
+                let ovr = Rect::new(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0);
+                if maus_frei && bank_gezogen.is_none() && pl.attrs.len() == 25 && ovr.contains(ui.mouse) {
+                    rrect(ovr.x - 3.0, ovr.y - 3.0, ovr.w + 6.0, ovr.h + 6.0, 4.0, alpha(Theme::akzent(), 0.25));
+                    unter_maus = Some((p, r));
+                }
+                rrect(ovr.x, ovr.y, ovr.w, ovr.h, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
                 ui.text_center(&format!("{:.0}", crate::wertung::anzeige(pl)), r.x + r.w - 18.0, my + 5.0, 13.0, hex(0x10141c));
                 if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {
                     if i < cur.len() && c.world.verfuegbar(p) {
@@ -478,7 +493,45 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for l in ui.wrap(&op, 15.0, rr.w - 24.0).into_iter().take(8) { ui.text(&l, rr.x + 12.0, ty, 15.0, Theme::text()); ty += 19.0; }
         if ui.button(Rect::new(rr.x + 12.0, rr.y + rr.h - 44.0, rr.w - 24.0, 34.0), crate::inhalt::t("ui.pages.vorschlag_uebernehmen"), false) { c.auto_lineup(); v.toast(crate::inhalt::t("ui.pages.aufstellung_vom_co_trainer_uebernommen"), true); }
     }
+    // the picked player (a pitch card or a bench row) is compared with the one under the mouse
+    let gewaehlt = v.pick.filter(|&k| k < xi.len()).map(|k| xi[k].1).or(v.bank_wahl);
+    spinne_karte(ui, v, c, unter_maus, gewaehlt);
     auswahl_liste_zeichnen(ui, v, &felder);
+}
+
+/// The spider of the player whose overall is under the mouse on the tactics board, so the line-up can be chosen without
+/// opening each profile: a card beside the pitch card or row (right of it when there is room, else left), with photo,
+/// position and overall. With another player picked, his shape lies under it in gold for comparison.
+fn spinne_karte(ui: &mut Ui, v: &View, c: &Career, unter: Option<(usize, Rect)>, gewaehlt: Option<usize>) {
+    let Some((p, anker)) = unter.filter(|_| v.modal == Modal::None) else { return };
+    let pl = &c.world.players[p];
+    let gegen = gewaehlt.filter(|&q| q != p).map(|q| &c.world.players[q]).filter(|g| g.attrs.len() == 25 && (g.pos == crate::id("GK")) == (pl.pos == crate::id("GK")));
+    let rad = 80.0;
+    let kopf = if gegen.is_some() { 76.0 } else { 54.0 };
+    let (w, h) = (300.0, kopf + 2.0 * rad + 64.0);
+    let x = if anker.x + anker.w + 10.0 + w <= breite() - 4.0 { anker.x + anker.w + 10.0 } else { (anker.x - 10.0 - w).max(4.0) };
+    let y = (anker.y + anker.h / 2.0 - h / 2.0).clamp(4.0, hoehe() - h - 4.0);
+    // its own frame: texts fit to this card's edge, not to the pitch or the bench card it lies over (which cut them to "…")
+    ui.rahmen(Rect::new(x, y, w, h));
+    rrect(x - 2.0, y - 2.0, w + 4.0, h + 4.0, 10.0, Theme::schatten());
+    rrect(x, y, w, h, 8.0, Theme::flaeche());
+    rrect_line(x, y, w, h, 8.0, Theme::akzent());
+    ui.player_photo(x + 26.0, y + 27.0, 16.0, pl.id, &pl.name);
+    ui.text_semi(&ui.fit(&pl.name, 16.0, w - 110.0), x + 50.0, y + 25.0, 16.0, Theme::text());
+    ui.text(pos_de(&pl.pos), x + 50.0, y + 43.0, 12.0, Theme::teil(&pl.pos));
+    ui.pill(x + w - 30.0, y + 27.0, crate::wertung::anzeige(pl), 38.0);
+    // compared: who is which colour
+    if let Some(g) = gegen {
+        let ly = y + 62.0;
+        let halb = (w - 24.0) / 2.0;
+        for (k, (wer, farbe)) in [(pl, Theme::akzent()), (g, Theme::gold())].into_iter().enumerate() {
+            let lx = x + 12.0 + k as f32 * halb;
+            draw_circle(lx + 5.0, ly - 4.0, 5.0, farbe);
+            let nm = format!("{} {:.0}", wer.name.split_whitespace().last().unwrap_or(&wer.name), crate::wertung::anzeige(wer)); // roh
+            ui.text(&ui.fit(&nm, 13.0, halb - 20.0), lx + 14.0, ly + 1.0, 13.0, Theme::text2());
+        }
+    }
+    spinne_vergleich(ui, pl, gegen, x + w / 2.0, y + kopf + rad + 32.0, rad, true);
 }
 
 fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
