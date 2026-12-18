@@ -66,13 +66,7 @@ pub fn passt(ids: &HashSet<u32>, live: &[Live]) -> bool {
 }
 
 fn meta_daneben(bin: &Path) -> Option<PathBuf> {
-    let name = bin.file_name()?.to_str()?;
-    let meta = match name {
-        "spieler_live.bin" => "spieler_live.meta",
-        "players_dump.bin" => "players_dump.meta",
-        _ => return None,
-    };
-    Some(bin.with_file_name(meta))
+    (bin.file_name()?.to_str()? == crate::id("spieler_live.bin")).then(|| bin.with_file_name(crate::id("spieler_live.meta")))
 }
 
 /// `live=1` in the meta file next to the dump (the career table, not the database copy).
@@ -80,15 +74,10 @@ pub fn ist_live(bin: &Path) -> bool {
     meta_daneben(bin).and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|t| t.lines().any(|l| l.trim() == crate::id("live=1")))
 }
 
-/// The newest live dump under the game's Sider folder (`spieler_live.bin` from F8, or a dump of the same table already there).
+/// CalcioM's own live dump: `content/pesm-livepatch/spieler_live.bin`, written by CalcioM-LivePatch with F8.
 pub fn neuester(sider: &Path) -> Option<PathBuf> {
-    let mut v = vec![
-        sider.join(crate::id("content")).join(crate::id("pesm-livepatch")).join(crate::id("spieler_live.bin")),
-        sider.join(crate::id("content")).join(crate::id("ml-immersion")).join(crate::id("bridge")).join(crate::id("players_dump.bin")),
-    ];
-    v.retain(|p| p.is_file() && ist_live(p));
-    v.sort_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
-    v.pop()
+    let p = sider.join(crate::id("content")).join(crate::id("pesm-livepatch")).join(crate::id("spieler_live.bin"));
+    (p.is_file() && ist_live(&p)).then_some(p)
 }
 
 /// Age and name of every player in a Player.bin (the world as it was before the career).
@@ -98,7 +87,7 @@ pub fn basis_aus(player_bin: &Path) -> HashMap<u32, Basis> {
 }
 
 fn hinweis_pfad() -> PathBuf { crate::fl27::datenordner().join(crate::id("sync_hinweis")) }
-/// The home-page card is open until the person hides it, or a sync succeeds.
+/// The home-page card stays available until the person hides it, or a sync succeeds. The page shows it only when a live dump exists.
 pub fn hinweis_offen() -> bool { !hinweis_pfad().is_file() }
 pub fn hinweis_gesehen() {
     let p = hinweis_pfad();
@@ -177,5 +166,23 @@ mod tests {
         let a = aenderungen(&spieler, &HashMap::new(), &live);
         assert_eq!(a.len(), 1);
         assert_eq!(a[0].2, "D. Isasmendi");
+    }
+
+    #[test]
+    fn nur_der_eigene_dump_zaehlt() {
+        let root = std::env::temp_dir().join(format!("calciom-sync-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let live = root.join("content").join("pesm-livepatch");
+        let other = root.join("content").join("ml-immersion").join("bridge");
+        std::fs::create_dir_all(&live).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join("players_dump.bin"), [0u8; 4]).unwrap();
+        std::fs::write(other.join("players_dump.meta"), "live=1\n").unwrap();
+        assert!(neuester(&root).is_none());
+        std::fs::write(live.join("spieler_live.bin"), [0u8; 4]).unwrap();
+        assert!(neuester(&root).is_none());
+        std::fs::write(live.join("spieler_live.meta"), "live=1\ncount=1\n").unwrap();
+        assert_eq!(neuester(&root), Some(live.join("spieler_live.bin")));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
