@@ -670,6 +670,11 @@ pub fn vorschau(st: &MlStand, welt: &Path, treffer: usize) -> String {
 /// Builds and saves the career with its own database copy, like a new career (the save stays as it is).
 pub fn karriere_anlegen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     let mut c = aufbauen(st, welt)?;
+    // a live dump from this world (F8): regens keep the name the game shows, not the retired player's
+    let bin = welt.join(crate::id("common/etc/pesdb/Player.bin"));
+    if crate::spielersync::neuester(&crate::fl27::sider()).is_some() {
+        let _ = crate::spielersync::uebernehmen(&mut c.world.players, &bin, &crate::fl27::sider());
+    }
     // a name free in the game and among the careers: existing careers of the club stay untouched
     let lc = crate::fl27::sider().join(crate::id("livecpk"));
     let erster = crate::fl27::cpk_name(&c.club().name.clone(), &lc);

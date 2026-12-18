@@ -3231,6 +3231,32 @@ impl Career {
         }
         xi.iter().map(|x| x.1).chain(bench).filter(|&p| self.world.verfuegbar(p)).map(|p| self.world.players[p].id).filter(|id| known.contains(id)).collect()
     }
+    /// Names the running game shows (regens and Mod Studio modules) into this career. The world database is the
+    /// age and the old name; the dump is the live table CalcioM-LivePatch writes with F8.
+    pub fn namen_aus_spiel(&mut self) -> Result<String, String> {
+        let _ = crate::livepatch::modul_einrichten(&fl27::sider(), &fl27_assets());
+        let bin = self.karriere_dir().join(crate::id("original")).join(fl27::welt_name(&self.welt())).join(crate::id("common/etc/pesdb/Player.bin"));
+        let b = crate::spielersync::uebernehmen(&mut self.world.players, &bin, &fl27::sider())?;
+        if b.geaendert == 0 { crate::spielersync::hinweis_gesehen(); return Ok(crate::inhalt::t("ui.fl27.sync_leer").into()); }
+        self.namen_datei()?;
+        self.save()?;
+        crate::spielersync::hinweis_gesehen();
+        let (von, nach) = b.beispiele.first().cloned().unwrap_or_default();
+        Ok(crate::tf!("ui.fl27.sync_ok", b.geaendert, von, nach))
+    }
+    /// The career's names into its Player.bin, when that copy already exists (a match was prepared).
+    fn namen_datei(&mut self) -> Result<(), String> {
+        let pesdb = fl27::karriere_pesdb(&self.karriere_dir());
+        let datei = pesdb.join(crate::id("Player.bin"));
+        if !datei.is_file() { return Ok(()); }
+        let mut pb = crate::pesdb::PlayerBin::load(&datei)?;
+        let mut n = 0;
+        for p in &self.world.players {
+            if let Some(&i) = pb.index.get(&p.id) { if pb.name(i) != p.name { pb.set_name(i, &p.name); n += 1; } }
+        }
+        if n > 0 { fl27::pesdb_schreiben(&self.karriere_dir(), Some(&pb.bytes()), pb.head, None)?; }
+        Ok(())
+    }
     /// Step 5 (Paket 1): abilities, age, new players (own records in Player.bin, also youth and regens), transfers,
     /// shirt numbers and the lineups of both clubs into the career's pesdb copy. The original world is never touched.
     pub fn fl27_vorbereiten(&mut self) -> Result<String, String> {
@@ -3290,8 +3316,8 @@ impl Career {
             let pos = crate::pesdb::pos_index(&p.pos);
             if pb.position(i) != pos { pb.set_position(i, pos); }
             if p.pp.len() == 13 && pb.positions(i)[..] != p.pp[..] { pb.set_positions(i, &p.pp); }
-            // a re-rolled academy player keeps his record: name and country follow
-            if p.youth > 0 && pb.name(i) != p.name { pb.set_name(i, &p.name); }
+            // academy players, and a regen whose name the game (or a sync from it) already changed
+            if pb.name(i) != p.name { pb.set_name(i, &p.name); }
             if p.youth > 0 && p.nat > 0 && pb.nat(i) != p.nat { pb.set_nat(i, p.nat); }
             // a generated player (shirt name = full name, only CalcioM writes it so: the database's own players carry a
             // short one in capitals) gets a short shirt name; shortcut: set once, a later namesake in the squad keeps it
@@ -5034,9 +5060,14 @@ mod direktmatch {
         let _ = std::fs::remove_dir_all(&s);
         // built from the game's own Data/dt16_all.cpk: without the game nothing happens
         let spiel = fl27::spielordner();
-        let da = spiel.join("Data/dt16_all.cpk").is_file();
+        let mut da = spiel.join("Data/dt16_all.cpk").is_file();
         std::fs::create_dir_all(s.join("SiderAddons")).unwrap();
-        if da { std::os::unix::fs::symlink(spiel.join("Data"), s.join("Data")).unwrap(); }
+        if da {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(spiel.join("Data"), s.join("Data")).unwrap();
+            #[cfg(windows)]
+            { da = std::os::windows::fs::symlink_dir(spiel.join("Data"), s.join("Data")).is_ok(); }
+        }
         let sa = s.join("SiderAddons");
         // stage 1: the folder the module writes its start switch into must exist (Lua cannot create it)
         fl27::direktstart_einrichten(&sa).unwrap();
