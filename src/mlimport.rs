@@ -697,6 +697,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     }
     // the season total above mixes every competition; the rankings read the match each goal was scored in
     tore_zuordnen(&mut c, st);
+    c.ml_tore_ausstehend = false;
     // Europe: the own club plays there only if it does in the save (a competition with clubs of several countries);
     // else a club of its league that is not in Europe takes its place, as in the import of the Python career
     let land = |id: &u32| club_ix.get(id).map(|&k| c.world.leagues[c.world.clubs[k].league].land.clone());
