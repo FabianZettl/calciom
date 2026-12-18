@@ -157,6 +157,13 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let s = if st.contains(&pl.style) || st.is_empty() { pl.style } else { st.iter().copied().max_by(|a, b| crate::wertung::stilwert(pl, *a).total_cmp(&crate::wertung::stilwert(pl, *b))).unwrap_or(0) };
         (s, st)
     };
+    // the card's number, also the swap markers': with the CalcioM overall his role value on the slot plus today's change;
+    // with FL27 (default) the overall FL27 itself shows for him there (user feedback 18.12.: three different numbers)
+    let karte = |c: &Career, slot: &str, p: usize| -> f32 {
+        let pl = &c.world.players[p];
+        if crate::wertung::an() && pl.attrs.len() == 25 { (crate::wertung::rollenwert_platz(pl, slot, rolle_von(c, slot, p).0) + crate::wertung::heute(&c.world, p, slot)).clamp(1.0, 99.0) }
+        else { crate::wertung::fl27(pl, slot).unwrap_or_else(|| c.world.eff(p, slot)) }
+    };
     let rolle_rect = |i: usize| { let (sx, sy) = spots[i]; let (cx, cy) = (pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0)); Rect::new(cx - 44.0, cy + 23.0, 88.0, 18.0) };
     // per card: the field, the role ids ("stil:<n>" or a role without the ball) and the current one
     let mut felder: Vec<Auswahl> = vec![];
@@ -170,7 +177,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         } else {
             let (s, st) = rolle_von(c, slot, *p);
             let h = crate::wertung::heute(&c.world, *p, slot);
-            let items = st.iter().map(|&n| format!("{:.0}  {}", (crate::wertung::rollenwert_platz(pl, slot, n) + h).clamp(1.0, 99.0), stil_name(n))).collect(); // roh
+            let items = st.iter().map(|&n| crate::tf!("ui.svg.rolle_eintrag", format!("{:.0}", (crate::wertung::rollenwert_platz(pl, slot, n) + h).clamp(1.0, 99.0)), stil_name(n))).collect();
             (st.iter().map(|n| format!("stil:{n}")).collect(), format!("stil:{s}"), items) // roh
         };
         felder.push(Auswahl { r: rolle_rect(i), titel: String::new(), items, sel: ids.iter().position(|x| *x == akt).unwrap_or(usize::MAX) });
@@ -197,12 +204,11 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if ui.hover(r) { rrect_line(r.x, r.y, r.w, r.h, 6.0, Theme::akzent()); }
         rrect(r.x + 4.0, r.y + 4.0, 22.0, 18.0, 3.0, Theme::akzent());
         ui.text_center(&format!("{}", pl.no), r.x + 15.0, r.y + 18.0, 14.0, hex(0x10141c));
-        // with the CalcioM overall: his value in the chosen role (style) on this slot plus today's change (form, morale,
-        // fitness), live with the role and the same number as in the role list; with FL27 the match strength as before
+        // with the CalcioM overall the same number as in the role list, live with the role; with FL27 FL27's own number
         let (stil, _) = rolle_von(c, slot, *p);
         let basis = crate::wertung::rollenwert_platz(pl, slot, stil);
         let heute = crate::wertung::heute(&c.world, *p, slot);
-        let wert = if crate::wertung::an() && pl.attrs.len() == 25 { (basis + heute).clamp(1.0, 99.0) } else { *e };
+        let wert = karte(c, slot, *p);
         rrect(r.x + r.w - 30.0, r.y + 4.0, 26.0, 18.0, 3.0, Theme::stufe(wert));
         ui.text_center(&format!("{:.0}", wert), r.x + r.w - 17.0, r.y + 18.0, 14.0, hex(0x10141c));
         ui.player_photo(cx, r.y + 32.0, 14.0, pl.id, &pl.name);
@@ -226,7 +232,14 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             stil_name(stil).to_string()
         };
         ui.text(&ui.fit(&name, 11.0, r.x + r.w - 6.0 - tx), tx, r.y + 76.0, 11.0, hex(0xe6e9ee));
-        if !liste_offen && gezogen.is_none() && rl.contains(ui.mouse) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else {
+        if !liste_offen && gezogen.is_none() && rl.contains(ui.mouse) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else if !crate::wertung::an() {
+            // FL27: where the card's number comes from, and apart from it the simulation's strength today
+            let b = if pl.attrs.len() == 25 { crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&xi[i].0)).round() } else { wert };
+            let mut z = vec![crate::tf!("ui.svg.fl27_wert", format!("{wert:.0}"), format!("{b:.0}"), format!("{:+.0}", wert - b))];
+            if crate::world::form_zuschlag(pl) != 0.0 { z.push(crate::world::zuschlag_erklaerung(pl)); }
+            z.push(crate::tf!("ui.svg.matchstaerke", format!("{:.0}", e), format!("{:.0}", pl.fit), format!("{:.0}", pl.morale)));
+            *ui.tooltip.borrow_mut() = Some(z.join("\n"));
+        } else {
             rechnung(ui, pl, stil);
             if let Some(r) = ui.rechnung.borrow_mut().as_mut() {
                 r.wert = (basis + heute).clamp(1.0, 99.0);
@@ -251,10 +264,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         if is_mouse_button_pressed(MouseButton::Right) && r.contains(ui.mouse) { v.modal = Modal::Player(*p); }
         // a picked bench/reserve player: his strength on this spot; a picked pitch player: this one's strength on his spot
-        if let Some(q) = v.bank_wahl { wert_marke(ui, cx, r.y - 8.0, c.world.eff(q, slot), *e); }
+        if let Some(q) = v.bank_wahl { wert_marke(ui, cx, r.y - 8.0, karte(c, slot, q), wert); }
         if let Some(k) = v.pick.filter(|&k| k != i && k < xi.len()) {
             let ks = alt_slots.map(|s| s[k]).unwrap_or(xi[k].0.as_str());
-            wert_marke(ui, cx, r.y - 8.0, c.world.eff(*p, ks), xi[k].2);
+            wert_marke(ui, cx, r.y - 8.0, karte(c, ks, *p), karte(c, &xi[k].0, xi[k].1));
         }
     }
     if c.frei.len() == 11 && ui.button(Rect::new(pitch.x + pitch.w - 200.0, pitch.y + 10.0, 190.0, 28.0), crate::inhalt::t("ui.taktik.frei_zurueck"), false) { c.frei.clear(); c.auto_lineup(); }
@@ -321,7 +334,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut yy = liste.y - start;
     let mut auf_zeile = false;
     // a picked pitch player: every bench/reserve row shows its strength on his spot (mysteini 02.12.)
-    let wahl_spot: Option<(&str, f32)> = v.pick.filter(|&k| k < xi.len()).map(|k| (alt_slots.map(|s| s[k]).unwrap_or(xi[k].0.as_str()), xi[k].2));
+    let wahl_spot: Option<(&str, f32)> = v.pick.filter(|&k| k < xi.len()).map(|k| (alt_slots.map(|s| s[k]).unwrap_or(xi[k].0.as_str()), karte(c, &xi[k].0, xi[k].1)));
     for z in &zeilen {
         let h = hoehe_von(z);
         let sichtbar = yy >= liste.y - 2.0 && yy + h <= liste.y + liste.h + 2.0;
@@ -349,7 +362,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text(&nm, name_x, my + 5.0, 14.0, if c.world.verfuegbar(p) { hex(0xffffff) } else { Theme::problem() });
                 ui.smiley(r.x + r.w - 110.0, my, 5.0, pl.morale);
                 ui.text_right(&format!("{:.0}%", pl.fit), r.x + r.w - 76.0, my + 4.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
-                if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 55.0, my, c.world.eff(p, spot), jetzt); }
+                if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 55.0, my, karte(c, spot, p), jetzt); }
                 else if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 40.0, my + 4.0, 11.0, Theme::note(f)); }
                 else { ui.text_right("–", r.x + r.w - 40.0, my + 4.0, 11.0, Theme::gedaempft()); } // roh
                 rrect(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));

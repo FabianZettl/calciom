@@ -303,7 +303,11 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.card_titled(r2, crate::inhalt::t("gl.anpfiff"), Theme::gold());
             ui.text(&crate::tf!("ui.pages.deine_startelf", format!("{:.0}", mine), FORMATIONS[c.formation], [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][c.tactic.haltung as usize]), r2.x + 14.0, r2.y + 58.0, 17.0, Theme::text());
             if ui.button(Rect::new(r2.x + 14.0, r2.y + 74.0, 200.0, 32.0), crate::inhalt::t("pm.aufstellung.aendern"), false) { v.mv = Some(mv); v.go(Page::Aufstellung); return; }
-            if c.press.is_some() { ui.text(crate::inhalt::t("ui.pages.die_pressekonferenz_vor_dem_spiel"), r2.x + 14.0, r2.y + 126.0, 15.0, Theme::achtung()); }
+            if c.press.is_some() {
+                ui.text(crate::inhalt::t("ui.pages.die_pressekonferenz_vor_dem_spiel"), r2.x + 14.0, r2.y + 126.0, 15.0, Theme::achtung());
+                // straight to the questions (dr_Primus 17.12.)
+                if ui.button(Rect::new(r2.x + 224.0, r2.y + 74.0, 220.0, 32.0), crate::inhalt::t("ui.wj.presse.knopf"), true) { v.mv = Some(mv); v.go(Page::Presse); v.tab = 1; ui.play(crate::id("pressefrage")); return; }
+            }
             if ui.button(Rect::new(r2.x + 14.0, r2.y + 142.0, (r2.w - 40.0) / 2.0, 50.0), crate::inhalt::t("ui.pages.spielen_fl27"), false) { mv.manual_open = true; }
             if ui.button_gold(Rect::new(r2.x + 26.0 + (r2.w - 40.0) / 2.0, r2.y + 142.0, (r2.w - 40.0) / 2.0, 50.0), crate::inhalt::t("dm.knopf.simulieren")) {
                 c.undo_merken();
@@ -817,6 +821,7 @@ fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rec
     ui.card_titled(r, crate::inhalt::t("bericht.titel"), Theme::akzent());
     let mut y = r.y + 54.0;
     if res.et { ui.text_center(&crate::tf!("ui.pages.nach_verlaengerung", res.pens.map(|p| crate::tf!("ui.pages.komma_ie", crate::cups::pens_score(p))).unwrap_or_default()), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold()); }
+    else if let Some(p) = res.pens { ui.text_center(&crate::tf!("ui.pages.im_elfmeterschiessen_ergebnis", crate::cups::pens_score(p)), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold()); }
     // expected goals from the players' shots (statistik.rs), when the match has statistics
     if !res.stat.is_empty() {
         let (xh, xa) = (res.summe(0, crate::statistik::XG) as f32 / 1000.0, res.summe(1, crate::statistik::XG) as f32 / 1000.0);
@@ -932,14 +937,30 @@ pub(super) fn anpfiff_felder(c: &Career, r: Rect) -> Vec<Auswahl> {
     let t = crate::inhalt::t;
     let fw = (r.w - 24.0) / 4.0;
     let feld = |k: usize| Rect::new(r.x + k as f32 * (fw + 8.0), r.y, fw, r.h);
-    vec![
-        Auswahl { r: feld(0), titel: t("ui.fl27.spielminuten").into(), items: STUFEN.iter().map(|&m| if m == 0 { t("ui.fl27.spielminuten_spiel").to_string() } else { crate::tf!("ui.fl27.min", m) }).collect(), sel: STUFEN.iter().position(|&m| m == c.spielminuten).unwrap_or(0) },
+    let mut v = vec![
+        Auswahl { r: feld(0), titel: t("ui.fl27.spielminuten").into(), items: minuten_namen(), sel: STUFEN.iter().position(|&m| m == c.spielminuten).unwrap_or(0) },
         Auswahl { r: feld(1), titel: t("ui.fl27.wetter").into(), items: ["ui.fl27.wetter_real", "ui.fl27.sonnig", "ui.fl27.bewoelkt", "ui.fl27.regen", "ui.fl27.schnee", "ui.fl27.sk_spiel"].iter().map(|k| t(k).to_string()).collect(), sel: c.wetter_wahl as usize },
         Auswahl { r: feld(2), titel: t("ui.fl27.tageszeit").into(), items: ["ui.fl27.tageszeit_anstoss", "ui.fl27.tag", "ui.fl27.nacht", "ui.fl27.sk_spiel"].iter().map(|k| t(k).to_string()).collect(), sel: c.tageszeit_wahl as usize },
-        Auswahl { r: feld(3), titel: t("ui.fl27.schwierigkeit").into(), items: std::iter::once("ui.fl27.sk_spiel".to_string()).chain((0..7).map(|i| format!("ui.fl27.sk{i}"))).map(|k| t(&k).to_string()).collect(), sel: c.schwierigkeit as usize },
-    ]
+        Auswahl { r: feld(3), titel: t("ui.fl27.schwierigkeit").into(), items: stufen_namen(), sel: c.schwierigkeit as usize },
+    ];
+    // fixed at the career start: only the chosen entry, marked as fixed
+    for (f, an) in [(0, c.spielminuten > 0), (3, c.schwierigkeit > 0)] {
+        if c.anpfiff_fest && an { let a = &mut v[f]; a.items = vec![crate::tf!("ui.fl27.fest", a.items[a.sel])]; a.sel = 0; }
+    }
+    v
 }
+/// The match length entries (first: as set in FL27).
+pub fn minuten_namen() -> Vec<String> {
+    STUFEN.iter().map(|&m| if m == 0 { crate::inhalt::t("ui.fl27.spielminuten_spiel").to_string() } else { crate::tf!("ui.fl27.min", m) }).collect()
+}
+/// The difficulty entries (first: as set in FL27).
+pub fn stufen_namen() -> Vec<String> {
+    std::iter::once("ui.fl27.sk_spiel".to_string()).chain((0..7).map(|i| format!("ui.fl27.sk{i}"))).map(|k| crate::inhalt::t(&k).to_string()).collect()
+}
+/// Minutes of match length entry `i`.
+pub fn minuten_stufe(i: usize) -> u8 { STUFEN.get(i).copied().unwrap_or(0) }
 /// Entry `i` of field `f` of anpfiff_felder chosen.
 pub(super) fn anpfiff_setzen(c: &mut Career, f: usize, i: usize) {
+    if c.anpfiff_fest && (f == 0 && c.spielminuten > 0 || f == 3 && c.schwierigkeit > 0) { return; }
     match f { 0 => c.spielminuten = STUFEN[i], 1 => c.wetter_wahl = i as u8, 2 => c.tageszeit_wahl = i as u8, _ => c.schwierigkeit = i as u8 }
 }

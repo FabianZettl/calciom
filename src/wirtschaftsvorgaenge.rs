@@ -451,7 +451,11 @@ mod tests {
     }
     #[test]
     fn stadion_voll_bringt_ausbaufrage() {
-        let mut c = karriere();
+        // a club the stadien pack does not know (tests also read ../mods): a real ground may already be level 5
+        let w = crate::world::testwelt(7);
+        let own = (0..w.clubs.len()).find(|&i| crate::stadion::eintrag(&w.clubs[i].name).is_none()).unwrap();
+        let mut c = Career::new(w, own, "Test"); // roh
+        c.wirtschaft_an();
         for k in 0..5 { c.wi.heimspiele.push((k, 50_000, 0.97, 0.0)); }
         c.wv_stadion();
         let i = c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("wv:stadion"))).expect("Ausbaufrage");

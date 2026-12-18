@@ -683,8 +683,9 @@ impl World {
         if (ko_single || second) && level(res.hg, res.ag) && vorgabe.is_some() {
             // played in FL27: the person said who won after extra time or on penalties
             let (home_won, on_pens) = vorgabe.unwrap();
-            et = true;
-            if on_pens { pens = Some(if home_won { PENS_UNKNOWN_H } else { PENS_UNKNOWN_A }); } else if home_won { res.hg += 1; } else { res.ag += 1; }
+            // a friendly or a round straight to penalties has no extra time; a shoot-out score read from FL27 stays
+            et = !on_pens || self.cups[ci].kind != 6 && !self.cups[ci].lauf.as_ref().map_or(false, |l| l.ohne_vl.contains(&x.stage));
+            if on_pens { pens = Some(res.pens.unwrap_or(if home_won { PENS_UNKNOWN_H } else { PENS_UNKNOWN_A })); } else if home_won { res.hg += 1; } else { res.ag += 1; }
         } else if (ko_single || second) && level(res.hg, res.ag) {
             // some cups go straight to penalties (daten/pokalregeln.toml elfmeter)
             if self.cups[ci].kind != 6 && !self.cups[ci].lauf.as_ref().map_or(false, |l| l.ohne_vl.contains(&x.stage)) {

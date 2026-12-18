@@ -136,7 +136,7 @@ impl Career {
     fn umsatz_formel(&self, f: f64) -> f64 {
         let k = self.kraft();
         let stufe = 1.0 + (k * 3.0).floor().min(2.0);
-        let kap = (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * k) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (stufe - 1.0));
+        let kap = self.stadion_plaetze().unwrap_or_else(|| (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * k) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (stufe - 1.0)));
         // like Vereinswelt._kalibrieren: the club's real mood and its real number of league home games
         let aus = (v("einnahmen.auslastung_basis") + v("einnahmen.auslastung_je_fan") * self.fans_eff() as f64 / 100.0).clamp(0.25, 1.0);
         let preis = (v("einnahmen.ticketpreis") + v("einnahmen.ticketpreis_je_ruf") * k) * f.sqrt();
@@ -192,14 +192,17 @@ impl Career {
     /// Season change: the book starts anew, so does the income snapshot.
     pub fn massstab_saison(&mut self) { self.wi.ein_stand = 0.0; self.wi.kraft = self.kraft_neu(); }
     pub fn wirtschaft_an(&mut self) {
-        if self.wi.an { return; }
+        // an old save gets its ground on loading, with the capacity it had (stadion.rs)
+        if self.wi.an { self.stadion_an(false); return; }
         let k = self.kraft_neu();
         self.wi.kraft = k;
-        self.wi.an = true;
-        self.wi.massstab = self.massstab_ziel();
-        self.wi.an = false;
         let s = (1.0 + (k * 3.0).round()).clamp(1.0, 3.0) as u8;
         self.wi.stufen = [s; 5];
+        // a new career: the real ground with its real capacity, before the money scale that counts its tickets
+        self.wi.an = true;
+        self.stadion_an(true);
+        self.wi.massstab = self.massstab_ziel();
+        self.wi.an = false;
         // own decision: the club starts with running contracts of the three kinds (middle offer, 2 years)
         // the pyramid starts full except the last two board places (offers for them come in the first months)
         for art in 0..SPONSOR_ARTEN.len() as u8 { for i in 0..plaetze(art).saturating_sub(if art == 4 { 2 } else { 0 }) { let mut o = self.sponsor_angebot(art, i, 9999); o.bis = self.world.season + 1; self.wi.vertraege.push(o); } }
@@ -242,7 +245,8 @@ impl Career {
         if ziel == 1 || self.vereinsgroesse() >= 4 { b.push((5, 0)); }
         b[(z * b.len() as f64) as usize % b.len()]
     }
-    pub fn kapazitaet(&self) -> f64 { (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * self.kraft()) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (self.wi.stufen[0].max(1) as f64 - 1.0)) * self.neubau_faktor() }
+    /// The ground's places: the model's while it counts (stadion.rs), else by power, facility level and a new arena.
+    pub fn kapazitaet(&self) -> f64 { if let Some(k) = self.stadion_plaetze() { return k; } (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * self.kraft()) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (self.wi.stufen[0].max(1) as f64 - 1.0)) * self.neubau_faktor() }
     pub fn fanbasis(&self) -> f64 { v("verein.fanbasis") + v("verein.fanbasis_je_ruf") * self.kraft() }
     pub fn ticket_price(&self) -> f64 { (v("einnahmen.ticketpreis") + v("einnahmen.ticketpreis_je_ruf") * self.kraft()) * self.skala().sqrt() * arr("vereinswelt", "einnahmen.preisstufen")[self.ticket as usize].as_f64().unwrap() }
     pub fn capacity(&self) -> f64 { self.kapazitaet() }
@@ -336,7 +340,8 @@ impl Career {
         let fertig: Vec<(usize, u8, u32)> = self.wi.bau.iter().copied().filter(|b| abs >= b.2).collect();
         self.wi.bau.retain(|b| abs < b.2);
         for (a, z, _) in fertig {
-            self.wi.stufen[a] = z;
+            // a stadium level from before the model: a tier on the lowest stand, the level follows the model
+            if a == 0 && self.stadion_aktiv() { self.stadion_stufe_ausbau(); } else { self.wi.stufen[a] = z; }
             self.msg(3, crate::inhalt::t("ui.wirtschaft.bauabteilung"), &crate::tf!("ui.wirtschaft.fertig", anlagen_de_t()[a]), &crate::tf!("ui.wirtschaft.ist_auf_stufe_ausgebaut", anlagen_de_t()[a], z), Action::None);
             if a == 0 { self.klima(f("vereinswelt", "wirtschaft.ausbau_stimmung"), 0.0, 0.0, crate::inhalt::t("ui.wirtschaft.der_stadionausbau_ist_fertig")); }
         }
@@ -397,6 +402,7 @@ impl Career {
         self.wirtschaft_an();
         if self.wi.stufen[a] as f32 >= f("vereinswelt", "anlagen.stufen_max") { return Err(crate::inhalt::t("ui.wirtschaft.die_hoechste_stufe_ist_erreicht").into()); }
         if self.wi.bau.iter().any(|b| b.0 == a) { return Err(crate::inhalt::t("ui.wirtschaft.hier_wird_schon_gebaut").into()); }
+        if a == 0 && self.stadion_aktiv() { return Err(crate::inhalt::t("st.im_plan").into()); }
         let k = self.ausbau_kosten(a);
         if self.club().balance - k < -v("budget.schuldengrenze_anteil") * self.umsatz_prognose() { return Err(crate::inhalt::t("tv.drama.rueckmeldung.budget").into()); }
         // paid from the infrastructure pot (Fabian 23.11.)
@@ -475,6 +481,7 @@ mod tests {
     fn geld_wie_vorlage() {
         let w = crate::world::testwelt(7);
         let mut c = Career::new(w, 0, "Test");
+        c.set_feature("stadion", false); // the old formula; the stadium model is tested in stadion.rs // roh
         c.wirtschaft_an();
         let k = c.kraft();
         assert!((0.0..=1.0).contains(&k));

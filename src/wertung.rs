@@ -51,9 +51,14 @@ pub fn stilwert(p: &Player, s: u8) -> f32 {
 }
 /// His value in style `s` on slot `slot`: the role value less what the game takes for a position he does not play fully.
 pub fn rollenwert_platz(p: &Player, slot: &str, s: u8) -> f32 { (stilwert(p, s) - crate::world::pos_penalty(&p.pos, slot)).clamp(1.0, 99.0) }
-/// Today's change on top of it, as in the FL27 matchday strength (form, morale, fitness, self-confidence): the line-up
-/// card and its role list show base + today in both modes, the mouse shows both parts.
+/// Today's change on top of it in CalcioM's own match simulation (World::eff: fitness, morale, form, self-confidence,
+/// team spirit), not what FL27 shows: FL27 only gets the form bonus, written into the abilities (see `fl27`).
 pub fn heute(w: &World, p: usize, slot: &str) -> f32 { let pl = &w.players[p]; w.eff(p, slot) - (pl.ovr - crate::world::pos_penalty(&pl.pos, slot)) }
+/// The overall FL27 shows for him on this slot: the rating model on the abilities CalcioM writes (form bonus
+/// included), at the slot's position. shortcut: FL27's own cut for a weak position level (pp) is not modelled.
+pub fn fl27(p: &Player, slot: &str) -> Option<f32> {
+    (p.attrs.len() == 25).then(|| crate::pesdb::ovr(&crate::world::attrs_mit_zuschlag(p), crate::pesdb::pos_index(slot)).round().clamp(1.0, 99.0))
+}
 /// His style is one the game allows on his position (0, balanced, is none).
 pub fn stil_passt(p: &Player) -> bool { p.style != 0 && erlaubt(&p.pos).contains(&p.style) }
 /// The allowed style of his position he fills best; the first allowed without abilities.
@@ -192,6 +197,20 @@ mod tests {
         w.players[i].form = 8.0;
         w.players[i].morale = 95.0;
         assert!(heute(&w, i, "CF") > ohne, "gute Form und Moral heben"); // roh
+    }
+    /// The card's FL27 number: his model overall at the slot with the form bonus in the abilities; none without abilities.
+    #[test]
+    fn fl27_wert_auf_dem_platz() {
+        let w = crate::world::testwelt(3);
+        let mut p = w.players.iter().find(|p| p.pos == "CF").unwrap().clone(); // roh
+        p.attrs.clear();
+        assert_eq!(fl27(&p, "CF"), None); // roh
+        p.attrs = (0..25).map(|k| 50.0 + k as f32).collect();
+        p.ovr = crate::pesdb::ovr(&p.attrs, crate::pesdb::pos_index(&p.pos));
+        let z = crate::world::form_zuschlag(&p);
+        assert!((fl27(&p, "CF").unwrap() - (p.ovr + z).round()).abs() <= 1.0, "Basis plus Form"); // roh
+        let gk = crate::pesdb::ovr(&crate::world::attrs_mit_zuschlag(&p), crate::pesdb::pos_index("GK")).round(); // roh
+        assert_eq!(fl27(&p, "GK"), Some(gk.clamp(1.0, 99.0)), "am Platz bewertet"); // roh
     }
     /// An academy talent without a style gets the one of his position he fills best when promoted; a style stays.
     #[test]

@@ -111,6 +111,9 @@ pub struct Psyche {
     pub u23_stamm: bool,
     pub ohne_spiel: u32,
     pub befoerdert_gefragt: bool,
+    /// This season's youth-league matches and goals (U17/U19), kept apart from the first-team numbers.
+    pub jugend_spiele: u16,
+    pub jugend_tore: u16,
 }
 impl Psyche {
     /// Growth factor of the current phase (entwicklung3): Aufschwung × 1.3, Formtief × 0.4, Krise × 0.2.

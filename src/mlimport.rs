@@ -511,7 +511,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
             let (attrs, pp) = c.world.template_attrs(&pos, 65.0);
             let neu = c.world.new_id();
             let mut p = c.world.players[0].clone();
-            p.id = neu; p.name = name; p.pos = pos; p.nat = nat; p.attrs = attrs; p.pp = pp; p.db = false;
+            p.id = neu; p.profil = crate::world::Profil { koerper: crate::world::koerper_erzeugen(neu, &pos), ..Default::default() }; p.name = name; p.pos = pos; p.nat = nat; p.attrs = attrs; p.pp = pp; p.db = false;
             p.youth = 0; p.leihe = None; p.style = 0; p.skills = 0; p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.last = vec![];
             spieler_ix.insert(id, c.world.players.len());
             c.world.players.push(p);

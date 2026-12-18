@@ -190,6 +190,21 @@ pub struct Player {
     #[serde(default)]
     pub st: crate::skilltree::Baum,
 }
+/// The body of a generated player (youth, regen, ML import): height around the position's typical value (sum of three
+/// hash draws, roughly normal, hard limits), weight from a BMI (keepers and centre backs heavier), the foot like
+/// `pesdb::new_player`. Fixed by the id, so every load gives the same body.
+pub fn koerper_erzeugen(id: u32, pos: &str) -> [u8; 5] {
+    let z = |k: &str| crate::mensch::zufall(&["koerper", k, &id.to_string()]); // roh
+    // (middle, spread, lowest, highest) in cm
+    let (mitte, s, lo, hi) = match pos { "GK" => (190.0, 3.5, 183.0, 198.0), "CB" => (187.0, 4.0, 178.0, 197.0), "LB" | "RB" => (179.0, 3.5, 170.0, 188.0), "DMF" | "CMF" => (181.0, 4.5, 170.0, 192.0), "CF" => (183.0, 4.5, 172.0, 196.0), _ => (176.0, 4.5, 164.0, 187.0) }; // roh
+    let n = (z(crate::id("a")) + z(crate::id("b")) + z(crate::id("c")) - 1.5) * 2.0; // mean 0, spread 1, within ±3
+    let cm: f32 = (mitte + n * s).round().clamp(lo, hi);
+    let schwer = matches!(pos, "GK" | "CB");
+    let bmi = if schwer { 22.5 } else { 21.5 } + 2.0 * z(crate::id("bmi"));
+    let kg = (bmi * (cm / 100.0).powi(2)).round();
+    let links = matches!(pos, "LB" | "LMF" | "LWF");
+    [cm as u8, kg as u8, (z("fuss") < if links { 0.6 } else { 0.2 }) as u8, 1 + (z("schwach") * 3.0) as u8 % 3, 1 + (z("genau") * 3.0) as u8 % 3] // roh
+}
 /// [height cm, weight kg, foot (0 right, 1 left), weak foot use 1..4, weak foot accuracy 1..4]; zeros when unknown (demo world).
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Profil {
@@ -607,6 +622,9 @@ pub struct World {
     pub koops: Vec<crate::farm::Koop>,
     #[serde(default)]
     pub farm_an: bool,
+    /// Generated players have a body of their own (koerper_erzeugen); false: a save from before (they all had one).
+    #[serde(default)]
+    pub koerper_neu: bool,
     /// Bans are kept per competition (sperren.rs); false: a save from before.
     #[serde(default)]
     pub sperren_an: bool,
@@ -993,7 +1011,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1011,6 +1029,19 @@ impl World {
         (a, pp)
     }
     /// A unique id for a new player (above every id of the database and of the world).
+    /// Saves from before `koerper_erzeugen` (Discord 17.12.: every youth player and regen had one body, a copy of the
+    /// first player's or none): a player the world's database does not know (`echt` false) with no body or exactly that
+    /// copy gets a body of his own. Runs once; the next database write takes it into FL27. Returns how many.
+    pub fn koerper_nachtragen(&mut self, echt: impl Fn(u32) -> bool) -> usize {
+        let kopie = self.players.first().map(|p| p.profil.koerper).unwrap_or_default();
+        let mut n = 0;
+        for p in self.players.iter_mut().filter(|p| !echt(p.id) && (p.profil.koerper[0] == 0 || p.profil.koerper == kopie)) {
+            p.profil.koerper = koerper_erzeugen(p.id, &p.pos);
+            n += 1;
+        }
+        self.koerper_neu = true;
+        n
+    }
     pub fn new_id(&mut self) -> u32 {
         if self.next_id == 0 { self.next_id = self.players.iter().map(|p| p.id).max().unwrap_or(0) + 1; }
         self.next_id += 1;
@@ -2550,5 +2581,47 @@ mod saison_realismus {
         eprintln!("spread over {} leagues: first {erster:.3}, last {letzter:.3}", spanne.len());
         // 51 sound seasons never had a gap under 1.49, the strength counting 30 % less had 1.30 to 1.39
         assert!(spanne.len() >= 10 && erster >= 2.0 && letzter < 1.0 && erster - letzter >= 1.42, "spread over {} leagues: first {erster}, last {letzter}", spanne.len());
+    }
+}
+
+#[cfg(test)]
+mod koerper_t {
+    use super::*;
+    #[test]
+    fn koerper_je_position_gestreut_und_fest() {
+        let grenzen = [("GK", 183, 198), ("CB", 178, 197), ("LB", 170, 188), ("CMF", 170, 192), ("LWF", 164, 187), ("CF", 172, 196)]; // roh
+        for (pos, lo, hi) in grenzen {
+            let k: Vec<[u8; 5]> = (1..=2000).map(|id| koerper_erzeugen(id, pos)).collect();
+            assert!(k.iter().all(|x| (lo..=hi).contains(&x[0])), "{pos}");
+            let bmi = |x: &[u8; 5]| x[1] as f32 / (x[0] as f32 / 100.0).powi(2);
+            assert!(k.iter().all(|x| (21.0..=25.0).contains(&bmi(x))), "{pos}");
+            assert!(k.iter().filter(|x| x[..2] == [188, 80]).count() < 40, "{pos}"); // no pile-up at one body
+            let hoehen: std::collections::HashSet<u8> = k.iter().map(|x| x[0]).collect();
+            assert!(hoehen.len() >= 10, "{pos}");
+            assert!(k.iter().all(|x| x[2] <= 1 && (1..=3).contains(&x[3]) && (1..=3).contains(&x[4])));
+            assert_eq!(k, (1..=2000).map(|id| koerper_erzeugen(id, pos)).collect::<Vec<_>>()); // same id, same body
+        }
+        let mittel = |pos| (1..=2000).map(|id| koerper_erzeugen(id, pos)[0] as f32).sum::<f32>() / 2000.0;
+        assert!(mittel("GK") > mittel("CB") && mittel("CB") > mittel("CF") && mittel("CF") > mittel("LB") && mittel("LB") > mittel("AMF")); // roh
+    }
+    #[test]
+    fn koerper_nachtragen_nur_erzeugte() {
+        let mut w = testwelt(3);
+        let kopie = [188, 80, 0, 2, 2];
+        let n = w.players.len();
+        // first half: database players (some with the database's own 188/80); second half: generated, a copy of the first or none
+        for (i, p) in w.players.iter_mut().enumerate() { p.profil.koerper = if i < n / 2 { if i % 3 == 0 { kopie } else { [181, 76, 1, 3, 2] } } else if i % 2 == 0 { kopie } else { [0; 5] }; }
+        w.koerper_neu = false;
+        let echt: std::collections::HashSet<u32> = w.players[..n / 2].iter().map(|p| p.id).collect();
+        let vorher: Vec<[u8; 5]> = w.players.iter().map(|p| p.profil.koerper).collect();
+        let mut w2 = w.clone();
+        assert_eq!(w.koerper_nachtragen(|id| echt.contains(&id)), n - n / 2);
+        assert!(w.koerper_neu);
+        for (i, p) in w.players.iter().enumerate() {
+            if i < n / 2 { assert_eq!(p.profil.koerper, vorher[i]); } else { assert_eq!(p.profil.koerper, koerper_erzeugen(p.id, &p.pos)); }
+        }
+        assert!(w.players[n / 2..].iter().filter(|p| p.profil.koerper[..2] == [188, 80]).count() < (n - n / 2) / 20);
+        w2.koerper_nachtragen(|id| echt.contains(&id)); // loading twice: the same bodies
+        assert!(w.players.iter().zip(&w2.players).all(|(a, b)| a.profil.koerper == b.profil.koerper));
     }
 }

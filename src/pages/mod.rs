@@ -41,6 +41,7 @@ mod spielerprofil;
 mod stil;
 mod sandbox;
 mod spieltag;
+mod stadionplan;
 mod statistik;
 mod tabellen;
 mod trainer;
@@ -133,7 +134,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Ziele => ziele(ui, v, c),
         Page::Manager => manager_seite(ui, v, c),
         Page::TrainerBaum => trainerbaum(ui, v, c),
-        Page::Stadion => stadion(ui, v, c),
+        Page::Stadion => stadionplan::stadion_seite(ui, v, c),
         Page::Personalmarkt => personalmarkt(ui, v, c),
         Page::Geschichte => geschichte(ui, v, c),
         Page::Saisonrueckblick => rueckblick_seite(ui, v, c),

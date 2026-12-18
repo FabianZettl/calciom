@@ -81,7 +81,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the league's top scorers, own and rival academies together
     let mut tj: Vec<(String, String, u16)> = yl.rows.iter().filter(|r| !r.own).flat_map(|r| r.kader.iter().filter(|s| s.tore > 0).map(move |s| (s.name.clone(), r.name.clone(), s.tore))).collect();
     let g = if k == 0 { 17 } else { 19 };
-    tj.extend(c.youth_squad(g).into_iter().filter(|&p| c.world.players[p].goals > 0).map(|p| (c.world.players[p].name.clone(), c.club().name.clone(), c.world.players[p].goals as u16)));
+    tj.extend(c.youth_squad(g).into_iter().filter(|&p| c.world.players[p].ps.jugend_tore > 0).map(|p| (c.world.players[p].name.clone(), c.club().name.clone(), c.world.players[p].ps.jugend_tore)));
     tj.sort_by(|a, b| b.2.cmp(&a.2));
     if !tj.is_empty() {
         ui.text_semi(crate::inhalt::t("ui.jugend.fremd.torjaeger"), rt.x + 14.0, y + 10.0, 15.0, Theme::akzent());

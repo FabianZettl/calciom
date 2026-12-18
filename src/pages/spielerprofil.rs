@@ -466,6 +466,8 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             }
             ui.text_semi(tx("spp.saison"), l.x + 14.0, l.y + 100.0 + gh, 14.0, Theme::text2());
+            // youth-league numbers stay out of the first-team tiles: a line of their own
+            if pl.ps.jugend_spiele > 0 { ui.text_right(&crate::tf!("ui.jugend.profil_zeile", pl.ps.jugend_spiele, pl.ps.jugend_tore), l.x + l.w - 14.0, l.y + 100.0 + gh, 13.0, Theme::gedaempft()); }
             let werte = [(tx("spp.k.spiele"), pl.apps.to_string()), (tx("spp.k.tore"), pl.goals.to_string()), (tx("spp.k.vorlagen"), pl.assists.to_string()), (tx("spp.k.note"), if pl.rn > 0 { format!("{:.2}", pl.avg_rating()) } else { "–".into() }), (tx("spp.k.gelb"), pl.yellow.to_string())];
             let bw = (l.w - 28.0 - 4.0 * 8.0) / 5.0;
             for (i, (t, w)) in werte.iter().enumerate() {

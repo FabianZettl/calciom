@@ -295,7 +295,7 @@ impl Career {
                 let season = self.world.season;
                 let pl = Player { nat: 0, id, name: t.name.clone(), pos: t.pos.clone(), age: t.alter, ovr: t.ovr, pot: t.pot, talent: 1.0, no: 0, team: self.own as i32, youth: 17, form: 0.0, fit: 100.0, gf: 0.0, morale: 60.0, inj: 0, inj_name: String::new(), susp: 0,
                     wage: f("akademie", "aufnahme.gehalt") as f64, contract_end: season + 3, value: t.wert, apps: 0, goals: 0, assists: 0, rsum: 0.0, rn: 0, yellow: 0, last: vec![], know: 1.0,
-                    listed: false, persona: 0, unhappy_days: 0, benched: 0, promise: 0, program: 0, joined: abs, talk_day: 0, ps: Default::default(), leihe: None, ent: Default::default(), st: Default::default(), attrs, pp, style: 0, skills: 0, db: false, profil: Default::default() };
+                    listed: false, persona: 0, unhappy_days: 0, benched: 0, promise: 0, program: 0, joined: abs, talk_day: 0, ps: Default::default(), leihe: None, ent: Default::default(), st: Default::default(), attrs, pp, style: 0, skills: 0, db: false, profil: crate::world::Profil { koerper: crate::world::koerper_erzeugen(id, &t.pos), ..Default::default() } };
                 let idx = self.world.players.len();
                 self.world.players.push(pl);
                 self.world.clubs[self.own].squad.push(idx);

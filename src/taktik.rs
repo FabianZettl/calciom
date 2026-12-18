@@ -297,13 +297,46 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Reddit 14.12. (3-5-2 came into FL27 as 4-3-3): every formation of the tactics board reaches the game with each
+    /// place inside the zone of its position code (fl27::ZONEN).
+    #[test]
+    fn formationen_in_den_fl27_zonen() {
+        for f in 0..crate::world::FORMATIONS.len() {
+            let (sl, sp) = (crate::world::formation_slots(f), crate::world::formation_spots(f));
+            for (s, &(x, y)) in sl.iter().zip(sp.iter()) {
+                let p = crate::fl27::platz_aus_lage(crate::pesdb::pos_index(s), x, y);
+                let z = crate::fl27::ZONEN[p.0 as usize];
+                assert!((z.0..=z.1).contains(&p.1) && (z.2..=z.3).contains(&p.2), "{} {s}: {p:?}", crate::world::FORMATIONS[f]);
+            }
+        }
+    }
+    /// Discord 15.12.: 4-3-3 at kick-off and with the ball, 4-4-2 against it: each player takes the nearest 4-4-2 place.
+    #[test]
+    fn gegen_ball_naechster_platz() {
+        let mut c = Career::new(crate::world::testwelt(3), 2, "Test");
+        c.formation = 0;
+        c.formation_gegen = Some(1);
+        let (s, sl) = (c.satz_slots(2), c.satz_spots(2));
+        // 4-3-3: 0 GK, 1 RB, 2/3 CB, 4 LB, 5 DMF, 6/7 CMF, 8 RWF, 9 CF, 10 LWF
+        assert_eq!((s[0], s[1], s[4]), ("GK", "RB", "LB"));
+        assert_eq!((s[8], s[10]), ("RMF", "LMF"), "wingers drop to their own side");
+        assert_eq!(s[9], "CF");
+        assert_eq!(s.iter().filter(|x| **x == "CF").count(), 2);
+        assert!(sl[8].0 > 0.5 && sl[10].0 < 0.5);
+        // the same formation keeps everyone on his place
+        c.formation_gegen = Some(0);
+        assert_eq!(c.satz_spots(2), c.eigene_spots());
+    }
     /// Discord 24.11.: players can be placed freely in the formations with and against the ball too.
     #[test]
     fn freie_plaetze_je_satz() {
         let mut c = Career::new(crate::world::testwelt(3), 2, "Test");
         assert_eq!(c.satz_spots(1), c.eigene_spots(), "no own formation with the ball: the kick-off one");
         c.formation_gegen = Some(1);
-        assert_eq!(c.satz_spots(2), crate::world::formation_spots(1));
+        let (mut a, mut b) = (c.satz_spots(2).to_vec(), crate::world::formation_spots(1).to_vec());
+        a.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        b.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        assert_eq!(a, b, "the chosen formation's places, in the players' order");
         let mut f = c.satz_spots(2).to_vec();
         f[9] = (0.5, 0.9);
         *c.satz_frei(2) = f;

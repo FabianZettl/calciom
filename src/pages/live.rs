@@ -165,7 +165,8 @@ pub(crate) fn parallel_liste(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
         ui.text_right(&ui.fit(&c.world.clubs[a].name, 13.0, r.w * 0.36), r.x + r.w - 34.0, y + 21.0, 13.0, Theme::text());
         ui.club_crest(r.x + r.w - 18.0, y + 16.0, 10.0, c.world.clubs[a].id, club_color(c, a).0, &c.world.clubs[a].short);
         let mut unten = match m { None => String::new(), Some(m) if m >= 90.0 => crate::inhalt::t("ui.neben.beendet").to_string(), Some(m) => format!("{m:.0}'") };
-        if let Some(e) = letztes { unten = format!("{unten} · {}' {}", e.min, c.world.players[e.pid].name); }
+        // the club the goal counts for after the scorer (an own goal: the other club), dr_Primus 17.12.
+        if let Some(e) = letztes { unten = format!("{unten} · {}' {} ({})", e.min, c.world.players[e.pid].name, c.world.clubs[if e.side == 0 { h } else { a }].short); }
         ui.text_center(&ui.fit(&unten, 11.0, r.w - 20.0), r.x + r.w / 2.0, y + 41.0, 11.0, Theme::text2());
     }
 }
@@ -184,8 +185,8 @@ pub(crate) fn tormeldung(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
         if tore.len() > m.1 {
             if let Some((h, a, st, e)) = tore.last() {
                 m.2 = jetzt;
-                m.3 = crate::tf!("ui.neben.tor", c.world.clubs[*h].name, st.0, st.1, c.world.clubs[*a].name, e.min, c.world.players[e.pid].name);
                 m.4 = if e.side == 0 { *h } else { *a };
+                m.3 = crate::tf!("ui.neben.tor", c.world.clubs[*h].name, st.0, st.1, c.world.clubs[*a].name, e.min, format!("{} · {}", c.world.players[e.pid].name, c.world.clubs[m.4].short));
             }
         }
         m.1 = tore.len();

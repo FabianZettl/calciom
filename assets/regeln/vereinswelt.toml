@@ -283,3 +283,30 @@ t1 = ["Harbor Point Partners", "Redwood Sports Capital", "Bluewater Equity Group
 t2 = ["Dragonfly Sports Group", "Jade River Holdings", "Eastern Star Capital"]
 t3 = ["Familie Brenner Holding", "Werner Lindgren Beteiligungen", "Hafenstadt Mittelstand GmbH"]
 
+
+# Stadium model (stadion.rs, Fabian 16.12.): each club's ground with its real layout (pack "stadien", OpenStreetMap).
+# Units: a long side with one tier of seats = 1; an end is shorter; standing holds more people per unit. The units are
+# calibrated to the real capacity at the start, so these only shape the split and what a building work adds. Änderbar.
+[stadion]
+laenge_ende = 0.65
+dichte = [1.0, 1.8, 1.4]        # seats, standing, mixed
+ecke = 0.25                     # a closed corner: units per mean tier of its two neighbours
+ecke_rund = 0.35                # a round bowl's corner arc
+# places of a ground without real data in a new career, per league tier [lowest, highest]; the squad's rank in the league
+# picks the spot (squared, so most land low). From the pack's grounds per tier (tier 1 q10 ≈ 18k, q90 ≈ 60-70k; tier 2
+# q10 ≈ 15k, q90 ≈ 33-49k), set lower because grounds without map data are mostly small. Old saves keep their capacity.
+ohne_daten = [[15_000, 60_000], [10_000, 35_000], [6_000, 20_000], [3_000, 12_000]]
+baustelle = 0.5                 # share of a part's places closed while it is built on
+# effects, each with its ceiling
+dach_schutz = 0.6               # share of the weather's loss of spectators a full roof keeps away
+eng_atmosphaere = 6.0           # atmosphere points for closed corners and no running track (at most)
+eng_heim = 0.03                 # home goals expected in a simulated home match (at most, closed and without track)
+gruen_stimmung = 0.3            # the fans' mood target with greenery around the ground
+# costs (× square root of the money scale, like the new arena) and building time in days
+dach_je_platz = 1_500
+block_je_platz = 250
+laufbahn = 6_000_000
+flutlicht = 1_500_000
+tafel = 1_000_000
+gruen = 300_000
+dauer = { rang = 300, dach = 180, block = 60, ecke = 240, neu = 360, laufbahn = 300, flutlicht = 90, tafel = 60, gruen = 30 }

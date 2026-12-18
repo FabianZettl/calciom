@@ -88,6 +88,17 @@ impl Career {
     }
 }
 
+impl crate::world::World {
+    /// Old saves wrote the youth-league goals and matches into the first-team numbers. An academy player without a single
+    /// first-team grade only has youth numbers: they move to his youth line (a promoted player's mix stays until the summer).
+    pub fn jugendtore_trennen(&mut self) {
+        for p in self.players.iter_mut().filter(|p| p.youth != 0 && p.rn == 0 && p.apps + p.goals > 0) {
+            p.ps.jugend_spiele += p.apps; p.ps.jugend_tore += p.goals;
+            p.apps = 0; p.goals = 0;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +116,24 @@ mod tests {
         let s1: f32 = jung.iter().map(|&p| c.world.players[p].ovr).sum();
         assert!(s1 > s0, "the youth grows: {s0} → {s1}");
         assert_eq!(c.akademie_plaetze().0 >= 20, true);
+    }
+    #[test]
+    fn jugendtore_zaehlen_nicht_fuer_die_profis() {
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        c.akademie_jahrgang();
+        for _ in 0..10 { c.youth_round(); }
+        let sq = c.world.clubs[c.own].squad.clone();
+        let jung: Vec<usize> = sq.iter().copied().filter(|&p| c.world.players[p].youth != 0).collect();
+        assert!(jung.iter().map(|&p| c.world.players[p].ps.jugend_tore as u32).sum::<u32>() > 0, "the youth teams score");
+        // no first-team match played: nobody of the club, academy included, has a first-team goal or match
+        assert!(sq.iter().all(|&p| c.world.players[p].goals == 0 && c.world.players[p].apps == 0));
+        // an old save with the mixed numbers: they move to the youth line
+        let p = jung[0];
+        c.world.players[p].ps = Default::default();
+        c.world.players[p].goals = 7; c.world.players[p].apps = 9;
+        c.world.jugendtore_trennen();
+        let pl = &c.world.players[p];
+        assert_eq!((pl.goals, pl.apps, pl.ps.jugend_tore, pl.ps.jugend_spiele), (0, 0, 7, 9));
     }
 }

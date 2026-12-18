@@ -823,6 +823,7 @@ pub fn sider_ini_einrichten(text: &str, cpk: &str, welt: &str, andere: &[String]
     if let (Some(w), Some(c)) = (find(&lines, welt), find(&lines, cpk)) {
         if w < c { let l = lines.remove(w); let c = find(&lines, cpk).unwrap(); lines.insert(c + 1, l); }
     }
+    if luajit_ext_an(&mut lines) { log("sider.ini: luajit.ext.enabled auf 1 gesetzt (die CalcioM-Module brauchen ffi)"); }
     let mut out = lines.join(eol);
     if trailing { out.push_str(eol); }
     Ok(out)
@@ -840,6 +841,26 @@ pub fn zusaetze_wieder_an(text: &str, vorher: &str, s: &Path) -> String {
         } => uncomment(l),
         _ => l.to_string(),
     }).collect::<Vec<_>>().join(eol)
+}
+/// `luajit.ext.enabled = 1` (Discord 18.12.: with 0 the Lua modules have no ffi, no teams or kits are set and FL27 crashes
+/// at kick-off): an active 0 becomes 1, else a commented line is switched on, else a line goes directly below the active
+/// `lua.enabled` line (without it: before the first lua.module line). Returns whether something changed.
+fn luajit_ext_an(lines: &mut Vec<String>) -> bool {
+    // (key text without the comment mark, active?)
+    let key = |l: &str| { let t = l.trim_start(); let k = t.strip_prefix(';').or_else(|| t.strip_prefix('#')).unwrap_or(t).trim_start(); (k.starts_with("luajit.ext.enabled").then(|| k.to_string()), k.len() == t.len()) }; // roh
+    let auf_eins = |l: &str| { let (k, v) = l.split_once('=').unwrap_or((l, "")); format!("{k}={}1", &v[..v.len() - v.trim_start().len()]) };
+    let aktiv: Vec<usize> = (0..lines.len()).filter(|&i| matches!(key(&lines[i]), (Some(_), true))).collect();
+    if !aktiv.is_empty() {
+        let mut neu = false;
+        for i in aktiv { if lines[i].split_once('=').map(|(_, v)| v.trim()) != Some("1") { lines[i] = auf_eins(&lines[i]); neu = true; } }
+        return neu;
+    }
+    if let Some((i, k)) = lines.iter().enumerate().find_map(|(i, l)| key(l).0.map(|k| (i, k))) { lines[i] = auf_eins(&format!("{}{k}", indent_of(&lines[i]))); return true; }
+    let neben = |p: &str| lines.iter().position(|l| l.trim_start().starts_with(p));
+    let (at, vorbild) = match (neben("lua.enabled"), neben("lua.module")) { (Some(e), _) => (e + 1, e), (None, Some(m)) => (m, m), _ => return false }; // roh
+    let indent = indent_of(&lines[vorbild]);
+    lines.insert(at, format!("{indent}luajit.ext.enabled = 1")); // roh
+    true
 }
 fn root_line_any(l: &str) -> bool { let t = l.trim_start(); let t = t.strip_prefix(';').or_else(|| t.strip_prefix('#')).unwrap_or(t).trim_start(); t.starts_with("cpk.root") }
 /// Comments out the career's active line (after the match, if the person wants the career database off); the next match
@@ -1060,6 +1081,23 @@ pub fn formation_codes(pesdb: &Path, team: u32) -> Result<Vec<u8>, String> {
     v.sort();
     Ok(v.into_iter().map(|x| x.1).collect())
 }
+/// Where the game lets each position code stand, as (depth from, to, width from, to), by code 0 GK … 12 CF: the ranges
+/// all formations of the FL27 world use (_FL26MyWorld, 1,021 teams, both records, all three sets). Reddit 14.12.
+/// (dr_Primus): a 3-5-2 from CalcioM came into the game as 4-3-3. Its outer centre-backs stood at width 29 and 75, outside
+/// 30..73 where all 124 three-at-the-back teams of the world have theirs; 4-2-3-1 (wingers at depth 33) and 5-3-2
+/// (full-backs at depth 16) were outside too, only 4-3-3 and 4-4-2 inside. Read from the data, not from the game's code.
+pub const ZONEN: [(u8, u8, u8, u8); 13] = [(3, 3, 52, 52), (7, 11, 30, 73), (9, 15, 9, 20), (9, 15, 84, 96), (16, 25, 24, 80), (17, 34, 15, 90),
+    (16, 34, 8, 20), (16, 34, 84, 97), (26, 34, 21, 83), (35, 44, 10, 20), (35, 44, 84, 94), (35, 43, 22, 82), (39, 46, 34, 70)];
+/// A place moved into its code's zone (ZONEN); the code stays.
+pub fn in_zone(p: (u8, u8, u8)) -> (u8, u8, u8) {
+    let z = ZONEN[p.0.min(12) as usize];
+    (p.0, p.1.clamp(z.0, z.1), p.2.clamp(z.2, z.3))
+}
+/// A spot of the CalcioM tactics board (x 0 left .. 1 right, y 0 own goal .. 1 opponent goal) as the game's place for
+/// position code `code`: depth 3..47, width 0..104, inside the code's zone.
+pub fn platz_aus_lage(code: u8, x: f32, y: f32) -> (u8, u8, u8) {
+    in_zone((code, (3.0 + (y - 0.04).max(0.0) / 0.82 * 40.0).round().clamp(0.0, 47.0) as u8, (x * 104.0).round().clamp(0.0, 104.0) as u8))
+}
 /// Writes a formation for a team: place i gets (position code, depth 0..47, width 0..104) in all three sets, so the
 /// game shows it whatever set it starts with. Returns whether the file changed.
 pub fn formation_schreiben(pesdb: &Path, team: u32, plaetze: &[(u8, u8, u8)]) -> Result<bool, String> { formation_schreiben_saetze(pesdb, team, [plaetze, plaetze, plaetze]) }
@@ -1076,7 +1114,8 @@ pub fn formation_schreiben_saetze(pesdb: &Path, team: u32, saetze: [&[(u8, u8, u
         let w = u16::from_le_bytes([f[o + 10], f[o + 11]]);
         let (platz, satz) = ((w & 15) as usize, ((w >> 4) as usize).min(2));
         if platz >= 11 { continue; }
-        let (c, t, q) = saetze[satz][platz];
+        // every place inside its code's zone (ZONEN): with places outside, FL27 showed the world's 4-3-3 (Reddit 14.12.)
+        let (c, t, q) = in_zone(saetze[satz][platz]);
         f[o + 4..o + 8].copy_from_slice(&(c as u32).to_le_bytes());
         f[o + 8] = t;
         f[o + 9] = q;
@@ -2016,6 +2055,20 @@ pub fn umfang(st: &Stand) -> u32 { st.s.iter().map(|v| summe(v, PASS) + summe(v,
 /// Goals (incl. free kicks and penalties) plus the opponent's own goals.
 pub fn endstand(st: &Stand) -> (u32, u32) {
     (summe(&st.s[0], GOAL) + summe(&st.s[1], OWNGOAL), summe(&st.s[1], GOAL) + summe(&st.s[0], OWNGOAL))
+}
+/// A match FL27 played without extra time (vl=0: friendlies, rounds straight to penalties) has nothing behind the 90
+/// minutes and stoppage (sections 0..=6) but the shoot-out (Discord 18.12.: Audi Cup shoot-out goals came in as match
+/// goals). Takes sections 7 and 8 out of the match (score, scorers, figures) and gives the shoot-out score; None: none.
+pub fn elfer_abziehen(d: &mut SpielDoc) -> Option<(u8, u8)> {
+    let tore = |s: usize| -> u32 { d.st.s[s].iter().map(|x| x.art(GOAL)[7..].iter().sum::<u32>()).sum() };
+    let p = (tore(0), tore(1));
+    if p == (0, 0) { return None; }
+    for x in d.st.s.iter_mut().flatten() { for (_, v) in x.w.iter_mut() { v[7] = 0; v[8] = 0; } }
+    (d.hg, d.ag) = endstand(&d.st);
+    d.xg = [xg(&d.st.s[0]), xg(&d.st.s[1])];
+    // section 7/8 events carry minute 91+ without stoppage (`minute`)
+    d.ev.retain(|e| e.min <= 90 || e.plus > 0);
+    Some((p.0.min(255) as u8, p.1.min(255) as u8))
 }
 /// Simple xG: penalty 0.76, on target 0.12, off target 0.04. shortcut: no shot location, upgrade when positions are found.
 pub fn xg(sp: &[Spieler]) -> f32 {
@@ -3267,6 +3320,34 @@ mod t {
         assert!(aktiv[0].contains("CalcioM_DirectMatch") && aktiv[1].contains("PESMSunderlandAFC01") && aktiv[2].contains("_FL26Megapack"), "{neu}");
         assert!(!aktiv.iter().any(|l| l.contains("PESMBayernMunchen01")), "andere Karriere aus: {neu}");
         assert_eq!(sider_ini_einrichten(&neu, "PESMSunderlandAFC01", "_FL26Megapack", &[], true).unwrap(), neu, "bleibt gleich");
+    }
+    #[test]
+    fn luajit_ext_wird_eingeschaltet() {
+        // Discord 18.12.: luajit.ext.enabled = 0 - no ffi in the Lua modules, empty local match screen, crash at kick-off
+        let roots = "\tcpk.root = \".\\livecpk\\CalcioM_DirectMatch\"\r\n\tcpk.root = \".\\livecpk\\PESMChelseaFC01\"\r\n\tcpk.root = \".\\livecpk\\_FL26MyWorld\"\r\n";
+        let ini = |lua: &str| format!("[sider]\r\n{roots}\tlua.enabled = 1\r\n{lua}\tlua.module = \"calciom_direktmatch.lua\"\r\n");
+        let ein = |t: &str| sider_ini_einrichten(t, "PESMChelseaFC01", WELT_ROOT, &[], true).unwrap();
+        let gut = ini("\tluajit.ext.enabled = 1\r\n");
+        assert_eq!(ein(&gut), gut, "schon 1 bleibt byte-gleich");
+        assert_eq!(ein(&ini("\tluajit.ext.enabled  =  0\r\n")), ini("\tluajit.ext.enabled  =  1\r\n"));
+        assert_eq!(ein(&ini("\t;luajit.ext.enabled = 0\r\n")), gut, "auskommentiert wird eingeschaltet");
+        assert_eq!(ein(&ini("\t; luajit.ext.enabled = 1\r\n\tluajit.ext.enabled = 0\r\n")), ini("\t; luajit.ext.enabled = 1\r\n\tluajit.ext.enabled = 1\r\n"), "die aktive Zeile zählt");
+        assert_eq!(ein(&ini("")), gut, "fehlend: direkt unter lua.enabled");
+        let ohne_enabled = gut.replace("\tlua.enabled = 1\r\n", "");
+        assert_eq!(ein(&ohne_enabled.replace("\tluajit.ext.enabled = 1\r\n", "").replace("\r\n", "\n")), ohne_enabled.replace("\r\n", "\n"), "ohne lua.enabled: vor dem ersten lua.module, \\n bleibt");
+        assert_eq!(ein(roots), roots, "ohne Lua-Zeilen bleibt alles");
+        // after the match the line stays
+        assert_eq!(sider_ini_ohne_calciom(&gut, "PESMChelseaFC01").matches("\tluajit.ext.enabled = 1\r\n").count(), 1);
+    }
+    /// Reddit 14.12.: a place outside its code's zone is moved to its edge (3-5-2: the outer centre-backs at width 73
+    /// and 30); the board formations themselves are checked in taktik.rs.
+    #[test]
+    fn formationen_in_den_zonen() {
+        assert_eq!(platz_aus_lage(1, 0.72, 0.2), (1, 11, 73));
+        assert_eq!(platz_aus_lage(1, 0.28, 0.2), (1, 11, 30));
+        assert_eq!(in_zone((3, 16, 92)), (3, 15, 92), "full-back no deeper than 15");
+        assert_eq!(in_zone((10, 33, 88)), (10, 35, 88), "winger no lower than 35");
+        assert_eq!(in_zone((5, 20, 64)), (5, 20, 64), "inside: unchanged");
     }
     #[test]
     fn formation_schreiben_und_elf_einsortieren() {

@@ -124,6 +124,7 @@ mod handy;
 mod kitstudio;
 mod taktikwirkung;
 mod neubau;
+mod stadion;
 mod prognose;
 mod umfeld;
 mod trainerprofil;
@@ -384,6 +385,8 @@ struct StartState {
     laender_wahl: bool,
     laender: Vec<String>,
     laender_scroll: usize,
+    /// Match length (minutes) and difficulty (entry) fixed for the whole career (yourdog 18.12.), 0 = left free.
+    fest: (u8, u8),
 }
 
 struct SelfTest {
@@ -460,7 +463,7 @@ impl App {
         let default_db = fl27::welt_ordner(&fl27::sider()).display().to_string();
         App {
             ui, v: View::new(), screen: Screen::Splash(-1.0),
-            start: StartState { step: 0, db_path: default_db, db_focus: false, league: 0, team: None, coach: String::new(), coach_focus: false, saves: game::list_saves(), loeschen: None, offen: None, error: String::new(), scroll: 0, welt: None, welt_info: String::new(), such: String::new(), such_focus: false, f_land: None, f_liga: None, index: None, treffer: 0, paare: vec![], unklar: vec![], karte_zoom: 1.0, karte_off: (0.0, 0.0), profil: Default::default(), ohne: false, angebot_modus: 0, ligen: vec![], ligen_scroll: 0, liga_sort: 0, ml: None, ml_liste: None, laender_wahl: false, laender: vec![], laender_scroll: 0 },
+            start: StartState { step: 0, db_path: default_db, db_focus: false, league: 0, team: None, coach: String::new(), coach_focus: false, saves: game::list_saves(), loeschen: None, offen: None, error: String::new(), scroll: 0, welt: None, welt_info: String::new(), such: String::new(), such_focus: false, f_land: None, f_liga: None, index: None, treffer: 0, paare: vec![], unklar: vec![], karte_zoom: 1.0, karte_off: (0.0, 0.0), profil: Default::default(), ohne: false, angebot_modus: 0, ligen: vec![], ligen_scroll: 0, liga_sort: 0, ml: None, ml_liste: None, laender_wahl: false, laender: vec![], laender_scroll: 0, fest: (0, 0) },
             template: None, career: None, fast: false, last_inbox: 0, selftest: None, starttest: None, handy: None, handy_geaendert: None, musik: Default::default(), musik_titel: std::env::var(crate::id("CALCIOM_MUSIK_TITEL")).ok().map(|t| (t, 1e6)), start_lauf: None, ladend: None, tag_bald: false, tag_start: None, tag_lauf: None,
         }
     }
@@ -1060,6 +1063,21 @@ impl App {
             _ => {
                 // Schritt 4: Start (Original sichern, Datenbank in den Karriere-Ordner kopieren)
                 let w = self.template.as_ref().unwrap();
+                // optional: match length and difficulty fixed for the whole career (FL27 gets them with the direct start),
+                // first, as the open list lies over the page
+                if s.welt.is_some() {
+                    let t = crate::inhalt::t;
+                    let mi = (0..7).position(|i| pages::minuten_stufe(i) == s.fest.0).unwrap_or(0);
+                    start_felder = vec![
+                        pages::Auswahl { r: Rect::new(rr.x + 470.0, rr.y + rr.h - 70.0, 165.0, 50.0), titel: t("ui.start.fest_minuten").into(), items: pages::minuten_namen(), sel: mi },
+                        pages::Auswahl { r: Rect::new(rr.x + 645.0, rr.y + rr.h - 70.0, 165.0, 50.0), titel: t("ui.start.fest_sk").into(), items: pages::stufen_namen(), sel: s.fest.1 as usize },
+                    ];
+                    match pages::auswahl_vorher(ui, &mut self.v, &start_felder) {
+                        Some((0, i)) => s.fest.0 = pages::minuten_stufe(i),
+                        Some((_, i)) => s.fest.1 = i as u8,
+                        None => {}
+                    }
+                }
                 ui.title(crate::inhalt::t("ui.main.bereit_fuer_den_anstoss"), rr.x + 20.0, rr.y + 80.0, 34.0, Theme::text());
                 let welt = s.welt.as_ref().map(|p| fl27::welt_name(p)).unwrap_or_else(|| crate::inhalt::t("ui.main.eingebaute_probewelt_2").into());
                 let verein = match s.team {
@@ -1170,6 +1188,7 @@ impl App {
             // the answer to the direct start question holds for new careers too (still changeable in Settings)
             if std::fs::read_to_string(pages::direktstart_file()).is_ok_and(|t| t.trim() == crate::id("ja")) { c.direktstart = true; c.schnellstart = true; c.fl27_erlaubt = true; c.fl27_bestaetigt = true; }
             c.trainer_uebernehmen(s.profil.clone());
+            if s.fest != (0, 0) { (c.spielminuten, c.schwierigkeit, c.anpfiff_fest) = (s.fest.0, s.fest.1, true); }
             if s.ohne {
                 c.angebot_ligen = match s.angebot_modus { 1 => (0..c.world.leagues.len()).filter(|&l| c.world.leagues[l].land == s.profil.nation).collect(), 2 => s.ligen.clone(), _ => vec![] };
                 c.ohne_verein_starten();

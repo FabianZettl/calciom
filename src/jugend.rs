@@ -57,7 +57,7 @@ impl Career {
         p.attrs = attrs; p.pp = pp; p.db = false; p.skills = 0; p.style = 0; p.name = name; p.pos = pos.into(); p.age = alter; p.ovr = ovr; p.pot = pot.max(ovr + 1.0); p.talent = 1.0;
         p.nat = nat; p.team = club as i32; p.youth = youth; p.no = 0; p.know = if club == self.own { 1.0 } else { 0.1 };
         p.inj = 0; p.inj_name.clear(); p.susp = 0; p.form = 0.0; p.fit = 100.0; p.morale = 60.0; p.last.clear(); p.listed = false; p.program = 0;
-        p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.yellow = 0; p.leihe = None; p.ps = Default::default(); p.ent = Default::default(); p.profil = Default::default();
+        p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.yellow = 0; p.leihe = None; p.ps = Default::default(); p.ent = Default::default(); p.profil = crate::world::Profil { koerper: crate::world::koerper_erzeugen(p.id, pos), ..Default::default() };
         p.unhappy_days = 0; p.benched = 0; p.promise = 0; p.joined = 0; p.talk_day = 0; p.value = 0.0;
         p.contract_end = self.world.season + if youth > 0 { k("jahrgang.jahre") as u32 } else { 3 };
         p.wage = if youth > 0 { k("jahrgang.gehalt") as f64 } else { fair_wage(&p, self.world.leagues[self.world.clubs[club].league].level) };

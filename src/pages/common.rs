@@ -10,7 +10,7 @@ thread_local! { static OBEN: std::cell::Cell<f32> = const { std::cell::Cell::new
 pub fn seite_oben() -> f32 { OBEN.with(|o| o.get()) }
 pub(super) fn oben_setzen(p: Page) {
     use Page::*;
-    let ohne = matches!(p, Zentrale | Kaderplanung | Vergleich | Vorbereitung | Jugendnetz | Ziele | Klima | Fans | Marken | Stadion | Trainerteam | Personalmarkt | Vereine | Vereinswelt | Nationalteams | NtWettbewerbe | U21Teams | U21Wettbewerbe | Zeitung | Manager | TrainerBaum | Bilanz | Tagebuch | Handbuch | Regeln | Profi | Portal);
+    let ohne = matches!(p, Zentrale | Kaderplanung | Vergleich | Vorbereitung | Jugendnetz | Ziele | Klima | Fans | Marken | Trainerteam | Personalmarkt | Vereine | Vereinswelt | Nationalteams | NtWettbewerbe | U21Teams | U21Wettbewerbe | Zeitung | Manager | TrainerBaum | Bilanz | Tagebuch | Handbuch | Regeln | Profi | Portal);
     OBEN.with(|o| o.set(if ohne { 140.0 } else { 178.0 }));
 }
 

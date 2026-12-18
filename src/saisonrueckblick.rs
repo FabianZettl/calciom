@@ -291,6 +291,10 @@ impl Career {
                 k.karte(titel, v.into_iter().take(f("rueckblick.zeilen") as usize).map(|(n, x)| Zeile { text: roh(n), wert: roh(money(x)), ..Default::default() }).collect());
             }
         }
+        // the ground: works finished this season (stadion.rs)
+        let ab = crate::game::abs_day(self.world.season, 0);
+        let bau: Vec<Zeile> = self.stadion.chronik.iter().filter(|x| x.0 >= ab).map(|x| Zeile { text: x.1.clone(), wert: roh(crate::date::short(self.world.season, x.0 - ab)), ..Default::default() }).collect();
+        k.karte("ui.rb.karte.stadion", bau);
         // before the football world, which closes the story
         let i = r.kapitel.iter().position(|x| x.id == "welt").unwrap_or(r.kapitel.len());
         r.kapitel.insert(i, k);

@@ -48,6 +48,14 @@ pub fn wvec(pos: u8) -> &'static [f32] {
     let w = weights();
     w.get(&pos).or_else(|| w.get(&match pos { 6 | 7 => 5, 11 => 12, p => p })).or_else(|| w.get(&5)).unwrap()
 }
+/// Short shirt name of a generated player (Octoh 18.12.: long full names look cramped on the back): the surname in
+/// capitals like the database's own players, with the first initial when a team mate has the same surname.
+pub fn trikotname_kurz(name: &str, gleicher_nachname: bool) -> String {
+    let name = name.trim();
+    let (vor, nach) = name.split_once(' ').unwrap_or(("", name));
+    let nach = nach.trim().to_uppercase();
+    match vor.chars().next() { Some(c) if gleicher_nachname => format!("{}. {nach}", c.to_uppercase()), _ => nach }
+}
 pub fn pos_index(pos: &str) -> u8 { POS.iter().position(|p| *p == pos).unwrap_or(5) as u8 }
 /// ovr(pos) = Σ w[pos][i]·attr[i] + w[pos][25] (convert.ovr_model; CalcioM rounds it for display).
 pub fn ovr(attrs: &[f32], pos: u8) -> f32 {
@@ -113,6 +121,8 @@ impl PlayerBin {
     /// Nationality (bit 233, 9 bits): found by matching the real data of 304 players (46 countries, every country one
     /// value, every value one country); the numbers are fl26world.txt's country numbers (210 Germany, 204 England).
     pub fn nat(&self, i: usize) -> u16 { self.bits(i, 233, 9) as u16 }
+    /// Height, weight and foot (the first three of `koerper`).
+    pub fn set_koerper(&mut self, i: usize, k: [u8; 5]) { self.set_bits(i, 216, 8, k[0].max(100) as u32 - 100); self.set_bits(i, 256, 7, k[1].clamp(30, 157) as u32 - 30); self.set_bits(i, 514, 1, k[2].min(1) as u32); }
     pub fn set_nat(&mut self, i: usize, n: u16) { self.set_bits(i, 233, 9, n as u32); }
     pub fn style(&self, i: usize) -> u8 { self.bits(i, 155, 5) as u8 }
     pub fn set_style(&mut self, i: usize, style: u8) { self.set_bits(i, 155, 5, (style as u32).min(STYLES.len() as u32 - 1)); }
@@ -126,10 +136,19 @@ impl PlayerBin {
         let o = i * REC + NAME_OFFS[0];
         String::from_utf8_lossy(self.data[o..o + NAME_LEN].split(|b| *b == 0).next().unwrap_or(&[])).to_string()
     }
-    pub fn set_name(&mut self, i: usize, text: &str) {
+    pub fn set_name(&mut self, i: usize, text: &str) { for off in NAME_OFFS { self.set_text(i, off, text); } }
+    /// The name on the shirt (FL27 prints it on the back).
+    pub fn trikotname(&self, i: usize) -> String {
+        let o = i * REC + NAME_OFFS[2];
+        String::from_utf8_lossy(self.data[o..o + NAME_LEN].split(|b| *b == 0).next().unwrap_or(&[])).to_string()
+    }
+    pub fn set_trikotname(&mut self, i: usize, text: &str) { self.set_text(i, NAME_OFFS[2], text); }
+    fn set_text(&mut self, i: usize, off: usize, text: &str) {
         let mut b = text.as_bytes()[..text.len().min(NAME_LEN - 1)].to_vec();
         while std::str::from_utf8(&b).is_err() { b.pop(); } // never cut inside a multi-byte character
-        for off in NAME_OFFS { let o = i * REC + off; self.data[o..o + NAME_LEN].fill(0); self.data[o..o + b.len()].copy_from_slice(&b); }
+        let o = i * REC + off;
+        self.data[o..o + NAME_LEN].fill(0);
+        self.data[o..o + b.len()].copy_from_slice(&b);
     }
     /// A new record: a copy of `template` with a new id (the rest is set by the caller).
     pub fn add(&mut self, template: usize, id: u32) -> usize {
@@ -154,13 +173,7 @@ impl PlayerBin {
         self.set_positions(i, pp);
         self.set_attrs(i, attrs);
         self.set_age(i, age);
-        // body: a typical height of the position ± 6 cm, weight from the height, left foot more often on the left side (estimated)
-        let base: u32 = [190, 187, 178, 178, 182, 180, 176, 176, 177, 175, 175, 177, 184][pos.min(12) as usize];
-        let cm = base + (h % 13) as u32 - 6;
-        self.set_bits(i, 216, 8, cm - 100);
-        self.set_bits(i, 256, 7, cm - 104 + ((h >> 4) % 9) as u32 - 4 - 30);
-        let left = matches!(pos, 2 | 6 | 9);
-        self.set_bits(i, 514, 1, ((h >> 8) % 100 < if left { 60 } else { 20 }) as u32);
+        self.set_koerper(i, crate::world::koerper_erzeugen(id, POS[pos.min(12) as usize]));
         self.set_bits(i, 155, 5, (style as u32).min(STYLES.len() as u32 - 1));
         for (k, (_, o)) in SKILLS.iter().enumerate() { self.set_bits(i, *o, 1, ((skills >> k) & 1) as u32); }
         i
@@ -428,6 +441,12 @@ mod t {
     fn def() -> Option<PathBuf> { let p = fl27::sider().join("livecpk/_FL26-27-Def"); fl27::echte_welt(&p.join("common/etc/pesdb")).then_some(p) }
 
     #[test]
+    fn trikotname_kurz_nachname() {
+        assert_eq!(trikotname_kurz("Timo Brand", false), "BRAND");
+        assert_eq!(trikotname_kurz("Jonas van Krüger", true), "J. VAN KRÜGER");
+        assert_eq!(trikotname_kurz("Anagnostopoulos", true), "ANAGNOSTOPOULOS");
+    }
+    #[test]
     fn rating_model_and_round_trip() {
         let Some(w) = def() else { return };
         let dir = w.join("common/etc/pesdb");
@@ -461,7 +480,7 @@ mod t {
         let j2 = pb2.new_player(&cbs, 9_000_002, "Ole Brandt", 1, &[0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], &a, 18, 0, 0);
         assert_ne!(pb2.data[j * REC + 12..j * REC + 68], pb2.data[j2 * REC + 12..j2 * REC + 68]); // two new players, two looks
         assert_eq!((pb2.style(j), pb2.skills(j), pb2.position(j), pb2.age(j2)), (0, 0, 5, 18));
-        assert!((150..=210).contains(&pb2.height(j)));
+        assert_eq!(pb2.koerper(j)[..3], crate::world::koerper_erzeugen(9_000_001, "CMF")[..3]); // the body CalcioM shows
         let back = fl27::unpack(&pb2.bytes()).unwrap().1;
         assert_eq!(back, pb2.data);
         assert_eq!((pb2.age(i), pb2.name(j), pb2.id(j), pb2.positions(j)[5]), (30, "Jonas Krüger".to_string(), 9_000_001, 2));
@@ -474,6 +493,10 @@ mod t {
         let pb3 = PlayerBin::load(&tmp).unwrap();
         let _ = std::fs::remove_file(&tmp);
         assert_eq!(pb3.style(pb3.index[&9_000_003]), 9);
+        // a generated player's shirt name (Octoh 18.12.): short, the full name stays
+        assert_eq!(pb2.trikotname(j3), "Timo Brand");
+        pb2.set_trikotname(j3, &trikotname_kurz("Timo Brand", false));
+        assert_eq!((pb2.trikotname(j3), pb2.name(j3)), ("BRAND".to_string(), "Timo Brand".to_string()));
         let got = ovr(&pb2.attrs(i).iter().map(|x| *x as f32).collect::<Vec<_>>(), pb2.position(i));
         assert!((got - refs[0].1).abs() <= 3.5, "{got}");
     }

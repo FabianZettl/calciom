@@ -867,6 +867,8 @@ mod tests {
             let t = &w.leagues[w.clubs[s].league].teams;
             let own = t[(t.iter().position(|&x| x == s).unwrap_or(0) + nachbar) % t.len()];
             let mut c = Career::new(w, own, "Test"); // roh
+            // measured without the stadium model: its home edge shifts results and moods (15 instead of 16+ on 18.12.)
+            c.set_feature("stadion", false); // roh
             let mut eroeffnungen: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for _ in 0..60 {
                 if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }

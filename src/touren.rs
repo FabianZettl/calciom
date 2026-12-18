@@ -367,6 +367,36 @@ mod tests {
             assert_eq!(e[2].a, if finale { e[1].sieger } else if e[1].sieger == e[1].h { e[1].a } else { e[1].h });
         }
     }
+    /// Discord 18.12.: a shoot-out played in FL27 (no extra time, so sections 7/8) is no match goal, it decides the tie.
+    #[test]
+    fn elfmeterschiessen_aus_fl27_zaehlt_nicht_als_tore() {
+        use crate::fl27::{Spieler, Stand, GOAL};
+        let mut c = karriere(127);
+        let sub = einladen(&mut c, "audi_cup");
+        c.tour_antwort(&sub, "zusagen");
+        c.world.day = c.touren[0].tage[0] - 1;
+        c.vorbereitung_tag();
+        c.world.day = c.touren[0].tage[0];
+        let (h, a) = c.match_clubs().unwrap();
+        let (ph, pa) = (c.world.clubs[h].squad[9], c.world.clubs[a].squad[9]);
+        let id = |p: usize| c.world.players[p].id;
+        let tore_vor = c.world.players[ph].goals;
+        // 1:1 after 90 minutes, then 4:3 in the shoot-out
+        let mut gh = [0u32; 9]; gh[2] = 1; gh[7] = 4;
+        let mut ga = [0u32; 9]; ga[4] = 1; ga[7] = 3;
+        let st = Stand { s: [vec![Spieler { platz: 9, pid: id(ph), w: vec![(GOAL, gh)] }], vec![Spieler { platz: 9, pid: id(pa), w: vec![(GOAL, ga)] }]] };
+        let d = crate::fl27::doc(&st, "t".into(), c.world.clubs[h].id, c.world.clubs[a].id, &Default::default(), None);
+        assert_eq!((d.hg, d.ag), (5, 4), "the reader alone counts the shoot-out");
+        assert!(!c.fl27_ko_offen(&d), "the shoot-out decides, no question");
+        c.apply_fl27(&d, None).unwrap();
+        let r = c.last_result.clone().unwrap();
+        assert_eq!((r.hg, r.ag, r.pens, r.et), (1, 1, Some((4, 3)), false));
+        assert_eq!(r.events.iter().filter(|e| e.kind == 0).count(), 2);
+        assert_eq!(c.world.players[ph].goals, tore_vor, "a friendly adds no season goals");
+        c.vorbereitung_tag();
+        let e = &c.touren[0].ergebnisse[0];
+        assert_eq!((e.hg, e.ag, e.sieger), (1, 1, h));
+    }
     #[test]
     fn einladungen_absage_abschalten_saisonwechsel() {
         // big club in July: invited for August, dates set once the new fixtures are there

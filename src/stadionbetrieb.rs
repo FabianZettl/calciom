@@ -114,11 +114,12 @@ impl Career {
     /// One home match with the given settings (wirtschaft.py spiel).
     pub fn spiel_rechnen(&self, e: &[u8; 11], ctx: Ctx, stadion: u8) -> Spiel {
         let ruf = self.kraft();
-        let kap = (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * ruf) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (stadion.max(1) as f64 - 1.0)) * self.neubau_faktor();
+        let kap = self.stadion_plaetze().unwrap_or_else(|| (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * ruf) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (stadion.max(1) as f64 - 1.0)) * self.neubau_faktor());
         let el = v("wirtschaft.elastizitaet");
         let sk = self.betrag_skala();
         let kopf = self.skala().sqrt(); // money per spectator scales like the ticket price
-        let (steh_a, vip_a, gast_a) = (posten(STEH, "anteil", e[STEH]), posten(VIP, "anteil", e[VIP]), posten(GAESTE, "anteil", e[GAESTE])); // roh
+        // the terrace is the ground's own (stadion.rs) while the model counts, else the setting
+        let (steh_a, vip_a, gast_a) = (self.stadion_steh_anteil().unwrap_or_else(|| posten(STEH, "anteil", e[STEH])), posten(VIP, "anteil", e[VIP]), posten(GAESTE, "anteil", e[GAESTE])); // roh
         let sitz_a = (1.0 - steh_a - vip_a - gast_a).max(0.3);
         let fan = klemme(self.fans_eff() as f64, 0.0, 100.0);
         let f_sitz = a("einnahmen.preisstufen", e[P_SITZ] as usize);
@@ -126,7 +127,9 @@ impl Career {
         let f_gast = posten(P_GAST, "faktoren", e[P_GAST]); // roh
         let f_dauer = posten(P_DAUER, "faktoren", e[P_DAUER]); // roh
         let ref_dauer = posten(P_DAUER, "faktoren", standard(P_DAUER)); // roh
-        let ext = ctx.ext();
+        // a roof keeps part of the weather's loss away
+        let w = a("wirtschaft.wetter", ctx.wetter);
+        let ext = if w > 0.0 { ctx.ext() / w * (1.0 - (1.0 - w) * (1.0 - self.stadion_dach())) } else { ctx.ext() };
         let basis = v("einnahmen.auslastung_basis") + v("einnahmen.auslastung_je_fan") * fan / 100.0;
         let base = self.grundpreis();
         let quote = ctx.quote();
@@ -141,7 +144,7 @@ impl Career {
             z
         };
         let atmo = |ausl: f64| klemme(35.0 + 80.0 * steh_a + 25.0 * ausl + 0.25 * (fan - 50.0) + v("wirtschaft.atmosphaere_je_stadionstufe") * (stadion.max(1) as f64 - 1.0)
-            + posten(WERBUNG, "atmosphaere", e[WERBUNG]) - 40.0 * vip_a - 30.0 * gast_a, 0.0, 100.0); // roh
+            + posten(WERBUNG, "atmosphaere", e[WERBUNG]) - 40.0 * vip_a - 30.0 * gast_a + self.stadion_atmo(), 0.0, 100.0); // roh
         let z = fuellung(1.0);
         let atm = atmo(z.iter().sum::<f64>() / kap);
         // a full terrace makes more noise, and that draws spectators again
@@ -156,7 +159,7 @@ impl Career {
         let strafe = ((risiko - ab) / (100.0 - ab)).max(0.0) * v("wirtschaft.strafe_je_spiel") * sk;
         let aus = [summe * posten(CATERING, "kosten", e[CATERING]) * kopf, posten(SICHERHEIT, "je_spiel", e[SICHERHEIT]) * sk, strafe]; // roh
         let index = (f_sitz + f_steh) / 2.0;
-        let stimmung = 0.12 * (atm - 50.0) + if index > 1.0 { -12.0 * (index - 1.0) } else { -5.0 * (index - 1.0) } + posten(CATERING, "zufriedenheit", e[CATERING]) + posten(WERBUNG, "stimmung", e[WERBUNG]); // roh
+        let stimmung = 0.12 * (atm - 50.0) + if index > 1.0 { -12.0 * (index - 1.0) } else { -5.0 * (index - 1.0) } + posten(CATERING, "zufriedenheit", e[CATERING]) + posten(WERBUNG, "stimmung", e[WERBUNG]) + self.stadion_stimmung(); // roh
         let g = v("wirtschaft.stimmung_grenze");
         Spiel { kapazitaet: kap, bereiche: z, zuschauer: summe, auslastung: ausl, ein, aus, atmosphaere: atm.round(), risiko: risiko.round(), heimvorteil: ((atm - 50.0) * 0.08 * 10.0).round() / 10.0,
             stimmung_ziel: (klemme(stimmung, -g, g) * 10.0).round() / 10.0, preise: [base * f_sitz, base * v("wirtschaft.steh_preis") * f_steh, base * f_dauer, base * f_gast, base * v("wirtschaft.vip_preis")] }
@@ -288,6 +291,8 @@ mod tests {
     fn heimspiel_wie_vorlage() {
         let w = crate::world::testwelt(7);
         let mut c = Career::new(w, 0, "Test");
+        // the terrace setting itself (with the stadium model the terrace is the ground's, see stadion.rs)
+        c.set_feature("stadion", false); // roh
         c.wirtschaft_an();
         let e = c.einst();
         let s = c.spiel_rechnen(&e, NEUTRAL, 1);

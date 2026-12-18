@@ -187,6 +187,8 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let rd = crate::realdaten::verein(&cl.name);
     let mut chips: Vec<String> = vec![];
     if let Some(rd) = rd { if let Some(g) = rd.gruendung { chips.push(crate::tf!("ui.verein.chip_gegruendet", g)); } if !rd.stadion.is_empty() { chips.push(rd.stadion.clone()); } if rd.meister > 0 { chips.push(crate::tf!("ui.real.meister", rd.meister)); } }
+    // the own ground as the plan has it (stadion.rs)
+    if t == c.own && c.stadion_aktiv() { chips.push(crate::tf!("st.plaetze", format!("{:.0}", c.kapazitaet()))); }
     chips.push(crate::tf!("ui.verein.chip_platz", c.world.rank_of(t)));
     if let Some(tr) = cl.trainer.as_ref().filter(|x| x.formation.len() == 11) { chips.push(crate::fl27::formation_name(&tr.formation)); }
     let mut cx = hero.x + 168.0;

@@ -296,6 +296,9 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text(&wirkung, r.x + 14.0, yy + 24.0, 15.0, Theme::text2());
             if let Some(b) = c.wi.bau.iter().find(|b| b.0 == a) {
                 ui.text_right(&crate::tf!("ui.pages.im_bau_stufe_fertig_in", b.1, b.2.saturating_sub(abs)), r.x + r.w - 14.0, yy + 26.0, 15.0, Theme::achtung());
+            } else if a == 0 && c.stadion_aktiv() {
+                // the ground is built on in its plan (stadion.rs)
+                ui.text_right(crate::inhalt::t("st.im_plan_kurz"), r.x + r.w - 14.0, yy + 26.0, 15.0, Theme::text2());
             } else if c.wi.stufen[a] < 5 {
                 ui.text_right(&crate::tf!("ui.pages.naechste_stufe", money(c.ausbau_kosten(a))), r.x + r.w - 14.0, yy + 26.0, 15.0, Theme::text2());
                 if ui.button(Rect::new(r.x + r.w - 150.0, yy - 20.0, 136.0, 32.0), crate::inhalt::t("vw.aktion.ausbauen"), false) { match c.ausbauen(a) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.ausbau_begonnen"), true), Err(e) => v.toast(&e, false) } }
@@ -304,10 +307,11 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text(&crate::tf!("ui.pages.betrieb_und_unterhalt_im_monat", money(c.betrieb_monat()), money(c.tv_monat())), r.x + 14.0, r.y + r.h - 20.0, 15.0, Theme::gedaempft());
         // a new arena (neubau.rs): the button with its cost, or how long the building still takes
         let ny = r.y + r.h - 70.0;
-        if c.neubau_laeuft() { ui.text(&crate::tf!("nb.laeuft", c.neubau.fertig.saturating_sub(c.abs())), r.x + 14.0, ny + 20.0, 16.0, Theme::achtung()); }
+        if c.stadion_aktiv() {}
+        else if c.neubau_laeuft() { ui.text(&crate::tf!("nb.laeuft", c.neubau.fertig.saturating_sub(c.abs())), r.x + 14.0, ny + 20.0, 16.0, Theme::achtung()); }
         else if c.neubau_faktor() > 1.0 { ui.text(crate::inhalt::t("nb.offen"), r.x + 14.0, ny + 20.0, 16.0, Theme::gut()); }
-        else if ui.button(Rect::new(r.x + 14.0, ny, 360.0, 32.0), &crate::tf!("nb.knopf", money(c.neubau_kosten())), false) {
-            match c.neubau_starten() { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) }
+        else if ui.button(Rect::new(r.x + 14.0, ny, 360.0, 32.0), &crate::tf!("nb.knopf", money(c.neubau_kosten(1))), false) {
+            match c.neubau_starten(0, 1) { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) }
         }
         let r2 = Rect::new(x0() + cbreite() * 0.58 + 10.0, y, cbreite() * 0.42 - 6.0, hoehe() - y - 16.0);
         ui.card_titled(r2, crate::inhalt::t("vw.wi.stadion.bereiche"), Theme::gold());
@@ -322,7 +326,9 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         let y0 = r2.y + 64.0 + 3.0 * 28.0;
         let rh = ((r2.y + r2.h - y0 - 8.0) / 3.0).min(118.0);
-        for (k, p) in crate::stadionbetrieb::BAULICH.into_iter().enumerate() { stellschraube(ui, v, c, p, Rect::new(r2.x + 14.0, y0 + k as f32 * rh, r2.w - 28.0, rh)); }
+        // with the stadium model the terrace is the ground's own: built in the plan, not set here
+        let bau: Vec<usize> = crate::stadionbetrieb::BAULICH.into_iter().filter(|&p| !(p == crate::stadionbetrieb::STEH && c.stadion_aktiv())).collect();
+        for (k, p) in bau.into_iter().enumerate() { stellschraube(ui, v, c, p, Rect::new(r2.x + 14.0, y0 + k as f32 * rh, r2.w - 28.0, rh)); }
     }
 }
 
@@ -376,6 +382,5 @@ fn stellschraube(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect) {
 }
 
 
-pub(super) fn stadion(ui: &mut Ui, v: &mut View, c: &mut Career) { v.tab = 3; finanzen(ui, v, c); }
 pub(super) fn marken(ui: &mut Ui, v: &mut View, c: &mut Career) { v.tab = 2; finanzen(ui, v, c); }
 pub(super) fn fans_seite(ui: &mut Ui, v: &mut View, c: &mut Career) { v.tab = 4; finanzen(ui, v, c); }
