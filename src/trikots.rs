@@ -49,9 +49,10 @@ pub fn trikots(sider: &Path, team: u32) -> Vec<Trikot> {
         if spiel.len() > v.len() { v.extend(spiel.into_iter().skip(v.len())); }
         v
     };
-    // a fourth shirt made in the game editor is not a p4 folder: it is kit number 3 in the system save
+    // a fourth shirt made in the game editor is not a p4 folder: the system save marks the club, the EDIT save has the colours
     if v.len() == 3 && crate::mlimport::eigenes_trikot(team) {
-        v.push(Trikot { name: crate::id("4th").into(), farben: [0xf4f4f4, 0x1a1a1a, 0x1a1a1a, 0x1a1a1a], textur: None });
+        let farben = crate::mlimport::eigenes_trikot_farben(team).unwrap_or([0xf4f4f4, 0x1a1a1a, 0x1a1a1a, 0x1a1a1a]);
+        v.push(Trikot { name: crate::id("4th").into(), farben, textur: None });
     }
     v
 }
