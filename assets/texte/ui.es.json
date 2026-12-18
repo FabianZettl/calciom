@@ -6578,6 +6578,8 @@
  "ui.wertung.rollen": "Idoneidad por rol",
  "ui.features.spielervergleich": "Comparación de jugadores según CalcioM",
  "ui.features.spielervergleich.info": "Plantilla, ojeo, mercado y perfil ordenan y filtran por atributos, grupos de atributos y un valor de rol. Solo visual: partidos, valores y la IA no cambian. Incluye también el interruptor de la media mostrada (FL27 o la fórmula CalcioM).",
+ "ui.features.spinne_fl27": "Hexágono estilo FL27",
+ "ui.features.spinne_fl27.info": "El hexágono de CalcioM, con sus propias categorías y cálculos, en un estilo que se asemeja al de FL27. Solo visual; los porteros mantienen el suyo.",
  "ui.svg.vergleich": "Comparar por",
  "ui.svg.gesamt": "Media",
  "ui.svg.rolle": "Valor de rol (provisional)",

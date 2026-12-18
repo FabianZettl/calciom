@@ -1,5 +1,5 @@
 {
- "_hinweis": "Spielerprofil (Paket 5): Gruppen der 25 Werte und Spieler-DNA nach ui/seiten/Spieleruebersicht.qml, Indizes in der Reihenfolge von pesdb::ATTRS. gruppen: die Werteliste des Profils und die Achsen der Spinne für Feldspieler (ohne die mit \"spinne\": false), gruppen_tw: für Torhüter (Fabian 05.12.).",
+ "_hinweis": "Spielerprofil (Paket 5): Gruppen der 25 Werte und Spieler-DNA nach ui/seiten/Spieleruebersicht.qml, Indizes in der Reihenfolge von pesdb::ATTRS. gruppen: die Werteliste des Profils und die Achsen der Spinne für Feldspieler (ohne die mit \"spinne\": false), gruppen_tw: für Torhüter (Fabian 05.12.). gruppen_fl27: CalcioMs eigene Kategorien in der Anordnung des Sechsecks von FL27 (im Uhrzeigersinn ab oben Schuss, Pass, Physis, Abwehr, Tempo, Dribbling): Abschluss und Aufbau wie in dna, die übrigen wie in gruppen; Funktion spinne_fl27 unter Einstellungen › Funktionen, nur die Spinne.",
  "gruppen": [
   {
    "id": "angriff",
@@ -68,6 +68,66 @@
    ],
    "farbe": "14B8A6",
    "spinne": false
+  }
+ ],
+ "gruppen_fl27": [
+  {
+   "id": "abschluss",
+   "werte": [
+    6,
+    12,
+    7,
+    0
+   ],
+   "farbe": "E4572E"
+  },
+  {
+   "id": "aufbau",
+   "werte": [
+    4,
+    5,
+    9,
+    1
+   ],
+   "farbe": "A78BFA"
+  },
+  {
+   "id": "kraft",
+   "werte": [
+    13,
+    12,
+    14,
+    16
+   ],
+   "farbe": "F59E0B"
+  },
+  {
+   "id": "abwehr",
+   "werte": [
+    18,
+    17
+   ],
+   "farbe": "64748B"
+  },
+  {
+   "id": "bewegung",
+   "werte": [
+    11,
+    15,
+    10
+   ],
+   "farbe": "22C55E"
+  },
+  {
+   "id": "technik",
+   "werte": [
+    1,
+    9,
+    2,
+    8,
+    3
+   ],
+   "farbe": "38BDF8"
   }
  ],
  "gruppen_tw": [

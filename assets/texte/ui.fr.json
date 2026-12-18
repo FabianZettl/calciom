@@ -6578,6 +6578,8 @@
  "ui.wertung.rollen": "Aptitude par rôle",
  "ui.features.spielervergleich": "Comparaison des joueurs selon CalcioM",
  "ui.features.spielervergleich.info": "Effectif, recrutement, marché et profil trient et filtrent par attribut, groupe d'attributs et valeur de rôle. Affichage seul : matchs, valeurs et IA restent identiques. Contient aussi le choix de la note générale affichée (FL27 ou formule CalcioM).",
+ "ui.features.spinne_fl27": "Hexagone style FL27",
+ "ui.features.spinne_fl27.info": "L'hexagone de CalcioM, avec ses propres catégories et calculs, dans un style qui rappelle celui de FL27. Affichage seulement ; les gardiens gardent le leur.",
  "ui.svg.vergleich": "Comparer par",
  "ui.svg.gesamt": "Note générale",
  "ui.svg.rolle": "Valeur de rôle (provisoire)",

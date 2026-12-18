@@ -300,20 +300,21 @@ pub fn tone_effect(t: u8) -> (f32, f32, f32, f32) {
 
 /// The switchable features (Einstellungen › Features): id and text key; off means no messages, popups or effects.
 fn tempo_standard() -> u8 { 1 }
-pub const FEATURES: [&str; 63] = ["live_mitlesen", "live_wechsel", "sandbox", "privat", "sponsoren", "medien", "feiern", "skilltree", "gespraeche", "manager", "gegnertaktik", "gedaechtnis", "parallel", "tormeldungen", "gleichstand", "berater", "kaufoption", "wechselwunsch", "touren", "nachwuchs", "leihen", "ffp", "gehaltsgrenzen", "tv_platz", "vorstandsziele", "fanerwartung", "entlassung", "tv", "herausragend", "zuschauer", "tv_angriff", "tv_torkarte", "tv_serien", "spieltitel", "spielervergleich", "chancen", "saisonrueckblick", "fl27_werte", "momentum", "tv_momentum", "tv_laufweg", "mann_des_spiels", "laufarbeit", "eingewoehnung", "rivalitaet", "spielvorbereitung", "rekordjagd", "behandlung", "schiri", "sd_einwand", "atmosphaere", "gegner_typ", "gegner_lage", "gegner_scout", "gegner_lernt", "gegner_plan_b", "gegner_pause_fl27", "gegner_satz2", "interesse", "neuzugang_details", "ausdauer_real", "ingame_bilder", "stadion"]; // roh
+pub const FEATURES: [&str; 64] = ["live_mitlesen", "live_wechsel", "sandbox", "privat", "sponsoren", "medien", "feiern", "skilltree", "gespraeche", "manager", "gegnertaktik", "gedaechtnis", "parallel", "tormeldungen", "gleichstand", "berater", "kaufoption", "wechselwunsch", "touren", "nachwuchs", "leihen", "ffp", "gehaltsgrenzen", "tv_platz", "vorstandsziele", "fanerwartung", "entlassung", "tv", "herausragend", "zuschauer", "tv_angriff", "tv_torkarte", "tv_serien", "spieltitel", "spielervergleich", "chancen", "saisonrueckblick", "fl27_werte", "momentum", "tv_momentum", "tv_laufweg", "mann_des_spiels", "laufarbeit", "eingewoehnung", "rivalitaet", "spielvorbereitung", "rekordjagd", "behandlung", "schiri", "sd_einwand", "atmosphaere", "gegner_typ", "gegner_lage", "gegner_scout", "gegner_lernt", "gegner_plan_b", "gegner_pause_fl27", "gegner_satz2", "interesse", "neuzugang_details", "ausdauer_real", "ingame_bilder", "stadion", "spinne_fl27"]; // roh
 /// The same features in collapsible groups with one master switch each (Einstellungen › Features); every id in exactly one group.
 pub const FEATURE_GRUPPEN: [(&str, &[&str]); 6] = [ // roh
     ("spiele", &["live_mitlesen", "live_wechsel", "fl27_werte", "laufarbeit", "spielvorbereitung", "schiri", "momentum", "mann_des_spiels", "tv", "tv_torkarte", "tv_angriff", "tv_momentum", "tv_laufweg", "tv_serien", "zuschauer", "parallel", "tormeldungen", "gegnertaktik", "gegner_typ", "gegner_lage", "gegner_scout", "gegner_lernt", "gegner_plan_b", "gegner_pause_fl27", "gegner_satz2", "gleichstand", "touren", "sandbox", "spieltitel"]), // roh
-    ("kader", &["gespraeche", "wechselwunsch", "nachwuchs", "herausragend", "spielervergleich", "rekordjagd", "behandlung", "ausdauer_real"]), // roh
+    ("kader", &["gespraeche", "wechselwunsch", "nachwuchs", "herausragend", "spielervergleich", "rekordjagd", "behandlung", "ausdauer_real", "spinne_fl27"]), // roh
     ("transfers", &["berater", "kaufoption", "leihen", "chancen", "interesse", "eingewoehnung", "sd_einwand"]), // roh
     ("geld", &["ffp", "gehaltsgrenzen", "tv_platz", "sponsoren"]), // roh
     ("verein", &["vorstandsziele", "fanerwartung", "entlassung", "manager", "skilltree", "gedaechtnis", "rivalitaet", "stadion"]), // roh
     ("extras", &["privat", "medien", "feiern", "neuzugang_details", "atmosphaere", "saisonrueckblick", "ingame_bilder"]), // roh
 ];
 /// Features that start switched off (Fabian 3.12.: sandbox; 04.12.: spieltitel, a test; spielervergleich, display only;
-/// 15.12.: live_wechsel, an experiment; the opponent's half-time plan and second set in FL27, unconfirmed in the game);
+/// 15.12.: live_wechsel, an experiment; the opponent's half-time plan and second set in FL27, unconfirmed in the game;
+/// spinne_fl27, the FL27-style ability hexagon, display only);
 /// `aus` holds "+id" once one is switched on.
-pub const OPT_IN: [&str; 6] = ["sandbox", "spieltitel", "spielervergleich", "live_wechsel", "gegner_pause_fl27", "gegner_satz2"]; // roh
+pub const OPT_IN: [&str; 7] = ["sandbox", "spieltitel", "spielervergleich", "live_wechsel", "gegner_pause_fl27", "gegner_satz2", "spinne_fl27"]; // roh
 /// Which place of a chosen formation each kick-off player takes in the sets with and against the ball: the least total
 /// run (sideways counted double), keeper stays. Before, place i simply went to player i, so with 4-3-3 and 4-4-2 against
 /// the ball the right winger crossed to left midfield and the holding midfielder to the right (Discord 15.12.).

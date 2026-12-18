@@ -221,7 +221,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
             let gr = achsen(pl.pos == crate::id("GK"));
             let (namen, werte): (Vec<String>, Vec<f32>) = gr.iter().map(|(id, idx, _)| {
                 let w: Vec<f32> = idx.iter().filter(|&&i| bekannt.get(i).copied().unwrap_or(false)).map(|&i| pl.attrs[i]).collect();
-                (tx(&format!("spp.gruppe.{id}")).to_string(), if w.is_empty() { 0.0 } else { w.iter().sum::<f32>() / w.len() as f32 })
+                (achsen_name(id).to_string(), if w.is_empty() { 0.0 } else { w.iter().sum::<f32>() / w.len() as f32 })
             }).unzip();
             let mut wa: Vec<(usize, f32)> = (0..pl.attrs.len().min(25)).filter(|&i| bekannt[i]).map(|i| (i, pl.attrs[i])).collect();
             wa.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());

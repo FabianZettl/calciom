@@ -6588,6 +6588,8 @@
  "ui.wertung.rollen": "Role fit",
  "ui.features.spielervergleich": "Player comparison by CalcioM",
  "ui.features.spielervergleich.info": "Squad, scouting, market and profile sort and filter by single abilities, ability groups and a role value. Display only: matches, values and the AI stay the same. Also holds the switch for the overall shown (FL27 or the CalcioM formula).",
+ "ui.features.spinne_fl27": "FL27-style hexagon",
+ "ui.features.spinne_fl27.info": "CalcioM's hexagon, with its own categories and calculations, in a style that resembles FL27's. Display only; keepers keep theirs.",
  "ui.svg.vergleich": "Compare by",
  "ui.svg.gesamt": "Overall",
  "ui.svg.rolle": "Role value (provisional)",
