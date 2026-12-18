@@ -500,13 +500,18 @@ fn wettbewerb_der_ligen(c: &Career, st: &MlStand) -> HashMap<u16, usize> {
 /// Where the career already counted a later match, the higher figure stays.
 pub fn tore_zuordnen(c: &mut Career, st: &MlStand) {
     let zu = wettbewerb_der_ligen(c, st);
-    if zu.is_empty() { return; }
     let spieler: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+    // date order: matches played in the game before CalcioM still carry a grade, which the form chart needs
+    let mut reihe: Vec<&MlSpiel> = st.spiele.iter().filter(|s| s.gespielt && saisontag(c.world.season, s.datum).is_some()).collect();
+    reihe.sort_by_key(|s| s.datum);
     let mut sum: HashMap<(usize, u16), [u16; 3]> = HashMap::new();
-    for s in st.spiele.iter().filter(|s| s.gespielt && saisontag(c.world.season, s.datum).is_some()) {
-        let Some(&l) = zu.get(&s.comp) else { continue };
-        for &(id, tore, vorlagen, _) in &s.spieler {
+    let mut noten: HashMap<usize, Vec<f32>> = HashMap::new();
+    for s in reihe {
+        for &(id, tore, vorlagen, note) in &s.spieler {
             let Some(&p) = spieler.get(&id) else { continue };
+            let n = (note & 63) as f32 / 5.0;
+            if n > 0.0 { noten.entry(p).or_default().push(n); }
+            let Some(&l) = zu.get(&s.comp) else { continue };
             let z = sum.entry((p, l as u16)).or_default();
             z[0] = z[0].saturating_add(1);
             z[1] = z[1].saturating_add(tore as u16);
@@ -529,6 +534,14 @@ pub fn tore_zuordnen(c: &mut Career, st: &MlStand) {
             if z[1] > s.tore { s.tore = z[1]; }
             if z[2] > s.vorlagen { s.vorlagen = z[2]; }
         }
+    }
+    // the two results-only matches have no grade; the games played without CalcioM do, in the save
+    for (p, ns) in noten {
+        let pl = &mut c.world.players[p];
+        if ns.len() > pl.last.len() { pl.last = ns.iter().rev().take(5).copied().rev().collect(); }
+        let id = pl.id;
+        let kurve = c.noten_verlauf.entry(id).or_default();
+        if ns.len() > kurve.len() { *kurve = ns; }
     }
 }
 
@@ -846,15 +859,18 @@ mod tests {
         let vereine = teams.iter().map(|&k| MlVerein { id: c.world.clubs[k].id, tabelle: vec![(7, [10, 0, 0, 0, 0, 0, 0]), (9, [1, 0, 0, 0, 0, 0, 0])], ..Default::default() }).collect();
         let st = MlStand { verein: c.world.clubs[c.own].id, vereine, spiele: vec![
             MlSpiel { datum: (2026, 8, 2), comp: 7, gespielt: true, spieler: vec![(pid, 2, 0, 30)], ..Default::default() },
-            MlSpiel { datum: (2026, 8, 3), comp: 9, gespielt: true, spieler: vec![(pid, 3, 1, 30)], ..Default::default() },
+            MlSpiel { datum: (2026, 8, 3), comp: 9, gespielt: true, spieler: vec![(pid, 3, 1, 35)], ..Default::default() },
         ], ..Default::default() };
         tore_zuordnen(&mut c, &st);
         assert_eq!(c.world.players[p].in_liga(liga).goals, 2, "league goals");
         assert_eq!(c.world.players[p].in_liga(liga).apps, 1);
         assert!(c.world.players[p].profil.ligen.iter().all(|x| x.goals != 3), "the cup goal stays out");
+        assert_eq!(c.world.players[p].last, vec![6.0, 7.0], "grades from matches played outside CalcioM");
         c.world.players[p].profil.ligen[0].goals = 9;
+        c.world.players[p].last = vec![8.0; 5];
         tore_zuordnen(&mut c, &st);
         assert_eq!(c.world.players[p].in_liga(liga).goals, 9, "a goal counted later is kept");
+        assert_eq!(c.world.players[p].last, vec![8.0; 5], "a longer form list is kept");
     }
     #[test]
     fn saisontage() {
