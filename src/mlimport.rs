@@ -482,6 +482,64 @@ fn teams_danach(mannschaften: &[Vec<usize>], ziel: &HashMap<usize, usize>) -> Ve
     aus
 }
 
+/// The save's competitions that are this world's leagues. One competition belongs to one league; a cup that holds the
+/// same clubs does not take the league's place (`liga_aus_tabellen`).
+fn wettbewerb_der_ligen(c: &Career, st: &MlStand) -> HashMap<u16, usize> {
+    let ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
+    let mannschaften: Vec<Vec<usize>> = c.world.leagues.iter().map(|l| l.teams.clone()).collect();
+    let mut zeilen = vec![];
+    for v in &st.vereine {
+        let Some(&k) = ix.get(&v.id) else { continue };
+        for t in &v.tabelle { zeilen.push((k, t.0, t.1[0])); }
+    }
+    let (comp, _) = liga_aus_tabellen(&mannschaften, &zeilen);
+    comp.into_iter().enumerate().filter_map(|(l, nr)| nr.map(|n| (n, l))).collect()
+}
+
+/// Goals of the save's matches into the competition they were scored in. A cup goal does not enter the league list.
+/// Where the career already counted a later match, the higher figure stays.
+pub fn tore_zuordnen(c: &mut Career, st: &MlStand) {
+    let zu = wettbewerb_der_ligen(c, st);
+    if zu.is_empty() { return; }
+    let spieler: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+    let mut sum: HashMap<(usize, u16), [u16; 3]> = HashMap::new();
+    for s in st.spiele.iter().filter(|s| s.gespielt && saisontag(c.world.season, s.datum).is_some()) {
+        let Some(&l) = zu.get(&s.comp) else { continue };
+        for &(id, tore, vorlagen, _) in &s.spieler {
+            let Some(&p) = spieler.get(&id) else { continue };
+            let z = sum.entry((p, l as u16)).or_default();
+            z[0] = z[0].saturating_add(1);
+            z[1] = z[1].saturating_add(tore as u16);
+            z[2] = z[2].saturating_add(vorlagen as u16);
+        }
+    }
+    for ((p, l), z) in sum {
+        let name = c.world.leagues[l as usize].name.clone();
+        let pid = c.world.players[p].id;
+        {
+            let v = &mut c.world.players[p].profil.ligen;
+            let i = match v.iter().position(|x| x.l == l) { Some(i) => i, None => { v.push(crate::world::LigaStat { l, ..Default::default() }); v.len() - 1 } };
+            let x = &mut v[i];
+            if z[0] > x.apps { x.apps = z[0]; }
+            if z[1] > x.goals { x.goals = z[1]; }
+            if z[2] > x.assists { x.assists = z[2]; }
+        }
+        if let Some(s) = c.spieler_saison.iter_mut().find(|s| s.pid == pid && s.wettbewerb == name) {
+            if z[0] > s.spiele { s.spiele = z[0]; }
+            if z[1] > s.tore { s.tore = z[1]; }
+            if z[2] > s.vorlagen { s.vorlagen = z[2]; }
+        }
+    }
+}
+
+/// The newest Master League save of this club that can be read.
+pub fn spielstand_des_vereins(id: u32) -> Option<MlStand> {
+    for p in gefundene() {
+        if let Ok(st) = lesen(&p) { if st.verein == id { return Some(st); } }
+    }
+    None
+}
+
 /// Builds the career on the world `welt`: date, coach, squads of every club, players (age, position, contract, wage,
 /// the 15 abilities the save holds, the other 10 moved by the same amount, fitness, form, injury), coaches of the
 /// other clubs, league tables and fixtures, the season's player figures and the own budget. Cups and Europe are played
@@ -565,6 +623,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
 
     // this season's matches (1 August to 31 July). Membership follows the save: a club that was promoted or
     // relegated in Master League leaves its database league and joins the competition it has a table row in.
+    let liga_zuvor = c.league();
     let in_saison = |s: &MlSpiel| saisontag(season, s.datum).is_some();
     let ursprung: Vec<Vec<usize>> = c.world.leagues.iter().map(|l| l.teams.clone()).collect();
     // clubs the world does not know count as outsiders (numbers behind the world's clubs): a cup is full of them
@@ -577,6 +636,10 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
         for &k in &c.world.leagues[l].teams { c.world.clubs[k].league = l; }
         if ziel.values().any(|&x| x == l) { if let Some(nr) = comp[l] { if let Some(name) = st.comps.get(&nr).filter(|s| !s.is_empty()) { c.world.leagues[l].name = name.clone(); } } }
     }
+    // the club may have changed league in the save: scorers belong to the league it plays in now, not the database one
+    let liga = c.league();
+    if liga != liga_zuvor { c.world.leagues[liga_zuvor].detail = if c.world.leagues[liga_zuvor].key.contains("D1_LEAGUE") { 1 } else { 2 }; }
+    c.world.leagues[liga].detail = 0;
     let mut nachholen = vec![];
     for l in 0..c.world.leagues.len() {
         let teams: HashSet<usize> = c.world.leagues[l].teams.iter().copied().collect();
@@ -619,6 +682,8 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
         let p = &mut c.world.players[i];
         (p.apps, p.goals, p.assists, p.rn, p.rsum) = (apps, goals, assists, rn, rsum);
     }
+    // the season total above mixes every competition; the rankings read the match each goal was scored in
+    tore_zuordnen(&mut c, st);
     // Europe: the own club plays there only if it does in the save (a competition with clubs of several countries);
     // else a club of its league that is not in Europe takes its place, as in the import of the Python career
     let land = |id: &u32| club_ix.get(id).map(|&k| c.world.leagues[c.world.clubs[k].league].land.clone());
@@ -769,6 +834,27 @@ mod tests {
         }
         let zeilen: Vec<_> = (0..15).chain(100..103).map(|k| (k, 20, 11)).chain((0..17).chain(100..123).map(|k| (k, 26, 1))).collect();
         assert_eq!(liga_aus_tabellen(&[(0..18).collect()], &zeilen).0, [Some(20)]);
+    }
+    /// A cup that shares the league's clubs does not put its goals on the league list, and a later match is not forgotten.
+    #[test]
+    fn tore_bleiben_in_ihrem_wettbewerb() {
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test");
+        let liga = c.league();
+        let teams = c.world.leagues[liga].teams.clone();
+        let p = c.world.clubs[c.own].squad[0];
+        let pid = c.world.players[p].id;
+        let vereine = teams.iter().map(|&k| MlVerein { id: c.world.clubs[k].id, tabelle: vec![(7, [10, 0, 0, 0, 0, 0, 0]), (9, [1, 0, 0, 0, 0, 0, 0])], ..Default::default() }).collect();
+        let st = MlStand { verein: c.world.clubs[c.own].id, vereine, spiele: vec![
+            MlSpiel { datum: (2026, 8, 2), comp: 7, gespielt: true, spieler: vec![(pid, 2, 0, 30)], ..Default::default() },
+            MlSpiel { datum: (2026, 8, 3), comp: 9, gespielt: true, spieler: vec![(pid, 3, 1, 30)], ..Default::default() },
+        ], ..Default::default() };
+        tore_zuordnen(&mut c, &st);
+        assert_eq!(c.world.players[p].in_liga(liga).goals, 2, "league goals");
+        assert_eq!(c.world.players[p].in_liga(liga).apps, 1);
+        assert!(c.world.players[p].profil.ligen.iter().all(|x| x.goals != 3), "the cup goal stays out");
+        c.world.players[p].profil.ligen[0].goals = 9;
+        tore_zuordnen(&mut c, &st);
+        assert_eq!(c.world.players[p].in_liga(liga).goals, 9, "a goal counted later is kept");
     }
     #[test]
     fn saisontage() {

@@ -4023,6 +4023,12 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
     // saves from before the real cup names (Fabian 23.11.): "<Land>-Pokal" becomes "DFB-Pokal", "FA Cup" …
     for cup in c.world.cups.iter_mut().filter(|x| x.kind == 0) { if cup.name.ends_with("-Pokal") || cup.name.ends_with(" Cup") && cup.name.starts_with(&cup.country) { cup.name = crate::cups::pokalname(&cup.key, &cup.country); } } // roh
     c.world.ligen_nachtragen(); // saves from before per-league figures
+    // the managed league names its scorers; a results-only second division had the score and not the scorer
+    if !c.fired {
+        if let Some(st) = crate::mlimport::spielstand_des_vereins(c.world.clubs[c.own].id) { crate::mlimport::tore_zuordnen(&mut c, &st); }
+        let l = c.league();
+        if l < c.world.leagues.len() { c.world.leagues[l].detail = 0; }
+    }
     // saves from before the youth spread (Fabian 24.11.): nearly equal academy ratings drawn once more, the save kept
     if c.jugend_neu_wuerfeln() { let _ = std::fs::copy(path, path.with_extension(crate::id("vor-jugend.json"))); }
     c.ligaregeln_laden();
