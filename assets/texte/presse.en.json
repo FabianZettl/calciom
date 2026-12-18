@@ -1,654 +1,1019 @@
 {
- "_hinweis": "Texts for the press conference (package 3l), kept separate from the logic. {gegner}, {spieler}, {platz}, {ziel} are replaced.",
- "toene": [
-  "ehrlich",
-  "kaempferisch",
-  "ausweichend",
-  "lob",
-  "kritik",
-  "diplomatisch",
-  "kontern"
- ],
- "fragen": {
-  "standard": [
-   "Tomorrow it's {gegner}. What do you expect?",
-   "Position {platz} before facing {gegner}: how's the mood?",
-   "{gegner} are known as awkward opponents. Your tactics?",
-   "How fit is your squad before the {gegner} game?",
-   "What has made {gegner} so strong lately?",
-   "Any surprises in your line-up against {gegner}?",
-   "What has to go better than last time?",
-   "What do you expect from {naechster}?",
-   "Which player has impressed you most in training?",
-   "How do you set up against {naechster}?",
-   "Is anyone missing for the weekend?",
-   "How is the mood in the squad?",
-   "What's the plan for the next weeks?"
+  "_hinweis": "Texts for the press conference (package 3l), kept separate from the logic. {gegner}, {spieler}, {platz}, {ziel} are replaced.",
+  "toene": [
+    "ehrlich",
+    "kaempferisch",
+    "ausweichend",
+    "lob",
+    "kritik",
+    "diplomatisch",
+    "kontern"
   ],
-  "sieg": [
-   "A win against {gegner}. What was the key?",
-   "Your team looked very solid today. Happy?",
-   "Who was your man of the match against {gegner}?",
-   "The win wasn't always comfortable. Where did it stutter?",
-   "What does this win mean for the table?",
-   "Did you expect a game like that against {gegner}?",
-   "What made the difference today?",
-   "Who deserves special praise?",
-   "Is this the turning point of the season?",
-   "How do you keep your feet on the ground now?",
-   "Did the plan work as you imagined?",
-   "Where can the team still improve?"
-  ],
-  "niederlage": [
-   "The defeat to {gegner} hurts. Where did it go wrong?",
-   "The fans booed at the end. Can you understand that?",
-   "Did your team give everything today?",
-   "What do you tell the dressing room after this defeat to {gegner}?",
-   "Was it tactics or attitude?",
-   "How quickly can you put this defeat behind you?",
-   "Do you have an explanation?",
-   "Is the team losing belief?",
-   "Who has to take responsibility?",
-   "Will there be changes next week?",
-   "How do you get the players back up?",
-   "Was the referee a factor?"
-  ],
-  "remis": [
-   "A draw against {gegner}. A point gained or two dropped?",
-   "Is a point like that enough for your goals?",
-   "A point against {gegner} in the end. Does the result annoy you?",
-   "Should you have made changes earlier?",
-   "What do you take from this draw?",
-   "Is your team missing that final punch right now?",
-   "Is a point enough for your ambitions?",
-   "Who was the better side?",
-   "What was missing to win it?",
-   "Are you happy with the reaction after the break?",
-   "Did you consider more changes?"
-  ],
-  "serie_gut": [
-   "The run goes on. How far can it go?",
-   "Several wins in a row: what is different from a few weeks ago?",
-   "Should we expect your team higher up the table now?",
-   "How do you keep the tension when things go this well?",
-   "Are you worried the run will end at some point?",
-   "What is the secret of this run?",
-   "How long can this go on?",
-   "Is your team the favourite now?",
-   "Do you fear complacency?",
-   "Who has been the winner of these weeks for you?",
-   "Are you looking up the table now?",
-   "What do you tell the team after a run like this?",
-   "Is this already the team you had in mind?"
-  ],
-  "serie_schlecht": [
-   "No win in weeks. Is your job on the line?",
-   "What is going wrong for your team right now?",
-   "Do you still have the dressing room behind you?",
-   "How do you want to turn it around?",
-   "Do you feel under pressure?",
-   "How do you break this run?",
-   "Is the team still behind you?",
-   "Do you still believe in the target?",
-   "Do you fear for your job?",
-   "Will you change the line-up now?",
-   "What is your team missing at the moment?",
-   "Do you talk to the team differently now?",
-   "What gives you hope?"
-  ],
-  "star": [
-   "{spieler} was outstanding today. Your thoughts?",
-   "Is {spieler} the best player in the league right now?",
-   "How important is {spieler} to your game?",
-   "What did you tell {spieler} after the match?",
-   "How long can you keep hold of {spieler}?",
-   "Can you keep {spieler} at the club?",
-   "Is {spieler} the best player in the league?",
-   "How important is {spieler} for the dressing room?",
-   "What does {spieler} do better than the others?",
-   "Is {spieler} ready for the national team?",
-   "How does {spieler} stay so consistent?",
-   "Have you ever seen {spieler} this good?",
-   "Is {spieler} becoming too important to your game?"
-  ],
-  "vorstand": [
-   "There are reports of unrest on the board. How are things between you and the board?",
-   "Do you still have the full backing of the board?",
-   "How often are you talking to the board at the moment?",
-   "Has the board given you a deadline?",
-   "Do you feel supported from above?",
-   "Do you still have the board's backing?",
-   "Did the president speak to you this week?",
-   "How long can you keep going like this?",
-   "Would a contract extension help to calm things down?",
-   "What did the board last tell you?",
-   "Does the president give you enough support?",
-   "Has there been a crisis meeting?",
-   "How much time do they still give you?",
-   "Do you talk to the board about transfers as well?",
-   "Is your relationship with the board strained?"
-  ],
-  "geruecht": [
-   "Word is {spieler} could leave the club. Is there any truth in it?",
-   "Is there an offer for {spieler}?",
-   "How is {spieler} handling the rumours?",
-   "Would you let {spieler} go for the right fee?",
-   "Has {spieler} asked to leave?",
-   "Did {spieler} ask to leave?",
-   "Is {spieler} focused on the next game?",
-   "How much peace does {spieler} need now?",
-   "Has the agent of {spieler} contacted you?",
-   "Would you let {spieler} go if he wants to leave?",
-   "Is there a price at which {spieler} leaves?",
-   "Is the dressing room talking about the rumours around {spieler}?",
-   "Is {spieler} still here in his head?"
-  ],
-  "ausfall": [
-   "{spieler} is out. How will you cope without him?",
-   "Who replaces {spieler}?",
-   "How long will you be without {spieler}?",
-   "Is losing {spieler} a reason to go back into the market?",
-   "How did the team react to the injury of {spieler}?",
-   "Will you look for a replacement on the market?",
-   "When do you expect {spieler} back?",
-   "How does this absence affect you tactically?",
-   "Will a young player get his chance now?",
-   "How is {spieler} doing at the moment?",
-   "Have you spoken to {spieler} yet?",
-   "Was {spieler} overloaded?",
-   "Will you change the system now?"
-  ],
-  "neuzugang": [
-   "{spieler} is new to the team. How soon will he make an impact?",
-   "What convinced you about {spieler}?",
-   "How has {spieler} settled into the dressing room?",
-   "Is {spieler} already a candidate for the starting eleven?",
-   "What role do you have in mind for {spieler}?",
-   "Where do you see {spieler} in your team?",
-   "How quickly can {spieler} fit in?",
-   "Why did you want {spieler}?",
-   "What do you expect from {spieler} in the first weeks?",
-   "Who looks after {spieler} in the dressing room?",
-   "Does {spieler} still need time?",
-   "What can {spieler} do that you were missing?",
-   "Did you watch {spieler} for a long time?"
-  ],
-  "zusage_ziel": [
-   "Your season target is position {ziel}. Will you promise that to the fans?",
-   "Is position {ziel} realistic?",
-   "What happens if you miss position {ziel}?",
-   "Can you promise the fans position {ziel}?",
-   "Is position {ziel} the minimum or a dream?",
-   "What can the fans expect this season?",
-   "Are you aiming higher than the board?",
-   "What target have you agreed with the team?",
-   "Is the squad good enough for {ziel}th place?",
-   "What would a good season be for you?",
-   "What should you be judged on in the end?",
-   "Would you sign for {ziel}th place today?"
-  ],
-  "zusage_spieler": [
-   "Can you guarantee that {spieler} stays?",
-   "Is {spieler} not for sale?",
-   "Will {spieler} still be with you next season?",
-   "Can you rule out a move for {spieler}?",
-   "Are you planning long-term with {spieler}?",
-   "Can you promise {spieler} stays?",
-   "Will {spieler} be here next season?",
-   "Would you tie your future to that of {spieler}?",
-   "Is {spieler} a player you build the team around?",
-   "What do you tell the clubs asking about {spieler}?",
-   "Will {spieler} get a new contract?",
-   "Has {spieler} told you he wants to stay?"
-  ]
- },
- "antworten": {
-  "ehrlich": "Honestly: I'll tell it like it is.",
-  "kaempferisch": "We're not giving up, we're going for it!",
-  "ausweichend": "I won't comment on that today.",
-  "lob": "I'm proud of my team.",
-  "kritik": "Some players weren't at their level today.",
-  "diplomatisch": "We respect everyone and keep working calmly.",
-  "kontern": "That question is an insinuation."
- },
- "zusage_antwort": {
-  "zusage_ziel": "Yes. We'll do it, you have my word.",
-  "zusage_spieler": "Yes. {spieler} will not be sold."
- },
- "proteste": {
-  "stadion": "Stadium protest",
-  "transparente": "Banners against the board",
-  "pfiffe": "Booing in the stadium",
-  "murren": "Grumbling in the stands"
- },
- "aktionen": [
-  [
-   "fanfest",
-   "Fan festival",
-   160000,
-   5,
-   2,
-   90
-  ],
-  [
-   "familientag",
-   "Family day",
-   45000,
-   2,
-   1,
-   30
-  ],
-  [
-   "legendenspiel",
-   "Legends match",
-   320000,
-   6,
-   5,
-   180
-  ],
-  [
-   "wohltaetigkeit",
-   "Charity match",
-   90000,
-   1,
-   4,
-   60
-  ],
-  [
-   "auswaertsfahrt",
-   "Away trip for fans",
-   60000,
-   3,
-   0,
-   30
-  ]
- ],
- "antworten_thema": {
-  "standard": {
-   "ehrlich": [
-    "{gegner} are in good shape, it won't be easy. But we know what we can do.",
-    "Honestly, I expect a tight game against {gegner}. Position {platz} is just a snapshot.",
-    "We trained well, but against {gegner} it comes down to the day."
-   ],
-   "kaempferisch": [
-    "We are not going to {gegner} to watch. We want the three points.",
-    "However strong {gegner} are, we go into the game with confidence.",
-    "We want to show from the first minute who is in charge out there."
-   ],
-   "diplomatisch": [
-    "{gegner} have my respect. We prepare calmly and focus on ourselves.",
-    "Every game has its own story. Against {gegner} only the performance on the day counts.",
-    "I don't look at the table, only at the next 90 minutes."
-   ],
-   "ausweichend": [
-    "I won't say anything about our tactics against {gegner} before the game.",
-    "Ask me again tomorrow after the final whistle.",
-    "Let's wait for the game."
-   ]
+  "fragen": {
+    "standard": [
+      "Tomorrow it's {gegner}. What do you expect?",
+      "Position {platz} before facing {gegner}: how's the mood?",
+      "{gegner} are known as awkward opponents. Your tactics?",
+      "How fit is your squad before the {gegner} game?",
+      "What has made {gegner} so strong lately?",
+      "Any surprises in your line-up against {gegner}?",
+      "What has to go better than last time?",
+      "What do you expect from {naechster}?",
+      "Which player has impressed you most in training?",
+      "How do you set up against {naechster}?",
+      "Is anyone missing for the weekend?",
+      "How is the mood in the squad?",
+      "What's the plan for the next weeks?",
+      "How do you rate your team's chances against {gegner}?",
+      "What role does position {platz} in the table play for your preparation?",
+      "What must your players do differently against {gegner} than in the last match?",
+      "Is {naechster} an opponent you can afford to underestimate?",
+      "How important is home advantage next weekend?",
+      "Which player will be particularly tested against {gegner}?",
+      "Is there a tactical surprise you are planning against {gegner}?",
+      "How does your team cope with the pressure of position {platz}?",
+      "What does a win against {naechster} mean for the rest of the season?",
+      "What does your training focus look like for the week before the match against {gegner}?"
+    ],
+    "sieg": [
+      "A win against {gegner}. What was the key?",
+      "Your team looked very solid today. Happy?",
+      "Who was your man of the match against {gegner}?",
+      "The win wasn't always comfortable. Where did it stutter?",
+      "What does this win mean for the table?",
+      "Did you expect a game like that against {gegner}?",
+      "What made the difference today?",
+      "Who deserves special praise?",
+      "Is this the turning point of the season?",
+      "How do you keep your feet on the ground now?",
+      "Did the plan work as you imagined?",
+      "Where can the team still improve?",
+      "What was the decisive moment in the win against {gegner}?",
+      "How are you celebrating the {ergebnis} win with the team?",
+      "Has the win against {gegner} exceeded your expectations?",
+      "Which aspect of your game plan worked best?",
+      "How does the team stay humble after the {ergebnis} against {gegner}?",
+      "Was the win against {gegner} a statement to the league?",
+      "What do you say about the performance in the second half against {gegner}?",
+      "How important are the three points against {gegner} for confidence?",
+      "Who impressed you most after the match?",
+      "Is the win against {gegner} the start of a new run?"
+    ],
+    "niederlage": [
+      "The defeat to {gegner} hurts. Where did it go wrong?",
+      "The fans booed at the end. Can you understand that?",
+      "Did your team give everything today?",
+      "What do you tell the dressing room after this defeat to {gegner}?",
+      "Was it tactics or attitude?",
+      "How quickly can you put this defeat behind you?",
+      "Do you have an explanation?",
+      "Is the team losing belief?",
+      "Who has to take responsibility?",
+      "Will there be changes next week?",
+      "How do you get the players back up?",
+      "Was the referee a factor?",
+      "What is missing from your team after the defeat against {gegner}?",
+      "How do you explain the {ergebnis} against {gegner}?",
+      "Was it a problem of tactics or attitude against {gegner}?",
+      "How quickly can the team put the defeat against {gegner} behind them?",
+      "Who must take responsibility after the defeat against {gegner}?",
+      "Do you still believe in the target {ziel} after this defeat?",
+      "What do you say to the fans after the {ergebnis} against {gegner}?",
+      "Must you react in terms of personnel after the defeat against {gegner}?",
+      "How do you rate the first half in the match against {gegner}?",
+      "Is the defeat against {gegner} a wake-up call for the team?"
+    ],
+    "remis": [
+      "A draw against {gegner}. A point gained or two dropped?",
+      "Is a point like that enough for your goals?",
+      "A point against {gegner} in the end. Does the result annoy you?",
+      "Should you have made changes earlier?",
+      "What do you take from this draw?",
+      "Is your team missing that final punch right now?",
+      "Is a point enough for your ambitions?",
+      "Who was the better side?",
+      "What was missing to win it?",
+      "Are you happy with the reaction after the break?",
+      "Did you consider more changes?",
+      "Is the point against {gegner} a gain or a missed win?",
+      "How do you rate the {ergebnis} against {gegner}?",
+      "Was the final punch for the win missing against {gegner}?",
+      "Is a draw against {gegner} enough for your standards?",
+      "Who was the better team in the match against {gegner}?",
+      "What do you take from this draw?",
+      "Are you satisfied with the reaction after the break?",
+      "Had you considered more substitutions against {gegner}?",
+      "Is a point against {gegner} a success or a disappointment?",
+      "How did the team react to the {ergebnis}?"
+    ],
+    "serie_gut": [
+      "The run goes on. How far can it go?",
+      "Several wins in a row: what is different from a few weeks ago?",
+      "Should we expect your team higher up the table now?",
+      "How do you keep the tension when things go this well?",
+      "Are you worried the run will end at some point?",
+      "What is the secret of this run?",
+      "How long can this go on?",
+      "Is your team the favourite now?",
+      "Do you fear complacency?",
+      "Who has been the winner of these weeks for you?",
+      "Are you looking up the table now?",
+      "What do you tell the team after a run like this?",
+      "Is this already the team you had in mind?",
+      "How long can the run of {serie} wins continue?",
+      "Is your team now a candidate for position {ziel}?",
+      "What is the secret of this run of {serie} wins?",
+      "Do you fear complacency after such a good run?",
+      "How do you keep the intensity up when things are going so well?",
+      "Should your team now be expected higher up?",
+      "Are you now looking up the table?",
+      "What do you say to the team after such a run?",
+      "Is this already the team you imagined?",
+      "Who is, for you, the winner of these weeks?"
+    ],
+    "serie_schlecht": [
+      "No win in weeks. Is your job on the line?",
+      "What is going wrong for your team right now?",
+      "Do you still have the dressing room behind you?",
+      "How do you want to turn it around?",
+      "Do you feel under pressure?",
+      "How do you break this run?",
+      "Is the team still behind you?",
+      "Do you still believe in the target?",
+      "Do you fear for your job?",
+      "Will you change the line-up now?",
+      "What is your team missing at the moment?",
+      "Do you talk to the team differently now?",
+      "What gives you hope?",
+      "How do you break the run of {sieglos} matches without a win?",
+      "Is your seat wobbling after the current run?",
+      "What is going wrong for your team right now?",
+      "Do you still have the dressing room behind you?",
+      "Do you feel under pressure?",
+      "Do you still believe in the target?",
+      "Will you now change something in personnel?",
+      "What is missing from your team at the moment?",
+      "Are you talking to the team differently than usual?",
+      "What gives you hope?"
+    ],
+    "star": [
+      "{spieler} was outstanding today. Your thoughts?",
+      "Is {spieler} the best player in the league right now?",
+      "How important is {spieler} to your game?",
+      "What did you tell {spieler} after the match?",
+      "How long can you keep hold of {spieler}?",
+      "Can you keep {spieler} at the club?",
+      "Is {spieler} the best player in the league?",
+      "How important is {spieler} for the dressing room?",
+      "What does {spieler} do better than the others?",
+      "Is {spieler} ready for the national team?",
+      "How does {spieler} stay so consistent?",
+      "Have you ever seen {spieler} this good?",
+      "Is {spieler} becoming too important to your game?",
+      "Is {spieler} the most important player in your team?",
+      "How important is {spieler} for success against {gegner}?",
+      "Can you keep {spieler} for much longer?",
+      "Is {spieler} a case for the national team?",
+      "What makes {spieler} better than the others?",
+      "How does {spieler} stay so consistent?",
+      "Have you ever seen {spieler} so strong?",
+      "Will {spieler} become too important for your game?",
+      "Is {spieler} currently the best player in the league?",
+      "What did you say to {spieler} after the match?"
+    ],
+    "vorstand": [
+      "There are reports of unrest on the board. How are things between you and the board?",
+      "Do you still have the full backing of the board?",
+      "How often are you talking to the board at the moment?",
+      "Has the board given you a deadline?",
+      "Do you feel supported from above?",
+      "Do you still have the board's backing?",
+      "Did the president speak to you this week?",
+      "How long can you keep going like this?",
+      "Would a contract extension help to calm things down?",
+      "What did the board last tell you?",
+      "Does the president give you enough support?",
+      "Has there been a crisis meeting?",
+      "How much time do they still give you?",
+      "Do you talk to the board about transfers as well?",
+      "Is your relationship with the board strained?",
+      "Do you still feel the full confidence of the board?",
+      "How is your relationship with the presidency at the moment?",
+      "How often do you speak with the board at the moment?",
+      "Is there a deadline from the presidency?",
+      "Do you feel backing from above?",
+      "Do you still have the backing of the board?",
+      "Has the president spoken with you this week?",
+      "How long can this continue like this?",
+      "Would you like a contract extension?",
+      "What did the board last give you to take with you?"
+    ],
+    "geruecht": [
+      "Word is {spieler} could leave the club. Is there any truth in it?",
+      "Is there an offer for {spieler}?",
+      "How is {spieler} handling the rumours?",
+      "Would you let {spieler} go for the right fee?",
+      "Has {spieler} asked to leave?",
+      "Did {spieler} ask to leave?",
+      "Is {spieler} focused on the next game?",
+      "How much peace does {spieler} need now?",
+      "Has the agent of {spieler} contacted you?",
+      "Would you let {spieler} go if he wants to leave?",
+      "Is there a price at which {spieler} leaves?",
+      "Is the dressing room talking about the rumours around {spieler}?",
+      "Is {spieler} still here in his head?",
+      "Is there a concrete offer for {spieler}?",
+      "How is {spieler} dealing with the rumours about him?",
+      "Would you let {spieler} go for the right sum?",
+      "Has {spieler} expressed a wish to transfer?",
+      "Has {spieler} asked for a transfer?",
+      "Is {spieler} focused on the next match?",
+      "How much peace does {spieler} need now?",
+      "Has {spieler}'s agent been in touch with you?",
+      "Would you let {spieler} go if he wants to leave?",
+      "Is there a pain threshold for {spieler}?"
+    ],
+    "ausfall": [
+      "{spieler} is out. How will you cope without him?",
+      "Who replaces {spieler}?",
+      "How long will you be without {spieler}?",
+      "Is losing {spieler} a reason to go back into the market?",
+      "How did the team react to the injury of {spieler}?",
+      "Will you look for a replacement on the market?",
+      "When do you expect {spieler} back?",
+      "How does this absence affect you tactically?",
+      "Will a young player get his chance now?",
+      "How is {spieler} doing at the moment?",
+      "Have you spoken to {spieler} yet?",
+      "Was {spieler} overloaded?",
+      "Will you change the system now?",
+      "Who replaces {spieler} in the starting XI?",
+      "How long must you do without {spieler}?",
+      "Is {spieler}'s absence a reason to go back to the market?",
+      "How has the team reacted to {spieler}'s injury?",
+      "Are you looking on the market for a replacement?",
+      "When do you expect {spieler} back?",
+      "How does this absence affect you tactically?",
+      "Does a young player get his chance now?",
+      "How is {spieler} at the moment?",
+      "Have you already spoken with {spieler}?"
+    ],
+    "neuzugang": [
+      "{spieler} is new to the team. How soon will he make an impact?",
+      "What convinced you about {spieler}?",
+      "How has {spieler} settled into the dressing room?",
+      "Is {spieler} already a candidate for the starting eleven?",
+      "What role do you have in mind for {spieler}?",
+      "Where do you see {spieler} in your team?",
+      "How quickly can {spieler} fit in?",
+      "Why did you want {spieler}?",
+      "What do you expect from {spieler} in the first weeks?",
+      "Who looks after {spieler} in the dressing room?",
+      "Does {spieler} still need time?",
+      "What can {spieler} do that you were missing?",
+      "Did you watch {spieler} for a long time?",
+      "How quickly will {spieler} help your team?",
+      "What convinced you about {spieler}?",
+      "How has {spieler} settled into the dressing room?",
+      "Is {spieler} already a candidate for the starting XI?",
+      "Which role have you foreseen for {spieler}?",
+      "Where do you see {spieler} in your team?",
+      "How quickly can {spieler} integrate?",
+      "Why did you want {spieler} at all costs?",
+      "What do you expect from {spieler} in the first weeks?",
+      "Who looks after {spieler} in the dressing room?"
+    ],
+    "zusage_ziel": [
+      "Your season target is position {ziel}. Will you promise that to the fans?",
+      "Is position {ziel} realistic?",
+      "What happens if you miss position {ziel}?",
+      "Can you promise the fans position {ziel}?",
+      "Is position {ziel} the minimum or a dream?",
+      "What can the fans expect this season?",
+      "Are you aiming higher than the board?",
+      "What target have you agreed with the team?",
+      "Is the squad good enough for {ziel}th place?",
+      "What would a good season be for you?",
+      "What should you be judged on in the end?",
+      "Would you sign for {ziel}th place today?",
+      "Do you promise the fans position {ziel}?",
+      "Is position {ziel} still realistic?",
+      "What happens if you miss position {ziel}?",
+      "Can you promise the fans position {ziel}?",
+      "Is position {ziel} the minimum or a dream?",
+      "What can the fans expect this season?",
+      "Are you aiming higher than the board?",
+      "Which target have you discussed with the team?",
+      "Is the squad good enough for position {ziel}?",
+      "What would be a good season for you?"
+    ],
+    "zusage_spieler": [
+      "Can you guarantee that {spieler} stays?",
+      "Is {spieler} not for sale?",
+      "Will {spieler} still be with you next season?",
+      "Can you rule out a move for {spieler}?",
+      "Are you planning long-term with {spieler}?",
+      "Can you promise {spieler} stays?",
+      "Will {spieler} be here next season?",
+      "Would you tie your future to that of {spieler}?",
+      "Is {spieler} a player you build the team around?",
+      "What do you tell the clubs asking about {spieler}?",
+      "Will {spieler} get a new contract?",
+      "Has {spieler} told you he wants to stay?",
+      "Do you guarantee that {spieler} stays?",
+      "Is {spieler} unsellable?",
+      "Does {spieler} stay with you next year too?",
+      "Can you rule out a transfer of {spieler}?",
+      "Are you planning long-term with {spieler}?",
+      "Can you promise that {spieler} stays?",
+      "Is {spieler} still here next season?",
+      "Would you link your future with {spieler}'s?",
+      "Is {spieler} a player around whom you build the team?",
+      "What do you say to clubs asking about {spieler}?"
+    ]
   },
-  "sieg": {
-   "ehrlich": [
-    "The win against {gegner} was deserved, but not everything worked.",
-    "We won because we were sharper in the decisive moments.",
-    "We had some luck too, that's football. But the lads earned it."
-   ],
-   "lob": [
-    "The lads did everything we talked about against {gegner}. I'm proud.",
-    "That was a mature performance from the whole team.",
-    "Huge credit to the whole team, today everyone worked for each other."
-   ],
-   "kritik": [
-    "We won, but I didn't like the second half. We will talk about it.",
-    "Three points against {gegner}, fine. Still, we were careless too often.",
-    "A win is a win, but I'm not happy with the second half."
-   ]
+  "antworten": {
+    "ehrlich": "Quite honestly: I say it as it is.",
+    "kaempferisch": "We do not give up, we attack!",
+    "ausweichend": "About that I say nothing today.",
+    "lob": "I am proud of my team.",
+    "kritik": "Some did not reach their level today.",
+    "diplomatisch": "We respect everyone and keep working calmly.",
+    "kontern": "That question is an insinuation."
   },
-  "niederlage": {
-   "ehrlich": [
-    "{gegner} were better today, you have to accept that.",
-    "We made too many simple mistakes and paid for them.",
-    "{gegner} were simply better today. We have to accept that."
-   ],
-   "kaempferisch": [
-    "This defeat against {gegner} won't knock us down. We will hit back.",
-    "Wipe our mouths and carry on. Next week we show a different face.",
-    "We'll get back up. This team has character."
-   ],
-   "kontern": [
-    "You should take a close look at the decision before their opener.",
-    "Anyone talking about a crisis hasn't watched the last few weeks.",
-    "I'd rather not talk about some of the referee's decisions."
-   ],
-   "diplomatisch": [
-    "Congratulations to {gegner}. We will analyse it calmly.",
-    "Days like this happen. We learn from them.",
-    "We'll analyse it calmly and draw the right conclusions."
-   ]
+  "zusage_antwort": {
+    "zusage_ziel": "Yes. We will make it, I give you my word.",
+    "zusage_spieler": "Yes. {spieler} will not be sold."
   },
-  "remis": {
-   "ehrlich": [
-    "I can live with the point against {gegner}, there wasn't more in it today.",
-    "A fair draw, both sides had their chances.",
-    "We can live with the point, there wasn't more in it today."
-   ],
-   "kaempferisch": [
-    "One point is too little for us. We wanted to beat {gegner}.",
-    "We should have won it. Next time we take three.",
-    "Next week we take the three points."
-   ],
-   "kritik": [
-    "We gave away two points. That annoys me.",
-    "We lacked ruthlessness up front, and I will tell the team that too.",
-    "We left too many chances out there, that has to improve."
-   ]
+  "proteste": {
+    "stadion": "Stadium protest",
+    "transparente": "Banners against the board",
+    "pfiffe": "Booing in the stadium",
+    "murren": "Grumbling in the stands"
   },
-  "serie_gut": {
-   "ehrlich": [
-    "The run is nice, but it won't play for us at the weekend.",
-    "We enjoy it, but we stay grounded.",
-    "Things are going well, but we know how quickly that can turn."
-   ],
-   "lob": [
-    "The team has been working superbly for weeks. They have earned this run.",
-    "I have rarely seen a group that runs for each other like this.",
-    "The lads are fully on board, it's real fun at the moment."
-   ],
-   "kritik": [
-    "Right now we must not let up. I already see the first signs.",
-    "The run hides a few weaknesses. We are working on them.",
-    "Right now is exactly when we can't ease off."
-   ]
+  "aktionen": [
+    [
+      "fanfest",
+      "Fan festival",
+      160000,
+      5,
+      2,
+      90
+    ],
+    [
+      "familientag",
+      "Family day",
+      45000,
+      2,
+      1,
+      30
+    ],
+    [
+      "legendenspiel",
+      "Legends match",
+      320000,
+      6,
+      5,
+      180
+    ],
+    [
+      "wohltaetigkeit",
+      "Charity match",
+      90000,
+      1,
+      4,
+      60
+    ],
+    [
+      "auswaertsfahrt",
+      "Away trip for fans",
+      60000,
+      3,
+      0,
+      30
+    ]
+  ],
+  "antworten_thema": {
+    "standard": {
+      "ehrlich": [
+        "{gegner} are in good shape, it won't be easy. But we know what we can do.",
+        "Honestly, I expect a tight game against {gegner}. Position {platz} is just a snapshot.",
+        "We trained well, but against {gegner} it comes down to the day.",
+        "{gegner} is well organised. We have prepared, everything else is decided on the pitch.",
+        "We do not look at the table, but at the next 90 minutes.",
+        "Honestly, I expect a close match against {gegner}. Position {platz} is a snapshot."
+      ],
+      "kaempferisch": [
+        "We are not going to {gegner} to watch. We want the three points.",
+        "However strong {gegner} are, we go into the game with confidence.",
+        "We want to show from the first minute who is in charge out there.",
+        "We do not go to {gegner} to watch. We want the three points.",
+        "No matter how strong {gegner} is, we go into the match with our chests out.",
+        "We want to show from the first minute who is in charge on the pitch."
+      ],
+      "diplomatisch": [
+        "{gegner} have my respect. We prepare calmly and focus on ourselves.",
+        "Every game has its own story. Against {gegner} only the performance on the day counts.",
+        "I don't look at the table, only at the next 90 minutes."
+      ],
+      "ausweichend": [
+        "I won't say anything about our tactics against {gegner} before the game.",
+        "Ask me again tomorrow after the final whistle.",
+        "Let's wait for the game.",
+        "About the tactics against {gegner} I say nothing before the match.",
+        "Ask me again tomorrow after the final whistle.",
+        "Let us wait for the match."
+      ]
+    },
+    "sieg": {
+      "ehrlich": [
+        "The win against {gegner} was deserved, but not everything worked.",
+        "We won because we were sharper in the decisive moments.",
+        "We had some luck too, that's football. But the lads earned it.",
+        "The win against {gegner} was deserved, but not everything went well.",
+        "We won because we were more alert in the decisive moments.",
+        "We also had luck, that is part of it. But the lads deserved it."
+      ],
+      "lob": [
+        "The lads did everything we talked about against {gegner}. I'm proud.",
+        "That was a mature performance from the whole team.",
+        "Huge credit to the whole team, today everyone worked for each other.",
+        "The lads implemented against {gegner} everything we discussed. I am proud.",
+        "That was a mature performance from the whole team.",
+        "A big compliment to the whole team, today everyone worked for everyone."
+      ],
+      "kritik": [
+        "We won, but I didn't like the second half. We will talk about it.",
+        "Three points against {gegner}, fine. Still, we were careless too often.",
+        "A win is a win, but I'm not happy with the second half.",
+        "We won, but the second half does not please me. We talk about that.",
+        "Three points against {gegner}, nice. But we were too often careless.",
+        "Won is won, but with the second half I am not satisfied."
+      ]
+    },
+    "niederlage": {
+      "ehrlich": [
+        "{gegner} were better today, you have to accept that.",
+        "We made too many simple mistakes and paid for them.",
+        "{gegner} were simply better today. We have to accept that.",
+        "{gegner} was better today, one must acknowledge that.",
+        "We made too many simple mistakes and paid for them.",
+        "{gegner} was simply better today. We must acknowledge that."
+      ],
+      "kaempferisch": [
+        "This defeat against {gegner} won't knock us down. We will hit back.",
+        "Wipe our mouths and carry on. Next week we show a different face.",
+        "We'll get back up. This team has character.",
+        "This defeat against {gegner} will not knock us over. We strike back.",
+        "Wipe your mouth, carry on. Next week we show a different face.",
+        "We get up again. This team has character."
+      ],
+      "kontern": [
+        "You should take a close look at the decision before their opener.",
+        "Anyone talking about a crisis hasn't watched the last few weeks.",
+        "I'd rather not talk about some of the referee's decisions.",
+        "The whistle before the 0:1 you should look at closely.",
+        "Whoever speaks of crisis now has not seen the last weeks.",
+        "About some decisions of the referee I prefer not to speak."
+      ],
+      "diplomatisch": [
+        "Congratulations to {gegner}. We will analyse it calmly.",
+        "Days like this happen. We learn from them.",
+        "We'll analyse it calmly and draw the right conclusions.",
+        "Congratulations to {gegner}. We analyse that in peace.",
+        "Such days happen. We learn from it.",
+        "We analyse that in peace and draw the right conclusions."
+      ]
+    },
+    "remis": {
+      "ehrlich": [
+        "I can live with the point against {gegner}, there wasn't more in it today.",
+        "A fair draw, both sides had their chances.",
+        "We can live with the point, there wasn't more in it today.",
+        "With the point against {gegner} I can live, more was not possible today.",
+        "A fair draw, both sides had their chances.",
+        "With the point we can live, more was not possible today."
+      ],
+      "kaempferisch": [
+        "One point is too little for us. We wanted to beat {gegner}.",
+        "We should have won it. Next time we take three.",
+        "Next week we take the three points.",
+        "A point is too little for us. We wanted to win against {gegner}.",
+        "We should have taken the match. Next time we get three.",
+        "Next week we get the three points."
+      ],
+      "kritik": [
+        "We gave away two points. That annoys me.",
+        "We lacked ruthlessness up front, and I will tell the team that too.",
+        "We left too many chances out there, that has to improve.",
+        "We gave away two points. That annoys me.",
+        "Up front the determination was missing today, I say that to the team too.",
+        "We left too many chances on the table, that must get better."
+      ]
+    },
+    "serie_gut": {
+      "ehrlich": [
+        "The run is nice, but it won't play for us at the weekend.",
+        "We enjoy it, but we stay grounded.",
+        "Things are going well, but we know how quickly that can turn.",
+        "The run is nice, but it does not play at the weekend.",
+        "We enjoy it, but keep our feet on the ground.",
+        "It is running, but we know how quickly it turns."
+      ],
+      "lob": [
+        "The team has been working superbly for weeks. They have earned this run.",
+        "I have rarely seen a group that runs for each other like this.",
+        "The lads are fully on board, it's real fun at the moment.",
+        "The team has been working excellently for weeks. The run they have earned.",
+        "I have rarely experienced a group that runs so much for each other.",
+        "The lads pull fully along, that is great fun right now."
+      ],
+      "kritik": [
+        "Right now we must not let up. I already see the first signs.",
+        "The run hides a few weaknesses. We are working on them.",
+        "Right now is exactly when we can't ease off.",
+        "Right now we must not slacken off. I already see first signs.",
+        "The run covers a few weaknesses. We work on those.",
+        "Right now we must not slacken off."
+      ]
+    },
+    "serie_schlecht": {
+      "ehrlich": [
+        "The results are not good enough, everyone here knows that.",
+        "We are in a difficult spell. I take responsibility.",
+        "We're in a difficult spell, there's no sugar-coating it.",
+        "The results are not good enough, everyone here knows that.",
+        "We are in a difficult phase. I take that on my shoulders.",
+        "We are in a difficult phase, that cannot be sugar-coated."
+      ],
+      "kaempferisch": [
+        "I won't run away from this. We will get out of it together.",
+        "The table is decided at the end. We will turn this around.",
+        "I'm not running away from this, we'll fight our way out.",
+        "I do not run away from this phase. We get out of it together.",
+        "It is settled at the end. We turn it around.",
+        "I do not run away from this situation, we fight our way out of it."
+      ],
+      "kontern": [
+        "My job is not the issue. Ask about the game instead.",
+        "You have been writing these questions for weeks. We keep working.",
+        "A few weeks ago everyone was still writing about a great team.",
+        "My chair is not the topic. Rather ask about the match.",
+        "You have been writing such questions for weeks. We keep working.",
+        "A few weeks ago everyone still wrote about a great team."
+      ],
+      "diplomatisch": [
+        "I speak to the board regularly, we agree on the way forward.",
+        "We stay calm. Panic has never helped any team.",
+        "We stay calm and keep working on our plan.",
+        "I speak regularly with the board, we are agreed on the way.",
+        "We stay calm. Hectic has helped no team yet.",
+        "We stay calm and keep working on our plan."
+      ]
+    },
+    "star": {
+      "ehrlich": [
+        "{spieler} played a very good game today, no more and no less.",
+        "{spieler} was strong, but he knows himself he can still improve.",
+        "{spieler} did a lot right today, but it was a team performance.",
+        "{spieler} made a very good match today, neither more nor less.",
+        "{spieler} was strong, but he himself knows he can still improve.",
+        "{spieler} did a lot right today, but it was a team performance."
+      ],
+      "lob": [
+        "{spieler} was outstanding today. Players like him win games.",
+        "What {spieler} showed today was top class.",
+        "You don't often have a player like {spieler} in your squad.",
+        "{spieler} was outstanding today. Such players win matches.",
+        "What {spieler} showed today was top class.",
+        "A player like {spieler} one does not often have in the squad."
+      ],
+      "kritik": [
+        "{spieler} was good, but we win as a team, not because of one player.",
+        "I don't want to hype {spieler}. Consistency is what counts.",
+        "{spieler} knows he has to do more work defensively too.",
+        "{spieler} was good, but we win as a team, not because of an individual.",
+        "I do not want to hang {spieler} too high. Consistency is what counts.",
+        "{spieler} knows he must also work more at the back."
+      ]
+    },
+    "vorstand": {
+      "ehrlich": [
+        "The relationship is professional. There are different opinions, that is normal.",
+        "Of course the board expects more. So do I.",
+        "We talk openly with each other, that's part of it.",
+        "The relationship is matter-of-fact. There are different opinions, that is normal.",
+        "Of course the board expects more. So do I.",
+        "We speak openly with each other, that belongs to it."
+      ],
+      "lob": [
+        "I feel the backing of the board every day.",
+        "The board works superbly with us.",
+        "The board is doing good work, we're pulling in the same direction.",
+        "I feel the backing of the presidency every day.",
+        "The board works excellently with us.",
+        "The presidency does good work, we pull in the same direction."
+      ],
+      "diplomatisch": [
+        "What is discussed internally stays internal.",
+        "We all pull in the same direction, even if there is a need to talk.",
+        "Those talks stay internal, as they should.",
+        "What is discussed internally remains internal.",
+        "We all pull in the same direction, even if there is need for talks.",
+        "The talks remain internal, as it should be."
+      ]
+    },
+    "geruecht": {
+      "ehrlich": [
+        "There is interest in {spieler}, that is normal for good players. Nothing is decided.",
+        "{spieler} is under contract with us. Everything else we discuss internally.",
+        "If a club asks, we listen. That's all it is right now.",
+        "There is interest in {spieler}, that is how it is with good players. Nothing is decided.",
+        "{spieler} has a contract with us. Everything else we discuss internally.",
+        "If a club enquires, we listen. More than that it is not at the moment."
+      ],
+      "kontern": [
+        "Who writes these rumours about {spieler}? None of it is true.",
+        "I don't comment on stories someone made up.",
+        "Next week I'll read that I'm moving myself.",
+        "Who actually writes these rumours about {spieler}? None of it is true.",
+        "I do not comment on stories someone made up.",
+        "Next week I will read that I myself am transferring."
+      ],
+      "ausweichend": [
+        "I won't say anything about {spieler} today.",
+        "Transfers are not a topic for a press conference.",
+        "No comment from me on that today.",
+        "About {spieler} I say nothing today.",
+        "Transfers are not a topic for a press conference.",
+        "About that I give no comment today."
+      ]
+    },
+    "ausfall": {
+      "ehrlich": [
+        "Losing {spieler} hurts, there is no sugar-coating it.",
+        "We will miss {spieler}. Others must take responsibility now.",
+        "Losing him hurts, there's no hiding that.",
+        "The absence of {spieler} hurts, that cannot be sugar-coated.",
+        "{spieler} will be missed. Others must now take responsibility.",
+        "The absence hurts, there is nothing to sugar-coat."
+      ],
+      "kaempferisch": [
+        "We have a deep squad. Whoever comes in will give everything.",
+        "There are no excuses. We will cope together.",
+        "Now it's the others' turn. I trust the squad.",
+        "We have a broad squad. Whoever comes in will give everything.",
+        "There are no excuses. We catch that together.",
+        "Now the hour of the others strikes. I trust the squad."
+      ],
+      "lob": [
+        "I trust the lads who now play instead of {spieler}.",
+        "Our squad is strong enough, I have seen it in training.",
+        "The lads coming in now are dying to play.",
+        "I trust the lads who now play for {spieler}.",
+        "Our squad is strong enough, I saw that in training.",
+        "The lads who now come in are burning for it."
+      ]
+    },
+    "neuzugang": {
+      "ehrlich": [
+        "{spieler} needs a few more weeks to know all the routines.",
+        "We give {spieler} time, he should settle in.",
+        "{spieler} needs a few more weeks, that's normal.",
+        "{spieler} still needs a few weeks until he knows all the routines.",
+        "We give {spieler} time, he should arrive.",
+        "{spieler} still needs a few weeks, that is normal."
+      ],
+      "lob": [
+        "{spieler} has already shown in training why we signed him.",
+        "With {spieler} we got exactly the player we wanted.",
+        "{spieler} showed straight away in training why we signed him.",
+        "{spieler} has already shown in training why we signed him.",
+        "With {spieler} we got exactly the player we wanted.",
+        "{spieler} showed immediately in training why we signed him."
+      ],
+      "ausweichend": [
+        "I'd rather talk about individual players after a few games.",
+        "Let's wait and see what the pitch says.",
+        "I'm not talking about individual players today.",
+        "About individual players I prefer to speak after a few matches.",
+        "Let us wait what the pitch says.",
+        "About individual players I do not speak today."
+      ]
+    },
+    "zusage_ziel": {
+      "ehrlich": [
+        "Position {ziel} is realistic, but in football you can't promise anything.",
+        "We work for position {ziel}, there is no guarantee.",
+        "Position {ziel} is achievable, but nobody hands it to you.",
+        "Position {ziel} is realistic, but in football one cannot promise anything.",
+        "We work for position {ziel}, there is no guarantee.",
+        "Position {ziel} is achievable, but not given."
+      ],
+      "diplomatisch": [
+        "The target is set, and everyone at the club supports it.",
+        "We go game by game, everyone knows the target.",
+        "We'll be judged at the end of the season, not in autumn.",
+        "The target stands, and everyone in the club carries it.",
+        "We look from match to match, everyone knows the target.",
+        "We measure ourselves at the end of the season, not in autumn."
+      ],
+      "kontern": [
+        "I make promises at the end of the season, not in autumn.",
+        "You want a headline, I want points.",
+        "The board sets the targets, I deliver the work.",
+        "Promises I give at the end of the season, not in autumn.",
+        "You want a headline, I want points.",
+        "Targets are formulated by the presidency, I deliver the work."
+      ],
+      "ausweichend": [
+        "The reckoning comes in May.",
+        "I have said everything about that.",
+        "I'm not giving any numbers today.",
+        "It is settled in May.",
+        "About that I have said everything.",
+        "Numbers I do not name today."
+      ]
+    },
+    "zusage_spieler": {
+      "ehrlich": [
+        "I want to keep {spieler}, but anything is possible in football.",
+        "{spieler} is important to us. Whether he stays doesn't depend on me alone.",
+        "{spieler} is happy here, and we're planning with him.",
+        "I want to keep {spieler}, but in football everything is possible.",
+        "{spieler} is important for us. Whether he stays depends not only on me.",
+        "{spieler} feels comfortable with us, and we plan with him."
+      ],
+      "diplomatisch": [
+        "We are talking calmly with {spieler} and his people.",
+        "{spieler} feels at home here, that's what counts for me.",
+        "Anything is possible in football, but we have no plans to let him go.",
+        "We speak with {spieler} and his circle, in peace.",
+        "{spieler} feels comfortable here, that counts for me.",
+        "In football much is possible, but we have no plans to let him go."
+      ],
+      "kontern": [
+        "The only guarantees come with fridges.",
+        "Ask {spieler} himself, he will tell you the same.",
+        "Ask me that again in two years.",
+        "Guarantees exist only on refrigerators.",
+        "Ask {spieler} himself, he will tell you the same.",
+        "Ask me again in two years."
+      ],
+      "ausweichend": [
+        "I won't comment on contract matters in public.",
+        "We discuss that internally.",
+        "I don't comment on personnel matters.",
+        "About contract questions I do not speak publicly.",
+        "About that we speak internally.",
+        "I do not comment on personnel matters."
+      ]
+    }
   },
-  "serie_schlecht": {
-   "ehrlich": [
-    "The results are not good enough, everyone here knows that.",
-    "We are in a difficult spell. I take responsibility.",
-    "We're in a difficult spell, there's no sugar-coating it."
-   ],
-   "kaempferisch": [
-    "I won't run away from this. We will get out of it together.",
-    "The table is decided at the end. We will turn this around.",
-    "I'm not running away from this, we'll fight our way out."
-   ],
-   "kontern": [
-    "My job is not the issue. Ask about the game instead.",
-    "You have been writing these questions for weeks. We keep working.",
-    "A few weeks ago everyone was still writing about a great team."
-   ],
-   "diplomatisch": [
-    "I speak to the board regularly, we agree on the way forward.",
-    "We stay calm. Panic has never helped any team.",
-    "We stay calm and keep working on our plan."
-   ]
-  },
-  "star": {
-   "ehrlich": [
-    "{spieler} played a very good game today, no more and no less.",
-    "{spieler} was strong, but he knows himself he can still improve.",
-    "{spieler} did a lot right today, but it was a team performance."
-   ],
-   "lob": [
-    "{spieler} was outstanding today. Players like him win games.",
-    "What {spieler} showed today was top class.",
-    "You don't often have a player like {spieler} in your squad."
-   ],
-   "kritik": [
-    "{spieler} was good, but we win as a team, not because of one player.",
-    "I don't want to hype {spieler}. Consistency is what counts.",
-    "{spieler} knows he has to do more work defensively too."
-   ]
-  },
-  "vorstand": {
-   "ehrlich": [
-    "The relationship is professional. There are different opinions, that is normal.",
-    "Of course the board expects more. So do I.",
-    "We talk openly with each other, that's part of it."
-   ],
-   "lob": [
-    "I feel the backing of the board every day.",
-    "The board works superbly with us.",
-    "The board is doing good work, we're pulling in the same direction."
-   ],
-   "diplomatisch": [
-    "What is discussed internally stays internal.",
-    "We all pull in the same direction, even if there is a need to talk.",
-    "Those talks stay internal, as they should."
-   ]
-  },
-  "geruecht": {
-   "ehrlich": [
-    "There is interest in {spieler}, that is normal for good players. Nothing is decided.",
-    "{spieler} is under contract with us. Everything else we discuss internally.",
-    "If a club asks, we listen. That's all it is right now."
-   ],
-   "kontern": [
-    "Who writes these rumours about {spieler}? None of it is true.",
-    "I don't comment on stories someone made up.",
-    "Next week I'll read that I'm moving myself."
-   ],
-   "ausweichend": [
-    "I won't say anything about {spieler} today.",
-    "Transfers are not a topic for a press conference.",
-    "No comment from me on that today."
-   ]
-  },
-  "ausfall": {
-   "ehrlich": [
-    "Losing {spieler} hurts, there is no sugar-coating it.",
-    "We will miss {spieler}. Others must take responsibility now.",
-    "Losing him hurts, there's no hiding that."
-   ],
-   "kaempferisch": [
-    "We have a deep squad. Whoever comes in will give everything.",
-    "There are no excuses. We will cope together.",
-    "Now it's the others' turn. I trust the squad."
-   ],
-   "lob": [
-    "I trust the lads who now play instead of {spieler}.",
-    "Our squad is strong enough, I have seen it in training.",
-    "The lads coming in now are dying to play."
-   ]
-  },
-  "neuzugang": {
-   "ehrlich": [
-    "{spieler} needs a few more weeks to know all the routines.",
-    "We give {spieler} time, he should settle in.",
-    "{spieler} needs a few more weeks, that's normal."
-   ],
-   "lob": [
-    "{spieler} has already shown in training why we signed him.",
-    "With {spieler} we got exactly the player we wanted.",
-    "{spieler} showed straight away in training why we signed him."
-   ],
-   "ausweichend": [
-    "I'd rather talk about individual players after a few games.",
-    "Let's wait and see what the pitch says.",
-    "I'm not talking about individual players today."
-   ]
-  },
-  "zusage_ziel": {
-   "ehrlich": [
-    "Position {ziel} is realistic, but in football you can't promise anything.",
-    "We work for position {ziel}, there is no guarantee.",
-    "Position {ziel} is achievable, but nobody hands it to you."
-   ],
-   "diplomatisch": [
-    "The target is set, and everyone at the club supports it.",
-    "We go game by game, everyone knows the target.",
-    "We'll be judged at the end of the season, not in autumn."
-   ],
-   "kontern": [
-    "I make promises at the end of the season, not in autumn.",
-    "You want a headline, I want points.",
-    "The board sets the targets, I deliver the work."
-   ],
-   "ausweichend": [
-    "The reckoning comes in May.",
-    "I have said everything about that.",
-    "I'm not giving any numbers today."
-   ]
-  },
-  "zusage_spieler": {
-   "ehrlich": [
-    "I want to keep {spieler}, but anything is possible in football.",
-    "{spieler} is important to us. Whether he stays doesn't depend on me alone.",
-    "{spieler} is happy here, and we're planning with him."
-   ],
-   "diplomatisch": [
-    "We are talking calmly with {spieler} and his people.",
-    "{spieler} feels at home here, that's what counts for me.",
-    "Anything is possible in football, but we have no plans to let him go."
-   ],
-   "kontern": [
-    "The only guarantees come with fridges.",
-    "Ask {spieler} himself, he will tell you the same.",
-    "Ask me that again in two years."
-   ],
-   "ausweichend": [
-    "I won't comment on contract matters in public.",
-    "We discuss that internally.",
-    "I don't comment on personnel matters."
-   ]
+  "einleitung": {
+    "standard": [
+      "{naechster} next.",
+      "Ahead of the game against {naechster}:",
+      "Your side sits {platz}. in the table.",
+      "With {punkte} points on the board so far.",
+      "The squad trained behind closed doors this week.",
+      "Your opponents {naechster} have been watching you closely.",
+      "Before kick-off against {naechster}:",
+      "The target is position {ziel}, you're {platz}. right now.",
+      "One question about the weekend:",
+      "Looking at the fixture list.",
+      "After a busy week at the training ground.",
+      "{naechster} come into this one with confidence.",
+      "Next up is {naechster}.",
+      "Before the match against {naechster}:",
+      "Your team is in position {platz}.",
+      "With {punkte} points so far.",
+      "The team has trained this week behind closed doors.",
+      "{naechster} has watched you closely.",
+      "Before kick-off against {naechster}:",
+      "The target is position {ziel}, currently you are {platz}.",
+      "A question about the weekend:",
+      "Looking at the fixture list."
+    ],
+    "sieg": [
+      "{ergebnis} against {gegner}.",
+      "A {ergebnis} win in the books.",
+      "Three points against {gegner}.",
+      "After the {ergebnis} today.",
+      "That's {punkte} points now.",
+      "Up to {platz}. in the table after the {ergebnis}.",
+      "Your side looked sharp against {gegner}.",
+      "The away end was loud after the {ergebnis}.",
+      "Win number {serie} in a row?",
+      "A day like this against {gegner}:",
+      "The win lifts you to {platz}.",
+      "The dressing room was singing after the {ergebnis}.",
+      "{ergebnis} against {gegner}.",
+      "A {ergebnis} win.",
+      "Three points against {gegner}.",
+      "After the {ergebnis} today.",
+      "That is now {punkte} points.",
+      "After the {ergebnis} in position {platz}.",
+      "Your team looked wide awake against {gegner}.",
+      "The away block was loud after the {ergebnis}.",
+      "The {serie}-th win in a row?",
+      "A day like that against {gegner}:"
+    ],
+    "niederlage": [
+      "{ergebnis} against {gegner}.",
+      "A {ergebnis} defeat.",
+      "No points against {gegner} today.",
+      "After the {ergebnis}.",
+      "Down to {platz}. in the table.",
+      "That's {sieglos} games without a win now.",
+      "The fans went quiet after the {ergebnis}.",
+      "{gegner} took their chances, you didn't.",
+      "The table shows {platz}., the target was {ziel}.",
+      "A long evening after the {ergebnis}:",
+      "Your players left the pitch with their heads down.",
+      "The second half against {gegner} went wrong.",
+      "{ergebnis} against {gegner}.",
+      "A {ergebnis} defeat.",
+      "No points against {gegner} today.",
+      "After the {ergebnis}.",
+      "Slipped to position {platz}.",
+      "That is now {sieglos} matches without a win.",
+      "After the {ergebnis} it went quiet in the stadium.",
+      "{gegner} took their chances, you did not.",
+      "The table shows position {platz}, the target was {ziel}.",
+      "A long evening after the {ergebnis}:"
+    ],
+    "remis": [
+      "{ergebnis} against {gegner}.",
+      "A point, {ergebnis}.",
+      "Honours even with {gegner}.",
+      "After the {ergebnis} today.",
+      "Another draw, {ergebnis}.",
+      "You stay {platz}. after the {ergebnis}.",
+      "{gegner} held on for the {ergebnis}.",
+      "A point that could have been three:",
+      "A point that could have been none:",
+      "The {ergebnis} leaves you on {punkte} points.",
+      "{ergebnis} against {gegner}.",
+      "A point, {ergebnis}.",
+      "A draw against {gegner}.",
+      "After the {ergebnis} today.",
+      "Another draw, {ergebnis}.",
+      "After the {ergebnis} you remain in position {platz}.",
+      "{gegner} ran out the {ergebnis}.",
+      "A point that could have been three:",
+      "A point that could also have been none:",
+      "With the {ergebnis} you are at {punkte} points."
+    ],
+    "serie_gut": [
+      "{serie} wins in a row.",
+      "Your run is now {serie} games long.",
+      "Nobody has stopped you in {serie} matches.",
+      "Up to {platz}. on a run of {serie} wins.",
+      "The streak goes on:",
+      "The league is starting to take notice of your run.",
+      "The team is on a roll.",
+      "The rivals are watching you.",
+      "{serie} wins in a row.",
+      "Your run now stands at {serie} matches.",
+      "Since {serie} matches no one has stopped you.",
+      "With {serie} wins in position {platz}.",
+      "The run continues:",
+      "The league is noticing your run.",
+      "The team is playing itself into a rush.",
+      "The competition is watching you."
+    ],
+    "serie_schlecht": [
+      "{sieglos} games without a win.",
+      "The bad run goes on.",
+      "Again no win, the {sieglos}. time.",
+      "Down at {platz}. in the table.",
+      "The pressure is growing week by week.",
+      "Your last win feels a long time ago.",
+      "The fans are whistling.",
+      "The mood in the stadium is turning.",
+      "{sieglos} matches without a win.",
+      "The dry spell continues.",
+      "Again no win, for the {sieglos}th time.",
+      "At the bottom in position {platz}.",
+      "The pressure grows from week to week.",
+      "The last win seems long ago.",
+      "The fans are whistling.",
+      "The mood in the stadium is turning."
+    ],
+    "star": [
+      "{spieler} was everywhere today.",
+      "What a game from {spieler}.",
+      "{spieler} again.",
+      "The crowd chanted {spieler}'s name.",
+      "Man of the match {spieler}:",
+      "Without {spieler} today.",
+      "The papers are celebrating {spieler}.",
+      "Once again it was {spieler}.",
+      "{spieler} was everywhere today.",
+      "What a match from {spieler}.",
+      "{spieler} again.",
+      "The crowd celebrated {spieler}.",
+      "Player of the match {spieler}:",
+      "Without {spieler} today.",
+      "The papers are celebrating {spieler}.",
+      "Again it was {spieler}."
+    ],
+    "vorstand": [
+      "There's talk in the boardroom.",
+      "The board met this week.",
+      "Sources close to the club say the board is restless.",
+      "Position {platz}, the target {ziel}:",
+      "The president was seen leaving early today.",
+      "The rumours from the club offices are getting louder.",
+      "The president watched the last match with a serious face.",
+      "You are said to have been discussed in the supervisory board.",
+      "After the last match there was a long talk in the president's office.",
+      "Talks in the board are ongoing.",
+      "The board met this week.",
+      "From the surroundings it is said the board is restless.",
+      "Position {platz}, target {ziel}:",
+      "The president left early today.",
+      "The rumours from the office are getting louder.",
+      "The president sat at the last match with a serious face in the stand.",
+      "In the supervisory board they supposedly spoke about you.",
+      "After the last match there was a long talk in the president's office."
+    ],
+    "geruecht": [
+      "The papers are full of {spieler} today.",
+      "There's a lot of talk about {spieler}.",
+      "{spieler}'s agent was seen at the stadium.",
+      "Scouts were in the stands to watch {spieler}.",
+      "The rumours about {spieler} won't go away.",
+      "A big club is said to have asked about {spieler}.",
+      "A photo of {spieler} in another club's shirt is going round online.",
+      "The papers are full of {spieler} today.",
+      "Much is talked about {spieler}.",
+      "{spieler}'s agent was seen in the stadium.",
+      "Scouts sat in the stand to see {spieler}.",
+      "The rumours about {spieler} do not stop.",
+      "A big club supposedly enquired about {spieler}.",
+      "A photo of {spieler} in a foreign shirt is doing the rounds online."
+    ],
+    "ausfall": [
+      "{spieler} is out for a while.",
+      "Losing {spieler} hurts.",
+      "Without {spieler} for weeks now.",
+      "The medical report on {spieler}:",
+      "{spieler}'s injury changes things.",
+      "Bad news from the medical department:",
+      "You will miss {spieler}.",
+      "The diagnosis for {spieler} is in.",
+      "{spieler} is out for longer.",
+      "The absence of {spieler} hurts.",
+      "Weeks without {spieler}.",
+      "The finding on {spieler}:",
+      "{spieler}'s injury changes things.",
+      "Bad news from the medical department:",
+      "{spieler} will be missed.",
+      "The diagnosis on {spieler} is in."
+    ],
+    "neuzugang": [
+      "{spieler} has just arrived.",
+      "The new man {spieler}:",
+      "{spieler} trained with the team for the first time.",
+      "Fans are curious about {spieler}.",
+      "{spieler}'s first days at the club:",
+      "The shirt of {spieler} is selling well.",
+      "All eyes are on {spieler}.",
+      "{spieler} has just arrived.",
+      "The new one, {spieler}:",
+      "{spieler} trained with the team for the first time.",
+      "The fans are curious about {spieler}.",
+      "{spieler}'s first days at the club:",
+      "{spieler}'s shirt is selling well.",
+      "Everyone is looking at {spieler}."
+    ],
+    "zusage_ziel": [
+      "The season is still young.",
+      "The board talks about position {ziel}.",
+      "Everyone wants to hear a target from you.",
+      "The fans want ambition:",
+      "The bookmakers see you in {platz}th place.",
+      "Before the season starts, everyone asks about the target.",
+      "The season is still young.",
+      "The board speaks of position {ziel}.",
+      "Everyone wants to hear a target from you.",
+      "The fans want ambition:",
+      "The bookmakers see you in position {platz}.",
+      "Before the season start everyone asks about the target."
+    ],
+    "zusage_spieler": [
+      "{spieler} is the name on everyone's lips.",
+      "Clubs are queuing up for {spieler}.",
+      "{spieler}'s future is the question of the week.",
+      "The fans have painted a banner for {spieler}.",
+      "The contract of {spieler} is the talk of the town.",
+      "{spieler} is on everyone's lips.",
+      "Clubs are queuing for {spieler}.",
+      "{spieler}'s future is the question of the week.",
+      "The fans painted a banner for {spieler}.",
+      "{spieler}'s contract is the talk of the town."
+    ]
   }
- },
- "einleitung": {
-  "standard": [
-   "{naechster} next.",
-   "Ahead of the game against {naechster}:",
-   "Your side sits {platz}. in the table.",
-   "With {punkte} points on the board so far.",
-   "The squad trained behind closed doors this week.",
-   "Your opponents {naechster} have been watching you closely.",
-   "Before kick-off against {naechster}:",
-   "The target is position {ziel}, you're {platz}. right now.",
-   "One question about the weekend:",
-   "Looking at the fixture list.",
-   "After a busy week at the training ground.",
-   "{naechster} come into this one with confidence."
-  ],
-  "sieg": [
-   "{ergebnis} against {gegner}.",
-   "A {ergebnis} win in the books.",
-   "Three points against {gegner}.",
-   "After the {ergebnis} today.",
-   "That's {punkte} points now.",
-   "Up to {platz}. in the table after the {ergebnis}.",
-   "Your side looked sharp against {gegner}.",
-   "The away end was loud after the {ergebnis}.",
-   "Win number {serie} in a row?",
-   "A day like this against {gegner}:",
-   "The win lifts you to {platz}.",
-   "The dressing room was singing after the {ergebnis}."
-  ],
-  "niederlage": [
-   "{ergebnis} against {gegner}.",
-   "A {ergebnis} defeat.",
-   "No points against {gegner} today.",
-   "After the {ergebnis}.",
-   "Down to {platz}. in the table.",
-   "That's {sieglos} games without a win now.",
-   "The fans went quiet after the {ergebnis}.",
-   "{gegner} took their chances, you didn't.",
-   "The table shows {platz}., the target was {ziel}.",
-   "A long evening after the {ergebnis}:",
-   "Your players left the pitch with their heads down.",
-   "The second half against {gegner} went wrong."
-  ],
-  "remis": [
-   "{ergebnis} against {gegner}.",
-   "A point, {ergebnis}.",
-   "Honours even with {gegner}.",
-   "After the {ergebnis} today.",
-   "Another draw, {ergebnis}.",
-   "You stay {platz}. after the {ergebnis}.",
-   "{gegner} held on for the {ergebnis}.",
-   "A point that could have been three:",
-   "A point that could have been none:",
-   "The {ergebnis} leaves you on {punkte} points."
-  ],
-  "serie_gut": [
-   "{serie} wins in a row.",
-   "Your run is now {serie} games long.",
-   "Nobody has stopped you in {serie} matches.",
-   "Up to {platz}. on a run of {serie} wins.",
-   "The streak goes on:",
-   "The league is starting to take notice of your run.",
-   "The team is on a roll.",
-   "The rivals are watching you."
-  ],
-  "serie_schlecht": [
-   "{sieglos} games without a win.",
-   "The bad run goes on.",
-   "Again no win, the {sieglos}. time.",
-   "Down at {platz}. in the table.",
-   "The pressure is growing week by week.",
-   "Your last win feels a long time ago.",
-   "The fans are whistling.",
-   "The mood in the stadium is turning."
-  ],
-  "star": [
-   "{spieler} was everywhere today.",
-   "What a game from {spieler}.",
-   "{spieler} again.",
-   "The crowd chanted {spieler}'s name.",
-   "Man of the match {spieler}:",
-   "Without {spieler} today.",
-   "The papers are celebrating {spieler}.",
-   "Once again it was {spieler}."
-  ],
-  "vorstand": [
-   "There's talk in the boardroom.",
-   "The board met this week.",
-   "Sources close to the club say the board is restless.",
-   "Position {platz}, the target {ziel}:",
-   "The president was seen leaving early today.",
-   "The rumours from the club offices are getting louder.",
-   "The president watched the last match with a serious face.",
-   "You are said to have been discussed in the supervisory board.",
-   "After the last match there was a long talk in the president's office."
-  ],
-  "geruecht": [
-   "The papers are full of {spieler} today.",
-   "There's a lot of talk about {spieler}.",
-   "{spieler}'s agent was seen at the stadium.",
-   "Scouts were in the stands to watch {spieler}.",
-   "The rumours about {spieler} won't go away.",
-   "A big club is said to have asked about {spieler}.",
-   "A photo of {spieler} in another club's shirt is going round online."
-  ],
-  "ausfall": [
-   "{spieler} is out for a while.",
-   "Losing {spieler} hurts.",
-   "Without {spieler} for weeks now.",
-   "The medical report on {spieler}:",
-   "{spieler}'s injury changes things.",
-   "Bad news from the medical department:",
-   "You will miss {spieler}.",
-   "The diagnosis for {spieler} is in."
-  ],
-  "neuzugang": [
-   "{spieler} has just arrived.",
-   "The new man {spieler}:",
-   "{spieler} trained with the team for the first time.",
-   "Fans are curious about {spieler}.",
-   "{spieler}'s first days at the club:",
-   "The shirt of {spieler} is selling well.",
-   "All eyes are on {spieler}."
-  ],
-  "zusage_ziel": [
-   "The season is still young.",
-   "The board talks about position {ziel}.",
-   "Everyone wants to hear a target from you.",
-   "The fans want ambition:",
-   "The bookmakers see you in {platz}th place.",
-   "Before the season starts, everyone asks about the target."
-  ],
-  "zusage_spieler": [
-   "{spieler} is the name on everyone's lips.",
-   "Clubs are queuing up for {spieler}.",
-   "{spieler}'s future is the question of the week.",
-   "The fans have painted a banner for {spieler}.",
-   "The contract of {spieler} is the talk of the town."
-  ]
- }
 }
