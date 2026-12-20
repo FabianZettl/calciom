@@ -118,6 +118,100 @@ pub fn oeffnen(roh: &[u8]) -> Result<(String, Vec<u8>), String> {
     Err("Spielstand nicht lesbar (Schlüssel oder Datei unvollständig)".into()) // roh
 }
 
+/// A kit built in the game's editor is not a folder in the kit server. The system save marks that club with
+/// `72 FF 00 00` and then its team id (Livorno, 13.12.).
+pub fn eigenes_trikot(team: u32) -> bool {
+    static DATEN: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    marke(DATEN.get_or_init(|| system_daten().unwrap_or_default()), team)
+}
+fn marke(daten: &[u8], team: u32) -> bool {
+    let mut m = [0x72, 0xFF, 0, 0, 0, 0, 0, 0];
+    m[4..8].copy_from_slice(&team.to_le_bytes());
+    daten.windows(8).any(|w| w == m)
+}
+fn system_daten() -> Option<Vec<u8>> {
+    let roh = std::fs::read(system_datei()?).ok()?;
+    bereich_daten(&roh, "SYSTEM")
+}
+fn system_datei() -> Option<std::path::PathBuf> {
+    let mut v = vec![];
+    if let Some(dc) = crate::fl27::spielordner().ancestors().find(|a| a.ends_with(crate::id("drive_c"))) {
+        for u in std::fs::read_dir(dc.join(crate::id("users"))).into_iter().flatten().flatten() {
+            v.push(u.path().join("Documents/SPGAME/Football Life/2027/save/SYSTEM00000000")); // roh
+        }
+    }
+    if let Ok(h) = std::env::var(crate::id("USERPROFILE")) {
+        let h = std::path::PathBuf::from(h);
+        v.push(h.join("Documents/SPGAME/Football Life/2027/save/SYSTEM00000000")); // roh
+        v.push(h.join("OneDrive/Documents/SPGAME/Football Life/2027/save/SYSTEM00000000")); // roh
+    }
+    v.into_iter().find(|p| p.is_file())
+}
+fn bereich_daten(roh: &[u8], art: &str) -> Option<Vec<u8>> {
+    if roh.len() < 528 { return None; }
+    for key in [KEY_FL27, KEY_FL26] {
+        let lauf = laufschluessel(&roh[..320], &hex(key));
+        let kopf = entschluesseln(&roh[320..528], &bereich(&lauf, 208));
+        let l = |k: usize| u32::from_le_bytes(kopf[0x40 + 4 * k..0x44 + 4 * k].try_into().unwrap()) as usize;
+        let (data, logo, desc, serial) = (l(0), l(1), l(2), l(3));
+        if 528usize.saturating_add(desc).saturating_add(logo).saturating_add(data).saturating_add(2 * serial) != roh.len() { continue; }
+        if text(&kopf[0x90..0xB0]) != art { continue; }
+        let ab = 528 + desc + logo;
+        return Some(entschluesseln(&roh[ab..ab + data], &bereich(&lauf, 2)));
+    }
+    None
+}
+
+/// Shirt, second colour, shorts and socks of the fourth kit from the game editor, as 0xRRGGBB.
+/// The system save only marks that the kit exists. The colours are one 132-byte record in the EDIT save,
+/// keyed by `(team id << 14) | 3` (Livorno, 13.12.). Each channel is 6 bits: the shirt at bits 184, 712 and 718,
+/// the first pattern at bit 192 (the second colour when a pattern is set), shorts at bit 262, socks at bit 332.
+pub fn eigenes_trikot_farben(team: u32) -> Option<[u32; 4]> {
+    static DATEN: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    editor_farben(DATEN.get_or_init(|| edit_daten().unwrap_or_default()), team)
+}
+fn edit_daten() -> Option<Vec<u8>> {
+    let roh = std::fs::read(system_datei()?.with_file_name("EDIT00000000")).ok()?; // roh
+    bereich_daten(&roh, "EDIT")
+}
+const EDITOR_SATZ: usize = 132;
+fn editor_farben(daten: &[u8], team: u32) -> Option<[u32; 4]> {
+    let pat = (team.checked_shl(14)? | 3).to_le_bytes();
+    let mut ab = 0;
+    while let Some(rel) = daten[ab..].windows(4).position(|w| w == pat) {
+        let at = ab + rel;
+        if editor_satz(daten, at, team) {
+            let r = &daten[at..at + EDITOR_SATZ];
+            let hemd = editor_rgb(r, [23 * 8, 89 * 8, 89 * 8 + 6])?;
+            let zweite = if r[11] != 0 { editor_rgb(r, [24 * 8, 24 * 8 + 6, 24 * 8 + 12])? } else { hemd };
+            let hose = editor_rgb(r, [32 * 8 + 6, 32 * 8 + 12, 32 * 8 + 18])?;
+            let stutzen = editor_rgb(r, [41 * 8 + 4, 41 * 8 + 10, 41 * 8 + 16])?;
+            return Some([hemd, zweite, hose, stutzen]);
+        }
+        ab = at + 1;
+    }
+    None
+}
+fn wort_bei(daten: &[u8], o: usize) -> Option<u32> { daten.get(o..o + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap())) }
+fn gleicher_verein(w: u32, team: u32) -> bool { let (t, k) = (w >> 14, w & 0x3fff); t == team && k < 8 }
+fn satz_seite(w: u32, team: u32) -> bool { gleicher_verein(w, team) || w == 0 || w == 0xFFFF_C000 }
+fn editor_satz(daten: &[u8], at: usize, team: u32) -> bool {
+    if at + EDITOR_SATZ > daten.len() { return false; }
+    let prev = (at >= EDITOR_SATZ).then(|| wort_bei(daten, at - EDITOR_SATZ)).flatten();
+    let next = wort_bei(daten, at + EDITOR_SATZ);
+    let bestaetigt = prev.is_some_and(|w| gleicher_verein(w, team)) || next.is_some_and(|w| gleicher_verein(w, team) || w == 0xFFFF_C000);
+    bestaetigt && prev.map(|w| satz_seite(w, team)).unwrap_or(true) && next.map(|w| satz_seite(w, team)).unwrap_or(true)
+}
+fn editor_rgb(d: &[u8], bits: [usize; 3]) -> Option<u32> {
+    let k = |bit: usize| {
+        (bit + 6 <= d.len() * 8).then(|| {
+            let v = (0..6).fold(0u32, |v, i| v | u32::from((d[(bit + i) / 8] >> ((bit + i) % 8)) & 1) << i);
+            (v * 255 + 32) / 63
+        })
+    };
+    Some((k(bits[0])? << 16) | (k(bits[1])? << 8) | k(bits[2])?)
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // What the save holds
 
@@ -786,6 +880,26 @@ mod tests {
         let mut m = Mt::new(&[0x123, 0x234, 0x345, 0x456]);
         assert_eq!(m.next(), 1067595299);
         assert_eq!(m.next(), 955945823);
+    }
+    #[test]
+    fn eigenbau_marke_ist_das_trikot_aus_dem_editor() {
+        let mut d = vec![0u8; 8];
+        d.extend([0x72, 0xFF, 0, 0]);
+        d.extend(71740u32.to_le_bytes());
+        assert!(marke(&d, 71740));
+        assert!(!marke(&d, 235));
+    }
+    /// Livorno's fourth kit as stored in the EDIT save: burgundy shirt, gold pattern, light shorts, burgundy socks.
+    #[test]
+    fn editor_farben_des_vierten_satzes() {
+        let mut d = hex("03000F46FFB7795A0700001A151B001300363636363636DB6948A4E1219186C4B66DDB3669486CC321B10D0FB60D9B05B66DDB36B66DDB36B6FDFF3F0000FC3F3F00003FFF0F0000000000000000002416A34D042E26E9002FC343A4B66DDB0FA90D00000000000000000000000000000000000000000000000000000000000000000000");
+        assert_eq!(d.len(), 132);
+        d.extend_from_slice(&0xFFFF_C000u32.to_le_bytes());
+        assert_eq!(editor_farben(&d, 71740), Some([0x6D0C3D, 0xA68610, 0xDBDBDB, 0x6D0C3D]));
+        assert_eq!(editor_farben(&d, 235), None);
+        let mut lose = vec![0u8; 8];
+        lose.extend_from_slice(&d[..132]);
+        assert_eq!(editor_farben(&lose, 71740), None, "a key with no neighbouring kit record is left alone");
     }
     #[test]
     fn xor_zweimal_ist_original() {
