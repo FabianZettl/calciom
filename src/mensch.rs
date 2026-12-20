@@ -254,13 +254,27 @@ pub fn kaderstaerke(w: &World, c: usize) -> f32 {
     let n = (f("klima", "saisonziel.spieler_je_verein") as usize).min(v.len()).max(1);
     v.iter().take(n).sum::<f32>() / n as f32
 }
-/// The board's season goal (klima.json saisonziel): rank of squad strength, after 6 games mixed 30 % with the
+/// Rank of a club's squad strength in its league, with the strengths of all clubs, best first.
+fn kaderrang(w: &World, c: usize) -> (usize, Vec<(usize, f32)>) {
+    let mut st: Vec<(usize, f32)> = w.leagues[w.clubs[c].league].teams.iter().map(|&t| (t, kaderstaerke(w, t))).collect();
+    st.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    (st.iter().position(|x| x.0 == c).unwrap_or(0) + 1, st)
+}
+/// The last place of a league that surely stays up: above the direct relegation places, the relegation tie and the playout.
+pub fn letzter_sicherer(w: &World, l: usize) -> usize {
+    let r = w.regel(l);
+    let n = w.leagues[l].teams.len();
+    if r.ab == 0 { return n.max(1); }
+    let erster = r.relegation.iter().map(|x| x.platz).chain(r.playout.iter().flat_map(|p| p.plaetze.iter().copied())).filter(|&p| p > n / 2).min().unwrap_or(n + 1);
+    (n - r.ab.min(n)).min(erster - 1).max(1)
+}
+/// By the strength of its squad the club belongs to the relegation places: going down is no failure.
+pub fn abstieg_erwartet(w: &World, c: usize) -> bool { kaderrang(w, c).0 > letzter_sicherer(w, w.clubs[c].league) }
+/// The board's season goal (klima.json saisonziel), never a relegation place (Discord 19.12.: 19th for a promoted club): rank of squad strength, after 6 games mixed 30 % with the
 /// table position; the strongest squad gets place 2, place 1 only with a lead of 4 rating points.
 pub fn saisonziel(w: &World, c: usize) -> usize {
     let l = w.clubs[c].league;
-    let mut st: Vec<(usize, f32)> = w.leagues[l].teams.iter().map(|&t| (t, kaderstaerke(w, t))).collect();
-    st.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let rang = st.iter().position(|x| x.0 == c).unwrap_or(0) + 1;
+    let (rang, st) = kaderrang(w, c);
     let mut ziel = rang as f32;
     if rang == 1 { ziel = if st.len() > 1 && st[0].1 - st[1].1 >= f("klima", "saisonziel.spitze_abstand") { 1.0 } else { 2.0 }; }
     let table = w.table(l);
@@ -270,7 +284,7 @@ pub fn saisonziel(w: &World, c: usize) -> usize {
             ziel = ziel * (1.0 - g) + (i + 1) as f32 * g;
         }
     }
-    (ziel.round() as usize).max(1)
+    (ziel.round() as usize).clamp(1, letzter_sicherer(w, l))
 }
 /// The words for a season goal.
 pub fn ziel_wort(pos: usize, n: usize) -> &'static str {
@@ -1111,8 +1125,8 @@ impl Career {
                 b["min"].as_f64().map_or(true, |m| v >= m) && b["max"].as_f64().map_or(true, |m| v <= m) && b["gleich"].as_f64().map_or(true, |m| v == m)
             });
             if !erfuellt { continue; }
-            // own decision: a club whose goal already lies in the relegation zone loses no board confidence for being there
-            let zone_ok = id == crate::id("abstiegszone") && ziel + ab > n;
+            // own decision: a club whose squad belongs in the relegation zone loses no board confidence for being there
+            let zone_ok = id == crate::id("abstiegszone") && abstieg_erwartet(&self.world, self.own);
             let w = &tr["wirkungen"];
             summe[0] += w["fanstimmung"].as_f64().unwrap_or(0.0) as f32;
             summe[1] += w["medienbild"].as_f64().unwrap_or(0.0) as f32;
@@ -1485,6 +1499,17 @@ mod tests {
         st.sort_by(|a, b| b.partial_cmp(a).unwrap());
         assert_eq!(z == 1, st[0] - st[1] >= 4.0);
         assert!(z <= 2);
+    }
+
+    #[test]
+    fn saisonziel_nie_abstiegsplatz() {
+        let mut c = karriere();
+        let l = c.league();
+        let sicher = letzter_sicherer(&c.world, l);
+        assert!(sicher < c.world.leagues[l].teams.len(), "the test league relegates");
+        for p in c.squad() { c.world.players[p].ovr = 40.0; }
+        assert!(abstieg_erwartet(&c.world, c.own));
+        assert_eq!(saisonziel(&c.world, c.own), sicher);
     }
 
     /// Measuring run: one season like `saison_mit_allen_systemen` in the world CALCIOM_SEED; prints the final team spirit.

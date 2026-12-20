@@ -170,5 +170,6 @@ ziel = 50
 # Jagd auf den Vereinsrekord (Immersion Idee 7, 15.12., geschätzt und änderbar): ab `nahe` fehlenden Toren meldet sich der
 # Co-Trainer (einmal je Abstand); der neue Rekordhalter bekommt `moral` Punkte Moral.
 [rekordjagd]
+mindestens = 100                # ohne bekannten echten Rekord gilt erst so viele Tore als Vereinsrekord
 nahe = 3
 moral = 4.0

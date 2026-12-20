@@ -218,7 +218,7 @@ impl World {
             if let (Some(cl), Some(el)) = (sieger(1), sieger(2)) { if cl != el { supercups.push((crate::inhalt::t("ui.cups.uefa_supercup").to_string(), String::new(), vec![cl, el])); } }
         }
         // national cup winners of the season just ended, for the South American places
-        let pokalsieger: HashMap<String, usize> = self.cups.iter().filter(|c| c.kind == 0 && c.teams.len() > 4 && !c.country.is_empty() && !c.lauf.as_ref().map_or(false, |l| l.ligapokal)).filter_map(|c| Some((c.country.clone(), c.winner.filter(|&w| !self.ist_amateur(w))?))).collect();
+        let pokalsieger: HashMap<String, usize> = self.cups.iter().filter(|c| c.kind == 0 && c.teams.len() > 4 && !c.country.is_empty() && !c.lauf.as_ref().map_or(false, |l| l.ligapokal || l.trophy)).filter_map(|c| Some((c.country.clone(), c.winner.filter(|&w| !self.ist_amateur(w))?))).collect();
         let kontinente = self.kontinental_teilnehmer(&pokalsieger);
         self.cups.clear();
         let mut by_country: Vec<(String, Vec<usize>, String)> = vec![];
@@ -455,7 +455,7 @@ impl World {
     /// Next season's participants from the final tables (call before promotion), cup winners and holders.
     pub fn euro_qualify(&self) -> EuroPlaetze {
         let ranks: HashMap<String, Vec<usize>> = (0..self.leagues.len()).map(|l| (self.leagues[l].key.clone(), self.table(l).iter().map(|r| r.club).collect())).collect();
-        let cups: HashMap<String, usize> = self.cups.iter().filter(|c| c.kind == 0 && c.teams.len() > 4).filter_map(|c| Some((if c.lauf.as_ref().map_or(false, |l| l.ligapokal) { format!("{}|ligapokal", c.country) } else { c.country.clone() }, c.winner.filter(|&w| !self.ist_amateur(w))?))).collect(); // roh
+        let cups: HashMap<String, usize> = self.cups.iter().filter(|c| c.kind == 0 && c.teams.len() > 4 && !c.lauf.as_ref().is_some_and(|l| l.trophy)).filter_map(|c| Some((if c.lauf.as_ref().map_or(false, |l| l.ligapokal) { format!("{}|ligapokal", c.country) } else { c.country.clone() }, c.winner.filter(|&w| !self.ist_amateur(w))?))).collect(); // roh
         let w = |k: u8| self.cups.iter().find(|c| c.kind == k).and_then(|c| c.winner);
         // from the second season the performance places (EPS) follow this season's European results
         self.qualify(&ranks, &cups, [w(1), w(2), w(3)], &self.eps_berechnen())
@@ -1207,7 +1207,7 @@ mod t {
         let dom: Vec<&Cup> = w.cups.iter().filter(|c| c.kind == 0).collect();
         assert!(dom.iter().any(|c| c.key == "ENGLAND_D1_CUP" && (!paket || c.name.ends_with("FA Cup"))), "{:?}", dom.iter().map(|c| (&c.key, &c.name)).collect::<Vec<_>>());
         let sa = dom.iter().filter(|c| KONTINENTAL.iter().any(|x| x.0 == c.name)).count();
-        assert_eq!(dom.len(), w.db_cups.len() + 1 + sa, "the database's cups, the EFL Cup and the continental cups outside Europe");
+        assert_eq!(dom.len(), w.db_cups.len() + 2 + sa, "the database's cups, the EFL Cup, the EFL Trophy and the continental cups outside Europe");
         let db = w.db_euro.clone().unwrap();
         let cl = &w.cups.iter().find(|c| c.kind == 1).unwrap().teams;
         assert_eq!(cl.len(), 36);

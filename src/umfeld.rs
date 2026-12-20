@@ -48,7 +48,7 @@ impl Career {
         }
     }
     fn ziele_brief(&mut self) {
-        let (z, n, art, budget) = (self.club().goal_pos, self.world.leagues[self.league()].teams.len(), self.club().goal_kind.clone(), crate::world::money(self.transfer_budget));
+        let (z, art, budget) = (self.club().goal_pos, self.club().goal_kind.clone(), crate::world::money(self.transfer_budget));
         let k = self.vkey("uf.ziele.text", "");
         let mut text = crate::tf!(&k, z, art, budget);
         let season = self.world.season;
@@ -57,10 +57,11 @@ impl Career {
         }
         let d = self.zielschritt();
         // a board that already plays in Europe or a job taken in mid-season leaves nothing to talk over
+        let sicher = crate::mensch::letzter_sicherer(&self.world, self.league());
         let action = if self.gespielt() > u("gespraech_bis_spiel") as usize { Action::None } else {
             let mut o = vec![(crate::id("so").to_string(), crate::tf!("uf.ziele.opt.so", z))];
             if z > 1 { o.push((crate::id("mehr").to_string(), crate::tf!("uf.ziele.opt.mehr", z.saturating_sub(d).max(1), format!("{:.0}", u("budget_anteil") * 100.0)))); }
-            if z < n { o.push((crate::id("weniger").to_string(), crate::tf!("uf.ziele.opt.weniger", (z + d).min(n), format!("{:.0}", u("budget_anteil") * 100.0)))); }
+            if z < sicher { o.push((crate::id("weniger").to_string(), crate::tf!("uf.ziele.opt.weniger", (z + d).min(sicher), format!("{:.0}", u("budget_anteil") * 100.0)))); }
             Action::Wahl { art: format!("vziel:{season}:{}", self.club().id), bezug: vec![], optionen: o }
         };
         self.msg(5, t("meldung.absender.praesident"), &crate::tf!("uf.ziele.titel", crate::date::season_label(season)), &text, action);
@@ -74,7 +75,7 @@ impl Career {
         if sub != format!("{}:{}", self.world.season, self.club().id) || !self.ziel_fest() || self.krise.umfeld.beantwortet || self.gespielt() > u("gespraech_bis_spiel") as usize { return t("uf.ziele.zu_spaet").into(); }
         self.krise.umfeld.beantwortet = true;
         self.mensch.ziel_angenommen = true;
-        let (z, n, d) = (self.club().goal_pos, self.world.leagues[self.league()].teams.len(), self.zielschritt());
+        let (z, n, d) = (self.club().goal_pos, crate::mensch::letzter_sicherer(&self.world, self.league()), self.zielschritt());
         let geld = crate::world::round_money(self.transfer_budget.max(0.0) * u("budget_anteil") as f64);
         let (neu, anspruch, b, fans, vorstand) = match key {
             "mehr" => (z.saturating_sub(d).max(1), 1, geld, u("mehr_fans"), u("mehr_vorstand")),
@@ -91,7 +92,7 @@ impl Career {
     }
     /// The own cup the goals speak of: 0 the national cup, else Europe.
     fn zielpokal(&self, europa: bool) -> Option<&crate::cups::Cup> {
-        self.world.cups.iter().find(|c| c.teams.contains(&self.own) && if europa { (1..=3).contains(&c.kind) } else { c.kind == 0 && !c.country.is_empty() && c.teams.len() > 4 && !c.lauf.as_ref().is_some_and(|l| l.ligapokal) })
+        self.world.cups.iter().find(|c| c.teams.contains(&self.own) && if europa { (1..=3).contains(&c.kind) } else { c.kind == 0 && !c.country.is_empty() && c.teams.len() > 4 && !c.lauf.as_ref().is_some_and(|l| l.ligapokal || l.trophy) })
     }
     /// The round the squad's rank among the entrants makes a fair goal (16, 8, 4 clubs left); None: nothing to ask for.
     fn pokalziel(&self, europa: bool) -> Option<usize> {
@@ -211,7 +212,7 @@ impl Career {
     // ------------------------------------------------------------ dismissal
     /// Season end, after promotion and relegation: the board judges the year. Relegation against the goal, the goal missed
     /// by far or for the second year in a row cost the job when the trust is low too.
-    pub fn saisonende_urteil(&mut self, rang: usize, ziel: usize, n: usize, abgestiegen: bool) {
+    pub fn saisonende_urteil(&mut self, rang: usize, ziel: usize, n: usize, abgestiegen: bool, erwartet: bool) {
         let weit = rang as i32 - ziel as i32;
         let u_ = &mut self.krise.umfeld;
         u_.verfehlt = if weit >= u("verfehlt_ab") as i32 { u_.verfehlt.saturating_add(1) } else { 0 };
@@ -221,7 +222,7 @@ impl Career {
         let linie = self.ultimatum_schwelle();
         let v = self.mensch.vorstand;
         // a club that was expected to go down does not sack its coach for going down
-        let abstieg = abgestiegen && ziel + f("klima", "liga.abstiegsplaetze") as usize <= n;
+        let abstieg = abgestiegen && !erwartet;
         let grund = if abstieg && v < linie + u("luft_abstieg") { "abstieg" } // roh
             else if jahre >= 2 && v < linie + u("luft_zweimal") { "zweimal" } // roh
             else if weit as f32 >= n as f32 * u("weit_anteil") && v < linie + u("luft_weit") { "weit" } // roh
@@ -325,14 +326,14 @@ mod tests {
         c.mensch.vorstand = 20.0;
         let mut aus = c.clone();
         aus.aus.push("entlassung".into());
-        aus.saisonende_urteil(n, 3, n, true);
+        aus.saisonende_urteil(n, 3, n, true, false);
         aus.klima(0.0, 0.0, -20.0, "Test");
         assert!(!aus.fired && aus.ultimatum.is_none(), "switched off nobody is sacked");
         let mut erwartet = c.clone();
         erwartet.mensch.vorstand = 60.0;
-        erwartet.saisonende_urteil(n, n, n, true);
+        erwartet.saisonende_urteil(n, n, n, true, true);
         assert!(!erwartet.fired, "relegation as expected");
-        c.saisonende_urteil(n, 3, n, true);
+        c.saisonende_urteil(n, 3, n, true, false);
         assert!(c.fired && c.inbox.iter().any(|m| m.body.contains(&c.club().name)));
     }
     /// Balance: sackings and the mood over a season, the eleven set before each match, features on and off, clubs of different strength.

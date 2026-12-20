@@ -58,10 +58,12 @@ pub struct Auftrag {
 fn a(k: &str) -> f32 { f("scouting", &format!("auftrag.{k}")) }
 
 impl Career {
-    /// The club's wage room: the target wage share of the expected turnover minus the current wage bill.
-    pub fn gehalt_frei(&self) -> f64 {
-        (self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) + self.gehalt_plus - self.world.wage_bill(self.own)).max(0.0)
+    /// The club's yearly wage limit: the target wage share of the expected turnover plus what the board added or was moved.
+    pub fn gehalt_grenze(&self) -> f64 {
+        self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) + self.gehalt_plus
     }
+    /// The club's wage room: the wage limit minus the current wage bill.
+    pub fn gehalt_frei(&self) -> f64 { (self.gehalt_grenze() - self.world.wage_bill(self.own)).max(0.0) }
     /// Free transfer budget: the budget minus the fees agreed or on offer in our running purchases. A finished deal is
     /// paid from the budget already, a failed one costs nothing and a sale brings money in (Fabian 1.12.: "over budget" everywhere).
     pub fn transfer_frei(&self) -> f64 {

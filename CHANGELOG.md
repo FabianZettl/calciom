@@ -3,8 +3,22 @@
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
 ## Next release (planned)
+
+## 1.7.2 – 20.12.2026
+- Fix: money moved into the wage pot or granted by the board for wages now really raises the wage limit when a contract is signed, not only in the display (thanks: jondebeton).
+- Distance run: km now match a real 90-minute match (the average outfield player 9.5–11.5 km); before, FL27's faster pace was scaled up to 20+ km.
+- Line-up: the FL27 number on a player card now includes FL27's cut for positions a player does not play (e.g. an AMF at DMF), so it matches the game again.
+- Fix: the LivePatch module no longer stops with an error before a match on some Windows setups (`VirtualProtect failed`): substitutions and match rules reach FL27 again. If FL27 gives no place for the first-leg score, a second leg ends after 90 minutes and CalcioM settles the tie (thanks: eXnife).
+- Fix: weather and time of day from CalcioM now reach FL27 with its own weather module too, so an evening match is no longer played in daylight (thanks: yourdog).
+- Fix: the board never asks for a relegation place. A weak or promoted club gets "stay up" as its goal (thanks: edwinsyah).
+- Fix: the club's scoring record is the real one where it is known, goals from before the career count, and without a known record a player needs at least 100 goals (thanks: Roflcopter).
+- Fix: matches played in FL27 can bring injuries, with the same risk per minute as simulated ones (thanks: HyuB).
+- Fix: a Master League import no longer shows a retired player's name and face on a youngster who took over his number (a regen); he comes in as a new player. Careers imported before keep theirs (thanks: MarcoS, Peter B Parker).
+- Fix: league scorers and form after a Master League import are right: cup goals stay out of the league list (PR by nujoom17).
 - **Tactics › Line-up: ability spider on the overall.** Hover the overall of a player (top right of his pitch card, or right on his bench or reserve row) and his ability hexagon opens beside him, with photo, position and overall, so you no longer have to open each profile. With a player picked, the picked one's shape lies under it in gold, with both values on every axis (keepers are only compared with keepers).
 - **FL27-style ability hexagon** (new opt-in feature under Settings › Features › Squad & players): CalcioM's hexagon, with its own categories and calculations, in a layout that resembles FL27's. Field players get CalcioM's categories where the game has its axes, clockwise from the top Finishing, Build-up, Physical, Defence, Movement and Technique (FL27: shooting, passing, physical, defence, speed, dribbling). Finishing and Build-up are the player DNA's, the others the usual hexagon groups, so their values stay the same. Display only; keepers keep their own hexagon.
+- **More voices around your matches:** 76 new lines for pre-match interviews, TV pundits, press, rumours and transfer inquiries and 43 new press conference questions, in English, German, Spanish, French and Italian (thanks Octoooh).
+- **EFL Trophy:** the 48 clubs of League One and League Two play it in 16 groups of three, then knock-out rounds up to the final; a level tie goes straight to penalties. No European place for the winner (thanks: Glen).
 
 ## 1.7.1 – 18.12.2026
 - **Stadium plan:** Club › Stadium shows your ground from above with its real layout (round or square, running track, stands with names, closed corners, roofs, terraces). Click a stand, corner or the pitch to see what can be built (a tier, a roof, seats instead of terraces, a closed corner, floodlights, scoreboard, removing the track) with cost, time, places and effect beforehand. Tight grounds bring a little more atmosphere and home advantage, roofs keep the weather off the crowd. A one-time free correction ("This is what my stadium looks like"), renaming stands, finished works in the club history and season review. A new stadium starts from a template (round arena, English box, with a running track, small jewel box) and a size. Real layouts come from the new pack `stadien` in the ModStore (© OpenStreetMap contributors, ODbL); clubs without data get a ground that fits their league and size. Existing careers keep their capacity. Switch under Settings › Features.

@@ -790,6 +790,11 @@ pub struct Career {
     pub spieler_saison: Vec<crate::spielgefuehl::SpielerWb>,
     #[serde(default)]
     pub noten_verlauf: std::collections::HashMap<u32, Vec<f32>>,
+    /// A Master League import still has to file each goal in its competition, once.
+    /// The import leaves this false after doing that itself. Older imported saves have no field (false)
+    /// and are recognized because their own league is still results-only.
+    #[serde(default)]
+    pub ml_tore_ausstehend: bool,
     /// This season's values measured in FL27 (fl27werte.rs): per own player (player id), and per match [we, they].
     #[serde(default)]
     pub fl27_saison: std::collections::HashMap<u32, crate::fl27werte::SaisonWerte>,
@@ -954,7 +959,7 @@ impl Career {
             t9: Default::default(), formation_ball: None, formation_gegen: None, frei_ball: vec![], frei_gegen: vec![], anweisungen: [0; 4], raten: vec![], boni: vec![],
             plan: [3, 3, 2, 3, 4, 0, 0], co_lineup: false, co_training: false, co_press: false, wissen_info: Default::default(), auftraege: vec![], auftrag_id: 0, analyst_liste: vec![], probetrainings: vec![], aufstellung_kriterien: 1, vorfall_zuletzt: Default::default(), autosave: 0, aus: vec![], transferrekorde: Default::default(), vorab: None, vorab_pokal: None, sandbox: vec![], sandbox_aktiv: None, schule: Default::default(), sichtung_saison: 0, plan_b: Default::default(), duelle: vec![], msg_id: 0, praesidium: vec![], praesidium_verein: 0, nebenziele: vec![], rel_cache: Default::default(), anbahnung: vec![], dl_stunde: 0, rivalen: vec![], rekordhalter: None, rekord_gemeldet: vec![], sd_einwaende: vec![], hz_wirkung: 0.0, wochenplan: Default::default(), tr_gewinn: vec![], tr_verletzt: 0,
             co_name: [crate::inhalt::t("ui.game.thomas_brueck"), crate::inhalt::t("ui.game.mehmet_ayd_n"), crate::inhalt::t("ui.game.rafael_ortega"), crate::inhalt::t("ui.game.sven_lindqvist"), crate::inhalt::t("ui.game.marco_ferri")][own % 5].to_string(),
-            rueckblick: Default::default(), inbox: vec![], feed: vec![], merkliste: vec![], moral_verlauf: Default::default(), db_live: true, akzent_wappen: true, kaderregeln: true, liga_nicht: Default::default(), meilensteine: vec![], spieler_ms: None, titel_gefeiert: 0, feiern: vec![], ingame_bilder: vec![], momente: vec![], marktstatus: vec![], liste_ab: vec![], berater_bez: vec![], db_zuletzt: String::new(), fl27_auto_ende: false, vorgaben_gesetzt: vec![], db_nach_spiel_aus: false, wirkung: None, pool_antworten: vec![], pool_rauschen: vec![], pool_zuletzt: vec![], pool_gezeigt: vec![], pool_ketten: vec![], pool_folgen: vec![], erste_woche: [false; 5], erste_woche_aus: false, erste_woche_ab: 0, verlauf: vec![], spiele: vec![], spieler_saison: vec![], noten_verlauf: Default::default(), fl27_saison: Default::default(), fl27_team: vec![], ehrungen: vec![], elf_der_woche: vec![], letzte_elf: vec![], lesezeichen: vec![], klauseln_gesaet: false, termine: vec![], touren: vec![], teamevents: vec![], event_punkte: vec![], db_abdruck: 0, db_unruhe: None, db_schreibvorgaenge: 0, db_zeiten: String::new(), db_hinweis: false, fl27_letzte: (0, 0, 0), live_aenderung: Default::default(), fl27_offen: false, koop_suche: None, koop_angebote: vec![], vorkauf: vec![], welt_post: (0, 0), suchprofile: vec![], vorvertraege: vec![], sondierungen: vec![], ansprache_vor: None, welt_tag: vec![], strom_log: vec![], wg: Default::default(), spielplan_gemeldet: 0, bedingungen: vec![], geschichten: Default::default(), kredite: vec![], undo: None, geplant: vec![], trainerprofil: Default::default(), ki_fotos: vec![], angebot_ligen: vec![], krise: Default::default(), neubau: Default::default(), stadion: Default::default(), experten_platz: None, negs: vec![], scouts: vec![
+            rueckblick: Default::default(), inbox: vec![], feed: vec![], merkliste: vec![], moral_verlauf: Default::default(), db_live: true, akzent_wappen: true, kaderregeln: true, liga_nicht: Default::default(), meilensteine: vec![], spieler_ms: None, titel_gefeiert: 0, feiern: vec![], ingame_bilder: vec![], momente: vec![], marktstatus: vec![], liste_ab: vec![], berater_bez: vec![], db_zuletzt: String::new(), fl27_auto_ende: false, vorgaben_gesetzt: vec![], db_nach_spiel_aus: false, wirkung: None, pool_antworten: vec![], pool_rauschen: vec![], pool_zuletzt: vec![], pool_gezeigt: vec![], pool_ketten: vec![], pool_folgen: vec![], erste_woche: [false; 5], erste_woche_aus: false, erste_woche_ab: 0, verlauf: vec![], spiele: vec![], spieler_saison: vec![], noten_verlauf: Default::default(), ml_tore_ausstehend: false, fl27_saison: Default::default(), fl27_team: vec![], ehrungen: vec![], elf_der_woche: vec![], letzte_elf: vec![], lesezeichen: vec![], klauseln_gesaet: false, termine: vec![], touren: vec![], teamevents: vec![], event_punkte: vec![], db_abdruck: 0, db_unruhe: None, db_schreibvorgaenge: 0, db_zeiten: String::new(), db_hinweis: false, fl27_letzte: (0, 0, 0), live_aenderung: Default::default(), fl27_offen: false, koop_suche: None, koop_angebote: vec![], vorkauf: vec![], welt_post: (0, 0), suchprofile: vec![], vorvertraege: vec![], sondierungen: vec![], ansprache_vor: None, welt_tag: vec![], strom_log: vec![], wg: Default::default(), spielplan_gemeldet: 0, bedingungen: vec![], geschichten: Default::default(), kredite: vec![], undo: None, geplant: vec![], trainerprofil: Default::default(), ki_fotos: vec![], angebot_ligen: vec![], krise: Default::default(), neubau: Default::default(), stadion: Default::default(), experten_platz: None, negs: vec![], scouts: vec![
                 Scout { name: crate::inhalt::t("ui.game.erik_haldorsen").into(), q: 6, league: Some(own_league), pos: 0, watch: None, seen: 0, p: None },
                 Scout { name: crate::inhalt::t("ui.game.bruno_valente").into(), q: 4, league: None, pos: 0, watch: None, seen: 0, p: None },
             ],
@@ -2909,6 +2914,7 @@ impl Career {
         self.frei.clear();
         self.transfer_budget = self.world.revenue(club) * 0.22 * self.tiefe_faktor();
         self.infra_topf = None;
+        self.gehalt_plus = 0.0;
         self.wi = Default::default();
         self.wirtschaft_an();
         self.book.clear();
@@ -2957,6 +2963,7 @@ impl Career {
         let rank = table.iter().position(|r| r.club == self.own).map(|i| i + 1).unwrap_or(0);
         self.rivalitaet_saisonende(&table);
         let goal = self.club().goal_pos;
+        let erwartet = crate::mensch::abstieg_erwartet(&self.world, self.own);
         let cn = self.club().name.clone();
         let season = self.world.season;
         self.history.push(crate::tf!("ui.game.platz_ziel", date::season_label(season), cn, rank, goal));
@@ -3012,7 +3019,7 @@ impl Career {
         if stufe_neu != stufe_alt { self.auf_abstieg_geld(stufe_alt, stufe_neu); }
         if stufe_neu < stufe_alt { self.cp_geben(crate::regeln::f("skilltree", "manager.titel") as u8, crate::inhalt::t("ui.mst.grund.aufstieg")); }
         self.geschichten_stufe(stufe_alt, stufe_neu);
-        self.saisonende_urteil(rank, goal, table.len(), stufe_neu > stufe_alt);
+        self.saisonende_urteil(rank, goal, table.len(), stufe_neu > stufe_alt, erwartet);
         self.vorvertraege_vollziehen();
         let own = self.own as i32;
         for i in 0..self.world.players.len() {
@@ -3700,6 +3707,8 @@ impl Career {
         let mut d = d.clone();
         let elfer = self.fl27_elfer(&mut d);
         let mut res = self.fl27_ergebnis(&d, f)?;
+        // FL27 reports no injuries: drawn as in a simulated match, by the minutes played (Discord 18.12.)
+        for (p, m) in res.minutes.clone() { self.world.verletzung_im_spiel(&mut res, p, m as f32 / 90.0); }
         // the shoot-out FL27 played decides, with its score
         let vorgabe = elfer.map(|p| { res.pens = Some(p); (p.0 > p.1, true) }).or(vorgabe);
         self.world.ko_vorgabe = vorgabe;
@@ -4024,6 +4033,18 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
     // saves from before the real cup names (Fabian 23.11.): "<Land>-Pokal" becomes "DFB-Pokal", "FA Cup" …
     for cup in c.world.cups.iter_mut().filter(|x| x.kind == 0) { if cup.name.ends_with("-Pokal") || cup.name.ends_with(" Cup") && cup.name.starts_with(&cup.country) { cup.name = crate::cups::pokalname(&cup.key, &cup.country); } } // roh
     c.world.ligen_nachtragen(); // saves from before per-league figures
+    // goals from the Master League file, once: a new import already filed them, an older one still has its
+    // league on results only. A career that never came from that import is not touched.
+    let l = c.league();
+    let alt_import = !c.fired && l < c.world.leagues.len() && c.world.leagues[l].detail != 0;
+    if !c.fired && (c.ml_tore_ausstehend || alt_import) {
+        if let Some(st) = crate::mlimport::spielstand_des_vereins(c.world.clubs[c.own].id) {
+            let ids = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+            crate::mlimport::tore_zuordnen(&mut c, &st, &ids);
+        }
+        c.ml_tore_ausstehend = false;
+        if l < c.world.leagues.len() { c.world.leagues[l].detail = 0; }
+    }
     // saves from before the youth spread (Fabian 24.11.): nearly equal academy ratings drawn once more, the save kept
     if c.jugend_neu_wuerfeln() { let _ = std::fs::copy(path, path.with_extension(crate::id("vor-jugend.json"))); }
     c.ligaregeln_laden();
@@ -4380,12 +4401,13 @@ mod t {
         let mut c = Career::new(w, own, "Test");
         let mut matches = 0;
         let mut cup_games = 0;
-        let mut goals = 0u32;
+        // goals only at the first club: after a sacking the test coach may land at a club far above its league
+        let (mut goals, mut erste) = (0u32, 0);
         for _ in 0..(2 * date::SEASON_DAYS + 5) {
             if c.today_match().is_some() {
                 if matches!(c.today_match(), Some((Wo::Pokal(_), _))) { cup_games += 1; }
                 let r = c.prepare_match(None);
-                goals += (r.hg + r.ag) as u32;
+                if c.own == own { goals += (r.hg + r.ag) as u32; erste += 1; }
                 c.apply_own_match(r);
                 matches += 1;
                 c.answer_press(Some(1));
@@ -4416,7 +4438,7 @@ mod t {
         assert_eq!(ids.len(), n, "doppelte Spieler-Kennungen");
         // the test coach decides carelessly and gets sacked now and then: gaps between jobs cost matches
         assert!(matches >= 50, "{matches} {:?}", c.history);
-        let per = goals as f32 / matches as f32;
+        let per = goals as f32 / erste as f32;
         assert!(per > 1.5 && per < 4.5, "{per}");
         // all leagues finished a full season: every team played 2(n-1) matches in season 2? fresh fixtures exist
         for l in &c.world.leagues { assert!(!l.fixtures.is_empty()); }
@@ -4774,12 +4796,24 @@ mod toepfe {
         c.budget_schieben(0, 1, x).unwrap();
         assert!((c.transfer_budget - (tb - x)).abs() < 1.0 && (c.gehalt_frei() - (gf + x)).abs() < 1.0);
         assert!(c.budget_schieben(1, 0, c.gehalt_frei() + 1e6).is_err(), "not below current wages");
+        // the signing check uses the same limit as the display (jondebeton 19.12.)
+        c.budget_schieben(1, 0, x).unwrap();
+        c.aus.push("gehaltsgrenzen".into()); // only the club's own frame, no league cap
+        let zu_viel = c.gehalt_frei() + x / 2.0;
+        assert!(c.gehalt_frei() > 1.0 && c.rahmen_pruefen(c.gehalt_frei() - 1.0, 0.0).is_ok());
+        assert_eq!(c.rahmen_pruefen(zu_viel, 0.0).unwrap_err(), crate::tf!("ui.wirtschaft.das_gehalt_sprengt_den_rahmen", crate::world::money(c.gehalt_grenze())));
+        c.budget_schieben(0, 1, x).unwrap();
+        c.rahmen_pruefen(zu_viel, 0.0).unwrap();
+        assert!(c.rahmen_pruefen(c.gehalt_frei() + 1.0, 0.0).is_err());
         let i = c.infra();
         c.infra_topf = Some(0.0);
         assert!(c.ausbauen(1).is_err(), "no money in the infrastructure pot");
         c.infra_topf = Some(i.max(1e9));
         c.ausbauen(1).unwrap();
         assert!(c.infra() < i.max(1e9));
+        assert!(c.gehalt_plus > 0.0);
+        c.switch_club(2, 0.0);
+        assert_eq!(c.gehalt_plus, 0.0, "the old club's money stays there");
     }
 }
 

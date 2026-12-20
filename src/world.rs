@@ -1624,16 +1624,9 @@ impl World {
                     res.minutes.extend(mins);
                 }
                 for x in xi.iter() {
-                    let rueck = self.rueckfall_im_spiel(x.1);
-                    let risiko = INJURY_PER_PLAYER * self.muede_beine_risiko(x.1);
-                    if rueck.is_some() || self.rng.chance(risiko) {
-                        let w: Vec<f32> = INJURY_DAYS.iter().map(|d| d.1).collect();
-                        let days = match rueck { Some(d) => { res.rueckfall.push(x.1); d } None => INJURY_DAYS[self.rng.weighted(&w)].0 };
-                        res.injuries.push((x.1, days));
-                        if level == 0 {
-                            let min = self.rng.int(1, 89) as u8;
-                            res.events.push(MatchEvent { min, side, kind: 4, pid: x.1, pid2: None });
-                        }
+                    if self.verletzung_im_spiel(&mut res, x.1, 1.0) && level == 0 {
+                        let min = self.rng.int(1, 89) as u8;
+                        res.events.push(MatchEvent { min, side, kind: 4, pid: x.1, pid2: None });
                     }
                 }
             }
@@ -1703,6 +1696,16 @@ impl World {
         res.events.sort_by_key(|e| e.min);
         let lauf = crate::statistik::Ablauf::voll(res, ab);
         self.rest_abschliessen(res, ab, &lauf);
+    }
+    /// Draws whether `p` got hurt in the match (a relapse, or the risk for the share `anteil` of 90 minutes) and notes it in `res`.
+    pub fn verletzung_im_spiel(&mut self, res: &mut MatchResult, p: usize, anteil: f32) -> bool {
+        let rueck = self.rueckfall_im_spiel(p);
+        let risiko = INJURY_PER_PLAYER * self.muede_beine_risiko(p) * anteil;
+        if rueck.is_none() && !self.rng.chance(risiko) { return false; }
+        let w: Vec<f32> = INJURY_DAYS.iter().map(|d| d.1).collect();
+        let days = match rueck { Some(d) => { res.rueckfall.push(p); d } None => INJURY_DAYS[self.rng.weighted(&w)].0 };
+        res.injuries.push((p, days));
+        true
     }
     /// How much a level result weighs in the league of club `h` (draw_score).
     pub fn remis_gewicht(&mut self, h: usize) -> f32 { self.liga_profil(h).2 }

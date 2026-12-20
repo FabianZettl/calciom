@@ -501,12 +501,12 @@ impl Career {
         let j = (0..self.me.journalisten.len()).find(|&j| self.faecher(j).first() == Some(&crate::id("transfers"))).or_else(|| self.me.journalisten.iter().position(|x| x.1 == 1)).unwrap_or(abs as usize % self.me.journalisten.len().max(1));
         let paper_s = { let b = self.blatt(j); if b.is_empty() { PAPERS[(abs as usize) % PAPERS.len()].to_string() } else { b } };
         let paper = paper_s.as_str();
-        let v = self.variante("geruecht_text", 5, &n);
+        let v = self.variante("geruecht_text", crate::inhalt::varianten("ui.medien.geruecht_verein"), &n);
         let text = match club { Some(c) => crate::tf!(&format!("ui.medien.geruecht_verein.{v}"), paper, self.world.clubs[c].name.clone(), n.clone()), None => crate::tf!("ui.medien.laut_gibt_es_interesse_anderer", paper) };
-        let vk = self.variante("geruecht_kopf", 5, &n);
+        let vk = self.variante("geruecht_kopf", crate::inhalt::varianten("ui.medien.geruecht_kopf"), &n);
         self.news_eigen(&crate::tf!(&format!("ui.medien.geruecht_kopf.{vk}"), n.clone(), club.map(|c| self.world.clubs[c].name.clone()).unwrap_or_default()), &text);
-        // the press office's note and its answers in a variant (Fabian 23.11.: not always the same words)
-        let (vd, vs, vt, vb) = (self.variante("geruecht_dementi", 4, &n), self.variante("geruecht_schweigen", 4, &n), self.variante("geruecht_titel", 4, &n), self.variante("geruecht_body", 4, &n));
+        // the press office's note and its answers in a variant (Fabian 23.11.: not always the same words); as many as the text files hold
+        let (vd, vs, vt, vb) = (self.variante("geruecht_dementi", crate::inhalt::varianten("ui.medien.geruecht_dementi"), &n), self.variante("geruecht_schweigen", crate::inhalt::varianten("ui.medien.geruecht_schweigen"), &n), self.variante("geruecht_titel", crate::inhalt::varianten("ui.medien.geruecht_titel"), &n), self.variante("geruecht_body", crate::inhalt::varianten("ui.medien.geruecht_body"), &n));
         let opts = vec![(crate::id("dementieren").to_string(), crate::inhalt::t(&format!("ui.medien.geruecht_dementi.{vd}")).to_string()), (crate::id("schweigen").to_string(), crate::inhalt::t(&format!("ui.medien.geruecht_schweigen.{vs}")).to_string())];
         let klub = club.map(|c| self.world.clubs[c].name.clone()).unwrap_or_else(|| crate::inhalt::t("ui.medien.ein_verein").to_string());
         self.msg(4, crate::inhalt::t("ui.medien.pressestelle"), &crate::tf!(&format!("ui.medien.geruecht_titel.{vt}"), n.clone()), &crate::tf!(&format!("ui.medien.geruecht_body.{vb}"), n.clone(), klub, paper.to_string()), Action::Wahl { art: crate::id("geruecht").into(), bezug: vec![p], optionen: opts });
@@ -579,7 +579,7 @@ impl Career {
         let blatt = { let b = self.blatt(j); if b.is_empty() { PAPERS[(abs as usize) % PAPERS.len()].to_string() } else { b } };
         let n = pl.name.clone();
         let von = if pl.team >= 0 { self.world.clubs[pl.team as usize].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").to_string() };
-        let (vt, vb, va, vd, vs) = (self.variante("nachfrage_titel", 3, &n), self.variante("nachfrage_body", 3, &n), self.variante("nachfrage_ja", 3, &n), self.variante("nachfrage_nein", 3, &n), self.variante("nachfrage_still", 3, &n));
+        let (vt, vb, va, vd, vs) = (self.variante("nachfrage_titel", crate::inhalt::varianten("ui.nachfrage.titel"), &n), self.variante("nachfrage_body", crate::inhalt::varianten("ui.nachfrage.body"), &n), self.variante("nachfrage_ja", crate::inhalt::varianten("ui.nachfrage.ja"), &n), self.variante("nachfrage_nein", crate::inhalt::varianten("ui.nachfrage.nein"), &n), self.variante("nachfrage_still", crate::inhalt::varianten("ui.nachfrage.still"), &n));
         let t = |k: &str, v: usize| crate::inhalt::t(&format!("ui.nachfrage.{k}.{v}")).to_string();
         let opts = vec![(crate::id("bestaetigen").to_string(), t("ja", va)), (crate::id("dementieren").to_string(), t("nein", vd)), (crate::id("schweigen").to_string(), t("still", vs))];
         self.msg(4, &blatt, &crate::tf!(&format!("ui.nachfrage.titel.{vt}"), n.clone()), &crate::tf!(&format!("ui.nachfrage.body.{vb}"), wer, blatt.clone(), n, von), Action::Wahl { art: format!("nachfrage:{p}"), bezug: vec![p], optionen: opts });

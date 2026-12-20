@@ -23,7 +23,16 @@
    "How do you set up against {naechster}?",
    "Is anyone missing for the weekend?",
    "How is the mood in the squad?",
-   "What's the plan for the next weeks?"
+   "What's the plan for the next weeks?",
+   "How do you rate your team's chances against {gegner}?",
+   "What role does your current position, {platz}, play in your preparation?",
+   "What must your players do differently against {gegner} than in the last match?",
+   "Is {naechster} an opponent you can afford to underestimate?",
+   "Which player will be particularly tested against {gegner}?",
+   "Are you planning a tactical surprise against {gegner}?",
+   "How does your team cope with the pressure of position {platz}?",
+   "What does a win against {naechster} mean for the rest of the season?",
+   "What has training focused on this week ahead of {gegner}?"
   ],
   "sieg": [
    "A win against {gegner}. What was the key?",
@@ -37,7 +46,16 @@
    "Is this the turning point of the season?",
    "How do you keep your feet on the ground now?",
    "Did the plan work as you imagined?",
-   "Where can the team still improve?"
+   "Where can the team still improve?",
+   "What was the decisive moment in the win against {gegner}?",
+   "How are you celebrating the {ergebnis} win with the team?",
+   "Has the win against {gegner} exceeded your expectations?",
+   "Which aspect of your game plan worked best?",
+   "How do you keep the team grounded after the {ergebnis} against {gegner}?",
+   "Was the win against {gegner} a statement to the rest of the league?",
+   "How important are the three points against {gegner} for confidence?",
+   "Who impressed you most today?",
+   "Is the win against {gegner} the start of a new run?"
   ],
   "niederlage": [
    "The defeat to {gegner} hurts. Where did it go wrong?",
@@ -51,7 +69,15 @@
    "Who has to take responsibility?",
    "Will there be changes next week?",
    "How do you get the players back up?",
-   "Was the referee a factor?"
+   "Was the referee a factor?",
+   "What is missing from your team after the defeat against {gegner}?",
+   "How do you explain the {ergebnis} against {gegner}?",
+   "Was it a problem of tactics or attitude against {gegner}?",
+   "How quickly can the team put the defeat against {gegner} behind them?",
+   "Who must take responsibility after the defeat against {gegner}?",
+   "What do you say to the fans after the {ergebnis} against {gegner}?",
+   "Will you make changes to the line-up after the defeat against {gegner}?",
+   "Is the defeat against {gegner} a wake-up call for the team?"
   ],
   "remis": [
    "A draw against {gegner}. A point gained or two dropped?",
@@ -64,7 +90,14 @@
    "Who was the better side?",
    "What was missing to win it?",
    "Are you happy with the reaction after the break?",
-   "Did you consider more changes?"
+   "Did you consider more changes?",
+   "Is the point against {gegner} one gained or two dropped?",
+   "How do you rate the {ergebnis} against {gegner}?",
+   "What was missing to win against {gegner}?",
+   "Is a draw against {gegner} enough for your standards?",
+   "Who was the better team in the match against {gegner}?",
+   "Did you think about making more changes against {gegner}?",
+   "How did the team react to the {ergebnis}?"
   ],
   "serie_gut": [
    "The run goes on. How far can it go?",
@@ -79,7 +112,10 @@
    "Who has been the winner of these weeks for you?",
    "Are you looking up the table now?",
    "What do you tell the team after a run like this?",
-   "Is this already the team you had in mind?"
+   "Is this already the team you had in mind?",
+   "How long can the run of {serie} wins continue?",
+   "Is your team now a candidate for position {ziel}?",
+   "Do you fear complacency after such a good run?"
   ],
   "serie_schlecht": [
    "No win in weeks. Is your job on the line?",
@@ -94,7 +130,9 @@
    "Will you change the line-up now?",
    "What is your team missing at the moment?",
    "Do you talk to the team differently now?",
-   "What gives you hope?"
+   "What gives you hope?",
+   "How do you break the run of {sieglos} matches without a win?",
+   "Is your job at risk after this run?"
   ],
   "star": [
    "{spieler} was outstanding today. Your thoughts?",
@@ -126,7 +164,9 @@
    "Has there been a crisis meeting?",
    "How much time do they still give you?",
    "Do you talk to the board about transfers as well?",
-   "Is your relationship with the board strained?"
+   "Is your relationship with the board strained?",
+   "How is your relationship with the club's leadership at the moment?",
+   "Would you like a contract extension?"
   ],
   "geruecht": [
    "Word is {spieler} could leave the club. Is there any truth in it?",
@@ -171,7 +211,8 @@
    "Who looks after {spieler} in the dressing room?",
    "Does {spieler} still need time?",
    "What can {spieler} do that you were missing?",
-   "Did you watch {spieler} for a long time?"
+   "Did you watch {spieler} for a long time?",
+   "How soon will {spieler} make a difference for your team?"
   ],
   "zusage_ziel": [
    "Your season target is position {ziel}. Will you promise that to the fans?",
@@ -574,7 +615,8 @@
    "The streak goes on:",
    "The league is starting to take notice of your run.",
    "The team is on a roll.",
-   "The rivals are watching you."
+   "The rivals are watching you.",
+   "{serie} wins and position {platz}."
   ],
   "serie_schlecht": [
    "{sieglos} games without a win.",
@@ -605,7 +647,8 @@
    "The rumours from the club offices are getting louder.",
    "The president watched the last match with a serious face.",
    "You are said to have been discussed in the supervisory board.",
-   "After the last match there was a long talk in the president's office."
+   "After the last match there was a long talk in the president's office.",
+   "You were reportedly discussed at the last board meeting."
   ],
   "geruecht": [
    "The papers are full of {spieler} today.",

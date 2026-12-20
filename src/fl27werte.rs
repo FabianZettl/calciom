@@ -59,7 +59,7 @@ pub fn aus(d: &SpielDoc, idx: &std::collections::HashMap<u32, usize>) -> SpielWe
     let pr = fl27::PASS_RICHTUNG;
     let paesse_gut = gleich(alle(pr[0]) + alle(pr[2]) + alle(pr[4]), alle(fl27::PASS)) && gleich(alle(pr[1]) + alle(pr[3]) + alle(pr[5]), alle(fl27::PASS_OK));
     let schuesse_gut = gleich(alle(fl27::KOPFSCHUSS) + alle(fl27::STARKER_FUSS) + alle(fl27::SCHWACHER_FUSS), alle(fl27::SHOOT));
-    let km = d.extra.km_faktor(ende);
+    let km = d.extra.km_mass(ende);
     let schnitt: Vec<f32> = d.extra.plaetze.iter().filter(|x| x.pos != 0 && x.minuten(ende) >= 15).filter_map(|x| x.weg.map(|w| w[0] / x.minuten(ende) as f32)).collect();
     let schnitt = schnitt.iter().sum::<f32>() / schnitt.len().max(1) as f32;
     let mut w = SpielWerte { druck: d.extra.druck.clone(), ..Default::default() };
@@ -77,7 +77,7 @@ pub fn aus(d: &SpielDoc, idx: &std::collections::HashMap<u32, usize>) -> SpielWe
             let raster = pl.map(|y| y.raster.clone()).unwrap_or_default();
             let mut s = SpielerWerte { p, pid: x.pid, side: side as u8, minuten: pl.map_or(0, |y| y.minuten(ende)), kraft: pl.and_then(|y| y.kraft), ..Default::default() };
             if let Some(weg) = pl.and_then(|y| y.weg) {
-                s.km = km.map(|f| weg[0] * f);
+                s.km = km.and(pl).and_then(|y| d.extra.km(y, ende));
                 if schnitt > 0.0 && s.minuten >= 15 { s.lauf = Some(100.0 * weg[0] / s.minuten as f32 / schnitt); }
             }
             s.schuesse = schuesse_gut.then(|| [fl27::KOPFSCHUSS, fl27::STARKER_FUSS, fl27::SCHWACHER_FUSS, fl27::SCHUSS_BOX].map(|k| x.sum(k)));

@@ -244,7 +244,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text(&ui.fit(&name, 11.0, r.x + r.w - 6.0 - tx), tx, r.y + 76.0, 11.0, hex(0xe6e9ee));
         if !liste_offen && gezogen.is_none() && rl.contains(ui.mouse) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else if !crate::wertung::an() {
             // FL27: where the card's number comes from, and apart from it the simulation's strength today
-            let b = if pl.attrs.len() == 25 { crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&xi[i].0)).round() } else { wert };
+            let b = if pl.attrs.len() == 25 { (crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&xi[i].0)) - crate::wertung::fl27_abzug(pl, &xi[i].0)).round() } else { wert };
             let mut z = vec![crate::tf!("ui.svg.fl27_wert", format!("{wert:.0}"), format!("{b:.0}"), format!("{:+.0}", wert - b))];
             if crate::world::form_zuschlag(pl) != 0.0 { z.push(crate::world::zuschlag_erklaerung(pl)); }
             z.push(crate::tf!("ui.svg.matchstaerke", format!("{:.0}", e), format!("{:.0}", pl.fit), format!("{:.0}", pl.morale)));

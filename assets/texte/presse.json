@@ -23,7 +23,16 @@
    "Wie stellen Sie sich gegen {naechster} auf?",
    "Fehlt jemand am Wochenende?",
    "Wie ist die Stimmung in der Mannschaft?",
-   "Wie sieht der Plan für die nächsten Wochen aus?"
+   "Wie sieht der Plan für die nächsten Wochen aus?",
+   "Wie bewerten Sie die Chancen Ihrer Mannschaft gegen {gegner}?",
+   "Welche Rolle spielt Platz {platz} in der Tabelle für Ihre Vorbereitung?",
+   "Was müssen Ihre Spieler gegen {gegner} anders machen als im letzten Spiel?",
+   "Ist {naechster} ein Gegner, den man unterschätzen darf?",
+   "Welcher Spieler wird gegen {gegner} besonders gefordert?",
+   "Planen Sie gegen {gegner} eine taktische Überraschung?",
+   "Wie geht Ihre Mannschaft mit dem Druck von Platz {platz} um?",
+   "Was bedeutet ein Sieg gegen {naechster} für die restliche Saison?",
+   "Worauf lag diese Woche der Schwerpunkt im Training vor dem Spiel gegen {gegner}?"
   ],
   "sieg": [
    "Ein Sieg gegen {gegner}. Was war der Schlüssel?",
@@ -37,7 +46,16 @@
    "Ist das der Wendepunkt der Saison?",
    "Wie bleiben Sie jetzt auf dem Boden?",
    "Ist der Plan so aufgegangen wie gedacht?",
-   "Wo kann sich die Mannschaft noch verbessern?"
+   "Wo kann sich die Mannschaft noch verbessern?",
+   "Was war der entscheidende Moment im Sieg gegen {gegner}?",
+   "Wie feiern Sie den {ergebnis}-Sieg mit der Mannschaft?",
+   "Hat der Sieg gegen {gegner} Ihre Erwartungen übertroffen?",
+   "Welcher Aspekt Ihres Spielplans hat am besten funktioniert?",
+   "Wie halten Sie die Mannschaft nach dem {ergebnis} gegen {gegner} am Boden?",
+   "War der Sieg gegen {gegner} ein Statement an die Liga?",
+   "Wie wichtig sind die drei Punkte gegen {gegner} für das Selbstvertrauen?",
+   "Wer hat Sie heute am meisten beeindruckt?",
+   "Ist der Sieg gegen {gegner} der Beginn einer neuen Serie?"
   ],
   "niederlage": [
    "Die Niederlage gegen {gegner} tut weh. Wo lagen die Probleme?",
@@ -51,7 +69,15 @@
    "Wer muss Verantwortung übernehmen?",
    "Wird es nächste Woche Änderungen geben?",
    "Wie richten Sie die Spieler wieder auf?",
-   "Hat der Schiedsrichter eine Rolle gespielt?"
+   "Hat der Schiedsrichter eine Rolle gespielt?",
+   "Was fehlt Ihrer Mannschaft nach der Niederlage gegen {gegner}?",
+   "Wie erklären Sie sich das {ergebnis} gegen {gegner}?",
+   "War es ein Problem der Taktik oder der Einstellung gegen {gegner}?",
+   "Wie schnell kann die Mannschaft die Niederlage gegen {gegner} abhaken?",
+   "Wer muss nach der Niederlage gegen {gegner} Verantwortung übernehmen?",
+   "Was sagen Sie den Fans nach dem {ergebnis} gegen {gegner}?",
+   "Werden Sie nach der Niederlage gegen {gegner} personell reagieren?",
+   "Ist die Niederlage gegen {gegner} ein Weckruf für die Mannschaft?"
   ],
   "remis": [
    "Ein Unentschieden gegen {gegner}. Gewonnener oder verlorener Punkt?",
@@ -64,7 +90,14 @@
    "Wer war die bessere Mannschaft?",
    "Was hat zum Sieg gefehlt?",
    "Sind Sie mit der Reaktion nach der Pause zufrieden?",
-   "Hatten Sie über mehr Wechsel nachgedacht?"
+   "Hatten Sie über mehr Wechsel nachgedacht?",
+   "Ist der Punkt gegen {gegner} ein Gewinn oder ein verpasster Sieg?",
+   "Wie bewerten Sie das {ergebnis} gegen {gegner}?",
+   "Was hat gegen {gegner} zum Sieg gefehlt?",
+   "Reicht ein Unentschieden gegen {gegner} für Ihre Ansprüche?",
+   "Wer war die bessere Mannschaft im Spiel gegen {gegner}?",
+   "Haben Sie gegen {gegner} über mehr Wechsel nachgedacht?",
+   "Wie hat die Mannschaft auf das {ergebnis} reagiert?"
   ],
   "serie_gut": [
    "Die Serie hält. Wie weit kann es gehen?",
@@ -79,7 +112,10 @@
    "Wer ist für Sie der Gewinner dieser Wochen?",
    "Schauen Sie jetzt nach oben in der Tabelle?",
    "Was sagen Sie der Mannschaft nach so einem Lauf?",
-   "Ist das schon die Mannschaft, die Sie sich vorgestellt haben?"
+   "Ist das schon die Mannschaft, die Sie sich vorgestellt haben?",
+   "Wie lange kann die Serie von {serie} Siegen noch anhalten?",
+   "Ist Ihre Mannschaft jetzt ein Kandidat für Platz {ziel}?",
+   "Fürchten Sie Selbstzufriedenheit nach so einer guten Serie?"
   ],
   "serie_schlecht": [
    "Seit Wochen kein Sieg. Wackelt Ihr Stuhl?",
@@ -94,7 +130,9 @@
    "Werden Sie jetzt personell etwas ändern?",
    "Was fehlt Ihrer Mannschaft im Moment?",
    "Reden Sie mit der Mannschaft anders als sonst?",
-   "Was gibt Ihnen Hoffnung?"
+   "Was gibt Ihnen Hoffnung?",
+   "Wie durchbrechen Sie die Serie von {sieglos} Spielen ohne Sieg?",
+   "Wackelt Ihr Stuhl nach dieser Serie?"
   ],
   "star": [
    "{spieler} war heute überragend. Ihr Wort dazu?",
@@ -126,7 +164,9 @@
    "Gab es ein Krisengespräch?",
    "Wie viel Zeit gibt man Ihnen noch?",
    "Reden Sie mit dem Vorstand auch über Transfers?",
-   "Ist das Verhältnis zum Präsidium belastet?"
+   "Ist das Verhältnis zum Präsidium belastet?",
+   "Wie ist Ihr Verhältnis zum Präsidium im Moment?",
+   "Würden Sie sich eine Vertragsverlängerung wünschen?"
   ],
   "geruecht": [
    "Man hört, {spieler} könnte den Verein verlassen. Was ist dran?",
@@ -171,7 +211,8 @@
    "Wer kümmert sich in der Kabine um {spieler}?",
    "Braucht {spieler} noch Zeit?",
    "Was kann {spieler}, was Ihnen bisher gefehlt hat?",
-   "Haben Sie {spieler} lange beobachtet?"
+   "Haben Sie {spieler} lange beobachtet?",
+   "Wie schnell wird {spieler} Ihrer Mannschaft helfen?"
   ],
   "zusage_ziel": [
    "Ihr Saisonziel ist Platz {ziel}. Versprechen Sie das den Fans?",
@@ -574,7 +615,8 @@
    "Die Serie geht weiter:",
    "Die Liga wird auf Ihren Lauf aufmerksam.",
    "Die Mannschaft spielt sich in einen Rausch.",
-   "Die Konkurrenz schaut auf Sie."
+   "Die Konkurrenz schaut auf Sie.",
+   "{serie} Siege und Platz {platz}."
   ],
   "serie_schlecht": [
    "{sieglos} Spiele ohne Sieg.",
@@ -605,7 +647,8 @@
    "Die Gerüchte aus der Geschäftsstelle werden lauter.",
    "Der Präsident saß beim letzten Spiel mit ernster Miene auf der Tribüne.",
    "Im Aufsichtsrat soll über Sie gesprochen worden sein.",
-   "Nach dem letzten Spiel gab es ein langes Gespräch im Büro des Präsidenten."
+   "Nach dem letzten Spiel gab es ein langes Gespräch im Büro des Präsidenten.",
+   "In der letzten Vorstandssitzung soll über Sie gesprochen worden sein."
   ],
   "geruecht": [
    "Die Zeitungen sind heute voll mit {spieler}.",

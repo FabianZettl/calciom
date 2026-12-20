@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.8" }
+local m = { version = "1.9" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -396,17 +396,26 @@ local LEG = { gesetzt = false }
 local function mis_adresse(ctx)
   local p = ctx.mis
   if p == nil then return nil end
-  if type(p) == "number" then return p end
-  local hx = tostring(p):match("0x(%x+)")
-  return hx and tonumber(hx, 16) or nil
+  local a = p
+  if type(p) ~= "number" then
+    local hx = tostring(p):match("0x(%x+)")
+    a = hx and tonumber(hx, 16)
+  end
+  -- 1.9 (GitHub issue 21): on some Windows setups it is 0xFFFFFFFF, which means "none" and is no address
+  if not a or a < 0x10000 or a == 0xFFFFFFFF or a >= 0x7FFFFFFF0000 then return nil end
+  return a
 end
 local function hinspiel_schreiben(ctx, gast_hin, heim_hin)
   local a = mis_adresse(ctx)
-  if not a or a < 0x10000 then log("CalcioM-LivePatch: no match info (ctx.mis), first leg not written") return end
+  if not a then log("CalcioM-LivePatch: no match info (ctx.mis = " .. tostring(ctx.mis) .. "), first leg not written") return false end
   local function tor(x) x = math.floor(tonumber(x) or 0) if x < 0 then return 0 elseif x > 99 then return 99 end return x end
-  memory.write(a + 0x15, string.char(tor(gast_hin), tor(heim_hin)))
-  memory.write(a + 0x2d, "\0\0")
+  local ok, e = pcall(function()
+    memory.write(a + 0x15, string.char(tor(gast_hin), tor(heim_hin)))
+    memory.write(a + 0x2d, "\0\0")
+  end)
+  if not ok then log("CalcioM-LivePatch: first leg not written: " .. tostring(e)) return false end
   LEG.gesetzt = (tor(gast_hin) + tor(heim_hin)) > 0
+  return true
 end
 function m.set_match_settings(ctx, options)
   local f = io.open((ctx.sider_dir or "") .. "flw\\spielregeln.txt", "r")
@@ -419,10 +428,12 @@ function m.set_match_settings(ctx, options)
   f:close()
   local hh, ha = string.match(txt, "hinspiel=(%d+):(%d+)")
   -- the first leg's home team plays away today: its goals go to +0x15 (current away team)
-  hinspiel_schreiben(ctx, hh or 0, ha or 0)
-  if hh then log(string.format("CalcioM-LivePatch: second leg, first leg %s:%s (today's away team first)", hh, ha)) end
+  local geschrieben = hinspiel_schreiben(ctx, hh or 0, ha or 0)
+  if hh and geschrieben then log(string.format("CalcioM-LivePatch: second leg, first leg %s:%s (today's away team first)", hh, ha)) end
   local et = string.match(txt, "verlaengerung=(%d)")
   local pen = string.match(txt, "elfmeter=(%d)")
+  -- without the first leg the game would go by today's score alone: 90 minutes, and CalcioM settles the tie itself
+  if hh and not geschrieben then et, pen = "0", "0" end
   if et then options.extra_time = tonumber(et) end
   if pen then options.penalties = tonumber(pen) end
   local ws = string.match(txt, "wechsel=(%d+)")
@@ -473,12 +484,45 @@ local function wettbewerb_einhaengen(ctx)
   log("CalcioM-LivePatch: competition look hooked into CommonLib")
 end
 
+-- 1.9 (Discord 19.12.): weather and time of day from CalcioM (flw\wetter.txt: wetter=sunny|cloudy|rainy|snowy,
+-- tageszeit=tag|nacht; any other word leaves the game's choice). Before, only a weather.lua with CalcioM's addition read
+-- the file, so with FL27's own one a night match could kick off in daylight. Our values go on top of the module's.
+local WETTER = { sunny = { 0, 0 }, cloudy = { 1, 0 }, rainy = { 1, 2 }, snowy = { 2, 2 } }
+local ZEIT = { tag = 0, nacht = 1 }
+local function wetter_setzen(ctx, options)
+  local f = io.open((ctx.sider_dir or "") .. "flw\\wetter.txt", "r")
+  if not f then return nil end
+  local t = f:read("*a") or ""
+  f:close()
+  local w, z = WETTER[t:match("wetter%s*=%s*(%a+)") or ""], ZEIT[t:match("tageszeit%s*=%s*(%a+)") or ""]
+  if not w and not z then return nil end
+  if w then options.weather, options.weather_effects = w[1], w[2] end
+  if z then options.timeofday = z end
+  log(string.format("CalcioM-LivePatch: weather %s, time of day %s", tostring(options.weather), tostring(options.timeofday)))
+  return options
+end
+-- stadiums.lua asks ctx.weather_conditions (weather.lua); hooked at team selection, when every module is loaded
+local function wetter_einhaengen(ctx)
+  local wc = ctx.weather_conditions
+  if type(wc) ~= "table" or type(wc.set_conditions) ~= "function" or wc.calciom_wetter then return end
+  local alt = wc.set_conditions
+  wc.set_conditions = function(c, options, quelle)
+    local o = alt(c, options, quelle)
+    return wetter_setzen(c, o or options) or o
+  end
+  wc.calciom_wetter = true
+end
+-- shortcut: weather.lua without stadiums.lua keeps its own choice; FL27 ships both
+function m.set_conditions(ctx, options)
+  if ctx.weather_conditions then return nil end
+  return wetter_setzen(ctx, options)
+end
+
 local AUS = 65535
 local function spielnummer(ctx)
-  if not WB.spiel or not FFI or not ctx.mis then return end
+  local a = WB.spiel and FFI and mis_adresse(ctx)
+  if not a then return end
   local ok, e = pcall(function()
-    local a = tonumber(("%p"):format(ctx.mis))
-    if not a or a == 0 then return end
     local p0, p1 = FFI.cast("int*", a), FFI.cast("int*", a + 0x84)
     -- check first: both places hold the same plausible competition id (-1 .. 1023), else nothing is written
     if p0[0] ~= p1[0] or p0[0] < -1 or p0[0] > 1023 then
@@ -490,9 +534,9 @@ local function spielnummer(ctx)
   if not ok then log("CalcioM-LivePatch: competition id not written: " .. tostring(e)) end
 end
 local function turnier_setzen(ctx)
-  if ctx.tournament_id ~= AUS and ctx.tournament_id ~= WB.tid then return end
-  if not WB.tid then return end
-  if ctx.tournament_id ~= WB.tid then
+  local tid = tonumber(ctx.tournament_id)   -- may arrive as text
+  if not WB.tid or (tid ~= AUS and tid ~= WB.tid) then return end
+  if tid ~= WB.tid then
     log(string.format("CalcioM-LivePatch: exhibition shows competition %d", WB.tid))
     ctx.tournament_id = WB.tid
     WB.gesetzt = WB.tid
@@ -501,14 +545,15 @@ local function turnier_setzen(ctx)
 end
 function m.set_teams(ctx, home, away)
   wettbewerb_einhaengen(ctx)
+  wetter_einhaengen(ctx)
   wettbewerb_lesen(ctx)
   -- a number we set ourselves in an earlier match counts as exhibition (in case Sider keeps it)
-  if WB.gesetzt and ctx.tournament_id == WB.gesetzt then ctx.tournament_id = AUS end
+  if WB.gesetzt and tonumber(ctx.tournament_id) == WB.gesetzt then ctx.tournament_id = AUS end
   WB.gesetzt = nil
-  if ctx.tournament_id == AUS then turnier_setzen(ctx) end
+  if tonumber(ctx.tournament_id) == AUS then turnier_setzen(ctx) end
 end
 function m.make_key(ctx, filename)
-  if WB.tid and ctx.tournament_id == AUS then turnier_setzen(ctx) end
+  if WB.tid and tonumber(ctx.tournament_id) == AUS then turnier_setzen(ctx) end
   return nil
 end
 
@@ -518,6 +563,7 @@ function m.init(ctx)
   ctx.pesm_livepatch_laden = load_all   -- the direct-start module calls it when the side selection is left (no F7 needed)
   DIR = ctx.sider_dir .. "content\\pesm-livepatch\\"
   ctx.register("set_match_settings", m.set_match_settings)
+  ctx.register("set_conditions", m.set_conditions)
   ctx.register("set_teams", m.set_teams)
   ctx.register("livecpk_make_key", m.make_key)
   ctx.register("key_down", m.key_down)

@@ -46,6 +46,8 @@ pub struct Lauf {
     /// 0 draw, 1 the lower club at home, 2 the stronger club at home
     pub heim: u8,
     pub ligapokal: bool,
+    /// a lower-league cup (EFL Trophy): no European place, no supercup, not "the" national cup
+    #[serde(default)] pub trophy: bool,
     /// stages decided on penalties without extra time
     pub ohne_vl: Vec<u8>,
     pub gruppen: Vec<Vec<usize>>,
@@ -197,8 +199,9 @@ impl World {
         days.push(*tue.last().unwrap());
         let heim = match regel.map(|r| r.heimrecht.as_str()) { Some("unterklassig") => 1, Some("gesetzt") => 2, _ => 0 }; // roh
         let ligapokal = regel.map_or(false, |r| r.art == crate::id("ligapokal"));
+        let trophy = regel.map_or(false, |r| r.art == crate::id("trophy"));
         let ci = self.cups.len();
-        let lauf = Lauf { runden, zugang, slot, heim, ligapokal, ..Default::default() };
+        let lauf = Lauf { runden, zugang, slot, heim, ligapokal, trophy, ..Default::default() };
         self.cups.push(crate::cups::Cup { name, key, kind: 0, country: land.to_string(), teams, fx: vec![], stage: 20, alive: vec![], winner: None, days, lauf: Some(Box::new(lauf)) });
         self.runde_ansetzen(ci, 0, vec![], busy);
         Some(ci)
@@ -366,6 +369,46 @@ mod tests {
     fn dateien_lesbar() {
         assert!(pokale().iter().any(|p| p.name == "DFB-Pokal" && !p.ablauf.is_empty()));
         assert!(amateur_liste()["England"].len() > 600);
+    }
+    /// Fabian 7.12.: the EFL Trophy, League One and Two only, 16 groups of three, 32 into the knock-out; its winner
+    /// never takes the FA Cup winner's European place.
+    #[test]
+    fn efl_trophy() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut w = crate::world::testwelt(3);
+        // the demo world's England 3 and 4 carry FL keys without country and tier
+        for (n, s) in [("England 3", 3), ("England 4", 4)] { let l = w.leagues.iter_mut().find(|l| l.name == n).unwrap(); l.land = "England".into(); l.stufe = s; } // roh
+        w.setup_cups(None);
+        let ti = w.cups.iter().position(|c| c.name == "EFL Trophy").expect("EFL Trophy");
+        let t = &w.cups[ti];
+        assert_eq!(t.teams.len(), 48);
+        assert!(t.teams.iter().all(|&x| (3..=4).contains(&w.pokal_stufe(x))));
+        let gr = &t.lauf.as_ref().unwrap().gruppen;
+        assert!(gr.len() == 16 && gr.iter().all(|g| g.len() == 3));
+        for day in 0..crate::date::SEASON_DAYS {
+            w.day = day;
+            for l in 0..w.leagues.len() {
+                for fi in 0..w.leagues[l].fixtures.len() {
+                    let f = w.leagues[l].fixtures[fi];
+                    if f.day == day && f.hg < 0 { let r = w.play(f.h, f.a, 2, None, None); w.apply_result(l, fi, &r); }
+                }
+            }
+            w.cup_day(day, usize::MAX);
+        }
+        let t = &w.cups[ti];
+        assert!(t.winner.is_some());
+        assert_eq!(t.fx.iter().filter(|x| x.stage < 10).count(), 48, "every club two group matches");
+        assert_eq!(t.fx.iter().filter(|x| x.stage == 20).count(), 16, "32 clubs in the first knock-out round");
+        // the FA Cup winner goes to Europe, the Trophy winner does not
+        let fa = w.cups.iter().position(|c| c.country == t.country && c.kind == 0 && c.lauf.as_ref().is_some_and(|l| !l.ligapokal && !l.trophy)).unwrap();
+        let l1 = (0..w.leagues.len()).find(|&l| w.leagues[l].land == t.country && w.leagues[l].key.contains("_D1_")).unwrap();
+        let fa_sieger = w.table(l1).last().unwrap().club;
+        let tr_sieger = *w.cups[ti].teams.iter().find(|&&x| !w.ist_amateur(x)).unwrap();
+        w.cups[fa].winner = Some(fa_sieger);
+        w.cups[ti].winner = Some(tr_sieger);
+        let q = w.euro_qualify();
+        assert!(q.enthaelt(fa_sieger), "FA Cup winner in Europe");
+        assert!(!q.enthaelt(tr_sieger), "Trophy winner not in Europe");
     }
     /// One season with the real FL world: fields as in the rules, every cup ends with a winner, no club twice a day,
     /// amateur clubs never in the honours.

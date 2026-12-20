@@ -23,7 +23,16 @@
    "Comment abordez-vous {naechster} ?",
    "Quelqu'un manque-t-il pour ce week-end ?",
    "Quelle est l'ambiance dans l'effectif ?",
-   "Quel est le plan pour les prochaines semaines ?"
+   "Quel est le plan pour les prochaines semaines ?",
+   "Comment évaluez-vous les chances de votre équipe contre {gegner} ?",
+   "Quel rôle joue la place {platz} au classement dans votre préparation ?",
+   "Que doivent faire vos joueurs différemment contre {gegner} que lors du dernier match ?",
+   "{naechster} est-il un adversaire qu'on peut sous-estimer ?",
+   "Quel joueur sera particulièrement sollicité contre {gegner} ?",
+   "Prévoyez-vous une surprise tactique contre {gegner} ?",
+   "Comment votre équipe gère-t-elle la pression de la place {platz} ?",
+   "Que signifie une victoire contre {naechster} pour le reste de la saison ?",
+   "Sur quoi l'entraînement a-t-il porté cette semaine avant d'affronter {gegner} ?"
   ],
   "sieg": [
    "Une victoire contre {gegner}. Quelle a été la clé ?",
@@ -37,7 +46,16 @@
    "Est-ce le tournant de la saison ?",
    "Comment garder les pieds sur terre maintenant ?",
    "Le plan a-t-il fonctionné comme prévu ?",
-   "Où l'équipe peut-elle encore progresser ?"
+   "Où l'équipe peut-elle encore progresser ?",
+   "Quel a été le moment décisif de la victoire contre {gegner} ?",
+   "Comment célébrez-vous la victoire {ergebnis} avec l'équipe ?",
+   "La victoire contre {gegner} a-t-elle dépassé vos attentes ?",
+   "Quel aspect de votre plan de jeu a le mieux fonctionné ?",
+   "Comment gardez-vous l'équipe les pieds sur terre après le {ergebnis} contre {gegner} ?",
+   "La victoire contre {gegner} est-elle un message envoyé au reste du championnat ?",
+   "À quel point les trois points contre {gegner} sont-ils importants pour la confiance ?",
+   "Qui vous a le plus impressionné aujourd'hui ?",
+   "La victoire contre {gegner} est-elle le début d'une nouvelle série ?"
   ],
   "niederlage": [
    "La défaite contre {gegner} fait mal. Qu'est-ce qui n'a pas marché ?",
@@ -51,7 +69,15 @@
    "Qui doit prendre ses responsabilités ?",
    "Y aura-t-il des changements la semaine prochaine ?",
    "Comment remettre les joueurs debout ?",
-   "L'arbitre a-t-il pesé ?"
+   "L'arbitre a-t-il pesé ?",
+   "Que manque-t-il à votre équipe après la défaite contre {gegner} ?",
+   "Comment expliquez-vous le {ergebnis} contre {gegner} ?",
+   "Était-ce un problème de tactique ou d'état d'esprit contre {gegner} ?",
+   "À quelle vitesse l'équipe peut-elle tourner la page de la défaite contre {gegner} ?",
+   "Qui doit assumer ses responsabilités après la défaite contre {gegner} ?",
+   "Que dites-vous aux fans après le {ergebnis} contre {gegner} ?",
+   "Allez-vous changer l'équipe après la défaite contre {gegner} ?",
+   "La défaite contre {gegner} est-elle un électrochoc pour l'équipe ?"
   ],
   "remis": [
    "Un nul contre {gegner}. Un point de gagné ou deux de perdus ?",
@@ -64,7 +90,14 @@
    "Quelle a été la meilleure équipe ?",
    "Que manquait-il pour gagner ?",
    "Êtes-vous satisfait de la réaction après la pause ?",
-   "Avez-vous envisagé plus de changements ?"
+   "Avez-vous envisagé plus de changements ?",
+   "Le point contre {gegner} : un point de gagné ou deux de perdus ?",
+   "Comment évaluez-vous le {ergebnis} contre {gegner} ?",
+   "Qu'a-t-il manqué pour battre {gegner} ?",
+   "Un nul contre {gegner} suffit-il à vos ambitions ?",
+   "Qui était la meilleure équipe dans le match contre {gegner} ?",
+   "Avez-vous pensé à faire plus de changements contre {gegner} ?",
+   "Comment l'équipe a-t-elle réagi au {ergebnis} ?"
   ],
   "serie_gut": [
    "La série continue. Jusqu'où peut-elle aller ?",
@@ -79,7 +112,10 @@
    "Qui a été pour vous le grand gagnant de ces semaines ?",
    "Regardez-vous vers le haut du classement maintenant ?",
    "Que dites-vous à l'équipe après une telle série ?",
-   "Est-ce déjà l'équipe que vous aviez en tête ?"
+   "Est-ce déjà l'équipe que vous aviez en tête ?",
+   "Combien de temps peut durer la série de {serie} victoires ?",
+   "Votre équipe est-elle désormais candidate à la place {ziel} ?",
+   "Craignez-vous l'autosatisfaction après une aussi bonne série ?"
   ],
   "serie_schlecht": [
    "Des semaines sans victoire. Votre poste est-il menacé ?",
@@ -94,7 +130,9 @@
    "Allez-vous changer la composition maintenant ?",
    "Que manque-t-il à votre équipe en ce moment ?",
    "Parlez-vous différemment à l'équipe maintenant ?",
-   "Qu'est-ce qui vous donne de l'espoir ?"
+   "Qu'est-ce qui vous donne de l'espoir ?",
+   "Comment briser la série de {sieglos} matchs sans victoire ?",
+   "Votre poste est-il menacé après cette série ?"
   ],
   "star": [
    "{spieler} a été exceptionnel aujourd'hui. Votre avis ?",
@@ -126,7 +164,9 @@
    "Y a-t-il eu une réunion de crise ?",
    "Combien de temps vous laissent-ils encore ?",
    "Parlez-vous aussi de transferts avec la direction ?",
-   "Votre relation avec la direction est-elle tendue ?"
+   "Votre relation avec la direction est-elle tendue ?",
+   "Comment sont vos relations avec la direction en ce moment ?",
+   "Souhaiteriez-vous une prolongation de contrat ?"
   ],
   "geruecht": [
    "On dit que {spieler} pourrait quitter le club. Est-ce vrai ?",
@@ -171,7 +211,8 @@
    "Qui s'occupe de {spieler} dans le vestiaire ?",
    "{spieler} a-t-il encore besoin de temps ?",
    "Qu'apporte {spieler} qui vous manquait ?",
-   "Avez-vous observé {spieler} longtemps ?"
+   "Avez-vous observé {spieler} longtemps ?",
+   "Quand {spieler} va-t-il faire la différence pour votre équipe ?"
   ],
   "zusage_ziel": [
    "Votre objectif de saison est la {ziel}e place. Le promettez-vous aux supporters ?",
@@ -574,7 +615,8 @@
    "La série continue :",
    "Le championnat commence à remarquer votre série.",
    "L'équipe est lancée.",
-   "Les rivaux vous observent."
+   "Les rivaux vous observent.",
+   "{serie} victoires et la place {platz}."
   ],
   "serie_schlecht": [
    "{sieglos} matchs sans victoire.",
@@ -605,7 +647,8 @@
    "Les rumeurs venues des bureaux du club se font plus pressantes.",
    "Le président a regardé le dernier match le visage fermé.",
    "On dit que vous avez été évoqué au conseil de surveillance.",
-   "Après le dernier match, il y a eu une longue discussion dans le bureau du président."
+   "Après le dernier match, il y a eu une longue discussion dans le bureau du président.",
+   "Il aurait été question de vous lors de la dernière réunion de la direction."
   ],
   "geruecht": [
    "Les journaux ne parlent que de {spieler} aujourd'hui.",

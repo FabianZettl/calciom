@@ -201,8 +201,8 @@ fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, e:
     let spalten = [(t("live.tab.tore"), 0.52), (t("live.tab.vorlagen"), 0.6), (t("live.tab.schuesse"), 0.68), (t("live.tab.paesse"), 0.78), (t("live.tab.note"), 0.9)];
     // the distance: kilometres once FL27's unit is clear, before that the share of the outfield average
     let laeuft = e.plaetze.iter().filter(|p| p.pos != 0 && p.minuten(m.minute) >= 5).filter_map(|p| p.weg.map(|w| w[0] / p.minuten(m.minute) as f32)).collect::<Vec<_>>();
-    let km = e.km_faktor(m.minute);
-    let lauf = |p: &PlayerView| { let q = e.platz(p.side, p.slot)?; let w = q.weg?[0]; match km { Some(f) => Some(crate::fl27werte::dez1(w * f)), None if q.minuten(m.minute) >= 5 => Some(format!("{:.0} %", 100.0 * w / q.minuten(m.minute) as f32 * laeuft.len() as f32 / laeuft.iter().sum::<f32>())), _ => None } };
+    let km = e.km_mass(m.minute);
+    let lauf = |p: &PlayerView| { let q = e.platz(p.side, p.slot)?; let w = q.weg?[0]; match km { Some(_) => e.km(q, m.minute).map(crate::fl27werte::dez1), None if q.minuten(m.minute) >= 5 => Some(format!("{:.0} %", 100.0 * w / q.minuten(m.minute) as f32 * laeuft.len() as f32 / laeuft.iter().sum::<f32>())), _ => None } };
     let mit_lauf = c.feature("fl27_werte") && laeuft.len() >= 7; // roh
     if mit_lauf { ui.text_semi(t(if km.is_some() { "ui.werte.sp.km" } else { "ui.werte.sp.lauf" }), x + w * 0.43, rr.y + 58.0, 13.0, Theme::gedaempft()); }
     ui.text_semi(t("live.tab.spieler"), x, rr.y + 58.0, 13.0, Theme::gedaempft());

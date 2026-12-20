@@ -282,9 +282,9 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
 /// The three who ran most: player, club, text. Before FL27's unit is clear the share of the outfield average per minute.
 fn laeufer(c: &Career, m: &pesm_coaching_zone::live::MatchView, e: &crate::fl27::Extra, h: usize, a: usize) -> Vec<(usize, usize, String)> {
     let idx = crate::livespiel::index(c, h, a);
-    let km = e.km_faktor(m.minute);
+    let km = e.km_mass(m.minute);
     let mut v: Vec<(usize, usize, f32)> = e.plaetze.iter().filter(|x| x.pos != 0 && (km.is_some() || x.minuten(m.minute) >= 15))
-        .filter_map(|x| Some((*idx.get(&x.pid)?, [h, a][x.side as usize], x.weg?[0] * km.unwrap_or(1.0 / x.minuten(m.minute).max(1) as f32)))).collect();
+        .filter_map(|x| Some((*idx.get(&x.pid)?, [h, a][x.side as usize], if km.is_some() { e.km(x, m.minute)? } else { x.weg?[0] / x.minuten(m.minute).max(1) as f32 }))).collect();
     if v.len() < 10 { return vec![]; }
     let schnitt = v.iter().map(|x| x.2).sum::<f32>() / v.len() as f32;
     v.sort_by(|a, b| b.2.total_cmp(&a.2));

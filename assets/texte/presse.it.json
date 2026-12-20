@@ -23,7 +23,16 @@
    "Come imposti la partita contro {naechster}?",
    "Qualcuno è out per il weekend?",
    "Com'è il clima nello spogliatoio?",
-   "Qual è il programma per le prossime settimane?"
+   "Qual è il programma per le prossime settimane?",
+   "Come valuta le possibilità della sua squadra contro {gegner}?",
+   "Che ruolo ha il {platz}° posto in classifica nella sua preparazione?",
+   "Cosa devono fare i suoi giocatori contro {gegner} diversamente dall'ultima partita?",
+   "{naechster} è un avversario che si può sottovalutare?",
+   "Quale giocatore sarà particolarmente impegnato contro {gegner}?",
+   "Prepara una sorpresa tattica contro {gegner}?",
+   "Come affronta la sua squadra la pressione del posto {platz}?",
+   "Cosa significa una vittoria contro {naechster} per il resto della stagione?",
+   "Su cosa si è concentrato l'allenamento questa settimana prima di {gegner}?"
   ],
   "sieg": [
    "Vittoria contro {gegner}. Qual è stata la chiave?",
@@ -37,7 +46,16 @@
    "È questa la svolta della stagione?",
    "Come fai a tenere i piedi per terra adesso?",
    "Il piano ha funzionato come avevi immaginato?",
-   "Dove può ancora migliorare la squadra?"
+   "Dove può ancora migliorare la squadra?",
+   "Qual è stato il momento decisivo nella vittoria contro {gegner}?",
+   "Come festeggia la vittoria {ergebnis} con la squadra?",
+   "La vittoria contro {gegner} ha superato le sue aspettative?",
+   "Quale aspetto del suo piano di gioco ha funzionato meglio?",
+   "Come tiene la squadra con i piedi per terra dopo il {ergebnis} contro {gegner}?",
+   "La vittoria contro {gegner} è stata un messaggio al campionato?",
+   "Quanto sono importanti i tre punti contro {gegner} per la fiducia?",
+   "Chi l'ha impressionata di più oggi?",
+   "La vittoria contro {gegner} è l'inizio di una nuova serie?"
   ],
   "niederlage": [
    "La sconfitta contro {gegner} fa male. Dove si è sbagliato?",
@@ -51,7 +69,15 @@
    "Chi deve assumersi le responsabilità?",
    "Ci saranno cambiamenti la prossima settimana?",
    "Come fai a rialzare la testa ai giocatori?",
-   "L'arbitro ha inciso sul risultato?"
+   "L'arbitro ha inciso sul risultato?",
+   "Cosa manca alla sua squadra dopo la sconfitta contro {gegner}?",
+   "Come si spiega il {ergebnis} contro {gegner}?",
+   "È stato un problema di tattica o di atteggiamento contro {gegner}?",
+   "Quanto velocemente può la squadra superare la sconfitta contro {gegner}?",
+   "Chi deve assumersi la responsabilità dopo la sconfitta contro {gegner}?",
+   "Cosa dice ai tifosi dopo il {ergebnis} contro {gegner}?",
+   "Cambierà la formazione dopo la sconfitta contro {gegner}?",
+   "La sconfitta contro {gegner} è un campanello d'allarme per la squadra?"
   ],
   "remis": [
    "Un pareggio contro {gegner}. Un punto guadagnato o due persi?",
@@ -64,7 +90,14 @@
    "Chi è stata la squadra migliore?",
    "Cosa è mancato per vincerla?",
    "Sei soddisfatto della reazione dopo l'intervallo?",
-   "Hai valutato altri cambi?"
+   "Hai valutato altri cambi?",
+   "Il punto contro {gegner} è un punto guadagnato o due persi?",
+   "Come valuta il {ergebnis} contro {gegner}?",
+   "Cosa è mancato per battere {gegner}?",
+   "Basta un pareggio contro {gegner} per le sue pretese?",
+   "Chi era la squadra migliore nella partita contro {gegner}?",
+   "Ha pensato di fare più cambi contro {gegner}?",
+   "Come ha reagito la squadra al {ergebnis}?"
   ],
   "serie_gut": [
    "La striscia continua. Fin dove può arrivare?",
@@ -79,7 +112,10 @@
    "Chi è stato il protagonista di queste settimane?",
    "Ora guardi già la classifica?",
    "Cosa dici alla squadra dopo una serie così?",
-   "Questa è già la squadra che avevi in mente?"
+   "Questa è già la squadra che avevi in mente?",
+   "Per quanto può ancora durare la serie di {serie} vittorie?",
+   "La sua squadra è ora un candidato per il posto {ziel}?",
+   "Teme l'autocompiacimento dopo una serie così buona?"
   ],
   "serie_schlecht": [
    "Nessuna vittoria da settimane. Rischi il posto?",
@@ -94,7 +130,9 @@
    "Ora cambierai la formazione?",
    "Cosa manca alla tua squadra in questo momento?",
    "Ora parli alla squadra in modo diverso?",
-   "Cosa ti dà speranza?"
+   "Cosa ti dà speranza?",
+   "Come rompe la serie di {sieglos} partite senza vittoria?",
+   "La sua panchina è a rischio dopo questa serie?"
   ],
   "star": [
    "{spieler} oggi è stato semplicemente straordinario. Cosa ne pensi?",
@@ -126,7 +164,9 @@
    "C'è stata una riunione di emergenza?",
    "Quanto tempo ti stanno ancora concedendo?",
    "Parli con la dirigenza anche di calciomercato?",
-   "Il rapporto con la dirigenza è teso?"
+   "Il rapporto con la dirigenza è teso?",
+   "Com'è il suo rapporto con la dirigenza in questo momento?",
+   "Vorrebbe un rinnovo di contratto?"
   ],
   "geruecht": [
    "Si dice che {spieler} potrebbe lasciare la società. C'è del vero?",
@@ -171,7 +211,8 @@
    "Chi si occupa di {spieler} nello spogliatoio?",
    "{spieler} ha ancora bisogno di tempo?",
    "Cosa sa fare {spieler} che le mancava?",
-   "Ha seguito {spieler} per molto tempo?"
+   "Ha seguito {spieler} per molto tempo?",
+   "Quanto ci metterà {spieler} a fare la differenza?"
   ],
   "zusage_ziel": [
    "L'obiettivo stagionale è la {ziel}ª posizione. Lo promette ai tifosi?",
@@ -574,7 +615,8 @@
    "La striscia continua:",
    "Il campionato comincia a notare la tua striscia.",
    "La squadra è in fiducia.",
-   "Le rivali ti stanno osservando."
+   "Le rivali ti stanno osservando.",
+   "{serie} vittorie e il {platz}° posto."
   ],
   "serie_schlecht": [
    "{sieglos} partite senza vittorie.",
@@ -605,7 +647,8 @@
    "Le voci dagli uffici della società si fanno sempre più insistenti.",
    "Il presidente ha seguito l'ultima partita con la faccia scura.",
    "Pare che il tuo nome sia stato discusso in consiglio di amministrazione.",
-   "Dopo l'ultima partita c'è stato un lungo colloquio nell'ufficio del presidente."
+   "Dopo l'ultima partita c'è stato un lungo colloquio nell'ufficio del presidente.",
+   "Pare che di lei si sia parlato nell'ultima riunione della dirigenza."
   ],
   "geruecht": [
    "Oggi i giornali sono pieni di {spieler}.",

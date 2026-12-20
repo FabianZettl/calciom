@@ -341,7 +341,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
             ui.text_semi(tx("spp.eignung"), a.x + 14.0, a.y + 262.0, 14.0, Theme::text2());
             let mut ps: Vec<usize> = (0..13).filter(|&k| stufe(k) > 0).collect();
-            let eig = |k: usize| if pl.attrs.len() == 25 { crate::pesdb::ovr(&pl.attrs, k as u8) } else { pl.ovr };
+            let eig = |k: usize| if pl.attrs.len() == 25 { crate::pesdb::ovr(&pl.attrs, k as u8) - crate::wertung::fl27_abzug(&pl, crate::pesdb::POS[k]) } else { pl.ovr };
             ps.sort_by(|x, y| eig(*y).partial_cmp(&eig(*x)).unwrap());
             for (j, &k) in ps.iter().take(6).enumerate() {
                 let y = a.y + 286.0 + j as f32 * 22.0;

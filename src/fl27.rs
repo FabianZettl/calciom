@@ -2100,7 +2100,7 @@ pub struct Platz { pub side: u8, pub platz: u8, pub pid: u32, pub auf: bool, pub
     pub von: u32, pub bis: Option<u32>,
     /// FL27's stamina in per cent.
     pub kraft: Option<u8>,
-    /// Distance run, with the ball, of his passes; in FL27's own unit (see `km_faktor`).
+    /// Distance run, with the ball, of his passes; in FL27's own metres (see `Extra::km`).
     pub weg: Option<[f32; 3]>,
     /// Seconds really played (a match of 2 × 2.5 minutes has about 330), the time the distances belong to.
     pub sek: u32,
@@ -2109,6 +2109,10 @@ pub struct Platz { pub side: u8, pub platz: u8, pub pid: u32, pub auf: bool, pub
 impl Platz { pub fn minuten(&self, jetzt: u32) -> u32 { self.bis.unwrap_or(jetzt).saturating_sub(self.von) } }
 pub const RASTER_REIHEN: usize = 14;
 pub const RASTER_SPALTEN: usize = 10;
+/// km per 90 minutes the middle outfield player of a match runs in real football; see `Extra::km`.
+pub const KM_MITTE: std::ops::RangeInclusive<f32> = 9.5..=11.5;
+/// How much of the players' differences in distance stays: 1.0 = all of FL27's, 0.0 = everyone alike.
+pub const KM_SPREIZUNG: f32 = 0.6;
 /// A side's own part starts this far before its first player place.
 pub const SEITENKOPF: u64 = 0x64D8;
 const BESITZ: usize = 0x2C;
@@ -2134,9 +2138,10 @@ impl Extra {
     }
     pub fn platz(&self, side: usize, platz: usize) -> Option<&Platz> { self.plaetze.iter().find(|x| x.side as usize == side && x.platz as usize == platz) }
     /// FL27's metres → km of a full-length match: a match in FL27 lasts a few real minutes, so the metres are scaled from
-    /// the seconds played to the minutes on the clock. None before minute 10 or when the middle outfield player would not
-    /// run 5–20 km per 90 minutes (then only comparisons within the match are shown). Seen in game 14.12.: 1.6–4.4 m/s.
-    pub fn km_faktor(&self, minute: u32) -> Option<f32> {
+    /// the seconds played to the minutes on the clock. Gives (km on the clock per FL27 metre, the middle outfield player's
+    /// km per clock minute after that). None before minute 10 or when the middle outfield player would not run 5–20 km
+    /// per 90 minutes (then only comparisons within the match are shown). Seen in game 14.12.: 1.6–4.4 m/s.
+    pub fn km_mass(&self, minute: u32) -> Option<(f32, f32)> {
         let mut v: Vec<(f32, f32)> = self.plaetze.iter().filter(|x| x.pos != 0 && x.minuten(minute) >= 10 && x.sek > 0)
             .filter_map(|x| x.weg.map(|w| (w[0] / x.sek as f32, x.minuten(minute) as f32 * 60.0 / x.sek as f32))).collect();
         if v.len() < 7 { return None; }
@@ -2144,10 +2149,28 @@ impl Extra {
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
         if !(5.0..=20.0).contains(&(v[mitte].0 * 5.4)) { return None; }
         v.sort_by(|a, b| a.1.total_cmp(&b.1));
-        Some(v[mitte].1 / 1000.0)
+        let f = v[mitte].1 / 1000.0;
+        let mut r: Vec<f32> = self.plaetze.iter().filter(|x| x.pos != 0 && x.minuten(minute) >= 10)
+            .filter_map(|x| x.weg.map(|w| w[0] * f / x.minuten(minute) as f32)).collect();
+        r.sort_by(|a, b| a.total_cmp(b));
+        let m = r[r.len() / 2];
+        (m > 0.0).then_some((f, m))
+    }
+    /// A player's km, as a real match of that length would show them (Reddit 19.12.: "over 20 km"). FL27 is played at
+    /// a few times the speed of a real match with hardly any pauses, so its distance scaled up to the clock comes out at
+    /// 15–24 km per 90 minutes. So the middle outfield player is brought into a real band (KM_MITTE per 90 minutes; a
+    /// match inside it stays as measured) and the differences between the players are kept, but narrowed by KM_SPREIZUNG,
+    /// because FL27 spreads them wider than real football does (top runners 13–14 km, centre-backs 9–10 km).
+    pub fn km(&self, p: &Platz, minute: u32) -> Option<f32> {
+        let (f, mitte) = self.km_mass(minute)?;
+        let min = p.minuten(minute);
+        if min == 0 { return Some(0.0); }
+        let rate = p.weg?[0] * f / min as f32;
+        let ziel = (mitte * 90.0).clamp(*KM_MITTE.start(), *KM_MITTE.end()) / 90.0;
+        Some(ziel * (rate / mitte).max(0.0).powf(KM_SPREIZUNG) * min as f32)
     }
     /// Kilometres of a whole side.
-    pub fn km_team(&self, side: usize, minute: u32) -> Option<f32> { let f = self.km_faktor(minute)?; Some(self.plaetze.iter().filter(|x| x.side as usize == side).filter_map(|x| x.weg).map(|w| w[0] * f).sum()) }
+    pub fn km_team(&self, side: usize, minute: u32) -> Option<f32> { self.km_mass(minute)?; Some(self.plaetze.iter().filter(|x| x.side as usize == side).filter_map(|x| self.km(x, minute)).sum()) }
     /// Field tilt: the home side's share (per cent) of both sides' actions in the attacking third.
     pub fn tilt(&self) -> Option<f32> { let s = self.angriff?.map(|x| x.iter().sum::<u32>() as f32); (s[0] + s[1] > 0.0).then(|| 100.0 * s[0] / (s[0] + s[1])) }
     pub fn note(&self, side: usize, platz: usize) -> Option<f32> { self.noten.iter().find(|x| x.0 as usize == side && x.1 as usize == platz).map(|x| x.2) }
@@ -2282,7 +2305,7 @@ pub fn rohdump(m: &mut dyn Mem, wer: &dyn Fn(u32) -> (String, String)) -> serde_
         }).collect();
         serde_json::json!({"basis": format!("{basis:#x}"), "heim": seiten[0], "gast": seiten[1], "kopf": kopf,
             "geprueft": {"besitz": e.anteil(0, BESITZ_MINUTEN), "noten": e.noten.len(), "angriff": e.angriff, "plaetze": e.plaetze.len(), "kondition": e.plaetze.iter().any(|x| x.kraft.is_some()),
-                "laufweg": e.plaetze.iter().any(|x| x.weg.is_some()), "raster": e.plaetze.iter().any(|x| !x.raster.is_empty()), "km_bei_45_min": e.km_faktor(45), "km_bei_90_min": e.km_faktor(90)}})
+                "laufweg": e.plaetze.iter().any(|x| x.weg.is_some()), "raster": e.plaetze.iter().any(|x| !x.raster.is_empty()), "km_mass_45_min": e.km_mass(45), "km_mass_90_min": e.km_mass(90)}})
     }).collect();
     serde_json::json!({"arten": ARTEN, "rest_ab_byte": ende, "bloecke": bloecke})
 }
@@ -3005,8 +3028,12 @@ mod t {
         assert_eq!((e.plaetze.len(), e.noten.len()), (22, 0), "grades still 0 at the kick-off: none");
         let p = e.platz(1, 4).unwrap();
         assert_eq!((p.pid, p.auf, p.pos, p.kraft, p.weg, reihe(&p.raster), spalte(&p.raster)), (1104, true, 4, Some(90), Some([5000.0, 400.0, 900.0]), Some(4.0), Some(5.0)));
-        assert_eq!((e.km_faktor(90), e.km_faktor(9)), (Some(1e-3), None), "metres; too early to judge");
-        assert!((e.km_team(0, 90).unwrap() - 60.5).abs() < 0.01);
+        // 3.5…8 km of outfield running in 90 real minutes: metres, the middle one (6 km) lifted to the real 9.5 km
+        let (f, mitte) = e.km_mass(90).unwrap();
+        assert!((f - 1e-3).abs() < 1e-7 && (mitte * 90.0 - 6.0).abs() < 1e-3 && e.km_mass(9).is_none(), "metres; too early to judge");
+        let soll = |m: f32| 9.5 * (m / 6.0).powf(KM_SPREIZUNG);
+        assert!((e.km(p, 90).unwrap() - soll(5.0)).abs() < 0.01);
+        assert!((e.km_team(0, 90).unwrap() - (0..11).map(|pl| soll(3.0 + 0.5 * pl as f32)).sum::<f32>()).abs() < 0.05);
         // a sub: 12 for 5 in minute 60, both stay in the list with their minutes
         let mut m = neu();
         let o = |pl: usize| at + pl * REC;
@@ -3020,10 +3047,19 @@ mod t {
         // the minute of a change: both have the latest minute, the values stay
         m.data[o(5) + R_AUS] = 90; m.data[o(5) + R_POS] = 5; m.data[o(12) + R_EIN] = 90;
         assert_eq!(lesen(&mut m).plaetze.len(), 23);
-        // a match of 330 real seconds: 900 m are 14.7 km on the clock
+        // a match of 330 real seconds: 900 m are 14.7 km on the clock, which no real match has: 11.5 km each
         let mut m = neu();
         for side in 0..2 { for pl in 0..11 { let o = at + side * SEITE + pl * REC; put(&mut m.data, o + R_ZEIT, 330); put(&mut m.data, o + R_WEG, 900f32.to_bits()); } }
-        assert!((lesen(&mut m).km_faktor(90).unwrap() * 900.0 - 14.7).abs() < 0.1);
+        let e = lesen(&mut m);
+        assert!((e.km_mass(90).unwrap().0 * 900.0 - 14.7).abs() < 0.1);
+        assert!((e.km(e.platz(0, 4).unwrap(), 90).unwrap() - 11.5).abs() < 0.01);
+        // as seen in game 14.12.: 1.6–4.4 m/s over 330 real seconds; nobody over 15 km, the middle in the real band
+        let mut m = neu();
+        for side in 0..2 { for pl in 0..11 { let o = at + side * SEITE + pl * REC; put(&mut m.data, o + R_ZEIT, 330); put(&mut m.data, o + R_WEG, (330.0 * (1.6 + 0.28 * pl as f32)).to_bits()); } }
+        let e = lesen(&mut m);
+        let km: Vec<f32> = e.plaetze.iter().filter(|x| x.pos != 0).map(|x| e.km(x, 90).unwrap()).collect();
+        assert!(km.iter().all(|k| (6.0..15.0).contains(k)), "{km:?}");
+        assert!(km.iter().any(|k| (11.0..=11.6).contains(k)) && e.km_team(0, 90).unwrap() < 130.0, "{km:?}");
         // stamina out of range, a broken distance, grids with the keeper in front: only that part goes
         let mut m = neu();
         put(&mut m.data, o(0) + R_KRAFT, 500);

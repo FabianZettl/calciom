@@ -102,6 +102,31 @@ vorschlag = "Mit den 68 Vereinen der Welt, ohne Generierung: Runde 1 = 40 (Stufe
 sicher = true
 quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_EFL_Cup", "https://www.skysports.com/football/news/12040/13382707/carabao-cup-preliminary-round-to-be-introduced-for-2025-26-season"]
 
+# ============================================================ 2b. EFL Trophy (Fabian 7.12.: „EFL Trophy auf jeden Fall")
+[[pokal]]
+land = "England"
+name = "EFL Trophy"
+ablauf = [
+  { name = "Gruppenphase", neu = ["stufe:3", "stufe:4"], gruppen = 16, spiele = 3 },
+  { name = "2. Runde", elfmeter = true }, { name = "3. Runde", elfmeter = true },
+  { name = "Viertelfinale", elfmeter = true }, { name = "Halbfinale", elfmeter = true }, { name = "Finale", elfmeter = true },
+]
+art = "trophy"
+teilnehmer_echt = 64
+zweite_mannschaften = false
+unentschieden = "elfmeter"
+heimrecht = "auslosung"
+halbfinale = "einzelspiel"
+finale = "Wembley-Stadion, London"
+gruppenphase = { teams = 48, gruppen = 16, je_gruppe = 3, spiele = 2, hinweis = "echt 16 Gruppen à 4 mit je einer U21-Akademiemannschaft; CalcioM ohne Akademien: 16 Gruppen à 3, jeder Verein 2 Spiele. Echter Bonuspunkt fürs Elfmeterschießen nach Remis in der Gruppe fehlt." }
+runden = ["Gruppenphase (48 ohne Akademien)", "2. Runde (32)", "3. Runde (16)", "Viertelfinale", "Halbfinale", "Finale"]
+einstieg = [{ stufe = 3, runde = 1, hinweis = "League One und League Two (48); die 16 U21-Akademien spielen in CalcioM nicht mit" }]
+europa = "kein Europapokalplatz, kein Supercup"
+welt = { stufe_1 = 20, stufe_2 = 24, stufe_3 = 24, datenbank_pokal = 0 }
+fehlt = "League Two (24) fehlt in der Welt: kommen als Amateurvereine aus amateure.toml."
+sicher = false
+quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_EFL_Trophy"]
+
 # ============================================================ 3. DFB-Pokal
 [[pokal]]
 land = "Deutschland"

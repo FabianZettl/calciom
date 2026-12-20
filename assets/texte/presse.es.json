@@ -23,7 +23,16 @@
    "¿Cómo plantea el partido contra {naechster}?",
    "¿Falta alguien para el fin de semana?",
    "¿Cómo está el ánimo en la plantilla?",
-   "¿Cuál es el plan para las próximas semanas?"
+   "¿Cuál es el plan para las próximas semanas?",
+   "¿Cómo evalúa las opciones de su equipo contra {gegner}?",
+   "¿Qué papel juega el puesto {platz} en su preparación?",
+   "¿Qué deben hacer sus jugadores contra {gegner} de forma distinta al último partido?",
+   "¿Es {naechster} un rival al que se pueda subestimar?",
+   "¿Qué jugador será especialmente exigido contra {gegner}?",
+   "¿Prepara alguna sorpresa táctica contra {gegner}?",
+   "¿Cómo gestiona su equipo la presión del puesto {platz}?",
+   "¿Qué significa una victoria contra {naechster} para el resto de la temporada?",
+   "¿En qué se ha centrado el entrenamiento esta semana antes de jugar contra {gegner}?"
   ],
   "sieg": [
    "Victoria contra {gegner}. ¿Cuál fue la clave?",
@@ -37,7 +46,16 @@
    "¿Es este el punto de inflexión de la temporada?",
    "¿Cómo mantienen ahora los pies en el suelo?",
    "¿Funcionó el plan como lo imaginaba?",
-   "¿En qué puede mejorar todavía el equipo?"
+   "¿En qué puede mejorar todavía el equipo?",
+   "¿Cuál fue el momento decisivo de la victoria contra {gegner}?",
+   "¿Cómo celebra la victoria por {ergebnis} con el equipo?",
+   "¿La victoria contra {gegner} superó sus expectativas?",
+   "¿Qué aspecto de su plan de juego funcionó mejor?",
+   "¿Cómo mantiene los pies en el suelo del equipo tras el {ergebnis} contra {gegner}?",
+   "¿Fue la victoria contra {gegner} un mensaje para la liga?",
+   "¿Qué importancia tienen los tres puntos contra {gegner} para la confianza?",
+   "¿Quién le ha impresionado más hoy?",
+   "¿Es la victoria contra {gegner} el inicio de una nueva racha?"
   ],
   "niederlage": [
    "La derrota ante {gegner} duele. ¿Dónde falló?",
@@ -51,7 +69,15 @@
    "¿Quién tiene que asumir la responsabilidad?",
    "¿Habrá cambios la próxima semana?",
    "¿Cómo levanta a los jugadores?",
-   "¿Influyó el árbitro?"
+   "¿Influyó el árbitro?",
+   "¿Qué le falta a su equipo tras la derrota contra {gegner}?",
+   "¿Cómo se explica el {ergebnis} contra {gegner}?",
+   "¿Fue un problema de táctica o de actitud contra {gegner}?",
+   "¿Cuánto tardará el equipo en superar la derrota contra {gegner}?",
+   "¿Quién debe asumir responsabilidades tras la derrota contra {gegner}?",
+   "¿Qué les dice a los aficionados tras el {ergebnis} contra {gegner}?",
+   "¿Hará cambios en la alineación tras la derrota contra {gegner}?",
+   "¿Es la derrota contra {gegner} un aviso para el equipo?"
   ],
   "remis": [
    "Empate contra {gegner}. ¿Un punto ganado o dos perdidos?",
@@ -64,7 +90,14 @@
    "¿Quién fue el mejor equipo?",
    "¿Qué faltó para ganar?",
    "¿Está contento con la reacción tras el descanso?",
-   "¿Se planteó hacer más cambios?"
+   "¿Se planteó hacer más cambios?",
+   "¿El punto contra {gegner} es un punto ganado o dos perdidos?",
+   "¿Cómo evalúa el {ergebnis} contra {gegner}?",
+   "¿Qué faltó para ganar contra {gegner}?",
+   "¿Alcanza un empate contra {gegner} para sus aspiraciones?",
+   "¿Quién fue el mejor equipo en el partido contra {gegner}?",
+   "¿Pensó en hacer más cambios contra {gegner}?",
+   "¿Cómo ha reaccionado el equipo al {ergebnis}?"
   ],
   "serie_gut": [
    "La racha continúa. ¿Hasta dónde puede llegar?",
@@ -79,7 +112,10 @@
    "¿Quién ha sido para usted el ganador de estas semanas?",
    "¿Mira ahora hacia arriba en la tabla?",
    "¿Qué le dice al equipo tras una racha así?",
-   "¿Es ya este el equipo que tenía en mente?"
+   "¿Es ya este el equipo que tenía en mente?",
+   "¿Cuánto tiempo puede durar la racha de {serie} victorias?",
+   "¿Es su equipo ahora candidato al puesto {ziel}?",
+   "¿Teme el conformismo tras una racha tan buena?"
   ],
   "serie_schlecht": [
    "Semanas sin ganar. ¿Peligra su puesto?",
@@ -94,7 +130,9 @@
    "¿Cambiará ahora la alineación?",
    "¿Qué le falta ahora mismo a su equipo?",
    "¿Le habla ahora de otra manera al equipo?",
-   "¿Qué le da esperanza?"
+   "¿Qué le da esperanza?",
+   "¿Cómo romper la racha de {sieglos} partidos sin victoria?",
+   "¿Peligra su puesto tras esta racha?"
   ],
   "star": [
    "{spieler} estuvo sobresaliente hoy. ¿Su opinión?",
@@ -126,7 +164,9 @@
    "¿Ha habido una reunión de crisis?",
    "¿Cuánto tiempo le dan todavía?",
    "¿Habla también de fichajes con la directiva?",
-   "¿Está tensa su relación con la directiva?"
+   "¿Está tensa su relación con la directiva?",
+   "¿Cómo es su relación con la directiva en este momento?",
+   "¿Le gustaría una renovación de contrato?"
   ],
   "geruecht": [
    "Se dice que {spieler} podría dejar el club. ¿Hay algo de cierto?",
@@ -171,7 +211,8 @@
    "¿Quién cuida de {spieler} en el vestuario?",
    "¿Necesita {spieler} todavía tiempo?",
    "¿Qué aporta {spieler} que les faltaba?",
-   "¿Siguió mucho tiempo a {spieler}?"
+   "¿Siguió mucho tiempo a {spieler}?",
+   "¿Cuándo marcará {spieler} la diferencia en su equipo?"
   ],
   "zusage_ziel": [
    "Su objetivo de temporada es el puesto {ziel}. ¿Se lo promete a la afición?",
@@ -574,7 +615,8 @@
    "La racha continúa:",
    "La liga empieza a fijarse en su racha.",
    "El equipo está lanzado.",
-   "Los rivales les observan."
+   "Los rivales les observan.",
+   "{serie} victorias y el puesto {platz}."
   ],
   "serie_schlecht": [
    "{sieglos} partidos sin ganar.",
@@ -605,7 +647,8 @@
    "Los rumores desde las oficinas del club suenan cada vez más fuerte.",
    "El presidente vio el último partido con cara seria.",
    "Al parecer se habló de usted en el consejo.",
-   "Tras el último partido hubo una larga charla en el despacho del presidente."
+   "Tras el último partido hubo una larga charla en el despacho del presidente.",
+   "Al parecer, se habló de usted en la última reunión de la directiva."
   ],
   "geruecht": [
    "Los periódicos hablan hoy de {spieler}.",

@@ -272,12 +272,13 @@ impl Career {
         let heim = (self.world.leagues[self.league()].teams.len().max(2) - 1) as f64;
         self.tv_monat() * 12.0 + self.merch_posten().0 * 12.0 + self.sponsoren_jahr() + heim * self.spiel_neutral().ein.iter().sum::<f64>()
     }
-    /// Can the club take on a new yearly wage? Wages at most 62 % of the projected income; debts beyond 15 % block (vereinswelt.toml [budget]).
+    /// Can the club take on a new yearly wage? Wages at most `gehalt_grenze` (62 % of the projected income plus the moved money); debts beyond 15 % block (vereinswelt.toml [budget]).
     pub fn rahmen_pruefen(&self, neues_gehalt: f64, altes: f64) -> Result<(), String> {
         let u = self.umsatz_prognose();
         if self.club().balance < -v("budget.schuldengrenze_anteil") * u { return Err(crate::inhalt::t("ui.wirtschaft.die_schulden_sind_zu_hoch").into()); }
         let summe = self.world.wage_bill(self.own) - altes + neues_gehalt;
-        if summe > self.gehaltsquote() * u { return Err(crate::tf!("ui.wirtschaft.das_gehalt_sprengt_den_rahmen", money(self.gehaltsquote() * u))); }
+        let grenze = self.gehalt_grenze();
+        if summe > grenze { return Err(crate::tf!("ui.wirtschaft.das_gehalt_sprengt_den_rahmen", money(grenze))); }
         if !self.deckel_haelt(self.own, neues_gehalt, altes) { return Err(crate::tf!("ui.ffp.deckel", money(self.gehaltsdeckel(self.own).map_or(0.0, |x| x.0)))); }
         if let Some(g) = self.kaderkosten_gesperrt(neues_gehalt - altes) { return Err(crate::tf!("ui.ffp.kader_sperre", crate::ffp::prozent(g))); }
         Ok(())
