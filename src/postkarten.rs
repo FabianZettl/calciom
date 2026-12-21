@@ -588,7 +588,9 @@ fn name_klick(ui: &Ui, p: usize, s: &str, x: f32, y: f32, size: f32) {
     if feld.contains(ui.mouse) { draw_line(x, y + 2.0, x + w, y + 2.0, 1.0, Theme::akzent()); }
     if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(Ziel::Spieler(p)))); }
 }
-fn b_bereich(ui: &Ui, v: &mut View, c: &Career, r: Rect, bs: &[B]) {
+/// Draws the blocks and returns where they end: the bottom of the area when they scroll, else right under the last one,
+/// so the buttons can follow the text (Discord wish 21.12.: no long way down to the buttons).
+fn b_bereich(ui: &Ui, v: &mut View, c: &Career, r: Rect, bs: &[B]) -> f32 {
     let w = r.w - 18.0;
     let hs: Vec<f32> = bs.iter().map(|b| b_hoehe(ui, b, w) + 8.0).collect();
     // how many blocks fit at the end: the furthest the area can scroll
@@ -601,6 +603,16 @@ fn b_bereich(ui: &Ui, v: &mut View, c: &Career, r: Rect, bs: &[B]) {
         b_eins(ui, c, Rect::new(r.x, y, w, h - 8.0), b);
         y += h;
     }
+    if ab > 0 { r.y + r.h } else { y - 8.0 }
+}
+
+/// The page a message leads to, for a direct button (Discord wish 21.12.): the squad registration reminders, an injury
+/// to the medical department, the board to the boardroom. Older registration messages are found by their title.
+fn ziel_seite(m: &Msg, art: Art) -> Option<(Page, &'static str)> {
+    let titel = ["ui.meldung.erinnerung_titel", "ui.meldung.winter_titel", "ui.meldung.liga_raus_titel"];
+    let meldung = m.karte == "kadermeldung" || titel.iter().any(|k| { let vor = crate::inhalt::t(k).split("%1").next().unwrap_or(""); vor.chars().count() > 3 && m.title.starts_with(vor) });
+    if meldung { return Some((Page::Kadermeldung, "ui.post.zur_meldung")); }
+    match art { Art::Verletzung => Some((Page::Medizin, "ui.post.zur_medizin")), Art::Vorstand => Some((Page::Praesidium, "ui.post.zum_praesidium")), _ => None }
 }
 fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
     if !matches!(b, B::Reihe(_)) { ui.rahmen(r); }
@@ -949,7 +961,11 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     let lang = antw.iter().any(|a| ui.wrap(&a.0, 14.0, kw0 - 40.0).len() > 2);
     let (kh, zeilen) = if lang { (88.0, 3) } else { (70.0, 2) };
     let karten_h = if antw.is_empty() { 0.0 } else { 26.0 + ((antw.len() as f32) / 3.0).ceil() * (kh + 8.0) };
-    let knopf_h = if matches!(m.action, Action::Report { .. }) || (matches!(m.action, Action::TransferOffer { .. }) && !m.done) || art == Art::Gegner { 50.0 } else { 0.0 };
+    let ziel = ziel_seite(&m, art);
+    let zum_gespraech = art == Art::Angebot && m.spieler.len() == 1 && c.negs.iter().any(|n| n.pid == m.spieler[0]);
+    let hat_knopf = matches!(m.action, Action::Report { .. }) || (matches!(m.action, Action::TransferOffer { .. }) && !m.done) || zum_gespraech
+        || m.karte == "kit_sponsor" || m.karte == "rueckblick" || art == Art::Gegner || ziel.is_some();
+    let knopf_h = if hat_knopf { 50.0 } else { 0.0 };
     let bloecke = bausteine(c, &m);
     let (mut wer, mut vs) = (wer, vereine_von(c, &m));
     b_bezug(&bloecke, &mut wer, &mut vs);
@@ -962,7 +978,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     links.sort_by_key(|x| std::cmp::Reverse(x.0.len()));
     LINKS.with(|l| *l.borrow_mut() = links);
     KLICK.with(|k| k.set(None));
-    b_bereich(ui, v, c, Rect::new(haupt.x, y, haupt.w, haupt.y + haupt.h - y - karten_h - knopf_h - 8.0), &bloecke);
+    let ende = b_bereich(ui, v, c, Rect::new(haupt.x, y, haupt.w, haupt.y + haupt.h - y - karten_h - knopf_h - 8.0), &bloecke);
     LINKS.with(|l| l.borrow_mut().clear());
     match KLICK.with(|k| k.take()) {
         Some(Ziel::Spieler(p)) => { v.modal = Modal::Player(p); ui.clicked = false; }
@@ -974,8 +990,9 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         }
         None => {}
     }
-    if m.done { ui.text(crate::inhalt::t("md.ui.ok.erledigt"), haupt.x, haupt.y + haupt.h - 6.0, 16.0, Theme::gut()); }
-    let ky = haupt.y + haupt.h - karten_h - knopf_h;
+    // answers and buttons follow the text; only a text that scrolls pushes them to the bottom
+    let ky = (ende + 8.0).min(haupt.y + haupt.h - karten_h - knopf_h);
+    if m.done { ui.text(crate::inhalt::t("md.ui.ok.erledigt"), haupt.x, (ky + karten_h + knopf_h + 18.0).min(haupt.y + haupt.h - 6.0), 16.0, Theme::gut()); }
     if !antw.is_empty() {
         ui.text_semi(crate::inhalt::t("ui.post.deine_antwort"), haupt.x, ky + 16.0, 14.0, Theme::gedaempft());
         let kw = (haupt.w - 16.0) / 3.0;
@@ -1011,33 +1028,39 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         // delegate: the assistant answers it (Fabian 23.11.)
         if !m.done && ui.button(Rect::new(haupt.x + haupt.w - 220.0, ky - 6.0, 220.0, 28.0), crate::inhalt::t("pk.delegieren"), false) { c.delegieren(i); v.post_folgen = None; v.toast(crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"), true); return; }
     }
-    // the buttons of a scout report and an offer
-    let by = haupt.y + haupt.h - 44.0;
+    // the buttons of a message on the right, right under the text and the answers: where the reading stops
+    let by = ky + karten_h + 6.0;
+    let rechts = haupt.x + haupt.w;
     match m.action {
         Action::Report { pid } => {
-            if ui.button(Rect::new(haupt.x, by, 160.0, 38.0), crate::inhalt::t("kue.menu.profil"), false) { v.modal = Modal::Player(pid); }
+            let fremd = c.world.players[pid].team != c.own as i32;
+            let gw = (haupt.w - 330.0).min(184.0);
+            let x = rechts - 318.0 - if fremd { gw + 8.0 } else { 0.0 };
+            if ui.button(Rect::new(x, by, 160.0, 38.0), crate::inhalt::t("kue.menu.profil"), false) { v.modal = Modal::Player(pid); }
             let gemerkt = c.merkliste.contains(&pid);
-            if ui.button(Rect::new(haupt.x + 168.0, by, 150.0, 38.0), crate::inhalt::t("ui.post.beobachten"), gemerkt) && !gemerkt { c.merkliste.push(pid); v.toast(crate::inhalt::t("ui.post.auf_merkliste"), true); }
-            if c.world.players[pid].team != c.own as i32 && ui.button_gold(Rect::new(haupt.x + 326.0, by, (haupt.w - 330.0).min(184.0), 38.0), crate::inhalt::t("ui.post.angebot")) { crate::pages::anfrage_oeffnen(v, c, pid, false); }
+            if ui.button(Rect::new(x + 168.0, by, 150.0, 38.0), crate::inhalt::t("ui.post.beobachten"), gemerkt) && !gemerkt { c.merkliste.push(pid); v.toast(crate::inhalt::t("ui.post.auf_merkliste"), true); }
+            if fremd && ui.button_gold(Rect::new(x + 326.0, by, gw, 38.0), crate::inhalt::t("ui.post.angebot")) { crate::pages::anfrage_oeffnen(v, c, pid, false); }
         }
         Action::TransferOffer { pid, club, fee } if !m.done => {
-            if ui.button(Rect::new(haupt.x, by, 220.0, 38.0), crate::inhalt::t("aktion.vertragsgespraech"), false) { c.inbox[i].done = true; let k = c.verkauf_verhandeln(pid, club, fee); v.modal = Modal::Neg(k); }
+            if ui.button(Rect::new(rechts - 220.0, by, 220.0, 38.0), crate::inhalt::t("aktion.vertragsgespraech"), false) { c.inbox[i].done = true; let k = c.verkauf_verhandeln(pid, club, fee); v.modal = Modal::Neg(k); }
         }
         // a move in our talks (Fabian 24.11.): straight to the negotiation
-        _ if art == Art::Angebot && m.spieler.len() == 1 && c.negs.iter().any(|n| n.pid == m.spieler[0]) => {
-            if ui.button_gold(Rect::new(haupt.x, by, 220.0, 38.0), crate::inhalt::t("ui.post.zum_gespraech")) { if let Some(k) = c.negs.iter().rposition(|n| n.pid == m.spieler[0]) { v.modal = Modal::Neg(k); } }
+        _ if zum_gespraech => {
+            if ui.button_gold(Rect::new(rechts - 220.0, by, 220.0, 38.0), crate::inhalt::t("ui.post.zum_gespraech")) { if let Some(k) = c.negs.iter().rposition(|n| n.pid == m.spieler[0]) { v.modal = Modal::Neg(k); } }
         }
         // a new name on the shirt: straight to the Kit Studio
         _ if m.karte == "kit_sponsor" => {
-            if ui.button(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.sponsor.kit.knopf"), false) { v.go(Page::Kits); }
+            if ui.button(Rect::new(rechts - 240.0, by, 240.0, 38.0), crate::inhalt::t("ui.sponsor.kit.knopf"), false) { v.go(Page::Kits); }
         }
         _ if m.karte == "rueckblick" => {
-            if ui.button_gold(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.rb.oeffnen")) { v.go(Page::Saisonrueckblick); }
+            if ui.button_gold(Rect::new(rechts - 240.0, by, 240.0, 38.0), crate::inhalt::t("ui.rb.oeffnen")) { v.go(Page::Saisonrueckblick); }
         }
         _ if art == Art::Gegner => {
-            if ui.button(Rect::new(haupt.x, by, 240.0, 38.0), crate::inhalt::t("ui.post.zur_vorbereitung"), false) { v.go(Page::Vorbereitung); }
+            if ui.button(Rect::new(rechts - 240.0, by, 240.0, 38.0), crate::inhalt::t("ui.post.zur_vorbereitung"), false) { v.go(Page::Vorbereitung); }
         }
-        _ => {}
+        _ => if let Some((seite, knopf)) = ziel {
+            if ui.button(Rect::new(rechts - 240.0, by, 240.0, 38.0), crate::inhalt::t(knopf), false) { v.go(seite); }
+        }
     }
     // context on the right: the players concerned with photo and strength, the crests of the clubs
     let kx = rd.x + rd.w - kontext_w - 14.0;

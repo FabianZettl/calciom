@@ -113,9 +113,12 @@ fn team_tabellen(pesdb: &Path) -> Result<(HashMap<u32, usize>, HashMap<u32, Vec<
     let rang: HashMap<u32, usize> = (0..tm.len() / 1532).map(|i| (u32le(&tm, i * 1532 + 8), i)).collect();
     let t = crate::fl27::pesdb_datei(pesdb, "Tactics.bin")?;
     let f = crate::fl27::pesdb_datei(pesdb, "TacticsFormation.bin")?;
-    let mut kens: HashMap<u32, Vec<u32>> = HashMap::new();
+    // Plan A (bit 24 of the value 0) first, as the team object in memory holds it (formation 1): GigaPack lists Plan B
+    // first for 78 teams (Discord StephoSlash 20.12., see fl27::plan_orte)
+    let mut kens_m: HashMap<u32, Vec<(u32, u32)>> = HashMap::new();
     let mut o = 0;
-    while o + 12 <= t.len() { kens.entry(u32le(&t, o + 4)).or_default().push(u32le(&t, o)); o += 12; }
+    while o + 12 <= t.len() { kens_m.entry(u32le(&t, o + 4)).or_default().push((u32le(&t, o + 8) >> 24 & 1, u32le(&t, o))); o += 12; }
+    let kens: HashMap<u32, Vec<u32>> = kens_m.into_iter().map(|(team, mut v)| { v.sort_by_key(|x| x.0); (team, v.into_iter().map(|x| x.1).collect()) }).collect();
     let mut sets: HashMap<u32, HashMap<u16, HashMap<u16, (u8, u8, u8)>>> = HashMap::new();
     let mut o = 0;
     while o + 12 <= f.len() {

@@ -4,6 +4,18 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 1.8.0 – 21.12.2026
+- **Supporters:** new Settings › Supporters tab and a Ko-fi button in the side bar (https://ko-fi.com/hollywoodkills). CalcioM stays free and open source; nothing is locked, names are shown only with consent.
+- **Bigger player photos:** photos now fill their whole circle and are zoomed onto the face (the empty space above a miniface is cut away). New setting under Settings › Display › Player photo zoom (100–150 %, default 120 %); lower it if a face pack gets cut off (thanks: Joacoo).
+- **Fourth kits:** a fourth shirt the kit folder does not list now shows in the kit selection, also one made in the game's editor, in its real colours (PR by nujoom17).
+- **Real stadium in a running career:** install the stadium pack later and an untouched default ground becomes your club's real one, without a restart; the capacity stays. After a change of club you get the new club's ground.
+- Fix: after a Master League import a retired player no longer stays on as a free agent next to the youngster who took over his number (new imports from the second season on; thanks: Peter B Parker).
+- Fix: Formation and game plan now go into Plan A also for clubs whose Plan B comes first in the world's data (GigaPack: 78 clubs; reported 4-3-3 played as a back three). Clubs without any tactics record (GigaPack: 38) get one.
+- **AI clubs train too:** with Realistic stamina on, AI clubs now train and have base fitness, so opponents also start FL27 matches tired (start_stamina), not just your own eleven (thanks: Kai).
+- FA Cup rounds now have their own weekends on the real 2026/27 dates; the Premier League (and lower tiers in the early rounds) keep those weekends free, so no more cup tie the day before or after a Champions League night (reported by ewankirky).
+- **Inbox buttons:** action buttons now sit on the right, right under the message text; squad registration reminders get a direct 'Go to squad registration' button, injuries open the medical department, board messages the boardroom.
+- **Loan recalls with a playing-time clause:** loan offers now charge only for the rest of the season and name a playing-time clause (regular 50 %, rotation 20 % of the borrower's league matches, counted from 10 matches). If the borrower breaks it you can recall the player any time and keep the fee; otherwise a recall (only in a window) refunds the unused part of the fee plus 25 % compensation. No more profit from loan, recall, loan again.
+
 ## 1.7.2 – 20.12.2026
 - Fix: money moved into the wage pot or granted by the board for wages now really raises the wage limit when a contract is signed, not only in the display (thanks: jondebeton).
 - Distance run: km now match a real 90-minute match (the average outfield player 9.5–11.5 km); before, FL27's faster pace was scaled up to 20+ km.

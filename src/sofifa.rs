@@ -219,7 +219,7 @@ impl World {
             let Some(von) = (0..vt.len()).find(|&k| gleicher_verein(&vt[k], &st)) else { continue };
             if von as i32 == pl.team || pl.team < 0 { continue; }
             let ende_juni = m == 6 && d == 30;
-            pl.leihe = Some(crate::transfer::Leihe { von, bis: letzte_saison(y, m), anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: if ende_juni { 0 } else { abs_tag(y, m, d) }, pflicht: false });
+            pl.leihe = Some(crate::transfer::Leihe { von, bis: letzte_saison(y, m), anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: if ende_juni { 0 } else { abs_tag(y, m, d) }, pflicht: false, gebuehr: 0.0, beginn: 0 });
             leihen += 1;
         }
         // market value: the model keeps moving it (form, age, contract), SoFIFA sets its level per player

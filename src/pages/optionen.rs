@@ -6,9 +6,13 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     let mut reiter = vec![t("ui.einst.reiter.spielstand"), t("ui.einst.reiter.anzeige"), t("ui.einst.reiter.klang"), t("ui.einst.reiter.spiel"), t("ui.einst.reiter.fl27"), t("ui.einst.reiter.features"), t("ui.einst.reiter.pakete")];
     if crate::handy::AKTIV { reiter.push(t("ui.einst.reiter.handy")); }
+    // the supporters always come last, whatever tabs come before them
+    let supporter_reiter = reiter.len();
+    reiter.push(t("ui.einst.reiter.supporter"));
     tabs(ui, v, &reiter);
     let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     match v.tab {
+        n if n == supporter_reiter => supporter(ui, v, r),
         0 => {
             ui.card_titled(r, t("ui.einst.reiter.spielstand"), Theme::akzent());
     ui.text(&crate::tf!("ui.pages.gespeichert_wird_in", c.save_path().display()), r.x + 16.0, r.y + 64.0, 16.0, Theme::text2());
@@ -119,6 +123,18 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::create_dir_all(save_dir());
         let _ = std::fs::write(textgroesse_file(), format!("{}", stufen[k]));
     }
+    // photo zoom (Joacoo 21.12.: minifaces looked small in their frames); lower it if a face pack gets cut off
+    ui.text_semi(crate::inhalt::t("ui.fotozoom.titel"), r.x + 640.0, r.y + 154.0, 17.0, Theme::text());
+    let stufen = [1.0f32, 1.1, 1.2, 1.35, 1.5];
+    let namen: Vec<String> = stufen.iter().map(|s| format!("{:.0} %", s * 100.0)).collect();
+    let nr: Vec<&str> = namen.iter().map(|s| s.as_str()).collect();
+    let jetzt = stufen.iter().position(|s| (s - crate::ui::foto_zoom()).abs() < 0.01).unwrap_or(2);
+    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 172.0, 330.0, 38.0), &nr, jetzt) {
+        crate::ui::foto_zoom_setzen(stufen[k]);
+        let _ = std::fs::create_dir_all(save_dir());
+        let _ = std::fs::write(fotozoom_file(), format!("{}", stufen[k]));
+    }
+    ui.paragraph(t("ui.fotozoom.hinweis"), r.x + 640.0, r.y + 226.0, 13.0, 330.0, Theme::text2());
     // money (TicTac 15.12.): wages per week instead of a year, and another currency at a fixed rate; display only, the game counts in euros
     let mut g = crate::world::geldanzeige();
     let alt = g;
@@ -480,6 +496,40 @@ fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
         }
         if !p::quellen().iter().any(|q| q == p::OFFIZIELL) && ui.button(Rect::new(r.x + 390.0, y + 4.0, 300.0, 34.0), t("ui.pakete.offiziell"), false) { p::quelle_dazu(p::OFFIZIELL); p::STORE.lock().unwrap().geladen = false; }
     }
+}
+/// Einstellungen › Supporters (supporter.rs): what the support is for, the button to the page, the names.
+fn supporter(ui: &mut Ui, v: &mut View, r: Rect) {
+    use crate::supporter as s;
+    let t = crate::inhalt::t;
+    ui.card_titled(r, t("ui.einst.reiter.supporter"), Theme::akzent());
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
+    let x = r.x + 16.0;
+    let breit = (r.w - 32.0).min(900.0);
+    let mut y = ui.paragraph(t("ui.supporter.einleitung"), x, ra.y - sr + 28.0, 14.0, breit, Theme::text2());
+    if s::seite_da() {
+        if ui.button_gold(Rect::new(x, y + 4.0, 300.0, 44.0), t("ui.supporter.knopf")) { s::oeffnen(); }
+        let aus = s::knopf_aus();
+        if ui.button(Rect::new(x + 320.0, y + 8.0, 340.0, 36.0), t("ui.supporter.seitenleiste"), !aus) { s::knopf_aus_setzen(!aus); }
+        y += 64.0;
+    }
+    y = ui.paragraph(t("ui.supporter.aufnahme"), x, y + 8.0, 13.0, breit, Theme::gedaempft());
+    ui.text_semi(t("ui.supporter.danke"), x, y + 26.0, 18.0, Theme::text());
+    y += 40.0;
+    let namen = s::liste();
+    if namen.is_empty() {
+        ui.text(t("ui.supporter.leer"), x, y + 18.0, 14.0, Theme::text2());
+        y += 30.0;
+    }
+    // names in columns, as many as fit side by side
+    let spalte = 260.0;
+    let spalten = ((r.w - 32.0) / spalte).floor().max(1.0) as usize;
+    for (i, n) in namen.iter().enumerate() {
+        let (sx, sy) = (x + (i % spalten) as f32 * spalte, y + (i / spalten) as f32 * 28.0);
+        ui.text(&ui.fit(&n.name, 16.0, spalte - 16.0), sx, sy + 18.0, 16.0, Theme::text());
+    }
+    if !namen.is_empty() { y += namen.len().div_ceil(spalten) as f32 * 28.0; }
+    bereich_ende(ra, sr, y + 8.0);
 }
 fn groesse(b: u64) -> String { if b < 100_000 { format!("{} KB", b.div_ceil(1000)) } else { format!("{:.1} MB", b as f64 / 1e6) } }
 /// Ticked packs in the first-time window, and a source waiting for the warning to be confirmed.

@@ -894,7 +894,8 @@ mod tests {
         // together, at least 4 a club, and a shifted fixture list does not decide the test
         let andere: Vec<BTreeMap<String, Vec<String>>> = (1..4).map(|k| lauf(k).1).collect();
         let gesamt = eroeffnungen.len() + andere.iter().map(|e| e.len()).sum::<usize>();
-        assert!(gesamt >= 16, "only {gesamt} pool conversations for four clubs in 60 days");
+        // 15 after the FA Cup weekends moved the Premier League (5, 2, 3, 5; Fabian 21.12.: limit 15)
+        assert!(gesamt >= 15, "only {gesamt} pool conversations for four clubs in 60 days");
         // the weekly paper quotes the coach and sets it against the results since
         let woche: Vec<&crate::game::Msg> = c.inbox.iter().filter(|m| m.title == crate::inhalt::t("ui.zeitung.wochenschau")).collect();
         assert!(woche.len() >= 4, "{} weekly papers in 60 days", woche.len());

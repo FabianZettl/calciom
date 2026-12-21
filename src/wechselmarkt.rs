@@ -554,7 +554,7 @@ mod tests {
         let p = c.squad()[0];
         for q in 0..c.world.clubs.len() { c.world.clubs[q].balance = 1e9; }
         c.world.players[p].profil.klauseln.ausstieg = 1.0;
-        c.world.players[p].leihe = Some(crate::transfer::Leihe { von: 1, bis: c.world.season, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false });
+        c.world.players[p].leihe = Some(crate::transfer::Leihe { von: 1, bis: c.world.season, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
         for _ in 0..30 { c.ausstieg_woche(); c.world.day += 7; }
         assert!(c.wm.faelle.is_empty() && c.world.players[p].team == 0);
     }

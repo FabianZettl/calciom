@@ -37,17 +37,20 @@ hinweis = "Ohne eigenen Eintrag: alle Erstteams des Landes, Einzelspiele mit Ver
 [[pokal]]
 land = "England"
 name = "FA Cup"
+# termin: the Saturday of the round (thefa.com round dates 2026-27), ligafrei: tiers without league matches that weekend
 ablauf = [
-  { name = "Extra-Vorrunde", quali = true, neu = ["stufe:9", "stufe:8:127"] },
-  { name = "Vorrunde", quali = true, neu = ["stufe:8:49"] },
-  { name = "1. Qualifikationsrunde", quali = true, neu = ["stufe:7"] },
-  { name = "2. Qualifikationsrunde", quali = true, neu = ["stufe:6"] },
-  { name = "3. Qualifikationsrunde", quali = true },
-  { name = "4. Qualifikationsrunde", quali = true, neu = ["stufe:5"] },
-  { name = "1. Hauptrunde", neu = ["stufe:3", "stufe:4"] },
-  { name = "2. Hauptrunde" },
-  { name = "3. Hauptrunde", neu = ["stufe:1", "stufe:2"] },
-  { name = "4. Runde" }, { name = "5. Runde" }, { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
+  { name = "Extra-Vorrunde", quali = true, neu = ["stufe:9", "stufe:8:127"], termin = "08-08" },
+  { name = "Vorrunde", quali = true, neu = ["stufe:8:49"], termin = "08-22" },
+  { name = "1. Qualifikationsrunde", quali = true, neu = ["stufe:7"], termin = "09-05" },
+  { name = "2. Qualifikationsrunde", quali = true, neu = ["stufe:6"], termin = "09-19" },
+  { name = "3. Qualifikationsrunde", quali = true, termin = "10-03" },
+  { name = "4. Qualifikationsrunde", quali = true, neu = ["stufe:5"], termin = "10-17" },
+  { name = "1. Hauptrunde", neu = ["stufe:3", "stufe:4"], termin = "11-07", ligafrei = [3, 4] },
+  { name = "2. Hauptrunde", termin = "12-05", ligafrei = [3, 4] },
+  { name = "3. Hauptrunde", neu = ["stufe:1", "stufe:2"], termin = "01-09", ligafrei = [1, 2] },
+  { name = "4. Runde", termin = "02-13", ligafrei = [1] }, { name = "5. Runde", termin = "03-06", ligafrei = [1] },
+  { name = "Viertelfinale", termin = "04-03", ligafrei = [1] }, { name = "Halbfinale", termin = "04-24", ligafrei = [1] },
+  { name = "Finale", termin = "05-22", ligafrei = [1] },
 ]
 teilnehmer_echt = 747
 zweite_mannschaften = false

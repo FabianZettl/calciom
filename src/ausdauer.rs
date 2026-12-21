@@ -66,6 +66,55 @@ impl World {
 }
 
 impl Career {
+    /// AI clubs train too (Fabian 20.12., Discord: only the own squad came into FL27 tired, the AI side was always fresh):
+    /// every other club with players gets the day its co-trainer would plan (trainingsplan.rs co_tag, the same rules as
+    /// the own co-trainer: match, recovery after, light the day before, rotation; a tired squad trains lighter) and that
+    /// unit's fitness effect, like training_day. Only with realistic stamina on (off: the old behaviour exactly).
+    /// Base fitness (vorbereitung.rs, Konzept 3.3) for AI players too: the same start value from age and professionalism,
+    /// the same build-up per unit and slip on days without endurance work, so their condition is capped like the own
+    /// squad's (world.rs recover_all). In pre-season they build it as in an average camp. Own decision (änderbar): no
+    /// training injuries for AI clubs.
+    pub fn ki_training_tag(&mut self) {
+        if self.world.ausdauer.is_none() { return; }
+        let heute = self.world.day;
+        // match days of every club around today (yesterday, today, tomorrow): that is all co_tag looks at
+        let mut spiele: std::collections::HashMap<usize, Vec<u32>> = Default::default();
+        let mut nimm = |f: &crate::world::Fixture| if f.day + 1 >= heute && f.day <= heute + 1 { spiele.entry(f.h).or_default().push(f.day); spiele.entry(f.a).or_default().push(f.day); };
+        for l in &self.world.leagues { for f in &l.fixtures { nimm(f); } }
+        for c in &self.world.cups { for x in &c.fx { nimm(&x.f); } }
+        let unter = crate::regeln::f("einheiten", "co.muede_unter");
+        let g = |k: &str| crate::regeln::f("vorbereitung", &format!("grundfitness.{k}"));
+        let basis: Vec<f32> = crate::mensch::arr("vorbereitung", "grundfitness.basis").iter().map(|x| x.as_f64().unwrap_or(0.0) as f32).collect();
+        let saison = heute >= crate::world::LEAGUE_START;
+        let keine = vec![];
+        // the rule values once per day, not per player (each lookup walks the JSON)
+        let (st, st_prof, st_jahr, st_ab, k_basis, k_gf) = (g(crate::id("start")), g("start_je_prof"), g("start_je_jahr"), g("start_alter_ab"), g("kondition_basis"), g("kondition_je_gf"));
+        let gf_lager = g("lager_je_tag");
+        let gf_basispunkt = g("je_basispunkt");
+        let gf_abbau = g("abbau_tag");
+        for c in 0..self.world.clubs.len() {
+            if c == self.own || self.world.clubs[c].squad.is_empty() { continue; }
+            let sq = self.world.clubs[c].squad.clone();
+            let mude = sq.iter().map(|&p| self.world.players[p].fit).sum::<f32>() / (sq.len() as f32) < unter;
+            let mut k = (heute as usize + c) % 4; // the rotation, different from club to club
+            let tag = crate::trainingsplan::co_tag(heute, spiele.get(&c).unwrap_or(&keine), mude, &mut k);
+            let u = crate::trainingsplan::tageseinheit(&tag);
+            let (fit, _, _, _) = crate::game::unit_effect(u);
+            let b = basis.get(u as usize).copied().unwrap_or(0.0);
+            // the base fitness of the day: endurance work builds it, pre-season as in a camp, a day without slips
+            let gf_tag = if !saison { gf_lager } else if b > 0.0 { gf_basispunkt * b } else { -gf_abbau };
+            for p in sq {
+                let pl = &mut self.world.players[p];
+                if pl.inj > 0 || pl.team != c as i32 { continue; }
+                if pl.gf <= 0.0 { pl.gf = (st + st_prof * (crate::mensch::cw(pl, crate::mensch::PROF) - 50.0) - st_jahr * (pl.age as f32 - st_ab).max(0.0)).clamp(40.0, 95.0); }
+                let d = if gf_tag > 0.0 && pl.gf > 85.0 { gf_tag * 0.5 } else { gf_tag };
+                pl.gf = (pl.gf + d).clamp(20.0, 100.0);
+                let older = if pl.age >= 31 { 1.15 } else { 1.0 };
+                pl.fit = (pl.fit + if fit < 0.0 { fit * older } else { fit }).clamp(20.0, 100.0);
+                pl.fit = pl.fit.min(k_basis + k_gf * pl.gf);
+            }
+        }
+    }
     /// Hand the switch and the own staff to the world (daily and before an own match).
     pub fn ausdauer_setzen(&mut self) {
         self.world.ausdauer = self.feature("ausdauer_real").then(|| Ausdauer { // roh
@@ -164,6 +213,50 @@ mod tests {
         c.set_feature("ausdauer_real", false); // roh
         c.ausdauer_setzen();
         assert!(c.world.ausdauer.is_none());
+    }
+    /// AI clubs train with realistic stamina on (Discord 20.12.: the AI side came into FL27 always fresh): on training
+    /// days their players lose fitness like the own squad, the own squad is left to training_day; switched off nothing.
+    #[test]
+    fn ki_vereine_trainieren() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        for l in c.world.leagues.iter_mut() { l.fixtures.clear(); }
+        for cup in c.world.cups.iter_mut() { cup.fx.clear(); }
+        let ki = (0..c.world.clubs.len()).find(|&k| k != c.own && !c.world.clubs[k].squad.is_empty()).unwrap();
+        let own = c.own as i32;
+        let frisch = |c: &mut Career, gf: f32| for p in c.world.players.iter_mut() { p.fit = 100.0; p.inj = 0; if p.team != own { p.gf = gf; } };
+        c.set_feature("ausdauer_real", false); // roh
+        c.ausdauer_setzen();
+        frisch(&mut c, 0.0);
+        c.ki_training_tag();
+        assert!(c.world.players.iter().all(|p| p.fit == 100.0) && c.world.clubs[ki].squad.iter().all(|&p| c.world.players[p].gf == 0.0), "off: nothing changes");
+        c.set_feature("ausdauer_real", true); // roh
+        c.ausdauer_setzen();
+        let mut gesunken = false;
+        for _ in 0..4 {
+            frisch(&mut c, 100.0);
+            c.ki_training_tag();
+            gesunken |= c.world.clubs[ki].squad.iter().any(|&p| c.world.players[p].fit < 100.0);
+            assert!(c.world.clubs[c.own].squad.iter().all(|&p| c.world.players[p].fit == 100.0), "own squad: training_day");
+            c.world.day += 1;
+        }
+        assert!(gesunken, "AI players lose fitness in training");
+        // base fitness: AI players get one and their condition stays below its cap, like the own squad
+        let p = c.world.clubs[ki].squad[0];
+        c.world.players[p].gf = 0.0;
+        c.ki_training_tag();
+        assert!((40.0..=95.5).contains(&c.world.players[p].gf), "start value from age and professionalism");
+        c.world.players[p].gf = 50.0;
+        c.world.players[p].fit = 100.0;
+        c.ki_training_tag();
+        for _ in 0..10 { c.world.recover_all(); }
+        assert!(c.world.players[p].fit <= 81.0, "capped at 60 + 0.4 × base fitness: {}", c.world.players[p].fit);
+        // a match tomorrow: a light day, nobody gets much more tired than on a normal training day
+        frisch(&mut c, 100.0);
+        let morgen = c.world.day + 1;
+        let (h, a) = (ki, (0..c.world.clubs.len()).find(|&k| k != ki && k != c.own && !c.world.clubs[k].squad.is_empty()).unwrap());
+        c.world.leagues[0].fixtures.push(crate::world::Fixture { day: morgen, h, a, hg: -1, ag: -1, zeit: 0 });
+        c.ki_training_tag();
+        assert!(c.world.clubs[ki].squad.iter().all(|&p| c.world.players[p].fit >= 99.0), "day before a match is light");
     }
     /// A tired player in a busy run pulls a muscle now and then; a fresh one never.
     #[test]

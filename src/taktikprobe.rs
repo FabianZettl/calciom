@@ -16,8 +16,8 @@ fn schreiben(p: &Path, kopf: [u8; 8], d: &[u8]) -> Result<(), String> {
     crate::fl27::atomic_write(p, &pack(kopf, d))
 }
 fn u32_at(d: &[u8], o: usize) -> u32 { u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]]) }
-/// The two Tactics.bin records of a team: (offset, id, packed).
-fn saetze(t: &[u8], team: u32) -> Vec<(usize, u32, u32)> { (0..t.len() / 12).map(|i| i * 12).filter(|&o| u32_at(t, o + 4) == team).map(|o| (o, u32_at(t, o), u32_at(t, o + 8))).collect() }
+/// The two Tactics.bin records of a team, Plan A first (fl27::plan_orte): (offset, id, packed).
+fn saetze(t: &[u8], team: u32) -> Vec<(usize, u32, u32)> { crate::fl27::plan_orte(t, team).into_iter().map(|o| (o, u32_at(t, o), u32_at(t, o + 8))).collect() }
 
 pub fn zeigen(pesdb: &Path, team: u32) -> Result<String, String> {
     let (_, t) = lesen(&pesdb.join("Tactics.bin"))?;

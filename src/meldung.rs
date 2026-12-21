@@ -100,7 +100,12 @@ impl Career {
             let co = self.co_name.clone();
             let (titel, text) = if stufe == 1 { (crate::tf!("ui.meldung.erinnerung_titel", wb.clone()), crate::tf!("ui.meldung.erinnerung", wb, crate::date::long(season, erster))) } else { (crate::tf!("ui.meldung.winter_titel", wb.clone()), crate::tf!("ui.meldung.winter", wb, f("nachmeldungen") as u8)) };
             self.msg(1, &co, &titel, &text, Action::None);
+            self.meldung_karte_setzen();
         }
+    }
+    /// The newest message is about the squad registration: the inbox shows a button straight to the page.
+    pub fn meldung_karte_setzen(&mut self) {
+        if let Some(m) = self.inbox.first_mut() { m.karte = crate::id("kadermeldung").into(); }
     }
     /// Whether the list may change now: before the competition's first match, or in the winter window (at most three).
     pub fn meldung_offen(&mut self, ci: usize) -> Result<bool, String> {

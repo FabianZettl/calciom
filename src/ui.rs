@@ -278,9 +278,10 @@ pub struct Ui {
     pub bilder: crate::fl27::Bilder,
     pub bilder_fuer: Option<std::path::PathBuf>,
     pub logos: std::cell::RefCell<std::collections::HashMap<u16, Option<(Texture2D, bool)>>>,
-    pub fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
+    /// Player photos with the top of their content (0…1 of the height, see foto_aus).
+    pub fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<(Texture2D, f32)>>>,
     /// Coach photos by coach id, and which coach a text names (by text), both kept per world.
-    pub trainer_fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
+    pub trainer_fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<(Texture2D, f32)>>>,
     pub trainer_treffer: std::cell::RefCell<std::collections::HashMap<String, Option<u32>>>,
     pub stadien: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
     /// Kit textures of the kitserver (trikots.rs), over the shirt colour, by file.
@@ -337,6 +338,11 @@ pub fn ui_skala_setzen(s: f32) { SKALA.store(s.clamp(0.75, 1.5).to_bits(), std::
 static TEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000); // 1.0
 pub fn text_groesse() -> f32 { f32::from_bits(TEXT.load(std::sync::atomic::Ordering::Relaxed)) }
 pub fn text_groesse_setzen(s: f32) { TEXT.store(s.clamp(1.0, 1.3).to_bits(), std::sync::atomic::Ordering::Relaxed); }
+/// How far player and coach photos are zoomed in (Joacoo 21.12.: minifaces looked small in their frames): 1.0 shows
+/// the whole picture as before, more cuts away the empty space and the shoulders. Settings › Display, fotozoom.txt.
+static FOTOZOOM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F99_999A); // 1.2
+pub fn foto_zoom() -> f32 { f32::from_bits(FOTOZOOM.load(std::sync::atomic::Ordering::Relaxed)) }
+pub fn foto_zoom_setzen(z: f32) { FOTOZOOM.store(z.clamp(1.0, 1.6).to_bits(), std::sync::atomic::Ordering::Relaxed); }
 /// Widest the layout gets; a wider window keeps the content in the middle (no stretching over 21:9).
 pub const W_MAX: f32 = 1920.0;
 /// Once per frame, from the window size in pixels: a pixel size of one unit from the window height and the chosen
@@ -839,12 +845,12 @@ impl Ui {
     /// Python version, read only); None while the frame's loading budget is used up or when there is no photo.
     /// A new photo file of a player (kifoto.rs): shown from now on.
     pub fn foto_neu(&mut self, id: u32, datei: std::path::PathBuf) { self.bilder.spieler.insert(id, crate::fl27::Quelle::Datei(datei)); self.fotos.borrow_mut().remove(&id); }
-    fn foto_tex(&self, id: u32) -> Option<Texture2D> {
+    fn foto_tex(&self, id: u32) -> Option<(Texture2D, f32)> {
         if let Some(t) = self.fotos.borrow().get(&id) { return t.clone(); }
         if self.foto_budget.get() == 0 { return None; }
         self.foto_budget.set(self.foto_budget.get() - 1);
         let cache = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(format!(".cache/fl-world/bilder/spieler/{id}.png"));
-        let t = self.bilder.spieler.get(&id).and_then(|q| q.lesen()).or_else(|| std::fs::read(&cache).ok()).and_then(|b| png_tex(&b));
+        let t = self.bilder.spieler.get(&id).and_then(|q| q.lesen()).or_else(|| std::fs::read(&cache).ok()).and_then(|b| foto_aus(&b));
         self.fotos.borrow_mut().insert(id, t.clone());
         t
     }
@@ -891,8 +897,8 @@ impl Ui {
     }
     pub fn player_photo(&self, cx: f32, cy: f32, r: f32, id: u32, name: &str) {
         self.foto_orte.borrow_mut().push((id, vec2(cx, cy), r));
-        let Some(t) = self.foto_tex(id) else { self.figur_mit(cx, cy, r, name, Rolle::Spieler, crate::gesichter::aussehen_von(id)); return };
-        foto_im_kreis(&t, cx, cy, r);
+        let Some((t, oben)) = self.foto_tex(id) else { self.figur_mit(cx, cy, r, name, Rolle::Spieler, crate::gesichter::aussehen_von(id)); return };
+        foto_im_kreis(&t, oben, cx, cy, r);
     }
     /// The coach with a photo of this name (any case, accents ignored), from the game's coach list.
     pub fn trainer_id(&self, name: &str) -> Option<u32> { let n = crate::trainerbank::ohne_akzente(name.trim()); self.bilder.trainer_namen.iter().find(|x| x.0 == n).map(|x| x.1) }
@@ -913,13 +919,13 @@ impl Ui {
             None => {
                 if self.foto_budget.get() == 0 { return false; }
                 self.foto_budget.set(self.foto_budget.get() - 1);
-                let t = self.bilder.trainer.get(&id).and_then(|q| q.lesen()).and_then(|b| png_tex(&b));
+                let t = self.bilder.trainer.get(&id).and_then(|q| q.lesen()).and_then(|b| foto_aus(&b));
                 self.trainer_fotos.borrow_mut().insert(id, t.clone());
                 t
             }
         };
-        let Some(t) = t else { return false };
-        foto_im_kreis(&t, cx, cy, r);
+        let Some((t, oben)) = t else { return false };
+        foto_im_kreis(&t, oben, cx, cy, r);
         true
     }
     /// The player a right click points at: of the photos drawn in this frame, the nearest one in the mouse's row
@@ -945,9 +951,10 @@ impl Ui {
     }
     /// The player's photo in a box (profile head); false draws nothing.
     pub fn spieler_foto(&self, x: f32, y: f32, w: f32, h: f32, id: u32) -> bool {
-        let Some(t) = self.foto_tex(id) else { return false };
-        let k = (w / t.width()).min(h / t.height());
-        draw_texture_ex(&t, x + (w - t.width() * k) / 2.0, y + h - t.height() * k, WHITE, DrawTextureParams { dest_size: Some(vec2(t.width() * k, t.height() * k)), ..Default::default() });
+        let Some((t, oben)) = self.foto_tex(id) else { return false };
+        let q = foto_ausschnitt(&t, oben);
+        let k = (w / q.w).min(h / q.h);
+        draw_texture_ex(&t, x + (w - q.w * k) / 2.0, y + h - q.h * k, WHITE, DrawTextureParams { dest_size: Some(vec2(q.w * k, q.h * k)), source: Some(q), ..Default::default() });
         true
     }
     /// The logo of a competition (emb_<id>_l.png of the world), when the world has one; false draws nothing.
@@ -1156,15 +1163,53 @@ pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
     }
 }
 /// A picture from a world folder; a broken file gives None (then the next source) instead of a crash.
-/// A portrait inside a circle (inscribed square, head at the top).
-fn foto_im_kreis(t: &Texture2D, cx: f32, cy: f32, r: f32) {
+/// A portrait filling its circle (Joacoo 21.12.: before only the square inside it, so the face looked small):
+/// the zoomed part of the photo (foto_ausschnitt) on a round fan of triangles, head at the top.
+fn foto_im_kreis(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
     draw_circle(cx, cy, r, Theme::erhoehung());
-    let s = r * 1.414;
-    let k = (s / t.width()).max(s / t.height());
-    let (w, h) = (t.width() * k, t.height() * k);
-    let src = Rect::new((w - s) / 2.0 / k, 0.0, s / k, s / k);
-    draw_texture_ex(t, cx - s / 2.0, cy - s / 2.0, WHITE, DrawTextureParams { dest_size: Some(vec2(s, s)), source: Some(src), ..Default::default() });
+    let q = foto_ausschnitt(t, oben);
+    let (tw, th) = (t.width(), t.height());
+    let punkt = |dx: f32, dy: f32| macroquad::models::Vertex { position: vec3(cx + dx * r, cy + dy * r, 0.0), uv: vec2((q.x + (dx * 0.5 + 0.5) * q.w) / tw, (q.y + (dy * 0.5 + 0.5) * q.h) / th), color: [255, 255, 255, 255], normal: Vec4::ZERO };
+    let n = 48u16;
+    let mut v = vec![punkt(0.0, 0.0)];
+    for i in 0..=n { let a = i as f32 / n as f32 * std::f32::consts::TAU; v.push(punkt(a.cos(), a.sin())); }
+    let indices: Vec<u16> = (1..=n).flat_map(|i| [0, i, i + 1]).collect();
+    draw_mesh(&macroquad::models::Mesh { vertices: v, indices, texture: Some(t.clone()) });
     draw_circle_lines(cx, cy, r, 1.5, Theme::linie());
+}
+/// The part of a photo that is shown: a square of the picture's width divided by the zoom, in the middle, starting
+/// a little above the top of its content (so the hair stays in and the empty space above a miniface goes); at zoom
+/// 1.0 the whole picture as before. Works for any miniface pack: the top comes from the picture itself.
+fn foto_ausschnitt(t: &Texture2D, oben: f32) -> Rect {
+    let (w, h) = (t.width(), t.height());
+    let s = w.min(h) / foto_zoom();
+    let y = (oben * h - s * 0.06).clamp(0.0, (h - s).max(0.0));
+    Rect::new((w - s) / 2.0, y, s, s)
+}
+/// A photo texture and the top of its content: the first row with a visible pixel, as part of the height (0 for a
+/// picture without transparency, like the AI photos).
+fn foto_aus(b: &[u8]) -> Option<(Texture2D, f32)> {
+    let i = Image::from_file_with_format(b, None).ok()?;
+    let oben = oberkante(i.width as usize, i.height as usize, &i.bytes);
+    let t = Texture2D::from_image(&i);
+    t.set_filter(FilterMode::Linear);
+    Some((t, oben))
+}
+fn oberkante(w: usize, h: usize, rgba: &[u8]) -> f32 {
+    let y = (0..h).find(|&y| rgba.get(y * w * 4..(y + 1) * w * 4).map_or(false, |z| z.chunks_exact(4).any(|p| p[3] > 40))).unwrap_or(0);
+    y as f32 / h.max(1) as f32
+}
+#[cfg(test)]
+mod foto_tests {
+    /// The top of a miniface's content: transparent rows above the head are skipped, an opaque or empty picture starts at 0.
+    #[test]
+    fn oberkante_aus_alpha() {
+        let mut px = vec![0u8; 8 * 8 * 4];
+        for y in 3..8 { for x in 2..6 { px[(y * 8 + x) * 4 + 3] = 255; } }
+        assert_eq!(super::oberkante(8, 8, &px), 3.0 / 8.0);
+        assert_eq!(super::oberkante(4, 4, &[255u8; 64]), 0.0);
+        assert_eq!(super::oberkante(4, 4, &[0u8; 64]), 0.0);
+    }
 }
 fn png_tex(b: &[u8]) -> Option<Texture2D> { let i = Image::from_file_with_format(b, None).ok()?; let t = Texture2D::from_image(&i); t.set_filter(FilterMode::Linear); Some(t) }
 /// The crest files shipped with the game: the original crests (assets/wappen, not in the public version), then our own

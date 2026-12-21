@@ -214,6 +214,12 @@ talent_bis_alter = 23        # so jung höchstens
 talent_luft = 6              # Potenzial mindestens so viel über der Stärke …
                              # … und mindestens auf dem Niveau des Vereins
 spieler_ja_ab = 0.75         # ab dieser Lust kommt der Spieler auf Leihbasis (ohne zugesagte Spielzeit fehlen 0,25)
+# Rückruf aus der Leihe (Discord 21.12.: Gebühr kassieren, zurückholen, neu verleihen ohne Folgen)
+gebuehr_zeit_min = 0.3       # die Gebühr gilt für die restliche Saison, im Winter etwa die Hälfte, nie weniger als das
+klausel_stamm = 0.5          # Einsatzklausel: Anteil der Ligaspiele des Leihvereins, als Stammspieler geplant …
+klausel_rotation = 0.2       # … für die Rotation
+klausel_ab_spielen = 10      # die Klausel zählt erst ab so vielen Ligaspielen seit Beginn der Leihe
+rueckruf_aufschlag = 0.25    # Rückruf ohne gebrochene Klausel: ungenutzter Teil der Gebühr + so viel davon als Entschädigung
 
 # Spieler handeln selbst (Fabian 29.11., wechselwunsch.rs): Vertragsfrist eines Leistungsträgers, Reaktion auf Angebote
 [forderungen]

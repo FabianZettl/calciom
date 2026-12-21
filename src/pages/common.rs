@@ -354,6 +354,7 @@ pub(super) fn theme_file() -> std::path::PathBuf { save_dir().join(crate::id("..
 /// Einstellungen → Sprache: "de" or "en", beside thema.txt (read at start in main.rs).
 pub fn skala_file() -> std::path::PathBuf { save_dir().join("../skala.txt") } // roh
 pub fn textgroesse_file() -> std::path::PathBuf { save_dir().join("../textgroesse.txt") } // roh
+pub fn fotozoom_file() -> std::path::PathBuf { save_dir().join("../fotozoom.txt") } // roh
 /// Answer to the first-start question about the direct start ("ja"/"nein"); missing means not asked yet.
 pub fn direktstart_file() -> std::path::PathBuf { save_dir().join(crate::id("../direktstart.txt")) }
 pub fn sprache_file() -> std::path::PathBuf { save_dir().join(crate::id("../sprache.txt")) }

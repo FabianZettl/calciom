@@ -27,12 +27,16 @@ pub const EINFLUSS: [f32; 7] = [100.0, 85.0, 75.0, 45.0, 25.0, 10.0, 5.0];
 /// Loans (§9): fee 15 % of the market value, the borrowing club pays 70 % of the wage.
 pub const LEIH_GEBUEHR: f64 = 0.15;
 pub const LEIH_ANTEIL: f32 = 0.7;
+/// The last day of a season loan (30 June, season day 333).
+pub const SAISON_ENDE: u32 = 333;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Leihe { pub von: usize, pub bis: u32, pub anteil: f32, pub option: f64, #[serde(default)] pub spielzeit: bool, #[serde(default)] pub grund: String, /// Strength when the loan began (monthly report). 
 #[serde(default)] pub start: f32,
 /// Loan request (Fabian 23.11.): the abs day it ends (0 = season end) and whether the buy at its end is an obligation.
-#[serde(default)] pub bis_tag: u32, #[serde(default)] pub pflicht: bool }
+#[serde(default)] pub bis_tag: u32, #[serde(default)] pub pflicht: bool,
+/// Our loans out: the fee the borrower paid and the abs day it began (a recall pays back the unused part).
+#[serde(default)] pub gebuehr: f64, #[serde(default)] pub beginn: u32 }
 impl Leihe {
     /// The day he goes back to `von`: the end day, else the end of the season `bis` (shown as 30 June).
     pub fn rueckkehr(&self) -> String { if self.bis_tag > 0 { crate::date::short(self.bis_tag / crate::date::SEASON_DAYS, self.bis_tag % crate::date::SEASON_DAYS) } else { crate::date::short(self.bis, 333) } }
@@ -373,7 +377,7 @@ impl Career {
         let abs = self.abs();
         let pl = &mut self.world.players[p];
         pl.team = self.own as i32;
-        pl.leihe = Some(Leihe { von, bis: season, anteil: LEIH_ANTEIL, option, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false });
+        pl.leihe = Some(Leihe { von, bis: season, anteil: LEIH_ANTEIL, option, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
         pl.know = 1.0;
         pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
@@ -489,7 +493,7 @@ impl Career {
         let (season, abs) = (self.world.season, self.abs());
         let pl = &mut self.world.players[p];
         pl.team = self.own as i32;
-        pl.leihe = Some(Leihe { von, bis: season + 2, anteil: LEIH_ANTEIL, option: preis, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: abs + (monate as f32 * 30.4) as u32, pflicht: kauf == 2 });
+        pl.leihe = Some(Leihe { von, bis: season + 2, anteil: LEIH_ANTEIL, option: preis, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: abs + (monate as f32 * 30.4) as u32, pflicht: kauf == 2, gebuehr: 0.0, beginn: 0 });
         pl.know = 1.0;
         pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
@@ -547,7 +551,7 @@ impl Career {
         if self.in_window().is_none() { return Err(crate::inhalt::t("ui.farm.das_transferfenster_ist_geschlossen").into()); }
         let pl = &self.world.players[p];
         if pl.team != self.own as i32 || pl.leihe.is_some() { return Err(crate::inhalt::t("ui.farm.das_geht_nur_mit_eigenen").into()); }
-        let season = self.world.season;
+        let (season, beginn) = (self.world.season, self.abs());
         let (name, cn, start, jugend) = (pl.name.clone(), self.world.clubs[c].name.clone(), pl.ovr, pl.youth);
         self.world.clubs[self.own].squad.retain(|&x| x != p);
         self.world.clubs[c].squad.push(p);
@@ -559,7 +563,7 @@ impl Career {
         pl.team = c as i32;
         pl.ps.leihliste = false;
         pl.youth = 0;
-        pl.leihe = Some(Leihe { von: own, bis: season, anteil, option: 0.0, spielzeit, grund: String::new(), start, bis_tag: 0, pflicht: false });
+        pl.leihe = Some(Leihe { von: own, bis: season, anteil, option: 0.0, spielzeit, grund: String::new(), start, bis_tag: 0, pflicht: false, gebuehr: fee, beginn });
         self.leihe_beginnt(p, jugend);
         self.news_sammeln("n_verliehen", self.own, Some(p), &name, &[], &crate::tf!("ui.transfer.wird_verliehen", name), &crate::tf!("ui.transfer.spielt_bis_saisonende_fuer", name, cn));
         self.world.refresh_levels();
@@ -600,6 +604,10 @@ impl Career {
         let pl = &self.world.players[p];
         ((pl.ovr - 55.0) / 20.0).clamp(0.0, 1.0) * 0.6 + ((pl.pot - pl.ovr) / 15.0).clamp(0.0, 1.0) * 0.3 + if pl.age <= 23 { 0.1 } else { 0.0 }
     }
+    /// The playing-time clause of a loan: the share of the borrower's league matches he must play, by the role
+    /// they planned for him (regular or rotation). Below it, once enough matches are played, we may recall him at any
+    /// time and keep the fee.
+    pub fn leih_klausel(stamm: bool) -> f32 { crate::regeln::f("transfers", if stamm { "leihe.klausel_stamm" } else { "leihe.klausel_rotation" }) } // roh
     /// Daily: our partner clubs ask about every player on the loan list, academy players included (Fabian 01.12.).
     pub fn partner_leihanfragen_tag(&mut self) {
         for p in self.world.clubs[self.own].squad.clone() { if self.world.players[p].ps.leihliste { self.partner_fragen(p, false); } }
@@ -625,10 +633,14 @@ impl Career {
         let (ovr, value) = (self.world.players[p].ovr, self.world.players[p].value);
         let stamm = ovr >= self.world.clubs[c].level - if partner { 5.0 } else { 1.0 };
         let anteil = if partner { 1.0 } else { (r("anteil_von") + (r("anteil_bis") - r("anteil_von")) * reiz).min(1.0) };
-        let fee = if partner { 0.0 } else { round_money(value * (r("gebuehr_von") + (r("gebuehr_bis") - r("gebuehr_von")) * reiz) as f64) };
+        // the fee pays for the rest of the season only: a loan from January costs about half (no profit from a recall and a new loan)
+        let day = self.world.day;
+        let zeit = if day <= SAISON_ENDE { ((SAISON_ENDE - day) as f32 / SAISON_ENDE as f32).max(r("gebuehr_zeit_min")) } else { 1.0 };
+        let fee = if partner { 0.0 } else { round_money(value * ((r("gebuehr_von") + (r("gebuehr_bis") - r("gebuehr_von")) * reiz) * zeit) as f64) };
         let (nm, cn, ln) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].name.clone());
         let rolle = crate::inhalt::t(if stamm { "ui.leihe.rolle_stamm" } else { "ui.leihe.rolle_rotation" });
         let mut body = crate::tf!("ui.leihe.angebot_text", cn.clone(), ln, nm.clone(), rolle, money(fee), format!("{:.0}", anteil * 100.0));
+        body = format!("{body}\n\n{}", crate::tf!("ui.leihe.klausel_zeile", format!("{:.0}", Self::leih_klausel(stamm) * 100.0), r("klausel_ab_spielen") as u32));
         if partner { body = format!("{}\n\n{body}", crate::tf!(if stamm { "ui.leihe.partner_fragt" } else { "ui.leihe.partner_fragt_rotation" }, cn.clone(), nm.clone())); }
         let (kauf, preis) = if partner { (0, 0.0) } else { self.leihangebot_kauf(p, c) };
         let mut opts = vec![(crate::id("ja").to_string(), crate::inhalt::t("ui.leihe.annehmen").to_string()), (crate::id("nein").to_string(), crate::inhalt::t("ui.leihe.ablehnen").to_string())];
@@ -878,7 +890,7 @@ mod sperre_tests {
         assert!(c.verkauf_gesperrt(p).is_none(), "from the next window he can go");
         // a loan player stays locked
         let q = c.squad()[4];
-        c.world.players[q].leihe = Some(crate::transfer::Leihe { von: 0, bis: c.world.season, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false });
+        c.world.players[q].leihe = Some(crate::transfer::Leihe { von: 0, bis: c.world.season, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
         assert!(c.verkauf_gesperrt(q).is_some());
         // another club's new signing cannot be bid for
         let fremd = (0..c.world.players.len()).find(|&x| c.world.players[x].team >= 0 && c.world.players[x].team != c.own as i32).unwrap();

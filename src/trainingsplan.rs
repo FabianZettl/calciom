@@ -125,6 +125,25 @@ pub fn aus_einheiten(plan: &[u8; 7]) -> Woche {
     Woche { tage }
 }
 
+/// One day of the co-trainer's week from the match days around it: match day, recovery the day after, set pieces and
+/// tactics the day before, the other days in rotation (`k` counts them); a tired squad gets lighter work. Also the day
+/// an AI club trains (ausdauer.rs ki_training_tag).
+pub fn co_tag(d: u32, spiele: &[u32], mude: bool, k: &mut usize) -> Tag {
+    let z = |id: &str, stufe: u8| Some(Zelle { einheit: id.into(), stufe });
+    let rot: [[&str; 3]; 4] = [[crate::id("passspiel"), crate::id("stellungsspiel"), crate::id("torwarttraining")], [crate::id("torschuss"), crate::id("offensivspiel"), crate::id("kraftraum")], [crate::id("schnelligkeit"), crate::id("spielaufbau"), crate::id("torwarttraining")], [crate::id("zweikampf"), crate::id("fluegelspiel"), crate::id("videoanalyse")]];
+    if spiele.contains(&d) { Tag { typ: 1, slots: [None, None, None] } }
+    else if d > 0 && spiele.contains(&(d - 1)) { Tag { typ: 2, slots: [z(crate::id("regeneration"), 1), None, None] } }
+    else if spiele.contains(&(d + 1)) { Tag { typ: 0, slots: [z(crate::id("taktikschulung"), 1), z(if d % 2 == 0 { crate::id("freistoesse") } else { crate::id("eckenvariationen") }, 0), None] } }
+    else if mude && *k % 2 == 1 { *k += 1; Tag { typ: 2, slots: [z(crate::id("regeneration"), 1), z(crate::id("videoanalyse"), 1), None] } }
+    else {
+        let r = rot[(d as usize / 7 + *k) % 4];
+        *k += 1;
+        Tag { typ: 0, slots: [z(r[0], if mude { 0 } else { 1 }), z(r[1], 1), z(r[2], 0)] }
+    }
+}
+/// The day unit (game.rs unit_effect) of a single day, by the same thresholds as tageseinheiten.
+pub fn tageseinheit(t: &Tag) -> u8 { tageseinheiten(&Woche { tage: vec![t.clone()] })[0] }
+
 impl Career {
     /// The plan of this career (built from the old day units once).
     pub fn wochenplan_an(&mut self) {
@@ -143,22 +162,9 @@ impl Career {
         let sq = self.squad();
         let fit = sq.iter().map(|&p| self.world.players[p].fit).sum::<f32>() / sq.len().max(1) as f32;
         let mude = fit < f("einheiten", "co.muede_unter");
-        let z = |id: &str, stufe: u8| Some(Zelle { einheit: id.into(), stufe });
-        let rot: [[&str; 3]; 4] = [[crate::id("passspiel"), crate::id("stellungsspiel"), crate::id("torwarttraining")], [crate::id("torschuss"), crate::id("offensivspiel"), crate::id("kraftraum")], [crate::id("schnelligkeit"), crate::id("spielaufbau"), crate::id("torwarttraining")], [crate::id("zweikampf"), crate::id("fluegelspiel"), crate::id("videoanalyse")]];
         let mut tage: Vec<Tag> = vec![Tag::default(); 7];
         let mut k = 0;
-        for d in heute..heute + 7 {
-            let wd = crate::date::weekday(d);
-            tage[wd] = if spiele.contains(&d) { Tag { typ: 1, slots: [None, None, None] } }
-                else if d > 0 && spiele.contains(&(d - 1)) { Tag { typ: 2, slots: [z(crate::id("regeneration"), 1), None, None] } }
-                else if spiele.contains(&(d + 1)) { Tag { typ: 0, slots: [z(crate::id("taktikschulung"), 1), z(if d % 2 == 0 { crate::id("freistoesse") } else { crate::id("eckenvariationen") }, 0), None] } }
-                else if mude && k % 2 == 1 { k += 1; Tag { typ: 2, slots: [z(crate::id("regeneration"), 1), z(crate::id("videoanalyse"), 1), None] } }
-                else {
-                    let r = rot[(d as usize / 7 + k) % 4];
-                    k += 1;
-                    Tag { typ: 0, slots: [z(r[0], if mude { 0 } else { 1 }), z(r[1], 1), z(r[2], 0)] }
-                };
-        }
+        for d in heute..heute + 7 { tage[crate::date::weekday(d)] = co_tag(d, &spiele, mude, &mut k); }
         self.wochenplan = Woche { tage };
         self.plan = tageseinheiten(&self.wochenplan);
     }

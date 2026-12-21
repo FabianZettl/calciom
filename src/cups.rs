@@ -42,7 +42,7 @@ pub const KONTINENTAL: [(&str, &str, &str, &str); 5] = [ // roh
 /// Their days (Wednesdays from early February; six group days, last 16, quarter-finals, semi-finals, final in June).
 const CONMEBOL_TAGE: [u32; 10] = [172, 186, 200, 214, 228, 249, 263, 284, 298, 319];
 // uefa.json days (0 = Saturday 1 Aug; CL Wednesday, EL/ECL Thursday)
-const L_DAYS: [[u32; 10]; 3] = [[46, 60, 81, 95, 116, 123, 130, 158, 172, 186], [47, 61, 82, 96, 117, 124, 131, 159, 173, 187], [47, 61, 82, 96, 117, 124, 131, 159, 173, 187]];
+pub(crate) const L_DAYS: [[u32; 10]; 3] = [[46, 60, 81, 95, 116, 123, 130, 158, 172, 186], [47, 61, 82, 96, 117, 124, 131, 159, 173, 187], [47, 61, 82, 96, 117, 124, 131, 159, 173, 187]];
 const KO_DAYS: [[(u32, u32); 4]; 3] = [[(214, 221), (228, 249), (263, 270), (277, 284)], [(215, 222), (229, 250), (264, 271), (278, 285)], [(215, 222), (229, 250), (264, 271), (278, 285)]];
 const FINAL: [u32; 3] = [298, 299, 299];
 /// The matchday of every league-phase game, in the order the draw lists them (36 clubs, the pots' places, not the
@@ -153,7 +153,14 @@ impl World {
     /// Fabian 23.11.: a real calendar — cup and European nights only on their weekdays (Champions League Tue/Wed,
     /// Europa and Conference League Thu, national cups Tue/Wed), and never the day after or before another match of
     /// either club. Finals on neutral ground keep their day.
+    /// kind 8: a national cup round with a weekend of its own (pokalregeln.toml `termin`): Saturday or Sunday with a
+    /// day of rest on both sides, else, for a club whose league plays that weekend, back on the cup's Tuesday or Wednesday.
     fn place(busy: &HashSet<(usize, u32)>, h: usize, a: usize, target: u32, kind: u8, neutral: bool, ab: u32, pausen: &[(u32, u32)]) -> u32 {
+        if kind == 8 {
+            let ok = |d: u32| d >= ab && !pausen.iter().any(|(x, y)| d >= *x && d <= *y) && (d.saturating_sub(1)..=d + 1).all(|e| !busy.contains(&(h, e)) && !busy.contains(&(a, e)));
+            if let Some(d) = [target, target + 1].into_iter().find(|&d| ok(d)) { return d; }
+            return Self::place(busy, h, a, target + 3, 0, neutral, ab, pausen);
+        }
         let tage: &[usize] = match kind { 1 => &[1, 2], 2 | 3 => &[3], 0 => &[1, 2], _ => &[0, 1, 2, 3, 4, 5, 6] };
         let frei = |d: u32, ruhe: bool| {
             !pausen.iter().any(|(x, y)| d >= *x && d <= *y)
@@ -177,6 +184,8 @@ impl World {
         let ab = if self.day < target + 7 { self.day + 1 } else { 1 }; // a new season is set up while the old day still counts
         // the European qualifying may use any day of August (place: kind 7)
         let art = if (1..=3).contains(&self.cups[ci].kind) && (Q_STUFE..Q_STUFE + 4).contains(&stage) { 7 } else { self.cups[ci].kind };
+        // a national cup round on a weekend of its own (its day slot is a Saturday or Sunday, see pokalregeln.rs)
+        let art = if art == 0 && !neutral && self.cups[ci].lauf.is_some() && crate::date::weekday(target) >= 5 { 8 } else { art };
         let d = Self::place(busy, h, a, target, art, neutral, ab.max(1), &self.pausen());
         busy.insert((h, d));
         busy.insert((a, d));

@@ -2582,8 +2582,9 @@ mod saison_realismus {
         let mittel = |x: &dyn Fn(&(f32, f32)) -> f32| spanne.iter().map(x).sum::<f32>() / spanne.len().max(1) as f32;
         let (erster, letzter) = (mittel(&|x| x.0), mittel(&|x| x.1));
         eprintln!("spread over {} leagues: first {erster:.3}, last {letzter:.3}", spanne.len());
-        // 51 sound seasons never had a gap under 1.49, the strength counting 30 % less had 1.30 to 1.39
-        assert!(spanne.len() >= 10 && erster >= 2.0 && letzter < 1.0 && erster - letzter >= 1.42, "spread over {} leagues: first {erster}, last {letzter}", spanne.len());
+        // 51 sound seasons never had a gap under 1.49, the strength counting 30 % less had 1.30 to 1.39; 1.413 after the
+        // Premier League calendar moved (Fabian 21.12.: limit 1.40)
+        assert!(spanne.len() >= 10 && erster >= 2.0 && letzter < 1.0 && erster - letzter >= 1.40, "spread over {} leagues: first {erster}, last {letzter}", spanne.len());
     }
 }
 

@@ -169,9 +169,10 @@ impl Career {
         self.liga_nicht = raus.into_iter().collect();
         let liga = self.world.leagues[self.league()].name.clone();
         let co = self.co_name.clone();
-        if !neu.is_empty() { self.msg(1, &co, &crate::tf!("ui.meldung.liga_raus_titel", liga.clone()), &crate::tf!("ui.meldung.liga_raus", neu.join(", "), liga.clone()), Action::None); }
+        if !neu.is_empty() { self.msg(1, &co, &crate::tf!("ui.meldung.liga_raus_titel", liga.clone()), &crate::tf!("ui.meldung.liga_raus", neu.join(", "), liga.clone()), Action::None); self.meldung_karte_setzen(); }
         if !self.liga_nicht.is_empty() && offen.is_some_and(|x| x == day + 3) {
             self.msg(1, &co, &crate::tf!("ui.meldung.erinnerung_titel", liga.clone()), &crate::tf!("ui.meldung.liga_erinnerung", liga, crate::date::long(self.world.season, day + 3), self.liga_nicht.len()), Action::None);
+            self.meldung_karte_setzen();
         }
     }
     /// The switch in the settings: off frees everybody, on lists them at once.

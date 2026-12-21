@@ -2,6 +2,7 @@
 /// An identifier in the code (compared, stored, looked up), never shown and never translated.
 pub const fn id(s: &'static str) -> &'static str { s }
 mod update;
+mod supporter;
 mod atmosphaere;
 mod leistung;
 mod bericht;
@@ -1571,10 +1572,12 @@ impl App {
         ui.text(if c.fired { &c.coach } else { &c.world.leagues[cl.league].name }, 66.0, 56.0, 14.0, Theme::text2());
         if ui.button(Rect::new(sw - 38.0, 68.0, 28.0, 24.0), "<", false) { SEITENLEISTE_ZU.store(true, std::sync::atomic::Ordering::Relaxed); }
         for g in 0..MENU.len() { Self::menue_zeile(ui, v, c, g, Rect::new(8.0, 102.0 + g as f32 * 44.0, sw - 16.0, 40.0), true); }
+        // the donation page (supporter.rs): one slim button above settings, everything above it moves up a row
+        let hoch = if supporter::knopf_sichtbar() { Self::spenden_knopf(ui, Rect::new(10.0, hoehe() - 132.0, sw - 20.0, 30.0), true); 38.0 } else { 0.0 };
         // music on: next-song button and the title playing now, above settings and match day (Fabian 24.11.)
         let musik_an = !musik::url().is_empty();
         if musik_an {
-            let y = hoehe() - 130.0;
+            let y = hoehe() - 130.0 - hoch;
             let b = Rect::new(10.0, y, 28.0, 28.0);
             rrect(b.x, b.y, b.w, b.h, 14.0, if ui.hover(b) { Theme::verein() } else { Theme::erhoehung() });
             draw_triangle(vec2(b.x + 8.0, b.y + 8.0), vec2(b.x + 8.0, b.y + 20.0), vec2(b.x + 17.0, b.y + 14.0), Theme::text());
@@ -1585,7 +1588,7 @@ impl App {
             ui.text(&ui.fit(if t.is_empty() { "…" } else { &t }, 14.0, sw - 56.0), 46.0, y + 26.0, 14.0, Theme::text2());
         }
         if c.today_match().is_some() && !c.fired {
-            let r = Rect::new(10.0, hoehe() - if musik_an { 182.0 } else { 150.0 }, sw - 20.0, 44.0);
+            let r = Rect::new(10.0, hoehe() - if musik_an { 182.0 } else { 150.0 } - hoch, sw - 20.0, 44.0);
             rrect(r.x, r.y, r.w, r.h, 12.0, Theme::verein());
             ui.title(crate::inhalt::t("ui.main.heute_spieltag"), r.x + 14.0, r.y + 29.0, 20.0, Theme::verein_auf());
             if ui.hit(r) { v.go(Page::Spieltag); }
@@ -1667,8 +1670,9 @@ impl App {
         if !c.fired { ui.club_crest(mx, 32.0, 18.0, cl.id, Theme::verein(), &cl.short); }
         if ui.button(Rect::new(mx - 14.0, 60.0, 28.0, 24.0), ">", false) { SEITENLEISTE_ZU.store(false, std::sync::atomic::Ordering::Relaxed); }
         for g in 0..MENU.len() { Self::menue_zeile(ui, v, c, g, Rect::new(6.0, 92.0 + g as f32 * 44.0, sw - 12.0, 40.0), false); }
+        let hoch = if supporter::knopf_sichtbar() { Self::spenden_knopf(ui, Rect::new(mx - 14.0, hoehe() - 124.0, 28.0, 28.0), false); 36.0 } else { 0.0 };
         if !musik::url().is_empty() {
-            let b = Rect::new(mx - 14.0, hoehe() - 124.0, 28.0, 28.0);
+            let b = Rect::new(mx - 14.0, hoehe() - 124.0 - hoch, 28.0, 28.0);
             rrect(b.x, b.y, b.w, b.h, 14.0, if ui.hover(b) { Theme::verein() } else { Theme::erhoehung() });
             draw_triangle(vec2(b.x + 8.0, b.y + 8.0), vec2(b.x + 8.0, b.y + 20.0), vec2(b.x + 17.0, b.y + 14.0), Theme::text());
             draw_rectangle(b.x + 18.0, b.y + 8.0, 2.5, 12.0, Theme::text());
@@ -1681,6 +1685,21 @@ impl App {
             ui.text_center(&label.chars().take(2).collect::<String>(), mx, r.y + 23.0, 15.0, if i == 1 && c.today_match().is_some() { Theme::verein() } else { Theme::text2() });
             if ui.hit(r) && !(c.fired && nur_mit_verein(*p)) { v.go(*p); }
         }
+    }
+
+    /// The button to the donation page (supporter.rs): a heart, with its label in the wide bar, as a tooltip when folded.
+    fn spenden_knopf(ui: &mut Ui, r: Rect, breit: bool) {
+        let h = ui.hover(r);
+        rrect(r.x, r.y, r.w, r.h, r.h / 2.0, if h { Theme::verein() } else { Theme::erhoehung() });
+        let (hx, hy) = (if breit { r.x + 18.0 } else { r.x + r.w / 2.0 }, r.y + r.h / 2.0);
+        let farbe = if h { Theme::verein_auf() } else { hex(0xe0565b) };
+        draw_circle(hx - 3.2, hy - 2.0, 3.8, farbe);
+        draw_circle(hx + 3.2, hy - 2.0, 3.8, farbe);
+        draw_triangle(vec2(hx - 6.9, hy - 0.8), vec2(hx + 6.9, hy - 0.8), vec2(hx, hy + 6.5), farbe);
+        let label = crate::inhalt::t("ui.supporter.knopf");
+        if breit { ui.text_semi(&ui.fit(label, 15.0, r.w - 44.0), r.x + 34.0, r.y + r.h / 2.0 + 5.0, 15.0, if h { Theme::verein_auf() } else { Theme::text() }); }
+        else if h { *ui.tooltip.borrow_mut() = Some(label.to_string()); }
+        if ui.hit(r) { supporter::oeffnen(); }
     }
 
     // ------------------------------------------------------------ start test
@@ -2148,6 +2167,7 @@ async fn main() {
     crate::wertung::laden();
     if std::env::var("CALCIOM_GESAMTWERT").as_deref() == Ok("calciom") { crate::wertung::waehlen(true); } // roh
     if let Some(s) = std::env::var("CALCIOM_TEXT").ok().or_else(|| std::fs::read_to_string(pages::textgroesse_file()).ok()).and_then(|x| x.trim().parse::<f32>().ok()) { crate::ui::text_groesse_setzen(s); }
+    if let Some(s) = std::env::var("CALCIOM_FOTOZOOM").ok().or_else(|| std::fs::read_to_string(pages::fotozoom_file()).ok()).and_then(|x| x.trim().parse::<f32>().ok()) { crate::ui::foto_zoom_setzen(s); }
     let mut frames = 0;
     let (mut maus, mut eingabe_t) = (mouse_position(), get_time());
     loop {

@@ -202,7 +202,7 @@ pub(super) fn stadion_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let s = entwurf.clone().unwrap_or_else(|| c.stadion.clone());
     // left: the plan, below it the new stadium
     let l = Rect::new(x0() + 4.0, y, cbreite() * 0.6 - 6.0, hoehe() - y - 16.0);
-    let name = crate::stadion::eintrag(&c.club().name).and_then(|e| e["stadion"].as_str()).map(str::to_string)
+    let name = crate::stadion::eintrag(&c.club().name).and_then(|e| e["stadion"].as_str().map(str::to_string))
         .or_else(|| crate::realdaten::verein(&c.club().name).map(|rd| rd.stadion.clone()).filter(|n| !n.is_empty())).unwrap_or_else(|| t("verein.stadion").to_string());
     ui.card_titled(l, &crate::tf!("st.titel", name, format!("{:.0}", c.kapazitaet())), Theme::akzent());
     let nb_h = 120.0;

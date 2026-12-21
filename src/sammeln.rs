@@ -327,7 +327,7 @@ mod tests {
             c.world.clubs[von].squad.retain(|&x| x != p);
             c.world.clubs[bei].squad.push(p);
             c.world.players[p].team = bei as i32;
-            c.world.players[p].leihe = Some(crate::transfer::Leihe { von, bis: 0, anteil: 1.0, option: 0.0, spielzeit: false, grund: String::new(), start: 60.0, bis_tag: 1, pflicht: false });
+            c.world.players[p].leihe = Some(crate::transfer::Leihe { von, bis: 0, anteil: 1.0, option: 0.0, spielzeit: false, grund: String::new(), start: 60.0, bis_tag: 1, pflicht: false, gebuehr: 0.0, beginn: 0 });
         }
         c.world.day = 10;
         c.feed.clear();

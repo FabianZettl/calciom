@@ -437,7 +437,7 @@ impl Career {
             pl.listed = false;
             pl.joined = abs;
             let option = if kauf && !talent && zufall(&[crate::id("kioption"), &pl.id.to_string(), &season.to_string()]) < crate::regeln::f("transfers", "wechselmarkt.ki_option") { round_money(pl.value * 1.1) } else { 0.0 };
-            pl.leihe = Some(crate::transfer::Leihe { von, bis: season, anteil: 0.7, option, spielzeit: true, grund: grund.clone(), start: 0.0, bis_tag: 0, pflicht: false });
+            pl.leihe = Some(crate::transfer::Leihe { von, bis: season, anteil: 0.7, option, spielzeit: true, grund: grund.clone(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
             self.liste_raus(p, crate::id("verliehen"));
             let (nm, vn, nn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone(), self.world.clubs[nach].name.clone());
             let warum = if grund.is_empty() { String::new() } else { self.grund_text(p, "ui.km.grund", &grund, von) };

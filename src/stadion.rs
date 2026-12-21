@@ -192,37 +192,59 @@ impl Stadion {
         };
         Stadion { an: true, rund, laufbahn, seiten, ecken, flutlicht: true, anzeigetafel: true, ..Default::default() }
     }
+    /// Still the default ground: nothing built, corrected or under construction.
+    fn unberuehrt(&self) -> bool { self.an && !self.echt && !self.korrigiert && self.bau.is_empty() && self.chronik.is_empty() }
     /// Places per unit so the whole ground holds `kapazitaet`.
     pub fn eichen(&mut self, kapazitaet: f64) { self.je_einheit = kapazitaet / self.einheiten_summe().max(1e-9); }
 }
 
-/// The pack's grounds by normalised club name (the key and the local name), read once.
-fn paket() -> &'static std::collections::HashMap<String, Value> {
-    static P: std::sync::OnceLock<std::collections::HashMap<String, Value>> = std::sync::OnceLock::new();
-    P.get_or_init(|| {
-        let v: Value = serde_json::from_str(&crate::pakete::oder("stadien.json", "{}")).unwrap_or(Value::Null); // roh
-        let mut m = std::collections::HashMap::new();
-        for (k, e) in v["vereine"].as_object().into_iter().flatten() {
-            for n in [Some(k.as_str()), e["name_local"].as_str()].into_iter().flatten() { m.entry(crate::vereinsfuehrung::norm(n)).or_insert_with(|| e.clone()); }
-        }
-        m
-    })
+type Paket = std::sync::Arc<std::collections::HashMap<String, Value>>;
+/// The pack's grounds by normalised club name (the key and the local name), read again after a change of the packs.
+fn paket() -> Paket {
+    static P: std::sync::Mutex<Option<(u32, Paket)>> = std::sync::Mutex::new(None);
+    let stand = crate::pakete::STAND.load(std::sync::atomic::Ordering::SeqCst);
+    let mut p = P.lock().unwrap();
+    if let Some((_, m)) = p.as_ref().filter(|x| x.0 == stand) { return m.clone(); }
+    let v: Value = serde_json::from_str(&crate::pakete::oder("stadien.json", "{}")).unwrap_or(Value::Null); // roh
+    let mut m = std::collections::HashMap::new();
+    for (k, e) in v["vereine"].as_object().into_iter().flatten() {
+        for n in [Some(k.as_str()), e["name_local"].as_str()].into_iter().flatten() { m.entry(crate::vereinsfuehrung::norm(n)).or_insert_with(|| e.clone()); }
+    }
+    let m = Paket::new(m);
+    *p = Some((stand, m.clone()));
+    m
 }
 /// The pack's entry for a club, if any.
-pub fn eintrag(club: &str) -> Option<&'static Value> { paket().get(&crate::vereinsfuehrung::norm(club)) }
+pub fn eintrag(club: &str) -> Option<Value> { paket().get(&crate::vereinsfuehrung::norm(club)).cloned() }
 
 impl Career {
     /// The model counts (the feature is on and the ground is built).
     pub fn stadion_aktiv(&self) -> bool { self.stadion.an && self.feature(crate::id("stadion")) }
-    /// Builds the ground once: the real layout from the pack, else the default by the facility level. `start`: a new
+    /// Builds the ground: the real layout from the pack, else the default by the facility level. `start`: a new
     /// career, calibrated to the real capacity; an old save keeps the capacity it had, so its money stays as it was.
     pub fn stadion_an(&mut self, start: bool) {
-        if self.stadion.an || !self.feature(crate::id("stadion")) { return; }
+        if !self.feature(crate::id("stadion")) { return; }
+        if self.stadion.an {
+            // the pack came after the career: the default ground becomes the real one
+            if self.stadion.unberuehrt() { if let Some(e) = eintrag(&self.club().name) { self.stadion_echt_nachholen(&e); } }
+            return;
+        }
         let e = eintrag(&self.club().name);
+        let e = e.as_ref();
         let mut s = e.and_then(Stadion::aus_paket).unwrap_or_else(|| Stadion::standard(self.wi.stufen[0].max(1)));
         let echt = e.and_then(|e| e["kapazitaet"].as_f64()).filter(|&k| k > 500.0);
         let kap = if start { echt.unwrap_or_else(|| self.kapazitaet().min(self.stadion_schaetzung())) } else { self.kapazitaet() };
         s.eichen(kap);
+        self.stadion = s;
+        self.wi.stufen[0] = self.stadion.stufe();
+    }
+    /// The default ground becomes the pack's real one; the capacity stays (so does the money), the level follows.
+    fn stadion_echt_nachholen(&mut self, e: &Value) {
+        if !self.stadion.unberuehrt() { return; }
+        let Some(mut s) = Stadion::aus_paket(e) else { return };
+        // the default has no stand names: a name there was given by the person and stays
+        for (n, a) in s.seiten.iter_mut().zip(&self.stadion.seiten) { if !a.name.is_empty() { n.name = a.name.clone(); } }
+        s.eichen(self.stadion.plaetze_summe());
         self.stadion = s;
         self.wi.stufen[0] = self.stadion.stufe();
     }
@@ -406,6 +428,35 @@ mod tests {
         // switched off: the old formula, the model waits
         alt.set_feature("stadion", false); // roh
         assert!(alt.stadion_plaetze().is_none());
+    }
+
+    /// The pack came after the career: the untouched default ground becomes the real one, a changed one stays.
+    #[test]
+    fn echtes_stadion_nachgeholt() {
+        let e: Value = serde_json::json!({"treffer": "sicher", "form": "rund", "kapazitaet": 75024, "ecken": [true, true, true, true], // roh
+            "seiten": [{"da": true, "raenge": 3, "dach": true}, {"da": true, "raenge": 3, "dach": true}, {"da": true, "raenge": 3, "dach": true}, {"da": true, "raenge": 3, "dach": true}]}); // roh
+        let mut c = ohne_paket();
+        c.wirtschaft_an();
+        c.stadion_umbenennen(1, "Test End"); // roh
+        let (alt, k0) = (c.stadion.clone(), c.kapazitaet());
+        assert!(alt.an && !alt.echt);
+        let umbau = Umbau { teil: 0, art: DACH, fertig: 1, kosten: 0.0 };
+        for s in [
+            Stadion { korrigiert: true, ..alt.clone() },
+            Stadion { chronik: vec![(1, ("st.werk.rang".into(), vec![]))], ..alt.clone() }, // roh
+            Stadion { bau: vec![umbau], ..alt.clone() },
+        ] {
+            c.stadion = s.clone();
+            c.stadion_echt_nachholen(&e);
+            assert_eq!(c.stadion, s, "a changed ground stays");
+        }
+        c.stadion = alt.clone();
+        c.stadion_echt_nachholen(&serde_json::json!({"treffer": "unsicher", "seiten": e["seiten"]})); // roh
+        assert_eq!(c.stadion, alt, "an unsure match changes nothing");
+        c.stadion_echt_nachholen(&e);
+        assert!(c.stadion.echt && c.stadion.rund && c.stadion.seiten[1].name == "Test End"); // roh
+        assert!((c.kapazitaet() - k0).abs() < 1.0, "{} vs {k0}", c.kapazitaet());
+        assert_eq!(c.wi.stufen[0], 5);
     }
 
     /// A tier more: paid from the infrastructure pot, fewer places while building, more when finished, in the chronicle.

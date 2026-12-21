@@ -4,11 +4,15 @@
 //! with every file's size and sha256 (the official one is the public data repo FabianZettl/calciom-mods). Without packs,
 //! or with CALCIOM_OHNE_ECHTE_DATEN, the neutral files built into the program count.
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
 pub const OFFIZIELL: &str = "https://raw.githubusercontent.com/FabianZettl/calciom-mods/main/katalog.json";
 const ERLAUBT: [&str; 6] = [crate::id("toml"), crate::id("json"), crate::id("png"), crate::id("dds"), crate::id("ogg"), crate::id("txt")];
 const GRENZE: u64 = 50 * 1024 * 1024;
+
+/// Goes up with every installed, removed or switched pack: a reader that keeps its data compares it and reads again.
+pub static STAND: AtomicU32 = AtomicU32::new(0);
 
 fn wurzel() -> PathBuf { crate::fl27::datenordner().join(crate::id("pakete")) }
 /// The local data repo next to this one, or the working copy of it that CALCIOM_MODS names (tests only).
@@ -59,6 +63,7 @@ pub fn setzen(id: &str, an: bool) {
     if !an { a.push(id.to_string()); }
     let _ = std::fs::create_dir_all(wurzel());
     let _ = std::fs::write(aus_datei(), a.join(crate::id("\n")));
+    STAND.fetch_add(1, Ordering::SeqCst);
 }
 /// The file of a switched-on pack (path inside the pack), the first pack that has it.
 pub fn datei(rel: &str) -> Option<PathBuf> {
@@ -145,7 +150,9 @@ pub fn installieren_jetzt(a: &Angebot) -> Result<(), String> {
     }
     let fertig = wurzel().join(&a.id);
     let _ = std::fs::remove_dir_all(&fertig);
-    std::fs::rename(&neu, &fertig).map_err(|e| e.to_string())
+    std::fs::rename(&neu, &fertig).map_err(|e| e.to_string())?;
+    STAND.fetch_add(1, Ordering::SeqCst);
+    Ok(())
 }
 /// Installs packs one after the other in the background.
 pub fn installieren(liste: Vec<Angebot>) {
@@ -158,7 +165,7 @@ pub fn installieren(liste: Vec<Angebot>) {
     });
 }
 /// Removes an installed pack from the data folder (never the local data repo).
-pub fn entfernen(id: &str) { if !id.is_empty() && !id.contains(['/', '\\', '.']) { let _ = std::fs::remove_dir_all(wurzel().join(id)); } }
+pub fn entfernen(id: &str) { if !id.is_empty() && !id.contains(['/', '\\', '.']) { let _ = std::fs::remove_dir_all(wurzel().join(id)); STAND.fetch_add(1, Ordering::SeqCst); } }
 fn hinweis_datei() -> PathBuf { wurzel().join(crate::id("hinweis_version")) }
 /// The start screen points to the store at the first start and at the first start of each new version (Fabian 29.11.).
 pub fn hinweis_offen() -> bool { std::fs::read_to_string(hinweis_datei()).ok().as_deref() != Some(env!("CARGO_PKG_VERSION")) }

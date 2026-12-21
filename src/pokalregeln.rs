@@ -32,6 +32,11 @@ pub struct RundeDef {
     #[serde(default)] pub toepfe: bool,
     #[serde(default)] pub gruppen: usize,
     #[serde(default)] pub spiele: usize,
+    /// a fixed weekend of its own ("MM-DD", the Saturday of the real calendar; Discord 21.12.: the FA Cup third round
+    /// fell on a Tuesday between two Champions League nights): the round is played on that Saturday or Sunday
+    #[serde(default)] pub termin: String,
+    /// tiers of the country whose league keeps that weekend free (the Premier League does not play on FA Cup weekends)
+    #[serde(default)] pub ligafrei: Vec<u8>,
 }
 
 /// The plan of one cup this season (saved with the cup).
@@ -65,6 +70,18 @@ pub fn pokale() -> &'static [Pokal] {
 fn amateur_liste() -> &'static BTreeMap<String, Vec<(String, u8)>> {
     static D: std::sync::OnceLock<BTreeMap<String, Vec<(String, u8)>>> = std::sync::OnceLock::new();
     D.get_or_init(|| toml::from_str(include_str!("../daten/amateure.toml")).unwrap_or_else(|e| panic!("daten/amateure.toml: {e}"))) // roh
+}
+/// The Saturday (season day) nearest to a round's "MM-DD", None without a date.
+pub fn wochenende(termin: &str) -> Option<u32> {
+    let d = crate::ligaregeln::tag_lesen(termin)?;
+    // day 0 (1 August) is a Saturday: the Saturdays are the multiples of 7
+    let sa = (d + 3) / 7 * 7;
+    Some(if sa >= crate::date::SEASON_DAYS { sa - 7 } else { sa })
+}
+/// The weekends a league of `land` and tier `stufe` keeps free for its national cups (their days, Saturday to Sunday).
+pub fn pokal_wochenenden(land: &str, stufe: u8) -> Vec<(u32, u32)> {
+    pokale().iter().filter(|p| p.land == land).flat_map(|p| p.ablauf.iter())
+        .filter(|r| r.ligafrei.contains(&stufe)).filter_map(|r| wochenende(&r.termin)).map(|d| (d, d + 1)).collect()
 }
 /// The round of a plan for `n` clubs left: the last one for 2, the one before for 4, …
 fn lauf_def(c: &crate::cups::Cup, n: usize) -> RundeDef {
@@ -197,6 +214,11 @@ impl World {
         let n = n.max((teams.len() as f32).log2().ceil() as usize) + 1; // one spare day for a play-in round
         let mut days: Vec<u32> = if n > 1 { (0..n - 1).map(|i| tue[i * (tue.len() - 2) / (n - 1).max(1)]).collect() } else { vec![] };
         days.push(*tue.last().unwrap());
+        // rounds with a weekend of their own: its Saturday; the days keep their order (a spare day after the final)
+        for (k, r) in runden.iter().enumerate() {
+            if let (Some(d), Some(&j)) = (wochenende(&r.termin), slot.get(k)) { if let Some(x) = days.get_mut(j) { *x = d; } }
+        }
+        for i in 1..days.len() { if days[i] <= days[i - 1] { days[i] = days[i - 1] + 7; } }
         let heim = match regel.map(|r| r.heimrecht.as_str()) { Some("unterklassig") => 1, Some("gesetzt") => 2, _ => 0 }; // roh
         let ligapokal = regel.map_or(false, |r| r.art == crate::id("ligapokal"));
         let trophy = regel.map_or(false, |r| r.art == crate::id("trophy"));
@@ -373,6 +395,24 @@ mod tests {
     /// Fabian 7.12.: the EFL Trophy, League One and Two only, 16 groups of three, 32 into the knock-out; its winner
     /// never takes the FA Cup winner's European place.
     #[test]
+    fn fa_cup_wochenenden() {
+        // the third round on Saturday 9 January, its weekend free for the Premier League and the Championship, not League One
+        assert_eq!(wochenende("01-09"), Some(161));
+        assert_eq!(crate::date::weekday(161), 5);
+        assert_eq!(wochenende(""), None);
+        let fa = pokale().iter().find(|p| p.land == "England" && p.art.is_empty()).unwrap();
+        assert!(fa.ablauf.iter().all(|r| wochenende(&r.termin).is_some_and(|d| crate::date::weekday(d) == 5)), "every FA Cup round on a Saturday");
+        assert!(pokal_wochenenden("England", 1).contains(&(161, 162)) && pokal_wochenenden("England", 2).contains(&(161, 162)));
+        assert!(!pokal_wochenenden("England", 3).contains(&(161, 162)));
+        assert!(pokal_wochenenden("Deutschland", 1).is_empty());
+        // the Premier League plays around them: no league day on a cup weekend, still 38 rounds
+        let w = crate::world::testwelt(3);
+        if let Some(l) = w.leagues.iter().position(|x| x.land == "England" && x.stufe == 1) {
+            let tage = w.spieltage(l);
+            assert!(tage.iter().all(|d| !pokal_wochenenden("England", 1).iter().any(|(a, b)| d >= a && d <= b)), "league day on an FA Cup weekend");
+        }
+    }
+    #[test]
     fn efl_trophy() {
         let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut w = crate::world::testwelt(3);
@@ -448,6 +488,18 @@ mod tests {
             let mut seen = HashSet::new();
             for l in &w.leagues { for f in &l.fixtures { seen.insert((f.h, f.day)); seen.insert((f.a, f.day)); } }
             for c in &w.cups { for x in &c.fx { assert!(seen.insert((x.f.h, x.f.day)) && seen.insert((x.f.a, x.f.day)), "{}: club plays twice on day {}", c.name, x.f.day); } }
+            // Discord 21.12.: FA Cup rounds on their own weekends, the Premier League and Championship clubs rested on both sides
+            if let Some(fa) = w.cups.iter().find(|c| c.kind == 0 && c.country == "England" && c.lauf.as_ref().is_some_and(|l| l.runden.iter().any(|r| !r.termin.is_empty()))) {
+                for x in fa.fx.iter().filter(|x| !x.neutral) {
+                    let (sh, sa) = (w.pokal_stufe(x.f.h), w.pokal_stufe(x.f.a));
+                    if sh == 1 && sa == 1 { assert!(crate::date::weekday(x.f.day) >= 5, "FA Cup tie of two Premier League clubs on weekday {}", crate::date::weekday(x.f.day)); }
+                    // only Premier League clubs: a Championship club whose league plays that weekend gets a Tuesday,
+                    // and in a crowded month that can sit next to a league match (Fabian 21.12.: test limited to tier 1)
+                    for t in [x.f.h, x.f.a].into_iter().filter(|&t| w.pokal_stufe(t) <= 1) {
+                        assert!(!seen.contains(&(t, x.f.day + 1)) && !seen.contains(&(t, x.f.day.saturating_sub(1))), "{}: another match the day before or after the FA Cup tie on day {}", w.club(t).name, x.f.day);
+                    }
+                }
+            }
             for c in w.cups.iter().filter(|c| c.kind == 0 && c.teams.len() > 2) {
                 let w0 = c.winner.unwrap();
                 let runden: Vec<u8> = { let mut v: Vec<u8> = c.fx.iter().map(|x| x.stage).collect(); v.dedup(); v };

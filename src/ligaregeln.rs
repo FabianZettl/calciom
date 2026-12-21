@@ -335,7 +335,18 @@ impl World {
         let e = self.anstoss_eintrag(l);
         let tag = |k: &str| e.as_ref().and_then(|e| e.get(k)).and_then(|v| v.as_str()).and_then(tag_lesen);
         let pause = match (tag("pause_von"), tag("pause_bis")) { (Some(x), Some(y)) => Some((x, y)), _ => (e.is_none() && n <= 18 && !no_winter).then_some(crate::world::WINTER_BREAK) };
-        World::match_days_in(runden, tag(crate::id("start")).unwrap_or(crate::world::LEAGUE_START), tag(crate::id("ende")).unwrap_or(crate::world::LEAGUE_END), pause, &self.pausen())
+        // the weekends of the national cup's big rounds stay free of league matches (FA Cup: Premier League, Championship)
+        let mut pausen = self.pausen().to_vec();
+        let wochenenden = crate::pokalregeln::pokal_wochenenden(&self.leagues[l].land, self.leagues[l].stufe.max(1));
+        // in a top league the rounds those weekends push into midweek stay out of the European weeks, or a club's European
+        // night moves a week and splits the match day (release run 21.12.: 5 of 18 Champions League openers a week late);
+        // lower tiers keep their dates (the Championship's FA Cup ties on a Tuesday need its old midweeks)
+        if !wochenenden.is_empty() && self.leagues[l].stufe <= 1 {
+            let plan = self.echter_plan.as_ref().filter(|p| p.saison == self.season);
+            for k in 0..3 { for s in 0..10 { let d = plan.map_or(crate::cups::L_DAYS[k][s], |p| p.europa[k][s]); pausen.push((d.saturating_sub(1), d + 1)); } }
+        }
+        pausen.extend(wochenenden);
+        World::match_days_in(runden, tag(crate::id("start")).unwrap_or(crate::world::LEAGUE_START), tag(crate::id("ende")).unwrap_or(crate::world::LEAGUE_END), pause, &pausen)
     }
     /// A real fixture list from a data pack (spielplan.json), read for the pack's season only; test builds read none, so
     /// the local data repo next to this one does not change their worlds.
@@ -1438,7 +1449,7 @@ pub struct PlanLiga { pub land: String, pub stufe: u8, pub spiele: Vec<(u32, Str
 #[derive(serde::Serialize, serde::Deserialize, Clone)]
 pub struct PlanTage { pub saison: u32, pub pausen: [(u32, u32); 4], pub europa: Vec<Vec<u32>>, pub ligen: Vec<PlanLiga> }
 /// "MM-DD" as a day of the season (day 0 = 1 August).
-fn tag_lesen(s: &str) -> Option<u32> { let (m, d) = s.split_once('-')?; let z: (u32, u32) = (m.parse().ok()?, d.parse().ok()?); (0..crate::date::SEASON_DAYS).find(|&t| { let x = crate::date::ymd(0, t); (x.1, x.2) == z }) }
+pub(crate) fn tag_lesen(s: &str) -> Option<u32> { let (m, d) = s.split_once('-')?; let z: (u32, u32) = (m.parse().ok()?, d.parse().ok()?); (0..crate::date::SEASON_DAYS).find(|&t| { let x = crate::date::ymd(0, t); (x.1, x.2) == z }) }
 /// "HH:MM" of a kick-off (0 = not set: an old save, shown as "15:30").
 pub fn zeit_text(z: u16) -> String { let z = if z == 0 { 15 * 60 + 30 } else { z }; format!("{:02}:{:02}", z / 60, z % 60) }
 impl World {

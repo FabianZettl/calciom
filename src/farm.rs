@@ -206,7 +206,7 @@ impl World {
         let season = self.season;
         self.umziehen(p, haupt, partner);
         self.players[p].joined = crate::game::abs_day(season, self.day);
-        self.players[p].leihe = Some(crate::transfer::Leihe { von: haupt, bis: season, anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit, grund, start: 0.0, bis_tag: 0, pflicht: false });
+        self.players[p].leihe = Some(crate::transfer::Leihe { von: haupt, bis: season, anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit, grund, start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
     }
 }
 

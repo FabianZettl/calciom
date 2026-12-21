@@ -1068,10 +1068,21 @@ pub fn asg_schreiben(karriere: &Path, head: [u8; 8], a: &[Asg]) -> Result<(), St
 /// checks every copied file by SHA-256 and rolls back on a difference. The game must be closed.
 // ---------------------------------------------------------------- formation (TacticsFormation.bin, docs/FORSCHUNG-TAKTIK.md)
 fn le32(d: &[u8], o: usize) -> u32 { u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]]) }
-/// The formation id the game uses for a team: the first of its two Tactics.bin records (confirmed in game 22.11.).
+/// The places of a team's records in Tactics.bin, Plan A first: the record whose bit 24 is 0 is Plan A, the one with 1
+/// Plan B (docs/FORSCHUNG-TAKTIK.md). Most worlds list Plan A first, but not all: GigaPack has 78 teams with Plan B
+/// first (Discord StephoSlash 20.12.: Spartak Pleven 73862, records 38309 B and 38310 A). CalcioM took the first record
+/// for Plan A, so its 4-3-3 went into Plan B and the match was played with the world's own Plan A, a back three.
+/// The order within the same mark stays the file's.
+pub fn plan_orte(t: &[u8], team: u32) -> Vec<usize> {
+    let mut orte: Vec<usize> = (0..t.len() / 12).map(|i| i * 12).filter(|&o| le32(t, o + 4) == team).collect();
+    orte.sort_by_key(|&o| le32(t, o + 8) >> 24 & 1);
+    orte
+}
+/// The formation id the game uses for a team: its Plan A record (see plan_orte; with Plan A first in the file, the
+/// first record, as confirmed in game 22.11.).
 fn formation_kennung(pesdb: &Path, team: u32) -> Result<u32, String> {
     let (_, t) = unpack(&std::fs::read(pesdb.join("Tactics.bin")).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-    (0..t.len() / 12).map(|i| i * 12).find(|&o| le32(&t, o + 4) == team).map(|o| le32(&t, o)).ok_or_else(|| format!("Team {team} nicht in Tactics.bin")) // roh
+    plan_orte(&t, team).first().map(|&o| le32(&t, o)).ok_or_else(|| format!("Team {team} nicht in Tactics.bin")) // roh
 }
 /// Position codes (0 GK … 12 CF) of the formation the game uses for a team, in the order of its places 0..10.
 pub fn formation_codes(pesdb: &Path, team: u32) -> Result<Vec<u8>, String> {
@@ -1124,20 +1135,20 @@ pub fn formation_schreiben_saetze(pesdb: &Path, team: u32, saetze: [&[(u8, u8, u
     atomic_write(&p, &pack(kopf, &f))?;
     Ok(true)
 }
-/// Sliders of a team in the game (Tactics.bin, first record; confirmed in game 22.11.: shown value = half-byte + 1):
+/// Sliders of a team in the game (Tactics.bin, Plan A record; confirmed in game 22.11.: shown value = half-byte + 1):
 /// compactness (half-byte 0), support range (1) and defensive line (2), each 1..10; None leaves a value as it is.
 pub fn regler_schreiben(pesdb: &Path, team: u32, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> { regler_schreiben_satz(pesdb, team, 0, kompakt, unterstuetzung, linie) }
 /// The record of set `satz` (0/1) of a team in Tactics.bin: the one whose bit 24 says so (docs/FORSCHUNG-TAKTIK.md),
 /// else the team's `satz`-th record.
 fn satz_ort(t: &[u8], team: u32, satz: usize) -> Result<usize, String> {
-    let orte: Vec<usize> = (0..t.len() / 12).map(|i| i * 12).filter(|&o| le32(t, o + 4) == team).collect();
+    let orte = plan_orte(t, team);
     orte.iter().copied().find(|&o| (le32(t, o + 8) >> 24 & 1) as usize == satz).or_else(|| orte.get(satz).copied()).ok_or_else(|| format!("Team {team} nicht in Tactics.bin")) // roh
 }
 /// The sliders into set `satz` (1: the second set, the opponent's Plan B, feature gegner_satz2, unconfirmed in the game).
 pub fn regler_schreiben_satz(pesdb: &Path, team: u32, satz: usize, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> {
     let p = pesdb.join("Tactics.bin");
     let (kopf, mut t) = unpack(&std::fs::read(&p).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-    let o = if satz == 0 { (0..t.len() / 12).map(|i| i * 12).find(|&o| le32(&t, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))? } else { satz_ort(&t, team, satz)? }; // roh
+    let o = satz_ort(&t, team, satz)?; // Plan A for set 0 (StephoSlash 20.12.)
     let alt = le32(&t, o + 8);
     let mut v = alt;
     for (sh, w) in [(0u32, kompakt), (4, unterstuetzung), (8, linie)] {
@@ -1158,7 +1169,7 @@ pub fn schalter_schreiben(pesdb: &Path, team: u32, w: [u8; 7]) -> Result<bool, S
 pub fn schalter_schreiben_satz(pesdb: &Path, team: u32, satz: usize, w: [u8; 7]) -> Result<bool, String> {
     let p = pesdb.join("Tactics.bin");
     let (kopf, mut d) = unpack(&std::fs::read(&p).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-    let o = if satz == 0 { (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))? } else { satz_ort(&d, team, satz)? }; // roh
+    let o = satz_ort(&d, team, satz)?; // Plan A for set 0 (StephoSlash 20.12.)
     let alt = le32(&d, o + 8);
     let mut v = alt;
     for (bit, w) in [25u32, 30, 28, 23, 29, 27, 26].into_iter().zip(w) {
@@ -1169,13 +1180,13 @@ pub fn schalter_schreiben_satz(pesdb: &Path, team: u32, satz: usize, w: [u8; 7])
     atomic_write(&p, &pack(kopf, &d))?;
     Ok(true)
 }
-/// A team's game plan (sliders and switches, Tactics.bin first record) back to the one in `original`.
+/// A team's game plan (sliders and switches, Tactics.bin Plan A record) back to the one in `original`.
 pub fn plan_zurueck(pesdb: &Path, original: &Path, team: u32) -> Result<bool, String> { plan_zurueck_satz(pesdb, original, team, 0) }
 /// The same for set `satz` (1: the second set, after the feature gegner_satz2 is switched off).
 pub fn plan_zurueck_satz(pesdb: &Path, original: &Path, team: u32, satz: usize) -> Result<bool, String> {
     let lesen = |d: &Path| -> Result<(Vec<u8>, usize, Vec<u8>), String> {
         let (kopf, d) = unpack(&pesdb_roh(d, "Tactics.bin").or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { pesdb_aus_cpk(&spielordner(), "Tactics.bin").ok_or(e) } else { Err(e) }).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-        let o = if satz == 0 { (0..d.len() / 12).map(|i| i * 12).find(|&o| le32(&d, o + 4) == team).ok_or_else(|| format!("Team {team} nicht in Tactics.bin"))? } else { satz_ort(&d, team, satz)? }; // roh
+        let o = satz_ort(&d, team, satz)?; // Plan A for set 0 (StephoSlash 20.12.)
         Ok((d, o, kopf.to_vec()))
     };
     let ((alt, oa, _), (mut d, o, kopf)) = (lesen(original)?, lesen(pesdb)?);
@@ -1184,10 +1195,10 @@ pub fn plan_zurueck_satz(pesdb: &Path, original: &Path, team: u32, satz: usize) 
     atomic_write(&pesdb.join("Tactics.bin"), &pack(kopf.as_slice().try_into().map_err(|_| "Tactics.bin")?, &d))?;
     Ok(true)
 }
-/// Set 0 of a team's formation record `rec` (0 the one the game uses, 1 the second record): (code, depth, width) × 11.
+/// Set 0 of a team's formation record `rec` (0 Plan A, the one the game uses, 1 Plan B): (code, depth, width) × 11.
 pub fn formation_satz(pesdb: &Path, team: u32, rec: usize) -> Option<Vec<(u8, u8, u8)>> {
     let (_, t) = unpack(&std::fs::read(pesdb.join("Tactics.bin")).ok()?).ok()?;
-    let k = (0..t.len() / 12).map(|i| i * 12).filter(|&o| le32(&t, o + 4) == team).nth(rec).map(|o| le32(&t, o))?;
+    let k = plan_orte(&t, team).get(rec).map(|&o| le32(&t, o))?;
     let (_, f) = unpack(&std::fs::read(pesdb.join("TacticsFormation.bin")).ok()?).ok()?;
     formation_aus(&f, k)
 }
@@ -1196,14 +1207,51 @@ fn formation_aus(f: &[u8], k: u32) -> Option<Vec<(u8, u8, u8)>> {
     v.sort_by_key(|x| x.0);
     (v.len() == 11).then(|| v.into_iter().map(|x| x.1).collect())
 }
-/// Every team's formation (both records) of a world: team id → [record 0, record 1].
+/// Every team's formation (both records) of a world: team id → [Plan A, Plan B] (see plan_orte).
 pub fn alle_formationen(pesdb: &Path) -> std::collections::HashMap<u32, Vec<Vec<(u8, u8, u8)>>> {
     let mut out: std::collections::HashMap<u32, Vec<Vec<(u8, u8, u8)>>> = Default::default();
     let (Some(t), Some(f)) = (std::fs::read(pesdb.join("Tactics.bin")).ok().and_then(|b| unpack(&b).ok()), std::fs::read(pesdb.join("TacticsFormation.bin")).ok().and_then(|b| unpack(&b).ok())) else { return out };
-    for o in (0..t.1.len() / 12).map(|i| i * 12) {
+    let mut orte: Vec<usize> = (0..t.1.len() / 12).map(|i| i * 12).collect();
+    orte.sort_by_key(|&o| le32(&t.1, o + 8) >> 24 & 1); // stable: Plan A of every team before its Plan B
+    for o in orte {
         if let Some(x) = formation_aus(&f.1, le32(&t.1, o)) { out.entry(le32(&t.1, o + 4)).or_default().push(x); }
     }
     out
+}
+/// A team without a record in Tactics.bin gets two (Discord StephoSlash 20.12.: 38 clubs of GigaPack have none, among
+/// them Lippói KSE 71964; CalcioM could then write neither formation nor game plan, the match ran with whatever FL27
+/// makes of it). Plan A and Plan B are copies of the first team that has both, under two new ids after the highest one
+/// (Tactics.bin is sorted by id), each with its 33 TacticsFormation.bin rows; CalcioM writes its own formation over them
+/// right after. Not confirmed in the game yet that FL27 takes the new records (restart needed). Returns whether written.
+pub fn tactics_anlegen(pesdb: &Path, team: u32) -> Result<bool, String> {
+    let pt = pesdb.join("Tactics.bin");
+    let (kt, mut t) = unpack(&std::fs::read(&pt).map_err(|e| format!("Tactics.bin: {e}"))?)?;
+    if !plan_orte(&t, team).is_empty() { return Ok(false); }
+    let pf = pesdb.join("TacticsFormation.bin");
+    let (kf, mut f) = unpack(&std::fs::read(&pf).map_err(|e| format!("TacticsFormation.bin: {e}"))?)?;
+    let zeilen = |k: u32| -> Vec<usize> { (0..f.len() / 12).map(|i| i * 12).filter(|&o| le32(&f, o) == k).collect() };
+    // the template: the first team with a Plan A and a Plan B, each with all 33 rows
+    let mut teams: Vec<u32> = (0..t.len() / 12).map(|i| le32(&t, i * 12 + 4)).collect();
+    teams.dedup();
+    let vorlage = teams.into_iter().find_map(|tm| {
+        let o = plan_orte(&t, tm);
+        if o.len() != 2 || le32(&t, o[0] + 8) >> 24 & 1 != 0 || le32(&t, o[1] + 8) >> 24 & 1 != 1 { return None; }
+        let (za, zb) = (zeilen(le32(&t, o[0])), zeilen(le32(&t, o[1])));
+        (za.len() == 33 && zb.len() == 33).then(|| [(le32(&t, o[0] + 8), za), (le32(&t, o[1] + 8), zb)])
+    }).ok_or("keine Vorlage in Tactics.bin")?; // roh
+    let max = (0..t.len() / 12).map(|i| le32(&t, i * 12)).max().unwrap_or(0);
+    for (i, (wert, rows)) in vorlage.into_iter().enumerate() {
+        let k = max + 1 + i as u32;
+        for x in [k, team, wert] { t.extend(x.to_le_bytes()); }
+        for o in rows {
+            let mut r = f[o..o + 12].to_vec();
+            r[..4].copy_from_slice(&k.to_le_bytes());
+            f.extend(r);
+        }
+    }
+    atomic_write(&pf, &pack(kf, &f))?;
+    atomic_write(&pt, &pack(kt, &t))?;
+    Ok(true)
 }
 /// The name of a formation as the game shows it („4-2-1-3“): the defenders, the midfield in rows by depth (gap of 4
 /// or more), a second striker as a row of his own, the wingers and the centre forward together in front.
@@ -3431,6 +3479,73 @@ mod t {
         let (_, tw) = unpack(&std::fs::read(welt.join("Tactics.bin")).unwrap()).unwrap();
         assert_eq!(tb, tw, "only the plan differed");
         assert!(!plan_zurueck(&d, &welt, 102).unwrap(), "second time unchanged");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn plan_a_auch_wenn_plan_b_vorne_steht() {
+        // Discord StephoSlash 20.12. (GigaPack, Spartak Pleven): Plan B (bit 24) first in the file, Plan A second. Formation,
+        // sliders and switches go into Plan A, Plan B stays; a team without records gets two (copies of team 3's)
+        let d = std::env::temp_dir().join(format!("calciom-plan-a-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let mut t = vec![];
+        for (k, team, v) in [(10u32, 3u32, 0x0000_0111u32), (11, 3, 0x0100_0222), (20, 7, 0x0100_0333), (21, 7, 0x0000_0444)] { for x in [k, team, v] { t.extend(x.to_le_bytes()); } }
+        let mut f = vec![];
+        for k in [10u32, 11, 20, 21] { for satz in 0..3u16 { for pl in 0..11u16 { f.extend(k.to_le_bytes()); f.extend((pl.min(12) as u32).to_le_bytes()); f.extend([10u8, 52]); f.extend((satz << 4 | pl).to_le_bytes()); } } }
+        let kopf = [0, 0, 1, b'W', b'E', b'S', b'Y', b'S'];
+        std::fs::write(d.join("Tactics.bin"), pack(kopf, &t)).unwrap();
+        std::fs::write(d.join("TacticsFormation.bin"), pack(kopf, &f)).unwrap();
+        let p433: Vec<(u8, u8, u8)> = [(0, 3, 52), (1, 10, 40), (1, 10, 64), (3, 12, 90), (2, 12, 14), (4, 20, 52), (5, 26, 36), (5, 26, 68), (10, 40, 88), (9, 40, 16), (12, 44, 52)].to_vec();
+        assert!(formation_schreiben(&d, 7, &p433).unwrap());
+        let (_, fb) = unpack(&std::fs::read(d.join("TacticsFormation.bin")).unwrap()).unwrap();
+        assert_eq!(formation_aus(&fb, 21).unwrap(), p433.iter().map(|&p| in_zone(p)).collect::<Vec<_>>(), "Plan A (21) has the 4-3-3");
+        assert_eq!(formation_aus(&fb, 20), formation_aus(&f, 20), "Plan B (20) untouched");
+        assert_eq!(formation_satz(&d, 7, 0), formation_aus(&fb, 21));
+        assert_eq!(alle_formationen(&d)[&7][0], formation_aus(&fb, 21).unwrap());
+        assert!(regler_schreiben(&d, 7, Some(9), None, None).unwrap());
+        assert!(schalter_schreiben(&d, 7, [1, 1, 1, 1, 1, 1, 1]).unwrap());
+        let (_, tb) = unpack(&std::fs::read(d.join("Tactics.bin")).unwrap()).unwrap();
+        assert_eq!(le32(&tb, 32), 0x0100_0333, "Plan B sliders untouched");
+        assert_eq!(le32(&tb, 44) & 0x00ff_ffff & !(1 << 23), 0x448, "Plan A sliders written");
+        assert_eq!(le32(&tb, 44) >> 24 & 1, 0, "Plan A keeps its mark");
+        // a club without any record (GigaPack: 38 clubs, Lippói KSE 71964)
+        assert!(formation_schreiben(&d, 9, &p433).is_err());
+        assert!(tactics_anlegen(&d, 9).unwrap());
+        assert!(!tactics_anlegen(&d, 9).unwrap(), "only once");
+        let (_, tc) = unpack(&std::fs::read(d.join("Tactics.bin")).unwrap()).unwrap();
+        assert_eq!(&tc[..tb.len()], &tb[..], "the old records stay");
+        assert_eq!(((le32(&tc, 48), le32(&tc, 52), le32(&tc, 56)), (le32(&tc, 60), le32(&tc, 64), le32(&tc, 68))), ((22, 9, 0x0000_0111), (23, 9, 0x0100_0222)));
+        assert!(formation_schreiben(&d, 9, &p433).unwrap());
+        let (_, fc) = unpack(&std::fs::read(d.join("TacticsFormation.bin")).unwrap()).unwrap();
+        assert_eq!(fc.len(), f.len() + 2 * 33 * 12);
+        assert_eq!(formation_aus(&fc, 22).unwrap(), p433.iter().map(|&p| in_zone(p)).collect::<Vec<_>>());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The same on GigaPack's real files (read only, the writes go to a temp copy):
+    /// cargo test --release plan_a_im_gigapack -- --ignored
+    #[test]
+    #[ignore]
+    fn plan_a_im_gigapack() {
+        let welt = sider().join("livecpk/_FL26Megapack/common/etc/pesdb");
+        let d = std::env::temp_dir().join(format!("calciom-gigapack-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        for n in ["Tactics.bin", "TacticsFormation.bin"] { std::fs::copy(welt.join(n), d.join(n)).unwrap(); }
+        let lesen = |n: &str| unpack(&std::fs::read(d.join(n)).unwrap()).unwrap().1;
+        let (t0, f0) = (lesen("Tactics.bin"), lesen("TacticsFormation.bin"));
+        let p433: Vec<(u8, u8, u8)> = [(0, 3, 52), (1, 10, 40), (1, 10, 64), (3, 12, 90), (2, 12, 14), (4, 20, 52), (5, 26, 36), (5, 26, 68), (10, 40, 88), (9, 40, 16), (12, 44, 52)].to_vec();
+        assert!(formation_schreiben(&d, 73862, &p433).unwrap());
+        let f1 = lesen("TacticsFormation.bin");
+        assert_eq!(formation_aus(&f1, 38310).unwrap(), p433.iter().map(|&p| in_zone(p)).collect::<Vec<_>>(), "Plan A has the 4-3-3");
+        let geaendert: std::collections::HashSet<u32> = f0.chunks_exact(12).zip(f1.chunks_exact(12)).filter(|(a, b)| a != b).map(|(a, _)| le32(a, 0)).collect();
+        assert_eq!((f1.len(), geaendert), (f0.len(), [38310].into_iter().collect()), "only Plan A changed, Plan B (38309) and all other teams not");
+        assert!(plan_orte(&t0, 71964).is_empty());
+        assert!(tactics_anlegen(&d, 71964).unwrap());
+        let (t2, f2) = (lesen("Tactics.bin"), lesen("TacticsFormation.bin"));
+        assert_eq!((&t2[..t0.len()], &f2[..f1.len()]), (&t0[..], &f1[..]), "the old records stay");
+        assert_eq!((t2.len() - t0.len(), f2.len() - f1.len()), (2 * 12, 2 * 33 * 12));
+        assert_eq!(plan_orte(&t2, 71964).iter().map(|&o| le32(&t2, o + 8) >> 24 & 1).collect::<Vec<_>>(), [0, 1]);
+        assert!(formation_schreiben(&d, 71964, &p433).unwrap());
         let _ = std::fs::remove_dir_all(&d);
     }
 

@@ -131,7 +131,7 @@ fn marke(daten: &[u8], team: u32) -> bool {
 }
 fn system_daten() -> Option<Vec<u8>> {
     let roh = std::fs::read(system_datei()?).ok()?;
-    bereich_daten(&roh, "SYSTEM")
+    bereich_daten(&roh, crate::id("SYSTEM"))
 }
 fn system_datei() -> Option<std::path::PathBuf> {
     let mut v = vec![];
@@ -172,7 +172,7 @@ pub fn eigenes_trikot_farben(team: u32) -> Option<[u32; 4]> {
 }
 fn edit_daten() -> Option<Vec<u8>> {
     let roh = std::fs::read(system_datei()?.with_file_name("EDIT00000000")).ok()?; // roh
-    bereich_daten(&roh, "EDIT")
+    bereich_daten(&roh, crate::id("EDIT"))
 }
 const EDITOR_SATZ: usize = 132;
 fn editor_farben(daten: &[u8], team: u32) -> Option<[u32; 4]> {
@@ -580,6 +580,21 @@ fn teams_danach(mannschaften: &[Vec<usize>], ziel: &HashMap<usize, usize>) -> Ve
 /// player, so the import showed his name and face on a youngster (Discord 18.12.: "a young Anthony Martial"). Such a
 /// player is clearly younger than the database says he must be by now.
 fn ist_regen(alter: u8, alter_db: u8, season: u32) -> bool { (15..=55).contains(&alter) && alter as u32 + 3 < alter_db as u32 + season }
+/// The old player behind a regen has ended his career (he would stay on as a free agent under his name), and the id no
+/// longer leads to him: a regen in a squad becomes a new player, one without a club is left out.
+/// In the first season nobody has retired yet: there the age only says that the save's id is someone else.
+fn regens_abloesen(c: &mut Career, st: &MlStand, spieler_ix: &mut HashMap<u32, usize>) {
+    let season = c.world.season;
+    let mut weg: Vec<(u32, usize, u8)> = st.spieler.iter().filter_map(|(&id, s)| spieler_ix.get(&id).filter(|&&i| ist_regen(s.alter, c.world.players[i].age, season)).map(|&i| (id, i, s.alter))).collect();
+    weg.sort(); // the coach pool in a fixed order
+    for (id, i, alter) in weg {
+        spieler_ix.remove(&id);
+        if season == 0 { continue; }
+        c.karriere_beenden(i);
+        // he came back at 16, so he stopped that many seasons ago
+        c.world.players[i].profil.ende = season.saturating_sub(alter.saturating_sub(16) as u32).max(1);
+    }
+}
 /// The save's competitions that are this world's leagues. One competition belongs to one league; a cup that holds the
 /// same clubs does not take the league's place (`liga_aus_tabellen`).
 fn wettbewerb_der_ligen(c: &Career, st: &MlStand) -> HashMap<u16, usize> {
@@ -667,11 +682,12 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     let club_ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
     let mut spieler_ix: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
 
+    regens_abloesen(&mut c, st, &mut spieler_ix);
     // players the game made itself (not in the database, or a regen): new players with the save's abilities
     for v in st.vereine.iter().filter(|v| club_ix.contains_key(&v.id)) {
         for &(id, _) in &v.kader {
             let Some(s) = st.spieler.get(&id) else { continue };
-            if spieler_ix.get(&id).is_some_and(|&i| !ist_regen(s.alter, c.world.players[i].age, season)) { continue; }
+            if spieler_ix.contains_key(&id) { continue; }
             let k = club_ix[&v.id];
             let key = format!("ml:{id}"); // roh
             let nat = c.jugend_nat(k, &key);
@@ -997,6 +1013,30 @@ mod tests {
         assert!(!ist_regen(37, 35, 2) && !ist_regen(19, 18, 1) && !ist_regen(17, 19, 0), "ages may differ a little");
         assert!(!ist_regen(0, 35, 2), "no age in the save");
     }
+    /// The retired player does not stay on as a free agent next to his regen, with or without a club in the save.
+    #[test]
+    fn alter_spieler_hinter_regen_hoert_auf() {
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test");
+        c.world.season = 3;
+        let sq = c.world.clubs[c.own].squad.clone();
+        let (a, b, bleibt) = (sq[0], sq[1], sq[2]);
+        for &p in &[a, b, bleibt] { c.world.players[p].age = 34; }
+        let id = |c: &Career, p: usize| c.world.players[p].id;
+        let mut ix: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+        let s = |alter| MlSpieler { alter, ..Default::default() };
+        let st = MlStand { spieler: HashMap::from([(id(&c, a), s(16)), (id(&c, b), s(18)), (id(&c, bleibt), s(37))]), ..Default::default() };
+        regens_abloesen(&mut c, &st, &mut ix);
+        for (p, ende) in [(a, 3), (b, 1)] {
+            assert_eq!((c.world.players[p].team, c.world.players[p].profil.ende), (-2, ende), "retired, no free agent");
+            assert!(!c.world.clubs[c.own].squad.contains(&p) && !c.xi.contains(&p) && !ix.contains_key(&id(&c, p)));
+        }
+        assert!(c.world.players[bleibt].team == c.own as i32 && ix[&id(&c, bleibt)] == bleibt, "a normal older player stays");
+        // first season: the id is someone else's, but nobody retires
+        c.world.season = 0;
+        let st = MlStand { spieler: HashMap::from([(id(&c, bleibt), s(19))]), ..Default::default() };
+        regens_abloesen(&mut c, &st, &mut ix);
+        assert!(c.world.players[bleibt].team == c.own as i32 && !ix.contains_key(&id(&c, bleibt)));
+    }
     #[test]
     fn saisontage() {
         assert_eq!(saisontag(0, (2026, 8, 1)), Some(0));
@@ -1048,6 +1088,26 @@ mod tests {
         let r = c.world.table(c.league()).into_iter().find(|r| r.club == c.own).unwrap();
         eprintln!("Wettbewerb {nr}: Spielstand {:?}, Karriere {} Spiele {} Punkte", z, r.p, r.pts);
         assert_eq!((r.p as i32, r.pts), (z[0], z[6]), "the own table row is the save's");
+        // an own veteran comes back as a regen of 16: a new youngster in the squad, the old one retired
+        let db: HashMap<u32, &crate::world::Player> = c.world.players.iter().filter(|p| p.db).map(|p| (p.id, p)).collect();
+        // who the age rule takes for someone else: age and the 15 abilities in the save and in the database
+        let w0 = World::from_pesdb(&welt.join("common/etc/pesdb"), 7).unwrap(); // roh
+        for q in &w0.players {
+            let Some(x) = st.spieler.get(&q.id).filter(|x| ist_regen(x.alter, q.age, c.world.season)) else { continue };
+            let wo = st.vereine.iter().find(|v| v.kader.iter().any(|k| k.0 == q.id)).map(|v| v.name.as_str());
+            eprintln!("Regens: {} {} -> {}, {} -> {}, Verein {:?}, Werte {:?} -> {:?}", q.name, q.age, x.alter, q.pos, crate::pesdb::POS[(x.pos as usize).min(12)], wo, F15.iter().map(|f| q.attrs.get(f.2).map_or(0, |a| *a as u8)).collect::<Vec<_>>(), x.f15);
+        }
+        let mut ohne: Vec<&crate::world::Player> = c.world.players.iter().filter(|p| p.team == -1 && !st.spieler.contains_key(&p.id)).collect();
+        ohne.sort_by(|a, b| b.ovr.total_cmp(&a.ovr));
+        eprintln!("vereinslos ohne Eintrag im Spielstand: {}, ab 33: {} {:?}", ohne.len(), ohne.iter().filter(|p| p.age >= 33).count(), ohne.iter().take(12).map(|p| (&p.name, p.age, p.ovr.round())).collect::<Vec<_>>());
+        let alt = v.kader.iter().filter_map(|&(id, _)| db.get(&id)).max_by_key(|p| p.age).unwrap();
+        let mut st2 = st.clone();
+        st2.spieler.get_mut(&alt.id).unwrap().alter = 16;
+        let c2 = aufbauen(&st2, &welt).unwrap();
+        let q = c2.world.players.iter().find(|p| p.id == alt.id).unwrap();
+        eprintln!("Probe {} ({}): Verein {}, Ende {}", q.name, alt.age, q.team, q.profil.ende);
+        assert!(q.team == if c.world.season > 0 { -2 } else { -1 } && c2.squad().len() == c.squad().len() && c2.squad().iter().all(|&p| c2.world.players[p].name != alt.name));
+        assert!(c2.squad().iter().any(|&p| c2.world.players[p].age == 16 && !c2.world.players[p].db), "the regen in the squad under a new name");
     }
     /// The career's first database write (CALCIOM_ML_KARRIERE=<career .json> made by --import-ml, game folder a copy via
     /// CALCIOM_FL27_SPIEL): every club's squad of the save is in its PlayerAssignment.bin.

@@ -1636,6 +1636,7 @@ impl Career {
         }
         self.saison_elfen_tag();
         self.training_day();
+        self.ki_training_tag();
         self.world.recover_all();
         self.psyche_tag();
         self.ent_tag();
@@ -2916,6 +2917,7 @@ impl Career {
         self.infra_topf = None;
         self.gehalt_plus = 0.0;
         self.wi = Default::default();
+        self.stadion = Default::default(); // the new club has its own ground
         self.wirtschaft_an();
         self.book.clear();
         let (fa, me, vo) = (self.fans, self.media, self.mensch.vorstand);
@@ -3328,6 +3330,7 @@ impl Career {
         let raus = self.nicht_gemeldet_heute();
         let raus_ids: Vec<u32> = raus.iter().map(|&p| self.world.players[p].id).collect();
         let mut plan_neu = false;
+        let mut tactics_neu: Vec<u32> = vec![];
         let mut gegner_neu: Vec<u32> = vec![];
         let n = asg_abgleichen(&self.world, &mut a, &known, &spiel.map(|(h, aw)| vec![h, aw]).unwrap_or_default())?;
         // not registered for today's European match: out of the FL27 squad too (Fabian 25.11.); back at the next write
@@ -3338,6 +3341,8 @@ impl Career {
                 let mut order = self.fl27_order(c, &known);
                 if c == self.own { order.retain(|x| !raus_ids.contains(x)); }
                 let id = self.world.clubs[c].id;
+                // a club without a Tactics.bin record (GigaPack: 38 clubs) gets Plan A and B first, so formation and plan can go in
+                if matches!(fl27::tactics_anlegen(&pesdb, id), Ok(true)) { tactics_neu.push(id); }
                 // the opponent's plan for this match (taktik9.rs gegner_taktik): his switches and sliders into FL27 too
                 if c != self.own {
                     let neu = match self.gegner_taktik(c) {
@@ -3462,6 +3467,8 @@ impl Career {
         if plan_neu && !live_teams.contains(&own_id) && !neustart.contains(&own_id) { live_teams.push(own_id); }
         // the opponent's adapted plan (gegner_taktik) the same way, so a running FL27 gets it before kick-off
         for id in gegner_neu { if !live_teams.contains(&id) && !neustart.contains(&id) { live_teams.push(id); } }
+        // new Tactics.bin records reach FL27 only at its next start
+        for id in tactics_neu { live_teams.retain(|&x| x != id); if !neustart.contains(&id) { neustart.push(id); } }
         self.live_aenderung = (live_attr, live_teams, neustart);
         self.gesichter_schreiben(); // faces of new players (gesichter.rs), read by FL27 at its next start
         mess(crate::id("gesichter"));
@@ -4744,7 +4751,9 @@ mod wechsel {
         let mut c = Career::new(w, 1, "Test");
         c.ultimatum = Some(c.abs() + 10);
         c.ultimatum_ab = Some(0);
+        c.stadion.korrigiert = true;
         c.switch_club(2, 500_000.0);
+        assert!(c.stadion.an && !c.stadion.korrigiert, "the new club has its own ground");
         assert!(c.ultimatum.is_none() && c.ultimatum_ab.is_none() && c.press.is_none());
         assert!(c.ruhe_bis > c.abs());
         let n = c.inbox.len();

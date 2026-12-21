@@ -274,8 +274,14 @@ impl Career {
                 let abs = self.abs();
                 if q <= k("leihe.kaum_bis") && self.rueckruf_moeglich(p) && (nw.gefragt == 0 || abs >= nw.gefragt + k("leihe.frage_abstand_tage") as u32) {
                     self.world.players[p].ent.nw.gefragt = abs;
-                    let opts = vec![(crate::id("holen").to_string(), crate::inhalt::t("ui.nw.frage.holen").to_string()), (crate::id("warten").to_string(), crate::inhalt::t("ui.nw.frage.warten").to_string())];
-                    let body = crate::tf!(if sz { "ui.nw.frage.zusage" } else { "ui.nw.frage.text" }, name.clone(), cn, e, n); // roh
+                    // the clause decides what a recall costs: broken, it is free; kept, we pay back the unused fee
+                    let (gebrochen, kosten) = (self.klausel_gebrochen(p), self.rueckruf_kosten(p));
+                    let holen = if kosten > 0.0 { crate::tf!("ui.nw.frage.holen_kosten", crate::world::money(kosten)) } else { crate::inhalt::t("ui.nw.frage.holen").to_string() };
+                    let opts = vec![(crate::id("holen").to_string(), holen), (crate::id("warten").to_string(), crate::inhalt::t("ui.nw.frage.warten").to_string())];
+                    let mut body = crate::tf!(if sz { "ui.nw.frage.zusage" } else { "ui.nw.frage.text" }, name.clone(), cn.clone(), e, n); // roh
+                    let (ea, na, quote) = self.klausel_stand(p);
+                    if gebrochen { body = format!("{body} {}", crate::tf!("ui.nw.frage.klausel_gebrochen", cn, ea, na, format!("{:.0}", quote * 100.0))); }
+                    else if kosten > 0.0 { body = format!("{body} {}", crate::tf!("ui.nw.frage.kosten", format!("{:.0}", quote * 100.0), crate::regeln::f("transfers", "leihe.klausel_ab_spielen") as u32, crate::world::money(kosten))); } // roh
                     self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), &crate::tf!("ui.nw.frage.titel", name), &body, Action::Wahl { art: crate::id("leihstand").into(), bezug: vec![p], optionen: opts });
                 }
             }
@@ -284,8 +290,34 @@ impl Career {
         self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), crate::inhalt::t("ui.leihe.bericht_titel"), &zeilen.join(crate::id("\n\n")), Action::None);
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), karte.into_iter().take(6).collect());
     }
-    /// A recall: in a transfer window, or any time when the promised playing time is not kept.
-    fn rueckruf_moeglich(&self, p: usize) -> bool { self.in_window().is_some() || self.world.players[p].leihe.as_ref().is_some_and(|l| l.spielzeit) }
+    /// A recall: in a transfer window, or any time when the borrower breaks the playing-time clause.
+    fn rueckruf_moeglich(&self, p: usize) -> bool { self.in_window().is_some() || self.klausel_gebrochen(p) }
+    /// His appearances and the borrower's league matches since the loan began, and the share the clause asks for.
+    fn klausel_stand(&self, p: usize) -> (u32, u32, f32) {
+        let pl = &self.world.players[p];
+        let quote = Career::leih_klausel(pl.leihe.as_ref().is_some_and(|l| l.spielzeit));
+        let (Some(s), true) = (pl.ent.nw.leih_start, pl.team >= 0) else { return (0, 0, quote) };
+        (pl.apps.saturating_sub(s.apps) as u32, self.liga_spiele(pl.team as usize).saturating_sub(s.spiele), quote)
+    }
+    /// The borrower kept him out more than the clause allows (counted once enough league matches are played).
+    pub fn klausel_gebrochen(&self, p: usize) -> bool {
+        if !self.world.players[p].leihe.as_ref().is_some_and(|l| l.von == self.own) { return false; }
+        let (e, n, quote) = self.klausel_stand(p);
+        n >= crate::regeln::f("transfers", "leihe.klausel_ab_spielen") as u32 && (e as f32) < quote * n as f32 // roh
+    }
+    /// What a recall costs us now: nothing when the clause is broken; else the part of the fee for the time he
+    /// will not be there, plus a compensation, never more than the fee itself.
+    pub fn rueckruf_kosten(&self, p: usize) -> f64 {
+        let Some(l) = self.world.players[p].leihe.as_ref().filter(|l| l.von == self.own) else { return 0.0 };
+        if self.klausel_gebrochen(p) { return 0.0; }
+        // loans from before the clause: the fee was noted as his transfer fee
+        let fee = if l.gebuehr > 0.0 || l.beginn > 0 { l.gebuehr } else { self.world.abloese.get(&p).copied().unwrap_or(0.0) };
+        if fee <= 0.0 { return 0.0; }
+        let ende = if l.bis_tag > 0 { l.bis_tag } else { abs_day(l.bis, crate::transfer::SAISON_ENDE) };
+        let beginn = if l.beginn > 0 { l.beginn } else { abs_day(l.bis, 0) };
+        let rest = ende.saturating_sub(self.abs()) as f64 / ende.saturating_sub(beginn).max(1) as f64;
+        crate::world::round_money(fee * (rest.min(1.0) + crate::regeln::f("transfers", "leihe.rueckruf_aufschlag") as f64).min(1.0)) // roh
+    }
     pub fn leihstand_antwort(&mut self, p: usize, key: &str) -> String {
         let n = self.world.players[p].name.clone();
         if key != "holen" { return crate::tf!("ui.nw.antwort.warten", n); } // roh
@@ -293,12 +325,19 @@ impl Career {
         if !self.rueckruf_moeglich(p) { return crate::inhalt::t("ui.farm.das_transferfenster_ist_geschlossen").into(); }
         let t = self.world.players[p].team;
         if t < 0 { return String::new(); }
+        let (gebrochen, kosten, cn) = (self.klausel_gebrochen(p), self.rueckruf_kosten(p), self.world.clubs[t as usize].name.clone());
+        if kosten > 0.0 {
+            self.world.clubs[t as usize].balance += kosten;
+            self.book(crate::inhalt::t("ui.transfer.leihgebuehren"), -kosten);
+        }
         self.leihe_endet(p);
         self.world.umziehen(p, t as usize, l.von);
         self.world.players[p].leihe = None;
         self.leihe_heim(p);
         self.world.refresh_levels();
-        crate::tf!("ui.nw.antwort.holen", n)
+        if gebrochen { crate::tf!("ui.nw.antwort.holen_klausel", n, cn) }
+        else if kosten > 0.0 { crate::tf!("ui.nw.antwort.holen_kosten", n, crate::world::money(kosten), cn) }
+        else { crate::tf!("ui.nw.antwort.holen", n) }
     }
     /// The summary when a loan of ours ends; called while he still is at the other club.
     pub fn leihe_endet(&mut self, p: usize) {
@@ -422,6 +461,54 @@ mod tests {
         let jung = *jugend(&c).iter().min_by_key(|&&p| c.world.players[p].age).unwrap();
         c.world.players[jung].age = 16;
         assert!(c.leihe_abgeben(jung).is_err());
+    }
+    /// Discord 21.12.: take the fee, recall him, loan him again. A recall of our own choice pays the unused fee back
+    /// with compensation; a broken playing-time clause makes it free; a loan from January costs less.
+    #[test]
+    fn rueckruf_zahlt_gebuehr_zurueck_ausser_bei_gebrochener_klausel() {
+        let mut c = karriere();
+        let profis: Vec<usize> = c.world.clubs[c.own].squad.iter().copied().filter(|&p| c.world.players[p].youth == 0).take(2).collect();
+        let (p, q) = (profis[0], profis[1]);
+        let k = (0..c.world.clubs.len()).find(|&k| k != c.own && c.world.erste_von(k).is_none()).unwrap();
+        let fee = 1_000_000.0;
+        c.leihe_an(p, k, fee, 1.0, false).unwrap();
+        c.leihe_an(q, k, fee, 1.0, false).unwrap();
+        assert_eq!(c.world.players[p].leihe.as_ref().map(|l| (l.gebuehr, l.beginn)), Some((fee, c.abs())));
+        // a week in: the whole fee back, never more
+        c.world.day += 7;
+        let kosten = c.rueckruf_kosten(p);
+        assert!(kosten > 0.95 * fee && kosten <= fee, "{kosten}");
+        // later in the season less, but still the compensation on top of the unused part
+        c.world.day = crate::world::WINDOWS[1].0;
+        let spaet = c.rueckruf_kosten(p);
+        assert!(spaet < kosten && spaet > 0.25 * fee, "{spaet}");
+        let (kasse, gast) = (c.world.clubs[c.own].balance, c.world.clubs[k].balance);
+        c.leihstand_antwort(p, "holen"); // roh
+        assert_eq!(c.world.players[p].team, c.own as i32);
+        assert!((kasse - c.world.clubs[c.own].balance - spaet).abs() < 1.0 && (c.world.clubs[k].balance - gast - spaet).abs() < 1.0);
+        // twelve league matches since the loan began and he played none: the clause is broken, the recall is free
+        let l = c.world.clubs[k].league;
+        let n: Vec<usize> = (0..c.world.leagues[l].fixtures.len()).filter(|&i| { let f = &c.world.leagues[l].fixtures[i]; f.h == k || f.a == k }).take(12).collect();
+        for i in n { let f = &mut c.world.leagues[l].fixtures[i]; f.hg = 1; f.ag = 0; }
+        let start = c.world.players[q].ent.nw.leih_start.unwrap();
+        c.world.players[q].ent.nw.leih_start = Some(Stand { spiele: 0, apps: c.world.players[q].apps, ..start });
+        assert!(c.liga_spiele(k) >= 10, "{}", c.liga_spiele(k));
+        assert!(c.klausel_gebrochen(q) && c.rueckruf_kosten(q) == 0.0);
+        c.world.day = crate::world::WINDOWS[1].1 + 10;
+        let kasse = c.world.clubs[c.own].balance;
+        let t = c.leihstand_antwort(q, "holen"); // roh
+        assert!(c.world.players[q].team == c.own as i32 && c.world.clubs[c.own].balance == kasse, "{t}");
+        // the fee of an offer follows the rest of the season
+        let gebuehr = |c: &Career| c.inbox.iter().find_map(|m| if let Action::Wahl { art, .. } = &m.action { art.strip_prefix("leihe:").and_then(|a| a.split(':').nth(1)).and_then(|x| x.parse::<f64>().ok()) } else { None }).unwrap(); // roh
+        c.world.day = 2;
+        c.leihangebot_senden(p, k, 0.5, false);
+        let sommer = gebuehr(&c);
+        c.world.day = crate::world::WINDOWS[1].0 + 10;
+        c.leihangebot_senden(p, k, 0.5, false);
+        let winter = gebuehr(&c);
+        assert!(winter < 0.6 * sommer && winter > 0.0, "{sommer} {winter}");
+        eprintln!("recall a week in {kosten}, in January {spaet}; offer fee summer {sommer}, winter {winter}"); // roh
+        assert!(c.inbox.iter().any(|m| ["20", "50"].iter().any(|q| m.body.contains(&crate::tf!("ui.leihe.klausel_zeile", *q, 10)))), "the offer names the clause"); // roh
     }
     #[test]
     fn akademiespieler_auf_der_leihliste_bekommen_angebote() {

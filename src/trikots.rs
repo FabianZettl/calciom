@@ -297,10 +297,12 @@ mod tests {
         let v = trikots(&s, 184);
         assert!(v.len() >= 2 && (v[0].name == "p1" || v[0].name == "1st") && (v[1].name == "p2" || v[1].name == "2nd"), "{v:?}");
         assert_eq!(standard(&s, 101)[0].farben[0], 0xc03031);
-        // 124 is one of the few clubs whose uniform list has a fourth outfield shirt; 235 (Empoli) stops at three
+        // 124 is one of the few clubs whose uniform list has a fourth outfield shirt
         let vier = trikots(&s, 124);
         assert!(vier.len() >= 4 && vier.iter().any(|t| t.name == "p4" || t.name == "4th"), "{vier:?}");
-        assert_eq!(trikots(&s, 235).len(), 3, "{:?}", trikots(&s, 235));
+        // 235 (Empoli): the longer of folder and uniform list, whatever is installed here, plus a fourth one from the editor
+        let n = kitserver(&s, 235).len().max(spiel(&s, 235).len());
+        assert_eq!(trikots(&s, 235).len(), n + (n == 3 && crate::mlimport::eigenes_trikot(235)) as usize, "{:?}", trikots(&s, 235));
         assert!(trikots(&s, 1009).len() >= 2);
         let t = v[0].textur.as_ref().and_then(|q| q.lesen()).expect("u0184p1.ftex in the archive");
         assert!(ftex_rgba(&t, 256).is_some(), "the texture decodes");

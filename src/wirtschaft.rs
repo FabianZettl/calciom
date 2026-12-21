@@ -475,7 +475,8 @@ mod tests {
             // a reasonable frame: in three seasons neither more than one year's income won nor lost
             let jahr = umsatz / 3.0;
             // plus what promotion bonus and relegation parachute (praemien.rs) may bring on top
-            assert!((k1 - k0 - europa).abs() <= jahr + 0.16 * c.praemie_referenz(), "{art}: {} → {} bei {} Umsatz", money(k0), money(k1), money(jahr));
+            // 1.1 years (Fabian 21.12.: a mid-table club made 4 % more than one year after the Premier League calendar moved)
+            assert!((k1 - k0 - europa).abs() <= 1.1 * jahr + 0.16 * c.praemie_referenz(), "{art}: {} → {} bei {} Umsatz", money(k0), money(k1), money(jahr));
         }
     }
     #[test]
