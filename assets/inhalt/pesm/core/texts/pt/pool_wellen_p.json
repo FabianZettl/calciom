@@ -1,0 +1,626 @@
+{
+ "pool.rivalen_gleiche_position.a.a1": [
+  "Comigo quem decide é só a disputa, e ela está aberta para vocês dois. Quem render mais no treino e nos jogos, joga.",
+  "Vocês dois têm a mesma chance e quero que continue assim. Comigo ninguém herdou vaga de titular."
+ ],
+ "pool.rivalen_gleiche_position.a.a2": [
+  "Vou passar os critérios: a semana de treino, a fase nos últimos jogos e o que o adversário exige. Aí eu decido, e você pode me cobrar a qualquer momento.",
+  "Três coisas contam: rendimento no treino, fase e encaixe contra o adversário. Se quiser, a gente repassa as últimas semanas ponto por ponto."
+ ],
+ "pool.rivalen_gleiche_position.a.a3": [
+  "Vamos fazer um rodízio: vocês dividem os jogos e ninguém fica semanas de fora. Quem der conta do recado na sua vez ganha a próxima.",
+  "Vou escalar vocês dois de forma alternada para ninguém murchar. A disputa continua, só os minutos é que ficam divididos de forma mais justa."
+ ],
+ "pool.rivalen_gleiche_position.a.a4": [
+  "Entendo como é isso. Vou colocar vocês dois na mesma mesa para falarem abertamente, e eu estarei lá antes que a coisa esquente.",
+  "Não é fácil para você, eu sei. Vamos conversar nós três, cada um diz o que incomoda, e depois as coisas seguem mais às claras."
+ ],
+ "pool.rivalen_gleiche_position.a.a5": [
+  "Você vai ter a sua chance, com minutos de verdade, em até {frist} dias. O que vai fazer com ela depende de você.",
+  "Prometo que você começa jogando na sua posição em até {frist} dias. Aproveite."
+ ],
+ "pool.rivalen_gleiche_position.a.a6": [
+  "O auxiliar técnico vai passar os mesmos exercícios para vocês dois e anotar os números. Aí a gente conversa com dados, não com achismo.",
+  "Vou pedir ao auxiliar técnico uma avaliação fria de vocês dois. Assim não é só a minha impressão que decide."
+ ],
+ "pool.rivalen_gleiche_position.a.a7": [
+  "Minha escalação não está em negociação, nem com você. Quem reclama em vez de render não se ajuda.",
+  "Não discuto isso. Escalo quem eu acho certo e assunto encerrado."
+ ],
+ "pool.rivalen_gleiche_position.a.a8": [
+  "Mantenho o que disse: hoje ele está na frente. Você só muda isso em campo, não na minha sala.",
+  "Minha decisão está tomada. Se quer mais jogos, me convença no treino, não com reclamação."
+ ],
+ "pool.rivalen_gleiche_position.a.a9": [
+  "Na sua opinião, o que falta em você em relação a ele, e o que você faz melhor do que ele?",
+  "Como você vê a situação entre vocês dois, com frieza e sem mágoa?"
+ ],
+ "pool.rivalen_gleiche_position.a.a10": [
+  "Tenha paciência, a sua hora vai chegar. Comigo isso quase sempre valeu a pena.",
+  "Não abaixe a cabeça, isso muda mais rápido do que você imagina."
+ ],
+ "pool.rivalen_gleiche_position.a.a11": [
+  "Fique feliz por serem dois, senão você só competiria consigo mesmo. E concorrência deixa a gente mais rápido, até o fisioterapeuta diz isso.",
+  "Dois na mesma posição é como dois sapatos para um pé só: um sempre serve melhor, e os dois têm lugar no armário. Leve com bom humor, a gente acha uma solução."
+ ],
+ "pool.rivalen_gleiche_position.a.a12": [
+  "A posição tem dono e não vou mudar isso. Melhor procurar outra função no time.",
+  "Não vejo você na frente nessa posição. Meu conselho é se concentrar na função que você tem."
+ ],
+ "pool.rivalen_gleiche_position.r.r1": [
+  "{b.gut} É justo, dá para aceitar e trabalhar assim.",
+  "{b.gut} Obrigado por falar tão abertamente comigo, professor."
+ ],
+ "pool.rivalen_gleiche_position.r.r2": [
+  "{b.gut} Dá para confiar em você, professor. Até ajudo o outro, se ele deixar.",
+  "{b.gut} Então fico tranquilo e sigo em frente com calma."
+ ],
+ "pool.rivalen_gleiche_position.r.r3": [
+  "{b.gut} É só o que eu preciso: uma chance, o resto é comigo.",
+  "{b.gut} Então vou pra cima e não deixo dúvida."
+ ],
+ "pool.rivalen_gleiche_position.r.r4": [
+  "{b.gut} Me faz muito bem ser ouvido assim.",
+  "{b.gut} Pela primeira vez em semanas eu me sinto enxergado."
+ ],
+ "pool.rivalen_gleiche_position.r.r5": [
+  "{b.neutral} Vou pensar no assunto e a gente vê o que as próximas semanas trazem.",
+  "{b.neutral} Parece razoável, mas ainda não tem nada provado."
+ ],
+ "pool.rivalen_gleiche_position.r.r6": [
+  "{b.neutral} Às vezes eu entendo, às vezes não. Talvez seja só o dia.",
+  "{b.neutral} Hoje eu aceito, amanhã posso ver de outro jeito."
+ ],
+ "pool.rivalen_gleiche_position.r.r7": [
+  "{b.neutral} Então só me resta continuar dando o máximo no treino.",
+  "{b.neutral} Tudo bem, então vou esperar e ver como as coisas andam."
+ ],
+ "pool.rivalen_gleiche_position.r.r8": [
+  "{b.neutral} É o que é, eu só faço o meu trabalho.",
+  "{b.neutral} Ficar nervoso não vai me colocar em campo mais rápido."
+ ],
+ "pool.rivalen_gleiche_position.r.r9": [
+  "{b.schlecht} Você não me explicou nada, e disso eu não vou esquecer.",
+  "{b.schlecht} Assim fica tudo como está, e é exatamente esse o meu problema."
+ ],
+ "pool.rivalen_gleiche_position.r.r10": [
+  "{b.schlecht} Se você me dispensa desse jeito, daqui a pouco eu paro de evitar o outro!",
+  "{b.schlecht} Isso eu não vou engolir, vou falar na frente do grupo!"
+ ],
+ "pool.rivalen_gleiche_position.r.r11": [
+  "{b.schlecht} Então já sei qual é o meu lugar aqui, e meu empresário vai procurar outro clube.",
+  "{b.schlecht} Bom saber que aqui ninguém precisa de mim."
+ ],
+ "pool.rivalen_gleiche_position.r.r12": [
+  "{b.schlecht} Logo de você eu esperava mais, eu sempre me comportei assim.",
+  "{b.schlecht} Isso dói, e mais do que eu gostaria de mostrar."
+ ],
+ "pool.rivalen_gleiche_position.x.x1": [
+  "O jogador parece aliviado. {entscheidung} No treino, os dois rivais voltam a se olhar, e a tensão no vestiário diminui visivelmente.",
+  "{entscheidung} Nos dias seguintes, os dois são vistos fazendo os exercícios juntos, e ninguém mais fala em favoritismo."
+ ],
+ "pool.rivalen_gleiche_position.x.x2": [
+  "O jogador concorda com a cabeça, mas não parece convencido. {entscheidung} Se a disputa vai ser justa, isso se decide nas próximas rodadas.",
+  "{entscheidung} O jogador sai pensativo, e a questão da vaga continua sem resposta."
+ ],
+ "pool.rivalen_gleiche_position.x.x3": [
+  "O jogador deixa a sala sem dizer uma palavra. {entscheidung} No mesmo dia, os primeiros companheiros já comentam a briga entre os dois rivais.",
+  "{entscheidung} Formam-se panelinhas em torno dos dois no vestiário, e o clima azeda."
+ ],
+ "pool.rivalen_gleiche_position.x.x4": [
+  "A conversa é interrompida. {entscheidung} O jogador volta para o treino e não diz nada.",
+  "{entscheidung} O jogador faz um gesto de desdém e sai sem olhar para trás."
+ ],
+ "pool.rivalen_gleiche_position.x.x5": [
+  "O jogador para por um instante. {entscheidung} Ele volta ao treino com um objetivo claro para os próximos jogos.",
+  "{entscheidung} O jogador tem algo concreto em mãos e aparece visivelmente mais focado no dia seguinte."
+ ],
+ "pool.rivalen_gleiche_position.e.e1": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Quero entender por que é sempre ele que você escala.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Por favor, me diz o que pesa na escolha entre nós dois."
+ ],
+ "pool.rivalen_gleiche_position.e.e2": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Para mim é importante que a disputa seja limpa, é só isso que eu peço.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Não quero tratamento especial, só as mesmas chances que ele tem."
+ ],
+ "pool.rivalen_gleiche_position.e.e3": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Sei que o vestiário está fervendo agora, mas eu preciso desabafar.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Desculpa pela hora ruim, mas isso está entalado na minha garganta."
+ ],
+ "pool.rivalen_gleiche_position.e.e4": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Se continuar assim, vai estourar entre mim e ele!",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Eu já estou evitando ele para a coisa não piorar, mas não vou aguentar para sempre!"
+ ],
+ "pool.rivalen_gleiche_position.e.e5": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Pelo bem do clube eu fico calado, mas falar isso às claras de uma vez seria melhor para todo mundo.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Eu tenho muito carinho por esse grupo, por isso prefiro falar com você a falar com os outros."
+ ],
+ "pool.rivalen_gleiche_position.e.e6": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Me dá uma semana em condições iguais e você vai ver qual de nós dois merece a vaga.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Quero conquistar a vaga, então me diz o que eu preciso entregar."
+ ],
+ "pool.rivalen_gleiche_position.e.e7": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Em outros clubes eu jogaria nessa posição de cara, você sabe disso.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Só quero saber se tenho futuro nessa posição aqui ou se é melhor procurar outro caminho."
+ ],
+ "pool.rivalen_gleiche_position.e.e8": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Tenho a sensação de que o outro é o seu preferido e de que eu sou invisível.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Já estou me fechando, porque cansei de me decepcionar toda vez."
+ ],
+ "pool.rivalen_gleiche_position.e.e9": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} E o fato de a gente mal se cumprimentar no vestiário agora não ajuda em nada.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Nossa briga pela vaga já virou faz tempo uma briga entre nós dois, e o time inteiro sente isso."
+ ],
+ "pool.rivalen_gleiche_position.e.e10": [
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Quase não tenho somado minutos ultimamente, não pode ser assim.",
+  "{b.rivalen_gleiche_position_gruss} {b.rivalen_gleiche_position_lage} Se eu só entrar saindo do banco, vou acabar esquecendo como se joga."
+ ],
+ "pool.elfmeter_streit.a.a1": [
+  "Vamos definir uma ordem fixa: primeiro, segundo e terceiro cobrador. Você recebe isso por escrito ainda hoje, e quem for o primeiro da hierarquia bate sem discussão.",
+  "A partir de agora vale uma hierarquia clara nos pênaltis. Vou colocar no papel e pendurar no vestiário, e acabou a briga."
+ ],
+ "pool.elfmeter_streit.a.a2": [
+  "Você é o capitão, é você quem decide em campo quem bate. Confio em você para isso, e os outros vão ter que aceitar.",
+  "A decisão é sua. Você vê na hora quem está mais confiante, e eu banco a sua escolha."
+ ],
+ "pool.elfmeter_streit.a.a3": [
+  "Não quero uma lista engessada, quero que a fase do momento decida. Quem estiver convertendo no treino e no jogo naquela semana vai para a bola.",
+  "Bate quem estiver mais confiante no dia. Para isso, eu te passo antes como os cobradores estão indo no treino."
+ ],
+ "pool.elfmeter_streit.a.a4": [
+  "Vamos resolver no treino: todos os candidatos batem várias séries sob pressão e o aproveitamento decide. Depois disso, não tem desculpa.",
+  "Vou organizar uma disputa de pênaltis, justa e com placar. O resultado vale, e quem não aceitar vai ter problema comigo."
+ ],
+ "pool.elfmeter_streit.a.a5": [
+  "Vou conversar com os dois cobradores em particular. Muitas vezes nem é pela bola, é por reconhecimento, e isso a gente resolve.",
+  "Vou chamar os dois de lado, primeiro um de cada vez e depois juntos. Quando cada um é ouvido, uma briga dessas costuma se resolver sozinha."
+ ],
+ "pool.elfmeter_streit.a.a6": [
+  "Deixa eles discutirem, quem briga assim pela bola pelo menos não tem medo da marca da cal. Mas sim, vamos resolver isso antes que o árbitro puxe o cartão.",
+  "Melhor dois querendo bater do que ninguém com coragem. Vamos achar uma solução, eu prometo."
+ ],
+ "pool.elfmeter_streit.a.a7": [
+  "Não precisa me incomodar com isso. Capitão resolve esse tipo de coisa sozinho, senão não é capitão.",
+  "Isso não é assunto para a minha sala. Resolvam entre vocês e não venham correndo toda vez."
+ ],
+ "pool.elfmeter_streit.a.a8": [
+  "Quem decide o cobrador sou eu, da beira do campo. Não vai ter mais discussão em campo, nem com você.",
+  "Eu tomo a decisão sozinho, sempre antes do jogo. Quem bater de frente não será mais escolhido como cobrador."
+ ],
+ "pool.elfmeter_streit.a.a9": [
+  "Quem você gostaria de ver indo para a marca da cal num jogo apertado, e quem você prefere que não vá?",
+  "Como esses dois que estão brigando andam batendo no treino, de verdade? E quem mais se garante para cobrar?"
+ ],
+ "pool.elfmeter_streit.a.a10": [
+  "Vou definir a ordem em até {frist} dias, e a palavra final sobre o segundo e o terceiro cobrador é sua.",
+  "Em {frist} dias a hierarquia estará definida, e vou envolver você, como capitão, na escolha."
+ ],
+ "pool.elfmeter_streit.a.a11": [
+  "Isso se resolve sozinho assim que um deles fizer o gol. Não vou mexer nisso e aconselho você a não mexer também.",
+  "Não vejo aqui um problema que eu tenha que resolver. Deixa rolar, temos coisas mais importantes."
+ ],
+ "pool.elfmeter_streit.a.a12": [
+  "O grupo deve ter voz: vocês fecham em três nomes e eu confirmo o resultado, se tiver fundamento.",
+  "Os jogadores que indiquem quem eles acham confiável, e eu decido de olho nos números."
+ ],
+ "pool.elfmeter_streit.r.r1": [
+  "{b.gut} É exatamente a definição clara que estava faltando.",
+  "{b.gut} Com isso eu entro no vestiário e acabo com a briga."
+ ],
+ "pool.elfmeter_streit.r.r2": [
+  "{b.gut} Obrigado pelo respaldo, professor, do resto cuido eu.",
+  "{b.gut} Dá uma sensação boa, vou colocar em prática com calma e sem atropelo."
+ ],
+ "pool.elfmeter_streit.r.r3": [
+  "{b.gut} É assim que eu quero: quem converte, bate, e todo mundo sabe onde pisa.",
+  "{b.gut} Com isso a gente ganha pontos que, do contrário, ficariam pelo gramado."
+ ],
+ "pool.elfmeter_streit.r.r4": [
+  "{b.gut} Você chamar os dois de canto me tira um peso enorme.",
+  "{b.gut} Fico feliz de não ter que carregar isso sozinho."
+ ],
+ "pool.elfmeter_streit.r.r5": [
+  "{b.neutral} Vou ver como o grupo recebe e volto a falar com você.",
+  "{b.neutral} Vamos ver se os dois conseguem conviver com isso."
+ ],
+ "pool.elfmeter_streit.r.r6": [
+  "{b.neutral} Hoje soa bem; no próximo pênalti a gente vê como é de verdade.",
+  "{b.neutral} Espero que ajude, mas não tenho certeza."
+ ],
+ "pool.elfmeter_streit.r.r7": [
+  "{b.neutral} Então levo isso para o vestiário e espero a reação.",
+  "{b.neutral} Certo, eu repasso e mantenho você informado."
+ ],
+ "pool.elfmeter_streit.r.r8": [
+  "{b.neutral} É só um pênalti, a gente sobrevive.",
+  "{b.neutral} Não vou perder o sono por isso, a gente dá um jeito."
+ ],
+ "pool.elfmeter_streit.r.r9": [
+  "{b.schlecht} Isso não resolve a briga, só muda ela de lugar.",
+  "{b.schlecht} Isso não me ajuda em nada no vestiário."
+ ],
+ "pool.elfmeter_streit.r.r10": [
+  "{b.schlecht} Ótimo, então os dois podem brigar na sua frente!",
+  "{b.schlecht} Não vou aceitar ser enrolado desse jeito, eu mesmo vou garantir que alguém bata!"
+ ],
+ "pool.elfmeter_streit.r.r11": [
+  "{b.schlecht} Então eu largo o assunto de vez e passo a ficar na minha no resto também.",
+  "{b.schlecht} Se é assim que as coisas funcionam aqui, vou pensar no meu futuro no time."
+ ],
+ "pool.elfmeter_streit.r.r12": [
+  "{b.schlecht} Achei que você me levasse mais a sério como capitão.",
+  "{b.schlecht} Isso me decepciona, eu estive do seu lado."
+ ],
+ "pool.elfmeter_streit.x.x1": [
+  "O capitão solta o ar, aliviado. {entscheidung} No próximo pênalti do treino, o batedor já está definido sem uma palavra, e o grupo aceita.",
+  "{entscheidung} Pouco depois, a ordem dos batedores está afixada no vestiário e a briga é assunto encerrado."
+ ],
+ "pool.elfmeter_streit.x.x2": [
+  "O capitão concorda, hesitante. {entscheidung} Quanto tempo isso vai durar, o próximo pênalti em jogo vai dizer.",
+  "{entscheidung} O capitão volta para o grupo com sentimentos divididos."
+ ],
+ "pool.elfmeter_streit.x.x3": [
+  "O capitão aperta os lábios. {entscheidung} Antes do próximo treino, o vestiário já comenta a briga dos pênaltis e a postura do técnico.",
+  "{entscheidung} Os dois batedores não se falam mais, e o capitão fica no meio do fogo cruzado."
+ ],
+ "pool.elfmeter_streit.x.x4": [
+  "A conversa termina de forma abrupta. {entscheidung} O capitão sai da sala e o assunto fica intocado.",
+  "{entscheidung} O capitão dá de ombros e deixa a briga correr solta."
+ ],
+ "pool.elfmeter_streit.x.x5": [
+  "O capitão endireita o corpo. {entscheidung} Agora ele tem uma data definida e vai preparar os batedores de acordo.",
+  "{entscheidung} Com uma promessa clara no bolso, o capitão volta confiante para o grupo."
+ ],
+ "pool.elfmeter_streit.e.e1": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Peço a você uma regra clara, para a gente parar de discutir na frente do árbitro toda vez.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Uma hierarquia fixa, do primeiro ao terceiro batedor, pouparia muita dor de cabeça para a gente."
+ ],
+ "pool.elfmeter_streit.e.e2": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} O time olha para mim, e eu não quero ter que decidir sozinho toda vez.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Eu posso resolver a discussão, mas só se souber o que você tem em mente."
+ ],
+ "pool.elfmeter_streit.e.e3": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} A fase já não é boa, e agora ainda vem essa briga pelo pênalti.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Desculpa incomodar com uma coisa dessas quando a situação já está difícil."
+ ],
+ "pool.elfmeter_streit.e.e4": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Se ninguém decidir logo, eu mesmo vou bater, e aí o bicho vai pegar de verdade!",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Mandei os dois calarem a boca, mas isso não leva a gente a lugar nenhum!"
+ ],
+ "pool.elfmeter_streit.e.e5": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Espero que você não veja isso como intromissão, eu só me preocupo com o equilíbrio do grupo.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Pelo bem do ambiente do grupo, prefiro resolver isso com você do que no vestiário."
+ ],
+ "pool.elfmeter_streit.e.e6": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Eu quero que a gente converta os pênaltis, não que desperdice, então isso precisa ser resolvido.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} O que importa é o gol, e ele só sai se o batedor mais confiável for para a bola."
+ ],
+ "pool.elfmeter_streit.e.e7": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Nem sei se ainda quero bater pênalti nessas condições.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Essa história toda me cansa demais, e estou pensando em ficar totalmente fora disso."
+ ],
+ "pool.elfmeter_streit.e.e8": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Tenho a impressão de que os dois batedores estão sentindo a briga e já não batem soltos.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Desde a confusão, um vive perdendo pênalti e o outro mal tem coragem de ir para a marca da cal."
+ ],
+ "pool.elfmeter_streit.e.e9": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} O último pênalti perdido ainda está na cabeça de todo mundo, e desde então o clima no vestiário anda quente.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Depois do pênalti perdido na última vez, o grupo só troca acusações."
+ ],
+ "pool.elfmeter_streit.e.e10": [
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Isso tem que ser resolvido antes do próximo jogo em casa, senão vai ficar pairando sobre a gente como uma sombra.",
+  "{b.elfmeter_streit_gruss} {b.elfmeter_streit_lage} Se o assunto ficar parado até o próximo jogo, só vai piorar."
+ ],
+ "pool.kabine_clique.a.a1": [
+  "Vamos fazer uma noite só do grupo, só a gente, sem imprensa e sem família. A comida é por minha conta, e vocês vão sentar misturados, de propósito.",
+  "Estou convidando o elenco para uma noite juntos, por conta do clube. Não tem lugar marcado e ninguém fala de futebol."
+ ],
+ "pool.kabine_clique.a.a2": [
+  "Vou misturar os grupos: novos companheiros de quarto nas viagens, times mistos no treino e lugares fixos no ônibus, definidos por mim. Vai doer no começo, mas ajuda a longo prazo.",
+  "Vamos misturar todo mundo: no treino, no ônibus e nas refeições, os lugares serão definidos a partir da semana que vem."
+ ],
+ "pool.kabine_clique.a.a3": [
+  "Amanhã vou dar um recado na frente de todo o elenco: somos um time só, e eu não tolero panelinha. Quem não entrar na linha vai se ver comigo.",
+  "Vou deixar claro para todo mundo que não existem lados neste vestiário. Vou falar sem citar nomes, mas sem deixar dúvida."
+ ],
+ "pool.kabine_clique.a.a4": [
+  "Vamos chamar o conselho de jogadores. Os mais velhos, os mais novos e os recém-chegados vão definir juntos as regras de convivência entre vocês, e eu dou todo o meu respaldo.",
+  "Quero que o conselho de jogadores assuma essa questão. Se as regras vierem de vocês, vão ser mais respeitadas do que as minhas."
+ ],
+ "pool.kabine_clique.a.a5": [
+  "Você continua sendo meu capitão e eu te dou respaldo. Em {frist} dias a gente avalia junto se o seu papel no vestiário precisa de mais autoridade.",
+  "Eu banco você como capitão. Em até {frist} dias a gente define junto onde você pode intervir daqui pra frente."
+ ],
+ "pool.kabine_clique.a.a6": [
+  "Vou conversar com os líderes de cada grupo, um por um, sem acusação e sem plateia. Quero ouvir o que move cada um antes de decidir qualquer coisa.",
+  "Vou encarar os dois ou três em torno de quem as panelinhas se formam. Primeiro com eles, depois com o elenco."
+ ],
+ "pool.kabine_clique.a.a7": [
+  "Panelinha existe em todo vestiário, não é nada de mais. Cuide do seu trabalho e não perca tempo com bobagem.",
+  "Isso é conversa de vestiário, e com isso eu não me ocupo. Se dentro de campo as coisas funcionarem, está tudo certo."
+ ],
+ "pool.kabine_clique.a.a8": [
+  "Quem montar panelinha vai para o banco, não importa a idade nem de onde vem. Vou passar isso para o elenco.",
+  "Não vou tolerar grupo contra grupo. Quem estiver à frente disso não joga até cair em si."
+ ],
+ "pool.kabine_clique.a.a9": [
+  "Pelo que você observa, quem está em qual grupo, e desde quando isso ficou tão evidente?",
+  "Em que você se baseia para falar em racha, e existe algum estopim que você conheça?"
+ ],
+ "pool.kabine_clique.a.a10": [
+  "Isso passa, time se reencontra sozinho. Dê algumas semanas.",
+  "Não se preocupe tanto, já passamos por isso antes e no fim sempre se acertou."
+ ],
+ "pool.kabine_clique.a.a11": [
+  "Enquanto tocarem a bola um para o outro em campo, por mim podem sentar separados no vestiário. Mas já tenho umas ideias de sortear os lugares.",
+  "Se tem panelinha, pelo menos o vestiário está vivo. Eu resolvo isso antes que comecem a fincar bandeira."
+ ],
+ "pool.kabine_clique.a.a12": [
+  "Não culpo você pela situação, mas nós dois precisamos recuperar a união do grupo. Você me dá os sinais, eu entro em ação.",
+  "A gente divide a tarefa: você observa e me diz onde está emperrando, e eu coloco as medidas em prática."
+ ],
+ "pool.kabine_clique.r.r1": [
+  "{b.gut} É exatamente disso que o time precisa agora.",
+  "{b.gut} Com isso dá pra trabalhar, obrigado pela confiança."
+ ],
+ "pool.kabine_clique.r.r2": [
+  "{b.gut} Dá pra contar com você, professor. Vou fazer de tudo para manter o vestiário unido.",
+  "{b.gut} É assim que eu imagino, com calma e sem alarde."
+ ],
+ "pool.kabine_clique.r.r3": [
+  "{b.gut} Quando o vestiário voltar a ser um só, a gente vai mais longe do que qualquer um imagina.",
+  "{b.gut} Esse é o primeiro passo para um time que briga lá em cima."
+ ],
+ "pool.kabine_clique.r.r4": [
+  "{b.gut} Ouvir cada um vai significar mais para alguns do que você imagina.",
+  "{b.gut} Isso me dá esperança de que ninguém mais vai se sentir excluído."
+ ],
+ "pool.kabine_clique.r.r5": [
+  "{b.neutral} Vou observar como o time reage e volto a falar com você.",
+  "{b.neutral} Vai levar um tempo até alguma coisa mudar, mas estou dentro."
+ ],
+ "pool.kabine_clique.r.r6": [
+  "{b.neutral} Não sei se isso basta, mas vou tentar.",
+  "{b.neutral} Hoje eu tenho esperança, amanhã talvez já não tenha."
+ ],
+ "pool.kabine_clique.r.r7": [
+  "{b.neutral} Então a gente espera pra ver como os grupos evoluem.",
+  "{b.neutral} Tudo bem, fico de olho e aviso se acontecer alguma coisa."
+ ],
+ "pool.kabine_clique.r.r8": [
+  "{b.neutral} Vestiário não é lugar de afago, vamos ver.",
+  "{b.neutral} Se exaltar não adianta nada aqui, a gente segue em cima."
+ ],
+ "pool.kabine_clique.r.r9": [
+  "{b.schlecht} Isso não diminuiu o racha, pelo contrário, aumentou.",
+  "{b.schlecht} Então vai continuar assim no vestiário, e eu fico sozinho nessa."
+ ],
+ "pool.kabine_clique.r.r10": [
+  "{b.schlecht} Se é assim que você vê, logo o clima vai pegar fogo, e a culpa vai ser sua!",
+  "{b.schlecht} Então o vestiário vai resolver sozinho, do jeito dele!"
+ ],
+ "pool.kabine_clique.r.r11": [
+  "{b.schlecht} Então quem quiser sair que saia logo, e eu também vou repensar algumas coisas.",
+  "{b.schlecht} Desse jeito, logo os primeiros vão procurar outro clube."
+ ],
+ "pool.kabine_clique.r.r12": [
+  "{b.schlecht} Como capitão, eu esperava mais respeito da sua parte, pra ser sincero.",
+  "{b.schlecht} Isso me atinge, eu sempre estive do seu lado e do lado do time."
+ ],
+ "pool.kabine_clique.x.x1": [
+  "O capitão balança a cabeça devagar e parece aliviado. {entscheidung} Nas semanas seguintes, os grupos são vistos cada vez mais misturados no ônibus, e as risadas voltam ao vestiário.",
+  "{entscheidung} As panelinhas vão se desfazendo aos poucos, e no jantar seguinte veteranos e garotos sentam à mesma mesa."
+ ],
+ "pool.kabine_clique.x.x2": [
+  "O capitão toma nota. {entscheidung} Se os grupos vão se reaproximar, só as próximas semanas dirão.",
+  "{entscheidung} O capitão volta para junto dos outros, e o racha continua por enquanto."
+ ],
+ "pool.kabine_clique.x.x3": [
+  "O capitão sai da sala de cara fechada. {entscheidung} No vestiário, as posições se endurecem e os primeiros já se evitam às claras.",
+  "{entscheidung} Pouco depois, as panelinhas falam abertamente uma contra a outra, e alguma coisa vaza para fora do clube."
+ ],
+ "pool.kabine_clique.x.x4": [
+  "A conversa é interrompida. {entscheidung} O capitão vai embora, e a questão das panelinhas fica sem resposta.",
+  "{entscheidung} O capitão balança a cabeça e fica calado no vestiário."
+ ],
+ "pool.kabine_clique.x.x5": [
+  "O capitão endireita os ombros. {entscheidung} Com uma promessa clara, ele parte para reunir os grupos de novo.",
+  "{entscheidung} O capitão agora sabe que o técnico está do lado dele e fala com mais firmeza no vestiário."
+ ],
+ "pool.kabine_clique.e.e1": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Venho observando isso há muito tempo e não dá mais para guardar só para mim.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Como capitão, acho que é meu dever avisar você antes que a coisa cresça."
+ ],
+ "pool.kabine_clique.e.e2": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Nas refeições e no ônibus, cada um só senta com o seu grupo. Antes não era assim.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Nas viagens, quase ninguém troca de lugar, cada um fica com a sua turma."
+ ],
+ "pool.kabine_clique.e.e3": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} As coisas vão mal dentro de campo neste momento, e isso aumenta o racha.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Desde os maus resultados, todo mundo procura culpados, e as panelinhas vão se fechando."
+ ],
+ "pool.kabine_clique.e.e4": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Os dois cabeças se evitam e o resto vai atrás. Isso está ficando perigoso!",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Se ninguém intervier logo, vai sair faísca, e eu não vou ficar sendo puxado de um lado para o outro pelas panelinhas!"
+ ],
+ "pool.kabine_clique.e.e5": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Não quero citar nomes, mas quero que a gente volte a se encontrar como time.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Não é uma acusação, é só uma preocupação que eu queria dividir com o professor."
+ ],
+ "pool.kabine_clique.e.e6": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Time de ponta não tem panelinha, e se eu quero o título preciso tocar no assunto agora.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Quem quer brigar lá em cima precisa ter o vestiário fechado com ele, e isso está faltando no momento."
+ ],
+ "pool.kabine_clique.e.e7": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Dois ou três já estão dizendo abertamente que querem sair se isso não melhorar.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Percebo que alguns já jogaram a toalha por dentro, porque não acham lugar em nenhuma panelinha."
+ ],
+ "pool.kabine_clique.e.e8": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Dois recém-chegados e um garoto ficam muitas vezes sozinhos no treino, e ninguém dá atenção a eles.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Alguns se sentem totalmente excluídos, e eu não sei como trazê-los de volta para o grupo."
+ ],
+ "pool.kabine_clique.e.e9": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Só na última preleção eu me dei conta de verdade de que os veteranos e os garotos mal se cumprimentam.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Na última reunião do elenco, os grupos sentaram visivelmente em lados separados."
+ ],
+ "pool.kabine_clique.e.e10": [
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Os compatriotas agora só falam na própria língua entre eles, e o resto se sente excluído por isso.",
+  "{b.kabine_clique_gruss} {b.kabine_clique_lage} Quando os compatriotas conversam na própria língua, os outros ficam perdidos, e a distância só aumenta."
+ ],
+ "pool.kabine_streich.a.a1": [
+  "Eu entro na brincadeira, mas só se sobrar para mim também. Técnico aparecendo de roupão é o melhor sinal de que ninguém vai ser exposto.",
+  "Estou dentro, e a bola da pegadinha fica por minha conta. Se o chefe ri junto, o novato também vai ter coragem de entrar na brincadeira."
+ ],
+ "pool.kabine_streich.a.a2": [
+  "Três regras: ninguém é exposto, nada de foto nem vídeo, e o novato pode dizer que já chega a qualquer momento. Se vocês cumprirem, têm a minha bênção.",
+  "Podem, desde que fique pequeno: sem álcool, nada constrangedor e nada que o próprio novato não ache engraçado. Respeitem isso ou acabou."
+ ],
+ "pool.kabine_streich.a.a3": [
+  "Fora de cogitação. Pegadinha costuma dar errado, e eu não tenho o menor interesse em ficar com a dor de cabeça depois.",
+  "Está proibido. Aqui é um clube profissional, não uma colônia de férias."
+ ],
+ "pool.kabine_streich.a.a4": [
+  "Minha resposta continua sendo não, mesmo que vocês perguntem mais três vezes. Vestiário não é lugar para desafios.",
+  "Podem insistir quantas vezes quiserem, que a minha decisão não muda. Não vai ter pegadinha."
+ ],
+ "pool.kabine_streich.a.a5": [
+  "Vamos deixar para depois da temporada ou, pelo menos, para depois de uma vitória. Aí ninguém está sob pressão e vocês não ficam sem o ritual.",
+  "Agora não, estamos no meio da briga. A gente compensa essa noite quando as coisas estiverem mais calmas dentro de campo."
+ ],
+ "pool.kabine_streich.a.a6": [
+  "Em vez de pegadinha, vai um bônus para a caixinha do elenco e vocês transformam isso numa noite de confraternização. Eu mesmo convido o novato.",
+  "Eu coloco uma grana na caixinha do elenco e vocês decidem se vai ser churrasco ou boliche. O ritual fica pequeno e numa boa."
+ ],
+ "pool.kabine_streich.a.a7": [
+  "O capitão e o grupo de líderes do elenco cuidam disso. Eu confio em vocês, mas a responsabilidade é de vocês se sair do controle.",
+  "Combinem com o capitão, ele conhece os limites. Se ele topar, por mim tudo bem."
+ ],
+ "pool.kabine_streich.a.a8": [
+  "Quem exatamente vai ser o alvo, e ele já sabe que é a vítima? E o mais importante: quem fica com a câmera?",
+  "O que vocês têm em mente, e quanto disso passaria ileso se saísse num jornal?"
+ ],
+ "pool.kabine_streich.a.a9": [
+  "Perguntem antes ao novato se ele curte esse tipo de coisa. Quem não tiver coragem não pode se sentir exposto, e disso eu mesmo cuido se for preciso.",
+  "A gente faz de um jeito que ele não tenha motivo para passar vergonha. Dou uma palavrinha com ele antes de vocês começarem, para ele ficar à vontade."
+ ],
+ "pool.kabine_streich.a.a10": [
+  "Não tenho tempo nem paciência para criancice agora. Poupem o trabalho, temos coisa mais importante para fazer.",
+  "Isso é bobo demais para mim, e não vejo o que a gente ganha com isso. Concentrem-se no jogo."
+ ],
+ "pool.kabine_streich.a.a11": [
+  "Desde que ninguém chegue atrasado ao treino e o roupeiro sobreviva. O resto façam como quiserem, contanto que eu não leia nada disso no jornal.",
+  "Se as chuteiras ainda servirem depois e ninguém for parar no hospital, eu fico tranquilo. Vou fazer vista grossa de propósito."
+ ],
+ "pool.kabine_streich.a.a12": [
+  "Não tenho nada contra um ritual, mas pensem na repercussão lá fora. Uma foto na hora errada e já vão dizer que aqui tem bullying.",
+  "Pegadinha tudo bem, desde que fique dentro do elenco. Assim que alguém de fora fica sabendo, a brincadeira vira manchete rapidinho."
+ ],
+ "pool.kabine_streich.r.r1": [
+  "{b.gut} É um bom plano, vamos fazer exatamente assim.",
+  "{b.gut} É por isso que a gente te adora, professor, vai ser divertido."
+ ],
+ "pool.kabine_streich.r.r2": [
+  "{b.gut} Você está do nosso lado, dá para ver, e é exatamente isso que fortalece o grupo.",
+  "{b.gut} Resposta tranquila, a gente vai respeitar os limites."
+ ],
+ "pool.kabine_streich.r.r3": [
+  "{b.gut} Aí a gente chega embalado pro próximo jogo, isso une o grupo.",
+  "{b.gut} Depois de uma noite dessas, a gente corre um pouco mais no fim de semana."
+ ],
+ "pool.kabine_streich.r.r4": [
+  "{b.gut} Você pensar no novato era exatamente o que me preocupava.",
+  "{b.gut} Que bom que você protege o garoto, isso me tira um peso das costas."
+ ],
+ "pool.kabine_streich.r.r5": [
+  "{b.neutral} Parece sensato, a gente conversa sobre isso no vestiário.",
+  "{b.neutral} Beleza, então a gente vai pensar em como fazer."
+ ],
+ "pool.kabine_streich.r.r6": [
+  "{b.neutral} Vamos ver se ainda vai ter graça depois disso.",
+  "{b.neutral} Fico na dúvida se isso ainda é a mesma coisa que um trote de verdade."
+ ],
+ "pool.kabine_streich.r.r7": [
+  "{b.neutral} Tudo bem, então a gente espera a hora certa.",
+  "{b.neutral} Vamos passar pra rapaziada e ver o que eles acham."
+ ],
+ "pool.kabine_streich.r.r8": [
+  "{b.neutral} Como você quiser, não é tão importante assim.",
+  "{b.neutral} Tranquilo, a gente dá um jeito."
+ ],
+ "pool.kabine_streich.r.r9": [
+  "{b.schlecht} Você tira toda a graça da coisa, que pena.",
+  "{b.schlecht} Parece que estão proibindo a gente de se divertir."
+ ],
+ "pool.kabine_streich.r.r10": [
+  "{b.schlecht} Então a gente faz sem você, ninguém vai proibir a gente!",
+  "{b.schlecht} Com uma resposta dessas você agita o ambiente em vez de acalmar!"
+ ],
+ "pool.kabine_streich.r.r11": [
+  "{b.schlecht} Se nem um trote pode aqui, eu me sinto fora do lugar.",
+  "{b.schlecht} Em outros clubes dariam mais liberdade pra gente, não vou esquecer disso."
+ ],
+ "pool.kabine_streich.r.r12": [
+  "{b.schlecht} Achei que você entendesse o que uma tradição dessas significa pra gente.",
+  "{b.schlecht} Isso dói, a gente só queria que você participasse."
+ ],
+ "pool.kabine_streich.x.x1": [
+  "A rapaziada comemora e, no fim, o próprio novato abre um sorriso de orelha a orelha. {entscheidung} Pouco depois, metade do elenco está no lounge contando a história de novo e de novo.",
+  "{entscheidung} O trote acontece sem ninguém passar vergonha, e o clima no vestiário é o melhor em muito tempo."
+ ],
+ "pool.kabine_streich.x.x2": [
+  "O brincalhão dá de ombros. {entscheidung} Como o ritual vai terminar, todo mundo vai ver no próximo treino.",
+  "{entscheidung} Ainda rola um cochicho, depois cada um volta para os seus exercícios."
+ ],
+ "pool.kabine_streich.x.x3": [
+  "Não demora para o ressentimento se espalhar pelo time. {entscheidung} E, no fim, sobram um novato irritado, que se sente deixado de lado, e uma foto que um companheiro passa para as pessoas erradas.",
+  "{entscheidung} O trote sai do controle, alguém se sente humilhado e a história vaza para fora do clube."
+ ],
+ "pool.kabine_streich.x.x4": [
+  "O brincalhão vira as costas e vai embora. {entscheidung} O assunto está encerrado, e o clima no vestiário fica visivelmente mais frio.",
+  "{entscheidung} A rapaziada se olha, não fala mais nada e vai para o treino."
+ ],
+ "pool.kabine_streich.x.x5": [
+  "O brincalhão abre um sorrisão. {entscheidung} O time fica na expectativa pela data combinada, e o novato ainda não desconfia de nada.",
+  "{entscheidung} Com a data marcada na agenda, o vestiário encara os próximos dias de bom humor."
+ ],
+ "pool.kabine_streich.e.e1": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} A gente ia encher a chuteira dele de espuma no ônibus e trocar o número da camisa no armário, coisa inofensiva.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} O plano é simples: ele ganha uma fantasia e tem que aparecer no treino com ela, e no fim todo mundo dá risada."
+ ],
+ "pool.kabine_streich.e.e2": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Todo mundo topou, e é só para ser uma brincadeira entre a gente, sem ninguém sair prejudicado.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} O elenco inteiro quer participar e a gente não vai passar do limite, prometo."
+ ],
+ "pool.kabine_streich.e.e3": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} A gente teve umas semanas ruins, uma distraçãozinha ia fazer bem pra todo mundo.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Justo agora, que as coisas estão travadas, um ritual desses podia aliviar o clima."
+ ],
+ "pool.kabine_streich.e.e4": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Se você proibir, a gente faz escondido, aí você vai ver!",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Trote faz parte do futebol, e quem não entende isso não entende o esporte!"
+ ],
+ "pool.kabine_streich.e.e5": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} É uma tradição antiga nossa e eu quero que ela seja mantida com honra, mesmo com este técnico.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} A gente faz isso todo ano, e seria uma pena parar justo agora."
+ ],
+ "pool.kabine_streich.e.e6": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Um bom ritual faz parte de um time vencedor, e é isso que a gente quer ser.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Com o trote a gente alivia a tensão, e antes do fim de semana isso pode fazer a diferença."
+ ],
+ "pool.kabine_streich.e.e7": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} O novato precisa se sentir parte do grupo de verdade, senão logo vai pensar outra coisa da gente.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} A gente quer que ele fique, e o trote seria o nosso jeito de mostrar isso."
+ ],
+ "pool.kabine_streich.e.e8": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Ele é mais na dele e não sei como reagiria a um trote, mas o resto do grupo está pressionando.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Nem eu sei se ele ia gostar, mas todo mundo espera que a gente faça."
+ ],
+ "pool.kabine_streich.e.e9": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Já tem gente pensando nas fotos, e eu já estou vendo a manchete se a imprensa botar a mão nisso.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Se alguma coisa vazar, amanhã a gente está nos jornais, eu sei disso."
+ ],
+ "pool.kabine_streich.e.e10": [
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} A gente também pensou numa coisinha para os garotos da base que estão treinando com a gente.",
+  "{b.kabine_streich_gruss} {b.kabine_streich_lage} Não é para pegar só o novato, mas todo mundo que entra neste vestiário pela primeira vez."
+ ]
+}

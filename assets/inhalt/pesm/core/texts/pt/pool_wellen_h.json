@@ -1,0 +1,494 @@
+{
+ "pool.verhandlung_praemien.e.e1": [
+  "Proponho bônus por gol, por jogo disputado e por título, num patamar que reflita o valor dele.",
+  "A gente deveria redesenhar o salário fixo em favor de bônus por gol, por jogo disputado e por título."
+ ],
+ "pool.verhandlung_praemien.e.e2": [
+  "Meu cliente prefere ganhar onde ele faz a diferença, então preciso que você me apresente um modelo.",
+  "Quero saber quem distribui os bônus no seu clube e com base em qual critério."
+ ],
+ "pool.verhandlung_praemien.e.e3": [
+  "Dá para sentir que o clima está pesado, mas a questão dos bônus precisa ir para a mesa mesmo assim.",
+  "Sei que o momento não é dos melhores, mas ficar em silêncio não vai diminuir a questão."
+ ],
+ "pool.verhandlung_praemien.e.e4": [
+  "No salário fixo estamos bem distantes, mas a parte variável ainda pode nos aproximar.",
+  "Sei que o clube vem pisando no freio até aqui, por isso proponho um ponto nos bônus em que a gente pode se encontrar."
+ ],
+ "pool.verhandlung_praemien.e.e5": [
+  "No essencial estamos próximos, só faltam os bônus, e aí o pacote fica completo.",
+  "Quase tudo está acertado, falta a parte variável, e eu gostaria de fechar isso hoje."
+ ],
+ "pool.verhandlung_praemien.e.e6": [
+  "O pacote como um todo ainda tem margem, e a estrutura de bônus pode fazer a balança pender para qualquer lado.",
+  "Os dois lados ainda estão abertos, e acho que os bônus vão decidir se o negócio sai."
+ ],
+ "pool.verhandlung_praemien.e.e7": [
+  "Ou gol vale dinheiro, ou a gente vai conversar sobre outra coisa completamente diferente!",
+  "Um contrato desses é piada se um gol não vale nada!"
+ ],
+ "pool.verhandlung_praemien.e.e8": [
+  "Você já me prometeu um incentivo que nunca foi para o papel, então desta vez eu quero por escrito.",
+  "Já tive uma promessa de boca e nada foi cumprido, então faço questão de um modelo de bônus com assinatura."
+ ],
+ "pool.verhandlung_praemien.e.e9": [
+  "Ele não quer criar problema para o clube e só pergunta se a parte variável poderia dar segurança a ele.",
+  "Ele é ligado ao clube e quer que os bônus sejam divididos de forma justa entre todo o elenco."
+ ],
+ "pool.verhandlung_praemien.e.e10": [
+  "Quem ganha título tem que ver isso na conta, e meu cliente conta com isso.",
+  "Em outros clubes pagam bem mais por títulos e gols, e isso deveria fazer você pensar."
+ ],
+ "pool.verhandlung_praemien.a.a1": [
+  "A gente vincula uma parte a jogos disputados e gols, mas só quando o time também tiver resultado.",
+  "Um sistema de bônus por desempenho é viável, desde que a gente não inflacione a parte fixa."
+ ],
+ "pool.verhandlung_praemien.a.a2": [
+  "Vou mandar preparar uma tabela de bônus por gols, jogos disputados e títulos. Você recebe o documento em até {frist} dias.",
+  "Tudo bem, vamos incluir a parte variável, e em até {frist} dias você terá uma minuta por escrito."
+ ],
+ "pool.verhandlung_praemien.a.a3": [
+  "Vou colocar um teto no total de todos os bônus. Senão, os bônus por gol e por título desequilibram minha folha salarial.",
+  "O clube só assume um risco limitado, por isso existe um teto para o total de bônus."
+ ],
+ "pool.verhandlung_praemien.a.a4": [
+  "Vou engordar o bolo dos bônus para que cada gol valha a pena, mas, por favor, não já no primeiro pênalti.",
+  "Então acrescento bônus extras por títulos e gols, lembrando apenas que defensor também pode fazer gol."
+ ],
+ "pool.verhandlung_praemien.a.a5": [
+  "Entendo que segurança é importante para ele. Uma parte continua fixa, e a parte variável entra por cima, como bônus.",
+  "Ele não deve ter que temer pela renda a cada queda de fase. Por isso a base continua estável."
+ ],
+ "pool.verhandlung_praemien.a.a6": [
+  "Os critérios dos bônus são definidos pelo nosso diretor de futebol junto com a diretoria. Faço a ponte com prazer.",
+  "Procure a diretoria, por favor. É lá que ficam as diretrizes para os bônus por resultado."
+ ],
+ "pool.verhandlung_praemien.a.a7": [
+  "Quais incentivos ele quer, concretamente, e do que estaria disposto a abrir mão?",
+  "O que pesa mais para ele, o bônus por gol ou o bônus por título, e quanto do salário fixo ele sacrificaria por isso?"
+ ],
+ "pool.verhandlung_praemien.a.a8": [
+  "Eu recuso bônus para jogadores individualmente. Isso racha o vestiário, e eu não aceito chantagem.",
+  "Comigo não tem espaço para isso. Quem quer ganhar mais tem que provar em campo, não no telefone."
+ ],
+ "pool.verhandlung_praemien.a.a9": [
+  "Fica valendo o modelo que está no contrato. Não vou negociar isso uma segunda vez.",
+  "Eu mantenho minha posição: você não vai ganhar nenhum extra, não importa quantas vezes ligue."
+ ],
+ "pool.verhandlung_praemien.a.a10": [
+  "Vou analisar isso com calma. Mais cedo ou mais tarde a gente acha uma solução.",
+  "Vamos conversar sobre isso depois da temporada, não tem pressa."
+ ],
+ "pool.verhandlung_praemien.a.a11": [
+  "Nossa parceria tem sido justa até aqui, e é assim que deve continuar. Vou achar um jeito de dar reconhecimento a ele sem rachar o meu elenco.",
+  "Seu cliente merece reconhecimento pelo desempenho, e quero que ele sinta isso. Juntos a gente resolve."
+ ],
+ "pool.verhandlung_praemien.a.a12": [
+  "Só vai ter premiação coletiva: quem ganha, ganha junto, e estou cortando os bônus individuais por gol.",
+  "Só pago premiação para o elenco inteiro, não para nomes individuais."
+ ],
+ "pool.verhandlung_praemien.r.r1": [
+  "{b.gut} Parece um modelo com que dá para trabalhar.",
+  "{b.gut} Com isso eu posso voltar ao meu cliente."
+ ],
+ "pool.verhandlung_praemien.r.r2": [
+  "{b.gut} Ele vai valorizar a postura justa, e eu também.",
+  "{b.gut} O clube mostra bom senso, vou levar isso em conta."
+ ],
+ "pool.verhandlung_praemien.r.r3": [
+  "{b.gut} Premiação por título, exatamente o que ele queria ouvir. Isso dá ainda mais gás a ele.",
+  "{b.gut} Se o sucesso também estiver no contrato, ele vai correr aquele pouco a mais."
+ ],
+ "pool.verhandlung_praemien.r.r4": [
+  "{b.gut} Ele vai valorizar que você leva a preocupação dele a sério.",
+  "{b.gut} Essa garantia dá tranquilidade a ele, e jogador tranquilo rende."
+ ],
+ "pool.verhandlung_praemien.r.r5": [
+  "{b.neutral} Vou levar isso, mas não prometo nada.",
+  "{b.neutral} Vou repassar do jeito que está e retorno para você."
+ ],
+ "pool.verhandlung_praemien.r.r6": [
+  "{b.neutral} Vou explicar para ele com calma; como ele vai receber, não sei dizer.",
+  "{b.neutral} O humor dele muda todo dia, falo com ele amanhã."
+ ],
+ "pool.verhandlung_praemien.r.r7": [
+  "{b.neutral} Então a parte variável continua sendo o fiel da balança.",
+  "{b.neutral} Os dois lados estão escondendo o jogo, e a premiação continua sendo o ponto de impasse."
+ ],
+ "pool.verhandlung_praemien.r.r8": [
+  "{b.neutral} Uns dias a mais não fazem diferença para mim.",
+  "{b.neutral} Sou paciente, faz parte do meu ofício."
+ ],
+ "pool.verhandlung_praemien.r.r9": [
+  "{b.schlecht} Dificilmente vou conseguir levar uma proposta dessas ao meu cliente.",
+  "{b.schlecht} Isso me deixa pouca margem, e ele não vai gostar nada."
+ ],
+ "pool.verhandlung_praemien.r.r10": [
+  "{b.schlecht} Então, por você, ele que faça os gols de graça!",
+  "{b.schlecht} Você subestima o quanto ele pode ficar irritado!"
+ ],
+ "pool.verhandlung_praemien.r.r11": [
+  "{b.schlecht} Então vou olhar com mais atenção as propostas com premiação melhor.",
+  "{b.schlecht} Tem clube que recompensa o sucesso com mais generosidade."
+ ],
+ "pool.verhandlung_praemien.r.r12": [
+  "{b.schlecht} Ele esperava tanto dessa conversa e vai ficar muito decepcionado.",
+  "{b.schlecht} Depois de tantos anos, eu esperava mais boa vontade."
+ ],
+ "pool.verhandlung_praemien.r.r13": [
+  "{b.gut} Então fechamos a premiação e podemos preparar a assinatura.",
+  "{b.gut} Com isso resolvemos o último ponto em aberto, estou confiante."
+ ],
+ "pool.verhandlung_praemien.r.r14": [
+  "{b.schlecht} Então estamos ainda mais distantes do que eu pensava.",
+  "{b.schlecht} Com essa postura a gente não vai chegar a um acordo, digo isso abertamente."
+ ],
+ "pool.verhandlung_praemien.x.x1": [
+  "O empresário parece satisfeito, a questão da premiação está resolvida. {entscheidung} A ligação termina em clima amistoso.",
+  "{entscheidung} Os dois lados fecham um modelo que cria incentivos e limita riscos."
+ ],
+ "pool.verhandlung_praemien.x.x2": [
+  "{entscheidung} O empresário quer analisar a tabela de premiação com o cliente e vai retornar para você.",
+  "A ligação termina sem resultado. {entscheidung} A questão da premiação fica em aberto."
+ ],
+ "pool.verhandlung_praemien.x.x3": [
+  "{entscheidung} O empresário insinua que pode tornar as exigências públicas e desliga irritado.",
+  "A ligação esquenta. {entscheidung} No entorno do jogador, o assunto logo vai correr de boca em boca."
+ ],
+ "pool.verhandlung_praemien.x.x4": [
+  "Vocês fecham uma tabela de premiações. {entscheidung} O empresário anota a data na agenda.",
+  "{entscheidung} Ele agradece rapidamente e lembra você da papelada."
+ ],
+ "pool.verhandlung_praemien.x.x5": [
+  "O empresário encerra a ligação no meio da frase. {entscheidung} Depois disso, a linha fica muda.",
+  "{entscheidung} Ele desliga, e o assunto fica sem solução."
+ ],
+ "pool.verhandlung_handgeld.e.e1": [
+  "Coloquei no anexo um valor para o prêmio de fidelidade e peço um retorno sobre o montante e a data de pagamento.",
+  "Formalizei por escrito nosso pedido de luvas; por favor, responda até o fim de semana."
+ ],
+ "pool.verhandlung_handgeld.e.e2": [
+  "Sem um pagamento único na assinatura, não vejo acordo; por isso, peço uma proposta justa.",
+  "Por favor, veja se o clube consegue arcar com luvas de um valor razoável; seria um sinal forte."
+ ],
+ "pool.verhandlung_handgeld.e.e3": [
+  "Sei que a relação anda desgastada no momento, mas as luvas são um assunto que não posso deixar de lado.",
+  "O clima está ruim, eu sei, mas essa questão precisa ser resolvida antes da assinatura."
+ ],
+ "pool.verhandlung_handgeld.e.e4": [
+  "Imagino que o clube esteja em dificuldade, mas considere um pagamento parcelado para que o negócio não vá por água abaixo.",
+  "As conversas estão travadas; luvas parceladas podem ser a saída antes que tudo desmorone."
+ ],
+ "pool.verhandlung_handgeld.e.e5": [
+  "Estamos perto de assinar, só faltam as luvas; vamos resolver isso logo.",
+  "O contrato está quase pronto, só falta o pagamento único, e aí podemos assinar."
+ ],
+ "pool.verhandlung_handgeld.e.e6": [
+  "As luvas são o nosso trunfo, e com elas o cenário todo ainda pode pender para qualquer lado.",
+  "Tudo ainda pode mudar, e um pagamento único pode ser o fator decisivo."
+ ],
+ "pool.verhandlung_handgeld.e.e7": [
+  "Sem luvas, ele não assina uma linha sequer, e essa é a minha última palavra!",
+  "Ele não vai se amarrar por uma mixaria, leia isso com atenção!"
+ ],
+ "pool.verhandlung_handgeld.e.e8": [
+  "Você já me prometeu um prêmio de fidelidade que nunca veio. Desta vez, quero recebê-lo antes da assinatura.",
+  "Uma promessa de pagamento único não foi cumprida; por isso, agora faço questão de tudo bem claro no papel."
+ ],
+ "pool.verhandlung_handgeld.e.e9": [
+  "Ele ficaria feliz com um gesto pela renovação; o valor eu deixo por sua conta.",
+  "Reconhecimento conta muito para ele, e um prêmio de fidelidade seria a prova concreta disso."
+ ],
+ "pool.verhandlung_handgeld.e.e10": [
+  "Quem leva a carreira a sério é pago para se comprometer, e com o meu cliente não é diferente.",
+  "Luvas não são caridade, são o preço de recusar outras propostas."
+ ],
+ "pool.verhandlung_handgeld.a.a1": [
+  "Pago as luvas na assinatura. O compromisso vai por escrito, e o contrato deve estar fechado em {frist} dias.",
+  "Combinado, o clube arca com o pagamento único e, em troca, ele assina em até {frist} dias."
+ ],
+ "pool.verhandlung_handgeld.a.a2": [
+  "Vou dividir o valor em parcelas atreladas a jogos disputados e à permanência no elenco.",
+  "Parcelado seria viável: uma parte na assinatura, o restante depois da primeira metade da temporada e ao fim dela."
+ ],
+ "pool.verhandlung_handgeld.a.a3": [
+  "O que ele oferece em troca? Uma renovação sem multa rescisória já seria um começo.",
+  "O que o clube ganha em troca: mais anos de contrato, abrir mão da multa?"
+ ],
+ "pool.verhandlung_handgeld.a.a4": [
+  "Luvas só com contrapartida, ou seja, tempo de contrato e renúncia à multa. A conta tem que fechar para os dois lados.",
+  "Pagamos por compromisso, não só por uma assinatura. Quem fica mais tempo também ganha mais."
+ ],
+ "pool.verhandlung_handgeld.a.a5": [
+  "Trabalhamos juntos de forma correta há muito tempo. Busco uma solução que valorize o desempenho dele sem sobrecarregar o clube.",
+  "Seu cliente é importante para nós, e quero mostrar isso a ele de um jeito que caiba no bolso de todos."
+ ],
+ "pool.verhandlung_handgeld.a.a6": [
+  "Luvas não estão em pauta aqui. Quem quer ficar deve ficar por convicção, não por dinheiro.",
+  "Não pago por assinatura. Digo isso da forma mais clara possível."
+ ],
+ "pool.verhandlung_handgeld.a.a7": [
+  "Procure o clube, por favor: quem aprova luvas é a diretoria, não o departamento de futebol.",
+  "Quem cuida do cofre é o clube. Mande seu pedido para a diretoria; não vou dar nenhuma recomendação sobre isso."
+ ],
+ "pool.verhandlung_handgeld.a.a8": [
+  "Minha posição está mantida. Você não vai receber nenhum pagamento único de mim, nem na terceira tentativa.",
+  "Fica como está: não pago luvas, e mais uma carta não muda nada."
+ ],
+ "pool.verhandlung_handgeld.a.a9": [
+  "Vou cuidar disso assim que a situação permitir. As coisas vão se ajeitar.",
+  "As luvas com certeza podem ser acertadas em algum momento; por enquanto, peço paciência."
+ ],
+ "pool.verhandlung_handgeld.a.a10": [
+  "Aqui não existe bônus de fidelidade, é política do clube e eu não vou passar por cima dela.",
+  "Não vai haver pagamento especial para um jogador só, isso vale para todo o elenco."
+ ],
+ "pool.verhandlung_handgeld.a.a11": [
+  "Entendo que ele queira se sentir valorizado. Vou mostrar isso de outro jeito, nas conversas e na escalação.",
+  "Para ele, é uma questão de reconhecimento, isso eu entendi. Dinheiro é só um caminho entre muitos."
+ ],
+ "pool.verhandlung_handgeld.a.a12": [
+  "Bônus de fidelidade é bonito, mas eu queria saber se ele também vale retroativamente por todos os anos em que ele ganhou bem aqui com a gente.",
+  "Luvas soam muito bem, mas o meu extrato bancário também tem direito a opinar."
+ ],
+ "pool.verhandlung_handgeld.r.r1": [
+  "{b.gut} Essa é uma proposta que posso levar ao meu cliente de consciência tranquila.",
+  "{b.gut} Com essa resposta dá para trabalhar, obrigado pela clareza."
+ ],
+ "pool.verhandlung_handgeld.r.r2": [
+  "{b.gut} Ele vai valorizar o gesto, e eu também.",
+  "{b.gut} Gostei do tom da sua resposta, é assim que parceiros negociam."
+ ],
+ "pool.verhandlung_handgeld.r.r3": [
+  "{b.gut} Pagamento atrelado a desempenho claro, isso é bem a cara dele.",
+  "{b.gut} Ele vai encarar cada parcela como um incentivo, e vai entregar o desempenho."
+ ],
+ "pool.verhandlung_handgeld.r.r4": [
+  "{b.gut} Você levar a sério o que ele sente pesa mais para ele do que qualquer número.",
+  "{b.gut} Ele se sentiu enxergado, e credito isso à sua resposta."
+ ],
+ "pool.verhandlung_handgeld.r.r5": [
+  "{b.neutral} Vou repassar sua resposta e mantenho você informado.",
+  "{b.neutral} Obrigado pela mensagem, vou consultar meu cliente."
+ ],
+ "pool.verhandlung_handgeld.r.r6": [
+  "{b.neutral} Como ele vai receber isso eu não sei prever: hoje está de um jeito, amanhã de outro.",
+  "{b.neutral} Vou ler suas linhas para ele com calma; se ele concorda, fica em aberto."
+ ],
+ "pool.verhandlung_handgeld.r.r7": [
+  "{b.neutral} Então segue o suspense: no fim, é o pagamento que decide.",
+  "{b.neutral} Nem sim nem não, as luvas continuam sendo a ponta solta."
+ ],
+ "pool.verhandlung_handgeld.r.r8": [
+  "{b.neutral} Vou levar numa boa, uns dias para pensar nunca fizeram mal a ninguém.",
+  "{b.neutral} Não há motivo para pressa, voltamos a conversar na semana que vem."
+ ],
+ "pool.verhandlung_handgeld.r.r9": [
+  "{b.schlecht} Não posso chegar nele com uma resposta dessas.",
+  "{b.schlecht} Isso está muito abaixo do que eu esperava."
+ ],
+ "pool.verhandlung_handgeld.r.r10": [
+  "{b.schlecht} Ele vai ficar furioso quando ler isso, e não posso tirar a razão dele!",
+  "{b.schlecht} Ele vai levar isso para o lado pessoal, e eu não vou segurá-lo!"
+ ],
+ "pool.verhandlung_handgeld.r.r11": [
+  "{b.schlecht} Então as luvas estão esperando por ele num rival, simples assim.",
+  "{b.schlecht} O que não falta é clube que paga por uma assinatura."
+ ],
+ "pool.verhandlung_handgeld.r.r12": [
+  "{b.schlecht} Depois de tanto tempo de parceria, eu esperava um pouco mais de tato.",
+  "{b.schlecht} A resposta mexe fundo com ele, e já vejo o quanto ele vai sentir."
+ ],
+ "pool.verhandlung_handgeld.r.r13": [
+  "{b.gut} Então praticamente nada mais impede a assinatura.",
+  "{b.gut} Vou preparar a papelada, o pagamento único está acertado."
+ ],
+ "pool.verhandlung_handgeld.r.r14": [
+  "{b.schlecht} Então definitivamente não estamos na mesma página, e digo isso sem ressentimento.",
+  "{b.schlecht} Pelo visto, acordo não sai mais; temo que estejamos os dois perdendo tempo."
+ ],
+ "pool.verhandlung_handgeld.x.x1": [
+  "A resposta do empresário chega rápido e em tom amistoso. {entscheidung} A disputa pelas luvas está resolvida.",
+  "{entscheidung} Os dois lados chegam a um valor aceitável para ambos."
+ ],
+ "pool.verhandlung_handgeld.x.x2": [
+  "{entscheidung} O empresário escreve que precisa de tempo para pensar, e o assunto fica em aberto.",
+  "O e-mail termina sem nenhum compromisso. {entscheidung} Todos aguardam a próxima rodada de conversas."
+ ],
+ "pool.verhandlung_handgeld.x.x3": [
+  "{entscheidung} O empresário responde em tom ríspido e coloca a diretoria em cópia.",
+  "A resposta vem cheia de veneno. {entscheidung} Pouco depois, o clima em torno do jogador fica visivelmente mais frio."
+ ],
+ "pool.verhandlung_handgeld.x.x4": [
+  "Você coloca o acordo no papel. {entscheidung} O empresário confirma o recebimento e aguarda os documentos.",
+  "{entscheidung} O empresário registra o compromisso com um breve agradecimento."
+ ],
+ "pool.verhandlung_handgeld.x.x5": [
+  "O empresário para de responder. {entscheidung} Os e-mails seguintes ficam sem ser lidos.",
+  "{entscheidung} Ele encerra a troca de mensagens sem se despedir."
+ ],
+ "pool.verhandlung_laufzeit.e.e1": [
+  "Na idade dele, é preciso ter segurança, por isso exijo um contrato longo e menos cláusulas.",
+  "Ele já não é nenhum garoto e quer estar garantido até o fim da carreira, ou seja, contrato longo."
+ ],
+ "pool.verhandlung_laufzeit.e.e2": [
+  "Ele é jovem e não quer ficar amarrado por muito tempo, então contrato curto com salário maior.",
+  "Para a idade dele, um contrato longo é uma bola de ferro no pé. Defendo um contrato curto com salário melhor."
+ ],
+ "pool.verhandlung_laufzeit.e.e3": [
+  "O clima não é dos melhores, mas preciso falar da duração mesmo assim, porque essa decisão não pode esperar.",
+  "Dá para sentir a tensão, mas na duração estamos muito distantes, e isso precisa ser colocado na mesa."
+ ],
+ "pool.verhandlung_laufzeit.e.e4": [
+  "Não acredito que a gente chegue a um acordo aqui, a não ser que alguém ceda na duração.",
+  "Na duração, estamos frente a frente como dois muros. Quem sabe dá para construir alguma coisa no meio."
+ ],
+ "pool.verhandlung_laufzeit.e.e5": [
+  "Quase tudo está acertado, só precisamos falar mais uma vez da duração.",
+  "Só falta um acordo sobre a duração, e aí o contrato está fechado."
+ ],
+ "pool.verhandlung_laufzeit.e.e6": [
+  "A duração decide para que lado a balança pende, e espero que a gente encontre um meio-termo.",
+  "Tudo ainda é possível, e a duração é a alavanca para remontar o pacote."
+ ],
+ "pool.verhandlung_laufzeit.e.e7": [
+  "Ou a gente fecha uma duração razoável, ou a conversa acabou!",
+  "Não vou assinar uma duração imposta, nem que isso vire briga!"
+ ],
+ "pool.verhandlung_laufzeit.e.e8": [
+  "Você acenou com uma opção de renovação que nunca foi para o papel, então agora faço questão de uma duração bem definida.",
+  "A promessa verbal sobre a duração não foi cumprida, então desta vez só converso com tudo no papel."
+ ],
+ "pool.verhandlung_laufzeit.e.e9": [
+  "Ele quer um vínculo que demonstre confiança e vê a duração como sinal do quanto é desejado aqui.",
+  "A duração do contrato pesa muito para ele, porque mostra se ele tem futuro aqui."
+ ],
+ "pool.verhandlung_laufzeit.e.e10": [
+  "Meu cliente não quer se comprometer antes de saber para onde o clube está indo.",
+  "Considero os contratos curtos a escolha mais inteligente, porque deixam o jogador livre para replanejar comigo a qualquer momento."
+ ],
+ "pool.verhandlung_laufzeit.a.a1": [
+  "Ele recebe um contrato longo, com aumentos de salário conforme a evolução. A minuta chega até você em até {frist} dias.",
+  "Ofereço segurança a longo prazo, com aumentos por desempenho, e apresento o contrato a você em até {frist} dias."
+ ],
+ "pool.verhandlung_laufzeit.a.a2": [
+  "Proponho um contrato curto com opção de renovação. A papelada chega em até {frist} dias.",
+  "Curto e flexível é possível, desde que o clube fique com a opção de renovação. Em até {frist} dias envio as minutas."
+ ],
+ "pool.verhandlung_laufzeit.a.a3": [
+  "A gente se encontra no meio do caminho: duração média, com reavaliação depois de um ano.",
+  "Um ano a menos do que o clube quer, um ano a mais do que o seu cliente quer. Essa é a minha proposta."
+ ],
+ "pool.verhandlung_laufzeit.a.a4": [
+  "Um contrato longo ajuda os dois lados: ele pode se planejar, e nós podemos investir nele.",
+  "Um contrato longo protege o jogador das oscilações de fase, por isso acho o caminho mais sensato."
+ ],
+ "pool.verhandlung_laufzeit.a.a5": [
+  "Entendo o desejo dele por segurança. Ele precisa saber que tem futuro aqui.",
+  "A incerteza de um contrato curto pode pesar bastante, e eu levo isso a sério."
+ ],
+ "pool.verhandlung_laufzeit.a.a6": [
+  "O que pesa mais para ele, segurança ou liberdade, e o que ele estaria disposto a ceder em troca?",
+  "Como ele se vê: mais como um jogador de momento ou como alguém que veio para ficar?"
+ ],
+ "pool.verhandlung_laufzeit.a.a7": [
+  "A duração dos contratos é definida pelo diretor de futebol junto com a diretoria. Passo você para eles com todo o prazer.",
+  "Por favor, fale direto com a diretoria, é lá que ficam as diretrizes."
+ ],
+ "pool.verhandlung_laufzeit.a.a8": [
+  "A duração é essa, nem mais nem menos, e a sua pressão não muda nada.",
+  "A duração eu não negocio, e ponto final."
+ ],
+ "pool.verhandlung_laufzeit.a.a9": [
+  "Multa rescisória que vale depois de pouco tempo eu não aceito. Aí ele poderia ir embora todo ano.",
+  "Comigo não tem contrato com porta dos fundos."
+ ],
+ "pool.verhandlung_laufzeit.a.a10": [
+  "A gente resolve isso, a duração vai se acertar sozinha.",
+  "Não se preocupe com a duração, no fim tudo se encaixa."
+ ],
+ "pool.verhandlung_laufzeit.a.a11": [
+  "A gente se conhece, e eu quero ficar com ele. Me diga com franqueza o que importa para ele, que eu coloco no contrato.",
+  "Eu valorizo o seu cliente e estou procurando uma duração que combine com a situação dele."
+ ],
+ "pool.verhandlung_laufzeit.a.a12": [
+  "Contrato não é casamento, mas uns bons anos a gente pode pedir.",
+  "Contrato curto é igual a viagem curta: é bom, mas você vive refazendo a mala."
+ ],
+ "pool.verhandlung_laufzeit.r.r1": [
+  "{b.gut} Essa é uma proposta que dá para conversar a sério.",
+  "{b.gut} Com isso eu consigo convencer o meu cliente."
+ ],
+ "pool.verhandlung_laufzeit.r.r2": [
+  "{b.gut} Ele vai perceber que é querido aqui, e isso vale muito para ele.",
+  "{b.gut} Você sabe lidar com ele, gosto disso."
+ ],
+ "pool.verhandlung_laufzeit.r.r3": [
+  "{b.gut} Com uma perspectiva clara e metas por desempenho, ele sabe com o que pode contar, e isso o motiva.",
+  "{b.gut} Se a duração encaixar no plano dele, ele vai com tudo."
+ ],
+ "pool.verhandlung_laufzeit.r.r4": [
+  "{b.gut} Você entendeu o quanto a incerteza atormenta ele.",
+  "{b.gut} Essas palavras acalmam ele, já dá para sentir."
+ ],
+ "pool.verhandlung_laufzeit.r.r5": [
+  "{b.neutral} Vou levar isso para ele e dou um retorno em breve.",
+  "{b.neutral} Vou pensar com calma e apresentar a ele."
+ ],
+ "pool.verhandlung_laufzeit.r.r6": [
+  "{b.neutral} Como ele vai reagir eu não sei dizer, ele anda oscilando ultimamente.",
+  "{b.neutral} Espero que ele receba isso com tranquilidade, mas não tenho certeza."
+ ],
+ "pool.verhandlung_laufzeit.r.r7": [
+  "{b.neutral} Então, no fim, tudo depende da duração, como antes.",
+  "{b.neutral} O impasse continua, é a duração que decide."
+ ],
+ "pool.verhandlung_laufzeit.r.r8": [
+  "{b.neutral} Sem pressa, a gente volta a falar da duração quando surgir a oportunidade.",
+  "{b.neutral} Levo isso numa boa, ainda temos tempo."
+ ],
+ "pool.verhandlung_laufzeit.r.r9": [
+  "{b.schlecht} Assim voltamos à estaca zero.",
+  "{b.schlecht} Isso não me ajuda, desse jeito não tenho nada para apresentar a ele."
+ ],
+ "pool.verhandlung_laufzeit.r.r10": [
+  "{b.schlecht} Ele não aceita ficar amarrado, e eu também não!",
+  "{b.schlecht} Isso não é jeito de falar com um profissional que sabe o valor que tem!"
+ ],
+ "pool.verhandlung_laufzeit.r.r11": [
+  "{b.schlecht} Então vou simplesmente procurar clubes que ofereçam contratos mais curtos.",
+  "{b.schlecht} Se aqui ele não tem liberdade, existem outros lugares que vão dar isso a ele."
+ ],
+ "pool.verhandlung_laufzeit.r.r12": [
+  "{b.schlecht} Ele esperava encontrar uma casa aqui e está se sentindo rejeitado.",
+  "{b.schlecht} Eu esperava mais compreensão, depois de tudo o que ele faz por este clube."
+ ],
+ "pool.verhandlung_laufzeit.r.r13": [
+  "{b.gut} Isso resolve o último ponto de discórdia, vou ligar para ele agora mesmo.",
+  "{b.gut} Agora a duração fecha, e a gente pode finalizar a papelada."
+ ],
+ "pool.verhandlung_laufzeit.r.r14": [
+  "{b.schlecht} Então não estamos mais falando da duração, e sim do fim dele aqui.",
+  "{b.schlecht} Assim não vai dar, e eu não vou mais segurar o meu cliente."
+ ],
+ "pool.verhandlung_laufzeit.x.x1": [
+  "O empresário solta o ar, dá para ouvir. {entscheidung} A duração deixou de ser motivo de impasse.",
+  "{entscheidung} Os dois lados chegam a uma duração que une segurança e liberdade."
+ ],
+ "pool.verhandlung_laufzeit.x.x2": [
+  "{entscheidung} O empresário quer conversar com o cliente sobre a duração, e a ligação termina sem definição.",
+  "A ligação acabou, mas nada ficou decidido. {entscheidung} A questão continua no ar."
+ ],
+ "pool.verhandlung_laufzeit.x.x3": [
+  "{entscheidung} O empresário acusa você de estar enrolando, e a discussão sobe de tom.",
+  "A ligação termina em bate-boca. {entscheidung} Nos dias seguintes, o jogador evita qualquer conversa com você."
+ ],
+ "pool.verhandlung_laufzeit.x.x4": [
+  "Você coloca uma duração no papel. {entscheidung} O empresário fica de olho no prazo.",
+  "{entscheidung} Ele acolhe a proposta e avisa que vai analisá-la."
+ ],
+ "pool.verhandlung_laufzeit.x.x5": [
+  "O empresário encerra a ligação sem dizer nada. {entscheidung} Só resta o sinal de linha.",
+  "{entscheidung} Ele desliga sem voltar a falar da duração."
+ ]
+}

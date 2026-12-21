@@ -1,0 +1,314 @@
+{
+ "pool.spieler_elfmeter_wunsch.e.e1": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Quero ser o batedor de pênaltis. Me dá a bola."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e2": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} O próximo pênalti eu quero bater. Vou guardar."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e3": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Sinceramente, não entendo por que outro bate se eu estou nessa fase."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e4": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Cansei de ficar olhando. Pênalti é comigo, você sabe disso."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e5": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Não quero passar por cima de ninguém, mas gostaria de assumir os pênaltis."
+ ],
+ "pool.spieler_elfmeter_wunsch.e.e6": [
+  "{b.gruss} {b.spieler_elfmeter_wunsch_lage} Nos grandes clubes, o centroavante bate os próprios pênaltis. Por que eu não?"
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a1": [
+  "Combinado. A partir do próximo jogo, os pênaltis são seus."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a2": [
+  "A ordem segue o que a gente vê nos treinos de pênaltis. Me mostra lá."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a3": [
+  "Você é o segundo da fila. Se o primeiro não estiver em campo, a bola é sua."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a4": [
+  "Não. Quem decide o batedor sou eu, não as estatísticas."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a5": [
+  "Estou vendo a fase que você vive. Vamos decidir isso juntos, com calma."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a6": [
+  "Fala com o auxiliar técnico, é ele quem organiza a bola parada."
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a7": [
+  "E se você perder, no último minuto, no clássico? Você aguenta?"
+ ],
+ "pool.spieler_elfmeter_wunsch.a.a8": [
+  "A ordem fica como está. Foca nos seus gols com bola rolando."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r1": [
+  "{b.gut} Valeu, professor. Não vou te decepcionar."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r2": [
+  "{b.gut} Era isso que eu queria ouvir. O próximo vai pra rede."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r3": [
+  "{b.gut} Justo. Aceito qualquer função que ajude o time."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r4": [
+  "{b.neutral} Beleza. Vou mostrar no treino."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r5": [
+  "{b.neutral} Tudo bem. Eu esperava mais."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r6": [
+  "{b.neutral} Sem drama. A gente conversa de novo daqui a algumas semanas."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r7": [
+  "{b.schlecht} Tá bom, então deixa."
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r8": [
+  "{b.schlecht} Só pode ser piada. Faço gol de tudo que é jeito aqui e não posso bater?"
+ ],
+ "pool.spieler_elfmeter_wunsch.r.r9": [
+  "{b.schlecht} Em outro lugar me dariam a bola."
+ ],
+ "pool.spieler_elfmeter_wunsch.x.x1": [
+  "Ele acena com a cabeça e vai para o treino. {entscheidung}"
+ ],
+ "pool.spieler_elfmeter_wunsch.x.x2": [
+  "Ele sai sem dizer muita coisa. {entscheidung} No próximo pênalti, todo mundo vai estar de olho."
+ ],
+ "pool.spieler_elfmeter_wunsch.x.x3": [
+  "Ele bate a porta. {entscheidung} A questão dos pênaltis vira assunto no vestiário."
+ ],
+ "pool.spieler_belastung_pause.e.e1": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Preciso ficar fora de um jogo. Senão vai acontecer alguma coisa."
+ ],
+ "pool.spieler_belastung_pause.e.e2": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Não estou querendo fugir de nada, mas estou esgotado."
+ ],
+ "pool.spieler_belastung_pause.e.e3": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Sinto nos piques, não consigo mais acompanhar."
+ ],
+ "pool.spieler_belastung_pause.e.e4": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Se você continuar me escalando toda semana, daqui a poucos meses eu estou machucado."
+ ],
+ "pool.spieler_belastung_pause.e.e5": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} Posso ficar no banco neste fim de semana? Só desta vez."
+ ],
+ "pool.spieler_belastung_pause.e.e6": [
+  "{b.gruss} {b.spieler_belastung_pause_lage} O médico não fala nada, mas o meu corpo fala bastante."
+ ],
+ "pool.spieler_belastung_pause.a.a1": [
+  "Você fica fora do próximo jogo. Descansa."
+ ],
+ "pool.spieler_belastung_pause.a.a2": [
+  "Vamos diminuir a carga nos treinos, mas você tem que jogar."
+ ],
+ "pool.spieler_belastung_pause.a.a3": [
+  "Você começa no banco e entra aos 15 do segundo tempo."
+ ],
+ "pool.spieler_belastung_pause.a.a4": [
+  "Todo mundo está cansado. A gente precisa de você em campo."
+ ],
+ "pool.spieler_belastung_pause.a.a5": [
+  "Obrigado pela sinceridade. Prefiro ouvir isso a te ver machucado."
+ ],
+ "pool.spieler_belastung_pause.a.a6": [
+  "Passa pela avaliação dos fisioterapeutas, depois a gente decide."
+ ],
+ "pool.spieler_belastung_pause.a.a7": [
+  "Quem deve entrar no seu lugar? Me dá um nome."
+ ],
+ "pool.spieler_belastung_pause.a.a8": [
+  "Você aguenta firme até a Data FIFA."
+ ],
+ "pool.spieler_belastung_pause.r.r1": [
+  "{b.gut} Valeu. Depois disso eu volto a todo vapor."
+ ],
+ "pool.spieler_belastung_pause.r.r2": [
+  "{b.gut} Fico agradecido, professor."
+ ],
+ "pool.spieler_belastung_pause.r.r3": [
+  "{b.gut} Bom saber que aqui a gente é ouvido."
+ ],
+ "pool.spieler_belastung_pause.r.r4": [
+  "{b.neutral} Tá bom, vou tentar."
+ ],
+ "pool.spieler_belastung_pause.r.r5": [
+  "{b.neutral} Então vou no sacrifício."
+ ],
+ "pool.spieler_belastung_pause.r.r6": [
+  "{b.neutral} Vai dar tudo certo."
+ ],
+ "pool.spieler_belastung_pause.r.r7": [
+  "{b.schlecht} Se eu me machucar, você já sabe o motivo."
+ ],
+ "pool.spieler_belastung_pause.r.r8": [
+  "{b.schlecht} Eu não sou máquina!"
+ ],
+ "pool.spieler_belastung_pause.r.r9": [
+  "{b.schlecht} Então não falo mais nada."
+ ],
+ "pool.spieler_belastung_pause.x.x1": [
+  "Ele parece aliviado. {entscheidung}"
+ ],
+ "pool.spieler_belastung_pause.x.x2": [
+  "Ele dá de ombros. {entscheidung} As próximas semanas vão mostrar se ele aguenta."
+ ],
+ "pool.spieler_belastung_pause.x.x3": [
+  "Ele sai sem dizer uma palavra. {entscheidung} Outros no vestiário se perguntam se também estão sendo levados ao limite."
+ ],
+ "pool.spieler_kapitaensbinde.e.e1": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Eu quero ser capitão. Acho que o grupo pensa do mesmo jeito."
+ ],
+ "pool.spieler_kapitaensbinde.e.e2": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} A braçadeira seria uma honra pra mim. Pensa nisso."
+ ],
+ "pool.spieler_kapitaensbinde.e.e3": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Eu já tomo a palavra no vestiário quando o bicho pega. Dá pra usar a braçadeira de uma vez."
+ ],
+ "pool.spieler_kapitaensbinde.e.e4": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Com todo o respeito: a braçadeira está no braço errado neste momento."
+ ],
+ "pool.spieler_kapitaensbinde.e.e5": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Não quero tirar nada de ninguém, mas eu assumiria a responsabilidade."
+ ],
+ "pool.spieler_kapitaensbinde.e.e6": [
+  "{b.gruss} {b.spieler_kapitaensbinde_lage} Os outros jogadores já me procuram com os problemas deles mesmo. Oficializa isso."
+ ],
+ "pool.spieler_kapitaensbinde.a.a1": [
+  "Você tem razão. A partir de agora, a braçadeira é sua."
+ ],
+ "pool.spieler_kapitaensbinde.a.a2": [
+  "Capitão não se pede, se constrói. Você está no caminho."
+ ],
+ "pool.spieler_kapitaensbinde.a.a3": [
+  "Você vai ser o vice-capitão e liderar o conselho de jogadores."
+ ],
+ "pool.spieler_kapitaensbinde.a.a4": [
+  "Quem decide o capitão sou eu. Esse assunto nem está em discussão."
+ ],
+ "pool.spieler_kapitaensbinde.a.a5": [
+  "Fico feliz que você pense assim. Continua mostrando isso, eu estou vendo."
+ ],
+ "pool.spieler_kapitaensbinde.a.a6": [
+  "Quem deve escolher o capitão é o grupo. Se candidata."
+ ],
+ "pool.spieler_kapitaensbinde.a.a7": [
+  "E o que você vai dizer pro capitão quando tirar a braçadeira dele?"
+ ],
+ "pool.spieler_kapitaensbinde.a.a8": [
+  "A braçadeira fica onde está. Dá pra liderar sem ela."
+ ],
+ "pool.spieler_kapitaensbinde.r.r1": [
+  "{b.gut} Não vou te decepcionar."
+ ],
+ "pool.spieler_kapitaensbinde.r.r2": [
+  "{b.gut} É um passo enorme pra mim."
+ ],
+ "pool.spieler_kapitaensbinde.r.r3": [
+  "{b.gut} Vou levar a função a sério, prometo."
+ ],
+ "pool.spieler_kapitaensbinde.r.r4": [
+  "{b.neutral} Entendido. Vou seguir trabalhando."
+ ],
+ "pool.spieler_kapitaensbinde.r.r5": [
+  "{b.neutral} Espero que você esteja falando sério."
+ ],
+ "pool.spieler_kapitaensbinde.r.r6": [
+  "{b.neutral} Tudo bem. Pra mim o que importa é o time, não um pedaço de pano."
+ ],
+ "pool.spieler_kapitaensbinde.r.r7": [
+  "{b.schlecht} Então já sei qual é o meu lugar."
+ ],
+ "pool.spieler_kapitaensbinde.r.r8": [
+  "{b.schlecht} Típico. Aqui, quem fala alto nunca é ouvido."
+ ],
+ "pool.spieler_kapitaensbinde.r.r9": [
+  "{b.schlecht} Talvez em outro lugar me deem mais valor."
+ ],
+ "pool.spieler_kapitaensbinde.x.x1": [
+  "Ele sai de cabeça erguida. {entscheidung}"
+ ],
+ "pool.spieler_kapitaensbinde.x.x2": [
+  "Ele acena rapidamente com a cabeça. {entscheidung} A hierarquia no vestiário continua sendo assunto."
+ ],
+ "pool.spieler_kapitaensbinde.x.x3": [
+  "O clima esquenta. {entscheidung} O capitão fica sabendo no mesmo dia."
+ ],
+ "pool.spieler_sponsortermin.e.e1": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Não vou no evento do patrocinador amanhã. Não estou com cabeça pra foto."
+ ],
+ "pool.spieler_sponsortermin.e.e2": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Outra pessoa pode ir no patrocinador? Preciso do dia pra mim."
+ ],
+ "pool.spieler_sponsortermin.e.e3": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Eu sou jogador de futebol, não garoto-propaganda."
+ ],
+ "pool.spieler_sponsortermin.e.e4": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Três eventos numa semana só é demais. Tô fora dessa."
+ ],
+ "pool.spieler_sponsortermin.e.e5": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} Não me leve a mal, por favor, mas não quero ficar sorrindo pra câmera amanhã."
+ ],
+ "pool.spieler_sponsortermin.e.e6": [
+  "{b.gruss} {b.spieler_sponsortermin_lage} O patrocinador paga o clube, não a mim. Por que eu deveria ir?"
+ ],
+ "pool.spieler_sponsortermin.a.a1": [
+  "Tudo bem, eu mando outro no seu lugar. Fica com o dia livre."
+ ],
+ "pool.spieler_sponsortermin.a.a2": [
+  "Os patrocinadores também ajudam a pagar o seu salário. Uma hora e você está liberado."
+ ],
+ "pool.spieler_sponsortermin.a.a3": [
+  "A gente reduz para meia hora, sem entrevista."
+ ],
+ "pool.spieler_sponsortermin.a.a4": [
+  "Está no seu contrato. Você vai."
+ ],
+ "pool.spieler_sponsortermin.a.a5": [
+  "O que está acontecendo? Vamos falar disso primeiro, depois do evento."
+ ],
+ "pool.spieler_sponsortermin.a.a6": [
+  "Resolva isso com o departamento de marketing."
+ ],
+ "pool.spieler_sponsortermin.a.a7": [
+  "E se amanhã sair no jornal que você se acha bom demais pra isso?"
+ ],
+ "pool.spieler_sponsortermin.a.a8": [
+  "Você vai. Depois a gente conversa sobre a semana."
+ ],
+ "pool.spieler_sponsortermin.r.r1": [
+  "{b.gut} Valeu, isso me ajuda muito agora."
+ ],
+ "pool.spieler_sponsortermin.r.r2": [
+  "{b.gut} Beleza, então eu faço rapidinho."
+ ],
+ "pool.spieler_sponsortermin.r.r3": [
+  "{b.gut} Que bom que você perguntou o que está acontecendo."
+ ],
+ "pool.spieler_sponsortermin.r.r4": [
+  "{b.neutral} Tá bom. Mas sorrir eu não vou."
+ ],
+ "pool.spieler_sponsortermin.r.r5": [
+  "{b.neutral} Então eu vou lá e resolvo isso."
+ ],
+ "pool.spieler_sponsortermin.r.r6": [
+  "{b.neutral} Uma hora e acabou."
+ ],
+ "pool.spieler_sponsortermin.r.r7": [
+  "{b.schlecht} Como você quiser."
+ ],
+ "pool.spieler_sponsortermin.r.r8": [
+  "{b.schlecht} Então eu vou e falo o que eu penso."
+ ],
+ "pool.spieler_sponsortermin.r.r9": [
+  "{b.schlecht} Vamos ver até quando eu aguento isso."
+ ],
+ "pool.spieler_sponsortermin.x.x1": [
+  "Assunto encerrado. {entscheidung}"
+ ],
+ "pool.spieler_sponsortermin.x.x2": [
+  "Ele vai embora, ainda de cara fechada. {entscheidung} O patrocinador vai perceber."
+ ],
+ "pool.spieler_sponsortermin.x.x3": [
+  "No dia seguinte, ele não aparece. {entscheidung} O marketing está furioso."
+ ]
+}

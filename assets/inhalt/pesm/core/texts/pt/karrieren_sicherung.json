@@ -1,0 +1,7 @@
+{
+ "karrieren.sicherung.gesperrt": "Esta carreira é um backup e nunca é jogada diretamente. Use “Continuar como nova carreira (cópia)” para criar uma cópia e seguir jogando nela.",
+ "karrieren.sicherung.titel": "FL-World · Backup (somente leitura)",
+ "karrieren.test.titel": "FL-World · Teste",
+ "karrieren.kopie.titel": "FL-World · Cópia",
+ "karrieren.kopie.name": "%1 – cópia"
+}

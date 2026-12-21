@@ -1,0 +1,458 @@
+{
+ "pool.ungeduld_nach_reha.e.e1": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Quero voltar a ser relacionado esta semana.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Por favor, me coloca de novo na lista de relacionados para o próximo jogo."
+ ],
+ "pool.ungeduld_nach_reha.e.e2": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Os exames estão bons, só o médico quer esperar. Por quê, afinal?",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} O médico fala em risco de recaída, mas eu conheço meu corpo melhor do que ele."
+ ],
+ "pool.ungeduld_nach_reha.e.e3": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Estou de mau humor porque faz semanas que só fico assistindo, e agora chega.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Hoje estou sem paciência, quero finalmente voltar a campo."
+ ],
+ "pool.ungeduld_nach_reha.e.e4": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Ou eu jogo no fim de semana, ou não entendo para que serviu toda essa recuperação!",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Fala para o médico parar de me segurar!"
+ ],
+ "pool.ungeduld_nach_reha.e.e5": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Não quero passar por cima de ninguém, mas não aguento mais ficar só assistindo.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Pode contar comigo, só me deixa jogar de novo, por favor."
+ ],
+ "pool.ungeduld_nach_reha.e.e6": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Se eu não voltar agora, vou ficar para trás.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Trabalhei dobrado na recuperação e quero mostrar isso em campo."
+ ],
+ "pool.ungeduld_nach_reha.e.e7": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Eu me sinto de fora enquanto não posso jogar.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Assistindo de fora, vejo o time se entrosando sem mim."
+ ],
+ "pool.ungeduld_nach_reha.e.e8": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Você me prometeu minutos em campo depois da parada, e agora ficam me enrolando.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Você disse que eu teria meus minutos depois da recuperação. Cadê?"
+ ],
+ "pool.ungeduld_nach_reha.e.e9": [
+  "{b.gruss} {b.ungeduld_nach_reha_lage} De cabeça estou cem por cento e não entendo tanta cautela.",
+  "{b.gruss} {b.ungeduld_nach_reha_lage} Minha cabeça nunca esteve tão boa, só o corpo é que supostamente precisa de mais tempo."
+ ],
+ "pool.ungeduld_nach_reha.a.a1": [
+  "Deixo a decisão com o médico. Se ele der sinal verde, você está dentro.",
+  "Quem libera é o médico, não eu. Assim que ele disser sim, conto com você."
+ ],
+ "pool.ungeduld_nach_reha.a.a2": [
+  "Uma recaída ia te custar mais do que algumas semanas de paciência agora. Prefiro contar com você a longo prazo do que com uma segunda parada.",
+  "O músculo ainda não está pronto para aguentar carga, mesmo que a sensação seja boa. Se a gente tiver cuidado agora, você tem a temporada inteira pela frente."
+ ],
+ "pool.ungeduld_nach_reha.a.a3": [
+  "Vamos montar um plano de recuperação com etapas definidas: primeiro corrida, depois treino com o grupo, depois jogo. Cada etapa tem a sua data.",
+  "Você vai receber um plano para ir cumprindo passo a passo. Se passar por todas as etapas, logo está de volta."
+ ],
+ "pool.ungeduld_nach_reha.a.a4": [
+  "Você entra por pouco tempo assim que o médico concordar, meia hora e nada mais. Isso vale para os próximos {frist} dias.",
+  "Se o médico não se opuser, coloco você no fim do jogo. Em até {frist} dias você tem seus minutos."
+ ],
+ "pool.ungeduld_nach_reha.a.a5": [
+  "Sei como é difícil ficar assistindo. Você é importante para nós, e é exatamente por isso que não quero te queimar.",
+  "A espera desgasta, eu vejo isso. Mas quero você de volta por inteiro, não pela metade."
+ ],
+ "pool.ungeduld_nach_reha.a.a6": [
+  "Tudo bem, você começa jogando. Eu assumo a decisão, mas Deus nos livre se você sentir uma fisgada.",
+  "Então entra lá e mostra para a gente. Se o médico reclamar depois, eu falo com ele."
+ ],
+ "pool.ungeduld_nach_reha.a.a7": [
+  "Você joga quando o médico disser, e nem um dia antes. Assunto encerrado.",
+  "Não vou mudar de ideia. A última palavra é do médico, e a minha também."
+ ],
+ "pool.ungeduld_nach_reha.a.a8": [
+  "Nem pensar. Você não está pronto, mesmo que ache que sim.",
+  "Não, e para de insistir. Enquanto você não estiver cem por cento, não preciso de você."
+ ],
+ "pool.ungeduld_nach_reha.a.a9": [
+  "Descansa, os jogos não vão fugir. Aproveita o cafezinho na arquibancada.",
+  "Outros dariam muito por algumas semanas de folga. Aproveita."
+ ],
+ "pool.ungeduld_nach_reha.a.a10": [
+  "Como a coxa responde num pique, e na manhã seguinte ao treino?",
+  "O que exatamente o médico diz, e o que você responde para ele?"
+ ],
+ "pool.ungeduld_nach_reha.a.a11": [
+  "Vou arrumar um fisioterapeuta especialista para trabalhar com você todo dia. O clube paga, e assim você volta com segurança mais cedo.",
+  "Vamos fechar um programa extra com um especialista. Custa um pouco, mas você volta mais forte."
+ ],
+ "pool.ungeduld_nach_reha.a.a12": [
+  "Confio em você, por isso falo abertamente: preciso de você inteiro na reta final da temporada, não meia-boca agora.",
+  "A nossa relação é boa, então vou ser direto: não vou correr risco."
+ ],
+ "pool.ungeduld_nach_reha.r.r1": [
+  "{b.gut} Valeu por me levar a sério. Com isso eu consigo conviver.",
+  "{b.gut} Assim eu me sinto ouvido, e vou seguir o plano."
+ ],
+ "pool.ungeduld_nach_reha.r.r2": [
+  "{b.gut} Você tem razão, no fim das contas uma recaída não ajuda ninguém.",
+  "{b.gut} Confio em você e no médico, mesmo sendo difícil."
+ ],
+ "pool.ungeduld_nach_reha.r.r3": [
+  "{b.gut} Tendo uma data certa, eu trabalho em dobro por ela.",
+  "{b.gut} Então vou dar tudo na recuperação para a data se manter."
+ ],
+ "pool.ungeduld_nach_reha.r.r4": [
+  "{b.gut} Significa muito você entender o meu medo.",
+  "{b.gut} Até que enfim alguém fala comigo, e não sobre mim."
+ ],
+ "pool.ungeduld_nach_reha.r.r5": [
+  "{b.neutral} Tudo bem, eu espero mais um pouco.",
+  "{b.neutral} Não estou empolgado, mas vou ouvir o que o médico diz."
+ ],
+ "pool.ungeduld_nach_reha.r.r6": [
+  "{b.neutral} Não sei se acredito em você, mas por hoje vou deixar quieto.",
+  "{b.neutral} Tem dia que estou tranquilo, tem dia que não. Me pergunta de novo amanhã."
+ ],
+ "pool.ungeduld_nach_reha.r.r7": [
+  "{b.neutral} Então depende dos próximos exames.",
+  "{b.neutral} Fico ciente e sigo com a recuperação."
+ ],
+ "pool.ungeduld_nach_reha.r.r8": [
+  "{b.neutral} Mais uns dias não vão me matar.",
+  "{b.neutral} Já fiquei de fora por coisa pior."
+ ],
+ "pool.ungeduld_nach_reha.r.r9": [
+  "{b.schlecht} Você me trata como uma criança que não sabe o que está sentindo.",
+  "{b.schlecht} Desse jeito eu fico na arquibancada e desanimo."
+ ],
+ "pool.ungeduld_nach_reha.r.r10": [
+  "{b.schlecht} Então eu vou treinar por conta própria!",
+  "{b.schlecht} Vocês todos estão me segurando, não vou mais aceitar isso!"
+ ],
+ "pool.ungeduld_nach_reha.r.r11": [
+  "{b.schlecht} Em outro clube me deixariam jogar.",
+  "{b.schlecht} Se aqui eu só posso assistir, vou começar a olhar outras opções."
+ ],
+ "pool.ungeduld_nach_reha.r.r12": [
+  "{b.schlecht} Eu esperava mais apoio de alguém por quem eu me mato em campo.",
+  "{b.schlecht} Isso dói, eu nunca reclamei quando as coisas iam mal."
+ ],
+ "pool.ungeduld_nach_reha.x.x1": [
+  "Ele segue a recuperação com ânimo renovado, e o médico está satisfeito. {entscheidung}",
+  "Ele aceita a pausa. {entscheidung} Os fisioterapeutas relatam boa colaboração."
+ ],
+ "pool.ungeduld_nach_reha.x.x2": [
+  "{entscheidung} Se ele vai aguentar, os próximos exames vão dizer.",
+  "Ele concorda com a cabeça, mas parece inquieto. {entscheidung} O médico segue atento."
+ ],
+ "pool.ungeduld_nach_reha.x.x3": [
+  "{entscheidung} No treino, ele ignora o limite da dor, e o médico dá o alerta.",
+  "O jogador sai batendo o pé. {entscheidung} O médico do clube exige uma conversa."
+ ],
+ "pool.ungeduld_nach_reha.x.x4": [
+  "Vocês combinam uma volta cautelosa. {entscheidung} O médico acompanha cada passo.",
+  "{entscheidung} Os minutos em campo estão combinados, e o jogador tem um objetivo em vista."
+ ],
+ "pool.ungeduld_nach_reha.x.x5": [
+  "Ele encerra a conversa sem dizer mais nada. {entscheidung} O médico foi informado.",
+  "{entscheidung} O jogador para de responder, e o assunto fica sem solução."
+ ],
+ "pool.kritik_oeffentlich.e.e1": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Preciso falar com você sobre as notícias dos últimos dias.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Você leu o jornal? Quero saber o que você acha disso."
+ ],
+ "pool.kritik_oeffentlich.e.e2": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Depois do jogo você falou da minha atuação na frente dos microfones, e isso doeu.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} O que você falou de mim em público, eu preferia ter ouvido em particular."
+ ],
+ "pool.kritik_oeffentlich.e.e3": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Não estou bem neste momento, e as manchetes só pioram.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Estou com os nervos à flor da pele, por favor, não me detone você também."
+ ],
+ "pool.kritik_oeffentlich.e.e4": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Não vou mais ser o bode expiatório, está ouvindo?",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Fala para os repórteres me deixarem em paz, senão eu mesmo resolvo!"
+ ],
+ "pool.kritik_oeffentlich.e.e5": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Não quero ficar de mimimi, mas uma palavra sua em público me ajudaria.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Com essas matérias negativas, espero que o clube fique do meu lado."
+ ],
+ "pool.kritik_oeffentlich.e.e6": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Preciso da sua confiança para dar a resposta dentro de campo.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Me deixa calar a boca dos críticos."
+ ],
+ "pool.kritik_oeffentlich.e.e7": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Doeu tanto que eu me pergunto se ainda estou no lugar certo.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Desde as críticas, eu me sinto abandonado."
+ ],
+ "pool.kritik_oeffentlich.e.e8": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} Depois da última pancada da imprensa, você ia me defender em público, e eu não ouvi nada.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Você prometeu me dar respaldo. Não vi nada."
+ ],
+ "pool.kritik_oeffentlich.e.e9": [
+  "{b.gruss} {b.kritik_oeffentlich_lage} O clima na imprensa está virando contra mim, e eu sinto isso a cada passo.",
+  "{b.gruss} {b.kritik_oeffentlich_lage} Quase toda matéria sobre mim agora é maldosa, isso vai me desgastando."
+ ],
+ "pool.kritik_oeffentlich.a.a1": [
+  "Vou ficar do seu lado na próxima entrevista coletiva. Estou avisando agora para você já ficar sabendo.",
+  "Na frente das câmeras você tem o meu respaldo, sem mas nem meio mas."
+ ],
+ "pool.kritik_oeffentlich.a.a2": [
+  "Minha frase depois do jogo foi dura demais, me desculpe. Eu devia ter falado com você antes.",
+  "Errei no tom. Peço desculpas por isso, a você e na frente do grupo."
+ ],
+ "pool.kritik_oeffentlich.a.a3": [
+  "Vem, vamos sentar e conversar, sem celular. Me conta o que mais te machucou nisso tudo.",
+  "Vamos conversar com calma, só eu e você. Quero saber como você está lidando com isso."
+ ],
+ "pool.kritik_oeffentlich.a.a4": [
+  "A atuação foi fraca, e eu falei isso. Quem joga desse jeito é criticado.",
+  "Não retiro uma palavra. Melhore, e a imprensa vai escrever outra coisa."
+ ],
+ "pool.kritik_oeffentlich.a.a5": [
+  "O futebol é assim. Quem quer ser profissional tem que aguentar os jornais.",
+  "Para de se fazer de coitado. O que vale é o que acontece no gramado, não o que sai no jornal."
+ ],
+ "pool.kritik_oeffentlich.a.a6": [
+  "O jornal de hoje já está esquecido amanhã. Não se preocupe.",
+  "Deixa o pessoal escrever, daqui a uma semana ninguém fala mais nisso."
+ ],
+ "pool.kritik_oeffentlich.a.a7": [
+  "O que exatamente está errado na matéria? E o que ali está certo?",
+  "Qual frase mais te machucou, e por quê?"
+ ],
+ "pool.kritik_oeffentlich.a.a8": [
+  "Vou pedir ao assessor de imprensa para centralizar os pedidos de entrevista com você. Você foca no treino.",
+  "Nosso assessor de imprensa cuida dos repórteres. Você não precisa falar nada."
+ ],
+ "pool.kritik_oeffentlich.a.a9": [
+  "Não dê entrevista nos próximos dias, que a poeira baixa. Eu te blindo.",
+  "Fique longe dos microfones até as coisas se acalmarem. As perguntas ficam comigo."
+ ],
+ "pool.kritik_oeffentlich.a.a10": [
+  "Já li coisa pior sobre mim e continuo aqui. A gente supera isso.",
+  "O jornal de hoje embrulha o peixe de amanhã. Vamos lembrar disso."
+ ],
+ "pool.kritik_oeffentlich.a.a11": [
+  "O clube paga um media training para você saber lidar com as próximas perguntas.",
+  "Vou contratar um profissional para te preparar para lidar com a imprensa, por conta do clube."
+ ],
+ "pool.kritik_oeffentlich.a.a12": [
+  "A gente analisa o jogo na sala de vídeo, não no jornal. Lá eu te mostro o que funciona e o que não funciona.",
+  "Vamos rever os lances juntos. Aí você vai saber o que tem de verdade nas críticas."
+ ],
+ "pool.kritik_oeffentlich.r.r1": [
+  "{b.gut} Valeu, professor, isso tira um peso das minhas costas.",
+  "{b.gut} Assim eu volto a andar de cabeça erguida, obrigado."
+ ],
+ "pool.kritik_oeffentlich.r.r2": [
+  "{b.gut} Você é sincero comigo, e eu dou valor a isso. Vou aguentar firme.",
+  "{b.gut} Eu sabia que podia contar com você."
+ ],
+ "pool.kritik_oeffentlich.r.r3": [
+  "{b.gut} Se você me banca, no fim de semana eu mostro pra todo mundo.",
+  "{b.gut} Então eu vou calar a boca dos críticos dentro de campo."
+ ],
+ "pool.kritik_oeffentlich.r.r4": [
+  "{b.gut} Me faz bem você me ouvir, não me sinto mais sozinho.",
+  "{b.gut} Era importante eu poder botar isso pra fora pelo menos uma vez."
+ ],
+ "pool.kritik_oeffentlich.r.r5": [
+  "{b.neutral} Estou pensando em como lidar com isso. Vamos ver.",
+  "{b.neutral} Isso não muda nada nas matérias, mas eu te escuto."
+ ],
+ "pool.kritik_oeffentlich.r.r6": [
+  "{b.neutral} Estou abalado demais agora pra digerir isso direito.",
+  "{b.neutral} Hoje está tudo bem, mas amanhã eu já não sei."
+ ],
+ "pool.kritik_oeffentlich.r.r7": [
+  "{b.neutral} Beleza, a gente faz assim e vê o que a imprensa escreve.",
+  "{b.neutral} Vou esperar pra ver como as coisas andam nos próximos dias."
+ ],
+ "pool.kritik_oeffentlich.r.r8": [
+  "{b.neutral} Eu aguento muita coisa, isso vai passar.",
+  "{b.neutral} Crítica faz parte da profissão, eu tiro de letra."
+ ],
+ "pool.kritik_oeffentlich.r.r9": [
+  "{b.schlecht} Você me deixa sozinho nessa, e o pessoal percebe.",
+  "{b.schlecht} Então eu continuo sendo o bode expiatório, e ninguém me defende."
+ ],
+ "pool.kritik_oeffentlich.r.r10": [
+  "{b.schlecht} Isso eu não aceito de ninguém, nem de você!",
+  "{b.schlecht} Se você fala assim, eu mesmo vou ter o maior prazer em dar um recado pra imprensa!"
+ ],
+ "pool.kritik_oeffentlich.r.r11": [
+  "{b.schlecht} Então eu vou procurar um clube que fique do lado dos seus jogadores.",
+  "{b.schlecht} Pra mim deu, não me sinto mais compreendido aqui."
+ ],
+ "pool.kritik_oeffentlich.r.r12": [
+  "{b.schlecht} Achei que com você eu estava protegido, isso me decepciona demais.",
+  "{b.schlecht} Justo de você eu esperava mais respaldo."
+ ],
+ "pool.kritik_oeffentlich.x.x1": [
+  "Ele endireita os ombros e sai da conversa mais sereno. {entscheidung} No vestiário, parece mais solto de novo.",
+  "{entscheidung} O jogador respira aliviado, e o clima no elenco fica mais leve."
+ ],
+ "pool.kritik_oeffentlich.x.x2": [
+  "{entscheidung} Resta saber como a imprensa vai reagir, e ele segue desconfiado.",
+  "Ele acena devagar com a cabeça. {entscheidung} Se isso basta, o próximo jogo vai dizer."
+ ],
+ "pool.kritik_oeffentlich.x.x3": [
+  "{entscheidung} Na mesma noite, ele dá uma entrevista a um repórter e não poupa ninguém.",
+  "O jogador sai da sala irritado. {entscheidung} Os jornais sensacionalistas já farejam uma crise."
+ ],
+ "pool.kritik_oeffentlich.x.x4": [
+  "Você assume o compromisso, e ele escuta com atenção. {entscheidung} Ele vai cobrar a sua palavra.",
+  "{entscheidung} O assessor de imprensa anota tudo, e o jogador parece aliviado."
+ ],
+ "pool.kritik_oeffentlich.x.x5": [
+  "Ele se levanta e sai da sala. {entscheidung} A conversa termina antes mesmo de começar de verdade.",
+  "{entscheidung} O jogador fica em silêncio e vai embora sem se despedir."
+ ],
+ "pool.berater_druck_wechsel.e.e1": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Espero uma proposta concreta por ele ainda esta semana.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Precisamos conversar sobre salário e tempo de contrato, e logo."
+ ],
+ "pool.berater_druck_wechsel.e.e2": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Dois clubes prepararam uma proposta bem acima do que ele ganha aqui.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Tem uma proposta de outro clube na mesa, e eu não sou obrigado a recusar."
+ ],
+ "pool.berater_druck_wechsel.e.e3": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} O clima está tenso e eu não quero errar no tom. Mas assim não dá pra continuar.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Dá pra ver que a paciência de todo mundo está por um fio, então vou direto ao ponto."
+ ],
+ "pool.berater_druck_wechsel.e.e4": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Ou você se mexe agora ou eu digo sim para os outros clubes!",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Estou te dando um ultimato: preciso de uma definição até o fim da semana!"
+ ],
+ "pool.berater_druck_wechsel.e.e5": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Ele quer ficar, mas não dá para eu segurar isso para sempre.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} A lealdade dele vale muito, mas não paga nenhuma conta."
+ ],
+ "pool.berater_druck_wechsel.e.e6": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Meu cliente quer ganhar títulos, e o salário dele tem que estar à altura.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Em campo ele já entregou, agora é a vez de o clube se mexer."
+ ],
+ "pool.berater_druck_wechsel.e.e7": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Ele está pronto para sair, a não ser que você dê um sinal logo.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Por dentro ele já se despediu, e cabe a você mudar isso."
+ ],
+ "pool.berater_druck_wechsel.e.e8": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Você prometeu a ele um passo adiante e nada aconteceu. Por isso a minha paciência acabou.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} Sua promessa continua sem ser cumprida, e agora é por ela que eu meço a sua credibilidade."
+ ],
+ "pool.berater_druck_wechsel.e.e9": [
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} O contrato dele está acabando, e aí ele pode conversar com qualquer um sem custo de transferência.",
+  "{b.berater_druck_wechsel_gruss} {b.berater_druck_wechsel_lage} O vínculo termina em breve, e aí as minhas opções serão maiores que as suas."
+ ],
+ "pool.berater_druck_wechsel.a.a1": [
+  "Então vamos negociar. Me passe os números principais, vou ver o que o clube aguenta.",
+  "Me mande suas propostas por escrito, a gente analisa tudo junto."
+ ],
+ "pool.berater_druck_wechsel.a.a2": [
+  "Você terá uma resposta definitiva minha em {frist} dias. Até lá, segure os outros clubes.",
+  "Eu me dou um prazo de {frist} dias. Depois disso, tem uma proposta na sua mesa."
+ ],
+ "pool.berater_druck_wechsel.a.a3": [
+  "Não negocio sob pressão. A proposta fica como está.",
+  "Ultimato não leva você longe comigo. Não tem mais nada além disso."
+ ],
+ "pool.berater_druck_wechsel.a.a4": [
+  "Vamos melhorar a proposta: mais salário e, em troca, um vínculo mais longo.",
+  "Faço uma contraproposta: salário melhor, e ele fica mais tempo. Estou falando sério."
+ ],
+ "pool.berater_druck_wechsel.a.a5": [
+  "Quero falar com {name} pessoalmente. O que ele quer de verdade?",
+  "Deixe eu ouvir direto dele, depois a gente fala de números."
+ ],
+ "pool.berater_druck_wechsel.a.a6": [
+  "Se você me ameaçar com a imprensa, eu aviso a diretoria, e aí a coisa fica complicada para o seu cliente.",
+  "Quem tenta me chantagear conhece o meu outro lado. Vou levar isso ao presidente."
+ ],
+ "pool.berater_druck_wechsel.a.a7": [
+  "Vamos terminar a temporada primeiro, depois a gente acha uma solução.",
+  "Não tem pressa, a gente conversa com calma depois do inverno."
+ ],
+ "pool.berater_druck_wechsel.a.a8": [
+  "Ele é importante no nosso planejamento, mas não a qualquer preço. Vou te explicar as condições.",
+  "O clube tem uma política salarial, e ela vale para todo mundo. Estes são os meus limites."
+ ],
+ "pool.berater_druck_wechsel.a.a9": [
+  "Entendo que você queira o melhor para ele. Vamos achar uma solução justa para os dois lados.",
+  "A sua posição não é fácil, a minha também não. Vamos achar um caminho juntos."
+ ],
+ "pool.berater_druck_wechsel.a.a10": [
+  "Fale com o nosso diretor de futebol sobre os números, só depois eu dou a minha palavra.",
+  "Por favor, acerte os números com a diretoria, eu decido a parte esportiva."
+ ],
+ "pool.berater_druck_wechsel.a.a11": [
+  "Valorizo a nossa parceria até aqui, então vou sem rodeios: a proposta está na mesa, e é sincera.",
+  "A gente se conhece, então vou ser direto: quero ficar com ele, mas não a qualquer preço."
+ ],
+ "pool.berater_druck_wechsel.a.a12": [
+  "Tomo nota do ultimato. Ele não muda nada na minha postura.",
+  "Pode dizer a ele que, para mim, o relógio não anda mais rápido."
+ ],
+ "pool.berater_druck_wechsel.r.r1": [
+  "{b.gut} Com essa palavra dá para trabalhar. Vou segurar os outros clubes.",
+  "{b.gut} Ótimo, isso parece um caminho, vou repassar."
+ ],
+ "pool.berater_druck_wechsel.r.r2": [
+  "{b.gut} Você está sendo justo com a gente, não vamos esquecer disso.",
+  "{b.gut} Assim dá para conversar sobre qualquer coisa, obrigado pelo tom."
+ ],
+ "pool.berater_druck_wechsel.r.r3": [
+  "{b.gut} Se os números fecharem, ele tem poucos motivos para sair.",
+  "{b.gut} Essa é uma proposta à altura da ambição dele."
+ ],
+ "pool.berater_druck_wechsel.r.r4": [
+  "{b.gut} Ele vai dar valor ao fato de você tirar um tempo para isso.",
+  "{b.gut} Para ele já ajuda saber que alguém leva a situação dele a sério."
+ ],
+ "pool.berater_druck_wechsel.r.r5": [
+  "{b.neutral} Vou repassar isso e volto a falar com você.",
+  "{b.neutral} Fica anotado, hoje não posso dizer mais nada."
+ ],
+ "pool.berater_druck_wechsel.r.r6": [
+  "{b.neutral} Não tenho como prever como ele vai receber isso.",
+  "{b.neutral} Ele é de lua, não sei se vai aceitar."
+ ],
+ "pool.berater_druck_wechsel.r.r7": [
+  "{b.neutral} Então vamos aguardar o próximo passo.",
+  "{b.neutral} Vou anotar, a resposta sai em breve."
+ ],
+ "pool.berater_druck_wechsel.r.r8": [
+  "{b.neutral} Não temos pressa, isso dá para resolver.",
+  "{b.neutral} Eu também posso esperar, se for preciso."
+ ],
+ "pool.berater_druck_wechsel.r.r9": [
+  "{b.schlecht} Não tenho como levar essa resposta para o meu cliente.",
+  "{b.schlecht} Isso não ajuda nem a mim, nem a ele."
+ ],
+ "pool.berater_druck_wechsel.r.r10": [
+  "{b.schlecht} Comigo não se fala assim, hoje mesmo vou ligar para os outros clubes!",
+  "{b.schlecht} Então eu levo isso para a imprensa, para todo mundo ficar sabendo!"
+ ],
+ "pool.berater_druck_wechsel.r.r11": [
+  "{b.schlecht} Então ele assina com outro clube, interessado é o que não falta.",
+  "{b.schlecht} Se ele quiser sair, eu deixo. E ele quer."
+ ],
+ "pool.berater_druck_wechsel.r.r12": [
+  "{b.schlecht} Eu esperava mais respeito pelo meu cliente.",
+  "{b.schlecht} Isso me decepciona, trabalhei bem com o clube por muito tempo."
+ ],
+ "pool.berater_druck_wechsel.x.x1": [
+  "O empresário desliga mais tranquilo. {entscheidung} Os outros clubes ficam de lado por enquanto.",
+  "{entscheidung} A ligação termina em bons termos, e a pressão diminui."
+ ],
+ "pool.berater_druck_wechsel.x.x2": [
+  "{entscheidung} O empresário promete retornar a ligação, mas a desconfiança continua.",
+  "A ligação termina sem definição. {entscheidung} Os dois lados aguardam."
+ ],
+ "pool.berater_druck_wechsel.x.x3": [
+  "{entscheidung} Poucas horas depois, uma nota sugestiva aparece no jornal, e o jogador não aparece no treino.",
+  "O empresário desliga irritado. {entscheidung} A notícia do atrito corre pelo clube."
+ ],
+ "pool.berater_druck_wechsel.x.x4": [
+  "Você assume o compromisso, e o empresário toma nota. {entscheidung} Ele vai cobrar você por isso.",
+  "{entscheidung} O empresário confirma a data e deixa os outros clubes em espera."
+ ],
+ "pool.berater_druck_wechsel.x.x5": [
+  "O empresário encerra a ligação de forma brusca. {entscheidung} Do outro lado da linha, só silêncio.",
+  "{entscheidung} Ele desliga sem se despedir."
+ ]
+}

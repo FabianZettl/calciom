@@ -1,0 +1,88 @@
+{
+ "gs.angebot.eroeffnung": [
+  "%1 fez uma proposta por %2: %3. O relógio está correndo, precisamos conversar.",
+  "%1 está falando sério, no campo e no bolso: %3 por %2."
+ ],
+ "gs.angebot.haltung.unbedingt": [
+  "“%1? É para lá que eu quero ir. Por favor, me deixa sair.”",
+  "“Jogar por %1 sempre foi o meu sonho. Se der certo, vou ser o cara mais feliz do mundo.”"
+ ],
+ "gs.angebot.haltung.chance": [
+  "“%1, vejo isso como uma grande chance para o meu futuro.”",
+  "“Um passo à frente: %1 é uma chance que não aparece duas vezes.”"
+ ],
+ "gs.angebot.haltung.offen": [
+  "“Vou ouvir o que %1 tem a oferecer, nada está decidido ainda.”",
+  "“%1 me interessa. Fico aberto se as condições forem boas.”"
+ ],
+ "gs.angebot.haltung.zoegernd": [
+  "“Estou dividido em relação a %1. Muita coisa teria que se encaixar.”",
+  "“Sinceramente, não sei se quero ir para %1. Vamos conversar.”"
+ ],
+ "gs.angebot.haltung.bleiben": [
+  "“Não quero sair, nem para %1. Eu fico.”",
+  "“Agradeço o interesse de %1, mas aqui é a minha casa. Por favor, não me venda.”"
+ ],
+ "gs.angebot.grund.ehrgeiz.plus": "Ele quer conquistar mais.",
+ "gs.angebot.grund.ehrgeiz.minus": "A ambição dele é modesta.",
+ "gs.angebot.grund.ruf.plus": "%1 é um clube maior.",
+ "gs.angebot.grund.ruf.minus": "%1 não representa um passo à frente.",
+ "gs.angebot.grund.loyalitaet.plus": "O vínculo dele com o clube não é forte.",
+ "gs.angebot.grund.loyalitaet.minus": "Ele é apegado ao clube.",
+ "gs.angebot.grund.wechselbereitschaft.plus": "Ele já pensou em sair.",
+ "gs.angebot.grund.wechselbereitschaft.minus": "Sair nem passa pela cabeça dele.",
+ "gs.angebot.grund.rolle.plus": "Ele não é insubstituível aqui.",
+ "gs.angebot.grund.rolle.minus": "Ele é uma peça importante do time.",
+ "gs.angebot.grund.spielzeit.plus": "Ele joga pouco.",
+ "gs.angebot.grund.spielzeit.minus": "Ele joga bastante e quer continuar assim.",
+ "gs.angebot.grund.moral.plus": "Ele está insatisfeito.",
+ "gs.angebot.grund.moral.minus": "Ele se sente em casa.",
+ "gs.angebot.grund.vertrag.plus": "O contrato dele está perto do fim.",
+ "gs.angebot.grund.vertrag.minus": "O contrato dele ainda é longo.",
+ "gs.angebot.grund.gehalt.plus": "Ele ganharia mais lá.",
+ "gs.angebot.grund.gehalt.minus": "Ele ganharia menos lá.",
+ "gs.angebot.ohne_zustimmung": "Ele não será vendido contra a vontade. Converse com ele primeiro.",
+ "gs.ui.angebot.wartet": "Resposta do clube prevista para %1.",
+ "gs.ui.angebot.einig": "Acordo fechado com %1. A transferência pode ser concluída.",
+ "gs.ui.angebot.vollziehen": "Concluir a transferência",
+ "gs.ui.angebot_spieler": "Ouvir o jogador",
+ "gs.ui.angebot_ablehnen": "Recusar a proposta",
+ "gs.ui.ok.angebot_begonnen": "As conversas sobre a proposta começam.",
+ "gs.ui.ok.angebot_spieler": "Você conversa com o jogador.",
+ "gs.ui.ok.angebot_abgelehnt": "A proposta foi recusada. O jogador fica.",
+ "gs.ui.fehler.spieler_will_bleiben": "Ele quer ficar e não concorda com a venda. Converse com ele primeiro.",
+ "gs.ui.fehler.wartet": "O clube ainda não respondeu.",
+ "gs.ui.fehler.angebot_vorbei": "A proposta não é mais válida.",
+ "gs.ui.fehler.kein_angebot": "Não há negociação em andamento para esta proposta.",
+ "gs.vorfall.angebot_antwort_annahme.betreff": "Acordo por %1",
+ "gs.vorfall.angebot_antwort_annahme.text": "A venda de %1 está acertada. Conclua a transferência quando quiser.",
+ "gs.vorfall.angebot_antwort_gegen.betreff": "Nova proposta por %1",
+ "gs.vorfall.angebot_antwort_gegen.text": "O clube respondeu à sua contraproposta e fez nova oferta por %1. Dê uma olhada.",
+ "gs.vorfall.angebot_antwort_ablehnung.betreff": "O clube desistiu: %1",
+ "gs.vorfall.angebot_antwort_ablehnung.text": "O clube recusou sua contraproposta por %1 e retirou a oferta.",
+ "gs.vorfall.angebot_antwort_offen.betreff": "Resposta à proposta por %1",
+ "gs.vorfall.angebot_antwort_offen.text": "O clube respondeu; os detalhes estão na conversa.",
+ "gs.vorfall.angebot_antwort_spieler_will_bleiben.betreff": "%1 quer ficar",
+ "gs.vorfall.angebot_antwort_spieler_will_bleiben.text": "O jogador não concorda com a venda. Converse com ele.",
+ "dlg.punkt.verkauf_ok": "aval para a transferência",
+ "dlg.stufe.verkauf_ok.0": "nenhuma promessa especial",
+ "dlg.stufe.verkauf_ok.1": "uma conversa franca sobre o futuro",
+ "dlg.stufe.verkauf_ok.2": "um bônus pela transferência",
+ "dlg.stufe.verkauf_ok.3": "uma parte do valor da transferência",
+ "dlg.anliegen.verkauf_ok": [
+  "Em troca, espero %3."
+ ],
+ "dlg.einigung.verkauf_ok": [
+  "Então está fechado: %3."
+ ],
+ "dlg.eroeffnung.angebot": [
+  "%1 ficou sabendo da proposta: “Chegou uma proposta. Quais são os seus planos, professor?”",
+  "%1 diz: “Fiquei sabendo que tem clube me querendo. Vamos conversar sobre isso, professor.”"
+ ],
+ "gs.thema.angebot": "Conversar sobre a proposta",
+ "gs.frage.angebot.0": [
+  "Chegou uma proposta por mim. Quais são os seus planos, professor?"
+ ],
+ "tf.aktion.besprechen": "Conversar",
+ "tv.aktion.besprechen": "Conversar"
+}

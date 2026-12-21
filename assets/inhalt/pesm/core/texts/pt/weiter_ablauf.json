@@ -1,0 +1,10 @@
+{
+ "wa.titel.schreibt": "As alterações estão sendo gravadas no jogo",
+ "wa.titel.ende": "Tudo gravado",
+ "wa.titel.quittung": "O jogo não está respondendo",
+ "wa.knopf.fertig": "Concluído",
+ "wa.fortschritt": "%1 de %2 entradas no jogo",
+ "wa.ende.titel": "Salve rapidinho no jogo e continue jogando.",
+ "wa.ende.alles": "Está tudo gravado: salve rapidinho no jogo e continue jogando.",
+ "wa.quittung.text": "Há mais de um minuto falta a confirmação de %1 entradas. Confira o jogo: ele está aberto e totalmente carregado? Depois, abra a janela do jogo abaixo."
+}

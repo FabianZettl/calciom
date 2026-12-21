@@ -1,0 +1,470 @@
+{
+  "pool.angebot_fuer_spieler.e.e1": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} A proposta é válida por {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Aguardamos sua resposta em até {frist} dias."
+  ],
+  "pool.angebot_fuer_spieler.e.e2": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Quis escrever pessoalmente para você antes que os boatos comecem. O prazo é de {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Peço sigilo: até o prazo vencer, daqui a {frist} dias, isso fica entre nós."
+  ],
+  "pool.angebot_fuer_spieler.e.e3": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Sei que as coisas não andam fáceis por aí no momento, mas nosso prazo é de apenas {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Talvez o momento não seja o ideal, mas não podemos esperar mais do que {frist} dias."
+  ],
+  "pool.angebot_fuer_spieler.e.e4": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Ou você responde em até {frist} dias, ou a proposta está retirada!",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Não vou tolerar enrolação: {frist} dias, e acabou!"
+  ],
+  "pool.angebot_fuer_spieler.e.e5": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Pense com calma, mas, por favor, não passe de {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Queremos ser justos, por isso a proposta vale por {frist} dias, para que você possa analisá-la com tranquilidade."
+  ],
+  "pool.angebot_fuer_spieler.e.e6": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Depois de {frist} dias, vamos atrás de outros jogadores. A chance é agora.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Quem hesita fica para trás: o prazo é de {frist} dias."
+  ],
+  "pool.angebot_fuer_spieler.e.e7": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Por favor, não nos leve a mal; esperamos sua resposta em {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Não quero pressionar você, mas depois de {frist} dias teríamos que buscar outras opções."
+  ],
+  "pool.angebot_fuer_spieler.e.e8": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Sei que não era isso que você queria, mas o prazo é de {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Não estou contando com isso, mas quis perguntar mesmo assim; o prazo é de {frist} dias."
+  ],
+  "pool.angebot_fuer_spieler.e.e9": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Acredito que podemos chegar a um acordo. O prazo é de {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Está tudo em aberto até o prazo vencer, daqui a {frist} dias."
+  ],
+  "pool.angebot_fuer_spieler.e.e10": [
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} Imagino que vamos nos acertar rápido; o prazo é de {frist} dias.",
+    "{b.angebot_fuer_spieler_gruss} {b.angebot_fuer_spieler_lage} A papelada está pronta, só falta o seu sim em até {frist} dias."
+  ],
+  "pool.angebot_fuer_spieler.a.a1": [
+    "Fechado, aceitamos a proposta. Pode me mandar a papelada de {name}.",
+    "Negócio fechado. Eu libero {name}, e você manda a minuta do contrato."
+  ],
+  "pool.angebot_fuer_spieler.a.a2": [
+    "O valor não reflete o que {name} representa para nós. Posso explicar onde vejo margem para mais.",
+    "A quantia é um começo, mas está abaixo do que ele vale. Vamos conversar sobre o preço."
+  ],
+  "pool.angebot_fuer_spieler.a.a3": [
+    "Não, {name} não está à venda, nem por esse preço.",
+    "Recuso. Nem precisa aumentar a proposta."
+  ],
+  "pool.angebot_fuer_spieler.a.a4": [
+    "Preciso de mais tempo. Estenda o prazo para eu resolver isso internamente.",
+    "Não consigo decidir dentro do prazo. Mais alguns dias e você terá uma resposta clara."
+  ],
+  "pool.angebot_fuer_spieler.a.a5": [
+    "Primeiro vou perguntar a {name} o que ele quer e depois retorno para você.",
+    "A decisão também cabe a {name}. Vou falar com ele e aviso você."
+  ],
+  "pool.angebot_fuer_spieler.a.a6": [
+    "O que mais vocês oferecem? Quero um percentual numa futura revenda.",
+    "Sem percentual na revenda, nem converso. O que você acha disso?"
+  ],
+  "pool.angebot_fuer_spieler.a.a7": [
+    "Minha posição não muda: o jogador fica, e vocês vão ter que procurar outro.",
+    "Pode perguntar todo dia, a resposta continua a mesma."
+  ],
+  "pool.angebot_fuer_spieler.a.a8": [
+    "Se vocês cederem um pouco no preço e nos derem um percentual de uma futura venda, a gente até toma um café junto.",
+    "Vamos chegar a um meio-termo: um pouco mais de dinheiro, um percentual de uma futura venda, e o jantar fica por minha conta."
+  ],
+  "pool.angebot_fuer_spieler.a.a9": [
+    "Entendo que você quer {name}, é um bom jogador. Melhore o valor e a gente conversa a sério.",
+    "Seu interesse nos honra, e não quero atrapalhar. Com um valor justo, a gente encontra um caminho."
+  ],
+  "pool.angebot_fuer_spieler.a.a10": [
+    "Em princípio sim, desde que haja cláusula de recompra e pagamento à vista.",
+    "Fecho assim que o valor integral cair na nossa conta e {name} concordar."
+  ],
+  "pool.angebot_fuer_spieler.a.a11": [
+    "Por esse valor, no máximo vocês levam o nosso roupeiro.",
+    "Agradeço a intenção, mas isso não paga nem as nossas bolas de treino."
+  ],
+  "pool.angebot_fuer_spieler.r.r1": [
+    "{b.gut} Com isso eu posso ir ao meu presidente.",
+    "{b.gut} Assim a coisa anda, sigo de olho em {name}."
+  ],
+  "pool.angebot_fuer_spieler.r.r2": [
+    "{b.gut} Valorizo a franqueza com que você fala com a gente.",
+    "{b.gut} Com você dá para negociar, sempre foi assim."
+  ],
+  "pool.angebot_fuer_spieler.r.r3": [
+    "{b.gut} É um passo que ajuda os dois clubes, vou encaminhar.",
+    "{b.gut} Ótimo, então vamos trabalhar em uma solução boa para os dois lados."
+  ],
+  "pool.angebot_fuer_spieler.r.r4": [
+    "{b.neutral} Vou levar isso à nossa diretoria e te dou um retorno.",
+    "{b.neutral} Então vamos esperar para ver no que dá."
+  ],
+  "pool.angebot_fuer_spieler.r.r5": [
+    "{b.neutral} Não sei bem como interpretar isso.",
+    "{b.neutral} Preciso pensar nisso antes."
+  ],
+  "pool.angebot_fuer_spieler.r.r6": [
+    "{b.neutral} Sem pressa, ainda temos algum tempo.",
+    "{b.neutral} Vou aguardar com calma para ver o que você me manda."
+  ],
+  "pool.angebot_fuer_spieler.r.r7": [
+    "{b.schlecht} Com isso eu não posso ir ao meu presidente.",
+    "{b.schlecht} Então meu esforço foi em vão."
+  ],
+  "pool.angebot_fuer_spieler.r.r8": [
+    "{b.schlecht} Comigo não se fala assim, vou procurar a imprensa!",
+    "{b.schlecht} Então {name} que fale por si, e em público!"
+  ],
+  "pool.angebot_fuer_spieler.r.r9": [
+    "{b.schlecht} Então vamos procurar {name} diretamente, que gosta de ouvir propostas.",
+    "{b.schlecht} Existem outros caminhos para falar com {name}."
+  ],
+  "pool.angebot_fuer_spieler.r.r10": [
+    "{b.schlecht} Esperava mais abertura para o diálogo, isso me decepciona.",
+    "{b.schlecht} Depois de tantos anos bons, achei que a gente se entendia melhor."
+  ],
+  "pool.angebot_fuer_spieler.r.r11": [
+    "{b.gut} Então estamos de acordo no essencial, mando a minuta ainda hoje.",
+    "{b.gut} Para mim é o suficiente, vou mandar preparar a papelada."
+  ],
+  "pool.angebot_fuer_spieler.r.r12": [
+    "{b.neutral} Fica em aberto, vou manter minha proposta de pé por enquanto.",
+    "{b.neutral} Tudo ainda é possível, aguardo sua próxima mensagem."
+  ],
+  "pool.angebot_fuer_spieler.r.r13": [
+    "{b.schlecht} Então retiro a proposta e vou procurar em outro lugar.",
+    "{b.schlecht} Então essa conversa parece encerrada, vou procurar em outro lugar."
+  ],
+  "pool.angebot_fuer_spieler.x.x1": [
+    "O diretor de futebol parece satisfeito. {entscheidung} Os dois clubes se despedem em bons termos.",
+    "{entscheidung} A conversa termina em clima amistoso, e as portas seguem abertas."
+  ],
+  "pool.angebot_fuer_spieler.x.x2": [
+    "O negócio segue indefinido. {entscheidung} {verein} aguarda.",
+    "{entscheidung} O outro clube mantém a proposta de pé por mais um tempo."
+  ],
+  "pool.angebot_fuer_spieler.x.x3": [
+    "O diretor de futebol encerra a ligação sem rodeios. {entscheidung} Pouco depois, a proposta vem a público.",
+    "{entscheidung} Pouco depois, o jornal noticia como {verein} vem assediando {name}."
+  ],
+  "pool.angebot_fuer_spieler.x.x4": [
+    "O acordo está fechado. {entscheidung} A papelada de {name} já está sendo preparada.",
+    "{entscheidung} O diretor de futebol anota tudo e avisa que vai mandar a minuta do contrato."
+  ],
+  "pool.angebot_fuer_spieler.x.x5": [
+    "O diretor de futebol interrompe a conversa. {entscheidung} A proposta não está mais de pé.",
+    "{entscheidung} {verein} desiste do negócio e vai atrás de outro jogador."
+  ],
+  "pool.leihanfrage.e.e1": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Precisamos de uma resposta em até {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} A proposta vale por {frist} dias."
+  ],
+  "pool.leihanfrage.e.e2": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Uma opção de compra ao fim do empréstimo é possível, e podemos conversar sobre a cláusula de retorno. Resposta em {frist} dias, por favor.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Somos flexíveis quanto à opção de compra e à cláusula de retorno. Dê um retorno em até {frist} dias."
+  ],
+  "pool.leihanfrage.e.e3": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Percebo que o clima por aí anda tenso, mas o prazo é de apenas {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Talvez não seja o melhor momento para vocês, mas em {frist} dias a janela se fecha para nós."
+  ],
+  "pool.leihanfrage.e.e4": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Não deixe o rapaz esperando mais, quero uma resposta em até {frist} dias!",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Chega de hesitar, o prazo é de {frist} dias!"
+  ],
+  "pool.leihanfrage.e.e5": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Pense com calma, há tempo de sobra até que se passem {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Sem pressão, mas uma resposta em {frist} dias nos ajudaria."
+  ],
+  "pool.leihanfrage.e.e6": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Ele pode dar o salto aqui com a gente, se agirmos em até {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} A chance fica aberta por {frist} dias; depois disso, nosso elenco estará fechado."
+  ],
+  "pool.leihanfrage.e.e7": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Por favor, decida pensando no garoto, mas no máximo em {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Sei que não é fácil para você; precisamos de uma resposta em {frist} dias."
+  ],
+  "pool.leihanfrage.e.e8": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Não estou contando com um sim, mas peço uma resposta em {frist} dias mesmo assim.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Provavelmente você não vai querer liberá-lo, mas eu tinha que perguntar; prazo de {frist} dias."
+  ],
+  "pool.leihanfrage.e.e9": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Acho que vamos encontrar um caminho; o prazo é de {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Tudo é negociável, desde que a gente se fale em até {frist} dias."
+  ],
+  "pool.leihanfrage.e.e10": [
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} Acredito que o empréstimo interessa aos dois lados; por favor, responda em {frist} dias.",
+    "{b.leihanfrage_gruss} {b.leihanfrage_lage} No fundo estamos de acordo, só falta a assinatura em até {frist} dias."
+  ],
+  "pool.leihanfrage.a.a1": [
+    "Fechado, mas só com garantia de minutos por escrito: {name} joga com regularidade aí com vocês.",
+    "Nós emprestamos o jogador se vocês garantirem a ele minutos em campo, no contrato."
+  ],
+  "pool.leihanfrage.a.a2": [
+    "Queremos uma opção de compra que vire obrigação depois de um número fixo de jogos.",
+    "Sem opção de compra, nada feito: se ele vingar aí com vocês, queremos saber o preço."
+  ],
+  "pool.leihanfrage.a.a3": [
+    "Não, {name} não será emprestado. Ele fica, e nós mesmos vamos desenvolvê-lo.",
+    "Empréstimo está fora de cogitação. Pode dar o assunto por encerrado."
+  ],
+  "pool.leihanfrage.a.a4": [
+    "Me dê um tempo até depois da próxima rodada, aí eu terei uma resposta.",
+    "Primeiro quero ver como {name} evolui nos treinos. Eu entro em contato."
+  ],
+  "pool.leihanfrage.a.a5": [
+    "{name} tem voz nessa decisão. Vou perguntar a ele e ao empresário o que eles querem.",
+    "Vou deixar {name} decidir por conta própria, ele tem que saber onde quer jogar."
+  ],
+  "pool.leihanfrage.a.a6": [
+    "Empréstimo só com cláusula de retorno; explico com prazer por que precisamos dela.",
+    "Precisamos da opção de trazê-lo de volta no meio da temporada. Vamos redigir a cláusula juntos."
+  ],
+  "pool.leihanfrage.a.a7": [
+    "Dá para ver que você quer dar uma chance de verdade a ele, e eu valorizo isso. Vamos acertar juntos as condições para o garoto.",
+    "Fico contente de ver você se empenhar tanto por {name}. Quero que ele jogue, e vamos achar um caminho."
+  ],
+  "pool.leihanfrage.a.a8": [
+    "Minhas condições estão postas: garantia de minutos em campo, opção de compra, cláusula de retorno. É pegar ou largar.",
+    "Não mudo nada disso; caso contrário, a conversa acaba aqui."
+  ],
+  "pool.leihanfrage.a.a9": [
+    "Quantos jogos você planeja para ele, e em que função?",
+    "Onde {name} vai jogar no seu time, e quem joga ali hoje?"
+  ],
+  "pool.leihanfrage.a.a10": [
+    "A gente cede no valor do empréstimo se você abrir mão da cláusula de retorno.",
+    "Sou flexível no preço se os minutos em campo forem garantidos."
+  ],
+  "pool.leihanfrage.a.a11": [
+    "Talento não se empresta, assim como não se empresta receita. Pergunte de novo daqui a um ano.",
+    "O garoto ainda não está pronto, e pelo visto o seu clube também não."
+  ],
+  "pool.leihanfrage.r.r1": [
+    "{b.gut} Dá para trabalhar com isso, vou preparar a papelada.",
+    "{b.gut} São condições justas para {name}, vou levar ao meu presidente."
+  ],
+  "pool.leihanfrage.r.r2": [
+    "{b.gut} Você cuida do garoto com responsabilidade, gosto disso.",
+    "{b.gut} É um prazer pegar jogador emprestado com você."
+  ],
+  "pool.leihanfrage.r.r3": [
+    "{b.gut} Eu topo. Aqui com a gente, {name} vai mostrar do que é capaz.",
+    "{b.gut} Fechado, vamos dar a ele o palco de que precisa."
+  ],
+  "pool.leihanfrage.r.r4": [
+    "{b.neutral} Vou levar para a nossa reunião e depois dou um retorno.",
+    "{b.neutral} Então nada está decidido ainda, mas também nada está perdido."
+  ],
+  "pool.leihanfrage.r.r5": [
+    "{b.neutral} Não sei se isso serve para a gente.",
+    "{b.neutral} Preciso digerir isso primeiro."
+  ],
+  "pool.leihanfrage.r.r6": [
+    "{b.neutral} Temos tempo até a janela fechar.",
+    "{b.neutral} Fique à vontade, enquanto isso eu sigo procurando."
+  ],
+  "pool.leihanfrage.r.r7": [
+    "{b.schlecht} Nessas circunstâncias, perdemos o interesse.",
+    "{b.schlecht} Um empréstimo nessas condições não vale a pena para nós."
+  ],
+  "pool.leihanfrage.r.r8": [
+    "{b.schlecht} Não é assim que se trata um colega, não vou esquecer isso!",
+    "{b.schlecht} Então {name} que continue mofando no banco!"
+  ],
+  "pool.leihanfrage.r.r9": [
+    "{b.schlecht} Então vamos falar nós mesmos com {name} e com o empresário dele.",
+    "{b.schlecht} Ele vai se sentir mais em casa com a gente, e vai acabar descobrindo isso."
+  ],
+  "pool.leihanfrage.r.r10": [
+    "{b.schlecht} Eu esperava mais confiança, isso dói.",
+    "{b.schlecht} Achei que a gente tinha uma boa relação."
+  ],
+  "pool.leihanfrage.r.r11": [
+    "{b.gut} Então vamos fechar, vou mandar redigir o contrato.",
+    "{b.gut} Maravilha, o empréstimo está praticamente fechado."
+  ],
+  "pool.leihanfrage.r.r12": [
+    "{b.neutral} Seguimos em contato, nada está decidido.",
+    "{b.neutral} Vou manter a proposta de pé e aguardar você."
+  ],
+  "pool.leihanfrage.r.r13": [
+    "{b.schlecht} Então vamos achar outro garoto.",
+    "{b.schlecht} Que pena, então vou buscar alguém em outro lugar."
+  ],
+  "pool.leihanfrage.x.x1": [
+    "O diretor de futebol está de acordo. {entscheidung} As conversas sobre os detalhes correm bem.",
+    "{entscheidung} Os dois se despedem com a sensação de que ambos os clubes vão sair ganhando."
+  ],
+  "pool.leihanfrage.x.x2": [
+    "O assunto fica em aberto. {entscheidung} {verein} vai voltar a perguntar mais adiante.",
+    "{entscheidung} O outro clube deixa uma fresta da porta aberta."
+  ],
+  "pool.leihanfrage.x.x3": [
+    "O diretor de futebol fica irritado. {entscheidung} Logo corre nos bastidores que {name} não recebe um tratamento justo.",
+    "{entscheidung} Pouco depois, a imprensa já sabe que você está segurando um talento no banco."
+  ],
+  "pool.leihanfrage.x.x4": [
+    "O empréstimo está fechado. {entscheidung} {name} vai ter um novo desafio em {verein}.",
+    "{entscheidung} As duas partes anotam os pontos principais do empréstimo."
+  ],
+  "pool.leihanfrage.x.x5": [
+    "O diretor de futebol encerra a conversa. {entscheidung} {verein} parte para outro talento.",
+    "{entscheidung} A consulta não vai adiante."
+  ],
+  "pool.tauschvorschlag.e.e1": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Até quando você consegue me responder? Em {frist} dias seria bom para mim.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Eu precisaria de uma resposta em até {frist} dias."
+  ],
+  "pool.tauschvorschlag.e.e2": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Preferi tratar disso por telefone, não por e-mail; digamos, uma resposta em {frist} dias.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Vamos falar abertamente: a proposta vale por {frist} dias."
+  ],
+  "pool.tauschvorschlag.e.e3": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Ouvi dizer que o clima anda pesado por aí, mas ainda assim preciso de uma resposta em {frist} dias.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Talvez não seja o melhor momento, mas não posso esperar mais do que {frist} dias."
+  ],
+  "pool.tauschvorschlag.e.e4": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Diga sim ou não, e em até {frist} dias!",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Não aceito enrolação: {frist} dias, e depois a troca já era!"
+  ],
+  "pool.tauschvorschlag.e.e5": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Pense com calma, afinal temos {frist} dias.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Dá para resolver isso sem estresse, desde que você me dê um retorno em até {frist} dias."
+  ],
+  "pool.tauschvorschlag.e.e6": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} É uma chance que não volta: {frist} dias, e depois estamos fora.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Decida em até {frist} dias, senão vamos atrás de outros jogadores."
+  ],
+  "pool.tauschvorschlag.e.e7": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Não quero pressionar; quem sabe você consegue responder em {frist} dias.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Me diga o que você acha; em até {frist} dias seria ótimo."
+  ],
+  "pool.tauschvorschlag.e.e8": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Não espero empolgação, mas agradeceria uma resposta em até {frist} dias.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Sei que, no fundo, você quer ficar com o jogador, mas pense no assunto por {frist} dias."
+  ],
+  "pool.tauschvorschlag.e.e9": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Acho que não estamos tão distantes; em {frist} dias vamos saber mais.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Está tudo em aberto, desde que a gente volte a conversar em até {frist} dias."
+  ],
+  "pool.tauschvorschlag.e.e10": [
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Se nós dois quisermos, fechamos a troca em {frist} dias.",
+    "{b.tauschvorschlag_gruss} {b.tauschvorschlag_lage} Da minha parte está quase fechado, só preciso da sua palavra em {frist} dias."
+  ],
+  "pool.tauschvorschlag.a.a1": [
+    "Fechado, vamos fazer a troca. Me mande a papelada e a gente acerta os detalhes.",
+    "Sim, é assim que vamos fazer. {name} pelo seu jogador, com a compensação em dinheiro."
+  ],
+  "pool.tauschvorschlag.a.a2": [
+    "Os dois jogadores não têm o mesmo valor. Exijo uma compensação maior em dinheiro.",
+    "A compensação em dinheiro é muito baixa. Coloque algo a mais e aí a gente conversa."
+  ],
+  "pool.tauschvorschlag.a.a3": [
+    "Não, troca está fora de cogitação.",
+    "Não vou trocar {name} por um jogador que eu nem quero."
+  ],
+  "pool.tauschvorschlag.a.a4": [
+    "Esse eu não quero, mas aceito outro do seu elenco. Me dê alternativas.",
+    "Se a ideia é troca, então que seja por um jogador que encaixe no nosso time. Quem mais você tem?"
+  ],
+  "pool.tauschvorschlag.a.a5": [
+    "Preciso de tempo para pensar. Te ligo nos próximos dias.",
+    "Deixa eu pensar com calma até amanhã, eu te procuro."
+  ],
+  "pool.tauschvorschlag.a.a6": [
+    "Primeiro vou falar com {name}. Não decido nada sem ele.",
+    "Quem responde isso é {name}: vou conversar com ele sobre a troca e te ligo de volta."
+  ],
+  "pool.tauschvorschlag.a.a7": [
+    "{name} é peça fundamental do nosso projeto, explico com prazer. Se você entender isso, a gente pode conversar sobre um caminho.",
+    "Deixa eu explicar por que não posso simplesmente trocar: ele vale mais para nós do que custa no papel."
+  ],
+  "pool.tauschvorschlag.a.a8": [
+    "Dá para ver o quanto {name} é importante nos seus planos, e não quero atrapalhar. Vamos resolver isso bem, juntos.",
+    "Seu interesse é uma honra para nós. Vamos achar uma solução que seja boa para os dois clubes."
+  ],
+  "pool.tauschvorschlag.a.a9": [
+    "Meu não continua sendo não, pode ligar quantas vezes quiser.",
+    "Pode dobrar a compensação financeira, {name} não sai."
+  ],
+  "pool.tauschvorschlag.a.a10": [
+    "Uma troca? Então prefiro ficar com os troféus do seu clube.",
+    "Para essa troca eu ia precisar de muito senso de humor, e o meu acabou por hoje."
+  ],
+  "pool.tauschvorschlag.a.a11": [
+    "A princípio eu topo, desde que a compensação financeira caia na hora e {name} concorde.",
+    "Estou de acordo, desde que o jogador tope e a compensação financeira seja paga antes da transferência."
+  ],
+  "pool.tauschvorschlag.r.r1": [
+    "{b.gut} Ótimo, então temos uma base. Vou falar com o meu técnico.",
+    "{b.gut} Dá para trabalhar em cima disso, vou seguir acompanhando."
+  ],
+  "pool.tauschvorschlag.r.r2": [
+    "{b.gut} É fácil conversar com você, sempre foi assim.",
+    "{b.gut} Obrigado pela resposta clara."
+  ],
+  "pool.tauschvorschlag.r.r3": [
+    "{b.gut} Então nós dois saímos mais fortes dessa troca.",
+    "{b.gut} Fechado, isso é bom para os dois clubes."
+  ],
+  "pool.tauschvorschlag.r.r4": [
+    "{b.neutral} Vou levar isso para a nossa reunião.",
+    "{b.neutral} Então vamos ver, nada está decidido."
+  ],
+  "pool.tauschvorschlag.r.r5": [
+    "{b.neutral} Não sei se fico irritado ou contente.",
+    "{b.neutral} Não era o que eu esperava, mas vou pensar no assunto."
+  ],
+  "pool.tauschvorschlag.r.r6": [
+    "{b.neutral} Sem problema, volto a ligar daqui a alguns dias.",
+    "{b.neutral} Não temos pressa."
+  ],
+  "pool.tauschvorschlag.r.r7": [
+    "{b.schlecht} Então não me resta outra saída a não ser mudar o planejamento.",
+    "{b.schlecht} Pelo visto, a troca está fora de cogitação."
+  ],
+  "pool.tauschvorschlag.r.r8": [
+    "{b.schlecht} Com esse tom, pode ir passear!",
+    "{b.schlecht} Então a gente vai conversar pela imprensa!"
+  ],
+  "pool.tauschvorschlag.r.r9": [
+    "{b.schlecht} Então vamos sondar {name} diretamente.",
+    "{b.schlecht} Vou falar direto com {name}, talvez ele pense diferente."
+  ],
+  "pool.tauschvorschlag.r.r10": [
+    "{b.schlecht} Isso me surpreendeu e, sinceramente, me magoou.",
+    "{b.schlecht} Achei que éramos parceiros."
+  ],
+  "pool.tauschvorschlag.r.r11": [
+    "{b.gut} Então temos uma troca, vou mandar preparar a papelada.",
+    "{b.gut} Ótimo, te mando os pontos principais ainda hoje."
+  ],
+  "pool.tauschvorschlag.r.r12": [
+    "{b.neutral} Fica em aberto, eu te procuro nos próximos dias.",
+    "{b.neutral} Nada está perdido ainda, a gente volta a se falar."
+  ],
+  "pool.tauschvorschlag.r.r13": [
+    "{b.schlecht} Então deixo isso pra lá e vou atrás de outros jogadores.",
+    "{b.schlecht} Para mim, o assunto está encerrado."
+  ],
+  "pool.tauschvorschlag.x.x1": [
+    "A ligação termina em clima amistoso. {entscheidung} Agora os dois lados sabem em que pé estão.",
+    "{entscheidung} O diretor de futebol desliga satisfeito."
+  ],
+  "pool.tauschvorschlag.x.x2": [
+    "A ligação termina sem definição. {entscheidung} A troca continua sendo uma possibilidade.",
+    "{entscheidung} {verein} voltará a entrar em contato daqui a alguns dias."
+  ],
+  "pool.tauschvorschlag.x.x3": [
+    "O diretor de futebol desliga furioso. {entscheidung} Pouco depois, a proposta de troca vaza para a imprensa.",
+    "{entscheidung} Em pouco tempo, a torcida também fica sabendo que {name} esteve em pauta."
+  ],
+  "pool.tauschvorschlag.x.x4": [
+    "A troca está fechada. {entscheidung} Os departamentos jurídicos preparam a papelada.",
+    "{entscheidung} O diretor de futebol avisa que vai enviar uma minuta do contrato."
+  ],
+  "pool.tauschvorschlag.x.x5": [
+    "O diretor de futebol encerra a ligação de forma abrupta. {entscheidung} A proposta está morta.",
+    "{entscheidung} {verein} retira a proposta de troca."
+  ]
+}

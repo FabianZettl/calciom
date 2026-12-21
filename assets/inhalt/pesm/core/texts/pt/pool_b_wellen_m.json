@@ -1,0 +1,118 @@
+{
+ "pool.b.arzt_rotation_empfohlen_gruss": [
+  "Professor, um parecer médico antes da rodada.",
+  "Professor, tem um minuto? É sobre os números de carga.",
+  "Professor, saiu a avaliação da semana e preciso fazer um alerta."
+ ],
+ "pool.b.arzt_rotation_empfohlen_haltung": [
+  "{name} garante que está bem, mas os números dele dizem outra coisa.",
+  "{name} não reclamou de nada, e é justamente isso que me deixa desconfiado."
+ ],
+ "pool.b.arzt_rotation_empfohlen_haltung.hitzig": [
+  "{name} já me avisou que não aceita ficar fora da lista de relacionados.",
+  "{name} levantou a voz só de eu falar a palavra descanso."
+ ],
+ "pool.b.arzt_rotation_empfohlen_haltung.loyal": [
+  "{name} jogaria numa perna só por você, e é justamente disso que eu preciso proteger o jogador.",
+  "{name} diz que faz o que você pedir."
+ ],
+ "pool.b.arzt_rotation_empfohlen_haltung.ehrgeizig": [
+  "{name} não quer perder nem um minuto e me pediu para pegar mais leve na avaliação dos números dele.",
+  "{name} vê cada descanso como uma chance perdida de se firmar como titular."
+ ],
+ "pool.b.arzt_rotation_empfohlen_haltung.wechselfreudig": [
+  "{name} comentou de passagem que em outro clube deixariam ele jogar todas, sem parar.",
+  "{name} deu a entender que ser poupado aqui soa demais como falta de confiança."
+ ],
+ "pool.b.arzt_rotation_empfohlen_haltung.sensibel": [
+  "{name} parece abatido e não tem coragem de pedir um descanso por conta própria.",
+  "{name} tem medo de parecer fraco se for poupado."
+ ],
+ "pool.b.arzt_muskelprobleme_gruss": [
+  "Professor, um recado rápido do departamento médico.",
+  "Professor, {name} acabou de passar aqui comigo e preciso te contar uma coisa.",
+  "Professor, precisamos conversar sobre um músculo."
+ ],
+ "pool.b.arzt_muskelprobleme_haltung": [
+  "{name} minimiza, mas faz careta a cada ponto que eu aperto.",
+  "{name} diz que é só uma fisgada, mas ainda se encolhe durante o exame."
+ ],
+ "pool.b.arzt_muskelprobleme_haltung.hitzig": [
+  "{name} me respondeu atravessado, mandando parar com tanto drama.",
+  "{name} não quer nem ouvir falar no assunto e já está com um pé fora da sala."
+ ],
+ "pool.b.arzt_muskelprobleme_haltung.loyal": [
+  "{name} diz que joga no sacrifício se você precisar.",
+  "{name} não quer te deixar na mão e prefere nem falar do que está sentindo."
+ ],
+ "pool.b.arzt_muskelprobleme_haltung.ehrgeizig": [
+  "{name} quer jogar de qualquer jeito e já está me perguntando o que dá para fazer para ficar em condições.",
+  "{name} avisou que não abre mão da vaga, por mais que a coxa esteja repuxando."
+ ],
+ "pool.b.arzt_muskelprobleme_haltung.wechselfreudig": [
+  "{name} não tira o olho do celular e pergunta se ficar parado vai derrubar o valor de mercado dele.",
+  "{name} falou que não pode se dar ao luxo de parar se quiser mudar de clube."
+ ],
+ "pool.b.arzt_muskelprobleme_haltung.sensibel": [
+  "{name} parece inseguro e não está confiando no próprio corpo no momento.",
+  "{name} fala baixinho e pergunta se não é só coisa da cabeça dele."
+ ],
+ "pool.b.reha_fortschritt_gruss": [
+  "Professor, tenho boas notícias da recuperação.",
+  "Professor, um boletim rápido sobre a recuperação de {name}, e é dos bons.",
+  "Professor, a recuperação está indo melhor do que o esperado."
+ ],
+ "pool.b.reha_fortschritt_haltung": [
+  "{name} faz tudo direitinho e não reclama, e eu gosto disso.",
+  "{name} chega no horário e focado em todas as sessões."
+ ],
+ "pool.b.reha_fortschritt_haltung.hitzig": [
+  "{name} já está pressionando para voltar e vive querendo queimar etapas.",
+  "{name} entra com tudo em cada sessão, como se quisesse recuperar o tempo perdido."
+ ],
+ "pool.b.reha_fortschritt_haltung.loyal": [
+  "{name} diz que quer ajudar o time o quanto antes.",
+  "{name} pergunta todo dia se já pode começar a retribuir a sua confiança."
+ ],
+ "pool.b.reha_fortschritt_haltung.ehrgeizig": [
+  "{name} quer saber quando recupera a vaga de titular e se cobra até o limite.",
+  "{name} estabeleceu uma meta para a recuperação e vive superando o que foi planejado."
+ ],
+ "pool.b.reha_fortschritt_haltung.wechselfreudig": [
+  "{name} pergunta com uma frequência que chama a atenção sobre as perspectivas dele no elenco.",
+  "{name} quer voltar logo para se colocar de novo na vitrine."
+ ],
+ "pool.b.reha_fortschritt_haltung.sensibel": [
+  "{name} está aliviado, mas segue cauteloso e ainda não confia totalmente nos bons números.",
+  "{name} está contente, sem fazer alarde, e no fundo teme que seja bom demais para ser verdade."
+ ],
+ "pool.b.reha_rueckschlag_gruss": [
+  "Professor, tem um minuto? As notícias não são boas.",
+  "Professor, infelizmente tenho que comunicar um contratempo na recuperação.",
+  "Professor, sente-se, por favor. É sobre {name}."
+ ],
+ "pool.b.reha_rueckschlag_haltung": [
+  "{name} está sentado, quieto, no departamento médico, olhando fixo para o pé.",
+  "{name} mal abriu a boca desde que recebeu a notícia."
+ ],
+ "pool.b.reha_rueckschlag_haltung.hitzig": [
+  "{name} chutou a parede de raiva e está falando mais do que devia; isso ainda vai dar problema.",
+  "{name} põe a culpa na comissão técnica e está difícil de acalmar."
+ ],
+ "pool.b.reha_rueckschlag_haltung.loyal": [
+  "{name} me pediu desculpas por ter deixado você na mão mais uma vez.",
+  "{name} se culpa por não poder ajudar o time."
+ ],
+ "pool.b.reha_rueckschlag_haltung.ehrgeizig": [
+  "{name} quer voltar a treinar já e pergunta em quanto tempo consegue recuperar o terreno perdido.",
+  "{name} vê a temporada inteira em risco e parece paralisado."
+ ],
+ "pool.b.reha_rueckschlag_haltung.wechselfreudig": [
+  "{name} deu a entender que, numa situação dessas, talvez fosse mais bem tratado em outro lugar.",
+  "{name} pergunta como esse contratempo afeta o futuro dele e se o clube ainda acredita nele."
+ ],
+ "pool.b.reha_rueckschlag_haltung.sensibel": [
+  "{name} está arrasado e segurando o choro.",
+  "{name} pergunta, baixinho, se um dia vai voltar a ser o mesmo de antes."
+ ]
+}

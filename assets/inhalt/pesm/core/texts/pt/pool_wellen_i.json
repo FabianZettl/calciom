@@ -1,0 +1,478 @@
+{
+ "pool.berater_konkurrenzangebot.e.e1": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} A proposta vale só por {frist} dias, depois disso já era.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} O outro clube quer uma resposta em até {frist} dias."
+ ],
+ "pool.berater_konkurrenzangebot.e.e2": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Quis que você soubesse por mim, e não pela imprensa. O prazo é de {frist} dias.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Qual é a resposta do clube? Tenho que dar um retorno em {frist} dias."
+ ],
+ "pool.berater_konkurrenzangebot.e.e3": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Sei que o momento não é dos melhores, mas o prazo vence em {frist} dias.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} O clima está tenso, mas a gente precisa conversar, porque o prazo acaba em {frist} dias."
+ ],
+ "pool.berater_konkurrenzangebot.e.e4": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Ou vocês melhoram a proposta, ou a gente diz sim em {frist} dias!",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Vocês têm {frist} dias, depois ele assina lá, e isso não é ameaça, é data marcada!"
+ ],
+ "pool.berater_konkurrenzangebot.e.e5": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} A gente não tem pressa, mas também não dá para esperar para sempre: o prazo acaba em {frist} dias.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Peço, por gentileza, uma resposta em até {frist} dias, e aí decidimos com calma."
+ ],
+ "pool.berater_konkurrenzangebot.e.e6": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} É um salto de verdade na carreira, e o prazo é de {frist} dias. O que vocês oferecem para cobrir?",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Antes que o prazo acabe, em {frist} dias, eu queria saber qual é a contraproposta de vocês."
+ ],
+ "pool.berater_konkurrenzangebot.e.e7": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Depois da promessa que você não cumpriu, não confio mais de olhos fechados. O prazo é de {frist} dias.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Você já prometeu uma vez. Agora preciso disso por escrito em até {frist} dias."
+ ],
+ "pool.berater_konkurrenzangebot.a.a1": [
+  "Então vamos analisar a proposta juntos. Me mostre a papelada e eu vejo o que dá para responder.",
+  "Vou analisar isso com você: me mande os pontos principais e a gente conversa abertamente sobre cada opção."
+ ],
+ "pool.berater_konkurrenzangebot.a.a2": [
+  "Vamos aumentar. Dispense o outro clube, vamos chegar com uma proposta melhor.",
+  "Eu cubro essa proposta, de um jeito que não vai deixar {name} com nada para pensar."
+ ],
+ "pool.berater_konkurrenzangebot.a.a3": [
+  "Me arrume mais tempo. Pergunte ao outro clube se dá para estender o prazo.",
+  "Preciso de mais alguns dias para ver internamente o que é possível. Dá para esticar o prazo?"
+ ],
+ "pool.berater_konkurrenzangebot.a.a4": [
+  "Você não vai negociar com esse clube. Para mim, o assunto está encerrado.",
+  "Não autorizo conversas com o rival enquanto o contrato estiver em vigor."
+ ],
+ "pool.berater_konkurrenzangebot.a.a5": [
+  "Deixa que eu mesmo falo com {name}. Quero ouvir o que ele quer.",
+  "Prefiro falar direto com ele, de homem para homem, antes de discutirmos propostas."
+ ],
+ "pool.berater_konkurrenzangebot.a.a6": [
+  "Me mostre a proposta preto no branco, aí a gente continua a conversa.",
+  "Proposta sem papel é boato. Ponha na mesa."
+ ],
+ "pool.berater_konkurrenzangebot.a.a7": [
+  "Para mim isso é blefe, e eu não aceito chantagem.",
+  "Eu conheço esse jogo. Não tem proposta que me deixe nervoso."
+ ],
+ "pool.berater_konkurrenzangebot.a.a8": [
+  "Dou a minha palavra: em até {frist} dias vai ter uma proposta que vale a pena analisar.",
+  "Você vai receber uma proposta minha em {frist} dias, e ela vai ser para valer."
+ ],
+ "pool.berater_konkurrenzangebot.a.a9": [
+  "Ainda vem uma proposta melhor, eu prometo. Por favor, segure o outro clube até lá.",
+  "Fique tranquilo, vai ter novidade por aqui, só não vai ser hoje."
+ ],
+ "pool.berater_konkurrenzangebot.r.r1": [
+  "{b.gut} Com isso dá para trabalhar, vou segurar o outro clube.",
+  "{b.gut} Parece um caminho, vou levar isso para {name}."
+ ],
+ "pool.berater_konkurrenzangebot.r.r2": [
+  "{b.gut} Obrigado pela posição clara, assim a confiança continua de pé.",
+  "{b.gut} Sei que você trata a gente com justiça."
+ ],
+ "pool.berater_konkurrenzangebot.r.r3": [
+  "{b.gut} Com esse sinal, consigo lidar com o concorrente com mais tranquilidade.",
+  "{b.gut} Então fiquei curioso, e {name} também vai ficar."
+ ],
+ "pool.berater_konkurrenzangebot.r.r4": [
+  "{b.neutral} Vou repassar, e a gente vê como o outro clube reage.",
+  "{b.neutral} Isso deixa tudo em aberto, mas pelo menos nada foi por água abaixo."
+ ],
+ "pool.berater_konkurrenzangebot.r.r5": [
+  "{b.neutral} Não sei bem como {name} vai receber isso.",
+  "{b.neutral} Vamos ver se isso basta, eu tenho minhas dúvidas."
+ ],
+ "pool.berater_konkurrenzangebot.r.r6": [
+  "{b.neutral} Sem problema, temos tempo, pelo menos alguns dias.",
+  "{b.neutral} Vou esperar para ver o que o outro lado faz."
+ ],
+ "pool.berater_konkurrenzangebot.r.r7": [
+  "{b.schlecht} Com isso eu não tenho como responder ao concorrente.",
+  "{b.schlecht} Então só me resta levar a outra proposta mais a sério."
+ ],
+ "pool.berater_konkurrenzangebot.r.r8": [
+  "{b.schlecht} Não admito que falem assim comigo, ligo para o outro clube hoje mesmo!",
+  "{b.schlecht} Então eu digo sim para eles, e você vai ficar sabendo pelo jornal!"
+ ],
+ "pool.berater_konkurrenzangebot.r.r9": [
+  "{b.schlecht} Então que {name} assine por lá, interessado é o que não falta.",
+  "{b.schlecht} Se daqui não sai nada, vai sair de lá."
+ ],
+ "pool.berater_konkurrenzangebot.r.r10": [
+  "{b.schlecht} Eu esperava mais boa vontade, depois de tudo.",
+  "{b.schlecht} Isso me decepciona, achei que a gente se entendia melhor."
+ ],
+ "pool.berater_konkurrenzangebot.x.x1": [
+  "O empresário cede. {entscheidung} A proposta rival perde força por enquanto.",
+  "{entscheidung} A ligação termina em clima amistoso, e o outro clube fica na espera."
+ ],
+ "pool.berater_konkurrenzangebot.x.x2": [
+  "A conversa fica no ar. {entscheidung} O prazo continua correndo.",
+  "{entscheidung} O empresário não revela o que vai dizer ao outro clube."
+ ],
+ "pool.berater_konkurrenzangebot.x.x3": [
+  "O empresário desliga sem se despedir. {entscheidung} Pouco depois, chegam notícias do outro clube.",
+  "{entscheidung} Ele retorna a ligação do concorrente no mesmo dia."
+ ],
+ "pool.berater_konkurrenzangebot.x.x4": [
+  "Você se comprometeu, e o empresário toma nota. {entscheidung} Ele vai lembrar você do prazo.",
+  "{entscheidung} O empresário deixa o outro clube esperando e aguarda a sua proposta."
+ ],
+ "pool.berater_konkurrenzangebot.x.x5": [
+  "O empresário encerra a conversa. {entscheidung} Ele só vai dar notícias quando tiver algo mais concreto em mãos.",
+  "{entscheidung} Ele encerra a ligação sem se despedir."
+ ],
+ "pool.berater_provision.e.e1": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Peço um compromisso antes de fecharmos o contrato.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Sem acordo sobre a comissão, não posso recomendar o negócio."
+ ],
+ "pool.berater_provision.e.e2": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Confirme o pagamento com antecedência, por favor, e aí eu levo {name} para assinar.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Aguardo sua resposta para não colocarmos o negócio em risco."
+ ],
+ "pool.berater_provision.e.e3": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Sei que não é um bom momento para falar de dinheiro, mas isso não pode ser adiado.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} O clima está ruim, mas a comissão precisa ser acertada antes de seguirmos."
+ ],
+ "pool.berater_provision.e.e4": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Ou paga, ou eu travo o negócio, simples assim!",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Não estou a fim de discussão, a comissão é essa e pronto!"
+ ],
+ "pool.berater_provision.e.e5": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Com certeza vamos achar uma solução, mas sem um acerto não vai dar.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Podemos conversar sobre o valor com calma, sem problema, mas isso precisa ser resolvido."
+ ],
+ "pool.berater_provision.e.e6": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Pelo valor de mercado de {name}, é um percentual modesto.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Para um jogador da qualidade dele, essa comissão é a praxe."
+ ],
+ "pool.berater_provision.e.e7": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Depois da promessa que você não cumpriu, exijo pagamento adiantado, por escrito.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Já confiei numa promessa uma vez, agora quero tudo formalizado, por favor."
+ ],
+ "pool.berater_provision.a.a1": [
+  "Combinado, a comissão será paga. Em troca, espero um acerto rápido.",
+  "Nós transferimos a comissão, e você traz {name} para assinar."
+ ],
+ "pool.berater_provision.a.a2": [
+  "Esse percentual é alto demais. Pago uma parte, nada além disso.",
+  "Tanto assim a gente não paga. Vamos chegar a um meio-termo."
+ ],
+ "pool.berater_provision.a.a3": [
+  "O clube tem regras fixas para comissão de empresário, e eu sigo essas regras.",
+  "Não posso passar das diretrizes do clube, e isso vale para qualquer empresário."
+ ],
+ "pool.berater_provision.a.a4": [
+  "Vou negociar direto com {name}, depois ele te dá notícias.",
+  "Prefiro discutir o contrato com {name} sem intermediários."
+ ],
+ "pool.berater_provision.a.a5": [
+  "Se você insistir na comissão, essa conversa acaba aqui.",
+  "Encerro a negociação se você não voltar atrás nisso."
+ ],
+ "pool.berater_provision.a.a6": [
+  "A gente conversa sobre isso depois do acerto, prometo.",
+  "Vamos fechar o contrato primeiro, a comissão fica para depois."
+ ],
+ "pool.berater_provision.a.a7": [
+  "Comissão pelo jogador quem paga é o próprio jogador, não o clube.",
+  "Isso é entre você e {name}, o clube não tem nada a ver com isso."
+ ],
+ "pool.berater_provision.a.a8": [
+  "Em até {frist} dias eu me comprometo com um valor que sirva para os dois lados.",
+  "Em {frist} dias você terá uma garantia firme da minha parte, e o assunto fica resolvido."
+ ],
+ "pool.berater_provision.r.r1": [
+  "{b.gut} É justo, levo {name} para assinar com todo o prazer.",
+  "{b.gut} Então não tem mais nada atrapalhando o acerto."
+ ],
+ "pool.berater_provision.r.r2": [
+  "{b.gut} Obrigado pela franqueza, é assim que a gente gosta de trabalhar.",
+  "{b.gut} Fico satisfeito que dê para resolver desse jeito."
+ ],
+ "pool.berater_provision.r.r3": [
+  "{b.gut} Dinheiro bem investido, vou garantir um belo acerto.",
+  "{b.gut} Então eu também faço a minha parte, prometo."
+ ],
+ "pool.berater_provision.r.r4": [
+  "{b.neutral} Preciso verificar isso e depois te retorno.",
+  "{b.neutral} Isso não é nem sim nem não, vou pensar."
+ ],
+ "pool.berater_provision.r.r5": [
+  "{b.neutral} Não sei se isso é suficiente, mas estou ouvindo.",
+  "{b.neutral} Ainda precisamos conversar sobre isso de novo, com calma."
+ ],
+ "pool.berater_provision.r.r6": [
+  "{b.neutral} Sem problema, eu espero para ver o que vem.",
+  "{b.neutral} Então fica em aberto por enquanto, por mim tudo bem."
+ ],
+ "pool.berater_provision.r.r7": [
+  "{b.schlecht} Assim não dá para mim, não é desse jeito que se faz negócio.",
+  "{b.schlecht} Isso é muito pouco, e você sabe disso."
+ ],
+ "pool.berater_provision.r.r8": [
+  "{b.schlecht} Então eu vou garantir que {name} não assine!",
+  "{b.schlecht} Isso eu não aceito, vou ligar para a imprensa agora mesmo!"
+ ],
+ "pool.berater_provision.r.r9": [
+  "{b.schlecht} Outros clubes são menos mesquinhos nisso, não vou esquecer.",
+  "{b.schlecht} Então vou ver quanto {name} conseguiria em outro lugar."
+ ],
+ "pool.berater_provision.r.r10": [
+  "{b.schlecht} Depois de tudo, eu esperava mais compreensão.",
+  "{b.schlecht} Isso dói, achei que a gente trabalhava na base da confiança."
+ ],
+ "pool.berater_provision.x.x1": [
+  "O empresário se acalmou. {entscheidung} A assinatura está mais perto.",
+  "{entscheidung} Ele confirma por e-mail que aceita o que foi combinado."
+ ],
+ "pool.berater_provision.x.x2": [
+  "A comissão continua em aberto. {entscheidung} O empresário fica em silêncio por enquanto.",
+  "{entscheidung} O contrato fica na geladeira até a questão ser resolvida."
+ ],
+ "pool.berater_provision.x.x3": [
+  "O empresário responde em tom ríspido. {entscheidung} O assunto vira uma briga por dinheiro.",
+  "{entscheidung} Ele ameaça vazar detalhes para a imprensa."
+ ],
+ "pool.berater_provision.x.x4": [
+  "Você anunciou um acerto, e o empresário tomou nota. {entscheidung} Ele vai cobrar.",
+  "{entscheidung} Agora o empresário espera o seu número definitivo."
+ ],
+ "pool.berater_provision.x.x5": [
+  "O empresário escreve apenas: Então nada feito. {entscheidung} O contato está suspenso.",
+  "{entscheidung} Não chega mais nenhuma mensagem, nem mesmo uma recusa."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e1": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Para mim, o que importa é um salário justo e um papel claro no time.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Quero saber quanto vou ganhar e onde eu entro nos seus planos."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e2": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Quero brigar por títulos e preciso ver que o clube também quer isso.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Chance de título pesa mais para mim do que qualquer extra no contrato."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e3": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} As coisas não estão fáceis no momento, por isso é importante eu sentir que me querem aqui.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} O clima está pesado, e eu quero saber se ainda tenho futuro aqui."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e4": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Não vou aceitar enrolação: dinheiro, papel no time, perspectivas, quero tudo na mesa!",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Exijo um papel de verdade e um salário à altura do que eu venho jogando!"
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e5": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Não sou complicado, mas algumas coisas precisam estar acertadas antes de eu assinar.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} O importante é eu continuar me sentindo em casa aqui, o resto se ajeita."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e6": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Quero ser protagonista e brigar lá em cima com o clube.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Quero mais responsabilidade e um clube que queira crescer junto comigo."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e7": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Minha família é importante para mim, e eu sinto falta de casa. Quero que isso seja levado em conta.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Tem que funcionar para a minha família, e um pedacinho de casa no contrato significaria muito para mim."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e8": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Você me prometeu uma coisa, e desta vez eu quero isso escrito no contrato.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Depois do que aconteceu, quero ver meus pedidos no papel."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a1": [
+  "Obrigado pela franqueza. Levo cada ponto a sério e vou ver o que dá para fazer.",
+  "Isso me ajuda a te entender. Vamos passar pelos seus pedidos, um por um."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a2": [
+  "Qual desses pontos pesa mais para você, e de qual você abriria mão com mais facilidade?",
+  "Se você pudesse conseguir uma coisa só, qual seria?"
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a3": [
+  "Sobre o seu papel, posso te prometer uma coisa: em até {frist} dias a gente conversa sobre o seu lugar fixo no time.",
+  "Você vai ter um papel claro, eu te prometo, e em até {frist} dias a gente conversa sobre os detalhes."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a4": [
+  "Dinheiro eu não discuto sozinho: isso passa pela diretoria e pelo seu empresário.",
+  "O clube acerta os números com o seu empresário, e eu vou te apoiar nisso."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a5": [
+  "Você também precisa ver como o clube faz as contas: existem limites, e eles valem para todo mundo.",
+  "Vou te explicar o que o clube pode e o que não pode fazer, para você decidir de forma justa."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a6": [
+  "Aí já é pedir demais. Aqui não funciona assim.",
+  "Com essa lista você nem precisa começar."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a7": [
+  "De início eu coloco um bônus, o resto você conquista, e o café é por minha conta.",
+  "Umas luvas devem mostrar que a gente está falando sério, e depois a gente vê."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a8": [
+  "O contrato que eu te ofereço é esse e pronto. Não estou aceitando pedidos.",
+  "Eu negocio, mas ninguém vai me impor nada."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a9": [
+  "Vou guardar tudo o que você disse, mas hoje não posso prometer nada. A gente conversa sobre isso mais pra frente.",
+  "Me dá um tempo, vou ver o que dá pra fazer e te dou um retorno."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r1": [
+  "{b.gut} Bom ouvir isso, sinto que fui levado a sério.",
+  "{b.gut} Com isso eu consigo trabalhar, obrigado."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r2": [
+  "{b.gut} Você ser tão sincero comigo significa muito pra mim.",
+  "{b.gut} Confio em você, professor, então não tenho pressa nenhuma."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r3": [
+  "{b.gut} Ótimo, então vou me entregar ainda mais em campo.",
+  "{b.gut} Se for assim, estou dentro e vou dar conta do recado."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r4": [
+  "{b.neutral} Vou ver no que isso dá.",
+  "{b.neutral} Conversa é bonita, mas no fim só vale o que está no contrato."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r5": [
+  "{b.neutral} Não sei se fico feliz ou preocupado.",
+  "{b.neutral} Vamos ver se foi mais do que conversa."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r6": [
+  "{b.neutral} Eu preferia um sim ou um não bem claro, mas tudo bem.",
+  "{b.neutral} Pelo menos você me ouviu, isso conta."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r7": [
+  "{b.schlecht} Então já sei quanto eu valho aqui.",
+  "{b.schlecht} Vou me lembrar disso na negociação."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r8": [
+  "{b.schlecht} Isso não é jeito de falar com quem carrega esse time nas costas!",
+  "{b.schlecht} Então você pode enfiar esse contrato onde quiser!"
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r9": [
+  "{b.schlecht} Tem clube que leva meus pedidos mais a sério.",
+  "{b.schlecht} Meu empresário vai ter muita coisa a dizer sobre isso."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r10": [
+  "{b.schlecht} Eu esperava que meus pedidos valessem mais pra você.",
+  "{b.schlecht} Você fazer pouco caso dos meus pedidos dói mais do que eu demonstro."
+ ],
+ "pool.verhandlung_spieler_wunsch.x.x1": [
+  "Ele sai da conversa aliviado. {entscheidung} Os pedidos dele foram ouvidos.",
+  "{entscheidung} No treino do dia seguinte, ele parece bem mais solto."
+ ],
+ "pool.verhandlung_spieler_wunsch.x.x2": [
+  "Os pedidos ficam no ar. {entscheidung} Ele diz que vai esperar para ver.",
+  "{entscheidung} Nada está decidido, mas também nada está perdido."
+ ],
+ "pool.verhandlung_spieler_wunsch.x.x3": [
+  "Ele balança a cabeça e vai embora. {entscheidung} O empresário dele entra em contato no mesmo dia.",
+  "{entscheidung} No vestiário, ele conta para todo mundo como foi a conversa."
+ ],
+ "pool.verhandlung_spieler_wunsch.x.x4": [
+  "Você acenou com um papel para ele no time. {entscheidung} Ele anota a data.",
+  "{entscheidung} Ele vai cobrar de novo quando o prazo acabar."
+ ],
+ "pool.verhandlung_spieler_wunsch.x.x5": [
+  "Ele se levanta antes de você terminar. {entscheidung} Ele já não fala em contrato, e sim em transferência.",
+  "{entscheidung} A porta bate atrás dele."
+ ],
+ "pool.berater_konkurrenzangebot.e.e8": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Sinceramente, quase não vejo movimento da sua parte, por isso levo a outra proposta muito a sério. O prazo é de {frist} dias.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Até agora vocês mal se mexeram, então preciso dar uma resposta séria ao outro clube, e em até {frist} dias."
+ ],
+ "pool.berater_konkurrenzangebot.e.e9": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Ainda estamos conversando, e quero aproveitar isso: o que vai se mexer do seu lado antes de o prazo acabar, em {frist} dias?",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Ainda está tudo em aberto, mas o prazo de {frist} dias aperta, por isso a minha ligação."
+ ],
+ "pool.berater_konkurrenzangebot.e.e10": [
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} Na verdade, estamos perto de um acordo, então a proposta é só um argumento. Mesmo assim, faço questão de informar: o prazo é de {frist} dias.",
+  "{b.berater_konkurrenzangebot_gruss} {b.berater_konkurrenzangebot_lage} A conversa entre nós vai bem, mas o outro clube está apertando: me deu {frist} dias de prazo."
+ ],
+ "pool.berater_provision.e.e8": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Se o contrato dificilmente vai sair mesmo, quero pelo menos ser pago pelo meu trabalho.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} As conversas andam mal, mas o meu trabalho não foi ruim, e ele merece ser pago."
+ ],
+ "pool.berater_provision.e.e9": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} O contrato ainda não está definido, mas a minha comissão precisa ser acertada antes da decisão.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Enquanto está tudo em aberto, já coloco a minha condição na mesa para ninguém ser pego de surpresa."
+ ],
+ "pool.berater_provision.e.e10": [
+  "{b.berater_provision_gruss} {b.berater_provision_lage} O negócio está praticamente fechado, então é hora de definir a minha comissão.",
+  "{b.berater_provision_gruss} {b.berater_provision_lage} Já que estamos de acordo, agora é o momento certo para tratar da comissão."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e9": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Estou vendo que ainda estamos bem distantes, então vou dizer o que ainda gostaria de ter.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Mesmo que a gente quase não se aproxime: nestes pontos eu precisaria de algum avanço."
+ ],
+ "pool.verhandlung_spieler_wunsch.e.e10": [
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} Estamos quase acertados, só quero garantir algumas coisas.",
+  "{b.gruss} {b.verhandlung_spieler_wunsch_lage} A coisa está bem encaminhada, então já trago de uma vez os meus últimos pedidos."
+ ],
+ "pool.berater_konkurrenzangebot.a.a10": [
+  "Aqui no clube, quem fala de dinheiro primeiro é o diretor de futebol. Converse com ele; se a proposta se sustentar, eu apoio.",
+  "Por favor, apresente a proposta à diretoria. Eu fico do seu lado."
+ ],
+ "pool.berater_konkurrenzangebot.a.a11": [
+  "Dinheiro não é tudo: posso oferecer a {name} mais responsabilidade e um lugar garantido nos meus planos, e isso compensa muita coisa.",
+  "Vou atender o jogador em relação a papel no time e respaldo, para que aqui ele tenha mais do que só um salário."
+ ],
+ "pool.berater_konkurrenzangebot.a.a12": [
+  "O clube tem um teto, e eu respeito. Dentro dele, estou disposto a discutir qualquer ponto razoável.",
+  "Meu limite é o teto do clube. O que couber nele, a gente discute agora mesmo."
+ ],
+ "pool.berater_provision.a.a9": [
+  "A comissão é exatamente pelo quê, e o que eu recebo em troca, por escrito?",
+  "Detalhe quais serviços a comissão cobre, e aí eu converso sobre isso."
+ ],
+ "pool.berater_provision.a.a10": [
+  "O diretor de futebol vai resolver a questão da comissão com você. Estou encaminhando a sua mensagem.",
+  "Sobre a comissão, por favor, procure a diretoria. Eu passo os contatos."
+ ],
+ "pool.berater_provision.a.a11": [
+  "Entendo que o seu trabalho tem valor. Vamos acertar de um jeito que fique viável para os dois lados, por exemplo, em parcelas.",
+  "Vamos buscar um meio-termo em que o seu trabalho seja reconhecido e o clube não fique sobrecarregado."
+ ],
+ "pool.berater_provision.a.a12": [
+  "O clube não paga comissão fixa adiantada. Com o contrato assinado, a gente avalia a sua participação.",
+  "Comissão antes da assinatura está fora de cogitação. Depois a gente conversa."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a10": [
+  "Vou dizer onde vejo margem e onde não vejo, assim nós dois sabemos em que pé estamos.",
+  "Vamos olhar a lista com sinceridade: algumas coisas dá para fazer, outras não, e eu vou dizer quais."
+ ],
+ "pool.verhandlung_spieler_wunsch.a.a11": [
+  "Se não dá para avançar muito no dinheiro, podemos ajudar com família e moradia, por exemplo, com dias de viagem flexíveis.",
+  "Vou encontrar uma solução para a sua família, mesmo com os números apertados."
+ ],
+ "pool.berater_konkurrenzangebot.r.r11": [
+  "{b.gut} Então, no essencial, estamos acertados. Vou mandar uma recusa educada ao outro clube.",
+  "{b.gut} Para mim, isso basta. Vou deixar a outra proposta caducar."
+ ],
+ "pool.berater_konkurrenzangebot.r.r12": [
+  "{b.neutral} Continua em aberto, vou manter os dois lados aquecidos.",
+  "{b.neutral} Ainda não há nada decidido. Fico no aguardo da sua próxima mensagem."
+ ],
+ "pool.berater_konkurrenzangebot.r.r13": [
+  "{b.schlecht} Então deve ser isso mesmo. Vou preparar a transferência.",
+  "{b.schlecht} Com respostas assim, nem preciso recusar a proposta do outro clube."
+ ],
+ "pool.berater_provision.r.r11": [
+  "{b.gut} Então não há mais nada no caminho do negócio. Vou preparar tudo.",
+  "{b.gut} Como estamos quase fechando, o resto a gente resolve rapidinho."
+ ],
+ "pool.berater_provision.r.r12": [
+  "{b.neutral} Enquanto nada estiver definido, eu prefiro esperar.",
+  "{b.neutral} Vou reavaliar a minha posição e entro em contato quando a coisa ficar mais concreta."
+ ],
+ "pool.berater_provision.r.r13": [
+  "{b.schlecht} Então, para mim, não vale mais a pena continuar esse trabalho aqui.",
+  "{b.schlecht} Com essa postura, não me surpreende que a gente não saia do lugar."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r11": [
+  "{b.gut} Estou gostando do rumo da conversa, vejo a gente perto da assinatura.",
+  "{b.gut} Se continuar assim, eu assino com o maior prazer."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r12": [
+  "{b.neutral} Ainda não sei bem aonde isso vai dar.",
+  "{b.neutral} Está tudo em aberto, e eu ainda estou pensando no que acho disso."
+ ],
+ "pool.verhandlung_spieler_wunsch.r.r13": [
+  "{b.schlecht} Já não acredito mais que a gente vá chegar a um acordo.",
+  "{b.schlecht} Isso não vai dar certo, eu já me vejo em outro lugar."
+ ]
+}

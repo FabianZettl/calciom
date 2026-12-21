@@ -1,0 +1,11 @@
+{
+  "med.vg.absender": "Médico do clube",
+  "med.vg.titel.rueckkehr": "%1 está de volta",
+  "med.vg.titel.ausfall": "%1 é desfalque",
+  "med.vg.titel.belastung": "O elenco está desgastado",
+  "med.vg.text.rueckkehr": "%1 já tem condições de jogo, mas ainda está em fase de transição: o risco de recaída é maior.",
+  "med.vg.text.ausfall": "O médico do clube informa: %1 é desfalque.",
+  "med.vg.text.belastung": "Vários jogadores estão desgastados. O risco de lesão aumenta com a carga.",
+  "med.vg.ok": "Pronto.",
+  "med.vg.fehler": "Não deu certo."
+}

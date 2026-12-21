@@ -1,0 +1,82 @@
+{
+ "pool.b.berater_konkurrenzangebot_gruss": [
+  "Olá, quem fala é o empresário de {name}.",
+  "Olá, estou ligando para falar de {name}."
+ ],
+ "pool.b.berater_konkurrenzangebot_lage": [
+  "Outro clube colocou uma proposta na mesa por {name}: {betrag}.",
+  "Há uma proposta por escrito de outro clube por {name}, e o valor é {betrag}."
+ ],
+ "pool.b.berater_konkurrenzangebot_lage.hitzig": [
+  "{name} quer aceitar a proposta de um rival, e é pra já: {betrag}!",
+  "Um rival oferece {betrag} a {name}, e meu cliente está furioso porque aqui nada anda!"
+ ],
+ "pool.b.berater_konkurrenzangebot_lage.loyal": [
+  "{name} gostaria de ter ficado, mas outro clube oferece {betrag} a ele, e isso eu não posso ignorar.",
+  "Ele tem carinho pelo seu clube, mas um rival coloca {betrag} na mesa."
+ ],
+ "pool.b.berater_konkurrenzangebot_lage.ehrgeizig": [
+  "Um clube mais ambicioso oferece {betrag} e um palco maior a {name}.",
+  "Surgiu a chance de um salto na carreira para {name}, e ainda com {betrag}."
+ ],
+ "pool.b.berater_konkurrenzangebot_lage.wechselfreudig": [
+  "{name} já estava de olho no mercado de qualquer jeito, e agora um clube oferece {betrag} a ele.",
+  "Um rival tenta seduzir {name} com {betrag}, e ele está ouvindo de bom grado."
+ ],
+ "pool.b.berater_konkurrenzangebot_lage.sensibel": [
+  "{name} não se sente valorizado aqui, e o outro clube oferece {betrag} e reconhecimento.",
+  "Meu cliente hesitou em me contar: um rival oferece {betrag}."
+ ],
+ "pool.b.berater_provision_gruss": [
+  "Olá, escrevo a você sobre o contrato de {name}.",
+  "Olá, segue minha mensagem a respeito de {name}."
+ ],
+ "pool.b.berater_provision_lage": [
+  "Para fechar negócio com {name}, vou cobrar honorários de assessoria de {betrag}.",
+  "Meu trabalho no contrato de {name} foi considerável, e ele vem com uma comissão de {betrag}."
+ ],
+ "pool.b.berater_provision_lage.hitzig": [
+  "Dediquei semanas a esse contrato, e sem {betrag} de comissão ninguém assina nada aqui!",
+  "Sem os meus honorários de {betrag}, nada acontece com {name}, e digo isso com todas as letras!"
+ ],
+ "pool.b.berater_provision_lage.loyal": [
+  "Gosto de trabalhar com você, mas, para deixar tudo em ordem, preciso informar meus honorários de {betrag}.",
+  "É constrangedor para mim, mas pelo negócio com {name} tenho direito a uma comissão de {betrag}."
+ ],
+ "pool.b.berater_provision_lage.ehrgeizig": [
+  "Um bom negócio para {name} tem seu preço, e pela minha assessoria ele é de {betrag}.",
+  "Meus honorários são de {betrag}, e é dinheiro bem gasto se {name} der o próximo passo."
+ ],
+ "pool.b.berater_provision_lage.wechselfreudig": [
+  "Quando {name} assinar, quero ver {betrag}; outros clubes pagam isso sem reclamar.",
+  "Minha comissão é de {betrag}, e em outro lugar ela já teria sido paga há muito tempo."
+ ],
+ "pool.b.berater_provision_lage.sensibel": [
+  "Para mim é difícil tocar no assunto, mas meus honorários de {betrag} fazem parte do negócio com {name}.",
+  "Por favor, não me entenda mal: pelo meu trabalho no contrato de {name}, o valor na mesa é {betrag}."
+ ],
+ "pool.b.verhandlung_spieler_wunsch_lage": [
+  "É sobre o meu contrato.",
+  "Andei pensando no meu novo contrato."
+ ],
+ "pool.b.verhandlung_spieler_wunsch_lage.hitzig": [
+  "É sobre o meu contrato, e desta vez eu quero ser ouvido!",
+  "Não vou ser atropelado nessa história do contrato!"
+ ],
+ "pool.b.verhandlung_spieler_wunsch_lage.loyal": [
+  "Estou feliz aqui, por isso queria falar abertamente sobre o meu contrato.",
+  "Quero ficar, mas algumas coisas são muito importantes para mim."
+ ],
+ "pool.b.verhandlung_spieler_wunsch_lage.ehrgeizig": [
+  "Para mim, o contrato tem a ver com o próximo passo.",
+  "Quero que o meu contrato combine com os meus objetivos."
+ ],
+ "pool.b.verhandlung_spieler_wunsch_lage.wechselfreudig": [
+  "Antes de assinar, quero deixar claras as minhas condições.",
+  "Tenho opções, por isso estou dizendo do que preciso."
+ ],
+ "pool.b.verhandlung_spieler_wunsch_lage.sensibel": [
+  "Não é fácil para mim falar do meu contrato, mas é importante.",
+  "Quero que você me entenda antes de falarmos do contrato."
+ ]
+}

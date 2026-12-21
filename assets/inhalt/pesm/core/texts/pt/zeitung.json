@@ -1,0 +1,361 @@
+{
+ "zt.spiel.sieg.serioes.titel": [
+  "%3 vence %1 por %2",
+  "Resultado justo: %2 contra %1",
+  "%3 leva a melhor sobre %1 (%2)"
+ ],
+ "zt.spiel.sieg.serioes.text": [
+  "O jogo contra %1 terminou em %2. O time manteve a concentração nos momentos decisivos e aproveitou as chances. Gols: %4.",
+  "Com o placar de %2 contra %1, %3 segue no caminho certo. A organização funcionou e a finalização foi eficiente. Gols: %4."
+ ],
+ "zt.spiel.sieg.boulevard.titel": [
+  "Festa! %3 atropela %1 por %2",
+  "Noite de sonho: %2 contra %1!",
+  "%1 vai a pique: %3 faz a festa (%2)"
+ ],
+ "zt.spiel.sieg.boulevard.text": [
+  "Que noite! %3 atropela %1 e a torcida comemora madrugada adentro. Os gols: %4.",
+  "Foi um recado. %2 contra %1, e os visitantes não tiveram resposta. Balançaram a rede: %4."
+ ],
+ "zt.spiel.remis.serioes.titel": [
+  "%3 e %1 dividem os pontos, %2",
+  "Empate com %1 (%2)",
+  "%2 contra %1: um ponto para %3"
+ ],
+ "zt.spiel.remis.serioes.text": [
+  "Contra %1, o placar ficou em %2. As duas equipes se anularam por longos períodos e as chances foram poucas. Gols: %4.",
+  "Um empate que não agrada a ninguém: %2 contra %1. Gols: %4."
+ ],
+ "zt.spiel.remis.boulevard.titel": [
+  "Puro drama: %2 contra %1!",
+  "Sufoco até o fim: %3 fica só com um ponto",
+  "Deixou escapar? %2 contra %1"
+ ],
+ "zt.spiel.remis.boulevard.text": [
+  "Foi um jogo de arrancar os cabelos. %3 e %1 empatam em %2, e qualquer um poderia ter vencido. Os gols: %4.",
+  "Um jogaço sem vencedor: %2 contra %1. A torcida não sabe se ri ou se chora. Gols: %4."
+ ],
+ "zt.spiel.niederlage.serioes.titel": [
+  "%3 perde para %1 por %2",
+  "Derrota para %1 (%2)",
+  "%2: %1 leva os pontos"
+ ],
+ "zt.spiel.niederlage.serioes.text": [
+  "Não deu contra %1: %2. O time não se encontrou em campo e sofreu gols com muita facilidade. Gols de %3: %4.",
+  "Uma derrota que precisa ser analisada. %1 levou a melhor nas divididas. Gols: %4."
+ ],
+ "zt.spiel.niederlage.boulevard.titel": [
+  "Vexame! %3 afunda contra %1 (%2)",
+  "Choque no estádio: %2 contra %1",
+  "Vergonha contra %1: torcida atônita"
+ ],
+ "zt.spiel.niederlage.boulevard.text": [
+  "Um dia para esquecer. %2 contra %1 – ninguém imaginava uma noite assim. O técnico está pressionado. Consolo: %4.",
+  "A arquibancada chia, os jogadores saem de fininho: %3 perde por %2 para %1. Pelo menos marcaram: %4."
+ ],
+ "zt.serie.sieg.serioes.titel": [
+  "%1 vitórias seguidas para %2",
+  "%2 venceu %1 jogos seguidos",
+  "A regularidade compensa: %1 vitórias seguidas"
+ ],
+ "zt.serie.sieg.serioes.text": [
+  "A sequência continua: %1 vitórias seguidas. O time joga compacto e administra a vantagem com experiência.",
+  "Há %1 jogos, %2 só vence. O entrosamento entre os setores funciona."
+ ],
+ "zt.serie.sieg.boulevard.titel": [
+  "%2 em êxtase: %1 vitórias seguidas!",
+  "Ninguém segura! %2 comemora de novo – vitória número %1 seguida",
+  "A série não tem fim: %1 vitórias consecutivas"
+ ],
+ "zt.serie.sieg.boulevard.text": [
+  "A cidade sonha: %1 vitórias seguidas e sem data para acabar. Quem vai parar %2?",
+  "Torcida e time estão nas nuvens. %1 vitórias seguidas – isso não acontecia há muito tempo."
+ ],
+ "zt.serie.niederlage.boulevard.titel": [
+  "Crise! %2 perde de novo – %1 derrotas seguidas",
+  "%1 derrotas em sequência: %2 em chamas",
+  "Queda livre: %1 derrotas seguidas"
+ ],
+ "zt.serie.niederlage.boulevard.text": [
+  "A situação é grave: %1 derrotas seguidas. A pressão sobre o técnico aumenta a cada jogo.",
+  "Alerta ligado para %2. São %1 jogos sem somar um ponto, e a paciência da torcida acabou."
+ ],
+ "zt.serie.ohne_sieg.serioes.titel": [
+  "%2 não vence há %1 jogos",
+  "Jejum: %1 jogos sem vencer",
+  "A busca pela vitória continua"
+ ],
+ "zt.serie.ohne_sieg.serioes.text": [
+  "%2 não vence há %1 partidas. O diagnóstico já está em andamento: pouco perigo no ataque e erros demais na saída de bola.",
+  "%1 jogos sem vitória não são um desastre, mas servem de sinal de alerta. O time precisa de uma injeção de ânimo."
+ ],
+ "zt.hattrick.serioes.titel": [
+  "Hat-trick de %1 contra %2",
+  "%1 marca três contra %2",
+  "Três gols: %1 decide o jogo contra %2"
+ ],
+ "zt.hattrick.serioes.text": [
+  "%1 marcou três vezes contra %2 e ditou o jogo com movimentação inteligente e finalizações implacáveis.",
+  "Um jogador, três gols: %2 não achou jeito de parar %1."
+ ],
+ "zt.hattrick.boulevard.titel": [
+  "%1 destrói %2 sozinho: %3 gols!",
+  "O nome da noite: %1, com %3 gols",
+  "Loucura! %1 marca, marca e marca de novo"
+ ],
+ "zt.hattrick.boulevard.text": [
+  "Que atuação! %1 balança a rede %3 vezes contra %2 e leva a arquibancada à loucura.",
+  "Vai levar a bola para casa: %1 marcou %3 gols contra %2."
+ ],
+ "zt.stark.serioes.titel": [
+  "Destaque: %1 com nota %2",
+  "%1 sobra em campo contra %3",
+  "Melhor em campo: %1"
+ ],
+ "zt.stark.serioes.text": [
+  "Com nota %2, %1 foi o jogador que mais chamou atenção contra %3. Suas disputas de bola e seus passes deram estabilidade ao time.",
+  "%1 jogou em altíssimo nível contra %3 (nota %2) e manteve o time organizado."
+ ],
+ "zt.tabelle.spitze.boulevard.titel": [
+  "Lá em cima! %2 acena do topo da classificação",
+  "%1º lugar: %2 reina no campeonato",
+  "%2 na liderança – a cidade está em festa"
+ ],
+ "zt.tabelle.spitze.boulevard.text": [
+  "A classificação mostra o %1º lugar, e %2 parece bem à vontade por lá. A concorrência olha de baixo para cima.",
+  "Sonhar lá do alto é uma delícia. %2 está em %1º lugar e quer continuar ali."
+ ],
+ "zt.tabelle.abstieg.boulevard.titel": [
+  "Alerta na parte de baixo: %2 em %1º lugar",
+  "Luta contra o rebaixamento! %2 despenca para o %1º lugar",
+  "Zona de perigo: %1º lugar para %2"
+ ],
+ "zt.tabelle.abstieg.boulevard.text": [
+  "O %1º lugar não é lugar para se acomodar. %2 precisa pontuar logo para não acabar na lanterna.",
+  "A classificação não mente: %2 está em %1º lugar e precisa de vitórias, não de desculpas."
+ ],
+ "zt.verletzung.serioes.titel": [
+  "%1 fora por lesão",
+  "Desfalque no elenco: %1 com lesão",
+  "Departamento médico confirma lesão de %1"
+ ],
+ "zt.verletzung.serioes.text": [
+  "%1 desfalca o time por enquanto. A previsão atual é de cerca de %2 dias de afastamento, e a recuperação é acompanhada de perto.",
+  "Uma lesão tira %1 de combate (cerca de %2 dias). O técnico vai ter que mexer no rodízio."
+ ],
+ "zt.verletzung.boulevard.titel": [
+  "Susto! %1 se machuca",
+  "Desfalque de peso: craque %1 vai ter que parar",
+  "Preocupação com %1: é grave?"
+ ],
+ "zt.verletzung.boulevard.text": [
+  "A torcida está apreensiva: %1 se machucou. A previsão é de cerca de %2 dias fora.",
+  "Logo agora! %1 fica fora por cerca de %2 dias e deixa um buraco no time."
+ ],
+ "zt.wechsel.eigen.boulevard.titel": [
+  "Está fechado: %1 vai para %3",
+  "Bomba no mercado da bola: %1 e %3 chegam a um acordo",
+  "%1 segue novo rumo: destino, %3"
+ ],
+ "zt.wechsel.eigen.boulevard.text": [
+  "%2 e %3 chegaram a um acordo: %1 está de saída. A torcida discute se o preço foi justo.",
+  "Contrato assinado. %1 troca %2 por %3, e a cidade não fala em outra coisa."
+ ],
+ "zt.wechsel.fremd.serioes.titel": [
+  "%1 troca %2 por %3",
+  "Movimentação no campeonato: %1 agora defende %3",
+  "%3 contrata %1"
+ ],
+ "zt.wechsel.fremd.serioes.text": [
+  "%3 garantiu a contratação de %1, que pertencia a %2. O negócio mexe um pouco na correlação de forças.",
+  "Quem acompanha o mercado vê a ida de %1 (de %2 para %3) como um reforço sensato."
+ ],
+ "zt.geruecht.boulevard.text": [
+  "%1 na mira: %2 já fez consulta?",
+  "Boataria fervendo: %1 e %2?",
+  "Dica quente: pode ficar impossível segurar %1 em breve"
+ ],
+ "zt.geruecht.serioes.text": [
+  "Segundo informações, %2 está de olho em %1.",
+  "Ainda sem confirmação: interesse em %1 por parte de pessoas ligadas a %2.",
+  "Fontes de bastidores relatam conversas envolvendo %1 e %2."
+ ],
+ "zt.saga.0.boulevard.titel": [
+  "Rumor: %1 a caminho de %2?",
+  "%1 e %2 – mais que um boato?",
+  "A pista leva a %2: o assunto é %1"
+ ],
+ "zt.saga.0.boulevard.text": [
+  "Primeiros indícios vindos de pessoas próximas ao clube: %2 teria interesse em %1. Nada confirmado, mas o mercado está se mexendo. Continua.",
+  "Começa com um burburinho: %1 e %2 aparecem na mesma frase. Seguimos de olho."
+ ],
+ "zt.saga.1.serioes.titel": [
+  "Interesse em %1 ganha corpo",
+  "%2 fez consulta por %1",
+  "Empresários sondam o terreno: %1 e %2"
+ ],
+ "zt.saga.1.serioes.text": [
+  "Segundo fontes, empresários tiveram as primeiras conversas. %2 estaria levando a sério a investida por %1. Ainda não há decisão.",
+  "O caso %1 ganha corpo: %2 fez contato, mas as partes ainda estão distantes."
+ ],
+ "zt.saga.2.boulevard.titel": [
+  "Proposta na mesa: %2 quer %1!",
+  "Agora é pra valer: proposta por %1",
+  "%2 aumenta a aposta – a proposta chega para %1?"
+ ],
+ "zt.saga.2.boulevard.text": [
+  "As negociações esquentam: %2 apresentou uma proposta concreta por %1. A decisão deve sair nos próximos dias.",
+  "Os bastidores estão agitados. %2 não está de brincadeira, e %1 precisa decidir."
+ ],
+ "zt.saga.3einigung.boulevard.titel": [
+  "Fechado! %1 e %2 chegam a um acordo",
+  "Negócio fechado: %1 vai para %2",
+  "Final feliz? %1 diz sim a %2"
+ ],
+ "zt.saga.3einigung.boulevard.text": [
+  "Depois de dias de vaivém, é oficial: %1 e %2 chegaram a um acordo. A transferência está sacramentada.",
+  "A espera acabou. %1 está de mudança, e %2 conseguiu o que queria."
+ ],
+ "zt.saga.3absage.serioes.titel": [
+  "Sem acordo: %1 fica por enquanto",
+  "Caso %1 está encerrado",
+  "%2 e %1 não chegam a um acordo"
+ ],
+ "zt.saga.3absage.serioes.text": [
+  "As conversas entre %2 e %1 não deram em nada. Por ora, não se espera mais uma transferência.",
+  "Não vai ter transferência: %1 fica, e as negociações com %2 foram encerradas."
+ ],
+ "zt.pk.ehrlich.titel": [
+  "Sem rodeios: “%1”",
+  "Papo reto: “%1”"
+ ],
+ "zt.pk.ehrlich.text": [
+  "Na coletiva, o técnico não mediu palavras. Abre aspas: “%1”. Dá para acusá-lo de muita coisa, menos de fazer rodeios.",
+  "Na coletiva, o técnico não mediu palavras. Abre aspas: “%1”. Dá para acusá-lo de muita coisa, menos de fazer rodeios. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.pk.kaempferisch.titel": [
+  "Declaração de guerra: “%1”",
+  "Declaração de guerra: “%1”"
+ ],
+ "zt.pk.kaempferisch.text": [
+  "O recado foi inequívoco: “%1”. Agora o time precisa corresponder em campo.",
+  "O recado foi inequívoco: “%1”. Agora o time precisa corresponder em campo. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.pk.ausweichend.titel": [
+  "Muita conversa, pouco conteúdo",
+  "Muita conversa, pouco conteúdo"
+ ],
+ "zt.pk.ausweichend.text": [
+  "Diante da imprensa, o técnico ficou no vago. O mais claro que disse: “%1”. Quem procurava clareza saiu sem nada.",
+  "Diante da imprensa, o técnico ficou no vago. O mais claro que disse: “%1”. Quem procurava clareza saiu sem nada. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.pk.lob.titel": [
+  "Elogio do técnico: “%1”",
+  "Elogio do técnico: “%1”"
+ ],
+ "zt.pk.lob.text": [
+  "O técnico teve palavras de reconhecimento para o time: “%1”. O elenco deve ter gostado de ouvir.",
+  "O técnico teve palavras de reconhecimento para o time: “%1”. O elenco deve ter gostado de ouvir. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.pk.kritik.titel": [
+  "Técnico dispara: “%1”",
+  "Técnico dispara: “%1”"
+ ],
+ "zt.pk.kritik.text": [
+  "O tom foi duro na sala de imprensa. “%1” – uma frase que deve dar o que falar no vestiário.",
+  "O tom foi duro na sala de imprensa. “%1” – uma frase que deve dar o que falar no vestiário. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.pk.diplomatisch.titel": [
+  "Discurso ponderado: “%1”",
+  "Discurso ponderado: “%1”"
+ ],
+ "zt.pk.diplomatisch.text": [
+  "O técnico pesou cada palavra. A frase principal: “%1”. Uma coletiva que não ofende ninguém.",
+  "O técnico pesou cada palavra. A frase principal: “%1”. Uma coletiva que não ofende ninguém. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.pk.kontern.titel": [
+  "Resposta na lata: “%1”",
+  "Resposta na lata: “%1”"
+ ],
+ "zt.pk.kontern.text": [
+  "O técnico não engoliu as críticas e rebateu com dureza: “%1”. A repercussão não deve demorar.",
+  "O técnico não engoliu as críticas e rebateu com dureza: “%1”. A repercussão não deve demorar. Um recado claro antes do jogo contra %2. (%3)"
+ ],
+ "zt.ruhig.titel": [
+  "Dia tranquilo para %1",
+  "Tudo dentro da normalidade",
+  "Calmaria antes da próxima rodada"
+ ],
+ "zt.ruhig.text": [
+  "Hoje, %1 não tem grandes novidades. Os treinos seguem e o elenco se prepara para os próximos compromissos.",
+  "Sem escândalo, sem bomba, sem transferências: %1 segue na rotina do dia a dia. A redação aproveita a calmaria para dar uma olhada na classificação."
+ ],
+ "zt.eil.entlassung.titel": "%2 demite técnico",
+ "zt.eil.entlassung.text": "A diretoria de %2 encerrou o vínculo. Mais informações em breve.",
+ "zt.eil.ultimatum.titel": "Ultimato para o técnico",
+ "zt.eil.ultimatum.text": "A diretoria de %2 deu um prazo ao técnico. Os próximos jogos vão dizer se ele será suficiente.",
+ "zt.eil.verkauf.titel": "%1 deixa %2",
+ "zt.eil.verkauf.text": "A transferência de %1 está fechada. O elenco perde uma peça-chave.",
+ "zt.eil.star_verletzt.titel": "%1 sofre lesão grave",
+ "zt.eil.star_verletzt.text": "Baque para %2: %1 vai ficar um bom tempo fora.",
+ "zt.ticker.spiel": [
+  "%1 – %2: %3",
+  "Placar final: %3 contra %2"
+ ],
+ "zt.ticker.tabelle": [
+  "%2 aparece na posição %1",
+  "Classificação: posição %1 para %2"
+ ],
+ "zt.ticker.geruecht": [
+  "Rumor: %1 e %2",
+  "%2 está de olho em %1"
+ ],
+ "zt.ticker.wechsel": [
+  "Transferência: %1, de %2 para %3",
+  "%1 acerta com %3 (%2)"
+ ],
+ "menu.zeitung.titel": "Jornal",
+ "menu.zeitung.reiter.0": "Capa",
+ "menu.zeitung.reiter.1": "Arquivo",
+ "zt.ui.titel": "Jornal",
+ "zt.ui.name": "Correio Esportivo",
+ "zt.ui.ausgabe": "Edição %1 · %2",
+ "zt.ui.eil": "Urgente",
+ "zt.ui.neben": "Mais notícias",
+ "zt.ui.geruechte": "Rumores do mercado da bola",
+ "zt.ui.sagas": "Os bastidores da história",
+ "zt.ui.teil": "Parte %1",
+ "zt.ui.ticker": "Giro",
+ "zt.ui.archiv": "Edições anteriores",
+ "zt.ui.aktuell": "Ir para a edição mais recente",
+ "zt.ui.zurueck": "Edição anterior",
+ "zt.ui.vor": "Próxima edição",
+ "zt.ui.takt": "Periodicidade",
+ "zt.ui.takt.taeglich": "diária",
+ "zt.ui.takt.woechentlich": "semanal",
+ "zt.ui.leer": "A primeira edição sai no próximo dia. A redação já está apurando as notícias.",
+ "zt.ui.archiv_leer": "Ainda não há edições anteriores.",
+ "zt.ui.zitat": "Dito na entrevista coletiva",
+ "zt.ui.ausgang.einigung": "Acordo",
+ "zt.ui.ausgang.absage": "Sem acordo",
+ "zt.ui.art.welt": "Mundo",
+ "zt.ui.art.rekord": "Recorde",
+ "zt.ui.art.spiel": "Rodada",
+ "zt.ui.art.serie": "Sequência",
+ "zt.ui.art.hattrick": "Hat-trick",
+ "zt.ui.art.stark": "Atuação",
+ "zt.ui.art.verletzung": "Lesão",
+ "zt.ui.art.wechsel": "Transferência",
+ "zt.ui.art.tabelle": "Classificação",
+ "zt.ui.art.pk": "Entrevista coletiva",
+ "zt.ui.art.saga": "Novela do mercado",
+ "zt.ui.art.ruhig": "Notícias do clube",
+ "zt.ui.ton.serioes": "Factual",
+ "zt.ui.ton.boulevard": "Sensacionalista",
+ "zt.ui.nummer": "Nº %1",
+ "zt.ui.fehler.ausgabe": "Esta edição não está mais no arquivo.",
+ "zt.ui.takt.gesetzt": "O jornal agora sai %1.",
+ "wartet.zeitung.0": "A rotativa está começando a rodar …",
+ "wartet.zeitung.1": "O editor-chefe está definindo a manchete …",
+ "wartet.zeitung.2": "As fotos estão chegando do laboratório …"
+}

@@ -5,6 +5,7 @@
 | Barlow fonts (`assets/fonts/`) | Jeremy Tribby, https://github.com/jpt/barlow | SIL Open Font License 1.1 |
 | Greek letters in the Barlow fonts | Open Sans Condensed, The Open Sans Project Authors (added by `tools/schrift_griechisch.py`) | SIL Open Font License 1.1 |
 | Greek translation (`assets/texte/*.el.json`) | LampropoulosAntoine; the content texts in `assets/inhalt/pesm/core/texts/el` are machine-translated | MIT |
+| Brazilian Portuguese translation (`assets/texte/*.pt.json`, `assets/inhalt/pesm/core/texts/pt`) | Eduardo Santiago (edusan6) | MIT |
 | Interface sounds (`assets/sfx/`) | Kenney, https://kenney.nl | CC0 |
 | Club positions and places (`assets/geo/`) | Wikidata (built with `tools/geo_bauen.py`) | CC0 |
 | League rules 2025/26 (`daten/ligaregeln.toml`) | Wikipedia season articles, UEFA access list (sources listed in the file) | facts |

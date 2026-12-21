@@ -1,0 +1,58 @@
+{
+  "pool.b.fans_ticketpreise_gruss": [
+    "Prezado professor, escrevemos a você em nome da arquibancada.",
+    "Professor, aqui é o porta-voz do conselho de torcedores, e temos uma preocupação."
+  ],
+  "pool.b.fans_ticketpreise_lage": [
+    "O sócio-torcedor ficou caro demais, e quase ninguém aqui consegue mais bancar uma viagem para jogo fora de casa.",
+    "Cada vez mais gente da arquibancada cancela o sócio-torcedor, porque ingresso e viagem para jogo fora quase não cabem mais no bolso."
+  ],
+  "pool.b.fans_ticketpreise_lage.hitzig": [
+    "Os preços são um absurdo! A gente paga os olhos da cara no sócio-torcedor e nas viagens para jogo fora!",
+    "O que estão fazendo com o sócio-torcedor é um assalto, e viagem para jogo fora virou um poço sem fundo!"
+  ],
+  "pool.b.fans_ticketpreise_lage.loyal": [
+    "Estamos aqui há anos e pagamos de bom grado, mas os preços do sócio-torcedor e das viagens já estão quase insuportáveis.",
+    "Somos fiéis ao clube, mas muitos de nós estão chegando ao limite com o sócio-torcedor e as viagens."
+  ],
+  "pool.b.fans_ticketpreise_lage.ehrgeizig": [
+    "Se este clube quer sonhar mais alto, precisa de arquibancada cheia, mas com esses preços de sócio-torcedor ela fica vazia.",
+    "Grandes objetivos e ingresso caro não combinam, e quase não se vê torcedor nosso nos jogos fora de casa."
+  ],
+  "pool.b.fans_ticketpreise_lage.wechselfreudig": [
+    "Se continuar assim, muitos de nós vão procurar outro passatempo, porque os preços do sócio-torcedor e das viagens estão inflacionados.",
+    "Tem outras coisas para fazer no sábado, e com esses preços os primeiros planos de sócio-torcedor vão encalhar."
+  ],
+  "pool.b.fans_ticketpreise_lage.sensibel": [
+    "Não é fácil para nós incomodar você com isso, mas os preços dos ingressos e das viagens pesam muito para várias famílias.",
+    "Nós nos sentimos sozinhos com as nossas preocupações, porque o sócio-torcedor e uma viagem para jogo fora quase não são possíveis para alguns."
+  ],
+  "pool.b.fans_lob_choreo_gruss": [
+    "Professor, aqui é o conselho de torcedores da arquibancada, e desta vez com boas notícias.",
+    "Professor, a arquibancada está entrando em contato, e no melhor dos humores."
+  ],
+  "pool.b.fans_lob_choreo_lage": [
+    "Desde que o time começou a ganhar um jogo atrás do outro, o nosso setor está tremendo, e queremos comemorar isso do jeito certo.",
+    "A sequência de vitórias transformou o estádio, e a arquibancada só tem elogios."
+  ],
+  "pool.b.fans_lob_choreo_lage.hitzig": [
+    "O que a rapaziada está fazendo é uma loucura! A arquibancada está pegando fogo e queremos que todo mundo veja!",
+    "A sequência é inacreditável, a gente vai à loucura toda vez e quer fazer ainda mais barulho!"
+  ],
+  "pool.b.fans_lob_choreo_lage.loyal": [
+    "Ficamos do seu lado nos momentos ruins, e agora a sequência nos deixa ainda mais orgulhosos do time e do técnico.",
+    "Ficamos felizes por você e pela rapaziada que esteja dando tão certo, porque sempre apoiamos vocês."
+  ],
+  "pool.b.fans_lob_choreo_lage.ehrgeizig": [
+    "A sequência mostra do que este clube é capaz, e com a arquibancada junto dá para ir ainda mais longe.",
+    "Agora que a fase é boa, queremos mostrar que a arquibancada pode empurrar este time para voos maiores."
+  ],
+  "pool.b.fans_lob_choreo_lage.wechselfreudig": [
+    "Finalmente um motivo de novo para ir ao estádio toda semana, e queremos festejar o time por isso.",
+    "A sequência nos trouxe de volta, muitos de nós já estavam quase indo embora."
+  ],
+  "pool.b.fans_lob_choreo_lage.sensibel": [
+    "Estamos sinceramente emocionados com o que o time vem nos dando nestas semanas e gostaríamos de agradecer.",
+    "A sequência significa para nós mais do que as palavras conseguem dizer, e gostaríamos de mostrar isso."
+  ]
+}

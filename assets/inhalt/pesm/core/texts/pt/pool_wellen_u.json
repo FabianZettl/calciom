@@ -1,0 +1,446 @@
+{
+ "pool.presse_provokation_serie.e.e1": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Por que não está dando certo, e quando isso vai mudar?",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} O que você diz para a torcida, que está decepcionada depois dessa sequência?"
+ ],
+ "pool.presse_provokation_serie.e.e2": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Você ainda tem o time na mão?",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Você mesmo ainda acredita que a virada vem?"
+ ],
+ "pool.presse_provokation_serie.e.e3": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Dá para ver que os ânimos estão exaltados, mas você ainda deve uma resposta aos leitores.",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Você parece tenso, mas não tenho como fugir da pergunta: o que está dando errado?"
+ ],
+ "pool.presse_provokation_serie.e.e4": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Responda, ou escrevo que você não tem resposta?",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Diga algo concreto agora, fugir da pergunta não vale!"
+ ],
+ "pool.presse_provokation_serie.e.e5": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Me dê alguma coisa que eu possa escrever a seu favor.",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Com calma, como você vê a situação?"
+ ],
+ "pool.presse_provokation_serie.e.e6": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Você pede demissão se nada mudar?",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Existe um ponto em que você colocaria o cargo à disposição?"
+ ],
+ "pool.presse_provokation_serie.e.e7": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Quero fazer uma cobertura justa, então me ajude.",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} O que você precisa de quem está ao seu redor neste momento?"
+ ],
+ "pool.presse_provokation_serie.e.e8": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Fazia muito tempo que {verein} não perdia tantas seguidas, isso é um sinal de alerta, não é?",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Uma queda tão longa é um sinal de alerta, ou você vê de outra forma?"
+ ],
+ "pool.presse_provokation_serie.e.e9": [
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} A meta da temporada está em risco, e a torcida quer resultado, não explicação.",
+  "{b.presse_provokation_serie_gruss} {b.presse_provokation_serie_lage} Você está abaixo da meta e continua perdendo, como pretende reverter isso?"
+ ],
+ "pool.presse_provokation_serie.a.a1": [
+  "Analisamos os jogos: faltam pequenos detalhes, não atitude. Trabalhamos nisso todos os dias.",
+  "Os resultados são ruins, não nego. As causas estão em alguns detalhes, e estamos corrigindo."
+ ],
+ "pool.presse_provokation_serie.a.a2": [
+  "Sua pergunta é justa, as pessoas sofrem com o time, e eu também. Devemos uma resposta a elas dentro de campo.",
+  "Entendo a decepção da torcida, sinto a mesma coisa. Por isso não vou fingir que não está acontecendo."
+ ],
+ "pool.presse_provokation_serie.a.a3": [
+  "Venha ao treino e veja com seus próprios olhos como trabalhamos. Depois você vai julgar com mais justiça.",
+  "Proponho uma conversa sem microfone, para você entender melhor a situação."
+ ],
+ "pool.presse_provokation_serie.a.a4": [
+  "Dou minha palavra: vamos tirar o time dessa, e pode me cobrar por isso.",
+  "Prometo que vamos acabar com essa sequência, com trabalho e não com palavras."
+ ],
+ "pool.presse_provokation_serie.a.a5": [
+  "Não vou comentar essa insinuação, nem as suas perguntas daqui para frente.",
+  "Não respondo a provocações. Faça uma pergunta decente ou encerramos por aqui."
+ ],
+ "pool.presse_provokation_serie.a.a6": [
+  "Sigo com o meu trabalho, e a sua manchete não muda nada nisso.",
+  "Continua como está: quem decide o que é certo para o time sou eu, não o jornal."
+ ],
+ "pool.presse_provokation_serie.a.a7": [
+  "Fique tranquilo, uma hora a gente volta a vencer, e aí você escreve o contrário, como sempre.",
+  "Depois de tantas derrotas, só pode melhorar, não é?"
+ ],
+ "pool.presse_provokation_serie.a.a8": [
+  "O que você quer ouvir de mim, que eu desisto? Você vai escrever isso de qualquer jeito.",
+  "E você, o que faria no meu lugar, além de fazer pergunta?"
+ ],
+ "pool.presse_provokation_serie.a.a9": [
+  "Sobre os bastidores do clube, quem fala é o diretor de futebol. Eu falo pelo time.",
+  "Sobre isso a diretoria vai se pronunciar. Eu estou concentrado no próximo jogo."
+ ],
+ "pool.presse_provokation_serie.a.a10": [
+  "A gente perde jogos, mas não joga um futebol ruim, e isso faz diferença.",
+  "Os resultados não estão vindo, mas o desempenho é melhor do que a classificação mostra."
+ ],
+ "pool.presse_provokation_serie.a.a11": [
+  "Paciência, as coisas vão se acertar. Não posso dizer mais do que isso no momento.",
+  "A gente só precisa de um pouco mais de tempo, aí as coisas acontecem naturalmente."
+ ],
+ "pool.presse_provokation_serie.r.r1": [
+  "{b.gut} Isso é sincero, dá para trabalhar com isso, e é assim que eu vou escrever.",
+  "{b.gut} É mais do que eu esperava, vou publicar de forma justa."
+ ],
+ "pool.presse_provokation_serie.r.r2": [
+  "{b.gut} Obrigado, era exatamente o que eu queria ouvir, e é o que eu penso também.",
+  "{b.gut} Você continua fiel a si mesmo, e é assim que eu vou retratá-lo."
+ ],
+ "pool.presse_provokation_serie.r.r3": [
+  "{b.gut} Esse é um plano que eu consigo vender para a minha redação.",
+  "{b.gut} Com declarações assim, você reconquista a manchete."
+ ],
+ "pool.presse_provokation_serie.r.r4": [
+  "{b.gut} Obrigado pela franqueza, isso deixa a matéria mais humana.",
+  "{b.gut} Não foi fácil dizer isso, eu valorizo."
+ ],
+ "pool.presse_provokation_serie.r.r5": [
+  "{b.neutral} Fica anotado, e no fim de semana a gente vê se isso se sustenta.",
+  "{b.neutral} Não rende manchete, mas também não é nenhum escândalo."
+ ],
+ "pool.presse_provokation_serie.r.r6": [
+  "{b.neutral} Ainda não sei como escrever isso, preciso dormir pensando no assunto.",
+  "{b.neutral} Isso me deixa intrigado, vamos ver no que vai dar."
+ ],
+ "pool.presse_provokation_serie.r.r7": [
+  "{b.neutral} Tudo bem, vou esperar para ver o que o domingo traz.",
+  "{b.neutral} Eu tenho tempo, a sequência escreve a própria história."
+ ],
+ "pool.presse_provokation_serie.r.r8": [
+  "{b.neutral} Isso não é nem uma coisa nem outra, vou continuar apurando por aí.",
+  "{b.neutral} Vamos ver se daqui a duas semanas você ainda diz a mesma coisa."
+ ],
+ "pool.presse_provokation_serie.r.r9": [
+  "{b.schlecht} Isso não enche nem uma coluna, é fugir da pergunta.",
+  "{b.schlecht} Isso vai pegar mal no jornal, e você sabe disso."
+ ],
+ "pool.presse_provokation_serie.r.r10": [
+  "{b.schlecht} Então eu vou escrever como você trata a imprensa!",
+  "{b.schlecht} Comigo você não fala assim, amanhã isso vai estar no jornal!"
+ ],
+ "pool.presse_provokation_serie.r.r11": [
+  "{b.schlecht} Então vou atrás de outras fontes que falem mais abertamente.",
+  "{b.schlecht} Se você não fala nada, outra pessoa no clube vai falar."
+ ],
+ "pool.presse_provokation_serie.r.r12": [
+  "{b.schlecht} Eu esperava mais de você, fico decepcionado.",
+  "{b.schlecht} Depois de tantos anos de cobertura justa, essa é uma atuação fraca."
+ ],
+ "pool.presse_provokation_serie.r.r13": [
+  "{b.schlecht} Minha redação vai tratar isso como rendição, sinto muito.",
+  "{b.schlecht} Com uma atuação dessas, você não reconquista um leitor sequer."
+ ],
+ "pool.presse_provokation_serie.x.x1": [
+  "O jornalista fecha o bloco de anotações. {entscheidung} Na manhã seguinte, a matéria sai surpreendentemente justa.",
+  "{entscheidung} O jornal fala de um técnico que encara a sequência de frente."
+ ],
+ "pool.presse_provokation_serie.x.x2": [
+  "A entrevista coletiva termina sem nenhuma conclusão. {entscheidung} Ninguém sabe como a matéria vai sair.",
+  "{entscheidung} O jornalista deixa em aberto o quanto vai pegar pesado na matéria."
+ ],
+ "pool.presse_provokation_serie.x.x3": [
+  "O clima na sala muda. {entscheidung} No dia seguinte, a discussão está na primeira página.",
+  "{entscheidung} O jornal transforma o bate-boca na manchete do dia."
+ ],
+ "pool.presse_provokation_serie.x.x4": [
+  "O jornalista se levanta e vai embora. {entscheidung} A pergunta fica no ar, sem resposta.",
+  "{entscheidung} Ele junta as coisas dele, e os outros repórteres ficam num silêncio constrangido."
+ ],
+ "pool.presse_geruechte_unruhe.e.e1": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} O que há de verdade nesses rumores?",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Você confirma ou desmente que o clima está ruim?"
+ ],
+ "pool.presse_geruechte_unruhe.e.e2": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Peço um posicionamento rápido até hoje à noite.",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Como você, como técnico, lida com esse tipo de notícia?"
+ ],
+ "pool.presse_geruechte_unruhe.e.e3": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Sei que a pergunta chega em má hora, mas não dá para esperar.",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} O momento é tenso, e é justamente por isso que preciso da sua avaliação."
+ ],
+ "pool.presse_geruechte_unruhe.e.e4": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Se você ficar calado, vou publicar do jeito que as minhas fontes contam!",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Fale comigo agora ou leia amanhã no jornal!"
+ ],
+ "pool.presse_geruechte_unruhe.e.e5": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Eu agradeceria se você pudesse esclarecer isso com calma.",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} É só me mandar a sua versão, que eu publico sem mexer em nada."
+ ],
+ "pool.presse_geruechte_unruhe.e.e6": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Quem é o encrenqueiro do elenco, e até quando você vai ficar só olhando?",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} O técnico ainda tem o vestiário na mão ou já está perdendo o grupo?"
+ ],
+ "pool.presse_geruechte_unruhe.e.e7": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Só quero entender o que está acontecendo no elenco, não expor ninguém.",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Posso perguntar como você mesmo sente o ambiente no grupo?"
+ ],
+ "pool.presse_geruechte_unruhe.e.e8": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Depois das últimas derrotas, esse clima ruim até faz sentido, ou estou enganado?",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Desde os tropeços, o que se comenta é que o elenco está rachado."
+ ],
+ "pool.presse_geruechte_unruhe.e.e9": [
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Tão longe da meta, fica a dúvida se o elenco ainda está fechado.",
+  "{b.presse_geruechte_unruhe_gruss} {b.presse_geruechte_unruhe_lage} Com a distância para a meta, a pressão aumenta e, pelo que dizem, as brigas também."
+ ],
+ "pool.presse_geruechte_unruhe.a.a1": [
+  "Todo elenco tem discussão, faz parte do futebol. Não existe racha, e isso eu digo com todas as letras.",
+  "Teve conversa, dessas que todo vestiário tem. Todo mundo rema para o mesmo lado, mesmo sem concordar em tudo."
+ ],
+ "pool.presse_geruechte_unruhe.a.a2": [
+  "Entendo que você precise perguntar. Os jogadores estão pressionados e eu protejo o grupo, mas não escondo nada de importante.",
+  "Obrigado por perguntar em vez de sair publicando. O elenco tem suas preocupações, como qualquer um, e a gente conversa abertamente sobre elas."
+ ],
+ "pool.presse_geruechte_unruhe.a.a3": [
+  "Convido você a acompanhar um dia de treino, aí você vê o ambiente com os próprios olhos.",
+  "Converse comigo em particular, sem anotar nada, e eu conto tudo o que sei."
+ ],
+ "pool.presse_geruechte_unruhe.a.a4": [
+  "Se alguma coisa neste elenco ficar séria, você vai saber por mim, e não pelas suas fontes.",
+  "Garanto que vou falar abertamente dos problemas do vestiário assim que eles existirem."
+ ],
+ "pool.presse_geruechte_unruhe.a.a5": [
+  "Não falo sobre boato de vestiário. Não passo informação para quem apura desse jeito.",
+  "Isso é invenção, e eu não comento invenção. É só isso."
+ ],
+ "pool.presse_geruechte_unruhe.a.a6": [
+  "Do meu elenco cuido eu. Não vou confirmar o que alguém soprou para você pelas minhas costas.",
+  "Não discuto o vestiário pelo jornal, nem que você continue fuçando."
+ ],
+ "pool.presse_geruechte_unruhe.a.a7": [
+  "Crise? Aqui está tudo quieto feito biblioteca, só que com menos livros.",
+  "Se eu fosse acreditar em todo boato, já teria trocado o elenco inteiro três vezes."
+ ],
+ "pool.presse_geruechte_unruhe.a.a8": [
+  "Quem são as suas fontes, e por que elas falam com você e não comigo?",
+  "Você quer contar uma história ou encontrar uma? Tem diferença."
+ ],
+ "pool.presse_geruechte_unruhe.a.a9": [
+  "Sobre assuntos de vestiário o clube se manifesta oficialmente. Por favor, procure a assessoria de imprensa.",
+  "Por favor, encaminhe a pergunta à assessoria de imprensa, é ela que coordena todas as respostas."
+ ],
+ "pool.presse_geruechte_unruhe.a.a10": [
+  "Existe concorrência no elenco, e é de propósito. De fora pode parecer crise, mas é cobrança por desempenho.",
+  "Quem não joga não fica satisfeito, isso é normal. Ainda não é crise."
+ ],
+ "pool.presse_geruechte_unruhe.a.a11": [
+  "Não se preocupe, isso se resolve sozinho.",
+  "Não é nada de mais, vai passar, como sempre."
+ ],
+ "pool.presse_geruechte_unruhe.r.r1": [
+  "{b.gut} Isso me parece convincente, vou publicar assim, sem especulação.",
+  "{b.gut} Com isso eu consigo dimensionar o boato e vou deixar o assunto de lado."
+ ],
+ "pool.presse_geruechte_unruhe.r.r2": [
+  "{b.gut} Obrigado pela confiança, vou ser justo com o clube.",
+  "{b.gut} Era isso que eu esperava: uma palavra calma e clara."
+ ],
+ "pool.presse_geruechte_unruhe.r.r3": [
+  "{b.gut} Com esse acesso eu tenho uma matéria melhor do que com boatos.",
+  "{b.gut} Isso é bastidor exclusivo, e eu aceito com prazer."
+ ],
+ "pool.presse_geruechte_unruhe.r.r4": [
+  "{b.gut} Sua franqueza me faz bem, vou tratar o assunto com cuidado.",
+  "{b.gut} Isso me tranquiliza, eu não queria expor ninguém."
+ ],
+ "pool.presse_geruechte_unruhe.r.r5": [
+  "{b.neutral} Vou checar isso de novo com outras fontes.",
+  "{b.neutral} Por hoje basta, mas vou continuar perguntando."
+ ],
+ "pool.presse_geruechte_unruhe.r.r6": [
+  "{b.neutral} Não sei se dá para acreditar nisso do jeito que está.",
+  "{b.neutral} Isso só me tranquiliza pela metade, a gente volta a se falar mais tarde."
+ ],
+ "pool.presse_geruechte_unruhe.r.r7": [
+  "{b.neutral} Tudo bem, em alguns dias as coisas vão estar mais claras.",
+  "{b.neutral} Vou deixar quieto e ver se alguma coisa se mexe."
+ ],
+ "pool.presse_geruechte_unruhe.r.r8": [
+  "{b.neutral} Isso não muda o que me passaram, vou continuar apurando.",
+  "{b.neutral} Vamos ver se a sua versão se sustenta, eu sigo em cima do assunto."
+ ],
+ "pool.presse_geruechte_unruhe.r.r9": [
+  "{b.schlecht} Então eu fico com o que as minhas fontes dizem.",
+  "{b.schlecht} Isso soa como tentativa de abafar o caso, e é assim que vai ser lido."
+ ],
+ "pool.presse_geruechte_unruhe.r.r10": [
+  "{b.schlecht} Então eu publico do jeito que tenho, e a responsabilidade é sua!",
+  "{b.schlecht} Quer partir para a briga? Amanhã está na capa!"
+ ],
+ "pool.presse_geruechte_unruhe.r.r11": [
+  "{b.schlecht} Então vou falar direto com os jogadores, eles são mais falantes.",
+  "{b.schlecht} No elenco sempre tem alguém que abre a boca."
+ ],
+ "pool.presse_geruechte_unruhe.r.r12": [
+  "{b.schlecht} Isso me decepciona, eu esperava mais confiança.",
+  "{b.schlecht} Eu queria ajudar, e você me fecha a porta."
+ ],
+ "pool.presse_geruechte_unruhe.r.r13": [
+  "{b.schlecht} Sem um posicionamento, a matéria sai como está, e vai ser dura.",
+  "{b.schlecht} Minha redação entende isso como silêncio, e silêncio rende manchete."
+ ],
+ "pool.presse_geruechte_unruhe.x.x1": [
+  "O jornalista deixa a apuração de lado. {entscheidung} A matéria não sai, pelo menos não desse jeito.",
+  "{entscheidung} Ele escreve só uma nota curta, que fala em união."
+ ],
+ "pool.presse_geruechte_unruhe.x.x2": [
+  "A pergunta fica no ar. {entscheidung} O jornalista mantém todas as opções em aberto.",
+  "{entscheidung} Não se sabe se a matéria sai, nem quando."
+ ],
+ "pool.presse_geruechte_unruhe.x.x3": [
+  "À noite, a matéria já está no ar. {entscheidung} No clube não se fala em outra coisa.",
+  "{entscheidung} Os rumores estão lá, preto no branco, e outros veículos vão atrás."
+ ],
+ "pool.presse_geruechte_unruhe.x.x4": [
+  "O jornalista para de responder. {entscheidung} A conversa termina de forma abrupta.",
+  "{entscheidung} A redação não dá retorno, e o e-mail fica sem resposta."
+ ],
+ "pool.presse_taktikkritik_sieg.e.e1": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Por que você aposta nesse estilo cauteloso?",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} O que você diz para a torcida que quer ver o time mais ofensivo?"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e2": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Você mexeria na tática para o próximo jogo?",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} É essa a sua ideia de futebol ou hoje foi só uma solução de emergência?"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e3": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Dá para ver que você está irritado depois do jogo, mas eu preciso perguntar.",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Você parece incomodado, mas as críticas à tática não vão desaparecer."
+ ],
+ "pool.presse_taktikkritik_sieg.e.e4": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Responda direito em vez de se esconder atrás do resultado!",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Só ganhar não basta, me explique esse futebol!"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e5": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Talvez você possa explicar o que pensou, assim fica mais fácil de entender.",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Pergunto sem segundas intenções: qual era o plano?"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e6": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Você acredita que esse estilo vai fazer o clube evoluir?",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Você não teria que mudar radicalmente para alcançar as metas?"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e7": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Dói ver a sua ideia de jogo ser detonada desse jeito?",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Como você lida com as críticas mesmo ganhando?"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e8": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Mesmo com a sequência de vitórias, o estilo é criticado. Você acha isso injusto?",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} Várias vitórias seguidas, e mesmo assim todo mundo reclama do jeito de jogar. Como você explica isso?"
+ ],
+ "pool.presse_taktikkritik_sieg.e.e9": [
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} A torcida vaiou mesmo com a vitória, isso deveria fazer você pensar.",
+  "{b.presse_taktikkritik_sieg_gruss} {b.presse_taktikkritik_sieg_lage} O clima na arquibancada virou, mesmo com os pontos garantidos."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a1": [
+  "Jogamos assim porque é o que combina com o time, e os números nos dão razão. Queremos ser mais ousados, mas um passo de cada vez.",
+  "O plano era ficar compacto e aproveitar os espaços. Deu certo, e eu não abro mão disso."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a2": [
+  "Entendo que o torcedor queira ver mais, e eu também quero empolgar a torcida. Estamos trabalhando para isso.",
+  "Levo a crítica a sério, porque a torcida paga para ver espetáculo. Essa cobrança também é minha."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a3": [
+  "Venha acompanhar a análise do jogo, eu mostro o que a gente pretendia e onde dá para melhorar.",
+  "Vamos conversar com calma sobre a tática, ouço suas objeções com prazer."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a4": [
+  "No próximo jogo vocês vão ver um time mais corajoso no ataque, isso eu prometo.",
+  "Podem esperar uma melhora visível no nosso jogo ofensivo nas próximas semanas."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a5": [
+  "Não discuto a minha tática com quem nunca comandou um time à beira do campo.",
+  "Não vou deixar que diminuam a minha vitória, e a minha escalação não está em discussão."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a6": [
+  "Não mudo nada enquanto a gente estiver ganhando, e vocês podem não gostar à vontade.",
+  "Os resultados me dão razão, e eu não abro mão disso, pareça o que parecer."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a7": [
+  "A beleza passa, a posição na classificação fica. Minha avó já sabia disso.",
+  "Da próxima vez eu faço uma mágica, prometo, nem que precise de uma cartola pra isso."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a8": [
+  "Você preferia que a gente tivesse perdido jogando bonito? Me diga o que os seus leitores querem de verdade.",
+  "E se a gente joga assim e ganha, o que exatamente te incomoda?"
+ ],
+ "pool.presse_taktikkritik_sieg.a.a9": [
+  "A análise do jogo fica com a minha comissão técnica, eles passam os detalhes para vocês com o maior prazer.",
+  "Para os detalhes, por favor, procurem o auxiliar técnico, é ele quem tem os dados."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a10": [
+  "Estudamos o adversário e anulamos os pontos fortes dele. Nem sempre é bonito de ver, mas é trabalho.",
+  "Hoje era dia de jogar pelo resultado, e foi o que fizemos, nem mais nem menos."
+ ],
+ "pool.presse_taktikkritik_sieg.a.a11": [
+  "Vai chegar, ainda estamos procurando o nosso estilo.",
+  "É só dar um pouco de tempo, o jogo bonito também vai aparecer."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r1": [
+  "{b.gut} Para mim faz sentido, assim dá para entender a sua linha de trabalho.",
+  "{b.gut} Agora eu enxergo o plano por trás do jogo, obrigado."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r2": [
+  "{b.gut} Obrigado, com isso eu consigo explicar o contexto para os leitores.",
+  "{b.gut} É uma visão pé no chão, e eu gosto disso."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r3": [
+  "{b.gut} Isso soa como ambição, exatamente o que faltava na minha matéria.",
+  "{b.gut} Então fico na expectativa dessa evolução, isso rende uma boa história."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r4": [
+  "{b.gut} Fico feliz que você receba a crítica desse jeito, isso era importante para mim.",
+  "{b.gut} Obrigado por não levar a mal, isso facilita as coisas."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r5": [
+  "{b.neutral} Fica registrado. No fim de semana a gente vê mais.",
+  "{b.neutral} É uma resposta, mas ainda não é a resposta para a questão central."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r6": [
+  "{b.neutral} Estou dividido, os dois argumentos têm o seu fundamento.",
+  "{b.neutral} Ora convence, ora nem tanto. Vou digerir isso com calma."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r7": [
+  "{b.neutral} Tudo bem, o tempo vai dizer quem tem razão.",
+  "{b.neutral} Não tenho pressa, no fim o que conta é a classificação."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r8": [
+  "{b.neutral} Vou comparar com outras opiniões e tirar minha conclusão depois.",
+  "{b.neutral} É um ponto de vista, mas não o único. Vou continuar ouvindo."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r9": [
+  "{b.schlecht} Isso não me convence, a crítica continua de pé.",
+  "{b.schlecht} No jornal, isso vai soar como desculpa."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r10": [
+  "{b.schlecht} Então vou falar com todas as letras: com essa postura, você não faz jus à torcida!",
+  "{b.schlecht} Isso é arrogância, e é exatamente assim que eu vou escrever!"
+ ],
+ "pool.presse_taktikkritik_sieg.r.r11": [
+  "{b.schlecht} Então vou perguntar aos seus jogadores o que eles acham da tática.",
+  "{b.schlecht} Vou atrás de outras vozes, mais abertas do que você."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r12": [
+  "{b.schlecht} Não esperava isso de você, fico decepcionado.",
+  "{b.schlecht} Eu sempre defendi você, e agora você me fecha a porta."
+ ],
+ "pool.presse_taktikkritik_sieg.r.r13": [
+  "{b.schlecht} Isso ganha jogo, mas não ganha corações, e eu vou escrever isso também.",
+  "{b.schlecht} A minha redação esperava mais coragem. Isso vai virar um artigo de opinião."
+ ],
+ "pool.presse_taktikkritik_sieg.x.x1": [
+  "O jornalista balança a cabeça devagar, concordando. {entscheidung} No fim, o comentário mostra compreensão pelo caminho escolhido pelo time.",
+  "{entscheidung} A matéria valoriza a vitória e analisa a tática em um contexto mais amplo."
+ ],
+ "pool.presse_taktikkritik_sieg.x.x2": [
+  "A pergunta fica no ar. {entscheidung} O debate sobre o estilo de jogo continua.",
+  "{entscheidung} Jornalista e técnico encerram a troca de palavras sem vencedor."
+ ],
+ "pool.presse_taktikkritik_sieg.x.x3": [
+  "O clima esquenta. {entscheidung} Na imprensa, o assunto vira polêmica em torno do técnico.",
+  "{entscheidung} No dia seguinte, a manchete não é a vitória, e sim a polêmica com o técnico."
+ ],
+ "pool.presse_taktikkritik_sieg.x.x4": [
+  "O jornalista balança a cabeça e vai embora. {entscheidung} A entrevista coletiva termina mais cedo.",
+  "{entscheidung} Ele deixa a sala, e a pergunta fica sem resposta."
+ ]
+}

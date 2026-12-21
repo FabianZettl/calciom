@@ -32,19 +32,25 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
 use std::sync::OnceLock;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Sprache { De, En, Es, Fr, It, El }
+pub enum Sprache { De, En, Es, Fr, It, El, Pt }
 /// The order of the choice in Einstellungen and of the text columns: German, English, Spanish, French (Fabian 26.11.).
-/// Italian appended (Fabian 2.12.), then Greek (translated by LampropoulosAntoine).
-pub const SPRACHEN: [Sprache; 6] = [Sprache::De, Sprache::En, Sprache::Es, Sprache::Fr, Sprache::It, Sprache::El];
+/// Italian appended (Fabian 2.12.), then Greek (translated by LampropoulosAntoine), then Brazilian Portuguese.
+pub const SPRACHEN: [Sprache; 7] = [Sprache::De, Sprache::En, Sprache::Es, Sprache::Fr, Sprache::It, Sprache::El, Sprache::Pt];
+/// How many languages (text columns per key).
+const N: usize = SPRACHEN.len();
 impl Sprache {
-    pub fn code(self) -> &'static str { ["de", "en", "es", "fr", "it", "el"][self as usize] } // roh
+    pub fn code(self) -> &'static str { ["de", "en", "es", "fr", "it", "el", "pt"][self as usize] } // roh
 }
 static SPRACHE: AtomicU8 = AtomicU8::new(0);
 pub fn sprache() -> Sprache { SPRACHEN[SPRACHE.load(Relaxed) as usize % SPRACHEN.len()] }
 pub fn sprache_setzen(s: Sprache) { SPRACHE.store(s as u8, Relaxed) }
-/// "de", "es", "fr", "it", "el" → that language, anything else → English (Fabian 23.11.: English first, also the default without a
-/// choice; stored in sprache.txt and in CALCIOM_SPRACHE).
-pub fn sprache_aus(s: &str) -> Sprache { SPRACHEN.into_iter().find(|x| x.code() == s.trim()).unwrap_or(Sprache::En) }
+/// "de", "es", "fr", "it", "el", "pt" → that language, anything else → English (Fabian 23.11.: English first, also the default without a
+/// choice; stored in sprache.txt and in CALCIOM_SPRACHE). "pt-BR"/"pt_br" count as "pt".
+pub fn sprache_aus(s: &str) -> Sprache {
+    let s = s.trim().to_ascii_lowercase();
+    let s = if s == "pt-br" || s == "pt_br" { "pt" } else { s.as_str() }; // roh
+    SPRACHEN.into_iter().find(|x| x.code() == s).unwrap_or(Sprache::En)
+}
 
 type Texte = HashMap<String, String>;
 /// Texts of a file as dotted key paths (list entries by index); only texts, no numbers.
@@ -57,26 +63,27 @@ fn flach(v: &serde_json::Value, pfad: &str, out: &mut Texte) {
         _ => {}
     }
 }
-/// Every file of pesm/core/texts: name (without .json) → (German, English). The English side of de gets the keys
-/// of texts/en/nachtrag.json that the original English file lacks.
-fn alle() -> &'static BTreeMap<String, (Texte, Texte, Texte, Texte, Texte, Texte)> {
-    static T: OnceLock<BTreeMap<String, (Texte, Texte, Texte, Texte, Texte, Texte)>> = OnceLock::new();
+/// Every file of pesm/core/texts: name (without .json) → its texts per language (index = Sprache as usize; German is
+/// the file itself, the others sit in texts/<code>/). The English side of de gets the keys of texts/en/nachtrag.json
+/// that the original English file lacks.
+fn alle() -> &'static BTreeMap<String, [Texte; N]> {
+    static T: OnceLock<BTreeMap<String, [Texte; N]>> = OnceLock::new();
     T.get_or_init(|| {
         let dir = ordner().join("pesm/core/texts");
         let mut m = BTreeMap::new();
         for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
             let p = e.path();
             if p.extension().map_or(true, |x| x != "json") { continue; }
-            let (mut de, mut en, mut es, mut fr, mut it, mut el) = (Texte::new(), Texte::new(), Texte::new(), Texte::new(), Texte::new(), Texte::new());
-            if let Ok(v) = lesen(&p) { flach(&v, "", &mut de); }
-            // Spanish, French (Fabian 26.11.) Italian (2.12.) and Greek sit next to English: texts/es, texts/fr, texts/it, texts/el; missing files fall back to English
-            for (sp, t) in [("en", &mut en), ("es", &mut es), ("fr", &mut fr), ("it", &mut it), ("el", &mut el)] { if let Ok(v) = lesen(&dir.join(sp).join(p.file_name().unwrap())) { flach(&v, "", t); } } // roh
-            m.insert(p.file_stem().unwrap().to_string_lossy().to_string(), (de, en, es, fr, it, el));
+            let mut t: [Texte; N] = std::array::from_fn(|_| Texte::new());
+            if let Ok(v) = lesen(&p) { flach(&v, "", &mut t[0]); }
+            // English, Spanish, French (Fabian 26.11.), Italian (2.12.), Greek and Portuguese: texts/<code>/; missing files fall back to English
+            for s in &SPRACHEN[1..] { if let Ok(v) = lesen(&dir.join(s.code()).join(p.file_name().unwrap())) { flach(&v, "", &mut t[*s as usize]); } }
+            m.insert(p.file_stem().unwrap().to_string_lossy().to_string(), t);
         }
-        if let (Some((_, en, _, _, _, _)), Ok(v)) = (m.get_mut("de"), lesen(&ordner().join("texts/en/nachtrag.json"))) {
+        if let (Some(t), Ok(v)) = (m.get_mut("de"), lesen(&ordner().join("texts/en/nachtrag.json"))) {
             let mut n = Texte::new();
             flach(&v, "", &mut n);
-            for (k, t) in n { en.entry(k).or_insert(t); }
+            for (k, x) in n { t[1].entry(k).or_insert(x); }
         }
         m
     })
@@ -84,34 +91,30 @@ fn alle() -> &'static BTreeMap<String, (Texte, Texte, Texte, Texte, Texte, Texte
 /// A text of pesm/core/texts/<datei>.json by its key (dotted path, list entries by index) in that language.
 /// Missing or empty in English: the German text. Missing in both: "" – nothing is shown, never the key.
 pub fn text(sprache: Sprache, datei: &str, schluessel: &str) -> String {
-    let Some((de, en, es, fr, it, el)) = alle().get(datei.trim_end_matches(".json")) else { return String::new() };
-    let eigen = match sprache { Sprache::Es => es.get(schluessel), Sprache::Fr => fr.get(schluessel), Sprache::It => it.get(schluessel), Sprache::El => el.get(schluessel), _ => None };
-    eigen.filter(|t| !t.trim().is_empty()).cloned().unwrap_or_else(|| waehlen(sprache, de.get(schluessel), en.get(schluessel)))
+    let Some(t) = alle().get(datei.trim_end_matches(".json")) else { return String::new() };
+    let eigen = (sprache as usize >= 2).then(|| t[sprache as usize].get(schluessel)).flatten();
+    eigen.filter(|x| !x.trim().is_empty()).cloned().unwrap_or_else(|| waehlen(sprache, t[0].get(schluessel), t[1].get(schluessel)))
 }
 fn waehlen(sprache: Sprache, de: Option<&String>, en: Option<&String>) -> String {
     let gut = |t: Option<&String>| t.filter(|t| !t.trim().is_empty()).cloned();
     (if sprache != Sprache::De { gut(en) } else { None }).or_else(|| gut(de)).unwrap_or_default()
 }
-/// Every text by key in both languages: the code's texts (assets/texte/ui.de.json, ui.en.json) and the original's
-/// (pesm/core/texts, de.json first, then the files by name; English from texts/en and the nachtrag). Built once.
-fn schluessel_tabelle() -> &'static HashMap<String, [&'static str; 6]> {
-    static T: OnceLock<HashMap<String, [&'static str; 6]>> = OnceLock::new();
+/// The code's texts per language (assets/texte/ui.<code>.json), built into the program; index = Sprache as usize.
+const UI: [&str; N] = [include_str!("../assets/texte/ui.de.json"), include_str!("../assets/texte/ui.en.json"), include_str!("../assets/texte/ui.es.json"),
+    include_str!("../assets/texte/ui.fr.json"), include_str!("../assets/texte/ui.it.json"), include_str!("../assets/texte/ui.el.json"), include_str!("../assets/texte/ui.pt.json")];
+/// Every text by key in every language: the code's texts (assets/texte/ui.<code>.json) and the original's
+/// (pesm/core/texts, de.json first, then the files by name; the others from texts/<code> and the nachtrag). Built once.
+fn schluessel_tabelle() -> &'static HashMap<String, [&'static str; N]> {
+    static T: OnceLock<HashMap<String, [&'static str; N]>> = OnceLock::new();
     T.get_or_init(|| {
         let leak = |s: &String| -> &'static str { Box::leak(s.clone().into_boxed_str()) };
-        let mut m: HashMap<String, [&'static str; 6]> = HashMap::new();
+        let mut m: HashMap<String, [&'static str; N]> = HashMap::new();
         let a = alle();
-        for (_, (de, en, es, fr, it, el)) in a.get("de").into_iter().chain(a.iter().filter(|(n, _)| n.as_str() != "de").map(|(_, x)| x)).map(|x| ((), x)) {
-            let z = |t: &Texte, k: &String| t.get(k).map(leak).unwrap_or("");
-            for (k, d) in de { m.entry(k.clone()).or_insert_with(|| [leak(d), z(en, k), z(es, k), z(fr, k), z(it, k), z(el, k)]); }
+        for t in a.get("de").into_iter().chain(a.iter().filter(|(n, _)| n.as_str() != "de").map(|(_, x)| x)) {
+            for k in t[0].keys() { m.entry(k.clone()).or_insert_with(|| std::array::from_fn(|i| t[i].get(k).map(leak).unwrap_or(""))); }
         }
-        let (mut de, mut en, mut es, mut fr, mut it, mut el) = (Texte::new(), Texte::new(), Texte::new(), Texte::new(), Texte::new(), Texte::new());
-        flach(&serde_json::from_str(include_str!("../assets/texte/ui.de.json")).expect("ui.de.json"), "", &mut de);
-        flach(&serde_json::from_str(include_str!("../assets/texte/ui.en.json")).expect("ui.en.json"), "", &mut en);
-        flach(&serde_json::from_str(include_str!("../assets/texte/ui.es.json")).expect("ui.es.json"), "", &mut es);
-        flach(&serde_json::from_str(include_str!("../assets/texte/ui.fr.json")).expect("ui.fr.json"), "", &mut fr);
-        flach(&serde_json::from_str(include_str!("../assets/texte/ui.it.json")).expect("ui.it.json"), "", &mut it);
-        flach(&serde_json::from_str(include_str!("../assets/texte/ui.el.json")).expect("ui.el.json"), "", &mut el);
-        for (k, d) in &de { m.insert(k.clone(), [leak(d), en.get(k).map(leak).unwrap_or(""), es.get(k).map(leak).unwrap_or(""), fr.get(k).map(leak).unwrap_or(""), it.get(k).map(leak).unwrap_or(""), el.get(k).map(leak).unwrap_or("")]); }
+        let ui: [Texte; N] = std::array::from_fn(|i| { let mut t = Texte::new(); flach(&serde_json::from_str(UI[i]).unwrap_or_else(|e| panic!("ui.{}.json: {e}", SPRACHEN[i].code())), "", &mut t); t });
+        for k in ui[0].keys() { m.insert(k.clone(), std::array::from_fn(|i| ui[i].get(k).map(leak).unwrap_or(""))); }
         m
     })
 }
@@ -142,7 +145,7 @@ pub fn tf_in(sprache: Sprache, key: &str, werte: &[String]) -> String {
 /// One of the code's own text files (assets/texte/<name>.json and <name>.en.json) in the chosen language; in English
 /// the German values fill every gap, so a missing English text shows the German one.
 pub fn eigen(name: &str) -> &'static serde_json::Value {
-    static T: OnceLock<HashMap<&'static str, [serde_json::Value; 6]>> = OnceLock::new();
+    static T: OnceLock<HashMap<&'static str, [serde_json::Value; N]>> = OnceLock::new();
     let m = T.get_or_init(|| {
         fn mischen(de: &serde_json::Value, en: &serde_json::Value) -> serde_json::Value {
             match (de, en) {
@@ -152,21 +155,24 @@ pub fn eigen(name: &str) -> &'static serde_json::Value {
                 (d, _) => d.clone(),
             }
         }
-        // Spanish, French, Italian and Greek over English over German, so every gap shows the next language
-        let paar = |de: &str, en: &str, es: &str, fr: &str, it: &str, el: &str| {
-            let d: serde_json::Value = serde_json::from_str(de).expect("Textdatei");
+        // Spanish, French, Italian, Greek and Portuguese over English over German, so every gap shows the next language
+        let paar = |t: [&str; N]| -> [serde_json::Value; N] {
+            let d: serde_json::Value = serde_json::from_str(t[0]).expect("Textdatei");
             let lies = |t: &str| serde_json::from_str(t).unwrap_or(serde_json::Value::Null);
-            let e = mischen(&d, &lies(en));
-            let (s, f, i, g) = (mischen(&e, &lies(es)), mischen(&e, &lies(fr)), mischen(&e, &lies(it)), mischen(&e, &lies(el)));
-            [d, e, s, f, i, g]
+            let e = mischen(&d, &lies(t[1]));
+            std::array::from_fn(|i| match i { 0 => d.clone(), 1 => e.clone(), _ => mischen(&e, &lies(t[i])) })
         };
+        // <name>.json (German), then <name>.<code>.json in the order of SPRACHEN
+        macro_rules! dateien { ($n:literal) => { [include_str!(concat!("../assets/texte/", $n, ".json")), include_str!(concat!("../assets/texte/", $n, ".en.json")),
+            include_str!(concat!("../assets/texte/", $n, ".es.json")), include_str!(concat!("../assets/texte/", $n, ".fr.json")), include_str!(concat!("../assets/texte/", $n, ".it.json")),
+            include_str!(concat!("../assets/texte/", $n, ".el.json")), include_str!(concat!("../assets/texte/", $n, ".pt.json"))] } }
         HashMap::from([
-            ("mensch", paar(include_str!("../assets/texte/mensch.json"), include_str!("../assets/texte/mensch.en.json"), include_str!("../assets/texte/mensch.es.json"), include_str!("../assets/texte/mensch.fr.json"), include_str!("../assets/texte/mensch.it.json"), include_str!("../assets/texte/mensch.el.json"))),
-            ("presse", paar(include_str!("../assets/texte/presse.json"), include_str!("../assets/texte/presse.en.json"), include_str!("../assets/texte/presse.es.json"), include_str!("../assets/texte/presse.fr.json"), include_str!("../assets/texte/presse.it.json"), include_str!("../assets/texte/presse.el.json"))),
-            ("spielerprofil", paar(include_str!("../assets/texte/spielerprofil.json"), include_str!("../assets/texte/spielerprofil.en.json"), include_str!("../assets/texte/spielerprofil.es.json"), include_str!("../assets/texte/spielerprofil.fr.json"), include_str!("../assets/texte/spielerprofil.it.json"), include_str!("../assets/texte/spielerprofil.el.json"))),
-            ("farm", paar(include_str!("../assets/texte/farm.json"), include_str!("../assets/texte/farm.en.json"), include_str!("../assets/texte/farm.es.json"), include_str!("../assets/texte/farm.fr.json"), include_str!("../assets/texte/farm.it.json"), include_str!("../assets/texte/farm.el.json"))),
-            ("handbuch", paar(include_str!("../assets/texte/handbuch.json"), include_str!("../assets/texte/handbuch.en.json"), include_str!("../assets/texte/handbuch.es.json"), include_str!("../assets/texte/handbuch.fr.json"), include_str!("../assets/texte/handbuch.it.json"), include_str!("../assets/texte/handbuch.el.json"))),
-            ("handbuch_texte", paar(include_str!("../assets/texte/handbuch_texte.json"), include_str!("../assets/texte/handbuch_texte.en.json"), include_str!("../assets/texte/handbuch_texte.es.json"), include_str!("../assets/texte/handbuch_texte.fr.json"), include_str!("../assets/texte/handbuch_texte.it.json"), include_str!("../assets/texte/handbuch_texte.el.json"))),
+            ("mensch", paar(dateien!("mensch"))),
+            ("presse", paar(dateien!("presse"))),
+            ("spielerprofil", paar(dateien!("spielerprofil"))),
+            ("farm", paar(dateien!("farm"))),
+            ("handbuch", paar(dateien!("handbuch"))),
+            ("handbuch_texte", paar(dateien!("handbuch_texte"))),
         ])
     });
     let p = m.get(name).unwrap_or_else(|| panic!("Textdatei {name} fehlt")); // roh
@@ -359,6 +365,60 @@ mod tests {
             }
         }
         assert!(fehler.is_empty(), "{} Befunde:\n{}", fehler.len(), fehler.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    }
+
+
+    /// The placeholders of a text, sorted: %1…%9 and {…}.
+    fn platzhalter(s: &str) -> Vec<String> {
+        let c: Vec<char> = s.chars().collect();
+        let mut v: Vec<String> = vec![];
+        for i in 0..c.len() {
+            if c[i] == '%' && c.get(i + 1).map_or(false, |x| x.is_ascii_digit()) { v.push(format!("%{}", c[i + 1])); }
+            if c[i] == '{' { if let Some(e) = c[i..].iter().position(|&x| x == '}') { v.push(c[i..i + e + 1].iter().collect()); } }
+        }
+        v.sort();
+        v
+    }
+    /// Brazilian Portuguese: chosen by "pt" (also "pt-BR"), its texts load, a missing one shows English (never German or
+    /// the key), and every Portuguese text has the placeholders of the English one (else of the German one).
+    #[test]
+    fn portugiesisch() {
+        assert_eq!(sprache_aus("pt"), Sprache::Pt);
+        assert_eq!(sprache_aus(" pt-BR\n"), Sprache::Pt);
+        assert_eq!(Sprache::Pt.code(), "pt");
+        assert_eq!(SPRACHEN[Sprache::Pt as usize], Sprache::Pt, "the index of a language is its place in SPRACHEN");
+        assert!(SPRACHEN.iter().enumerate().all(|(i, s)| *s as usize == i));
+        let dir = env!("CARGO_MANIFEST_DIR");
+        let lade = |p: String| -> Texte { let mut t = Texte::new(); flach(&lesen(Path::new(&p)).unwrap_or_else(|e| panic!("{e}")), "", &mut t); t };
+        let (de, en, pt) = (lade(format!("{dir}/assets/texte/ui.de.json")), lade(format!("{dir}/assets/texte/ui.en.json")), lade(format!("{dir}/assets/texte/ui.pt.json")));
+        assert!(pt.len() * 2 > de.len(), "ui.pt.json: only {} of {} texts", pt.len(), de.len());
+        let mut fehler = vec![];
+        for (k, p) in &pt {
+            let Some(d) = de.get(k) else { fehler.push(format!("ui.pt.json {k}: key not in ui.de.json")); continue };
+            let quelle = en.get(k).filter(|e| !e.trim().is_empty()).unwrap_or(d);
+            if !p.trim().is_empty() && platzhalter(p) != platzhalter(quelle) { fehler.push(format!("ui.pt.json {k}: placeholders {:?}, English {:?}", platzhalter(p), platzhalter(quelle))); }
+            // what the game shows is the Portuguese text
+            if !p.trim().is_empty() { assert_eq!(t_in(Sprache::Pt, k), p.as_str(), "{k}"); }
+        }
+        // a text without Portuguese shows English
+        if let Some((k, e)) = de.keys().filter(|k| pt.get(*k).map_or(true, |p| p.trim().is_empty())).filter_map(|k| en.get(k).filter(|e| !e.trim().is_empty()).map(|e| (k, e))).next() {
+            assert_eq!(t_in(Sprache::Pt, k), e.as_str(), "{k}: missing in Portuguese → English");
+        }
+        assert_ne!(t_in(Sprache::Pt, "bereich.zentrale"), "Zentrale", "never German");
+        assert_eq!(t_in(Sprache::Pt, "gibt.es.nicht"), "");
+        // the own text files: same placeholders as English
+        for name in ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte"] {
+            let (e, p) = (lade(format!("{dir}/assets/texte/{name}.en.json")), lade(format!("{dir}/assets/texte/{name}.pt.json")));
+            for (k, x) in &p { if let Some(y) = e.get(k) { if !x.trim().is_empty() && platzhalter(x) != platzhalter(y) { fehler.push(format!("{name}.pt.json {k}: placeholders {:?}, English {:?}", platzhalter(x), platzhalter(y))); } } }
+        }
+        // the original's texts (pesm/core/texts/pt, may still be partial): same placeholders as English, else German
+        for (datei, t) in alle() {
+            for (k, p) in &t[Sprache::Pt as usize] {
+                let Some(q) = t[1].get(k).filter(|e| !e.trim().is_empty()).or(t[0].get(k)) else { continue };
+                if !p.trim().is_empty() && platzhalter(p) != platzhalter(q) { fehler.push(format!("texts/pt/{datei}.json {k}: placeholders {:?}, English {:?}", platzhalter(p), platzhalter(q))); }
+            }
+        }
+        assert!(fehler.is_empty(), "{} Befunde:\n{}", fehler.len(), fehler.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
     }
 
 }

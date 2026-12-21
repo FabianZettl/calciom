@@ -1,0 +1,74 @@
+{
+ "pool.b.torjaeger_im_lauf_lage": [
+  "{name} está fazendo gol à vontade.",
+  "No momento, tudo em que {name} toca vira gol."
+ ],
+ "pool.b.torjaeger_im_lauf_lage.hitzig": [
+  "{name} está deixando os adversários tontos, e a gente tem que aproveitar isso!",
+  "O que {name} está mostrando agora é fora do normal, e isso merece uma resposta!"
+ ],
+ "pool.b.torjaeger_im_lauf_lage.loyal": [
+  "{name} está voando, e quero que a gente saiba lidar direito com ele.",
+  "É um presente para o clube o jeito como {name} está marcando agora."
+ ],
+ "pool.b.torjaeger_im_lauf_lage.ehrgeizig": [
+  "{name} está numa fase que nos deixa brigar de igual para igual com os times de cima.",
+  "Com {name} marcando desse jeito, dá para sonhar com mais do que o meio da tabela."
+ ],
+ "pool.b.torjaeger_im_lauf_lage.wechselfreudig": [
+  "{name} marca gol toda hora, e isso corre por aí, não só aqui.",
+  "Os gols de {name} não passam despercebidos pelos outros clubes."
+ ],
+ "pool.b.torjaeger_im_lauf_lage.sensibel": [
+  "{name} está bem, e quero que continue assim.",
+  "Fico feliz de ver {name} desabrochar, só me pergunto como a gente deve lidar com isso."
+ ],
+ "pool.b.disziplin_verspaetung_lage": [
+  "{name} chegou atrasado ao treino de novo.",
+  "{name} anda relaxando na pontualidade, e no treino está com a cabeça em outro lugar."
+ ],
+ "pool.b.disziplin_verspaetung_lage.hitzig": [
+  "{name} chega atrasado e ainda responde atravessado quando alguém toca no assunto!",
+  "Todo dia é problema com {name} por causa de horário, e eu já estou de saco cheio!"
+ ],
+ "pool.b.disziplin_verspaetung_lage.loyal": [
+  "Detesto dizer isso, mas {name} já não respeita mais os horários.",
+  "Não é fácil falar contra {name}, mas os atrasos dele só se acumulam."
+ ],
+ "pool.b.disziplin_verspaetung_lage.ehrgeizig": [
+  "Se {name} continuar assim, vai puxar o grupo inteiro para baixo.",
+  "Com a postura de {name} nos treinos, a gente não vai ganhar nada."
+ ],
+ "pool.b.disziplin_verspaetung_lage.wechselfreudig": [
+  "Parece que {name} já está com a cabeça longe daqui, do jeito que chega atrasado e treina sem vontade.",
+  "Com {name}, fico com a sensação de que tanto faz para ele se amanhã ainda vai estar aqui."
+ ],
+ "pool.b.disziplin_verspaetung_lage.sensibel": [
+  "Acho que {name} está com algum problema na cabeça, porque tem se atrasado mais e parece distante.",
+  "{name} anda sem pontualidade e fechado ultimamente, e isso me preocupa."
+ ],
+ "pool.b.social_media_aussage_lage": [
+  "{name} postou algo nas redes sociais que está dando o que falar.",
+  "Um post de {name} está circulando pela internet neste momento."
+ ],
+ "pool.b.social_media_aussage_lage.hitzig": [
+  "{name} soltou o verbo na internet, e agora está tudo pegando fogo!",
+  "{name} desabafou feio nas redes sociais, e isso vai ter consequências!"
+ ],
+ "pool.b.social_media_aussage_lage.loyal": [
+  "É uma decepção ver {name} se manifestar assim em público, ainda mais porque isso prejudica o clube.",
+  "{name} postou na internet algo que prejudica o clube, e isso me dói também."
+ ],
+ "pool.b.social_media_aussage_lage.ehrgeizig": [
+  "{name} tira o foco dos jogos com esse post, e a gente não pode se dar a esse luxo.",
+  "Em vez de desempenho, só se fala de {name} e da pose dele nas redes sociais."
+ ],
+ "pool.b.social_media_aussage_lage.wechselfreudig": [
+  "{name} falou na internet como se já tivesse encerrado a história com o clube.",
+  "O post de {name} parece uma despedida em capítulos."
+ ],
+ "pool.b.social_media_aussage_lage.sensibel": [
+  "{name} desabafou na internet, e não acho que tenha sido por mal.",
+  "{name} me preocupa, porque o post dele na internet soa como frustração."
+ ]
+}

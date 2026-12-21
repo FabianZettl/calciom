@@ -1,0 +1,642 @@
+{
+ "pool.staff_cotrainer_aufstellung.e.e1": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Queria que a gente visse isso junto antes do próximo jogo.",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Vamos conversar sobre isso antes de fechar os onze para a próxima partida."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e2": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Me dá uns minutos, eu tenho argumentos, não é birra.",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Por favor, primeiro ouve o que eu estou vendo, depois você decide."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e3": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} O clima entre a gente está pesado agora, eu sei, mas é justamente por isso que eu preciso falar.",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Sei que você não está satisfeito comigo hoje, mas, por favor, me deixa terminar."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e4": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Muda isso, ou no fim de semana vai ser a mesma bagunça de novo!",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Se continuar assim, a gente já perde os próximos pontos na escalação!"
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e5": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Estou te falando numa boa, e no fim quem decide é você, como sempre.",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Só pensa com calma, é tudo o que eu peço, a decisão continua sendo sua."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e6": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Me dá a chance de te mostrar onde dá para tirar mais desse time.",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Se a gente quer chegar a algum lugar, tem que ter coragem de mexer nos onze."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e7": [
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Não quero que você veja isso como um ataque, eu só penso no time.",
+  "{b.staff_cotrainer_aufstellung_gruss} {b.staff_cotrainer_aufstellung_lage} Por favor, não leva para o lado pessoal, só estou preocupado com o time."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e8": [
+  "Professor, depois das últimas derrotas eu preciso falar: os onze não estão funcionando, e não estou dizendo isso por dizer.",
+  "Já são várias derrotas seguidas, e acho que a escalação tem parte da culpa. Vamos conversar com sinceridade."
+ ],
+ "pool.staff_cotrainer_aufstellung.e.e9": [
+  "Estamos abaixo da nossa meta, e acredito que a escalação está nos custando pontos.",
+  "Pela meta que a gente tem, os onze estão cautelosos demais, e quero que você dê uma olhada na minha alternativa."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a1": [
+  "Tudo bem, a gente senta hoje e eu remonto os onze para o próximo jogo com os seus argumentos.",
+  "Você vai ter a sua chance: a gente escala o time junto, e a palavra final é minha."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a2": [
+  "Me mostra no treino o que você quer dizer. A gente testa algumas mudanças, o resto fica como eu decidi.",
+  "Um meio-termo: você pode indicar um nome para uma vaga entre os titulares, depois eu decido."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a3": [
+  "Leva isso para a análise de terça, por favor, quando a gente repassa a escalação com toda a comissão técnica.",
+  "Coloca os seus onze no papel e apresenta para a equipe de análise, depois a gente continua a conversa."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a4": [
+  "Obrigado por falar na minha cara. Sei o quanto você pensou nisso, e isso conta muito para mim.",
+  "Dá para ver que isso está pesando em você. Vamos conversar com calma, eu quero mesmo entender o seu ponto de vista."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a5": [
+  "Escolhi os onze com base nos dados de treino e na análise do adversário, e até aqui a classificação nos deu razão.",
+  "A escalação segue um plano: vamos enfrentar o adversário do jeito que treinamos a semana inteira."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a6": [
+  "Quem escala o time sou eu, não você. Se não gostou, guarda para você.",
+  "Já decidi, e isso não está em discussão. Cuida do seu treino."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a7": [
+  "Quem exatamente você trocaria, e por quê? Me dá argumentos, não só um palpite.",
+  "O que você está vendo no meio-campo que eu não vejo? Me explica com um lance."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a8": [
+  "Vou levar a sua objeção comigo e pensar com calma. Hoje não posso te dizer mais do que isso.",
+  "Deixa eu pensar nisso até amanhã, depois te dou um retorno."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a9": [
+  "Não vou mudar nada, e quanto mais você insistir nisso, menos eu mudo.",
+  "Os onze estão definidos, e não vou discutir isso de novo."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a10": [
+  "Vamos fazer assim: você assume a análise de vídeo dos adversários e depois propõe mudanças. Se me convencer, eu mudo.",
+  "Você fica responsável pela bola parada, e toda semana eu ouço as suas sugestões de escalação."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a11": [
+  "Você escalando os onze e eu cuidando da entrevista coletiva? Um dia a gente pode trocar, mas hoje não.",
+  "Dois técnicos, duas escalações: isso dá briga em campo. Vamos trabalhar com uma só."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a12": [
+  "Depois de uma derrota todo mundo questiona as decisões, eu inclusive. Entendo que você tenha dúvidas.",
+  "A derrota está corroendo nós dois. Em vez de trabalhar um contra o outro, vamos procurar a solução juntos."
+ ],
+ "pool.staff_cotrainer_aufstellung.a.a13": [
+  "Não vejo motivo para mexer nos onze e espero que a comissão técnica se mostre unida.",
+  "Sua crítica foi ouvida, mas vou manter a minha escalação e espero que você a apoie."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r1": [
+  "{b.gut} Para mim já basta, estou dentro.",
+  "{b.gut} Com isso dá para trabalhar, valeu."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r2": [
+  "{b.gut} Eu confiei em você, e você não me decepciona.",
+  "{b.gut} Ótimo, então vamos encarar isso juntos, como sempre."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r3": [
+  "{b.gut} Então até o jogo eu te trago uma proposta para você trabalhar em cima.",
+  "{b.gut} Me dá essa responsabilidade que eu faço valer."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r4": [
+  "{b.gut} Isso me fez bem, eu esperava mais resistência.",
+  "{b.gut} Valeu por me ouvir, isso significa muito para mim."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r5": [
+  "{b.gut} Aí sim! É assim que a gente continua conversando.",
+  "{b.gut} Até que enfim uma palavra clara, e ainda por cima a meu favor."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r6": [
+  "{b.neutral} Vou esperar para ver o que os treinos da semana que vem mostram.",
+  "{b.neutral} No dia do jogo a gente vê quem tinha razão."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r7": [
+  "{b.neutral} Não sei bem o que pensar disso.",
+  "{b.neutral} Tem dia que eu vejo de um jeito, tem dia que vejo de outro. Deixa eu pensar melhor até amanhã."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r8": [
+  "{b.neutral} Tudo bem, a gente espera, não é a minha cabeça que está a prêmio.",
+  "{b.neutral} Por mim, tranquilo, o jogo é que decide."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r9": [
+  "{b.neutral} Só não demora muito, o tempo até o próximo jogo é curto.",
+  "{b.neutral} Se nada acontecer, semana que vem eu volto."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r10": [
+  "{b.schlecht} Não concordo com isso, mas não vou falar duas vezes.",
+  "{b.schlecht} Não dá para aceitar isso, mesmo que eu guarde para mim."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r11": [
+  "{b.schlecht} Então a responsabilidade é só sua quando der errado de novo!",
+  "{b.schlecht} É assim que você fala com o seu auxiliar? Não vou esquecer disso!"
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r12": [
+  "{b.schlecht} Então vou procurar um clube que me escute.",
+  "{b.schlecht} Se a minha opinião não vale nada, talvez seja melhor eu trabalhar em outro lugar."
+ ],
+ "pool.staff_cotrainer_aufstellung.r.r13": [
+  "{b.schlecht} Sempre estive do seu lado, e agora isso soa como um tapa na cara.",
+  "{b.schlecht} Eu esperava mais de você, isso dói."
+ ],
+ "pool.staff_cotrainer_aufstellung.x.x1": [
+  "O auxiliar técnico concorda com a cabeça e fica sentado por mais um instante. {entscheidung} O clima na comissão técnica volta a ficar leve, e a próxima reunião acontece de forma aberta.",
+  "{entscheidung} O auxiliar técnico sai da sala mais tranquilo do que entrou, e o time titular é montado a quatro mãos."
+ ],
+ "pool.staff_cotrainer_aufstellung.x.x2": [
+  "A conversa termina sem definição. {entscheidung} O auxiliar técnico prefere esperar a semana passar e fica de olho nos onze durante os treinos.",
+  "{entscheidung} Os dois sabem que o assunto não está encerrado, e a questão fica no ar."
+ ],
+ "pool.staff_cotrainer_aufstellung.x.x3": [
+  "O clima azeda. {entscheidung} Começa o cochicho no centro de treinamento, e os jogadores percebem que técnico e auxiliar já não remam para o mesmo lado.",
+  "{entscheidung} A briga chega ao vestiário, e no jogo seguinte os dois ficam no banco de cara fechada."
+ ],
+ "pool.staff_cotrainer_aufstellung.x.x4": [
+  "O auxiliar técnico se levanta e vai embora. {entscheidung} A partir de agora, o trabalho no dia a dia se resume ao mínimo necessário.",
+  "{entscheidung} A partir de agora, o auxiliar técnico fica calado nas reuniões, e as ideias que vinham dele deixam de aparecer."
+ ],
+ "pool.staff_cotrainer_aufstellung.x.x5": [
+  "O auxiliar técnico anota tudo. {entscheidung} Ele vai cobrar a sua palavra, com objetividade e educação.",
+  "{entscheidung} O auxiliar técnico registra o que vocês combinaram e prepara a próxima escalação de acordo."
+ ],
+ "pool.staff_fitness_belastung.e.e1": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Queria que a gente mudasse junto o planejamento das próximas semanas.",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Vamos rever juntos os treinos e a minutagem."
+ ],
+ "pool.staff_fitness_belastung.e.e2": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Vou colocar os números na sua frente para você tirar suas próprias conclusões.",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Se você me der uns minutinhos, eu mostro os gráficos e você vai ver."
+ ],
+ "pool.staff_fitness_belastung.e.e3": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Sei que o clima está ruim no momento, mas isso não é motivo para arriscar a saúde dos jogadores.",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Justamente agora, com o ambiente tenso, a gente não pode perder a carga de vista."
+ ],
+ "pool.staff_fitness_belastung.e.e4": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Corta o segundo treino, ou eu não me responsabilizo mais pelos lesionados!",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Ou a gente muda isso agora, ou eu coloco oficialmente no meu relatório!"
+ ],
+ "pool.staff_fitness_belastung.e.e5": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Não quero forçar nada, mas peço que você pense nisso mais uma vez, com calma.",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} A decisão é sua, só quero que você conheça a minha opinião antes."
+ ],
+ "pool.staff_fitness_belastung.e.e6": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Com um planejamento inteligente, a gente tira mais do elenco, e para isso eu preciso do seu aval.",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Se você me der mais tempo de recuperação agora, vamos chegar com as pernas mais inteiras na reta final."
+ ],
+ "pool.staff_fitness_belastung.e.e7": [
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Não quero que você pense que estou tirando algo de você, é só pelos meninos.",
+  "{b.staff_fitness_belastung_gruss} {b.staff_fitness_belastung_lage} Por favor, não leve isso como crítica a você, eu só me preocupo com o bem-estar dos jogadores."
+ ],
+ "pool.staff_fitness_belastung.e.e8": [
+  "As derrotas têm vindo, e chama a atenção, sempre no fim dos jogos, bem na hora em que falta gás. Isso não é coincidência, é carga.",
+  "Desde as últimas derrotas, só vejo pernas pesadas na reta final dos jogos, e os dados dizem a mesma coisa."
+ ],
+ "pool.staff_fitness_belastung.e.e9": [
+  "O sucesso seduz, mas essa sequência está custando caro ao corpo dos jogadores, e a conta vai chegar, com certeza.",
+  "As coisas estão indo bem demais para se pensar em descanso, e é exatamente sobre isso que eu quero alertar você."
+ ],
+ "pool.staff_fitness_belastung.a.a1": [
+  "Você vai ter seus dias de descanso: eu tiro o segundo treino depois dos jogos e, daqui para a frente, a gente planeja a carga junto.",
+  "Vou seguir o seu alerta e pegar mais leve nos treinos do elenco nas semanas de calendário apertado."
+ ],
+ "pool.staff_fitness_belastung.a.a2": [
+  "Eu libero mais recuperação, fisioterapia e banheira de gelo para você, e em troca a gente reduz a intensidade durante a semana.",
+  "Você recebe verba para o trabalho de recuperação, e em troca a gente treina leve nos dias antes dos jogos."
+ ],
+ "pool.staff_fitness_belastung.a.a3": [
+  "Por favor, alinhe com o médico e o auxiliar técnico e me traga um plano conjunto.",
+  "Sente com o departamento médico, e eu decido com base na proposta de vocês."
+ ],
+ "pool.staff_fitness_belastung.a.a4": [
+  "Obrigado por brigar assim pelos jogadores. É exatamente essa postura que eu preciso na comissão técnica.",
+  "Sei o quanto você se preocupa com a rapaziada. Levo sua preocupação a sério e estou ouvindo."
+ ],
+ "pool.staff_fitness_belastung.a.a5": [
+  "Agora cada ponto conta, e o elenco está bem fisicamente. Preciso manter a sequência.",
+  "O calendário é o que é. Temos que conviver com a carga e distribuí-la da melhor forma possível."
+ ],
+ "pool.staff_fitness_belastung.a.a6": [
+  "A carga fica como está. Profissional é pago pra isso, e não quero ouvir mais nada.",
+  "Não tenho tempo para programa de alívio de carga. Quem estiver cansado que se supere."
+ ],
+ "pool.staff_fitness_belastung.a.a7": [
+  "Quais jogadores exatamente estão mais desgastados, e quais números estão no vermelho? Aí eu consigo agir de forma pontual.",
+  "De quanto tempo de recuperação você precisa, concretamente, entre os jogos para considerar o risco aceitável?"
+ ],
+ "pool.staff_fitness_belastung.a.a8": [
+  "Vou ficar de olho na carga e te procuro se a situação ficar crítica.",
+  "Obrigado pelo alerta. Fica anotado, e vou acompanhar nos próximos dias."
+ ],
+ "pool.staff_fitness_belastung.a.a9": [
+  "O planejamento fica. Lesão faz parte do futebol, e não vou mudar nada por causa disso.",
+  "Não cedo um milímetro, e se alguém cair, entra o próximo."
+ ],
+ "pool.staff_fitness_belastung.a.a10": [
+  "Vamos dividir a carga: quem jogou muito treina mais leve, e os reservas ganham mais jogos.",
+  "Vamos rodar o elenco pelos seus números. Você me diz quem descansa, e eu monto os onze em cima disso."
+ ],
+ "pool.staff_fitness_belastung.a.a11": [
+  "Não dá pra proibir perna cansada, mas a partir de agora tem café pra todo mundo. O resto eu vejo.",
+  "Se a rapaziada dormisse como eu durmo depois de uma derrota, você não teria com o que se preocupar. Vou pensar no assunto."
+ ],
+ "pool.staff_fitness_belastung.a.a12": [
+  "Depois de derrota a gente quer treinar ainda mais, é humano, mas você tem razão, isso não melhora nada.",
+  "Eu mesmo percebo que, depois da derrota, cobro demais de todo mundo. Obrigado por me segurar."
+ ],
+ "pool.staff_fitness_belastung.a.a13": [
+  "Considero a carga aceitável e não vejo motivo para ajustar o planejamento.",
+  "Seus números não mudam meu planejamento, e espero que a gente trabalhe conforme o planejado."
+ ],
+ "pool.staff_fitness_belastung.r.r1": [
+  "{b.gut} É a decisão certa, os jogadores vão agradecer.",
+  "{b.gut} Obrigado, com isso já dá pra trabalhar."
+ ],
+ "pool.staff_fitness_belastung.r.r2": [
+  "{b.gut} Eu sabia que você ia nos ouvir.",
+  "{b.gut} Ótimo, então vamos por esse caminho, com calma e juntos."
+ ],
+ "pool.staff_fitness_belastung.r.r3": [
+  "{b.gut} Então vou montar um plano para chegarmos mais inteiros que todo mundo na reta final.",
+  "{b.gut} Você vai ver, professor, com a recuperação certa a gente tira mais deles."
+ ],
+ "pool.staff_fitness_belastung.r.r4": [
+  "{b.gut} Obrigado por levar a rapaziada a sério, isso tira um peso das minhas costas.",
+  "{b.gut} Que bom ouvir isso, a situação estava me preocupando de verdade."
+ ],
+ "pool.staff_fitness_belastung.r.r5": [
+  "{b.gut} Até que enfim alguém me leva a sério!",
+  "{b.gut} Ótimo, então eu também volto a dar tudo de mim."
+ ],
+ "pool.staff_fitness_belastung.r.r6": [
+  "{b.neutral} Vou continuar acompanhando os números e aviso se algo mudar.",
+  "{b.neutral} Daqui a uma semana a gente vê se foi suficiente."
+ ],
+ "pool.staff_fitness_belastung.r.r7": [
+  "{b.neutral} Não sei se isso basta, mas por enquanto vou confiar em você.",
+  "{b.neutral} Fico com um pé atrás, mas tudo bem."
+ ],
+ "pool.staff_fitness_belastung.r.r8": [
+  "{b.neutral} Tudo bem, a gente segue em frente, e os dados vão mostrar quem tem razão.",
+  "{b.neutral} Estou tranquilo quanto a isso, os números não mentem."
+ ],
+ "pool.staff_fitness_belastung.r.r9": [
+  "{b.neutral} Se os números continuarem caindo, eu volto a falar com você sobre isso.",
+  "{b.neutral} Te dou uma semana, depois a gente conversa de novo."
+ ],
+ "pool.staff_fitness_belastung.r.r10": [
+  "{b.schlecht} Isso é arriscado, e eu acho que é um erro.",
+  "{b.schlecht} Então só me resta deixar meu alerta registrado."
+ ],
+ "pool.staff_fitness_belastung.r.r11": [
+  "{b.schlecht} Quando o primeiro se machucar, não diga que eu não avisei!",
+  "{b.schlecht} Isso é uma negligência grave, e eu não vou esquecer!"
+ ],
+ "pool.staff_fitness_belastung.r.r12": [
+  "{b.schlecht} Em outro clube iam me ouvir.",
+  "{b.schlecht} Talvez seja hora de eu procurar outros ares."
+ ],
+ "pool.staff_fitness_belastung.r.r13": [
+  "{b.schlecht} Sempre dei tudo por você, e agora ninguém me ouve.",
+  "{b.schlecht} Sinceramente, eu não esperava isso de você."
+ ],
+ "pool.staff_fitness_belastung.x.x1": [
+  "O preparador físico manda o novo planejamento para você naquela mesma noite. {entscheidung} O elenco treina visivelmente mais inteiro e os números melhoram semana após semana.",
+  "{entscheidung} O preparador físico respira aliviado, e as risadas voltam ao treino."
+ ],
+ "pool.staff_fitness_belastung.x.x2": [
+  "O preparador físico responde que vai ficar de olho. {entscheidung} Só na semana que vem vai dar para saber a gravidade da situação.",
+  "{entscheidung} O alerta fica no ar, e toda a comissão técnica sabe disso, mesmo que ninguém toque no assunto."
+ ],
+ "pool.staff_fitness_belastung.x.x3": [
+  "Poucos dias depois, o primeiro jogador vira desfalque com um estiramento. {entscheidung} O preparador físico não diz nada, mas o olhar dele diz tudo.",
+  "{entscheidung} O vestiário reclama da carga de treinos, e o jornal entra no assunto."
+ ],
+ "pool.staff_fitness_belastung.x.x4": [
+  "O preparador físico encerra a conversa. {entscheidung} A partir de agora ele faz só o básico e não dá mais recomendações.",
+  "{entscheidung} O preparador físico dá o assunto por encerrado, e a relação de trabalho fica visivelmente mais fria."
+ ],
+ "pool.staff_fitness_belastung.x.x5": [
+  "O preparador físico anota o compromisso no planejamento dele. {entscheidung} Nas próximas semanas, ele vai conferir se está sendo cumprido.",
+  "{entscheidung} O preparador físico inclui isso na programação da semana e vai lembrar você se for preciso."
+ ],
+ "pool.staff_torwart_rotation.e.e1": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Por favor, defina isso, para eu direcionar meu trabalho com eles.",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Preciso de uma definição clara sua: quem é o titular ou como vamos fazer o rodízio."
+ ],
+ "pool.staff_torwart_rotation.e.e2": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Me dá uns minutinhos para eu explicar os números dos dois goleiros nos treinos.",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Deixa eu te mostrar rapidinho como os dois estão no mesmo nível, aí você vai entender o problema."
+ ],
+ "pool.staff_torwart_rotation.e.e3": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Sei que o clima está tenso, mas não dá para os goleiros continuarem trabalhando às cegas.",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Justamente porque as coisas não estão indo bem, os goleiros precisam de clareza, não de boatos."
+ ],
+ "pool.staff_torwart_rotation.e.e4": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Decida agora ou vai dar errado, e os gols sofridos não vão cair na minha conta!",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Se continuar assim, eu não saio do lugar nos treinos, e estou te falando isso com todas as letras!"
+ ],
+ "pool.staff_torwart_rotation.e.e5": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Aceito qualquer decisão, mas não vamos deixar os goleiros no escuro por mais tempo.",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Para mim tanto faz quem você escolher, só preciso saber em que pé estamos."
+ ],
+ "pool.staff_torwart_rotation.e.e6": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Com papéis bem definidos os dois evoluem, e no fim isso ajuda o time todo.",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Decida com sabedoria e a gente transforma os goleiros em um trunfo de verdade."
+ ],
+ "pool.staff_torwart_rotation.e.e7": [
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Ia me ajudar muito se você dissesse pessoalmente aos dois o que está planejando.",
+  "{b.staff_torwart_rotation_gruss} {b.staff_torwart_rotation_lage} Converse com eles, por favor, a incerteza está desgastando os dois."
+ ],
+ "pool.staff_torwart_rotation.e.e8": [
+  "Os gols sofridos nas últimas semanas têm a ver, em parte, com a indefinição no gol. Goleiro que sabe que não joga amanhã não arrisca nada.",
+  "Desde as últimas derrotas, os dois goleiros andam duvidando de si mesmos, e eu vejo isso em cada movimento no treino."
+ ],
+ "pool.staff_torwart_rotation.e.e9": [
+  "As coisas vão bem, mas percebo que um dos meus goleiros está ficando cada vez mais para trás. Se a gente não resolver isso, vamos perdê-lo.",
+  "Justamente por estarmos ganhando, é hora de definir os papéis no gol, enquanto ninguém está em pânico."
+ ],
+ "pool.staff_torwart_rotation.a.a1": [
+  "Vou definir os papéis no gol ainda esta semana e eu mesmo aviso os dois goleiros. Aí você vai ter a clareza que pediu.",
+  "Você vai ter sua resposta, e logo: eu decido e falo pessoalmente com os dois."
+ ],
+ "pool.staff_torwart_rotation.a.a2": [
+  "Vamos fazer assim: um joga o campeonato, o outro a copa, e os dois ficam sabendo com antecedência.",
+  "Vou garantir ao segundo goleiro a vaga em determinados jogos, assim cada um tem a sua função."
+ ],
+ "pool.staff_torwart_rotation.a.a3": [
+  "Converse primeiro com o auxiliar técnico, por favor, e vocês dois me trazem uma proposta conjunta para os papéis no gol.",
+  "Alinhe com a comissão técnica, e depois eu decido com base na avaliação de vocês."
+ ],
+ "pool.staff_torwart_rotation.a.a4": [
+  "Sei como é difícil para um goleiro quando o papel dele fica indefinido. Obrigado por defender os dois.",
+  "Você cuida dos dois mesmo quando isso te desgasta. Dou muito valor a isso, e vou conversar com eles."
+ ],
+ "pool.staff_torwart_rotation.a.a5": [
+  "O time está dentro do objetivo e a situação no gol não é nenhum drama. Não vejo necessidade de mudar nada.",
+  "A disputa pela posição mantém os dois ligados, então por enquanto vou deixar em aberto."
+ ],
+ "pool.staff_torwart_rotation.a.a6": [
+  "Quem joga no gol é decisão minha, tomada em cima da hora. O seu trabalho é o treino.",
+  "Não vou me comprometer, e ninguém vai me dizer quando devo falar o quê."
+ ],
+ "pool.staff_torwart_rotation.a.a7": [
+  "Pelos seus números, qual dos dois está melhor no momento, e qual é o tamanho da diferença?",
+  "O que mudaria no treino se eu me definisse? Me explique de forma concreta."
+ ],
+ "pool.staff_torwart_rotation.a.a8": [
+  "Sei que o assunto é urgente. Me dê um pouco mais de tempo, eu volto a falar com você.",
+  "Vou pensar no assunto, e assim que tiver uma definição você vai ser o primeiro a saber."
+ ],
+ "pool.staff_torwart_rotation.a.a9": [
+  "Fica como está. Goleiro tem que conviver com pressão, faz parte da profissão.",
+  "Não vou definir os papéis, e essa é a minha última palavra sobre o assunto."
+ ],
+ "pool.staff_torwart_rotation.a.a10": [
+  "Até o próximo jogo em casa eu te digo quem é a minha escolha para o gol. Em troca, espero que os dois trabalhem sem reclamação depois.",
+  "Fixamos os papéis até o fim do primeiro turno e depois reavaliamos juntos."
+ ],
+ "pool.staff_torwart_rotation.a.a11": [
+  "Dizem que um bom goleiro também aguenta a incerteza. Mesmo assim, vou tirar no cara ou coroa até saber quem vai ser.",
+  "Se eu escalar os dois, vocês só têm uma bola no gol e a questão dos papéis está resolvida. Vou pensar seriamente nisso."
+ ],
+ "pool.staff_torwart_rotation.a.a12": [
+  "Depois de gol sofrido, todo mundo procura culpado, e sempre sobra primeiro para o goleiro. Entendo isso muito bem.",
+  "As derrotas estão corroendo os dois goleiros, e sei que é você quem tem que segurar a barra deles. Obrigado por isso."
+ ],
+ "pool.staff_torwart_rotation.a.a13": [
+  "Não vejo motivo para definir os papéis agora, e os goleiros vão ter que conviver com isso.",
+  "Sobre o gol decido eu, sozinho, e quando me convier."
+ ],
+ "pool.staff_torwart_rotation.r.r1": [
+  "{b.gut} É exatamente disso que os dois precisam, obrigado.",
+  "{b.gut} Com isso eu consigo trabalhar, e os goleiros também."
+ ],
+ "pool.staff_torwart_rotation.r.r2": [
+  "{b.gut} Era o que eu esperava de você, professor, você não deixa a gente na mão.",
+  "{b.gut} Ótimo, está resolvido e eu posso seguir o trabalho tranquilo."
+ ],
+ "pool.staff_torwart_rotation.r.r3": [
+  "{b.gut} Com os papéis definidos, o gol vira o nosso ponto forte, eu te prometo.",
+  "{b.gut} Então dou uma função para cada um e a gente tira o máximo disso."
+ ],
+ "pool.staff_torwart_rotation.r.r4": [
+  "{b.gut} Isso me tranquiliza muito, os dois vão respirar aliviados.",
+  "{b.gut} Obrigado por se preocupar com eles, eles vão perceber."
+ ],
+ "pool.staff_torwart_rotation.r.r5": [
+  "{b.gut} Aí sim, é isso que acontece quando se fala com clareza!",
+  "{b.gut} Ótimo, então amanhã quero ver os dois ligados no treino!"
+ ],
+ "pool.staff_torwart_rotation.r.r6": [
+  "{b.neutral} Vou dizer aos dois que a gente define em breve, sem prometer mais nada.",
+  "{b.neutral} Então vamos esperar para ver o que os próximos jogos trazem."
+ ],
+ "pool.staff_torwart_rotation.r.r7": [
+  "{b.neutral} Espero que os dois aceitem isso, mas não tenho certeza.",
+  "{b.neutral} Se isso basta eu não sei, vou vendo no dia a dia."
+ ],
+ "pool.staff_torwart_rotation.r.r8": [
+  "{b.neutral} Tudo bem, sigo trabalhando até sair uma decisão.",
+  "{b.neutral} Vou levando como der, os dois vão dar conta."
+ ],
+ "pool.staff_torwart_rotation.r.r9": [
+  "{b.neutral} Não demore muito, disputa por posição é boa, mas não para sempre.",
+  "{b.neutral} Dou mais alguns jogos e depois volto a perguntar."
+ ],
+ "pool.staff_torwart_rotation.r.r10": [
+  "{b.schlecht} Isso não ajuda nem os goleiros nem o time.",
+  "{b.schlecht} Então a indefinição continua, e eu que tenho que lidar com ela."
+ ],
+ "pool.staff_torwart_rotation.r.r11": [
+  "{b.schlecht} Se der errado de novo, a decisão foi sua, não minha!",
+  "{b.schlecht} Não é assim que se trata goleiro, e você sabe disso!"
+ ],
+ "pool.staff_torwart_rotation.r.r12": [
+  "{b.schlecht} Então vou procurar um clube onde preparador de goleiros seja levado a sério.",
+  "{b.schlecht} Se os meus goleiros não têm perspectiva, eu também não tenho."
+ ],
+ "pool.staff_torwart_rotation.r.r13": [
+  "{b.schlecht} Eu sempre te apoiei, e agora você deixa a gente na mão.",
+  "{b.schlecht} Isso me decepciona, ainda mais vindo de você."
+ ],
+ "pool.staff_torwart_rotation.x.x1": [
+  "O preparador de goleiros volta aliviado para o campo. {entscheidung} Os dois goleiros agora sabem em que pé estão, e a concentração no treino aumenta.",
+  "{entscheidung} A tranquilidade volta ao gol, e o preparador de goleiros retoma o trabalho focado com os dois."
+ ],
+ "pool.staff_torwart_rotation.x.x2": [
+  "A conversa termina sem uma definição clara. {entscheidung} O preparador de goleiros mantém os dois animados como pode.",
+  "{entscheidung} No gol tudo continua como estava, e os dois goleiros se observam ainda mais de perto no treino."
+ ],
+ "pool.staff_torwart_rotation.x.x3": [
+  "A inquietação no gol vira assunto no elenco. {entscheidung} Um dos goleiros reclama com os companheiros, e o clima piora.",
+  "{entscheidung} Um goleiro fala abertamente na zona mista sobre a indefinição do seu papel, e o jornal já tem a sua pauta."
+ ],
+ "pool.staff_torwart_rotation.x.x4": [
+  "O preparador de goleiros acena secamente com a cabeça e sai da sala. {entscheidung} Por enquanto, não virão mais sugestões da parte dele.",
+  "{entscheidung} O preparador de goleiros se fecha e passa a fazer só o mínimo com os seus goleiros."
+ ],
+ "pool.staff_torwart_rotation.x.x5": [
+  "O preparador de goleiros avisa os dois goleiros no mesmo dia. {entscheidung} Agora ele espera que você cumpra a palavra.",
+  "{entscheidung} O preparador de goleiros anota o prazo e vai cobrar na hora certa."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e1": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Pedimos que você brigue junto à diretoria por mais recursos para a comissão técnica.",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Por favor, ajude a gente a conseguir mais pessoal e equipamentos melhores."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e2": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Fizemos uma lista do que realmente está faltando e gostaríamos de mostrar a você.",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Deixe a gente explicar onde está pegando, você vai entender."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e3": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Sabemos que o clima anda tenso no momento, mas é justamente por isso que precisamos de melhores condições de trabalho.",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Pode não ser o melhor momento, mas depois não vai ficar mais fácil."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e4": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Ou a gente recebe apoio agora, ou eu digo abertamente de quem é a culpa quando as coisas não derem certo!",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Se nada acontecer, eu mesmo levo isso à diretoria, e aí vai ficar desagradável!"
+ ],
+ "pool.staff_mittel_verstaerkung.e.e5": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Pedimos, com calma e objetividade, que você leve adiante a nossa demanda. Não esperamos mais do que isso.",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} A gente não quer confusão, só que alguém nos escute e leve o assunto ao clube."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e6": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Investimento na comissão técnica vira ponto na classificação, e a gente consegue mostrar exatamente onde.",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Com o reforço certo a gente tira essa diferença, e para isso precisamos da sua voz junto à diretoria."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e7": [
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Uma palavra de reconhecimento sua e um pouco de apoio significariam muito para nós.",
+  "{b.staff_mittel_verstaerkung_gruss} {b.staff_mittel_verstaerkung_lage} Só queremos que o nosso trabalho seja visto e que alguém compre a nossa briga."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e8": [
+  "O clube tem dinheiro para contratações, mas nada chega à comissão técnica. É difícil de explicar, e a gente gostaria de mudar isso.",
+  "Se tem dinheiro para o elenco, devia ter espaço para uma ou duas vagas na comissão técnica também."
+ ],
+ "pool.staff_mittel_verstaerkung.e.e9": [
+  "A imprensa fala da diferença na tabela e de tática, mas não do pouco que a gente tem para trabalhar. Queríamos levantar essa questão.",
+  "O pessoal só vê o resultado, nunca as condições de trabalho. Por favor, ajude a gente a mudar isso."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a1": [
+  "Vou levar isso à diretoria e cobrar as vagas e os equipamentos de que vocês precisam, com pulso firme se for preciso.",
+  "Vocês têm o meu apoio: vou colocar a necessidade na mesa e brigar pela aprovação."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a2": [
+  "Até a diretoria decidir, eu banco um analista temporário com a caixinha do elenco. Depois a gente vê.",
+  "Uma parte dá para pagar com o orçamento corrente, o resto eu levo à diretoria."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a3": [
+  "Mandem a lista do que vocês precisam e eu repasso ao diretor de futebol com a minha avaliação.",
+  "Isso é assunto para o diretor de futebol. Anotem juntos o que está faltando e eu apresento a ele."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a4": [
+  "Eu vejo o quanto vocês fazem e sei que isso não é obrigação. Obrigado pelo empenho.",
+  "Vocês carregam muito mais do que quem está de fora enxerga. Levo a demanda de vocês a sério e vou comprar essa briga."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a5": [
+  "O orçamento está apertado e, no momento, contratações pesam mais do que novas vagas. Preciso gastar o dinheiro onde ele rende pontos.",
+  "O clube optou por manter enxuto o orçamento da comissão técnica, e isso não muda no curto prazo."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a6": [
+  "Não tem dinheiro extra, e eu não quero ouvir esse pedido de novo. Trabalhem com o que têm.",
+  "Não vou pedir mais vagas ao clube. Reclamar não ajuda ninguém."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a7": [
+  "O que exatamente um analista a mais traria em termos de pontos? Façam essa conta para mim.",
+  "Qual vaga é a mais urgente, e o que aconteceria, na pior das hipóteses, sem ela?"
+ ],
+ "pool.staff_mittel_verstaerkung.a.a8": [
+  "Vou levar o pedido de vocês e falar com o clube quando tiver oportunidade. Não posso prometer nada.",
+  "Me deem um tempo, vou sondar o clima na diretoria."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a9": [
+  "A comissão técnica fica como está, e quem não consegue trabalhar assim precisa se perguntar se está no lugar certo.",
+  "Não vou discutir recursos enquanto eu enxergar o que vocês ainda não tiraram do que já têm."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a10": [
+  "A compra mais importante eu aprovo já, dentro da minha alçada. Para o resto, precisamos de um pedido bem fundamentado para a diretoria.",
+  "Vamos definir prioridades: uma coisa vocês recebem agora, e os outros pontos entram no próximo orçamento."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a11": [
+  "Se eu soubesse onde imprimir dinheiro para a comissão técnica, já seria presidente faz tempo. Vou tentar pelo caminho normal.",
+  "Vou começar pela máquina de café, o resto leva tempo."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a12": [
+  "Depois das derrotas, todo mundo está sem paciência, eu inclusive. O pedido de vocês é compreensível e vou levá-lo adiante.",
+  "Quando as coisas não vão bem, todo mundo questiona as condições de trabalho. Entendo que vocês precisam de apoio agora."
+ ],
+ "pool.staff_mittel_verstaerkung.a.a13": [
+  "Não há previsão de mais pessoal no momento, e considero suficiente a estrutura que vocês têm.",
+  "Não vejo necessidade de novos recursos, e, por favor, não levem esse assunto a público."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r1": [
+  "{b.gut} É um sinal forte, obrigado.",
+  "{b.gut} Até que enfim, isso dá um gás para a gente."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r2": [
+  "{b.gut} A gente sabia que você estava do nosso lado, e agora está mostrando.",
+  "{b.gut} Ótimo, então seguimos em frente com confiança."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r3": [
+  "{b.gut} Dê as condições e você vai ver o resultado na classificação.",
+  "{b.gut} Então vamos tirar o máximo disso, está prometido."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r4": [
+  "{b.gut} Já passava da hora, e é bom ter o trabalho reconhecido.",
+  "{b.gut} Obrigado, isso nos dá um novo fôlego."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r5": [
+  "{b.gut} Agora sim! Dava para ter feito antes!",
+  "{b.gut} É assim que as coisas andam, obrigado!"
+ ],
+ "pool.staff_mittel_verstaerkung.r.r6": [
+  "{b.neutral} Vamos esperar para ver o que vem da diretoria.",
+  "{b.neutral} Por enquanto seguimos trabalhando e vemos no que dá."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r7": [
+  "{b.neutral} A gente não sabe se comemora ou se fica preocupado.",
+  "{b.neutral} Isso soa meio morno, mas esperamos que venha mais."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r8": [
+  "{b.neutral} Tudo bem, a gente simplesmente segue como antes.",
+  "{b.neutral} Estamos tranquilos, no fim o que conta é o resultado."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r9": [
+  "{b.neutral} Esperamos números concretos em breve, senão vamos cobrar de novo.",
+  "{b.neutral} Não deixe passar muito tempo, os rivais não dormem no ponto."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r10": [
+  "{b.schlecht} É decepcionante, e vamos repassar isso à comissão técnica.",
+  "{b.schlecht} Então fica tudo como está, e mais cedo ou mais tarde isso aparece em campo."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r11": [
+  "{b.schlecht} Então vou pessoalmente à diretoria, vamos ver se lá me escutam!",
+  "{b.schlecht} Isso é um tapa na cara de todos nós!"
+ ],
+ "pool.staff_mittel_verstaerkung.r.r12": [
+  "{b.schlecht} Gente boa vai para onde é necessária, só estou dizendo.",
+  "{b.schlecht} Vou sondar outras possibilidades por aí, e digo isso abertamente."
+ ],
+ "pool.staff_mittel_verstaerkung.r.r13": [
+  "{b.schlecht} A gente trabalhou por você, e agora isso parece ingratidão.",
+  "{b.schlecht} Isso dói, ainda mais porque sempre contamos com você."
+ ],
+ "pool.staff_mittel_verstaerkung.x.x1": [
+  "A comissão técnica agradece em peso. {entscheidung} Dá para sentir que o respaldo voltou, e o trabalho fica mais focado.",
+  "{entscheidung} O clima no centro de treinamento melhora visivelmente, e o pessoal trabalha com energia renovada."
+ ],
+ "pool.staff_mittel_verstaerkung.x.x2": [
+  "A comissão técnica toma nota e aguarda. {entscheidung} O que acontece daqui para a frente depende da diretoria.",
+  "{entscheidung} O assunto não está resolvido, continua na mesa, e a comissão técnica segue atenta."
+ ],
+ "pool.staff_mittel_verstaerkung.x.x3": [
+  "O assunto vaza. {entscheidung} De repente a imprensa fala em comissão técnica insatisfeita, e a diretoria fica inquieta.",
+  "{entscheidung} Alguém da comissão técnica passa a história adiante, e em um dia o clube inteiro já sabe."
+ ],
+ "pool.staff_mittel_verstaerkung.x.x4": [
+  "A comissão técnica deixa a sala em silêncio. {entscheidung} A partir de agora só se faz o necessário, e as ideias param de vir de lá.",
+  "{entscheidung} As conversas com a comissão técnica ficam mais raras e mais frias, e as pessoas passam a se evitar."
+ ],
+ "pool.staff_mittel_verstaerkung.x.x5": [
+  "A comissão técnica anota o que você prometeu. {entscheidung} Nas próximas semanas, vão perguntar que fim levou.",
+  "{entscheidung} A comissão técnica registra tudo em ata e vai lembrar você gentilmente quando o prazo estiver chegando."
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "gs.druck.knopf": "Cobrar resposta",
+ "gs.druck.zeile.vertrag": "O jogador deve responder hoje. Pode dar certo, mas também pode custar boa vontade.",
+ "gs.druck.zeile.angebot": "O clube deve responder hoje. Também pode se fechar de vez.",
+ "gs.druck.gesperrt.benutzt": "Você já pressionou nesta rodada de conversas.",
+ "gs.druck.gesperrt.ruht": "As conversas estão paradas até %1.",
+ "gs.druck.gesperrt.keine_antwort": "No momento, não há nenhuma resposta pendente para você cobrar.",
+ "gs.druck.ruht_bis": "parado até %1",
+ "gs.druck.einschaetzung.titel": "Avaliação",
+ "gs.druck.einschaetzung.vertrag.gut": "O empresário dele avalia: ele vai entender.",
+ "gs.druck.einschaetzung.vertrag.offen": "O empresário dele avalia: difícil dizer como ele vai reagir.",
+ "gs.druck.einschaetzung.vertrag.heikel": "O empresário dele avalia: isso pode dar errado.",
+ "gs.druck.einschaetzung.angebot.gut": "O diretor de futebol avalia: o clube vai entender.",
+ "gs.druck.einschaetzung.angebot.offen": "O diretor de futebol avalia: difícil dizer como o clube vai reagir.",
+ "gs.druck.einschaetzung.angebot.heikel": "O diretor de futebol avalia: isso pode dar errado.",
+ "gs.druck.ausgang_kurz.beeindruckt": "Isso causou boa impressão.",
+ "gs.druck.ausgang_kurz.ohne_folgen": "A resposta veio rápido, sem nenhum porém.",
+ "gs.druck.ausgang_kurz.stimmung": "A resposta veio rápido, mas o clima piorou.",
+ "gs.druck.ausgang_kurz.blockade": "O outro lado se fechou.",
+ "gs.druck.ausgang.beeindruckt": [
+  "%1 se impressiona com a sua determinação e cede um pouco.",
+  "%1 acena em aprovação: quem fala com essa clareza recebe uma resposta clara."
+ ],
+ "gs.druck.ausgang.ohne_folgen": [
+  "%1 responde hoje e não guarda mágoa.",
+  "%1 entende a pressa e responde na hora."
+ ],
+ "gs.druck.ausgang.stimmung": [
+  "%1 responde hoje, mas o tom fica visivelmente mais frio.",
+  "%1 cede, mas não gosta nada da pressão."
+ ],
+ "gs.druck.ausgang.blockade": [
+  "%1 não aceita pressa. As conversas ficam paradas por alguns dias.",
+  "%1 se fecha: aqui, com pressão, não se ganha nada."
+ ],
+ "gs.klima.titel": "Clima das conversas",
+ "gs.klima.gut": "Bom",
+ "gs.klima.ruhig": "Tranquilo",
+ "gs.klima.angespannt": "Tenso",
+ "gs.klima.gereizt": "Pesado",
+ "gs.klima.veraergert": "Hostil",
+ "gs.vertrag.bedenk.wartet": "Prazo para pensar até %1.",
+ "gs.vertrag.bedenk.titel": "O que pesa na decisão",
+ "gs.vertrag.erwartung.unbekannt": "Ainda não está claro o que ele espera.",
+ "gs.vertrag.erwartung.deutlich_mehr": "Ele espera bem mais do que ganha hoje.",
+ "gs.vertrag.erwartung.mehr": "Ele espera um pouco mais do que ganha hoje.",
+ "gs.vertrag.erwartung.gleich": "Ele espera mais ou menos o que ganha hoje.",
+ "gs.vertrag.erwartung.weniger": "Ele aceitaria um pouco menos.",
+ "gs.vertrag.grund.spielzeit": "Prometeram a ele pouco tempo em campo.",
+ "gs.vertrag.sachlich.bedenkzeit": [
+  "%1: \"Está perto. Precisamos de um tempo para pensar.\""
+ ],
+ "gs.vertrag.fordernd.bedenkzeit": [
+  "%1: \"Faltou pouco. Meu jogador vai pensar e a gente dá um retorno.\""
+ ],
+ "gs.vertrag.freundlich.bedenkzeit": [
+  "%1: \"Parece bom. Vamos pensar com calma até amanhã.\""
+ ],
+ "gs.spielzeit.talent": "Papel de promessa com garantia de desenvolvimento",
+ "gs.ui.fehler.bedenkzeit": "O jogador ainda está pensando, a resposta vem aí.",
+ "gs.ui.fehler.ruht": "As conversas ainda estão paradas.",
+ "gs.ui.fehler.benutzt": "Você já pressionou nesta rodada de negociação.",
+ "gs.ui.fehler.keine_antwort": "Nenhuma resposta pendente no momento.",
+ "gs.ui.fehler.kein_druck_moeglich": "Não há o que pressionar aqui.",
+ "gs.vorfall.vertrag_antwort.betreff": "%1 decidiu",
+ "gs.vorfall.vertrag_antwort.text": "O prazo de %1 para pensar acabou. A resposta dele está na negociação.",
+ "tv.grund.druck": "A pressão encerrou as conversas.",
+ "gs.druck.zeile.anfrage": "O clube precisa responder à consulta ainda hoje. Mas também pode se fechar.",
+ "gs.druck.einschaetzung.anfrage.gut": "O diretor de futebol diz: o clube vai entender.",
+ "gs.druck.einschaetzung.anfrage.offen": "O diretor de futebol diz: difícil prever como o clube vai reagir.",
+ "gs.druck.einschaetzung.anfrage.heikel": "O diretor de futebol diz: isso pode dar errado.",
+ "tv.druck.rueck.anfrage.antwort": "O diretor de futebol pressionou o clube: a resposta está na sua caixa de entrada.",
+ "tv.druck.rueck.blockade": "O outro lado se fechou. Nenhuma resposta antes de %1.",
+ "tv.druck.rueck.abbruch": "As conversas foram interrompidas."
+}

@@ -3,6 +3,7 @@
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
 ## Next release (planned)
+- **Brazilian Portuguese:** a seventh language, chosen under Settings › Display (dates as dd/mm/yyyy).
 
 ## 1.8.0 – 21.12.2026
 - **Supporters:** new Settings › Supporters tab and a Ko-fi button in the side bar (https://ko-fi.com/hollywoodkills). CalcioM stays free and open source; nothing is locked, names are shown only with consent.

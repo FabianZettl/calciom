@@ -69,8 +69,11 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text_semi(crate::inhalt::t("ui.thema.spieltag"), r.x + 16.0, r.y + 154.0, 17.0, Theme::text());
     if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 172.0, 580.0, 38.0), &[crate::inhalt::t("ui.thema.immer_gleich"), crate::inhalt::t("ui.thema.wettbewerb")], c.thema_wettbewerb as usize) { c.thema_wettbewerb = t == 1; }
     ui.text_semi(crate::inhalt::t("optionen.sprache"), r.x + 16.0, r.y + 474.0, 17.0, Theme::text());
-    // Fabian 26.11.: Spanish and French as well; their own names, so everyone finds theirs
-    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, 580.0, 38.0), &[crate::inhalt::t("sprache.de"), crate::inhalt::t("sprache.en"), "Español", "Français", "Italiano", "Ελληνικά"], crate::inhalt::sprache() as usize) { // roh
+    // Fabian 26.11.: Spanish and French as well; their own names, so everyone finds theirs (in the order of SPRACHEN)
+    let sprachen = [crate::inhalt::t("sprache.de"), crate::inhalt::t("sprache.en"), "Español", "Français", "Italiano", "Ελληνικά", "Português"]; // roh
+    // seven names: as wide as they need, but never into the wage choice at r.x + 640
+    let breite = ((sprachen.iter().map(|s| ui.measure(s, 19.0)).fold(0.0f32, f32::max) + 12.0) * sprachen.len() as f32 + 6.0 * (sprachen.len() - 1) as f32).clamp(580.0, 608.0);
+    if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, breite, 38.0), &sprachen, crate::inhalt::sprache() as usize) {
         let s = crate::inhalt::SPRACHEN[t];
         crate::inhalt::sprache_setzen(s);
         let _ = std::fs::create_dir_all(save_dir());

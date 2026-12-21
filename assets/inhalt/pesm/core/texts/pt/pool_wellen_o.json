@@ -1,0 +1,470 @@
+{
+ "pool.langzeitverletzt_anliegen.e.e1": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Fico me perguntando onde eu entro nos seus planos quando voltar.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Por favor, me diga com sinceridade se ainda tem lugar para mim depois dessa lesão."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e2": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} O que mais pesa para mim é como ficam o meu contrato e o meu papel no time.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Só quero saber qual é a minha situação, nada mais."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e3": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Sei que o momento está difícil para todo mundo, mas eu preciso desabafar.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Desculpa a hora ruim, mas isso continua pesando em mim."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e4": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Se ninguém me disser o que está acontecendo, eu vou perder a cabeça!",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Não vou aceitar ser descartado só porque estou machucado!"
+ ],
+ "pool.langzeitverletzt_anliegen.e.e5": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Sou grato ao clube e não quero pressionar, mas uma palavra clara faria muita diferença para mim.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Vou seguir firme, sem dúvida. Só um pouco de clareza já me ajudaria."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e6": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Quero voltar ao mais alto nível e preciso saber se você vai deixar o caminho aberto para mim.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Trabalho todo dia pela minha volta e quero saber se depois vou poder brigar pela minha vaga."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e7": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Outros clubes já estão sondando a minha situação, e eu me pergunto se ainda estou no lugar certo aqui.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Meu empresário diz que eu deveria procurar um clube que tenha mais paciência comigo."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e8": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} De noite eu fico acordado pensando se um dia vou voltar a ser o mesmo jogador.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Tenho medo de ser esquecido se ficar tanto tempo fora."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e9": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Meu contrato está acabando, e eu tenho medo de que ninguém queira renovar enquanto eu estiver machucado.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Estar machucado e ainda com o contrato no fim é difícil de aguentar."
+ ],
+ "pool.langzeitverletzt_anliegen.e.e10": [
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} A lesão não sai da minha cabeça, e eu quero conversar com alguém que me leve a sério.",
+  "{b.langzeitverletzt_anliegen_gruss} {b.langzeitverletzt_anliegen_lage} Percebo que isso também está mexendo com a minha cabeça, e não quero encarar isso sozinho."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a1": [
+  "Você faz parte do grupo, machucado ou em forma. Estou do seu lado durante toda a recuperação, e não falo isso da boca para fora.",
+  "Ninguém aqui está te descartando. Você tem o meu apoio pelo tempo que precisar, e vou acompanhar de perto como você está."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a2": [
+  "Seu contrato não depende da lesão. Vamos sentar daqui a {frist} dias e conversar sobre a renovação, esteja como estiver a sua recuperação.",
+  "Vou te dar um sinal claro: conversamos sobre o seu contrato daqui a {frist} dias, com o objetivo de manter você aqui."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a3": [
+  "Quando voltar, você não começa do zero. Seu papel no time volta a ser seu, e vamos acertar isso daqui a {frist} dias.",
+  "Quando voltar, você reconquista seu espaço jogando, dou minha palavra. Em até {frist} dias a gente coloca isso no papel."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a4": [
+  "Vou ser sincero: você faz falta, mas não posso prometer que tudo vai se encaixar de cara na sua volta. O que eu prometo é uma chance justa.",
+  "Sendo sincero, o elenco mudou. Mas eu sei do que você é capaz, e você vai ter a chance de mostrar isso de novo."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a5": [
+  "O clube conta com você, sei disso pelas conversas que tive com o diretor de futebol. Uma lesão longa não muda o que a gente enxerga em você.",
+  "Para o clube, você não é um caso a ser encerrado, e sim um jogador em quem investimos e em quem queremos continuar investindo."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a6": [
+  "Não quero que falte nada na sua recuperação. Você vai ter acompanhamento extra e a melhor estrutura que temos, tudo por conta do clube.",
+  "Vamos reforçar a sua recuperação: mais tratamento, mais acompanhamento, para você não se sentir abandonado."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a7": [
+  "Não posso te prometer nada enquanto você não estiver em condições de jogo. Primeiro a saúde, depois a gente conversa sobre o resto, não antes.",
+  "Não vou fazer promessas. Quem está fora não pode esperar que a vaga fique guardada."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a8": [
+  "Eu defino o papel de cada um pelo rendimento, não por pena. Volte recuperado e aí a gente vê em que pé você está.",
+  "Minha linha continua a mesma: joga quem estiver melhor em campo. Uma lesão longa não muda isso."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a9": [
+  "Não se preocupe tanto, vai dar tudo certo. Foque só na sua recuperação.",
+  "A gente vai dar um jeito nisso, agora você só precisa ter paciência e cuidar do corpo."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a10": [
+  "Você faz tanta falta que o roupeiro anda engraxando suas chuteiras para elas não enferrujarem. Falando sério: vá com calma e se recupere por completo.",
+  "Fique tranquilo, ninguém mexeu no seu lugar no vestiário ainda. E do resto a gente cuida junto."
+ ],
+ "pool.langzeitverletzt_anliegen.a.a11": [
+  "O que mais te incomoda: o seu papel no time, o contrato ou a sensação de não fazer mais parte do grupo?",
+  "Do que exatamente você tem medo quando pensa no que vem depois da recuperação?"
+ ],
+ "pool.langzeitverletzt_anliegen.a.a12": [
+  "Vou chamar o diretor de futebol, e juntos a gente resolve o contrato e a sua volta. Não consigo responder tudo sozinho.",
+  "Vamos conversar sobre isso com o diretor de futebol e o médico, para você sair com uma resposta em que possa confiar."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r1": [
+  "{b.gut} Obrigado, isso tira um peso do meu peito.",
+  "{b.gut} Isso me ajuda mais do que muito tratamento."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r2": [
+  "{b.gut} Sempre pude contar com você, professor. Vou voltar mais forte.",
+  "{b.gut} Então eu sigo tranquilo. Assim que eu voltar a correr, te aviso."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r3": [
+  "{b.gut} Então eu tenho um objetivo: voltar e retomar o meu lugar.",
+  "{b.gut} Agora eu sei por que estou aguentando tudo isso."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r4": [
+  "{b.gut} Significa muito para mim você falar comigo desse jeito.",
+  "{b.gut} Pela primeira vez em semanas, me sinto parte do elenco de novo."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r5": [
+  "{b.neutral} Preciso pensar nisso, mas obrigado por me ouvir.",
+  "{b.neutral} Parece razoável, vou ver como me sinto nos próximos tempos."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r6": [
+  "{b.neutral} Tem dia que eu vejo de um jeito, tem dia que vejo de outro, para ser sincero.",
+  "{b.neutral} Hoje ajuda, amanhã pode ser que a dúvida volte."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r7": [
+  "{b.neutral} Então vou esperar para ver o que as próximas semanas trazem.",
+  "{b.neutral} Tudo bem, então só me resta seguir em frente e ver no que dá."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r8": [
+  "{b.neutral} É o que tem para hoje, vou seguir com a recuperação.",
+  "{b.neutral} Vou levando como dá, ficar nervoso não vai curar minha perna mais rápido."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r9": [
+  "{b.schlecht} Isso não me ajuda, me sinto mais descartado do que antes.",
+  "{b.schlecht} Com essas palavras eu continuo na mesma."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r10": [
+  "{b.schlecht} É assim que se fala com quem arrebentou o corpo por este clube?",
+  "{b.schlecht} É esse o agradecimento por eu ter dado tudo?"
+ ],
+ "pool.langzeitverletzt_anliegen.r.r11": [
+  "{b.schlecht} Então meu empresário pode ir ver o que outros clubes têm a oferecer para um jogador lesionado.",
+  "{b.schlecht} Bom saber, então vou procurar outro lugar."
+ ],
+ "pool.langzeitverletzt_anliegen.r.r12": [
+  "{b.schlecht} Logo de você eu esperava mais.",
+  "{b.schlecht} Eu sempre estive do seu lado, e agora estou sozinho."
+ ],
+ "pool.langzeitverletzt_anliegen.x.x1": [
+  "O jogador respira aliviado. {entscheidung} Depois disso, a recuperação fica visivelmente mais leve para ele.",
+  "{entscheidung} Dá para ver o peso que sai das costas do jogador, e na academia ele volta a trabalhar com ânimo renovado."
+ ],
+ "pool.langzeitverletzt_anliegen.x.x2": [
+  "O jogador assente devagar. {entscheidung} Se isso alivia a preocupação dele, só as próximas semanas vão dizer.",
+  "{entscheidung} O jogador volta pensativo para o tratamento, e a dúvida sobre o futuro dele continua no ar."
+ ],
+ "pool.langzeitverletzt_anliegen.x.x3": [
+  "O jogador sai da conversa sem dizer uma palavra. {entscheidung} Logo corre pelo vestiário a notícia de como o clube trata os lesionados.",
+  "{entscheidung} No mesmo dia, o jogador fala com o empresário, e os cochichos começam ao redor dele."
+ ],
+ "pool.langzeitverletzt_anliegen.x.x4": [
+  "A conversa é interrompida. {entscheidung} O jogador volta para a recuperação e se cala.",
+  "{entscheidung} O jogador faz um gesto de desdém e some na sala de tratamento sem olhar para trás."
+ ],
+ "pool.langzeitverletzt_anliegen.x.x5": [
+  "O jogador para por um instante. {entscheidung} Ele encara as próximas semanas de recuperação com um objetivo claro.",
+  "{entscheidung} Agora o jogador tem algo concreto em que se apoiar e volta sereno aos exercícios."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e1": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Acho que a gente não deve só deixar rolar, e sim conduzir isso com cuidado.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} É uma evolução muito bonita, e eu queria que você soubesse por mim."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e2": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Se a gente conduzir direito, pode sair coisa grande daí para os dois.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Queria saber como você pretende continuar orientando os dois."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e3": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Sei que o clima anda pesado, mas essa é uma boa notícia, e a gente não tem recebido muitas.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Apesar de toda a tensão, é uma luz no fim do túnel que a gente não pode desperdiçar."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e4": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} É bom a gente segurar a onda dele antes que saia do chão, do jeito que está empolgado!",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele está se achando, e os mais velhos do vestiário já estão revirando os olhos!"
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e5": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele recebe isso com humildade e diz que o mérito é do mentor e do clube.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele encara com toda a tranquilidade, para ele é só mais um passo entre muitos."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e6": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele já quer mais e pergunta o que pode aprender em seguida.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Para ele não basta, ele quer o lugar do mentor e já está perguntando quando."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e7": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} O empresário dele já ficou sabendo, e não quero que ele jogue tanto a ponto de ir parar no mercado da bola.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele sabe quanto isso o valoriza no mercado da bola e faz questão de me mostrar."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e8": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele ainda não confia nisso e vive me perguntando se já domina mesmo.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele está feliz, mas dá para perceber o quanto está se cobrando por causa disso."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e9": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele ainda é tão novo que isso pode facilmente subir à cabeça, e a gente precisa orientar bem o garoto.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Nessa idade, uma experiência dessas marca muito, então é bom a gente acompanhar isso de perto, com cuidado."
+ ],
+ "pool.mentor_gibt_faehigkeit.e.e10": [
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} Ele já vive grande fase, e a habilidade dá mais um gás nele.",
+  "{b.mentor_gibt_faehigkeit_gruss} {b.mentor_gibt_faehigkeit_lage} O astral dele está lá em cima, só não pode virar excesso de confiança."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a1": [
+  "Diga a ele que estou orgulhoso. Ele fez por merecer, e quero que sinta isso.",
+  "Passe meu elogio a ele, com todas as letras. É exatamente assim que a evolução tem que acontecer aqui."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a2": [
+  "Vamos apostar nos dois como dupla: eles treinam juntos mais vezes, e o mentor ganha tempo para passar o que sabe.",
+  "Coloque os dois juntos mais vezes na programação. Se está dando certo, tem que continuar."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a3": [
+  "Ele tem que manter os pés no chão. Uma habilidade não faz de ninguém titular, e eu mesmo vou dizer isso a ele.",
+  "Quero que ele continue humilde: aprendeu alguma coisa, mas ainda não ganhou nada."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a4": [
+  "Ele vai ganhar minutos em campo para consolidar a habilidade nos jogos. Acerto isso com você em {frist} dias.",
+  "Quem aprende uma coisa dessas tem que poder mostrar. Vou programar minutos para ele em {frist} dias."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a5": [
+  "O mentor merece reconhecimento, inclusive no bolso. Sem ele nada disso existiria, e ele precisa sentir isso.",
+  "Dê um bônus ao mentor pelo trabalho com o garoto. Quem passa conhecimento adiante tem que ganhar algo com isso."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a6": [
+  "Vamos deixar como está. A relação dos dois anda sozinha, não preciso me meter.",
+  "Por enquanto não mudo nada. Esse tipo de coisa cresce melhor quando ninguém mexe."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a7": [
+  "A habilidade já está bem assimilada? Ele consegue usar em jogo ou só no treino?",
+  "E o que o próprio mentor diz? Na visão dele, em que ponto o garoto está?"
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a8": [
+  "Fale você com os dois, é quem conhece melhor a dupla. Confio na sua avaliação.",
+  "Você cuida dos detalhes com o mentor e o pupilo. Se alguma coisa emperrar, me avise."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a9": [
+  "Uma habilidade a mais ou a menos não muda absolutamente nada. Ele que não se empolgue, e não quero mais ouvir falar dessa história de mentor.",
+  "Não faça disso um acontecimento. Quem se acha especial por tão pouco está enganado."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a10": [
+  "O programa de mentoria não pode acontecer às custas do elenco. Não quero tratamento diferenciado nem para ele nem para o mentor.",
+  "Sem tratamento especial: os dois treinam como todo mundo, e só o desempenho decide quem joga."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a11": [
+  "Uma habilidade não faz um jogador de futebol. Não vejo sentido em fazer alarde nem em festejar ninguém por isso.",
+  "Não vejo motivo para alarde. Se ele sabe fazer, que mostre no jogo. Não quero dizer mais nada."
+ ],
+ "pool.mentor_gibt_faehigkeit.a.a12": [
+  "Daqui a pouco é ele quem vai dar aula para o mentor, que vai ficar sem ter o que fazer. Vamos seguir observando.",
+  "Se continuar assim, logo o mentor é que vai precisar de um mentor. Vamos ficar de olho."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r1": [
+  "{b.gut} O garoto vai ficar feliz, e o mentor junto com ele.",
+  "{b.gut} Isso vai levantar os dois, já estou até vendo."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r2": [
+  "{b.gut} Ele vai retribuir com muito trabalho, é o jeito dele.",
+  "{b.gut} Ótimo, assim fica tudo tranquilo e ele pode continuar aprendendo em paz."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r3": [
+  "{b.gut} Isso dá ânimo, ele já vai querer saber da próxima habilidade.",
+  "{b.gut} Isso dá a ele motivos para continuar se dedicando."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r4": [
+  "{b.gut} Um elogio vindo de você é o que dá a confiança que ele precisa.",
+  "{b.gut} Ele vai respirar aliviado quando souber que você está do lado dele."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r5": [
+  "{b.neutral} Vou repassar desse jeito e ver no que dá.",
+  "{b.neutral} Se isso basta, a gente vê nos próximos treinos."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r6": [
+  "{b.neutral} Com ele nunca dá pra saber se uma coisa dessas dá moral ou mexe com a cabeça.",
+  "{b.neutral} Vamos ver como ele recebe isso, pode pender para qualquer lado."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r7": [
+  "{b.neutral} Entendido, vou te mantendo informado.",
+  "{b.neutral} Então, por enquanto, a gente segue como estava."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r8": [
+  "{b.neutral} Ele aceita as coisas como vêm, com ele não tem drama.",
+  "{b.neutral} Tudo bem, os dois se viram sem muito alarde mesmo."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r9": [
+  "{b.schlecht} Uma pena, estamos desperdiçando um embalo e tanto.",
+  "{b.schlecht} Eu esperava mais entusiasmo, para ser sincero."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r10": [
+  "{b.schlecht} Então você fala com ele, não quero que ele venha pra cima de mim!",
+  "{b.schlecht} Ele não vai engolir essa, e eu nem posso culpá-lo!"
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r11": [
+  "{b.schlecht} Se ele não é valorizado aqui, não vão faltar clubes que valorizem.",
+  "{b.schlecht} Nesse ritmo, logo ele vai se perguntar se não vale mais em outro lugar."
+ ],
+ "pool.mentor_gibt_faehigkeit.r.r12": [
+  "{b.schlecht} Eu gostaria que você tivesse sido mais franco com os dois.",
+  "{b.schlecht} Os dois vão sentir o golpe, justamente porque se dedicaram tanto."
+ ],
+ "pool.mentor_gibt_faehigkeit.x.x1": [
+  "Seu auxiliar técnico sorri satisfeito. {entscheidung} Dá para ver no treino o quanto isso ajuda os dois.",
+  "{entscheidung} Os dois saem do treino animados, e o entusiasmo contagia os outros garotos."
+ ],
+ "pool.mentor_gibt_faehigkeit.x.x2": [
+  "O auxiliar técnico inclina a cabeça. {entscheidung} Como vai ficar a relação entre mentor e pupilo, só o tempo dirá.",
+  "{entscheidung} Por enquanto, as coisas seguem seu curso para ver o que a habilidade rende nos jogos."
+ ],
+ "pool.mentor_gibt_faehigkeit.x.x3": [
+  "Seu auxiliar técnico sai com o rosto tenso. {entscheidung} Há resmungos no vestiário, e a inveja do garoto só cresce.",
+  "{entscheidung} Os mais experientes percebem o clima na hora, e a relação entre os mais jovens e o resto do elenco esfria."
+ ],
+ "pool.mentor_gibt_faehigkeit.x.x4": [
+  "O auxiliar técnico encerra a conversa de forma seca. {entscheidung} O assunto fica de lado e ninguém toca mais nele.",
+  "{entscheidung} Ele dá de ombros e vai embora, e a boa notícia cai no vazio."
+ ],
+ "pool.mentor_gibt_faehigkeit.x.x5": [
+  "Seu auxiliar técnico concorda com a cabeça. {entscheidung} O garoto agora sabe em que pé está e se esforça ainda mais.",
+  "{entscheidung} Você se comprometeu, e o auxiliar técnico repassa o recado ao jogador na mesma tarde."
+ ],
+ "pool.faehigkeit_verloren_position.e.e1": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele não se conforma e me perguntou se tem que continuar assim.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Achei que você devia saber que isso o incomoda mais do que ele admite."
+ ],
+ "pool.faehigkeit_verloren_position.e.e2": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Como a gente vai lidar com isso? Não dá para simplesmente ignorar.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Queria saber se a gente faz alguma coisa ou aceita como está."
+ ],
+ "pool.faehigkeit_verloren_position.e.e3": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Sei que muita coisa está dando errado agora, mas não quero deixar isso pendente.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Com o clima já ruim, a gente não devia deixar mais essa passar."
+ ],
+ "pool.faehigkeit_verloren_position.e.e4": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele está furioso e diz que tiraram uma coisa dele!",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele me responsabiliza e quer que isso mude, agora mesmo!"
+ ],
+ "pool.faehigkeit_verloren_position.e.e5": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele não reclama, mas abriu mão da habilidade a contragosto.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele aceita, mas dá para perceber que sente falta."
+ ],
+ "pool.faehigkeit_verloren_position.e.e6": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele quer recuperar o que perdeu e pergunta o que precisa fazer para isso.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele vê isso como um diferencial e não quer piorar só porque mudou de posição."
+ ],
+ "pool.faehigkeit_verloren_position.e.e7": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele dá a entender que em outro lugar, na antiga posição, conseguiria manter seus pontos fortes.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} O empresário dele diz que uma coisa dessas pesa no mercado contra a permanência."
+ ],
+ "pool.faehigkeit_verloren_position.e.e8": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele sentiu muito o golpe e duvida até se é bom o bastante para a nova posição.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Ele parece magoado, como se tivessem tirado um pedaço da identidade dele."
+ ],
+ "pool.faehigkeit_verloren_position.e.e9": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Além disso, o ânimo dele já está no chão, e isso pode piorar tudo.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Como a fase dele já não é boa, a perda pesa em dobro."
+ ],
+ "pool.faehigkeit_verloren_position.e.e10": [
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Na idade dele já não se aprende com tanta facilidade, e é exatamente isso que o assusta.",
+  "{b.faehigkeit_verloren_position_gruss} {b.faehigkeit_verloren_position_lage} Jogador experiente, ele se agarra ao que o definiu durante anos."
+ ],
+ "pool.faehigkeit_verloren_position.a.a1": [
+  "Os atributos acompanham a função. Quem quase não precisa de um deles na sua posição acaba perdendo com o tempo, isso não é fracasso.",
+  "Explique a ele que a culpa não é dele: a nova posição exige outros pontos fortes, e o corpo se adapta a isso."
+ ],
+ "pool.faehigkeit_verloren_position.a.a2": [
+  "Vamos oferecer treino individual para que ele não perca o atributo de vez e evolua bem na nova posição.",
+  "Ele vai ter sessões com um treinador especializado por conta do clube, para trabalhar o que é importante para ele."
+ ],
+ "pool.faehigkeit_verloren_position.a.a3": [
+  "Tudo bem, vou colocá-lo de volta na antiga posição. Em {frist} dias a gente vê se foi o caminho certo.",
+  "Ele volta para a antiga posição, eu mesmo aviso. Em {frist} dias a gente avalia isso junto."
+ ],
+ "pool.faehigkeit_verloren_position.a.a4": [
+  "Entendo que ele seja apegado a isso, no lugar dele eu também não ia querer perder. Diga a ele que estou ouvindo.",
+  "Dá para entender que ele tenha sentido. Quero conversar com ele, não falar sobre ele."
+ ],
+ "pool.faehigkeit_verloren_position.a.a5": [
+  "Ele fica onde o time precisa dele. Explico com prazer quais novos pontos fortes ele pode desenvolver na posição.",
+  "A posição continua a mesma, ela combina com ele. O importante é que ele veja o que ganha ali, não só o que perdeu."
+ ],
+ "pool.faehigkeit_verloren_position.a.a6": [
+  "Ele joga onde eu escalar. Um atributo perdido não é motivo para drama.",
+  "Não escalo jogador a pedido. Se isso o incomoda, que mostre serviço na nova posição."
+ ],
+ "pool.faehigkeit_verloren_position.a.a7": [
+  "Voltar para a antiga posição está fora de cogitação. Se ele não evolui na nova, parte da responsabilidade é dele.",
+  "Não vou bagunçar o planejamento do elenco só porque ele é apegado a algo de que não precisa mais aqui."
+ ],
+ "pool.faehigkeit_verloren_position.a.a8": [
+  "Ele não cuidou do atributo, e precisa ser cobrado por isso também. O treino estava à disposição dele.",
+  "Quem quer manter um ponto forte tem que treinar. Não vi isso da parte dele."
+ ],
+ "pool.faehigkeit_verloren_position.a.a9": [
+  "Os atributos voltam quando a função exige. Na nova posição tem outra coisa esperando por ele, talvez até melhor.",
+  "Acho que ele subestima o potencial que tem. O que perdeu, ele pode recuperar mais para frente com trabalho."
+ ],
+ "pool.faehigkeit_verloren_position.a.a10": [
+  "Ele não deveria chorar pelo atributo, e sim guardá-lo de lembrança dos velhos tempos. Falando sério, vamos achar uma solução.",
+  "Se ele sente falta, é só tirar da cartola no treino. Diz pra ele que a gente volta a conversar."
+ ],
+ "pool.faehigkeit_verloren_position.a.a11": [
+  "Como ele usava isso na posição antiga? E ele sente falta nos jogos ou é só coisa da cabeça dele?",
+  "O que exatamente está faltando no jogo dele desde que ficou sem essa habilidade?"
+ ],
+ "pool.faehigkeit_verloren_position.a.a12": [
+  "Você conversa com ele e ouve o que ele quer. Depois a gente decide junto o que dá pra fazer.",
+  "Conversa com ele sobre como ele enxerga as próximas semanas. Confio no seu faro."
+ ],
+ "pool.faehigkeit_verloren_position.r.r1": [
+  "{b.gut} Isso vai dar um ânimo nele, ele precisava de alguém que levasse isso a sério.",
+  "{b.gut} Com isso ele consegue trabalhar, vou passar pra ele agora mesmo."
+ ],
+ "pool.faehigkeit_verloren_position.r.r2": [
+  "{b.gut} Ele vai aceitar sem reclamar, é o jeito dele.",
+  "{b.gut} Ótimo, com isso ele se vira e segue tranquilo."
+ ],
+ "pool.faehigkeit_verloren_position.r.r3": [
+  "{b.gut} É a chance que ele precisa, ele vai se dedicar de verdade.",
+  "{b.gut} Assim ele volta a ter um objetivo e vai se doar ainda mais."
+ ],
+ "pool.faehigkeit_verloren_position.r.r4": [
+  "{b.gut} Você tirar um tempo pra ele vai significar muito.",
+  "{b.gut} Ele vai perceber que não está sozinho nessa, e isso vai ajudar."
+ ],
+ "pool.faehigkeit_verloren_position.r.r5": [
+  "{b.neutral} Se isso basta, a gente vai ver pela postura dele no treino.",
+  "{b.neutral} Vou falar isso pra ele e ver como ele reage."
+ ],
+ "pool.faehigkeit_verloren_position.r.r6": [
+  "{b.neutral} Com ele pode ir pra um lado ou pro outro, a gente precisa ter cuidado.",
+  "{b.neutral} Vamos ver se isso acalma ou se deixa ele ainda mais agitado."
+ ],
+ "pool.faehigkeit_verloren_position.r.r7": [
+  "{b.neutral} Tudo bem, então eu fico de olho nele e te dou um retorno.",
+  "{b.neutral} Certo, nas próximas semanas a gente vê como isso evolui."
+ ],
+ "pool.faehigkeit_verloren_position.r.r8": [
+  "{b.neutral} Ele não é de fazer cena, vai aceitar.",
+  "{b.neutral} Com ele isso se resolve sozinho, não estou preocupado."
+ ],
+ "pool.faehigkeit_verloren_position.r.r9": [
+  "{b.schlecht} Com isso eu dificilmente convenço ele, não vai ser fácil.",
+  "{b.schlecht} Tenho medo de que a gente esteja jogando fora a confiança dele com isso."
+ ],
+ "pool.faehigkeit_verloren_position.r.r10": [
+  "{b.schlecht} Então fala você mesmo com ele, eu é que não vou ficar ouvindo grito!",
+  "{b.schlecht} Isso ele não vai engolir, e nessa eu nem tenho como discordar dele!"
+ ],
+ "pool.faehigkeit_verloren_position.r.r11": [
+  "{b.schlecht} Então o empresário dele vai procurar um clube que ofereça isso.",
+  "{b.schlecht} Ele vai se perguntar se ainda está no lugar certo aqui."
+ ],
+ "pool.faehigkeit_verloren_position.r.r12": [
+  "{b.schlecht} Eu esperava de você mais sensibilidade com ele.",
+  "{b.schlecht} Isso vai doer nele, justamente porque ele sempre esteve do seu lado."
+ ],
+ "pool.faehigkeit_verloren_position.x.x1": [
+  "Seu auxiliar técnico parece aliviado. {entscheidung} O jogador volta a se sentir bem com o que faz.",
+  "{entscheidung} No treino do dia seguinte, o jogador parece bem mais solto."
+ ],
+ "pool.faehigkeit_verloren_position.x.x2": [
+  "O auxiliar técnico inclina a cabeça. {entscheidung} Se o jogador vai fazer as pazes com isso, ainda não dá pra saber.",
+  "{entscheidung} A questão fica adiada por enquanto, e o jogador acompanha de perto no que isso vai dar."
+ ],
+ "pool.faehigkeit_verloren_position.x.x3": [
+  "Seu auxiliar técnico sai balançando a cabeça. {entscheidung} O jogador se fecha, e o clima de inquietação se espalha pelo elenco.",
+  "{entscheidung} No mesmo dia, o jogador chama atenção no treino pela falta de vontade."
+ ],
+ "pool.faehigkeit_verloren_position.x.x4": [
+  "O auxiliar técnico encerra a conversa. {entscheidung} O jogador fica sabendo só do estritamente necessário.",
+  "{entscheidung} A conversa vai morrendo, e ninguém mais toca no assunto com o jogador."
+ ],
+ "pool.faehigkeit_verloren_position.x.x5": [
+  "Seu auxiliar técnico concorda com a cabeça. {entscheidung} O jogador fica sabendo no mesmo dia e vai aliviado para o próximo treino.",
+  "{entscheidung} Você se comprometeu, e o jogador agora sabe o que vem pela frente para ele."
+ ]
+}

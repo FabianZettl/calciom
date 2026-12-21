@@ -1,0 +1,307 @@
+{
+ "menu.fans_und_stimmung.titel": "Torcida e clima",
+ "nav.seite.fans_und_stimmung": "Torcida e clima",
+ "fs.hero": "Torcida e clima",
+ "fs.hero.unter": "O que a arquibancada pensa, como anda a lotação do estádio e quanto custam os ingressos.",
+ "fs.leer": "Ainda não houve jogo em casa nesta temporada: clima, faixas e público aparecem depois da primeira partida.",
+ "fs.kz.stimmung": "Clima da torcida",
+ "fs.kz.zuschauer": "Média de público",
+ "fs.kz.auslastung": "Ocupação",
+ "fs.kz.mitglieder": "Sócios",
+ "fs.kz.geschaetzt": "estimativa",
+ "fs.kz.heimspiele": "%1 jogos em casa",
+ "fs.stimmung.wort.jubel": "em êxtase",
+ "fs.stimmung.wort.gut": "satisfeita",
+ "fs.stimmung.wort.geduldig": "na expectativa",
+ "fs.stimmung.wort.unruhig": "inquieta",
+ "fs.stimmung.wort.frust": "revoltada",
+ "fs.preise": "Preços dos ingressos",
+ "fs.preise.hinweis": "Setores, lugares, ocupação e preços são uma estimativa com base no nível do estádio, na reputação e no clima da torcida, não são números do jogo. A renda dos jogos vai para o caixa do clube; parte do superávit acaba no orçamento de transferências.",
+ "fs.preise.speichern": "Salvar preços",
+ "fs.preise.empfehlungen": "Usar todas as recomendações",
+ "fs.preise.gespeichert": "Preços salvos: valem a partir do próximo jogo em casa.",
+ "fs.preise.unveraendert": "Nada para salvar.",
+ "fs.preise.gesperrt": "O mundo do clube ainda não está configurado: os preços podem ser definidos depois do primeiro dia.",
+ "fs.preis.auslastung": "%1 de ocupação · %2 lugares",
+ "fs.preis.je_spiel": "Resultado de bilheteria: %1 por jogo em casa",
+ "fs.preis.empfohlen": "Recomendado",
+ "fs.preis.aktuell": "Atual",
+ "fs.preis.stufe.0": "muito barato",
+ "fs.preis.stufe.1": "barato",
+ "fs.preis.stufe.2": "normal",
+ "fs.preis.stufe.3": "caro",
+ "fs.preis.stufe.4": "muito caro",
+ "fs.preis.stufe3.0": "barato",
+ "fs.preis.stufe3.1": "normal",
+ "fs.preis.stufe3.2": "caro",
+ "fs.preis.stufe4.0": "desconto grande",
+ "fs.preis.stufe4.1": "desconto",
+ "fs.preis.stufe4.2": "desconto pequeno",
+ "fs.preis.stufe4.3": "quase sem desconto",
+ "fs.bereich.sitz": "Cadeiras",
+ "fs.bereich.steh": "Arquibancada",
+ "fs.bereich.dauer": "Sócio-torcedor",
+ "fs.bereich.gast": "Setor visitante",
+ "fs.bereich.vip": "Camarotes e VIP",
+ "fs.bereich.vip.fest": "Preço fixo no pacote VIP",
+ "fs.empf.halten": "Está bom assim: não dá para arrecadar mais sem irritar a torcida.",
+ "fs.empf.rauf": "Dá para subir: entra mais dinheiro e a torcida ainda aceita.",
+ "fs.empf.runter": "Baixar compensa: mais público e um clima melhor nas arquibancadas.",
+ "fs.empf.laune": "Baixar o preço melhora o clima, mesmo custando algum dinheiro.",
+ "fs.kurve": "Humor da torcida na temporada",
+ "fs.kurve.unter": "Um ponto por jogo; em casa, preenchido; fora, vazado.",
+ "fs.kurve.leer": "A curva começa no primeiro jogo oficial.",
+ "fs.banner": "Faixas na arquibancada",
+ "fs.banner.unter": "O que a torcida levou por último para a arquibancada.",
+ "fs.heim": "Jogos em casa",
+ "fs.heim.zuschauer": "%1 torcedores",
+ "fs.heim.voll": "lotado",
+ "fs.heim.geschaetzt": "Público estimado a partir do humor da torcida, do adversário, da fase e do clima.",
+ "fs.heim.warum": "Por quê?",
+ "fs.naechstes": "Próximo jogo em casa",
+ "fs.naechstes.erwartet": "Previsão: %1 torcedores (%2 de ocupação), estimativa",
+ "fs.naechstes.faktor.gegner.hoch": "O adversário atrai público",
+ "fs.naechstes.faktor.gegner.tief": "O adversário atrai pouco público",
+ "fs.naechstes.faktor.form.hoch": "A boa fase atrai público",
+ "fs.naechstes.faktor.form.tief": "A má fase afasta o público",
+ "fs.naechstes.faktor.wetter.tief": "Previsão de tempo ruim",
+ "fs.naechstes.faktor.wetter.hoch": "Previsão de tempo bom",
+ "fs.naechstes.faktor.stimmung.hoch": "A torcida está de bom humor",
+ "fs.naechstes.faktor.stimmung.tief": "A torcida está de mau humor",
+ "fs.naechstes.faktor.spielart": "Jogo especial",
+ "fs.naechstes.derby": "Clássico",
+ "fs.stimmen": "Voz da torcida",
+ "fs.stimmen.leer": "Tudo quieto por enquanto: a torcida se manifesta depois de jogos, contratações e mudanças na classificação.",
+ "fs.zeit.0": "agora mesmo",
+ "fs.zeit.1": "há 5 min",
+ "fs.zeit.2": "há 18 min",
+ "fs.zeit.3": "há 1 h",
+ "fs.zeit.4": "há 3 h",
+ "fs.zeit.gestern": "ontem",
+ "fs.zeit.tage": "há %1 dias",
+ "fs.typ.ultra": "Organizada",
+ "fs.typ.alt": "Torcedor das antigas",
+ "fs.typ.jung": "Arquibancada jovem",
+ "fs.typ.kritisch": "Corneteiro",
+ "fs.satz.jubel": [
+  "Mosaico tomando a arquibancada inteira",
+  "Cantoria muito depois do apito final",
+  "A arquibancada comemora como se não houvesse amanhã",
+  "Time aplaudido de pé"
+ ],
+ "fs.satz.gut": [
+  "Cantoria até o apito final",
+  "Barulho na hora que importa",
+  "Aplausos de satisfação após o apito final",
+  "A arquibancada empurra o time"
+ ],
+ "fs.satz.geduldig": [
+  "Torcida paciente, esperando uma faísca",
+  "Aplausos protocolares, nada mais",
+  "Arquibancada quieta, um canto de vez em quando",
+  "Na espera, mas sem raiva"
+ ],
+ "fs.satz.unruhig": [
+  "Silêncio e nervosismo, vaias no intervalo",
+  "Parte da torcida foi embora antes do fim",
+  "Resmungos a cada passe errado",
+  "A arquibancada cobra mais raça"
+ ],
+ "fs.satz.frust": [
+  "Vaias após o apito final",
+  "Arquibancada pela metade antes do fim",
+  "A arquibancada vira as costas para o time",
+  "Gritos de revolta na direção do banco"
+ ],
+ "fs.satz.derby.jubel": [
+  "Vitória no clássico: a arquibancada faz festa noite adentro"
+ ],
+ "fs.satz.derby.gut": [
+  "Clima de clássico desde o primeiro minuto"
+ ],
+ "fs.satz.derby.geduldig": [
+  "Clima tenso de clássico"
+ ],
+ "fs.satz.derby.unruhig": [
+  "Clássico escapando, a arquibancada perde a paciência"
+ ],
+ "fs.satz.derby.frust": [
+  "Vexame no clássico: vaias de todos os lados"
+ ],
+ "fs.banner.held": [
+  "{name} – nosso orgulho",
+  "{name}, a gente acredita em você",
+  "Pra sempre {name}"
+ ],
+ "fs.banner.neuzugang": [
+  "Bem-vindo, {name}",
+  "{name} – agora é da casa"
+ ],
+ "fs.banner.legende": [
+  "{name} – sempre vai ser da casa",
+  "Obrigado, {name}"
+ ],
+ "fs.banner.serie": [
+  "{zahl} vitórias – não para!",
+  "Sequência de vitórias – segue o embalo"
+ ],
+ "fs.banner.derbysieg": [
+  "O clássico é nosso!",
+  "A cidade é nossa"
+ ],
+ "fs.banner.verein": [
+  "Nunca sozinho",
+  "{verein} – minha vida",
+  "Em casa, fora, em todo lugar",
+  "Amor não tem divisão"
+ ],
+ "fs.banner.absender": [
+  "Torcida Organizada {verein}",
+  "Arquibancada Sul",
+  "Torcida {kurz} 1987",
+  "A Geral",
+  "Arquibancada Norte",
+  "Setor 12"
+ ],
+ "fs.post.sieg.ultra": [
+  "{ergebnis} contra {gegner}! A arquibancada empurrou e vocês corresponderam!"
+ ],
+ "fs.post.sieg.alt": [
+  "{ergebnis} contra {gegner}. Décadas de estádio e ainda parece o primeiro dia."
+ ],
+ "fs.post.sieg.jung": [
+  "{ergebnis}!!! Que jogaço contra {gegner} 🔥"
+ ],
+ "fs.post.sieg.kritisch": [
+  "{ergebnis} contra {gegner}, beleza. Mas tem que ser assim também contra time mais forte."
+ ],
+ "fs.post.remis.ultra": [
+  "{ergebnis} contra {gegner}. A gente merecia mais, semana que vem é arquibancada lotada de novo!"
+ ],
+ "fs.post.remis.alt": [
+  "{ergebnis} contra {gegner}. Já vi tardes piores."
+ ],
+ "fs.post.remis.jung": [
+  "{ergebnis} contra {gegner} … tá, mais ou menos 😐"
+ ],
+ "fs.post.remis.kritisch": [
+  "{ergebnis} contra {gegner}. Pouco para as nossas ambições."
+ ],
+ "fs.post.niederlage.ultra": [
+  "{ergebnis} contra {gegner}. A gente canta do mesmo jeito, agora é com vocês!"
+ ],
+ "fs.post.niederlage.alt": [
+  "{ergebnis} contra {gegner}. Dias assim acontecem, mas não é nada bom."
+ ],
+ "fs.post.niederlage.jung": [
+  "{ergebnis} contra {gegner}?! Por hoje chega 😤"
+ ],
+ "fs.post.niederlage.kritisch": [
+  "{ergebnis} contra {gegner}. Sem ideias e sem coragem."
+ ],
+ "fs.post.neuzugang.ultra": [
+  "Bem-vindo, {name}! Dê a vida por esse escudo."
+ ],
+ "fs.post.neuzugang.alt": [
+  "{name} está chegando. Vamos ver se aguenta o tranco."
+ ],
+ "fs.post.neuzugang.jung": [
+  "{name} é nosso!!! Já encomendei a camisa 🙌"
+ ],
+ "fs.post.neuzugang.kritisch": [
+  "{name}, e por essa grana toda? Primeiro tem que mostrar serviço."
+ ],
+ "fs.post.abgang.ultra": [
+  "{name} está de saída. Obrigado por tudo."
+ ],
+ "fs.post.abgang.alt": [
+  "{name} foi embora. É o futebol moderno."
+ ],
+ "fs.post.abgang.jung": [
+  "Não, {name} não! 😢"
+ ],
+ "fs.post.abgang.kritisch": [
+  "{name} saiu e nada de reposição ainda. Isso vai custar caro."
+ ],
+ "fs.post.tabelle_oben.ultra": [
+  "Posição {platz}! É aí que é o nosso lugar!"
+ ],
+ "fs.post.tabelle_oben.alt": [
+  "Posição {platz}. Fazia tempo que a gente não ficava tão alto."
+ ],
+ "fs.post.tabelle_oben.jung": [
+  "Posição {platz} 📈 quem segura a gente?"
+ ],
+ "fs.post.tabelle_oben.kritisch": [
+  "Posição {platz}, bom. Agora não pode relaxar."
+ ],
+ "fs.post.tabelle_mitte.alt": [
+  "Posição {platz}, meio da classificação. Todo mundo sabe que dá para mais."
+ ],
+ "fs.post.tabelle_mitte.jung": [
+  "Posição {platz}, ainda tem muita coisa em jogo!"
+ ],
+ "fs.post.tabelle_mitte.kritisch": [
+  "Posição {platz}. Aonde isso vai parar?"
+ ],
+ "fs.post.tabelle_unten.ultra": [
+  "Posição {platz}. Agora é que a gente não abandona vocês!"
+ ],
+ "fs.post.tabelle_unten.alt": [
+  "Posição {platz}. Estou começando a ficar com medo."
+ ],
+ "fs.post.tabelle_unten.jung": [
+  "Posição {platz} … nem olho a classificação 🙈"
+ ],
+ "fs.post.tabelle_unten.kritisch": [
+  "{platz}º lugar. Quem vai finalmente assumir a responsabilidade?"
+ ],
+ "fs.post.vertrag.ultra": [
+  "Renovem logo com {name}! Ele é o coração do time!"
+ ],
+ "fs.post.vertrag.alt": [
+  "O contrato de {name} está acabando. Jogador assim a gente não deixa ir embora."
+ ],
+ "fs.post.vertrag.jung": [
+  "Renova com {name}, POR FAVOR 🙏"
+ ],
+ "fs.post.vertrag.kritisch": [
+  "Por que ainda não renovaram com {name}? Atrasados de novo."
+ ],
+ "fs.post.held.ultra": [
+  "{name} chega ao gol número {tore}! A arquibancada canta o seu nome!"
+ ],
+ "fs.post.held.alt": [
+  "{name} já tem {tore} gols. Fazia tempo que a gente não tinha um atacante assim."
+ ],
+ "fs.post.held.jung": [
+  "{name} é surreal, {tore} gols 🐐"
+ ],
+ "fs.post.held.kritisch": [
+  "{tore} gols de {name}, mas os outros também precisam marcar."
+ ],
+ "fs.post.naechstes.ultra": [
+  "Contra {gegner} a gente quer ver raça!"
+ ],
+ "fs.post.naechstes.alt": [
+  "{tag}, contra {gegner}. Trinta anos de cadeira cativa, tô de volta."
+ ],
+ "fs.post.naechstes.jung": [
+  "Contagem regressiva: {gegner}, {tag} ⏳"
+ ],
+ "fs.post.naechstes.kritisch": [
+  "{gegner}, {tag}: tem que ter reação."
+ ],
+ "fs.post.derby_naechstes.ultra": [
+  "CLÁSSICO contra {gegner}! A cidade inteira com as nossas cores!"
+ ],
+ "fs.post.derby_naechstes.alt": [
+  "Clássico contra {gegner}. Meu jogo preferido todo ano."
+ ],
+ "fs.post.derby_naechstes.jung": [
+  "SEMANA DE CLÁSSICO contra {gegner} 🔥🔥🔥"
+ ],
+ "fs.post.derby_naechstes.kritisch": [
+  "Clássico contra {gegner}: quem não entrar pegando fogo não merece a camisa."
+ ]
+}

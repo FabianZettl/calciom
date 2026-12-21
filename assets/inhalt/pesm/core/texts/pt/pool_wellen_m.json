@@ -1,0 +1,614 @@
+{
+ "pool.arzt_rotation_empfohlen.e.e1": [
+  "{b.arzt_rotation_empfohlen_gruss} Recomendo poupar {name} na próxima rodada. A carga das últimas semanas foi pesada demais.",
+  "{b.arzt_rotation_empfohlen_gruss} Eu daria um descanso para {name} nesta semana. Ele teve muito pouco tempo para se recuperar."
+ ],
+ "pool.arzt_rotation_empfohlen.e.e2": [
+  "{b.arzt_rotation_empfohlen_gruss} A maratona de jogos está cobrando seu preço de {name}. Eu preferia não vê-lo entre os titulares desta vez.",
+  "{b.arzt_rotation_empfohlen_gruss} Depois de {spiele} jogos seguidos, os números mostram o desgaste de {name}. Um rodízio seria sensato."
+ ],
+ "pool.arzt_rotation_empfohlen.e.e3": [
+  "{b.arzt_rotation_empfohlen_gruss} Dá para sentir que o clima está tenso. Mesmo assim, preciso dizer que {name} precisa de descanso.",
+  "{b.arzt_rotation_empfohlen_gruss} Sei que o momento é ruim, mas {name} deveria ser poupado antes deste jogo."
+ ],
+ "pool.arzt_rotation_empfohlen.e.e4": [
+  "{b.arzt_rotation_empfohlen_gruss} Recomendo um descanso para {name}. {b.arzt_rotation_empfohlen_haltung}",
+  "{b.arzt_rotation_empfohlen_gruss} O rodízio está gerando atrito. {b.arzt_rotation_empfohlen_haltung}"
+ ],
+ "pool.arzt_rotation_empfohlen.e.e5": [
+  "{b.arzt_rotation_empfohlen_gruss} Do ponto de vista médico, um descanso faria sentido. {b.arzt_rotation_empfohlen_haltung}",
+  "{b.arzt_rotation_empfohlen_gruss} Aconselho incluir {name} no rodízio. {b.arzt_rotation_empfohlen_haltung}"
+ ],
+ "pool.arzt_rotation_empfohlen.e.e6": [
+  "{b.arzt_rotation_empfohlen_gruss} O semáforo indica que é hora de um descanso para {name}. {b.arzt_rotation_empfohlen_haltung}",
+  "{b.arzt_rotation_empfohlen_gruss} Eu aliviaria a carga de {name} nesta semana. {b.arzt_rotation_empfohlen_haltung}"
+ ],
+ "pool.arzt_rotation_empfohlen.e.e7": [
+  "{b.arzt_rotation_empfohlen_gruss} Gostaria de conversar com calma sobre um descanso para {name}. {b.arzt_rotation_empfohlen_haltung}",
+  "{b.arzt_rotation_empfohlen_gruss} Aconselho um descanso para {name}, e o assunto pede jogo de cintura. {b.arzt_rotation_empfohlen_haltung}"
+ ],
+ "pool.arzt_rotation_empfohlen.e.e8": [
+  "{b.arzt_rotation_empfohlen_gruss} O semáforo de {name} já não está no verde. É melhor tirá-lo do time antes da rodada.",
+  "{b.arzt_rotation_empfohlen_gruss} O semáforo de {name} está em cor de alerta. Em sã consciência, não posso liberá-lo assim."
+ ],
+ "pool.arzt_rotation_empfohlen.e.e9": [
+  "{b.arzt_rotation_empfohlen_gruss} A decisão é sua, mas, do ponto de vista médico, aconselho não começar com {name} desta vez.",
+  "{b.arzt_rotation_empfohlen_gruss} {name} não é uma emergência, mas, se não fizermos nada agora, vai virar uma."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a1": [
+  "Vamos seguir a sua recomendação. Nos próximos {frist} dias, ele ganha um jogo de folga.",
+  "Combinado, ele descansa. Dou minha palavra de que ele será poupado em até {frist} dias."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a2": [
+  "Vou usá-lo só por um tempo, ou menos, se for preciso. Isso basta para você?",
+  "Ele começa no banco e entra para os minutos finais. Mais do que isso eu não cedo."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a3": [
+  "O jogo é importante demais. Ele joga, e você dá um jeito de mantê-lo inteiro.",
+  "Quem decide quem entra em campo sou eu. Desta vez é ele, até o fim."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a4": [
+  "Por favor, peça uma segunda opinião, de fora do clube, se quiser. Aí eu decido.",
+  "Vou pedir para um especialista dar uma olhada. Até lá, seguimos de prontidão."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a5": [
+  "E ele, o que acha? Quero que ele participe da decisão.",
+  "Você já falou com ele? Quero saber o que ele se sente em condições de fazer antes de decidir."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a6": [
+  "Vamos conversar depois do jogo. Por enquanto, continuo contando com ele.",
+  "Vou observá-lo no treino de amanhã e depois te dou a resposta."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a7": [
+  "Sei o quanto ele quer jogar. Vou explicar que o descanso é para protegê-lo, não é punição.",
+  "Obrigado por cuidar dele. Vou explicar pessoalmente por que ele vai ser poupado."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a8": [
+  "Não. Semáforo não ganha jogo, e todo mundo está com as pernas pesadas.",
+  "Não tenho substituto para ele, então ele joga. Não há mais o que discutir."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a9": [
+  "Já estou planejando um rodízio de qualquer jeito. Ele sai antes da sequência pesada e volta justamente nela.",
+  "Vou redistribuir os minutos para que ele tenha um respiro depois do próximo jogo."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a10": [
+  "Ele é forte o bastante. Quem quer ser titular tem que aguentar o tranco.",
+  "Eu preciso dele, e ele sabe disso. Não posso me dar ao luxo de amolecer."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a11": [
+  "Então ele descansa no ônibus e nas refeições. Isso também conta como folga, não conta?",
+  "Tudo bem, então ele ganha massagem com vista. No banco ele pode sentar, afinal."
+ ],
+ "pool.arzt_rotation_empfohlen.a.a12": [
+  "No amarelo eu fico no meio-termo: poucos minutos, e você me avisa na hora se tiver algo errado.",
+  "Vamos achar um meio-termo em que ele não se sinta encostado e você possa dormir tranquilo."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r1": [
+  "{b.gut} Então a rodada está bem planejada.",
+  "{b.gut} Com essa decisão eu consigo trabalhar."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r2": [
+  "{b.gut} Ele vai entender se você explicar desse jeito.",
+  "{b.gut} É um jeito responsável de pensar."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r3": [
+  "{b.gut} Sabendo quando volta, ele aceita o descanso.",
+  "{b.gut} Um plano claro tira o peso para quem é ambicioso."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r4": [
+  "{b.gut} Você falar com ele pessoalmente significa muito para ele.",
+  "{b.gut} Assim ele não se sente descartado."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r5": [
+  "{b.neutral} Vou registrar minha recomendação, a decisão continua sendo sua.",
+  "{b.neutral} Vamos ver o que os números dizem depois do fim de semana."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r6": [
+  "{b.neutral} Um dia ele leva de um jeito, no outro de outro. Vou ficar de olho nele.",
+  "{b.neutral} Como ele vai digerir isso, a gente vê no treino."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r7": [
+  "{b.neutral} Mantenho minha opinião, mas estou aberto a ouvir se algo mudar.",
+  "{b.neutral} Um meio-termo, coisa do dia a dia de trabalho."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r8": [
+  "{b.neutral} Ele recebe com frieza, e meu relatório fica como está.",
+  "{b.neutral} Na segunda-feira a gente vê se foi suficiente."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r9": [
+  "{b.schlecht} Então vou deixar registrado em ata que eu desaconselhei.",
+  "{b.schlecht} Se der errado, a gente conversou sobre isso antes."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r10": [
+  "{b.schlecht} Assim a gente não chega a lugar nenhum, e ele ouve cada grito pela porta!",
+  "{b.schlecht} Ele vai entender como demonstração de força e avisar menos ainda quando sentir alguma coisa!"
+ ],
+ "pool.arzt_rotation_empfohlen.r.r11": [
+  "{b.schlecht} Ele já deu a entender que se sentiria mais bem cuidado em outro lugar.",
+  "{b.schlecht} Quem se sente tão deixado de lado já fica com as malas prontas."
+ ],
+ "pool.arzt_rotation_empfohlen.r.r12": [
+  "{b.schlecht} Ele sempre deu tudo, e é justamente disso que estão se aproveitando agora.",
+  "{b.schlecht} Espero que a gente não se arrependa dessa dureza mais tarde."
+ ],
+ "pool.arzt_rotation_empfohlen.x.x1": [
+  "O médico acena com a cabeça, satisfeito. {entscheidung} No treino do dia seguinte, o jogador parece visivelmente mais solto.",
+  "{entscheidung} O jogador aceita a decisão com tranquilidade e se recupera a olhos vistos."
+ ],
+ "pool.arzt_rotation_empfohlen.x.x2": [
+  "Se a decisão se sustenta, só o dia do jogo vai mostrar. {entscheidung} O médico fica de olho nos números.",
+  "{entscheidung} A conversa termina sem um desfecho claro, os números é que vão dizer."
+ ],
+ "pool.arzt_rotation_empfohlen.x.x3": [
+  "O médico balança a cabeça e sai da sala. {entscheidung} Desde então, a comissão técnica anda bem mais cuidadosa no tom.",
+  "{entscheidung} O médico registra o alerta por escrito, e o clima na comissão técnica fica pesado."
+ ],
+ "pool.arzt_rotation_empfohlen.x.x4": [
+  "O médico anota o plano. {entscheidung} O jogador vai cobrar a promessa de você se ela começar a balançar.",
+  "{entscheidung} O descanso agora está no planejamento, e a comissão técnica se organiza em torno dele."
+ ],
+ "pool.arzt_rotation_empfohlen.x.x5": [
+  "O técnico encerra a conversa de forma seca. {entscheidung} A recomendação fica no ar.",
+  "{entscheidung} O médico fica sozinho com seu relatório."
+ ],
+ "pool.arzt_muskelprobleme.e.e1": [
+  "{b.arzt_muskelprobleme_gruss} {name} está se queixando de um leve incômodo muscular. Ainda não tem ruptura, mas não confio nesse músculo.",
+  "{b.arzt_muskelprobleme_gruss} O músculo de {name} está duro feito pedra. Não é caso de afastamento, mas é um sinal de alerta."
+ ],
+ "pool.arzt_muskelprobleme.e.e2": [
+  "{b.arzt_muskelprobleme_gruss} As coxas de {name} estão sobrecarregadas. Se ele jogar no domingo, vai correr risco.",
+  "{b.arzt_muskelprobleme_gruss} {name} sentiu uma fisgada na panturrilha. Com repouso, passa em poucos dias; com carga constante, não sei dizer."
+ ],
+ "pool.arzt_muskelprobleme.e.e3": [
+  "{b.arzt_muskelprobleme_gruss} Dá para perceber que o clima não é dos melhores. Mesmo assim, com {name} a gente precisa ter cuidado.",
+  "{b.arzt_muskelprobleme_gruss} Sei que você está sob pressão. Mas {name} pode ficar fora por mais tempo se a gente vacilar agora."
+ ],
+ "pool.arzt_muskelprobleme.e.e4": [
+  "{b.arzt_muskelprobleme_gruss} É sobre um leve incômodo muscular de {name}. {b.arzt_muskelprobleme_haltung}",
+  "{b.arzt_muskelprobleme_gruss} Estou num impasse com {name} por causa do músculo dele. {b.arzt_muskelprobleme_haltung}"
+ ],
+ "pool.arzt_muskelprobleme.e.e5": [
+  "{b.arzt_muskelprobleme_gruss} Um músculo de {name} está dando trabalho. {b.arzt_muskelprobleme_haltung}",
+  "{b.arzt_muskelprobleme_gruss} O quadro de {name} é leve, mas não é inofensivo. {b.arzt_muskelprobleme_haltung}"
+ ],
+ "pool.arzt_muskelprobleme.e.e6": [
+  "{b.arzt_muskelprobleme_gruss} {name} está com um leve desconforto muscular. {b.arzt_muskelprobleme_haltung}",
+  "{b.arzt_muskelprobleme_gruss} Examinei {name}, e o músculo está pedindo descanso. {b.arzt_muskelprobleme_haltung}"
+ ],
+ "pool.arzt_muskelprobleme.e.e7": [
+  "{b.arzt_muskelprobleme_gruss} Preciso falar com você sobre {name} e o músculo dele. {b.arzt_muskelprobleme_haltung}",
+  "{b.arzt_muskelprobleme_gruss} Um probleminha muscular está incomodando {name} mais do que deveria. {b.arzt_muskelprobleme_haltung}"
+ ],
+ "pool.arzt_muskelprobleme.e.e8": [
+  "{b.arzt_muskelprobleme_gruss} {name} já tomou infiltração, e mesmo assim o músculo voltou a reclamar. Não estou gostando disso.",
+  "{b.arzt_muskelprobleme_gruss} Depois das infiltrações que já fizemos, o músculo de {name} continua complicado. Eu não aplicaria outra sem pensar muito bem."
+ ],
+ "pool.arzt_muskelprobleme.e.e9": [
+  "{b.arzt_muskelprobleme_gruss} É questão de pesar os riscos: {name} até poderia jogar, mas o músculo precisava mesmo era de descanso.",
+  "{b.arzt_muskelprobleme_gruss} No caso de {name}, é o próximo jogo que vai dizer se a fisgada vira coisa mais séria."
+ ],
+ "pool.arzt_muskelprobleme.a.a1": [
+  "Ele descansa. A gente reavalia em {frist} dias, e até lá a saúde vem em primeiro lugar.",
+  "Vou tirá-lo do time e dar {frist} dias a ele. Depois a gente decide de novo."
+ ],
+ "pool.arzt_muskelprobleme.a.a2": [
+  "Ele joga, mas com carga controlada: poucos minutos em campo, e na primeira fisgada ele sai.",
+  "Vou colocá-lo para jogar e substituí-lo cedo. Me diga antes a partir de que minuto a coisa fica crítica."
+ ],
+ "pool.arzt_muskelprobleme.a.a3": [
+  "Primeiro façam um tratamento completo: calor, massagem, o que for preciso. Depois a gente decide.",
+  "Hoje ele faz o tratamento completo. Amanhã de manhã eu quero saber como ele está."
+ ],
+ "pool.arzt_muskelprobleme.a.a4": [
+  "Uma infiltração para ele jogar seria uma opção? Me diga com franqueza o que pesa contra.",
+  "Quero saber se uma infiltração segura ele até o fim do jogo de domingo, e o que isso pode nos custar depois."
+ ],
+ "pool.arzt_muskelprobleme.a.a5": [
+  "E ele, como está se sentindo? Quero deixar que ele decida até onde acha que aguenta.",
+  "Vamos perguntar a ele juntos. Ele conhece o próprio corpo melhor do que qualquer exame."
+ ],
+ "pool.arzt_muskelprobleme.a.a6": [
+  "Deve ser só uma fisgada. Vamos observar até o jogo.",
+  "Acho que isso passa sozinho. Amanhã a gente olha de novo."
+ ],
+ "pool.arzt_muskelprobleme.a.a7": [
+  "Vou conversar com ele. Ele precisa saber que o corpo dele vale mais do que um jogo só.",
+  "Obrigado pela sinceridade. Vou dizer a ele que não precisa esconder quando sentir alguma coisa."
+ ],
+ "pool.arzt_muskelprobleme.a.a8": [
+  "Um desconforto muscular não é motivo para poupar um titular. Ele joga.",
+  "No futebol profissional, sempre tem alguma coisa doendo. Ele vai para o campo e ponto final."
+ ],
+ "pool.arzt_muskelprobleme.a.a9": [
+  "Sua preocupação está registrada. Mas quem decide sou eu, e eu preciso dele hoje.",
+  "Não vou fingir que tenho outra opção. Ele joga no sacrifício, goste ou não."
+ ],
+ "pool.arzt_muskelprobleme.a.a10": [
+  "Só vou usar ele em caso de emergência. Fica à mão, no banco.",
+  "Ele fica no banco e só aquece se for preciso."
+ ],
+ "pool.arzt_muskelprobleme.a.a11": [
+  "Então ele ganha o tratamento VIP, com toalha e crachá. Isso nunca fez mal a ninguém.",
+  "Fala pra ele que o músculo pode descansar à vontade, desde que o resto dele treine."
+ ],
+ "pool.arzt_muskelprobleme.a.a12": [
+  "Por favor, conversa com ele sobre o plano. Se ele não se sentir seguro, fica fora, e ninguém vai cobrar isso dele.",
+  "Deixa ele participar da decisão. Ele precisa saber que a opinião dele conta."
+ ],
+ "pool.arzt_muskelprobleme.r.r1": [
+  "{b.gut} Assim o músculo fica em boas mãos.",
+  "{b.gut} Esse é um plano que eu posso apoiar."
+ ],
+ "pool.arzt_muskelprobleme.r.r2": [
+  "{b.gut} Ele vai entender que você quer protegê-lo.",
+  "{b.gut} Ótimo, nenhum jogo vale uma lesão para o resto da vida."
+ ],
+ "pool.arzt_muskelprobleme.r.r3": [
+  "{b.gut} Com uma data marcada, ele aguenta ficar parado.",
+  "{b.gut} Sabendo o que vem pela frente, ele trabalha em dobro para voltar."
+ ],
+ "pool.arzt_muskelprobleme.r.r4": [
+  "{b.gut} Dá para ver que poder opinar faz bem a ele.",
+  "{b.gut} Assim ele se sente levado a sério, e não deixado de lado."
+ ],
+ "pool.arzt_muskelprobleme.r.r5": [
+  "{b.neutral} Depois do aquecimento eu te passo a avaliação de novo.",
+  "{b.neutral} Conversamos sobre isso, a responsabilidade é dos dois."
+ ],
+ "pool.arzt_muskelprobleme.r.r6": [
+  "{b.neutral} Como ele vai lidar com isso, hoje ainda não dá para dizer.",
+  "{b.neutral} Ele oscila entre o alívio e a preocupação."
+ ],
+ "pool.arzt_muskelprobleme.r.r7": [
+  "{b.neutral} Vou ficar de olho no músculo e aviso se piorar.",
+  "{b.neutral} É viável, mas não sem um risco residual."
+ ],
+ "pool.arzt_muskelprobleme.r.r8": [
+  "{b.neutral} Ele encara como vier, e eu sigo acompanhando.",
+  "{b.neutral} No domingo de manhã a gente vê."
+ ],
+ "pool.arzt_muskelprobleme.r.r9": [
+  "{b.schlecht} Vou registrar isso exatamente como eu falei.",
+  "{b.schlecht} Se o músculo romper, quero que se lembrem disso."
+ ],
+ "pool.arzt_muskelprobleme.r.r10": [
+  "{b.schlecht} Não fala isso pra mim, fala pra ele, e mantém distância!",
+  "{b.schlecht} Desse jeito ele não vai mais ter coragem de me mostrar nada!"
+ ],
+ "pool.arzt_muskelprobleme.r.r11": [
+  "{b.schlecht} Ele não vai esquecer que aqui colocam a saúde dele em risco.",
+  "{b.schlecht} Quem é tratado assim começa a procurar outro médico e outro clube."
+ ],
+ "pool.arzt_muskelprobleme.r.r12": [
+  "{b.schlecht} Por você ele correria até romper, e é exatamente isso que me preocupa.",
+  "{b.schlecht} Espero que a gente não se arrependa disso daqui a algumas semanas."
+ ],
+ "pool.arzt_muskelprobleme.x.x1": [
+  "O médico fica mais tranquilo. {entscheidung} O músculo melhora visivelmente nos dias seguintes.",
+  "{entscheidung} O jogador poupa o músculo e logo volta a treinar sem dor."
+ ],
+ "pool.arzt_muskelprobleme.x.x2": [
+  "O músculo continua sendo assunto. {entscheidung} O médico volta a examiná-lo antes de cada treino.",
+  "{entscheidung} Se foi só uma fisgada ou algo mais, os próximos dias vão dizer."
+ ],
+ "pool.arzt_muskelprobleme.x.x3": [
+  "O médico deixa a maca de cara fechada. {entscheidung} O jogador vai a campo com uma sensação ruim.",
+  "{entscheidung} Entre comissão técnica e jogadores, cresce o receio de que isso acabe mal."
+ ],
+ "pool.arzt_muskelprobleme.x.x4": [
+  "O médico registra o plano. {entscheidung} O prazo está definido, e o jogador sabe em que pé está.",
+  "{entscheidung} O jogador leva a data a sério e cumpre o combinado."
+ ],
+ "pool.arzt_muskelprobleme.x.x5": [
+  "A conversa termina de forma abrupta. {entscheidung} O médico apenas registra o seu alerta.",
+  "{entscheidung} A conversa fica sem resposta, e o músculo também."
+ ],
+ "pool.reha_fortschritt.e.e1": [
+  "{b.reha_fortschritt_gruss} {name} está adiantado na recuperação. Como próximo passo, eu sugeriria o treino com o grupo.",
+  "{b.reha_fortschritt_gruss} Os testes de carga de {name} não acusaram nada. Seria a hora de reintegrá-lo ao grupo aos poucos."
+ ],
+ "pool.reha_fortschritt.e.e2": [
+  "{b.reha_fortschritt_gruss} {name} concluiu a última etapa da transição sem dor. Sugiro colocá-lo em campo para um teste.",
+  "{b.reha_fortschritt_gruss} O joelho de {name} está aguentando, e a musculatura vem se recuperando. Um amistoso seria um passo sensato."
+ ],
+ "pool.reha_fortschritt.e.e3": [
+  "{b.reha_fortschritt_gruss} Pelo menos uma boa notícia nestes dias: {name} está evoluindo bem na recuperação.",
+  "{b.reha_fortschritt_gruss} Mesmo com o clima ruim, {name} está dando grandes passos na recuperação."
+ ],
+ "pool.reha_fortschritt.e.e4": [
+  "{b.reha_fortschritt_gruss} A recuperação de {name} vai bem, mas preciso pisar no freio. {b.reha_fortschritt_haltung}",
+  "{b.reha_fortschritt_gruss} A cicatrização de {name} vai bem, só a pressa dele é que não. {b.reha_fortschritt_haltung}"
+ ],
+ "pool.reha_fortschritt.e.e5": [
+  "{b.reha_fortschritt_gruss} A evolução de {name} é animadora. {b.reha_fortschritt_haltung}",
+  "{b.reha_fortschritt_gruss} {name} está fazendo tudo certo na recuperação. {b.reha_fortschritt_haltung}"
+ ],
+ "pool.reha_fortschritt.e.e6": [
+  "{b.reha_fortschritt_gruss} A recuperação de {name} avançou rápido. {b.reha_fortschritt_haltung}",
+  "{b.reha_fortschritt_gruss} Com {name}, estamos mais adiantados do que eu ousava esperar. {b.reha_fortschritt_haltung}"
+ ],
+ "pool.reha_fortschritt.e.e7": [
+  "{b.reha_fortschritt_gruss} Queria que você recebesse um bom boletim parcial sobre {name}. {b.reha_fortschritt_haltung}",
+  "{b.reha_fortschritt_gruss} {name} está evoluindo, e a forma como lidamos com isso faz diferença. {b.reha_fortschritt_haltung}"
+ ],
+ "pool.reha_fortschritt.e.e8": [
+  "{b.reha_fortschritt_gruss} {name} está dentro do previsto na fase de transição. Do ponto de vista médico, a próxima fase é possível, se não houver nenhum imprevisto.",
+  "{b.reha_fortschritt_gruss} No treino com o grupo, {name} já parece quase o mesmo de antes. Recomendo um plano cauteloso para os minutos dele em campo."
+ ],
+ "pool.reha_fortschritt.e.e9": [
+  "{b.reha_fortschritt_gruss} A escalação é sua, mas, da minha parte, {name} em breve voltaria a ser opção no elenco.",
+  "{b.reha_fortschritt_gruss} Não quero criar falsas esperanças. Mas {name} vem fazendo uma recuperação exemplar até aqui."
+ ],
+ "pool.reha_fortschritt.a.a1": [
+  "Vamos seguir o seu plano. Você define quando ele passa para a próxima etapa, e eu acompanho.",
+  "Combinado, um passo de cada vez. Me avise depois de cada sessão como ele está."
+ ],
+ "pool.reha_fortschritt.a.a2": [
+  "Em {frist} dias ele está no elenco, se continuar nesse ritmo. Vou prometer isso a ele.",
+  "Vou dar a ele uma data de retorno: daqui a {frist} dias. Você me mantém informado."
+ ],
+ "pool.reha_fortschritt.a.a3": [
+  "Dá para acelerar a recuperação com sessões extras e mais acompanhamento? Isso pode custar dinheiro.",
+  "Se uma segunda sessão de fisioterapia por dia ajudar, eu pago. Em quanto tempo ele voltaria nesse caso?"
+ ],
+ "pool.reha_fortschritt.a.a4": [
+  "Vamos com calma. Ainda não é hora de falar em data.",
+  "Tudo bem, mas sem alarde. Eu aviso quando precisar dele."
+ ],
+ "pool.reha_fortschritt.a.a5": [
+  "Mantenho o meu cronograma, e avanços parciais não mudam isso. Voltar cedo demais não nos leva a nada.",
+  "Fico feliz com a evolução, mas não tenho interesse em experiências. Ele volta quando eu disser."
+ ],
+ "pool.reha_fortschritt.a.a6": [
+  "O que ele mesmo diz, e como o corpo dele está respondendo? Por favor, inclua-o no planejamento.",
+  "Vamos perguntar a ele o quanto se sente capaz de fazer. Quero que ele esteja de acordo com o caminho."
+ ],
+ "pool.reha_fortschritt.a.a7": [
+  "Nem pensar. Ele ainda vai ficar um bom tempo só assistindo, para não fazer bobagem.",
+  "Só confio em evolução depois que ela se sustenta por um trimestre. Até lá, nada muda."
+ ],
+ "pool.reha_fortschritt.a.a8": [
+  "É a melhor notícia da semana. Vou dizer a ele pessoalmente o quanto estou orgulhoso do trabalho que fez.",
+  "Obrigado, ele fez por merecer. Ele precisa saber que todos nós estamos esperando a volta dele."
+ ],
+ "pool.reha_fortschritt.a.a9": [
+  "Alinhe com o preparador físico e me apresente um plano passo a passo.",
+  "Planeje as sessões com o meu auxiliar técnico. Depois eu decido sobre o elenco."
+ ],
+ "pool.reha_fortschritt.a.a10": [
+  "Não me interessa se os números estão bons. Ele ainda não está pronto, e ponto final.",
+  "Não vou deixar exame decidir quando ele joga."
+ ],
+ "pool.reha_fortschritt.a.a11": [
+  "Amistoso, sim, mas só um tempo e sem divididas fortes. Depois você reavalia.",
+  "Então a gente faz o teste sem alarde no time B. Nada de pressa."
+ ],
+ "pool.reha_fortschritt.a.a12": [
+  "Maravilha, então logo ele volta a esquentar o banco, como manda o figurino.",
+  "Diga a ele que pode esperar duas coisas: o treino e o meu humor."
+ ],
+ "pool.reha_fortschritt.a.a13": [
+  "Se ele levar a recuperação até o fim desse jeito, em {frist} dias recupera o espaço dele no time.",
+  "Eu prometo a ele: em {frist} dias ele volta para onde estava antes da lesão."
+ ],
+ "pool.reha_fortschritt.r.r1": [
+  "{b.gut} Então estamos de acordo, e ele tem uma meta clara.",
+  "{b.gut} É o caminho certo, eu cuido de colocar em prática."
+ ],
+ "pool.reha_fortschritt.r.r2": [
+  "{b.gut} Por você ele faz todas as sessões, ele é assim.",
+  "{b.gut} Você dá respaldo a ele, e isso faz diferença na recuperação."
+ ],
+ "pool.reha_fortschritt.r.r3": [
+  "{b.gut} Com um objetivo à vista, ele vira aluno exemplar na recuperação.",
+  "{b.gut} Isso dá gás nele, e eu vou ter mais é que segurar do que empurrar."
+ ],
+ "pool.reha_fortschritt.r.r4": [
+  "{b.gut} Você ouvir o que ele tem a dizer ajuda mais do que qualquer massagem.",
+  "{b.gut} Ele tinha medo de que você não acreditasse mais nele. Agora ele sabe."
+ ],
+ "pool.reha_fortschritt.r.r5": [
+  "{b.neutral} Mantenho minha avaliação e ajusto se alguma coisa mudar.",
+  "{b.neutral} Vamos ver, os próximos testes vão dizer."
+ ],
+ "pool.reha_fortschritt.r.r6": [
+  "{b.neutral} Um dia ele leva numa boa, no outro fica ansioso. Eu sigo de perto.",
+  "{b.neutral} Resta saber como ele vai aguentar o ritmo."
+ ],
+ "pool.reha_fortschritt.r.r7": [
+  "{b.neutral} Dá para fazer, mas não sem disciplina dos dois lados.",
+  "{b.neutral} Um meio-termo sensato entre a vontade e a recuperação."
+ ],
+ "pool.reha_fortschritt.r.r8": [
+  "{b.neutral} Ele encara com frieza e simplesmente segue em frente.",
+  "{b.neutral} Um dia de cada vez, é assim que funciona com ele."
+ ],
+ "pool.reha_fortschritt.r.r9": [
+  "{b.schlecht} Então vamos perder semanas preciosas que poderíamos ter aproveitado.",
+  "{b.schlecht} Fica registrado, mas não me convence."
+ ],
+ "pool.reha_fortschritt.r.r10": [
+  "{b.schlecht} Ele vai ficar furioso quando souber, e aí vai treinar por conta própria!",
+  "{b.schlecht} Quem segura ele desse jeito arruma problema em toda sessão!"
+ ],
+ "pool.reha_fortschritt.r.r11": [
+  "{b.schlecht} Se ele não enxergar perspectiva aqui, vai procurar em outro lugar.",
+  "{b.schlecht} Ele vai comparar como outros clubes tratam quem volta de lesão."
+ ],
+ "pool.reha_fortschritt.r.r12": [
+  "{b.schlecht} Ele trabalhou tanto, e isso é simplesmente deixado de lado.",
+  "{b.schlecht} Ele não merecia isso, e não vai esquecer."
+ ],
+ "pool.reha_fortschritt.x.x1": [
+  "O médico anota, satisfeito, o próximo passo. {entscheidung} O jogador aparece radiante no treino seguinte.",
+  "{entscheidung} A recuperação segue sem atritos, e o jogador parece mais forte a cada dia."
+ ],
+ "pool.reha_fortschritt.x.x2": [
+  "A conversa deixa muita coisa em aberto. {entscheidung} O médico aguarda os próximos testes.",
+  "{entscheidung} Se já é hora de dar esse passo, os números da semana que vem vão dizer."
+ ],
+ "pool.reha_fortschritt.x.x3": [
+  "O médico se retira, irritado. {entscheidung} Nos dias seguintes, o jogador treina tenso e afobado.",
+  "{entscheidung} Cresce na comissão técnica a preocupação de que o jogador esteja exagerando por conta própria."
+ ],
+ "pool.reha_fortschritt.x.x4": [
+  "O médico registra a data por escrito. {entscheidung} Agora o jogador tem uma data na cabeça e trabalha por ela.",
+  "{entscheidung} A data está no plano de recuperação, e o jogador pergunta por ela todo dia."
+ ],
+ "pool.reha_fortschritt.x.x5": [
+  "A conversa é interrompida antes de qualquer passo ser combinado. {entscheidung} O plano segue indefinido.",
+  "{entscheidung} O médico fecha a pasta, e o próximo passo continua em aberto."
+ ],
+ "pool.reha_rueckschlag.e.e1": [
+  "{b.reha_rueckschlag_gruss} As dores de {name} voltaram. É um retrocesso na recuperação, e ele sentiu muito o baque.",
+  "{b.reha_rueckschlag_gruss} Na última etapa de carga, {name} voltou a sentir dor. Vamos ter que dar um passo atrás."
+ ],
+ "pool.reha_rueckschlag.e.e2": [
+  "{b.reha_rueckschlag_gruss} As queixas de {name} voltaram, nada dramático, mas é evidente. Ele está abatido.",
+  "{b.reha_rueckschlag_gruss} {name} sentiu mais uma fisgada depois do treino. O ânimo dele está lá embaixo."
+ ],
+ "pool.reha_rueckschlag.e.e3": [
+  "{b.reha_rueckschlag_gruss} Sei que a situação já está difícil. Mesmo assim, preciso avisar que {name} teve uma recaída.",
+  "{b.reha_rueckschlag_gruss} O momento não é dos melhores, mas {name} teve um retrocesso na recuperação."
+ ],
+ "pool.reha_rueckschlag.e.e4": [
+  "{b.reha_rueckschlag_gruss} A recaída de {name} aconteceu. {b.reha_rueckschlag_haltung}",
+  "{b.reha_rueckschlag_gruss} A recuperação de {name} travou, e ele não está lidando bem com isso. {b.reha_rueckschlag_haltung}"
+ ],
+ "pool.reha_rueckschlag.e.e5": [
+  "{b.reha_rueckschlag_gruss} Um retrocesso para {name}. {b.reha_rueckschlag_haltung}",
+  "{b.reha_rueckschlag_gruss} As dores voltaram para {name}. {b.reha_rueckschlag_haltung}"
+ ],
+ "pool.reha_rueckschlag.e.e6": [
+  "{b.reha_rueckschlag_gruss} {name} sofreu um retrocesso na recuperação. {b.reha_rueckschlag_haltung}",
+  "{b.reha_rueckschlag_gruss} Vamos ter que reorganizar a recuperação de {name}. {b.reha_rueckschlag_haltung}"
+ ],
+ "pool.reha_rueckschlag.e.e7": [
+  "{b.reha_rueckschlag_gruss} Quero que você saiba como {name} está neste momento. {b.reha_rueckschlag_haltung}",
+  "{b.reha_rueckschlag_gruss} {name} teve uma recaída, e a situação pede cuidado. {b.reha_rueckschlag_haltung}"
+ ],
+ "pool.reha_rueckschlag.e.e8": [
+  "{b.reha_rueckschlag_gruss} O risco de recaída de {name} já era alto, e agora as dores voltaram. Precisamos ter cautela.",
+  "{b.reha_rueckschlag_gruss} Eu tinha avisado sobre aumentar a carga rápido demais, e agora o corpo de {name} mostrou o limite."
+ ],
+ "pool.reha_rueckschlag.e.e9": [
+  "{b.reha_rueckschlag_gruss} Recuperação raramente segue em linha reta, mas esse retrocesso abalou {name} visivelmente.",
+  "{b.reha_rueckschlag_gruss} Do ponto de vista médico, não é o fim do mundo, mas {name} não está enxergando assim no momento."
+ ],
+ "pool.reha_rueckschlag.a.a1": [
+  "Vou falar com ele agora mesmo. Ele precisa ouvir que não está sozinho e que vamos passar por isso juntos.",
+  "Obrigado por me avisar. Vou arrumar tempo para ele, o quanto for preciso."
+ ],
+ "pool.reha_rueckschlag.a.a2": [
+  "Vou ser sincero e colocar as coisas em perspectiva: recaídas fazem parte da recuperação, mas ele não voltou à estaca zero.",
+  "Vou explicar com calma o que isso significa do ponto de vista médico. Assim a gente tira o peso da situação."
+ ],
+ "pool.reha_rueckschlag.a.a3": [
+  "Vamos estender a pausa pelo tempo que for necessário. Melhor algumas semanas a mais agora do que meses lá na frente.",
+  "Vamos sem pressa. Ele continua em tratamento até você dizer que está firme."
+ ],
+ "pool.reha_rueckschlag.a.a4": [
+  "Vamos buscar uma segunda opinião. Talvez a gente esteja deixando passar alguma coisa.",
+  "Vou pedir para um especialista de fora dar uma olhada. Isso pode custar dinheiro."
+ ],
+ "pool.reha_rueckschlag.a.a5": [
+  "Deixe claro para ele que estamos tirando a pressão. Não tem data nenhuma para atormentá-lo.",
+  "Ele precisa saber que ninguém está olhando para o relógio. O que importa é curar direito."
+ ],
+ "pool.reha_rueckschlag.a.a6": [
+  "Vamos refazer o cronograma. Em {frist} dias a gente senta junto e define o próximo passo.",
+  "Vou prometer um novo prazo a ele: {frist} dias de recondicionamento, depois decidimos sem pressão."
+ ],
+ "pool.reha_rueckschlag.a.a7": [
+  "Com recaída ou sem, não vejo motivo para passar a mão na cabeça dele. Ele que siga em frente.",
+  "Não aceito isso. Ele tem que se recompor, outros também jogam com dor."
+ ],
+ "pool.reha_rueckschlag.a.a8": [
+  "Vamos manter o plano antigo. Ninguém ganha jogo com pena.",
+  "Ele que cumpra a recuperação como planejado. Recaída não é desculpa."
+ ],
+ "pool.reha_rueckschlag.a.a9": [
+  "O que provocou isso? Quero saber se foi a carga ou o ritmo.",
+  "Qual é a gravidade de verdade, e quanto tempo ele deve ficar fora?"
+ ],
+ "pool.reha_rueckschlag.a.a10": [
+  "Pelo menos ele vai ter mais tempo para olhar as cartas dele. Mas não vou falar desse jeito com ele.",
+  "Recaída é que nem gol sofrido: irrita, mas o jogo não acabou."
+ ],
+ "pool.reha_rueckschlag.a.a11": [
+  "Agora ele não precisa de plano, precisa de alguém que escute. Vou sentar com ele.",
+  "Eu sei como é quando o corpo não colabora. Vou conversar com ele sem ninguém pressionando."
+ ],
+ "pool.reha_rueckschlag.a.a12": [
+  "Vou dizer com todas as letras: vale o novo cronograma, e ninguém pergunta quando ele volta antes de o médico dar o sinal verde.",
+  "De mim ele vai ouvir uma posição clara: a saúde vem primeiro, o resto a gente renegocia depois."
+ ],
+ "pool.reha_rueckschlag.r.r1": [
+  "{b.gut} Esse é o tom certo, e ele vai sentir isso.",
+  "{b.gut} É exatamente essa postura que ele precisa de você agora."
+ ],
+ "pool.reha_rueckschlag.r.r2": [
+  "{b.gut} Ele vai se reerguer quando perceber que você está do lado dele.",
+  "{b.gut} Isso tranquiliza o garoto, e a mim também."
+ ],
+ "pool.reha_rueckschlag.r.r3": [
+  "{b.gut} Com um plano claro, ele recupera o espírito de luta.",
+  "{b.gut} Sabendo o que vem pela frente, ele consegue voltar a focar."
+ ],
+ "pool.reha_rueckschlag.r.r4": [
+  "{b.gut} Você tirar um tempo para ele significa muito.",
+  "{b.gut} Ele precisava de alguém dizendo que tudo bem não ser forte o tempo todo."
+ ],
+ "pool.reha_rueckschlag.r.r5": [
+  "{b.neutral} Vamos ver como ele reage nos próximos dias.",
+  "{b.neutral} É um passo, mas ainda não é a solução."
+ ],
+ "pool.reha_rueckschlag.r.r6": [
+  "{b.neutral} Ele precisa de tempo para se recuperar, vou ficar por perto.",
+  "{b.neutral} O humor dele pode virar para qualquer lado."
+ ],
+ "pool.reha_rueckschlag.r.r7": [
+  "{b.neutral} Faz sentido, vou ajustar o tratamento de acordo com isso.",
+  "{b.neutral} Aviso você de qualquer mudança."
+ ],
+ "pool.reha_rueckschlag.r.r8": [
+  "{b.neutral} Ele aceita, e amanhã a vida segue.",
+  "{b.neutral} Ele lida com uma recaída melhor do que muita gente."
+ ],
+ "pool.reha_rueckschlag.r.r9": [
+  "{b.schlecht} Aí ele fica sozinho com a frustração, e eu não gosto nada disso.",
+  "{b.schlecht} Isso não ajuda o jogador, e a recuperação menos ainda."
+ ],
+ "pool.reha_rueckschlag.r.r10": [
+  "{b.schlecht} Ele vai explodir, e eu vou ficar no meio do fogo cruzado!",
+  "{b.schlecht} Se ele ouvir isso, joga tudo para o alto!"
+ ],
+ "pool.reha_rueckschlag.r.r11": [
+  "{b.schlecht} Ele vai se perguntar se ainda tem futuro aqui, e os empresários dele também.",
+  "{b.schlecht} Ele já deu a entender que outros clubes têm mais paciência com jogador lesionado."
+ ],
+ "pool.reha_rueckschlag.r.r12": [
+  "{b.schlecht} Depois de todo o esforço, ele merecia mais apoio.",
+  "{b.schlecht} Isso atinge o jogador mais fundo do que ele deixa transparecer."
+ ],
+ "pool.reha_rueckschlag.x.x1": [
+  "O médico respira aliviado. {entscheidung} Nos dias seguintes, o jogador vai se reerguendo aos poucos.",
+  "{entscheidung} O jogador aceita a recaída, e o tratamento segue com mais tranquilidade."
+ ],
+ "pool.reha_rueckschlag.x.x2": [
+  "A conversa esclarece pouca coisa. {entscheidung} O jogador fica calado e continua em tratamento.",
+  "{entscheidung} Como ele vai lidar com a recaída, só as próximas sessões vão mostrar."
+ ],
+ "pool.reha_rueckschlag.x.x3": [
+  "O médico sai da sala visivelmente preocupado. {entscheidung} O jogador se isola e evita a comissão técnica.",
+  "{entscheidung} No vestiário, corre a conversa de que o lesionado está sendo deixado de lado."
+ ],
+ "pool.reha_rueckschlag.x.x4": [
+  "O médico registra o novo cronograma. {entscheidung} O jogador se agarra à data e trabalha de olho nela.",
+  "{entscheidung} O novo plano está definido, e o jogador volta a se dedicar à recuperação."
+ ],
+ "pool.reha_rueckschlag.x.x5": [
+  "A conversa termina sem resultado. {entscheidung} O médico fica sozinho com o jogador abatido.",
+  "{entscheidung} O técnico vai embora, e o silêncio toma conta da sala de tratamento."
+ ]
+}

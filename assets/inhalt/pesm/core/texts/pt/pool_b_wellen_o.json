@@ -1,0 +1,86 @@
+{
+ "pool.b.langzeitverletzt_anliegen_gruss": [
+  "Professor, tem um minutinho pra mim?",
+  "Professor, posso pedir uma conversa com você?"
+ ],
+ "pool.b.langzeitverletzt_anliegen_lage": [
+  "Estou fora há tanto tempo e vejo o time seguindo em frente sem mim.",
+  "A recuperação não acaba nunca, e a cada semana aumenta a minha preocupação com o que vai ser de mim aqui."
+ ],
+ "pool.b.langzeitverletzt_anliegen_lage.hitzig": [
+  "Estou há semanas no departamento médico e ninguém me diz o que vai acontecer depois!",
+  "Faz meses que estou mancando por aqui e ninguém me explica o que me espera!"
+ ],
+ "pool.b.langzeitverletzt_anliegen_lage.loyal": [
+  "Eu faria qualquer coisa por este clube, mas ficar tanto tempo no estaleiro está me corroendo.",
+  "Gosto daqui e quero ficar, mas esse tempo todo parado me deixa preocupado com o meu futuro."
+ ],
+ "pool.b.langzeitverletzt_anliegen_lage.ehrgeizig": [
+  "Cada dia na maca é um dia em que outro toma o meu lugar.",
+  "Estou me matando na recuperação como nunca, mas tenho medo de que a concorrência já tenha ficado com a minha vaga."
+ ],
+ "pool.b.langzeitverletzt_anliegen_lage.wechselfreudig": [
+  "Meio ano sem jogar é tempo perdido, e fico pensando até quando devo esperar.",
+  "Esse tempo todo parado pesa em dobro na minha carreira, e estou pensando no que isso significa para o meu futuro."
+ ],
+ "pool.b.langzeitverletzt_anliegen_lage.sensibel": [
+  "Engoli isso por muito tempo, mas ficar tanto tempo fora mexe comigo mais do que eu demonstro.",
+  "Quanto mais tempo fico fora, mais silêncio vai ficando à minha volta, e isso dói."
+ ],
+ "pool.b.mentor_gibt_faehigkeit_gruss": [
+  "Tem um minutinho? Tenho novidades do treino.",
+  "Professor, tem um momento? Tenho uma boa notícia pra dar."
+ ],
+ "pool.b.mentor_gibt_faehigkeit_lage": [
+  "{name} pegou uma habilidade especial do mentor, já dá pra ver no treino, ou pelo menos está bem perto disso.",
+  "O trabalho com o mentor está dando resultado: {name} está quase dominando uma habilidade especial que herdou dele."
+ ],
+ "pool.b.mentor_gibt_faehigkeit_lage.hitzig": [
+  "{name} anda por aí como se já tivesse superado o mentor faz tempo, desde que pegou a habilidade especial dele!",
+  "Desde que {name} dominou a habilidade do mentor, anda pelo vestiário como se fosse o dono do pedaço!"
+ ],
+ "pool.b.mentor_gibt_faehigkeit_lage.loyal": [
+  "{name} só tem elogios para o mentor e diz que nunca teria aprendido a nova habilidade especial sem ele.",
+  "{name} herdou a habilidade especial do mentor e fala dele com muita gratidão."
+ ],
+ "pool.b.mentor_gibt_faehigkeit_lage.ehrgeizig": [
+  "{name} quer dominar por completo a habilidade especial do mentor e já está perguntando pela próxima.",
+  "A nova habilidade especial abriu o apetite de {name}, que quer aprender tudo com o mentor."
+ ],
+ "pool.b.mentor_gibt_faehigkeit_lage.wechselfreudig": [
+  "{name} sabe muito bem que uma habilidade especial dessas chama a atenção de outros clubes.",
+  "Com a habilidade do mentor na bagagem, {name} vê seu valor de mercado subir e sabe disso."
+ ],
+ "pool.b.mentor_gibt_faehigkeit_lage.sensibel": [
+  "{name} ainda não confia na própria evolução e vive me perguntando se tem mesmo a habilidade especial.",
+  "{name} herdou uma habilidade especial do mentor, mas parece mais inseguro do que orgulhoso."
+ ],
+ "pool.b.faehigkeit_verloren_position_gruss": [
+  "Tem um minutinho? É sobre um jogador.",
+  "Professor, preciso de uma palavrinha rápida sobre um jogador."
+ ],
+ "pool.b.faehigkeit_verloren_position_lage": [
+  "{name} perdeu uma habilidade especial por causa da nova posição, uma que ele não usa mais ali, e ele tem apego a ela.",
+  "Como {name} já joga há muito tempo na nova posição, a antiga habilidade especial foi se apagando, e ele sente falta dela."
+ ],
+ "pool.b.faehigkeit_verloren_position_lage.hitzig": [
+  "{name} está soltando fogo pelas ventas porque a nova posição tirou a habilidade especial dele!",
+  "{name} não vai deixar barato ter perdido uma habilidade especial por causa da mudança de posição!"
+ ],
+ "pool.b.faehigkeit_verloren_position_lage.loyal": [
+  "{name} assumiu a nova posição sem reclamar, mas perder uma habilidade especial foi um baque e tanto.",
+  "{name} mudou de posição pelo clube e, com isso, perdeu uma habilidade especial que significava muito para ele."
+ ],
+ "pool.b.faehigkeit_verloren_position_lage.ehrgeizig": [
+  "{name} quer ser o melhor em tudo e está irritado por ter perdido uma habilidade especial na nova posição.",
+  "Uma habilidade especial a menos é um diferencial a menos para {name}, e ele não quer aceitar isso."
+ ],
+ "pool.b.faehigkeit_verloren_position_lage.wechselfreudig": [
+  "{name} perdeu uma habilidade especial por causa da nova posição e vê nisso um motivo para pensar no futuro.",
+  "A perda de uma habilidade especial na nova posição dá a {name} motivo para duvidar do seu espaço aqui."
+ ],
+ "pool.b.faehigkeit_verloren_position_lage.sensibel": [
+  "{name} se sente um pouco desvalorizado por ter perdido uma habilidade especial na nova posição.",
+  "Ter perdido a habilidade especial na nova posição incomoda {name} mais do que ele deixa transparecer."
+ ]
+}

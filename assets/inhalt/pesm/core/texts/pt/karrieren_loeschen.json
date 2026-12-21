@@ -1,0 +1,6 @@
+{
+ "karrieren.loeschen.nicht_bestaetigt": "A exclusão precisa da sua confirmação explícita.",
+ "karrieren.loeschen.aktiv": "A carreira que está aberta no momento não pode ser excluída. Escolha outra antes ou feche a seleção.",
+ "karrieren.loeschen.backup_fehlt": "Não foi possível fazer o backup antes da exclusão, então a carreira foi mantida sem alterações.",
+ "karrieren.loeschen.ok": "A carreira “%1” foi removida do CalcioM. Há um backup na pasta de backups; seu jogo salvo no jogo continua intacto."
+}

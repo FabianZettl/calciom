@@ -1,0 +1,86 @@
+{
+ "pool.b.presse_provokation_serie_gruss": [
+  "Boa noite, professor, uma pergunta para você como técnico de {verein}.",
+  "Professor, em cima do fechamento: preciso de uma resposta sua."
+ ],
+ "pool.b.presse_provokation_serie_lage": [
+  "Seu time vem emendando uma derrota atrás da outra, e nossos leitores perguntam se isso ainda é acaso.",
+  "Uma sequência sem vitória, professor: até quando você vai chamar isso de azar?"
+ ],
+ "pool.b.presse_provokation_serie_lage.hitzig": [
+  "Essa sequência é uma vergonha, e você fica aí como se não tivesse nada a ver com isso!",
+  "Derrota atrás de derrota, e você vem falar de paciência? Ninguém engole mais essa!"
+ ],
+ "pool.b.presse_provokation_serie_lage.loyal": [
+  "Defendi seu trabalho por muito tempo, mas depois dessa sequência fica difícil.",
+  "Não gosto de escrever em tom crítico sobre {verein}, mas essas derrotas não me deixam muita escolha."
+ ],
+ "pool.b.presse_provokation_serie_lage.ehrgeizig": [
+  "Com essa sequência, os objetivos de {verein} na temporada estão indo embora, e quero saber em primeira mão o que você vai mudar.",
+  "Com essa campanha você está ficando para trás, e minha redação quer uma declaração clara."
+ ],
+ "pool.b.presse_provokation_serie_lage.wechselfreudig": [
+  "Nos bastidores já se discute quem pode assumir o seu lugar.",
+  "Outros técnicos já teriam tirado suas conclusões há muito tempo depois de tantas derrotas."
+ ],
+ "pool.b.presse_provokation_serie_lage.sensibel": [
+  "Detesto perguntar, mas preciso: como você está depois dessas derrotas?",
+  "Essa sequência deve estar pesando, e os leitores querem saber como você está lidando com isso."
+ ],
+ "pool.b.presse_geruechte_unruhe_gruss": [
+  "Bom dia, aqui é da editoria de esportes, com uma consulta sobre {verein}.",
+  "Prezado professor, escrevo por causa de uma matéria que estou apurando sobre o seu elenco."
+ ],
+ "pool.b.presse_geruechte_unruhe_lage": [
+  "Tenho indícios de que o clima anda estremecido no vestiário e de que alguns jogadores estão insatisfeitos.",
+  "Gente próxima ao elenco me conta que o clima não é tão bom quanto parece de fora."
+ ],
+ "pool.b.presse_geruechte_unruhe_lage.hitzig": [
+  "Dizem que o tempo fechou no vestiário, fechou de verdade, com porta batendo e tudo!",
+  "Minhas fontes falam em um racha feio no elenco, e quero saber o que é verdade!"
+ ],
+ "pool.b.presse_geruechte_unruhe_lage.loyal": [
+  "Quero dar a você e ao time a chance de rebater um boato antes que ele ganhe força.",
+  "Não acredito em tudo o que ouço, mas andam falando de clima ruim no elenco de {verein}, e prefiro perguntar a você."
+ ],
+ "pool.b.presse_geruechte_unruhe_lage.ehrgeizig": [
+  "Tenho uma matéria sobre tensões no elenco, e ela sai amanhã se eu não tiver uma declaração.",
+  "Com o material que tenho sobre o clima no time eu poderia fazer barulho, mas quero ouvir o seu lado."
+ ],
+ "pool.b.presse_geruechte_unruhe_lage.wechselfreudig": [
+  "Comenta-se que alguns jogadores já estão de olho em outros clubes porque as coisas não andam bem internamente.",
+  "Dizem que alguns do elenco já estão com a cabeça em outro lugar."
+ ],
+ "pool.b.presse_geruechte_unruhe_lage.sensibel": [
+  "Ouvi de jogadores que eles se sentem pressionados, e gostaria de perguntar com cuidado.",
+  "Me disseram que alguns no elenco se sentem incompreendidos, e não quero cometer injustiça com ninguém."
+ ],
+ "pool.b.presse_taktikkritik_sieg_gruss": [
+  "Professor, parabéns pelo resultado, mas tenho mais uma pergunta sobre {verein}.",
+  "Agradeço pelo tempo, professor, tenho mais uma pergunta sobre o jogo de {verein}."
+ ],
+ "pool.b.presse_taktikkritik_sieg_lage": [
+  "Três pontos são três pontos, mas o futebol foi feio de ver, e muita gente na arquibancada não está satisfeita com o que o time jogou.",
+  "A vitória veio na sorte, e a tática está sendo muito discutida no estádio e nos fóruns."
+ ],
+ "pool.b.presse_taktikkritik_sieg_lage.hitzig": [
+  "Essa vitória foi retranca da mais pura, e você chama isso de futebol?",
+  "Estacionar o ônibus e torcer, isso não é tática, é medo, e dá para ver!"
+ ],
+ "pool.b.presse_taktikkritik_sieg_lage.loyal": [
+  "Fico feliz com a vitória, mas preciso dizer que o jeito de jogar me preocupa.",
+  "Você ganhou o jogo, e mesmo assim muitos torcedores se perguntam para onde vai esse projeto tático."
+ ],
+ "pool.b.presse_taktikkritik_sieg_lage.ehrgeizig": [
+  "Com esse estilo dá para ganhar um jogo, mas não um título, como você vê isso?",
+  "Quem quer brigar lá em cima precisa jogar com mais coragem, e isso não se viu hoje."
+ ],
+ "pool.b.presse_taktikkritik_sieg_lage.wechselfreudig": [
+  "Seu antecessor teria jogado mais para frente aqui, e me pergunto se esse estilo combina mesmo com {verein}.",
+  "Outros técnicos teriam usado os mesmos jogadores de outra forma, você não acha?"
+ ],
+ "pool.b.presse_taktikkritik_sieg_lage.sensibel": [
+  "Não quero te ofender, professor, mas as críticas ao estilo de jogo não diminuíram nem com essa vitória.",
+  "É difícil tocar nesse assunto, porque a vitória foi importante, mas o estilo de jogo é um ponto sensível."
+ ]
+}

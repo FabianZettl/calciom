@@ -1,0 +1,20 @@
+{
+  "med.akt.behutsam": "Reintegrar %1 aos poucos",
+  "med.akt.einzel_aus": "Encerrar o treino individual de %1",
+  "med.akt.team_schonen": "Pegar leve no treino do time",
+  "med.akt.ruhetag": "Dar folga amanhã",
+  "med.akt.weiter": "Seguir como está",
+  "med.stufe.niedrig": "baixo",
+  "med.stufe.mittel": "médio",
+  "med.stufe.hoch": "alto",
+  "med.hinweis.dauer_spiel": "O tempo de afastamento (%1 dias) é definido pelo jogo; o CalcioM não consegue reduzi-lo.",
+  "med.hinweis.risiko": "Risco de lesão em %4 dias: %1 em vez de %2 (%3%)",
+  "med.hinweis.risiko_gleich": "Risco de lesão segue %1",
+  "med.hinweis.entwicklung": "Evolução no treino: %1%",
+  "med.hinweis.rueckkehr": "Mais %1 dias de fase de retorno com risco ×%2",
+  "med.hinweis.team_risiko": "Risco de lesão dos %2 jogadores cansados em %3 dias: %1%",
+  "med.hinweis.team_gleich": "Risco de lesão dos %1 jogadores cansados segue igual",
+ "med.hinweis.ersatz": "%1 é o melhor substituto (overall %2).",
+ "med.hinweis.naechstes_fehlt": "Ele não volta a tempo do próximo jogo (em %1 dias). Monte a escalação sem ele.",
+ "med.hinweis.naechstes_da": "Ele estará recuperado até o próximo jogo (em %1 dias)."
+}

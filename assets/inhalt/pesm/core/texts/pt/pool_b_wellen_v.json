@@ -1,0 +1,62 @@
+{
+ "pool.b.presse_siegesserie_demut_gruss": [
+  "Professor, parabéns pela sequência. Minha pergunta é sobre manter os pés no chão em {verein}."
+ ],
+ "pool.b.presse_siegesserie_demut_lage": [
+  "Seu time vence jogo após jogo, e a cidade já fala em algo mais do que o meio da tabela."
+ ],
+ "pool.b.presse_schuldfrage_niederlage_gruss": [
+  "Professor, obrigado pelo seu tempo. Depois desse resultado, tenho perguntas sobre responsabilidade em {verein}."
+ ],
+ "pool.b.presse_schuldfrage_niederlage_lage": [
+  "A derrota era evitável, e o estádio discute em voz alta quem cometeu os erros."
+ ],
+ "pool.b.presse_verletzungswelle_belastung_gruss": [
+  "Professor, antes que eu esqueça, mais uma pergunta sobre a situação do departamento médico em {verein}."
+ ],
+ "pool.b.presse_verletzungswelle_belastung_lage": [
+  "Mais uma vez vários jogadores estão fora, e alguns observadores veem nisso um reflexo da carga de treino."
+ ],
+ "pool.b.presse_wechselgeruecht_star_gruss": [
+  "Professor, tenho uma informação que gostaria que você contextualizasse. Ela diz respeito a {verein}."
+ ],
+ "pool.b.presse_wechselgeruecht_star_lage": [
+  "Há dias circulam rumores de que um jogador importante pode deixar o clube na próxima janela."
+ ],
+ "pool.b.presse_vorstand_rueckendeckung_gruss": [
+  "Professor, vou direto ao ponto: é sobre a sua relação com a diretoria em {verein}."
+ ],
+ "pool.b.presse_vorstand_rueckendeckung_lage": [
+  "Nos bastidores do clube, comenta-se que a paciência da diretoria está acabando."
+ ],
+ "pool.b.presse_taktikwechsel_nachfrage_gruss": [
+  "Professor, notei uma mudança e gostaria de entender o que ela significa para {verein}."
+ ],
+ "pool.b.presse_taktikwechsel_nachfrage_lage": [
+  "O time entrou em campo recentemente com outro esquema tático, e parte da torcida quer saber por quê."
+ ],
+ "pool.b.presse_spielerstreit_oeffentlich_gruss": [
+  "Professor, queria tocar num assunto que circula desde ontem e que envolve {verein}."
+ ],
+ "pool.b.presse_spielerstreit_oeffentlich_lage": [
+  "Dois jogadores teriam discutido aos gritos, e parte disso acabou vazando."
+ ],
+ "pool.b.presse_titelkampf_druck_gruss": [
+  "Professor, uma rápida olhada para a frente: lá em cima, o ar está ficando rarefeito para {verein}."
+ ],
+ "pool.b.presse_titelkampf_druck_lage": [
+  "O clube está bem acima das próprias expectativas, e a pressão aumenta a cada rodada."
+ ],
+ "pool.b.presse_schiedsrichter_zorn_gruss": [
+  "Professor, houve um lance de que todo mundo está falando, e eu gostaria de ouvir a sua opinião aqui em {verein}."
+ ],
+ "pool.b.presse_schiedsrichter_zorn_lage": [
+  "Uma decisão polêmica do árbitro mudou o jogo, e as redes sociais estão pegando fogo."
+ ],
+ "pool.b.presse_fanprotest_stimmung_gruss": [
+  "Professor, estive em frente ao estádio e gostaria de trazer para você o que ouvi por lá sobre {verein}."
+ ],
+ "pool.b.presse_fanprotest_stimmung_lage": [
+  "A torcida está insatisfeita: vaias e faixas mostram como o clima está tenso em torno do clube."
+ ]
+}

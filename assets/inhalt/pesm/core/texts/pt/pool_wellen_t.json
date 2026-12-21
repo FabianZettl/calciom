@@ -1,0 +1,422 @@
+{
+ "pool.sponsor_spielertermine.e.e1": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Informe em até {frist} dias em quais dias de folga os jogadores estão disponíveis.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Precisamos de uma proposta sua de quando os jogadores têm tempo para fotos e sessões de autógrafos."
+ ],
+ "pool.sponsor_spielertermine.e.e2": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Gostaríamos de concentrar as ações: um dia com o elenco inteiro seria o ideal para nós.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Uma sessão de fotos no centro de treinamento e algumas visitas às nossas filiais já seriam um começo."
+ ],
+ "pool.sponsor_spielertermine.e.e3": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Sei que o momento é tenso, mas o contrato também vale nas semanas difíceis.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} O clima está ruim, a gente vê isso, mas mesmo assim precisamos falar sobre as ações."
+ ],
+ "pool.sponsor_spielertermine.e.e4": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Ou os jogadores aparecem, ou cortamos os pagamentos, simples assim!",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Não vou tolerar mais desculpas: os jogadores vão às ações e ponto final!"
+ ],
+ "pool.sponsor_spielertermine.e.e5": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Somos flexíveis quanto a dia e local, só precisa acontecer alguma coisa logo.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Com certeza vamos achar uma solução que não atrapalhe a sua programação de treinos."
+ ],
+ "pool.sponsor_spielertermine.e.e6": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Quem não entrega perde o espaço na frente da camisa, e estou falando sério.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Visibilidade é o que conta para nós, e se vocês não conseguem oferecer isso, vamos buscar outros caminhos."
+ ],
+ "pool.sponsor_spielertermine.e.e7": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Seria bom se os jogadores sentissem que somos mais do que uma marca na camisa.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} O contato pessoal é muito importante para nós; uma presença sem vontade seria pior do que nenhuma."
+ ],
+ "pool.sponsor_spielertermine.e.e8": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} A repercussão do elenco na mídia anda fraca; uma boa ação com os jogadores poderia mudar isso.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Justamente porque a imprensa quase não fala de vocês, as ações seriam um ganho para os dois lados."
+ ],
+ "pool.sponsor_spielertermine.e.e9": [
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Depois das últimas derrotas, uma ação simpática também faria bem à imagem do elenco.",
+  "{b.sponsor_spielertermine_gruss} {b.sponsor_spielertermine_lage} Justo agora, depois dos tropeços, os jogadores poderiam ganhar alguma simpatia com a gente."
+ ],
+ "pool.sponsor_spielertermine.a.a1": [
+  "Em até {frist} dias, garanto a vocês ações com jogadores em datas fixas, parte delas ainda neste mês.",
+  "Em {frist} dias haverá uma programação, e os jogadores vão cumprir, eu prometo."
+ ],
+ "pool.sponsor_spielertermine.a.a2": [
+  "Como compensação, convido vocês para um dia no centro de treinamento, e o clube arca com os custos.",
+  "Pelas ações que não aconteceram, vocês ganham uma sessão especial com o elenco, por conta do clube."
+ ],
+ "pool.sponsor_spielertermine.a.a3": [
+  "Estamos com uma sequência apertada de jogos, o que dificultou as ações, mas proponho dias de folga fixos para elas.",
+  "Os jogadores precisam de descanso, mas dá para fazer ações nos dias de folga, e vou mandar uma programação."
+ ],
+ "pool.sponsor_spielertermine.a.a4": [
+  "Entendo que vocês sintam que tiveram pouca visibilidade; vocês são importantes para nós, e isso precisa ser sentido.",
+  "A irritação de vocês é justa, quero compensar isso pessoalmente."
+ ],
+ "pool.sponsor_spielertermine.a.a5": [
+  "Qual jogador você quer: o artilheiro ou o que fica menos nervoso na frente das câmeras?",
+  "O que vocês têm em mente: autógrafos, fotos ou cortar um bolo? Aí eu me programo de acordo."
+ ],
+ "pool.sponsor_spielertermine.a.a6": [
+  "Quem organiza as ações é o nosso diretor de comunicação, vou repassar seu recado ainda hoje.",
+  "Por favor, combine as datas com a secretaria do clube, que eu aviso o elenco."
+ ],
+ "pool.sponsor_spielertermine.a.a7": [
+  "A gente dá um jeito, tenha paciência, logo aparece uma oportunidade.",
+  "Voltamos a esse assunto assim que o calendário de jogos der uma folga, prometo."
+ ],
+ "pool.sponsor_spielertermine.a.a8": [
+  "Meus jogadores não são garotos-propaganda. Comigo, o que vale é a programação de treinos, não a sua agenda.",
+  "Não aceito ações extras, preciso dos jogadores em campo."
+ ],
+ "pool.sponsor_spielertermine.a.a9": [
+  "Fica como está: não vai ter mais ação nenhuma, nem sob pressão.",
+  "Não vou mudar meu planejamento, mesmo que vocês ameacem cortar verba."
+ ],
+ "pool.sponsor_spielertermine.a.a10": [
+  "Estamos vendo como encaixar os pedidos de vocês no calendário de jogos e damos um retorno.",
+  "Vamos deixar a temporada andar mais um pouco, depois a gente vê o que dá para fazer."
+ ],
+ "pool.sponsor_spielertermine.a.a11": [
+  "Que tal um churrasco com o elenco no refeitório da empresa, para os jogadores também aproveitarem a ação?",
+  "Sugiro uma ação em que o elenco experimente os produtos de vocês, assim todo mundo sai ganhando."
+ ],
+ "pool.sponsor_spielertermine.r.r1": [
+  "{b.gut} Com essa resposta, já tenho algo para levar à nossa direção.",
+  "{b.gut} Então vamos programar as ações conforme combinado."
+ ],
+ "pool.sponsor_spielertermine.r.r2": [
+  "{b.gut} Obrigado, é isso que faz a parceria ser um prazer.",
+  "{b.gut} Fico feliz que você reserve esse tempo, a gente valoriza isso."
+ ],
+ "pool.sponsor_spielertermine.r.r3": [
+  "{b.gut} Dessa proposta a gente vai fazer algo grande.",
+  "{b.gut} Então vamos aproveitar ao máximo, seus jogadores vão ficar bem na foto com a gente."
+ ],
+ "pool.sponsor_spielertermine.r.r4": [
+  "{b.neutral} Preciso conversar sobre isso com a minha equipe e depois dou um retorno.",
+  "{b.neutral} Parece um começo, mas ainda não é uma solução."
+ ],
+ "pool.sponsor_spielertermine.r.r5": [
+  "{b.neutral} Não sei se você está falando sério.",
+  "{b.neutral} Espero que isso não fique só nas palavras."
+ ],
+ "pool.sponsor_spielertermine.r.r6": [
+  "{b.neutral} Tudo bem, vamos aguardar e ver como o planejamento evolui.",
+  "{b.neutral} Então vamos ver o que acontece nas próximas semanas."
+ ],
+ "pool.sponsor_spielertermine.r.r7": [
+  "{b.schlecht} Assim você descumpre o nosso contrato, e isso vai ter consequências.",
+  "{b.schlecht} Não é assim que se trata um parceiro que paga."
+ ],
+ "pool.sponsor_spielertermine.r.r8": [
+  "{b.schlecht} Então vocês não vão ver mais um centavo nosso até as ações estarem marcadas!",
+  "{b.schlecht} Vou ligar para o meu advogado se as ações não acontecerem!"
+ ],
+ "pool.sponsor_spielertermine.r.r9": [
+  "{b.schlecht} Então vamos conversar com os seus concorrentes, outros clubes nos oferecem mais.",
+  "{b.schlecht} Vamos procurar um parceiro que entregue visibilidade de verdade."
+ ],
+ "pool.sponsor_spielertermine.r.r10": [
+  "{b.schlecht} Eu esperava que, depois de tantos anos, houvesse mais compreensão entre a gente.",
+  "{b.schlecht} Isso me decepciona, eu defendi vocês dentro da nossa direção."
+ ],
+ "pool.sponsor_spielertermine.x.x1": [
+  "O patrocinador está satisfeito. {entscheidung} As ações entram no calendário, e o elenco comparece à primeira delas.",
+  "{entscheidung} O patrocinador confirma por e-mail que as ações vão acontecer e que o clima voltou a ser bom."
+ ],
+ "pool.sponsor_spielertermine.x.x2": [
+  "As ações continuam indefinidas. {entscheidung} O patrocinador aguarda novas propostas.",
+  "{entscheidung} Não há ação marcada, mas também não há briga: o patrocinador segue de olho."
+ ],
+ "pool.sponsor_spielertermine.x.x3": [
+  "O patrocinador reage com irritação. {entscheidung} Ele aciona a direção da empresa e estuda multas contratuais.",
+  "{entscheidung} Rumores de uma briga com o patrocinador máster aparecem na imprensa."
+ ],
+ "pool.sponsor_spielertermine.x.x4": [
+  "Você prometeu as presenças dos jogadores, e o patrocinador já anota tudo na agenda. {entscheidung} Ele vai conferir se elas serão cumpridas.",
+  "{entscheidung} A secretaria do clube fica encarregada de organizar as presenças dos jogadores."
+ ],
+ "pool.sponsor_spielertermine.x.x5": [
+  "A conversa termina de forma abrupta. {entscheidung} O patrocinador não dá notícias por enquanto.",
+  "{entscheidung} O patrocinador máster desliga sem dizer mais nada."
+ ],
+ "pool.sponsor_absturz.e.e1": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Esperamos de você uma avaliação clara de como as coisas vão seguir daqui para a frente.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Por favor, explique o que você pretende mudar antes de informarmos nossos conselhos."
+ ],
+ "pool.sponsor_absturz.e.e2": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Nosso contrato tem uma cláusula de visibilidade que pode ser renegociada em caso de fracasso prolongado.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Vamos ter que reavaliar internamente o próximo pagamento se a situação não melhorar."
+ ],
+ "pool.sponsor_absturz.e.e3": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Sei que você está sob pressão, mas precisamos conversar sobre isso mesmo assim.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} O clima está tenso, eu entendo, mas isso não muda a nossa preocupação."
+ ],
+ "pool.sponsor_absturz.e.e4": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Se continuar assim, vamos tirar nosso nome da camisa, e vai ser na hora!",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Arrume esse time ou vamos tomar as devidas providências, eu não vou esperar mais!"
+ ],
+ "pool.sponsor_absturz.e.e5": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Vamos dar tempo a você, mas precisamos saber como pretende virar esse jogo.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Má fase faz parte do futebol, mas mesmo assim gostaríamos de conhecer o seu plano."
+ ],
+ "pool.sponsor_absturz.e.e6": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Ou você nos mostra uma reação em {frist} dias, ou a nossa conversa vai ser outra.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Nós investimos em vencedores, e hoje o seu time não tem cara de vencedor."
+ ],
+ "pool.sponsor_absturz.e.e7": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Sentimos que o clube está nos deixando sozinhos nessa situação, e isso nos magoa.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Uma conversa franca já nos ajudaria, para não ficarmos sabendo pelo jornal como andam as coisas."
+ ],
+ "pool.sponsor_absturz.e.e8": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} A sequência de derrotas arranhou nossa imagem na imprensa, precisamos esclarecer isso.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Em cada derrota dessa sequência a nossa marca apareceu na foto, isso precisa mudar."
+ ],
+ "pool.sponsor_absturz.e.e9": [
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Ouvimos que as dúvidas também estão crescendo na diretoria, e nos perguntamos se você ainda tem respaldo.",
+  "{b.sponsor_absturz_gruss} {b.sponsor_absturz_lage} Nos bastidores, comenta-se que o seu cargo está balançando, e gostaríamos de saber em que pé estamos."
+ ],
+ "pool.sponsor_absturz.a.a1": [
+  "O time está abalado, mas eu tenho um plano concreto para escalação, treino e metas.",
+  "Analisamos as causas dessa sequência, e faço questão de contar a vocês as medidas que estamos tomando."
+ ],
+ "pool.sponsor_absturz.a.a2": [
+  "Prometo a vocês uma reação clara do time em {frist} dias; caso contrário, vamos falar sem rodeios.",
+  "Me deem {frist} dias, depois disso vocês vão ver outro time."
+ ],
+ "pool.sponsor_absturz.a.a3": [
+  "Entendo a preocupação de vocês e levo isso a sério, porque é o apoio de vocês que nos sustenta, ainda mais agora.",
+  "Vocês colocaram dinheiro e confiança em nós, e eu sei o que significa vocês estarem ficando nervosos agora."
+ ],
+ "pool.sponsor_absturz.a.a4": [
+  "Vou pedir ao clube que dê a vocês mais espaço publicitário no estádio, por nossa conta.",
+  "Vamos ceder um pouco e oferecer a vocês uma ação extra de apresentação da marca diante da torcida."
+ ],
+ "pool.sponsor_absturz.a.a5": [
+  "Quando a sua empresa tem um mês ruim, vocês trocam o chefe ou começam pelo departamento?",
+  "O que você prefere: um pedido de desculpas rápido ou um plano que realmente se sustente?"
+ ],
+ "pool.sponsor_absturz.a.a6": [
+  "O diretor executivo vai falar com você sobre a cláusula do contrato; eu continuo responsável pela parte esportiva.",
+  "Pagamento não é da minha alçada, mas vou repassar a sua preocupação."
+ ],
+ "pool.sponsor_absturz.a.a7": [
+  "Uma sequência pode virar rápido: uma vitória e tudo muda de figura.",
+  "Todo time passa por fases assim, o que conta são os próximos jogos."
+ ],
+ "pool.sponsor_absturz.a.a8": [
+  "A parte esportiva não é da sua conta, patrocinador não me diz que time escalar.",
+  "Não vou aceitar pressão de quem paga a conta, isso não é adequado."
+ ],
+ "pool.sponsor_absturz.a.a9": [
+  "Vou seguir no meu caminho, e se isso não agrada você, o problema é seu.",
+  "Minhas decisões estão mantidas, e a ameaça de cortes não muda nada."
+ ],
+ "pool.sponsor_absturz.a.a10": [
+  "Vai ficar tudo bem de novo, não se preocupe, não é nem metade do que parece.",
+  "Não se exalte, a classificação é só um retrato do momento."
+ ],
+ "pool.sponsor_absturz.a.a11": [
+  "Quem eu escalo é decisão só minha, mas sobre todo o resto converso com você com prazer.",
+  "Na parte esportiva eu não abro mão, mas na comunicação com vocês vamos achar um caminho melhor."
+ ],
+ "pool.sponsor_absturz.r.r1": [
+  "{b.gut} Esse é um plano que eu posso apresentar à minha diretoria.",
+  "{b.gut} Isso nos dá de novo algo em que nos apoiar, obrigado."
+ ],
+ "pool.sponsor_absturz.r.r2": [
+  "{b.gut} Obrigado pela franqueza, seguimos do seu lado.",
+  "{b.gut} Confiamos que você vai conseguir dar a volta por cima."
+ ],
+ "pool.sponsor_absturz.r.r3": [
+  "{b.gut} Então espero uma reação, e se ela vier vamos reforçar nossa publicidade.",
+  "{b.gut} Isso soa como espírito de luta, e a nossa marca apoia isso com gosto."
+ ],
+ "pool.sponsor_absturz.r.r4": [
+  "{b.neutral} Vou repassar, mas a minha diretoria vai querer ver números.",
+  "{b.neutral} Parece razoável, mas primeiro preciso ver no que vai dar."
+ ],
+ "pool.sponsor_absturz.r.r5": [
+  "{b.neutral} Não sei se devo achar isso tranquilizador.",
+  "{b.neutral} Depois do que você disse, continuo sem saber em que pé estamos."
+ ],
+ "pool.sponsor_absturz.r.r6": [
+  "{b.neutral} Então vamos esperar os próximos jogos.",
+  "{b.neutral} Tudo bem, vamos acompanhar a evolução com calma, mas com atenção."
+ ],
+ "pool.sponsor_absturz.r.r7": [
+  "{b.schlecht} Com isso você não vai convencer a nossa diretoria.",
+  "{b.schlecht} Isso não responde às nossas perguntas."
+ ],
+ "pool.sponsor_absturz.r.r8": [
+  "{b.schlecht} Então vamos cortar o pagamento, já a partir da próxima parcela!",
+  "{b.schlecht} Vou ligar para o presidente agora mesmo, assim não dá!"
+ ],
+ "pool.sponsor_absturz.r.r9": [
+  "{b.schlecht} Então encerramos a parceria no fim da temporada, tem outros na fila.",
+  "{b.schlecht} Não preciso ouvir mais nada, agora vamos conversar com outros clubes."
+ ],
+ "pool.sponsor_absturz.r.r10": [
+  "{b.schlecht} Fomos leais durante anos, e agora você nos trata assim.",
+  "{b.schlecht} Depois de tudo o que fizemos pelo clube, eu esperava mais boa vontade."
+ ],
+ "pool.sponsor_absturz.x.x1": [
+  "O patrocinador fica tranquilo. {entscheidung} Ele segue fiel ao clube e aguarda os próximos resultados.",
+  "{entscheidung} O patrocinador declara que seguirá ao lado do clube enquanto enxergar um rumo."
+ ],
+ "pool.sponsor_absturz.x.x2": [
+  "O patrocinador continua desconfiado. {entscheidung} Ele vai observar os próximos jogos antes de se pronunciar.",
+  "{entscheidung} Fica em aberto se a parceria vai durar além da temporada."
+ ],
+ "pool.sponsor_absturz.x.x3": [
+  "O patrocinador perde a paciência. {entscheidung} Ele ameaça suspender os pagamentos.",
+  "{entscheidung} Logo corre no mercado a conversa de que o patrocinador máster está prestes a pular fora."
+ ],
+ "pool.sponsor_absturz.x.x4": [
+  "Você prometeu uma reação, e o patrocinador anota o que vai cobrar de você. {entscheidung} A pressão aumenta.",
+  "{entscheidung} O patrocinador vai conferir daqui a alguns jogos se alguma coisa mudou."
+ ],
+ "pool.sponsor_absturz.x.x5": [
+  "O patrocinador máster encerra a ligação sem se despedir. {entscheidung} Silêncio do outro lado.",
+  "{entscheidung} O patrocinador dá a conversa por encerrada."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e1": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Para isso, precisamos da sua confirmação em até {frist} dias e de uma data para a sessão de fotos com os jogadores.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Por favor, dê um retorno em até {frist} dias para que possamos iniciar a produção."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e2": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} A campanha traz novos torcedores para vocês e mais visibilidade para nós, vemos uma oportunidade para os dois lados.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Também daríamos destaque à camisa na loja oficial, caso vocês participem."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e3": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Sabemos que o momento é difícil, mas o nosso planejamento segue em frente mesmo assim.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Mesmo com o clima ruim, a campanha poderia ser um respiro bem-vindo para a torcida."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e4": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Sem a contrapartida do clube, cancelamos a campanha e entregamos só as camisas padrão, pode anotar!",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Ou vocês entram nessa, ou vamos conversar com os seus concorrentes, estou falando sério!"
+ ],
+ "pool.sponsor_ausruester_aktion.e.e5": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Estamos abertos a propostas sobre como dividir os custos.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Se algo não agradar, é só falar, com certeza a gente encontra um caminho."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e6": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Queremos fazer da sua camisa a mais vendida do campeonato, e isso exige coragem e investimento.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Quem entra nessa sai ganhando, e quem hesita fica vendo os outros clubes ganharem."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e7": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Seria bom se vocês vissem a camisa como um projeto em conjunto, e não como um simples negócio.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Colocamos muito carinho no design e esperamos que dê para sentir isso."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e8": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Sabemos que o caixa está apertado, por isso aceitaríamos também uma contrapartida menor.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Mesmo com orçamento limitado dá para fazer alguma coisa, estamos prontos para negociar."
+ ],
+ "pool.sponsor_ausruester_aktion.e.e9": [
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Logo depois das últimas vitórias, a procura por camisas está em alta, e queremos aproveitar isso.",
+  "{b.sponsor_ausruester_aktion_gruss} {b.sponsor_ausruester_aktion_lage} Com essa sequência de vitórias, agora é o melhor momento para uma grande campanha."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a1": [
+  "Estamos dentro, e prometo uma data para a sessão de fotos em até {frist} dias.",
+  "Vocês vão ter os jogadores na frente das câmeras, a data sai em até {frist} dias."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a2": [
+  "O clube entra com a sua parte e, em troca, recebemos mais camisas para as categorias de base.",
+  "Vamos bancar parte dos custos se, em troca, vocês oferecerem à torcida uma camisa a preço acessível."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a3": [
+  "Só participo se, em troca, vocês nos derem mais espaço publicitário e uma campanha para as categorias de base.",
+  "Uma contrapartida é possível se vocês dividirem com a gente os lucros da camisa especial."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a4": [
+  "O calendário está apertado, só temos alguns dias para uma sessão de fotos, vocês precisam levar isso em conta.",
+  "Os jogadores só podem ficar diante das câmeras na semana sem jogo, depois disso complica."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a5": [
+  "Dá para ver quanto trabalho foi colocado nisso, e eu valorizo o empenho de vocês.",
+  "Dá para notar que a camisa é importante para vocês, e eu levo isso a sério."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a6": [
+  "A camisa especial vai ser tão cara que a torcida só vai poder ficar olhando?",
+  "O goleiro também tem que usar a camisa especial ou pode continuar com a blusa velha dele?"
+ ],
+ "pool.sponsor_ausruester_aktion.a.a7": [
+  "As questões financeiras ficam com o diretor executivo, eu só combino a data da sessão de fotos.",
+  "Sobre os custos, por favor procurem o nosso diretor executivo, eu cuido dos jogadores."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a8": [
+  "Meu time não está aqui para fazer campanha publicitária, e, por favor, não contem com o dinheiro do clube.",
+  "Não tenho interesse em camisa especial, eu cuido do futebol, não do negócio de vocês."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a9": [
+  "Mantenho o que disse: sem campanha, sem dinheiro, sem sessão de fotos, e não adianta discutir comigo.",
+  "Minha decisão está tomada, podem pedir mais três vezes que nada vai mudar."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a10": [
+  "A gente vai dar uma olhada, talvez, em algum momento, quando sobrar tempo.",
+  "Parece bacana, a gente entra em contato quando tiver um respiro."
+ ],
+ "pool.sponsor_ausruester_aktion.a.a11": [
+  "Prometo que os jogadores vão comparecer no dia marcado, sobre os custos a gente conversa depois.",
+  "O elenco está à disposição de vocês para a sessão de fotos, a questão do dinheiro a gente resolve com calma."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r1": [
+  "{b.gut} Agora estamos fechados, a produção pode começar.",
+  "{b.gut} É um bom sinal, vou liberar a campanha."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r2": [
+  "{b.gut} Ficamos felizes por você trabalhar tão bem com a gente.",
+  "{b.gut} Muito obrigado, é exatamente assim que eu imagino uma parceria."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r3": [
+  "{b.gut} Vai ser uma camisa que todo o campeonato vai comentar.",
+  "{b.gut} Com esse empenho, a gente transforma a campanha em um sucesso de vendas."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r4": [
+  "{b.neutral} Vou pedir para o nosso departamento jurídico analisar isso.",
+  "{b.neutral} Não era o que eu esperava, mas também não é nenhum absurdo."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r5": [
+  "{b.neutral} Não sei se ainda queremos a campanha desse jeito.",
+  "{b.neutral} Preciso pensar com calma, depois da sua resposta fiquei dividido."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r6": [
+  "{b.neutral} Sem pressa, temos tempo, e o planejamento segue em aberto.",
+  "{b.neutral} Então vamos ver o que aparece até o fim da temporada."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r7": [
+  "{b.schlecht} Então cancelamos a campanha, e o clube fica sem a edição especial.",
+  "{b.schlecht} Assim não dá para tocar um projeto em conjunto."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r8": [
+  "{b.schlecht} Então logo vocês vão buscar camisa em outro lugar, não contem mais com a gente!",
+  "{b.schlecht} Não faço questão nenhuma da parceria se é assim que falam com a gente!"
+ ],
+ "pool.sponsor_ausruester_aktion.r.r9": [
+  "{b.schlecht} Outros clubes estão brigando por essa campanha, então vamos para lá.",
+  "{b.schlecht} Há clubes interessados, vou entrar em contato com eles."
+ ],
+ "pool.sponsor_ausruester_aktion.r.r10": [
+  "{b.schlecht} Depois de tanto tempo de parceria, eu esperava mais, isso me atinge.",
+  "{b.schlecht} Sempre ajudamos vocês, e agora vem esse não."
+ ],
+ "pool.sponsor_ausruester_aktion.x.x1": [
+  "A campanha vai sair do papel. {entscheidung} A fornecedora de material esportivo entra em contato com os primeiros desenhos.",
+  "{entscheidung} A fornecedora de material esportivo agradece e anuncia um grande lançamento da camisa especial."
+ ],
+ "pool.sponsor_ausruester_aktion.x.x2": [
+  "A campanha está por um fio. {entscheidung} A fornecedora de material esportivo suspende a produção.",
+  "{entscheidung} A fornecedora de material esportivo aguarda até ficar definido quem arca com os custos."
+ ],
+ "pool.sponsor_ausruester_aktion.x.x3": [
+  "O fornecedor ficou irritado. {entscheidung} Ele ameaça atrasar a entrega da próxima coleção.",
+  "{entscheidung} As novas camisas ficam fora da loja oficial por enquanto, e a torcida já pergunta por elas."
+ ],
+ "pool.sponsor_ausruester_aktion.x.x4": [
+  "Você fez uma promessa ao fornecedor, e ele registra tudo por escrito. {entscheidung} A data está marcada.",
+  "{entscheidung} O fornecedor se planeja com base no seu compromisso e manda preparar a sessão de fotos."
+ ],
+ "pool.sponsor_ausruester_aktion.x.x5": [
+  "O fornecedor encerra a conversa. {entscheidung} Dele não vem mais nada.",
+  "{entscheidung} O e-mail enviado ao fornecedor continua sem resposta."
+ ]
+}

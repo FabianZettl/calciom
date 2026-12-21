@@ -1,0 +1,98 @@
+{
+ "pool.b.verhandlung_verlaengerung_lage": [
+  "Bom dia, professor, aqui é da agência de {name}. É sobre o contrato que está acabando.",
+  "Bom dia, professor, estou ligando em nome de {name}. Precisamos conversar sobre a renovação."
+ ],
+ "pool.b.verhandlung_verlaengerung_lage.hitzig": [
+  "Meu cliente {name} cansou de ficar esperando, e toda noite ele desabafa no meu ouvido.",
+  "Professor, {name} está soltando fogo pelas ventas, e eu preciso resolver esse contrato de uma vez."
+ ],
+ "pool.b.verhandlung_verlaengerung_lage.loyal": [
+  "{name} tem carinho pelo clube e me pediu para acertar a renovação com calma e de forma justa.",
+  "Bom dia, professor. {name} quer ficar e me disse para não apressar nada."
+ ],
+ "pool.b.verhandlung_verlaengerung_lage.ehrgeizig": [
+  "{name} quer saber qual é o projeto esportivo do clube antes de assinar qualquer coisa.",
+  "Meu cliente {name} pensa em títulos, não em meses. Isso também pesa na renovação."
+ ],
+ "pool.b.verhandlung_verlaengerung_lage.wechselfreudig": [
+  "{name} tem sondagens na mesa, e eu preciso dizer a ele o que é possível por aqui.",
+  "Bom dia, professor, meu cliente {name} está de olho no mercado, isso faz parte do negócio."
+ ],
+ "pool.b.verhandlung_verlaengerung_lage.sensibel": [
+  "{name} sente falta de reconhecimento, e o contrato pesa nele mais do que ele deixa transparecer.",
+  "Professor, meu cliente {name} leva a renovação mais para o lado pessoal do que se imagina."
+ ],
+ "pool.b.verhandlung_gehalt_lage": [
+  "Professor, aqui é da agência de {name}. Precisamos falar de dinheiro.",
+  "Quem fala é o empresário de {name}. É sobre o valor do salário."
+ ],
+ "pool.b.verhandlung_gehalt_lage.hitzig": [
+  "{name} fica bufando quando olha o contracheque, e sobra para mim resolver isso.",
+  "Professor, meu cliente está revoltado com o que ganha, e eu entendo o lado dele."
+ ],
+ "pool.b.verhandlung_gehalt_lage.loyal": [
+  "{name} não gosta de falar de dinheiro, então eu falo por ele, e com educação.",
+  "Meu cliente ama este clube, e é justamente por isso que quer um salário justo."
+ ],
+ "pool.b.verhandlung_gehalt_lage.ehrgeizig": [
+  "{name} se compara com os melhores, também no salário, e isso não é vaidade, é ambição.",
+  "Meu cliente se vê na primeira prateleira e quer que o contracheque mostre isso."
+ ],
+ "pool.b.verhandlung_gehalt_lage.wechselfreudig": [
+  "{name} sabe quanto vale no mercado e sabe que outros clubes pagariam mais.",
+  "Meu cliente viu propostas bem mais altas. Isso precisa entrar nesta conversa."
+ ],
+ "pool.b.verhandlung_gehalt_lage.sensibel": [
+  "{name} se sente desvalorizado no salário e tem dificuldade de dizer isso.",
+  "Meu cliente fica magoado quando compara o salário dele com o dos companheiros."
+ ],
+ "pool.b.verhandlung_rolle_lage": [
+  "Bom dia, professor, estou ligando para falar do papel de {name} no elenco. Isso tem que constar no contrato.",
+  "Aqui é da agência de {name}. É sobre o espaço dele no time."
+ ],
+ "pool.b.verhandlung_rolle_lage.hitzig": [
+  "{name} cansou de esquentar o banco, e eu preciso de uma garantia por escrito.",
+  "Professor, meu cliente está furioso com os minutos que tem em campo, e eu quero algo concreto em mãos."
+ ],
+ "pool.b.verhandlung_rolle_lage.loyal": [
+  "{name} confia em você, mas me pediu para deixar o espaço dele mais claro no contrato.",
+  "Meu cliente quer ficar, mas precisa saber qual é o espaço dele dentro de campo, e isso deve ser resolvido com calma."
+ ],
+ "pool.b.verhandlung_rolle_lage.ehrgeizig": [
+  "{name} quer ser titular, não reserva, e para isso eu exijo a sua palavra.",
+  "Meu cliente quer se sentir importante. Ser coadjuvante está fora de cogitação para ele."
+ ],
+ "pool.b.verhandlung_rolle_lage.wechselfreudig": [
+  "{name} tem garantia de vaga no time titular em outro clube. Aqui eu preciso apresentar algo parecido.",
+  "Meu cliente pode escolher o papel dele em qualquer lugar, e eu quero saber o que você oferece a ele."
+ ],
+ "pool.b.verhandlung_rolle_lage.sensibel": [
+  "{name} sofre com a indefinição sobre o espaço dele, e isso vai minando a confiança.",
+  "Meu cliente precisa saber com clareza qual é o lugar dele, senão ele desanima."
+ ],
+ "pool.b.verhandlung_klausel_lage": [
+  "Bom dia, professor, aqui é da agência de {name}. É sobre uma multa rescisória no contrato.",
+  "Estou ligando em nome de {name}. Meu cliente quer uma cláusula para o pior cenário."
+ ],
+ "pool.b.verhandlung_klausel_lage.hitzig": [
+  "{name} não aceita ficar preso, e sem cláusula você não vai conseguir levá-lo à mesa.",
+  "Professor, meu cliente faz questão de uma porta de saída e não aceita desculpas."
+ ],
+ "pool.b.verhandlung_klausel_lage.loyal": [
+  "{name} jamais ia querer sair do clube, mas, por precaução, quer uma multa rescisória garantida no contrato.",
+  "Meu cliente fica por convicção. A multa rescisória seria só uma rede de segurança, nada mais."
+ ],
+ "pool.b.verhandlung_klausel_lage.ehrgeizig": [
+  "{name} quer manter a porta aberta para um clube de ponta. Para isso, precisa de um valor fixo no contrato.",
+  "Meu cliente já pensa no próximo passo, e a multa rescisória é a chave para isso."
+ ],
+ "pool.b.verhandlung_klausel_lage.wechselfreudig": [
+  "{name} não aceita ficar amarrado. Todo contrato que ele analisa tem que ter multa rescisória.",
+  "Meu cliente quer poder sair a qualquer momento, se aparecer coisa melhor."
+ ],
+ "pool.b.verhandlung_klausel_lage.sensibel": [
+  "{name} precisa sentir que não está preso, e uma multa rescisória daria tranquilidade a ele.",
+  "Meu cliente tem medo de ficar preso no clube e quer saber que existe uma saída."
+ ]
+}

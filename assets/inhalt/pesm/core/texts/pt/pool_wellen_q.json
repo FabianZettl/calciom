@@ -1,0 +1,558 @@
+{
+ "pool.jugend_befoerderung_vorschlag.e.e1": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Quero indicar o garoto para o elenco do time principal. Ele já treina lá e acompanha o ritmo muito bem.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Minha proposta é subir o garoto para o elenco do time principal. Física e mentalmente, ele está à frente da turma da idade dele."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e2": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Estou deixando com você a minha lista de quem pode subir. A decisão é sua, eu só trago os argumentos.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Chegou uma indicação das categorias de base para subir ao profissional. Dê uma olhada com calma, quero saber o que você acha."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e3": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Sei que o momento é tenso. É justamente por isso que uma cara nova pode fazer bem ao elenco.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} A hora é ruim, eu sei. Mas o garoto não vai ficar esperando dias melhores."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e4": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Ou você dá uma chance para ele agora, ou eu me pergunto para que a gente mantém categorias de base!",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Quero uma resposta hoje: ele sobe ou não sobe? Não aguento mais essa enrolação!"
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e5": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Não quero pressionar, mas acho que ele está maduro. Leve o tempo que precisar, só não demore demais, por favor.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Não é nada para já, mas meu faro diz que ele está pronto."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e6": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Dê a ele um ano com os profissionais e ele devolve ao clube com juros. Eu boto a mão no fogo.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Com ele, a gente ganha um talento que outros clubes teriam que pagar caro para ter. Eu não pensaria duas vezes."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e7": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Se você não quiser o garoto, me avise logo, porque aí preciso ser sincero com ele e dizer que o caminho dele segue em outro lugar.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Um empresário já andou perguntando por ele. Quero que a gente converse antes."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e8": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Ele é um menino quieto e sentiria muito um baque. Por isso faço tanta questão de acertar o momento.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Ele duvida de si mesmo, mesmo sendo bom. Uma decisão clara sua faria muita diferença para ele."
+ ],
+ "pool.jugend_befoerderung_vorschlag.e.e9": [
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Tenho até mais de um candidato: {zahl}, para ser exato. Precisamos ver quem está pronto de verdade.",
+  "{b.jugend_befoerderung_vorschlag_gruss} {b.jugend_befoerderung_vorschlag_lage} Desta vez são {zahl} indicações minhas. Você não precisa aceitar todas, mas nenhuma deveria simplesmente cair no esquecimento."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a1": [
+  "Certo, vamos subir o garoto. Ele ganha uma vaga no elenco do time principal, e você prepara ele e a família para isso.",
+  "Fechado, ele sobe. Vou integrar o garoto ao elenco e dar tempo para ele se adaptar antes de cobrar desempenho."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a2": [
+  "Deixa eu conversar com o garoto primeiro. Quero saber como ele mesmo encara esse salto antes de decidir.",
+  "Manda ele vir falar comigo. Quero ouvir se ele quer mesmo dar esse passo e o que mete medo nele."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a3": [
+  "Ele treina com a gente nas próximas semanas, eu vejo de perto se aguenta a pressão e depois decido.",
+  "Vamos fazer um período de testes nos treinos do time principal. Se ele der conta do recado, a subida é mera formalidade."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a4": [
+  "Minha sugestão é um empréstimo. Ele ganha ritmo de jogo contra gente grande e a gente traz de volta quando estiver pronto de verdade.",
+  "Vamos mandar o garoto por uma temporada para um clube onde ele jogue, em vez de ficar mofando no nosso banco."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a5": [
+  "Por favor, fale com o auxiliar técnico e peça para ele observar o garoto por duas semanas. Depois quero a avaliação conjunta de vocês.",
+  "O auxiliar técnico precisa olhar o garoto de perto nos treinos. Me tragam um relatório conjunto e aí eu decido."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a6": [
+  "Ainda não. O elenco já está cheio na posição dele, e aqui com a gente ele só ia ficar na arquibancada.",
+  "Agora não. Ele precisa de minutos em campo, e isso eu não tenho como dar no profissional neste momento."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a7": [
+  "Não. Já temos problemas de sobra e não precisamos de experiências com criança.",
+  "Isso está fora de cogitação. A base faz o trabalho dela, eu faço o meu."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a8": [
+  "Eu já dei a minha resposta, e ela não muda só porque você está se repetindo.",
+  "Minha palavra está dada. Se ele é tão bom assim, vai se firmar sem tratamento especial."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a9": [
+  "Desde quando é você quem decide quem entra no meu elenco? Quem decide isso ainda sou eu!",
+  "E quem assume a responsabilidade se ele não vingar? Você, por acaso?"
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a10": [
+  "Deixa o garoto comer mais um pouco de arroz com feijão, depois a gente volta a conversar. Não vou esquecer dele, prometo.",
+  "Tudo tem seu tempo, meu amigo. Vou ficar de olho nele e te procuro assim que chegar a hora."
+ ],
+ "pool.jugend_befoerderung_vorschlag.a.a11": [
+  "Como você avalia a capacidade dele de aguentar o tranco? E o que acontece se não der certo depois de alguns meses?",
+  "O que o próprio garoto diz? E os pais dele? Quero saber disso antes de decidir qualquer coisa."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r1": [
+  "{b.gut} Obrigado, professor, é mais do que eu podia esperar.",
+  "{b.gut} Com isso dá para trabalhar, e o garoto vai ficar radiante."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r2": [
+  "{b.gut} Eu sabia que dava para ter uma conversa sensata com você.",
+  "{b.gut} Com calma e clareza, do jeito que eu esperava."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r3": [
+  "{b.gut} Você vai ver, professor, o garoto vai retribuir isso em campo.",
+  "{b.gut} Dê essa chance a ele, e a base vai revelar outros iguais."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r4": [
+  "{b.neutral} Preciso organizar isso primeiro, depois eu falo com o garoto.",
+  "{b.neutral} Não é um sim nem um não, mas aceito do jeito que está."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r5": [
+  "{b.neutral} Não sei como contar isso sem ele se sentir deixado de lado.",
+  "{b.neutral} Sinceramente, não sei se isso basta para o garoto."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r6": [
+  "{b.neutral} Fica tudo como está e a vida segue. Vou esperar para ver.",
+  "{b.neutral} Tudo bem, então a gente continua observando e vê o que o tempo traz."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r7": [
+  "{b.schlecht} Então a gente provavelmente vai ver o talento ir embora por conta própria.",
+  "{b.schlecht} Me faltam palavras para explicar isso ao garoto."
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r8": [
+  "{b.schlecht} Então pode fechar logo as categorias de base, se com você os talentos não têm chance!",
+  "{b.schlecht} Não é assim que se trata um trabalho de anos!"
+ ],
+ "pool.jugend_befoerderung_vorschlag.r.r9": [
+  "{b.schlecht} Então o garoto não fica muito mais tempo com a gente, e estou avisando hoje.",
+  "{b.schlecht} Se a sua postura é essa, vou ter que pensar por quanto tempo ainda faz sentido eu ficar aqui."
+ ],
+ "pool.jugend_befoerderung_vorschlag.x.x1": [
+  "O técnico da base acena com a cabeça, satisfeito. {entscheidung} Na manhã seguinte, o garoto entra em campo com a confiança renovada.",
+  "{entscheidung} Corre rápido pelas categorias de base a notícia de que ali o desempenho é recompensado."
+ ],
+ "pool.jugend_befoerderung_vorschlag.x.x2": [
+  "O técnico da base fecha a pasta. {entscheidung} O futuro do garoto vai se definir nas próximas semanas.",
+  "{entscheidung} A questão continua no ar nas categorias de base, e todos aguardam a próxima palavra do técnico."
+ ],
+ "pool.jugend_befoerderung_vorschlag.x.x3": [
+  "O técnico da base sai da sala balançando a cabeça. {entscheidung} Nas categorias de base já se comenta como os talentos são tratados.",
+  "{entscheidung} No mesmo dia, as categorias de base ficam sabendo que o técnico deixou o garoto de lado."
+ ],
+ "pool.jugend_befoerderung_vorschlag.x.x4": [
+  "A conversa termina de forma brusca. {entscheidung} O técnico da base vai embora sem falar mais nada sobre o garoto.",
+  "{entscheidung} O técnico da base se levanta e sai, pasta debaixo do braço, sem dizer mais uma palavra."
+ ],
+ "pool.jugend_befoerderung_vorschlag.x.x5": [
+  "O técnico da base anota tudo. {entscheidung} O garoto será avisado ainda hoje e já pode se preparar para o novo capítulo.",
+  "{entscheidung} As categorias de base agora sabem em que pé as coisas estão e planejam os próximos passos com o garoto."
+ ],
+ "pool.jugend_ohne_spiele.e.e1": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Preciso de ritmo de jogo para eles, e logo. Só com treino eles não evoluem.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Eles precisam jogar com urgência, do jeito que for. Me diga o que você tem em mente."
+ ],
+ "pool.jugend_ohne_spiele.e.e2": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Repassei os minutos em campo. O quadro é claro, e não estou gostando nada.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Levantei os números: a falta de minutos em campo é maior do que a gente pensava."
+ ],
+ "pool.jugend_ohne_spiele.e.e3": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Sei que você está com a cabeça cheia de outras coisas. Mas esses garotos só têm a gente.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} O momento não podia ser pior, mas os garotos não podem ficar esperando dias melhores."
+ ],
+ "pool.jugend_ohne_spiele.e.e4": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Ou os garotos jogam, ou eu largo a minha parte do trabalho, simples assim!",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Não quero mais ouvir desculpas, quero ver o meu pessoal em campo!"
+ ],
+ "pool.jugend_ohne_spiele.e.e5": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Não estou culpando você e sei o peso que você carrega. Só peço uma solução para os garotos.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Hoje ainda não é um incêndio, mas daqui a algumas semanas vai sair caro se a gente não fizer nada."
+ ],
+ "pool.jugend_ohne_spiele.e.e6": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Quem não joga agora não vai estar pronto para o profissional daqui a dois anos, e aí todo esse trabalho terá sido à toa.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Me dê jogos e eu te dou jogadores. Minha conta é simples assim."
+ ],
+ "pool.jugend_ohne_spiele.e.e7": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Falei para os garotos que eles podem, sim, procurar outras opções se nada acontecer por aqui. Quis te contar isso com toda a franqueza.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Mais de um já está pensando em sair só para finalmente poder jogar."
+ ],
+ "pool.jugend_ohne_spiele.e.e8": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Um deles quase chora depois dos jogos, e não sei por quanto tempo ainda consigo consolá-lo.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Os garotos ficam quase com vergonha quando só podem assistir, e já mal têm coragem de falar alguma coisa."
+ ],
+ "pool.jugend_ohne_spiele.e.e9": [
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Já são {zahl} garotos nessa situação. Não é mais um caso isolado, é um problema de verdade.",
+  "{b.jugend_ohne_spiele_gruss} {b.jugend_ohne_spiele_lage} Já é assim com {zahl} jovens. Virou um padrão."
+ ],
+ "pool.jugend_ohne_spiele.a.a1": [
+  "Vamos inscrever os garotos nos jogos do time B. Lá eles vão ter partidas de verdade, semana após semana.",
+  "Vou colocar um time B em campo. Você escolhe os garotos e eu banco os custos."
+ ],
+ "pool.jugend_ohne_spiele.a.a2": [
+  "Vamos marcar amistosos contra clubes vizinhos. Os garotos ganham ritmo de jogo e isso custa pouco para a gente.",
+  "Vou organizar amistosos para os garotos. Não é o ideal, mas é melhor do que semanas sem competir."
+ ],
+ "pool.jugend_ohne_spiele.a.a3": [
+  "Vou levar os garotos para treinar com o time principal, onde eles se medem com jogadores melhores. Jogar, eles jogam depois, quando estiverem maduros.",
+  "Mais treinos com o time principal a partir da semana que vem. Quem der conta do recado lá logo ganha minutos em campo também."
+ ],
+ "pool.jugend_ohne_spiele.a.a4": [
+  "Quem não tiver espaço aqui sai por empréstimo. Melhor jogar em algum lugar do que murchar com a gente.",
+  "Vou ver empréstimo para os garotos que estão mais para trás. Eles jogam lá, e depois a gente traz de volta."
+ ],
+ "pool.jugend_ohne_spiele.a.a5": [
+  "Eu mesmo vou conversar com os garotos. Eles precisam saber que a gente está de olho neles e que eu levo a situação deles a sério.",
+  "Traga os garotos aqui, por favor. Quero explicar a cada um como as coisas vão seguir e o que eu espero dele."
+ ],
+ "pool.jugend_ohne_spiele.a.a6": [
+  "O auxiliar técnico repassa com você a programação das próximas semanas. Se encontrarem datas livres, vocês preenchem.",
+  "Sente com o auxiliar técnico e me mostre um plano de quem pode jogar e quando."
+ ],
+ "pool.jugend_ohne_spiele.a.a7": [
+  "Me dê mais algumas semanas, até a situação do elenco ficar mais clara. Aí a gente vê.",
+  "Entendo a preocupação, mas agora não posso prometer nada. Volto a falar com você."
+ ],
+ "pool.jugend_ohne_spiele.a.a8": [
+  "No banco, pelo menos, se treina a visão de jogo, isso nunca faz mal. Mas você tem razão, vou cuidar disso.",
+  "Quem fica muito tempo no banco pelo menos aprende a ter paciência. Prometo que logo paro de esquecer os garotos."
+ ],
+ "pool.jugend_ohne_spiele.a.a9": [
+  "Isso não é problema meu. Quem não joga só pode culpar a si mesmo.",
+  "Não, não vou organizar jogos extras só porque meia dúzia de garotos está impaciente."
+ ],
+ "pool.jugend_ohne_spiele.a.a10": [
+  "Não mudo minha escalação para atender aos desejos das categorias de base. Sempre foi assim e vai continuar assim.",
+  "Quem decide quem entra em campo é só o técnico, e vai continuar assim."
+ ],
+ "pool.jugend_ohne_spiele.a.a11": [
+  "Por que você não avisou antes? Se está tão ruim assim, já devia ter feito alguma coisa há muito tempo!",
+  "Agora eu tenho que fazer o seu trabalho também? Cuide você para que os garotos se imponham no treino."
+ ],
+ "pool.jugend_ohne_spiele.a.a12": [
+  "No momento não tenho como pagar por jogos a mais. O orçamento não permite, e não é má vontade.",
+  "Falta dinheiro para jogos extras. Explico os motivos com prazer, mas agora não tenho como mudar isso."
+ ],
+ "pool.jugend_ohne_spiele.r.r1": [
+  "{b.gut} Assim os garotos finalmente voltam a ter um objetivo para correr atrás.",
+  "{b.gut} Dá para ver que você leva a situação deles a sério, obrigado por isso."
+ ],
+ "pool.jugend_ohne_spiele.r.r2": [
+  "{b.gut} Era exatamente o que eu esperava de você, estamos remando para o mesmo lado.",
+  "{b.gut} Isso me tranquiliza, falo com os garotos ainda hoje."
+ ],
+ "pool.jugend_ohne_spiele.r.r3": [
+  "{b.gut} Com ritmo de jogo eles vão crescer, e você vai sentir isso na classificação.",
+  "{b.gut} Se jogarem, eles conquistam um lugar no seu elenco na bola, você vai ver."
+ ],
+ "pool.jugend_ohne_spiele.r.r4": [
+  "{b.neutral} Ajuda um pouco, mas os garotos vão continuar impacientes mesmo assim.",
+  "{b.neutral} Vou passar o recado, mas não sei se é o suficiente."
+ ],
+ "pool.jugend_ohne_spiele.r.r5": [
+  "{b.neutral} Espero que os garotos não vejam isso como um fora, eles estão muito sensíveis agora.",
+  "{b.neutral} Vamos ver como eles recebem, o humor deles vira rápido."
+ ],
+ "pool.jugend_ohne_spiele.r.r6": [
+  "{b.neutral} Vamos ver como as coisas andam, não preciso apressar você.",
+  "{b.neutral} Vou continuar acompanhando e aviso quando os minutos em campo começarem a mudar."
+ ],
+ "pool.jugend_ohne_spiele.r.r7": [
+  "{b.schlecht} Então os garotos vão continuar só treinando e nunca vão amadurecer.",
+  "{b.schlecht} Quer dizer que eu tenho que preparar os garotos para um ano parados no mesmo lugar."
+ ],
+ "pool.jugend_ohne_spiele.r.r8": [
+  "{b.schlecht} Você trata talento como peça de reposição, e sou eu quem tem que explicar?",
+  "{b.schlecht} Isso é uma irresponsabilidade, e eu digo isso na sua cara!"
+ ],
+ "pool.jugend_ohne_spiele.r.r9": [
+  "{b.schlecht} Então que eles procurem um clube que os deixe jogar.",
+  "{b.schlecht} Nesse caminho, as categorias de base não vão conseguir segurar ninguém a longo prazo."
+ ],
+ "pool.jugend_ohne_spiele.x.x1": [
+  "O técnico da base solta um suspiro de alívio. {entscheidung} Nos dias seguintes, as súmulas do sub-20 voltam a se encher de nomes conhecidos.",
+  "{entscheidung} No campo de treino das categorias de base, o clima já é visivelmente melhor no dia seguinte."
+ ],
+ "pool.jugend_ohne_spiele.x.x2": [
+  "O técnico da base anota os pontos. {entscheidung} Se os garotos vão jogar mais em breve, isso depende do que acontecer nas próximas semanas.",
+  "{entscheidung} A questão dos minutos em campo continua na mesa e vai voltar à tona na próxima conversa."
+ ],
+ "pool.jugend_ohne_spiele.x.x3": [
+  "O técnico da base sai sem se despedir. {entscheidung} Nas categorias de base, os garotos já estão soltando a raiva.",
+  "{entscheidung} Até a noite, no máximo, todo garoto da base já vai saber o quanto vale o seu tempo de jogo: quase nada."
+ ],
+ "pool.jugend_ohne_spiele.x.x4": [
+  "A conversa acaba antes mesmo de começar de verdade. {entscheidung} O técnico da base se retira e fica em silêncio.",
+  "{entscheidung} O técnico da base só balança a cabeça e deixa os papéis em cima da mesa."
+ ],
+ "pool.jugend_ohne_spiele.x.x5": [
+  "O técnico da base põe a mão na massa na hora. {entscheidung} No mesmo dia, um novo planejamento já está pendurado no quadro das categorias de base.",
+  "{entscheidung} Os garotos ficam sabendo no jantar e abrem um sorriso de orelha a orelha."
+ ],
+ "pool.jugend_eltern_gespraech.e.e1": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Eles querem ouvir de você se o garoto tem mesmo futuro no clube. Eu só consigo responder isso até certo ponto.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Eles querem saber onde o filho deve estar daqui a alguns anos. Para isso, preciso da sua palavra."
+ ],
+ "pool.jugend_eltern_gespraech.e.e2": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} A escola, principalmente, é muito importante para eles. Querem ter certeza de que o diploma dele não vai ser sacrificado pelo futebol.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Eles perguntam como a gente concilia escola e treino sem que o menino se esgote."
+ ],
+ "pool.jugend_eltern_gespraech.e.e3": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Sei que o clima no clube está tenso, e os pais também sentem isso. Por isso mesmo, uma palavra clara seria ainda mais importante.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Não é o melhor momento, mas a família já esperou muito tempo por uma resposta."
+ ],
+ "pool.jugend_eltern_gespraech.e.e4": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Eles exigem uma reunião com você, imediatamente, ou vão procurar a imprensa!",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Os pais ameaçam tirar o menino das categorias de base se não tiverem uma definição ainda hoje!"
+ ],
+ "pool.jugend_eltern_gespraech.e.e5": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Eles não pressionam, mas dá para ver o quanto gostariam de uma palavra sua. Uma conversa rápida já basta.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Os pais não querem pressionar ninguém, só pedem uma avaliação sincera."
+ ],
+ "pool.jugend_eltern_gespraech.e.e6": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Eles querem saber quando o menino vai poder subir para o profissional e que salário vai ter quando isso acontecer.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} O pai pergunta se o filho é o próximo a dar o salto e o que o clube está fazendo para isso."
+ ],
+ "pool.jugend_eltern_gespraech.e.e7": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} O empresário avisou que vai avaliar outras opções se o clube não se posicionar logo.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} A família pergunta com todas as letras se o clube quer ficar com o menino ou se é melhor procurar alternativas."
+ ],
+ "pool.jugend_eltern_gespraech.e.e8": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Os pais não têm certeza se o filho está feliz aqui. Em casa, ele fala pouco.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} O menino anda muito calado em casa, e os pais perguntam se a gente percebeu alguma coisa."
+ ],
+ "pool.jugend_eltern_gespraech.e.e9": [
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Como há vários candidatos, eles querem saber como o filho está em comparação com os outros.",
+  "{b.jugend_eltern_gespraech_gruss} {b.jugend_eltern_gespraech_lage} Os pais ficaram sabendo das outras propostas e perguntam se o filho é só mais um no meio delas."
+ ],
+ "pool.jugend_eltern_gespraech.a.a1": [
+  "Diga aos pais com sinceridade o que eu vejo: ele é um talento de verdade, mas o caminho é longo, e eu quero percorrê-lo passo a passo.",
+  "Explique a eles em que ponto o filho está hoje e o que ele precisa trabalhar. Assim eles sabem o que podem esperar."
+ ],
+ "pool.jugend_eltern_gespraech.a.a2": [
+  "Vamos montar um plano de desenvolvimento para ele, com metas, etapas intermediárias e conversas regulares. Os pais recebem tudo por escrito.",
+  "Vou mandar preparar um plano de desenvolvimento individual, e a família será consultada a cada etapa."
+ ],
+ "pool.jugend_eltern_gespraech.a.a3": [
+  "A escola vem antes de tudo. Nenhum treino vai atrapalhar as aulas enquanto eu estiver no comando aqui.",
+  "Diga aos pais que o horário da escola está garantido. Quem não estuda também não treina."
+ ],
+ "pool.jugend_eltern_gespraech.a.a4": [
+  "De dinheiro a gente fala na hora certa. Agora seria precipitado, e eu não quero prometer o que não posso cumprir.",
+  "Vamos deixar o salário para depois. Diga aos pais que vou fazer uma proposta justa no momento certo."
+ ],
+ "pool.jugend_eltern_gespraech.a.a5": [
+  "Deixe claro para eles, com jeito, que nem todo talento chega ao profissional. Ele pode chegar lá, mas não vai ser moleza.",
+  "Baixe um pouco a expectativa. Não quero que eles ouçam uma promessa que ninguém pode fazer."
+ ],
+ "pool.jugend_eltern_gespraech.a.a6": [
+  "Você conduz a conversa com os pais, você os conhece melhor do que eu. Fico à disposição nos bastidores, se precisar.",
+  "Converse com eles, por favor, e me mantenha informado. Eles confiam mais em você mesmo."
+ ],
+ "pool.jugend_eltern_gespraech.a.a7": [
+  "Quero dizer pessoalmente à mãe que a gente cuida do garoto. Esse tipo de preocupação não se resolve por recado.",
+  "Chame os pais. Vou reservar um tempo e ouvir o que eles têm a dizer antes de prometer qualquer coisa."
+ ],
+ "pool.jugend_eltern_gespraech.a.a8": [
+  "O que exatamente os pais querem ouvir de mim, e o que eles já ouviram de você?",
+  "Eles estão insatisfeitos com a situação ou só inseguros? Isso muda o que eu vou dizer a eles."
+ ],
+ "pool.jugend_eltern_gespraech.a.a9": [
+  "Dispense os dois. Não tenho tempo para conversa com pais no meio da temporada.",
+  "Diga para procurarem o clube. Não sou eu quem resolve assunto de família."
+ ],
+ "pool.jugend_eltern_gespraech.a.a10": [
+  "Minha posição é clara: ele é tratado como todos os outros, e não há motivo para privilégios.",
+  "Não falo de perspectivas antes da hora. Ele treina, eu decido, e os pais ficam sabendo no momento certo."
+ ],
+ "pool.jugend_eltern_gespraech.a.a11": [
+  "Por que os pais vivem correndo atrás de você? Se o garoto for bom, ele mostra sem o papai abrir caminho para ele.",
+  "Eles não têm nada melhor para fazer do que tomar o meu tempo?"
+ ],
+ "pool.jugend_eltern_gespraech.a.a12": [
+  "Diga a eles que o filho come bem e dorme bem, o que já é meio caminho andado. O resto a gente resolve com calma.",
+  "Tranquilize os dois, mande o meu abraço e diga que não vou botar o garoto na rua, palavra."
+ ],
+ "pool.jugend_eltern_gespraech.r.r1": [
+  "{b.gut} Isso eu posso passar para os pais de consciência tranquila.",
+  "{b.gut} Com isso eles vão dormir mais tranquilos, e eu também."
+ ],
+ "pool.jugend_eltern_gespraech.r.r2": [
+  "{b.gut} Obrigado, a família vai dar valor a isso.",
+  "{b.gut} É um recado claro, e é tudo o que eles precisam."
+ ],
+ "pool.jugend_eltern_gespraech.r.r3": [
+  "{b.gut} Com isso a gente tem a família do nosso lado, e o garoto vai sentir.",
+  "{b.gut} Se os pais compram a ideia, o garoto compra mais rápido ainda."
+ ],
+ "pool.jugend_eltern_gespraech.r.r4": [
+  "{b.neutral} Vou passar o recado e depois conto como eles reagiram.",
+  "{b.neutral} Não é tudo o que eles queriam ouvir, mas já é um começo."
+ ],
+ "pool.jugend_eltern_gespraech.r.r5": [
+  "{b.neutral} Não sei se a mãe vai entender isso do jeito que você quis dizer.",
+  "{b.neutral} Preciso escolher bem as palavras, senão eles vão achar que foram enrolados."
+ ],
+ "pool.jugend_eltern_gespraech.r.r6": [
+  "{b.neutral} Vamos ver como as coisas andam nas próximas semanas, eu sigo em contato com eles.",
+  "{b.neutral} Tudo bem, então por enquanto fica como está."
+ ],
+ "pool.jugend_eltern_gespraech.r.r7": [
+  "{b.schlecht} Desse jeito eu não consigo encarar os pais sem ficar vermelho de vergonha.",
+  "{b.schlecht} Isso não vai acalmar os pais, muito pelo contrário."
+ ],
+ "pool.jugend_eltern_gespraech.r.r8": [
+  "{b.schlecht} E agora eu tenho que dizer à família que não temos nada a dizer a eles?",
+  "{b.schlecht} Isso vai sobrar para mim, e eu não mereço!"
+ ],
+ "pool.jugend_eltern_gespraech.r.r9": [
+  "{b.schlecht} Então não podemos nos surpreender se a família bater em outra porta com o garoto.",
+  "{b.schlecht} Com essa resposta a gente perde os pais e, logo depois, o garoto."
+ ],
+ "pool.jugend_eltern_gespraech.x.x1": [
+  "O técnico da base acena com a cabeça, aliviado. {entscheidung} À noite, os pais deixam a base visivelmente mais tranquilos.",
+  "{entscheidung} Na despedida, o pai aperta a mão do técnico da base e agradece."
+ ],
+ "pool.jugend_eltern_gespraech.x.x2": [
+  "O técnico da base promete ficar de olho no assunto. {entscheidung} Agora a família espera e acompanha de perto o que vai acontecer.",
+  "{entscheidung} Fica em aberto se os pais vão confiar no clube ou, no fim das contas, buscar conselho em outro lugar."
+ ],
+ "pool.jugend_eltern_gespraech.x.x3": [
+  "O técnico da base sai da conversa com o semblante tenso. {entscheidung} À noite, a família já está ao telefone com o empresário.",
+  "{entscheidung} No mesmo dia, a postura do técnico já é assunto entre as pessoas próximas ao garoto."
+ ],
+ "pool.jugend_eltern_gespraech.x.x4": [
+  "A conversa é interrompida. {entscheidung} O técnico da base se despede secamente e deixa os pais sem resposta.",
+  "{entscheidung} O técnico da base sai da sala, e os pais ficam sem saber o que fazer."
+ ],
+ "pool.jugend_eltern_gespraech.x.x5": [
+  "O técnico da base anota o que foi combinado. {entscheidung} Os pais vão receber tudo por escrito em breve e podem contar com isso.",
+  "{entscheidung} No mesmo dia, o técnico da base repassa o plano com a família."
+ ],
+ "pool.jugend_abwerbung.e.e1": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} {verein} procurou a família dele e quer contratá-lo o quanto antes.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} O empresário me contou que {verein} está acenando com um contrato para ele antes que ele assine aqui."
+ ],
+ "pool.jugend_abwerbung.e.e2": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} O garoto ainda não tem contrato profissional com a gente, e os outros se aproveitam justamente disso. Precisamos reagir.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Como ele ainda não tem contrato, qualquer um pode procurá-lo. Precisamos pensar em alguma coisa rápido."
+ ],
+ "pool.jugend_abwerbung.e.e3": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Sei que a situação já está difícil, mas precisamos resolver isso também antes que seja tarde demais.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Vem em má hora, mas mesmo assim não podemos fingir que não vimos."
+ ],
+ "pool.jugend_abwerbung.e.e4": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} {verein} teve a cara de pau de ligar para o garoto sem falar com a gente, e eu quero que a gente reaja!",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Se a gente não bater na mesa agora, todo mundo vai vir pescar na nossa base quando bem entender!"
+ ],
+ "pool.jugend_abwerbung.e.e5": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Não acho que ele vá embora de cara, mas precisamos mostrar que queremos ficar com ele.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Ainda não tem nada perdido, mas um sinal claro seu faria bem a ele."
+ ],
+ "pool.jugend_abwerbung.e.e6": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Um garoto desses não se perde, um jogador assim a gente segura, mesmo que custe alguma coisa.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Um talento como ele vai valer muito dinheiro lá na frente. Se a gente deixar ele sair agora, entrega de presente para um rival."
+ ],
+ "pool.jugend_abwerbung.e.e7": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Ele me pergunta se pode ouvir a proposta, e eu sinceramente não sei o que dizer a ele.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} O garoto perguntou se pode visitar {verein}. Eu não disse que não."
+ ],
+ "pool.jugend_abwerbung.e.e8": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Ele não quer nos magoar, mas também não quer perder a chance dele. Isso está acabando com ele.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Ele tem medo de decepcionar a gente, e foi justamente por isso que veio me contar."
+ ],
+ "pool.jugend_abwerbung.e.e9": [
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} E não é a única vez: já são {zahl} sondagens pelos nossos garotos. Tem alguém fazendo a limpa na nossa base, e de caso pensado.",
+  "{b.jugend_abwerbung_gruss} {b.jugend_abwerbung_lage} Sondagens que já chegaram aqui: {zahl}. Isso não é mais coincidência."
+ ],
+ "pool.jugend_abwerbung.a.a1": [
+  "Vamos oferecer um contrato a ele, e um contrato de verdade. Ele precisa ver que aqui recebe mais do que promessas.",
+  "Faça uma proposta de contrato, eu libero o dinheiro. Prefiro pagar agora a ver o garoto ir embora depois."
+ ],
+ "pool.jugend_abwerbung.a.a2": [
+  "Quero conversar com o garoto antes que ele decida. Ele precisa saber que eu acredito nele e o que planejamos para ele.",
+  "Traga o garoto aqui. Vou perguntar o que está faltando para ele e dizer o que ele pode ter com a gente."
+ ],
+ "pool.jugend_abwerbung.a.a3": [
+  "Se {verein} quer o garoto, {verein} que pague pela formação dele. Vamos exigir uma compensação, e uma compensação justa.",
+  "Vou exigir de {verein} uma compensação pela formação. Anos de trabalho não saem de graça."
+ ],
+ "pool.jugend_abwerbung.a.a4": [
+  "Vou ligar para o diretor de futebol de {verein} e perguntar que história é essa. Talvez dê para resolver numa boa.",
+  "Vou procurar {verein} e deixar claro que acordo entre clubes é para ser cumprido."
+ ],
+ "pool.jugend_abwerbung.a.a5": [
+  "Se ele quer ir, a gente deixa ir. Não quero no clube ninguém que não esteja aqui de corpo e alma.",
+  "Não seguramos ninguém. Quando ele decidir, a gente agradece e deseja boa sorte."
+ ],
+ "pool.jugend_abwerbung.a.a6": [
+  "Vamos levar o caso a público. Aí todo mundo vai ver como {verein} trata a garotada.",
+  "Vou levar isso à imprensa. O país inteiro precisa saber como eles aliciam jovens talentos por lá."
+ ],
+ "pool.jugend_abwerbung.a.a7": [
+  "Como é que isso foi acontecer? As categorias de base são responsabilidade sua, então cuide para que isso não se repita!",
+  "Quem permitiu esse contato, e por que só estou sabendo agora?"
+ ],
+ "pool.jugend_abwerbung.a.a8": [
+  "Então que vá. Não corro atrás de ninguém, nem de promessa.",
+  "Para mim tanto faz se ele vai embora, a base vai revelar o próximo."
+ ],
+ "pool.jugend_abwerbung.a.a9": [
+  "O diretor de futebol que assuma isso, com advogado se for preciso. Não é assunto para a comissão técnica.",
+  "Por favor, passe o caso para o clube. Quero ser informado de cada passo, mas não vou negociar pessoalmente."
+ ],
+ "pool.jugend_abwerbung.a.a10": [
+  "Sem pânico: garoto cobiçado é sinal de que formamos bem. Mesmo assim, vamos conversar com ele.",
+  "Se todo mundo quer o garoto, pelo menos é a prova do nosso trabalho. Mas o prejuízo não pode sair do controle."
+ ],
+ "pool.jugend_abwerbung.a.a11": [
+  "A proposta é séria mesmo? E o que o garoto disse até agora? Sem fatos, não movo um dedo.",
+  "O que exatamente ofereceram ao garoto, e alguém já assinou alguma coisa?"
+ ],
+ "pool.jugend_abwerbung.a.a12": [
+  "Prometo a ele um lugar garantido no elenco do time principal assim que estiver pronto, com um bom salário. Eu mesmo vou dizer isso a ele.",
+  "Ele precisa saber que aqui o caminho dele está traçado: formação, contrato profissional, oportunidade. Dou minha palavra."
+ ],
+ "pool.jugend_abwerbung.r.r1": [
+  "{b.gut} Esse é um recado que o garoto entende.",
+  "{b.gut} É assim que a gente reconquista o garoto, e fico feliz que você esteja assumindo isso."
+ ],
+ "pool.jugend_abwerbung.r.r2": [
+  "{b.gut} Eu sabia que você não ia desistir do garoto.",
+  "{b.gut} Com calma, mas com firmeza: é assim que você vai convencer o garoto também."
+ ],
+ "pool.jugend_abwerbung.r.r3": [
+  "{b.gut} Com essa proposta, o clube supera qualquer concorrente.",
+  "{b.gut} Quando ele vir o quanto a gente acredita nele, vai querer ficar."
+ ],
+ "pool.jugend_abwerbung.r.r4": [
+  "{b.neutral} Vou passar o recado ao garoto e ver como ele reage.",
+  "{b.neutral} Ainda não está decidido, mas pelo menos temos um caminho."
+ ],
+ "pool.jugend_abwerbung.r.r5": [
+  "{b.neutral} Espero que ele não encare isso como pressão, ele está muito fragilizado agora.",
+  "{b.neutral} Não sei como ele vai receber isso, hoje está de um jeito, amanhã de outro."
+ ],
+ "pool.jugend_abwerbung.r.r6": [
+  "{b.neutral} Vamos ver o que os próximos dias trazem, eu sigo em cima do assunto.",
+  "{b.neutral} Vamos ver o que {verein} responde, aí a gente planeja os próximos passos."
+ ],
+ "pool.jugend_abwerbung.r.r7": [
+  "{b.schlecht} Assim a gente perde o garoto, e {verein} leva de graça.",
+  "{b.schlecht} Desse jeito a gente dá de presente a um rival um talento que formou com muito suor."
+ ],
+ "pool.jugend_abwerbung.r.r8": [
+  "{b.schlecht} Você tira toda a perspectiva do garoto, e eu não vou dourar a pílula!",
+  "{b.schlecht} Isso é um papelão para o clube, e você sabe disso!"
+ ],
+ "pool.jugend_abwerbung.r.r9": [
+  "{b.schlecht} Então acho que vou ter que aconselhar o garoto a sair, seria o mais honesto.",
+  "{b.schlecht} Se continuar assim, eu mesmo começo a me perguntar se estou no lugar certo aqui."
+ ],
+ "pool.jugend_abwerbung.x.x1": [
+  "O técnico da base respira aliviado. {entscheidung} O garoto fica, e nas categorias de base o comentário é que o clube segura seus talentos.",
+  "{entscheidung} Os rumores de saída perdem força, e o garoto volta a treinar com alegria visível."
+ ],
+ "pool.jugend_abwerbung.x.x2": [
+  "O técnico da base fecha o notebook. {entscheidung} O que o garoto vai decidir, só os próximos dias vão dizer.",
+  "{entscheidung} Nada está decidido ainda, e todo mundo nas categorias de base prende a respiração."
+ ],
+ "pool.jugend_abwerbung.x.x3": [
+  "O técnico da base responde na mesma noite, curto e frio. {entscheidung} O caso chega à imprensa, e o tom contra {verein} fica pesado.",
+  "{entscheidung} O clima fica agitado nas categorias de base, e o garoto se sente no meio do fogo cruzado."
+ ],
+ "pool.jugend_abwerbung.x.x4": [
+  "O técnico da base não responde mais. {entscheidung} Ele deixa o caso seguir seu rumo.",
+  "{entscheidung} O técnico da base largou mão e não quer mais saber do caso."
+ ],
+ "pool.jugend_abwerbung.x.x5": [
+  "O técnico da base põe a decisão em prática sem demora. {entscheidung} O garoto é avisado no mesmo dia.",
+  "{entscheidung} Tudo fica registrado, e as categorias de base já trabalham nos próximos passos."
+ ]
+}

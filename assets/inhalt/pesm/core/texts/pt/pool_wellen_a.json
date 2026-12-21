@@ -1,0 +1,598 @@
+{
+ "pool.belastung_muede.e.e1": [
+  "{b.gruss} {b.belastung_muede_lage} Só queria dizer que não dá pra continuar assim pra sempre.",
+  "{b.gruss} {b.belastung_muede_lage} Pode ser pessimismo meu, mas estou sentindo cada treino em dobro."
+ ],
+ "pool.belastung_muede.e.e2": [
+  "{b.gruss} {b.belastung_muede_lage} No treino eu já quase não consigo engrenar.",
+  "{b.gruss} {b.belastung_muede_lage} Depois do apito final, agora levo dias pra me sentir inteiro de novo."
+ ],
+ "pool.belastung_muede.e.e3": [
+  "{b.gruss} {b.belastung_muede_lage} Sinceramente, estou no meu limite e não sei de onde tirar força.",
+  "{b.gruss} {b.belastung_muede_lage} Sinto que estou só no piloto automático."
+ ],
+ "pool.belastung_muede.e.e4": [
+  "{b.gruss} {b.belastung_muede_lage} Me dá um descanso de uma vez, senão eu mesmo vou tirar!",
+  "{b.gruss} {b.belastung_muede_lage} Mais um jogo sem gás nenhum, e não espere que eu agradeça por isso!"
+ ],
+ "pool.belastung_muede.e.e5": [
+  "{b.gruss} {b.belastung_muede_lage} Não quero deixar ninguém na mão, por isso estou avisando com antecedência.",
+  "{b.gruss} {b.belastung_muede_lage} Se precisar de mim, eu jogo, mas é bom você saber como eu estou."
+ ],
+ "pool.belastung_muede.e.e6": [
+  "{b.gruss} {b.belastung_muede_lage} Quero estar voando na fase decisiva, não jogando na reserva.",
+  "{b.gruss} {b.belastung_muede_lage} Quem quer se manter no topo também precisa se recuperar, e pra isso está me faltando tempo."
+ ],
+ "pool.belastung_muede.e.e7": [
+  "{b.gruss} {b.belastung_muede_lage} Fico me perguntando se alguém aqui sequer repara em como os jogadores estão.",
+  "{b.gruss} {b.belastung_muede_lage} Está me faltando fôlego, e não vai ser a última vez que eu falo isso."
+ ],
+ "pool.belastung_muede.e.e8": [
+  "{b.gruss} {b.belastung_muede_lage} Você me prometeu um descanso, e eu continuo em campo.",
+  "{b.gruss} {b.belastung_muede_lage} O alívio foi prometido, mas até agora não senti nada disso."
+ ],
+ "pool.belastung_muede.e.e9": [
+  "{b.gruss} {b.belastung_muede_lage} Sem drama, mas o gás está acabando, com certeza você mesmo está vendo.",
+  "{b.gruss} {b.belastung_muede_lage} Eu levo na esportiva, mas minha musculatura pensa diferente."
+ ],
+ "pool.belastung_muede.a.a1": [
+  "Levo a sério esse seu desgaste. Juntos vamos descobrir o que está faltando pra você.",
+  "Isso parece mais do que perna pesada. Me conta como foram as últimas semanas pra você."
+ ],
+ "pool.belastung_muede.a.a2": [
+  "Em até {frist} dias você ganha um jogo de folga, isso eu te prometo.",
+  "Em {frist} dias você fica no banco e descansa, tem a minha palavra."
+ ],
+ "pool.belastung_muede.a.a3": [
+  "Vou adotar o rodízio: você joga contra os times fortes e descansa quando der pra poupar.",
+  "Vou redistribuir os minutos pra você conseguir respirar entre um jogo e outro."
+ ],
+ "pool.belastung_muede.a.a4": [
+  "Você ganha um dia de spa por conta do clube. Leva um companheiro junto, mas nem uma palavra sobre futebol.",
+  "O spa é por minha conta. Você fica de molho na água, e eu deixo o telefone bem longe."
+ ],
+ "pool.belastung_muede.a.a5": [
+  "O médico do clube e o preparador físico vão olhar os seus números. Depois a gente decide junto.",
+  "Vou pedir pra comissão técnica analisar a sua carga e depois volto a falar com você."
+ ],
+ "pool.belastung_muede.a.a6": [
+  "Onde você sente mais: nas pernas, na cabeça ou nos dois? E desde quando?",
+  "Como você está dormindo, e o que o seu corpo diz depois de um jogo?"
+ ],
+ "pool.belastung_muede.a.a7": [
+  "Isso passa. Mais algumas semanas e as coisas ficam mais calmas.",
+  "Logo o calendário alivia, até lá a gente aguenta firme."
+ ],
+ "pool.belastung_muede.a.a8": [
+  "Todo mundo aqui está cansado. Você joga porque eu preciso de você, e ponto final.",
+  "Cansado ou não, o time não pode ficar sem você."
+ ],
+ "pool.belastung_muede.a.a9": [
+  "Agora é hora de aguentar. Enquanto estiver apertado, não posso abrir mão de você.",
+  "Aguenta firme, cada jogo conta na reta final."
+ ],
+ "pool.belastung_muede.a.a10": [
+  "Vou reduzir a sua carga de treino. Menos tiros, mais recuperação, mas no dia de jogo eu continuo contando com você.",
+  "Vou pegar leve com você no treino pra você chegar inteiro nos dias de jogo."
+ ],
+ "pool.belastung_muede.a.a11": [
+  "Aqui entre nós: de quanto descanso você precisa de verdade? Seja sincero, eu confio em você.",
+  "Ninguém conhece o seu corpo melhor do que você. Me avisa quando precisar de um descanso que eu me programo."
+ ],
+ "pool.belastung_muede.r.r1": [
+  "{b.gut} Agora eu tenho de novo um objetivo pra correr atrás.",
+  "{b.gut} Isso tira um peso das minhas costas."
+ ],
+ "pool.belastung_muede.r.r2": [
+  "{b.gut} Saber que você me enxerga ajuda mais do que qualquer massagem.",
+  "{b.gut} Então eu aguento firme até lá, com prazer."
+ ],
+ "pool.belastung_muede.r.r3": [
+  "{b.gut} Com as pernas descansadas, eu rendo o dobro nos jogos importantes.",
+  "{b.gut} Vou voltar descansado e dar conta do recado."
+ ],
+ "pool.belastung_muede.r.r4": [
+  "{b.gut} É bom não ficar com fama de chorão.",
+  "{b.gut} Eu estava nervoso de tocar no assunto, mas você escuta de verdade."
+ ],
+ "pool.belastung_muede.r.r5": [
+  "{b.neutral} Vamos ver se o meu corpo acompanha.",
+  "{b.neutral} Vou tentar, mas não espero milagre."
+ ],
+ "pool.belastung_muede.r.r6": [
+  "{b.neutral} Hoje estou me sentindo melhor, amanhã talvez já não esteja.",
+  "{b.neutral} Não sei se estou aliviado ou só cansado."
+ ],
+ "pool.belastung_muede.r.r7": [
+  "{b.neutral} Pelo menos isso você ouviu.",
+  "{b.neutral} Vou dar algumas semanas para o plano."
+ ],
+ "pool.belastung_muede.r.r8": [
+  "{b.neutral} Meu corpo vai avisar se não der certo.",
+  "{b.neutral} Vou correr enquanto as pernas aguentarem."
+ ],
+ "pool.belastung_muede.r.r9": [
+  "{b.schlecht} Então vou continuar correndo na reserva.",
+  "{b.schlecht} Jogador cansado não ganha jogo, você sabe disso."
+ ],
+ "pool.belastung_muede.r.r10": [
+  "{b.schlecht} Se eu me machucar, a culpa é sua!",
+  "{b.schlecht} Então eu vou tirar o pé, goste você ou não!"
+ ],
+ "pool.belastung_muede.r.r11": [
+  "{b.schlecht} Tem clube que cuida melhor dos seus jogadores.",
+  "{b.schlecht} Se ninguém aqui pensa na minha saúde, vou cuidar dela em outro lugar."
+ ],
+ "pool.belastung_muede.r.r12": [
+  "{b.schlecht} Eu sempre dei tudo, e agora acham que é obrigação.",
+  "{b.schlecht} Eu esperava que você enxergasse não só a escalação, mas também a pessoa."
+ ],
+ "pool.belastung_muede.x.x1": [
+  "Ele sai da conversa aliviado. {entscheidung} Os treinos seguintes ficam visivelmente mais leves.",
+  "{entscheidung} No treino do dia seguinte, ele já parece mais inteiro."
+ ],
+ "pool.belastung_muede.x.x2": [
+  "Se o desgaste vai diminuir, só a tabela de jogos vai dizer. {entscheidung} Ele segue cauteloso.",
+  "{entscheidung} As pernas dele vão dar a resposta."
+ ],
+ "pool.belastung_muede.x.x3": [
+  "Ele sai da sala com passos pesados. {entscheidung} A partir de agora, ele se poupa visivelmente nos treinos.",
+  "{entscheidung} Ele dá a entender que vai pedir para ficar fora na primeira fisgada."
+ ],
+ "pool.belastung_muede.x.x4": [
+  "Você prometeu aliviar a carga dele. {entscheidung} Ele vai conferir se isso acontece.",
+  "{entscheidung} Ele repassa para a comissão técnica, e o prazo já está correndo."
+ ],
+ "pool.belastung_muede.x.x5": [
+  "Ele pega a mochila e vai embora sem esperar a resposta. {entscheidung} O cansaço vai junto com ele.",
+  "{entscheidung} Ele se levanta no meio da frase."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e1": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Eu queria te contar antes que isso apareça em campo.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} No treino eu fujo de todo contato mais forte, com certeza já dá pra perceber."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e2": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Na última dividida eu tirei o pé sem querer.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Os médicos dizem que está tudo bem. A minha sensação diz outra coisa."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e3": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Sinceramente, estou com medo do próximo jogo e quase não durmo.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Eu me sinto uma fraude quando jogo e me seguro por dentro."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e4": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Se mais alguém me perguntar quando vou voltar a ser o mesmo de antes, eu vou explodir!",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Não vou deixar ninguém me empurrar para um jogo antes de eu estar pronto!"
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e5": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Não quero fazer drama, só quero que você saiba.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Estou me dando um tempo, mas você precisa saber como eu estou."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e6": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Quero voltar a ser o melhor, e para isso preciso me livrar do medo.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Entrando com meia força nas divididas, nunca vou voltar ao topo."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e7": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Fico me perguntando se um dia vou conseguir jogar solto de novo.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Às vezes acho que devia me afastar um pouco, do campo e talvez daqui também."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e8": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Você me prometeu tempo para a minha volta, e mesmo assim já estou entre os relacionados de novo.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Disseram que eu teria tempo para voltar aos poucos. Não estou vendo nada disso."
+ ],
+ "pool.verletzungsangst_rueckkehr.e.e9": [
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} No papel estou recuperado, nas divididas não.",
+  "{b.gruss} {b.verletzungsangst_rueckkehr_lage} Quando um adversário vem para cima de mim, eu travo por um instante, e aí a bola já foi."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a1": [
+  "Esse medo é normal depois de uma lesão, você não precisa ter vergonha. Vamos resolver isso passo a passo.",
+  "Obrigado por se abrir assim. Você não está sozinho nessa."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a2": [
+  "Você tem {frist} dias sem pressão, só entra quando se sentir pronto.",
+  "Nos próximos {frist} dias, você opina sobre quanto vai jogar, está prometido."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a3": [
+  "Vou pedir ao médico do clube e ao psicólogo do esporte que trabalhem com você. Faz parte da volta.",
+  "A comissão técnica vai cuidar de você, médico e psicólogo juntos. Não tenha vergonha disso."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a4": [
+  "Vou dosar seus minutos. Primeiro entradas curtas, depois mais longas, e no começo dividida só onde você se sentir seguro.",
+  "Vamos evoluindo devagar: primeiro alguns minutos, depois mais, e nunca contra a sua vontade."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a5": [
+  "Quando você sente mais: no treino, no jogo ou até antes?",
+  "Existe algum momento em que o medo some?"
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a6": [
+  "Você vai ter uma sessão extra com um especialista em retorno aos gramados, paga pelo clube. E prometo que comigo não vai ter treino de dividida.",
+  "Um especialista vai trabalhar a sua volta com você, o clube paga. De mim como parceiro de treino a gente te poupa."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a7": [
+  "Você me conhece, eu não pressiono ninguém. É só me avisar quando sentir que é a hora.",
+  "Confio no que você está sentindo. Me avise quando estiver pronto."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a8": [
+  "Isso passa assim que você fizer alguns jogos. Você vai ver.",
+  "É pura questão de costume, depois da primeira dividida passa."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a9": [
+  "Você está liberado, então joga. No jogo não dá tempo de hesitar.",
+  "O médico deu sinal verde, então para mim o assunto está encerrado."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a10": [
+  "Medo não é desculpa. Ou você entra nas divididas, ou joga outro.",
+  "Quem não entra com tudo não tem nada que fazer em campo."
+ ],
+ "pool.verletzungsangst_rueckkehr.a.a11": [
+  "Os números estão bons, o corpo aguenta. Sua cabeça só precisa de algumas conquistas, e a gente vai dar um jeito de você ter isso.",
+  "Seu corpo está pronto. Agora vamos construir pequenas vitórias até a confiança voltar."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r1": [
+  "{b.gut} Isso tira um peso do meu peito.",
+  "{b.gut} Assim eu consigo encarar isso sem me esconder."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r2": [
+  "{b.gut} Sei que você quer o meu bem.",
+  "{b.gut} Com um pouco de paciência, o resto vem naturalmente."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r3": [
+  "{b.gut} Então vou recuperar a minha força de antes passo a passo.",
+  "{b.gut} Com esse plano eu volto para o lugar que é meu."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r4": [
+  "{b.gut} Ouvir que isso é normal me ajuda mais do que qualquer conselho.",
+  "{b.gut} Você não revirar os olhos já significa muito pra mim."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r5": [
+  "{b.neutral} Se ajuda ou não, vou saber na primeira dividida forte.",
+  "{b.neutral} Vou tentar e ver como a cabeça responde."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r6": [
+  "{b.neutral} Tem dia que eu tenho coragem, tem dia que não.",
+  "{b.neutral} Estou aliviado e ainda assim inquieto, a conta não fecha."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r7": [
+  "{b.neutral} Vale a tentativa.",
+  "{b.neutral} Vou deixar as coisas acontecerem."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r8": [
+  "{b.neutral} O que tiver que ser, será. Sigo tranquilo.",
+  "{b.neutral} Meu corpo já foi mais esperto do que eu antes, e vai ser de novo."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r9": [
+  "{b.schlecht} Com isso eu não me sinto levado a sério.",
+  "{b.schlecht} Isso não me ajuda em nada na hora da dividida."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r10": [
+  "{b.schlecht} Se eu parar de novo por causa da sua pressão, a responsabilidade é sua!",
+  "{b.schlecht} Não vou ser empurrado pra correr risco!"
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r11": [
+  "{b.schlecht} Então vou procurar um clube que tenha consideração.",
+  "{b.schlecht} Com tão pouca compreensão, aqui não é o meu lugar."
+ ],
+ "pool.verletzungsangst_rueckkehr.r.r12": [
+  "{b.schlecht} Eu me abri com você, e você faz pouco caso.",
+  "{b.schlecht} Logo você reagir assim, isso me machuca."
+ ],
+ "pool.verletzungsangst_rueckkehr.x.x1": [
+  "Ele solta o ar, aliviado. {entscheidung} No treino seguinte, já entra firme de novo na primeira dividida.",
+  "{entscheidung} Poucos dias depois, você o vê jogando com gana de novo."
+ ],
+ "pool.verletzungsangst_rueckkehr.x.x2": [
+  "Resta saber se a cabeça dele vai acompanhar. {entscheidung} Ele continua cauteloso.",
+  "{entscheidung} O medo não foi embora, só ficou para depois."
+ ],
+ "pool.verletzungsangst_rueckkehr.x.x3": [
+  "Ele balança a cabeça e sai em silêncio. {entscheidung} Parece estar se fechando.",
+  "{entscheidung} No treino, agora ele tira o pé sem disfarçar."
+ ],
+ "pool.verletzungsangst_rueckkehr.x.x4": [
+  "Você prometeu tempo a ele. {entscheidung} Ele espera que você cumpra a palavra.",
+  "{entscheidung} O prazo está correndo, e ele acompanha de perto."
+ ],
+ "pool.verletzungsangst_rueckkehr.x.x5": [
+  "Ele se levanta antes de você terminar. {entscheidung} Leva o assunto para casa.",
+  "{entscheidung} Ele encerra a conversa e deixa você falando sozinho."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e1": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Queria falar com você sobre a classificação antes que seja tarde demais.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Olhei a pontuação e acho que a gente precisa conversar."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e2": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Eu treino forte e quero que isso dê resultado.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} O que a gente mostra em campo não bate com o que foi prometido no clube."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e3": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Sinceramente, estou perdendo o ânimo se a gente continuar correndo atrás.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Já chego de cara fechada no treino porque não acredito no objetivo."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e4": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Ou a gente reage agora, ou eu vou tornar pública a minha insatisfação!",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Não estou a fim de ouvir desculpa de novo!"
+ ],
+ "pool.ehrgeiz_saisonziel.e.e5": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Eu continuo fechado com o grupo, mas quero saber como você enxerga a situação.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Não estou em pânico, mas queria que você me contasse o seu plano."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e6": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Preciso de companheiros e de um elenco com que dê pra alcançar o objetivo.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Se o clube quer brigar lá em cima, tem que agir agora."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e7": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Fico me perguntando se estou no clube certo.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Às vezes leio sobre propostas de outros clubes e fico pensando se não estaria melhor por lá."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e8": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Você me prometeu reforços para a meta da temporada, e até agora não chegou ninguém.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Na nossa última conversa, falaram que o clube ia investir. Até agora não vi nada."
+ ],
+ "pool.ehrgeiz_saisonziel.e.e9": [
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} A distância para a meta só aumenta, e eu não quero ficar assistindo de braços cruzados.",
+  "{b.gruss} {b.ehrgeiz_saisonziel_lage} Vamos ser sinceros: desse jeito a gente não vai bater a meta da temporada."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a1": [
+  "Então vamos definir uma nova meta intermediária, que caiba neste elenco, e eu alinho isso com a diretoria.",
+  "Vamos reajustar a meta para que ela nos desafie e continue sendo alcançável."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a2": [
+  "Em {frist} dias a gente conversa sobre reforços e aproveita para falar do seu contrato.",
+  "Vou brigar por novas contratações e, em {frist} dias, negocio um novo vínculo com você."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a3": [
+  "Se em {frist} dias a gente não estiver no caminho certo, vamos conversar abertamente sobre o seu futuro aqui.",
+  "Dou a minha palavra: se em {frist} dias a gente ainda estiver atrás, conversamos sobre a sua saída."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a4": [
+  "A sua frustração mostra o quanto este clube é importante para você. Dou muito valor a isso.",
+  "Sofrer junto desse jeito diz muito sobre você. Vamos encarar essas preocupações juntos."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a5": [
+  "O que precisaria acontecer nas próximas semanas para você voltar a acreditar?",
+  "O que te faz dizer que a meta já está perdida?"
+ ],
+ "pool.ehrgeiz_saisonziel.a.a6": [
+  "Vou até a diretoria pedir dinheiro para o elenco. Você me ajuda a achar os nomes certos, e eu prometo que eles não vão cozinhar pior que você.",
+  "Tem dinheiro para reforços, e você vai ter voz na escolha de quem chega."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a7": [
+  "A temporada é longa, a classificação muda mais rápido do que você imagina.",
+  "Vai dar certo, ainda temos jogos de sobra."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a8": [
+  "A meta da temporada é problema meu, não seu. Cuide do seu próprio rendimento.",
+  "Me poupe da análise da classificação e se concentre no treino."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a9": [
+  "Não vou mudar as minhas metas. Quem acha que elas são altas demais que me mostre que pode render mais.",
+  "A meta está mantida. Espero que você lidere em vez de duvidar."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a10": [
+  "Fale com o diretor de futebol, ele conhece o planejamento do elenco melhor do que eu.",
+  "Isso é assunto para a reunião com a cúpula do clube, vou levar o tema para lá."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a11": [
+  "Você é um dos poucos que puxam a fila. Me diga abertamente do que você precisa, e eu te digo com a mesma franqueza o que é possível.",
+  "Eu preciso da sua ambição. Vamos conversar com sinceridade sobre o que dá para fazer."
+ ],
+ "pool.ehrgeiz_saisonziel.a.a12": [
+  "Para ser sincero, a meta é ambiciosa e, com este elenco, só dá para alcançar com um pouco de sorte. Mas vamos brigar por cada posição.",
+  "Não vou dourar a pílula. Vai ser difícil, mas eu não desisto da meta."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r1": [
+  "{b.gut} Isso me dá esperança de que ainda dá para buscar alguma coisa.",
+  "{b.gut} Agora tenho de novo um objetivo pela frente."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r2": [
+  "{b.gut} Fico feliz que você me leve a sério, e sigo fechado com o grupo.",
+  "{b.gut} Dá para conversar sobre tudo com você, valeu."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r3": [
+  "{b.gut} Se o clube cumprir a parte dele, eu vou junto com tudo.",
+  "{b.gut} Esse é um plano que eu consigo abraçar."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r4": [
+  "{b.gut} É bom ouvir que a minha frustração foi compreendida.",
+  "{b.gut} Valeu por não me rotular de reclamão."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r5": [
+  "{b.neutral} Vou esperar para ver no que essas palavras vão dar.",
+  "{b.neutral} Parece razoável, mas o que conta são as atitudes."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r6": [
+  "{b.neutral} Não sei se dá pra acreditar em você, mas eu quero acreditar.",
+  "{b.neutral} Hoje estou tranquilo, amanhã posso ver de outro jeito."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r7": [
+  "{b.neutral} A classificação vai mostrar quem tem razão.",
+  "{b.neutral} Vou pensar com calma nisso."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r8": [
+  "{b.neutral} O ano ainda é longo, temos tempo.",
+  "{b.neutral} Fico tranquilo enquanto as coisas estiverem andando."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r9": [
+  "{b.schlecht} Isso não deixa a gente nem um passo mais perto do objetivo.",
+  "{b.schlecht} Já ouvi muita resposta desse tipo."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r10": [
+  "{b.schlecht} Então vou falar com a imprensa, já que você não quer ouvir!",
+  "{b.schlecht} Se o clube não fizer nada, eu mesmo resolvo!"
+ ],
+ "pool.ehrgeiz_saisonziel.r.r11": [
+  "{b.schlecht} Então chegou a hora de eu olhar outras opções.",
+  "{b.schlecht} Clube sem planejamento não é pra mim."
+ ],
+ "pool.ehrgeiz_saisonziel.r.r12": [
+  "{b.schlecht} Fiz tanto pelo clube, e a resposta é essa?",
+  "{b.schlecht} Isso me decepciona, justamente porque acreditei em você por tanto tempo."
+ ],
+ "pool.ehrgeiz_saisonziel.x.x1": [
+  "A expressão dele se desanuvia. {entscheidung} No vestiário, ele volta a puxar o grupo.",
+  "{entscheidung} Ele volta para o treino com ânimo renovado."
+ ],
+ "pool.ehrgeiz_saisonziel.x.x2": [
+  "Se as palavras bastam, a classificação vai dizer. {entscheidung} Ele continua desconfiado.",
+  "{entscheidung} A dúvida continua até os resultados aparecerem."
+ ],
+ "pool.ehrgeiz_saisonziel.x.x3": [
+  "Ele sai da conversa irritado. {entscheidung} Logo a insatisfação dele começa a ecoar no vestiário.",
+  "{entscheidung} Ele dá a entender que está de olho em um clube mais ambicioso."
+ ],
+ "pool.ehrgeiz_saisonziel.x.x4": [
+  "Você se comprometeu. {entscheidung} Ele vai ficar de olho para ver se o clube cumpre.",
+  "{entscheidung} O prazo está correndo, e ele espera atitudes."
+ ],
+ "pool.ehrgeiz_saisonziel.x.x5": [
+  "Ele faz um gesto de desdém e vai embora. {entscheidung} Para ele, o assunto não está encerrado.",
+  "{entscheidung} Ele vira as costas no meio da frase."
+ ],
+ "pool.positionswunsch.e.e1": [
+  "{b.gruss} {b.positionswunsch_lage} Andei pensando na minha função. No meio-campo eu teria mais controle do jogo.",
+  "{b.gruss} {b.positionswunsch_lage} Eu me vejo rendendo mais no meio-campo do que na defesa."
+ ],
+ "pool.positionswunsch.e.e2": [
+  "{b.gruss} {b.positionswunsch_lage} Na ponta eu me mato de correr. Atrás do centroavante eu teria mais espaço.",
+  "{b.gruss} {b.positionswunsch_lage} Se eu não ficar preso na linha lateral o tempo todo, consigo criar mais chances de gol, de preferência atrás do centroavante."
+ ],
+ "pool.positionswunsch.e.e3": [
+  "{b.gruss} {b.positionswunsch_lage} Sinceramente, não tenho mais prazer em jogar na minha posição.",
+  "{b.gruss} {b.positionswunsch_lage} Cada jogo ali parece uma obrigação."
+ ],
+ "pool.positionswunsch.e.e4": [
+  "{b.gruss} {b.positionswunsch_lage} Me coloca no meu lugar de verdade, ou eu vou jogar do jeito que eu quiser!",
+  "{b.gruss} {b.positionswunsch_lage} Eu não sou tapa-buraco, e não vou mais aceitar isso!"
+ ],
+ "pool.positionswunsch.e.e5": [
+  "{b.gruss} {b.positionswunsch_lage} Eu faço o que você mandar, professor, mas seria legal um teste em outra posição.",
+  "{b.gruss} {b.positionswunsch_lage} É só uma ideia: talvez eu me encaixe melhor em outro lugar, você decide."
+ ],
+ "pool.positionswunsch.e.e6": [
+  "{b.gruss} {b.positionswunsch_lage} Em outra posição eu posso dar mais ao time, tenho certeza disso.",
+  "{b.gruss} {b.positionswunsch_lage} Quero responsabilidade pelo meio, não só pelo lado."
+ ],
+ "pool.positionswunsch.e.e7": [
+  "{b.gruss} {b.positionswunsch_lage} Fico até sem jeito de pedir, mas queria tentar algo novo.",
+  "{b.gruss} {b.positionswunsch_lage} Se eu não tiver nem a chance de tentar, vou repensar o meu futuro."
+ ],
+ "pool.positionswunsch.e.e8": [
+  "{b.gruss} {b.positionswunsch_lage} Você prometeu me testar na minha posição preferida, e até agora ficou só na promessa.",
+  "{b.gruss} {b.positionswunsch_lage} Disseram que eu teria minha chance na outra posição. Até agora, nada."
+ ],
+ "pool.positionswunsch.e.e9": [
+  "{b.gruss} {b.positionswunsch_lage} Nos últimos coletivos eu joguei em outra função, e deu muito certo.",
+  "{b.gruss} {b.positionswunsch_lage} A própria rapaziada fala que eu renderia mais em outra posição."
+ ],
+ "pool.positionswunsch.a.a1": [
+  "Em até {frist} dias você vai ter pelo menos um jogo na posição que prefere.",
+  "Pode tentar: nos próximos {frist} dias eu te escalo lá uma vez."
+ ],
+ "pool.positionswunsch.a.a2": [
+  "Primeiro a gente testa no treino. Se você mostrar que funciona ali, a gente conversa sobre jogo.",
+  "Tenta nos coletivos. Se você me convencer ali, a coisa fica séria."
+ ],
+ "pool.positionswunsch.a.a3": [
+  "Eu preciso de você exatamente onde está, porque ninguém faz essa função como você. Isso não é crítica, é elogio.",
+  "Nesta temporada você fica onde está. O motivo: não tenho quem faça a sua função atual."
+ ],
+ "pool.positionswunsch.a.a4": [
+  "Vamos fazer assim: contra adversários mais fracos você testa a nova posição, nos jogos importantes você fica onde está.",
+  "Um meio-termo: você joga na posição que prefere quando a situação permitir, no resto nada muda."
+ ],
+ "pool.positionswunsch.a.a5": [
+  "Eu entendo que você se sinta mais à vontade em outro lugar. Me conta o que te agrada lá.",
+  "Obrigado por trazer isso. Jogador que se sente à vontade joga melhor, então vamos conversar."
+ ],
+ "pool.positionswunsch.a.a6": [
+  "O que você consegue fazer lá que não consegue mostrar agora?",
+  "Onde exatamente você se vê: mais como um distribuidor de jogo ou como um armador?"
+ ],
+ "pool.positionswunsch.a.a7": [
+  "A oportunidade vai aparecer em algum momento, é só continuar trabalhando.",
+  "Vai chegar, com certeza. Tenha paciência."
+ ],
+ "pool.positionswunsch.a.a8": [
+  "Você joga onde eu te colocar. Escalação não se negocia.",
+  "Quem define as posições sou eu, não os jogadores."
+ ],
+ "pool.positionswunsch.a.a9": [
+  "Fala com o auxiliar técnico, ele conhece a sua movimentação e vai te dizer se encaixa.",
+  "O auxiliar vai te passar um plano para os treinos de teste, aí a gente vê."
+ ],
+ "pool.positionswunsch.a.a10": [
+  "Eu tenho um plano para esta temporada, e nele você está onde está. Não vou mudar isso.",
+  "Minha escalação está definida, e você é peça importante dela, na sua posição."
+ ],
+ "pool.positionswunsch.a.a11": [
+  "Um jogo de teste no meio-campo sai se você convencer no treino. E se ficar perdido lá, paga uma rodada.",
+  "Se você mostrar no treino que dá conta, a gente testa. Se não, o café é por sua conta."
+ ],
+ "pool.positionswunsch.r.r1": [
+  "{b.gut} Então eu vou te mostrar que a ideia funciona.",
+  "{b.gut} Finalmente estou sendo ouvido, isso me motiva."
+ ],
+ "pool.positionswunsch.r.r2": [
+  "{b.gut} Agradeço a chance, mesmo que não dê em nada.",
+  "{b.gut} O principal é a gente conversar sobre isso, o resto a gente vê depois."
+ ],
+ "pool.positionswunsch.r.r3": [
+  "{b.gut} Com essa chance eu vou fazer a diferença, você vai ver.",
+  "{b.gut} Agora é só eu entregar, e eu vou entregar."
+ ],
+ "pool.positionswunsch.r.r4": [
+  "{b.gut} Você levar isso a sério significa muito para mim.",
+  "{b.gut} Eu estava nervoso, mas você não riu de mim."
+ ],
+ "pool.positionswunsch.r.r5": [
+  "{b.neutral} Vamos ver se funciona no treino.",
+  "{b.neutral} Não é um sim, mas também não é um não."
+ ],
+ "pool.positionswunsch.r.r6": [
+  "{b.neutral} Espero não te decepcionar quando chegar a hora.",
+  "{b.neutral} Estou contente e chateado ao mesmo tempo, difícil de explicar."
+ ],
+ "pool.positionswunsch.r.r7": [
+  "{b.neutral} Então vou esperar a minha oportunidade.",
+  "{b.neutral} Entendo o seu ponto de vista, mas não concordo totalmente."
+ ],
+ "pool.positionswunsch.r.r8": [
+  "{b.neutral} Eu jogo onde estou e vejo o que vem pela frente.",
+  "{b.neutral} Se não der certo, também não é o fim do mundo."
+ ],
+ "pool.positionswunsch.r.r9": [
+  "{b.schlecht} Então vou continuar rendendo abaixo do que eu posso.",
+  "{b.schlecht} Essa resposta não me serve de nada."
+ ],
+ "pool.positionswunsch.r.r10": [
+  "{b.schlecht} Então vou jogar do meu jeito, já que você não me escuta!",
+  "{b.schlecht} Então quem decide como eu jogo sou eu!"
+ ],
+ "pool.positionswunsch.r.r11": [
+  "{b.schlecht} Com outro técnico eu teria a chance que você me nega.",
+  "{b.schlecht} Então vou procurar um time que me dê espaço."
+ ],
+ "pool.positionswunsch.r.r12": [
+  "{b.schlecht} Eu esperava que você pelo menos me desse uma chance.",
+  "{b.schlecht} Eu jogo onde você quiser, mas não tenho mais prazer nisso."
+ ],
+ "pool.positionswunsch.x.x1": [
+  "Ele sai com um sorriso no rosto. {entscheidung} No treino, já testa a nova função com visível empolgação.",
+  "{entscheidung} Para ele, o assunto está encerrado por enquanto."
+ ],
+ "pool.positionswunsch.x.x2": [
+  "Ainda não dá para saber se a ideia vai vingar. {entscheidung} Ele continua na posição atual.",
+  "{entscheidung} Ele aceita, mas sem abrir mão do desejo."
+ ],
+ "pool.positionswunsch.x.x3": [
+  "Ele sai frustrado e bate a porta. {entscheidung} Dizem por aí que agora ele vai jogar do jeito que bem entender.",
+  "{entscheidung} O pedido vira fofoca de vestiário."
+ ],
+ "pool.positionswunsch.x.x4": [
+  "Você se comprometeu. {entscheidung} Ele vai cobrar essa chance ao pé da letra.",
+  "{entscheidung} O prazo está correndo, e ele já treina na nova função."
+ ],
+ "pool.positionswunsch.x.x5": [
+  "Ele faz um gesto de desdém e sai da sala. {entscheidung} A conversa fica pela metade.",
+  "{entscheidung} Ele se fecha e vai embora."
+ ]
+}

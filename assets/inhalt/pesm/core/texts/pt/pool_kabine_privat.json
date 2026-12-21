@@ -1,0 +1,458 @@
+{
+ "pool.kabinenstreit.e.e1": [
+  "{b.gruss} {b.kabinenstreit_lage} Quis te avisar antes que a coisa saia do controle.",
+  "{b.gruss} {b.kabinenstreit_lage} A gente quase não se fala mais."
+ ],
+ "pool.kabinenstreit.e.e2": [
+  "{b.gruss} {b.kabinenstreit_lage} Teve mais uma provocação antes do treino.",
+  "{b.gruss} {b.kabinenstreit_lage} Os outros também já perceberam."
+ ],
+ "pool.kabinenstreit.e.e3": [
+  "{b.gruss} {b.kabinenstreit_lage} Sinceramente, minha paciência está no limite.",
+  "{b.gruss} {b.kabinenstreit_lage} Estou dormindo mal por causa disso, e dá para ver em campo."
+ ],
+ "pool.kabinenstreit.e.e4": [
+  "{b.gruss} {b.kabinenstreit_lage} Ou você resolve isso, ou eu resolvo do meu jeito!",
+  "{b.gruss} {b.kabinenstreit_lage} Mais uma provocação e o tempo fecha!"
+ ],
+ "pool.kabinenstreit.e.e5": [
+  "{b.gruss} {b.kabinenstreit_lage} Eu não queria dedurar ninguém, mas assim não dá para continuar.",
+  "{b.gruss} {b.kabinenstreit_lage} Estou te procurando porque confio em você."
+ ],
+ "pool.kabinenstreit.e.e6": [
+  "{b.gruss} {b.kabinenstreit_lage} A gente quer ganhar alguma coisa, e para isso esse clima tem que acabar.",
+  "{b.gruss} {b.kabinenstreit_lage} Desse jeito a gente não ganha título nenhum."
+ ],
+ "pool.kabinenstreit.e.e7": [
+  "{b.gruss} {b.kabinenstreit_lage} Não quero ficar no meio do fogo cruzado.",
+  "{b.gruss} {b.kabinenstreit_lage} Se nada melhorar, vou tomar as minhas decisões."
+ ],
+ "pool.kabinenstreit.e.e8": [
+  "{b.gruss} {b.kabinenstreit_lage} Você prometeu que ia ver isso, e nada aconteceu.",
+  "{b.gruss} {b.kabinenstreit_lage} Da última vez você garantiu que ia me ajudar, e eu continuo esperando."
+ ],
+ "pool.kabinenstreit.e.e9": [
+  "{b.gruss} {b.kabinenstreit_lage} Não é a primeira briga neste vestiário, e não vai ser a última.",
+  "{b.gruss} {b.kabinenstreit_lage} Meu medo é que já tenham se formado panelinhas faz tempo."
+ ],
+ "pool.kabinenstreit.a.a1": [
+  "Primeiro quero ouvir o que está te incomodando. A gente vai achar um jeito de vocês voltarem a trabalhar juntos.",
+  "Isso está mexendo com você, dá para ver. Me conta com calma o que aconteceu."
+ ],
+ "pool.kabinenstreit.a.a2": [
+  "Hoje vou dar um recado claro ao elenco: briga fica do lado de fora, o time vem em primeiro lugar.",
+  "Vou dizer a todos o que eu espero, sem citar nomes. Quem seguir à risca vai ter paz."
+ ],
+ "pool.kabinenstreit.a.a3": [
+  "Vou chamar o capitão, ele conhece o vestiário e vai fazer a ponte entre vocês.",
+  "O capitão vai sentar com vocês dois. Depois ele me passa como foi."
+ ],
+ "pool.kabinenstreit.a.a4": [
+  "Vou bancar uma noite de confraternização, com o elenco todo e sem falar de futebol. Quem sabe o gelo se quebra.",
+  "Vou pagar um jantar para o time, vocês sentam na mesma mesa, e a gente volta a dar risada."
+ ],
+ "pool.kabinenstreit.a.a5": [
+  "Vou separar vocês no treino e, se a coisa não se acalmar, em {frist} dias eu dou um jeito para que um de vocês possa deixar o clube.",
+  "Me dá {frist} dias. Se até lá não tiver melhorado, um de vocês está liberado para sair."
+ ],
+ "pool.kabinenstreit.a.a6": [
+  "Isso com certeza se resolve sozinho. Espera algumas semanas.",
+  "Esse tipo de coisa acontece em todo vestiário, dá um tempo."
+ ],
+ "pool.kabinenstreit.a.a7": [
+  "Resolvam isso entre vocês, eu não sou juiz de ninguém.",
+  "Tenho coisa mais importante para fazer do que apartar briga de vestiário."
+ ],
+ "pool.kabinenstreit.a.a8": [
+  "Eu exijo tranquilidade. Quem continuar provocando vai se ver comigo.",
+  "Ou vocês se comportam como profissionais, ou vai ter consequência. Isso vale para você também."
+ ],
+ "pool.kabinenstreit.a.a9": [
+  "O que aconteceu exatamente, e quem começou?",
+  "Primeiro me conta como chegou a esse ponto. Quero ouvir os dois lados."
+ ],
+ "pool.kabinenstreit.a.a10": [
+  "No treino vou montar outras duplas, por enquanto vocês trabalham separados. Mais do que isso não dá para fazer agora.",
+  "A partir de amanhã vocês ficam em grupos diferentes, isso cria uma distância."
+ ],
+ "pool.kabinenstreit.a.a11": [
+  "Se isso não parar, os dois vão para o banco, não importa quem tenha razão.",
+  "Não escalo nenhum dos dois enquanto vocês continuarem brigando."
+ ],
+ "pool.kabinenstreit.a.a12": [
+  "Sei que você detesta discussão. Vamos conversar com calma, nós três, e eu vou ouvir os dois.",
+  "Obrigado por ter vindo. Eu levo você a sério, e vamos resolver isso juntos."
+ ],
+ "pool.kabinenstreit.r.r1": [
+  "{b.gut} Assim eu consigo voltar a entrar tranquilo no vestiário.",
+  "{b.gut} É um caminho justo."
+ ],
+ "pool.kabinenstreit.r.r2": [
+  "{b.gut} Fico feliz que você esteja cuidando disso.",
+  "{b.gut} Pelo elenco, eu dou o primeiro passo numa boa."
+ ],
+ "pool.kabinenstreit.r.r3": [
+  "{b.gut} Se isso ajudar, no próximo jogo eu volto com tudo.",
+  "{b.gut} Assim a gente logo volta a brigar por título."
+ ],
+ "pool.kabinenstreit.r.r4": [
+  "{b.gut} Só de você me ouvir, já fica mais fácil.",
+  "{b.gut} Eu me sinto compreendido, obrigado."
+ ],
+ "pool.kabinenstreit.r.r5": [
+  "{b.neutral} Vamos ver se esse pronunciamento muda alguma coisa.",
+  "{b.neutral} Já é um começo."
+ ],
+ "pool.kabinenstreit.r.r6": [
+  "{b.neutral} Não sei se ajuda, mas vou dar uma chance.",
+  "{b.neutral} Ainda não sei direito como me comportar agora."
+ ],
+ "pool.kabinenstreit.r.r7": [
+  "{b.neutral} Tomara que as coisas fiquem calmas.",
+  "{b.neutral} Vou ficar de olho em como isso vai andar."
+ ],
+ "pool.kabinenstreit.r.r8": [
+  "{b.neutral} Então vou encarar com frieza, não é nada tão grave.",
+  "{b.neutral} Por mim tudo bem, eu aguento."
+ ],
+ "pool.kabinenstreit.r.r9": [
+  "{b.schlecht} Isso não resolve o problema.",
+  "{b.schlecht} Então o vestiário continua um barril de pólvora."
+ ],
+ "pool.kabinenstreit.r.r10": [
+  "{b.schlecht} Então eu resolvo do meu jeito, e você pode ficar olhando!",
+  "{b.schlecht} Você não pode me obrigar a ficar calado!"
+ ],
+ "pool.kabinenstreit.r.r11": [
+  "{b.schlecht} Se o clube não dá conta disso, eu vou procurar outro lugar.",
+  "{b.schlecht} Pelo visto, ninguém aqui quer me proteger."
+ ],
+ "pool.kabinenstreit.r.r12": [
+  "{b.schlecht} Pena, achei que você ia pelo menos me ouvir.",
+  "{b.schlecht} Não era isso que eu esperava quando vim te procurar."
+ ],
+ "pool.kabinenstreit.x.x1": [
+  "A discussão não foi esquecida, mas perdeu força. {entscheidung} O clima no vestiário fica bem mais calmo.",
+  "{entscheidung} Eles saem separados, mas sem mágoa."
+ ],
+ "pool.kabinenstreit.x.x2": [
+  "Ainda não dá para saber se os dois lados vão se entender. {entscheidung} O clima continua fervendo.",
+  "{entscheidung} Até o próximo episódio, a paz é frágil."
+ ],
+ "pool.kabinenstreit.x.x3": [
+  "Ele sai furioso e bate a porta. {entscheidung} O vestiário racha ainda mais.",
+  "{entscheidung} Agora a briga deve ser travada às claras."
+ ],
+ "pool.kabinenstreit.x.x4": [
+  "Você se comprometeu. {entscheidung} Os dois jogadores vão cobrar a sua palavra.",
+  "{entscheidung} O relógio está correndo, e o vestiário está de olho."
+ ],
+ "pool.kabinenstreit.x.x5": [
+  "Ele interrompe a conversa no meio da frase. {entscheidung} A briga vai junto com ele para o dia a dia.",
+  "{entscheidung} Ele se levanta e vai embora sem dizer mais nada."
+ ],
+ "pool.kapitaensbinde.e.e1": [
+  "{b.gruss} {b.kapitaensbinde_lage} Acho que o elenco precisa poder contar comigo.",
+  "{b.gruss} {b.kapitaensbinde_lage} Queria saber como você vê isso."
+ ],
+ "pool.kapitaensbinde.e.e2": [
+  "{b.gruss} {b.kapitaensbinde_lage} A rapaziada traz os problemas para mim, não para o capitão.",
+  "{b.gruss} {b.kapitaensbinde_lage} No vestiário, quem fala sou eu mesmo."
+ ],
+ "pool.kapitaensbinde.e.e3": [
+  "{b.gruss} {b.kapitaensbinde_lage} Isso me corrói por dentro, e não consigo tirar da cabeça tão fácil.",
+  "{b.gruss} {b.kapitaensbinde_lage} Não estou num bom momento, e isso faz parte."
+ ],
+ "pool.kapitaensbinde.e.e4": [
+  "{b.gruss} {b.kapitaensbinde_lage} Ou a braçadeira fica comigo, ou você explica pra todo mundo por que não!",
+  "{b.gruss} {b.kapitaensbinde_lage} Não vou aceitar que me passem para trás, ouviu?"
+ ],
+ "pool.kapitaensbinde.e.e5": [
+  "{b.gruss} {b.kapitaensbinde_lage} Falo sem mágoa, é só que isso é importante pra mim.",
+  "{b.gruss} {b.kapitaensbinde_lage} Aceito a sua decisão, mas gostaria de entendê-la."
+ ],
+ "pool.kapitaensbinde.e.e6": [
+  "{b.gruss} {b.kapitaensbinde_lage} Com a braçadeira, eu levaria o time ainda mais longe.",
+  "{b.gruss} {b.kapitaensbinde_lage} Me dê a responsabilidade e eu mostro o que faço com ela."
+ ],
+ "pool.kapitaensbinde.e.e7": [
+  "{b.gruss} {b.kapitaensbinde_lage} Não é só pela braçadeira, é uma questão de reconhecimento.",
+  "{b.gruss} {b.kapitaensbinde_lage} Eu me pergunto se realmente me enxergam aqui."
+ ],
+ "pool.kapitaensbinde.e.e8": [
+  "{b.gruss} {b.kapitaensbinde_lage} Você já me acenou com a braçadeira, e desde então não aconteceu nada.",
+  "{b.gruss} {b.kapitaensbinde_lage} Lembra da sua palavra? Eu continuo esperando."
+ ],
+ "pool.kapitaensbinde.e.e9": [
+  "{b.gruss} {b.kapitaensbinde_lage} Sinto que os outros me veem como referência e quero estar à altura desse papel.",
+  "{b.gruss} {b.kapitaensbinde_lage} O elenco já me segue de qualquer jeito, a braçadeira só confirmaria isso."
+ ],
+ "pool.kapitaensbinde.a.a1": [
+  "Vejo o quanto isso significa para você. Você é importante para este elenco, com ou sem braçadeira.",
+  "O fato de isso mexer tanto com você mostra o quanto você se entrega. Eu valorizo isso."
+ ],
+ "pool.kapitaensbinde.a.a2": [
+  "Escolhi o capitão pela experiência, pelo tempo de clube e pelo respaldo no grupo. Sua influência continua grande.",
+  "A decisão não foi contra você, ela reflete o que eu preciso para o elenco neste momento."
+ ],
+ "pool.kapitaensbinde.a.a3": [
+  "Converse com as lideranças do elenco, quero saber quem os jogadores realmente apoiam.",
+  "A diretoria e o capitão precisam opinar, depois a gente conversa de novo."
+ ],
+ "pool.kapitaensbinde.a.a4": [
+  "Vou te convidar para jantar, a gente conversa sobre o seu papel tomando algo bom. A conta é minha.",
+  "Você ganha uma noite em que só falamos do seu papel, por minha conta."
+ ],
+ "pool.kapitaensbinde.a.a5": [
+  "Você vai ser o capitão, está fechado. Em {frist} dias a gente vê como você se sai na função.",
+  "A braçadeira é sua a partir de agora. Depois de {frist} dias, vou avaliar se está funcionando para todo mundo."
+ ],
+ "pool.kapitaensbinde.a.a6": [
+  "Tenha paciência, a temporada é longa, e a braçadeira não é para sempre.",
+  "A gente volta a ver isso mais para frente, mas agora não."
+ ],
+ "pool.kapitaensbinde.a.a7": [
+  "A braçadeira fica onde está. Não vou discutir isso.",
+  "Não, isso está fora de cogitação. A decisão está tomada."
+ ],
+ "pool.kapitaensbinde.a.a8": [
+  "Liderança se mostra na atitude, não num pedaço de pano no braço. Pare de exigir.",
+  "Quem decide quem usa a braçadeira sou eu. Quem faz pressão só se prejudica."
+ ],
+ "pool.kapitaensbinde.a.a9": [
+  "O que você faria de diferente como capitão, na prática?",
+  "Por que agora, e o que exatamente mudou para você?"
+ ],
+ "pool.kapitaensbinde.a.a10": [
+  "A hierarquia é clara, e o seu lugar é atrás do capitão. Isso não diminui você em nada.",
+  "O capitão responde à imprensa e à diretoria, e isso combina mais com o papel dele neste momento."
+ ],
+ "pool.kapitaensbinde.a.a11": [
+  "Quem exige desse jeito mostra que não tem preparo para a braçadeira. Para mim, esse assunto acabou.",
+  "Depois dessa cena, o assunto está encerrado por um bom tempo."
+ ],
+ "pool.kapitaensbinde.a.a12": [
+  "Sei que ninguém facilita as coisas para você. Vamos falar abertamente sobre o que eu valorizo em você e onde você ainda pode evoluir.",
+  "Obrigado pela sinceridade. Eu levo você a sério como liderança, e vamos resolver isso juntos."
+ ],
+ "pool.kapitaensbinde.r.r1": [
+  "{b.gut} É uma resposta honesta, dá para trabalhar com isso.",
+  "{b.gut} Com isso eu consigo conviver."
+ ],
+ "pool.kapitaensbinde.r.r2": [
+  "{b.gut} Vou continuar me doando pelo elenco, com ou sem a braçadeira.",
+  "{b.gut} Pode continuar contando comigo, professor."
+ ],
+ "pool.kapitaensbinde.r.r3": [
+  "{b.gut} Então vou dar ainda mais a cada dia, pra você não se arrepender.",
+  "{b.gut} Responsabilidade é exatamente o que me move."
+ ],
+ "pool.kapitaensbinde.r.r4": [
+  "{b.gut} Você me falar assim já significa muito pra mim.",
+  "{b.gut} Agora me sinto um pouco mais valorizado."
+ ],
+ "pool.kapitaensbinde.r.r5": [
+  "{b.neutral} Vou pensar com calma e amanhã a gente vê.",
+  "{b.neutral} Vamos ver no que isso vai dar."
+ ],
+ "pool.kapitaensbinde.r.r6": [
+  "{b.neutral} Ainda não sei se deixo o assunto por isso mesmo.",
+  "{b.neutral} Isso só me tranquiliza pela metade, mas estou ouvindo."
+ ],
+ "pool.kapitaensbinde.r.r7": [
+  "{b.neutral} Então vou esperar pra ver o que as próximas semanas trazem.",
+  "{b.neutral} A braçadeira provavelmente ainda vai dar assunto, mas não hoje."
+ ],
+ "pool.kapitaensbinde.r.r8": [
+  "{b.neutral} É só um pedaço de pano, dá pra conviver com isso.",
+  "{b.neutral} Que seja, vou continuar jogando do mesmo jeito."
+ ],
+ "pool.kapitaensbinde.r.r9": [
+  "{b.schlecht} Não é assim que se trata um líder.",
+  "{b.schlecht} Você está jogando fora o respeito do vestiário."
+ ],
+ "pool.kapitaensbinde.r.r10": [
+  "{b.schlecht} Então eu mesmo falo com o elenco, e eles vão me ouvir!",
+  "{b.schlecht} Disso eu não vou esquecer!"
+ ],
+ "pool.kapitaensbinde.r.r11": [
+  "{b.schlecht} Então vou procurar um clube que me dê responsabilidade.",
+  "{b.schlecht} Em outro lugar sabem o jogador que têm nas mãos."
+ ],
+ "pool.kapitaensbinde.r.r12": [
+  "{b.schlecht} Eu esperava mais reconhecimento.",
+  "{b.schlecht} Hoje ninguém me ouviu."
+ ],
+ "pool.kapitaensbinde.x.x1": [
+  "O desejo pela braçadeira perde força. {entscheidung} O jogador sai da conversa de cabeça erguida.",
+  "{entscheidung} Ele aceita o seu papel e quer cumpri-lo à altura."
+ ],
+ "pool.kapitaensbinde.x.x2": [
+  "A questão da braçadeira continua em aberto. {entscheidung} Ele vai voltar a tocar no assunto.",
+  "{entscheidung} O assunto está longe de estar encerrado."
+ ],
+ "pool.kapitaensbinde.x.x3": [
+  "Ele se sente preterido e se fecha. {entscheidung} O elenco percebe o clima tenso.",
+  "{entscheidung} Ele leva a frustração para o vestiário sem esconder de ninguém."
+ ],
+ "pool.kapitaensbinde.x.x4": [
+  "A braçadeira mudou de dono, e a notícia corre rápido. {entscheidung} O antigo capitão vai ficar sabendo.",
+  "{entscheidung} Você assumiu um compromisso, e o vestiário vai ficar de olho."
+ ],
+ "pool.kapitaensbinde.x.x5": [
+  "Ele faz um gesto de desdém e deixa a conversa pela metade. {entscheidung} O assunto não está resolvido.",
+  "{entscheidung} No meio da frase, ele se levanta e sai da sala."
+ ],
+ "pool.heimweh_familie.e.e1": [
+  "{b.gruss} {b.heimweh_lage} Está difícil me concentrar no treino.",
+  "{b.gruss} {b.heimweh_lage} Na verdade, eu nem queria falar nada."
+ ],
+ "pool.heimweh_familie.e.e2": [
+  "{b.gruss} {b.heimweh_lage} Ligo pra casa toda noite e depois quase não durmo.",
+  "{b.gruss} {b.heimweh_lage} Ainda me sinto um estranho na cidade."
+ ],
+ "pool.heimweh_familie.e.e3": [
+  "{b.gruss} {b.heimweh_lage} Sei que o meu rendimento está caindo, e isso só piora as coisas.",
+  "{b.gruss} {b.heimweh_lage} Pra ser sincero, não estou bem no momento."
+ ],
+ "pool.heimweh_familie.e.e4": [
+  "{b.gruss} {b.heimweh_lage} Se ninguém me ajudar, eu pego o primeiro avião!",
+  "{b.gruss} {b.heimweh_lage} Não aguento isso por muito mais tempo!"
+ ],
+ "pool.heimweh_familie.e.e5": [
+  "{b.gruss} {b.heimweh_lage} Tentei resolver sozinho, mas não está dando muito certo.",
+  "{b.gruss} {b.heimweh_lage} O clube significa muito para mim, por isso estou contando para você."
+ ],
+ "pool.heimweh_familie.e.e6": [
+  "{b.gruss} {b.heimweh_lage} Quero voltar a estar cem por cento, só não sei como.",
+  "{b.gruss} {b.heimweh_lage} Não quero desculpa, quero uma solução."
+ ],
+ "pool.heimweh_familie.e.e7": [
+  "{b.gruss} {b.heimweh_lage} Não sei se vou ser feliz aqui a longo prazo.",
+  "{b.gruss} {b.heimweh_lage} Às vezes me pergunto se estou no lugar certo."
+ ],
+ "pool.heimweh_familie.e.e8": [
+  "{b.gruss} {b.heimweh_lage} Você disse que com o tempo ia ficar mais fácil. Não ficou.",
+  "{b.gruss} {b.heimweh_lage} Você ficou de me ajudar com a minha família, mas até agora não saiu nada."
+ ],
+ "pool.heimweh_familie.e.e9": [
+  "{b.gruss} {b.heimweh_lage} Ainda sou novo e nunca fiquei tanto tempo longe dos meus pais.",
+  "{b.gruss} {b.heimweh_lage} Pela primeira vez na vida, não tenho ninguém da família por perto."
+ ],
+ "pool.heimweh_familie.a.a1": [
+  "Parece ser uma fase difícil. Você não está sozinho nessa, e juntos vamos achar algo que ajude.",
+  "Eu levo você a sério, e pode me procurar sempre que isso pesar demais."
+ ],
+ "pool.heimweh_familie.a.a2": [
+  "Isso é normal quando a gente se muda para outro país. Com rotina e horários fixos, vai melhorando.",
+  "Quase todo jogador passa por isso nos primeiros meses. Vamos montar um dia a dia em que você se sinta firme."
+ ],
+ "pool.heimweh_familie.a.a3": [
+  "Vou pedir a um companheiro mais experiente para cuidar de você e te mostrar a cidade.",
+  "Vou pedir a alguém do elenco para levar você à casa da família dele e te mostrar a cidade."
+ ],
+ "pool.heimweh_familie.a.a4": [
+  "Vamos convidar sua família para um fim de semana, o clube paga a viagem e o hotel.",
+  "Seus pais podem vir, a gente cuida da organização e dos custos."
+ ],
+ "pool.heimweh_familie.a.a5": [
+  "Depois do próximo jogo, em até {frist} dias, você ganha folga para viajar para casa.",
+  "Em {frist} dias você pode viajar para ver sua família, isso eu prometo de verdade."
+ ],
+ "pool.heimweh_familie.a.a6": [
+  "Vai passar, pode acreditar. Dê mais algumas semanas a você mesmo.",
+  "Com o tempo, a gente se acostuma com tudo."
+ ],
+ "pool.heimweh_familie.a.a7": [
+  "Isso é assunto particular seu, não tem nada a ver com futebol.",
+  "Aqui o que conta é rendimento. Os problemas pessoais têm que ficar do lado de fora."
+ ],
+ "pool.heimweh_familie.a.a8": [
+  "Segura a onda, outros já passaram pela mesma coisa. Eu espero entrega total.",
+  "Não posso aliviar por causa de saudade de casa, você é profissional."
+ ],
+ "pool.heimweh_familie.a.a9": [
+  "Do que exatamente você sente mais falta, e em que momento é pior?",
+  "Me conta como é o seu dia a dia aqui. Onde a coisa mais trava?"
+ ],
+ "pool.heimweh_familie.a.a10": [
+  "Fale com o nosso assistente social, ele tem experiência e tempo para isso. Depois a gente define juntos os próximos passos.",
+  "O psicólogo do clube está aí para casos assim. Marque um horário e depois me conte."
+ ],
+ "pool.heimweh_familie.a.a11": [
+  "Se continuar assim, vou ter que tirar você do elenco. Não é ameaça, é só consequência.",
+  "Quem não consegue se concentrar no futebol não tem lugar entre os relacionados."
+ ],
+ "pool.heimweh_familie.a.a12": [
+  "Eu sei como é difícil. Se ajudar, pode me ligar à noite também, e a gente conversa.",
+  "Obrigado por me contar. Precisou de coragem, e fico feliz que você confie em mim."
+ ],
+ "pool.heimweh_familie.r.r1": [
+  "{b.gut} Isso me faz muito bem.",
+  "{b.gut} Assim volto a ver uma luz no fim do túnel."
+ ],
+ "pool.heimweh_familie.r.r2": [
+  "{b.gut} Não vou te decepcionar, prometo.",
+  "{b.gut} Obrigado por se preocupar comigo desse jeito."
+ ],
+ "pool.heimweh_familie.r.r3": [
+  "{b.gut} Com a cabeça leve, posso voltar a dar tudo.",
+  "{b.gut} Então logo volto a render o que eu sei."
+ ],
+ "pool.heimweh_familie.r.r4": [
+  "{b.gut} É como se tivessem tirado um peso das minhas costas.",
+  "{b.gut} Ouvir que está tudo bem me ajuda muito."
+ ],
+ "pool.heimweh_familie.r.r5": [
+  "{b.neutral} Vou tentar e ver se dá certo.",
+  "{b.neutral} Vou dar uma semana."
+ ],
+ "pool.heimweh_familie.r.r6": [
+  "{b.neutral} Estou cansado e não consigo pensar direito agora.",
+  "{b.neutral} Talvez ajude, talvez não."
+ ],
+ "pool.heimweh_familie.r.r7": [
+  "{b.neutral} Preciso digerir primeiro o que você falou.",
+  "{b.neutral} É um começo, não dá pra dizer mais que isso."
+ ],
+ "pool.heimweh_familie.r.r8": [
+  "{b.neutral} Vai dar certo, eu me viro de algum jeito.",
+  "{b.neutral} Vou levando um dia de cada vez."
+ ],
+ "pool.heimweh_familie.r.r9": [
+  "{b.schlecht} Isso me faz sentir ainda mais sozinho.",
+  "{b.schlecht} Não era essa a ajuda que eu precisava."
+ ],
+ "pool.heimweh_familie.r.r10": [
+  "{b.schlecht} Então que outra pessoa me entenda, porque você com certeza não entende!",
+  "{b.schlecht} Você não faz ideia de como eu me sinto!"
+ ],
+ "pool.heimweh_familie.r.r11": [
+  "{b.schlecht} Então eu volto pra casa, nada me segura aqui.",
+  "{b.schlecht} Se o clube tem tão pouca compreensão, meu objetivo está claro."
+ ],
+ "pool.heimweh_familie.r.r12": [
+  "{b.schlecht} Ah, deixa pra lá, eu não devia ter falado nada.",
+  "{b.schlecht} Dói ver que isso vale tão pouco."
+ ],
+ "pool.heimweh_familie.x.x1": [
+  "O peso parece um pouco mais leve. {entscheidung} O sorriso volta aos poucos.",
+  "{entscheidung} Ele sai aliviado e com ânimo renovado para o próximo treino."
+ ],
+ "pool.heimweh_familie.x.x2": [
+  "Ainda não dá para saber se a saudade de casa vai diminuir. {entscheidung} Ele vai ter que descobrir sozinho como lidar com isso.",
+  "{entscheidung} A saudade continua, e a fase dele vai mostrar isso."
+ ],
+ "pool.heimweh_familie.x.x3": [
+  "Ele se fecha completamente e quase não dá notícias. {entscheidung} A situação piora.",
+  "{entscheidung} A ideia de ir embora ganha cada vez mais força."
+ ],
+ "pool.heimweh_familie.x.x4": [
+  "A promessa dá a ele um apoio. {entscheidung} Ele conta os dias e espera que você cumpra a palavra.",
+  "{entscheidung} Agora ele tem algo pelo que esperar."
+ ],
+ "pool.heimweh_familie.x.x5": [
+  "No meio da conversa, a voz dele falha e ele sai da sala. {entscheidung} O assunto fica sem solução.",
+  "{entscheidung} Ele deixa o celular de lado e não responde mais."
+ ]
+}

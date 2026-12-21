@@ -1,0 +1,86 @@
+{
+ "pool.b.verhandlung_praemien_gruss": [
+  "Bom dia, aqui é o empresário de {name}, obrigado pelo seu tempo.",
+  "Bom dia, estou ligando em nome do meu cliente {name} para falar de bônus."
+ ],
+ "pool.b.verhandlung_praemien_lage": [
+  "{name} quer uma fatia maior do salário atrelada ao desempenho, e eu tenho ideias concretas para isso.",
+  "Para {name}, precisamos de um modelo de bônus que faça o desempenho dele valer."
+ ],
+ "pool.b.verhandlung_praemien_lage.hitzig": [
+  "{name} está espumando de raiva porque os gols e os jogos dele nunca valeram um centavo no contrato!",
+  "Meu cliente está furioso por não ver nada a mais por gols e jogos!"
+ ],
+ "pool.b.verhandlung_praemien_lage.loyal": [
+  "{name} quer encontrar um meio-termo com o clube e aceita de bom grado correr mais risco, desde que ele seja dividido de forma justa.",
+  "Ele abriria mão de parte do salário fixo pelo clube, se os bônus forem bons."
+ ],
+ "pool.b.verhandlung_praemien_lage.ehrgeizig": [
+  "{name} quer ser avaliado por gols e títulos e exige uma fatia justa por eles.",
+  "Meu cliente acredita nos números dele e quer ganhar com isso."
+ ],
+ "pool.b.verhandlung_praemien_lage.wechselfreudig": [
+  "{name} está comparando os bônus pagos em outros clubes e contando cada centavo.",
+  "Meu cliente tem na mesa propostas com bônus gordos por conquistas."
+ ],
+ "pool.b.verhandlung_praemien_lage.sensibel": [
+  "{name} teme uma queda brusca nos ganhos durante uma má fase e quer uma garantia.",
+  "Ele tem medo de ser punido por um mês ruim e quer um modelo seguro."
+ ],
+ "pool.b.verhandlung_handgeld_gruss": [
+  "Bom dia, escrevo a você em nome de {name}.",
+  "Bom dia, segue em anexo a posição do meu cliente {name} sobre a assinatura."
+ ],
+ "pool.b.verhandlung_handgeld_lage": [
+  "{name} espera receber luvas pela assinatura, como é de praxe em renovações de contrato.",
+  "Pela assinatura de {name}, deve ser pago um bônus de fidelidade, é o padrão do mercado."
+ ],
+ "pool.b.verhandlung_handgeld_lage.hitzig": [
+  "{name} perde a paciência se não for recompensado pela assinatura!",
+  "Meu cliente não vê motivo para assinar sem luvas, e digo isso sem rodeios!"
+ ],
+ "pool.b.verhandlung_handgeld_lage.loyal": [
+  "{name} ficaria mesmo sem extras, mas um gesto de reconhecimento cairia bem.",
+  "Ele é apegado ao clube, e um bônus de fidelidade mostraria que isso é notado."
+ ],
+ "pool.b.verhandlung_handgeld_lage.ehrgeizig": [
+  "{name} vê as luvas como um reconhecimento do seu valor de mercado.",
+  "Meu cliente se considera uma peça-chave, e as luvas devem refletir isso."
+ ],
+ "pool.b.verhandlung_handgeld_lage.wechselfreudig": [
+  "{name} sabe que outros clubes oferecem luvas altas e põe isso na balança contra vocês.",
+  "Em outro lugar, uma boa quantia espera por ele na assinatura, não preciso esconder isso de você."
+ ],
+ "pool.b.verhandlung_handgeld_lage.sensibel": [
+  "{name} se sente um pouco desvalorizado se não houver um gesto pela assinatura.",
+  "Para ele, importa menos o valor do que o recado que vem junto."
+ ],
+ "pool.b.verhandlung_laufzeit_gruss": [
+  "Bom dia, aqui é o empresário de {name}, e o assunto é a duração do contrato.",
+  "Bom dia, estou ligando para falar da duração do vínculo de {name}."
+ ],
+ "pool.b.verhandlung_laufzeit_lage": [
+  "Entre nós, a questão é se {name} assina por pouco ou por muito tempo.",
+  "Com {name}, tudo gira em torno da duração do contrato, e as ideias estão a quilômetros de distância."
+ ],
+ "pool.b.verhandlung_laufzeit_lage.hitzig": [
+  "{name} não vai aceitar um contrato longo à força e levanta a voz quando alguém tenta!",
+  "Meu cliente não vai ficar amarrado, muito menos por anos!"
+ ],
+ "pool.b.verhandlung_laufzeit_lage.loyal": [
+  "{name} aceitaria de bom grado um vínculo longo com o clube, se as condições forem boas.",
+  "Ele vê o futuro dele aqui, e a duração do contrato deve mostrar isso."
+ ],
+ "pool.b.verhandlung_laufzeit_lage.ehrgeizig": [
+  "{name} quer manter a flexibilidade para não ficar travado no próximo passo da carreira.",
+  "Meu cliente tem certeza de que logo terá desafios maiores e precisa de margem para isso."
+ ],
+ "pool.b.verhandlung_laufzeit_lage.wechselfreudig": [
+  "{name} gosta de contratos curtos porque eles deixam todas as portas abertas a cada ano.",
+  "Ele não quer se prender: um ano aqui, depois a gente vê."
+ ],
+ "pool.b.verhandlung_laufzeit_lage.sensibel": [
+  "{name} busca estabilidade e teme encarar de novo um futuro incerto daqui a um ano.",
+  "Ele precisa de segurança para se planejar e tem pavor da incerteza no fim de um contrato curto."
+ ]
+}

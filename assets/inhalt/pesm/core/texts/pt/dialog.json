@@ -1,0 +1,1263 @@
+{
+ "dlg.absicht.zustimmen": "Concordar",
+ "dlg.absicht.danken": "Agradecer",
+ "dlg.absicht.loben": "Elogiar",
+ "dlg.absicht.erklaeren": "Explicar",
+ "dlg.absicht.nachfragen": "Perguntar o motivo",
+ "dlg.absicht.gegenangebot": "Contraproposta",
+ "dlg.absicht.kompromiss": "Propor um meio-termo",
+ "dlg.absicht.versprechen": "Fazer uma promessa",
+ "dlg.absicht.gefuehl": "Apelar para o emocional",
+ "dlg.absicht.entschuldigen": "Pedir desculpas",
+ "dlg.absicht.beruhigen": "Acalmar os ânimos",
+ "dlg.absicht.druck": "Pressionar",
+ "dlg.absicht.zeit": "Ganhar tempo",
+ "dlg.absicht.ablehnen": "Recusar",
+ "dlg.absicht.kritisieren": "Criticar",
+ "dlg.absicht.ausblick": "Falar do que vem pela frente",
+ "dlg.absicht.auflockern": "Descontrair",
+ "dlg.absicht.ablenken": "Desconversar",
+ "dlg.absicht.abschliessen": "Encerrar a conversa",
+ "dlg.absicht.abbrechen": "Abandonar a conversa",
+ "dlg.absicht.nachfragen.2": "Insistir no assunto",
+ "dlg.absicht.gegenangebot.2": "Aumentar a proposta",
+ "dlg.absicht.zeit.2": "Mais tempo",
+ "dlg.absicht.ablehnen.2": "Recusar de novo",
+ "dlg.absicht.druck.2": "Aumentar a pressão",
+ "dlg.punkt.spielzeit": "tempo de jogo",
+ "dlg.stufe.spielzeit.0": "sem compromisso",
+ "dlg.stufe.spielzeit.1": "jogos frequentes como titular",
+ "dlg.stufe.spielzeit.2": "vaga de titular",
+ "dlg.punkt.rolle": "função",
+ "dlg.stufe.rolle.0": "sem função definida",
+ "dlg.stufe.rolle.1": "função fixa",
+ "dlg.stufe.rolle.2": "papel de liderança",
+ "dlg.punkt.zukunft": "futuro no clube",
+ "dlg.stufe.zukunft.0": "em aberto",
+ "dlg.stufe.zukunft.1": "conversas sobre um novo contrato",
+ "dlg.stufe.zukunft.2": "renovação",
+ "dlg.stufe.zukunft.3": "renovação com condições melhores",
+ "dlg.punkt.heimweh": "saudade de casa",
+ "dlg.stufe.heimweh.0": "apenas compreensão",
+ "dlg.stufe.heimweh.1": "uma viagem para casa",
+ "dlg.stufe.heimweh.2": "uma folga mais longa",
+ "dlg.punkt.streit": "briga no vestiário",
+ "dlg.stufe.streit.0": "uma conversa",
+ "dlg.stufe.streit.1": "mediação",
+ "dlg.stufe.streit.2": "punição para o outro jogador",
+ "dlg.punkt.wechselwunsch": "desejo de sair",
+ "dlg.stufe.wechselwunsch.0": "um pedido para ficar",
+ "dlg.stufe.wechselwunsch.1": "uma perspectiva clara",
+ "dlg.stufe.wechselwunsch.2": "liberação no meio do ano",
+ "dlg.stufe.wechselwunsch.3": "liberação imediata",
+ "dlg.punkt.provision": "comissão",
+ "dlg.stufe.provision.0": "a comissão atual",
+ "dlg.stufe.provision.1": "um pequeno aumento",
+ "dlg.stufe.provision.2": "um aumento considerável",
+ "dlg.stufe.provision.3": "um bônus extra",
+ "dlg.punkt.angebote": "propostas de outros clubes",
+ "dlg.stufe.angebote.0": "não repassar",
+ "dlg.stufe.angebote.1": "repassar com prazo",
+ "dlg.stufe.angebote.2": "transparência total",
+ "dlg.punkt.leihe": "empréstimo",
+ "dlg.stufe.leihe.0": "um empréstimo sem opção de compra",
+ "dlg.stufe.leihe.1": "um empréstimo com opção de compra",
+ "dlg.stufe.leihe.2": "um empréstimo com obrigação de compra",
+ "dlg.punkt.klauseln": "cláusulas",
+ "dlg.stufe.klauseln.0": "sem cláusulas",
+ "dlg.stufe.klauseln.1": "um percentual de revenda",
+ "dlg.stufe.klauseln.2": "um percentual de revenda e uma opção de recompra",
+ "dlg.punkt.tausch": "troca de jogadores",
+ "dlg.stufe.tausch.0": "sem troca",
+ "dlg.stufe.tausch.1": "um jogador na troca",
+ "dlg.stufe.tausch.2": "dois jogadores na troca",
+ "dlg.punkt.interview": "entrevista",
+ "dlg.stufe.interview.0": "sem entrevista",
+ "dlg.stufe.interview.1": "uma declaração curta",
+ "dlg.stufe.interview.2": "uma conversa franca",
+ "dlg.stufe.interview.3": "uma entrevista exclusiva",
+ "dlg.punkt.dementi": "desmentido",
+ "dlg.stufe.dementi.0": "sem comentários",
+ "dlg.stufe.dementi.1": "um desmentido",
+ "dlg.stufe.dementi.2": "um posicionamento claro",
+ "dlg.punkt.kommentar": "comentário sobre o boato",
+ "dlg.stufe.kommentar.0": "nem uma palavra",
+ "dlg.stufe.kommentar.1": "uma avaliação cautelosa",
+ "dlg.stufe.kommentar.2": "uma avaliação franca",
+ "dlg.punkt.training": "carga de treino",
+ "dlg.stufe.training.0": "sem alteração",
+ "dlg.stufe.training.1": "um pouco menor",
+ "dlg.stufe.training.2": "bem menor",
+ "dlg.punkt.perspektive": "perspectivas",
+ "dlg.stufe.perspektive.0": "nenhum compromisso",
+ "dlg.stufe.perspektive.1": "uma vaga no time sub-20",
+ "dlg.stufe.perspektive.2": "um caminho até o time principal",
+ "dlg.punkt.akademie": "vaga nas categorias de base",
+ "dlg.stufe.akademie.0": "nenhuma vaga",
+ "dlg.stufe.akademie.1": "um período de testes",
+ "dlg.stufe.akademie.2": "uma vaga definitiva",
+ "dlg.punkt.budget": "orçamento",
+ "dlg.stufe.budget.0": "o orçamento atual",
+ "dlg.stufe.budget.1": "um pequeno reforço",
+ "dlg.stufe.budget.2": "um reforço considerável",
+ "dlg.stufe.budget.3": "um grande reforço",
+ "dlg.punkt.ziele": "meta da temporada",
+ "dlg.stufe.ziele.0": "uma meta cautelosa",
+ "dlg.stufe.ziele.1": "uma meta ambiciosa",
+ "dlg.stufe.ziele.2": "uma meta muito alta",
+ "dlg.punkt.preise": "preço dos ingressos",
+ "dlg.stufe.preise.0": "preços sem alteração",
+ "dlg.stufe.preise.1": "um desconto para os torcedores assíduos",
+ "dlg.stufe.preise.2": "ingressos bem mais baratos",
+ "dlg.punkt.protest": "protesto",
+ "dlg.stufe.protest.0": "nenhuma concessão",
+ "dlg.stufe.protest.1": "uma reunião com a torcida",
+ "dlg.stufe.protest.2": "um compromisso público",
+ "dlg.anliegen.spielzeit": [
+  "Eu quero %3."
+ ],
+ "dlg.einigung.spielzeit": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.rolle": [
+  "Preciso de %3."
+ ],
+ "dlg.einigung.rolle": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.zukunft": [
+  "Quero saber qual é a minha situação: %3."
+ ],
+ "dlg.einigung.zukunft": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.heimweh": [
+  "Eu preciso de %3."
+ ],
+ "dlg.einigung.heimweh": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.streit": [
+  "Eu espero %3."
+ ],
+ "dlg.einigung.streit": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.wechselwunsch": [
+  "Eu espero %3."
+ ],
+ "dlg.einigung.wechselwunsch": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.provision": [
+  "Fazemos questão de %3."
+ ],
+ "dlg.einigung.provision": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.angebote": [
+  "Esperamos %3."
+ ],
+ "dlg.einigung.angebote": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.leihe": [
+  "Estamos pensando em %3."
+ ],
+ "dlg.einigung.leihe": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.klauseln": [
+  "Para nós, %3 faz parte do pacote."
+ ],
+ "dlg.einigung.klauseln": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.tausch": [
+  "Temos em mente %3."
+ ],
+ "dlg.einigung.tausch": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.interview": [
+  "Eu gostaria de %3."
+ ],
+ "dlg.einigung.interview": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.dementi": [
+  "Precisamos de %3."
+ ],
+ "dlg.einigung.dementi": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.kommentar": [
+  "Os leitores esperam %3."
+ ],
+ "dlg.einigung.kommentar": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.training": [
+  "Sugiro %3."
+ ],
+ "dlg.einigung.training": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.perspektive": [
+  "Gostaríamos de %3."
+ ],
+ "dlg.einigung.perspektive": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.akademie": [
+  "O que importa para nós: %3."
+ ],
+ "dlg.einigung.akademie": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.budget": [
+  "Precisamos conversar sobre %3."
+ ],
+ "dlg.einigung.budget": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.ziele": [
+  "A diretoria espera %3."
+ ],
+ "dlg.einigung.ziele": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.preise": [
+  "Exigimos %3."
+ ],
+ "dlg.einigung.preise": [
+  "Então está combinado: %3."
+ ],
+ "dlg.anliegen.protest": [
+  "Exigimos %3."
+ ],
+ "dlg.einigung.protest": [
+  "Então está combinado: %3."
+ ],
+ "dlg.eroeffnung.spielzeit": [
+  "%1 para bem na sua frente: \"Não estou jogando o suficiente. Assim não dá para continuar.\"",
+  "%1 vai direto ao ponto: \"Quero saber por que estou no banco.\""
+ ],
+ "dlg.eroeffnung.rolle": [
+  "%1 pergunta: \"Qual é, afinal, a minha função aqui?\"",
+  "%1 diz: \"Quero responsabilidade. Você pelo menos me enxerga nesse papel?\""
+ ],
+ "dlg.eroeffnung.form": [
+  "%1 fala baixinho: \"Dá para sentir que as coisas não estão indo bem.\"",
+  "%1 baixa a cabeça: \"Perdi a confiança.\""
+ ],
+ "dlg.eroeffnung.lob": [
+  "%1 chega com curiosidade, sem fazer ideia do assunto.",
+  "%1 senta e espera para ouvir o que você tem a dizer."
+ ],
+ "dlg.eroeffnung.kritik": [
+  "%1 cruza os braços: \"Queria falar comigo, professor?\"",
+  "%1 senta à sua frente e já sente que a conversa não vai ser fácil."
+ ],
+ "dlg.eroeffnung.zukunft": [
+  "%1 pergunta sem rodeios: \"Como você vê o meu futuro aqui?\"",
+  "%1 diz: \"Quero saber com clareza para onde isso está indo.\""
+ ],
+ "dlg.eroeffnung.heimweh": [
+  "%1 fala com dificuldade: \"Sinto muita falta de casa. Mal consigo me concentrar.\"",
+  "%1 parece distante: \"Sinto falta da minha família.\""
+ ],
+ "dlg.eroeffnung.streit": [
+  "%1 demonstra agitação: \"Não dá mais para conviver com ele. Alguma coisa tem que ser feita.\"",
+  "%1 diz: \"Não vou mais aturar isso no vestiário.\""
+ ],
+ "dlg.eroeffnung.wechselwunsch": [
+  "%1 fala sem meias palavras: \"Quero sair do clube.\"",
+  "%1 diz em tom sério: \"Já me decidi. Quero ir embora.\""
+ ],
+ "dlg.eroeffnung.marktlage": [
+  "%1 se inclina para a frente: \"O mercado está se mexendo. Quer ouvir o que eu sei?\"",
+  "%1 diz: \"Andei sondando por aí. Tem interesse.\""
+ ],
+ "dlg.eroeffnung.provision": [
+  "%1 vai direto ao ponto: \"Precisamos rever a minha comissão. Ela já não condiz com o mercado.\"",
+  "%1 diz: \"Pelo trabalho dos últimos meses, espero um reajuste.\""
+ ],
+ "dlg.eroeffnung.angebote": [
+  "%1 dá a entender: \"Outros clubes andaram perguntando. Não preciso guardar isso só para mim.\"",
+  "%1 diz com frieza: \"Tenho propostas na mesa. A sua resposta decide o que eu faço com elas.\""
+ ],
+ "dlg.eroeffnung.austausch": [
+  "%1 cumprimenta você com educação, mas com cautela.",
+  "%1 arrumou um tempo: \"Bom falar com você. Do que se trata?\""
+ ],
+ "dlg.eroeffnung.leihe": [
+  "%1 propõe: \"Podemos conversar sobre um empréstimo, mas nas nossas condições.\"",
+  "%1 diz: \"Um empréstimo é possível. O que você tem em mente?\""
+ ],
+ "dlg.eroeffnung.klauseln": [
+  "%1 diz: \"Sem cláusulas, vai ficar difícil. Queremos ter garantias.\"",
+  "%1 deixa claro: \"Precisamos falar sobre as cláusulas.\""
+ ],
+ "dlg.eroeffnung.tauschgeschaeft": [
+  "%1 diz: \"Estamos abertos a uma troca, desde que os valores batam.\"",
+  "%1 pergunta: \"Quem você nos ofereceria em troca?\""
+ ],
+ "dlg.eroeffnung.hintergrund": [
+  "%1 diz: \"Isso fica entre nós, mas eu gostaria de entender o seu ponto de vista.\"",
+  "%1 guarda o bloco de anotações: \"É só para contexto, nada disso vai sair no jornal de amanhã.\""
+ ],
+ "dlg.eroeffnung.interview": [
+  "%1 pergunta: \"Você teria um tempo para uma entrevista? Os leitores querem ouvir você.\"",
+  "%1 diz: \"Algumas perguntas sobre o momento atual, se você permitir.\""
+ ],
+ "dlg.eroeffnung.dementi": [
+  "%1 diz: \"Ouvimos uma história por aí. Você pode desmentir?\"",
+  "%1 quer uma resposta clara: \"O boato é verdade ou não?\""
+ ],
+ "dlg.eroeffnung.kommentar": [
+  "%1 pergunta: \"Sobre os boatos dos últimos dias: como você vê isso?\"",
+  "%1 diz: \"Está se falando muito. O que tem de verdade nisso?\""
+ ],
+ "dlg.eroeffnung.einschaetzung": [
+  "%1 folheia as anotações: \"Observei o elenco de perto esta semana.\"",
+  "%1 diz: \"Se quiser, professor, eu passo a minha avaliação sincera.\""
+ ],
+ "dlg.eroeffnung.training": [
+  "%1 diz: \"A carga está alta. Como vamos seguir daqui para a frente?\"",
+  "%1 quer saber: \"Qual deve ser a intensidade dos treinos, professor?\""
+ ],
+ "dlg.eroeffnung.eltern": [
+  "%1 demonstra desconfiança: \"Não vamos simplesmente entregar nosso filho. Quais são os seus planos?\"",
+  "%1 diz: \"O que importa para nós é que nosso filho esteja bem.\""
+ ],
+ "dlg.eroeffnung.akademie": [
+  "%1 pergunta: \"O que as suas categorias de base podem oferecer ao nosso filho?\"",
+  "%1 diz: \"Estamos comparando várias opções. Convença a gente.\""
+ ],
+ "dlg.eroeffnung.vorstand_budget": [
+  "%1 abre a conversa: \"Precisamos falar sobre o orçamento. A situação está apertada.\"",
+  "%1 diz, sem rodeios: \"Você quer mais verba? Justifique.\""
+ ],
+ "dlg.eroeffnung.vorstand_ziele": [
+  "%1 diz: \"Esperamos de você uma meta clara para esta temporada.\"",
+  "%1 pergunta: \"O que você nos promete em termos de classificação?\""
+ ],
+ "dlg.eroeffnung.vorstand_vertrauen": [
+  "%1 diz com frieza: \"A inquietação está crescendo na diretoria. Precisamos conversar.\"",
+  "%1 chama você para uma conversa: \"Há questionamentos sobre o seu trabalho.\""
+ ],
+ "dlg.eroeffnung.fans_stimmung": [
+  "%1 diz: \"O clima na arquibancada virou. Queríamos que você soubesse.\"",
+  "%1 procura você: \"A torcida está decepcionada.\""
+ ],
+ "dlg.eroeffnung.fans_preise": [
+  "%1 cobra: \"Os preços estão altos demais. Muita gente não consegue mais ir ao estádio.\"",
+  "%1 diz: \"Falamos em nome de muitos torcedores sobre os preços.\""
+ ],
+ "dlg.eroeffnung.fans_protest": [
+  "%1 avisa: \"Se nada mudar, vamos organizar um protesto.\"",
+  "%1 diz em tom duro: \"A paciência da torcida acabou.\""
+ ],
+ "dlg.eroeffnung.vertrag": [
+  "%1 já está com os papéis na mesa: \"Então vamos falar dos pontos principais.\"",
+  "%1 espera a sua primeira proposta e não deixa transparecer nada."
+ ],
+ "dlg.eroeffnung.transfer": [
+  "%1 aguarda a sua proposta: \"Passe para nós os pontos principais.\"",
+  "%1 ouve as suas condições e aguarda."
+ ],
+ "dlg.vz.vertrag.einig": "Então o contrato está fechado.",
+ "dlg.vz.transfer.einig": "Então o negócio está fechado.",
+ "dlg.vz.abgelehnt": "Você recusa a contraproposta e volta à sua proposta original.",
+ "dlg.vz.kompromiss.annahme": "É um meio-termo aceitável para o outro lado: fechado.",
+ "dlg.vz.kompromiss.gegen": "Chegou mais perto, mas ainda não é o bastante: há uma nova contraproposta.",
+ "dlg.vz.kompromiss.ablehnung": "Nem o meio-termo é suficiente ainda.",
+ "dlg.vz.kompromiss.beleidigt": "Nem como meio-termo isso é aceitável.",
+ "dlg.vz.druck.wirkt": "O outro lado refaz as contas e fica mais flexível.",
+ "dlg.vz.druck.verpufft": "O outro lado não se impressiona e fica mais frio.",
+ "dlg.vz.gefuehl.wirkt": "Isso mexe com o outro lado; a resistência diminui.",
+ "dlg.vz.gefuehl.kuehl": "O outro lado mantém a frieza: aqui se trata de negócios.",
+ "dlg.vz.vertrag.versprechen": "O outro lado gosta do que ouve: mais minutos em campo agora constam na proposta.",
+ "dlg.vz.transfer.versprechen": "O outro lado gosta do que ouve: um percentual de uma futura venda agora consta na proposta.",
+ "dlg.vz.zeit": "O outro lado concede mais alguns dias.",
+ "dlg.vz.abbruch": "O outro lado faz um aceno seco com a cabeça. A negociação está encerrada.",
+ "dlg.vz.grund.moral": "Para ser sincero, o problema é o clima: ninguém assina do jeito que as coisas estão.",
+ "dlg.vz.grund.misstrauen": "Promessas anteriores não foram cumpridas. Esse é o ponto que trava tudo.",
+ "dlg.vz.grund.beziehung": "A relação está desgastada. Isso dificulta as coisas.",
+ "dlg.vz.grund.gehalt": "O salário ainda está abaixo do esperado.",
+ "dlg.vz.grund.laufzeit": "A duração do contrato não é a que tínhamos em mente.",
+ "dlg.vz.grund.preis_weit": "O valor ainda está bem abaixo do que temos em mente.",
+ "dlg.vz.grund.preis_nah": "Estamos perto. Só falta um passo.",
+ "dlg.vz.grund.keiner": "No geral, está de acordo; só falta o último passo.",
+ "dlg.ich.z_warm": [
+  "Você tem razão, %3 – vamos fazer assim.",
+  "Combinado, você fica com %3. Faço questão de que você se sinta bem cuidado aqui."
+ ],
+ "dlg.ich.z_warm.sie": [
+  "Você tem razão, %3 – vamos fazer assim.",
+  "Combinado, você fica com %3. Faço questão de que você se sinta bem cuidado aqui."
+ ],
+ "dlg.ich.z_sachlich": [
+  "Tudo bem: %3. É justo, negócio fechado.",
+  "Certo, %3. Então fica registrado assim."
+ ],
+ "dlg.ich.z_sachlich.sie": [
+  "Tudo bem: %3. É justo, negócio fechado.",
+  "Certo, %3. Então fica registrado assim."
+ ],
+ "dlg.ich.z_widerwillig": [
+  "Está bem. %3, mas aí eu espero uma contrapartida sua.",
+  "Eu cedo: %3. Mais do que isso não dá."
+ ],
+ "dlg.ich.z_widerwillig.sie": [
+  "Está bem. %3, mas aí eu espero uma contrapartida sua.",
+  "Eu cedo: %3. Mais do que isso não dá."
+ ],
+ "dlg.ich.d_warm": [
+  "Obrigado, isso significa muito para mim.",
+  "Obrigado por se abrir assim comigo."
+ ],
+ "dlg.ich.d_warm.sie": [
+  "Obrigado, isso significa muito para mim.",
+  "Obrigado por se abrir assim comigo."
+ ],
+ "dlg.ich.l_lob": [
+  "Digo isso com prazer: você está fazendo um bom trabalho aqui e todo mundo vê.",
+  "Mais uma coisa: eu valorizo a sua contribuição."
+ ],
+ "dlg.ich.l_lob.sie": [
+  "Digo isso com prazer: você está fazendo um bom trabalho aqui e todo mundo vê.",
+  "Mais uma coisa: eu valorizo a sua contribuição."
+ ],
+ "dlg.ich.e_sachlich": [
+  "Deixa eu explicar rapidamente como eu vejo: é uma questão do todo, não só de você.",
+  "A situação é a seguinte: eu preciso pensar no elenco inteiro."
+ ],
+ "dlg.ich.e_sachlich.sie": [
+  "Deixe-me explicar rapidamente como eu vejo: é uma questão do todo, não só de você.",
+  "A situação é a seguinte: eu preciso pensar no elenco inteiro."
+ ],
+ "dlg.ich.e_warm": [
+  "Não foi nada contra você, pode acreditar. Quero que você entenda.",
+  "Deixa eu explicar como cheguei a essa decisão."
+ ],
+ "dlg.ich.e_warm.sie": [
+  "Não foi nada contra você, pode acreditar. Quero que você entenda.",
+  "Deixe-me explicar como cheguei a essa decisão."
+ ],
+ "dlg.ich.n_sachlich": [
+  "Em que você se baseia quando o assunto é %2? Me diga exatamente o que está faltando.",
+  "O que exatamente você precisa quanto a %2?"
+ ],
+ "dlg.ich.n_sachlich.sie": [
+  "Em que você se baseia quando o assunto é %2? Diga exatamente o que está faltando.",
+  "O que exatamente você precisa quanto a %2?"
+ ],
+ "dlg.ich.n_warm": [
+  "Me conta o que está realmente te incomodando. Estou ouvindo.",
+  "O que está por trás disso? Eu quero entender."
+ ],
+ "dlg.ich.n_warm.sie": [
+  "Conte o que realmente está incomodando você. Estou ouvindo.",
+  "O que está por trás disso? Eu quero entender."
+ ],
+ "dlg.ich.n_hakt": [
+  "Isso não responde à minha pergunta. Qual é o problema de verdade?",
+  "Sem enrolação: qual é o problema de verdade?"
+ ],
+ "dlg.ich.n_hakt.sie": [
+  "Isso não responde à minha pergunta. O que está pegando de verdade?",
+  "Sem enrolação: qual é o problema de verdade?"
+ ],
+ "dlg.ich.n_allgemein": [
+  "Como você vê tudo isso?",
+  "O que é mais importante para você nessa história?"
+ ],
+ "dlg.ich.n_allgemein.sie": [
+  "Como você vê tudo isso?",
+  "O que é mais importante para você nessa história?"
+ ],
+ "dlg.ich.g_sachlich": [
+  "Você quer %3, eu ofereço %4. É o meu passo na sua direção.",
+  "Estou cedendo até aqui: %4. Mais do que isso, só com uma contrapartida."
+ ],
+ "dlg.ich.g_sachlich.sie": [
+  "Você quer %3, eu ofereço %4. É o meu passo na sua direção.",
+  "Estou cedendo até aqui: %4. Mais do que isso, só com uma contrapartida."
+ ],
+ "dlg.ich.g_bestimmt": [
+  "%3 é demais. Minha oferta é %4 e, por enquanto, é isso.",
+  "Minha oferta é %4, e esse é o limite."
+ ],
+ "dlg.ich.g_bestimmt.sie": [
+  "%3 é demais. Minha oferta é %4 e, por enquanto, é isso.",
+  "Minha oferta é %4, e esse é o limite."
+ ],
+ "dlg.ich.k_warm": [
+  "Vamos buscar um meio-termo: a gente se encontra em algum ponto entre o que você pede e o que eu ofereço.",
+  "Nós dois queremos alguma coisa, então cada um cede um pouco."
+ ],
+ "dlg.ich.k_warm.sie": [
+  "Vamos buscar um meio-termo: a gente se encontra em algum ponto entre o que você pede e o que eu ofereço.",
+  "Nós dois queremos alguma coisa, então cada um cede um pouco."
+ ],
+ "dlg.ich.k_sachlich": [
+  "Proponho um acordo: meio a meio.",
+  "Você já conhece a minha proposta. Que tal um meio-termo?"
+ ],
+ "dlg.ich.k_sachlich.sie": [
+  "Proponho um acordo: meio a meio.",
+  "Você já conhece a minha proposta. Que tal um meio-termo?"
+ ],
+ "dlg.ich.v_warm": [
+  "Eu te prometo: se você topar, vai ter %4, e eu cumpro o que falo.",
+  "Você tem a minha palavra: %4, assim que a situação permitir."
+ ],
+ "dlg.ich.v_warm.sie": [
+  "Eu prometo a você: se você topar, vai ter %4, e eu cumpro o que falo.",
+  "Você tem a minha palavra: %4, assim que a situação permitir."
+ ],
+ "dlg.ich.v_bestimmt": [
+  "Dou a minha palavra: %4. Mas espero algo em troca.",
+  "%4: isso eu prometo. Você sabe o que eu quero ver em troca."
+ ],
+ "dlg.ich.v_bestimmt.sie": [
+  "Dou a minha palavra: %4. Mas espero algo em troca.",
+  "%4: isso eu prometo. Você sabe o que eu quero ver em troca."
+ ],
+ "dlg.ich.f_warm": [
+  "Você é importante para mim como pessoa, não só como jogador. Não é nada contra você.",
+  "Já passamos por muita coisa juntos. Isso tem que valer alguma coisa."
+ ],
+ "dlg.ich.f_warm.sie": [
+  "Você é importante para mim como pessoa, não só como jogador. Não é nada contra você.",
+  "Já passamos por muita coisa juntos. Isso tem que valer alguma coisa."
+ ],
+ "dlg.ich.f_lob": [
+  "Tenho muito respeito pelo que você fez pelo clube.",
+  "Você, em especial, conquistou muita coisa aqui. Não vou me esquecer disso."
+ ],
+ "dlg.ich.f_lob.sie": [
+  "Tenho muito respeito pelo que você fez pelo clube.",
+  "Você, em especial, conquistou muita coisa aqui. Não vou me esquecer disso."
+ ],
+ "dlg.ich.s_warm": [
+  "Me desculpe. Não foi isso que eu quis dizer.",
+  "Peço desculpas – conduzi isso mal."
+ ],
+ "dlg.ich.s_warm.sie": [
+  "Desculpa. Não foi isso que eu quis dizer.",
+  "Peço desculpas – conduzi mal a situação."
+ ],
+ "dlg.ich.b_warm": [
+  "Vamos todos respirar fundo. A gente resolve isso.",
+  "Calma. A gente vai achar uma solução."
+ ],
+ "dlg.ich.b_warm.sie": [
+  "Vamos todos respirar fundo. Nós vamos resolver isso.",
+  "Calma. Vamos encontrar uma solução."
+ ],
+ "dlg.ich.b_sachlich": [
+  "Vamos ver isso com calma, ponto por ponto.",
+  "Vamos manter a objetividade, assim a gente avança."
+ ],
+ "dlg.ich.b_sachlich.sie": [
+  "Vamos analisar isso com calma, ponto por ponto.",
+  "Vamos manter a objetividade, assim avançamos mais."
+ ],
+ "dlg.ich.p_bestimmt": [
+  "Eu tenho alternativas. Se a gente não se acertar, eu me planejo sem você.",
+  "Não preciso resolver isso nas suas condições."
+ ],
+ "dlg.ich.p_bestimmt.sie": [
+  "Tenho alternativas. Se não chegarmos a um acordo, farei meu planejamento sem você.",
+  "Não sou obrigado a resolver isso nas suas condições."
+ ],
+ "dlg.ich.p_hart": [
+  "Ou a gente fecha agora ou, pra mim, acabou.",
+  "É melhor você decidir hoje: ou é assim ou não tem negócio."
+ ],
+ "dlg.ich.p_hart.sie": [
+  "Ou chegamos a um acordo agora ou, para mim, o assunto está encerrado.",
+  "É melhor que você decida hoje: ou é assim ou não há negócio."
+ ],
+ "dlg.ich.p_bluff": [
+  "Eu tenho outras opções, pode acreditar. Muitas.",
+  "Tem interessado de sobra nessa solução."
+ ],
+ "dlg.ich.p_bluff.sie": [
+  "Tenho outras opções, pode acreditar. Muitas.",
+  "Há interessados de sobra nessa solução."
+ ],
+ "dlg.ich.t_sachlich": [
+  "Me dá uns dias pra eu analisar isso direito.",
+  "Preciso conversar sobre isso com os outros antes."
+ ],
+ "dlg.ich.t_sachlich.sie": [
+  "Preciso de alguns dias para analisar isso direito.",
+  "Preciso discutir isso com os demais primeiro."
+ ],
+ "dlg.ich.t_ausweichend": [
+  "Hoje não tenho como falar sobre isso. Vamos voltar ao assunto depois.",
+  "Ainda não quero me comprometer."
+ ],
+ "dlg.ich.t_ausweichend.sie": [
+  "Hoje não posso dizer nada sobre isso. Voltamos ao assunto mais adiante.",
+  "Por enquanto, prefiro não me comprometer."
+ ],
+ "dlg.ich.t_nehmen": [
+  "Preciso de um tempo pra pensar. Dá pra gente continuar depois?",
+  "Deixa eu pensar com calma até amanhã."
+ ],
+ "dlg.ich.t_nehmen.sie": [
+  "Preciso de um tempo para pensar. Podemos continuar depois?",
+  "Preciso pensar com calma até amanhã."
+ ],
+ "dlg.ich.a_sachlich": [
+  "Não dá pra te dar %3 assim, não cabe na situação.",
+  "Minha resposta é não: %3 não é possível."
+ ],
+ "dlg.ich.a_sachlich.sie": [
+  "Não posso oferecer %3 dessa forma, não condiz com a situação.",
+  "Preciso recusar: %3 não é possível."
+ ],
+ "dlg.ich.a_warm": [
+  "Eu queria chegar a um meio-termo com você, mas não posso me comprometer com %3.",
+  "Sinto muito, %3 não dá – mas vamos continuar conversando."
+ ],
+ "dlg.ich.a_warm.sie": [
+  "Gostaria de chegar a um meio-termo com você, mas não posso me comprometer com %3.",
+  "Lamento, %3 não é possível – mas vamos continuar conversando."
+ ],
+ "dlg.ich.a_hart": [
+  "Esquece. %3 está fora de cogitação e ponto final.",
+  "Nessas condições eu não converso. %3 está fora de questão."
+ ],
+ "dlg.ich.a_hart.sie": [
+  "Pode esquecer. %3 está fora de cogitação e o assunto está encerrado.",
+  "Nessas condições não há conversa. %3 está fora de questão."
+ ],
+ "dlg.ich.o_ausweichend": [
+  "Vamos mudar de assunto, isso aqui não está levando a lugar nenhum.",
+  "Isso fica pra depois. Como você está vendo o quadro geral?"
+ ],
+ "dlg.ich.o_ausweichend.sie": [
+  "Vamos falar de outra coisa, isso não está nos levando a lugar nenhum.",
+  "Isso fica para depois. Como você avalia o quadro geral?"
+ ],
+ "dlg.ich.y_warm": [
+  "Acho que falamos de tudo. Obrigado pela conversa franca.",
+  "Que bom que a gente conversou. Estou satisfeito com o resultado."
+ ],
+ "dlg.ich.y_warm.sie": [
+  "Acredito que tratamos de tudo. Agradeço pela conversa franca.",
+  "Foi bom termos conversado. Estou satisfeito com o resultado."
+ ],
+ "dlg.ich.y_sachlich": [
+  "Então fica assim. A gente volta ao assunto quando tiver novidade.",
+  "Já foi dito tudo."
+ ],
+ "dlg.ich.y_sachlich.sie": [
+  "Então ficamos assim. Voltamos ao assunto quando houver novidades.",
+  "Tudo já foi dito."
+ ],
+ "dlg.ich.x_sachlich": [
+  "Acho que a gente está andando em círculos. Vamos parar por aqui.",
+  "Isso não está levando a nada. Vamos deixar por hoje."
+ ],
+ "dlg.ich.x_sachlich.sie": [
+  "Creio que estamos andando em círculos. Vamos encerrar por aqui.",
+  "Isso não está levando a lugar nenhum. Vamos deixar por hoje."
+ ],
+ "dlg.ich.x_hart": [
+  "Chega. Com essa postura eu não continuo a conversa.",
+  "Então não. Essa conversa acabou."
+ ],
+ "dlg.ich.x_hart.sie": [
+  "Basta. Com essa postura, não vou continuar a conversa.",
+  "Então não. Esta conversa está encerrada."
+ ],
+ "dlg.ich.m_loben": [
+  "Foi muito bom mesmo. Queria que você soubesse.",
+  "Você mostrou algo especial ali, e isso não passa despercebido."
+ ],
+ "dlg.ich.m_loben.sie": [
+  "Foi realmente muito bom. Queria que você soubesse disso.",
+  "Você mostrou algo especial, e isso não passa despercebido."
+ ],
+ "dlg.ich.m_ermutigen": [
+  "Não abaixa a cabeça. Você tem qualidade pra sair dessa.",
+  "Eu acredito em você, mesmo com as coisas difíceis agora."
+ ],
+ "dlg.ich.m_ermutigen.sie": [
+  "Não abaixe a cabeça. Você tem qualidade para sair dessa.",
+  "Eu acredito em você, mesmo que o momento seja difícil."
+ ],
+ "dlg.ich.m_kritik": [
+  "Percebi que as coisas não andam bem ultimamente. A gente precisa trabalhar nisso.",
+  "Vou ser crítico: foi muito pouco."
+ ],
+ "dlg.ich.m_kritik.sie": [
+  "Percebi que as coisas não têm andado bem ultimamente. Precisamos trabalhar nisso.",
+  "Minha avaliação é crítica: foi muito pouco."
+ ],
+ "dlg.ich.m_kritik_hart": [
+  "Assim não dá pra continuar. Espero que você dê um basta nisso.",
+  "Não foi bom o bastante, e você sabe disso."
+ ],
+ "dlg.ich.m_kritik_hart.sie": [
+  "Assim não dá para continuar. Espero que você dê um basta nisso.",
+  "Não foi bom o bastante, e você sabe disso."
+ ],
+ "dlg.ich.m_zuhoeren": [
+  "Pode falar, estou ouvindo.",
+  "O que você gostaria que acontecesse?"
+ ],
+ "dlg.ich.m_zuhoeren.sie": [
+  "Pode falar, estou ouvindo.",
+  "O que você gostaria que acontecesse?"
+ ],
+ "dlg.ich.m_einordnen": [
+  "Eu vejo assim: é um processo, e nós estamos bem no meio dele.",
+  "Do meu ponto de vista, isso faz parte de uma temporada normal."
+ ],
+ "dlg.ich.m_einordnen.sie": [
+  "Eu vejo assim: é um processo, e nós estamos bem no meio dele.",
+  "Do meu ponto de vista, isso faz parte de uma temporada normal."
+ ],
+ "dlg.ich.m_ausblick": [
+  "Vamos olhar para a frente: as próximas semanas podem ser boas para nós.",
+  "Vejo muita coisa boa vindo por aí para a gente."
+ ],
+ "dlg.ich.m_ausblick.sie": [
+  "Vamos olhar para a frente: as próximas semanas podem ser boas para nós.",
+  "Vejo muita coisa boa vindo por aí para a gente."
+ ],
+ "dlg.ich.m_ausblick_sachlich": [
+  "E agora, como fica? Sugiro que a gente volte a conversar daqui a duas semanas.",
+  "Então a gente define o caminho e reavalia depois do próximo jogo."
+ ],
+ "dlg.ich.m_ausblick_sachlich.sie": [
+  "E agora, como fica? Sugiro que a gente volte a conversar daqui a duas semanas.",
+  "Então a gente define o caminho e reavalia depois do próximo jogo."
+ ],
+ "dlg.ich.m_auflockern": [
+  "Calma, a gente não está num tribunal. Vamos dar um jeito.",
+  "Vamos respirar fundo: não é tão grave assim."
+ ],
+ "dlg.ich.m_auflockern.sie": [
+  "Calma, a gente não está num tribunal. Vamos dar um jeito.",
+  "Vamos respirar fundo: não é tão grave assim."
+ ],
+ "dlg.ich.vz_annehmen": [
+  "Certo, aceito a sua contraproposta. Vamos fazer assim.",
+  "Fechado. A contraproposta funciona para mim."
+ ],
+ "dlg.ich.vz_annehmen.sie": [
+  "Certo, aceito a sua contraproposta. Vamos fazer assim.",
+  "Fechado. A contraproposta funciona para mim."
+ ],
+ "dlg.ich.vz_kompromiss": [
+  "Vamos ficar no meio-termo: eu cedo um pouco, você cede um pouco.",
+  "Que tal um meio-termo entre a sua contraproposta e a minha oferta?"
+ ],
+ "dlg.ich.vz_kompromiss.sie": [
+  "Vamos ficar no meio-termo: eu cedo um pouco, você cede um pouco.",
+  "Que tal um meio-termo entre a sua contraproposta e a minha oferta?"
+ ],
+ "dlg.ich.vz_ablehnen": [
+  "Não posso aceitar a contraproposta desse jeito. Precisamos partir de outra base.",
+  "Não, desse jeito não. Mantenho a minha oferta."
+ ],
+ "dlg.ich.vz_ablehnen.sie": [
+  "Não posso aceitar a contraproposta desse jeito. Precisamos partir de outra base.",
+  "Não, desse jeito não. Mantenho a minha oferta."
+ ],
+ "dlg.ich.vz_nachfragen": [
+  "Do seu ponto de vista, qual ainda é o problema? Me diga o que está faltando.",
+  "O que exatamente incomoda você na minha oferta?"
+ ],
+ "dlg.ich.vz_nachfragen.sie": [
+  "Do seu ponto de vista, qual ainda é o problema? Me diga o que está faltando.",
+  "O que exatamente incomoda você na minha oferta?"
+ ],
+ "dlg.ich.vz_erklaeren": [
+  "Deixa eu explicar por que não posso oferecer tanto: precisamos olhar para o elenco inteiro e para o orçamento.",
+  "Explico numa boa como cheguei a esses números."
+ ],
+ "dlg.ich.vz_erklaeren.sie": [
+  "Deixe-me explicar por que não posso oferecer tanto: precisamos pensar no elenco inteiro e no orçamento.",
+  "Explico com prazer como cheguei a esses números."
+ ],
+ "dlg.ich.vz_druck": [
+  "Tenho alternativas. Se a gente não se acertar, vou procurar em outro lugar.",
+  "Não preciso fechar isso a qualquer preço."
+ ],
+ "dlg.ich.vz_druck.sie": [
+  "Tenho alternativas. Se não chegarmos a um acordo, vou procurar em outro lugar.",
+  "Não preciso fechar isso a qualquer preço."
+ ],
+ "dlg.ich.vz_bluff": [
+  "Já tem outros candidatos pedindo bem menos.",
+  "Já tive conversas concretas em paralelo."
+ ],
+ "dlg.ich.vz_bluff.sie": [
+  "Já existem outros candidatos pedindo bem menos.",
+  "Já tive conversas concretas em paralelo."
+ ],
+ "dlg.ich.vz_gefuehl": [
+  "A gente tem muita coisa em comum. Quero que isso continue justo para os dois lados.",
+  "Dou muito valor a essa parceria e quero que ela continue."
+ ],
+ "dlg.ich.vz_gefuehl.sie": [
+  "Temos muita coisa em comum. Quero que isso continue justo para os dois lados.",
+  "Valorizo muito essa parceria e gostaria de dar continuidade a ela."
+ ],
+ "dlg.ich.vz_versprechen": [
+  "Garanto que o papel no time e os minutos em campo vão ser levados em conta.",
+  "Em troca, garanto um lugar certo nos meus planos."
+ ],
+ "dlg.ich.vz_versprechen.sie": [
+  "Garanto que o papel no time e os minutos em campo serão levados em conta.",
+  "Em troca, garanto um lugar certo nos meus planos."
+ ],
+ "dlg.ich.vz_zeit": [
+  "Me dá até o fim do prazo. Quero analisar isso com cuidado.",
+  "Preciso de uns dias para resolver isso internamente."
+ ],
+ "dlg.ich.vz_zeit.sie": [
+  "Peço que me dê até o fim do prazo. Quero analisar isso com cuidado.",
+  "Preciso de alguns dias para resolver isso internamente."
+ ],
+ "dlg.ich.vz_beruhigen": [
+  "Vamos manter a calma. Nós dois queremos uma solução.",
+  "Não foi por mal. Vamos repassar tudo de novo, com calma."
+ ],
+ "dlg.ich.vz_beruhigen.sie": [
+  "Vamos manter a calma. Nós dois queremos uma solução.",
+  "Não foi por mal. Vamos repassar tudo mais uma vez, com calma."
+ ],
+ "dlg.ich.vz_entschuldigen": [
+  "Foi mal, me expressei mal. Me desculpa.",
+  "Retiro o que disse. Não era assim que eu queria colocar."
+ ],
+ "dlg.ich.vz_entschuldigen.sie": [
+  "Fui infeliz na colocação, peço desculpas.",
+  "Retiro o que disse. Não era assim que eu queria colocar."
+ ],
+ "dlg.ich.vz_abbrechen": [
+  "No momento não vejo base para um acordo. Vamos encerrar a negociação.",
+  "Assim a gente não se acerta. Vou parar por aqui."
+ ],
+ "dlg.ich.vz_abbrechen.sie": [
+  "No momento não vejo base para um acordo. Vamos encerrar a negociação.",
+  "Assim não vamos chegar a um acordo. Vou encerrar por aqui."
+ ],
+ "dlg.vorsatz.warm": [
+  "Sinceramente:",
+  "O que importa para mim:",
+  "Falando bem abertamente:"
+ ],
+ "dlg.vorsatz.sachlich": [
+  "Indo direto ao ponto:",
+  "De forma curta e clara:",
+  "Olhando com frieza:"
+ ],
+ "dlg.vorsatz.lob": [
+  "Eu preciso dizer uma coisa:",
+  "Fiquei impressionado de verdade:",
+  "Com todo o respeito:"
+ ],
+ "dlg.vorsatz.bestimmt": [
+  "Uma coisa é certa:",
+  "Só para a gente se entender:",
+  "Escuta aqui:"
+ ],
+ "dlg.vorsatz.hart": [
+  "Antes de mais nada:",
+  "Vou falar uma vez só:",
+  "Não vamos nos enganar:"
+ ],
+ "dlg.vorsatz.ausweichend": [
+  "Bom:",
+  "Como eu vou dizer:",
+  "Essa é complicada:"
+ ],
+ "dlg.gegen.zustimmend.spieler": [
+  "Por mim, tudo bem.",
+  "Beleza, dá para aceitar.",
+  "Fechado, vamos fazer assim."
+ ],
+ "dlg.gegen.zustimmend.formell": [
+  "Parece aceitável.",
+  "Estou de acordo.",
+  "Ótimo, podemos deixar isso registrado."
+ ],
+ "dlg.gegen.ablehnend.spieler": [
+  "Não, assim não dá.",
+  "Para mim, isso é pouco.",
+  "Não dá para aceitar isso."
+ ],
+ "dlg.gegen.ablehnend.formell": [
+  "Desse jeito, não é aceitável.",
+  "Isso não é suficiente para nós.",
+  "Não posso concordar com isso."
+ ],
+ "dlg.gegen.fordernd.spieler": [
+  "Eu espero mais do que isso.",
+  "Tem que vir mais.",
+  "Quero um compromisso claro."
+ ],
+ "dlg.gegen.fordernd.formell": [
+  "Esperamos mais do que isso.",
+  "É preciso ir além disso.",
+  "Precisamos de um compromisso claro."
+ ],
+ "dlg.gegen.ausweichend.spieler": [
+  "Hum, preciso pensar nisso.",
+  "Depois a gente vê.",
+  "Difícil dizer."
+ ],
+ "dlg.gegen.ausweichend.formell": [
+  "Prefiro não comentar isso agora.",
+  "Vamos ter que esclarecer isso mais adiante.",
+  "É difícil avaliar isso."
+ ],
+ "dlg.gegen.verletzt.spieler": [
+  "Isso me pegou.",
+  "Não esperava isso de você.",
+  "Isso dói."
+ ],
+ "dlg.gegen.verletzt.formell": [
+  "Considero isso uma falta de respeito.",
+  "Eu não esperava por isso.",
+  "Isso é decepcionante."
+ ],
+ "dlg.gegen.begeistert.spieler": [
+  "Que ótimo, obrigado!",
+  "Era exatamente o que eu esperava!",
+  "Isso me deixa muito feliz."
+ ],
+ "dlg.gegen.begeistert.formell": [
+  "Isso é excelente.",
+  "Isso nos agrada muito.",
+  "Exatamente o que tínhamos em mente."
+ ],
+ "dlg.gegen.misstrauisch.spieler": [
+  "E como eu vou saber se isso é verdade?",
+  "Já ouvi essa história antes.",
+  "Estou com o pé atrás."
+ ],
+ "dlg.gegen.misstrauisch.formell": [
+  "Como é que eu vou saber?",
+  "Já ouvi isso antes.",
+  "Estamos céticos."
+ ],
+ "dlg.gegen.gegenangebot.spieler": [
+  "Então vamos fechar assim, mas menos que isso não.",
+  "Eu cedo um pouco, mas é o meu limite.",
+  "Que tal assim?"
+ ],
+ "dlg.gegen.gegenangebot.formell": [
+  "Esta é a nossa contraproposta.",
+  "Podemos ceder um pouco.",
+  "Podemos chegar a este meio-termo."
+ ],
+ "dlg.gegen.frage.spieler": [
+  "E o que isso significa pra mim, na prática?",
+  "O que você oferece em troca?",
+  "Como assim?"
+ ],
+ "dlg.gegen.frage.formell": [
+  "O que exatamente você está propondo?",
+  "O que isso significa na prática?",
+  "Como devo entender isso?"
+ ],
+ "dlg.gegen.drohung.spieler": [
+  "Se isso não mudar, vou tomar minhas providências.",
+  "Então vou seguir outro caminho.",
+  "Não vou mais aturar isso."
+ ],
+ "dlg.gegen.drohung.formell": [
+  "Se isso não mudar, tomaremos as devidas providências.",
+  "Então seguiremos outros caminhos.",
+  "Não vamos mais tolerar isso."
+ ],
+ "dlg.gegen.ultimatum.spieler": [
+  "Essa é a minha última palavra: decida até o fim do prazo.",
+  "É agora ou nunca.",
+  "Minha paciência acabou."
+ ],
+ "dlg.gegen.ultimatum.formell": [
+  "Essa é a nossa última palavra: decida até o fim do prazo.",
+  "É agora ou nunca.",
+  "Nossa paciência acabou."
+ ],
+ "dlg.ereignis.berater_ruft": "Interrupção: o empresário dele liga e enche a cabeça dele.",
+ "dlg.ereignis.verein_meldet_sich": "Interrupção: outro clube entrou em contato. Isso muda o cenário.",
+ "dlg.ereignis.presse_wind": "Interrupção: a imprensa ficou sabendo da história.",
+ "dlg.ereignis.kollege_vermittelt": "Interrupção: um companheiro de time deu uma força.",
+ "dlg.ereignis.angebot_vom_konkurrenten": "Interrupção: um rival fez uma proposta.",
+ "dlg.ereignis.familie_einmischung": "Interrupção: a família entra na conversa.",
+ "dlg.ereignis.fanmeinung": "Interrupção: a torcida se manifesta nas redes sociais.",
+ "dlg.ereignis.sponsor_hinweis": "Interrupção: um patrocinador comentou o assunto.",
+ "dlg.ende.einig": "Vocês chegaram a um acordo.",
+ "dlg.ende.teilweise": "Vocês se acertaram em alguns pontos, mas não em outros.",
+ "dlg.ende.gut": "A conversa termina em bom clima.",
+ "dlg.ende.ergebnislos": "A conversa termina sem resultado.",
+ "dlg.ende.abgebrochen": "A conversa foi interrompida.",
+ "dlg.ende.verfallen": "A conversa expirou.",
+ "dlg.ui.risiko.0": "Risco baixo",
+ "dlg.ui.risiko.1": "Risco baixo",
+ "dlg.ui.risiko.2": "Risco médio",
+ "dlg.ui.risiko.3": "Risco alto",
+ "dlg.ui.verhaeltnis.besser": "Relação melhora",
+ "dlg.ui.verhaeltnis.gleich": "Relação inalterada",
+ "dlg.ui.verhaeltnis.schlechter": "Relação piora",
+ "dlg.ui.preis": "Custo: %2",
+ "dlg.ui.zusage": "Compromisso: %1",
+ "dlg.ui.nichts": "nenhuma concessão",
+ "dlg.ui.sperre.stark": "Exige uma posição forte",
+ "dlg.ui.sperre.verhaeltnis": "Exige uma relação melhor",
+ "dlg.ui.sperre.stimmung": "Não combina com o clima",
+ "dlg.ui.sperre.vertrauen": "Exige mais confiança",
+ "dlg.ui.sperre.budget": "Orçamento insuficiente",
+ "dlg.ui.sperre.runde": "Só mais adiante na conversa",
+ "dlg.ui.vorschau.stimmung.gut": "Clima melhora",
+ "dlg.ui.vorschau.stimmung.gleich": "Clima inalterado",
+ "dlg.ui.vorschau.stimmung.schlecht": "Clima piora",
+ "dlg.ui.zusage_gespraech": "Compromisso registrado: %1, até %2.",
+ "dlg.ui.mitteilung": "Conversar sobre o assunto",
+ "dlg.ui.mitteilung_ende": "Resposta enviada: %1",
+ "gs.partner.vorstand": "Diretoria",
+ "gs.partner.fans": "Torcida",
+ "gs.partner.jugend": "Base",
+ "gs.thema.heimweh": "Saudade de casa",
+ "gs.thema.streit": "Briga no vestiário",
+ "gs.thema.wechselwunsch": "Desejo de sair",
+ "gs.thema.provision": "Comissão",
+ "gs.thema.angebote": "Propostas de outros clubes",
+ "gs.thema.leihe": "Empréstimo",
+ "gs.thema.klauseln": "Cláusulas",
+ "gs.thema.tauschgeschaeft": "Troca de jogadores",
+ "gs.thema.interview": "Entrevista",
+ "gs.thema.dementi": "Desmentido",
+ "gs.thema.kommentar": "Comentário sobre um boato",
+ "gs.thema.eltern": "Conversa com os pais",
+ "gs.thema.akademie": "Categorias de base",
+ "gs.thema.vorstand_budget": "Orçamento",
+ "gs.thema.vorstand_ziele": "Meta da temporada",
+ "gs.thema.vorstand_vertrauen": "Confiança da diretoria",
+ "gs.thema.fans_stimmung": "Clima na torcida",
+ "gs.thema.fans_preise": "Preço dos ingressos",
+ "gs.thema.fans_protest": "Protesto da torcida",
+ "gs.deal.stand.vereinbart": "Acertado",
+ "gs.deal.stand.schreibt": "Gravando no jogo",
+ "gs.deal.stand.im_spiel": "Confirmado no jogo",
+ "gs.deal.stand.fehlgeschlagen": "Falha na gravação",
+ "gs.deal.hinweis.klauseln": "Salário e duração vão para o jogo. Bônus, cláusulas e tempo de jogo valem no CalcioM; o jogo não os reconhece.",
+ "gs.deal.hinweis.pesm": "Vale no CalcioM e não é gravado no jogo.",
+ "gs.deal.hinweis.fehlgeschlagen": "A gravação no jogo não funcionou. O acordo continua valendo; você pode enviá-lo de novo pela lista de alterações.",
+ "gs.deal.titel.vertrag": "Contrato",
+ "gs.deal.titel.kauf": "Compra",
+ "gs.deal.titel.verkauf": "Venda",
+ "gs.deal.rolle": "Função: %1",
+ "gs.deal.rolle.kapitaen": "Capitão",
+ "gs.deal.rolle.vizekapitaen": "Vice-capitão",
+ "gs.deal.rolle.fuehrungsspieler": "Líder",
+ "gs.deal.rolle.stammspieler": "Titular",
+ "gs.deal.rolle.rotation": "Rotação",
+ "gs.ui.fehler.bereits_vereinbart": "Já existe um acordo sobre isso. Ele continua valendo.",
+ "dlg.ich.vi_arzt": [
+  "Deixa o doutor te examinar direito, depois a gente decide junto.",
+  "Vamos avaliar isso com o departamento médico antes de você voltar com tudo.",
+  "Quem dá a palavra final é o médico, não o seu instinto."
+ ],
+ "dlg.ich.vi_arzt.sie": [
+  "Deixe o médico examinar você com calma, depois decidimos juntos.",
+  "Vamos fazer uma avaliação médica antes de você voltar com carga total.",
+  "A palavra final é do médico, não da sua intuição."
+ ],
+ "dlg.ich.vi_schonen": [
+  "Se você não estiver cem por cento, eu te tiro do jogo. Prometo.",
+  "Ninguém te obriga a nada. Me avisa quando sentir alguma fisgada.",
+  "Sua saúde vem antes do próximo jogo."
+ ],
+ "dlg.ich.vi_schonen.sie": [
+  "Se você não estiver cem por cento, eu tiro você do jogo. Prometo.",
+  "Ninguém obriga você a nada. Me avise quando sentir alguma fisgada.",
+  "A sua saúde vem antes do próximo jogo."
+ ],
+ "dlg.ich.vi_haerte": [
+  "Quem tem medo não ajuda a gente em campo. Se recompõe.",
+  "Preciso de jogador que entre firme em toda dividida.",
+  "A lesão já está curada, agora é questão de cabeça."
+ ],
+ "dlg.ich.vi_haerte.sie": [
+  "Quem tem medo não ajuda a gente em campo. Recomponha-se.",
+  "Preciso de jogadores que entrem firme em toda dividida.",
+  "A lesão já está curada, agora é uma questão de cabeça."
+ ],
+ "dlg.ich.ka_zusagen": [
+  "Se a braçadeira é o seu objetivo, trabalha para isso. Te dou a resposta no fim da temporada.",
+  "Você está na briga pela braçadeira. Por hoje, é só o que eu vou dizer.",
+  "Continua me mostrando que o vestiário está com você, aí a gente conversa."
+ ],
+ "dlg.ich.ka_zusagen.sie": [
+  "Se a braçadeira é o seu objetivo, trabalhe para isso. Dou a resposta a você no fim da temporada.",
+  "Você está na briga pela braçadeira. Por hoje, é só o que eu tenho a dizer.",
+  "Continue me mostrando que o vestiário está com você, aí conversamos."
+ ],
+ "dlg.ich.ka_begruenden": [
+  "O capitão precisa ter o vestiário inteiro com ele, não só a turma dele.",
+  "Não é só questão de desempenho, é de quem apazigua quando o clima esquenta.",
+  "A braçadeira é de quem lidera também na fase ruim."
+ ],
+ "dlg.ich.ka_begruenden.sie": [
+  "O capitão precisa ter o vestiário inteiro ao lado dele, não só o próprio grupo.",
+  "Não se trata só de desempenho, mas de quem apazigua quando o clima esquenta.",
+  "A braçadeira pertence a quem lidera também nos momentos ruins."
+ ],
+ "dlg.ich.ka_ablehnen": [
+  "Por enquanto, a braçadeira fica onde está.",
+  "Não estou pensando nisso agora. Foca no jogo.",
+  "Não. E não quero que isso vire assunto no vestiário."
+ ],
+ "dlg.ich.ka_ablehnen.sie": [
+  "Por enquanto, a braçadeira continua onde está.",
+  "Não estou pensando nisso no momento. Concentre-se no jogo.",
+  "Não. E não quero que isso se torne assunto no vestiário."
+ ],
+ "dlg.ich.ka_loben": [
+  "Você já lidera, com ou sem braçadeira. Todo mundo vê isso.",
+  "Esse seu jeito de liderar pelo exemplo é exatamente o que a gente precisa.",
+  "Dou muito valor ao jeito como você cuida da garotada."
+ ],
+ "dlg.ich.ka_loben.sie": [
+  "Você já lidera, com ou sem braçadeira. Todos veem isso.",
+  "Essa sua maneira de liderar pelo exemplo é exatamente o que precisamos.",
+  "Valorizo muito a forma como você cuida dos mais jovens."
+ ],
+ "dlg.ich.fo_video": [
+  "A gente revê os lances juntos, aí você vai ver o que é.",
+  "Passa lá com o analista de desempenho mais tarde, a gente revê os últimos jogos.",
+  "É detalhe, não é falta de qualidade. Eu te mostro."
+ ],
+ "dlg.ich.fo_video.sie": [
+  "Vamos rever os lances juntos, aí você vai ver o que é.",
+  "Passa lá no analista de vídeo mais tarde, vamos rever os últimos jogos.",
+  "São os detalhes, não a sua qualidade. Eu te mostro."
+ ],
+ "dlg.ich.fo_geduld": [
+  "Fase ruim faz parte. Você vai sair dessa, e eu vou te ajudar.",
+  "Tenho a paciência de que você precisa agora.",
+  "Você tem mais respaldo do que imagina."
+ ],
+ "dlg.ich.fo_geduld.sie": [
+  "Fase ruim faz parte. Você vai sair dessa, e eu vou ajudar.",
+  "Tenho a paciência de que você precisa neste momento.",
+  "Você tem mais respaldo do que pensa."
+ ],
+ "dlg.ich.fo_forderung": [
+  "Preciso de mais de você nos próximos jogos. E não é um pedido.",
+  "O time precisa de você em boa fase. Mostra isso no fim de semana.",
+  "O que você mostrou ultimamente não basta, e você sabe disso."
+ ],
+ "dlg.ich.fo_forderung.sie": [
+  "Preciso de mais de você nos próximos jogos. Não é um pedido.",
+  "O time precisa de você em boa fase. Mostre isso no fim de semana.",
+  "O que você tem mostrado ultimamente não é suficiente, e você sabe disso."
+ ],
+ "dlg.ich.he_familie": [
+  "Sua família é importante. Tira o tempo que precisar.",
+  "Entendo que você sinta falta deles. Vamos achar uma solução.",
+  "Se tem alguma coisa acontecendo em casa, me fala. O futebol pode esperar."
+ ],
+ "dlg.ich.he_familie.sie": [
+  "Sua família é importante. Tire o tempo que precisar.",
+  "Entendo que você sinta falta deles. Vamos encontrar uma solução.",
+  "Se houver algum problema em casa, me avise. O futebol pode esperar."
+ ],
+ "dlg.ich.st_trennen": [
+  "Primeiro falo com cada um de vocês separadamente, depois a gente senta junto.",
+  "Quero ouvir os dois lados antes de decidir.",
+  "Vamos resolver isso em particular, não na frente do elenco."
+ ],
+ "dlg.ich.st_trennen.sie": [
+  "Primeiro falo com cada um de vocês separadamente, depois sentamos juntos.",
+  "Quero ouvir os dois lados antes de tomar uma decisão.",
+  "Vamos resolver isso em particular, e não na frente do elenco."
+ ],
+ "dlg.ich.st_ansage": [
+  "No meu vestiário não tem briga. Este é o último aviso.",
+  "Resolvam isso, ou eu resolvo por vocês, e vocês não vão gostar.",
+  "O clube vem antes dos sentimentos de vocês."
+ ],
+ "dlg.ich.st_ansage.sie": [
+  "No meu vestiário não há espaço para briga. Este é o último aviso.",
+  "Resolvam isso, ou eu mesmo resolvo por vocês, e vocês não vão gostar.",
+  "O clube está acima dos sentimentos de vocês."
+ ],
+ "dlg.ich.zk_ehrlich": [
+  "Vou te dizer com sinceridade em que pé você está e o que ainda falta.",
+  "Você está mais perto do que imagina. Faltam uma ou duas coisas.",
+  "Quero que você saiba em que pé está, mesmo que seja desconfortável."
+ ],
+ "dlg.ich.zk_ehrlich.sie": [
+  "Vou dizer com sinceridade em que pé você está e o que ainda falta.",
+  "Você está mais perto do que pensa. Faltam uma ou duas coisas.",
+  "Quero que você saiba em que pé está, mesmo que não seja agradável de ouvir."
+ ],
+ "dlg.ich.zk_chance": [
+  "No próximo jogo da copa, você ganha sua chance como titular.",
+  "Você está nos meus planos para a semana que vem.",
+  "Você vai jogar em breve, e aí quero ver do que você é capaz."
+ ],
+ "dlg.ich.zk_chance.sie": [
+  "No próximo jogo da copa, você ganha sua chance como titular.",
+  "Estou contando com você para a semana que vem.",
+  "Você vai jogar em breve, e então quero ver do que você é capaz."
+ ],
+ "dlg.eroeffnung.verletzungsangst": "%1 hesita: “Professor, tenho medo de me machucar de novo.”",
+ "dlg.eroeffnung.kapitaen": "%1 para na sua frente: “Quero usar a braçadeira. Acho que fiz por merecer.”",
+ "dlg.ich.tr_konkurrenz": ["Temos outros nomes na lista. A proposta não vai ficar de pé para sempre.", "Existem alternativas, e outros clubes também estão sondando. Decidam logo.", "Posso mudar meus planos se a gente não chegar logo a um acordo."],
+ "dlg.ich.tr_konkurrenz.sie": ["Temos outros nomes na lista. A proposta não ficará de pé para sempre.", "Existem alternativas, e outros clubes também estão consultando. Peço que se decidam.", "Posso mudar meus planos se não chegarmos logo a um acordo."],
+ "dlg.ich.tr_zeitplan": ["Não precisa ter pressa. A gente acerta agora e fecha quando a janela abrir.", "Vamos deixar tudo registrado e resolver quando a janela começar.", "Me dá uns dias, e aí o cronograma fica definido."],
+ "dlg.ich.tr_zeitplan.sie": ["Não precisamos ter pressa. Acertamos agora e o negócio é concluído quando a janela abrir.", "Vamos deixar tudo registrado e resolver quando a janela começar.", "Peço alguns dias, e então o cronograma estará definido."],
+ "dlg.ich.tr_wunsch": ["O que pesa para você: o campeonato, o papel no time, a cidade?", "Me fala o que você espera de um novo clube.", "O que é importante para você quando pensa no seu futuro?"],
+ "dlg.ich.tr_wunsch.sie": ["O que pesa mais para você: o campeonato, o papel no time, a cidade?", "Diga o que você espera de um novo clube.", "O que é importante para você ao pensar no seu futuro?"],
+ "dlg.ich.tr_berater": ["Os números eu vejo com o seu empresário; o seu papel no time, com você.", "Vou ligar para o seu empresário. Depois te conto como estão as coisas.", "Qual é a posição do seu empresário sobre os detalhes?"],
+ "dlg.ich.tr_berater.sie": ["Os números eu trato com o seu empresário; o seu papel no time, com você.", "Vou ligar para o seu empresário. Depois informo a você como estão as coisas.", "Qual é a posição do seu empresário quanto aos detalhes?"],
+ "dlg.ich.tr_verein_hoch": ["Nossa proposta é justa pelo que o jogador entrega.", "Oferecemos o que o mercado paga, nem um centavo a mais.", "Façam as contas: é uma boa proposta."],
+ "dlg.ich.tr_verein_hoch.sie": ["Nossa proposta é justa pelo que o jogador entrega.", "Oferecemos o que o mercado paga, nada além disso.", "Façam as contas: trata-se de uma boa proposta."],
+ "dlg.ich.ve_rolle": ["Comigo você tem um papel definido, e a gente coloca isso no papel, com toda a honestidade.", "Vejo você como peça importante dos próximos anos.", "Contamos com você, mesmo que fique um tempo fora."],
+ "dlg.ich.ve_rolle.sie": ["Comigo você terá um papel definido, e vamos colocar isso no papel, com toda a honestidade.", "Vejo você como peça importante para os próximos anos.", "Contamos com você, mesmo que fique um tempo fora."],
+ "dlg.ereignis.konkurrenz_bietet": "Outro clube entrou na jogada e está fazendo pressão.",
+ "dlg.ereignis.spieler_wunsch": "O jogador deixa claro que quer um campeonato forte e um papel definido.",
+ "dlg.eroeffnung.transferinteresse": "%1 escuta: “Professor, fiquei sabendo do seu interesse em mim. O que você teria em mente para mim?”",
+ "dlg.ich.g_abwiegeln": ["Sinceramente: você está fazendo tempestade em copo d'água.", "Isso é reclamar de barriga cheia."],
+ "dlg.ich.g_abwiegeln.sie": ["Sinceramente: você está dando ao assunto um tamanho que ele não tem.", "Isso é reclamar de barriga cheia."],
+ "dlg.ich.g_abwimmeln": ["Não vou mais discutir esse assunto.", "Para mim, o assunto está encerrado."],
+ "dlg.ich.g_abwimmeln.sie": ["Não vou mais discutir esse assunto.", "Da minha parte, o assunto está encerrado."],
+ "dlg.ich.g_vertagen": ["Vamos conversar sobre isso outra hora, com calma.", "Preciso pensar nisso primeiro."],
+ "dlg.ich.g_vertagen.sie": ["Vamos conversar sobre isso em outro momento, com calma.", "Preciso pensar nisso primeiro."],
+ "dlg.ich.g_geloest": ["Então está resolvido. Obrigado.", "Ótimo, assim fica bom para os dois."],
+ "dlg.ich.g_geloest.sie": ["Então está resolvido. Muito obrigado.", "Ótimo, assim fica bom para os dois."],
+ "dlg.ende.entschieden": "Decidido: %1.",
+ "dlg.ende.nichts_entschieden": "Nada foi decidido em definitivo.",
+ "dlg.ich.ag_gehalt": ["Se você puder esperar um pouco, a gente revê o seu salário na próxima renovação de contrato.", "Tem margem na parte financeira, se você me mostrar que quer mais do que um lugar no banco.", "Posso te oferecer algo na parte financeira para a espera pesar menos."],
+ "dlg.ich.ag_gehalt.sie": ["Se você puder esperar um pouco, vamos rever o seu salário na próxima renovação de contrato.", "Há margem na parte financeira, se você me mostrar que quer mais do que um lugar no banco.", "Posso oferecer a você algo na parte financeira para a espera pesar menos."],
+ "dlg.ich.ag_rolle": ["Vejo você com um papel maior na segunda metade da temporada, mas tem que mostrar serviço no treino.", "Você vai ser o meu coringa do banco, aquele que decide jogo apertado. É mais do que parece.", "Na copa a vaga é sua: lá você é o meu homem de confiança."],
+ "dlg.ich.ag_rolle.sie": ["Vejo você com um papel maior na segunda metade da temporada, mas é preciso mostrar serviço no treino.", "Você será o meu coringa do banco, aquele que decide jogo apertado. É mais do que parece.", "Na copa a vaga é sua: lá você é o meu homem de confiança."],
+ "dlg.ich.ag_verleih": ["A gente pode te emprestar para você ganhar ritmo de jogo e te trazer de volta no fim da temporada.", "Um empréstimo para um clube que precisa de você te leva mais longe do que o banco.", "Se quiser, eu acho um clube para te emprestar onde você jogue toda semana."],
+ "dlg.ich.ag_verleih.sie": ["Podemos emprestar você para ganhar ritmo de jogo e trazê-lo de volta no fim da temporada.", "Um empréstimo para um clube que precisa de você leva você mais longe do que o banco.", "Se você quiser, eu arrumo um empréstimo para um clube onde você jogue toda semana."],
+ "dlg.ich.ro_ablehnen": ["Por enquanto não dá para ter um papel maior. As vagas estão ocupadas.", "Não, não vou mudar isso enquanto os outros estiverem melhores.", "Não vou prometer o que não posso cumprir."],
+ "dlg.ich.ro_ablehnen.sie": ["Por enquanto não dá para ter um papel maior. As vagas estão ocupadas.", "Não, não vou mudar isso enquanto os outros estiverem melhores.", "Não vou prometer o que não posso cumprir."],
+ "dlg.ich.we_erklaeren": ["Entendo que você esteja pensando em sair. Vamos descobrir o que está te incomodando de verdade.", "Antes de falar em saída, quero saber o que está por trás disso.", "Trocar de clube não resolve todos os problemas. Me diz o que está faltando para você."],
+ "dlg.ich.we_erklaeren.sie": ["Entendo que você esteja pensando em sair. Vamos descobrir o que realmente está incomodando você.", "Antes de falarmos em saída, gostaria de saber o que está por trás disso.", "Trocar de clube não resolve todos os problemas. Diga o que está faltando para você."],
+ "gs.thema.belastung": "Carga de jogos",
+ "dlg.eroeffnung.belastung": "%1 esfrega as pernas: “Professor, estou sentindo que já não estou inteiro. Foi muita coisa nos últimos tempos.”",
+ "dlg.ich.an_vertroesten": ["Me dá mais algumas semanas, aí a gente senta de novo para conversar.", "Vamos conversar sobre isso com calma depois do próximo jogo.", "Vou pensar no que você me trouxe e te dou um retorno, prometo."],
+ "dlg.ich.an_vertroesten.sie": ["Peço mais algumas semanas, aí voltamos a sentar para conversar.", "Vamos conversar sobre isso com calma depois do próximo jogo.", "Vou pensar no que você me trouxe e dou um retorno, prometo."]
+}

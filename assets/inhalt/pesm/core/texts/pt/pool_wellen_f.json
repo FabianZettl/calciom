@@ -1,0 +1,450 @@
+{
+ "pool.praemie_verlangt.e.e1": [
+  "{b.gruss} {b.praemie_verlangt_lage} Acho que minhas atuações justificam uma premiação.",
+  "{b.gruss} {b.praemie_verlangt_lage} Queria conversar sobre um aumento."
+ ],
+ "pool.praemie_verlangt.e.e2": [
+  "{b.gruss} {b.praemie_verlangt_lage} Estou em boa fase há semanas, e seria bom se alguém reconhecesse isso.",
+  "{b.gruss} {b.praemie_verlangt_lage} Fiz a minha parte, agora eu queria um sinal."
+ ],
+ "pool.praemie_verlangt.e.e3": [
+  "{b.gruss} {b.praemie_verlangt_lage} Sei que o clima não é dos melhores, mas o meu rendimento foi, e isso tem que valer alguma coisa.",
+  "{b.gruss} {b.praemie_verlangt_lage} No vestiário as coisas não andam bem, mas dentro de campo eu estou voando, e no meu bolso não aparece nada disso."
+ ],
+ "pool.praemie_verlangt.e.e4": [
+  "{b.gruss} {b.praemie_verlangt_lage} Todo mundo fala da minha fase, só o meu contrato não diz nada sobre isso.",
+  "{b.gruss} {b.praemie_verlangt_lage} Meu rendimento é assunto no momento, meu salário infelizmente não."
+ ],
+ "pool.praemie_verlangt.e.e5": [
+  "{b.gruss} {b.praemie_verlangt_lage} Uma sequência como a minha merece mais do que palavras bonitas.",
+  "{b.gruss} {b.praemie_verlangt_lage} Não vou mais me contentar só com elogio."
+ ],
+ "pool.praemie_verlangt.e.e6": [
+  "{b.gruss} {b.praemie_verlangt_lage} Não quero pressionar ninguém, mas uma premiação seria um belo gesto.",
+  "{b.gruss} {b.praemie_verlangt_lage} Sem você eu não estaria onde estou, mas mesmo assim preciso perguntar: e uma premiação?"
+ ],
+ "pool.praemie_verlangt.e.e7": [
+  "{b.gruss} {b.praemie_verlangt_lage} Eu estava contando com um aumento depois que você me prometeu.",
+  "{b.gruss} {b.praemie_verlangt_lage} O aumento que você me acenou ainda não saiu."
+ ],
+ "pool.praemie_verlangt.e.e8": [
+  "{b.gruss} {b.praemie_verlangt_lage} Vou ser sincero: os últimos jogos passaram por mim, agora é a vez do clube.",
+  "{b.gruss} {b.praemie_verlangt_lage} Pergunta rápida: quem joga bem também ganha bem?"
+ ],
+ "pool.praemie_verlangt.e.e9": [
+  "{b.gruss} {b.praemie_verlangt_lage} Isso não precisa virar briga, só quero que a gente converse sobre o meu salário.",
+  "{b.gruss} {b.praemie_verlangt_lage} Se der para você, queria conversar sobre a minha situação, na parte financeira."
+ ],
+ "pool.praemie_verlangt.a.a1": [
+  "Justo: se você mantiver a fase, vai ter aumento em até {frist} dias.",
+  "Você fez por merecer. Em {frist} dias a gente conversa sobre novos valores, e eu levo uma proposta."
+ ],
+ "pool.praemie_verlangt.a.a2": [
+  "Uma premiação única é possível. O dinheiro sai rápido, mas do contrato a gente trata depois.",
+  "Vai ter premiação pela sequência, paga certinho e sem discussão."
+ ],
+ "pool.praemie_verlangt.a.a3": [
+  "Na próxima conversa sobre contrato isso vai para o topo da lista, mas até lá você vai precisar ter paciência.",
+  "A gente discute isso quando chegar a hora de falar do seu contrato."
+ ],
+ "pool.praemie_verlangt.a.a4": [
+  "Não. Quem joga bem está só fazendo o seu trabalho, não tem dinheiro extra por isso.",
+  "Não tem premiação, e assunto encerrado."
+ ],
+ "pool.praemie_verlangt.a.a5": [
+  "Eu vejo as suas atuações e digo abertamente: você é um dos nossos melhores no momento. Dinheiro eu não prometo, mas respeito, sim.",
+  "O elogio é para valer. Não posso prometer dinheiro, mas o reconhecimento é sincero."
+ ],
+ "pool.praemie_verlangt.a.a6": [
+  "Salário é assunto do clube. Vou encaminhar o seu pedido com a minha recomendação.",
+  "Isso foge da minha alçada. Vou falar com a diretoria e te conto no que deu."
+ ],
+ "pool.praemie_verlangt.a.a7": [
+  "Nossa estrutura salarial se baseia em ser justa com todos. Se eu te desse aumento, teria mais dez pedidos na minha mesa.",
+  "Todo mundo no elenco tem as suas atuações, e a estrutura não muda. Posso te mostrar onde você está nela."
+ ],
+ "pool.praemie_verlangt.a.a8": [
+  "O que você tem em mente, e em que você se baseia?",
+  "Me dê um valor e um motivo, aí a gente vê se chega a um acordo."
+ ],
+ "pool.praemie_verlangt.a.a9": [
+  "Premiação só é premiação se o clube quiser. Eu não decido mesada aqui, e você cumpre o seu contrato.",
+  "Seu contrato está valendo. Isso não muda, nem com sequência de vitórias."
+ ],
+ "pool.praemie_verlangt.a.a10": [
+  "Premiação é assunto de grupo, não individual. Quem define quem recebe é o elenco inteiro, não um mês bom.",
+  "Enquanto a gente não ganhar nada, premiação individual está fora de questão."
+ ],
+ "pool.praemie_verlangt.a.a11": [
+  "Entendo que isso é importante pra você. Vamos achar um jeito, e até lá saiba que eu vejo o que você entrega.",
+  "Eu entendo que reconhecimento também passa por dinheiro. Me dá um tempinho, eu levo você a sério."
+ ],
+ "pool.praemie_verlangt.r.r1": [
+  "{b.gut} É mais do que eu esperava, obrigado.",
+  "{b.gut} Com isso dá pra trabalhar, e você vai ver que eu vou retribuir."
+ ],
+ "pool.praemie_verlangt.r.r2": [
+  "{b.gut} Você falar comigo de forma tão clara e justa significa muito.",
+  "{b.gut} Confio em você, então espero numa boa."
+ ],
+ "pool.praemie_verlangt.r.r3": [
+  "{b.gut} Beleza, vou continuar entregando e seguir firme.",
+  "{b.gut} Então vou mostrar que cada euro é bem gasto."
+ ],
+ "pool.praemie_verlangt.r.r4": [
+  "{b.gut} Ouvir que alguém enxerga a gente faz muito bem.",
+  "{b.gut} Obrigado por não me deixar falando sozinho."
+ ],
+ "pool.praemie_verlangt.r.r5": [
+  "{b.neutral} Vou esperar pra ver no que dá.",
+  "{b.neutral} Conversa é bom, mas na conta só vale número."
+ ],
+ "pool.praemie_verlangt.r.r6": [
+  "{b.neutral} Não sei se fico contente ou irritado.",
+  "{b.neutral} Vamos ver se isso foi mais do que uma conversa."
+ ],
+ "pool.praemie_verlangt.r.r7": [
+  "{b.neutral} Um sim ou um não claro teria sido melhor, mas tudo bem.",
+  "{b.neutral} Pelo menos você me ouviu."
+ ],
+ "pool.praemie_verlangt.r.r8": [
+  "{b.neutral} Sigo como antes, com dinheiro ou sem.",
+  "{b.neutral} Meu trabalho não depende de bônus, mas o sentimento, sim."
+ ],
+ "pool.praemie_verlangt.r.r9": [
+  "{b.schlecht} Então já sei quanto vale o meu desempenho aqui.",
+  "{b.schlecht} Vou me lembrar disso na próxima negociação."
+ ],
+ "pool.praemie_verlangt.r.r10": [
+  "{b.schlecht} Então daqui pra frente você mesmo faz os gols!",
+  "{b.schlecht} Não é assim que se trata quem carrega o time nas costas!"
+ ],
+ "pool.praemie_verlangt.r.r11": [
+  "{b.schlecht} Meu empresário vai querer conversar sobre isso.",
+  "{b.schlecht} Tem clube por aí que também paga por desempenho."
+ ],
+ "pool.praemie_verlangt.r.r12": [
+  "{b.schlecht} Eu esperava que você fizesse mais por mim.",
+  "{b.schlecht} Meu esforço valer tão pouco dói mais do que eu deixo transparecer."
+ ],
+ "pool.praemie_verlangt.x.x1": [
+  "Ele aceita a oferta aliviado. {entscheidung} No treino, mostra que está falando sério.",
+  "{entscheidung} Ele vai para o treino visivelmente mais animado."
+ ],
+ "pool.praemie_verlangt.x.x2": [
+  "A pergunta fica no ar. {entscheidung} Ele diz que agora vai esperar.",
+  "{entscheidung} Se isso basta, o próximo dia de pagamento vai dizer."
+ ],
+ "pool.praemie_verlangt.x.x3": [
+  "Ele se fecha visivelmente. {entscheidung} O empresário dele liga para o clube no mesmo dia.",
+  "{entscheidung} O que ele ouviu corre pelo vestiário."
+ ],
+ "pool.praemie_verlangt.x.x4": [
+  "Você acenou com dinheiro. {entscheidung} Ele anota a data.",
+  "{entscheidung} Ele vai cobrar de novo quando o prazo acabar."
+ ],
+ "pool.praemie_verlangt.x.x5": [
+  "Ele se levanta antes de você terminar de falar. {entscheidung} Ele não fala mais em bônus, mas fala em transferência.",
+  "{entscheidung} A porta bate com força atrás dele."
+ ],
+ "pool.trainingskritik.e.e1": [
+  "{b.gruss} {b.trainingskritik_lage} Posso desabafar com sinceridade sobre o treino?",
+  "{b.gruss} {b.trainingskritik_lage} Preciso falar uma coisa sobre os nossos treinos, e não é só elogio."
+ ],
+ "pool.trainingskritik.e.e2": [
+  "{b.gruss} {b.trainingskritik_lage} Os treinos estão pesados demais pra mim, sinto em cada músculo.",
+  "{b.gruss} {b.trainingskritik_lage} A carga está tão alta que depois do almoço eu só quero deitar no sofá."
+ ],
+ "pool.trainingskritik.e.e3": [
+  "{b.gruss} {b.trainingskritik_lage} Não estou gostando de vir para o treino ultimamente, e isso é novidade para mim.",
+  "{b.gruss} {b.trainingskritik_lage} Faz semanas que venho me arrastando para o campo, e a alegria acabou."
+ ],
+ "pool.trainingskritik.e.e4": [
+  "{b.gruss} {b.trainingskritik_lage} Os exercícios são tão repetitivos que minha cabeça desliga!",
+  "{b.gruss} {b.trainingskritik_lage} Não aguento mais ver triangulação de passes, é sério!"
+ ],
+ "pool.trainingskritik.e.e5": [
+  "{b.gruss} {b.trainingskritik_lage} Estou falando porque confio em você: o treino não bate com o que eu preciso.",
+  "{b.gruss} {b.trainingskritik_lage} Não é nada pessoal, mas eu queria mudar alguma coisa no treino."
+ ],
+ "pool.trainingskritik.e.e6": [
+  "{b.gruss} {b.trainingskritik_lage} Para o que eu quero alcançar, o treino é genérico demais.",
+  "{b.gruss} {b.trainingskritik_lage} Preciso trabalhar mais meus pontos fracos e fazer menos do programa padrão."
+ ],
+ "pool.trainingskritik.e.e7": [
+  "{b.gruss} {b.trainingskritik_lage} Não quero parecer ingrato, mas no treino me sinto só mais um número.",
+  "{b.gruss} {b.trainingskritik_lage} Às vezes me pergunto se alguém no treino enxerga o que realmente me ajuda."
+ ],
+ "pool.trainingskritik.e.e8": [
+  "{b.gruss} {b.trainingskritik_lage} Já sugeri melhorias uma vez, e nada aconteceu.",
+  "{b.gruss} {b.trainingskritik_lage} A mudança que você me prometeu, eu não senti no treino."
+ ],
+ "pool.trainingskritik.e.e9": [
+  "{b.gruss} {b.trainingskritik_lage} Não leve como um ataque, mas acho que dava para treinar de um jeito mais inteligente.",
+  "{b.gruss} {b.trainingskritik_lage} Tenho uma ideia de como os treinos poderiam render mais."
+ ],
+ "pool.trainingskritik.a.a1": [
+  "Isso é importante para mim, então me diga exatamente o que está te incomodando. O que der para ajustar, eu ajusto.",
+  "Estou ouvindo, e se você tiver razão eu mudo os treinos."
+ ],
+ "pool.trainingskritik.a.a2": [
+  "Todo treino tem um objetivo: fôlego para o inverno, intensidade para a reta final. Deixa eu te mostrar o planejamento.",
+  "A dureza não é capricho. Ela prepara a gente para os jogos em que a coisa aperta."
+ ],
+ "pool.trainingskritik.a.a3": [
+  "Vou colocar um preparador individual com você, por conta do clube. Duas vezes por semana você trabalha seus pontos fracos.",
+  "Você vai ter um programa só seu, com acompanhamento. Eu banco isso, desde que você se dedique."
+ ],
+ "pool.trainingskritik.a.a4": [
+  "Eu comando o treino, você participa. Se não estiver bom para você, a porta está escancarada.",
+  "Planejar o treino é assunto meu, e vai continuar assim."
+ ],
+ "pool.trainingskritik.a.a5": [
+  "Vou envolver a comissão técnica. O preparador físico e o auxiliar técnico vão dar uma olhada nos seus treinos.",
+  "A gente resolve isso junto: você, o preparador físico e eu."
+ ],
+ "pool.trainingskritik.a.a6": [
+  "Não, o treino fica como está. Reclamação aqui não ajuda ninguém.",
+  "Não vou mudar isso, e assunto encerrado."
+ ],
+ "pool.trainingskritik.a.a7": [
+  "O que você quer dizer exatamente: a duração, os exercícios ou o tom no campo?",
+  "Se você pudesse fazer melhor, como seria o seu dia no campo?"
+ ],
+ "pool.trainingskritik.a.a8": [
+  "Eu sei que está arrastado. Isso passa, e aí você vai estar pronto na hora que vale.",
+  "Dê mais algumas semanas ao planejamento, o efeito demora um pouco para aparecer."
+ ],
+ "pool.trainingskritik.a.a9": [
+  "Pode trazer sugestões à vontade, mas durante o treino não tem debate. Isso vale para todo mundo.",
+  "Treino não é lista de pedidos. Quem quiser opinar fala comigo depois."
+ ],
+ "pool.trainingskritik.a.a10": [
+  "Cá entre nós: me diga o que você mudaria. Você conhece o seu corpo, e eu confio na sua avaliação.",
+  "Estou sempre disposto a ouvir, e suas ideias são bem-vindas, prometo."
+ ],
+ "pool.trainingskritik.a.a11": [
+  "O planejamento foi bem pensado, e ser desconfortável não quer dizer que seja ruim. Vou manter.",
+  "Treino muitas vezes é desconfortável, mas tem motivos que você vai perceber mais adiante."
+ ],
+ "pool.trainingskritik.r.r1": [
+  "{b.gut} Obrigado por me ouvir, professor, era só isso que eu queria.",
+  "{b.gut} Com essa mudança vou para o campo com muito mais vontade."
+ ],
+ "pool.trainingskritik.r.r2": [
+  "{b.gut} Eu sabia que você ia me ouvir, obrigado.",
+  "{b.gut} Então da próxima vez eu volto a dar tudo de mim."
+ ],
+ "pool.trainingskritik.r.r3": [
+  "{b.gut} Com um programa só meu, vou aproveitar muito mais cada semana.",
+  "{b.gut} Se eu puder fazer um trabalho específico, vou evoluir, prometo."
+ ],
+ "pool.trainingskritik.r.r4": [
+  "{b.gut} É bom ser levado a sério.",
+  "{b.gut} Achei que você ia me cortar na hora, mas foi bem justo."
+ ],
+ "pool.trainingskritik.r.r5": [
+  "{b.neutral} Então vamos ver como vão ser as próximas semanas.",
+  "{b.neutral} Espero que alguma coisa mude de verdade."
+ ],
+ "pool.trainingskritik.r.r6": [
+  "{b.neutral} Ainda não estou totalmente convencido.",
+  "{b.neutral} Vou pensar com calma nisso."
+ ],
+ "pool.trainingskritik.r.r7": [
+  "{b.neutral} Vou fazer a minha parte, mesmo sem me identificar com tudo.",
+  "{b.neutral} Você vai me ver no treino, mais do que isso eu não prometo."
+ ],
+ "pool.trainingskritik.r.r8": [
+  "{b.neutral} Ainda não é uma resposta, mas já é um começo.",
+  "{b.neutral} Vamos ver se continua assim."
+ ],
+ "pool.trainingskritik.r.r9": [
+  "{b.schlecht} Então vou treinar só o básico, nada além disso.",
+  "{b.schlecht} Assim ninguém aprende nada, e você sabe disso."
+ ],
+ "pool.trainingskritik.r.r10": [
+  "{b.schlecht} Então faz do seu jeito sozinho, eu estou fora do treino!",
+  "{b.schlecht} Se crítica não vale nada aqui, então a minha correria também não vale!"
+ ],
+ "pool.trainingskritik.r.r11": [
+  "{b.schlecht} Tem técnico que escuta, eu já vivi isso em outros lugares.",
+  "{b.schlecht} Meu empresário conhece clubes com uma cultura de treino melhor."
+ ],
+ "pool.trainingskritik.r.r12": [
+  "{b.schlecht} Eu esperava que você me entendesse, mas agora me sinto ainda menor.",
+  "{b.schlecht} Eu tive que criar coragem pra falar isso, e a resposta é essa?"
+ ],
+ "pool.trainingskritik.x.x1": [
+  "Ele parece aliviado. {entscheidung} Já no treino seguinte dá para ouvir que o humor dele melhorou.",
+  "{entscheidung} Ele vai para o campo com passo firme."
+ ],
+ "pool.trainingskritik.x.x2": [
+  "Fica um silêncio no ar. {entscheidung} Como ele vai reagir, só o treino vai mostrar.",
+  "{entscheidung} Ele faz que sim com a cabeça, mas o rosto não entrega quase nada."
+ ],
+ "pool.trainingskritik.x.x3": [
+  "Ele sai sem se despedir. {entscheidung} Daqui para frente, faz os exercícios de ombros caídos.",
+  "{entscheidung} No vestiário, ele comenta a conversa, e não com boas palavras."
+ ],
+ "pool.trainingskritik.x.x4": [
+  "Você prometeu uma mudança a ele. {entscheidung} O auxiliar técnico já está sabendo.",
+  "{entscheidung} No treino, ele vai ficar de olho para ver se você cumpre a palavra."
+ ],
+ "pool.trainingskritik.x.x5": [
+  "Ele vira as costas no meio da frase. {entscheidung} Na manhã seguinte, não aparece no treino.",
+  "{entscheidung} O funcionário do gramado vê o jogador ir embora mais cedo do que nunca."
+ ],
+ "pool.spielerrat_wunsch.e.e1": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} É coisa pequena, mas significa muito para o elenco.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} O grupo de líderes do elenco se reuniu, e temos um pedido em comum."
+ ],
+ "pool.spielerrat_wunsch.e.e2": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} A semana foi puxada, e a rapaziada queria um dia de folga para respirar.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} A gente queria um dia de folga, senão daqui a pouco os ânimos vão explodir."
+ ],
+ "pool.spielerrat_wunsch.e.e3": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} Poucas vezes o clima esteve tão ruim, e não sei até quando consigo segurar.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} O elenco está abatido, e eu já não sei mais o que dizer para eles."
+ ],
+ "pool.spielerrat_wunsch.e.e4": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} A gente queria uma noite só do grupo de novo, sem técnico e sem prancheta!",
+  "{b.gruss} {b.spielerrat_wunsch_lage} A rapaziada quer finalmente sair para jantar junta, e sem pagar do próprio bolso!"
+ ],
+ "pool.spielerrat_wunsch.e.e5": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} O elenco conversou sobre a regra do bicho, e a gente não gostou.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} Tem gente se sentindo injustiçada com o bicho, isso precisa ser resolvido."
+ ],
+ "pool.spielerrat_wunsch.e.e6": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} A gente é profissional, mas os horários de treino estão pesando para muita gente, e precisamos falar sobre isso.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} Os treinos cedo estão tirando o gás da rapaziada, uma programação diferente ajudaria."
+ ],
+ "pool.spielerrat_wunsch.e.e7": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} Você tinha prometido uma coisa ao elenco, e agora todo mundo me pergunta quando vai sair.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} A promessa da última vez ainda não foi cumprida, e eu fico no meio do fogo cruzado."
+ ],
+ "pool.spielerrat_wunsch.e.e8": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} Sem pânico, nada de grave, mas o elenco gostaria de uma decisão sua.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} Só estou passando do jeito que ouvi: o grupo quer ter mais voz."
+ ],
+ "pool.spielerrat_wunsch.e.e9": [
+  "{b.gruss} {b.spielerrat_wunsch_lage} Peço que você não deixe o pedido de lado, porque ele mexe com a união de todo o elenco.",
+  "{b.gruss} {b.spielerrat_wunsch_lage} Se a gente acertar isso, o ambiente está salvo, e falo como capitão."
+ ],
+ "pool.spielerrat_wunsch.a.a1": [
+  "Vocês fizeram por merecer, vou atender ao pedido. O clube arca com os custos, e vocês mostram serviço no sábado.",
+  "Tudo bem. Eu cuido disso e espero que vocês me retribuam dentro de campo."
+ ],
+ "pool.spielerrat_wunsch.a.a2": [
+  "Eu pago uma noite de confraternização, um jantar caprichado para todo mundo. Vocês escolhem o lugar.",
+  "A conta de uma noite com o grupo é por minha conta. Mas nada de álcool antes do jogo!"
+ ],
+ "pool.spielerrat_wunsch.a.a3": [
+  "Posso dar meio dia de folga, o resto vocês têm que conquistar durante a semana. Essa é a minha proposta.",
+  "Vamos chegar a um meio-termo: eu afrouxo a programação, vocês apertam na postura nos treinos."
+ ],
+ "pool.spielerrat_wunsch.a.a4": [
+  "Não posso permitir isso, e vou explicar o motivo: a tabela de jogos não deixa, e vocês sabem disso.",
+  "Entendo o pedido, mas o calendário não permite. Volte a falar comigo depois da pausa."
+ ],
+ "pool.spielerrat_wunsch.a.a5": [
+  "Não. O elenco não faz exigências, não é assim que funciona aqui.",
+  "Isso eu não negocio, e você pode avisar o grupo."
+ ],
+ "pool.spielerrat_wunsch.a.a6": [
+  "Com prazer, mas não de graça: se vocês derem conta do recado no fim de semana, está garantido. Vamos começar pela vitória.",
+  "Eu topo se vocês me prometerem duas semanas de treino sem deslize. Aí fica combinado."
+ ],
+ "pool.spielerrat_wunsch.a.a7": [
+  "Leve isso às lideranças do elenco, conversem por lá, e depois eu ouço a posição de vocês.",
+  "As lideranças do elenco preparam uma proposta, e aí eu decido junto com vocês."
+ ],
+ "pool.spielerrat_wunsch.a.a8": [
+  "O que exatamente vocês esperam, e qual a importância disso para o grupo todo, não só para quem fala mais alto?",
+  "Quem está por trás disso, e o que isso traria de concreto para o elenco?"
+ ],
+ "pool.spielerrat_wunsch.a.a9": [
+  "Não tenho muita margem, mas quero que vocês se sintam ouvidos, e é isso que estou fazendo agora.",
+  "O elenco tem algo a me dizer, e eu levo isso a sério. Vou procurar uma solução que seja boa para vocês."
+ ],
+ "pool.spielerrat_wunsch.a.a10": [
+  "Eu entendo vocês, mas a linha continua a mesma. Quem decide o que o elenco recebe sou eu, não o clima do vestiário.",
+  "Esse é o meu planejamento, e ninguém vai mexer nele, nem que o ambiente piore."
+ ],
+ "pool.spielerrat_wunsch.a.a11": [
+  "Me dê alguns dias. Primeiro preciso focar nos jogos, depois a gente analisa o pedido.",
+  "O pedido continua na minha lista, mas não decido nada antes do próximo jogo."
+ ],
+ "pool.spielerrat_wunsch.a.a12": [
+  "Cá entre nós, capitão: o que você mesmo acha? Você conhece o grupo melhor do que ninguém.",
+  "Me diga abertamente o que está realmente por trás disso, eu confio na sua leitura do elenco."
+ ],
+ "pool.spielerrat_wunsch.r.r1": [
+  "{b.gut} O vestiário vai adorar, obrigado.",
+  "{b.gut} Com isso você ganha a rapaziada."
+ ],
+ "pool.spielerrat_wunsch.r.r2": [
+  "{b.gut} Dá para contar com você, vou passar isso para o grupo.",
+  "{b.gut} A gente agradece, foi um sinal de confiança."
+ ],
+ "pool.spielerrat_wunsch.r.r3": [
+  "{b.gut} Então vamos dar tudo no fim de semana, prometo.",
+  "{b.gut} Com esse clima a gente ganha jogo, eu garanto."
+ ],
+ "pool.spielerrat_wunsch.r.r4": [
+  "{b.gut} Eu não esperava que você fosse levar a gente tão a sério.",
+  "{b.gut} Eu estava nervoso para trazer isso, mas você ouviu a gente."
+ ],
+ "pool.spielerrat_wunsch.r.r5": [
+  "{b.neutral} Vou passar isso pro elenco do jeito que está.",
+  "{b.neutral} Vou ver se a rapaziada consegue conviver com isso."
+ ],
+ "pool.spielerrat_wunsch.r.r6": [
+  "{b.neutral} Não é o que eles queriam, mas já é um começo.",
+  "{b.neutral} Vou tentar explicar isso pro grupo."
+ ],
+ "pool.spielerrat_wunsch.r.r7": [
+  "{b.neutral} Então é esperar pra ver o que vem por aí.",
+  "{b.neutral} Estou curioso pra ver como o vestiário vai receber isso."
+ ],
+ "pool.spielerrat_wunsch.r.r8": [
+  "{b.neutral} Você tem seus motivos, professor, e eu respeito.",
+  "{b.neutral} Vou bancar a decisão, mesmo que não seja das mais fáceis pra mim."
+ ],
+ "pool.spielerrat_wunsch.r.r9": [
+  "{b.schlecht} Então eu vou segurar sozinho a bronca do elenco.",
+  "{b.schlecht} A rapaziada não vai engolir essa, e eu não vou segurar ninguém."
+ ],
+ "pool.spielerrat_wunsch.r.r10": [
+  "{b.schlecht} Então o elenco vai fazer só o básico, foi você mesmo que quis assim!",
+  "{b.schlecht} Se o grupo não tem mais voz, também não vai dizer nada dentro de campo!"
+ ],
+ "pool.spielerrat_wunsch.r.r11": [
+  "{b.schlecht} Já tem gente falando em sair, só estou te avisando.",
+  "{b.schlecht} Com essa postura você vai perder alguns jogadores antes do inverno."
+ ],
+ "pool.spielerrat_wunsch.r.r12": [
+  "{b.schlecht} Sinto que deixei o grupo na mão, e você não me ajudou nisso.",
+  "{b.schlecht} Eu esperava que a compreensão valesse mais do que o regulamento."
+ ],
+ "pool.spielerrat_wunsch.x.x1": [
+  "O capitão volta para o elenco com um sorriso. {entscheidung} No vestiário, o clima fica mais leve.",
+  "{entscheidung} No aquecimento do dia seguinte, as risadas estão de volta."
+ ],
+ "pool.spielerrat_wunsch.x.x2": [
+  "O capitão fica pensativo. {entscheidung} Ele avisa ao elenco que o jeito é esperar para ver.",
+  "{entscheidung} Como o grupo vai reagir ainda é uma incógnita."
+ ],
+ "pool.spielerrat_wunsch.x.x3": [
+  "Ele entra no vestiário à frente do grupo sem dizer uma palavra. {entscheidung} Depois disso, um silêncio gelado toma conta do lugar.",
+  "{entscheidung} Pouco depois, vários jogadores reclamam em voz alta com o fisioterapeuta."
+ ],
+ "pool.spielerrat_wunsch.x.x4": [
+  "Você fez uma promessa ao elenco. {entscheidung} O capitão cola o aviso no corredor para ninguém esquecer.",
+  "{entscheidung} O conselho de jogadores deixa tudo registrado, e o prazo está correndo."
+ ],
+ "pool.spielerrat_wunsch.x.x5": [
+  "Ele larga a braçadeira em cima da mesa e sai. {entscheidung} O elenco espera lá fora por uma explicação.",
+  "{entscheidung} Ele abandona a conversa antes que você consiga responder."
+ ]
+}

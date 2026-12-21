@@ -1,0 +1,12 @@
+{
+ "pe.aufgabe.vorstand.betreff": "A diretoria aguarda sua meta para a temporada",
+ "pe.aufgabe.vorstand.text": "A diretoria sugere a %1ª colocação. Defina a meta da temporada para que ela possa avaliar o andamento da temporada.",
+ "pe.aufgabe.vorstand.text_ohne": "A diretoria está aguardando sua meta para a temporada. Defina a meta para que ela possa avaliar o andamento da temporada.",
+ "pe.knopf.vorstand_ziel": "Definir meta",
+ "pe.aufgabe.aufstellung.betreff": "Sugestão de escalação do auxiliar técnico",
+ "pe.aufgabe.aufstellung.text": "O auxiliar técnico faria %1 mudança(s) no time titular. Dê uma olhada antes de a bola rolar.",
+ "pe.knopf.aufstellung_vorschlag": "Ver sugestão",
+ "pe.aufgabe.ausfall.betreff": "Ajustar a escalação",
+ "pe.aufgabe.ausfall.text": "Um titular está fora. O auxiliar técnico já escolheu um substituto para o time titular. Nada muda sem o seu aval.",
+ "pe.knopf.ausfall_ersatz": "Sugerir substituto"
+}

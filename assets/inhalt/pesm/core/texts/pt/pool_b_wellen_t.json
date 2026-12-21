@@ -1,0 +1,86 @@
+{
+ "pool.b.sponsor_spielertermine_gruss": [
+  "Bom dia, quem escreve é o patrocinador máster do clube.",
+  "Bom dia, estamos entrando em contato como patrocinador máster."
+ ],
+ "pool.b.sponsor_spielertermine_lage": [
+  "Pelo contrato, temos direito a {zahl} ações promocionais com jogadores nesta temporada, e só uma pequena parte delas aconteceu até agora.",
+  "Programamos {zahl} ações com jogadores para as próximas semanas, como prevê o contrato."
+ ],
+ "pool.b.sponsor_spielertermine_lage.hitzig": [
+  "O contrato nos garantia {zahl} ações promocionais e mal vimos uma. Isso é inaceitável!",
+  "Seus jogadores estão fugindo das {zahl} ações pelas quais pagamos, e não vamos mais tolerar isso!"
+ ],
+ "pool.b.sponsor_spielertermine_lage.loyal": [
+  "Temos orgulho de ser parceiros de vocês e gostaríamos agora de agendar as {zahl} ações combinadas com o elenco.",
+  "Trabalhamos bem juntos há anos, por isso pedimos, com toda a gentileza, as {zahl} ações que ainda estão pendentes."
+ ],
+ "pool.b.sponsor_spielertermine_lage.ehrgeizig": [
+  "Nossa marca precisa crescer nesta temporada, e para isso precisamos das {zahl} ações com os seus melhores jogadores.",
+  "Queremos ir longe com o seu time, e isso inclui {zahl} ações com os principais nomes do elenco."
+ ],
+ "pool.b.sponsor_spielertermine_lage.wechselfreudig": [
+  "Outros clubes nos oferecem mais presença com seus jogadores, e com vocês ainda faltam {zahl} ações.",
+  "Já estamos avaliando alternativas de qualquer forma, e as {zahl} ações em aberto pesam bastante nessa decisão."
+ ],
+ "pool.b.sponsor_spielertermine_lage.sensibel": [
+  "Sentimos que não estamos recebendo a devida atenção quando o assunto são as {zahl} ações combinadas.",
+  "Ficamos magoados por ninguém ter tido tempo até agora para as {zahl} ações com o elenco."
+ ],
+ "pool.b.sponsor_absturz_gruss": [
+  "Bom dia, quem fala é o representante do patrocinador máster.",
+  "Bom dia, estou ligando em nome da nossa empresa, o patrocinador máster de vocês."
+ ],
+ "pool.b.sponsor_absturz_lage": [
+  "O time está muito longe da meta da temporada, e isso afeta o valor da nossa parceria.",
+  "A posição no campeonato está abaixo do esperado, e a nossa diretoria tem perguntas."
+ ],
+ "pool.b.sponsor_absturz_lage.hitzig": [
+  "O seu time está despencando, e nós estamos pagando por um espetáculo que nos envergonha!",
+  "Pagamos por resultados e recebemos derrotas. Isso é um escândalo!"
+ ],
+ "pool.b.sponsor_absturz_lage.loyal": [
+  "Estamos ao lado do clube, mas a queda na classificação não facilita as coisas para nós.",
+  "Somos parceiros fiéis há anos, mas depois dessa sequência precisamos conversar com franqueza."
+ ],
+ "pool.b.sponsor_absturz_lage.ehrgeizig": [
+  "Fechamos com o clube para crescer juntos, e agora as coisas estão indo na direção errada.",
+  "Queremos anunciar com vencedores, não com figurantes, e a posição no campeonato não combina com isso."
+ ],
+ "pool.b.sponsor_absturz_lage.wechselfreudig": [
+  "Com essa posição no campeonato, temos mesmo que avaliar se o nosso dinheiro não estaria mais bem investido em outro lugar.",
+  "Outro clube já nos procurou e, sinceramente, a proposta é tentadora diante dessa má fase."
+ ],
+ "pool.b.sponsor_absturz_lage.sensibel": [
+  "Dói ver o time cair desse jeito, sempre torcemos por ele.",
+  "Nossos funcionários perguntam todo dia o que está acontecendo com o time, e não temos resposta."
+ ],
+ "pool.b.sponsor_ausruester_aktion_gruss": [
+  "Bom dia, quem escreve é a fornecedora de material esportivo do clube.",
+  "Bom dia, somos a fornecedora de material esportivo do seu time e estamos entrando em contato por causa de uma campanha."
+ ],
+ "pool.b.sponsor_ausruester_aktion_lage": [
+  "Estamos planejando uma camisa especial com uma campanha que vai gerar custos de {betrag}, e pedimos uma contribuição do clube.",
+  "Para a nossa nova camisa especial, criamos uma campanha institucional que custa {betrag} e gostaríamos de uma contribuição do clube."
+ ],
+ "pool.b.sponsor_ausruester_aktion_lage.hitzig": [
+  "Vocês queriam uma camisa melhor e vão ter, mas então paguem a sua parte de {betrag}!",
+  "Entregamos a melhor camisa do campeonato e exigimos {betrag} por isso, sem discussão!"
+ ],
+ "pool.b.sponsor_ausruester_aktion_lage.loyal": [
+  "Gostamos de trabalhar com o seu clube, por isso propomos uma camisa especial e pedimos uma contribuição de {betrag}.",
+  "Como temos um carinho enorme por esta parceria, queremos criar algo especial, com {betrag} vindos do clube."
+ ],
+ "pool.b.sponsor_ausruester_aktion_lage.ehrgeizig": [
+  "Com esta camisa especial queremos conquistar o mercado, e o clube deve contribuir com {betrag} para esse sucesso.",
+  "Para uma campanha que nasce para ser grande, precisamos de {betrag} do clube. Vale a pena para os dois lados."
+ ],
+ "pool.b.sponsor_ausruester_aktion_lage.wechselfreudig": [
+  "Outros clubes topariam cofinanciar essa campanha na hora, então esperamos {betrag} de vocês.",
+  "Temos vários pedidos de camisas exclusivas; o seu clube só leva uma com uma contribuição de {betrag}."
+ ],
+ "pool.b.sponsor_ausruester_aktion_lage.sensibel": [
+  "Esperamos muito que vocês gostem da campanha e ficaríamos gratos por uma contribuição de {betrag}.",
+  "A camisa especial significa muito para nós, e ficaríamos felizes se o clube contribuísse com {betrag}."
+ ]
+}

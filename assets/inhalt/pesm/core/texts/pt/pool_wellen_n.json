@@ -1,0 +1,442 @@
+{
+ "pool.ich_will_spielen.e.e1": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Eu jogo no fim de semana, não importa o que o médico diga.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Por favor, me coloca na lista de relacionados, do resto cuido eu."
+ ],
+ "pool.ich_will_spielen.e.e2": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Um pouco de dor faz parte da profissão, eu aguento.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Não entendo tanta cautela, é só uma fisgadinha."
+ ],
+ "pool.ich_will_spielen.e.e3": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Hoje não estou a fim de conversa, só quero que me deixem jogar.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Já estou irritado o bastante, então, por favor, nada de sermão sobre cautela."
+ ],
+ "pool.ich_will_spielen.e.e4": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Ou eu estou em campo, ou mostro pro médico o que acho dos conselhos dele!",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Se for preciso, jogo com dor mesmo, não quero nem saber!"
+ ],
+ "pool.ich_will_spielen.e.e5": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Confio em você como técnico, por isso peço com calma: me deixa jogar, por favor.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} A decisão é sua, mas peço que ouça o meu lado."
+ ],
+ "pool.ich_will_spielen.e.e6": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Um jogo fora e tenho que brigar pra voltar, não posso me dar esse luxo.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Nesse jogo quero mostrar que dá pra contar comigo, mesmo baleado."
+ ],
+ "pool.ich_will_spielen.e.e7": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Quem joga é visto, e eu quero ser visto.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Parar agora prejudica mais o meu valor de mercado do que uma pancada."
+ ],
+ "pool.ich_will_spielen.e.e8": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Por favor, acredite que eu dou conta, e não venha me dizer que sou frágil.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Se você não me escalar, vou achar que não confia mais em mim."
+ ],
+ "pool.ich_will_spielen.e.e9": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} O sinal está no amarelo, mas semáforo é pra motorista, não pra mim.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} O médico colocou no amarelo, e eu peço que você releve isso."
+ ],
+ "pool.ich_will_spielen.e.e10": [
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} Já joguei com infiltração uma vez, vai dar certo de novo.",
+  "{b.ich_will_spielen_gruss} {b.ich_will_spielen_lage} É só o médico me dar uma infiltração que eu estou em campo."
+ ],
+ "pool.ich_will_spielen.a.a1": [
+  "Eu entendo você, mas vai ficar de fora. Jogar machucado não ajuda nem você nem o time.",
+  "O médico examinou a lesão e eu não, e não vou passar por cima dele. Você fica fora esta semana."
+ ],
+ "pool.ich_will_spielen.a.a2": [
+  "Vamos achar um meio-termo: uns minutos no fim, se o jogo permitir, e você sai ao primeiro sinal de alerta.",
+  "Dou alguns minutos pra você, nada mais. Se sentir qualquer coisa, levanta a mão que eu tiro você."
+ ],
+ "pool.ich_will_spielen.a.a3": [
+  "Senta com o médico e deixa ele explicar os motivos. Depois a gente conversa de novo.",
+  "Vou chamar o médico, e você escuta o que ele tem a dizer antes de decidir se está com a razão."
+ ],
+ "pool.ich_will_spielen.a.a4": [
+  "Esta semana não, mas dou a minha palavra: assim que o médico der sinal verde, você joga em até {frist} dias.",
+  "Você volta na semana que vem se passar nos testes. Isso vale para os próximos {frist} dias."
+ ],
+ "pool.ich_will_spielen.a.a5": [
+  "Sei o quanto você está louco pra jogar. É justamente por isso que quero você cem por cento, e não meia-boca em campo.",
+  "Você quer ajudar, e isso é mérito seu. Mas você ajuda mais o time voltando pra ficar."
+ ],
+ "pool.ich_will_spielen.a.a6": [
+  "Você não joga, e essa foi a minha última palavra. Mais uma discussão sobre isso e você treina separado.",
+  "Não discuto lesão com jogador. Você fica fora."
+ ],
+ "pool.ich_will_spielen.a.a7": [
+  "O que você sente não me interessa, quem decide é o médico. Você não tem nada que exigir aqui.",
+  "Ouvi a sua exigência e ela está negada. Vá se tratar."
+ ],
+ "pool.ich_will_spielen.a.a8": [
+  "Dá para ser o herói do dia saindo do banco também, e lá é mais macio do que numa cama de hospital.",
+  "Deixa o heroísmo para depois. A arquibancada também tem suas vantagens, o café é quente."
+ ],
+ "pool.ich_will_spielen.a.a9": [
+  "Tudo bem, você joga. Mas eu te tiro assim que perceber que você está se poupando por causa da lesão.",
+  "Você me convenceu: está relacionado. A responsabilidade é minha, e a bronca do médico também."
+ ],
+ "pool.ich_will_spielen.a.a10": [
+  "Vou pedir para o médico explicar o que uma infiltração significaria. Aí eu decido se o risco é aceitável.",
+  "Infiltração não é coisa automática. Vou pensar no caso, mas só se o médico puder mesmo justificar."
+ ],
+ "pool.ich_will_spielen.a.a11": [
+  "Imagina que um companheiro seu entrasse em campo baleado: você confiaria que ele ia aguentar?",
+  "De que adianta para o time se você estiver mancando aos vinte minutos e a gente queimar uma substituição?"
+ ],
+ "pool.ich_will_spielen.a.a12": [
+  "A nossa relação é boa, então vou falar abertamente: jogador que não consegue correr solto não serve para o time.",
+  "Você é importante para mim e quero ser sincero: com essa lesão, você coloca nós dois em risco."
+ ],
+ "pool.ich_will_spielen.r.r1": [
+  "{b.gut} Obrigado por me ouvir. Vou acatar.",
+  "{b.gut} Com isso eu consigo conviver, você me leva a sério."
+ ],
+ "pool.ich_will_spielen.r.r2": [
+  "{b.gut} Se você acha que é o melhor, eu sigo o que você decidir.",
+  "{b.gut} Confio em você, professor, e o médico deve saber o que está dizendo."
+ ],
+ "pool.ich_will_spielen.r.r3": [
+  "{b.gut} Então vou trabalhar em dobro nesse meio-tempo para garantir que a data seja mantida.",
+  "{b.gut} Para mim, um plano claro vale mais que uma discussão, obrigado."
+ ],
+ "pool.ich_will_spielen.r.r4": [
+  "{b.neutral} Preciso pensar se eu gosto disso.",
+  "{b.neutral} Não me agrada muito, mas não vou discutir."
+ ],
+ "pool.ich_will_spielen.r.r5": [
+  "{b.neutral} Hoje eu aceito, mas amanhã não me pergunte o que eu acho disso.",
+  "{b.neutral} Não sei se acredito em você, e não sei se fico com raiva."
+ ],
+ "pool.ich_will_spielen.r.r6": [
+  "{b.neutral} Beleza, então fico mais uma semana de fora, o mundo não vai acabar por causa disso.",
+  "{b.neutral} Vou deixar pra lá e esperar para ver o que o médico diz."
+ ],
+ "pool.ich_will_spielen.r.r7": [
+  "{b.schlecht} Eu conheço o meu corpo, e você age como se eu não soubesse de nada.",
+  "{b.schlecht} Não é assim que você vai me fazer ficar quieto."
+ ],
+ "pool.ich_will_spielen.r.r8": [
+  "{b.schlecht} Então eu entro em campo por minha conta e risco, você não pode me amarrar!",
+  "{b.schlecht} Fica com o seu médico e o seu banco, eu vou treinar!"
+ ],
+ "pool.ich_will_spielen.r.r9": [
+  "{b.schlecht} Se eu não posso jogar, vou procurar um clube que me deixe.",
+  "{b.schlecht} Vou me lembrar da sua desconfiança, ela vai pesar no meu futuro."
+ ],
+ "pool.ich_will_spielen.r.r10": [
+  "{b.schlecht} Eu me entrego em todo jogo por este clube e recebo desconfiança em troca.",
+  "{b.schlecht} Ouvir isso de você depois de tudo me dói muito."
+ ],
+ "pool.ich_will_spielen.x.x1": [
+  "Ele entende que a pausa não é desconfiança. {entscheidung} O médico relata uma boa colaboração.",
+  "{entscheidung} O jogador engole a raiva e vai para o tratamento."
+ ],
+ "pool.ich_will_spielen.x.x2": [
+  "Ele concorda com a cabeça, mas segue inquieto. {entscheidung} Se ele vai cumprir, o próximo treino dirá.",
+  "{entscheidung} Na cabeça dele, já está jogando no fim de semana, e o médico segue atento."
+ ],
+ "pool.ich_will_spielen.x.x3": [
+  "{entscheidung} Ele sai da sala sem dizer uma palavra, e o médico relata que ele está fazendo treino extra escondido.",
+  "A discussão esquenta e o vestiário escuta tudo. {entscheidung} O médico exige uma conversa a três."
+ ],
+ "pool.ich_will_spielen.x.x4": [
+  "Vocês fecham uma data clara de retorno com um aperto de mão. {entscheidung} O médico apoia o plano.",
+  "{entscheidung} O jogador tem um objetivo à vista e leva o tratamento a sério."
+ ],
+ "pool.ich_will_spielen.x.x5": [
+  "Ele encerra a conversa no meio da frase. {entscheidung} O médico é informado.",
+  "{entscheidung} O jogador fica calado, e o assunto paira no ar, sem ser dito."
+ ],
+ "pool.fitspritze_warnung.e.e1": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Se elas se acumularem, cresce o risco de ficar alguma sequela.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Peço que você não faça disso um hábito."
+ ],
+ "pool.fitspritze_warnung.e.e2": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Sem dor não quer dizer saudável, e isso precisa ficar claro para nós dois.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Eu apliquei, mas não quero que isso vire regra."
+ ],
+ "pool.fitspritze_warnung.e.e3": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Não estou no melhor dos humores, porque sinto que meus alertas não são ouvidos.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Estou cansado de só ser consultado quando a casa está pegando fogo."
+ ],
+ "pool.fitspritze_warnung.e.e4": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele exige a infiltração aos gritos, e eu não aceito que gritem comigo.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele oscila entre gratidão e ameaças, e assim não dá para fazer um tratamento correto."
+ ],
+ "pool.fitspritze_warnung.e.e5": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele não fez nenhuma queixa, e é justamente isso que me incomoda.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele aguenta tudo sem reclamar, então um de nós precisa cuidar dele."
+ ],
+ "pool.fitspritze_warnung.e.e6": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele vai continuar pedindo esse recurso, a não ser que você feche a porta.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ambição é bom, mas no caso dele ela abafa todos os sinais do corpo."
+ ],
+ "pool.fitspritze_warnung.e.e7": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Faz tempo que ele já planeja o futuro e está correndo o risco às custas do nosso clube.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Se ele for embora, os problemas dele ficam com a gente, e eu gostaria de evitar isso."
+ ],
+ "pool.fitspritze_warnung.e.e8": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele precisa de uma conversa franca com você, não de um tapinha nas costas.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Ele não tem coragem de dizer não, e isso tem a ver com o medo que ele sente."
+ ],
+ "pool.fitspritze_warnung.e.e9": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Já foram várias nesta temporada, e com essa quantidade há risco de dano permanente.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} Chegamos ao ponto em que cada nova infiltração custa mais do que rende."
+ ],
+ "pool.fitspritze_warnung.e.e10": [
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} O exame mostra que o local continua inflamado, e uma recaída está próxima.",
+  "{b.fitspritze_warnung_gruss} {b.fitspritze_warnung_lage} O local ainda não está estável, e uma nova carga pode abrir a lesão de novo."
+ ],
+ "pool.fitspritze_warnung.a.a1": [
+  "Levo seu alerta a sério. Me diga exatamente o que devo observar nele nos próximos dias.",
+  "Obrigado por falar. Vou planejar os próximos jogos dele levando em conta a sua avaliação."
+ ],
+ "pool.fitspritze_warnung.a.a2": [
+  "Vamos fixar um limite: novas infiltrações só com a sua aprovação expressa, e eu vou cumprir.",
+  "Vamos definir juntos um teto para esta temporada. Quando ele for atingido, acabou, por mais importante que seja o jogo."
+ ],
+ "pool.fitspritze_warnung.a.a3": [
+  "De agora em diante, infiltração só em caso de emergência, eu prometo. Isso vale para a temporada inteira.",
+  "Só em caso extremo e só com o seu aval: essa é a minha linha a partir de hoje."
+ ],
+ "pool.fitspritze_warnung.a.a4": [
+  "Quem tomou a decisão fui eu, não você, e assumo a responsabilidade. Mesmo assim, estou ouvindo você.",
+  "Você me consultou antes, e mesmo assim eu escolhi correr o risco. Não vou deixar isso nas suas costas."
+ ],
+ "pool.fitspritze_warnung.a.a5": [
+  "Foi você quem aplicou a infiltração. Se é tão perigoso, por que não se recusou?",
+  "Só agora você pensa nisso? Então devia ter dito não antes."
+ ],
+ "pool.fitspritze_warnung.a.a6": [
+  "Converse com o próprio jogador e explique os riscos. Ele precisa saber onde está se metendo.",
+  "Quero que ele participe da decisão na próxima vez. Converse com ele e depois a gente senta, os três."
+ ],
+ "pool.fitspritze_warnung.a.a7": [
+  "Quem escala sou eu, você trata. Se eu precisar de outra infiltração, ele vai tomar.",
+  "O time é meu e a responsabilidade é minha. Seu alerta está registrado, mas não muda nada na minha postura."
+ ],
+ "pool.fitspritze_warnung.a.a8": [
+  "Não quero nem ouvir. Quando a chance de título está em jogo, a gente joga, de um jeito ou de outro.",
+  "Respeito suas preocupações, mas ninguém vai me dizer como usar meus jogadores."
+ ],
+ "pool.fitspritze_warnung.a.a9": [
+  "Ah, para com isso, uma infiltraçãozinha nunca fez mal a jogador nenhum. Não seja mais cauteloso que o próprio jogador.",
+  "O garoto é de ferro, ele aguenta. Você está pessimista demais, doutor."
+ ],
+ "pool.fitspritze_warnung.a.a10": [
+  "Qual teria sido a alternativa, e como seria na prática? Preciso de todos os prós e contras.",
+  "Que sinais me mostram que a coisa está piorando? Quero saber disso antes de decidir qualquer coisa."
+ ],
+ "pool.fitspritze_warnung.a.a11": [
+  "Eu pago o tratamento extra para o corpo dele se recuperar. Me diga o que é preciso.",
+  "O clube banca os custos de um acompanhamento mais longo. É o mínimo que devemos a ele."
+ ],
+ "pool.fitspritze_warnung.a.a12": [
+  "A gente trabalha bem junto, então vou ser sincero: naquele momento não vi outra saída. Isso não pode virar regra.",
+  "Aceitei a infiltração porque o jogo exigia. Na próxima vez vou ter mais cuidado."
+ ],
+ "pool.fitspritze_warnung.r.r1": [
+  "{b.gut} Isso me tranquiliza, assim dá para trabalhar bem.",
+  "{b.gut} Com essa postura, eu consigo assumir a responsabilidade."
+ ],
+ "pool.fitspritze_warnung.r.r2": [
+  "{b.gut} Fico feliz que a gente concorde nisso, afinal estamos falando de uma pessoa.",
+  "{b.gut} Então posso continuar tratando dele de consciência tranquila."
+ ],
+ "pool.fitspritze_warnung.r.r3": [
+  "{b.gut} Uma regra clara me ajuda quando ele insistir de novo, obrigado.",
+  "{b.gut} Com um limite, tenho no que me apoiar quando ele vier cobrar."
+ ],
+ "pool.fitspritze_warnung.r.r4": [
+  "{b.neutral} Vou anotar isso e observar os próximos jogos.",
+  "{b.neutral} Isso não responde tudo, mas a gente continua conversando."
+ ],
+ "pool.fitspritze_warnung.r.r5": [
+  "{b.neutral} Espero que o jogador fique sabendo disso num tom tranquilo.",
+  "{b.neutral} Vou deixar como está, mas vejo isso com sentimentos divididos."
+ ],
+ "pool.fitspritze_warnung.r.r6": [
+  "{b.neutral} O time é seu, eu dou minha opinião e sigo trabalhando.",
+  "{b.neutral} Tudo bem, então assunto encerrado e bola pra frente."
+ ],
+ "pool.fitspritze_warnung.r.r7": [
+  "{b.schlecht} Então não participo mais disso sem que fique registrado por escrito.",
+  "{b.schlecht} Desse jeito não tenho como responder pelo meu trabalho."
+ ],
+ "pool.fitspritze_warnung.r.r8": [
+  "{b.schlecht} Se é pra falar assim, ele que vá buscar direto com você, a infiltração, no caso!",
+  "{b.schlecht} Então faça você mesmo, não vou aceitar que gritem comigo!"
+ ],
+ "pool.fitspritze_warnung.r.r9": [
+  "{b.schlecht} Aí ele vai arrumar outro médico que ajude sem fazer perguntas.",
+  "{b.schlecht} Se continuar assim, você perde a confiança dele e a minha."
+ ],
+ "pool.fitspritze_warnung.r.r10": [
+  "{b.schlecht} Eu esperava de você mais cuidado com o jogador.",
+  "{b.schlecht} Isso me decepciona, eu sempre apoiei suas decisões."
+ ],
+ "pool.fitspritze_warnung.x.x1": [
+  "O médico acena com a cabeça, satisfeito. {entscheidung} A partir de agora, ele vai acompanhar mais de perto a carga do jogador.",
+  "{entscheidung} A tensão entre técnico e médico diminui visivelmente."
+ ],
+ "pool.fitspritze_warnung.x.x2": [
+  "{entscheidung} O médico continua desconfiado e avisa que vai registrar por escrito cada novo caso.",
+  "Ele fica em silêncio por um instante. {entscheidung} Se essa postura se sustenta, a próxima rodada vai dizer."
+ ],
+ "pool.fitspritze_warnung.x.x3": [
+  "{entscheidung} O médico procura a diretoria do clube por entender que seu alerta foi ignorado.",
+  "O clima no departamento médico fica gelado. {entscheidung} Os jogadores percebem a briga."
+ ],
+ "pool.fitspritze_warnung.x.x4": [
+  "Vocês registram a regra juntos. {entscheidung} O médico anota tudo no prontuário.",
+  "{entscheidung} Com um acordo firmado, o médico sai da conversa aliviado."
+ ],
+ "pool.fitspritze_warnung.x.x5": [
+  "O médico recolhe seus papéis e vai embora. {entscheidung} O assunto está longe de estar resolvido.",
+  "{entscheidung} Ele não diz mais nada e vira as costas."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e1": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Gostaria de saber quanto a minha avaliação ainda vale.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Se agora eu sou só enfeite, precisamos conversar sobre isso."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e2": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Carrego a responsabilidade médica sem que ninguém siga o que eu digo.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Eu só posso orientar, quem decide são os outros, mas então, por favor, com todas as cartas na mesa."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e3": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Estou irritado, então prefiro escrever de forma curta e clara.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Hoje não tenho paciência para gentilezas."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e4": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} O jogador fica falando mal de mim no vestiário, e você só assiste!",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Ele questiona o meu diagnóstico sempre que lhe convém, e você fica do lado dele."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e5": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} O jogador em si não faz por mal, o que me incomoda é o procedimento.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Ele só queria ajudar, mas o caminho até lá passou por cima de mim."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e6": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} O jogador agora sabe que pressão funciona e vai usar isso de novo.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} De agora em diante ele vai procurar você em vez de mim, e isso enfraquece o meu papel."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e7": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Tenho propostas de lugares onde as decisões médicas são respeitadas.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Não dependo deste cargo, só digo isso para deixar claro."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e8": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Eu gostaria que você tivesse falado comigo antes de decidir uma coisa dessas.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} É a sensação de não ser ouvido que pesa tanto para mim."
+ ],
+ "pool.arzt_vertrauen_sinkt.e.e9": [
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} A entrada em campo sobrecarregou ainda mais o local, e o risco de recaída aumentou.",
+  "{b.arzt_vertrauen_sinkt_gruss} {b.arzt_vertrauen_sinkt_lage} Meu receio infelizmente se confirmou, o local voltou a incomodar."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a1": [
+  "Você tem razão, eu deveria ter conduzido isso de outra forma. Peço desculpas, e daqui para a frente vou consultar você antes.",
+  "Peço desculpas a você. Sua orientação merecia mais peso do que eu dei."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a2": [
+  "Mantenho a minha decisão, mas explico com prazer por que não dava para ser diferente naquele dia.",
+  "Colocá-lo em campo foi decisão minha, e eu a defendo publicamente. Suas ressalvas ficam registradas."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a3": [
+  "Você vai ter voz garantida antes de cada escalação, eu prometo.",
+  "A partir de agora você é ouvido antes do dia de jogo, e eu não planejo nada contra um \"não\" expresso seu."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a4": [
+  "Sua competência profissional não está em questão, e vou dizer isso diante de toda a comissão técnica. Preciso da sua avaliação.",
+  "Ninguém aqui conhece o corpo dos nossos jogadores tão bem quanto você. Faço questão de reconhecer isso."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a5": [
+  "Vou reforçar o seu departamento com mais equipamentos e pessoal. Me diga do que você precisa.",
+  "Sua área vai receber mais recursos para você trabalhar com mais autonomia."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a6": [
+  "Então a gente resolve isso na frente da diretoria. Não é você quem vai me dizer quem eu escalo.",
+  "Se você quer briga, vai ter. A escalação é assunto meu, não seu."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a7": [
+  "Isso passa, daqui a umas semanas ninguém mais vai falar no assunto.",
+  "Vamos esperar os próximos jogos primeiro, aí o cenário vai ser outro."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a8": [
+  "Eu não tenho que me justificar para você. Faça o seu trabalho que eu faço o meu.",
+  "Na escalação ninguém dá palpite, e vai continuar assim."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a9": [
+  "O que mais incomodou você: a decisão em si ou a forma como ela foi tomada?",
+  "Que etapa do processo você gostaria de mudar para que isso não se repita?"
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a10": [
+  "Por favor, leve isso ao diretor de futebol para definirmos um procedimento claro para as objeções médicas.",
+  "Peço que você combine com o auxiliar técnico uma reunião fixa antes do dia de jogo."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a11": [
+  "Veja por este lado: depois de cada derrota, você é o primeiro a dizer que já sabia, e isso tem o seu charme.",
+  "Doutor, se eu sempre ouvisse você, ninguém jogava nunca, e aí eu ficava desempregado."
+ ],
+ "pool.arzt_vertrauen_sinkt.a.a12": [
+  "O técnico decide, o médico orienta, essa é a divisão de trabalho. Não vou mudar isso, mas eu escuto você, sim.",
+  "A última palavra tem que ser minha, senão não dá para comandar time nenhum. Mesmo assim, a sua opinião conta."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r1": [
+  "{b.gut} Fico agradecido, isso esclarece muita coisa para mim.",
+  "{b.gut} É assim que a gente deve voltar a se tratar."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r2": [
+  "{b.gut} Gosto de trabalhar com você, e agora lembrei por quê.",
+  "{b.gut} Com isso, o aborrecimento fica para trás, sigo como antes."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r3": [
+  "{b.gut} Com esse compromisso eu consigo estruturar o departamento, e levo isso a sério.",
+  "{b.gut} Então finalmente tenho o peso que o meu trabalho precisa."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r4": [
+  "{b.neutral} Fica registrado, vou observar o que vem depois.",
+  "{b.neutral} É um começo, mas ainda não é a solução."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r5": [
+  "{b.neutral} Ainda não sei se acredito, mas sigo aberto à conversa.",
+  "{b.neutral} Preciso de um tempo antes de dizer qualquer coisa sobre isso."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r6": [
+  "{b.neutral} É o que é, vou continuar fazendo o meu trabalho.",
+  "{b.neutral} Briga não leva a gente a lugar nenhum, então vou deixar para lá."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r7": [
+  "{b.schlecht} Então já sei qual é o meu lugar e vou agir de acordo.",
+  "{b.schlecht} Assim o meu trabalho vira só um álibi para os outros."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r8": [
+  "{b.schlecht} Isso eu não aceito, e a diretoria do clube vai ficar sabendo!",
+  "{b.schlecht} Então decida sozinho, mas nunca mais venha me pedir ajuda!"
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r9": [
+  "{b.schlecht} Bom saber, então vou procurar outro lugar.",
+  "{b.schlecht} A minha decisão de deixar este cargo em breve está ganhando força agora mesmo."
+ ],
+ "pool.arzt_vertrauen_sinkt.r.r10": [
+  "{b.schlecht} Depois de tantos anos de serviço aqui, acho esse tratamento inadequado.",
+  "{b.schlecht} Você falar assim comigo me magoou, mesmo que eu não demonstre."
+ ],
+ "pool.arzt_vertrauen_sinkt.x.x1": [
+  "O médico relaxa visivelmente. {entscheidung} No departamento médico, você percebe que o clima voltou a ficar leve.",
+  "{entscheidung} Ele volta a trabalhar com o empenho de sempre, e a parceria flui sem atritos."
+ ],
+ "pool.arzt_vertrauen_sinkt.x.x2": [
+  "{entscheidung} O médico não fica totalmente satisfeito, mas segue no cargo e aberto à conversa.",
+  "Ele responde de forma seca. {entscheidung} O próximo conflito vai mostrar o quanto essa relação aguenta."
+ ],
+ "pool.arzt_vertrauen_sinkt.x.x3": [
+  "{entscheidung} O médico leva o caso à diretoria do clube, e a imprensa fica sabendo.",
+  "A briga vaza para fora da sala de atendimento. {entscheidung} A comissão técnica se divide em grupos."
+ ],
+ "pool.arzt_vertrauen_sinkt.x.x4": [
+  "Vocês combinam uma reunião fixa antes de cada rodada. {entscheidung} O médico coloca o acordo no papel.",
+  "{entscheidung} Com voz garantida nas decisões, ele volta a se sentir levado a sério."
+ ],
+ "pool.arzt_vertrauen_sinkt.x.x5": [
+  "O médico encerra a conversa sem se despedir. {entscheidung} O caso fica sem solução.",
+  "{entscheidung} Ele não responde mais, e a comissão técnica já cochicha a respeito."
+ ]
+}
