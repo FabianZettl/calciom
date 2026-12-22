@@ -1,0 +1,74 @@
+{
+ "pool.b.altstar_karriereende_lage": [
+  "Faltam {monate} meses para o meu contrato acabar, e eu fico pensando no que vem depois.",
+  "Ainda tenho {monate} meses de contrato e quero saber como fica a minha situação depois disso."
+ ],
+ "pool.b.altstar_karriereende_lage.hitzig": [
+  "Meu contrato acaba em {monate} meses e ninguém me fala o que está acontecendo.",
+  "Faltam {monate} meses, e eu quero clareza, não indireta."
+ ],
+ "pool.b.altstar_karriereende_lage.loyal": [
+  "Dei muitos anos da minha vida a este clube, e meu contrato acaba em {monate} meses.",
+  "O clube é a minha casa, mas meu contrato termina em {monate} meses."
+ ],
+ "pool.b.altstar_karriereende_lage.ehrgeizig": [
+  "Sinto que ainda tenho lenha para queimar, e meu contrato acaba em {monate} meses.",
+  "O corpo ainda aguenta, mas o contrato acaba em {monate} meses."
+ ],
+ "pool.b.altstar_karriereende_lage.wechselfreudig": [
+  "Meu contrato acaba em {monate} meses e outros clubes já me procuraram.",
+  "Em {monate} meses fico livre, e vou ouvir o que mais aparecer por aí."
+ ],
+ "pool.b.altstar_karriereende_lage.sensibel": [
+  "Ultimamente tenho pensado muito em parar, afinal o contrato acaba em {monate} meses.",
+  "Com o contrato acabando em {monate} meses, vem a pergunta: até quando vou poder continuar?"
+ ],
+ "pool.b.egoist_auf_der_bank_lage": [
+  "É sobre {gegner}, que está no banco há {gegner_spiele} jogos e faz questão de que todo mundo perceba.",
+  "{gegner} está fora do time há {gegner_spiele} jogos, e o clima no vestiário está pesando."
+ ],
+ "pool.b.egoist_auf_der_bank_lage.hitzig": [
+  "{gegner} está resmungando no banco há {gegner_spiele} jogos e ontem chutou a porta.",
+  "Há {gegner_spiele} jogos {gegner} está fervendo na reserva e desconta em todo mundo."
+ ],
+ "pool.b.egoist_auf_der_bank_lage.loyal": [
+  "Não gosto de falar isso de um companheiro, mas {gegner} está nos puxando para baixo há {gegner_spiele} jogos.",
+  "Não quero culpar ninguém, mas {gegner} está estragando o clima depois de {gegner_spiele} jogos no banco."
+ ],
+ "pool.b.egoist_auf_der_bank_lage.ehrgeizig": [
+  "A gente quer brigar lá em cima, mas {gegner} está de cara fechada há {gegner_spiele} jogos e isso quebra o nosso ritmo.",
+  "{gegner} só pensa em si mesmo desde que ficou {gegner_spiele} jogos assistindo de fora, e isso tira a nossa concentração."
+ ],
+ "pool.b.egoist_auf_der_bank_lage.wechselfreudig": [
+  "{gegner} fala abertamente em sair desde que ficou fora de {gegner_spiele} jogos.",
+  "Há {gegner_spiele} jogos {gegner} deixa claro que estaria melhor em outro lugar, até na frente dos outros."
+ ],
+ "pool.b.egoist_auf_der_bank_lage.sensibel": [
+  "Me dói ver como {gegner} está sofrendo há {gegner_spiele} jogos e arrastando todo mundo junto.",
+  "Há {gegner_spiele} jogos {gegner} anda amargurado, e o clima no vestiário me machuca."
+ ],
+ "pool.b.fuehrungsspieler_ausser_form_lage": [
+  "Eu mesmo sei que as coisas não estão dando certo para mim agora, e isso não sai da minha cabeça.",
+  "Minhas atuações estão fracas, e sinto que o vestiário está de olho em mim."
+ ],
+ "pool.b.fuehrungsspieler_ausser_form_lage.hitzig": [
+  "Sim, estou jogando mal, mas não vou deixar puxarem o meu tapete por causa disso!",
+  "As coisas não vão bem, e todo mundo age como se eu já fosse carta fora do baralho."
+ ],
+ "pool.b.fuehrungsspieler_ausser_form_lage.loyal": [
+  "Eu visto a camisa deste clube, por isso dói ainda mais não estar rendendo.",
+  "Sei que não estou ajudando o time agora, e isso me corrói por dentro."
+ ],
+ "pool.b.fuehrungsspieler_ausser_form_lage.ehrgeizig": [
+  "Uma fase dessas não combina comigo, quero sair dela o mais rápido possível.",
+  "Sei o nível que cobro de mim mesmo, e agora não estou chegando lá."
+ ],
+ "pool.b.fuehrungsspieler_ausser_form_lage.wechselfreudig": [
+  "Nessa fase, meu valor de mercado está lá embaixo, e isso me deixa nervoso.",
+  "Se continuar assim, fico pensando se não seria melhor recomeçar em outro lugar."
+ ],
+ "pool.b.fuehrungsspieler_ausser_form_lage.sensibel": [
+  "Sinto que os outros me olham diferente desde que as coisas pararam de dar certo.",
+  "Cada erro em campo mexe fundo comigo, e eu ando dormindo mal."
+ ]
+}

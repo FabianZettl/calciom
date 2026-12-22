@@ -1,0 +1,114 @@
+{
+ "pool.b.staff_cotrainer_aufstellung_gruss": [
+  "Professor, tem um minuto? É sobre a escalação.",
+  "Professor, dá uma passada na sala, preciso desabafar uma coisa."
+ ],
+ "pool.b.staff_cotrainer_aufstellung_lage": [
+  "Acho que o time que começou o último jogo foi um erro, falta equilíbrio no meio-campo.",
+  "Eu vejo o time titular de um jeito diferente do seu, principalmente no meio e na linha de defesa."
+ ],
+ "pool.b.staff_cotrainer_aufstellung_lage.hitzig": [
+  "Do jeito que você escala o time, a gente vai direto para o abate, e estou avisando agora!",
+  "Não dá mais para ficar calado, essa escalação é a receita para a próxima derrota!"
+ ],
+ "pool.b.staff_cotrainer_aufstellung_lage.loyal": [
+  "Você sabe que estou do seu lado, mas discordo da escalação, e devo a você a franqueza de dizer isso.",
+  "Eu banco todas as suas decisões, só não esse time titular, não sem antes te falar das minhas dúvidas."
+ ],
+ "pool.b.staff_cotrainer_aufstellung_lage.ehrgeizig": [
+  "Se a gente quer brigar lá em cima, precisa de outro time titular, e eu tenho um plano concreto.",
+  "Com essa escalação a gente rende abaixo do que pode, eu remontaria o meio e as pontas."
+ ],
+ "pool.b.staff_cotrainer_aufstellung_lage.wechselfreudig": [
+  "Eu rodaria muito mais o elenco e escalaria quem está mais inteiro, esse time que nunca muda trava a gente.",
+  "A gente escala de um jeito engessado demais, mexer mais no time titular faria bem."
+ ],
+ "pool.b.staff_cotrainer_aufstellung_lage.sensibel": [
+  "Não é fácil para mim te contrariar, mas essa escalação não me deixa tranquilo.",
+  "Fico sem jeito de tocar no assunto porque não quero te magoar, mas esse time titular não me convence."
+ ],
+ "pool.b.staff_fitness_belastung_gruss": [
+  "Professor, tem um momento? Os números de carga me preocupam.",
+  "Professor, preciso te escrever sobre os dados do elenco."
+ ],
+ "pool.b.staff_fitness_belastung_lage": [
+  "Com essa maratona de jogos os jogadores mal se recuperam, e os números de treino vêm caindo há semanas.",
+  "Falta tempo entre os jogos para recuperar, a musculatura não responde mais, e as medições mostram isso."
+ ],
+ "pool.b.staff_fitness_belastung_lage.hitzig": [
+  "Se continuar assim, os jogadores vão estourar um atrás do outro, e depois não venha reclamar comigo!",
+  "Isso é exploração dos jogadores, e depois eu não vou levar a culpa!"
+ ],
+ "pool.b.staff_fitness_belastung_lage.loyal": [
+  "Eu sempre faço a minha parte, você me conhece, mas aqui preciso pisar no freio antes que aconteça alguma coisa.",
+  "Nunca bati o pé quando você pediu mais, mas agora o aviso é sério."
+ ],
+ "pool.b.staff_fitness_belastung_lage.ehrgeizig": [
+  "Quem quer brigar lá em cima precisa chegar inteiro também na reta final da temporada, e para isso eu preciso de dias de folga.",
+  "Ninguém ganha título com as pernas pesadas, então vamos dosar a carga com inteligência."
+ ],
+ "pool.b.staff_fitness_belastung_lage.wechselfreudig": [
+  "Faz semanas que estamos no mesmo ritmo, variar um pouco mais os treinos e os minutos em campo faria bem a todo mundo.",
+  "Sempre os mesmos jogando os noventa minutos, não há corpo que aguente."
+ ],
+ "pool.b.staff_fitness_belastung_lage.sensibel": [
+  "Eu vejo como a rapaziada está cansada, e isso mexe comigo de verdade.",
+  "Me desgasta ver os jogadores sofrendo sem que ninguém diga uma palavra."
+ ],
+ "pool.b.staff_torwart_rotation_gruss": [
+  "Professor, tem um minuto? É sobre os meus goleiros.",
+  "Professor, preciso falar com você sobre a situação no gol."
+ ],
+ "pool.b.staff_torwart_rotation_lage": [
+  "No gol ninguém sabe em que pé está, e sem papéis definidos a segurança do time inteiro sai prejudicada.",
+  "Meus goleiros treinam em alto nível, mas nenhum sabe qual é o seu papel, e isso desgasta."
+ ],
+ "pool.b.staff_torwart_rotation_lage.hitzig": [
+  "Não se trata goleiro desse jeito, exijo uma definição clara de uma vez por todas!",
+  "Esse vai e vem no gol deixa todo mundo maluco, e eu não vou deixar isso continuar!"
+ ],
+ "pool.b.staff_torwart_rotation_lage.loyal": [
+  "Nunca me meti na sua escalação, mas agora peço uma palavra clara para os meus goleiros.",
+  "Você sabe que apoio a sua linha de trabalho, mas no gol a gente precisa de um critério que dê para enxergar."
+ ],
+ "pool.b.staff_torwart_rotation_lage.ehrgeizig": [
+  "Quem quer brigar lá em cima precisa de um goleiro que saiba que joga e de um reserva que saiba por que não joga.",
+  "Com papéis definidos a gente tira mais dos dois goleiros, e para isso eu quero a sua decisão."
+ ],
+ "pool.b.staff_torwart_rotation_lage.wechselfreudig": [
+  "Eu faria os dois goleiros se revezarem com regularidade, isso mantém os dois com fome de jogo.",
+  "Um rodízio fixo no gol tiraria a pressão e manteria os dois ligados."
+ ],
+ "pool.b.staff_torwart_rotation_lage.sensibel": [
+  "Goleiro que não sabe se vai jogar perde a confiança, e isso mexe muito comigo.",
+  "Vejo meus goleiros duvidando de si mesmos e não sei como ajudar."
+ ],
+ "pool.b.staff_mittel_verstaerkung_gruss": [
+  "Professor, tem um minuto? A comissão técnica precisa conversar com você.",
+  "Professor, falo aqui em nome de toda a comissão técnica: temos um pedido."
+ ],
+ "pool.b.staff_mittel_verstaerkung_lage": [
+  "Estamos trabalhando no limite, e com o pessoal e a estrutura que temos não dá para render mais.",
+  "Falta gente na análise de desempenho e no departamento médico, e a tecnologia está ultrapassada faz tempo."
+ ],
+ "pool.b.staff_mittel_verstaerkung_lage.hitzig": [
+  "Assim não dá para fazer um trabalho decente, e não vamos mais aceitar migalhas!",
+  "É uma piada a estrutura que temos aqui, e eu mesmo vou falar com o presidente!"
+ ],
+ "pool.b.staff_mittel_verstaerkung_lage.loyal": [
+  "Nunca reclamamos e sempre trabalhamos com o que tinha, mas agora simplesmente não dá mais.",
+  "Estou fechado com este clube e com você, mas preciso ser sincero: assim não vamos mais longe."
+ ],
+ "pool.b.staff_mittel_verstaerkung_lage.ehrgeizig": [
+  "Se a gente quer brigar lá em cima, a comissão técnica precisa da mesma estrutura dos concorrentes, senão vamos estar sempre um passo atrás.",
+  "Com uma estrutura melhor e mais umas duas pessoas, a gente busca os pontos que estão faltando hoje."
+ ],
+ "pool.b.staff_mittel_verstaerkung_lage.wechselfreudig": [
+  "Outros clubes investem na comissão técnica, e gente boa vai para onde tem condição de trabalhar.",
+  "Se nada mudar por aqui, ou trocam a gente ou a gente também vai embora, é preciso ser sincero."
+ ],
+ "pool.b.staff_mittel_verstaerkung_lage.sensibel": [
+  "A gente não se sente valorizado, e dói ver nosso trabalho ser tão pouco reconhecido.",
+  "A gente dá tudo, e é duro ver que quase ninguém no clube percebe o quanto está faltando."
+ ]
+}

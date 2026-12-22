@@ -1,0 +1,598 @@
+{
+ "pool.talent_wartet_auf_einsatz.e.e1": [
+  "{b.talent_wartet_auf_einsatz_lage} Acho que a gente precisa dar uma perspectiva para ele.",
+  "{b.talent_wartet_auf_einsatz_lage} Não me sinto à vontade em deixar isso se arrastar por mais tempo."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e2": [
+  "{b.talent_wartet_auf_einsatz_lage} O garoto me pergunta quase todo dia qual é a situação dele.",
+  "{b.talent_wartet_auf_einsatz_lage} Ontem ele me perguntou se ainda tem algum espaço por aqui."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e3": [
+  "{b.talent_wartet_auf_einsatz_lage} Sei que o clima está ruim agora, mas um talento desses não pode escapar pelas nossas mãos.",
+  "{b.talent_wartet_auf_einsatz_lage} Eu sei, venho falar disso logo agora. Mas não dá mais para adiar."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e4": [
+  "{b.talent_wartet_auf_einsatz_lage} Se ele continuar sendo tratado assim por mais algumas semanas, isso vai explodir!",
+  "{b.talent_wartet_auf_einsatz_lage} Ele já disse em alto e bom som no vestiário que se sente feito de bobo!"
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e5": [
+  "{b.talent_wartet_auf_einsatz_lage} Ele não reclama, mas não quero abusar da paciência dele.",
+  "{b.talent_wartet_auf_einsatz_lage} Ele está levando numa boa, e é justamente por isso que quero tocar no assunto cedo."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e6": [
+  "{b.talent_wartet_auf_einsatz_lage} Ele quer se medir com os melhores e pergunta o que ainda falta para ele.",
+  "{b.talent_wartet_auf_einsatz_lage} Ele treina como quem está louco para entrar no time e procurando o caminho."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e7": [
+  "{b.talent_wartet_auf_einsatz_lage} O empresário dele já deu a entender que outros clubes ofereceriam minutos em campo.",
+  "{b.talent_wartet_auf_einsatz_lage} Ele comentou de passagem que seria mais fácil jogar em outro lugar."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e8": [
+  "{b.talent_wartet_auf_einsatz_lage} Ele anda muito pensativo e parece abatido ultimamente. Acho que está duvidando de si mesmo.",
+  "{b.talent_wartet_auf_einsatz_lage} Faz semanas que ele quase não abre a boca no treino, e estou preocupado com ele."
+ ],
+ "pool.talent_wartet_auf_einsatz.e.e9": [
+  "{b.talent_wartet_auf_einsatz_lage} Você acenou com a chance de ele jogar, e até agora ficou só nisso.",
+  "{b.talent_wartet_auf_einsatz_lage} Ele vive me jogando na cara aquela promessa antiga, e eu não tenho resposta para dar."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a1": [
+  "Ele vai ter a chance dele, na copa ou no campeonato. Em até {frist} dias ele vai ser relacionado, e eu mesmo vou avisar.",
+  "Vou colocá-lo para jogar na próxima partida adequada. Em até {frist} dias ele já deve ter somado alguns minutos."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a2": [
+  "Vamos emprestá-lo a um clube onde ele jogue toda semana e ajudamos a pagar o salário.",
+  "Arrume para ele um empréstimo em um clube que realmente precise dele. Nós bancamos parte dos custos."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a3": [
+  "Diga a ele o que precisa saber fazer até a primavera; assim a espera passa a ter um plano.",
+  "Vamos montar para ele um plano de desenvolvimento claro, com metas que ele mesmo possa conferir."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a4": [
+  "Ele precisa ganhar ritmo de jogo no time B. Fale com o técnico de lá para que ele jogue toda semana.",
+  "Mande-o para o time B, mas com o recado claro de que continuamos de olho nele."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a5": [
+  "Vamos colocar ao lado dele um jogador experiente que também já teve que esperar com paciência.",
+  "Arrume para ele um mentor no elenco, alguém que o escute e ajude a encarar essa espera."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a6": [
+  "Diga a ele que a hora dele vai chegar, que tenha paciência só mais um pouco.",
+  "Ele é novo, não há pressa. Vai acontecer."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a7": [
+  "O que ele mostrou nos treinos das últimas semanas, concretamente? E quem está na frente dele agora?",
+  "Ele pelo menos sabe o que ainda falta para ser titular?"
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a8": [
+  "Jogo se conquista, não se pede. Ele que mostre serviço no treino, aí a gente conversa.",
+  "Não dou minutos para quem fica pedindo. Quem quer mais vai buscar dentro de campo."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a9": [
+  "Nada muda no meu planejamento. Ele fica onde está.",
+  "Não vou deixar nenhum talento mexer no meu elenco, nem mesmo esse."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a10": [
+  "Até o banco é um lugar ao sol, se você olhar do jeito certo.",
+  "Muito craque começou no banco de reservas, então ele está em boa companhia."
+ ],
+ "pool.talent_wartet_auf_einsatz.a.a11": [
+  "Vou tirar um tempo para ele e repassar a situação dele passo a passo, inclusive os tropeços.",
+  "A gente conversa abertamente, e eu não prometo nada que não possa cumprir."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r1": [
+  "{b.gut} Assim ele volta a ter um motivo para se matar no treino.",
+  "{b.gut} Isso dá um gás nele, já dá para sentir."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r2": [
+  "{b.gut} Ele vai retribuir com muita entrega, tenho certeza.",
+  "{b.gut} Vou explicar para ele com calma, do jeito que ele gosta."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r3": [
+  "{b.gut} É a oportunidade que ele estava esperando.",
+  "{b.gut} Agora ele pode mostrar do que é feito."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r4": [
+  "{b.gut} Você cuidar dele desse jeito vai significar muito para ele.",
+  "{b.gut} Ele se sente levado a sério, e é só disso que ele precisa agora."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r5": [
+  "{b.neutral} Se isso basta, a gente vai ver pela postura dele no treino.",
+  "{b.neutral} Vou falar com ele e ver como ele reage."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r6": [
+  "{b.neutral} Com ele nunca se sabe se uma coisa dessas levanta ou derruba.",
+  "{b.neutral} Ele pode encarar como uma chance ou como um desprezo, vai depender de como ele acordar no dia."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r7": [
+  "{b.neutral} Vou passar o recado do jeito que é e deixar as coisas seguirem seu rumo.",
+  "{b.neutral} Tudo bem, então por enquanto fica tudo como está."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r8": [
+  "{b.neutral} Ele aceita o que vier, não é do tipo que faz rebelião.",
+  "{b.neutral} Ele continua esperando, paciência ele tem de sobra."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r9": [
+  "{b.schlecht} Desse jeito a gente perde um talento que ainda podia nos dar muita alegria.",
+  "{b.schlecht} Tenho medo de que isso faça ele perder a vontade de vez."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r10": [
+  "{b.schlecht} Então fale você mesmo com ele, eu não vou levar a culpa por isso!",
+  "{b.schlecht} Se ele explodir depois, não venha se fazer de surpreso!"
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r11": [
+  "{b.schlecht} Aí o empresário dele simplesmente vai achar um clube que o coloque para jogar.",
+  "{b.schlecht} Ele vai procurar uma porta por onde consiga passar."
+ ],
+ "pool.talent_wartet_auf_einsatz.r.r12": [
+  "{b.schlecht} Eu esperava mais sensibilidade da sua parte com ele.",
+  "{b.schlecht} Eu preguei paciência para ele, e agora fiquei sem argumentos."
+ ],
+ "pool.talent_wartet_auf_einsatz.x.x1": [
+  "Seu auxiliar técnico acena com a cabeça, aliviado. {entscheidung} O garoto volta a ter um objetivo pela frente.",
+  "{entscheidung} No treino, dá para ver que ele voltou a ter esperança."
+ ],
+ "pool.talent_wartet_auf_einsatz.x.x2": [
+  "O auxiliar técnico inclina a cabeça. {entscheidung} Resta saber se a paciência do garoto vai durar.",
+  "{entscheidung} Por enquanto nada está resolvido, e o talento continua esperando."
+ ],
+ "pool.talent_wartet_auf_einsatz.x.x3": [
+  "Seu auxiliar técnico sai da sala de cara fechada. {entscheidung} O garoto se fecha, e o vestiário já comenta o assunto.",
+  "{entscheidung} A frustração do talento fica visível, e outros jovens observam de perto o que vem a seguir."
+ ],
+ "pool.talent_wartet_auf_einsatz.x.x4": [
+  "Você assumiu um compromisso. {entscheidung} O garoto conta os dias até a sua chance.",
+  "{entscheidung} O prazo está correndo, e a comissão técnica sabe que você precisa cumprir a palavra."
+ ],
+ "pool.talent_wartet_auf_einsatz.x.x5": [
+  "O auxiliar técnico encerra a conversa de forma seca. {entscheidung} O talento continua no banco, e o assunto segue fervendo em fogo baixo.",
+  "{entscheidung} Ele volta para o campo sem nada resolvido."
+ ],
+ "pool.mentor_vorschlag.e.e1": [
+  "{b.mentor_vorschlag_lage} Eu queria colocar um jogador experiente ao lado dele.",
+  "{b.mentor_vorschlag_lage} Que tal um mentor do elenco para ele?"
+ ],
+ "pool.mentor_vorschlag.e.e2": [
+  "{b.mentor_vorschlag_lage} Entre os mais velhos, tem dois que se encaixariam. Quer que eu fale com eles?",
+  "{b.mentor_vorschlag_lage} Já tenho alguém em mente que poderia cuidar dele, se você concordar."
+ ],
+ "pool.mentor_vorschlag.e.e3": [
+  "{b.mentor_vorschlag_lage} Sei que não é hora de inventar moda, mas isso pode ajudar o garoto e a gente também.",
+  "{b.mentor_vorschlag_lage} Você já está com a cabeça cheia, professor, mas queria deixar essa sugestão rapidinho."
+ ],
+ "pool.mentor_vorschlag.e.e4": [
+  "{b.mentor_vorschlag_lage} Ele vive perdendo a cabeça. Um jogador mais rodado para segurar a onda dele valeria ouro!",
+  "{b.mentor_vorschlag_lage} Antes que ele fale demais e se complique de novo, alguém precisa pegar esse menino pela mão!"
+ ],
+ "pool.mentor_vorschlag.e.e5": [
+  "{b.mentor_vorschlag_lage} Ele nunca ia pedir, mas um mentor faria bem a ele.",
+  "{b.mentor_vorschlag_lage} Não tem pressa, mas no longo prazo seria bom ele ter alguém de referência por perto."
+ ],
+ "pool.mentor_vorschlag.e.e6": [
+  "{b.mentor_vorschlag_lage} Com o exemplo certo ao lado, ele evoluiria bem mais rápido.",
+  "{b.mentor_vorschlag_lage} Um veterano poderia mostrar os atalhos que ele anda procurando."
+ ],
+ "pool.mentor_vorschlag.e.e7": [
+  "{b.mentor_vorschlag_lage} Uma boa relação com um jogador mais experiente pode convencê-lo de que o lugar dele é aqui.",
+  "{b.mentor_vorschlag_lage} Se ele não tiver ninguém importante para ele aqui dentro, vai embora antes do que a gente gostaria."
+ ],
+ "pool.mentor_vorschlag.e.e8": [
+  "{b.mentor_vorschlag_lage} Acho que ele precisa de alguém com quem possa se abrir. Para mim ele conta muito pouco.",
+  "{b.mentor_vorschlag_lage} Ele está se fechando, e um mentor poderia abrir uma frestinha nessa porta."
+ ],
+ "pool.mentor_vorschlag.e.e9": [
+  "{b.mentor_vorschlag_lage} Ele quase não confia em mais ninguém no clube desde que as promessas não foram cumpridas. Um mentor poderia amenizar isso um pouco.",
+  "{b.mentor_vorschlag_lage} Depois da promessa quebrada ele quase não acredita em ninguém, então talvez um companheiro consiga chegar nele mais fácil."
+ ],
+ "pool.mentor_vorschlag.a.a1": [
+  "Boa ideia. Em até {frist} dias a gente define quem vai acompanhá-lo, e aí é compromisso.",
+  "Vamos fazer. Em {frist} dias o mentor está definido, e os dois vão ter horários fixos."
+ ],
+ "pool.mentor_vorschlag.a.a2": [
+  "Sim, mas o mentor tem que estar com a cabeça no lugar. Não me escolha alguém que anda dando problema.",
+  "Fechado, desde que seja alguém respeitado no vestiário. Um cara isolado do grupo não adiantaria nada."
+ ],
+ "pool.mentor_vorschlag.a.a3": [
+  "Os dois saem para comer uma vez por mês por conta do clube, isso quebra o gelo.",
+  "Eu pago um passeio para os dois, assim a obrigação vira uma chance de se conhecerem."
+ ],
+ "pool.mentor_vorschlag.a.a4": [
+  "Pergunte primeiro quem ele gostaria que fosse. Não pode parecer uma ordem.",
+  "Descubra com quem ele se sente à vontade e deixe que ele opine."
+ ],
+ "pool.mentor_vorschlag.a.a5": [
+  "Eu mesmo falo com ele. Isso é assunto para o chefe, e ele precisa ver que eu me importo.",
+  "Vou chamar o garoto de canto pessoalmente e ouvir o que está pesando para ele."
+ ],
+ "pool.mentor_vorschlag.a.a6": [
+  "Em quem você está pensando, exatamente? E essa pessoa topa?",
+  "O que exatamente um mentor desses teria que fazer, e por quanto tempo?"
+ ],
+ "pool.mentor_vorschlag.a.a7": [
+  "Vamos esperar um pouco, vai que isso se resolve sozinho.",
+  "Fique de olho nele mais um tempo, depois a gente vê."
+ ],
+ "pool.mentor_vorschlag.a.a8": [
+  "Mentor parece coisa de escola. Vá com jeito, senão daqui a pouco ele está chamando o cara de professor.",
+  "Desde que os dois não precisem andar de mãos dadas. Para mim basta uma relação tranquila."
+ ],
+ "pool.mentor_vorschlag.a.a9": [
+  "Ele é profissional e tem que andar com as próprias pernas. Não vai ganhar babá.",
+  "Quem joga aqui se vira sozinho. Não vou montar creche para ele."
+ ],
+ "pool.mentor_vorschlag.a.a10": [
+  "Minha decisão está tomada: nada de mentor. Assunto encerrado.",
+  "Já dei minha resposta, e ponto final."
+ ],
+ "pool.mentor_vorschlag.a.a11": [
+  "Isso é coisa dos jogadores entre eles, não da comissão técnica. Não vou me meter.",
+  "Esse tipo de relação nasce sozinha ou não nasce. Da nossa parte, não vou organizar nada."
+ ],
+ "pool.mentor_vorschlag.r.r1": [
+  "{b.gut} Então vamos fazer direito, e ele vai ver que a gente pensa nele.",
+  "{b.gut} Ótimo, vou preparar tudo agora mesmo."
+ ],
+ "pool.mentor_vorschlag.r.r2": [
+  "{b.gut} Ele vai valorizar o gesto, mesmo sem demonstrar muito.",
+  "{b.gut} Com calma e um passo de cada vez, é assim que ele gosta."
+ ],
+ "pool.mentor_vorschlag.r.r3": [
+  "{b.gut} Com um veterano do lado ele aprende mais rápido, e vai gostar disso.",
+  "{b.gut} É exatamente o empurrão que ele quer."
+ ],
+ "pool.mentor_vorschlag.r.r4": [
+  "{b.gut} Poder dar opinião tira a timidez dele.",
+  "{b.gut} Assim ele pega confiança mais rápido do que se a gente simplesmente indicar alguém."
+ ],
+ "pool.mentor_vorschlag.r.r5": [
+  "{b.neutral} Vou ver como a coisa anda.",
+  "{b.neutral} Vamos ver se a química bate."
+ ],
+ "pool.mentor_vorschlag.r.r6": [
+  "{b.neutral} Se ele vai topar, não sei, nisso ele é difícil de ler.",
+  "{b.neutral} Depende do humor com que ele chegar ao campo amanhã."
+ ],
+ "pool.mentor_vorschlag.r.r7": [
+  "{b.neutral} Tudo bem, fico esperando o seu sinal.",
+  "{b.neutral} Então por enquanto eu deixo assim."
+ ],
+ "pool.mentor_vorschlag.r.r8": [
+  "{b.neutral} Ele não se abala fácil, leva as coisas como vêm.",
+  "{b.neutral} Se não der certo, o mundo não vai acabar."
+ ],
+ "pool.mentor_vorschlag.r.r9": [
+  "{b.schlecht} Então ele fica sozinho, e temo que a gente vá sentir isso logo.",
+  "{b.schlecht} Assim a gente perde a chance de dar apoio a ele desde cedo."
+ ],
+ "pool.mentor_vorschlag.r.r10": [
+  "{b.schlecht} Se ele pisar na bola de novo, você já sabe de onde vem!",
+  "{b.schlecht} Logo ele se mete em confusão, e você viu isso chegando!"
+ ],
+ "pool.mentor_vorschlag.r.r11": [
+  "{b.schlecht} Sem criar vínculo, ele logo arruma as malas, pra ser sincero.",
+  "{b.schlecht} Ele já não se sente em casa mesmo, e isso não ajuda."
+ ],
+ "pool.mentor_vorschlag.r.r12": [
+  "{b.schlecht} Achei que você levasse o garoto mais a sério.",
+  "{b.schlecht} Eu tinha meio que prometido a ele que alguém ia cuidar dele."
+ ],
+ "pool.mentor_vorschlag.x.x1": [
+  "O auxiliar técnico parece satisfeito. {entscheidung} O jovem jogador logo vai ter alguém para dar respaldo.",
+  "{entscheidung} Aos poucos, nasce um vínculo entre os dois, e o vestiário vê isso com bons olhos."
+ ],
+ "pool.mentor_vorschlag.x.x2": [
+  "O auxiliar técnico assente devagar. {entscheidung} Se a dupla funciona, as próximas semanas vão dizer.",
+  "{entscheidung} Ainda não dá para saber se o mais experiente pode mesmo ajudá-lo."
+ ],
+ "pool.mentor_vorschlag.x.x3": [
+  "Seu auxiliar técnico balança a cabeça. {entscheidung} O jovem se sente preterido, e os mais velhos desviam o olhar.",
+  "{entscheidung} As posições se endurecem, e dá para sentir a tensão no treino."
+ ],
+ "pool.mentor_vorschlag.x.x4": [
+  "Você prometeu. {entscheidung} O auxiliar técnico começa a planejar na hora, e o prazo está correndo.",
+  "{entscheidung} A comissão técnica já sabe, e agora é preciso pôr isso em prática."
+ ],
+ "pool.mentor_vorschlag.x.x5": [
+  "O auxiliar técnico faz um gesto de desdém e vai embora. {entscheidung} A ideia do mentor vai parar na gaveta.",
+  "{entscheidung} Ele se levanta sem terminar a frase, e o assunto fica por resolver."
+ ],
+ "pool.verantwortung_gewuenscht.e.e1": [
+  "{b.verantwortung_gewuenscht_lage} Eu gostaria de assumir mais responsabilidade no time.",
+  "{b.verantwortung_gewuenscht_lage} Eu me vejo com mais peso dentro do elenco."
+ ],
+ "pool.verantwortung_gewuenscht.e.e2": [
+  "{b.verantwortung_gewuenscht_lage} Eu poderia cuidar do grupo de líderes, se você quiser.",
+  "{b.verantwortung_gewuenscht_lage} Talvez eu possa contribuir no grupo de líderes, é ali que vejo o meu ponto forte."
+ ],
+ "pool.verantwortung_gewuenscht.e.e3": [
+  "{b.verantwortung_gewuenscht_lage} Sei que o clima não está bom agora, mas talvez seja justamente numa fase dessas que precisam de mim.",
+  "{b.verantwortung_gewuenscht_lage} As coisas não estão fluindo pra gente, e mesmo assim eu quero carregar mais peso, não menos."
+ ],
+ "pool.verantwortung_gewuenscht.e.e4": [
+  "{b.verantwortung_gewuenscht_lage} Eu quero a braçadeira, e não é pra depois!",
+  "{b.verantwortung_gewuenscht_lage} Se alguém tem que liderar aqui, sou eu, e não vou mais ser deixado de lado!"
+ ],
+ "pool.verantwortung_gewuenscht.e.e5": [
+  "{b.verantwortung_gewuenscht_lage} Não estou pressionando, mas, se você procurar alguém para uma função, estou pronto.",
+  "{b.verantwortung_gewuenscht_lage} Você não precisa apressar nada, eu só queria deixar isso dito."
+ ],
+ "pool.verantwortung_gewuenscht.e.e6": [
+  "{b.verantwortung_gewuenscht_lage} Queria ficar com as bolas paradas e orientar a garotada, pra gente brigar mais em cima na classificação.",
+  "{b.verantwortung_gewuenscht_lage} Me dá uma função, professor, e eu mostro que faço dela algo maior do que ela é."
+ ],
+ "pool.verantwortung_gewuenscht.e.e7": [
+  "{b.verantwortung_gewuenscht_lage} Se o clube me der responsabilidade, prefiro ficar aqui a olhar o mercado.",
+  "{b.verantwortung_gewuenscht_lage} Um papel maior me ajudaria a fechar de vez com este clube."
+ ],
+ "pool.verantwortung_gewuenscht.e.e8": [
+  "{b.verantwortung_gewuenscht_lage} Queria ajudar os mais novos, do jeito que me ajudaram lá atrás.",
+  "{b.verantwortung_gewuenscht_lage} Um bom ambiente no vestiário é muito importante pra mim, e eu cuidaria disso com prazer."
+ ],
+ "pool.verantwortung_gewuenscht.e.e9": [
+  "{b.verantwortung_gewuenscht_lage} Você tinha me acenado com um papel maior, professor, e eu sigo esperando.",
+  "{b.verantwortung_gewuenscht_lage} Daquela promessa antiga não sobrou nada, e eu queria enfim uma definição."
+ ],
+ "pool.verantwortung_gewuenscht.a.a1": [
+  "A função é sua. Em até {frist} dias eu te digo exatamente qual vai ser.",
+  "Confio em você pra isso. Em {frist} dias a gente define o que você assume."
+ ],
+ "pool.verantwortung_gewuenscht.a.a2": [
+  "Tudo bem, mas a braçadeira é de um só, e esse a gente já tem. Em troca, você pode ter voz no grupo de líderes do elenco.",
+  "A braçadeira de capitão já tem dono. Mas no grupo de líderes do elenco eu preciso de você como voz do time."
+ ],
+ "pool.verantwortung_gewuenscht.a.a3": [
+  "Vou bancar um programa de mentoria pra você colocar os mais novos debaixo da sua asa.",
+  "Vamos separar um orçamento pra você dar suporte à garotada."
+ ],
+ "pool.verantwortung_gewuenscht.a.a4": [
+  "Fico feliz que você pense assim, mostra o quanto você se identifica com o time.",
+  "Isso é mérito seu. Quem quer mais por conta própria raramente erra."
+ ],
+ "pool.verantwortung_gewuenscht.a.a5": [
+  "Fala com o capitão, vocês dois podem dividir a responsabilidade.",
+  "Resolve isso primeiro com o grupo, depois a gente conversa."
+ ],
+ "pool.verantwortung_gewuenscht.a.a6": [
+  "Que tipo de responsabilidade você tem em mente, exatamente, e como os seus companheiros veem isso?",
+  "Pelo que exatamente você quer responder quando as coisas não andarem bem?"
+ ],
+ "pool.verantwortung_gewuenscht.a.a7": [
+  "A gente volta a esse assunto quando a temporada estiver mais tranquila.",
+  "Vamos deixar isso pra depois, tem coisa demais acontecendo agora."
+ ],
+ "pool.verantwortung_gewuenscht.a.a8": [
+  "Bola parada é de quem bate melhor no treino. Mostra isso, e ela é sua.",
+  "Quem cobrar os escanteios com mais precisão no treino cobra no jogo. Vale pra todo mundo."
+ ],
+ "pool.verantwortung_gewuenscht.a.a9": [
+  "Responsabilidade não se distribui a pedido. Por ora, segue jogando assim, depois a gente vê.",
+  "Eu não distribuo função só porque alguém exige."
+ ],
+ "pool.verantwortung_gewuenscht.a.a10": [
+  "Os papéis estão definidos e vão continuar assim. Isso eu não discuto.",
+  "Comigo não vai ter mudança: fica como está."
+ ],
+ "pool.verantwortung_gewuenscht.a.a11": [
+  "Responsabilidade é bonito, mas você vale mais pra mim correndo do que como porta-voz.",
+  "Se concentra no seu futebol e deixa os discursos pros outros."
+ ],
+ "pool.verantwortung_gewuenscht.r.r1": [
+  "{b.gut} Obrigado, isso significa muito pra mim, você não vai se arrepender.",
+  "{b.gut} Pode contar comigo, professor, vou me entregar por inteiro."
+ ],
+ "pool.verantwortung_gewuenscht.r.r2": [
+  "{b.gut} Agradeço a confiança e vou retribuir sem fazer barulho.",
+  "{b.gut} Tudo bem, vou assumir com calma e senso de dever."
+ ],
+ "pool.verantwortung_gewuenscht.r.r3": [
+  "{b.gut} Era exatamente isso que eu estava esperando, agora começa pra valer.",
+  "{b.gut} É um passo à frente, e eu dou com muito gosto."
+ ],
+ "pool.verantwortung_gewuenscht.r.r4": [
+  "{b.gut} Que bom que você vê assim, professor, eu estava na dúvida.",
+  "{b.gut} Obrigado por me levar tão a sério, isso me dá coragem."
+ ],
+ "pool.verantwortung_gewuenscht.r.r5": [
+  "{b.neutral} Certo, então vou ver como posso contribuir.",
+  "{b.neutral} Então vou ver o que sai disso pra mim."
+ ],
+ "pool.verantwortung_gewuenscht.r.r6": [
+  "{b.neutral} Preciso pensar se é isso mesmo que eu quero.",
+  "{b.neutral} Hoje não consigo falar mais sobre isso, preciso de um tempo."
+ ],
+ "pool.verantwortung_gewuenscht.r.r7": [
+  "{b.neutral} Entendido, então vou esperar para ver no que dá.",
+  "{b.neutral} Tudo bem, a gente conversa melhor depois."
+ ],
+ "pool.verantwortung_gewuenscht.r.r8": [
+  "{b.neutral} Sem problema, vou seguir jogando como sempre.",
+  "{b.neutral} Fica como está, e tudo bem também."
+ ],
+ "pool.verantwortung_gewuenscht.r.r9": [
+  "{b.schlecht} Não era isso que eu imaginava, achei que seria ouvido.",
+  "{b.schlecht} Então era melhor eu nem ter perguntado."
+ ],
+ "pool.verantwortung_gewuenscht.r.r10": [
+  "{b.schlecht} Eu me mato de correr aqui, e você me dispensa desse jeito!",
+  "{b.schlecht} Se ninguém confia em mim para nada, não preciso mais puxar a fila!"
+ ],
+ "pool.verantwortung_gewuenscht.r.r11": [
+  "{b.schlecht} Se eu não posso crescer aqui, talvez seja em outro lugar.",
+  "{b.schlecht} Outros clubes confiam mais em mim, é bom você ter isso bem claro."
+ ],
+ "pool.verantwortung_gewuenscht.r.r12": [
+  "{b.schlecht} Não esperava isso de você, professor, eu sempre estive do seu lado.",
+  "{b.schlecht} Dei tudo pelo clube e nem sequer sou ouvido."
+ ],
+ "pool.verantwortung_gewuenscht.x.x1": [
+  "Dá para ver o alívio dele. {entscheidung} Ele sai da conversa de cabeça erguida, e o time sente o embalo.",
+  "{entscheidung} Nos dias seguintes, ele assume visivelmente mais responsabilidade, e os mais jovens se espelham nele."
+ ],
+ "pool.verantwortung_gewuenscht.x.x2": [
+  "Ele acena com a cabeça e sai pensativo. {entscheidung} Ainda não dá para saber como isso vai se desenrolar.",
+  "{entscheidung} Nem ele nem você sabem ainda se isso basta."
+ ],
+ "pool.verantwortung_gewuenscht.x.x3": [
+  "Ele bate a porta ao sair. {entscheidung} No treino, fica nitidamente retraído, e o vestiário percebe.",
+  "{entscheidung} O titular se fechou, e o clima vai azedando aos poucos."
+ ],
+ "pool.verantwortung_gewuenscht.x.x4": [
+  "Você bateu o martelo. {entscheidung} Agora ele sabe em que pé está e vai cobrar a sua palavra.",
+  "{entscheidung} O prazo está correndo, e ele está contando os dias."
+ ],
+ "pool.verantwortung_gewuenscht.x.x5": [
+  "Ele levanta a mão e sai da sala antes de você terminar. {entscheidung} A conversa fica pela metade.",
+  "{entscheidung} Ele faz um gesto de desdém, e a pergunta fica no ar, sem resposta."
+ ],
+ "pool.verlaengern_frueh.e.e1": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Sugiro renovar o contrato desde já, enquanto todo mundo está satisfeito.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Não seria sensato já conversarmos sobre uma renovação?"
+ ],
+ "pool.verlaengern_frueh.e.e2": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Um acordo antecipado daria aos dois lados segurança para planejar.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Poderíamos aproveitar a oportunidade antes que o assunto gere uma pressão desnecessária mais adiante."
+ ],
+ "pool.verlaengern_frueh.e.e3": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Sei que a situação está tensa, mas é justamente por isso que um gesto de boa vontade teria muito valor.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} O clima não é dos melhores, e uma renovação antecipada poderia melhorá-lo."
+ ],
+ "pool.verlaengern_frueh.e.e4": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Meu cliente não quer esperar até virar urgência, e ele deixa isso bem claro!",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Ele exige uma resposta e não tem a menor paciência para enrolação!"
+ ],
+ "pool.verlaengern_frueh.e.e5": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Não há pressa, mas ele ficaria feliz com um sinal desde já.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Temos tempo, mas ainda assim uma conversa neste outono seria um belo gesto."
+ ],
+ "pool.verlaengern_frueh.e.e6": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Ele tem grandes ambições esportivas e quer saber se o clube vai caminhar junto com ele.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Uma renovação em melhores condições seria a resposta lógica à evolução dele."
+ ],
+ "pool.verlaengern_frueh.e.e7": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Vou ser bem franco: outros clubes me procuraram, mas ele prefere ficar aqui.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Antes que mais alguém entre na história, prefiro negociar com você."
+ ],
+ "pool.verlaengern_frueh.e.e8": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Um cronograma claro deixaria ele mais tranquilo, ele se preocupa demais.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} A incerteza sobre o futuro mexe com ele mais do que ele admite."
+ ],
+ "pool.verlaengern_frueh.e.e9": [
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Como uma promessa anterior não foi cumprida, desta vez quero deixar algo firmado no papel.",
+  "{b.verlaengern_frueh_gruss} {b.verlaengern_frueh_lage} Depois das promessas que ficaram no ar naquela época, faço questão de uma conversa clara antes que o tempo aperte."
+ ],
+ "pool.verlaengern_frueh.a.a1": [
+  "Vamos negociar agora. Em até {frist} dias eu apresento uma proposta a você.",
+  "Quero ficar com ele, então envio uma minuta de contrato a você em até {frist} dias."
+ ],
+ "pool.verlaengern_frueh.a.a2": [
+  "Prefiro conversar depois da temporada, quando eu puder avaliar melhor a evolução dele.",
+  "Vamos esperar o verão. Depois disso, a gente senta e conversa com calma."
+ ],
+ "pool.verlaengern_frueh.a.a3": [
+  "Ofereço um bônus de fidelidade como sinal, antes mesmo de falarmos de números.",
+  "Em reconhecimento ao que ele vem jogando, acrescento um bônus, sem nenhuma contrapartida."
+ ],
+ "pool.verlaengern_frueh.a.a4": [
+  "Que faixa salarial o seu cliente tem em mente, e qual seria a duração do contrato?",
+  "O que exatamente vocês têm em mente, em termos de salário e duração?"
+ ],
+ "pool.verlaengern_frueh.a.a5": [
+  "Minha margem está definida: um pequeno aumento. Aguardo os números exatos de vocês em até {frist} dias.",
+  "Eu passo o meu teto, e você me dá uma resposta em até {frist} dias."
+ ],
+ "pool.verlaengern_frueh.a.a6": [
+  "A renovação é possível se o papel dele ficar claro: joga quando rende, não por costume.",
+  "Renovo com prazer, mas com condições. Os minutos em campo dependem do desempenho dele, e quero isso registrado."
+ ],
+ "pool.verlaengern_frueh.a.a7": [
+  "Diga a ele que eu o valorizo e que o futuro dele é importante para mim.",
+  "Por favor, diga a ele o quanto ele é importante para mim como pessoa, não só como jogador."
+ ],
+ "pool.verlaengern_frueh.a.a8": [
+  "O contrato ainda está em vigor, vamos encontrar uma solução a tempo.",
+  "Não se preocupe, ainda tem bastante tempo."
+ ],
+ "pool.verlaengern_frueh.a.a9": [
+  "Fale com o diretor de futebol, é ele quem conduz esse tipo de conversa.",
+  "Isso não é da minha área, por favor procure a diretoria do clube."
+ ],
+ "pool.verlaengern_frueh.a.a10": [
+  "Não negocio com empresário que faz pressão. O assunto está encerrado.",
+  "Quem chega a mim com exigências não consegue reunião comigo."
+ ],
+ "pool.verlaengern_frueh.a.a11": [
+  "Minha decisão não muda. Não vai ter conversa antes do fim da temporada.",
+  "Já defini a minha posição, e ela está mantida."
+ ],
+ "pool.verlaengern_frueh.a.a12": [
+  "Você chegou cedo, mais cedo que a primavera. Dê mais uma olhada no calendário.",
+  "Seu e-mail chega tão cedo que é quase de ontem."
+ ],
+ "pool.verlaengern_frueh.r.r1": [
+  "{b.gut} É um bom começo, vou repassar agora mesmo ao meu cliente.",
+  "{b.gut} Com isso dá para trabalhar, obrigado pela posição clara."
+ ],
+ "pool.verlaengern_frueh.r.r2": [
+  "{b.gut} Ele vai receber isso com gratidão e esperar com tranquilidade.",
+  "{b.gut} Nesse tom, dá para chegar a uma solução de longo prazo."
+ ],
+ "pool.verlaengern_frueh.r.r3": [
+  "{b.gut} Isso combina com as ambições dele, acho que vamos chegar a um acordo.",
+  "{b.gut} É assim que um clube trata um jogador em ascensão."
+ ],
+ "pool.verlaengern_frueh.r.r4": [
+  "{b.gut} Esse reconhecimento vai tranquilizá-lo, ele não precisa de mais nada.",
+  "{b.gut} Fico feliz que você enxergue também a pessoa."
+ ],
+ "pool.verlaengern_frueh.r.r5": [
+  "{b.neutral} Fica registrado, e entro em contato quando for o momento.",
+  "{b.neutral} Vou conversar com ele e dou um retorno a você."
+ ],
+ "pool.verlaengern_frueh.r.r6": [
+  "{b.neutral} Como ele vai receber isso eu não sei dizer de antemão, as reações dele variam muito.",
+  "{b.neutral} Depende do humor dele: pode entender isso como um sinal ou como enrolação."
+ ],
+ "pool.verlaengern_frueh.r.r7": [
+  "{b.neutral} Entendido, deixamos assim por enquanto.",
+  "{b.neutral} Certo, então vou esperar para ver como as coisas andam."
+ ],
+ "pool.verlaengern_frueh.r.r8": [
+  "{b.neutral} Ele está encarando numa boa, afinal temos tempo de sobra.",
+  "{b.neutral} Não tem pressa, vou dizer isso a ele."
+ ],
+ "pool.verlaengern_frueh.r.r9": [
+  "{b.schlecht} Você não está se ajudando em nada, as conversas vão ficar mais difíceis lá na frente.",
+  "{b.schlecht} É uma oportunidade perdida, e digo isso a contragosto."
+ ],
+ "pool.verlaengern_frueh.r.r10": [
+  "{b.schlecht} Não vou deixar meu cliente ser tratado desse jeito, isso vai ter consequências!",
+  "{b.schlecht} Vou aconselhar meu cliente a não se deixar mais enrolar!"
+ ],
+ "pool.verlaengern_frueh.r.r11": [
+  "{b.schlecht} Então vou procurar alternativas, é um direito meu.",
+  "{b.schlecht} Outros clubes vão estar mais dispostos, você devia saber disso."
+ ],
+ "pool.verlaengern_frueh.r.r12": [
+  "{b.schlecht} Eu esperava mais compreensão, e meu cliente também.",
+  "{b.schlecht} Isso decepciona nós dois, depois de tudo o que ele fez pelo clube."
+ ],
+ "pool.verlaengern_frueh.x.x1": [
+  "O empresário responde de forma breve e satisfeita. {entscheidung} O futuro do jogador fica resolvido cedo, e ele pode se concentrar em jogar bola.",
+  "{entscheidung} O e-mail do empresário tem tom amistoso, e as conversas começam em bom clima."
+ ],
+ "pool.verlaengern_frueh.x.x2": [
+  "O empresário escreve que vai entrar em contato. {entscheidung} O contrato continua indefinido.",
+  "{entscheidung} Nem sim, nem não: o assunto vai para a pilha de pendências."
+ ],
+ "pool.verlaengern_frueh.x.x3": [
+  "A resposta do empresário é gelada. {entscheidung} Ele dá a entender que seu cliente está mantendo outras portas abertas.",
+  "{entscheidung} Corre pelo clube a notícia de que as negociações azedaram."
+ ],
+ "pool.verlaengern_frueh.x.x4": [
+  "O empresário confirma a reunião por e-mail. {entscheidung} O prazo está correndo, e os dois lados se comprometem com ele.",
+  "{entscheidung} Você se comprometeu, e o empresário registra tudo por escrito."
+ ],
+ "pool.verlaengern_frueh.x.x5": [
+  "O empresário encerra a troca de e-mails com uma linha seca. {entscheidung} Fica tudo como está, e ninguém sabe o que isso significa.",
+  "{entscheidung} A conversa morre antes mesmo de começar de verdade."
+ ]
+}

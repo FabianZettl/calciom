@@ -1,0 +1,114 @@
+{
+ "pool.b.vorstand_stadionausbau_gruss": [
+  "Bom dia, venho hoje até você com um plano que vai marcar a história do clube.",
+  "Bom dia, aqui é o presidente, e o assunto é o futuro do nosso estádio."
+ ],
+ "pool.b.vorstand_stadionausbau_lage": [
+  "A diretoria quer ampliar o estádio, e os projetos já estão na mesa.",
+  "O estádio maior já é ponto pacífico na diretoria, só falta definir como vamos pagar a conta."
+ ],
+ "pool.b.vorstand_stadionausbau_lage.hitzig": [
+  "Vamos ampliar, e logo! Agora quero saber se você está do nosso lado ou no meio do caminho!",
+  "Não vou tolerar atraso na ampliação, então me diga com todas as letras o que você acha!"
+ ],
+ "pool.b.vorstand_stadionausbau_lage.loyal": [
+  "Você conhece o clube e as arquibancadas como pouca gente, por isso quero ouvir sua opinião sobre a ampliação.",
+  "Conquistamos muita coisa juntos, e não quero dar esse passo sem você."
+ ],
+ "pool.b.vorstand_stadionausbau_lage.ehrgeizig": [
+  "Estádio maior significa metas maiores, e quero ver se o elenco aguenta esse peso.",
+  "Com mais lugares, a cobrança aumenta. É a chance de colocar o clube um patamar acima."
+ ],
+ "pool.b.vorstand_stadionausbau_lage.wechselfreudig": [
+  "Obras duram décadas, técnicos muitas vezes só alguns anos, então pergunto abertamente se você pensa a longo prazo.",
+  "Uma ampliação compromete o clube por muito tempo, e quero saber se você vai trilhar esse caminho com a gente."
+ ],
+ "pool.b.vorstand_stadionausbau_lage.sensibel": [
+  "Sei que o custo da obra pode pesar bastante no elenco, por isso trago o assunto cedo e com franqueza.",
+  "Para mim é importante que você não se sinta deixado de lado nesse projeto."
+ ],
+ "pool.b.vorstand_sparrunde_gruss": [
+  "Bom dia, hoje preciso procurar você para tratar de um assunto desagradável.",
+  "Bom dia, aqui é o presidente, e o assunto é dinheiro, infelizmente não do jeito bom."
+ ],
+ "pool.b.vorstand_sparrunde_lage": [
+  "As finanças do clube estão apertadas, e a diretoria não vê outra saída a não ser cortar gastos.",
+  "O clube gasta mais do que arrecada, e a diretoria exige que isso mude."
+ ],
+ "pool.b.vorstand_sparrunde_lage.hitzig": [
+  "Vamos cortar gastos, e é para já! Quem acha exagero é porque não viu os números!",
+  "Não quero desculpas, quero economia, e já nesta rodada de cortes!"
+ ],
+ "pool.b.vorstand_sparrunde_lage.loyal": [
+  "Peço a você, como alguém que ama o clube, que fique ao nosso lado nesse momento difícil.",
+  "Você sempre esteve ao lado do clube, e espero que continue assim agora."
+ ],
+ "pool.b.vorstand_sparrunde_lage.ehrgeizig": [
+  "Sei que você mira alto, mas sem finanças saudáveis todo plano fica só no papel.",
+  "Economizar não é abrir mão da ambição, é a condição para ela, e você precisa apoiar isso."
+ ],
+ "pool.b.vorstand_sparrunde_lage.wechselfreudig": [
+  "Quero saber abertamente se você fica mesmo com o caixa apertado, já que outros clubes acenam com mais dinheiro.",
+  "Quem quiser sair quando a coisa apertar que fale agora, para a gente poder se planejar."
+ ],
+ "pool.b.vorstand_sparrunde_lage.sensibel": [
+  "Tenho consciência de que cortar no elenco mexe com pessoas, e por isso trato do assunto com cuidado.",
+  "Quero que você não encare a decisão como desconfiança, e sim como necessidade."
+ ],
+ "pool.b.vorstand_sponsor_druck_gruss": [
+  "Bom dia, acabei de sair de uma conversa que não me agradou muito.",
+  "Bom dia, aqui é o presidente, e trago um recado do nosso principal patrocinador."
+ ],
+ "pool.b.vorstand_sponsor_druck_lage": [
+  "Um patrocinador cobra mais visibilidade e resultados melhores, e a diretoria repassa essa pressão para você.",
+  "Nosso patrocinador está insatisfeito com o desempenho do time e responsabiliza a diretoria."
+ ],
+ "pool.b.vorstand_sponsor_druck_lage.hitzig": [
+  "O patrocinador ameaça tomar providências, e não quero que a gente passe vergonha por causa disso!",
+  "Não vou deixar patrocinador nenhum roubar a cena, então trate de entregar resultado, por favor!"
+ ],
+ "pool.b.vorstand_sponsor_druck_lage.loyal": [
+  "Eu seguro a bronca por você, mas preciso de algo para mostrar ao patrocinador.",
+  "Você sempre serviu ao clube, e quero proteger você dessa pressão até onde eu puder."
+ ],
+ "pool.b.vorstand_sponsor_druck_lage.ehrgeizig": [
+  "Patrocinador satisfeito é o passaporte para voos mais altos, e não podemos desperdiçar essa chance.",
+  "Se convencermos o patrocinador, vão se abrir portas que ficaram fechadas por muito tempo."
+ ],
+ "pool.b.vorstand_sponsor_druck_lage.wechselfreudig": [
+  "Patrocinadores vêm e vão, e me pergunto se você quer mesmo entrar nessa corrida.",
+  "Quero saber abertamente se você vai apoiar as exigências de um patrocinador a longo prazo."
+ ],
+ "pool.b.vorstand_sponsor_druck_lage.sensibel": [
+  "Sei que pressão de fora é desagradável, e não quero repassar isso para você sem filtro.",
+  "Longe de mim querer pesar para o seu lado, mas o patrocinador está esperando uma resposta."
+ ],
+ "pool.b.vorstand_fanproteste_gruss": [
+  "Bom dia, estou vindo direto da arquibancada, e o clima por lá não é nada bom.",
+  "Bom dia, aqui é o presidente, e convoquei uma reunião que nenhum de nós dois queria."
+ ],
+ "pool.b.vorstand_fanproteste_lage": [
+  "A torcida está protestando abertamente contra a situação do clube, e a diretoria exige uma resposta sua.",
+  "Tem vaia na arquibancada e já apareceram faixas. A diretoria espera que você se posicione."
+ ],
+ "pool.b.vorstand_fanproteste_lage.hitzig": [
+  "Essas vaias são uma vergonha, e eu quero saber agora mesmo o que você está fazendo a respeito!",
+  "Não vou deixar a arquibancada fazer o clube de palhaço, então me diga como você vai acabar com isso!"
+ ],
+ "pool.b.vorstand_fanproteste_lage.loyal": [
+  "Sei que você tem o clube no coração, e é exatamente por isso que preciso da sua resposta à torcida.",
+  "A torcida está decepcionada, mas acredito que, se alguém consegue falar com ela, é você."
+ ],
+ "pool.b.vorstand_fanproteste_lage.ehrgeizig": [
+  "Se reconquistarmos a torcida, ela vai nos empurrar para cima de novo, e para isso precisamos agir agora.",
+  "O protesto também é uma chance de mostrar que queremos mais do que estamos apresentando hoje."
+ ],
+ "pool.b.vorstand_fanproteste_lage.wechselfreudig": [
+  "Fico me perguntando se você vai encarar essa pressão ou se prefere procurar a porta de saída.",
+  "Protesto de torcida não é um ambiente agradável, e quero saber se você vai ficar e resolver as coisas."
+ ],
+ "pool.b.vorstand_fanproteste_lage.sensibel": [
+  "Sei que vaias assim corroem qualquer um, e não quero passar por cima de você, e sim ouvir o que tem a dizer.",
+  "Para mim é importante que você não se sinta sem apoio nessa situação, mesmo que a diretoria precise de uma resposta."
+ ]
+}

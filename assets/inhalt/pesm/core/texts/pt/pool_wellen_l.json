@@ -1,0 +1,418 @@
+{
+ "pool.vorstand_vertrauenskrise.e.e1": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} O que você tem a dizer à diretoria sobre isso?",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Como você pretende virar esse jogo?"
+ ],
+ "pool.vorstand_vertrauenskrise.e.e2": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Quero ouvir o que está por trás disso e o que você vai mudar.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Explique para a gente aonde esse caminho vai dar."
+ ],
+ "pool.vorstand_vertrauenskrise.e.e3": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Sei que o clima já está ruim, mas não temos como fugir desta conversa.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} O momento é tenso, mas isso precisa ser dito hoje."
+ ],
+ "pool.vorstand_vertrauenskrise.e.e4": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Espero uma resposta, e uma que me convença!",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Hoje não vamos ficar de rodeios!"
+ ],
+ "pool.vorstand_vertrauenskrise.e.e5": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Temos tempo para uma conversa tranquila, me diga como você vê a situação.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Quero ouvir primeiro a sua visão, antes que a diretoria decida qualquer coisa."
+ ],
+ "pool.vorstand_vertrauenskrise.e.e6": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Mostre para a gente que você é capaz de recolocar o clube lá em cima.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Convença a gente de que você é o nome certo para um recomeço."
+ ],
+ "pool.vorstand_vertrauenskrise.e.e7": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Por favor, me diga com sinceridade como você e o time estão.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Quero saber o que está acontecendo no vestiário e se você ainda acredita no seu trabalho."
+ ],
+ "pool.vorstand_vertrauenskrise.e.e8": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} Além disso, já estamos bem abaixo da nossa meta, e esse é o centro da nossa preocupação.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} A distância para a nossa meta na temporada só aumenta, e precisamos falar sobre isso."
+ ],
+ "pool.vorstand_vertrauenskrise.e.e9": [
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} A torcida também está reclamando, e isso preocupa a diretoria.",
+  "{b.vorstand_vertrauenskrise_gruss} {b.vorstand_vertrauenskrise_lage} O clima na arquibancada está virando, e a diretoria já percebeu."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a1": [
+  "A responsabilidade é minha, não do time. Tenho a minha parcela de culpa nessa sequência e vou assumir as consequências.",
+  "Eu assumo: as derrotas estão na minha conta, e vou mudar isso."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a2": [
+  "Até o próximo jogo eu entrego um plano: o que não funcionou, o que vamos mudar e como vocês vão enxergar a melhora.",
+  "Analisei os jogos e vou trazer medidas concretas, com um critério claro de avaliação."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a3": [
+  "Só posso escalar quem está em condições de jogo. Se alguns jogadores não rendem, o problema não é a minha proposta de jogo.",
+  "Parte do elenco não está à altura do desafio, e isso precisa poder ser dito."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a4": [
+  "Espero o respaldo total de vocês. Sem isso, não consigo nada no vestiário.",
+  "Preciso da confiança da diretoria, inclusive em público. Senão, a situação só vai piorar."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a5": [
+  "Me deem mais alguns jogos. O trabalho demora a dar resultado, mas dá.",
+  "Peço um pouco de tempo. Uma reformulação não se faz da noite para o dia."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a6": [
+  "E o que vocês fizeram na montagem do elenco para me dar mais opções?",
+  "Perguntem a si mesmos se a diretoria fez tudo o que podia pelo sucesso."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a7": [
+  "Não vou fazer essa análise sozinho: o diretor de futebol e a comissão técnica vão avaliar a sequência, e vocês vão receber um relatório conjunto.",
+  "Vou pedir ao diretor de futebol que prepare um relatório comigo, para apresentarmos juntos a vocês."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a8": [
+  "Vou deixar as experiências de lado por enquanto e apostar nos onze que nos deram segurança ultimamente. Em troca, peço a paciência de vocês.",
+  "Vamos chegar a um meio-termo: menos rodízio, mais estabilidade, e a gente conversa depois de cada jogo."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a9": [
+  "Entendo a sua inquietação, no seu lugar eu faria a mesma pergunta. Essa sequência também mexe muito comigo.",
+  "Levo a sua preocupação a sério. As derrotas me atormentam no mínimo tanto quanto a vocês."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a10": [
+  "Se azar virasse ponto, estaríamos no topo da classificação. Infelizmente só o resultado conta, e estou trabalhando nisso.",
+  "Nunca vi tanto azar, mas azar não é desculpa, e não vou usá-lo como tal."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a11": [
+  "Não vou mudar nada na minha forma de trabalhar. Quem não quiser apoiar, que diga abertamente.",
+  "Escalação e tática são assunto meu. Se isso não basta para a diretoria, ela que decida."
+ ],
+ "pool.vorstand_vertrauenskrise.a.a12": [
+  "O que exatamente a diretoria espera de mim, e como vocês vão medir o sucesso nas próximas semanas?",
+  "Por favor, me digam que resultado vocês querem ver, e eu direciono o trabalho de acordo."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r1": [
+  "{b.gut} Vou levar isso à diretoria, parece um caminho.",
+  "{b.gut} Com isso eu consigo defender você no conselho."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r2": [
+  "{b.gut} Obrigado pela franqueza, vou continuar confiando em você.",
+  "{b.gut} Era dessa tranquilidade que eu precisava, vamos manter contato."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r3": [
+  "{b.gut} É um plano ambicioso, e eu vou cobrar.",
+  "{b.gut} Então espero em breve resultados à altura de um plano desses."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r4": [
+  "{b.neutral} Vou levar isso à diretoria, ainda não há nada decidido.",
+  "{b.neutral} Vamos acompanhar os próximos jogos e depois a gente vê."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r5": [
+  "{b.neutral} Estou dividido, para ser sincero.",
+  "{b.neutral} Ainda me falta a sensação de que as coisas vão melhorar de verdade."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r6": [
+  "{b.neutral} Tudo bem, vamos esperar para ver, pressa não ajuda ninguém.",
+  "{b.neutral} Então vamos ver com calma o que os próximos tempos trazem."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r7": [
+  "{b.schlecht} Isso não vai convencer a diretoria, e eu tenho que repassar do jeito que está.",
+  "{b.schlecht} Não posso voltar ao conselho com isso, vai haver consequências."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r8": [
+  "{b.schlecht} Você está querendo me fazer de bobo? A diretoria vai ficar sabendo disso!",
+  "{b.schlecht} Não se fala assim comigo, ainda mais nesta situação!"
+ ],
+ "pool.vorstand_vertrauenskrise.r.r9": [
+  "{b.schlecht} Então só me resta procurar alternativas.",
+  "{b.schlecht} Quem responde desse jeito facilita a nossa decisão de trocar."
+ ],
+ "pool.vorstand_vertrauenskrise.r.r10": [
+  "{b.schlecht} Eu esperava mais de você, justamente de você.",
+  "{b.schlecht} Isso me decepciona, eu briguei por você."
+ ],
+ "pool.vorstand_vertrauenskrise.x.x1": [
+  "A diretoria deixa a preocupação de lado por enquanto. {entscheidung} O respaldo continua, desde que os resultados não piorem ainda mais.",
+  "{entscheidung} O presidente se despede com um aperto de mão, a crise está contornada por ora."
+ ],
+ "pool.vorstand_vertrauenskrise.x.x2": [
+  "A reunião termina sem decisão. {entscheidung} A diretoria vai acompanhar de perto os próximos jogos.",
+  "{entscheidung} O presidente não diz até quando ainda vai esperar."
+ ],
+ "pool.vorstand_vertrauenskrise.x.x3": [
+  "O presidente sai da sala visivelmente irritado. {entscheidung} No dia seguinte, o seu futuro já é assunto nos corredores do clube.",
+  "{entscheidung} Logo o comentário na cidade é que você está balançando no cargo."
+ ],
+ "pool.vorstand_vertrauenskrise.x.x4": [
+  "O presidente encerra a reunião. {entscheidung} Ele não marca nova data.",
+  "{entscheidung} Ele fecha a pasta com força e sai sem dizer mais nada."
+ ],
+ "pool.vorstand_ultimatum.e.e1": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Isto não é uma negociação, é um comunicado.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Quero a sua resposta, e agora."
+ ],
+ "pool.vorstand_ultimatum.e.e2": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Espero uma resposta clara, sem rodeios.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Diga em poucas palavras se você aceita."
+ ],
+ "pool.vorstand_ultimatum.e.e3": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Sei que o clima já está ruim, mas isso não muda nada.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Sua situação já está tensa o bastante, então vou ser breve."
+ ],
+ "pool.vorstand_ultimatum.e.e4": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} E ai de você se vier com desculpa agora!",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Não quero ouvir uma palavra sobre azar, quero um compromisso!"
+ ],
+ "pool.vorstand_ultimatum.e.e5": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Pense um pouco, mas não demore.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Pense com calma em como você quer lidar com isso."
+ ],
+ "pool.vorstand_ultimatum.e.e6": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Quem quer comandar o clube tem que dar resultado também sob pressão.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Mostre agora se você está à altura do desafio."
+ ],
+ "pool.vorstand_ultimatum.e.e7": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Entenda, por favor, que a diretoria não vê mais outra saída.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Espero que você não leve para o lado pessoal."
+ ],
+ "pool.vorstand_ultimatum.e.e8": [
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} A distância para a meta ficou grande demais, e isso não nos deixa escolha.",
+  "{b.vorstand_ultimatum_gruss} {b.vorstand_ultimatum_lage} Estamos muito longe da meta, então essa medida é inevitável."
+ ],
+ "pool.vorstand_ultimatum.a.a1": [
+  "Aceito o ultimato. Vocês vão ter de mim empenho, clareza e resultados.",
+  "Combinado. Sei o que está em jogo e vou dar resultado."
+ ],
+ "pool.vorstand_ultimatum.a.a2": [
+  "Como exatamente vocês vão medir a recuperação em relação à meta? E o prazo continua valendo se eu perder jogadores por lesão?",
+  "Quero saber as condições: o que conta como sucesso e o que acontece em caso de empate?"
+ ],
+ "pool.vorstand_ultimatum.a.a3": [
+  "Só aceito se vocês apoiarem o time publicamente e não permitirem boatos sobre o meu sucessor.",
+  "Em troca, preciso de um compromisso da diretoria: respaldo público e tranquilidade no clube enquanto o prazo estiver correndo."
+ ],
+ "pool.vorstand_ultimatum.a.a4": [
+  "Recuso esse ultimato. Não trabalho com a faca no pescoço.",
+  "Não. Não vou comandar o time nessas condições."
+ ],
+ "pool.vorstand_ultimatum.a.a5": [
+  "Se a diretoria não confia mais em mim, digam isso abertamente. Aí eu entrego o cargo.",
+  "Pelo jeito, a confiança de vocês se esgotou. Então acho que só me resta pedir demissão."
+ ],
+ "pool.vorstand_ultimatum.a.a6": [
+  "Vamos conversar sobre isso com calma depois do próximo jogo. Hoje não é o dia.",
+  "Primeiro preciso terminar a preparação para o jogo; depois a gente discute o prazo."
+ ],
+ "pool.vorstand_ultimatum.a.a7": [
+  "O diretor de futebol precisa ser ouvido sobre a meta e o prazo. Por favor, tragam ele para a conversa antes de fecharmos qualquer coisa.",
+  "Isso também é responsabilidade do departamento de futebol. Sugiro uma conversa com o diretor de futebol."
+ ],
+ "pool.vorstand_ultimatum.a.a8": [
+  "Entendo que vocês estão sob pressão e precisam decidir. Eu aceito e agradeço a franqueza.",
+  "Sei que isso não é fácil para vocês. Aceito o prazo e vou dar tudo de mim."
+ ],
+ "pool.vorstand_ultimatum.a.a9": [
+  "Aceito o prazo, mas peço a meta por escrito, para não haver discussão sobre interpretação.",
+  "A meta está clara, e o prazo também. Aceito os dois e espero ser avaliado por eles de forma justa."
+ ],
+ "pool.vorstand_ultimatum.a.a10": [
+  "Aceito, desde que vocês me deem mais margem no prazo em caso de lesões ou suspensões.",
+  "Estou dentro, mas peço compreensão se os desfalques nos atingirem. É uma questão de justiça."
+ ],
+ "pool.vorstand_ultimatum.a.a11": [
+  "Vou apresentar meu plano de ação antes do próximo jogo, para vocês verem como pretendo usar o prazo.",
+  "Vou mostrar como pretendo trabalhar dentro do prazo, e vocês podem perguntar quando quiserem."
+ ],
+ "pool.vorstand_ultimatum.r.r1": [
+  "{b.gut} Então estamos combinados, e eu vou cumprir a minha parte.",
+  "{b.gut} Era isso que eu queria ouvir. A gente se vê depois dos jogos."
+ ],
+ "pool.vorstand_ultimatum.r.r2": [
+  "{b.gut} Obrigado por encarar dessa forma, eu valorizo isso.",
+  "{b.gut} Calma e serenidade, é disso que nós dois precisamos agora."
+ ],
+ "pool.vorstand_ultimatum.r.r3": [
+  "{b.gut} Ótimo, a missão está clara, e você parece ter aceitado.",
+  "{b.gut} Então entregue resultado, e a diretoria vai saber reconhecer."
+ ],
+ "pool.vorstand_ultimatum.r.r4": [
+  "{b.neutral} Sua resposta está registrada, o prazo está mantido.",
+  "{b.neutral} A diretoria vai decidir se isso basta."
+ ],
+ "pool.vorstand_ultimatum.r.r5": [
+  "{b.neutral} Não sei se isso é suficiente, vamos ver.",
+  "{b.neutral} Não sei dizer como a diretoria vai receber isso."
+ ],
+ "pool.vorstand_ultimatum.r.r6": [
+  "{b.neutral} Tudo bem, então vamos ver o que os jogos trazem.",
+  "{b.neutral} Quem decide é o resultado, e não há mais nada a dizer sobre isso."
+ ],
+ "pool.vorstand_ultimatum.r.r7": [
+  "{b.schlecht} Desse jeito a gente não vai se entender, e a diretoria vai perceber.",
+  "{b.schlecht} Essa resposta não melhora em nada a sua situação."
+ ],
+ "pool.vorstand_ultimatum.r.r8": [
+  "{b.schlecht} Você se atreve a falar comigo desse jeito? Isso vai ter consequências!",
+  "{b.schlecht} Chega! Saia desta sala antes que eu perca a cabeça!"
+ ],
+ "pool.vorstand_ultimatum.r.r9": [
+  "{b.schlecht} Então concordamos que não dá liga. Vou começar a ligar para tratar do seu substituto.",
+  "{b.schlecht} Se é assim que você responde, a troca é mera formalidade."
+ ],
+ "pool.vorstand_ultimatum.r.r10": [
+  "{b.schlecht} Não esperava isso de você, depois de tudo o que passamos juntos.",
+  "{b.schlecht} Eu confiei em você, e é assim que você me agradece."
+ ],
+ "pool.vorstand_ultimatum.x.x1": [
+  "O presidente faz um breve aceno com a cabeça. {entscheidung} As posições estão claras, e a reunião termina sem atritos.",
+  "{entscheidung} A diretoria não retira o ultimato, mas o tom volta a ser objetivo."
+ ],
+ "pool.vorstand_ultimatum.x.x2": [
+  "Nada foi decidido. {entscheidung} O prazo está correndo, e a diretoria acompanha cada jogo.",
+  "{entscheidung} O presidente deixa em aberto o que fará quando o prazo acabar."
+ ],
+ "pool.vorstand_ultimatum.x.x3": [
+  "A reunião termina em bate-boca. {entscheidung} Em pouco tempo, já se fala abertamente em um substituto nos bastidores do clube.",
+  "{entscheidung} O presidente deixa a sala, e à noite o clube inteiro já está sabendo."
+ ],
+ "pool.vorstand_ultimatum.x.x4": [
+  "O presidente encerra a reunião de forma abrupta. {entscheidung} Por enquanto, a diretoria não se manifesta mais.",
+  "{entscheidung} Ele vai embora, e nenhuma resposta chega."
+ ],
+ "pool.vorstand_ultimatum.x.x5": [
+  "Você assumiu o compromisso, e a diretoria toma nota. {entscheidung} A partir de agora, cada resultado conta.",
+  "{entscheidung} O presidente formaliza o prazo por escrito, o relógio está correndo."
+ ],
+ "pool.fans_protest_kurve.e.e1": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Pedimos uma reunião com você.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Você toparia se reunir com a gente?"
+ ],
+ "pool.fans_protest_kurve.e.e2": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Queremos um sinal seu.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Por favor, diga pra gente como você vê tudo isso."
+ ],
+ "pool.fans_protest_kurve.e.e3": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} A gente sabe que o clima já está ruim, mas agora precisamos de uma conversa franca.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} A situação está tensa, mas ainda esperamos uma conversa."
+ ],
+ "pool.fans_protest_kurve.e.e4": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Se você não responder, vamos levar isso para a arquibancada!",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Esperamos uma resposta, e logo!"
+ ],
+ "pool.fans_protest_kurve.e.e5": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Estamos abertos ao diálogo e pedimos, por gentileza, que você reserve um tempo para nos receber.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Vamos conversar com calma, afinal queremos continuar apoiando o clube."
+ ],
+ "pool.fans_protest_kurve.e.e6": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Mostre que alguma coisa ainda está se mexendo por aqui e a gente volta a abraçar o time.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Dê um motivo para a gente voltar a acreditar nas vitórias."
+ ],
+ "pool.fans_protest_kurve.e.e7": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Por favor, leve a gente a sério, é do nosso clube que estamos falando.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Esperamos que você nos escute, isso é muito importante para nós."
+ ],
+ "pool.fans_protest_kurve.e.e8": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Depois das últimas derrotas, não queremos ficar calados.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} Os últimos resultados foram a gota d'água."
+ ],
+ "pool.fans_protest_kurve.e.e9": [
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} A distância para a meta da temporada preocupa muita gente.",
+  "{b.fans_protest_kurve_gruss} {b.fans_protest_kurve_lage} O clube está abaixo da meta, e isso não passa despercebido na arquibancada."
+ ],
+ "pool.fans_protest_kurve.a.a1": [
+  "Venham falar comigo. Recebo uma comissão da arquibancada e escuto o que vocês têm a dizer.",
+  "Com prazer. Vamos sentar juntos: vocês me dizem abertamente o que está errado e eu respondo com sinceridade."
+ ],
+ "pool.fans_protest_kurve.a.a2": [
+  "Depois do próximo jogo em casa, vou pedir desculpas a vocês diante da arquibancada. Vocês merecem mais do que mostramos ultimamente.",
+  "Vocês têm razão, decepcionamos vocês. Vou dizer isso pessoalmente depois da partida, junto com o time."
+ ],
+ "pool.fans_protest_kurve.a.a3": [
+  "Vou levar a questão do preço dos ingressos à diretoria e cobrar um alívio para a arquibancada.",
+  "Vou dizer com todas as letras à diretoria o que penso do preço dos ingressos, para que a torcida consiga ir ao estádio."
+ ],
+ "pool.fans_protest_kurve.a.a4": [
+  "Peço paciência a vocês. Estamos trabalhando forte, e a melhora leva um pouco de tempo.",
+  "Deem um pouco mais de tempo para a gente. Não prometo nada que não possa cumprir, a não ser empenho."
+ ],
+ "pool.fans_protest_kurve.a.a5": [
+  "Acho que a crítica passou do ponto. Quem vaia o time no estádio não está ajudando.",
+  "Vaia e faixa não rendem pontos. Considero essa crítica injusta na forma como foi feita."
+ ],
+ "pool.fans_protest_kurve.a.a6": [
+  "Quem decide sobre preços e política de contratações é a diretoria. Vou repassar a preocupação de vocês e pedir que respondam.",
+  "Isso não é da minha alçada. Vou entregar a carta de vocês à diretoria e pedir um retorno."
+ ],
+ "pool.fans_protest_kurve.a.a7": [
+  "Não vou pedir desculpas por resultados pelos quais trabalho todos os dias. Meu jeito de trabalhar continua o mesmo.",
+  "Não vou deixar a arquibancada escalar o time. Seguimos como estávamos."
+ ],
+ "pool.fans_protest_kurve.a.a8": [
+  "Sou técnico, não bilheteiro nem comprador de jogador. Não tenho influência sobre preços e contratos, então vocês estão cobrando a pessoa errada.",
+  "De mim vocês não vão ouvir promessa sobre preços ou contratações. Não vou ser bode expiatório disso."
+ ],
+ "pool.fans_protest_kurve.a.a9": [
+  "Explico com prazer o que estamos planejando taticamente e por que o desempenho oscilou nos últimos jogos.",
+  "Deixem-me contextualizar a situação: estamos trabalhando numa ideia de jogo, e ela ainda não está encaixando, eu admito."
+ ],
+ "pool.fans_protest_kurve.a.a10": [
+  "O que exatamente vocês querem da gente? Me digam os pontos mais importantes.",
+  "O que convenceria a arquibancada, e qual é o ponto que mais incomoda vocês?"
+ ],
+ "pool.fans_protest_kurve.a.a11": [
+  "Fiquem tranquilos, já tive dias de menos sorriso do que hoje. Mas estamos trabalhando nisso, e a crítica de vocês faz parte.",
+  "Se reclamação fizesse gol, a gente já era campeão. Mas falando sério: li a mensagem de vocês e levo em consideração."
+ ],
+ "pool.fans_protest_kurve.a.a12": [
+  "Proponho um treino aberto seguido de uma sessão de perguntas e respostas, para vocês verem como trabalhamos.",
+  "Vamos abrir um treino para vocês, e depois respondo às perguntas, inclusive as incômodas."
+ ],
+ "pool.fans_protest_kurve.r.r1": [
+  "{b.gut} Já é um começo, vamos repassar para a arquibancada.",
+  "{b.gut} Com isso dá para trabalhar, obrigado pela resposta."
+ ],
+ "pool.fans_protest_kurve.r.r2": [
+  "{b.gut} Obrigado por nos ouvir, isso é muito importante.",
+  "{b.gut} É assim que a gente tem que se tratar, afinal somos um clube só."
+ ],
+ "pool.fans_protest_kurve.r.r3": [
+  "{b.gut} Então agora esperamos atitude, e vamos ficar de olho.",
+  "{b.gut} Beleza, mas isso também tem que aparecer dentro de campo."
+ ],
+ "pool.fans_protest_kurve.r.r4": [
+  "{b.neutral} Vamos conversar com a arquibancada e depois damos um retorno.",
+  "{b.neutral} Se isso basta, os próximos jogos vão dizer."
+ ],
+ "pool.fans_protest_kurve.r.r5": [
+  "{b.neutral} A gente ainda não sabe bem o que pensar disso.",
+  "{b.neutral} Vamos ver como a arquibancada reage, as opiniões estão divididas."
+ ],
+ "pool.fans_protest_kurve.r.r6": [
+  "{b.neutral} Tudo bem, então a gente espera, temos tempo até o próximo jogo.",
+  "{b.neutral} Está anotado, vamos ver no que dá."
+ ],
+ "pool.fans_protest_kurve.r.r7": [
+  "{b.schlecht} Isso não nos deixa satisfeitos, vamos ter que levar para a arquibancada do jeito que está.",
+  "{b.schlecht} Foi decepcionante, você não tem mais nada a nos dizer?"
+ ],
+ "pool.fans_protest_kurve.r.r8": [
+  "{b.schlecht} Então a gente se vê no estádio, e fazendo barulho!",
+  "{b.schlecht} Não fale assim com a gente, estivemos do seu lado o ano inteiro!"
+ ],
+ "pool.fans_protest_kurve.r.r9": [
+  "{b.schlecht} Então muita gente simplesmente vai deixar de ir, a decisão é de cada um.",
+  "{b.schlecht} Se nada mudar por aqui, muita gente vai procurar outra coisa para fazer."
+ ],
+ "pool.fans_protest_kurve.r.r10": [
+  "{b.schlecht} A gente esperava mais compreensão, isso dói.",
+  "{b.schlecht} Não esperávamos isso de você, é uma decepção para nós."
+ ],
+ "pool.fans_protest_kurve.x.x1": [
+  "O representante da torcida agradece. {entscheidung} A revolta na arquibancada diminui, pelo menos por enquanto.",
+  "{entscheidung} A torcida recebe bem, e o clima nos arredores do estádio fica mais leve."
+ ],
+ "pool.fans_protest_kurve.x.x2": [
+  "A arquibancada segue dividida. {entscheidung} O que vem pela frente depende dos próximos jogos.",
+  "{entscheidung} O representante da torcida só vai se pronunciar depois da próxima assembleia de torcedores."
+ ],
+ "pool.fans_protest_kurve.x.x3": [
+  "Sua resposta se espalha rápido. {entscheidung} No próximo jogo em casa, há faixas contra você na arquibancada.",
+  "{entscheidung} Na mesma noite, os fóruns da torcida discutem ferozmente sobre você."
+ ],
+ "pool.fans_protest_kurve.x.x4": [
+  "O representante da torcida não responde mais. {entscheidung} O contato com a arquibancada está cortado por enquanto.",
+  "{entscheidung} A torcida vira as costas, e nenhuma outra mensagem chega."
+ ]
+}

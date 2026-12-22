@@ -1,0 +1,86 @@
+{
+ "pool.b.vorstand_vertrauenskrise_gruss": [
+  "Professor, obrigado por ter vindo.",
+  "Professor, sente-se, por favor. Temos um assunto para conversar."
+ ],
+ "pool.b.vorstand_vertrauenskrise_lage": [
+  "A sequência de derrotas preocupa a diretoria, e já tem gente perguntando se você ainda é o nome certo.",
+  "Depois de tantas derrotas seguidas, a diretoria duvida que o time ainda esteja no caminho certo."
+ ],
+ "pool.b.vorstand_vertrauenskrise_lage.hitzig": [
+  "Assim não dá para continuar: derrota atrás de derrota, e a minha paciência e a da diretoria estão por um fio!",
+  "Uma derrota atrás da outra, e você só fica olhando! A paciência da diretoria acabou!"
+ ],
+ "pool.b.vorstand_vertrauenskrise_lage.loyal": [
+  "Eu estou do seu lado, você sabe disso, mas a sequência de derrotas também me obriga a dar explicações.",
+  "Fui eu que trouxe você e acho que é o nome certo, mas essa série de derrotas coloca todos nós sob pressão."
+ ],
+ "pool.b.vorstand_vertrauenskrise_lage.ehrgeizig": [
+  "Queremos mais do que isso: a sequência de derrotas nos deixa para trás nos nossos objetivos.",
+  "Este clube tem ambições, e a sequência de derrotas não está à altura delas."
+ ],
+ "pool.b.vorstand_vertrauenskrise_lage.wechselfreudig": [
+  "Não vou ficar assistindo para sempre: se os resultados continuarem assim, vamos atrás de outro técnico.",
+  "A diretoria já avalia alternativas, porque perder não pode virar rotina."
+ ],
+ "pool.b.vorstand_vertrauenskrise_lage.sensibel": [
+  "Esta conversa não é fácil para mim, mas a sequência de derrotas está corroendo o clube inteiro.",
+  "Digo isso a contragosto, mas tantas derrotas pesam na diretoria, e em mim pessoalmente também."
+ ],
+ "pool.b.vorstand_ultimatum_gruss": [
+  "Professor, vou direto ao assunto.",
+  "Professor, a diretoria tomou uma decisão."
+ ],
+ "pool.b.vorstand_ultimatum_lage": [
+  "Estamos dando um ultimato: você tem {frist} jogos para entregar vitórias e voltar a se aproximar da meta da temporada.",
+  "A diretoria lhe dá {frist} jogos. Esperamos vitórias e pontos que nos recoloquem no caminho da meta."
+ ],
+ "pool.b.vorstand_ultimatum_lage.hitzig": [
+  "Chega dessa sequência! Você tem {frist} jogos, e aí queremos ver vitórias, ou acabou!",
+  "Basta! Você ganha mais {frist} jogos, e tem que ter vitória no meio deles!"
+ ],
+ "pool.b.vorstand_ultimatum_lage.loyal": [
+  "Me dói dizer, mas a diretoria faz questão: {frist} jogos em que precisamos ver vitórias e a volta ao caminho da meta.",
+  "Defendi você por muito tempo, mas agora restam {frist} jogos para vencer e voltar a alcançar a nossa meta."
+ ],
+ "pool.b.vorstand_ultimatum_lage.ehrgeizig": [
+  "Não estamos aqui para administrar mediocridade: {frist} jogos, vitórias e a volta à meta da temporada.",
+  "O clube quer subir de patamar. Você tem {frist} jogos para mostrar que pode ajudar nisso."
+ ],
+ "pool.b.vorstand_ultimatum_lage.wechselfreudig": [
+  "Você tem {frist} jogos. Depois disso, apresento outro técnico sem pensar duas vezes se as vitórias não vierem.",
+  "A diretoria já conversou sobre um substituto: depois de {frist} jogos sem vitórias, tomamos as providências."
+ ],
+ "pool.b.vorstand_ultimatum_lage.sensibel": [
+  "Não gosto de dizer isso: {frist} jogos, e aí as vitórias precisam ter aparecido e a distância para a meta precisa ter diminuído.",
+  "Este ultimato também é difícil para mim, mas depois de {frist} jogos precisamos de vitórias e de estar de volta na briga."
+ ],
+ "pool.b.fans_protest_kurve_gruss": [
+  "Olá, escrevo para você como porta-voz da arquibancada.",
+  "Olá, aqui é o representante da torcida da arquibancada."
+ ],
+ "pool.b.fans_protest_kurve_lage": [
+  "Muitos de nós estão insatisfeitos: não gostamos das atuações, do preço dos ingressos nem da política de contratações.",
+  "A frustração cresce na arquibancada com as atuações, os ingressos caros e as contratações."
+ ],
+ "pool.b.fans_protest_kurve_lage.hitzig": [
+  "Para nós, chega! Os jogos são um insulto, os ingressos estão caros demais, e para quem o clube está contratando, afinal?",
+  "A arquibancada está fervendo! Atuações fracas, ingressos abusivos, e ninguém nos ouve sobre as contratações!"
+ ],
+ "pool.b.fans_protest_kurve_lage.loyal": [
+  "Estamos ao lado deste clube há anos, mas as atuações, o preço dos ingressos e as contratações machucam.",
+  "Amamos o clube e nunca deixamos de ir, mas com as atuações, os preços e a política de contratações nos sentimos abandonados."
+ ],
+ "pool.b.fans_protest_kurve_lage.ehrgeizig": [
+  "Esperamos conquistas e coragem: as atuações deixam a desejar, os preços estão altos e falta ambição nas contratações.",
+  "Nossa exigência é maior, mas as atuações, o preço dos ingressos e a política de contratações não estão à altura dela."
+ ],
+ "pool.b.fans_protest_kurve_lage.wechselfreudig": [
+  "Tem gente na arquibancada já se perguntando se vale a pena ir: atuações, preços e contratações não convencem.",
+  "Se continuar assim, muita cadeira vai ficar vazia, porque o futebol apresentado, o preço dos ingressos e as contratações não fecham a conta."
+ ],
+ "pool.b.fans_protest_kurve_lage.sensibel": [
+  "A gente não gosta de escrever desse jeito, mas o que estamos vivendo dói: futebol fraco, ingresso caro e contratações sem nenhuma sintonia com a gente.",
+  "É difícil pra mim dizer isso, mas muita gente se sente ignorada diante do futebol apresentado, dos preços e das contratações."
+ ]
+}

@@ -44,7 +44,7 @@ CalcioM (formerly PES M) started as a small companion app for Master League. It 
 - **People and media:** inbox, player talks, dressing room, press conferences, newspaper, fans, stories that unfold over weeks.
 - **Matches as scenes:** the simulated match plays goals and chances on one pitch and its result stays open; you change tactics while it runs.
 - **Club memory:** records, the balance against every opponent and the tables of the last seasons.
-- **Six languages** (English, German, Spanish, French, Italian, Greek) and two themes (light "Sonntag", dark "Flutlicht").
+- **Seven languages** (English, German, Spanish, French, Italian, Greek, Brazilian Portuguese) and two themes (light "Sonntag", dark "Flutlicht").
 
 ### New in 1.0
 

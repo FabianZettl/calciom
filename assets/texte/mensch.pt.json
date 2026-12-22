@@ -1,0 +1,319 @@
+{
+  "_hinweis": "Texts for the People page (package 3), kept separate from the logic. Keys: topic.option.",
+  "werte": [
+    "Profissionalismo",
+    "Ambição",
+    "Ego",
+    "Espírito de equipe",
+    "Liderança",
+    "Temperamento",
+    "Frieza",
+    "Sociabilidade",
+    "Lealdade",
+    "Status"
+  ],
+  "typen": {
+    "vorbildprofi": "Profissional exemplar",
+    "anfuehrer": "Líder",
+    "kumpel": "Parceiro",
+    "stimmungsmacher": "Animador do grupo",
+    "mentor": "Mentor",
+    "egoist": "Individualista",
+    "diva": "Estrela",
+    "heisssporn": "Pavio curto",
+    "soeldner": "Mercenário",
+    "vereinsikone": "Ídolo do clube",
+    "einzelgaenger": "Solitário",
+    "talent_mit_allueren": "Promessa marrenta"
+  },
+  "rollen": [
+    "Capitão",
+    "Vice-capitão",
+    "Líder do elenco",
+    "Titular",
+    "Jogador de rodízio",
+    "Promessa",
+    "Pouco aproveitado"
+  ],
+  "treiber": {
+    "spielzeit": "Tempo de jogo",
+    "erfolg": "Resultados do time",
+    "gehalt": "Comparação salarial",
+    "vertrag": "Contrato no fim",
+    "zusagen": "Promessas do técnico",
+    "gespraech": "Conversas",
+    "rolle": "Papel no elenco",
+    "geruecht": "Interesse de outros clubes",
+    "freunde": "Amigos no elenco",
+    "isoliert": "Isolado",
+    "feinde": "Atrito com companheiros",
+    "mentor": "Mentor",
+    "training": "Treino",
+    "gruppe": "União do grupo",
+    "form": "Fase",
+    "verletzt": "Lesão",
+    "ueberlastet": "Sobrecarga",
+    "erweiterter_kader": "Elenco ampliado"
+  },
+  "anlass": {
+    "spielzeit": "Não estou jogando o suficiente. Quero saber qual é a minha situação.",
+    "rolle": "Eu vejo meu papel aqui de outra forma. Podemos conversar?",
+    "form": "As coisas não estão dando certo para mim agora. Preciso da sua opinião, professor.",
+    "lob": "Ele fez um grande jogo. Uma palavra sua faria muita diferença para ele.",
+    "kritik": "A última atuação dele foi fraca. Você vai ter uma conversa com ele?",
+    "zukunft": "Tenho pensado no meu futuro aqui."
+  },
+  "optionen": {
+    "spielzeit": [
+      [
+        "verstaendnis",
+        "Eu entendo. Sua hora vai chegar.",
+        "Dá para ver que isso está mexendo com você. Sua chance vai chegar.",
+        "Entendo sua frustração. Continue firme, você está perto."
+      ],
+      [
+        "leistung",
+        "Mostre no treino e você vai jogar.",
+        "Me convença nos próximos treinos e você está dentro.",
+        "A porta está aberta. Faça a diferença nos treinos."
+      ],
+      [
+        "zusage",
+        "Você vai ter seus minutos, eu prometo.",
+        "Você vai ter minutos nos próximos jogos, pode contar com isso.",
+        "Eu conto com você nos meus planos, tem a minha palavra."
+      ],
+      [
+        "kampf",
+        "Brigue por espaço como todo mundo.",
+        "Aqui ninguém ganha nada de graça. Conquiste seu lugar.",
+        "Concorrência é saudável. Mostre que você é melhor."
+      ],
+      [
+        "abwimmeln",
+        "Essa decisão é minha, não sua.",
+        "Quem escala o time sou eu. Ponto final.",
+        "Não vou discutir isso com você."
+      ]
+    ],
+    "rolle": [
+      [
+        "wertschaetzung",
+        "Você é importante para nós, sabe disso.",
+        "Você é uma peça importante deste time, mesmo que agora não enxergue assim.",
+        "Este grupo não funciona sem gente como você."
+      ],
+      [
+        "verantwortung",
+        "Você vai ter mais responsabilidade, eu prometo.",
+        "A partir de agora você assume mais responsabilidade, eu prometo.",
+        "Vou te dar um papel maior, você fez por merecer."
+      ],
+      [
+        "geduld",
+        "Tenha paciência, seu caminho está traçado.",
+        "Temos um plano para você. Dê tempo ao tempo.",
+        "Sua hora vai chegar, estamos te preparando passo a passo."
+      ],
+      [
+        "ausweichen",
+        "Vamos falar disso em outra hora.",
+        "Vamos conversar com calma depois do próximo jogo.",
+        "Agora não é o momento para isso."
+      ],
+      [
+        "dichtmachen",
+        "Seu papel não está em discussão.",
+        "Os papéis estão definidos, nada muda.",
+        "Você cumpre o papel que eu te der."
+      ]
+    ],
+    "form": [
+      [
+        "aufbauen",
+        "Cabeça erguida, eu acredito em você.",
+        "Todo mundo passa por uma fase difícil. Estou com você.",
+        "Você dá conta, já vi isso muitas vezes."
+      ],
+      [
+        "analyse",
+        "Vamos rever seus jogos juntos.",
+        "Sente com os analistas amanhã, vamos resolver isso juntos.",
+        "Vamos rever os últimos jogos lance por lance."
+      ],
+      [
+        "anspornen",
+        "Espero mais de você.",
+        "Quero ver o jogador que eu conheço. Já no próximo jogo.",
+        "Espero mais de você, e você sabe disso."
+      ],
+      [
+        "abkanzeln",
+        "Assim não dá para continuar.",
+        "Desse jeito não dá mais para te escalar.",
+        "Está pouco, e já faz semanas."
+      ],
+      [
+        "abwarten",
+        "Vai voltar.",
+        "Fica tranquilo, isso volta naturalmente.",
+        "Deixa rolar, a boa fase volta."
+      ]
+    ],
+    "lob": [
+      [
+        "ehrlich",
+        "Grande atuação, mais do que merecido.",
+        "Foi muito bom mesmo, você fez por merecer.",
+        "Merecido, não é toda semana que se vê uma atuação dessas."
+      ],
+      [
+        "herzlich",
+        "Fico muito feliz por você.",
+        "Fico feliz de verdade por você, sensacional!",
+        "Hoje o dia foi seu. Aproveite!"
+      ],
+      [
+        "knapp",
+        "Mandou bem.",
+        "Jogou muito.",
+        "Bom jogo."
+      ],
+      [
+        "mit_forderung",
+        "Bom. Agora é fazer isso toda semana.",
+        "Ótimo. E é isso que eu quero ver toda semana daqui pra frente.",
+        "Muito bom. Agora não pode relaxar."
+      ]
+    ],
+    "kritik": [
+      [
+        "sachlich",
+        "Não deu certo. Vou te mostrar como fazer melhor.",
+        "Não deu certo. Vamos trabalhar as suas movimentações.",
+        "Vamos ver o que deu errado e fazer melhor."
+      ],
+      [
+        "klar",
+        "Foi pouco, e você sabe disso.",
+        "Esse não é o seu nível, e você mesmo sabe disso.",
+        "Uma atuação dessas é pouco para jogar aqui."
+      ],
+      [
+        "mit_ruecksicht",
+        "Sei que não é fácil. Mesmo assim: quero mais.",
+        "Sei que foi difícil para você. Mesmo assim, preciso de mais.",
+        "O momento não é fácil, eu sei. Mas eu conto com você."
+      ],
+      [
+        "laut",
+        "Isso foi inaceitável!",
+        "Você não jogou nada!",
+        "Nunca mais quero ver isso!"
+      ],
+      [
+        "drumherum",
+        "É, não foi o seu melhor dia.",
+        "Esquece, acontece.",
+        "Bom, deixa pra lá."
+      ]
+    ],
+    "zukunft": [
+      [
+        "bleiben",
+        "Queremos renovar o seu contrato, eu prometo.",
+        "Contamos com você a longo prazo e queremos renovar.",
+        "Você faz parte do nosso futuro, vamos te fazer uma proposta."
+      ],
+      [
+        "gehalt",
+        "Vamos conversar sobre um salário melhor, eu prometo.",
+        "Vamos sentar e conversar sobre o seu salário.",
+        "O seu desempenho também tem que aparecer no seu salário, eu prometo."
+      ],
+      [
+        "freigabe",
+        "Se chegar uma boa proposta, a gente libera você.",
+        "Se aparecer o clube certo, não vamos atrapalhar a sua saída.",
+        "Se chegar a proposta certa, a gente conversa sobre uma saída."
+      ],
+      [
+        "offen",
+        "Vamos esperar para ver.",
+        "Vamos esperar as próximas semanas.",
+        "Ainda não tem nada decidido, vamos deixar em aberto."
+      ],
+      [
+        "druck",
+        "Você tem contrato. E vai cumprir.",
+        "Você assinou. Espero que cumpra.",
+        "Contrato é contrato."
+      ]
+    ],
+    "konflikt": [
+      [
+        "schlichten",
+        "Eu mesmo vou mediar.",
+        "Vou chamar os dois na minha sala.",
+        "Vou resolver isso pessoalmente."
+      ],
+      [
+        "aussprache",
+        "Os dois precisam conversar e se entender.",
+        "Os dois sentam e resolvem isso.",
+        "Eles que resolvam isso cara a cara."
+      ],
+      [
+        "kapitaen_bitten",
+        "O capitão que cuide disso.",
+        "O capitão que converse com os dois.",
+        "Isso é assunto para as lideranças do elenco."
+      ],
+      [
+        "strafe",
+        "Os dois vão ser punidos.",
+        "Os dois pagam a caixinha do elenco.",
+        "Os dois levam uma punição."
+      ],
+      [
+        "laufen_lassen",
+        "Eles vão se resolver entre eles.",
+        "São adultos, eles se resolvem sozinhos.",
+        "Não vou me meter."
+      ]
+    ],
+    "disziplin": [
+      [
+        "nachsicht",
+        "Vou fazer vista grossa desta vez.",
+        "Desta vez vou deixar passar.",
+        "Uma vez só não conta."
+      ],
+      [
+        "ermahnung",
+        "Uma advertência clara.",
+        "Uma conversa séria, nada além disso.",
+        "Ele vai receber um recado bem claro."
+      ],
+      [
+        "geldstrafe",
+        "Uma multa.",
+        "Vai custar parte do salário do mês.",
+        "Ele vai pôr dinheiro na caixinha do elenco."
+      ],
+      [
+        "banco",
+        "Ele fica fora do próximo jogo.",
+        "Ele perde o próximo jogo.",
+        "Ele fica fora da próxima partida."
+      ]
+    ]
+  },
+  "mimik": [
+    "muito feliz",
+    "feliz",
+    "indiferente",
+    "irritado",
+    "muito irritado"
+  ]
+}

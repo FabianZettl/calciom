@@ -1,0 +1,114 @@
+{
+ "pool.b.rivalen_gleiche_position_gruss": [
+  "Professor, vou direto ao ponto: é sobre a minha posição.",
+  "Professor, você tem um minuto pra uma conversa séria sobre a minha posição?"
+ ],
+ "pool.b.rivalen_gleiche_position_lage": [
+  "Na minha posição, somos dois brigando por uma vaga há semanas, e eu sinto que a balança não está sendo justa.",
+  "Somos dois querendo a mesma posição, e eu não consigo entender qual critério você usa pra escolher entre a gente."
+ ],
+ "pool.b.rivalen_gleiche_position_lage.hitzig": [
+  "Faz semanas que eu fico de fora enquanto o outro joga na minha posição, e eu não vou mais aceitar isso!",
+  "O outro da minha posição está sendo favorecido, todo mundo vê, e eu cansei de ser coadjuvante!"
+ ],
+ "pool.b.rivalen_gleiche_position_lage.loyal": [
+  "Nunca reclamei e sempre me coloquei à disposição do time, mas me sinto preterido na minha posição.",
+  "Não tenho nada contra o outro jogar na minha posição, mas ser tratado como um simples reserva dói."
+ ],
+ "pool.b.rivalen_gleiche_position_lage.ehrgeizig": [
+  "Quero jogar na minha posição e tenho certeza de que sou melhor que o outro, mas nunca recebo uma chance de verdade pra provar isso.",
+  "Em todo treino eu dou tudo pra tirar o outro da minha posição, e fico me perguntando se alguém percebe."
+ ],
+ "pool.b.rivalen_gleiche_position_lage.wechselfreudig": [
+  "Se eu ficar atrás do outro na minha posição de vez, preciso me perguntar se não seria mais útil em outro lugar.",
+  "Na minha posição, eu vivo eternamente na sombra do outro, e não sei se quero continuar aqui pra isso."
+ ],
+ "pool.b.rivalen_gleiche_position_lage.sensibel": [
+  "Me corrói ver o outro jogando na minha posição, e eu não sei o que estou fazendo de errado.",
+  "Toda semana eu vejo o outro começar jogando na minha posição e me pergunto se você ainda acredita em mim."
+ ],
+ "pool.b.elfmeter_streit_gruss": [
+  "Professor, rapidinho, entre o treino e o chuveiro: é sobre os pênaltis.",
+  "Professor, preciso tocar num assunto que já ficou tempo demais parado: a cobrança de pênalti."
+ ],
+ "pool.b.elfmeter_streit_lage": [
+  "Nos últimos pênaltis, dois companheiros quase brigaram pela bola, e na frente do árbitro isso pegou mal.",
+  "A gente não tem uma ordem definida pros pênaltis, e toda vez dois caras discutem em campo pra ver quem bate."
+ ],
+ "pool.b.elfmeter_streit_lage.hitzig": [
+  "Dois dos meus jogadores quase saíram no tapa por causa de um pênalti, e eu já estou de saco cheio de ninguém resolver isso!",
+  "Em campo, os dois ficam gritando um com o outro pra ver quem bate, e eu, como capitão, fico no meio sem saber o que fazer!"
+ ],
+ "pool.b.elfmeter_streit_lage.loyal": [
+  "Não quero expor ninguém, mas dois deles brigam pelos pênaltis, e isso prejudica todo mundo.",
+  "É chato vir falar disso com você, mas existe um clima ruim por causa dos pênaltis que a gente não pode se dar ao luxo de ter."
+ ],
+ "pool.b.elfmeter_streit_lage.ehrgeizig": [
+  "Um pênalti pode decidir um jogo, e eu quero que bata o melhor, não o que grita mais alto.",
+  "Quando o jogo vale ponto, não pode ter briga por pênalti: bate o cobrador mais confiável e pronto."
+ ],
+ "pool.b.elfmeter_streit_lage.wechselfreudig": [
+  "Já cheguei a pensar se ainda quero ser cobrador, se essa briga não acabar.",
+  "Essa confusão por causa dos pênaltis me irrita tanto que mal consigo me imaginar seguindo assim por muito mais tempo."
+ ],
+ "pool.b.elfmeter_streit_lage.sensibel": [
+  "Me pesa ver como os dois se enfrentam por causa de um pênalti, eu quase não tenho mais coragem de me meter.",
+  "Dá pra ver que o cobrador está sofrendo com a pressão, e me dói ver o quanto essa briga mexe com ele."
+ ],
+ "pool.b.kabine_clique_gruss": [
+  "Professor, posso falar com você em particular? É sobre o clima no vestiário.",
+  "Professor, preciso te contar uma coisa que eu não quero mais ficar só assistindo."
+ ],
+ "pool.b.kabine_clique_lage": [
+  "O vestiário se dividiu em grupos: os mais experientes sentam juntos, os garotos também, e quase ninguém mais conversa com quem é do outro grupo.",
+  "Já tem panelinha formada no elenco: os conterrâneos andam sempre juntos e os outros ficam de fora."
+ ],
+ "pool.b.kabine_clique_lage.hitzig": [
+  "O vestiário rachou em grupos, e é provocação pra lá e pra cá. Pra mim já deu!",
+  "Os veteranos contra os garotos, um lado alfinetando o outro, eu quase não aguento mais!"
+ ],
+ "pool.b.kabine_clique_lage.loyal": [
+  "Eu amo esse time, e me dói ver o grupo rachado desse jeito.",
+  "Pelo bem do clube, vou falar abertamente: estão se formando panelinhas no vestiário que quase nem se olham mais."
+ ],
+ "pool.b.kabine_clique_lage.ehrgeizig": [
+  "Time rachado não ganha nada, e eu quero que a gente volte a remar junto.",
+  "Se a gente quer brigar lá em cima, precisa de um vestiário sem divisões, e estamos longe disso."
+ ],
+ "pool.b.kabine_clique_lage.wechselfreudig": [
+  "Se o vestiário continuar rachado assim, tem gente que vai começar a pensar se ainda tem lugar aqui.",
+  "As panelinhas complicam a vida de alguns, e já percebo gente falando em sair."
+ ],
+ "pool.b.kabine_clique_lage.sensibel": [
+  "Mexe comigo ver como o clima esfriou entre os grupos, e percebo que tem gente sofrendo com isso.",
+  "Vejo que alguns no vestiário se sentem excluídos porque não têm espaço em nenhum dos dois lados."
+ ],
+ "pool.b.kabine_streich_gruss": [
+  "Professor, uma questão do grupo: tivemos uma ideia para o dia a dia do vestiário.",
+  "Fala, professor, a gente pensou numa coisa e quis falar com você primeiro."
+ ],
+ "pool.b.kabine_streich_lage": [
+  "A gente quer receber o novo companheiro no elenco com o ritual de sempre, uma brincadeira não pode faltar.",
+  "Tem aniversariante no grupo e a rapaziada queria aprontar uma com ele, nada pesado, claro."
+ ],
+ "pool.b.kabine_streich_lage.hitzig": [
+  "Ganhamos e queremos comemorar, e desta vez é a vez do novato, queira ele ou não!",
+  "Ritual faz parte, e se ninguém topar eu faço sozinho!"
+ ],
+ "pool.b.kabine_streich_lage.loyal": [
+  "O grupo é unido, e um costume desses fortalece isso se for feito do jeito certo.",
+  "Todo mundo no vestiário gosta do novo companheiro, e é justamente por isso que a gente quer aprontar uma que ele vai lembrar com carinho."
+ ],
+ "pool.b.kabine_streich_lage.ehrgeizig": [
+  "As coisas estão indo muito bem desde as vitórias, e um ritual ia consolidar o espírito de grupo para os próximos jogos.",
+  "Uma brincadeira dessas une o grupo, e a gente aproveita o embalo dos bons resultados."
+ ],
+ "pool.b.kabine_streich_lage.wechselfreudig": [
+  "O novato vai embora logo se não se sentir aceito, então a gente precisa de um trote.",
+  "Tem gente que chega e sai tão rápido que um ritual é a melhor chance de fazer ele criar vínculo com o grupo."
+ ],
+ "pool.b.kabine_streich_lage.sensibel": [
+  "Quero que o novato se sinta bem-vindo, mas não sei se uma brincadeira seria demais para ele.",
+  "A intenção com o novato é boa, mas fico preocupado que isso possa deixá-lo constrangido."
+ ]
+}

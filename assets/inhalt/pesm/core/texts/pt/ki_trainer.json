@@ -1,0 +1,20 @@
+{
+ "gb.grund.kit_star": "%1 é um dos jogadores mais caros do elenco e sai jogando na frente de %2.",
+ "gb.grund.kit_neuer_trainer": "O novo técnico traz o seu próprio sistema: %1 (ideia: %2).",
+ "gb.grund.kit_gegentore": "%1 gols sofridos por jogo em média: ele joga mais recuado e compacto, arriscando menos.",
+ "gb.grund.kit_keine_tore": "Apenas %1 gols por jogo em média: ele adianta a linha e manda mais jogadores ao ataque.",
+ "gb.grund.kit_siegesserie_hoeher": "Depois de %1 vitórias seguidas, ele mantém o seu jogo e adianta um pouco o time.",
+ "gb.grund.kit_wichtig_titel": "O título está em jogo: ele escala força máxima.",
+ "gb.grund.kit_wichtig_abstieg": "É briga contra o rebaixamento: ele escala força máxima.",
+ "gb.grund.kit_wichtig_europa": "Vaga europeia em jogo: ele escala força máxima.",
+ "gb.grund.kit_wichtig_topspiel": "Contra o time que ocupa a posição %1 na classificação, ele escala força máxima.",
+ "gb.grund.kit_rotation_nichts": "Ninguém tem mais nada em jogo: ele dá chance à garotada.",
+ "gb.grund.kit_rotation_schwacher_gegner": "O adversário é bem mais fraco: ele roda o elenco e dá chance aos garotos.",
+ "gb.grund.kit_schonen_dicht": "%1 jogos em pouco tempo: ele poupa os jogadores cansados.",
+ "gb.grund.kit_elf_ausfall": "%1 entra na vaga de %2, lesionado.",
+ "gb.grund.kit_elf_star": "%1 custou caro e não fica no banco: joga no lugar de %2.",
+ "gb.grund.kit_elf_staerkste": "%1 é melhor que %2 e joga.",
+ "gb.grund.kit_elf_rotation": "%1 ganha chance como titular no lugar de %2.",
+ "gb.grund.kit_elf_schonen": "%2 ganha descanso, %1 joga.",
+ "gb.grund.kit_neuer_trainer_idee": "O novo técnico coloca em prática a própria ideia (%1) e ajusta os controles de acordo."
+}

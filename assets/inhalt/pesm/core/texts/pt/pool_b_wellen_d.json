@@ -1,0 +1,102 @@
+{
+ "pool.b.talent_wartet_auf_einsatz_lage": [
+  "{name} fica de fora semana após semana, esperando seus minutos em campo.",
+  "No treino, {name} se mata de trabalhar, mas quase nunca é relacionado."
+ ],
+ "pool.b.talent_wartet_auf_einsatz_lage.hitzig": [
+  "{name} está fervendo de raiva porque só fica assistindo!",
+  "{name} está a ponto de explodir depois de tanta espera!"
+ ],
+ "pool.b.talent_wartet_auf_einsatz_lage.loyal": [
+  "{name} não reclama, mas dá para ver o quanto ele quer jogar.",
+  "{name} faria qualquer coisa pelo clube, mas nunca recebe uma chance."
+ ],
+ "pool.b.talent_wartet_auf_einsatz_lage.ehrgeizig": [
+  "{name} quer mostrar do que é capaz e não tem palco para isso.",
+  "{name} tem gana de ser titular, só faltam os minutos."
+ ],
+ "pool.b.talent_wartet_auf_einsatz_lage.wechselfreudig": [
+  "{name} já está de olho em algum lugar onde possa jogar.",
+  "Para {name}, o que conta é ritmo de jogo, e se ele não vier aqui, vai procurar em outro lugar."
+ ],
+ "pool.b.talent_wartet_auf_einsatz_lage.sensibel": [
+  "{name} fica mais calado quanto mais tempo passa de fora.",
+  "Dá para notar que {name} sofre com a espera, mesmo disfarçando."
+ ],
+ "pool.b.mentor_vorschlag_lage": [
+  "{name} muitas vezes parece largado à própria sorte para a idade que tem.",
+  "No caso de {name}, percebo que falta no dia a dia alguém experiente com quem ele possa contar."
+ ],
+ "pool.b.mentor_vorschlag_lage.hitzig": [
+  "{name} precisa de alguém que o segure antes que ele se exalte de novo.",
+  "{name} costuma passar do ponto, e ninguém o puxa de volta."
+ ],
+ "pool.b.mentor_vorschlag_lage.loyal": [
+  "{name} daria tudo pelo clube, só não sabe a quem recorrer.",
+  "{name} quer se enturmar e não tem coragem de chegar nos mais velhos."
+ ],
+ "pool.b.mentor_vorschlag_lage.ehrgeizig": [
+  "{name} quer subir rápido, mas falta alguém que mostre o caminho.",
+  "{name} tem talento e ambição, mas sem orientação acaba se perdendo."
+ ],
+ "pool.b.mentor_vorschlag_lage.wechselfreudig": [
+  "{name} ainda não se adaptou de verdade aqui, e alguém de referência poderia segurá-lo.",
+  "{name} já se vê em outro lugar, e um exemplo dentro do elenco talvez o prenda aqui."
+ ],
+ "pool.b.mentor_vorschlag_lage.sensibel": [
+  "{name} leva tudo para o lado pessoal e precisa de alguém para conversar.",
+  "{name} engole muita coisa, e um mentor poderia ajudá-lo a se abrir."
+ ],
+ "pool.b.verantwortung_gewuenscht_lage": [
+  "Professor, eu me sinto em casa aqui e tenho um pedido.",
+  "Professor, as coisas estão indo bem para mim, e é justamente por isso que vim falar com você."
+ ],
+ "pool.b.verantwortung_gewuenscht_lage.hitzig": [
+  "Professor, eu puxo a fila aqui toda semana, e ainda tem gente que passa por cima de mim!",
+  "Professor, estou pronto para mais e não quero esperar nem mais um dia!"
+ ],
+ "pool.b.verantwortung_gewuenscht_lage.loyal": [
+  "Professor, estou feliz aqui e quero retribuir mais ao clube.",
+  "Professor, este clube me deu muito, e agora quero assumir alguma responsabilidade."
+ ],
+ "pool.b.verantwortung_gewuenscht_lage.ehrgeizig": [
+  "Professor, tracei uma meta e quero dar o próximo passo.",
+  "Professor, só ser titular não me basta, quero ser a cara deste time."
+ ],
+ "pool.b.verantwortung_gewuenscht_lage.wechselfreudig": [
+  "Professor, estou bem aqui, mas quero saber o que este clube reserva para mim.",
+  "Professor, eu me sinto à vontade aqui, mas fico pensando aonde isso vai dar."
+ ],
+ "pool.b.verantwortung_gewuenscht_lage.sensibel": [
+  "Professor, fiquei na dúvida se devia tocar no assunto, mas é algo muito importante para mim.",
+  "Professor, não é fácil para mim dizer uma coisa dessas, mas venho sentindo isso há semanas."
+ ],
+ "pool.b.verlaengern_frueh_gruss": [
+  "Prezado professor,",
+  "Bom dia, professor, estou entrando em contato para fazer um pedido."
+ ],
+ "pool.b.verlaengern_frueh_lage": [
+  "Meu cliente {name} está satisfeito com vocês, e o contrato dele ainda tem um bom tempo pela frente.",
+  "{name} se sente em casa no clube, e eu gostaria de garantir isso com calma."
+ ],
+ "pool.b.verlaengern_frueh_lage.hitzig": [
+  "{name} está cheio de gás e quer deixar tudo bem definido enquanto a fase é boa.",
+  "{name} me ligou e exige que a gente vá direto ao assunto agora."
+ ],
+ "pool.b.verlaengern_frueh_lage.loyal": [
+  "{name} tem carinho por este clube e quer ficar por muito tempo.",
+  "{name} me disse que poderia encerrar a carreira aqui."
+ ],
+ "pool.b.verlaengern_frueh_lage.ehrgeizig": [
+  "{name} vive grande fase e quer ver isso refletido no contrato.",
+  "{name} se vê em ascensão e gostaria de ver isso no papel."
+ ],
+ "pool.b.verlaengern_frueh_lage.wechselfreudig": [
+  "{name} se sente bem aqui, mas também escuta o que outros clubes oferecem.",
+  "{name} está satisfeito, mas as sondagens de fora já estão chegando."
+ ],
+ "pool.b.verlaengern_frueh_lage.sensibel": [
+  "{name} gostaria de ter segurança, porque isso lhe dá tranquilidade.",
+  "{name} dorme melhor quando sabe como as coisas vão ficar."
+ ]
+}

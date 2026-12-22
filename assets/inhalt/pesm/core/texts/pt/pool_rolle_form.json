@@ -1,0 +1,462 @@
+{
+ "pool.reservist_unzufrieden.e.e1": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Não espero milagre, mas queria saber qual é a minha situação.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Sei que tem gente na minha frente. Só que ninguém fala isso na minha cara."
+ ],
+ "pool.reservist_unzufrieden.e.e2": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Ainda existe um papel pensado para mim ou estou aqui só para completar o elenco?",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Me fala com sinceridade se eu ainda tenho chance."
+ ],
+ "pool.reservist_unzufrieden.e.e3": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Sinceramente, estou bem para baixo, e levo isso para casa também.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Isso me derruba, e não quero que atrapalhe meu treino."
+ ],
+ "pool.reservist_unzufrieden.e.e4": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Se não precisam de mim, falem logo em vez de me deixar no escuro!",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Não aceito mais ser tratado como tapa-buraco."
+ ],
+ "pool.reservist_unzufrieden.e.e5": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Não gosto de reclamar, com certeza você tem os seus motivos.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Estou fechado com o grupo, mas uma palavra clara me ajudaria."
+ ],
+ "pool.reservist_unzufrieden.e.e6": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Na minha idade, ainda quero conquistar alguma coisa, não ficar só assistindo.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Preciso jogar, senão vou perder meus melhores anos."
+ ],
+ "pool.reservist_unzufrieden.e.e7": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Tem clube onde eu estaria jogando, quero que você saiba disso.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Fico pensando se um empréstimo não seria melhor para mim."
+ ],
+ "pool.reservist_unzufrieden.e.e8": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Tenho medo de acabar esquecido aqui.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Às vezes acho que ninguém repara se eu estou aqui ou não."
+ ],
+ "pool.reservist_unzufrieden.e.e9": [
+  "{b.gruss} {b.reservist_unzufrieden_klage} Você me acenou com minutos em campo, e pouca coisa aconteceu.",
+  "{b.gruss} {b.reservist_unzufrieden_klage} Ainda estou esperando o que você me prometeu lá atrás, uma resposta seria o justo."
+ ],
+ "pool.neuzugang_aussen_vor.e.e1": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Ele come sozinho, treina sozinho e vai embora sozinho.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Quis te avisar antes que isso crie raiz."
+ ],
+ "pool.neuzugang_aussen_vor.e.e2": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Em campo quase ninguém toca a bola para ele, e no vestiário ele fica calado.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} O elenco parece educado com ele, mas não aberto."
+ ],
+ "pool.neuzugang_aussen_vor.e.e3": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} O astral dele está ruim, e isso está contaminando o grupo.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Se a gente não fizer alguma coisa logo, a situação desanda."
+ ],
+ "pool.neuzugang_aussen_vor.e.e4": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Isso tem que acabar agora, estamos queimando dinheiro e tempo!",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Ou a gente intervém, ou eu resolvo do meu jeito."
+ ],
+ "pool.neuzugang_aussen_vor.e.e5": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Eu mesmo me sinto um pouco responsável, e no fundo a rapaziada é gente boa.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Ofereci ajuda, mas ele precisa de mais do que só de mim."
+ ],
+ "pool.neuzugang_aussen_vor.e.e6": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Qualidade ele tem, e vamos desperdiçar esse potencial se não fizermos nada.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Pelo que custou, ele precisa se adaptar mais rápido."
+ ],
+ "pool.neuzugang_aussen_vor.e.e7": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Ele já deu a entender que anda procurando antigos contatos.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Me preocupa que ele já esteja arrependido de ter vindo."
+ ],
+ "pool.neuzugang_aussen_vor.e.e8": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Chega a cortar o coração ver ele ali sozinho todo dia.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Ele não fala nada, mas dá para ver como está sendo difícil para ele."
+ ],
+ "pool.neuzugang_aussen_vor.e.e9": [
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Já tinha falado disso com você, e de lá para cá nada aconteceu.",
+  "{b.gruss} {b.neuzugang_aussen_vor_lage} Você ficou de cuidar disso, mas até agora nada aconteceu."
+ ],
+ "pool.formtief.e.e1": [
+  "{b.gruss} {b.formtief_lage} Já não sei mais o que fazer de diferente.",
+  "{b.gruss} {b.formtief_lage} Queria falar com você antes que piore."
+ ],
+ "pool.formtief.e.e2": [
+  "{b.gruss} {b.formtief_lage} Toda bola parece pesar, e eu fico pensando demais.",
+  "{b.gruss} {b.formtief_lage} Sei que depende de mim, só não sei por onde começar."
+ ],
+ "pool.formtief.e.e3": [
+  "{b.gruss} {b.formtief_lage} Sinceramente, meus nervos estão em frangalhos.",
+  "{b.gruss} {b.formtief_lage} Durmo mal e vou para o treino com uma sensação ruim."
+ ],
+ "pool.formtief.e.e4": [
+  "{b.gruss} {b.formtief_lage} E ainda leio no jornal como estão me detonando!",
+  "{b.gruss} {b.formtief_lage} As vaias da torcida não ajudam em nada!"
+ ],
+ "pool.formtief.e.e5": [
+  "{b.gruss} {b.formtief_lage} Você sempre acreditou em mim, e eu não quero te decepcionar.",
+  "{b.gruss} {b.formtief_lage} Sei o quanto te devo, e quero mostrar isso de novo."
+ ],
+ "pool.formtief.e.e6": [
+  "{b.gruss} {b.formtief_lage} Quero voltar à minha melhor fase, e rápido. O que eu preciso para isso?",
+  "{b.gruss} {b.formtief_lage} Me passa um plano, eu faço trabalho extra todo dia."
+ ],
+ "pool.formtief.e.e7": [
+  "{b.gruss} {b.formtief_lage} Talvez o melhor fosse recomeçar em outro lugar.",
+  "{b.gruss} {b.formtief_lage} Não sei se consigo me reencontrar aqui."
+ ],
+ "pool.formtief.e.e8": [
+  "{b.gruss} {b.formtief_lage} Parece que eu desaprendi a jogar futebol.",
+  "{b.gruss} {b.formtief_lage} Às vezes acho que eu simplesmente não sou bom o bastante."
+ ],
+ "pool.formtief.e.e9": [
+  "{b.gruss} {b.formtief_lage} Você disse que ia me ajudar, e até agora não vi nada disso.",
+  "{b.gruss} {b.formtief_lage} Aquela sua promessa de outro dia continua no ar."
+ ],
+ "pool.reservist_unzufrieden.a.a1": [
+  "Vou contar com você nos próximos jogos, principalmente no campeonato. A gente volta a conversar daqui a {frist} dias.",
+  "Você vai ter minutos em campo, isso eu prometo. Depois de {frist} dias a gente avalia junto como foi."
+ ],
+ "pool.reservist_unzufrieden.a.a2": [
+  "Sendo sincero: tem dois jogadores na sua frente na posição. Não é uma crítica a você, mas não vou fingir que é diferente.",
+  "Você é importante para a profundidade do elenco, e mesmo assim só joga quando alguém fica fora. Você precisa saber disso."
+ ],
+ "pool.reservist_unzufrieden.a.a3": [
+  "Vai continuar assim por um tempo, mas aguenta firme, a sua hora vai chegar.",
+  "Eu entendo. Me dá um tempinho, sempre aparece alguma coisa ao longo da temporada."
+ ],
+ "pool.reservist_unzufrieden.a.a4": [
+  "Eu escalo quem treina melhor na semana. Dessa vez não foi você.",
+  "Não. Você não tem direito adquirido a jogar, e eu não vou te prometer nada."
+ ],
+ "pool.reservist_unzufrieden.a.a5": [
+  "Vejo que isso está pesando para você. Você vai receber um bônus pelo trabalho nos treinos, e eu te coloco de vez no rodízio.",
+  "Vou te pagar um extra pela sua postura. Isso vale independentemente de jogar ou não."
+ ],
+ "pool.reservist_unzufrieden.a.a6": [
+  "O que você faria no meu lugar?",
+  "Me diz exatamente o que você tem em mente, e a gente vê o que dá para fazer."
+ ],
+ "pool.reservist_unzufrieden.a.a7": [
+  "Você continua sendo o que é: a opção de banco. Quem quer jogar tem que render, e ponto final.",
+  "Não vou mudar meu planejamento porque você está insatisfeito. Vai ter que conviver com isso."
+ ],
+ "pool.reservist_unzufrieden.a.a8": [
+  "Eu entendo. Vejo que você trabalha todo dia mesmo assim, e dou valor a isso.",
+  "No seu caso, para mim conta mais do que os minutos em campo. Eu percebo o quanto você faz pelo grupo."
+ ],
+ "pool.reservist_unzufrieden.a.a9": [
+  "Fala com o auxiliar técnico, por favor, ele tem uma boa visão do planejamento das escalações.",
+  "Resolve isso primeiro com a comissão técnica. Depois eu volto ao assunto com prazer."
+ ],
+ "pool.reservist_unzufrieden.a.a10": [
+  "Bom, seu lugar no ônibus está garantido. Vou te dar jogos na copa e quando a gente rodar o time, e vou cumprir.",
+  "Você entra como peça fixa do rodízio, palavra dada. Em {frist} dias a gente vê como está indo."
+ ],
+ "pool.reservist_unzufrieden.a.a11": [
+  "Se você quer jogar mais, eu vejo um empréstimo. Te libero se aparecer um clube adequado.",
+  "Vou te dar a chance de sair por empréstimo. Em até {frist} dias a gente vê o que aparece."
+ ],
+ "pool.reservist_unzufrieden.a.a12": [
+  "Se não gosta do banco, procure outro lugar. Para mim, disciplina vale mais do que o que você está sentindo.",
+  "Não reclama, ganha o seu espaço com desempenho. O resto não me interessa."
+ ],
+ "pool.neuzugang_aussen_vor.a.a1": [
+  "Ele vai ser titular nos próximos jogos, aí vai sentir que a gente conta com ele. Em {frist} dias a gente vê.",
+  "Vamos dar minutos em campo para ele, vou contar com ele de verdade. A gente reavalia depois de {frist} dias."
+ ],
+ "pool.neuzugang_aussen_vor.a.a2": [
+  "Aciona a comissão técnica: psicólogo, fisioterapeuta e o pessoal de apoio devem cuidar dele e me manter informado.",
+  "Peça à comissão técnica um plano para a adaptação dele. Quero alguém dando atenção a ele todo dia."
+ ],
+ "pool.neuzugang_aussen_vor.a.a3": [
+  "Coloque um jogador experiente do grupo de líderes ao lado dele para enturmá-lo no vestiário.",
+  "Arrume um parceiro no elenco para mostrar a ele o clube, a cidade e a rotina."
+ ],
+ "pool.neuzugang_aussen_vor.a.a4": [
+  "Eu mesmo vou falar com ele, olho no olho. Quero ouvir como ele está se sentindo.",
+  "Deixa que eu converso com ele, sem pressão. Ele precisa sentir que estamos fechados com ele."
+ ],
+ "pool.neuzugang_aussen_vor.a.a5": [
+  "Vamos dar um pouco mais de tempo, todo mundo precisa de algumas semanas para se adaptar.",
+  "Sei que isso está te preocupando. Vamos esperar alguns jogos, aí eu decido."
+ ],
+ "pool.neuzugang_aussen_vor.a.a6": [
+  "Ele é profissional, não é criança. Tem que se virar.",
+  "Quem chega tem que mostrar serviço. Sem ajuda, só jogo."
+ ],
+ "pool.neuzugang_aussen_vor.a.a7": [
+  "Em que você se baseia, e o que exatamente você tem observado nos treinos?",
+  "Me conta como você percebe isso no dia a dia. Aí eu penso no que fazer."
+ ],
+ "pool.neuzugang_aussen_vor.a.a8": [
+  "Ainda não coloquei ele para jogar de propósito, rotina nova leva tempo. Não tem nada a ver com ele.",
+  "Ainda não definimos a função dele, e o erro é meu. Vou resolver isso com calma."
+ ],
+ "pool.neuzugang_aussen_vor.a.a9": [
+  "Não tem tratamento especial. Quem quer jogar aqui se adapta.",
+  "Não vou mudar nada por causa de um só. O grupo vem em primeiro lugar."
+ ],
+ "pool.neuzugang_aussen_vor.a.a10": [
+  "Então manda ele tomar um café com o capitão, isso ajudou você mesmo. Depois me conta como foi.",
+  "Talvez só falte um motivo para ele rir. Dá para deixar o treino mais descontraído."
+ ],
+ "pool.neuzugang_aussen_vor.a.a11": [
+  "Isso não é função minha, é sua. Cuide disso e me deixe fora dessa.",
+  "Sou técnico, não babá. Resolva você mesmo."
+ ],
+ "pool.neuzugang_aussen_vor.a.a12": [
+  "Vamos organizar uma confraternização do elenco por conta do clube. Isso descontrai e aproxima o novato dos outros.",
+  "Eu pago uma noite fora para o grupo todo, mesa e comida incluídas. Ele tem que estar no meio da turma."
+ ],
+ "pool.neuzugang_aussen_vor.a.a13": [
+  "Vou dar a ele uma função clara nos jogos e no grupo, para ele saber por que está aqui. Até lá, você tem a minha palavra.",
+  "Ele vai ter um papel fixo, com responsabilidade. Em {frist} dias eu vejo se combina com ele."
+ ],
+ "pool.formtief.a.a1": [
+  "Confio em você, você continua jogando. Vamos sair dessa juntos, e em {frist} dias a gente conversa de novo.",
+  "Você segue no time, está decidido. Fica tranquilo, o seu futebol volta."
+ ],
+ "pool.formtief.a.a2": [
+  "Estou vendo o quanto isso mexe com você, e tudo bem. Você é mais do que os últimos jogos, e eu estou do seu lado.",
+  "Você tem direito a uma fase ruim. O importante é saber que eu acredito em você."
+ ],
+ "pool.formtief.a.a3": [
+  "Uma queda de rendimento é normal. Seus números de corrida e as chances criadas estão em dia, só está faltando sorte no momento.",
+  "Vamos olhar com frieza: os números são melhores do que a sensação. Isso vai virar."
+ ],
+ "pool.formtief.a.a4": [
+  "Isso passa, já aconteceu com todo mundo. Não fica se martirizando.",
+  "Dá algumas semanas, e até lá não precisa ficar remoendo."
+ ],
+ "pool.formtief.a.a5": [
+  "Então joga melhor. Reclamar não muda nada.",
+  "A sua fase é problema seu. Eu escalo quem entrega."
+ ],
+ "pool.formtief.a.a6": [
+  "O que passa pela sua cabeça no jogo quando a bola chega em você?",
+  "Quando isso começou? Me conta o que mudou para você desde então."
+ ],
+ "pool.formtief.a.a7": [
+  "Quem não rende vai pro banco. Simples assim.",
+  "Enquanto o rendimento não aparecer, não vou ficar me preocupando com sentimento de ninguém."
+ ],
+ "pool.formtief.a.a8": [
+  "Procure o psicólogo e o preparador físico, eles vão avaliar a sua carga de trabalho.",
+  "Vou pedir para a comissão técnica cuidar de você. Depois a gente conversa sobre o que eles encontraram."
+ ],
+ "pool.formtief.a.a9": [
+  "Você ganha um dia de folga, e a gente marca umas sessões com um especialista pra você. Dar umas risadas no treino também não faz mal.",
+  "Vou bancar sessões individuais com um especialista pra você. É um investimento em você."
+ ],
+ "pool.formtief.a.a10": [
+  "Olha, não é tão grave assim. Você joga as próximas partidas inteiras, palavra minha, e no treino pode voltar a fazer gol à vontade.",
+  "Aperto de mão: você é titular nas próximas semanas, aconteça o que acontecer. Prazo: {frist} dias."
+ ],
+ "pool.formtief.a.a11": [
+  "Se recomponha. Má fase não é desculpa.",
+  "Não quero ver ninguém com pena de si mesmo, quero ver entrega. Não tem mais o que falar."
+ ],
+ "pool.formtief.a.a12": [
+  "Vou te tirar por um ou dois jogos pra você esfriar a cabeça. Não é punição.",
+  "Um pouco de distância às vezes ajuda. Você assiste de fora e volta mais forte."
+ ],
+ "pool.reservist_unzufrieden.r.r1": [
+  "{b.gut} É mais do que eu esperava.",
+  "{b.gut} Obrigado por ser tão franco comigo."
+ ],
+ "pool.reservist_unzufrieden.r.r2": [
+  "{b.gut} Vou continuar trabalhando pelo time, como sempre.",
+  "{b.gut} É justo, dá pra conviver com isso."
+ ],
+ "pool.reservist_unzufrieden.r.r3": [
+  "{b.gut} Então vou estar pronto quando você precisar de mim.",
+  "{b.gut} É a chance que eu preciso."
+ ],
+ "pool.reservist_unzufrieden.r.r4": [
+  "{b.gut} Isso me faz sentir que eu sou importante.",
+  "{b.gut} Isso me ajuda mais do que você imagina."
+ ],
+ "pool.reservist_unzufrieden.r.r5": [
+  "{b.neutral} Vamos ver quanto disso vai acontecer de verdade.",
+  "{b.neutral} Vou levar isso comigo e pensar no assunto."
+ ],
+ "pool.reservist_unzufrieden.r.r6": [
+  "{b.neutral} Não sei se devo ficar satisfeito com isso.",
+  "{b.neutral} Não sei bem o que pensar disso."
+ ],
+ "pool.reservist_unzufrieden.r.r7": [
+  "{b.neutral} Preciso ver como isso funciona no treino.",
+  "{b.neutral} Tudo bem, então eu espero."
+ ],
+ "pool.reservist_unzufrieden.r.r8": [
+  "{b.neutral} Vou ficar tranquilo e ver o que vem pela frente.",
+  "{b.neutral} Sem problema, eu sigo em frente."
+ ],
+ "pool.reservist_unzufrieden.r.r9": [
+  "{b.schlecht} Pra mim, isso não muda nada.",
+  "{b.schlecht} Não é assim que se trata um jogador."
+ ],
+ "pool.reservist_unzufrieden.r.r10": [
+  "{b.schlecht} Não vou aceitar isso, pra mim chega!",
+  "{b.schlecht} Então continuo de espectador, obrigado por nada!"
+ ],
+ "pool.reservist_unzufrieden.r.r11": [
+  "{b.schlecht} Então vou pedir pro meu empresário me trazer propostas.",
+  "{b.schlecht} Eu sei onde eu posso jogar, e não é aqui."
+ ],
+ "pool.reservist_unzufrieden.r.r12": [
+  "{b.schlecht} Depois de todos esses anos, eu esperava mais respeito.",
+  "{b.schlecht} Sempre fiquei calado, e é esse o agradecimento."
+ ],
+ "pool.neuzugang_aussen_vor.r.r1": [
+  "{b.gut} Boa, isso tem fundamento, já vou cuidar disso.",
+  "{b.gut} Obrigado, com isso dá pra trabalhar."
+ ],
+ "pool.neuzugang_aussen_vor.r.r2": [
+  "{b.gut} Vou continuar acompanhando ele de perto, e a rapaziada com certeza vai entrar junto.",
+  "{b.gut} A gente resolve isso junto, tenho certeza."
+ ],
+ "pool.neuzugang_aussen_vor.r.r3": [
+  "{b.gut} Então vou tirar o melhor dele, prometo.",
+  "{b.gut} Era exatamente o empurrão que eu precisava."
+ ],
+ "pool.neuzugang_aussen_vor.r.r4": [
+  "{b.gut} Isso me tranquiliza muito, eu não tinha certeza de que você levava isso a sério.",
+  "{b.gut} Obrigado por tirar um tempo para isso."
+ ],
+ "pool.neuzugang_aussen_vor.r.r5": [
+  "{b.neutral} Vamos tentar e ver o que as próximas semanas trazem.",
+  "{b.neutral} Certo, vou fazer desse jeito e depois te dou um retorno."
+ ],
+ "pool.neuzugang_aussen_vor.r.r6": [
+  "{b.neutral} Ainda acho que não é o bastante, mas vou tentar.",
+  "{b.neutral} Não estou convencido, mas vou com você."
+ ],
+ "pool.neuzugang_aussen_vor.r.r7": [
+  "{b.neutral} Vamos ver no vestiário se funciona.",
+  "{b.neutral} Vou continuar de olho e volto a falar com você."
+ ],
+ "pool.neuzugang_aussen_vor.r.r8": [
+  "{b.neutral} Vou fazer como você diz, sem criar caso.",
+  "{b.neutral} Tudo bem, então fazemos assim e ficamos de olho."
+ ],
+ "pool.neuzugang_aussen_vor.r.r9": [
+  "{b.schlecht} Isso não ajuda a gente, e o garoto vai desmoronar com isso.",
+  "{b.schlecht} Isso não vai levar a gente a lugar nenhum, e você sabe disso."
+ ],
+ "pool.neuzugang_aussen_vor.r.r10": [
+  "{b.schlecht} Então eu resolvo sozinho, mas as consequências ficam por sua conta!",
+  "{b.schlecht} Não acredito que você está fazendo pouco caso disso!"
+ ],
+ "pool.neuzugang_aussen_vor.r.r11": [
+  "{b.schlecht} Estou vendo que esse assunto não importa para você, então vou procurar outros caminhos.",
+  "{b.schlecht} Se é assim, preciso pensar qual é o meu lugar aqui."
+ ],
+ "pool.neuzugang_aussen_vor.r.r12": [
+  "{b.schlecht} Isso me decepciona, eu esperava mais respaldo de você.",
+  "{b.schlecht} Me dói ver você agir assim, depois de tudo o que a gente conquistou."
+ ],
+ "pool.formtief.r.r1": [
+  "{b.gut} Isso me ajuda, já me sinto mais leve.",
+  "{b.gut} Obrigado por não me deixar cair."
+ ],
+ "pool.formtief.r.r2": [
+  "{b.gut} Sei que posso contar com você, e isso me basta.",
+  "{b.gut} Obrigado, assim eu vou conseguir."
+ ],
+ "pool.formtief.r.r3": [
+  "{b.gut} Então vou dar a resposta no treino e no próximo jogo.",
+  "{b.gut} Era o empurrão que eu precisava."
+ ],
+ "pool.formtief.r.r4": [
+  "{b.gut} É bom saber que alguém acredita em mim, isso me faz bem.",
+  "{b.gut} Isso tira um peso do meu peito."
+ ],
+ "pool.formtief.r.r5": [
+  "{b.neutral} Vou tentar e ver se ajuda.",
+  "{b.neutral} Vamos ver se isso entra na minha cabeça."
+ ],
+ "pool.formtief.r.r6": [
+  "{b.neutral} Ainda não sei se consigo, mas estou ouvindo.",
+  "{b.neutral} Isso me acalma só um pouco, não sei bem o que estou sentindo."
+ ],
+ "pool.formtief.r.r7": [
+  "{b.neutral} Vamos ver o que o próximo jogo traz.",
+  "{b.neutral} Tudo bem, então vou ver como as coisas andam."
+ ],
+ "pool.formtief.r.r8": [
+  "{b.neutral} Vou ficar calmo e esperar, pressa não adianta nada mesmo.",
+  "{b.neutral} Pode ser, vou colocar em prática."
+ ],
+ "pool.formtief.r.r9": [
+  "{b.schlecht} Isso não melhora nada, muito pelo contrário.",
+  "{b.schlecht} Eu esperava mais apoio."
+ ],
+ "pool.formtief.r.r10": [
+  "{b.schlecht} Você não faz ideia de como eu me sinto e age como se não fosse nada!",
+  "{b.schlecht} Então me detona também, igual aos outros!"
+ ],
+ "pool.formtief.r.r11": [
+  "{b.schlecht} Então está claro que não me querem mais aqui, e disso eu não vou esquecer.",
+  "{b.schlecht} Tem lugar onde eu seria mais bem compreendido."
+ ],
+ "pool.formtief.r.r12": [
+  "{b.schlecht} Foi um baque, eu esperava ser ouvido com um pouco mais de compreensão.",
+  "{b.schlecht} Depois dessa, eu me sinto ainda menor do que já me sentia."
+ ],
+ "pool.reservist_unzufrieden.x.x1": [
+  "A conversa termina de forma calma e sincera. {entscheidung} Ele volta ao treino de cabeça fresca.",
+  "{entscheidung} Ele faz que sim com a cabeça, e o alívio é visível."
+ ],
+ "pool.reservist_unzufrieden.x.x2": [
+  "A situação segue indefinida. {entscheidung} Ele vai te procurar se nada mudar.",
+  "{entscheidung} Com isso, nada ficou realmente resolvido."
+ ],
+ "pool.reservist_unzufrieden.x.x3": [
+  "Ele sai amargurado e bate a porta. {entscheidung} Logo, logo o assunto vai tomar conta do vestiário.",
+  "{entscheidung} A situação se agrava, e ele não vai ficar calado."
+ ],
+ "pool.reservist_unzufrieden.x.x4": [
+  "Ele interrompe a conversa e vai embora. {entscheidung} O empresário dele deve ligar ainda hoje.",
+  "{entscheidung} Ele não quer mais falar sobre isso, pelo menos não com você."
+ ],
+ "pool.reservist_unzufrieden.x.x5": [
+  "Vocês selam o acordo com um aperto de mãos. {entscheidung} Ele sabe em que pé está, e você também.",
+  "{entscheidung} Ele vai cobrar a sua palavra."
+ ],
+ "pool.neuzugang_aussen_vor.x.x1": [
+  "Seu auxiliar técnico sai da sala aliviado. {entscheidung} O clima na sala da comissão técnica melhorou.",
+  "{entscheidung} Ele põe a mão na massa na mesma hora."
+ ],
+ "pool.neuzugang_aussen_vor.x.x2": [
+  "Seu auxiliar técnico concorda com a cabeça, mas não está convencido. {entscheidung} O assunto continua em aberto.",
+  "{entscheidung} Ele volta a te procurar em alguns dias se nada mudar."
+ ],
+ "pool.neuzugang_aussen_vor.x.x3": [
+  "Seu auxiliar técnico sai da sala visivelmente irritado. {entscheidung} O reforço continua onde está, e todo mundo sente isso.",
+  "{entscheidung} Depois disso, quase não se ouve uma palavra na sala da comissão técnica."
+ ],
+ "pool.neuzugang_aussen_vor.x.x4": [
+  "Seu auxiliar técnico perde a paciência e encerra a conversa. {entscheidung} É de se esperar que o caso chegue à diretoria.",
+  "{entscheidung} Ele sai sem olhar para trás."
+ ],
+ "pool.neuzugang_aussen_vor.x.x5": [
+  "Vocês chegam a um acordo sobre o caminho a seguir. {entscheidung} Os dois sabem qual é o próximo passo.",
+  "{entscheidung} Seu auxiliar técnico te mantém informado a cada passo."
+ ],
+ "pool.formtief.x.x1": [
+  "Ele solta o ar com força. {entscheidung} Dá para ver parte do peso sair dos ombros dele.",
+  "{entscheidung} Ele sai da sala de cabeça mais erguida do que quando entrou."
+ ],
+ "pool.formtief.x.x2": [
+  "Ele fica ali, pensativo. {entscheidung} Se vai ajudar, só os próximos jogos vão dizer.",
+  "{entscheidung} O assunto não se encerra por aí."
+ ],
+ "pool.formtief.x.x3": [
+  "Ele sai magoado e de ombros caídos. {entscheidung} Recuperar a confiança dele não vai ficar mais fácil.",
+  "{entscheidung} Ele se fecha visivelmente, inclusive no vestiário."
+ ],
+ "pool.formtief.x.x4": [
+  "Ele interrompe a conversa e sai da sala. {entscheidung} Por enquanto, o diálogo está cortado.",
+  "{entscheidung} Ele não diz mais nada e vai embora."
+ ],
+ "pool.formtief.x.x5": [
+  "A promessa está de pé. {entscheidung} Ele sabe que você vai ajudá-lo a sair da má fase.",
+  "{entscheidung} Ele vai cobrar a sua palavra e vai querer retribuir."
+ ]
+}

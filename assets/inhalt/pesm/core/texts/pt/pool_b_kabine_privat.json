@@ -1,0 +1,74 @@
+{
+ "pool.b.kabinenstreit_lage": [
+  "O clima no vestiário está tenso com {gegner}.",
+  "Faz dias que as coisas não andam bem entre {gegner} e eu."
+ ],
+ "pool.b.kabinenstreit_lage.hitzig": [
+  "{gegner} está procurando briga, e eu não vou engolir isso.",
+  "Se ninguém se meter, vai dar ruim com {gegner}."
+ ],
+ "pool.b.kabinenstreit_lage.loyal": [
+  "Não quero rachar o vestiário, mas com {gegner} não dá mais.",
+  "Pelo bem do clube, fiquei muito tempo calado, mas com {gegner} está ficando insuportável."
+ ],
+ "pool.b.kabinenstreit_lage.ehrgeizig": [
+  "{gegner} está travando o time com essa postura, e isso custa rendimento.",
+  "Essa briga com {gegner} tira o foco do que realmente importa."
+ ],
+ "pool.b.kabinenstreit_lage.wechselfreudig": [
+  "Não quero ficar muito tempo num vestiário com {gegner}.",
+  "Se continuar assim com {gegner}, vou pensar onde eu estaria melhor."
+ ],
+ "pool.b.kabinenstreit_lage.sensibel": [
+  "Não me sinto mais à vontade no vestiário com {gegner}.",
+  "O clima entre {gegner} e eu está me fazendo mal."
+ ],
+ "pool.b.kapitaensbinde_lage": [
+  "É sobre a braçadeira de capitão.",
+  "Professor, preciso falar com você sobre a braçadeira."
+ ],
+ "pool.b.kapitaensbinde_lage.hitzig": [
+  "A braçadeira é de quem lidera, e esse cara sou eu, não outro!",
+  "Ficar sem a braçadeira é um tapa na cara."
+ ],
+ "pool.b.kapitaensbinde_lage.loyal": [
+  "Estou há muito tempo a serviço deste clube e queria muito usar a braçadeira.",
+  "Sempre dei a cara pelo clube, por isso essa história da braçadeira dói."
+ ],
+ "pool.b.kapitaensbinde_lage.ehrgeizig": [
+  "Quero assumir a responsabilidade, e a braçadeira faz parte disso.",
+  "Quem quer jogar em alto nível tem que liderar, e eu quero liderar."
+ ],
+ "pool.b.kapitaensbinde_lage.wechselfreudig": [
+  "Sem a braçadeira, não vejo meu papel aqui a longo prazo.",
+  "Se eu não posso liderar aqui, vou liderar em outro lugar."
+ ],
+ "pool.b.kapitaensbinde_lage.sensibel": [
+  "Ficar sem a braçadeira me incomoda mais do que eu queria admitir.",
+  "Hesitei muito antes de vir falar com você sobre a braçadeira."
+ ],
+ "pool.b.heimweh_lage": [
+  "Estou com muita saudade de casa.",
+  "Não consigo me livrar da saudade de casa."
+ ],
+ "pool.b.heimweh_lage.hitzig": [
+  "Estou aqui sozinho numa cidade estranha, e isso me dá raiva.",
+  "Parece que o mundo inteiro me esqueceu, e isso me irrita."
+ ],
+ "pool.b.heimweh_lage.loyal": [
+  "Não quero ser um peso para o clube, mas sinto falta da minha família lá em casa.",
+  "Aqui eu dou tudo de mim, só que sinto uma falta enorme da minha família."
+ ],
+ "pool.b.heimweh_lage.ehrgeizig": [
+  "Quero conquistar alguma coisa aqui, mas a saudade de casa me segura.",
+  "Minha cabeça está na minha família, e isso me atrapalha no treino."
+ ],
+ "pool.b.heimweh_lage.wechselfreudig": [
+  "Fico pensando se não devia voltar a jogar mais perto de casa.",
+  "Talvez eu tenha vindo para cá cedo demais, sinto falta de casa."
+ ],
+ "pool.b.heimweh_lage.sensibel": [
+  "À noite bate uma tristeza quando penso na minha família.",
+  "Muitas vezes me sinto muito sozinho aqui e sinto falta da minha gente."
+ ]
+}

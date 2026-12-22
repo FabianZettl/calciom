@@ -1,0 +1,13 @@
+{
+ "sg.pruefung.lebt": "O jogo está em execução",
+ "sg.pruefung.version": "O complemento do jogo está atualizado",
+ "sg.pruefung.platz": "Sua carreira está carregada no jogo",
+ "sg.pruefung.briefkasten": "A conexão com o jogo está funcionando",
+ "sg.pruefung.auftrag": "Não há nada antigo pendente para o jogo",
+ "sg.pruefung.zustand": "O jogo está pronto",
+ "sg.handlung.version": "O jogo ainda está rodando um complemento mais antigo. Feche o jogo e abra de novo, depois continue. Até lá, tudo fica pendente.",
+ "sg.handlung.platz": "A carreira carregada no jogo não é a sua. Carregue sua carreira no jogo e depois continue. Até lá, tudo fica pendente.",
+ "sg.handlung.briefkasten": "A conexão com o jogo não está funcionando no momento. Abra o jogo e carregue sua carreira, depois continue. Até lá, tudo fica pendente.",
+ "sg.handlung.auftrag": "O jogo ainda guarda um registro antigo. Reinicie o jogo e depois continue. Até lá, tudo fica pendente.",
+ "sg.handlung.zustand": "O jogo está ocupado no momento, por exemplo carregando. Aguarde um instante e depois continue. Até lá, tudo fica pendente."
+}

@@ -1,0 +1,541 @@
+{
+ "pool.joker_will_starten.a.a1": [
+  "Você tem razão. Vai começar jogando em um dos próximos dois jogos."
+ ],
+ "pool.joker_will_starten.a.a2": [
+  "É justamente por ser tão perigoso saindo do banco que eu preciso de você ali. Sua hora vai chegar."
+ ],
+ "pool.joker_will_starten.a.a3": [
+  "Eu vejo cada gol que você faz. Continue assim, logo não vai ter como te deixar de fora."
+ ],
+ "pool.joker_will_starten.a.a4": [
+  "Quem escala o time sou eu, não a tabela de artilheiros."
+ ],
+ "pool.joker_will_starten.a.a5": [
+  "O time está funcionando. Não vou mexer em nada só porque você fez dois gols."
+ ],
+ "pool.joker_will_starten.titel": "Reserva de luxo quer ser titular",
+ "pool.joker_will_starten.e.e1": [
+  "{b.gruss} {joker_tore} gols saindo do banco nos últimos jogos. Acho que mereço uma vaga entre os titulares."
+ ],
+ "pool.joker_will_starten.e.e2": [
+  "{b.gruss} Eu entro, faço gol, e no jogo seguinte estou de volta no banco. O que mais eu preciso fazer?"
+ ],
+ "pool.joker_will_starten.e.e3": [
+  "{b.gruss} {joker_tore} gols saindo do banco e eu continuo sendo só o cara dos últimos vinte minutos? Isso não pode estar certo!"
+ ],
+ "pool.joker_will_starten.e.e4": [
+  "{b.gruss} Não quero reclamar, ajudo onde for preciso. Mas eu queria muito mostrar o que sei fazer desde o início."
+ ],
+ "pool.joker_will_starten.r.r1": [
+  "{b.gut} Sua resposta sobre o caso do reserva de luxo caiu bem."
+ ],
+ "pool.joker_will_starten.r.r2": [
+  "{b.gut} No caso do reserva de luxo, o pessoal se sente levado a sério."
+ ],
+ "pool.joker_will_starten.r.r3": [
+  "{b.neutral} Só o tempo dirá se isso encerra o caso do reserva de luxo."
+ ],
+ "pool.joker_will_starten.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta no caso do reserva de luxo."
+ ],
+ "pool.joker_will_starten.x.x1": [
+  "{entscheidung} Assim se encontra uma saída para o caso do reserva de luxo."
+ ],
+ "pool.joker_will_starten.x.x2": [
+  "{entscheidung} O caso do reserva de luxo ainda não está totalmente encerrado."
+ ],
+ "pool.joker_will_starten.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre o caso do reserva de luxo, e não é coisa boa."
+ ],
+ "pool.joker_will_starten.x.x4": [
+  "{entscheidung} Depois dessa promessa no caso do reserva de luxo, é preciso cumprir."
+ ],
+ "pool.kapitaen_fuer_joker.a.a1": [
+  "Faz sentido. {name} ganha uma chance no próximo jogo."
+ ],
+ "pool.kapitaen_fuer_joker.a.a2": [
+  "Eu também vejo isso. Mas, saindo do banco, ele é a nossa arma mais afiada no momento."
+ ],
+ "pool.kapitaen_fuer_joker.a.a3": [
+  "Obrigado por trazer o assunto. Diga a ele que estou de olho."
+ ],
+ "pool.kapitaen_fuer_joker.a.a4": [
+  "A escalação é assunto meu, não do capitão."
+ ],
+ "pool.kapitaen_fuer_joker.a.a5": [
+  "Fale com meu auxiliar, ele vai observar {name} mais de perto nos treinos."
+ ],
+ "pool.kapitaen_fuer_joker.titel": "O capitão defende um reserva de luxo",
+ "pool.kapitaen_fuer_joker.e.e1": [
+  "{b.gruss} Por que {name} nunca começa jogando? Saindo do banco, ele tem sido brilhante ultimamente."
+ ],
+ "pool.kapitaen_fuer_joker.e.e2": [
+  "{b.gruss} A rapaziada está comentando: {name} entra e decide o jogo, e mesmo assim sempre começa no banco."
+ ],
+ "pool.kapitaen_fuer_joker.e.e3": [
+  "{b.gruss} Vou ser sincero: se {name} continuar esquentando o banco, a gente vai perdê-lo. O garoto está voando!"
+ ],
+ "pool.kapitaen_fuer_joker.e.e4": [
+  "{b.gruss} É só uma ideia minha: {name} merece uma chance desde o início. Ele faz bem ao grupo."
+ ],
+ "pool.kapitaen_fuer_joker.r.r1": [
+  "{b.gut} Sua resposta à sugestão do capitão caiu bem."
+ ],
+ "pool.kapitaen_fuer_joker.r.r2": [
+  "{b.gut} Quanto à sugestão do capitão, o pessoal se sente levado a sério."
+ ],
+ "pool.kapitaen_fuer_joker.r.r3": [
+  "{b.neutral} Só o tempo dirá se isso encerra a sugestão do capitão."
+ ],
+ "pool.kapitaen_fuer_joker.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta à sugestão do capitão."
+ ],
+ "pool.kapitaen_fuer_joker.x.x1": [
+  "{entscheidung} Assim se encontra uma saída para a sugestão do capitão."
+ ],
+ "pool.kapitaen_fuer_joker.x.x2": [
+  "{entscheidung} A sugestão do capitão ainda não é assunto encerrado."
+ ],
+ "pool.kapitaen_fuer_joker.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a sugestão do capitão, e não é coisa boa."
+ ],
+ "pool.kapitaen_fuer_joker.x.x4": [
+  "{entscheidung} Depois dessa promessa sobre a sugestão do capitão, é preciso cumprir."
+ ],
+ "pool.trifft_und_sitzt.a.a1": [
+  "Contra {letzter_gegner} eu precisava de outro perfil. Não teve nada a ver com gols."
+ ],
+ "pool.trifft_und_sitzt.a.a2": [
+  "Foi uma decisão apertada. No próximo jogo você volta ao time."
+ ],
+ "pool.trifft_und_sitzt.a.a3": [
+  "Entendo sua frustração. Seus gols não foram esquecidos."
+ ],
+ "pool.trifft_und_sitzt.a.a4": [
+  "Só gol não basta. Trabalhe mais sem a bola."
+ ],
+ "pool.trifft_und_sitzt.a.a5": [
+  "Por que você acha que eu decidi diferente?"
+ ],
+ "pool.trifft_und_sitzt.titel": "Fazendo gol, mas no banco",
+ "pool.trifft_und_sitzt.e.e1": [
+  "{b.gruss} Fiz {tore_zuletzt} gols nos últimos jogos e, contra {letzter_gegner}, fiquei no banco. Não dá pra entender."
+ ],
+ "pool.trifft_und_sitzt.e.e2": [
+  "{b.gruss} Eu marco com frequência e mesmo assim fico de fora. Por quê?"
+ ],
+ "pool.trifft_und_sitzt.e.e3": [
+  "{b.gruss} {tore_zuletzt} gols e depois banco? Pra que eu estou treinando?"
+ ],
+ "pool.trifft_und_sitzt.e.e4": [
+  "{b.gruss} Só quero entender o que posso fazer melhor. Tenho feito gols ultimamente."
+ ],
+ "pool.trifft_und_sitzt.r.r1": [
+  "{b.gut} Sua resposta sobre a questão do banco caiu bem."
+ ],
+ "pool.trifft_und_sitzt.r.r2": [
+  "{b.gut} Na questão do banco, o pessoal se sente levado a sério."
+ ],
+ "pool.trifft_und_sitzt.r.r3": [
+  "{b.neutral} Ainda não dá pra saber se isso resolve a questão do banco."
+ ],
+ "pool.trifft_und_sitzt.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre a questão do banco."
+ ],
+ "pool.trifft_und_sitzt.x.x1": [
+  "{entscheidung} Assim, a questão do banco encontra uma saída."
+ ],
+ "pool.trifft_und_sitzt.x.x2": [
+  "{entscheidung} A questão do banco ainda não está totalmente encerrada."
+ ],
+ "pool.trifft_und_sitzt.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a questão do banco, e não com bons olhos."
+ ],
+ "pool.trifft_und_sitzt.x.x4": [
+  "{entscheidung} Depois dessa promessa sobre a questão do banco, algo precisa acontecer."
+ ],
+ "pool.torflaute.a.a1": [
+  "Vou conversar com ele. Ele precisa saber que eu ainda acredito nele."
+ ],
+ "pool.torflaute.a.a2": [
+  "Treino extra de finalização nesta semana, aí ele desencanta."
+ ],
+ "pool.torflaute.a.a3": [
+  "Ele ganha mais dois jogos. Depois eu repenso a escalação."
+ ],
+ "pool.torflaute.a.a4": [
+  "Atacante que não faz gol vai para o banco."
+ ],
+ "pool.torflaute.a.a5": [
+  "Cuide disso você, que é quem mais conhece o garoto no treino."
+ ],
+ "pool.torflaute.titel": "Jejum de gols no ataque",
+ "pool.torflaute.e.e1": [
+  "{b.gruss} {name} não marca há {torlos} jogos como titular. Dá pra ver que isso está pesando."
+ ],
+ "pool.torflaute.e.e2": [
+  "{b.gruss} {torlos} jogos sem gol para {name}. Já está hesitando até nos treinos de finalização."
+ ],
+ "pool.torflaute.e.e3": [
+  "{b.gruss} {name} não acerta mais o gol! {torlos} jogos, isso tem que mudar."
+ ],
+ "pool.torflaute.e.e4": [
+  "{b.gruss} Sem pânico, mas {name} está há {torlos} jogos esperando por um gol. Uma palavra sua ajudaria."
+ ],
+ "pool.torflaute.r.r1": [
+  "{b.gut} Sua resposta sobre o jejum de gols caiu bem."
+ ],
+ "pool.torflaute.r.r2": [
+  "{b.gut} No assunto do jejum de gols, o pessoal se sente levado a sério."
+ ],
+ "pool.torflaute.r.r3": [
+  "{b.neutral} Ainda não dá pra saber se isso resolve o jejum de gols."
+ ],
+ "pool.torflaute.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre o jejum de gols."
+ ],
+ "pool.torflaute.x.x1": [
+  "{entscheidung} Assim, o jejum de gols encontra uma saída."
+ ],
+ "pool.torflaute.x.x2": [
+  "{entscheidung} O jejum de gols ainda não está totalmente superado."
+ ],
+ "pool.torflaute.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre o jejum de gols, e não com bons olhos."
+ ],
+ "pool.nach_platzverweis.a.a1": [
+  "Já passou. A gente aprende com os erros; depois da suspensão, você volta."
+ ],
+ "pool.nach_platzverweis.a.a2": [
+  "Isso nos custa pontos. Espero que você seja mais inteligente nas divididas."
+ ],
+ "pool.nach_platzverweis.a.a3": [
+  "Você paga a multa interna e o assunto está encerrado."
+ ],
+ "pool.nach_platzverweis.a.a4": [
+  "Isso não pode acontecer. Você vai ter que reconquistar seu lugar."
+ ],
+ "pool.nach_platzverweis.a.a5": [
+  "Como você poderia ter lidado com aquele lance de outra forma?"
+ ],
+ "pool.nach_platzverweis.titel": "Depois do cartão vermelho",
+ "pool.nach_platzverweis.e.e1": [
+  "{b.gruss} Peço desculpas pelo cartão vermelho contra {letzter_gegner}. Deixei o time na mão."
+ ],
+ "pool.nach_platzverweis.e.e2": [
+  "{b.gruss} Sei que a expulsão foi desnecessária. E agora, o que acontece comigo?"
+ ],
+ "pool.nach_platzverweis.e.e3": [
+  "{b.gruss} Aquele cartão vermelho foi uma piada! O juiz me perseguiu o jogo inteiro."
+ ],
+ "pool.nach_platzverweis.e.e4": [
+  "{b.gruss} Quero pedir desculpas. A você e ao grupo."
+ ],
+ "pool.nach_platzverweis.r.r1": [
+  "{b.gut} Sua resposta sobre a expulsão cai bem."
+ ],
+ "pool.nach_platzverweis.r.r2": [
+  "{b.gut} Sobre a expulsão, o pessoal se sente levado a sério."
+ ],
+ "pool.nach_platzverweis.r.r3": [
+  "{b.neutral} Se isso encerra o assunto da expulsão, só o tempo vai dizer."
+ ],
+ "pool.nach_platzverweis.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre a expulsão."
+ ],
+ "pool.nach_platzverweis.x.x1": [
+  "{entscheidung} Com isso, a expulsão fica para trás."
+ ],
+ "pool.nach_platzverweis.x.x2": [
+  "{entscheidung} A expulsão ainda não é assunto encerrado."
+ ],
+ "pool.nach_platzverweis.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a expulsão, e não é nada de bom."
+ ],
+ "pool.patzer_stammplatz.a.a1": [
+  "Um dia ruim não muda nada. Você segue como titular."
+ ],
+ "pool.patzer_stammplatz.a.a2": [
+  "Vamos rever os lances juntos, e aí você volta a cem por cento."
+ ],
+ "pool.patzer_stammplatz.a.a3": [
+  "Quem joga se decide no treino. Me mostra lá."
+ ],
+ "pool.patzer_stammplatz.a.a4": [
+  "Não posso me dar ao luxo de uma atuação dessas. Desta vez você fica fora."
+ ],
+ "pool.patzer_stammplatz.titel": "Depois de um jogo ruim",
+ "pool.patzer_stammplatz.e.e1": [
+  "{b.gruss} Fui mal contra {letzter_gegner}, eu sei. Ainda jogo no fim de semana?"
+ ],
+ "pool.patzer_stammplatz.e.e2": [
+  "{b.gruss} O jogo contra {letzter_gegner} está na minha conta. Quis te falar pessoalmente."
+ ],
+ "pool.patzer_stammplatz.e.e3": [
+  "{b.gruss} Um jogo ruim e todo mundo escreve sobre mim. Isso irrita!"
+ ],
+ "pool.patzer_stammplatz.e.e4": [
+  "{b.gruss} Assisti ao jogo de novo. Sei o que preciso melhorar."
+ ],
+ "pool.patzer_stammplatz.r.r1": [
+  "{b.gut} Sua resposta sobre o jogo ruim cai bem."
+ ],
+ "pool.patzer_stammplatz.r.r2": [
+  "{b.gut} Sobre o jogo ruim, o pessoal se sente levado a sério."
+ ],
+ "pool.patzer_stammplatz.r.r3": [
+  "{b.neutral} Se isso encerra o assunto do jogo ruim, só o tempo vai dizer."
+ ],
+ "pool.patzer_stammplatz.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre o jogo ruim."
+ ],
+ "pool.patzer_stammplatz.x.x1": [
+  "{entscheidung} Com isso, o jogo ruim fica para trás."
+ ],
+ "pool.patzer_stammplatz.x.x2": [
+  "{entscheidung} O jogo ruim ainda não é assunto encerrado."
+ ],
+ "pool.patzer_stammplatz.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre o jogo ruim, e não é nada de bom."
+ ],
+ "pool.torwart_will_chance.a.a1": [
+  "Os próximos jogos da copa são seus."
+ ],
+ "pool.torwart_will_chance.a.a2": [
+  "Goleiro precisa de sequência. O titular está em boa fase, mas você está perto."
+ ],
+ "pool.torwart_will_chance.a.a3": [
+  "Estou vendo seu trabalho no treino. Fique pronto, sua chance vai chegar."
+ ],
+ "pool.torwart_will_chance.a.a4": [
+  "Nada muda na hierarquia do gol."
+ ],
+ "pool.torwart_will_chance.titel": "Goleiro quer uma chance",
+ "pool.torwart_will_chance.e.e1": [
+  "{b.gruss} Sou o reserva há semanas. No treino eu pego tudo. Vou ganhar um jogo?"
+ ],
+ "pool.torwart_will_chance.e.e2": [
+  "{b.gruss} Sei que só um pode jogar no gol. Mas eu queria pelo menos os jogos da copa."
+ ],
+ "pool.torwart_will_chance.e.e3": [
+  "{b.gruss} Sou tão bom quanto o titular, e você sabe disso! Quanto tempo vou ter que esperar?"
+ ],
+ "pool.torwart_will_chance.e.e4": [
+  "{b.gruss} Apoio o titular o máximo que posso. Mesmo assim, queria saber qual é a minha situação."
+ ],
+ "pool.torwart_will_chance.r.r1": [
+  "{b.gut} Sua resposta sobre a disputa no gol cai bem."
+ ],
+ "pool.torwart_will_chance.r.r2": [
+  "{b.gut} Sobre a disputa no gol, o pessoal se sente levado a sério."
+ ],
+ "pool.torwart_will_chance.r.r3": [
+  "{b.neutral} Se isso encerra a disputa no gol, só o tempo vai dizer."
+ ],
+ "pool.torwart_will_chance.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre a disputa no gol."
+ ],
+ "pool.torwart_will_chance.x.x1": [
+  "{entscheidung} Com isso, a disputa no gol fica para trás."
+ ],
+ "pool.torwart_will_chance.x.x2": [
+  "{entscheidung} A disputa no gol ainda não é assunto encerrado."
+ ],
+ "pool.torwart_will_chance.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a disputa no gol, e não é nada de bom."
+ ],
+ "pool.torwart_will_chance.x.x4": [
+  "{entscheidung} Depois dessa promessa na questão do goleiro, vai ter que vir algo de concreto."
+ ],
+ "pool.talent_draengt.a.a1": [
+  "Combinado. {name} vai ser titular em um dos próximos jogos."
+ ],
+ "pool.talent_draengt.a.a2": [
+  "Não quero queimar o garoto. Ele continua ganhando seus minutos, passo a passo."
+ ],
+ "pool.talent_draengt.a.a3": [
+  "Diga a ele que estou muito satisfeito com ele."
+ ],
+ "pool.talent_draengt.a.a4": [
+  "Ele ainda é novo demais para ser titular."
+ ],
+ "pool.talent_draengt.titel": "Garoto pedindo passagem",
+ "pool.talent_draengt.e.e1": [
+  "{b.gruss} {name} tem média de {note_zuletzt} nos poucos minutos que jogou. O garoto está pronto para mais."
+ ],
+ "pool.talent_draengt.e.e2": [
+  "{b.gruss} Você tem visto {name} ultimamente? Melhor a cada vez que entra. A gente devia dar uma chance a ele."
+ ],
+ "pool.talent_draengt.e.e3": [
+  "{b.gruss} Se a gente não colocar {name} para jogar agora, outro clube vem e leva! Ele é bom demais para ficar no banco."
+ ],
+ "pool.talent_draengt.e.e4": [
+  "{b.gruss} Só um toque: {name} está evoluindo muito. Começar jogando daria confiança a ele."
+ ],
+ "pool.talent_draengt.r.r1": [
+  "{b.gut} Sua resposta sobre o garoto caiu bem."
+ ],
+ "pool.talent_draengt.r.r2": [
+  "{b.gut} Na questão do garoto, o pessoal se sente levado a sério."
+ ],
+ "pool.talent_draengt.r.r3": [
+  "{b.neutral} Se isso resolve a questão do garoto, só o tempo vai dizer."
+ ],
+ "pool.talent_draengt.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre o garoto."
+ ],
+ "pool.talent_draengt.x.x1": [
+  "{entscheidung} Com isso, a questão do garoto encontra uma saída."
+ ],
+ "pool.talent_draengt.x.x2": [
+  "{entscheidung} O assunto do garoto ainda não está encerrado."
+ ],
+ "pool.talent_draengt.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre o garoto, e não é coisa boa."
+ ],
+ "pool.talent_draengt.x.x4": [
+  "{entscheidung} Depois dessa promessa sobre o garoto, vai ter que vir algo de concreto."
+ ],
+ "pool.kapitaen_niederlagenserie.a.a1": [
+  "Vamos mudar: time mais compacto, menos risco, até a confiança voltar."
+ ],
+ "pool.kapitaen_niederlagenserie.a.a2": [
+  "Obrigado por trazer isso. Amanhã a gente senta com as lideranças do elenco."
+ ],
+ "pool.kapitaen_niederlagenserie.a.a3": [
+  "O plano está certo. A gente só precisa executar melhor."
+ ],
+ "pool.kapitaen_niederlagenserie.a.a4": [
+  "A tática quem decide sou eu. Você cuida da postura no vestiário."
+ ],
+ "pool.kapitaen_niederlagenserie.titel": "O capitão depois da sequência de derrotas",
+ "pool.kapitaen_niederlagenserie.e.e1": [
+  "{b.gruss} {serie_n} derrotas seguidas. A rapaziada quer saber se a gente vai mudar alguma coisa no plano."
+ ],
+ "pool.kapitaen_niederlagenserie.e.e2": [
+  "{b.gruss} Depois do jogo contra {letzter_gegner}, o vestiário ficou num silêncio total. A gente precisa conversar."
+ ],
+ "pool.kapitaen_niederlagenserie.e.e3": [
+  "{b.gruss} Assim não dá para continuar! {serie_n} derrotas e ninguém fala nada. Então falo eu."
+ ],
+ "pool.kapitaen_niederlagenserie.e.e4": [
+  "{b.gruss} O time está fechado com você. Mas a gente precisa achar junto um jeito de sair dessa."
+ ],
+ "pool.kapitaen_niederlagenserie.r.r1": [
+  "{b.gut} Sua resposta sobre a sequência de derrotas caiu bem."
+ ],
+ "pool.kapitaen_niederlagenserie.r.r2": [
+  "{b.gut} Na questão da sequência de derrotas, o pessoal se sente levado a sério."
+ ],
+ "pool.kapitaen_niederlagenserie.r.r3": [
+  "{b.neutral} Se isso resolve a sequência de derrotas, só o tempo vai dizer."
+ ],
+ "pool.kapitaen_niederlagenserie.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre a sequência de derrotas."
+ ],
+ "pool.kapitaen_niederlagenserie.x.x1": [
+  "{entscheidung} Com isso, a questão da sequência de derrotas encontra uma saída."
+ ],
+ "pool.kapitaen_niederlagenserie.x.x2": [
+  "{entscheidung} O assunto da sequência de derrotas ainda não está encerrado."
+ ],
+ "pool.kapitaen_niederlagenserie.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a sequência de derrotas, e não é coisa boa."
+ ],
+ "pool.kapitaen_siegesserie.a.a1": [
+  "Vocês merecem: amanhã é folga."
+ ],
+ "pool.kapitaen_siegesserie.a.a2": [
+  "O jantar é por minha conta. Mandou bem, capitão."
+ ],
+ "pool.kapitaen_siegesserie.a.a3": [
+  "A gente comemora no fim da temporada. O treino segue normal."
+ ],
+ "pool.kapitaen_siegesserie.a.a4": [
+  "Obrigado. Agora é manter o foco, o próximo jogo é o mais difícil."
+ ],
+ "pool.kapitaen_siegesserie.titel": "O capitão depois da sequência de vitórias",
+ "pool.kapitaen_siegesserie.e.e1": [
+  "{b.gruss} {serie_s} vitórias seguidas, o clima está ótimo. A rapaziada ia adorar um dia de folga."
+ ],
+ "pool.kapitaen_siegesserie.e.e2": [
+  "{b.gruss} O time tá voando! Um jantar com o grupo depois da vitória contra {letzter_gegner} seria um gesto bacana."
+ ],
+ "pool.kapitaen_siegesserie.e.e3": [
+  "{b.gruss} {serie_s} vitórias! Agora não dá pra se empolgar demais, pode falar isso com todas as letras pra rapaziada."
+ ],
+ "pool.kapitaen_siegesserie.e.e4": [
+  "{b.gruss} O grupo é grato pelo momento que a gente está vivendo. Queria que você soubesse disso."
+ ],
+ "pool.kapitaen_siegesserie.r.r1": [
+  "{b.gut} Sua resposta sobre a sequência de vitórias caiu bem."
+ ],
+ "pool.kapitaen_siegesserie.r.r2": [
+  "{b.gut} Sobre a sequência de vitórias, o grupo se sente levado a sério."
+ ],
+ "pool.kapitaen_siegesserie.r.r3": [
+  "{b.neutral} Se isso resolve a questão da sequência de vitórias, só o tempo dirá."
+ ],
+ "pool.kapitaen_siegesserie.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre a sequência de vitórias."
+ ],
+ "pool.kapitaen_siegesserie.x.x1": [
+  "{entscheidung} Com isso, a questão da sequência de vitórias se encaminha."
+ ],
+ "pool.kapitaen_siegesserie.x.x2": [
+  "{entscheidung} O assunto da sequência de vitórias ainda não está encerrado."
+ ],
+ "pool.kapitaen_siegesserie.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a sequência de vitórias, e não são elogios."
+ ],
+ "pool.dauerbrenner_muede.a.a1": [
+  "Vou te poupar no próximo jogo, prometo."
+ ],
+ "pool.dauerbrenner_muede.a.a2": [
+  "Preciso de você agora. Vamos reduzir sua carga nos treinos."
+ ],
+ "pool.dauerbrenner_muede.a.a3": [
+  "Obrigado por me avisar. O fisioterapeuta vai dar uma olhada hoje."
+ ],
+ "pool.dauerbrenner_muede.a.a4": [
+  "Profissional joga no sacrifício. Aguenta firme."
+ ],
+ "pool.dauerbrenner_muede.titel": "Titular absoluto pede descanso",
+ "pool.dauerbrenner_muede.e.e1": [
+  "{b.gruss} Fui titular em todos os últimos {startelf} jogos. Minhas pernas estão pesadas."
+ ],
+ "pool.dauerbrenner_muede.e.e2": [
+  "{b.gruss} Adoro jogar todas as partidas, mas sinto que está faltando gás."
+ ],
+ "pool.dauerbrenner_muede.e.e3": [
+  "{b.gruss} Se eu continuar jogando nesse ritmo, vou me machucar! Preciso de uma pausa."
+ ],
+ "pool.dauerbrenner_muede.e.e4": [
+  "{b.gruss} Não quero te deixar na mão, mas ficar um jogo fora me faria bem."
+ ],
+ "pool.dauerbrenner_muede.r.r1": [
+  "{b.gut} Sua resposta sobre a carga de jogos caiu bem."
+ ],
+ "pool.dauerbrenner_muede.r.r2": [
+  "{b.gut} Sobre a carga de jogos, o grupo se sente levado a sério."
+ ],
+ "pool.dauerbrenner_muede.r.r3": [
+  "{b.neutral} Se isso resolve a questão da carga de jogos, só o tempo dirá."
+ ],
+ "pool.dauerbrenner_muede.r.r4": [
+  "{b.schlecht} Ninguém esperava essa resposta sobre a carga de jogos."
+ ],
+ "pool.dauerbrenner_muede.x.x1": [
+  "{entscheidung} Com isso, a questão da carga de jogos se encaminha."
+ ],
+ "pool.dauerbrenner_muede.x.x2": [
+  "{entscheidung} O assunto da carga de jogos ainda não está encerrado."
+ ],
+ "pool.dauerbrenner_muede.x.x3": [
+  "{entscheidung} O vestiário cochicha sobre a carga de jogos, e não são elogios."
+ ],
+ "pool.dauerbrenner_muede.x.x4": [
+  "{entscheidung} Depois dessa promessa sobre a carga de jogos, vai ser preciso cumprir."
+ ]
+}

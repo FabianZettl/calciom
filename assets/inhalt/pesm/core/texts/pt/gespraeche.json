@@ -1,0 +1,916 @@
+{
+ "gs.thema.spielzeit": "Tempo de jogo",
+ "gs.thema.rolle": "Papel no time",
+ "gs.thema.form": "Fase e confiança",
+ "gs.thema.lob": "Reconhecimento",
+ "gs.thema.kritik": "Críticas",
+ "gs.thema.zukunft": "Futuro no clube",
+ "gs.thema.disziplin": "Disciplina",
+ "gs.thema.transfer": "Transferência",
+ "gs.status.beendet": "Encerrada",
+ "gs.thema.marktlage": "Situação do mercado",
+ "gs.thema.einschaetzung": "Avaliação do time",
+ "gs.thema.training": "Treino e carga de trabalho",
+ "gs.thema.austausch": "Contato entre clubes",
+ "gs.thema.hintergrund": "Conversa em off",
+ "gs.thema.vertrag": "Contrato",
+ "gs.ton.warm": "Caloroso",
+ "gs.ton.sachlich": "Objetivo",
+ "gs.ton.lob": "Elogioso",
+ "gs.ton.bestimmt": "Firme",
+ "gs.ton.hart": "Duro",
+ "gs.ton.ausweichend": "Evasivo",
+ "gs.partner.spieler": "Jogadores",
+ "gs.partner.berater": "Empresários",
+ "gs.partner.verein": "Clubes",
+ "gs.partner.trainer": "Comissão técnica",
+ "gs.partner.presse": "Imprensa",
+ "gs.beziehung.freund": "Relação próxima",
+ "gs.beziehung.gut": "Boa relação",
+ "gs.beziehung.neutral": "Relação profissional",
+ "gs.beziehung.kuehl": "Relação fria",
+ "gs.beziehung.feind": "Relação rompida",
+ "gs.status.offen": "Em andamento",
+ "gs.status.gegenangebot": "Contraproposta",
+ "gs.status.einig": "Acordo fechado",
+ "gs.status.abgeschlossen": "Concluída",
+ "gs.status.abgebrochen": "Interrompida",
+ "gs.status.abgelehnt": "Recusada",
+ "gs.status.verfallen": "Expirada",
+ "gs.tr.rolle.ersatz": "Reserva",
+ "gs.tr.rolle.perspektive": "Promessa",
+ "gs.tr.rolle.rotation": "Jogador de rodízio",
+ "gs.tr.rolle.stammspieler": "Titular",
+ "gs.tr.rolle.fuehrungsspieler": "Líder",
+ "gs.tr.rolle.star": "Craque",
+ "gs.tr.rolle.kapitaen": "Capitão",
+ "gs.feld.rolle": "Função no comprador",
+ "gs.feld.gehalt": "Salário",
+ "gs.feld.laufzeit": "Duração",
+ "gs.feld.praemie_tor": "Bônus por gol",
+ "gs.feld.praemie_einsatz": "Bônus por partida",
+ "gs.feld.praemie_titel": "Bônus por título",
+ "gs.feld.ausstieg": "Multa rescisória",
+ "gs.feld.mindestabloese": "Valor mínimo da transferência",
+ "gs.feld.weiterverkauf": "Percentual de revenda",
+ "gs.feld.spielzeit": "Promessa de minutos em campo",
+ "gs.feld.wechselbonus": "Luvas",
+ "gs.feld.abloese": "Valor da transferência",
+ "gs.feld.raten": "Pagamento parcelado",
+ "gs.feld.tausch": "Troca de jogadores",
+ "gs.feld.rueckkauf": "Opção de recompra",
+ "gs.feld.leihe": "Empréstimo",
+ "gs.feld.leihgebuehr": "Taxa de empréstimo",
+ "gs.feld.kauf": "Cláusula de compra",
+ "gs.feld.kaufpreis": "Preço de compra",
+ "gs.spielzeit.rotation": "Partidas no rodízio",
+ "gs.spielzeit.stammspieler": "Titular",
+ "gs.kauf.keine": "Nenhuma",
+ "gs.kauf.option": "Opção de compra",
+ "gs.kauf.pflicht": "Obrigação de compra",
+ "gs.richtung.kauf": "Compra",
+ "gs.richtung.verkauf": "Venda",
+ "gs.richtung.vertrag": "Contrato",
+ "gs.versprechen.spielzeit": "Mais partidas",
+ "gs.versprechen.rolle": "Mais responsabilidade",
+ "gs.versprechen.vertrag": "Renovação de contrato",
+ "gs.versprechen.gehalt": "Aumento salarial",
+ "gs.versprechen.freigabe": "Liberação para sair",
+ "gs.versprechen.status.offen": "Pendente",
+ "gs.versprechen.status.gehalten": "Cumprida",
+ "gs.versprechen.status.gebrochen": "Quebrada",
+ "gs.versprechen.status.verfallen": "Expirada",
+ "gs.anlass.auslaufend": "O contrato dele está perto do fim.",
+ "gs.anlass.spielzeit": "Ele quer mais tempo de jogo.",
+ "gs.anlass.rolle": "Ele está em busca do seu papel no time.",
+ "gs.anlass.form": "Ele está atravessando uma má fase.",
+ "gs.anlass.gehalt": "Ele acha que o salário está baixo demais.",
+ "gs.anlass.vertrag": "A situação do contrato não sai da cabeça dele.",
+ "gs.anlass.zusage_gebrochen": "Uma promessa feita a ele não foi cumprida.",
+ "gs.anlass.isoliert": "Ele parece isolado no vestiário.",
+ "gs.anlass.feinde": "Ele tem atritos no elenco.",
+ "gs.anlass.ueberlastet": "Ele parece desgastado pela sequência de jogos.",
+ "gs.anlass.verletzt": "Ele está sofrendo com a lesão.",
+ "gs.frage.spielzeit.0": [
+  "%1 diz: \"Sinto que não estou jogando o suficiente. Como você vê o meu papel?\"",
+  "%1 bate na porta: \"Professor, tem um minuto? É sobre o meu tempo de jogo.\"",
+  "%1 procura você depois do treino: \"Quero saber qual é a minha situação.\""
+ ],
+ "gs.frage.rolle.0": [
+  "%1 quer saber qual é a sua função no time: \"Quero assumir a responsabilidade, se você me der a chance.\"",
+  "%1 pergunta: \"Onde você me vê neste time?\""
+ ],
+ "gs.frage.form.0": [
+  "%1 está cabisbaixo: \"As coisas simplesmente não estão dando certo. Nem eu sei por quê.\"",
+  "%1 diz em voz baixa: \"Sinto que perdi a confiança.\""
+ ],
+ "gs.frage.lob.0": [
+  "%1 chega para a conversa curioso para saber do que se trata. Não faz a menor ideia.",
+  "%1 se senta e espera para ouvir o que você tem a dizer."
+ ],
+ "gs.frage.kritik.0": [
+  "%1 se senta à sua frente, pressentindo que a conversa não vai ser agradável.",
+  "%1 cruza os braços: \"Você queria falar comigo?\""
+ ],
+ "gs.frage.zukunft.0": [
+  "%1 pergunta sem rodeios: \"Como você vê o meu futuro aqui no clube?\"",
+  "%1 diz: \"Eu queria ter clareza sobre o meu futuro.\""
+ ],
+ "gs.frage.marktlage.0": [
+  "%1 se inclina para a frente: \"O mercado está se movimentando. Quer ouvir o que eu sei?\"",
+  "%1 diz: \"Andei sondando por aí. Tem gente interessada, e a gente precisa conversar sobre isso.\""
+ ],
+ "gs.frage.einschaetzung.0": [
+  "%1 folheia suas anotações: \"Observei o elenco de perto nesta semana.\"",
+  "%1 diz: \"Se você quiser, eu te dou a minha avaliação sincera.\""
+ ],
+ "gs.frage.training.0": [
+  "%1 diz: \"A carga desta semana está alta. Como vamos seguir?\"",
+  "%1 pergunta: \"Qual deve ser a intensidade dos treinos nos próximos dias?\""
+ ],
+ "gs.frage.austausch.0": [
+  "%1 cumprimenta você ao telefone com educação, mas com um pé atrás.",
+  "%1 arrumou um tempo: \"Que bom que você entrou em contato. Do que se trata?\""
+ ],
+ "gs.frage.hintergrund.0": [
+  "%1 diz: \"Isso fica entre nós, mas eu queria entender o seu ponto de vista.\"",
+  "%1 nem pega o bloco de anotações: \"É só para eu entender o contexto, nada disso sai no jornal de amanhã.\""
+ ],
+ "gs.opt.spielzeit.verstaendnis": "Eu entendo que isso seja pouco para você.",
+ "gs.opt.spielzeit.leistung": "No treino e no jogo, o que conta é o desempenho.",
+ "gs.opt.spielzeit.zusage": "Você vai ter o seu tempo de jogo, eu te prometo.",
+ "gs.opt.spielzeit.kampf": "Então me mostre que você merece a vaga.",
+ "gs.opt.spielzeit.abwimmeln": "Essa decisão é só minha, e você vai ter que aceitar.",
+ "gs.opt.rolle.wertschaetzung": "Você é importante pra gente, sabe disso.",
+ "gs.opt.rolle.verantwortung": "Acho que você aguenta mais responsabilidade. Assuma.",
+ "gs.opt.rolle.geduld": "Espaço se conquista aos poucos. Sua hora vai chegar.",
+ "gs.opt.rolle.ausweichen": "Vamos ver como as coisas andam.",
+ "gs.opt.rolle.dichtmachen": "Seu papel é o que eu te der.",
+ "gs.opt.form.aufbauen": "Você é melhor do que está jogando agora. Estamos com você.",
+ "gs.opt.form.analyse": "Vamos rever os últimos jogos e analisar com calma.",
+ "gs.opt.form.anspornen": "Você tem tudo para sair dessa. E eu espero que saia.",
+ "gs.opt.form.abkanzeln": "Desse jeito não dá para contar com você.",
+ "gs.opt.form.abwarten": "Isso passa. Vamos esperar para ver.",
+ "gs.opt.lob.ehrlich": "Foi muito bom. Queria que você ouvisse isso de mim.",
+ "gs.opt.lob.herzlich": "Tenho orgulho de você e do jogador que está se tornando.",
+ "gs.opt.lob.knapp": "Bom trabalho, continue assim.",
+ "gs.opt.lob.mit_forderung": "Bom, mas espero ainda mais.",
+ "gs.opt.kritik.sachlich": "Percebi que as coisas não andam bem ultimamente. Vamos conversar.",
+ "gs.opt.kritik.klar": "Assim não dá para continuar. Espero uma reação.",
+ "gs.opt.kritik.mit_ruecksicht": "Estou vendo que você está se esforçando. Mas um ponto ainda precisa ficar claro.",
+ "gs.opt.kritik.laut": "Aquilo foi inaceitável!",
+ "gs.opt.kritik.drumherum": "Precisamos trocar uma ideia sobre algumas coisas …",
+ "gs.opt.zukunft.bleiben": "Conto com você a longo prazo. Isso é uma promessa.",
+ "gs.opt.zukunft.gehalt": "Precisamos falar do seu salário, vejo margem para negociar.",
+ "gs.opt.zukunft.freigabe": "Se aparecer um bom clube, não vou atrapalhar sua saída.",
+ "gs.opt.zukunft.offen": "Não vou me comprometer com isso.",
+ "gs.opt.zukunft.druck": "Quem quer ficar aqui tem que entregar.",
+ "gs.opt.marktlage.offen_reden": "Me fala abertamente o que você sabe.",
+ "gs.opt.marktlage.freundlich": "Agradeço o empenho.",
+ "gs.opt.marktlage.druecken": "Quero nomes e números, não indiretas.",
+ "gs.opt.marktlage.abblocken": "Isso não me interessa agora.",
+ "gs.opt.einschaetzung.zuhoeren": "Estou ouvindo. O que você tem em mente?",
+ "gs.opt.einschaetzung.nachhaken": "Por que você diz isso?",
+ "gs.opt.einschaetzung.vorgabe": "Espero sugestões concretas de você.",
+ "gs.opt.einschaetzung.abtun": "Eu vejo de outra forma.",
+ "gs.opt.training.vertrauen": "Você conhece o elenco. Vai pelo seu instinto.",
+ "gs.opt.training.sachlich": "Me mostra os números de carga e a gente decide.",
+ "gs.opt.training.haerte": "Vamos aumentar a intensidade, sem aliviar.",
+ "gs.opt.training.durchgreifen": "Vai ser feito do jeito que eu mandei.",
+ "gs.opt.austausch.herzlich": "Temos uma boa relação de trabalho e quero que continue assim.",
+ "gs.opt.austausch.geschaeftlich": "Vou manter você a par dos nossos planos.",
+ "gs.opt.austausch.selbstbewusst": "Somos um clube com ambição, e você sabe disso.",
+ "gs.opt.austausch.ueberheblich": "Dentro de campo, estamos bem à frente de vocês.",
+ "gs.opt.hintergrund.offen": "Explico com prazer o que anda passando pela nossa cabeça no momento.",
+ "gs.opt.hintergrund.freundlich": "Que bom que a gente pode conversar sem microfone.",
+ "gs.opt.hintergrund.angriff": "Suas últimas matérias não foram justas.",
+ "gs.opt.hintergrund.kein_wort": "Não tenho nada a dizer sobre isso.",
+ "gs.opt.hintergrund.beleidigt": "Não vou aceitar esse tom.",
+ "gs.mimik.spieler.sehr_gut": [
+  "%1 abre um sorrisão e acena firme com a cabeça.",
+  "%1 solta o ar, e o rosto se ilumina visivelmente."
+ ],
+ "gs.mimik.spieler.gut": [
+  "%1 acena devagar com a cabeça e relaxa os ombros.",
+  "%1 dá um leve sorriso."
+ ],
+ "gs.mimik.spieler.neutral": [
+  "%1 dá de ombros de forma quase imperceptível.",
+  "%1 escuta sem esboçar reação."
+ ],
+ "gs.mimik.spieler.schlecht": [
+  "%1 aperta os lábios e desvia o olhar.",
+  "%1 cruza os braços e fica em silêncio por um instante."
+ ],
+ "gs.mimik.spieler.sehr_schlecht": [
+  "%1 encara você, com o maxilar travado. Essa doeu.",
+  "%1 balança a cabeça e se recosta na cadeira: \"Então é isso, né.\""
+ ],
+ "gs.mimik.berater.sehr_gut": [
+  "%1 se recosta na cadeira com ar de satisfação e sorri.",
+  "%1 anota alguma coisa e acena com a cabeça em aprovação."
+ ],
+ "gs.mimik.berater.gut": [
+  "%1 acena com a cabeça: \"Com isso dá para trabalhar.\"",
+  "%1 parece concordar."
+ ],
+ "gs.mimik.berater.neutral": [
+  "%1 tamborila os dedos na mesa.",
+  "%1 não deixa transparecer nada."
+ ],
+ "gs.mimik.berater.schlecht": [
+  "%1 levanta uma sobrancelha e dá uma olhada no relógio.",
+  "%1 solta um suspiro audível."
+ ],
+ "gs.mimik.berater.sehr_schlecht": [
+  "%1 fecha a pasta com força: \"Assim a gente não chega a lugar nenhum.\"",
+  "%1 balança a cabeça, com uma expressão gelada."
+ ],
+ "gs.mimik.verein.sehr_gut": [
+  "%1 soa bem caloroso ao telefone.",
+  "%1 dá uma risada rápida: \"É assim que se faz negócio.\""
+ ],
+ "gs.mimik.verein.gut": [
+  "%1 demonstra abertura.",
+  "%1 responde de forma simpática e aberta."
+ ],
+ "gs.mimik.verein.neutral": [
+  "%1 mantém a educação, mas sem se comprometer.",
+  "%1 anota suas palavras sem se comprometer."
+ ],
+ "gs.mimik.verein.schlecht": [
+  "%1 fica visivelmente mais frio.",
+  "%1 responde de forma seca e formal."
+ ],
+ "gs.mimik.verein.sehr_schlecht": [
+  "%1 encerra a ligação com uma rapidez que chama a atenção.",
+  "%1 deixa claro que você queimou seu crédito."
+ ],
+ "gs.mimik.trainer.sehr_gut": [
+  "%1 abre um sorriso e mostra muita motivação.",
+  "%1 acena com entusiasmo e faz anotações."
+ ],
+ "gs.mimik.trainer.gut": [
+  "%1 acena com a cabeça, concordando.",
+  "%1 parece gostar da sua resposta."
+ ],
+ "gs.mimik.trainer.neutral": [
+  "%1 pensa por um instante e anota alguma coisa.",
+  "%1 toma nota."
+ ],
+ "gs.mimik.trainer.schlecht": [
+  "%1 franze a testa.",
+  "%1 responde de forma mais seca que o normal."
+ ],
+ "gs.mimik.trainer.sehr_schlecht": [
+  "%1 demonstra mágoa e se fecha.",
+  "%1 balança a cabeça de forma quase imperceptível."
+ ],
+ "gs.mimik.presse.sehr_gut": [
+  "%1 sorri em sinal de reconhecimento: \"Foi sincero, obrigado.\"",
+  "%1 guarda a caneta e acena com simpatia."
+ ],
+ "gs.mimik.presse.gut": [
+  "%1 parece gostar da resposta.",
+  "%1 anota uma frase."
+ ],
+ "gs.mimik.presse.neutral": [
+  "%1 olha para você com expectativa.",
+  "%1 não deixa claro o que vai fazer com isso."
+ ],
+ "gs.mimik.presse.schlecht": [
+  "%1 levanta as sobrancelhas e anota alguma coisa.",
+  "%1 demonstra ceticismo."
+ ],
+ "gs.mimik.presse.sehr_schlecht": [
+  "%1 fecha o bloco de notas com força: \"Não vou esquecer isso.\"",
+  "%1 se despede de forma visivelmente rápida."
+ ],
+ "gs.folge.spieler.sehr_gut": [
+  "Ele pergunta, animado: \"E o que isso significa pra mim, na prática?\"",
+  "Ele diz: \"Então vamos encarar isso juntos.\""
+ ],
+ "gs.folge.spieler.gut": [
+  "Ele pergunta: \"Posso contar com isso?\"",
+  "Ele diz: \"Tudo bem, estou ouvindo. O que você espera de mim, professor?\""
+ ],
+ "gs.folge.spieler.neutral": [
+  "Ele pergunta: \"E depois?\"",
+  "Ele diz: \"Quero ver o que vem por aí.\""
+ ],
+ "gs.folge.spieler.schlecht": [
+  "Ele insiste: \"Isso não basta pra mim.\"",
+  "Ele pergunta, ríspido: \"É só isso?\""
+ ],
+ "gs.folge.spieler.sehr_schlecht": [
+  "Ele diz, com frieza: \"Então a conversa acabou, né?\"",
+  "Ele pergunta: \"Você pretende mesmo me ouvir?\""
+ ],
+ "gs.folge.berater.sehr_gut": [
+  "Ele pergunta: \"Vamos falar de números logo de cara?\""
+ ],
+ "gs.folge.berater.gut": [
+  "Ele diz: \"Então vamos ao que interessa.\""
+ ],
+ "gs.folge.berater.neutral": [
+  "Ele pergunta: \"O que você tinha em mente?\""
+ ],
+ "gs.folge.berater.schlecht": [
+  "Ele diz: \"Conversa fiada não me leva a lugar nenhum.\""
+ ],
+ "gs.folge.berater.sehr_schlecht": [
+  "Ele diz: \"Estou me perguntando se essa conversa vale a pena.\""
+ ],
+ "gs.folge.verein.sehr_gut": [
+  "Ele pergunta: \"Tem algo que a gente possa fazer para chegar a um meio-termo?\""
+ ],
+ "gs.folge.verein.gut": [
+  "Ele diz: \"Vamos manter contato.\""
+ ],
+ "gs.folge.verein.neutral": [
+  "Ele pergunta: \"Mais alguma coisa?\""
+ ],
+ "gs.folge.verein.schlecht": [
+  "Ele diz: \"Temos a nossa própria visão sobre isso.\""
+ ],
+ "gs.folge.verein.sehr_schlecht": [
+  "Ele diz: \"Acho melhor a gente encerrar por aqui.\""
+ ],
+ "gs.folge.trainer.sehr_gut": [
+  "Ele pergunta: \"Posso sugerir outra coisa?\""
+ ],
+ "gs.folge.trainer.gut": [
+  "Ele diz: \"Pode deixar comigo.\""
+ ],
+ "gs.folge.trainer.neutral": [
+  "Ele pergunta: \"Como a gente resolve isso?\""
+ ],
+ "gs.folge.trainer.schlecht": [
+  "Ele diz: \"Eu esperava mais respaldo nessa hora.\""
+ ],
+ "gs.folge.trainer.sehr_schlecht": [
+  "Ele diz: \"Então você vai ter que decidir sem mim.\""
+ ],
+ "gs.folge.presse.sehr_gut": [
+  "Ele pergunta: \"Posso citar essa sua fala depois?\""
+ ],
+ "gs.folge.presse.gut": [
+  "Ele diz: \"Isso me ajuda a entender o contexto.\""
+ ],
+ "gs.folge.presse.neutral": [
+  "Ele pergunta: \"Mais alguma coisa?\""
+ ],
+ "gs.folge.presse.schlecht": [
+  "Ele diz: \"Para mim, isso soa como desculpa.\""
+ ],
+ "gs.folge.presse.sehr_schlecht": [
+  "Ele diz: \"Isso não vai ficar sem consequências.\""
+ ],
+ "gs.abschluss.sehr_gut": [
+  "A conversa com %1 termina no melhor clima possível.",
+  "A conversa com %1 dificilmente poderia ter sido melhor."
+ ],
+ "gs.abschluss.gut": [
+  "A conversa com %1 foi construtiva.",
+  "%1 sai da conversa com uma boa impressão."
+ ],
+ "gs.abschluss.neutral": [
+  "A conversa com %1 tem pouco efeito.",
+  "Conversa encerrada sem emoção: pouca coisa muda entre você e %1."
+ ],
+ "gs.abschluss.schlecht": [
+  "%1 sai da conversa de mau humor.",
+  "A conversa desgastou a relação com %1."
+ ],
+ "gs.abschluss.sehr_schlecht": [
+  "A conversa com %1 deu totalmente errado.",
+  "%1 sai da sala sem dizer uma palavra."
+ ],
+ "gs.vertrag.eroeffnung": [
+  "%1 já está com a papelada na mesa: \"Então vamos falar das condições principais.\"",
+  "%1 espera a sua primeira proposta e não deixa transparecer nada."
+ ],
+ "gs.vertrag.reaktion.annahme": "O empresário concorda com a cabeça: as condições principais estão acertadas.",
+ "gs.vertrag.reaktion.gegen": "O empresário coloca uma contraproposta na mesa.",
+ "gs.vertrag.reaktion.ablehnung": "O empresário recusa a proposta nesses termos.",
+ "gs.vertrag.reaktion.beleidigt": "O empresário considera a proposta um insulto.",
+ "gs.vertrag.aenderung.sehr_gut": [
+  "%1 parece ter gostado da mudança.",
+  "%1 concorda com a cabeça: \"Agora estamos no caminho certo.\""
+ ],
+ "gs.vertrag.aenderung.gut": [
+  "%1 anota a mudança e parece mais feliz.",
+  "%1 faz um breve aceno com a cabeça."
+ ],
+ "gs.vertrag.aenderung.neutral": [
+  "%1 não deixa transparecer nada.",
+  "%1 dá de ombros: \"Isso não muda muita coisa.\""
+ ],
+ "gs.vertrag.aenderung.schlecht": [
+  "%1 franze a testa.",
+  "%1 diz, em tom seco: \"Assim vai ficar mais difícil.\""
+ ],
+ "gs.vertrag.aenderung.sehr_schlecht": [
+  "%1 se recosta na cadeira: \"Esse foi um passo na direção errada.\"",
+  "%1 balança a cabeça negativamente."
+ ],
+ "gs.vertrag.sachlich.annahme": [
+  "%1: \"As condições estão boas para %2. Temos um acordo.\"",
+  "%1 estende a mão: \"Então fica combinado assim.\""
+ ],
+ "gs.vertrag.sachlich.gegen": [
+  "%1: \"Ainda não. Mas com essas mudanças dá para fechar no papel.\"",
+  "%1 desliza um papel pela mesa: \"Essa seria a nossa proposta.\""
+ ],
+ "gs.vertrag.sachlich.ablehnung": [
+  "%1: \"Do jeito que está, isso não é aceitável para %2.\"",
+  "%1: \"Ainda estamos muito distantes.\""
+ ],
+ "gs.vertrag.sachlich.beleidigt": [
+  "%1: \"Estou com a impressão de que você não está levando %2 a sério.\"",
+  "%1 fecha a pasta com força: \"Com números assim, não faz sentido continuar conversando.\""
+ ],
+ "gs.vertrag.fordernd.annahme": [
+  "%1: \"Aí sim. Não era tão difícil. Assim fica bom para %2.\"",
+  "%1 sorri: \"Então deu pra avançar, afinal. Fechado.\""
+ ],
+ "gs.vertrag.fordernd.gegen": [
+  "%1: \"Chegou perto, mas ainda não é suficiente pra gente. Tem que vir mais.\"",
+  "%1 bate o dedo no papel: \"Esse é o mínimo para %2.\""
+ ],
+ "gs.vertrag.fordernd.ablehnung": [
+  "%1: \"Assim não dá. %2 tem propostas.\"",
+  "%1: \"Com essa proposta, nem adianta começar a conversar com %2.\""
+ ],
+ "gs.vertrag.fordernd.beleidigt": [
+  "%1 se levanta: \"Isso é piada. Me liga quando for sério.\"",
+  "%1: \"Não vou perder meu tempo com isso. É uma falta de respeito com %2.\""
+ ],
+ "gs.vertrag.freundlich.annahme": [
+  "%1 abre um sorriso: \"Maravilha, é um ótimo acordo para %2.\"",
+  "%1: \"Fico muito feliz que a gente tenha conseguido resolver assim.\""
+ ],
+ "gs.vertrag.freundlich.gegen": [
+  "%1: \"Acho que não estamos longe. Que tal assim?\"",
+  "%1 sorri: \"Só mais um pouquinho e a gente fecha.\""
+ ],
+ "gs.vertrag.freundlich.ablehnung": [
+  "%1: \"Eu esperava mais, isso não é suficiente para %2.\"",
+  "%1 lamenta: \"Infelizmente, vamos ter que recusar.\""
+ ],
+ "gs.vertrag.freundlich.beleidigt": [
+  "%1 demonstra clara decepção: \"Não esperava isso de você.\"",
+  "%1: \"Uma pena. Para %2, essa não é uma proposta que dê pra levar a sério.\""
+ ],
+ "gs.vertrag.grund.moral": "A moral do jogador está baixa demais para fechar um acordo.",
+ "gs.vertrag.grund.misstrauen": "Promessas anteriores não foram cumpridas, então falta confiança.",
+ "gs.vertrag.grund.beziehung": "A relação com o jogador está desgastada.",
+ "gs.vertrag.grund.gehalt": "O salário está bem abaixo do que ele espera.",
+ "gs.vertrag.grund.laufzeit": "A duração do contrato não bate com o que ele tem em mente.",
+ "gs.transfer.eroeffnung": [
+  "%1 aguarda sua proposta: \"Passe pra gente os pontos principais.\"",
+  "%1 ouve as linhas gerais da sua proposta e aguarda."
+ ],
+ "gs.transfer.reaktion.annahme": "O clube aceita.",
+ "gs.transfer.reaktion.gegen": "O clube faz uma contraproposta.",
+ "gs.transfer.reaktion.ablehnung": "O clube recusa a proposta.",
+ "gs.transfer.reaktion.beleidigt": "O clube recusa a proposta de forma categórica.",
+ "gs.transfer.aenderung.sehr_gut": [
+  "%1 parece gostar dessa mudança.",
+  "%1: \"Isso já nos atende em boa parte.\""
+ ],
+ "gs.transfer.aenderung.gut": [
+  "%1 recebe a mudança com aprovação.",
+  "%1 acena com a cabeça."
+ ],
+ "gs.transfer.aenderung.neutral": [
+  "%1 registra a mudança sem comentar.",
+  "%1: \"Isso não muda nada pra gente.\""
+ ],
+ "gs.transfer.aenderung.schlecht": [
+  "%1 faz careta: \"Isso enfraquece a sua proposta.\"",
+  "%1 adota um tom mais reservado."
+ ],
+ "gs.transfer.aenderung.sehr_schlecht": [
+  "%1: \"Assim você se afasta bastante do que temos em mente.\"",
+  "%1 solta uma risada curta."
+ ],
+ "gs.transfer.verein.annahme": [
+  "%1: \"Combinado, negócio fechado. Vamos preparar a papelada para %2.\"",
+  "%1 concorda: \"Negócio fechado.\""
+ ],
+ "gs.transfer.verein.gegen": [
+  "%1: \"Não estamos longe, dá pra aceitar essas mudanças.\"",
+  "%1: \"Quase. Aqui está nossa contraproposta por %2.\""
+ ],
+ "gs.transfer.verein.ablehnung": [
+  "%1: \"Assim não dá. Esperamos mais por %2.\"",
+  "%1: \"A proposta não faz jus ao jogador.\""
+ ],
+ "gs.transfer.verein.beleidigt": [
+  "%1 recusa a proposta: \"É sério isso?\"",
+  "%1: \"Se isso for sério, encerramos as negociações.\""
+ ],
+ "gs.vorfall.verspaetung.betreff": "%1 chegou atrasado",
+ "gs.vorfall.verspaetung.text": [
+  "%1 não chegou no horário para o treino de hoje e não deu satisfação.",
+  "O pessoal de apoio informa: %1 chegou atrasado e sem dar explicações."
+ ],
+ "gs.vorfall.trainingsfehler.betreff": "%1 fez corpo mole",
+ "gs.vorfall.trainingsfehler.text": [
+  "%1 fez corpo mole no treino, à vista de todos, e cumpriu as atividades sem vontade.",
+  "A comissão técnica critica a postura de %1 no treino."
+ ],
+ "gs.vorfall.oeffentliche_kritik.betreff": "%1 fala publicamente",
+ "gs.vorfall.oeffentliche_kritik.text": [
+  "%1 criticou a escalação em declarações à imprensa.",
+  "Uma entrevista de %1 está causando mal-estar no clube."
+ ],
+ "gs.vorfall.streit.betreff": "%1 se desentende com um companheiro",
+ "gs.vorfall.streit.text": [
+  "%1 discutiu com um companheiro de time durante o treino.",
+  "Houve um bate-boca no vestiário envolvendo %1."
+ ],
+ "gs.strafe.nachsicht.knopf": "Deixar passar",
+ "gs.strafe.nachsicht.name": "Tolerância",
+ "gs.strafe.nachsicht.ok": "Você decide não punir o jogador.",
+ "gs.strafe.ermahnung.knopf": "Advertência",
+ "gs.strafe.ermahnung.name": "Advertência",
+ "gs.strafe.ermahnung.ok": "A advertência foi aplicada.",
+ "gs.strafe.geldstrafe.knopf": "Multa de %1",
+ "gs.strafe.geldstrafe.name": "Multa",
+ "gs.strafe.geldstrafe.ok": "A multa de %1 foi aplicada.",
+ "gs.strafe.bank.knopf": "Mandar para o banco",
+ "gs.strafe.bank.name": "Banco de reservas",
+ "gs.strafe.bank.ok": "O jogador começa no banco na próxima partida.",
+ "gs.strafe.gleich": "O elenco considera a decisão justa.",
+ "gs.strafe.ungleich": "O vestiário percebe que casos parecidos foram tratados de forma diferente.",
+ "gs.strafe.gleich_pille": "Tratamento igual",
+ "gs.strafe.ungleich_pille": "Tratamento desigual",
+ "gs.ui.stimmung": "Humor",
+ "gs.ui.moral": "Moral",
+ "gs.ui.vertrauen": "Confiança",
+ "gs.ui.beziehung": "Relacionamento",
+ "gs.ui.beenden": "Encerrar conversa",
+ "gs.ui.beginnen": "Iniciar conversa",
+ "gs.ui.vertrag_beginnen": "Negociar contrato",
+ "gs.ui.angebot_abgeben": "Fazer proposta",
+ "gs.ui.gegen_annehmen": "Aceitar contraproposta",
+ "gs.ui.gegen_ablehnen": "Recusar contraproposta",
+ "gs.ui.kauf_beginnen": "Negociar compra",
+ "gs.ui.verkauf_beginnen": "Negociar venda",
+ "gs.ui.wechseln": "Trocar",
+ "gs.ui.tausch_rein": "Adicionar à troca",
+ "gs.ui.tausch_raus": "Remover da troca",
+ "gs.ui.einloesen": "Cumprir promessa",
+ "gs.ui.brechen": "Retirar promessa",
+ "gs.ui.dringend": "Urgente",
+ "gs.ui.anlass": "Motivo da conversa",
+ "gs.ui.ja": "Sim",
+ "gs.ui.nein": "Não",
+ "gs.ui.keine": "Nenhuma",
+ "gs.ui.je_jahr": "%1 por ano",
+ "gs.ui.frist": "Prazo: %1",
+ "gs.ui.zugesagt_am": "Prometido em %1",
+ "gs.ui.summe": "Total: %1",
+ "gs.ui.marktwert": "Valor de mercado: %1",
+ "gs.ui.restlaufzeit": {
+  "eins": "%1 mês restante",
+  "viele": "%1 meses restantes"
+ },
+ "gs.ui.jahre": {
+  "eins": "%1 ano",
+  "viele": "%1 anos"
+ },
+ "gs.ui.raten": {
+  "eins": "Pagamento à vista",
+  "viele": "%1 parcelas"
+ },
+ "gs.ui.geduld": {
+  "eins": "Mais uma resposta",
+  "viele": "Mais %1 respostas"
+ },
+ "gs.ui.runden": {
+  "eins": "Última tentativa",
+  "viele": "Restam %1 tentativas"
+ },
+ "gs.ui.berater_fuer": "Empresário de %1 · %2",
+ "gs.ui.gegen_zeile": "%1: agora %3 em vez de %2",
+ "gs.ui.seite_verein": "%1 avalia a proposta em %2 e espera %3.",
+ "gs.ui.seite_uns": "Para nós: custo de %1, valor de mercado do jogador %2.",
+ "gs.ui.vertrag_zeile": "%1 por ano, %2 anos",
+ "gs.ui.transfer_zeile": "%1 em %2 parcela(s)",
+ "gs.ui.zusage_notiert": "Promessa registrada: %1, até %2.",
+ "gs.ui.partner_bricht_ab": "%1 encerra as conversas.",
+ "gs.ui.folge_vertrag": "As conversas de contrato com o jogador já podem começar.",
+ "gs.ui.kachel.offen": "Conversas em andamento",
+ "gs.ui.kachel.offen_unter": "Conversas e negociações",
+ "gs.ui.kachel.zusagen": "Promessas em aberto",
+ "gs.ui.kachel.zusagen_unter": "a jogadores e parceiros",
+ "gs.ui.kachel.vertraege": "Contratos fechados",
+ "gs.ui.kachel.vertraege_unter": "com cláusulas",
+ "gs.ui.kachel.laufend": "Negociações em andamento",
+ "gs.ui.kachel.laufend_unter": "até o fim do prazo",
+ "gs.ui.kachel.budget": "Orçamento de transferências",
+ "gs.ui.kachel.budget_unter": "para valores de transferência e primeiras parcelas",
+ "gs.ui.kachel.vorfaelle": "Ocorrências em aberto",
+ "gs.ui.kachel.vorfaelle_unter": "aguardando sua decisão",
+ "gs.ui.liste.laufend": "Conversas em andamento",
+ "gs.ui.liste.anlaesse": "Motivos",
+ "gs.ui.liste.verhandlung": "Negociação",
+ "gs.ui.liste.beginnen": "Iniciar negociação",
+ "gs.ui.liste.abschluesse": "Fechados",
+ "gs.ui.liste.vorfaelle": "Ocorrências",
+ "gs.ui.liste.strafen": "Medidas tomadas",
+ "gs.ui.liste.zusagen": "Promessas",
+ "gs.ui.liste.beziehungen": "Relação com os contatos",
+ "gs.ui.ok.beendet": "A conversa terminou.",
+ "gs.ui.ok.eingeloest": "A promessa foi considerada cumprida.",
+ "gs.ui.ok.gebrochen": "Você volta atrás na promessa. Isso não será esquecido.",
+ "gs.ui.ok.gegen_angenommen": "A contraproposta foi aceita.",
+ "gs.ui.ok.gegen_abgelehnt": "Você recusa a contraproposta e segue negociando.",
+ "gs.ui.ok.transfer_begonnen": "A negociação está aberta.",
+ "gs.ui.ok.vertrag_begonnen": "A negociação de contrato está aberta.",
+ "gs.ui.fehler.eingabe": "Não deu certo. Tente novamente.",
+ "gs.ui.fehler.verhandlungen_voll": "Você já conduz o máximo de negociações permitido nas configurações.",
+ "gs.ui.fehler.zu_frueh": "Esse assunto foi discutido há pouco tempo.",
+ "gs.ui.fehler.fremder_spieler": "Com jogadores de outros clubes você não fala como técnico deles: a conversa é só sobre uma possível proposta.",
+ "gs.ui.fehler.eigener_spieler": "Com seus próprios jogadores você tem conversas de elenco; não faz sentido falar em transferência para o nosso clube.",
+ "gs.ui.fehler.nicht_offen": "Essa conversa não está mais em andamento.",
+ "gs.ui.fehler.abgeschlossen": "Essa conversa está encerrada; não dá mais para alterar nada.",
+ "gs.ui.fehler.budget": "O orçamento não é suficiente para isso.",
+ "gs.ui.fehler.kein_verein": "Não há nenhum clube compatível.",
+ "gs.ui.fehler.kein_gegenangebot": "Não há contraproposta.",
+ "gs.ui.fehler.nicht_erfuellt": "A promessa ainda não foi cumprida.",
+ "gs.ui.fehler.": "Não deu certo.",
+ "gs.leer.gespraeche": "Nenhuma conversa em andamento. Escolha alguém em \"Contatos\".",
+ "gs.leer.anlaesse": "No momento, não há nenhum motivo especial para uma conversa.",
+ "gs.leer.spieler": "Nenhum jogador no elenco.",
+ "gs.leer.berater": "Nenhum empresário conhecido.",
+ "gs.leer.vereine": "Nenhum clube conhecido.",
+ "gs.leer.stab": "Nenhum membro da comissão técnica cadastrado.",
+ "gs.leer.presse": "Nenhum jornalista conhecido ainda.",
+ "gs.leer.vertraege": "Nenhuma negociação de contrato possível.",
+ "gs.leer.abschluesse": "Nada acertado ainda.",
+ "gs.leer.transfers": "Nenhuma negociação de transferência possível. Adicione jogadores à sua lista de observação.",
+ "gs.leer.vorfaelle": "Nenhum incidente. O elenco está se comportando de forma exemplar.",
+ "gs.leer.strafen": "Nenhuma medida tomada ainda.",
+ "gs.leer.zusagen": "Não há promessas.",
+ "gs.leer.beziehungen": "Nenhuma conversa realizada ainda.",
+ "gs.anlass.formtief": "Ele está em má fase.",
+ "gs.anlass.verletzungsangst": "Ele está com medo de se machucar de novo.",
+ "gs.anlass.kabinenstreit": "Clima pesado no vestiário: ele se envolveu em uma briga.",
+ "gs.anlass.familie": "Ele está com saudade de casa.",
+ "gs.anlass.familie_sensibel": "Ele não está bem na vida pessoal.",
+ "gs.anlass.kapitaensbinde": "Ele quer a braçadeira de capitão.",
+ "gs.anlass.wechselgedanken": "Ele está pensando em sair.",
+ "gs.anlass.kritik_nach_ausrutscher": "Uma declaração dele deu o que falar.",
+ "gs.anlass.training": "A comissão técnica está preocupada com a carga de treinos.",
+ "gs.anlass.budget": "A diretoria quer falar sobre dinheiro.",
+ "gs.anlass.ziele": "A diretoria quer saber das metas da temporada.",
+ "gs.anlass.vertrauen_praesidium": "A diretoria está com dúvidas sobre você.",
+ "gs.anlass.kurve": "A arquibancada está insatisfeita.",
+ "gs.anlass.presse_aussage": "A imprensa quer uma declaração sua.",
+ "gs.anlass.lob": "Ele está jogando bem e parece satisfeito.",
+ "gs.thema.verletzungsangst": "Medo de lesão",
+ "gs.thema.kapitaen": "Braçadeira de capitão",
+ "gs.charakter.hitzkopf.schlecht": [
+  "“Eu não vou aceitar isso!”, ele berra.",
+  "Ele dá um soco no armário: “Assim não dá, professor!”"
+ ],
+ "gs.charakter.hitzkopf.gut": [
+  "Ele respira fundo, a raiva passou por enquanto.",
+  "Ele dá um sorriso torto: “Tá bom, não foi tão ruim assim.”"
+ ],
+ "gs.charakter.hitzkopf.neutral": [
+  "Ele te fuzila com o olhar, mas não diz mais nada."
+ ],
+ "gs.charakter.launisch.schlecht": [
+  "Ele faz um gesto de desdém: “Hoje eu não tenho cabeça pra isso.”",
+  "O humor dele muda visivelmente, ele desvia o olhar."
+ ],
+ "gs.charakter.launisch.gut": [
+  "De repente, o rosto dele se ilumina: “Quer saber? Você tem razão.”",
+  "Ele ri: “Hoje eu tô de bom humor, vou aceitar essa.”"
+ ],
+ "gs.charakter.launisch.neutral": [
+  "Ele dá de ombros; como quase sempre, impossível saber o que está pensando."
+ ],
+ "gs.charakter.sensibel.schlecht": [
+  "Ele olha para o chão: “Isso me atinge mais do que você imagina.”",
+  "A voz dele treme um pouco: “Eu tinha entendido de outro jeito.”"
+ ],
+ "gs.charakter.sensibel.gut": [
+  "Ele sorri, aliviado: “Obrigado por colocar dessa forma.”",
+  "Dá para ver que ele tirou um peso do peito."
+ ],
+ "gs.charakter.sensibel.neutral": [
+  "Ele acena em silêncio e leva aquilo para casa."
+ ],
+ "gs.charakter.lautsprecher.schlecht": [
+  "Ele fala alto, para o corredor inteiro ouvir: “Isso eu não vou engolir calado!”",
+  "“Vou contar pro vestiário inteiro”, ameaça ele."
+ ],
+ "gs.charakter.lautsprecher.gut": [
+  "“Vou contar pra todo mundo: é de um técnico assim que a gente precisa!”, grita ele."
+ ],
+ "gs.charakter.lautsprecher.neutral": [
+  "Ele continua falando por um tempo, mas ninguém mais presta atenção."
+ ],
+ "gs.charakter.wechselfreudig.schlecht": [
+  "Ele dá de ombros: “Tem muito clube por aí que me quer.”",
+  "Ele resmunga: “Meu empresário já tem novas sondagens na mesa mesmo.”"
+ ],
+ "gs.charakter.wechselfreudig.gut": [
+  "Ele acena com a cabeça: “Até consigo me ver ficando aqui. Por enquanto.”"
+ ],
+ "gs.charakter.wechselfreudig.neutral": [
+  "Ele não deixa claro o que achou: “Prefiro deixar todas as portas abertas.”"
+ ],
+ "gs.charakter.loyal.schlecht": [
+  "Ele engole em seco: “Sou fiel ao clube, mas isso dói.”",
+  "“Eu fico, professor, mesmo vendo as coisas de outro jeito.”"
+ ],
+ "gs.charakter.loyal.gut": [
+  "“Pode contar comigo”, diz ele, sem rodeios.",
+  "Ele estende a mão: “Obrigado pela sinceridade.”"
+ ],
+ "gs.charakter.loyal.neutral": [
+  "Ele acena com a cabeça: “A gente resolve isso.”"
+ ],
+ "gs.charakter.teamplayer.schlecht": [
+  "Ele suspira: “Desde que o time não saia prejudicado.”"
+ ],
+ "gs.charakter.teamplayer.gut": [
+  "“Isso ajuda todo mundo”, diz ele, e dá um tapinha no seu ombro."
+ ],
+ "gs.charakter.teamplayer.neutral": [
+  "Ele pensa em voz alta no grupo: “O que importa é o que ajuda o time.”"
+ ],
+ "gs.charakter.vorbild_profi.schlecht": [
+  "Ele se mantém objetivo: “Eu aceito e sigo trabalhando.”"
+ ],
+ "gs.charakter.vorbild_profi.gut": [
+  "Ele acena, profissional: “Entendido, vou dar conta do recado.”"
+ ],
+ "gs.charakter.vorbild_profi.neutral": [
+  "Ele faz anotações e não diz mais nada."
+ ],
+ "gs.charakter.gelassen.schlecht": [
+  "Ele mantém a calma: “Eu vejo de outro jeito, mas tudo bem.”"
+ ],
+ "gs.charakter.gelassen.gut": [
+  "Ele sorri, tranquilo: “Beleza.”"
+ ],
+ "gs.charakter.gelassen.neutral": [
+  "Ele dá de ombros, indiferente."
+ ],
+ "gs.charakter.provokateur.schlecht": [
+  "Ele abre um sorriso desafiador: “E se não?”",
+  "“Com isso você não me impressiona”, provoca ele."
+ ],
+ "gs.charakter.provokateur.gut": [
+  "Ele abre um sorriso: “Olha só, você também sabe ser legal.”"
+ ],
+ "gs.charakter.provokateur.neutral": [
+  "Ele solta uma alfinetada e vai embora."
+ ],
+ "gs.folge.label.vollzug": "Conclusão",
+ "gs.folge.vollzug.spaeter": "Tudo acertado com %1; o negócio será concluído quando a próxima janela abrir, em %2.",
+ "gs.folge.label.hierarchie": "Prestígio no vestiário",
+ "gs.folge.label.kabine": "Vestiário",
+ "gs.folge.label.entwicklung": "Evolução",
+ "gs.folge.wert.hoch": "cresce",
+ "gs.folge.wert.runter": "sofre",
+ "gs.folge.thema.kapitaen.hoch": "%1 ganha peso no elenco, e a braçadeira fica ao alcance.",
+ "gs.folge.thema.kapitaen.runter": "%1 perde peso aos olhos do vestiário.",
+ "gs.folge.thema.streit.hoch": "A calma volta ao vestiário, e os grupos se reaproximam.",
+ "gs.folge.thema.streit.runter": "O vestiário segue tenso, e os grupos se fecham ainda mais.",
+ "gs.folge.thema.rolle.runter": "%1 se sente deixado de lado, e uma queda de rendimento se aproxima.",
+ "gs.folge.thema.spielzeit.runter": "%1 se sente deixado de lado, e uma queda de rendimento se aproxima.",
+ "gs.folge.thema.form.hoch": "%1 vai reencontrando seu futebol aos poucos.",
+ "gs.folge.thema.form.runter": "%1 continua remoendo, e a má fase não passa.",
+ "gs.folge.thema.heimweh.hoch": "%1 se adapta à cidade, e isso ajuda em campo.",
+ "gs.folge.thema.heimweh.runter": "%1 pensa demais em casa, e o rendimento cai.",
+ "gs.folge.thema.verletzungsangst.hoch": "%1 entra nas divididas mais solto.",
+ "gs.folge.thema.verletzungsangst.runter": "%1 entra travado nas divididas, e o risco aumenta.",
+ "gs.ui.ok.gestartet": "A conversa já começou.",
+ "gs.anlass.leistung": "O auxiliar técnico avisa: ele está em má fase.",
+ "gs.anlass.beschwerde": "Ele reclamou.",
+ "gs.ui.fehler.anlass_unklar": "Não há um assunto adequado para esta mensagem.",
+ "gs.ui.fehler.anlass_unbekannt": "Este assunto não existe.",
+ "gs.ui.fehler.kein_spieler": "O jogador não está no elenco.",
+ "gs.ui.fehler.kein_partner": "Falta a pessoa para esta conversa.",
+ "gs.ui.fehler.nachricht_unbekannt": "Esta mensagem não existe mais.",
+ "gs.anlass.akademie_befoerderung": "O técnico da base quer conversar sobre uma promoção ao time principal.",
+ "gs.anlass.eltern_ohne_spielzeit": "Os pais perguntam quando o filho vai jogar.",
+ "gs.anlass.eltern_vertrag": "Os pais querem conversar sobre o contrato que está acabando.",
+ "gs.anlass.presse_abwerbung": "A imprensa pergunta sobre o assédio a um jogador da base.",
+ "gs.frage.akademie.0": [
+  "%1 diz: \"O técnico da base me indicou. E agora, professor, o que vem pela frente pra mim?\"",
+  "%1 pergunta: \"Professor, você vai me usar no profissional em breve?\""
+ ],
+ "gs.frage.eltern.0": [
+  "%1 fala em nome da família: \"Estamos preocupados com o caminho do nosso filho.\"",
+  "%1 diz: \"Gostaríamos de entender qual é o próximo passo para ele.\""
+ ],
+ "gs.frage.fans_stimmung.0": [
+  "%1, da torcida organizada, diz: \"O clima na arquibancada está virando. Queremos conversar com você.\"",
+  "%1 entra em contato: \"A torcida espera um sinal seu.\""
+ ],
+ "gs.frage.heimweh.0": [
+  "%1 parece abatido: \"Sinto falta de casa. Está difícil me adaptar.\"",
+  "%1 fala baixinho: \"Posso dar uma palavrinha, professor? Não estou bem aqui.\""
+ ],
+ "gs.frage.interview.0": [
+  "%1, da imprensa, pede um minuto: \"Algumas perguntas, se você tiver tempo.\"",
+  "%1 diz: \"Queremos ouvir a sua avaliação sobre as últimas semanas.\""
+ ],
+ "gs.frage.kapitaen.0": [
+  "%1 toca no assunto da braçadeira: \"Quem lidera o time? Isso não sai da minha cabeça.\"",
+  "%1 diz: \"Professor, queria conversar com você sobre a braçadeira de capitão.\""
+ ],
+ "gs.frage.streit.0": [
+  "%1 chega irritado: \"Tem problema no vestiário, a gente precisa resolver isso.\"",
+  "%1 diz: \"Assim não dá mais, o clima está pegando fogo entre a gente.\""
+ ],
+ "gs.frage.verletzungsangst.0": [
+  "%1 hesita: \"Tenho medo de me machucar de novo. Isso me trava nas divididas.\"",
+  "%1 diz: \"Meu corpo está pronto, a cabeça ainda não.\""
+ ],
+ "gs.frage.vorstand_budget.0": [
+  "%1, da diretoria, diz: \"Precisamos conversar sobre o orçamento.\"",
+  "%1 começa: \"Os números do clube pedem uma conversa.\""
+ ],
+ "gs.frage.vorstand_vertrauen.0": [
+  "%1, da diretoria, diz: \"Queremos conversar sobre a confiança no seu trabalho.\"",
+  "%1 abre a conversa: \"Os resultados têm preocupado a diretoria.\""
+ ],
+ "gs.frage.vorstand_ziele.0": [
+  "%1, da diretoria, diz: \"Vamos falar das metas da temporada.\"",
+  "%1 abre a conversa: \"Como estamos em relação ao que planejamos?\""
+ ],
+ "gs.frage.wechselwunsch.0": [
+  "%1 diz: \"Estou pensando em sair. Queria que você soubesse por mim.\"",
+  "%1 vai direto ao ponto: \"Quero sair do clube.\""
+ ],
+ "gs.thema.transferinteresse": "Interesse em transferência",
+ "gs.frage.transferinteresse.0": "O que você acha de vir jogar com a gente?",
+  "gs.ui.einschaetzung.titel": "Avaliação da proposta",
+  "gs.ui.einschaetzung.verein": "Clube",
+  "gs.ui.einschaetzung.spieler": "Jogador",
+  "gs.ui.einschaetzung.stufe.chancenlos": "sem chance",
+  "gs.ui.einschaetzung.stufe.unwahrscheinlich": "improvável",
+  "gs.ui.einschaetzung.stufe.offen": "em aberto",
+  "gs.ui.einschaetzung.stufe.wahrscheinlich": "provável",
+  "gs.ui.einschaetzung.stufe.sicher": "certo",
+  "gs.ui.haltung.unbedingt": "quer muito sair",
+  "gs.ui.haltung.chance": "vê uma grande oportunidade",
+  "gs.ui.haltung.offen": "aberto à transferência",
+  "gs.ui.haltung.zoegernd": "está em dúvida",
+  "gs.ui.haltung.bleiben": "quer ficar",
+  "gs.ui.haltung.gegen_willen": "%1 não gosta disso, a relação fica abalada.",
+  "gs.ui.nahelegen": "Sugerir a saída",
+  "gs.ui.zum_bleiben": "Convencer a ficar",
+  "gs.ui.ok.haltung_nahegelegt": "Você sugere a saída a %1. A postura dele muda, a pedida ao clube continua a mesma.",
+  "gs.ui.ok.haltung_bleiben": "Você pede a %1 que fique. A postura dele muda, a pedida ao clube continua a mesma.",
+  "gs.ui.fehler.schon_ausgereizt": "Não dá para conseguir mais nada com ele.",
+  "gs.ui.fehler.kein_verkauf": "Isso só vale para uma venda.",
+  "gs.feld.frist": "Prazo",
+  "gs.feld.handgeld": "Luvas (jogador)",
+  "gs.ui.tage": "%1 dias",
+ "gs.und": "e",
+ "gs.vorfall.gruppe_rotation.betreff": "Insatisfação no elenco com o rodízio",
+ "gs.vorfall.gruppe_rotation.text": "Vários jogadores se sentem preteridos na escalação: %1. Uma conversa com o mais importante deles pode acalmar os ânimos.",
+ "gs.anlass.perspektive": "Ele quer saber quais são suas perspectivas no clube.",
+ "gs.vorfall.anliegen_stufe1.betreff": "%1 está muito insatisfeito",
+ "gs.vorfall.anliegen_stufe1.text": "%1 espera há duas semanas por uma palavra sua. O clima está azedando e os companheiros já percebem.",
+ "gs.vorfall.anliegen_stufe2.betreff": "%1 quer sair",
+ "gs.vorfall.anliegen_stufe2.text": "%1 perdeu a paciência e já fala abertamente em sair. Uma conversa ainda pode salvar a situação.",
+ "gs.vorfall.anliegen_verweigert.betreff": "%1 se recusa a renovar",
+ "gs.vorfall.anliegen_verweigert.text": "%1 esperou muito tempo por uma resposta sobre o contrato e não quer mais renovar. Só uma conversa pode reverter a situação.",
+ "gs.vorfall.zusage_gehalten.betreff": "Promessa feita a %1 cumprida",
+ "gs.vorfall.zusage_gehalten.text": "Você cumpriu a palavra: %1 reconhece o gesto e a confiança dele aumenta.",
+ "gs.vorfall.zusage_gebrochen.betreff": "Promessa feita a %1 quebrada",
+ "gs.vorfall.zusage_gebrochen.text": "O prazo acabou e a promessa feita a %1 não foi cumprida. Isso pesa mais do que um não: a confiança e o humor dele ficam abalados.",
+ "gs.anlass.belastung": "Ele está se sentindo desgastado.",
+ "gs.anlass.ehrgeiz": "Ele quer conquistar mais do que o clube oferece hoje.",
+ "gs.frage.belastung.0": ["%1 diz: “Tô esgotado, professor. Preciso de um descanso.”", "%1 diz: “Essa maratona de jogos está pesando nas pernas.”"],
+ "gs.feld.restsumme": "Restante em dinheiro (comprador paga)",
+ "gs.feld.restsumme_wir": "Restante em dinheiro (nós pagamos)",
+ "gs.ui.tausch.tausch_verweigert": "%2 não libera %1: ele é peça-chave.",
+ "gs.ui.tausch.tausch_voll": "A proposta já tem dois jogadores na troca, não há espaço para %1.",
+ "gs.tausch.bedarf.dringend": "Necessidade urgente",
+ "gs.tausch.bedarf.verstaerkung": "Reforço",
+ "gs.tausch.bedarf.breite": "Profundidade de elenco",
+ "chat.tausch.titel": "Jogadores de %1 para troca",
+ "chat.tausch.alle": "Todos",
+ "chat.tausch.sort_wert": "Por valor",
+ "chat.tausch.sort_ovr": "Por overall",
+ "chat.tausch.rest": "Restante em dinheiro: %1",
+ "chat.tausch.rest_wir": "Nós completamos: %1",
+ "chat.tausch.waehlen": "Escolher",
+ "chat.tausch.abwaehlen": "Remover",
+ "gs.thema.verkauf": "Venda",
+ "gs.thema.kauf": "Compra"
+}

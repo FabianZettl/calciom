@@ -1,0 +1,414 @@
+{
+ "pool.vertrag_laeuft_aus.e.e1": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Precisamos conversar sobre o futuro.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Quero deixar claro desde já como as coisas vão seguir daqui pra frente."
+ ],
+ "pool.vertrag_laeuft_aus.e.e2": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} O clube tem interesse em renovar?",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Quais são os planos do clube para ele?"
+ ],
+ "pool.vertrag_laeuft_aus.e.e3": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} O clima não é dos melhores no momento, e não quero deixar esse assunto de lado.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Meu cliente não se sente valorizado, e precisamos tratar disso."
+ ],
+ "pool.vertrag_laeuft_aus.e.e4": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Não vou deixar ele esperando para sempre, a proposta tem que sair agora!",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ou a proposta sai agora, ou eu começo a ouvir o mercado."
+ ],
+ "pool.vertrag_laeuft_aus.e.e5": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ele está bem adaptado aqui e fica com prazer, se as condições forem boas.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Não há pressa, mas precisamos marcar uma data."
+ ],
+ "pool.vertrag_laeuft_aus.e.e6": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Outros clubes fizeram sondagens, e eu tenho que avaliar isso.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ele quer dar o próximo passo, no lado esportivo e no financeiro. O que vocês oferecem?"
+ ],
+ "pool.vertrag_laeuft_aus.e.e7": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Você prometeu uma coisa a ele, e até hoje nada aconteceu. Isso pesa na negociação.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Sua palavra ainda não foi cumprida, e agora eu avalio o contrato por ela também."
+ ],
+ "pool.vertrag_laeuft_aus.e.e8": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ele está preocupado com o futuro, mas não fala isso abertamente.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ele está inquieto porque ninguém conversou com ele sobre o contrato."
+ ],
+ "pool.vertrag_laeuft_aus.e.e9": [
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} A vontade dele de sair aumentou bastante nos últimos tempos, é bom você saber disso.",
+  "{b.vertrag_laeuft_aus_gruss} {b.vertrag_laeuft_aus_anlass} Ele está sendo muito assediado, e não é fácil para ele dizer não."
+ ],
+ "pool.vertrag_laeuft_aus.a.a1": [
+  "Queremos renovar. Apresento uma proposta a você em até {frist} dias.",
+  "Quero mantê-lo e volto a falar com você em {frist} dias com uma proposta concreta de contrato."
+ ],
+ "pool.vertrag_laeuft_aus.a.a2": [
+  "Contamos muito com ele. Primeiro definimos as metas da temporada, depois discutimos os detalhes.",
+  "Conhecemos o desempenho dele, e o clube o valoriza. O cronograma depende do orçamento."
+ ],
+ "pool.vertrag_laeuft_aus.a.a3": [
+  "Tenha paciência, por favor, alguma coisa vai aparecer.",
+  "Vamos conversar depois da temporada, até lá fica tudo em aberto."
+ ],
+ "pool.vertrag_laeuft_aus.a.a4": [
+  "Não vai ter proposta. Se o seu cliente quiser sair, que saia.",
+  "Não negocio sob ameaça. Para mim, esse assunto está encerrado."
+ ],
+ "pool.vertrag_laeuft_aus.a.a5": [
+  "Ofereço luvas pela assinatura, para ele ver o quanto é importante para nós. O salário a gente discute em breve.",
+  "Vamos fazer um gesto com um bônus, e ele continua sendo peça importante do elenco."
+ ],
+ "pool.vertrag_laeuft_aus.a.a6": [
+  "O que exatamente o seu cliente tem em mente?",
+  "Primeiro me diga o que pesa para ele: salário, duração ou papel no time?"
+ ],
+ "pool.vertrag_laeuft_aus.a.a7": [
+  "Só negocio nas nossas condições. Quem faz pressão não leva nada de mim.",
+  "Minha posição está definida, e também não muda por causa de interessados."
+ ],
+ "pool.vertrag_laeuft_aus.a.a8": [
+  "Sei que isso é um desgaste para ele. Ele é importante para nós e precisa sentir isso.",
+  "Por favor, diga a ele que entendo a situação e que não vou deixá-lo na mão."
+ ],
+ "pool.vertrag_laeuft_aus.a.a9": [
+  "Quem cuida de contratos é o diretor de futebol. Por favor, alinhe isso com ele.",
+  "Isso é responsabilidade da secretaria do clube, e vou pedir que indiquem a você uma pessoa de contato."
+ ],
+ "pool.vertrag_laeuft_aus.a.a10": [
+  "A gente se acerta: sentamos daqui a {frist} dias, e o café fica por minha conta.",
+  "Um aperto de mão, e daqui a {frist} dias a gente fala de números, os dois tranquilos, espero."
+ ],
+ "pool.vertrag_laeuft_aus.a.a11": [
+  "Renovação antecipada está fora de cogitação por enquanto. Voltamos a conversar no inverno.",
+  "Neste momento eu recuso, não se encaixa no meu planejamento."
+ ],
+ "pool.vertrag_laeuft_aus.r.r1": [
+  "{b.vertrag_laeuft_aus_gut} Volto a procurar você com uma proposta.",
+  "{b.vertrag_laeuft_aus_gut} Então vamos fazer isso andar."
+ ],
+ "pool.vertrag_laeuft_aus.r.r2": [
+  "Isso me deixa tranquilo. Vou repassar exatamente assim.",
+  "Ótimo, era isso que eu queria ouvir."
+ ],
+ "pool.vertrag_laeuft_aus.r.r3": [
+  "Então vamos ao que interessa, e logo.",
+  "Espero a minuta rápido, aí a gente fecha sem demora."
+ ],
+ "pool.vertrag_laeuft_aus.r.r4": [
+  "{b.vertrag_laeuft_aus_gut} Vou ligar para ele agora mesmo.",
+  "{b.vertrag_laeuft_aus_gut} Ele vai ficar contente."
+ ],
+ "pool.vertrag_laeuft_aus.r.r5": [
+  "{b.vertrag_laeuft_aus_neutral} Não posso dizer mais nada por enquanto.",
+  "{b.vertrag_laeuft_aus_neutral} A gente segue em contato."
+ ],
+ "pool.vertrag_laeuft_aus.r.r6": [
+  "{b.vertrag_laeuft_aus_neutral} Espero uma posição mais clara em breve.",
+  "{b.vertrag_laeuft_aus_neutral} Isso não é nem uma coisa nem outra."
+ ],
+ "pool.vertrag_laeuft_aus.r.r7": [
+  "Ainda não sei o que pensar disso, preciso dormir em cima do assunto.",
+  "Vamos ver, primeiro preciso digerir isso."
+ ],
+ "pool.vertrag_laeuft_aus.r.r8": [
+  "{b.vertrag_laeuft_aus_schlecht} Não era isso que eu esperava.",
+  "{b.vertrag_laeuft_aus_schlecht} Desse jeito a gente não chega a um acordo."
+ ],
+ "pool.vertrag_laeuft_aus.r.r9": [
+  "{b.vertrag_laeuft_aus_schlecht} Vou levar isso para a próxima reunião.",
+  "{b.vertrag_laeuft_aus_schlecht} Vou ter que aconselhar meu cliente a não assinar."
+ ],
+ "pool.vertrag_laeuft_aus.r.r10": [
+  "É uma pena, eu esperava mais.",
+  "Lamento que a gente se despeça assim."
+ ],
+ "pool.vertrag_laeuft_aus.x.x1": [
+  "A conversa termina em acordo. {entscheidung} O empresário se despede satisfeito.",
+  "{entscheidung} Os dois se despedem em bons termos, e o empresário parece confiante."
+ ],
+ "pool.vertrag_laeuft_aus.x.x2": [
+  "A questão do contrato segue em aberto. {entscheidung} O empresário vai voltar a entrar em contato.",
+  "{entscheidung} Nada ficou definido, e o relógio continua correndo."
+ ],
+ "pool.vertrag_laeuft_aus.x.x3": [
+  "O empresário sai da conversa irritado. {entscheidung} A situação em torno do contrato está chegando ao limite.",
+  "{entscheidung} Ele dá a entender que vai sondar outros clubes."
+ ],
+ "pool.vertrag_laeuft_aus.x.x4": [
+  "O compromisso está de pé. {entscheidung} O empresário vai cobrar do clube a palavra dada.",
+  "{entscheidung} Agora os dois lados sabem em que pé estão."
+ ],
+ "pool.vertrag_laeuft_aus.x.x5": [
+  "A conversa é interrompida. {entscheidung} O empresário se levanta e vai embora.",
+  "{entscheidung} Não há mais nada a dizer hoje, e o empresário deixa a sala."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e1": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Eu queria contar pessoalmente.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Quero que você fique sabendo por mim."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e2": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} {b.wechselwunsch_leistungstraeger_grund}",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} {b.wechselwunsch_leistungstraeger_grund} Queria que a gente conversasse sobre isso abertamente."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e3": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} O clima entre a gente não facilita em nada.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} O ambiente neste momento não ajuda, muito pelo contrário."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e4": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Quero uma resposta agora, senão vou direto à diretoria!",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Quero saber hoje qual é a minha situação!"
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e5": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Prefiro que você saiba por mim, e não pelo jornal.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Quis abrir o jogo com você antes que qualquer coisa vazasse."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e6": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Outro clube me procurou, e quero saber o que você acha disso.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Tem clube interessado em mim, e quero saber se você vai me segurar."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e7": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Você me fez uma promessa, e eu continuo esperando.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Você deu a sua palavra, mas até agora nada aconteceu."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e8": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Estamos abaixo do planejado, e duvido que a gente alcance os objetivos.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} As coisas na classificação não estão saindo como a gente queria."
+ ],
+ "pool.wechselwunsch_leistungstraeger.e.e9": [
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Não foi nada fácil dizer isso.",
+  "{b.gruss} {b.wechselwunsch_leistungstraeger_wunsch} Espero que você não leve a mal."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a1": [
+  "Você é peça-chave para mim, e quero que fique. Em {frist} dias vamos colocar um novo contrato na sua mesa.",
+  "Conto com você a longo prazo e volto com uma solução em {frist} dias."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a2": [
+  "Faço questão de explicar meu planejamento para os próximos anos: você é peça certa nele.",
+  "O clube está investindo no elenco, e você é um dos motivos disso."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a3": [
+  "Espere até o fim da temporada, aí a gente conversa com calma.",
+  "Isso vai passar, pode acreditar."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a4": [
+  "Você tem contrato, e ele vale. Não vamos falar em transferência.",
+  "Não. Não vou liberar você, e assunto encerrado."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a5": [
+  "Vamos melhorar o seu contrato, com salário maior e um bônus por fidelidade. Mostre que você quer ficar.",
+  "Quero chegar a um meio-termo para você ficar aqui, inclusive na parte financeira."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a6": [
+  "O que precisaria mudar para você ficar?",
+  "Você já tem propostas concretas ou por enquanto é só uma ideia?"
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a7": [
+  "Não abro mão de quem eu preciso. Uma proposta não muda isso.",
+  "Minha posição está definida: você fica, e eu espero desempenho."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a8": [
+  "Estou ouvindo e levo isso a sério. Você é muito mais do que um jogador para este time.",
+  "Eu entendo, no seu lugar sentiria o mesmo. Vamos buscar um caminho juntos."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a9": [
+  "Fale com o diretor de futebol, ele conhece os números. Depois a gente senta para conversar.",
+  "Seu empresário e a diretoria acertam os detalhes, depois vocês me procuram."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a10": [
+  "Combinado: se chegar uma proposta realmente boa, a gente senta para conversar daqui a {frist} dias. Até lá, você dá o máximo.",
+  "Em último caso eu libero você, mas só daqui a {frist} dias, e até lá você briga por nós."
+ ],
+ "pool.wechselwunsch_leistungstraeger.a.a11": [
+  "Eu entendo você, mas não posso te liberar. O elenco precisa de você.",
+  "Não posso me dar ao luxo de perder você agora, por mais que eu entenda."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r1": [
+  "{b.gut} Isso vai na direção certa.",
+  "{b.gut} Com isso dá para trabalhar."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r2": [
+  "{b.gut} Eu fico, e vou retribuir.",
+  "{b.gut} Obrigado por me levar a sério."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r3": [
+  "{b.gut} Se for para valer, eu vou corresponder em campo.",
+  "{b.gut} Se isso se mantiver, estamos fechados."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r4": [
+  "{b.neutral} Quero pensar com calma, de cabeça fria.",
+  "{b.neutral} Pelo menos foi sincero."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r5": [
+  "{b.neutral} Não sei se isso basta, preciso ouvir o que eu mesmo sinto.",
+  "{b.neutral} Hoje não tenho como dizer nada sobre isso, eu dou um retorno."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r6": [
+  "{b.neutral} Vou te dar um tempo, mas não para sempre.",
+  "{b.neutral} Por enquanto eu fico, mas a questão continua no ar."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r7": [
+  "{b.schlecht} Assim a gente não chega a lugar nenhum.",
+  "{b.schlecht} Para mim, isso não resolve nada."
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r8": [
+  "{b.schlecht} Então eu vou embora, e você só vai perceber quando for tarde demais!",
+  "{b.schlecht} Você vai ver o que ganha com isso!"
+ ],
+ "pool.wechselwunsch_leistungstraeger.r.r9": [
+  "{b.schlecht} Então vou ligar para o outro clube.",
+  "{b.schlecht} Então já sei qual é a minha situação, e vou agir de acordo."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x1": [
+  "A conversa termina em tom conciliador, e a ideia de sair fica em segundo plano. {entscheidung}",
+  "{entscheidung} Ele sai aliviado e convencido de que o lugar dele ainda é aqui."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x2": [
+  "A questão segue em aberto. {entscheidung} Ele vai continuar de olho no que acontece.",
+  "{entscheidung} Uma saída não está descartada."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x3": [
+  "Ele sai da conversa de cara fechada. {entscheidung} A vontade de sair tende a crescer.",
+  "{entscheidung} Logo, logo isso vai correr pelo elenco."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x4": [
+  "O compromisso está de pé. {entscheidung} Ele vai ficar de olho nisso.",
+  "{entscheidung} Ele tem um plano, e você tem um prazo."
+ ],
+ "pool.wechselwunsch_leistungstraeger.x.x5": [
+  "Ele interrompe a conversa e vai embora. {entscheidung} Hoje não há mais nada a dizer.",
+  "{entscheidung} Ele não bate a porta, mas a deixa aberta."
+ ],
+ "pool.gehalt_unter_schnitt.e.e1": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} {b.gehalt_unter_schnitt_forderung}",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Isso é de propósito?"
+ ],
+ "pool.gehalt_unter_schnitt.e.e2": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Dá para me explicar como se chegou a isso?",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Qual é o critério usado para definir isso, afinal?"
+ ],
+ "pool.gehalt_unter_schnitt.e.e3": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Somado a todo o resto, isso está me deixando irritado.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Isso só piora um clima que já estava ruim."
+ ],
+ "pool.gehalt_unter_schnitt.e.e4": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} {b.gehalt_unter_schnitt_forderung} Não vou esperar para sempre!",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Resolva isso, ou eu resolvo do meu jeito!"
+ ],
+ "pool.gehalt_unter_schnitt.e.e5": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Sem drama, eu só queria tocar no assunto.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Não quero briga, só uma conversa franca sobre isso."
+ ],
+ "pool.gehalt_unter_schnitt.e.e6": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Espero uma proposta à altura do que eu valho.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} {b.gehalt_unter_schnitt_forderung} Meu empresário pensa a mesma coisa."
+ ],
+ "pool.gehalt_unter_schnitt.e.e7": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Você me prometeu um reajuste, e eu continuo esperando.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Você me prometeu uma melhora no salário, e nada aconteceu."
+ ],
+ "pool.gehalt_unter_schnitt.e.e8": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Justo agora, que as coisas não andam bem para mim, isso incomoda ainda mais.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Já não estou numa boa fase, e isso é a gota d'água."
+ ],
+ "pool.gehalt_unter_schnitt.e.e9": [
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} E meu contrato acaba em {monate} meses, por isso estou colocando o assunto na mesa agora.",
+  "{b.gruss} {b.gehalt_unter_schnitt_klage} Faltando só {monate} meses de contrato, a hora é agora."
+ ],
+ "pool.gehalt_unter_schnitt.a.a1": [
+  "Você tem razão, vamos corrigir isso. Em {frist} dias você recebe um novo contrato para analisar.",
+  "Vou garantir que seu salário seja reajustado e volto a falar com você daqui a {frist} dias."
+ ],
+ "pool.gehalt_unter_schnitt.a.a2": [
+  "A folha salarial foi crescendo com o tempo, e outros contratos são mais antigos. Posso explicar como a gente enxerga isso.",
+  "O clube precisa manter uma estrutura salarial, e isso não tem nada a ver com o seu desempenho."
+ ],
+ "pool.gehalt_unter_schnitt.a.a3": [
+  "Olha, uma hora isso se resolve, agora não é o momento.",
+  "Fica tranquilo, a gente volta a esse assunto."
+ ],
+ "pool.gehalt_unter_schnitt.a.a4": [
+  "Seu salário está no contrato, e o contrato vale. Assunto encerrado.",
+  "Não, seu salário não está em negociação agora, e muito menos sob pressão."
+ ],
+ "pool.gehalt_unter_schnitt.a.a5": [
+  "Vou te pagar um bônus como compensação até a gente resolver o contrato direito.",
+  "Você vai receber um pagamento extra para ver que a gente te valoriza."
+ ],
+ "pool.gehalt_unter_schnitt.a.a6": [
+  "Qual seria um valor justo para você?",
+  "De onde você tirou esses números, e o que você tem em mente?"
+ ],
+ "pool.gehalt_unter_schnitt.a.a7": [
+  "Mantenho o que disse: contrato é contrato, e é o desempenho que define o próximo.",
+  "Eu não decido por comparação, e sim por mérito."
+ ],
+ "pool.gehalt_unter_schnitt.a.a8": [
+  "Entendo que isso te incomode. Você entrega muito e merece se sentir valorizado por isso.",
+  "É um sentimento legítimo, e eu levo isso a sério."
+ ],
+ "pool.gehalt_unter_schnitt.a.a9": [
+  "Isso você resolve com o diretor de futebol, é ele quem tem a folha salarial. Eu estou do seu lado.",
+  "Por favor, mande seu empresário à secretaria do clube, os números estão lá."
+ ],
+ "pool.gehalt_unter_schnitt.a.a10": [
+  "Pode anotar na agenda: em {frist} dias tem rodada de reajustes, e você é o primeiro da fila.",
+  "Fechado, aperta aqui: em {frist} dias a gente conversa sobre aumento, e o extra fica com você."
+ ],
+ "pool.gehalt_unter_schnitt.a.a11": [
+  "Agora não tem salto de salário, talvez no próximo contrato.",
+  "O orçamento não permite neste momento, então tenho que recusar."
+ ],
+ "pool.gehalt_unter_schnitt.r.r1": [
+  "{b.gut} Assim eu fico tranquilo.",
+  "{b.gut} É justo."
+ ],
+ "pool.gehalt_unter_schnitt.r.r2": [
+  "{b.gut} Para mim nunca foi só questão de dinheiro, e sim de respeito.",
+  "{b.gut} Então, para mim, está resolvido."
+ ],
+ "pool.gehalt_unter_schnitt.r.r3": [
+  "{b.gut} Então vou mostrar que valeu a pena.",
+  "{b.gut} Se for assim mesmo, estamos acertados."
+ ],
+ "pool.gehalt_unter_schnitt.r.r4": [
+  "{b.neutral} Vou esperar para ver o que vem.",
+  "{b.neutral} Eu volto a esse assunto."
+ ],
+ "pool.gehalt_unter_schnitt.r.r5": [
+  "{b.neutral} Ainda não sei se isso me tranquiliza.",
+  "{b.neutral} Me dá um tempo, agora não tenho certeza."
+ ],
+ "pool.gehalt_unter_schnitt.r.r6": [
+  "{b.neutral} O assunto não está encerrado, mas eu espero.",
+  "{b.neutral} Vou ver como as coisas andam."
+ ],
+ "pool.gehalt_unter_schnitt.r.r7": [
+  "{b.schlecht} Isso não me serve de nada.",
+  "{b.schlecht} Isso vai ficar na minha cabeça por muito tempo."
+ ],
+ "pool.gehalt_unter_schnitt.r.r8": [
+  "{b.schlecht} Se continuar assim, eu não vou aceitar isso de jeito nenhum!",
+  "{b.schlecht} Então, por favor, fale isso para o grupo também!"
+ ],
+ "pool.gehalt_unter_schnitt.r.r9": [
+  "{b.schlecht} Então vou deixar que outros me mostrem quanto eu valho.",
+  "{b.schlecht} Meu empresário vai gostar de saber disso."
+ ],
+ "pool.gehalt_unter_schnitt.x.x1": [
+  "A conversa termina com um joinha. {entscheidung}",
+  "{entscheidung} Ele ainda manda um agradecimento rápido."
+ ],
+ "pool.gehalt_unter_schnitt.x.x2": [
+  "A questão do salário fica em aberto. {entscheidung} Ele vai voltar a perguntar.",
+  "{entscheidung} Não há definição, só um respiro."
+ ],
+ "pool.gehalt_unter_schnitt.x.x3": [
+  "Agora ele só responde seco e irritado. {entscheidung} O assunto não vai morrer.",
+  "{entscheidung} A conversa termina sem despedida."
+ ],
+ "pool.gehalt_unter_schnitt.x.x4": [
+  "O compromisso está registrado por escrito na conversa. {entscheidung} Ele vai mostrar quando tiver oportunidade.",
+  "{entscheidung} Ele tem tudo preto no branco."
+ ],
+ "pool.gehalt_unter_schnitt.x.x5": [
+  "Ele encerra a conversa. {entscheidung} Não chega mais nenhuma mensagem.",
+  "{entscheidung} Por enquanto, não dá para falar com ele."
+ ]
+}

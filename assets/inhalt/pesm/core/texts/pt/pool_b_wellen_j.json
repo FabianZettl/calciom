@@ -1,0 +1,86 @@
+{
+  "pool.b.angebot_fuer_spieler_gruss": [
+    "Bom dia, quem escreve é o diretor de futebol de {verein}.",
+    "Bom dia, o diretor de futebol de {verein} está entrando em contato com você."
+  ],
+  "pool.b.angebot_fuer_spieler_lage": [
+    "Queremos contratar {name} e oferecemos {betrag} por ele.",
+    "{verein} tem uma proposta para você por {name}: {betrag}."
+  ],
+  "pool.b.angebot_fuer_spieler_lage.hitzig": [
+    "Queremos {name}, e queremos agora: {betrag}, e não vou esperar para sempre!",
+    "Minha proposta por {name} é de {betrag}, e não espere mais generosidade da nossa parte!"
+  ],
+  "pool.b.angebot_fuer_spieler_lage.loyal": [
+    "Prezo a nossa boa relação, por isso vou direto ao ponto: {betrag} por {name}.",
+    "Não gosto de tirar jogador de vocês, mas {name} se encaixa no nosso time, e oferecemos {betrag}."
+  ],
+  "pool.b.angebot_fuer_spieler_lage.ehrgeizig": [
+    "{name} merece um palco maior, e é isso que oferecemos a ele, além de {betrag} para o seu clube.",
+    "Estamos pensando grande e precisamos de {name}; {betrag} é a nossa palavra."
+  ],
+  "pool.b.angebot_fuer_spieler_lage.wechselfreudig": [
+    "Dizem por aí que {name} quer novos ares. Oferecemos {betrag} e uma solução boa para todo mundo.",
+    "Se {name} quer sair de qualquer jeito, que venha para cá: {betrag}."
+  ],
+  "pool.b.angebot_fuer_spieler_lage.sensibel": [
+    "Não quero atravessar o seu caminho, mas acompanhamos {name} há muito tempo e gostaríamos de oferecer {betrag}.",
+    "Não é fácil para mim fazer esse pedido, mas temos {betrag} na mesa por {name}."
+  ],
+  "pool.b.leihanfrage_gruss": [
+    "Bom dia, sou o diretor de futebol de {verein} e escrevo para falar sobre {name}.",
+    "Bom dia, aqui é de {verein}, o assunto é o futuro de {name}."
+  ],
+  "pool.b.leihanfrage_lage": [
+    "{name} joga pouco no seu clube. Gostaríamos de levá-lo por empréstimo, com taxa de {betrag}.",
+    "Gostaríamos de contar com {name} por um ano: empréstimo com opção de compra e taxa de {betrag}."
+  ],
+  "pool.b.leihanfrage_lage.hitzig": [
+    "{name} está mofando no seu banco, libera ele para nós, a taxa de empréstimo de {betrag} já está separada!",
+    "Um talento como {name} tem que estar em campo, e pagamos {betrag} para ele jogar!"
+  ],
+  "pool.b.leihanfrage_lage.loyal": [
+    "Sabemos que vocês investiram muito em {name}, por isso queremos só o empréstimo e pagamos {betrag}.",
+    "Vamos cuidar bem de {name} e devolvê-lo mais forte; a taxa de empréstimo é de {betrag}."
+  ],
+  "pool.b.leihanfrage_lage.ehrgeizig": [
+    "Aqui {name} vai ter minutos em campo e vitrine. Oferecemos empréstimo com opção de compra e taxa de {betrag}.",
+    "Apostamos em jovens, e {name} deve ser o próximo; temos {betrag} reservados para o empréstimo."
+  ],
+  "pool.b.leihanfrage_lage.wechselfreudig": [
+    "Se {name} está mesmo atrás de minutos em campo, aqui ele vai ter: taxa de empréstimo de {betrag}.",
+    "{name} quer sair do time B; nós oferecemos o caminho a ele e {betrag} a vocês."
+  ],
+  "pool.b.leihanfrage_lage.sensibel": [
+    "Sei que os jovens são sensíveis; aqui {name} teria tranquilidade, e a taxa de empréstimo de {betrag} está garantida.",
+    "Não quero colocar pressão em {name}; propomos um empréstimo, com taxa de {betrag}."
+  ],
+  "pool.b.tauschvorschlag_gruss": [
+    "Olá, aqui é o diretor de futebol de {verein}, você tem um minuto?",
+    "Bom dia, estou ligando em nome de {verein}, é sobre {name}."
+  ],
+  "pool.b.tauschvorschlag_lage": [
+    "Propomos uma troca: {name} vem para cá, um jogador nosso vai para vocês, e ainda colocamos {betrag} no negócio.",
+    "Que tal uma troca? Vocês nos cedem {name}, nós cedemos um jogador nosso e mais {betrag}."
+  ],
+  "pool.b.tauschvorschlag_lage.hitzig": [
+    "Vamos trocar, {name} por um dos nossos, e colocamos mais {betrag}, não passa disso!",
+    "Minha proposta é uma troca com mais {betrag}, e não vou fazer de novo!"
+  ],
+  "pool.b.tauschvorschlag_lage.loyal": [
+    "Como nos conhecemos há muito tempo, ofereço uma troca justa: um dos nossos por {name}, mais {betrag}.",
+    "Não quero prejudicar nenhum dos lados; por isso, uma troca por {name}, e ainda colocamos {betrag}."
+  ],
+  "pool.b.tauschvorschlag_lage.ehrgeizig": [
+    "A troca fortalece os dois clubes: {name} vem para cá, um dos nossos vai para vocês, mais {betrag}.",
+    "Queremos {name} no nosso projeto e oferecemos um jogador e mais {betrag}."
+  ],
+  "pool.b.tauschvorschlag_lage.wechselfreudig": [
+    "Seus jogadores gostam mesmo de mudar de ares; então vamos trocar, {name} por um dos nossos, com mais {betrag}.",
+    "Uma troca deixa todo mundo feliz: {name} vem, um vai, e {betrag} ficam com vocês."
+  ],
+  "pool.b.tauschvorschlag_lage.sensibel": [
+    "Espero não estar pisando no seu calo: uma troca por {name}, mais {betrag}.",
+    "Faço questão de que você não se sinta pego de surpresa; a proposta é uma troca mais {betrag}."
+  ]
+}

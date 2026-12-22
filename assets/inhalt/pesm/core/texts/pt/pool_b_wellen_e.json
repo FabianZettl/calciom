@@ -1,0 +1,78 @@
+{
+ "pool.b.ungeduld_nach_reha_lage": [
+  "Não sinto mais nada, e o médico continua me segurando.",
+  "A recuperação está quase no fim, só o médico que ainda me deixa esperando."
+ ],
+ "pool.b.ungeduld_nach_reha_lage.hitzig": [
+  "Estou parado há semanas, e o médico continua se metendo!",
+  "Estou inteiro e ninguém me deixa jogar, isso me tira do sério!"
+ ],
+ "pool.b.ungeduld_nach_reha_lage.loyal": [
+  "O time precisa de mim, eu sinto isso, mesmo com o médico ainda pedindo cautela.",
+  "Quero voltar a ajudar o time de uma vez, mas o médico ainda está cauteloso."
+ ],
+ "pool.b.ungeduld_nach_reha_lage.ehrgeizig": [
+  "Cada semana no banco me custa a vaga, com médico ou sem médico.",
+  "Quero voltar ao time titular antes que meu concorrente se firme."
+ ],
+ "pool.b.ungeduld_nach_reha_lage.wechselfreudig": [
+  "Quero jogar, aqui ou em outro lugar, e o médico não devia me frear.",
+  "Se eu não voltar a campo logo, vou procurar um clube que precise de mim."
+ ],
+ "pool.b.ungeduld_nach_reha_lage.sensibel": [
+  "Me sinto deixado de lado desde a lesão, e o médico não ajuda em nada.",
+  "Tenho medo de ser esquecido enquanto todo mundo fica me poupando."
+ ],
+ "pool.b.kritik_oeffentlich_lage": [
+  "O jornal me detonou depois do último jogo.",
+  "Desde aquela matéria, ficam me encarando na rua."
+ ],
+ "pool.b.kritik_oeffentlich_lage.hitzig": [
+  "Me expuseram no jornal e está todo mundo de olho!",
+  "O que escrevem sobre mim é um absurdo, e ninguém desmente!"
+ ],
+ "pool.b.kritik_oeffentlich_lage.loyal": [
+  "Nunca falei mal do clube, e agora meu nome está exposto em praça pública.",
+  "Aceito crítica, mas não queria ler isso assim, tão escancarado."
+ ],
+ "pool.b.kritik_oeffentlich_lage.ehrgeizig": [
+  "Sei que preciso render mais, mas aquela pancada passou do ponto.",
+  "Quero dar a resposta em campo, mas até lá a manchete me persegue."
+ ],
+ "pool.b.kritik_oeffentlich_lage.wechselfreudig": [
+  "Em outro lugar não teriam me jogado na lama desse jeito.",
+  "Se aqui todo mundo pode cair em cima de mim, fico me perguntando se este é o meu lugar."
+ ],
+ "pool.b.kritik_oeffentlich_lage.sensibel": [
+  "As matérias me tiraram o sono, cada linha fica na minha cabeça.",
+  "Quase não tenho mais coragem de sair na rua, é tudo muito constrangedor."
+ ],
+ "pool.b.berater_druck_wechsel_lage": [
+  "Há várias propostas por {name}, e a minha paciência tem limite.",
+  "Há sondagens concretas por {name}, e preciso dar uma resposta em breve."
+ ],
+ "pool.b.berater_druck_wechsel_lage.hitzig": [
+  "{name} está furioso e quer que alguma coisa aconteça de uma vez, senão assina com outro clube!",
+  "Meu cliente está a ponto de explodir, e eu mal consigo segurá-lo!"
+ ],
+ "pool.b.berater_druck_wechsel_lage.loyal": [
+  "{name} gostaria de ficar, mas a situação quase não lhe deixa escolha.",
+  "Ele é muito ligado ao clube, o que dificulta o meu trabalho, mas o relógio está correndo."
+ ],
+ "pool.b.berater_druck_wechsel_lage.ehrgeizig": [
+  "{name} quer dar o próximo passo na carreira, e as propostas oferecem isso.",
+  "Meu cliente vê o futuro dele num clube de ponta, e as sondagens estão chegando."
+ ],
+ "pool.b.berater_druck_wechsel_lage.wechselfreudig": [
+  "{name} já está há muito tempo com a cabeça nos outros clubes que o procuram.",
+  "Ele já está de olho no mercado, e eu não disse que não."
+ ],
+ "pool.b.berater_druck_wechsel_lage.sensibel": [
+  "{name} não se sente valorizado e me pediu para resolver isso.",
+  "Ele não tem coragem de dizer isso pessoalmente, por isso estou ligando."
+ ],
+ "pool.b.berater_druck_wechsel_gruss": [
+  "Bom dia, aqui é o empresário de {name}.",
+  "Bom dia, estou ligando para falar do meu cliente, {name}."
+ ]
+}

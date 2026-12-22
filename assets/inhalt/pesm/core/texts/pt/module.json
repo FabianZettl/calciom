@@ -1,0 +1,21 @@
+{
+  "module.zustand.lesend": "lendo",
+  "module.zustand.gesperrt": "bloqueado",
+  "module.zustand.aus": "desligado",
+  "module.zustand.fehlt": "não carregado",
+  "module.zustand.keine_meldung": "sem relatório",
+  "module.zustand.nicht_eingebunden": "não instalado",
+  "module.zustand.spiel_aus": "jogo fechado",
+  "module.zustand.fehler": "erro",
+  "module.hinweis.nicht_geladen": "Módulo não carregado: está registrado, mas não responde. Reinicie o jogo.",
+  "module.hinweis.nicht_eingebunden": "O módulo não está instalado.",
+  "module.hinweis.unlesbar": "Não foi possível ler o relatório do módulo.",
+  "module.hinweis.andere_sitzung": "O relatório é de outra sessão de jogo.",
+  "module.hinweis.veraltet": "O módulo não envia relatório há algum tempo.",
+  "module.hinweis.aus": "O módulo se desligou sozinho após erros.",
+  "module.hinweis.spiel_aus": "O jogo não está em execução ou não está enviando relatórios.",
+  "module.hinweis.veraltet_version": "A versão na pasta do jogo é mais antiga que a fornecida com o CalcioM: atualize-a.",
+  "module.hinweis.datei_fehlt": "O arquivo do módulo não está na pasta do jogo.",
+  "module.hinweis.neustart": "Uma nova versão está pronta: reinicie o jogo.",
+  "module.zustand.ruht": "em espera (desligar)"
+}

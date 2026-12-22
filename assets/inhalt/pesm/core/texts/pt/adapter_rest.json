@@ -1,0 +1,18 @@
+{
+  "r.ad.vereinssuche.name_gleich": "Nome igual",
+  "r.ad.vereinssuche.kurzname_gleich": "Nome curto igual",
+  "r.ad.vereinssuche.mehrere_vereine_mit_diesem": "vários clubes com este nome",
+  "r.ad.vereinssuche.teiluebereinstimmung": "correspondência parcial",
+  "r.ad.datenbank.keine_pesm_datenbank_erst": "Ainda não há arquivo %1: leia o jogo salvo primeiro",
+  "r.ad.datenbank.schema_version_fehlt_tabelle": "versão do esquema ausente (não foi possível ler a tabela meta)",
+  "r.ad.datenbank.schema_version_fehlt_datei": "versão do esquema ausente (o arquivo é anterior à versão ou nunca foi importado por completo)",
+  "r.ad.datenbank.schema_version_unlesbar": "versão do esquema ilegível (%1)",
+  "r.ad.datenbank.schema_version_ist_aelter": "a versão do esquema %1 é mais antiga que %2",
+  "r.ad.datenbank.schema_version_ist_neuer": "a versão do esquema %1 é mais recente que esta versão do CalcioM (%2)",
+  "r.ad.datenbank.keine_pesm_datenbank": "Ainda não há arquivo %1",
+  "r.ad.datenbank.datei_nicht_lesbar": "não foi possível ler o arquivo (%1)",
+  "r.ad.datenbank.bestaetigter_alias": "alias confirmado",
+  "r.ad.datenbank.name_gleich_liga_passt": "nome igual, campeonato compatível",
+  "r.ad.datenbank.automatischer_alias": "alias automático",
+  "r.ad.taktikkraft.spieler": "Jogador %1"
+}

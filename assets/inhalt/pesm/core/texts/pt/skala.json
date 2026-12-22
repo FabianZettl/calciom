@@ -1,0 +1,9 @@
+{
+ "optionen.groesse.titel": "Tamanho da interface",
+ "optionen.groesse.wert": "%1%",
+ "optionen.groesse.hinweis": "Textos, espaçamentos e ícones de toda a interface. A mudança vale na hora e fica salva. 100% é o tamanho padrão para a sua janela.",
+ "optionen.groesse.vorschau": "Pré-visualização",
+ "optionen.groesse.vorschau_titel": "Tática e escalação",
+ "optionen.groesse.vorschau_text": "É assim que textos, números e botões vão aparecer.",
+ "optionen.groesse.standard": "Voltar para 100%"
+}

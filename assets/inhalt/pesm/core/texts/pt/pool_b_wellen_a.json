@@ -1,0 +1,98 @@
+{
+ "pool.b.belastung_muede_lage": [
+  "Depois de {spiele} jogos seguidos, estou bem esgotado.",
+  "Minhas pernas estão pesadas, e a cabeça também."
+ ],
+ "pool.b.belastung_muede_lage.hitzig": [
+  "Você está acabando comigo, {spiele} jogos em sequência, e ninguém me pergunta nada!",
+  "Eu não sou máquina, e mesmo assim você está me arrebentando!"
+ ],
+ "pool.b.belastung_muede_lage.loyal": [
+  "Adoro jogar com você, professor, mas depois de {spiele} jogos estou ficando sem fôlego.",
+  "Odeio reclamar, mas a carga das últimas semanas está pesando."
+ ],
+ "pool.b.belastung_muede_lage.ehrgeizig": [
+  "Quero estar inteiro para os jogos grandes, e neste momento não estou.",
+  "Com a bateria zerada não consigo dar mais nada, e isso me irrita."
+ ],
+ "pool.b.belastung_muede_lage.wechselfreudig": [
+  "Não vou ficar para sempre num clube que me desgasta desse jeito.",
+  "Em outro lugar cuidariam melhor do meu físico."
+ ],
+ "pool.b.belastung_muede_lage.sensibel": [
+  "Estou me sentindo esgotado e mal tenho coragem de falar.",
+  "À noite fico acordado na cama, de tão tenso que estou por dentro."
+ ],
+ "pool.b.verletzungsangst_rueckkehr_lage": [
+  "Fisicamente estou de volta, só a cabeça que ainda não.",
+  "Desde a lesão, não sou o mesmo nas divididas."
+ ],
+ "pool.b.verletzungsangst_rueckkehr_lage.hitzig": [
+  "Todo mundo me empurra para o campo, e ninguém me diz como me livrar do medo!",
+  "Estou com raiva de mim mesmo por tirar o pé nas divididas."
+ ],
+ "pool.b.verletzungsangst_rueckkehr_lage.loyal": [
+  "Quero ajudar o time, mas ainda tiro o pé nas divididas.",
+  "Não quero decepcionar você, professor, mas a cabeça ainda não acompanha."
+ ],
+ "pool.b.verletzungsangst_rueckkehr_lage.ehrgeizig": [
+  "Quero voltar ao meu melhor nível, e o medo está no meu caminho.",
+  "Minha meta é recuperar a antiga fase, mas na dividida a lembrança me trava."
+ ],
+ "pool.b.verletzungsangst_rueckkehr_lage.wechselfreudig": [
+  "Talvez um recomeço em outro lugar me fizesse bem, muita coisa aqui me lembra a lesão.",
+  "Uma mudança de ares talvez fosse melhor para a minha cabeça."
+ ],
+ "pool.b.verletzungsangst_rueckkehr_lage.sensibel": [
+  "Cada dividida traz de volta as imagens daquele dia.",
+  "Tenho medo de que aconteça de novo, e mal tenho coragem de falar."
+ ],
+ "pool.b.ehrgeiz_saisonziel_lage": [
+  "Fico me perguntando se {verein} vai mesmo chegar aonde quer.",
+  "Estamos abaixo da meta da temporada, e isso me preocupa."
+ ],
+ "pool.b.ehrgeiz_saisonziel_lage.hitzig": [
+  "Estamos abaixo da meta, e a diretoria de {verein} age como se estivesse tudo bem!",
+  "Essa classificação é uma vergonha para um clube com as nossas ambições!"
+ ],
+ "pool.b.ehrgeiz_saisonziel_lage.loyal": [
+  "Eu acredito em {verein}, mas estou vendo que estamos abaixo da meta.",
+  "Quero ver {verein} dar certo, e é por isso que preciso falar dessa distância para a meta."
+ ],
+ "pool.b.ehrgeiz_saisonziel_lage.ehrgeizig": [
+  "Eu quero títulos, e com essa posição no campeonato não vejo como.",
+  "Quem quer coisas grandes não pode estar abaixo da meta da temporada."
+ ],
+ "pool.b.ehrgeiz_saisonziel_lage.wechselfreudig": [
+  "Se {verein} não alcançar seus objetivos, vou procurar um clube que alcance.",
+  "Um clube que fica abaixo das próprias metas não serve para mim a longo prazo."
+ ],
+ "pool.b.ehrgeiz_saisonziel_lage.sensibel": [
+  "A distância para a meta da temporada me corrói, mais do que eu quero demonstrar.",
+  "Tenho dúvidas se o nosso esforço vai ser recompensado no fim."
+ ],
+ "pool.b.positionswunsch_lage": [
+  "Eu gostaria de jogar em outra posição, não de {position}.",
+  "Eu me vejo rendendo mais em outra posição do que de {position}."
+ ],
+ "pool.b.positionswunsch_lage.hitzig": [
+  "Estou preso de {position}, mesmo rendendo muito mais em outra posição, e ninguém me pergunta nada!",
+  "Estou de saco cheio de ficar engessado de {position}!"
+ ],
+ "pool.b.positionswunsch_lage.loyal": [
+  "Eu jogo onde você precisar, professor, mas em outra função eu poderia render mais.",
+  "Eu ajudo o time jogando de {position}, mas gostaria de testar outra função."
+ ],
+ "pool.b.positionswunsch_lage.ehrgeizig": [
+  "Jogando de {position} eu fico abaixo do que posso render. Quero atuar onde eu consiga ditar o jogo.",
+  "Quero estar no centro do jogo, não escondido no canto."
+ ],
+ "pool.b.positionswunsch_lage.wechselfreudig": [
+  "Se eu continuar preso como {position}, vou procurar um clube que me dê mais liberdade.",
+  "Em outro lugar, já teriam me dado há muito tempo a posição que combina comigo."
+ ],
+ "pool.b.positionswunsch_lage.sensibel": [
+  "Não me sinto muito à vontade jogando de {position}, mesmo tendo ficado tanto tempo sem falar nada.",
+  "Não sei se posso falar isso, professor, mas jogar de {position} não combina comigo."
+ ]
+}

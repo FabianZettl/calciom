@@ -1,0 +1,458 @@
+{
+ "pool.torjaeger_im_lauf.e.e1": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Queria saber como você pretende lidar com isso.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} A questão é só o que a gente faz com isso."
+ ],
+ "pool.torjaeger_im_lauf.e.e2": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} O vestiário já percebeu, é claro.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Os outros atacantes já estão de olho."
+ ],
+ "pool.torjaeger_im_lauf.e.e3": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Eu também ando com os nervos à flor da pele, mas isso é importante demais para deixar para depois.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Hoje está difícil para mim conversar, mas a gente precisa cuidar dele."
+ ],
+ "pool.torjaeger_im_lauf.e.e4": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Se a gente ficar de braços cruzados de novo, joga essa sequência fora!",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Não dá para vacilar, uma onda dessas tem que ser aproveitada!"
+ ],
+ "pool.torjaeger_im_lauf.e.e5": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Não precisa ter pressa, mas ter um plano não faz mal.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Só estou avisando para a gente não ser pego de surpresa depois."
+ ],
+ "pool.torjaeger_im_lauf.e.e6": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Se a gente souber conduzir bem agora, ele carrega o time nas próximas semanas.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Uma fase dessas não dura para sempre, então vamos aproveitar."
+ ],
+ "pool.torjaeger_im_lauf.e.e7": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Meu medo é que esse oba-oba suba à cabeça dele rapidinho.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} É bom a gente ficar de olho para ele não perder o foco com tanto holofote."
+ ],
+ "pool.torjaeger_im_lauf.e.e8": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Você disse que ia cuidar do futuro dele, e até agora nada aconteceu.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Você fez uma promessa da última vez que ele pediu, e ele continua esperando."
+ ],
+ "pool.torjaeger_im_lauf.e.e9": [
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Nunca vi ele numa sequência dessas.",
+  "{b.gruss} {b.torjaeger_im_lauf_lage} Desde que cheguei aqui, ele nunca jogou tanto."
+ ],
+ "pool.torjaeger_im_lauf.a.a1": [
+  "Digo a ele em particular o quanto estou orgulhoso. O elogio tem que vir de mim, não do jornal.",
+  "Chamo ele de canto depois do treino e agradeço pessoalmente. Ele precisa saber que eu vejo cada gol."
+ ],
+ "pool.torjaeger_im_lauf.a.a2": [
+  "Elogio, mas sem exagero. Toda sequência acaba, e humildade nunca fez mal a atacante nenhum.",
+  "Ele segue trabalhando como antes, sem tratamento especial. Digo isso com jeito, mas com clareza."
+ ],
+ "pool.torjaeger_im_lauf.a.a3": [
+  "Ele ganha um bônus pela sequência, e quem deu as assistências não fica de mãos vazias.",
+  "Dou um bônus por gol e levo o ataque inteiro para jantar, para ninguém se sentir esquecido."
+ ],
+ "pool.torjaeger_im_lauf.a.a4": [
+  "Jogando desse jeito, ele merece um contrato novo. Me dê {frist} dias e a gente senta para conversar.",
+  "Em até {frist} dias eu sento com ele para falar de um contrato melhor, dou minha palavra."
+ ],
+ "pool.torjaeger_im_lauf.a.a5": [
+  "Na entrevista coletiva, encho ele de elogios. Os jornais vão adorar.",
+  "Apresento ele à imprensa como nosso salvador, com toda a pompa."
+ ],
+ "pool.torjaeger_im_lauf.a.a6": [
+  "Fazer gol é o trabalho dele, é para isso que ele é pago. Não tem elogio especial.",
+  "Não elogio ninguém por cumprir a obrigação. Ele que não espere tapinha nas costas."
+ ],
+ "pool.torjaeger_im_lauf.a.a7": [
+  "Não vou discutir o salário dele, mesmo fazendo gol. Nenhuma sequência vai me impor isso.",
+  "Mais dinheiro está fora de cogitação. Ele que entregue em campo e não venha com exigências."
+ ],
+ "pool.torjaeger_im_lauf.a.a8": [
+  "Como o vestiário está reagindo a ele, e como ele mesmo enxerga essa sequência?",
+  "O sucesso está subindo à cabeça ou ele continua com os pés no chão?"
+ ],
+ "pool.torjaeger_im_lauf.a.a9": [
+  "Você fala com o capitão. Ele tem que manter o garoto integrado ao grupo e trazer os outros atacantes junto.",
+  "Peço ao capitão que garanta o apoio do elenco a ele, sem colocá-lo num pedestal."
+ ],
+ "pool.torjaeger_im_lauf.a.a10": [
+  "Depois da sequência a gente conversa sobre tudo, por enquanto é jogar.",
+  "Vamos esperar para ver se isso dura. Aí a gente decide o que oferecer a ele."
+ ],
+ "pool.torjaeger_im_lauf.a.a11": [
+  "Pergunte se a pressão está pesando para ele. Tem gente que se assusta mais com o sucesso do que com o fracasso.",
+  "Escute como ele está de verdade. Uma fase boa também pode ser solitária."
+ ],
+ "pool.torjaeger_im_lauf.a.a12": [
+  "Ele precisa entender que os gols dele saem dos passes dos companheiros. Tem que agradecer a eles, essa é a minha linha.",
+  "Eu cobro que ele envolva os companheiros e dê o crédito a quem deixa ele na cara do gol. Quem divide marca ainda mais."
+ ],
+ "pool.torjaeger_im_lauf.r.r1": [
+  "{b.gut} Isso vai dar força para ele, e para todos nós.",
+  "{b.gut} É o sinal que ele precisava."
+ ],
+ "pool.torjaeger_im_lauf.r.r2": [
+  "{b.gut} Vou ficar em cima disso e te mantenho informado.",
+  "{b.gut} Então eu cuido para que isso chegue ao dia a dia."
+ ],
+ "pool.torjaeger_im_lauf.r.r3": [
+  "{b.gut} Essa é a resposta de um clube grande.",
+  "{b.gut} Com isso ele dá o próximo passo, e a gente também."
+ ],
+ "pool.torjaeger_im_lauf.r.r4": [
+  "{b.gut} Ele vai dar muito valor a essa sensibilidade.",
+  "{b.gut} Saber que você enxerga a pessoa nele vai deixá-lo mais forte."
+ ],
+ "pool.torjaeger_im_lauf.r.r5": [
+  "{b.neutral} O próximo fim de semana vai mostrar se isso basta.",
+  "{b.neutral} Vou observar como ele recebe isso."
+ ],
+ "pool.torjaeger_im_lauf.r.r6": [
+  "{b.neutral} Não sei bem como ele vai receber isso, pode pender para qualquer lado.",
+  "{b.neutral} Vamos ver se ele entende como elogio ou como freio."
+ ],
+ "pool.torjaeger_im_lauf.r.r7": [
+  "{b.neutral} Vou passar para ele do jeitinho que você falou.",
+  "{b.neutral} Então eu sigo essa linha e deixo as coisas andarem."
+ ],
+ "pool.torjaeger_im_lauf.r.r8": [
+  "{b.neutral} Fase artilheira vai e volta, a gente lida com o que vier.",
+  "{b.neutral} Eu fico tranquilo enquanto ele continuar marcando."
+ ],
+ "pool.torjaeger_im_lauf.r.r9": [
+  "{b.schlecht} Desse jeito, ou ele se deslumbra ou desaba.",
+  "{b.schlecht} Assim a gente desperdiça a melhor fase da temporada."
+ ],
+ "pool.torjaeger_im_lauf.r.r10": [
+  "{b.schlecht} Quem ignora um desempenho desses não pode se surpreender quando os gols secarem!",
+  "{b.schlecht} Depois não estranhe se ele perder a fome de gol!"
+ ],
+ "pool.torjaeger_im_lauf.r.r11": [
+  "{b.schlecht} Tem gente que adora dizer para ele o quanto ele vale, você sabe disso.",
+  "{b.schlecht} Outros vão dizer para ele o que você não quer dizer."
+ ],
+ "pool.torjaeger_im_lauf.r.r12": [
+  "{b.schlecht} Sinceramente, eu esperava mais respaldo para ele.",
+  "{b.schlecht} Eu defendi ele diante dos outros, e agora fico com cara de bobo."
+ ],
+ "pool.torjaeger_im_lauf.x.x1": [
+  "Seu auxiliar técnico acena com a cabeça, satisfeito. {entscheidung} A boa fase está em boas mãos, e o elenco compra a ideia.",
+  "{entscheidung} O atacante segue marcando, e o time fica feliz por ele."
+ ],
+ "pool.torjaeger_im_lauf.x.x2": [
+  "O auxiliar técnico dá de ombros. {entscheidung} Tudo depende de quanto tempo o atacante vai continuar marcando.",
+  "{entscheidung} Quanto tempo a sequência vai durar e o que ela vai causar no vestiário, ninguém sabe."
+ ],
+ "pool.torjaeger_im_lauf.x.x3": [
+  "Seu auxiliar técnico sai da sala com o semblante pesado. {entscheidung} O ataque se divide em dois grupos.",
+  "{entscheidung} O clima fica pesado no treino, a inveja cresce, e o atacante sente isso."
+ ],
+ "pool.torjaeger_im_lauf.x.x4": [
+  "Você se comprometeu. {entscheidung} O atacante vai te cobrar assim que os gols secarem.",
+  "{entscheidung} O prazo está correndo, e toda a comissão técnica sabe disso."
+ ],
+ "pool.torjaeger_im_lauf.x.x5": [
+  "O auxiliar técnico interrompe a conversa antes de conseguir dizer tudo. {entscheidung} O assunto fica intocado.",
+  "{entscheidung} Ele se levanta, faz um aceno rápido com a cabeça e volta para o campo de treino."
+ ],
+ "pool.disziplin_verspaetung.e.e1": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Os outros estão de olho para ver se vai acontecer alguma coisa.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Ele perdeu metade do aquecimento de novo."
+ ],
+ "pool.disziplin_verspaetung.e.e2": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Eu já conversei com ele uma vez, e não adiantou nada.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} O roupeiro anota tudo, e a lista só aumenta."
+ ],
+ "pool.disziplin_verspaetung.e.e3": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Eu mesmo estou com os nervos à flor da pele hoje, mas isso não pode esperar.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Estou a ponto de perder a cabeça, então prefiro falar logo de uma vez."
+ ],
+ "pool.disziplin_verspaetung.e.e4": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Ou você toma uma atitude, ou tomo eu!",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Mais uma vez e eu mando ele embora do campo!"
+ ],
+ "pool.disziplin_verspaetung.e.e5": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Não quero criar caso, mas fingir que não vi também não dá.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Talvez baste uma palavra sua para esclarecer as coisas."
+ ],
+ "pool.disziplin_verspaetung.e.e6": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Não dá para aceitar esse tipo de desleixo em plena briga pelo título.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Quem quer brigar lá em cima chega na hora e trabalha."
+ ],
+ "pool.disziplin_verspaetung.e.e7": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Fico pensando se não tem outra coisa tirando o foco dele.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Parece que ele está com a cabeça em outro lugar."
+ ],
+ "pool.disziplin_verspaetung.e.e8": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} Você prometeu que ele ia arcar com as consequências, mas até agora nada aconteceu.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} Você prometeu resolver isso, e o elenco continua esperando."
+ ],
+ "pool.disziplin_verspaetung.e.e9": [
+  "{b.gruss} {b.disziplin_verspaetung_lage} A moral do time está lá embaixo, e cada atraso é uma faísca.",
+  "{b.gruss} {b.disziplin_verspaetung_lage} O clima no grupo já não é bom, e o comportamento dele só põe mais lenha na fogueira."
+ ],
+ "pool.disziplin_verspaetung.a.a1": [
+  "Chamo ele de canto depois do treino e pergunto o que está acontecendo. Em particular, sem plateia.",
+  "Converso com ele com calma, só nós dois. Talvez tenha mais coisa por trás disso do que preguiça."
+ ],
+ "pool.disziplin_verspaetung.a.a2": [
+  "Vale a multa do regulamento interno, para ele como para qualquer outro. O dinheiro vai para a caixinha do elenco.",
+  "Cobramos a multa combinada, conforme a tabela e igual para todos. Assim todo mundo sabe onde está pisando."
+ ],
+ "pool.disziplin_verspaetung.a.a3": [
+  "Ele repõe o tempo perdido com um treino extra numa tarde de folga. Depois disso, para mim é assunto encerrado.",
+  "Ele recolhe as bolas depois do treino e faz um trabalho à parte. Aí acabou."
+ ],
+ "pool.disziplin_verspaetung.a.a4": [
+  "Dou uma advertência. Da próxima vez vai sair mais caro.",
+  "Digo a ele com todas as letras que isso não pode se repetir. Uma advertência, nada mais."
+ ],
+ "pool.disziplin_verspaetung.a.a5": [
+  "O capitão conversa com ele, de jogador para jogador. Fico na minha até saber no que deu.",
+  "Mando o capitão na frente, ele sabe tudo o que se passa no vestiário."
+ ],
+ "pool.disziplin_verspaetung.a.a6": [
+  "Quantas vezes exatamente, e é só com ele? Me mostre os números.",
+  "Ele deu alguma explicação quando você perguntou?"
+ ],
+ "pool.disziplin_verspaetung.a.a7": [
+  "Dessa vez a gente faz vista grossa. Vai ver o despertador dele quebrou.",
+  "Todo mundo tem uma manhã ruim de vez em quando. Essa eu deixo passar, sem consequências."
+ ],
+ "pool.disziplin_verspaetung.a.a8": [
+  "Reforço as regras na frente do time, sem citar nomes. Quem vestir a carapuça vai entender.",
+  "Estabeleço de novo as regras de pontualidade para todos. Quem descumprir paga o mesmo preço."
+ ],
+ "pool.disziplin_verspaetung.a.a9": [
+  "Cobro ele na frente do elenco inteiro. Aí todo mundo vê o que acontece.",
+  "Ele vai ouvir na frente de todo mundo, em alto e bom som. De outro jeito ele não entende."
+ ],
+ "pool.disziplin_verspaetung.a.a10": [
+  "Tenho mais o que fazer do que ensinar pontualidade a homem feito. Resolva você.",
+  "Isso é trabalho de vocês da comissão técnica, não meu. Só volte quando o circo estiver pegando fogo de verdade."
+ ],
+ "pool.disziplin_verspaetung.a.a11": [
+  "Ele é um dos nossos melhores, então eu relevo. Com outros eu seria mais duro.",
+  "Quem resolve em campo pode chegar atrasado de vez em quando. Deixe ele em paz."
+ ],
+ "pool.disziplin_verspaetung.a.a12": [
+  "Quem se atrasa começa no banco. Vale para todo mundo.",
+  "No próximo jogo ele começa de fora. Não é punição, é só consequência."
+ ],
+ "pool.disziplin_verspaetung.r.r1": [
+  "{b.gut} É justo, e todo mundo no elenco vai entender.",
+  "{b.gut} Assim ele não fica exposto, e a gente tem paz."
+ ],
+ "pool.disziplin_verspaetung.r.r2": [
+  "{b.gut} Com essa sua linha eu consigo trabalhar no treino.",
+  "{b.gut} Ótimo, assim eu já sei o que posso dizer amanhã cedo."
+ ],
+ "pool.disziplin_verspaetung.r.r3": [
+  "{b.gut} Time de ponta precisa de regras claras.",
+  "{b.gut} Quando todo mundo é tratado igual, o grupo compra a ideia."
+ ],
+ "pool.disziplin_verspaetung.r.r4": [
+  "{b.gut} Ele vai valorizar que você pergunta primeiro e julga depois.",
+  "{b.gut} Acho que ele precisa exatamente dessa conversa."
+ ],
+ "pool.disziplin_verspaetung.r.r5": [
+  "{b.neutral} Amanhã a gente vê se o recado foi dado.",
+  "{b.neutral} Vamos ver quanto tempo isso dura."
+ ],
+ "pool.disziplin_verspaetung.r.r6": [
+  "{b.neutral} Nem me arrisco a dizer como ele vai reagir.",
+  "{b.neutral} Ele pode aceitar ou se fechar, não dá para saber."
+ ],
+ "pool.disziplin_verspaetung.r.r7": [
+  "{b.neutral} Então fica por isso mesmo, e a gente deixa registrado.",
+  "{b.neutral} Eu passo o recado, e o resto a gente vê no treino."
+ ],
+ "pool.disziplin_verspaetung.r.r8": [
+  "{b.neutral} Não é tão grave, dá para acertar isso no dia a dia.",
+  "{b.neutral} A gente já viu coisa pior."
+ ],
+ "pool.disziplin_verspaetung.r.r9": [
+  "{b.schlecht} O vestiário percebe quando não acontece nada, e faz igual.",
+  "{b.schlecht} Se ele sair impune, outros vão fazer o mesmo."
+ ],
+ "pool.disziplin_verspaetung.r.r10": [
+  "{b.schlecht} Então eu mesmo vou enquadrar ele, já deu!",
+  "{b.schlecht} Isso mina a minha autoridade no treino!"
+ ],
+ "pool.disziplin_verspaetung.r.r11": [
+  "{b.schlecht} Se a linha é essa, eu me pergunto se aqui é o meu lugar.",
+  "{b.schlecht} Então eu não compactuo mais com isso."
+ ],
+ "pool.disziplin_verspaetung.r.r12": [
+  "{b.schlecht} Eu esperava que você bancasse a comissão técnica.",
+  "{b.schlecht} A sensação é de que você me deixou na mão."
+ ],
+ "pool.disziplin_verspaetung.x.x1": [
+  "Ele entendeu o recado e, no treino seguinte, é o primeiro a entrar em campo. {entscheidung} O vestiário registra.",
+  "{entscheidung} Assunto encerrado, e a pontualidade melhora."
+ ],
+ "pool.disziplin_verspaetung.x.x2": [
+  "{entscheidung} Se foi só um caso isolado, só a próxima semana vai dizer.",
+  "Seu auxiliar técnico continua desconfiado. {entscheidung} No vestiário, todo mundo fica de olho no relógio."
+ ],
+ "pool.disziplin_verspaetung.x.x3": [
+  "{entscheidung} No vestiário, já se cochicha sobre tratamento desigual, e o jogador se recusa a conversar.",
+  "O clima vira. {entscheidung} A comissão técnica fala em perda de autoridade."
+ ],
+ "pool.disziplin_verspaetung.x.x4": [
+  "Você definiu uma linha. {entscheidung} A comissão técnica vai fazer valer.",
+  "{entscheidung} O auxiliar técnico anota tudo, e o jogador sabe o que esperar."
+ ],
+ "pool.disziplin_verspaetung.x.x5": [
+  "O auxiliar técnico encerra a conversa. {entscheidung} O assunto continua fervendo nos bastidores.",
+  "{entscheidung} Ele sai balançando a cabeça, sem dizer mais nada."
+ ],
+ "pool.social_media_aussage.e.e1": [
+  "{b.gruss} {b.social_media_aussage_lage} A imprensa já repercutiu.",
+  "{b.gruss} {b.social_media_aussage_lage} Já está rolando nos comentários."
+ ],
+ "pool.social_media_aussage.e.e2": [
+  "{b.gruss} {b.social_media_aussage_lage} É sobre o árbitro, e não é nada simpático.",
+  "{b.gruss} {b.social_media_aussage_lage} Ele deu uma alfinetada em um companheiro de time."
+ ],
+ "pool.social_media_aussage.e.e3": [
+  "{b.gruss} {b.social_media_aussage_lage} Dormi mal hoje, e isso não ajuda em nada.",
+  "{b.gruss} {b.social_media_aussage_lage} Não estou com cabeça para diplomacia, mas a gente precisa reagir."
+ ],
+ "pool.social_media_aussage.e.e4": [
+  "{b.gruss} {b.social_media_aussage_lage} Isso tem que sair do ar agora, senão vira uma bola de neve!",
+  "{b.gruss} {b.social_media_aussage_lage} Se você não fizer nada, amanhã não se fala em outra coisa!"
+ ],
+ "pool.social_media_aussage.e.e5": [
+  "{b.gruss} {b.social_media_aussage_lage} Pode ser só uma bobeira de momento, mas tem gente lendo.",
+  "{b.gruss} {b.social_media_aussage_lage} Eu não daria tanta importância, mas também não dá pra ignorar."
+ ],
+ "pool.social_media_aussage.e.e6": [
+  "{b.gruss} {b.social_media_aussage_lage} O clube precisa de tranquilidade agora, não de manchete negativa.",
+  "{b.gruss} {b.social_media_aussage_lage} Clube que tem ambição não pode se dar ao luxo de polêmica extracampo."
+ ],
+ "pool.social_media_aussage.e.e7": [
+  "{b.gruss} {b.social_media_aussage_lage} Ele parece insatisfeito, talvez tenha mais coisa por trás disso.",
+  "{b.gruss} {b.social_media_aussage_lage} Acho que ele queria ser ouvido, só não desse jeito."
+ ],
+ "pool.social_media_aussage.e.e8": [
+  "{b.gruss} {b.social_media_aussage_lage} Você prometeu respaldo a ele, e agora ele precisa.",
+  "{b.gruss} {b.social_media_aussage_lage} Você ficou de cuidar da relação com a imprensa, e aí está o resultado."
+ ],
+ "pool.social_media_aussage.e.e9": [
+  "{b.gruss} {b.social_media_aussage_lage} Com o interesse que a gente desperta hoje, uma coisa dessas se espalha feito rastilho de pólvora.",
+  "{b.gruss} {b.social_media_aussage_lage} Com tanta gente de olho no clube, nenhuma postagem passa batida."
+ ],
+ "pool.social_media_aussage.a.a1": [
+  "A postagem é apagada e soltamos uma nota curta e serena. Ele não fala mais sobre o assunto.",
+  "Mandamos tirar a postagem do ar e combinamos uma nota breve. Depois disso, silêncio total."
+ ],
+ "pool.social_media_aussage.a.a2": [
+  "Trago um assessor de imprensa para organizar a comunicação dele e do elenco. Custa dinheiro, mas vale a pena.",
+  "Contratamos um profissional de comunicação para treinar o elenco inteiro. Quem posta tem que saber como a coisa funciona."
+ ],
+ "pool.social_media_aussage.a.a3": [
+  "Ele pede desculpas publicamente, com as próprias palavras e sem clichês. Eu ajudo a escrever.",
+  "Um pedido de desculpas sincero da parte dele, aos envolvidos e à torcida. Eu fico ao lado dele nessa."
+ ],
+ "pool.social_media_aussage.a.a4": [
+  "Ele paga uma multa para a caixinha do clube e, no próximo jogo, fica no banco.",
+  "Vai ter consequência: uma multa pesada e fim das decisões por conta própria na internet."
+ ],
+ "pool.social_media_aussage.a.a5": [
+  "Deixamos o assunto quieto até o interesse passar. Amanhã já é outra pauta.",
+  "Esperar a poeira baixar é o mais sensato aqui. Quem reage mantém o assunto vivo."
+ ],
+ "pool.social_media_aussage.a.a6": [
+  "O que exatamente está escrito ali, e quem já repercutiu?",
+  "Quantas pessoas viram a postagem, e qual é o clima nos comentários?"
+ ],
+ "pool.social_media_aussage.a.a7": [
+  "O assessor de imprensa cuida da demanda dos jornalistas, e o capitão conversa com ele. Eu fico de fora.",
+  "Peço ao nosso porta-voz que acalme a situação. Enquanto isso, o capitão conversa com ele."
+ ],
+ "pool.social_media_aussage.a.a8": [
+  "Foi ele que arrumou essa confusão, então ele que resolva. Não vou livrar a cara dele.",
+  "A besteira é dele, o problema é dele. Não vou comentar."
+ ],
+ "pool.social_media_aussage.a.a9": [
+  "Critico o jogador publicamente por essa postagem. Assim todo mundo fica sabendo que eu não tolero isso.",
+  "Levo o assunto à imprensa e exponho o jogador, para acabar com isso de vez."
+ ],
+ "pool.social_media_aussage.a.a10": [
+  "Levo na brincadeira diante da imprensa e ajo como se nada tivesse acontecido. Aí o assunto morre.",
+  "Com uma piscadela, digo que foi um mal-entendido. A imprensa vai adorar."
+ ],
+ "pool.social_media_aussage.a.a11": [
+  "Regras novas para o elenco inteiro: nada sobre companheiros, arbitragem ou o clube na internet.",
+  "Estabeleço regras claras para as redes sociais, que valem para todos, do mais novo ao capitão."
+ ],
+ "pool.social_media_aussage.a.a12": [
+  "Fico do lado dele publicamente. Internamente a conversa continua sendo franca, mas para fora seguimos unidos.",
+  "Dou respaldo a ele diante da imprensa, e a portas fechadas ele vai ouvir o que eu penso."
+ ],
+ "pool.social_media_aussage.r.r1": [
+  "{b.gut} Com isso, o assunto está encerrado.",
+  "{b.gut} Isso vai acalmar a imprensa rapidinho."
+ ],
+ "pool.social_media_aussage.r.r2": [
+  "{b.gut} Assim o pessoal vê que estamos unidos.",
+  "{b.gut} Isso traz tranquilidade para o clube."
+ ],
+ "pool.social_media_aussage.r.r3": [
+  "{b.gut} Isso blinda a temporada contra o barulho de fora.",
+  "{b.gut} Resolvido com profissionalismo, e seguimos focados."
+ ],
+ "pool.social_media_aussage.r.r4": [
+  "{b.gut} Ele vai sentir que você não está largando ele na mão.",
+  "{b.gut} Isso tira dele o medo da repercussão."
+ ],
+ "pool.social_media_aussage.r.r5": [
+  "{b.neutral} Vamos ver se a imprensa compra a ideia.",
+  "{b.neutral} A internet esquece rápido, tomara que aqui também."
+ ],
+ "pool.social_media_aussage.r.r6": [
+  "{b.neutral} Não sei se ele entende ou se acha que foi mal interpretado.",
+  "{b.neutral} A reação nas redes pode pender para qualquer lado."
+ ],
+ "pool.social_media_aussage.r.r7": [
+  "{b.neutral} Vou acompanhar os comentários e aviso se o clima esquentar.",
+  "{b.neutral} Então fazemos assim e ficamos de olho."
+ ],
+ "pool.social_media_aussage.r.r8": [
+  "{b.neutral} É só uma postagem, a vida segue.",
+  "{b.neutral} Já passamos por tempestades maiores."
+ ],
+ "pool.social_media_aussage.r.r9": [
+  "{b.schlecht} Isso só aumenta o caso, e a torcida espera uma resposta.",
+  "{b.schlecht} A imprensa vai cair matando em cima de você por causa disso."
+ ],
+ "pool.social_media_aussage.r.r10": [
+  "{b.schlecht} Isso é prato cheio para a imprensa, e você sabe disso!",
+  "{b.schlecht} Aí é que a coisa pega fogo de vez!"
+ ],
+ "pool.social_media_aussage.r.r11": [
+  "{b.schlecht} Se o clube trata a sua gente desse jeito, vou começar a olhar para outros.",
+  "{b.schlecht} Fico com a impressão de que aqui ninguém ajuda ninguém."
+ ],
+ "pool.social_media_aussage.r.r12": [
+  "{b.schlecht} Achei que a gente ia passar por essa junto.",
+  "{b.schlecht} Uma pena, eu passava bem sem essa resposta."
+ ],
+ "pool.social_media_aussage.x.x1": [
+  "A postagem saiu do ar, e a torcida logo esquece o assunto. {entscheidung} A comissão técnica respira aliviada.",
+  "{entscheidung} A poeira baixa, o jogador entendeu o recado."
+ ],
+ "pool.social_media_aussage.x.x2": [
+  "{entscheidung} Se a história morre aqui ou volta à tona, ainda não dá para saber.",
+  "O auxiliar técnico parece inseguro. {entscheidung} A internet é que decide quanto tempo isso dura."
+ ],
+ "pool.social_media_aussage.x.x3": [
+  "{entscheidung} Os comentários ficam pesados, e a diretoria começa a fazer perguntas.",
+  "A repercussão só aumenta. {entscheidung} O jogador se sente exposto e se fecha."
+ ],
+ "pool.social_media_aussage.x.x4": [
+  "Você se comprometeu em público. {entscheidung} O jogador vai cobrar a sua palavra.",
+  "{entscheidung} O assessor de imprensa toma nota, e o jogador fica sabendo."
+ ],
+ "pool.social_media_aussage.x.x5": [
+  "O auxiliar técnico encerra a conversa. {entscheidung} A postagem continua no ar, e ninguém assume a responsabilidade.",
+  "{entscheidung} Ele balança a cabeça e vai embora."
+ ]
+}

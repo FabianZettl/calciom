@@ -1,0 +1,194 @@
+{
+ "pool.b.vertrag_laeuft_aus_gruss": [
+  "Bom dia, professor.",
+  "Professor, obrigado por arrumar um tempo."
+ ],
+ "pool.b.vertrag_laeuft_aus_gruss.hitzig": [
+  "Professor, vou ser bem direto.",
+  "Professor, minha paciência está acabando."
+ ],
+ "pool.b.vertrag_laeuft_aus_gruss.loyal": [
+  "Professor, venho de boa-fé.",
+  "Professor, meu cliente tem muita consideração por você, por isso estou entrando em contato."
+ ],
+ "pool.b.vertrag_laeuft_aus_gruss.ehrgeizig": [
+  "Professor, quero resolver isso logo.",
+  "Professor, precisamos acelerar isso."
+ ],
+ "pool.b.vertrag_laeuft_aus_gruss.wechselfreudig": [
+  "Professor, vou ser franco com você.",
+  "Professor, vou abrir o jogo."
+ ],
+ "pool.b.vertrag_laeuft_aus_gruss.sensibel": [
+  "Professor, quero tocar nesse assunto com cuidado.",
+  "Professor, por favor, não me leve a mal."
+ ],
+ "pool.b.vertrag_laeuft_aus_anlass": [
+  "O contrato de {name} termina em {monate} meses.",
+  "{name} só tem vínculo com o clube por mais {monate} meses."
+ ],
+ "pool.b.vertrag_laeuft_aus_anlass.hitzig": [
+  "O contrato de {name} acaba em {monate} meses, e do seu lado não acontece nada!",
+  "Faltam só {monate} meses para {name} ficar livre, e você não diz nada!"
+ ],
+ "pool.b.vertrag_laeuft_aus_anlass.loyal": [
+  "{name} gostaria de ficar, mas o contrato dele termina em {monate} meses.",
+  "Este clube virou a casa de {name}, mas o contrato dele termina em {monate} meses."
+ ],
+ "pool.b.vertrag_laeuft_aus_anlass.ehrgeizig": [
+  "O contrato de {name} termina em {monate} meses, e ele quer saber qual será o papel dele depois disso.",
+  "{name} está planejando os próximos anos, e o contrato dele já termina em {monate} meses."
+ ],
+ "pool.b.vertrag_laeuft_aus_anlass.wechselfreudig": [
+  "Em {monate} meses, {name} vira jogador livre, e tenho certeza de que você sabe disso.",
+  "{name} pode sair de graça em {monate} meses, e tem mais gente sabendo disso."
+ ],
+ "pool.b.vertrag_laeuft_aus_gut": [
+  "Isso é falar claro.",
+  "Fico feliz em ouvir isso."
+ ],
+ "pool.b.vertrag_laeuft_aus_gut.hitzig": [
+  "Agora sim!",
+  "Até que enfim alguma coisa está andando."
+ ],
+ "pool.b.vertrag_laeuft_aus_gut.loyal": [
+  "Meu cliente vai valorizar muito isso.",
+  "Obrigado, ele vai ficar contente."
+ ],
+ "pool.b.vertrag_laeuft_aus_gut.ehrgeizig": [
+  "Com isso dá para trabalhar, e rápido.",
+  "Esse é um caminho que nos leva a algum lugar."
+ ],
+ "pool.b.vertrag_laeuft_aus_gut.wechselfreudig": [
+  "Sobre isso dá para conversar, e vou dizer o mesmo aos outros interessados.",
+  "Ótimo, então o clube sai na frente agora."
+ ],
+ "pool.b.vertrag_laeuft_aus_neutral": [
+  "Vou repassar exatamente assim.",
+  "Vou anotar isso."
+ ],
+ "pool.b.vertrag_laeuft_aus_neutral.hitzig": [
+  "Para mim isso é pouco, mas vou repassar.",
+  "É pouco, mas vou transmitir mesmo assim."
+ ],
+ "pool.b.vertrag_laeuft_aus_neutral.loyal": [
+  "Vou dizer a ele que você está se esforçando.",
+  "Meu cliente vai ter paciência, pelo menos por enquanto."
+ ],
+ "pool.b.vertrag_laeuft_aus_neutral.ehrgeizig": [
+  "Ainda não é o que ele tem em mente.",
+  "Ele espera mais, mas já é um começo."
+ ],
+ "pool.b.vertrag_laeuft_aus_neutral.wechselfreudig": [
+  "Vou manter todas as portas abertas.",
+  "Vou continuar conversando com todas as partes."
+ ],
+ "pool.b.vertrag_laeuft_aus_schlecht": [
+  "Ele não vai gostar disso.",
+  "Não dá para ficar satisfeito com isso."
+ ],
+ "pool.b.vertrag_laeuft_aus_schlecht.hitzig": [
+  "Isso é inaceitável!",
+  "Com essa postura, não adianta continuar conversando!"
+ ],
+ "pool.b.vertrag_laeuft_aus_schlecht.loyal": [
+  "Isso decepciona o jogador, e a mim também.",
+  "Depois de tantos anos, ele esperava outra coisa."
+ ],
+ "pool.b.vertrag_laeuft_aus_schlecht.ehrgeizig": [
+  "Você está jogando fora a sua chance com ele.",
+  "Isso não vai convencê-lo."
+ ],
+ "pool.b.vertrag_laeuft_aus_schlecht.wechselfreudig": [
+  "Então vou sondar outros clubes.",
+  "Bom saber, então vou conversar com os outros."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_wunsch": [
+  "Tenho pensado muito se ainda estou no lugar certo aqui.",
+  "Faz semanas que me pergunto se o meu caminho continua neste clube."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_wunsch.hitzig": [
+  "Para mim acabou aqui se nada mudar!",
+  "Ou alguma coisa muda, ou eu vou embora!"
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_wunsch.loyal": [
+  "Não quero sair, mas não sei se consigo ficar.",
+  "Pensar em sair dói, mas a ideia volta cada vez mais."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_wunsch.ehrgeizig": [
+  "Quero jogar no mais alto nível e me pergunto se isso é possível aqui.",
+  "Quero ganhar títulos, e duvido que dê com este elenco."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_wunsch.wechselfreudig": [
+  "Tenho propostas e estou pensando seriamente em aceitar uma.",
+  "Uma transferência me atrai, e já conversei com outros clubes."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_wunsch.sensibel": [
+  "Sinto que não estou mais feliz aqui.",
+  "É difícil dizer isso, mas não me sinto mais à vontade."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_grund": [
+  "No momento, não vejo perspectiva para mim.",
+  "Não consigo ver para onde eu e o clube estamos indo."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_grund.hitzig": [
+  "Vocês falam em metas e não fazem nada para chegar lá!",
+  "Não vou mais ficar esperando."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_grund.loyal": [
+  "Sempre fui sincero com você, professor, e quero ser agora também.",
+  "Dei muito a este clube e quero saber o que sobra para mim."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_grund.ehrgeizig": [
+  "Quero saber aonde esse caminho me leva.",
+  "Quero continuar evoluindo, e para isso preciso de um caminho claro."
+ ],
+ "pool.b.wechselwunsch_leistungstraeger_grund.wechselfreudig": [
+  "Estou olhando o mercado enquanto as opções existem.",
+  "Boas oportunidades não duram para sempre."
+ ],
+ "pool.b.gehalt_unter_schnitt_klage": [
+  "Fiquei sabendo que companheiros da minha posição ganham mais do que eu.",
+  "Chegou aos meus ouvidos que eu recebo menos do que outros na minha função."
+ ],
+ "pool.b.gehalt_unter_schnitt_klage.hitzig": [
+  "Os outros embolsam mais do que eu, e sou eu quem está jogando melhor!",
+  "Ganho menos do que gente que está atrás de mim, isso é um absurdo!"
+ ],
+ "pool.b.gehalt_unter_schnitt_klage.loyal": [
+  "Nunca falei de dinheiro, mas ganho menos do que os outros da minha posição.",
+  "Dinheiro nunca foi importante para mim, mas meu salário está abaixo do que recebem meus companheiros."
+ ],
+ "pool.b.gehalt_unter_schnitt_klage.ehrgeizig": [
+  "Eu entrego em campo, mas meu salário está abaixo da média da minha posição.",
+  "Sou um dos mais importantes aqui e ganho menos que os outros."
+ ],
+ "pool.b.gehalt_unter_schnitt_klage.wechselfreudig": [
+  "Em outro lugar eu ganharia bem mais do que aqui, disso eu sei.",
+  "Com o meu valor de mercado, eu ganharia mais em outro lugar, e você sabe disso."
+ ],
+ "pool.b.gehalt_unter_schnitt_klage.sensibel": [
+  "Não sou invejoso, mas dói ver que outros ganham mais do que eu.",
+  "Me dói ver que meus companheiros ganham mais."
+ ],
+ "pool.b.gehalt_unter_schnitt_forderung": [
+  "Eu acharia justo a gente ajustar isso.",
+  "Dá pra gente acertar isso em algum momento?"
+ ],
+ "pool.b.gehalt_unter_schnitt_forderung.hitzig": [
+  "Isso tem que ser ajustado agora!",
+  "Eu exijo que você mude isso!"
+ ],
+ "pool.b.gehalt_unter_schnitt_forderung.loyal": [
+  "Só peço que você dê uma olhada nisso.",
+  "Talvez exista um caminho que seja justo pra nós dois."
+ ],
+ "pool.b.gehalt_unter_schnitt_forderung.ehrgeizig": [
+  "Quero que meu salário seja compatível com o meu papel.",
+  "Quem puxa a fila tem que ganhar à altura."
+ ],
+ "pool.b.gehalt_unter_schnitt_forderung.wechselfreudig": [
+  "Senão vou ter que pensar no que eu faço.",
+  "Se não for aqui, vai ser em outro lugar."
+ ]
+}

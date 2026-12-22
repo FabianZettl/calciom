@@ -1,0 +1,74 @@
+{
+ "pool.b.reservist_unzufrieden_klage": [
+  "Quase não entrei em campo nos últimos {spiele} jogos.",
+  "Já são {spiele} jogos só assistindo do banco."
+ ],
+ "pool.b.reservist_unzufrieden_klage.hitzig": [
+  "{spiele} jogos sem um minuto em campo, e é pra achar isso normal?",
+  "Tô há {spiele} jogos largado ali, feito encomenda que ninguém foi buscar."
+ ],
+ "pool.b.reservist_unzufrieden_klage.loyal": [
+  "Assisti a {spiele} jogos calado porque este clube é importante pra mim.",
+  "Fiquei de fora dos últimos {spiele} jogos e nunca reclamei de nada."
+ ],
+ "pool.b.reservist_unzufrieden_klage.ehrgeizig": [
+  "{spiele} jogos sem jogar, não é assim que eu vou evoluir.",
+  "No banco eu não evoluo, e já são {spiele} jogos."
+ ],
+ "pool.b.reservist_unzufrieden_klage.wechselfreudig": [
+  "Depois de {spiele} jogos sem um minuto em campo, começo a olhar outras opções.",
+  "{spiele} jogos só assistindo, fico me perguntando se meu lugar ainda é aqui."
+ ],
+ "pool.b.reservist_unzufrieden_klage.sensibel": [
+  "Já são {spiele} jogos me sentindo cada vez mais sobrando no banco.",
+  "Assisti a {spiele} jogos de fora e sinto que isso tá me corroendo."
+ ],
+ "pool.b.neuzugang_aussen_vor_lage": [
+  "O reforço não está se adaptando ao grupo, nem depois de {spiele} jogos.",
+  "Tem algo errado com o reforço, há {spiele} jogos ele não se encaixa em nenhuma das panelinhas."
+ ],
+ "pool.b.neuzugang_aussen_vor_lage.hitzig": [
+  "O reforço fica lá parado no vestiário, e {spiele} jogos depois continua tudo igual!",
+  "Cansei de ver o reforço afundar jogo após jogo, já são {spiele} jogos."
+ ],
+ "pool.b.neuzugang_aussen_vor_lage.loyal": [
+  "Tô preocupado com o reforço, depois de {spiele} jogos ele ainda não faz parte do grupo.",
+  "Não quero apontar o dedo pra ninguém, mas o reforço não se encontrou nesses {spiele} jogos."
+ ],
+ "pool.b.neuzugang_aussen_vor_lage.ehrgeizig": [
+  "Assim a gente não aproveita nada do reforço, há {spiele} jogos ele tá rendendo abaixo do que pode.",
+  "O reforço é bom demais pra esse papel, mas depois de {spiele} jogos ele ainda não engrenou."
+ ],
+ "pool.b.neuzugang_aussen_vor_lage.wechselfreudig": [
+  "Depois de {spiele} jogos, parece que o reforço já tá com um pé fora do clube.",
+  "Depois de {spiele} jogos, parece que o reforço nem quer ficar aqui."
+ ],
+ "pool.b.neuzugang_aussen_vor_lage.sensibel": [
+  "Depois de {spiele} jogos o reforço ainda parece perdido, e isso mexe comigo.",
+  "Tenho a impressão de que o reforço sofre há {spiele} jogos por se sentir um estranho aqui."
+ ],
+ "pool.b.formtief_lage": [
+  "Há {spiele} jogos nada dá certo pra mim.",
+  "Já são {spiele} jogos sem conseguir acertar nada."
+ ],
+ "pool.b.formtief_lage.hitzig": [
+  "{spiele} jogos e eu não acerto um passe, isso tá me deixando louco!",
+  "Tô com muita raiva, há {spiele} jogos dá tudo errado."
+ ],
+ "pool.b.formtief_lage.loyal": [
+  "Sinto que não ajudo o time há {spiele} jogos, e peço desculpas por isso.",
+  "Não quero decepcionar você e o elenco, professor, mas há {spiele} jogos nada funciona."
+ ],
+ "pool.b.formtief_lage.ehrgeizig": [
+  "{spiele} jogos ruins não combinam com o meu nível de exigência, quero sair dessa.",
+  "Há {spiele} jogos estou abaixo do meu nível e quero saber o que posso mudar."
+ ],
+ "pool.b.formtief_lage.wechselfreudig": [
+  "Depois de {spiele} jogos, fico pensando se uma mudança de ares não me faria bem.",
+  "{spiele} jogos em má fase, talvez seja o ambiente daqui."
+ ],
+ "pool.b.formtief_lage.sensibel": [
+  "Há {spiele} jogos eu duvido de mim mesmo, e mal tenho coragem de pedir a bola.",
+  "Depois de {spiele} jogos minha cabeça tá cheia e sinto a confiança indo embora."
+ ]
+}

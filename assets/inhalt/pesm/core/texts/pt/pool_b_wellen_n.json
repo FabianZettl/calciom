@@ -1,0 +1,86 @@
+{
+ "pool.b.ich_will_spielen_gruss": [
+  "Professor, tem um minuto?",
+  "Professor, preciso falar com você."
+ ],
+ "pool.b.ich_will_spielen_lage": [
+  "O médico quer me deixar fora do elenco, mas eu me sinto em condições de jogar.",
+  "O médico recomenda uma pausa, e eu não entendo por quê."
+ ],
+ "pool.b.ich_will_spielen_lage.hitzig": [
+  "O médico quer me largar na arquibancada, e isso eu não vou engolir!",
+  "Todo mundo dá palpite no meu joelho, e eu não aguento mais ouvir que não posso jogar!"
+ ],
+ "pool.b.ich_will_spielen_lage.loyal": [
+  "O time precisa de mim, e essa pausa que o médico recomenda não me serve de jeito nenhum.",
+  "Não quero deixar meus companheiros na mão, mesmo que o médico recomende repouso."
+ ],
+ "pool.b.ich_will_spielen_lage.ehrgeizig": [
+  "Se eu parar, meu concorrente fica com a minha vaga, não importa o que o médico diga.",
+  "Trabalhei demais por essa vaga para abrir mão dela por causa de uma recomendação."
+ ],
+ "pool.b.ich_will_spielen_lage.wechselfreudig": [
+  "Em outro clube, me colocariam para jogar com uma pancada dessas, sem pensar duas vezes.",
+  "Se aqui eu tenho que ficar de fora por qualquer coisinha, começo a me perguntar se estou no lugar certo."
+ ],
+ "pool.b.ich_will_spielen_lage.sensibel": [
+  "O médico me assusta com os avisos dele, mas tenho ainda mais medo de ser esquecido.",
+  "Eu me sinto culpado quando os outros estão lutando e eu fico só olhando porque mandaram."
+ ],
+ "pool.b.fitspritze_warnung_gruss": [
+  "Professor, um momento, por favor. É sobre {name}.",
+  "Professor, tem um momento? Preciso falar uma coisa sobre {name}."
+ ],
+ "pool.b.fitspritze_warnung_lage": [
+  "Depois do jogo com infiltração, preciso avisar você: o tratamento tem seu preço.",
+  "A infiltração segurou {name} até o fim da partida, mas o corpo cobra depois."
+ ],
+ "pool.b.fitspritze_warnung_lage.hitzig": [
+  "{name} esbravejou depois do jogo que era melhor eu não negar a próxima infiltração, e é exatamente isso que me preocupa.",
+  "{name} exige a infiltração como se fosse um direito, e isso é perigoso."
+ ],
+ "pool.b.fitspritze_warnung_lage.loyal": [
+  "{name} diz que joga pelo time até com infiltração, e é justamente dessa disposição ao sacrifício que ninguém pode se aproveitar.",
+  "{name} tomaria infiltração pelo clube até não sobrar nada, e eu preciso protegê-lo disso."
+ ],
+ "pool.b.fitspritze_warnung_lage.ehrgeizig": [
+  "{name} está desesperado para manter a vaga e já pergunta pela próxima infiltração, o que é um mau sinal.",
+  "{name} vê a infiltração como um atalho para o time titular, mas um atalho desses vem com a conta."
+ ],
+ "pool.b.fitspritze_warnung_lage.wechselfreudig": [
+  "{name} joga com infiltração para se mostrar a outros clubes, e o que acontece com o corpo depois não significa nada para ele.",
+  "{name} está pensando no próximo contrato, não nas articulações, e eu preciso dizer isso com todas as letras."
+ ],
+ "pool.b.fitspritze_warnung_lage.sensibel": [
+  "{name} parece abalado depois do jogo e pergunta se a infiltração faz mal a ele, e eu quero responder com sinceridade.",
+  "{name} só aceitou a infiltração a contragosto e quase tem vergonha disso, por isso quero conversar abertamente com você."
+ ],
+ "pool.b.arzt_vertrauen_sinkt_gruss": [
+  "Professor, estou escrevendo diretamente para você.",
+  "Professor, tem uma coisa que eu preciso desabafar."
+ ],
+ "pool.b.arzt_vertrauen_sinkt_lage": [
+  "Eu me sinto deixado de lado nas últimas decisões, porque minha recomendação sobre {name} não foi levada em conta.",
+  "Recomendei que {name} não jogasse, e ele foi a campo mesmo assim."
+ ],
+ "pool.b.arzt_vertrauen_sinkt_lage.hitzig": [
+  "{name} me pintou como estraga-prazeres na frente de todo mundo, e você deixou ele jogar mesmo assim!",
+  "Não vou mais fazer papel de palhaço quando {name} entra em campo contra a minha recomendação!"
+ ],
+ "pool.b.arzt_vertrauen_sinkt_lage.loyal": [
+  "Sempre apoiei a comissão técnica, mas ver {name} jogar contra a minha recomendação dói.",
+  "Gosto de trabalhar neste clube, mas minha recomendação sobre {name} foi ignorada, e isso me corrói."
+ ],
+ "pool.b.arzt_vertrauen_sinkt_lage.ehrgeizig": [
+  "{name} percebeu que o técnico decide passando por cima de mim e usa isso a seu favor.",
+  "Se o jogador consegue o que quer só porque grita mais alto, meu trabalho vira mera formalidade."
+ ],
+ "pool.b.arzt_vertrauen_sinkt_lage.wechselfreudig": [
+  "{name} ri das minhas recomendações porque sabe que vai jogar de qualquer jeito, e eu me pergunto para que estou aqui.",
+  "Se minha recomendação não vale nada, é melhor eu ir para um clube que a leve a sério."
+ ],
+ "pool.b.arzt_vertrauen_sinkt_lage.sensibel": [
+  "Eu me culpo porque {name} jogou mesmo sem eu ter conseguido convencê-lo, e sinto que carrego esse peso sem ninguém do meu lado.",
+  "Ver {name} jogar contra a minha recomendação mexe comigo mais do que eu gostaria de admitir."
+ ]
+}

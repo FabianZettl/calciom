@@ -1,0 +1,146 @@
+{
+ "pool.spielzeit_stammkraft.e.e1": [
+  "{b.gruss} {b.klage} Fui titular por muito tempo, e agora ninguém me explica o porquê.",
+  "{b.gruss} {b.klage} Fui pego de surpresa, achava que tinha o meu lugar aqui."
+ ],
+ "pool.spielzeit_stammkraft.e.e2": [
+  "{b.gruss} {b.klage} Queria entender o que mudou.",
+  "{b.gruss} {b.klage} Você pode me dizer qual é a minha situação?"
+ ],
+ "pool.spielzeit_stammkraft.e.e3": [
+  "{b.gruss} {b.klage} Sinceramente, estou bem irritado com isso.",
+  "{b.gruss} {b.klage} Isso está me corroendo, e não quero que piore."
+ ],
+ "pool.spielzeit_stammkraft.e.e4": [
+  "{b.gruss} {b.klage} Não vou mais ficar no banco sem ninguém me dizer uma palavra!",
+  "{b.gruss} {b.klage} Quero uma resposta clara agora, senão não sei o que vou fazer."
+ ],
+ "pool.spielzeit_stammkraft.e.e5": [
+  "{b.gruss} {b.klage} Não quero ficar reclamando, mas quero ajudar o time, e do banco não dá.",
+  "{b.gruss} {b.klage} Confio em você, professor, só não estou entendendo no momento."
+ ],
+ "pool.spielzeit_stammkraft.e.e6": [
+  "{b.gruss} {b.klage} Tenho meus objetivos, e não vou alcançá-los do lado de fora.",
+  "{b.gruss} {b.klage} Se continuar assim, vou ter que pensar no meu futuro."
+ ],
+ "pool.spielzeit_stammkraft.e.e7": [
+  "{b.gruss} {b.klage} Você me prometeu uma coisa, e até agora nada aconteceu.",
+  "{b.gruss} {b.klage} Lembra da sua promessa? Ainda estou esperando."
+ ],
+ "pool.spielzeit_stammkraft.a.a1": [
+  "A partir da semana que vem você volta ao time titular, pode contar com isso. A gente conversa de novo em {frist} dias.",
+  "Você volta aos meus planos, e daqui a {frist} dias a gente conversa para ver como está."
+ ],
+ "pool.spielzeit_stammkraft.a.a2": [
+  "Deixa eu explicar como escalo o time: no momento precisamos de outras características, e você não está fora dos planos.",
+  "Não é questão de qualidade. O adversário e a sequência de jogos pesaram na minha decisão."
+ ],
+ "pool.spielzeit_stammkraft.a.a3": [
+  "Me dá mais alguns jogos, depois a gente vê.",
+  "Sei que não é fácil. Vamos conversar com calma depois do próximo jogo."
+ ],
+ "pool.spielzeit_stammkraft.a.a4": [
+  "Quem escala o time sou eu, e isso não muda. Você vai ter que conviver com isso.",
+  "Não. Ninguém tem vaga garantida, nem você."
+ ],
+ "pool.spielzeit_stammkraft.a.a5": [
+  "Dá para ver que isso dói. Posso te oferecer algo para compensar, e em breve a gente conversa sobre o seu contrato.",
+  "Quero chegar a um meio-termo: um bônus pelo tempo no banco, e você continua sendo peça importante do elenco."
+ ],
+ "pool.spielzeit_stammkraft.a.a6": [
+  "Na sua opinião, qual é o motivo?",
+  "Me diz você: como você se vê neste momento, e o que está faltando?"
+ ],
+ "pool.spielzeit_stammkraft.a.a7": [
+  "Quem decide quem joga sou eu, e vou manter a minha linha.",
+  "A decisão é minha. Você vai ter a sua chance quando eu achar que é a hora."
+ ],
+ "pool.spielzeit_stammkraft.a.a8": [
+  "Entendo como você se sente. Você é importante para nós e não quero que se sinta deixado de lado.",
+  "Deve ser difícil, eu mesmo fui reserva por muito tempo. Você é importante para nós."
+ ],
+ "pool.spielzeit_stammkraft.a.a9": [
+  "Fala com o auxiliar técnico, por favor, ele tem os números dos treinos. Depois me procura.",
+  "A comissão técnica tem os dados das últimas semanas. Veja com eles onde está pegando e depois volta a falar comigo."
+ ],
+ "pool.spielzeit_stammkraft.a.a10": [
+  "Você tem o seu papel de volta, palavra dada. E se eu esquecer, me cobra em {frist} dias.",
+  "Combinado: você volta a ser titular. Pode me cobrar em {frist} dias."
+ ],
+ "pool.spielzeit_stammkraft.r.r1": [
+  "{b.gut} Obrigado, isso me basta.",
+  "{b.gut} Isso sim parece um plano."
+ ],
+ "pool.spielzeit_stammkraft.r.r2": [
+  "{b.gut} Sei que posso contar com você, professor.",
+  "{b.gut} Obrigado por me ouvir."
+ ],
+ "pool.spielzeit_stammkraft.r.r3": [
+  "{b.gut} Então vou dar tudo nos treinos.",
+  "{b.gut} É a chance que eu estava esperando."
+ ],
+ "pool.spielzeit_stammkraft.r.r4": [
+  "{b.neutral} Vamos ver no que dá.",
+  "{b.neutral} Vou levar isso comigo."
+ ],
+ "pool.spielzeit_stammkraft.r.r5": [
+  "{b.neutral} Preciso pensar, não sei bem o que estou sentindo.",
+  "{b.neutral} Isso ainda não me tranquiliza, mas estou ouvindo."
+ ],
+ "pool.spielzeit_stammkraft.r.r6": [
+  "{b.schlecht} Isso não me ajuda em nada.",
+  "{b.schlecht} Não era assim que eu imaginava essa conversa."
+ ],
+ "pool.spielzeit_stammkraft.r.r7": [
+  "{b.schlecht} Então você só está me dizendo o que eu tenho que engolir?!",
+  "{b.schlecht} Estou de saco cheio de ser tratado assim!"
+ ],
+ "pool.spielzeit_stammkraft.r.r8": [
+  "{b.schlecht} Tem outros clubes que me querem, e você sabe disso.",
+  "{b.schlecht} Então vou ter que procurar outro caminho."
+ ],
+ "pool.spielzeit_stammkraft.x.x1": [
+  "A conversa termina em bons termos. {entscheidung}",
+  "{entscheidung} Ele sai bem mais tranquilo."
+ ],
+ "pool.spielzeit_stammkraft.x.x2": [
+  "O assunto fica em aberto. {entscheidung} Ele vai voltar se nada mudar.",
+  "{entscheidung} Nada está resolvido ainda."
+ ],
+ "pool.spielzeit_stammkraft.x.x3": [
+  "Ele sai da conversa irritado. {entscheidung} Isso vai mexer com o humor dele.",
+  "{entscheidung} A situação está chegando ao limite."
+ ],
+ "pool.spielzeit_stammkraft.x.x4": [
+  "A promessa está de pé. {entscheidung} Os dois lados sabem em que pé estão.",
+  "{entscheidung} Ele vai cobrar isso de você."
+ ],
+ "pool.entscheidung.zusage": [
+  "Você fez uma promessa a ele, que será cobrada em {frist} dias."
+ ],
+ "pool.entscheidung.erklaeren": [
+  "Você explicou sua decisão a ele."
+ ],
+ "pool.entscheidung.vertroesten": [
+  "Você pediu paciência e deixou o assunto para depois."
+ ],
+ "pool.entscheidung.ablehnen": [
+  "Você recusou o pedido dele."
+ ],
+ "pool.entscheidung.ausgleich": [
+  "Você ofereceu algo em troca a ele."
+ ],
+ "pool.entscheidung.gegenfrage": [
+  "Você perguntou o que ele mesmo acha."
+ ],
+ "pool.entscheidung.hart_bleiben": [
+  "Você manteve sua posição."
+ ],
+ "pool.entscheidung.einfuehlen": [
+  "Você se mostrou compreensivo com a situação dele."
+ ],
+ "pool.entscheidung.delegieren": [
+  "Você o encaminhou à comissão técnica."
+ ],
+ "pool.spielzeit_stammkraft.r.r9": ["{b.neutral} Vou dar mais um tempo para tudo isso.", "{b.neutral} Vou levar em conta o que você disse."]
+}

@@ -1,0 +1,31 @@
+{
+ "_hinweis": "Texts for second teams and farm teams, kept separate from the logic. %1, %2 are replaced.",
+ "luecke": {
+  "tor": "Precisamos de um goleiro jovem que possa jogar com a gente.",
+  "abwehr": "Estamos com poucos zagueiros e temos espaço no elenco.",
+  "aussen": "Precisamos de laterais jovens e temos espaço no elenco.",
+  "mitte": "Estamos com poucas opções no meio-campo; os jovens jogariam de cara.",
+  "fluegel": "Falta velocidade pelas pontas; tem espaço para os seus talentos.",
+  "sturm": "Procuramos atacantes jovens que queiram fazer gols com a nossa camisa."
+ },
+ "grund": {
+  "klamm": "O dinheiro nos ajudaria a atravessar a temporada com tranquilidade.",
+  "abstand": "Com um parceiro grande, conseguimos jogadores que nunca teríamos como bancar.",
+  "trainer": "Nosso técnico gosta de trabalhar com jovens.",
+  "naehe": "Distâncias curtas, mesmo idioma: simplesmente encaixa."
+ },
+ "leihgrund": {
+  "jung": "Deve ganhar rodagem com a camisa de %1.",
+  "verletzt": "Deve recuperar o ritmo de jogo defendendo %1 depois da lesão.",
+  "bank": "Quase não joga aqui e deve mostrar serviço com a camisa de %1.",
+  "sonst": "Deve buscar voos mais altos defendendo %1."
+ },
+ "kuendigung": {
+  "zurueck": "%1 encerra a parceria: “Vocês prometeram que os garotos jogariam a temporada com a gente, e aí chamam todos de volta. Assim não dá para planejar.”",
+  "wenig": "%1 encerra a parceria: “Prometeram %2 jogadores por empréstimo e vieram %3. Para isso a gente não precisa de um parceiro grande.”",
+  "zahlung": "%1 encerra a parceria: “O dinheiro não chega. A gente também tem contas a pagar.”",
+  "ablauf": "A parceria com %1 chegou ao fim."
+ },
+ "anfrage_titel": "%1 quer ser nosso clube satélite",
+ "bewerbung_titel": "Candidatura a clube parceiro: %1"
+}

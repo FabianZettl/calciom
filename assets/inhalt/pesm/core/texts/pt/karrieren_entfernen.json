@@ -1,0 +1,17 @@
+{
+ "karrieren.entfernen.knopf": "Remover do CalcioM",
+ "karrieren.entfernen.titel": "Remover a carreira do CalcioM?",
+ "karrieren.entfernen.text": "Tudo o que o CalcioM guardou para %1 (conversas, relatórios, evolução, planos) será removido. Seu jogo salvo continua intacto. Antes disso, o CalcioM faz um backup em ~/pesm-backup.",
+ "karrieren.entfernen.tippen": "Digite o nome para confirmar",
+ "karrieren.entfernen.oder": "ou mantenha pressionado, de propósito",
+ "karrieren.entfernen.halten": "Manter pressionado",
+ "karrieren.entfernen.gehalten": "Confirmado",
+ "karrieren.entfernen.abbrechen": "Cancelar",
+ "karrieren.entfernen.ja": "Remover",
+ "karrieren.entfernen.wartet": "Arquivando os dados…",
+ "karrieren.entfernen.fertig": "Carreira removida: %1. Backup: %2",
+ "karrieren.entfernen.fertig_ohne": "Carreira removida: %1.",
+ "karrieren.entfernen.schliessen": "Continuar",
+ "karrieren.entfernen.aktiv": "Esta carreira está aberta no momento.",
+ "karrieren.entfernen.fehler": "Não deu certo. A carreira continua como estava."
+}

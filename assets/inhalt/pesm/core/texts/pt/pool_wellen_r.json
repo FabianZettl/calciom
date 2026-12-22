@@ -1,0 +1,330 @@
+{
+  "pool.fans_ticketpreise.e.e1": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Pedimos que você fale por nós com a diretoria.",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Você poderia levar o assunto à diretoria?"
+  ],
+  "pool.fans_ticketpreise.e.e2": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Uma palavra sua com a diretoria significaria muito para nós.",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} É mais fácil a diretoria ouvir você do que a gente."
+  ],
+  "pool.fans_ticketpreise.e.e3": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Estamos irritados, a gente admite, mas queremos conversar com você numa boa. Você falaria com a diretoria?",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} O clima não é dos melhores no momento, mas contamos com a sua compreensão e com uma palavra sua com a diretoria."
+  ],
+  "pool.fans_ticketpreise.e.e4": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Avise o pessoal lá de cima que a arquibancada vai ficar vazia se nada mudar!",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Se você não fizer nada, logo vai ter faixa contra os preços, antes de todo jogo em casa!"
+  ],
+  "pool.fans_ticketpreise.e.e5": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Estamos fechados com o time e, por isso, pedimos com calma que você leve o assunto à diretoria.",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Não queremos briga, só que a diretoria nos escute, e gostaríamos da sua ajuda nisso."
+  ],
+  "pool.fans_ticketpreise.e.e6": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Quem quer resultado precisa de festa na arquibancada, então, por favor, brigue por preços mais justos.",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Mostre que você também faz a diferença fora de campo e defenda a gente junto à diretoria."
+  ],
+  "pool.fans_ticketpreise.e.e7": [
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Estamos nos sentindo ignorados e ficaríamos gratos se você conseguisse que a diretoria nos ouvisse.",
+    "{b.fans_ticketpreise_gruss} {b.fans_ticketpreise_lage} Este clube significa muito para nós, e seria muito importante se você levasse a nossa reivindicação adiante."
+  ],
+  "pool.fans_ticketpreise.e.e8": [
+    "Professor, depois das últimas derrotas, ninguém na arquibancada entende por que ainda temos que enfiar a mão no bolso. Por favor, converse com a diretoria sobre os preços.",
+    "Primeiro a gente perde jogo, depois ainda tem que pagar mais caro por ingresso e viagem? Por favor, brigue por uma mudança."
+  ],
+  "pool.fans_ticketpreise.e.e9": [
+    "O preço dos ingressos já virou assunto nos jornais e nos fóruns da torcida. Antes que o barulho aumente, pedimos uma palavra sua com a diretoria.",
+    "A imprensa já está falando em cadeiras vazias. Ajude a evitar uma briga com o clube."
+  ],
+  "pool.fans_ticketpreise.e.e10": [
+    "Professor, você tem peso na diretoria, a gente sabe disso. Por isso viemos até você: os preços do ingresso de temporada e das viagens para jogos fora de casa precisam entrar em pauta.",
+    "A diretoria valoriza você, e é exatamente por isso que queremos que você leve até lá a nossa preocupação com o preço dos ingressos."
+  ],
+  "pool.fans_ticketpreise.a.a1": [
+    "Vou defender vocês junto à diretoria e cobrar ingressos de temporada mais baratos e um alívio nas viagens para jogos fora de casa.",
+    "Vou até a diretoria apresentar a reivindicação de vocês, mesmo que encontre resistência."
+  ],
+  "pool.fans_ticketpreise.a.a2": [
+    "Até a diretoria decidir, uma ajuda da caixinha do elenco para os ônibus das caravanas vai dar uma força.",
+    "Vou colocar um dinheiro da caixinha do elenco para as viagens, para que a próxima caravana continue cabendo no bolso de muita gente."
+  ],
+  "pool.fans_ticketpreise.a.a3": [
+    "Quem decide os preços é a direção do clube, não eu. Vou entregar a carta de vocês lá e pedir que respondam.",
+    "Isso é assunto para a mesa da diretoria, e vou garantir que a mensagem de vocês chegue lá."
+  ],
+  "pool.fans_ticketpreise.a.a4": [
+    "Entendo bem. Quem vem com a família sente cada aumento no bolso, e eu levo isso a sério.",
+    "Vocês têm razão, o estádio não pode virar artigo de luxo. Sei o que os jogos significam para vocês."
+  ],
+  "pool.fans_ticketpreise.a.a5": [
+    "Olhem a classificação: o time está entregando, e arquibancada cheia vem com resultado. No fim, isso vai justificar os preços.",
+    "Dentro de campo estamos bem, e um clube que briga lá em cima não tem como ser barato."
+  ],
+  "pool.fans_ticketpreise.a.a6": [
+    "Não aceito as críticas aos preços. Cabe a vocês decidir quanto o clube vale para cada um.",
+    "Esse assunto não é comigo, e pressão da arquibancada não muda nada. Não vou me deixar usar nessa história."
+  ],
+  "pool.fans_ticketpreise.a.a7": [
+    "Quantos ingressos de temporada foram devolvidos de fato, e quais viagens saem mais caras? Com números na mão eu consigo mais na diretoria.",
+    "Quanto custa exatamente para vocês um jogo fora de casa, e onde o calo aperta mais?"
+  ],
+  "pool.fans_ticketpreise.a.a8": [
+    "Vou levar a reivindicação de vocês comigo. Mais do que isso não posso prometer hoje.",
+    "Entendo o que incomoda vocês e vou ter isso em mente quando conversar com o pessoal do clube."
+  ],
+  "pool.fans_ticketpreise.a.a9": [
+    "Não me meto na política de preços, e ponto final. Meu trabalho é o time.",
+    "Não tenho nada a dizer sobre preços e não vou falar sobre isso."
+  ],
+  "pool.fans_ticketpreise.a.a10": [
+    "Convido vocês para uma reunião com a diretoria e vou estar presente, para que vocês mesmos apresentem seus números.",
+    "Vamos marcar uma data junto com a diretoria. Aí os responsáveis ouvem direto de vocês, e eu dou o meu apoio."
+  ],
+  "pool.fans_ticketpreise.a.a11": [
+    "Se eu pudesse distribuir ingresso, a arquibancada já estaria lotada. Mas sou só o técnico, não o tesoureiro, então que isso fique entre nós.",
+    "Se o preço do ingresso dependesse da tática, a gente já teria baixado faz tempo. Vou guardar o pedido de vocês."
+  ],
+  "pool.fans_ticketpreise.a.a12": [
+    "Ter que meter a mão no bolso depois de uma derrota dói em dobro. Eu entendo.",
+    "Ainda mais quando as coisas vão mal em campo, cada euro a mais pesa. A revolta de vocês é compreensível."
+  ],
+  "pool.fans_ticketpreise.a.a13": [
+    "Sinceramente, acho os preços normais para o mercado. Não vejo motivo para criar confusão na diretoria por causa disso.",
+    "Para mim, é um nível de preço normal, então não vou comprar essa briga."
+  ],
+  "pool.fans_ticketpreise.r.r1": [
+    "{b.gut} Isso é mais do que a gente esperava, vamos repassar para a arquibancada.",
+    "{b.gut} Com isso dá para trabalhar, muito obrigado pela sua palavra."
+  ],
+  "pool.fans_ticketpreise.r.r2": [
+    "{b.gut} É bom ver que você tira um tempo para nós, a gente valoriza isso.",
+    "{b.gut} Esse é o técnico que a gente conhece, obrigado por nos ouvir."
+  ],
+  "pool.fans_ticketpreise.r.r3": [
+    "{b.gut} Então a gente espera um resultado, mas o primeiro passo está dado.",
+    "{b.gut} Se as palavras virarem ação, a arquibancada volta a abraçar o clube."
+  ],
+  "pool.fans_ticketpreise.r.r4": [
+    "{b.gut} Você nos ouvir significa muito para muitos de nós.",
+    "{b.gut} A gente nem ousava esperar que você visse as coisas assim."
+  ],
+  "pool.fans_ticketpreise.r.r5": [
+    "{b.gut} Viu só, dá certo! Vamos contar agora mesmo para a arquibancada.",
+    "{b.gut} Até que enfim alguém com coragem, e ainda por cima diante da diretoria."
+  ],
+  "pool.fans_ticketpreise.r.r6": [
+    "{b.neutral} Vamos discutir isso na reunião da torcida e voltamos a falar com você.",
+    "{b.neutral} Se isso basta, as próximas tabelas de preços vão mostrar."
+  ],
+  "pool.fans_ticketpreise.r.r7": [
+    "{b.neutral} Se essa é a resposta certa, a gente ainda não sabe.",
+    "{b.neutral} As opiniões estão divididas entre nós, vamos ver."
+  ],
+  "pool.fans_ticketpreise.r.r8": [
+    "{b.neutral} Tudo bem, então vamos esperar para ver o que a diretoria diz.",
+    "{b.neutral} Tempo a gente tem, mas os ingressos da nova temporada logo vão começar a ser vendidos."
+  ],
+  "pool.fans_ticketpreise.r.r9": [
+    "{b.neutral} A gente olha os preços quando tiver algo concreto na mesa.",
+    "{b.neutral} Conversa ajuda, mas números ajudam mais, e queremos vê-los logo."
+  ],
+  "pool.fans_ticketpreise.r.r10": [
+    "{b.schlecht} Não estamos satisfeitos com isso, e é assim mesmo que vamos levar para a arquibancada.",
+    "{b.schlecht} Isso não ajuda ninguém, muito menos as famílias que não conseguem pagar os ingressos."
+  ],
+  "pool.fans_ticketpreise.r.r11": [
+    "{b.schlecht} Então vamos falar bem alto, no estádio, na frente de todas as câmeras!",
+    "{b.schlecht} Você nos deixou na mão, e disso a gente não esquece!"
+  ],
+  "pool.fans_ticketpreise.r.r12": [
+    "{b.schlecht} Então logo vai ter ainda mais lugar vazio, aí é com cada um.",
+    "{b.schlecht} Quem não é ouvido simplesmente deixa de ir ao estádio."
+  ],
+  "pool.fans_ticketpreise.r.r13": [
+    "{b.schlecht} A gente esperava mais de você, isso é uma decepção e tanto.",
+    "{b.schlecht} Sempre estivemos do seu lado, e agora isso soa como um fora."
+  ],
+  "pool.fans_ticketpreise.x.x1": [
+    "O porta-voz da torcida agradece. {entscheidung} A revolta com os preços esfria na arquibancada, e a calma volta para as próximas semanas.",
+    "{entscheidung} A torcida recebe bem, e os primeiros carnês de temporada voltam a ser retirados."
+  ],
+  "pool.fans_ticketpreise.x.x2": [
+    "A arquibancada segue dividida. {entscheidung} Se os preços vão cair, no fim das contas quem decide é a diretoria.",
+    "{entscheidung} O porta-voz da torcida prefere esperar a reunião antes de falar mais."
+  ],
+  "pool.fans_ticketpreise.x.x3": [
+    "A resposta se espalha rápido. {entscheidung} No jogo seguinte em casa, uma faixa contra os preços aparece no setor, e as câmeras dão o close.",
+    "{entscheidung} Os fóruns da torcida pegam fogo na mesma noite, e o jornal repercute o assunto."
+  ],
+  "pool.fans_ticketpreise.x.x4": [
+    "O porta-voz da torcida não responde. {entscheidung} O canal com a arquibancada está cortado por enquanto.",
+    "{entscheidung} A partir de agora, a arquibancada se cala sobre os preços e mantém distância."
+  ],
+  "pool.fans_ticketpreise.x.x5": [
+    "O porta-voz da torcida lê a sua promessa em voz alta na arquibancada. {entscheidung} Agora todo mundo fica de olho no que vai sair disso na diretoria.",
+    "{entscheidung} O conselho da torcida registra o que você prometeu e, uma hora dessas, vai cobrar."
+  ],
+  "pool.fans_lob_choreo.e.e1": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Estamos preparando um mosaico para o próximo jogo em casa e gostaríamos que o time fosse até a arquibancada depois do apito final.",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Podemos contar com uma saudação conjunta do time e da arquibancada depois do jogo?"
+  ],
+  "pool.fans_lob_choreo.e.e2": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Diga pra gente se os jogadores têm um momento para a arquibancada depois do apito final, seria o ponto alto para nós.",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Precisamos da sua garantia de que o time vai responder ao nosso mosaico com uma saudação."
+  ],
+  "pool.fans_lob_choreo.e.e3": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Você parece tenso e não queremos atrapalhar. Mas um mosaico e uma saudação do time fariam bem a todo mundo.",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Talvez não seja o melhor momento, mas ficaríamos muito felizes com um gesto do time para a arquibancada."
+  ],
+  "pool.fans_lob_choreo.e.e4": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Vai ser a maior festa que este estádio já viu, e os jogadores têm que vir até a gente depois!",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Depois de um jogo desses, a arquibancada quer ver seus heróis, então mande eles pra cá, por favor!"
+  ],
+  "pool.fans_lob_choreo.e.e5": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Não precisa ser nada elaborado, só um momento do time junto com a arquibancada, se você achar que dá.",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Se der para combinar, a rapaziada dá uma passada rápida aqui, bem à vontade e sem grande cerimônia."
+  ],
+  "pool.fans_lob_choreo.e.e6": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Junto com a arquibancada, este time é difícil de bater, e o adversário tem que ver e ouvir isso no estádio.",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Uma saudação do time depois do jogo deixaria a arquibancada ainda mais barulhenta, e quem mais ganha com isso é você."
+  ],
+  "pool.fans_lob_choreo.e.e7": [
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Para muitos de nós, agradecer aos jogadores pessoalmente é algo muito especial. Por favor, nos dê esse momento.",
+    "{b.fans_lob_choreo_gruss} {b.fans_lob_choreo_lage} Estamos trabalhando no mosaico há semanas e ficaríamos muito felizes com uma saudação do time."
+  ],
+  "pool.fans_lob_choreo.e.e8": [
+    "Professor, uma sequência dessas é coisa rara, e queremos homenageá-la com um mosaico. O time vem até a gente depois do jogo?",
+    "Fazia muito tempo que a arquibancada não comemorava tantas vitórias seguidas. Vamos agradecer com um mosaico e esperamos a saudação dos jogadores."
+  ],
+  "pool.fans_lob_choreo.e.e9": [
+    "Professor, faz tempo que a gente sonha em ver o clube no topo da classificação. Estamos preparando um mosaico e queremos o time com a gente depois do jogo.",
+    "Queremos mostrar com um grande mosaico no nosso setor que o clube briga lá em cima. Os jogadores vêm até a gente depois?"
+  ],
+  "pool.fans_lob_choreo.e.e10": [
+    "Professor, a imprensa está falando da gente e queremos uma imagem para as câmeras: time e arquibancada juntos depois do jogo.",
+    "Todo mundo está falando dessa sequência, e queremos que isso apareça na arquibancada também. O que você acha de uma saudação depois do apito final?"
+  ],
+  "pool.fans_lob_choreo.a.a1": [
+    "Vamos todos juntos até a arquibancada depois do jogo, eu prometo. Vocês merecem.",
+    "O time vai até a frente do setor de vocês depois do apito final, pode deixar comigo."
+  ],
+  "pool.fans_lob_choreo.a.a2": [
+    "Vou conversar com o capitão e com os líderes do elenco. A saudação tem que partir dos próprios jogadores.",
+    "Como o time vai agradecer é decisão dos jogadores. Vou levar o pedido de vocês ao capitão."
+  ],
+  "pool.fans_lob_choreo.a.a3": [
+    "Quem agradece somos nós. Ainda não ganhamos nada, mas sem vocês essa sequência não teria sido possível.",
+    "Seguimos com os pés no chão, porque a temporada é longa. Mas o que a arquibancada de vocês faz ajuda demais dentro de campo."
+  ],
+  "pool.fans_lob_choreo.a.a4": [
+    "Vamos deixar para o segundo jogo em casa a partir de agora. Até lá, vou ter uma leitura melhor do time.",
+    "Eu gostaria de fazer, mas agora não. Voltem a me procurar depois do próximo jogo em casa."
+  ],
+  "pool.fans_lob_choreo.a.a5": [
+    "O calendário está apertado demais, não vou deixar o grupo perder tempo e energia também depois do jogo. A resposta é não.",
+    "Por causa do calendário, tenho que recusar. Depois do apito final, os jogadores precisam de recuperação, não de cerimônia."
+  ],
+  "pool.fans_lob_choreo.a.a6": [
+    "O time vai doar um bicho para a arquibancada. Com ele, vocês pagam o material do mosaico e as bandeiras.",
+    "Parte do nosso bicho pela vitória vai para o setor de vocês, como agradecimento pela festa."
+  ],
+  "pool.fans_lob_choreo.a.a7": [
+    "O que exatamente vocês têm em mente, quanto tempo vai levar e onde os jogadores devem ficar? Aí eu consigo me programar.",
+    "Como vocês imaginam que vai funcionar, e com quem da arquibancada eu falo?"
+  ],
+  "pool.fans_lob_choreo.a.a8": [
+    "Festa é depois da temporada. Antes disso, nada de gestos nem de aparições. Não abro mão disso.",
+    "Enquanto não tivermos ganhado nada, este time não vai se exibir na frente da arquibancada. Essa é a minha linha."
+  ],
+  "pool.fans_lob_choreo.a.a9": [
+    "Explico como vai ser: depois do apito final vem a análise do jogo, e em seguida os jogadores passam rapidamente aí com vocês, se o calendário permitir.",
+    "Depois do jogo tem recuperação e entrevistas, mas dá para fazer uma saudação rápida para a arquibancada."
+  ],
+  "pool.fans_lob_choreo.a.a10": [
+    "Se o grupo continuar ganhando, logo eles vão correr até vocês por conta própria, e eu só vou atrapalhar.",
+    "Mesmo que eu não mande, os jogadores vão até aí de qualquer jeito, eu conheço o orgulho deles. Eu aviso vocês."
+  ],
+  "pool.fans_lob_choreo.a.a11": [
+    "Obrigado por tudo o que vocês fazem pela gente. Sei quanto trabalho e quanto coração tem em cada mosaico.",
+    "Isso me emociona de verdade. Vocês fazem deste estádio um lugar especial, e os jogadores sentem isso também."
+  ],
+  "pool.fans_lob_choreo.a.a12": [
+    "Em vez de depois do jogo, proponho um encontro durante a semana: o capitão, alguns jogadores e eu vamos até vocês.",
+    "Preferimos encontrar vocês no centro de treinamento. Lá o time tem mais tranquilidade, e eu levo os jogadores comigo."
+  ],
+  "pool.fans_lob_choreo.a.a13": [
+    "Vou arriscar uma vitória por causa de um mosaico? O grupo tem que se concentrar no próximo jogo, não no show de vocês.",
+    "Vocês querem que o time perca o foco só porque a arquibancada quer montar um mosaico?"
+  ],
+  "pool.fans_lob_choreo.r.r1": [
+    "{b.gut} Isso deixa a gente feliz de verdade, a arquibancada inteira vai ficar sabendo.",
+    "{b.gut} A gente esperava uma resposta assim e, mesmo assim, ficou feliz demais."
+  ],
+  "pool.fans_lob_choreo.r.r2": [
+    "{b.gut} É exatamente assim que a gente conhece você, e é exatamente por isso que estamos do seu lado.",
+    "{b.gut} Que bom ouvir isso, obrigado pela palavra e pela tranquilidade."
+  ],
+  "pool.fans_lob_choreo.r.r3": [
+    "{b.gut} Então vamos fazer uma festa que o campeonato inteiro vai comentar.",
+    "{b.gut} Ótimo, e a gente vai continuar empurrando o time, pode ter certeza."
+  ],
+  "pool.fans_lob_choreo.r.r4": [
+    "{b.gut} Isso mexeu demais com a gente, muito obrigado, de coração.",
+    "{b.gut} A gente não esperava tanto carinho, não vamos esquecer."
+  ],
+  "pool.fans_lob_choreo.r.r5": [
+    "{b.gut} Isso! Então a gente vai dar tudo no estádio e fazer uma festa gigante!",
+    "{b.gut} Vai ser uma festa, vamos começar os preparativos agora mesmo!"
+  ],
+  "pool.fans_lob_choreo.r.r6": [
+    "{b.neutral} Vamos conversar na arquibancada e depois damos um retorno.",
+    "{b.neutral} Então vamos esperar para ver no que dá, ainda tem um tempo até o próximo jogo em casa."
+  ],
+  "pool.fans_lob_choreo.r.r7": [
+    "{b.neutral} A gente não sabe bem como encarar isso, vamos ver.",
+    "{b.neutral} Do nosso lado ficou um sentimento dividido, mas seguimos acompanhando."
+  ],
+  "pool.fans_lob_choreo.r.r8": [
+    "{b.neutral} Sem problema, então a gente faz o mosaico sem muito alarde.",
+    "{b.neutral} Seguimos tranquilos, afinal a sequência continua, tomara."
+  ],
+  "pool.fans_lob_choreo.r.r9": [
+    "{b.neutral} Enquanto o time continuar correspondendo, o resto fica com a gente.",
+    "{b.neutral} Beleza, então o que conta são os próximos resultados, e a festa fica por nossa conta."
+  ],
+  "pool.fans_lob_choreo.r.r10": [
+    "{b.schlecht} Que pena, a gente imaginava outra coisa, e muita gente na arquibancada também.",
+    "{b.schlecht} Não ficamos satisfeitos com isso, e vamos repassar para o pessoal."
+  ],
+  "pool.fans_lob_choreo.r.r11": [
+    "{b.schlecht} Faz semanas que a gente carrega esse time, e é esse o agradecimento? Não vamos esquecer!",
+    "{b.schlecht} Então vamos cantar sem vocês, mas não esqueçam quem empurrou vocês no grito até a vitória!"
+  ],
+  "pool.fans_lob_choreo.r.r12": [
+    "{b.schlecht} Se o time não tem nada para a gente, daqui para a frente vamos nos poupar do trabalho.",
+    "{b.schlecht} Então o clima vai azedar quando a sequência acabar."
+  ],
+  "pool.fans_lob_choreo.r.r13": [
+    "{b.schlecht} Isso dói, a gente esperava significar mais para vocês.",
+    "{b.schlecht} Depois de tudo o que fizemos por vocês, a gente esperava mais compreensão."
+  ],
+  "pool.fans_lob_choreo.x.x1": [
+    "O porta-voz da torcida agradece calorosamente. {entscheidung} A arquibancada prepara o mosaico com entusiasmo redobrado.",
+    "{entscheidung} No setor da torcida, o pessoal pinta e costura, e o clima em torno do clube raramente esteve tão bom."
+  ],
+  "pool.fans_lob_choreo.x.x2": [
+    "A arquibancada recebe a notícia com tranquilidade. {entscheidung} Se e quando o mosaico vai acontecer continua em aberto.",
+    "{entscheidung} O conselho de torcedores segue planejando, mas não quer anunciar nada antes dos próximos jogos."
+  ],
+  "pool.fans_lob_choreo.x.x3": [
+    "A recusa se espalha rápido. {entscheidung} O clima no setor da torcida virou, e o técnico vira piada nas redes.",
+    "{entscheidung} O jornal fala em racha entre arquibancada e técnico, bem no meio da boa sequência."
+  ],
+  "pool.fans_lob_choreo.x.x4": [
+    "O porta-voz da torcida não entra mais em contato. {entscheidung} O mosaico é planejado sem a sua participação, se é que vai sair.",
+    "{entscheidung} A arquibancada guarda a irritação para si e se afasta."
+  ],
+  "pool.fans_lob_choreo.x.x5": [
+    "O conselho de torcedores registra a sua promessa. {entscheidung} A arquibancada vai cobrar do time a palavra dada depois do jogo.",
+    "{entscheidung} No setor da torcida, já se comenta como vai ser a saudação dos jogadores."
+  ]
+}

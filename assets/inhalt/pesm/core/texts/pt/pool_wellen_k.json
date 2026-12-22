@@ -1,0 +1,582 @@
+{
+ "pool.vorstand_budget_antrag.e.e1": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Me passe seus motivos, por favor, para eu ter o que levar à diretoria.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Antes de prometer qualquer coisa, quero entender o que você pretende fazer com o dinheiro."
+ ],
+ "pool.vorstand_budget_antrag.e.e2": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Preciso pesar finanças, metas e risco, e para isso preciso da sua avaliação.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} O tamanho do risco, no fim das contas, também vai depender da sua resposta."
+ ],
+ "pool.vorstand_budget_antrag.e.e3": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Sei que as coisas não andam bem entre nós no momento, mas ainda assim preciso decidir sobre esse pedido.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} O clima está pesado, mas seu pedido merece uma resposta honesta, e espero o mesmo de você."
+ ],
+ "pool.vorstand_budget_antrag.e.e4": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Justifique, e de forma convincente, ou eu recuso na hora!",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Não aceito pressão: ou você traz argumentos ou o assunto está encerrado!"
+ ],
+ "pool.vorstand_budget_antrag.e.e5": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Temos tempo, mas não todo o tempo do mundo. Me diga com calma do que você precisa.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Estou disposto a ouvir, então vamos conversar com objetividade sobre o que é possível."
+ ],
+ "pool.vorstand_budget_antrag.e.e6": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} O que mais orçamento nos traz dentro de campo? Quero uma conta que vá além desta temporada.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Se eu investir, quero saber onde o clube vai estar depois."
+ ],
+ "pool.vorstand_budget_antrag.e.e7": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Faço questão de que você se sinta tratado com justiça, então vamos falar abertamente sobre o que é viável.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} O que importa para mim é que a gente saia daqui numa boa, seja qual for a decisão."
+ ],
+ "pool.vorstand_budget_antrag.e.e8": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Estamos abaixo da meta, e você pede mais dinheiro justo agora. Alguém precisa me explicar isso.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} A classificação não justifica mais verba. Então o que justifica?"
+ ],
+ "pool.vorstand_budget_antrag.e.e9": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Os resultados estão vindo, e isso me deixa mais flexível. Mesmo assim, orçamento não é coisa garantida.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Depois das últimas vitórias estou mais aberto, mas dinheiro é dinheiro, e o risco continua."
+ ],
+ "pool.vorstand_budget_antrag.e.e10": [
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} Há dúvidas na diretoria sobre o trabalho, então seu pedido está em terreno instável.",
+  "{b.vorstand_budget_antrag_gruss} {b.vorstand_budget_antrag_lage} A diretoria não está convencida do nosso trabalho, e seu pedido não facilita as coisas."
+ ],
+ "pool.vorstand_budget_antrag.a.a1": [
+  "O elenco tem uma carência, e eu posso provar: com uma contratação pontual nessa posição, ganharíamos os pontos que estão faltando hoje.",
+  "Eu mostro os números: sem dois reforços, falta profundidade ao elenco, e no fim isso sai mais caro do que o orçamento."
+ ],
+ "pool.vorstand_budget_antrag.a.a2": [
+  "Não quero muito, só o necessário. Uma quantia modesta basta, e o resto eu resolvo com o que temos.",
+  "Só estou pedindo uma pequena margem de manobra, e prometo não abusar dela."
+ ],
+ "pool.vorstand_budget_antrag.a.a3": [
+  "Sem reforços, não garanto a meta da temporada. É um ultimato, e estou dizendo isso na sua cara.",
+  "Ou eu recebo o dinheiro, ou vocês arrumam alguém que faça milagre com esse elenco."
+ ],
+ "pool.vorstand_budget_antrag.a.a4": [
+  "As condições de vocês me servem: ficamos dentro do limite, e eu aceito a tarefa de trabalhar com elas.",
+  "Se vocês atrelarem condições ao dinheiro, eu aceito e respondo pelo resultado."
+ ],
+ "pool.vorstand_budget_antrag.a.a5": [
+  "Então a gente vende um jogador: entra dinheiro no caixa e o treino pelo menos fica mais tranquilo.",
+  "Proponho uma venda: uma saída paga uma chegada, e as contas continuam equilibradas."
+ ],
+ "pool.vorstand_budget_antrag.a.a6": [
+  "Estou retirando o pedido. Está claro que o momento não é o certo, e não quero pesar no clube à toa.",
+  "Esqueçam o meu pedido, volto ao assunto em um momento melhor."
+ ],
+ "pool.vorstand_budget_antrag.a.a7": [
+  "Que resultados a diretoria espera se me der o dinheiro, e como pretende medir isso?",
+  "Me digam qual é a margem real que existe, e eu planejo em cima disso."
+ ],
+ "pool.vorstand_budget_antrag.a.a8": [
+  "O diretor de futebol deveria apresentar a vocês o mercado e os preços, ele conhece os números melhor do que eu.",
+  "Sugiro que o diretor de futebol e o diretor financeiro analisem isso juntos e tragam uma proposta para vocês."
+ ],
+ "pool.vorstand_budget_antrag.a.a9": [
+  "Quem disse que jogo só se ganha com dinheiro? Com um pouco de sorte, o elenco de hoje dá conta.",
+  "Fiquem tranquilos, já deu certo sem reforços antes, de algum jeito."
+ ],
+ "pool.vorstand_budget_antrag.a.a10": [
+  "Entendo que a situação financeira preocupa vocês, e não quero forçar nada que prejudique o clube.",
+  "A responsabilidade de vocês pelas finanças é grande, eu vejo isso. Vamos buscar um caminho que não sobrecarregue ninguém."
+ ],
+ "pool.vorstand_budget_antrag.a.a11": [
+  "Nossos rivais estão se reforçando, e a gente fica para trás se ficar parado. Isso não é um desejo, é uma constatação do mercado.",
+  "Os outros clubes investem enquanto a gente assiste. Ficar parado neste campeonato é andar para trás."
+ ],
+ "pool.vorstand_budget_antrag.a.a12": [
+  "Então vou dizer à torcida qual é a causa: o clube economiza justamente onde dói.",
+  "Se vocês me negarem o dinheiro, não vou ficar calado quando perguntarem o motivo."
+ ],
+ "pool.vorstand_budget_antrag.r.r1": [
+  "{b.gut} Isso faz sentido para mim, vou levar para a reunião e brigar por isso.",
+  "{b.gut} É uma proposta sensata, com isso eu consigo trabalhar no conselho."
+ ],
+ "pool.vorstand_budget_antrag.r.r2": [
+  "{b.gut} Obrigado pela franqueza. Vamos achar uma solução sem colocar o clube em risco.",
+  "{b.gut} Gosto que você não fica de fingimento, isso facilita a negociação."
+ ],
+ "pool.vorstand_budget_antrag.r.r3": [
+  "{b.gut} Parece um plano que pode dar certo. Estou curioso para ver o que você vai fazer com ele.",
+  "{b.gut} Com essa postura dá para construir alguma coisa, e eu vou te apoiar."
+ ],
+ "pool.vorstand_budget_antrag.r.r4": [
+  "{b.neutral} Vou analisar e te dou um retorno, até lá fica tudo como está.",
+  "{b.neutral} Hoje não tem decisão, mas entendi a sua posição."
+ ],
+ "pool.vorstand_budget_antrag.r.r5": [
+  "{b.neutral} Não tenho certeza de que isso basta, e isso me incomoda.",
+  "{b.neutral} Preciso dormir com isso na cabeça, não sei bem como avaliar."
+ ],
+ "pool.vorstand_budget_antrag.r.r6": [
+  "{b.neutral} Não há motivo para pressa, temos algumas semanas até a verba ser comprometida.",
+  "{b.neutral} Vou deixar a poeira baixar e ver como as coisas evoluem."
+ ],
+ "pool.vorstand_budget_antrag.r.r7": [
+  "{b.schlecht} Com isso não consigo nada na diretoria, é pouco.",
+  "{b.schlecht} Assim eu não consigo maioria, você vai ter que explicar melhor."
+ ],
+ "pool.vorstand_budget_antrag.r.r8": [
+  "{b.schlecht} Não aceito chantagem de ninguém, e muito menos de você!",
+  "{b.schlecht} Isso é um absurdo, você está esquecendo quem paga as contas aqui!"
+ ],
+ "pool.vorstand_budget_antrag.r.r9": [
+  "{b.schlecht} Então vou pensar se o projeto não seria mais fácil com outro técnico.",
+  "{b.schlecht} Se essa é a sua resposta, prefiro começar a olhar alternativas."
+ ],
+ "pool.vorstand_budget_antrag.r.r10": [
+  "{b.schlecht} Eu esperava mais compreensão da sua parte com a situação do clube.",
+  "{b.schlecht} Isso me decepciona, até aqui eu sempre te defendi."
+ ],
+ "pool.vorstand_budget_antrag.x.x1": [
+  "O presidente acena com a cabeça, e a reunião da diretoria vai analisar seu pedido com bons olhos. {entscheidung} O departamento financeiro refaz as contas.",
+  "{entscheidung} O presidente manda revisar o orçamento e vê seu pedido com bons olhos."
+ ],
+ "pool.vorstand_budget_antrag.x.x2": [
+  "O presidente deixa o assunto em aberto. {entscheidung} A decisão só sai na próxima reunião da diretoria.",
+  "{entscheidung} O pedido continua em cima da mesa, e ninguém diz quando ele será analisado."
+ ],
+ "pool.vorstand_budget_antrag.x.x3": [
+  "O presidente encerra a conversa com frieza. {entscheidung} A diretoria vai se lembrar do seu tom.",
+  "{entscheidung} O presidente arquiva o pedido e registra que você tentou colocá-lo contra a parede."
+ ],
+ "pool.vorstand_budget_antrag.x.x4": [
+  "Você aceitou as condições, e o presidente deixa isso registrado. {entscheidung} Ele vai cobrar você por isso.",
+  "{entscheidung} O presidente registra a sua concordância e vai tocar no assunto na próxima avaliação de resultados."
+ ],
+ "pool.vorstand_budget_antrag.x.x5": [
+  "O presidente não responde. {entscheidung} O pedido é dado como encerrado.",
+  "{entscheidung} O assunto orçamento está fora de pauta, pelo menos por enquanto."
+ ],
+ "pool.vorstand_saisonziel.e.e1": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Explique à diretoria por que estamos onde estamos e o que você pretende mudar.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} A diretoria espera de você uma avaliação de como a meta ainda pode ser alcançada."
+ ],
+ "pool.vorstand_saisonziel.e.e2": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} A meta ainda é realista ou é melhor sermos francos e combinarmos outra coisa?",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Mantemos a meta ou chegou a hora de ajustá-la?"
+ ],
+ "pool.vorstand_saisonziel.e.e3": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} O clima está ruim, nós dois percebemos. Mesmo assim, preciso de uma posição clara sobre a meta.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Não é uma conversa de cabeça quente, mas também não é das mais tranquilas. A meta precisa ser discutida."
+ ],
+ "pool.vorstand_saisonziel.e.e4": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} E não me venha com desculpas, já ouvi demais nesta temporada!",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Não quero conversa fiada, quero pontos, e para já!"
+ ],
+ "pool.vorstand_saisonziel.e.e5": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Vamos respirar fundo e ver juntos o que ainda dá para fazer.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Ainda não tem nada perdido, mas precisamos continuar sendo sinceros."
+ ],
+ "pool.vorstand_saisonziel.e.e6": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Quero de você um plano que nos recoloque logo nos trilhos, senão vou ter que intervir.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Mostre que você é capaz de virar o jogo, e aí seguimos no mesmo caminho."
+ ],
+ "pool.vorstand_saisonziel.e.e7": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Sei que você trabalha duro. Diga onde precisa de apoio.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Fale à vontade, estou ouvindo, sem cobranças."
+ ],
+ "pool.vorstand_saisonziel.e.e8": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} As últimas derrotas deixaram a meta ainda mais distante, e a opinião pública está de olho.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Depois dessa sequência sem vitórias, a meta virou uma questão de credibilidade."
+ ],
+ "pool.vorstand_saisonziel.e.e9": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} A distância para a meta é grande. Não vamos tirar essa diferença com pequenos ajustes.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Estar tão longe da meta nos obriga a tomar uma decisão de fundo."
+ ],
+ "pool.vorstand_saisonziel.e.e10": [
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} A impaciência cresce na diretoria, e o seu respaldo é menor do que você imagina.",
+  "{b.vorstand_saisonziel_gruss} {b.vorstand_saisonziel_lage} Vários membros perguntam se o técnico ainda é o nome certo, e eu preciso dar uma resposta."
+ ],
+ "pool.vorstand_saisonziel.a.a1": [
+  "A meta continua certa. Temos elenco para isso, e vou mostrar a vocês quais jogos nós vamos ganhar.",
+  "Eu defendo a meta, porque o elenco tem qualidade suficiente e os jogos que faltam são acessíveis."
+ ],
+ "pool.vorstand_saisonziel.a.a2": [
+  "Proponho redefinir a meta: realista, mas ambiciosa o bastante para ninguém se acomodar.",
+  "Vamos combinar uma meta ajustada, pela qual vocês possam me cobrar."
+ ],
+ "pool.vorstand_saisonziel.a.a3": [
+  "Eu assumo a responsabilidade. Se não batermos a meta, a culpa é das minhas decisões, não do time.",
+  "A situação é problema meu, e eu encaro. Ficar apontando culpados não ajuda em nada."
+ ],
+ "pool.vorstand_saisonziel.a.a4": [
+  "Tivemos lesões, tempo ruim, e a arbitragem também não ajudou. Uma hora isso se equilibra.",
+  "A bola simplesmente não quis entrar, mas a sorte vai voltar, uma hora ela tem que voltar."
+ ],
+ "pool.vorstand_saisonziel.a.a5": [
+  "Vamos definir metas parciais: até a próxima data Fifa eu quero um número fechado de pontos, e vocês podem me cobrar por isso.",
+  "Vou passar a vocês metas por etapas, que a gente vai cumprindo jogo a jogo, para ninguém trabalhar no escuro."
+ ],
+ "pool.vorstand_saisonziel.a.a6": [
+  "O que leva vocês a dizer que a meta está perdida? Ainda há um bom número de jogos na temporada, e a classificação muda rápido.",
+  "O que a diretoria espera de mim, concretamente: resultado, desempenho ou os dois?"
+ ],
+ "pool.vorstand_saisonziel.a.a7": [
+  "O diretor de futebol e eu vamos apresentar a vocês uma análise com medidas até a próxima reunião.",
+  "Peço que o departamento de olheiros prepare os dados, para decidirmos todos em cima da mesma base."
+ ],
+ "pool.vorstand_saisonziel.a.a8": [
+  "A meta era irreal desde o começo, e vocês sabem disso. Não joguem nas minhas costas o planejamento errado de vocês.",
+  "Quem definiu essa meta que se explique. Eu trabalhei com o que me deram."
+ ],
+ "pool.vorstand_saisonziel.a.a9": [
+  "O time está dando tudo, e a torcida sente isso. Agora é hora de abraçar o grupo, não de gerar insegurança.",
+  "Quero que os jogadores se sintam respaldados neste momento, e gostaria de receber o mesmo da diretoria."
+ ],
+ "pool.vorstand_saisonziel.a.a10": [
+  "Não vou ficar debatendo a meta. Quem não confia em mim que diga abertamente, em vez de ficar marcando reunião.",
+  "Não discuto números de ontem. Ou vocês confiam em mim, ou tomam as providências."
+ ],
+ "pool.vorstand_saisonziel.a.a11": [
+  "Proponho um meio-termo: mantemos a meta, mas admitimos que precisamos de um pouco mais de margem.",
+  "Defendemos a meta publicamente e combinamos internamente uma margem, pela qual eu aceito ser avaliado."
+ ],
+ "pool.vorstand_saisonziel.r.r1": [
+  "{b.gut} Eu aceito. A diretoria consegue trabalhar com essa linha e dormir mais tranquila.",
+  "{b.gut} Isso me convence, vou defender a sua posição no conselho."
+ ],
+ "pool.vorstand_saisonziel.r.r2": [
+  "{b.gut} Agradeço a sua franqueza, é assim que as pessoas devem se tratar.",
+  "{b.gut} Que bom que podemos conversar desse jeito, é isso que faz a diferença."
+ ],
+ "pool.vorstand_saisonziel.r.r3": [
+  "{b.gut} É uma missão clara, e vou cobrar você por ela. Acredito que você consegue virar esse jogo.",
+  "{b.gut} Com etapas definidas, eu sei em que pé estamos. Gosto disso."
+ ],
+ "pool.vorstand_saisonziel.r.r4": [
+  "{b.neutral} Fica registrado. Só vamos decidir de vez depois dos próximos jogos.",
+  "{b.neutral} O conselho vai deliberar, hoje não sai nenhuma decisão."
+ ],
+ "pool.vorstand_saisonziel.r.r5": [
+  "{b.neutral} Não sei bem o que pensar disso. Não soa errado, mas também não tranquiliza.",
+  "{b.neutral} Estou dividido, não sei se isso basta."
+ ],
+ "pool.vorstand_saisonziel.r.r6": [
+  "{b.neutral} Vamos esperar as próximas semanas. A classificação vai mostrar quem tem razão.",
+  "{b.neutral} Não vou me comprometer com nada. Voltamos a conversar depois da próxima rodada."
+ ],
+ "pool.vorstand_saisonziel.r.r7": [
+  "{b.schlecht} Isso não responde à minha pergunta, e a diretoria não vai aceitar como resposta.",
+  "{b.schlecht} Isso não vai convencer ninguém nesta mesa."
+ ],
+ "pool.vorstand_saisonziel.r.r8": [
+  "{b.schlecht} Isso é um absurdo! Você fica se esquivando enquanto o clube perde pontos!",
+  "{b.schlecht} Com esse tom você não vai longe, estou cansado dos seus joguinhos!"
+ ],
+ "pool.vorstand_saisonziel.r.r9": [
+  "{b.schlecht} Então provavelmente vamos ter que pensar em outras opções para o comando técnico.",
+  "{b.schlecht} Se você não apresenta nada, só me resta mudar de rumo, e pela raiz."
+ ],
+ "pool.vorstand_saisonziel.r.r10": [
+  "{b.schlecht} Eu esperava que você cedesse um pouco também. Isso me decepciona.",
+  "{b.schlecht} Depois de tudo o que passamos juntos, eu esperava mais."
+ ],
+ "pool.vorstand_saisonziel.x.x1": [
+  "O presidente se recosta na cadeira, e a tensão diminui. {entscheidung} O conselho apoia o caminho escolhido.",
+  "{entscheidung} A reunião termina com uma decisão conjunta, e a meta da temporada é redigida nesses termos."
+ ],
+ "pool.vorstand_saisonziel.x.x2": [
+  "A reunião termina sem decisão. {entscheidung} A meta continua na pauta, e a pressão também.",
+  "{entscheidung} O presidente adia a decisão e deixa o desfecho em aberto."
+ ],
+ "pool.vorstand_saisonziel.x.x3": [
+  "O presidente sai da reunião sem dizer uma palavra. {entscheidung} O clima na diretoria azedou.",
+  "{entscheidung} A reunião termina em bate-boca, e a secretária anota tudo."
+ ],
+ "pool.vorstand_saisonziel.x.x4": [
+  "Você assumiu o compromisso, e o presidente registra em ata. {entscheidung} A cobrança vem, no máximo, na próxima reunião.",
+  "{entscheidung} As metas parciais estão na ata, e você será lembrado delas."
+ ],
+ "pool.vorstand_saisonziel.x.x5": [
+  "O presidente interrompe a discussão. {entscheidung} Ele quer falar com o conselho antes de ouvir você de novo.",
+  "{entscheidung} A conversa termina de forma abrupta, e a sala se esvazia em silêncio."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e1": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Por favor, me diga de quem você pode abrir mão sem que o time sinta.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Em qual jogador você pensaria, e em quanto tempo daria para achar um comprador?"
+ ],
+ "pool.verkaufsdruck_vorstand.e.e2": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} A diretoria espera que a situação melhore até a próxima reunião, e não há muita margem.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Não é punição, é questão de contas. Mas o assunto não permite muita demora."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e3": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Sei que não estamos falando a mesma língua neste momento. Isso não muda o fato de que os números exigem.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} O clima está tenso, mas preciso pedir que você pense seriamente na venda."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e4": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Mais um adiamento, e eu mesmo decido quem sai!",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Não tente ganhar tempo, a paciência da diretoria acabou!"
+ ],
+ "pool.verkaufsdruck_vorstand.e.e5": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Ainda temos algum tempo, mas não para sempre. Veja com calma o que dá para fazer sem traumas.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Não estou pressionando, estou pedindo. Vamos achar um caminho que dê para defender."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e6": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Se queremos reformular o elenco, a hora é agora. Quem não se encaixa mais no nosso projeto?",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Uma venda pode ser o começo de um elenco melhor, se conduzirmos isso direito."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e7": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Por favor, converse antes com o jogador em questão, quero que isso seja feito com respeito.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Faço questão de que o jogador não fique sabendo pelo jornal."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e8": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} O clima em torno do clube já está ruim, e uma venda não vai melhorar. Mas qual é a alternativa?",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Sei que a torcida não vai gostar de uma saída. Mesmo assim, não vejo outro caminho."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e9": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} O rombo é grande e o banco está apertando. Uma venda só dificilmente vai resolver, mas já é um começo.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} O buraco só aumenta e vai nos deixar de joelhos se a gente não fizer nada."
+ ],
+ "pool.verkaufsdruck_vorstand.e.e10": [
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Estamos abaixo da meta, e agora falta dinheiro também. É um peso duplo difícil de carregar.",
+  "{b.verkaufsdruck_vorstand_gruss} {b.verkaufsdruck_vorstand_lage} Os resultados em campo são ruins, as finanças piores ainda. Temos que começar por algum lugar."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a1": [
+  "Combinado, vou liberar um jogador para venda, e passo o nome assim que tiver avaliado.",
+  "Você tem razão, as finanças vêm em primeiro lugar. Concordo com uma venda."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a2": [
+  "Também dá para mexer nos salários: se alguns jogadores abrirem mão de uma parte, a gente evita a venda.",
+  "Sugiro reduzir os salários, com cláusulas de desempenho, para dividir o peso entre todos."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a3": [
+  "Deveríamos buscar um patrocinador para fechar o buraco. Uma venda nos enfraquece em campo, um patrocinador não.",
+  "Um novo parceiro comercial traria dinheiro mais rápido do que qualquer venda de jogador, e não nos custa nenhum jogo."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a4": [
+  "Comigo não vai ter venda. O elenco já é curto, e se você enfraquecer o grupo, as consequências são suas.",
+  "Não vou vender ninguém só porque o balanço está feio. Esse erro não é meu."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a5": [
+  "Me dê mais algumas semanas, que eu trago uma solução que não machuca ninguém.",
+  "Preciso de tempo para sondar o mercado e esperar o momento certo."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a6": [
+  "O diretor de futebol deve me apresentar candidatos e valores de mercado, aí decidimos juntos quem pode sair.",
+  "Vou pedir ao diretor de futebol que reúna as propostas antes de eu indicar alguém."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a7": [
+  "Quanto a venda precisa render para estabilizar as contas, e até quando? Sem esse número, estou só chutando.",
+  "Quanto falta exatamente no caixa? Aí a gente vê se uma venda sequer resolve."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a8": [
+  "A torcida é apegada a esse time. Uma venda no meio da temporada viraria o clima no estádio.",
+  "Pense na torcida: vender um ídolo põe em risco o apoio das arquibancadas, e esse apoio dá retorno."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a9": [
+  "Entendo a pressão que você está sofrendo e quero ajudar. Vamos achar um caminho que seja bom para o clube e não queime o jogador.",
+  "Obrigado pela franqueza. Vejo que você não tem escolha, e vou buscar com você uma solução limpa."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a10": [
+  "Então venda o estádio, e o time joga na rua. É isso que dá não planejar.",
+  "Quem administra desse jeito não deveria me pedir para pagar a conta."
+ ],
+ "pool.verkaufsdruck_vorstand.a.a11": [
+  "Vou indicar um jogador cuja saída doa menos e vou acompanhar a negociação pessoalmente.",
+  "Se alguém tem que sair, que seja um que quase não joga mesmo. Passo o nome ainda hoje."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r1": [
+  "{b.gut} É um caminho viável, posso levar à diretoria.",
+  "{b.gut} Isso alivia a situação, obrigado pela solução."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r2": [
+  "{b.gut} Eu sabia que podia contar com você, mesmo nos momentos difíceis.",
+  "{b.gut} Sua contribuição não será esquecida no clube."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r3": [
+  "{b.gut} Isso abre espaço para o próximo passo, gostei.",
+  "{b.gut} Isso é pensar como gestor, é exatamente assim que temos que agir."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r4": [
+  "{b.neutral} Vou analisar e aviso você se a diretoria topa.",
+  "{b.neutral} É um ponto de partida, mas ainda não é uma solução. Precisamos de algo mais concreto."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r5": [
+  "{b.neutral} Não tenho certeza de que isso basta, mas não quero ofender você. Deixe-me pensar.",
+  "{b.neutral} Não sei dizer agora se é suficiente. Volto a falar com você."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r6": [
+  "{b.neutral} Tudo bem, então vamos ver. Ainda temos alguns dias.",
+  "{b.neutral} Vou refletir sobre isso e aguardo sua próxima mensagem."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r7": [
+  "{b.schlecht} Isso não ajuda o caixa, e eu não tenho tempo para rodeios.",
+  "{b.schlecht} Com isso não dá para tapar os buracos. Tem que ser de outro jeito."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r8": [
+  "{b.schlecht} Você está desafiando a diretoria? Então vou te dar um prazo, e ele começa hoje!",
+  "{b.schlecht} Isso eu não vou tolerar! Se você não agir, eu mesmo vou agir!"
+ ],
+ "pool.verkaufsdruck_vorstand.r.r9": [
+  "{b.schlecht} Então outra pessoa vai ter que levantar esse dinheiro, talvez outro técnico.",
+  "{b.schlecht} Se essa é a sua posição, vou procurar outro parceiro para a reconstrução."
+ ],
+ "pool.verkaufsdruck_vorstand.r.r10": [
+  "{b.schlecht} Você está me deixando na mão, e depois de tudo o que eu fiz por você.",
+  "{b.schlecht} Eu não esperava isso de você, estou realmente decepcionado."
+ ],
+ "pool.verkaufsdruck_vorstand.x.x1": [
+  "O presidente solta um suspiro de alívio. {entscheidung} O departamento financeiro já pode voltar a planejar.",
+  "{entscheidung} A pressão para vender diminui, e o caixa ganha um respiro."
+ ],
+ "pool.verkaufsdruck_vorstand.x.x2": [
+  "O assunto continua em aberto. {entscheidung} O presidente diz que vai voltar a te procurar, e você pode esperar mais pressão.",
+  "{entscheidung} A questão da venda não foi resolvida, só adiada."
+ ],
+ "pool.verkaufsdruck_vorstand.x.x3": [
+  "O presidente bate o telefone. {entscheidung} Pouco depois, a diretoria aparece com a própria lista.",
+  "{entscheidung} A briga agora é declarada, e o planejamento do elenco já não depende só de você."
+ ],
+ "pool.verkaufsdruck_vorstand.x.x4": [
+  "Você concordou com a venda, e o presidente registra isso. {entscheidung} Ele espera um nome em breve.",
+  "{entscheidung} O presidente registra o seu aval em ata e agradece rapidamente."
+ ],
+ "pool.verkaufsdruck_vorstand.x.x5": [
+  "O presidente encerra a conversa. {entscheidung} A venda agora será preparada sem a sua participação.",
+  "{entscheidung} Ele para de escrever e deixa a diretoria decidir o assunto."
+ ],
+ "pool.vorstand_lob_serie.e.e1": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Você e a comissão técnica merecem um agradecimento expresso da diretoria.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} A diretoria elogiou o seu trabalho na reunião, e eu faço questão de repassar isso."
+ ],
+ "pool.vorstand_lob_serie.e.e2": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Estamos pensando em premiar o time com um bicho. O que você acha?",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Estamos discutindo na diretoria uma premiação para os jogadores, e eu gostaria de ouvir a sua opinião."
+ ],
+ "pool.vorstand_lob_serie.e.e3": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Tivemos nossas diferenças ultimamente, mas o sucesso merece reconhecimento, e eu reconheço o seu.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Mesmo com o clima entre nós oscilando, os resultados falam por você."
+ ],
+ "pool.vorstand_lob_serie.e.e4": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Mas não pense que agora eu vou aprovar tudo de olhos fechados. Quem está no topo é observado mais de perto!",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Um tropeço, e o clima vira. Já estou avisando hoje!"
+ ],
+ "pool.vorstand_lob_serie.e.e5": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Continue como você é, calmo e constante. Esse é o segredo dessa sequência.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Não espero nada de especial, só que você siga como vem fazendo."
+ ],
+ "pool.vorstand_lob_serie.e.e6": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Devíamos rever as metas para o restante da temporada, porque parece que dá para ir mais longe.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Gostaria de conversar sobre novas expectativas, que nos levem mais para cima."
+ ],
+ "pool.vorstand_lob_serie.e.e7": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Por favor, diga ao time o quanto valorizamos o empenho de todos.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Sei que o sucesso também traz pressão, e não quero colocar mais peso nas suas costas."
+ ],
+ "pool.vorstand_lob_serie.e.e8": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Na diretoria, hoje, você só tem apoio, e são poucos os técnicos que chegam a viver isso.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} O respaldo no conselho é o maior em muito tempo, e eu sou o último que vai mexer nisso."
+ ],
+ "pool.vorstand_lob_serie.e.e9": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} A arquibancada também está te aplaudindo, sinto isso em todo jogo em casa. O clima no estádio está ótimo.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} A torcida canta o seu nome, e o clube sai ganhando em todos os sentidos."
+ ],
+ "pool.vorstand_lob_serie.e.e10": [
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} Com essa posição na classificação, ficam ao alcance metas de que ninguém falava até pouco tempo atrás.",
+  "{b.vorstand_lob_serie_gruss} {b.vorstand_lob_serie_lage} A classificação está tão bonita que dá até medo de falar em voz alta."
+ ],
+ "pool.vorstand_lob_serie.a.a1": [
+  "Obrigado, mas o mérito é do time e da comissão técnica. Repasso os elogios com prazer, porque eles fizeram por merecer.",
+  "Fico muito feliz com o elogio e vou repassar a todo mundo que trabalha nos bastidores."
+ ],
+ "pool.vorstand_lob_serie.a.a2": [
+  "Não vamos inflar as expectativas: a sequência é boa, mas ainda não ganhamos nada. Sigo com os pés no chão.",
+  "Por favor, segurem a euforia em público, para a gente não tropeçar nas próprias promessas."
+ ],
+ "pool.vorstand_lob_serie.a.a3": [
+  "Se bater a generosidade: um bicho para os jogadores seria um belo gesto, e o treino ficaria ainda mais animado.",
+  "Os jogadores com certeza não reclamariam de um jantar por conta do clube, e, se precisar, eu vou junto."
+ ],
+ "pool.vorstand_lob_serie.a.a4": [
+  "Aceito novas metas com prazer, porque o time está pronto. A gente define juntos e vai atrás delas passo a passo.",
+  "Pode colocar a meta, eu aceito. Vamos seguir trabalhando forte por ela."
+ ],
+ "pool.vorstand_lob_serie.a.a5": [
+  "É só uma sequência, pode acabar amanhã. Eu só falaria de premiação quando a temporada terminar.",
+  "Vamos deixar os elogios para depois: o próximo jogo vem aí, e é ele que conta."
+ ],
+ "pool.vorstand_lob_serie.a.a6": [
+  "Que expectativas, concretamente, a diretoria passa a ter com essa sequência? Não quero planejar no escuro.",
+  "O que exatamente vocês querem dizer com novas expectativas? Não gostaria de ser pego de surpresa."
+ ],
+ "pool.vorstand_lob_serie.a.a7": [
+  "Agradeça também ao diretor de futebol e ao departamento médico, por favor, porque sem eles não haveria sequência nenhuma.",
+  "O melhor é conversar sobre a premiação com os líderes do elenco, que conhecem bem o clima do grupo."
+ ],
+ "pool.vorstand_lob_serie.a.a8": [
+  "Por enquanto, não quero novas metas. Vamos manter o que foi combinado e cumprir direitinho.",
+  "Novas metas no meio de uma sequência só trazem agitação. Peço que isso fique para as férias de fim de temporada."
+ ],
+ "pool.vorstand_lob_serie.a.a9": [
+  "Essa sequência é obra minha, e isso também precisa aparecer no meu contrato. Já está na hora de o clube reconhecer.",
+  "Sem mim, essas vitórias não existiriam, e espero que isso seja reconhecido, e não só com palavras."
+ ],
+ "pool.vorstand_lob_serie.a.a10": [
+  "Premiação para o time não me basta: quero um aumento para mim, e agora, enquanto a fase é boa.",
+  "Agradecimento é bom, mas dinheiro é melhor. Ou sai o aumento, ou vou negociar em outro lugar."
+ ],
+ "pool.vorstand_lob_serie.a.a11": [
+  "Isso foi só o começo: no ano que vem vamos brigar lá em cima, e eu prometo isso desde já.",
+  "Se continuarmos assim, vamos brigar pelo título, e eu garanto que a gente vai voar alto."
+ ],
+ "pool.vorstand_lob_serie.r.r1": [
+  "{b.gut} Essa é a postura certa, e é exatamente por isso que estamos tão bem.",
+  "{b.gut} Obrigado, é assim que fala um técnico com quem dá gosto trabalhar."
+ ],
+ "pool.vorstand_lob_serie.r.r2": [
+  "{b.gut} É justamente essa sua humildade que eu admiro. A diretoria sabe o técnico que tem.",
+  "{b.gut} A gente se entende sem precisar de muita conversa, e isso é raro."
+ ],
+ "pool.vorstand_lob_serie.r.r3": [
+  "{b.gut} Gostei. Com essa ambição vamos tirar ainda mais disso tudo, e eu estou do seu lado.",
+  "{b.gut} Então vamos montar um plano para as próximas semanas. Estou curioso para ouvir suas ideias."
+ ],
+ "pool.vorstand_lob_serie.r.r4": [
+  "{b.neutral} Fica registrado, vamos voltar a esse assunto na próxima reunião.",
+  "{b.neutral} Dá para ver por esse lado. Mas isso ainda não decide nada."
+ ],
+ "pool.vorstand_lob_serie.r.r5": [
+  "{b.neutral} Não sei bem como interpretar isso, mas não levo a mal.",
+  "{b.neutral} Não era o que eu esperava. Vou digerir isso com calma."
+ ],
+ "pool.vorstand_lob_serie.r.r6": [
+  "{b.neutral} Cada coisa a seu tempo. Não temos pressa enquanto a bola continuar rolando.",
+  "{b.neutral} Sem problema, depois a gente conversa sobre isso com calma."
+ ],
+ "pool.vorstand_lob_serie.r.r7": [
+  "{b.schlecht} Eu imaginava outra coisa, e a diretoria também não vai gostar de ouvir isso.",
+  "{b.schlecht} Uma pena um elogio receber esse tipo de resposta. Isso esfria o clima."
+ ],
+ "pool.vorstand_lob_serie.r.r8": [
+  "{b.schlecht} É assim que você fala comigo? Depois de tudo o que fizemos por você, isso é um deboche!",
+  "{b.schlecht} Não acredito que você se comporta assim justo na hora boa! Pense bem no que você fala!"
+ ],
+ "pool.vorstand_lob_serie.r.r9": [
+  "{b.schlecht} Então vou deixar outras portas abertas, porque o sucesso deixa os técnicos gananciosos, e eu tiro as minhas conclusões.",
+  "{b.schlecht} Se é assim que você pensa, começo a me perguntar se outro nome não vai me servir melhor em breve."
+ ],
+ "pool.vorstand_lob_serie.r.r10": [
+  "{b.schlecht} Justamente na fase boa eu esperava mais gratidão.",
+  "{b.schlecht} Achei que estávamos comemorando juntos, e agora isso soa como cobrança."
+ ],
+ "pool.vorstand_lob_serie.x.x1": [
+  "O presidente está radiante, o clima é de cordialidade. {entscheidung} O time pode contar com ainda mais respaldo.",
+  "{entscheidung} A sequência é comemorada na diretoria, e a relação entre vocês se fortalece."
+ ],
+ "pool.vorstand_lob_serie.x.x2": [
+  "O elogio está feito, mas as expectativas ficam no ar. {entscheidung} A diretoria aguarda o próximo jogo.",
+  "{entscheidung} O presidente deixa em aberto o que vem depois da sequência e pede paciência."
+ ],
+ "pool.vorstand_lob_serie.x.x3": [
+  "O presidente perde a compostura. {entscheidung} O elogio virou advertência, e a diretoria não vai esquecer a sua postura.",
+  "{entscheidung} O tom muda, e a alegria pela sequência foi por água abaixo."
+ ],
+ "pool.vorstand_lob_serie.x.x4": [
+  "Você aceitou novas metas, e o presidente deixa isso registrado. {entscheidung} A diretoria vai subir o sarrafo.",
+  "{entscheidung} O presidente anota as novas expectativas e, junto com elas, as premiações previstas."
+ ],
+ "pool.vorstand_lob_serie.x.x5": [
+  "O presidente encerra a conversa. {entscheidung} Os parabéns terminam com ele saindo da sala.",
+  "{entscheidung} Ele não diz mais nada e deixa a questão da premiação com a diretoria."
+ ]
+}

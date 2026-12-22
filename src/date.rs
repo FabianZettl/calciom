@@ -28,10 +28,14 @@ pub fn wd(day: u32) -> &'static str { wd_t()[weekday(day)] }
 pub fn wd_long(day: u32) -> &'static str { wd_long_t()[weekday(day)] }
 pub fn long(season: u32, day: u32) -> String {
     let (y, m, d) = ymd(season, day);
+    // Portuguese has no dot after the day: "Sáb, 1 ago 2026"
+    if crate::inhalt::sprache() == crate::inhalt::Sprache::Pt { return format!("{}, {} {} {}", wd(day), d, mon_t()[m as usize - 1], y); }
     format!("{}, {}. {} {}", wd(day), d, mon_t()[m as usize - 1], y)
 }
 pub fn short(season: u32, day: u32) -> String {
     let (y, m, d) = ymd(season, day);
+    // Portuguese: dd/mm/yyyy
+    if crate::inhalt::sprache() == crate::inhalt::Sprache::Pt { return format!("{:02}/{:02}/{}", d, m, y); }
     format!("{:02}.{:02}.{}", d, m, y)
 }
 pub fn month_name(m: u32) -> &'static str { mon_t()[m as usize - 1] }

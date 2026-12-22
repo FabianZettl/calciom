@@ -1,0 +1,143 @@
+{
+ "zt.art.spiel.fach.titel": [
+  "{heim} – {gast} {ergebnis}",
+  "{sieger} vence: {ergebnis} contra {verlierer}",
+  "Relato da partida: {heim} – {gast}"
+ ],
+ "zt.art.spiel.remis.fach.titel": [
+  "{heim} – {gast} {ergebnis}",
+  "Empate: {heim} e {gast} dividem os pontos"
+ ],
+ "zt.art.spiel.fach.einstieg": [
+  "{wettbewerb}, {stadion}: {heim} – {gast} {ergebnis}. Gols: {schuetzen}.",
+  "{heim} – {gast} {ergebnis}. Gols: {schuetzen}.",
+  "{wettbewerb}, placar final {ergebnis}: {sieger} leva a melhor."
+ ],
+ "zt.art.welt.fach.titel": [
+  "{heim} – {gast} {ergebnis}",
+  "{sieger} dá o recado: {ergebnis}"
+ ],
+ "zt.art.welt.remis.fach.titel": [
+  "{heim} – {gast} {ergebnis}",
+  "Pontos divididos: {heim} e {gast}"
+ ],
+ "zt.art.welt.fach.einstieg": [
+  "{wettbewerb}: {heim} – {gast} {ergebnis}.",
+  "Relato da partida, {wettbewerb}: {heim} contra {gast}, placar final {ergebnis}."
+ ],
+ "zt.art.tabelle.fach.titel": [
+  "{liga}: {erster} na ponta",
+  "Classificação: {erster} à frente de {spitze_zwei}"
+ ],
+ "zt.art.tabelle.fach.einstieg": [
+  "{liga}: {erster} lidera com {punkte_erster} pontos.",
+  "{erster} lidera, {spitze_zwei} vem logo atrás."
+ ],
+ "zt.art.verletzung.fach.titel": [
+  "{name}: fora por {dauer}",
+  "Desfalque em {verein}: {name}"
+ ],
+ "zt.art.verletzung.fach.einstieg": [
+  "{name} ({verein}) fica fora por {dauer}.",
+  "{verein} não poderá contar com {name} por {dauer}."
+ ],
+ "zt.art.ton.fach.schluss": [
+  "A escalação para o próximo jogo ainda não estava definida até o fechamento desta edição.",
+  "As notas dos jogadores resumem quem se destacou."
+ ],
+ "zt.art.ton.fach.schluss.kritik": [
+  "A defesa precisa melhorar; a avaliação é rigorosa.",
+  "Erros demais, e as notas mostram isso."
+ ],
+ "zt.art.ton.fach.schluss.lob": [
+  "A avaliação dos especialistas é generosa."
+ ],
+ "zt.art.spiel.tv.titel": [
+  "Os melhores momentos: {heim} contra {gast}",
+  "Melhores momentos: {heim} – {gast} {ergebnis}",
+  "A rodada ao vivo no estúdio: {heim} contra {gast}"
+ ],
+ "zt.art.spiel.remis.tv.titel": [
+  "Os melhores momentos: {heim} contra {gast}",
+  "Melhores momentos: {heim} e {gast} empatam em {ergebnis}"
+ ],
+ "zt.art.spiel.tv.einstieg": [
+  "No estúdio: {heim} contra {gast}, placar final {ergebnis}. Para os comentaristas, vitória merecida de {sieger}.",
+  "Bem-vindo aos melhores momentos: {wettbewerb}, {stadion}. {ergebnis} entre {heim} e {gast}.",
+  "As imagens do jogo: {sieger} comemora, {verlierer} volta para casa de mãos vazias."
+ ],
+ "zt.art.welt.tv.titel": [
+  "Giro da rodada: {heim} contra {gast}",
+  "Melhores momentos: {heim} – {gast} {ergebnis}"
+ ],
+ "zt.art.welt.remis.tv.titel": [
+  "Giro da rodada: {heim} contra {gast}",
+  "Melhores momentos: {heim} e {gast} {ergebnis}"
+ ],
+ "zt.art.welt.tv.einstieg": [
+  "Direto do giro da rodada: {heim} contra {gast}, {ergebnis}.",
+  "{wettbewerb}: as imagens de {heim} x {gast}, placar final {ergebnis}."
+ ],
+ "zt.art.ton.tv.schluss": [
+  "A análise continua no estúdio.",
+  "Mais na mesa-redonda com os comentaristas."
+ ],
+ "zt.art.zitat.tv": [
+  "Foi um jogo equilibrado por longos períodos, e no fim os detalhes decidiram.",
+  "Deu para ver como o time ocupou os espaços.",
+  "Taticamente, uma atuação limpa, principalmente pelo meio."
+ ],
+ "zt.art.stat.balken": "Barra de placar",
+ "zt.art.stat.banner": "Faixa de gol",
+ "zt.art.einblendung.tor": "GOL! {name}",
+ "zt.art.spiel.hintergrund": [
+  "Para entender o placar de {ergebnis}, repare nos momentos em que {sieger} recuperou a bola cedo: foi ali que o jogo se decidiu, não nos últimos quinze minutos.",
+  "A distância entre as linhas explica muita coisa: {sieger} manteve a compactação e deixou {verlierer} rodar a bola pelos lados sem criar chances."
+ ],
+ "zt.art.spiel.hintergrund_remis": [
+  "As duas equipes se anularam na saída de bola: {heim} buscou amplitude, {gast} fechou o meio, e o placar de {ergebnis} foi a consequência lógica."
+ ],
+ "zt.art.welt.hintergrund": [
+  "O placar de {ergebnis} parece obra do acaso à primeira vista, mas conta a história de um time que lapida sua ideia de jogo semana após semana em {wettbewerb}.",
+  "Por trás do resultado há um padrão tático: {sieger} ganhou as segundas bolas e obrigou {verlierer} a apelar para a ligação direta."
+ ],
+ "zt.art.tabelle.hintergrund": [
+  "A classificação de {liga} mostra principalmente quem foi regular nas primeiras semanas: {erster} foi quem menos oscilou, e atrás o pelotão se organiza por estilo de jogo.",
+  "Quem quiser alcançar {erster} precisa de mais do que individualidades: a ponta da tabela vive de mecanismos bem ensaiados."
+ ],
+ "zt.art.wechsel.hintergrund": [
+  "A chegada de {name} combina com o jeito de jogar de {nach}: o que importa é como o elenco preenche a lacuna de forma sistemática, não o nome isolado.",
+  "Para {von}, a saída significa uma reformulação no meio-campo; para {nach}, a chance de ajustar os mecanismos em torno de um novo jogador."
+ ],
+ "zt.art.verletzung.hintergrund": [
+  "A ausência de {name} obriga {verein} a ajustar funções; substituir um jogador por {dauer} muitas vezes muda toda a estrutura."
+ ],
+ "zt.art.rekord.hintergrund": [
+  "A média de gols de {name} se deve menos à sorte do que à movimentação: ele acha cedo os espaços entre as linhas, e {verein} o procura de propósito."
+ ],
+ "zt.art.ton.qualitaet.schluss.lob": [
+  "O caminho é esse; o que importa é se o padrão se repete nas próximas semanas."
+ ],
+ "zt.art.ton.qualitaet.schluss.kritik": [
+  "Os padrões por trás dessa situação estão à vista, e dá para corrigir."
+ ],
+ "zt.art.ton.boulevard.schluss.kritik": [
+  "Agora o clube está em alerta!",
+  "Alguém precisa puxar o freio de emergência!"
+ ],
+ "zt.art.ton.boulevard.schluss.lob": [
+  "Calma, nada de oba-oba agora!"
+ ],
+ "zt.art.ton.regional.schluss.lob": [
+  "A cidade faz festa para a rapaziada."
+ ],
+ "zt.art.ton.fan.schluss.kritik": [
+  "Assim não dá mais, pessoal."
+ ],
+ "zt.art.ton.fan.schluss.lob": [
+  "É assim mesmo que a gente quer ver vocês!"
+ ],
+ "zt.art.haltung.lob": "Linha de apoio",
+ "zt.art.haltung.kritik": "Linha crítica",
+ "zt.art.haltung.neutral": "Linha neutra"
+}

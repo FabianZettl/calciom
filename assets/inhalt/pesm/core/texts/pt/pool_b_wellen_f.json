@@ -1,0 +1,74 @@
+{
+ "pool.b.praemie_verlangt_lage": [
+  "Venho entregando nas últimas semanas, e o contracheque não mostra isso.",
+  "Os gols e a entrega em campo falam por mim, a folha salarial não."
+ ],
+ "pool.b.praemie_verlangt_lage.hitzig": [
+  "Eu me mato em campo e, na hora do dinheiro, só ganho um aperto de mão!",
+  "Tem gente faturando por muito menos, e eu fico a ver navios!"
+ ],
+ "pool.b.praemie_verlangt_lage.loyal": [
+  "Não gosto de pedir dinheiro, mas minhas atuações merecem um reconhecimento.",
+  "Estou feliz aqui, mas um agradecimento na conta seria justo."
+ ],
+ "pool.b.praemie_verlangt_lage.ehrgeizig": [
+  "Estou jogando em alto nível e quero que meu contrato reflita isso.",
+  "Quem puxa a fila quer ganhar como quem puxa a fila."
+ ],
+ "pool.b.praemie_verlangt_lage.wechselfreudig": [
+  "Se a minha fase não vale nada aqui, vai valer em outro lugar.",
+  "Meu valor de mercado subiu, e eu sei muito bem quanto."
+ ],
+ "pool.b.praemie_verlangt_lage.sensibel": [
+  "É difícil para mim tocar nesse assunto, mas não me sinto valorizado.",
+  "Não quero parecer abusado, mas me sinto deixado de lado."
+ ],
+ "pool.b.trainingskritik_lage": [
+  "Ultimamente o treino tem sido mais obrigação do que evolução para mim.",
+  "Sinto que os treinos não estão me acrescentando nada."
+ ],
+ "pool.b.trainingskritik_lage.hitzig": [
+  "Esses treinos são perda de tempo, a gente corre feito hamster na rodinha!",
+  "Quem inventou isso nunca chutou uma bola na vida!"
+ ],
+ "pool.b.trainingskritik_lage.loyal": [
+  "Sempre faço a minha parte no treino, mas algumas coisas não me descem.",
+  "Você conhece a minha dedicação, por isso falo abertamente o que está errado no treino."
+ ],
+ "pool.b.trainingskritik_lage.ehrgeizig": [
+  "Quero evoluir, e do jeito que a gente treina eu estou estagnado.",
+  "Para a minha evolução, o que estamos fazendo rende muito pouco."
+ ],
+ "pool.b.trainingskritik_lage.wechselfreudig": [
+  "Em outros lugares eu treinava de outro jeito, e lá eu evoluía mais.",
+  "Em outros clubes o dia a dia de treino é diferente, e eu gosto disso."
+ ],
+ "pool.b.trainingskritik_lage.sensibel": [
+  "Depois dos treinos fico tão esgotado que tenho até vergonha de falar.",
+  "Às vezes chego ao campo com um nó no estômago, e isso não deveria fazer parte do esporte."
+ ],
+ "pool.b.spielerrat_wunsch_lage": [
+  "Estou aqui em nome do elenco, tem um pedido que é importante para a rapaziada.",
+  "O elenco me mandou na frente, é sobre uma coisa que está pesando em todos nós."
+ ],
+ "pool.b.spielerrat_wunsch_lage.hitzig": [
+  "O vestiário está pegando fogo, e eu não tenho a menor vontade de continuar segurando essa barra!",
+  "A rapaziada está revoltada, e sou eu que tenho que levar a bronca!"
+ ],
+ "pool.b.spielerrat_wunsch_lage.loyal": [
+  "Estou fechado com você, professor, mas o elenco precisa de um sinal seu.",
+  "Eu defendo as suas ideias lá fora, mas desta vez preciso pedir uma coisa pelo grupo."
+ ],
+ "pool.b.spielerrat_wunsch_lage.ehrgeizig": [
+  "A gente quer conquistar alguma coisa nesta temporada, e para isso o clima precisa estar bom.",
+  "Time que quer ganhar tem que estar unido, e para isso a gente precisa de uma coisa sua."
+ ],
+ "pool.b.spielerrat_wunsch_lage.wechselfreudig": [
+  "Tem uns no vestiário que já estão de olho no mercado, e eu queria evitar isso.",
+  "Se nada mudar, um ou outro vai procurar clube novo."
+ ],
+ "pool.b.spielerrat_wunsch_lage.sensibel": [
+  "O clima no time está abalado, e eu queria consertar isso.",
+  "Sinto a rapaziada ficando calada, e isso me preocupa."
+ ]
+}

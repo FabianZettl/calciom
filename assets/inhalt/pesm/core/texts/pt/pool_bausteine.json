@@ -1,0 +1,115 @@
+{
+ "pool.b.gruss": [
+  "Professor,",
+  "Professor,",
+  "Tem um minutinho?"
+ ],
+ "pool.b.gruss.hitzig": [
+  "Professor, assim não dá mais!",
+  "Professor, chega!"
+ ],
+ "pool.b.gruss.loyal": [
+  "Professor, não gosto de vir falar disso, mas:",
+  "Professor, sempre joguei por você, então vou falar abertamente:"
+ ],
+ "pool.b.gruss.ehrgeizig": [
+  "Professor, eu quero jogar.",
+  "Professor, eu quero mais do que o banco."
+ ],
+ "pool.b.gruss.sensibel": [
+  "Professor, não é fácil para mim tocar nesse assunto.",
+  "Professor, pensei muito se devia vir ou não."
+ ],
+ "pool.b.gruss.gelassen": [
+  "Professor, uma palavrinha rápida aqui entre nós.",
+  "Professor, falando na boa:"
+ ],
+ "pool.b.gruss.wechselfreudig": [
+  "Professor, vou ser direto:",
+  "Professor, vou ser sincero:"
+ ],
+ "pool.b.gruss.launisch": [
+  "Professor… ah, deixa pra lá. Não, vou falar.",
+  "Professor, hoje eu nem sabia se devia vir."
+ ],
+ "pool.b.klage": [
+  "Estou fora há {spiele} jogos.",
+  "Faz {spiele} jogos que não tenho uma chance."
+ ],
+ "pool.b.klage.hitzig": [
+  "Estou no banco há {spiele} jogos, isso é uma vergonha.",
+  "{spiele} jogos sem mim, e ninguém fala nada."
+ ],
+ "pool.b.klage.loyal": [
+  "Faz {spiele} jogos que não entro em campo.",
+  "Assisti aos últimos {spiele} jogos e fiquei calado."
+ ],
+ "pool.b.klage.ehrgeizig": [
+  "Fiquei fora de {spiele} jogos e quero saber o que preciso mudar.",
+  "{spiele} jogos sem um minuto em campo: isso não combina com os meus objetivos."
+ ],
+ "pool.b.gut": [
+  "Beleza.",
+  "Tudo bem."
+ ],
+ "pool.b.gut.loyal": [
+  "Obrigado, professor.",
+  "Isso significa muito para mim."
+ ],
+ "pool.b.gut.ehrgeizig": [
+  "Então vou dar conta do recado.",
+  "Certo, agora é comigo."
+ ],
+ "pool.b.gut.hitzig": [
+  "Agora sim.",
+  "Até que enfim alguém fala claramente."
+ ],
+ "pool.b.neutral": [
+  "Hum.",
+  "Bom."
+ ],
+ "pool.b.neutral.sensibel": [
+  "Hum, não sei.",
+  "Não tenho certeza."
+ ],
+ "pool.b.neutral.launisch": [
+  "Altos e baixos.",
+  "Hoje está difícil dizer alguma coisa sobre isso."
+ ],
+ "pool.b.schlecht": [
+  "Isso não basta.",
+  "Não."
+ ],
+ "pool.b.schlecht.hitzig": [
+  "Isso é piada!",
+  "Ah, para com isso!"
+ ],
+ "pool.b.schlecht.sensibel": [
+  "Isso dói.",
+  "Por essa eu não esperava."
+ ],
+ "pool.b.schlecht.wechselfreudig": [
+  "Então é isso, pelo visto.",
+  "Bom saber."
+ ],
+ "pool.zusageart.spielzeit": "tempo de jogo",
+ "pool.zusageart.rolle": "função",
+ "pool.zusageart.vertrag": "contrato",
+ "pool.zusageart.gehalt": "salário",
+ "pool.zusageart.freigabe": "liberação",
+ "pool.frist": ["em %1 dias"],
+ "pool.b.gut.sensibel": ["Obrigado, isso me tranquiliza.", "É bom ouvir isso."],
+ "pool.b.gut.gelassen": ["Tudo bem, dá para aceitar.", "Por mim, fechado."],
+ "pool.b.gut.wechselfreudig": ["Tá certo, então eu fico por enquanto.", "Beleza, palavra dada."],
+ "pool.b.gut.launisch": ["Olha só, você está bem simpático hoje.", "Tá bom, hoje eu me deixo convencer."],
+ "pool.b.neutral.hitzig": ["Vamos esperar para ver, mas vou ficar de olho.", "Hum, isso ainda precisa ser provado."],
+ "pool.b.neutral.loyal": ["Eu entendo você, mas não estou totalmente convencido.", "Confio em você, mesmo sendo difícil."],
+ "pool.b.neutral.ehrgeizig": ["Isso ainda é pouco para mim, quero ver atitude.", "Vamos ver se sai alguma coisa daí."],
+ "pool.b.neutral.gelassen": ["Dá para ser.", "Vamos ver."],
+ "pool.b.neutral.wechselfreudig": ["Vou ouvir e ver o que aparece.", "Vamos ver quanto tempo isso dura."],
+ "pool.b.schlecht.loyal": ["Isso me decepciona, professor.", "Eu não esperava isso de você."],
+ "pool.b.schlecht.ehrgeizig": ["Isso não me leva a lugar nenhum.", "Assim eu não chego aonde quero."],
+ "pool.b.schlecht.gelassen": ["Eu vejo de outro jeito, mas tudo bem.", "Uma pena, mas eu aceito."],
+ "pool.b.schlecht.launisch": ["Quer saber? Por hoje, chega.", "Ah, me deixa em paz."],
+ "pool.entscheidung.zusage_wort": ["Você deu sua palavra."]
+}

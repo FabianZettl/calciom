@@ -1,0 +1,434 @@
+{
+ "pool.vorstand_stadionausbau.e.e1": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} A ampliação é para aumentar a receita, e para isso preciso do seu apoio junto ao elenco."
+ ],
+ "pool.vorstand_stadionausbau.e.e2": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} O custo da obra reduziria bastante o orçamento para contratações. Qual é a sua posição sobre isso?"
+ ],
+ "pool.vorstand_stadionausbau.e.e3": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Mesmo que as coisas não andem bem entre nós, quero ouvir a sua opinião sincera sobre a ampliação."
+ ],
+ "pool.vorstand_stadionausbau.e.e4": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Só não venha me dizer que é caro demais, isso eu já ouvi de outros!"
+ ],
+ "pool.vorstand_stadionausbau.e.e5": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Não é questão de pressa, e sim de estabilidade. Vamos com calma e decidimos juntos."
+ ],
+ "pool.vorstand_stadionausbau.e.e6": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Casa mais cheia significa mais dinheiro para reforços, desde que a gente conduza esse projeto do jeito certo."
+ ],
+ "pool.vorstand_stadionausbau.e.e7": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Quero que você explique ao elenco por que estamos construindo agora e por que isso é bom para todos nós."
+ ],
+ "pool.vorstand_stadionausbau.e.e8": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} O apoio à ampliação na diretoria é forte, e os custos já quase não são contestados."
+ ],
+ "pool.vorstand_stadionausbau.e.e9": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} A torcida pede mais lugares há muito tempo, e a ampliação seria a resposta."
+ ],
+ "pool.vorstand_stadionausbau.e.e10": [
+  "{b.vorstand_stadionausbau_gruss} {b.vorstand_stadionausbau_lage} Com essa posição na classificação, a ampliação é um sinal de que acreditamos em nós mesmos."
+ ],
+ "pool.vorstand_stadionausbau.a.a1": [
+  "Apoio a ampliação, porque um estádio forte empurra o time. Vou explicar ao elenco por que ela é importante."
+ ],
+ "pool.vorstand_stadionausbau.a.a2": [
+  "A ampliação faz sentido se for paga aos poucos. Assim o orçamento para contratações continua com margem de manobra."
+ ],
+ "pool.vorstand_stadionausbau.a.a3": [
+  "Enquanto a obra estiver em andamento, os jogadores devem ser os primeiros a ver o gramado. Isso levanta o astral."
+ ],
+ "pool.vorstand_stadionausbau.a.a4": [
+  "Apoio a ampliação e vou montar o elenco para sermos competitivos no novo estádio."
+ ],
+ "pool.vorstand_stadionausbau.a.a5": [
+  "Prefiro tomar essa decisão depois da temporada, quando soubermos mais sobre a situação."
+ ],
+ "pool.vorstand_stadionausbau.a.a6": [
+  "Quanto do orçamento vai para a obra e quanto sobra para o elenco?"
+ ],
+ "pool.vorstand_stadionausbau.a.a7": [
+  "O diretor executivo que analise as finanças; eu avalio o impacto na parte esportiva."
+ ],
+ "pool.vorstand_stadionausbau.a.a8": [
+  "Acho que a ampliação é um erro neste momento. O dinheiro tem que ir primeiro para o elenco, depois para o concreto."
+ ],
+ "pool.vorstand_stadionausbau.a.a9": [
+  "Se a obra engolir o orçamento para contratações, não contem comigo. O elenco vem antes do concreto, sem exceção."
+ ],
+ "pool.vorstand_stadionausbau.a.a10": [
+  "Construam o que quiserem, mas não tirem um centavo do elenco, senão vão ter briga comigo!"
+ ],
+ "pool.vorstand_stadionausbau.a.a11": [
+  "Podem construir. Prometo hoje que vamos vencer qualquer adversário no novo estádio."
+ ],
+ "pool.vorstand_stadionausbau.r.r1": [
+  "{b.gut} Você enxerga o todo, e eu valorizo isso. É assim que avançamos como clube."
+ ],
+ "pool.vorstand_stadionausbau.r.r2": [
+  "{b.gut} Era exatamente essa postura que eu esperava. Estamos no mesmo barco, e o estádio será uma obra de nós dois."
+ ],
+ "pool.vorstand_stadionausbau.r.r3": [
+  "{b.gut} Então vamos definir as etapas da obra, e você terá os recursos de que o elenco precisa."
+ ],
+ "pool.vorstand_stadionausbau.r.r4": [
+  "{b.neutral} Fica registrado. Vamos levar o assunto para a próxima reunião e votar lá."
+ ],
+ "pool.vorstand_stadionausbau.r.r5": [
+  "{b.neutral} Não sei se entendi bem o que você quis dizer, mas não estou chateado com você."
+ ],
+ "pool.vorstand_stadionausbau.r.r6": [
+  "{b.neutral} Tudo bem, então deixamos os planos em espera e vemos o que as próximas semanas trazem."
+ ],
+ "pool.vorstand_stadionausbau.r.r7": [
+  "{b.schlecht} Isso não nos ajuda, e a diretoria não vai gostar nada de ouvir essa recusa."
+ ],
+ "pool.vorstand_stadionausbau.r.r8": [
+  "{b.schlecht} Como é que é? Você vai atrapalhar a ampliação? Isso não vai ficar assim!"
+ ],
+ "pool.vorstand_stadionausbau.r.r9": [
+  "{b.schlecht} Então vou procurar alguém que apoie o rumo do clube."
+ ],
+ "pool.vorstand_stadionausbau.r.r10": [
+  "{b.schlecht} Eu esperava de você mais confiança no clube. Isso me decepciona."
+ ],
+ "pool.vorstand_stadionausbau.x.x1": [
+  "O presidente acena com a cabeça, satisfeito. {entscheidung} O projeto segue para a próxima etapa com o seu apoio."
+ ],
+ "pool.vorstand_stadionausbau.x.x2": [
+  "A questão continua em aberto. {entscheidung} A diretoria adia a ampliação para uma próxima reunião."
+ ],
+ "pool.vorstand_stadionausbau.x.x3": [
+  "O presidente sai da sala irritado. {entscheidung} A briga em torno da ampliação não está resolvida."
+ ],
+ "pool.vorstand_stadionausbau.x.x4": [
+  "Você concordou com a ampliação, e o presidente deixa isso registrado. {entscheidung} Agora as etapas da obra serão planejadas."
+ ],
+ "pool.vorstand_stadionausbau.x.x5": [
+  "O presidente encerra a conversa. {entscheidung} Ele deixa o projeto da obra de lado, sem discussão."
+ ],
+ "pool.vorstand_sparrunde.e.e1": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} A diretoria exige que os salários sejam revistos. Como você pode contribuir com isso?"
+ ],
+ "pool.vorstand_sparrunde.e.e2": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} O elenco é maior do que o clube consegue bancar. Precisamos conversar sobre quem pode sair."
+ ],
+ "pool.vorstand_sparrunde.e.e3": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} O clima entre nós não anda bom, mas mesmo assim preciso apresentar os cortes a você."
+ ],
+ "pool.vorstand_sparrunde.e.e4": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} E não me venha com contrapartidas: o caixa está vazio, e a paciência da diretoria também!"
+ ],
+ "pool.vorstand_sparrunde.e.e5": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Não queremos sobrecarregar ninguém, e sim encontrar juntos um jeito suportável de economizar."
+ ],
+ "pool.vorstand_sparrunde.e.e6": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} O orçamento da próxima temporada precisa ser reduzido, e quero que você ajude a definir esse corte."
+ ],
+ "pool.vorstand_sparrunde.e.e7": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Preciso da sua palavra de que você vai defender os cortes diante do elenco."
+ ],
+ "pool.vorstand_sparrunde.e.e8": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Seu respaldo na diretoria está baixo, por isso preciso insistir em cortes bem definidos."
+ ],
+ "pool.vorstand_sparrunde.e.e9": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Até a arquibancada já percebe a situação, e a torcida espera de nós uma gestão responsável."
+ ],
+ "pool.vorstand_sparrunde.e.e10": [
+  "{b.vorstand_sparrunde_gruss} {b.vorstand_sparrunde_lage} Nessa posição na classificação, não podemos nos dar ao luxo de erros que custam caro, e isso vale para o orçamento também."
+ ],
+ "pool.vorstand_sparrunde.a.a1": [
+  "Entendo a situação e apoio os cortes. Vou explicar ao elenco por que isso é necessário."
+ ],
+ "pool.vorstand_sparrunde.a.a2": [
+  "Vamos analisar os custos posição por posição. Assim a gente corta onde dói menos."
+ ],
+ "pool.vorstand_sparrunde.a.a3": [
+  "Se é para economizar, que seja todo mundo junto: a diretoria também poderia abrir mão das despesas de viagem."
+ ],
+ "pool.vorstand_sparrunde.a.a4": [
+  "Eu me comprometo a reduzir os custos, e a gente avalia o andamento na próxima reunião."
+ ],
+ "pool.vorstand_sparrunde.a.a5": [
+  "Eu sugeriria adiar a decisão para depois da janela de transferências. Aí vamos enxergar tudo com mais clareza."
+ ],
+ "pool.vorstand_sparrunde.a.a6": [
+  "De quanto deve ser a economia, e onde vocês veem mais margem?"
+ ],
+ "pool.vorstand_sparrunde.a.a7": [
+  "As questões salariais devem ser resolvidas pelo diretor executivo com os empresários dos jogadores. Eu fico com a parte esportiva."
+ ],
+ "pool.vorstand_sparrunde.a.a8": [
+  "Não vou enxugar o elenco, e também não mexo nos salários. O orçamento fica como está."
+ ],
+ "pool.vorstand_sparrunde.a.a9": [
+  "Quem desmonta o meu elenco não vai mais ter um time que ganha jogo. Disso eu não abro mão."
+ ],
+ "pool.vorstand_sparrunde.a.a10": [
+  "Economizem no que é de vocês, não em cima dos meus jogadores, senão no fim vão perder mais do que economizaram!"
+ ],
+ "pool.vorstand_sparrunde.a.a11": [
+  "Economizar não é problema. Prometo que o time vai continuar brigando lá em cima, sem um centavo a mais."
+ ],
+ "pool.vorstand_sparrunde.r.r1": [
+  "{b.gut} Isso é sensato, e eu valorizo a sua postura. É assim que o clube volta aos trilhos."
+ ],
+ "pool.vorstand_sparrunde.r.r2": [
+  "{b.gut} O clube pode contar com gente como você. Obrigado por dividir esse peso."
+ ],
+ "pool.vorstand_sparrunde.r.r3": [
+  "{b.gut} Ótimo, então fica registrado. Em troca, vou cuidar para que o elenco não seja desmontado."
+ ],
+ "pool.vorstand_sparrunde.r.r4": [
+  "{b.neutral} Fica anotado, e os detalhes a gente discute na próxima reunião."
+ ],
+ "pool.vorstand_sparrunde.r.r5": [
+  "{b.neutral} Não sei bem o que pensar disso, mas vou ouvir os seus motivos mais uma vez."
+ ],
+ "pool.vorstand_sparrunde.r.r6": [
+  "{b.neutral} Muito bem, ainda temos algum tempo, desde que os números não piorem."
+ ],
+ "pool.vorstand_sparrunde.r.r7": [
+  "{b.schlecht} Isso não basta para a diretoria, e é assim que vou ter que relatar a eles."
+ ],
+ "pool.vorstand_sparrunde.r.r8": [
+  "{b.schlecht} Como é que é? O caixa está vazio e você vem impor condições? Isso é um absurdo!"
+ ],
+ "pool.vorstand_sparrunde.r.r9": [
+  "{b.schlecht} Então vou procurar um técnico que saiba trabalhar com poucos recursos."
+ ],
+ "pool.vorstand_sparrunde.r.r10": [
+  "{b.schlecht} Eu esperava que a gente dividisse essas preocupações, e agora me sinto sozinho."
+ ],
+ "pool.vorstand_sparrunde.x.x1": [
+  "O presidente respira aliviado. {entscheidung} O plano de contenção de gastos é assumido em conjunto, e o caixa se estabiliza."
+ ],
+ "pool.vorstand_sparrunde.x.x2": [
+  "A pergunta fica sem resposta. {entscheidung} A diretoria adia a discussão dos cortes e aguarda os próximos números."
+ ],
+ "pool.vorstand_sparrunde.x.x3": [
+  "O presidente perde a paciência. {entscheidung} A diretoria anuncia que vai decidir os cortes sem você."
+ ],
+ "pool.vorstand_sparrunde.x.x4": [
+  "Você prometeu economizar, e o presidente toma nota. {entscheidung} A diretoria vai acompanhar o andamento."
+ ],
+ "pool.vorstand_sparrunde.x.x5": [
+  "O presidente encerra a reunião. {entscheidung} Os planos de contenção voltam para a gaveta sem serem discutidos."
+ ],
+ "pool.vorstand_sponsor_druck.e.e1": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} O patrocinador quer o time mais presente nos eventos dele. Como podemos resolver isso?"
+ ],
+ "pool.vorstand_sponsor_druck.e.e2": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Os resultados precisam melhorar, ou o patrocinador vai repensar a parceria com a gente."
+ ],
+ "pool.vorstand_sponsor_druck.e.e3": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Andamos nos desentendendo ultimamente, mas desta vez o assunto é o clube, não nós dois."
+ ],
+ "pool.vorstand_sponsor_druck.e.e4": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} O patrocinador exige respostas, e eu exijo de você agora, sem rodeios!"
+ ],
+ "pool.vorstand_sponsor_druck.e.e5": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Não há nenhuma cobrança nas minhas palavras, estou só repassando o que nos disseram."
+ ],
+ "pool.vorstand_sponsor_druck.e.e6": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Se mantivermos o patrocinador, nossa margem no mercado da bola também cresce, e isso pode ser bom para todos."
+ ],
+ "pool.vorstand_sponsor_druck.e.e7": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Quero que você explique ao patrocinador como pretende desenvolver o elenco."
+ ],
+ "pool.vorstand_sponsor_druck.e.e8": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Seu apoio na diretoria está baixo, e o patrocinador não facilita em nada a sua situação."
+ ],
+ "pool.vorstand_sponsor_druck.e.e9": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} A imprensa pegou o assunto, e o clube não está saindo bem na foto. Precisamos mudar isso."
+ ],
+ "pool.vorstand_sponsor_druck.e.e10": [
+  "{b.vorstand_sponsor_druck_gruss} {b.vorstand_sponsor_druck_lage} Depois da sequência recente de derrotas, o patrocinador está ficando inquieto, e não posso enrolar para sempre."
+ ],
+ "pool.vorstand_sponsor_druck.a.a1": [
+  "Entendo o pedido do patrocinador e vou organizar mais participações. O time está pronto para isso."
+ ],
+ "pool.vorstand_sponsor_druck.a.a2": [
+  "Vamos mostrar evolução ao patrocinador, não só promessas. Vou explicar como o time está se desenvolvendo."
+ ],
+ "pool.vorstand_sponsor_druck.a.a3": [
+  "Uma noite de confraternização com o patrocinador, por conta do clube, com certeza melhoraria o clima."
+ ],
+ "pool.vorstand_sponsor_druck.a.a4": [
+  "Prometo que o time vai participar dos eventos do patrocinador sem tirar o foco dos resultados."
+ ],
+ "pool.vorstand_sponsor_druck.a.a5": [
+  "Eu sugeriria que o patrocinador fizesse a avaliação depois da temporada, porque agora ainda é cedo demais."
+ ],
+ "pool.vorstand_sponsor_druck.a.a6": [
+  "O que exatamente o patrocinador espera, e como ele mede o sucesso, para que eu possa trabalhar com um objetivo claro?"
+ ],
+ "pool.vorstand_sponsor_druck.a.a7": [
+  "É melhor a secretaria do clube cuidar da agenda com o patrocinador. Eu me concentro nos jogos."
+ ],
+ "pool.vorstand_sponsor_druck.a.a8": [
+  "Compromissos com patrocinador tiram a concentração, e eu preciso dela para o time. Peço que sejam limitados."
+ ],
+ "pool.vorstand_sponsor_druck.a.a9": [
+  "Não faço espetáculo para patrocinador. O time joga futebol, não participa de evento publicitário."
+ ],
+ "pool.vorstand_sponsor_druck.a.a10": [
+  "Se o patrocinador está insatisfeito, que procure outro clube. Não aceito chantagem!"
+ ],
+ "pool.vorstand_sponsor_druck.a.a11": [
+  "Diga ao patrocinador que o time vai superar todas as expectativas em pouquíssimo tempo, eu garanto."
+ ],
+ "pool.vorstand_sponsor_druck.r.r1": [
+  "{b.gut} Isso me tranquiliza, e vai tranquilizar o patrocinador também. Obrigado pela postura clara."
+ ],
+ "pool.vorstand_sponsor_druck.r.r2": [
+  "{b.gut} É por ser confiável assim que você tem o meu respaldo. Vamos dar conta disso."
+ ],
+ "pool.vorstand_sponsor_druck.r.r3": [
+  "{b.gut} Isso parece um plano, e tenho certeza de que o patrocinador vai ler com interesse."
+ ],
+ "pool.vorstand_sponsor_druck.r.r4": [
+  "{b.neutral} Fica registrado, e vou repassar a sua posição ao investidor sem fazer juízo."
+ ],
+ "pool.vorstand_sponsor_druck.r.r5": [
+  "{b.neutral} Não sei como o investidor vai receber isso, mas vou fazer o que estiver ao meu alcance."
+ ],
+ "pool.vorstand_sponsor_druck.r.r6": [
+  "{b.neutral} Tudo bem, então a gente espera. O patrocinador vai entrar em contato se demorar demais."
+ ],
+ "pool.vorstand_sponsor_druck.r.r7": [
+  "{b.schlecht} Com isso eu não vou longe com o investidor, e isso vai ter consequências."
+ ],
+ "pool.vorstand_sponsor_druck.r.r8": [
+  "{b.schlecht} Não posso aparecer assim na frente do patrocinador! Você dificulta o meu trabalho à toa!"
+ ],
+ "pool.vorstand_sponsor_druck.r.r9": [
+  "{b.schlecht} Se você fala desse jeito, eu me pergunto se outro técnico não seguraria melhor o investidor."
+ ],
+ "pool.vorstand_sponsor_druck.r.r10": [
+  "{b.schlecht} Eu comprei a briga por você, e agora me sinto abandonado."
+ ],
+ "pool.vorstand_sponsor_druck.x.x1": [
+  "O presidente está aliviado. {entscheidung} O investidor recebe o que queria ver, e a pressão diminui."
+ ],
+ "pool.vorstand_sponsor_druck.x.x2": [
+  "A situação segue em aberto. {entscheidung} A diretoria ganha tempo com o patrocinador e espera o próximo resultado."
+ ],
+ "pool.vorstand_sponsor_druck.x.x3": [
+  "O presidente está fora de si. {entscheidung} O patrocinador fica sabendo da conversa, e a relação sai abalada."
+ ],
+ "pool.vorstand_sponsor_druck.x.x4": [
+  "Você assumiu compromissos com o patrocinador, e o presidente deixa tudo registrado. {entscheidung} O investidor vai cobrar."
+ ],
+ "pool.vorstand_sponsor_druck.x.x5": [
+  "O presidente encerra a conversa. {entscheidung} As exigências do investidor ficam sem resposta, pairando no ar."
+ ],
+ "pool.vorstand_fanproteste.e.e1": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} A torcida exige mudanças visíveis. O que você tem a dizer a ela?"
+ ],
+ "pool.vorstand_fanproteste.e.e2": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} O protesto também mira a sua escalação e a sua tática. Como você justifica essas escolhas?"
+ ],
+ "pool.vorstand_fanproteste.e.e3": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} O clima entre nós já está tenso, e o protesto não ajuda. Precisamos conversar."
+ ],
+ "pool.vorstand_fanproteste.e.e4": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} E não venha me dizer agora que a torcida não entende nada, porque a torcida é o nosso público!"
+ ],
+ "pool.vorstand_fanproteste.e.e5": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Ninguém está culpando você, só queremos achar juntos uma saída para a má fase."
+ ],
+ "pool.vorstand_fanproteste.e.e6": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Com uma resposta clara, talvez a gente consiga fazer as pazes com a torcida e virar o clima."
+ ],
+ "pool.vorstand_fanproteste.e.e7": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Quero que você fale publicamente, de preferência em um encontro com a torcida no estádio."
+ ],
+ "pool.vorstand_fanproteste.e.e8": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} A diretoria não vive um bom momento, e agora a torcida também está descontando a raiva em você."
+ ],
+ "pool.vorstand_fanproteste.e.e9": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} A imprensa também já repercutiu o protesto, e agora o clube precisa mostrar firmeza."
+ ],
+ "pool.vorstand_fanproteste.e.e10": [
+  "{b.vorstand_fanproteste_gruss} {b.vorstand_fanproteste_lage} Com essa posição na classificação, a revolta é compreensível, mas precisamos evitar que ela saia do controle."
+ ],
+ "pool.vorstand_fanproteste.a.a1": [
+  "Eu levo a sério a revolta da torcida e vou encarar essa cobrança. Vou procurar o diálogo antes que o barulho aumente."
+ ],
+ "pool.vorstand_fanproteste.a.a2": [
+  "Vou explicar à torcida o que estamos planejando e por que os resultados ainda não vieram. Eu devo isso a ela."
+ ],
+ "pool.vorstand_fanproteste.a.a3": [
+  "Uma rodada de cerveja grátis com a torcida depois do treino faria a conversa fluir rapidinho. Isso alivia a situação."
+ ],
+ "pool.vorstand_fanproteste.a.a4": [
+  "Prometo que vou falar pessoalmente no próximo encontro com a torcida e responder às perguntas."
+ ],
+ "pool.vorstand_fanproteste.a.a5": [
+  "Vamos esperar o time ganhar alguns jogos. Aí o protesto esfria sozinho."
+ ],
+ "pool.vorstand_fanproteste.a.a6": [
+  "O que exatamente a torcida está exigindo, e quem fala por ela? Não quero falar para as paredes."
+ ],
+ "pool.vorstand_fanproteste.a.a7": [
+  "O diálogo com os representantes da torcida fica melhor nas mãos da administração; eu me concentro no treino."
+ ],
+ "pool.vorstand_fanproteste.a.a8": [
+  "Eu só falo de futebol. O resto quem deve resolver é a diretoria e os responsáveis pela relação com a torcida."
+ ],
+ "pool.vorstand_fanproteste.a.a9": [
+  "Não vou me pautar por vaias. A escalação continua como está, e a torcida vai ter que ter paciência."
+ ],
+ "pool.vorstand_fanproteste.a.a10": [
+  "Quem vaia deveria primeiro mostrar que ama o clube. Não vou pedir desculpas!"
+ ],
+ "pool.vorstand_fanproteste.a.a11": [
+  "A torcida vai se surpreender: vamos virar esse jogo, e logo, logo vão voltar a cantar meu nome, eu juro."
+ ],
+ "pool.vorstand_fanproteste.r.r1": [
+  "{b.gut} Era essa a resposta que eu queria ouvir. A torcida vai sentir que a gente leva ela a sério."
+ ],
+ "pool.vorstand_fanproteste.r.r2": [
+  "{b.gut} É a sua postura em relação ao clube que me tranquiliza. Com ela, a gente traz a arquibancada de volta para o nosso lado."
+ ],
+ "pool.vorstand_fanproteste.r.r3": [
+  "{b.gut} Ótimo, então vamos ao que interessa e marcar uma data. Estou ansioso para ouvir o que você tem a dizer."
+ ],
+ "pool.vorstand_fanproteste.r.r4": [
+  "{b.neutral} Fica registrado, e vou levar isso à diretoria. Nada está decidido ainda."
+ ],
+ "pool.vorstand_fanproteste.r.r5": [
+  "{b.neutral} Não sei se a torcida enxerga da mesma forma, mas estou disposto a tentar."
+ ],
+ "pool.vorstand_fanproteste.r.r6": [
+  "{b.neutral} Então vamos esperar para ver como o clima evolui. Não há pressa."
+ ],
+ "pool.vorstand_fanproteste.r.r7": [
+  "{b.schlecht} Isso não vai acalmar a torcida, e a diretoria não vai ficar satisfeita."
+ ],
+ "pool.vorstand_fanproteste.r.r8": [
+  "{b.schlecht} Como você pode tratar a torcida desse jeito? Isso é um absurdo e prejudica o clube inteiro!"
+ ],
+ "pool.vorstand_fanproteste.r.r9": [
+  "{b.schlecht} Se é assim que você enxerga o clube, vou pensar no futuro do cargo de técnico."
+ ],
+ "pool.vorstand_fanproteste.r.r10": [
+  "{b.schlecht} Eu esperava mais compreensão com a torcida, e agora a imagem do clube ficou ainda pior."
+ ],
+ "pool.vorstand_fanproteste.x.x1": [
+  "O presidente está satisfeito. {entscheidung} O protesto perde força, e a torcida aguarda o seu pronunciamento."
+ ],
+ "pool.vorstand_fanproteste.x.x2": [
+  "O assunto segue em aberto. {entscheidung} A diretoria acompanha o clima nas arquibancadas e adia a resposta."
+ ],
+ "pool.vorstand_fanproteste.x.x3": [
+  "O presidente perde a compostura. {entscheidung} A torcida fica sabendo da briga, e o protesto ganha força."
+ ],
+ "pool.vorstand_fanproteste.x.x4": [
+  "Você prometeu falar diante da torcida, e o presidente deixa isso registrado. {entscheidung} A data será divulgada."
+ ],
+ "pool.vorstand_fanproteste.x.x5": [
+  "O presidente encerra a reunião. {entscheidung} A resposta à torcida não vem, e a arquibancada não se cala."
+ ]
+}

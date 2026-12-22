@@ -1,0 +1,130 @@
+{
+ "tb.monat.stark": [
+  "Um mês forte: %1 vitórias, %2 empates, %3 derrotas, gols: %4. O time fechou o mês na posição %5.",
+  "A campanha brilha (%1-%2-%3, gols: %4). Com a posição %5 na bagagem, você olha para a frente com confiança.",
+  "Deu tudo certo: %1 vitórias, gols: %4, posição %5 na classificação."
+ ],
+ "tb.monat.solide": [
+  "Um mês razoável: %1 vitórias, %2 empates, %3 derrotas (gols: %4). Posição na classificação ao fim do mês: %5.",
+  "Nem euforia, nem crise. Campanha %1-%2-%3, gols: %4, posição %5.",
+  "Trabalho sólido no dia a dia: %1 vitórias e %3 derrotas, posição %5 ao fim do mês (gols: %4)."
+ ],
+ "tb.monat.schwach": [
+  "Um mês complicado: só %1 vitórias contra %3 derrotas (gols: %4). A posição %5 dá o que pensar.",
+  "Não foi nada bem. Campanha %1-%2-%3, gols: %4, posição %5 na classificação – tem trabalho pela frente.",
+  "O mês deixou marcas: %3 derrotas, gols: %4, posição %5."
+ ],
+ "tb.monat.ohne": [
+  "Um mês tranquilo, sem jogos oficiais. Tempo para treino, conversas e planejamento.",
+  "Nenhum jogo neste mês – o trabalho ficou nos bastidores."
+ ],
+ "tb.moment.hattrick": [
+  "%1 marca um hat-trick contra %2 (%3 gols).",
+  "Hat-trick: %1 marca %3 vezes contra %2."
+ ],
+ "tb.moment.kantersieg": [
+  "Goleada contra %1: %2.",
+  "Chuva de gols contra %1 (%2)."
+ ],
+ "tb.moment.klatsche": [
+  "Derrota pesada contra %1: %2.",
+  "Um dia para esquecer contra %1 (%2)."
+ ],
+ "tb.moment.serie_sieg": [
+  "%1 vitórias seguidas – o time está voando.",
+  "A sequência continua: %1 vitórias seguidas."
+ ],
+ "tb.moment.serie_niederlage": [
+  "%1 derrotas seguidas – a pressão aumenta.",
+  "A má fase não acaba: %1 derrotas em sequência."
+ ],
+ "tb.moment.spitze": [
+  "O time assume a liderança do campeonato.",
+  "Primeiro lugar: no topo da classificação."
+ ],
+ "tb.transfer.kauf": [
+  "%1 chega vindo de %2.",
+  "Contratação: %1 (de %2)."
+ ],
+ "tb.transfer.verkauf": [
+  "%1 se transfere para %2.",
+  "Saída: %1 (para %2)."
+ ],
+ "tb.transfer.leihe_hin": [
+  "%1 chega por empréstimo de %2.",
+  "Empréstimo: %1 (de %2)."
+ ],
+ "tb.transfer.leihe_raus": [
+  "%1 sai por empréstimo para %2.",
+  "Saída por empréstimo: %1 (para %2)."
+ ],
+ "tb.verletzung": [
+  "%1 sofre lesão e desfalca o time por cerca de %2 dias.",
+  "Desfalque: %1 (cerca de %2 dias)."
+ ],
+ "tb.auszeichnung.spieler_monat": [
+  "%1 leva o prêmio de jogador do mês (%2).",
+  "Jogador do mês %2: %1."
+ ],
+ "tb.auszeichnung.trainer_monat": [
+  "Técnico do mês (%2): %1.",
+  "%1 leva o prêmio de técnico do mês (%2)."
+ ],
+ "tb.auszeichnung.spieler_jahr": [
+  "Jogador da temporada %2: %1.",
+  "%1 leva o prêmio de jogador da temporada (%2)."
+ ],
+ "tb.auszeichnung.trainer_jahr": [
+  "Técnico da temporada %2: %1.",
+  "%1 leva o prêmio de melhor técnico da temporada (%2)."
+ ],
+ "tb.titel.meisterschaft": [
+  "Título do campeonato: %1.",
+  "É campeão! Título garantido: %1."
+ ],
+ "tb.titel.pokal": [
+  "Título de copa: %1.",
+  "A copa é sua: %1."
+ ],
+ "tb.titel.sonstiges": [
+  "Título conquistado: %1.",
+  "Mais um título: %1."
+ ],
+ "menu.tagebuch.titel": "Diário",
+ "menu.tagebuch.reiter.0": "Linha do tempo",
+ "menu.tagebuch.reiter.1": "Histórico de temporadas",
+ "tb.ui.titel": "Diário",
+ "tb.ui.saison": "Temporada %1",
+ "tb.ui.platz": "%1º lugar",
+ "tb.ui.bilanz": "%1 V · %2 E · %3 D",
+ "tb.ui.tore": "Gols %1",
+ "tb.ui.laufend": "em andamento",
+ "tb.ui.titel_n": "Títulos: %1",
+ "tb.ui.transfers_n": "Transferências: %1",
+ "tb.ui.verletzungen_n": "Lesões: %1",
+ "tb.ui.filter": "Exibir",
+ "tb.ui.filter.alle": "Tudo",
+ "tb.ui.art.spiel": "Jogos",
+ "tb.ui.art.moment": "Momentos",
+ "tb.ui.art.transfer": "Transferências",
+ "tb.ui.art.verletzung": "Lesões",
+ "tb.ui.art.auszeichnung": "Prêmios",
+ "tb.ui.art.titel": "Títulos",
+ "tb.ui.aufstellung": "Escalação",
+ "tb.ui.statistik": "Estatísticas",
+ "tb.ui.schuetzen": "Gols: %1",
+ "tb.ui.beste": "Melhor em campo: %1 (%2)",
+ "tb.ui.vorlagen": "Assistências: %1",
+ "tb.ui.heim": "Casa",
+ "tb.ui.auswaerts": "Fora",
+ "tb.ui.gegen": "contra %1",
+ "tb.ui.leer": "O diário começa a ser preenchido com a primeira semana de jogos.",
+ "tb.ui.monat_leer": "Não há registros neste mês para o filtro escolhido.",
+ "tb.ui.laedt_saison": "Abrindo a temporada …",
+ "tb.ui.zeigen": "Abrir",
+ "tb.ui.zuklappen": "Fechar",
+ "tb.ui.monatsbericht": "Relatório mensal",
+ "wartet.tagebuch.0": "Você abre o diário …",
+ "wartet.tagebuch.1": "Páginas antigas farfalham …",
+ "wartet.tagebuch.2": "As anotações estão sendo organizadas …"
+}

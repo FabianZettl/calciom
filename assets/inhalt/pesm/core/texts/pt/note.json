@@ -1,0 +1,15 @@
+{
+  "note.komma": ",",
+  "note.quelle.geschaetzt": "estimada",
+  "note.quelle.keine": "sem nota",
+  "note.quelle.spiel": "Nota dada pelo jogo",
+  "note.satz": "%1: %2",
+  "note.satz_ohne": "Ainda não entrou em campo, por isso está sem nota.",
+  "note.treiber.ausgeglichen": "equilibrado",
+  "note.treiber.spiel.minus": "partidas ruins",
+  "note.treiber.spiel.plus": "boas partidas",
+  "note.treiber.training.minus": "mal nos treinos (estimativa)",
+  "note.treiber.training.plus": "bem nos treinos (estimativa)",
+  "note.treiber.verhalten.minus": "comportamento preocupa",
+  "note.treiber.verhalten.plus": "comportamento exemplar"
+}

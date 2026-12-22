@@ -1,0 +1,114 @@
+{
+ "pool.b.vorstand_budget_antrag_gruss": [
+  "Bom dia, aqui é o seu presidente.",
+  "Bom dia, estou retornando como presidente sobre o seu pedido."
+ ],
+ "pool.b.vorstand_budget_antrag_lage": [
+  "Seu pedido de mais orçamento para contratações está na minha mesa, e o caixa está mais vazio do que a gente gostaria.",
+  "Você quer mais dinheiro para contratações, e eu preciso pesar isso com as nossas finanças."
+ ],
+ "pool.b.vorstand_budget_antrag_lage.hitzig": [
+  "Mais um pedido de dinheiro! O orçamento está apertado, e você age como se a gente tivesse uma máquina de imprimir dinheiro no porão!",
+  "Seu pedido chega na pior hora possível, e hoje eu não tenho paciência para lista de desejos!"
+ ],
+ "pool.b.vorstand_budget_antrag_lage.loyal": [
+  "Confio no seu trabalho e por isso levo seu pedido a sério, mesmo com o caixa magro.",
+  "O clube está do seu lado, só preciso primeiro achar o dinheiro para atender ao seu pedido."
+ ],
+ "pool.b.vorstand_budget_antrag_lage.ehrgeizig": [
+  "Quero levar este clube para cima, e mais orçamento pode fazer sentido para isso. Me convença de que vale a pena.",
+  "Se mais dinheiro nos leva um degrau acima, estou aberto a isso. Seu pedido está aqui, e eu quero ver resultado."
+ ],
+ "pool.b.vorstand_budget_antrag_lage.wechselfreudig": [
+  "Já estou pensando em redistribuir os recursos de qualquer jeito, e seu pedido cai bem no meio disso.",
+  "Aqui os planos mudam rápido, e o planejamento financeiro também. Seu pedido está aqui, mas se ainda se encaixa, não dá para dizer."
+ ],
+ "pool.b.vorstand_budget_antrag_lage.sensibel": [
+  "Pensei muito em como responder, porque não quero magoar você: o orçamento está apertado.",
+  "Seu pedido pesa em mim, e sei o quanto ele significa para você, mas a situação é difícil."
+ ],
+ "pool.b.vorstand_saisonziel_gruss": [
+  "Bom dia, sente-se, por favor, temos muito o que conversar.",
+  "Bem-vindo à reunião, coloquei a meta da temporada na pauta."
+ ],
+ "pool.b.vorstand_saisonziel_lage": [
+  "A classificação mostra que estamos abaixo da meta que combinamos no início da temporada.",
+  "A meta da temporada está escapando, e a diretoria quer saber como vai ser daqui para frente."
+ ],
+ "pool.b.vorstand_saisonziel_lage.hitzig": [
+  "Estamos abaixo da meta, e isso é inaceitável! A diretoria está farta de explicações bonitas!",
+  "A classificação não mente, e eu também não: a meta da temporada está em risco, e eu quero respostas!"
+ ],
+ "pool.b.vorstand_saisonziel_lage.loyal": [
+  "Estou do seu lado, mas a meta da temporada está balançando, e precisamos falar disso abertamente.",
+  "Estamos juntos nessa caminhada há muito tempo, então vou ser direto: a meta está balançando."
+ ],
+ "pool.b.vorstand_saisonziel_lage.ehrgeizig": [
+  "Dei a este clube uma meta clara e pretendo alcançá-la. No momento, não é o que parece.",
+  "Quem quer chegar ao topo não pode ficar correndo atrás, e é exatamente isso que estamos fazendo."
+ ],
+ "pool.b.vorstand_saisonziel_lage.wechselfreudig": [
+  "Talvez a meta estivesse errada desde o começo, e talvez o técnico também. Precisamos esclarecer isso.",
+  "Estou disposto a repensar meta, planejamento e pessoas se isso continuar assim."
+ ],
+ "pool.b.vorstand_saisonziel_lage.sensibel": [
+  "Não é fácil para mim tocar nesse assunto, mas a meta da temporada ficou fora de alcance, e isso pesa em todos nós.",
+  "Não quero expor ninguém, mas a situação na classificação me preocupa."
+ ],
+ "pool.b.verkaufsdruck_vorstand_gruss": [
+  "Bom dia, escrevo para tratar de um assunto desagradável.",
+  "Bom dia, aqui é o presidente, e o assunto é dinheiro."
+ ],
+ "pool.b.verkaufsdruck_vorstand_lage": [
+  "O orçamento para contratações acabou, e o clube precisa aliviar as finanças. Vender um jogador seria o caminho mais rápido.",
+  "Estamos no vermelho, e as contas exigem uma atitude. Espero que um jogador deixe o clube."
+ ],
+ "pool.b.verkaufsdruck_vorstand_lage.hitzig": [
+  "O caixa está vazio, e você segura salários que não temos como pagar! Um jogador vai sair, e logo!",
+  "Estou farto de números no vermelho! Venda alguém, ou eu mesmo faço isso por você!"
+ ],
+ "pool.b.verkaufsdruck_vorstand_lage.loyal": [
+  "Não quero me meter no seu planejamento de elenco, mas as finanças não me deixam escolha. Uma venda precisa ser considerada a sério.",
+  "Você sabe o que penso de você. É justamente por isso que peço sua ajuda para aliviar as finanças."
+ ],
+ "pool.b.verkaufsdruck_vorstand_lage.ehrgeizig": [
+  "Só dá para crescer com o balanço em ordem, e agora ele não está. Uma venda abre espaço para o próximo investimento.",
+  "Uma venda inteligente hoje é a contratação de amanhã. Qual é a sua decisão?"
+ ],
+ "pool.b.verkaufsdruck_vorstand_lage.wechselfreudig": [
+  "Jogadores vêm e vão, o negócio é assim. Não vejo motivo para que um não saia desta vez também.",
+  "Nunca montei o elenco para durar para sempre mesmo. Uma venda combina com o nosso modelo."
+ ],
+ "pool.b.verkaufsdruck_vorstand_lage.sensibel": [
+  "Sei o quanto você é próximo dos seus jogadores, e é difícil para mim pedir isso. Mas os números não deixam outra saída.",
+  "Escrevo isto a você com um aperto no peito, mas uma venda se tornou inevitável."
+ ],
+ "pool.b.vorstand_lob_serie_gruss": [
+  "Bom dia, desta vez escrevo a você com satisfação.",
+  "Bom dia, aqui é o presidente, e desta vez com boas notícias."
+ ],
+ "pool.b.vorstand_lob_serie_lage": [
+  "A sequência de vitórias é sentida em todo o clube, e a diretoria só tem elogios.",
+  "Várias vitórias seguidas, isso fez bem a todos nós, e faço questão de dizer isso a você pessoalmente."
+ ],
+ "pool.b.vorstand_lob_serie_lage.hitzig": [
+  "Até que enfim o desempenho que eu queria ver! Continue assim, e nada de tirar o pé!",
+  "Essa sequência é exatamente o que eu queria, e espero que ela não seja interrompida!"
+ ],
+ "pool.b.vorstand_lob_serie_lage.loyal": [
+  "Sempre acreditei em você, e a sequência mostra que eu estava certo. O clube tem orgulho de você.",
+  "Fico especialmente feliz em ver seu trabalho dando frutos, pois você é leal ao clube há muito tempo."
+ ],
+ "pool.b.vorstand_lob_serie_lage.ehrgeizig": [
+  "Essa é uma base sobre a qual podemos construir algo grande. Agora só falta ter coragem de dar o próximo passo.",
+  "Com essa sequência estamos na briga, e quero saber até onde podemos chegar."
+ ],
+ "pool.b.vorstand_lob_serie_lage.wechselfreudig": [
+  "A sequência é animadora, mas sei que no futebol o vento muda rápido. Vamos aproveitar enquanto dura.",
+  "O sucesso não dura para sempre, por isso já estou planejando como aproveitá-lo antes que passe."
+ ],
+ "pool.b.vorstand_lob_serie_lage.sensibel": [
+  "Seu trabalho levantou o clube inteiro, e eu queria que você ouvisse isso diretamente de mim.",
+  "Fico emocionado ao ver como o time evoluiu, e quero agradecer a você por isso."
+ ]
+}

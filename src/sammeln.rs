@@ -162,7 +162,7 @@ mod tests {
     #[test]
     fn texte_in_allen_sprachen() {
         let datei = |s: &str| -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/ui.{s}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap() };
-        let alle: Vec<serde_json::Value> = ["de", "en", "es", "fr", "it", "el"].iter().map(|s| datei(s)).collect();
+        let alle: Vec<serde_json::Value> = crate::inhalt::SPRACHEN.iter().map(|s| datei(s.code())).collect();
         let keys: Vec<&String> = alle[0].as_object().unwrap().keys().filter(|k| k.starts_with("ui.sammel.")).collect();
         for k in &keys { for (i, v) in alle.iter().enumerate() { assert!(v[k.as_str()].as_str().is_some_and(|x| x.contains("%1")), "{k} in language {i}"); } }
         for id in crate::mensch::arr("meilensteine", "spieler").iter().filter_map(|m| m["id"].as_str()) { assert!(alle[0].get(format!("ui.sammel.{id}")).is_some(), "milestone {id}"); }
