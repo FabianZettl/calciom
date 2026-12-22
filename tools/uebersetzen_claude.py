@@ -22,7 +22,7 @@ NACHTRAG = ROOT / "assets/inhalt/texts/en/nachtrag.json"
 EIGEN = ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte"]
 MODELL = "claude-haiku-5-5"
 PREIS_EIN, PREIS_AUS = 0.10, 0.50  # $ per million tokens (prompt under 100k tokens)
-SPRACHE = {"it": "Italian (Italy)", "es": "Spanish (Spain)", "fr": "French (France)", "el": "Greek (Greece)"}
+SPRACHE = {"it": "Italian (Italy)", "es": "Spanish (Spain)", "fr": "French (France)", "el": "Greek (Greece)", "pt": "Brazilian Portuguese (Brazil)"}
 STIL = {
     "it": "Write the way Italian football is talked about on Sky Sport Italia, in La Gazzetta dello Sport and in the "
           "dressing room. The interface speaks to the user with 'tu'. Players and staff address the manager as 'Mister'.",
@@ -31,6 +31,9 @@ STIL = {
     "el": "Write the way football is talked about in Greece (Gazzetta.gr, SDNA, the dressing room), modern demotic Greek "
           "with correct accents. The interface speaks to the user in the polite plural. Players and staff address the "
           "manager as 'Κόουτς'. Never leave English words that have a usual Greek football word.",
+    "pt": "Write the way football is talked about in Brazil (Globo Esporte, ge.globo, the dressing room), Brazilian "
+          "Portuguese, never European Portuguese. The interface speaks to the user as 'você'. Players and staff address "
+          "the manager as 'professor'.",
 }
 # football words with one fixed rendering, so the same thing has the same name on every page
 GLOSSAR = {
@@ -67,8 +70,14 @@ GLOSSAR = {
         "press conference": "συνέντευξη Τύπου", "fans": "οπαδοί", "derby": "ντέρμπι", "budget": "μπάτζετ", "club": "σύλλογος",
         "season": "σεζόν", "hub": "κέντρο ελέγχου", "inbox": "εισερχόμενα", "settings": "ρυθμίσεις", "sold out": "εξαντλημένα",
     },
+    "pt": {
+        "squad": "elenco", "manager / head coach": "técnico", "board": "diretoria", "matchday": "rodada",
+        "table / standings": "classificação", "friendly": "amistoso", "transfer window": "janela de transferências",
+        "loan": "empréstimo", "youth academy": "categorias de base", "dressing room": "vestiário", "fans": "torcida",
+        "goalkeeper": "goleiro", "rating (OVR)": "overall",
+    },
 }
-BEISPIEL = {"it": ", e.g. Impostazioni, Display, Attivatore", "el": ", e.g. Ρυθμίσεις, Οθόνη"}
+BEISPIEL = {"it": ", e.g. Impostazioni, Display, Attivatore", "el": ", e.g. Ρυθμίσεις, Οθόνη", "pt": ", e.g. Configurações, Tela"}
 KEEP = ("Keep unchanged: CalcioM, FL27, Football Life, sider, LivePatch, OVR and other abbreviations of ratings or "
         "positions, names of people, clubs, stadiums and competitions (Champions League, Serie A …).")
 PLATZ = re.compile(r"\{[^}]*\}|%\d+|%[sd]|<[^>]+>|\n")

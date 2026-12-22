@@ -91,7 +91,7 @@ def befund(z, s, e, x):
     return "text" if re.search(r"\s", x.strip()) else "id"
 
 def pruefen(datei, schreiben):
-    t = open(datei).read()
+    t = open(datei, encoding="utf-8", newline="").read()
     kopf, sep, rest = t.partition("\n#[cfg(test)]")
     zeilen = kopf.split("\n")
     funde = []
@@ -106,14 +106,15 @@ def pruefen(datei, schreiben):
         if schreiben and ersetz:
             for s, e in reversed(ersetz): z = z[:s] + "crate::id(" + z[s:e] + ")" + z[e:]
             zeilen[k] = z
-    if schreiben: open(datei, "w").write("\n".join(zeilen) + sep + rest)
+    if schreiben: open(datei, "w", encoding="utf-8", newline="").write("\n".join(zeilen) + sep + rest)
     return funde
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows: the console code page cannot print every text
     schreiben = "--nur-zaehlen" not in sys.argv
     gesamt = {"id": 0, "text": 0}
     for f in sorted(glob.glob(APP + "/src/*.rs") + glob.glob(APP + "/src/bin/*.rs")):
-        if f.endswith("/inhalt.rs"): continue  # the text machinery itself (language codes, its file names)
+        if os.path.basename(f) == "inhalt.rs": continue  # the text machinery itself (language codes, its file names)
         for b, nr, x in pruefen(f, schreiben):
             gesamt[b] += 1
             if b == "text": print("Text ohne Schlüssel:", os.path.basename(f), nr, repr(x))

@@ -61,6 +61,7 @@ impl Career {
     /// he can be sold again from the next window. The reason in words, for buttons, offers and the AI.
     pub fn verkauf_gesperrt(&self, p: usize) -> Option<String> {
         let pl = &self.world.players[p];
+        if pl.team == self.own as i32 { if let Some(g) = self.szenario_sperre(false) { return Some(g); } }
         let naechster = self.gesperrt_bis(p)?;
         if pl.leihe.is_some() { return Some(crate::tf!("ui.transfer.gesperrt.leihe", pl.name.clone())); }
         let (s, d) = (naechster / crate::date::SEASON_DAYS, naechster % crate::date::SEASON_DAYS);
@@ -587,8 +588,10 @@ impl Career {
             // interest: young with room to grow and already good enough for a lower club draw more clubs
             if zufall(&["leihangebot", &id.to_string(), &abs.to_string()]) > r("chance_basis") + r("chance_reiz") * reiz { continue; } // roh
             // clubs of the own country first; when none fits his level, clubs abroad
+            // Kai 20.12.: only clubs that can carry at least the smallest wage share, and that he would think about joining
             let passt = |c: usize, inland: bool, ueber: f32| c != self.own && self.world.erste_von(c).is_none() && self.world.clubs[c].level <= ovr + ueber && self.world.clubs[c].level >= ovr - 12.0
                 && (crate::cups::country(&self.world.leagues[self.world.clubs[c].league]) == land) == inland
+                && self.leih_lohn_traegt(p, c) >= r("anteil_min") && self.leihe_denkbar(p, c, ovr >= self.world.clubs[c].level - 1.0)
                 && !self.inbox.iter().any(|m| !m.done && m.action_art() == Some(crate::id("leihe")) && matches!(&m.action, Action::Wahl { art, bezug, .. } if bezug.first() == Some(&p) && art.starts_with(&format!("leihe:{c}:"))));
             let mut cands: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| passt(c, true, 3.0)).collect();
             // for a youngster also clubs a bit too strong for him: in the lower leagues he would otherwise find nobody
@@ -608,6 +611,43 @@ impl Career {
     /// they planned for him (regular or rotation). Below it, once enough matches are played, we may recall him at any
     /// time and keep the fee.
     pub fn leih_klausel(stamm: bool) -> f32 { crate::regeln::f("transfers", if stamm { "leihe.klausel_stamm" } else { "leihe.klausel_rotation" }) } // roh
+    /// The share of `p`'s wage that club `c` can carry on loan, 0 to 1 (Kai 20.12.: a small club cannot pay a star's
+    /// wage): what is left under its wage quota, and never much more than its best-paid player earns.
+    pub(crate) fn leih_lohn_traegt(&self, p: usize, c: usize) -> f32 {
+        let lohn = self.world.players[p].wage;
+        if lohn <= 0.0 || c == self.own { return 1.0; }
+        let w = &self.world;
+        let raum = (w.revenue(c) * self.gehaltsquote_ki(c) - w.wage_bill(c)).max(0.0);
+        let spitze = w.clubs[c].squad.iter().map(|&q| w.players[q].wage).fold(0.0, f64::max) * crate::regeln::f("transfers", "leihe.lohn_spitze") as f64; // roh
+        let geht = if spitze > 0.0 { raum.min(spitze) } else { raum };
+        let anteil = (geht / lohn).min(1.0) as f32;
+        if self.deckel_haelt(c, lohn * anteil as f64, 0.0) { anteil } else { 0.0 }
+    }
+    /// Would our player `p` go to club `c` on loan, without the part chance adds (Kai 20.12.)? Little playing time here
+    /// makes him keen; a club far below his level or his name puts him off; a regular place there and youth help.
+    fn leihe_lust_weg(&self, p: usize, c: usize, stamm: bool) -> f32 {
+        let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.weg_{k}")); // roh
+        let pl = &self.world.players[p];
+        let bank = [0.0, 0.15, 0.3, 0.3][self.kaderrolle(p) as usize];
+        let ruf = ((self.world.clubs[c].rep - self.player_rep(p)) / 100.0).clamp(-0.4, 0.1);
+        let tiefer = ((pl.ovr - self.world.clubs[c].level - 3.0) / 20.0).clamp(0.0, 0.3);
+        r(crate::id("basis")) + bank + ruf - tiefer + if stamm { r(crate::id("stamm")) } else { 0.0 } + if pl.age as f32 <= r("jung_bis") { r(crate::id("jung")) } else { 0.0 }
+    }
+    /// Says he yes to a loan to `c`? Up to `weg_zufall` more by chance, the same for a club all season.
+    pub(crate) fn leihe_will(&self, p: usize, c: usize, stamm: bool) -> bool {
+        let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.weg_{k}")); // roh
+        let z = zufall(&["leihweg", &self.world.players[p].id.to_string(), &c.to_string(), &self.world.season.to_string()]); // roh
+        self.leihe_lust_weg(p, c, stamm) + r(crate::id("zufall")) * z >= r("ja_ab")
+    }
+    /// Does partner `c` ask about `p` at all: it can carry his wage and he could say yes (Kai 20.12.)?
+    pub(crate) fn partner_geht(&self, p: usize, c: usize) -> bool {
+        self.leih_lohn_traegt(p, c) >= crate::regeln::f("transfers", "leihe.anteil_min") && self.leihe_denkbar(p, c, true) // roh
+    }
+    /// Could he say yes at all? Clubs do not ask for a player who would turn them down whatever happens.
+    pub(crate) fn leihe_denkbar(&self, p: usize, c: usize, stamm: bool) -> bool {
+        let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.weg_{k}")); // roh
+        self.leihe_lust_weg(p, c, stamm) + r(crate::id("zufall")) >= r("ja_ab")
+    }
     /// Daily: our partner clubs ask about every player on the loan list, academy players included (Fabian 01.12.).
     pub fn partner_leihanfragen_tag(&mut self) {
         for p in self.world.clubs[self.own].squad.clone() { if self.world.players[p].ps.leihliste { self.partner_fragen(p, false); } }
@@ -623,7 +663,8 @@ impl Career {
                 ((!m.done && alter < frist) || (!neu && alter < 2 * frist)) && matches!(&m.action, Action::Wahl { art, bezug, .. } if bezug.first() == Some(&p) && art.starts_with(&format!("leihe:{c}:")))
             });
             // FL27 knows 40 squad places per club, more would not fit into its files
-            if !gefragt && self.world.clubs[c].squad.len() < crate::fl27::PLAETZE { self.leihangebot_senden(p, c, self.leih_reiz(p), true); }
+            // a partner pays what it can (Kai 20.12.), and does not ask for a player who would never come
+            if !gefragt && self.partner_geht(p, c) && self.world.clubs[c].squad.len() < crate::fl27::PLAETZE { self.leihangebot_senden(p, c, self.leih_reiz(p), true); }
         }
     }
     /// One loan offer from club `c` for our player `p`; a partner club takes him without fee and
@@ -633,6 +674,8 @@ impl Career {
         let (ovr, value) = (self.world.players[p].ovr, self.world.players[p].value);
         let stamm = ovr >= self.world.clubs[c].level - if partner { 5.0 } else { 1.0 };
         let anteil = if partner { 1.0 } else { (r("anteil_von") + (r("anteil_bis") - r("anteil_von")) * reiz).min(1.0) };
+        // never more of his wage than the club can carry (Kai 20.12.), in steps of 5 %
+        let anteil = (anteil.min(self.leih_lohn_traegt(p, c)) * 20.0).floor() / 20.0;
         // the fee pays for the rest of the season only: a loan from January costs about half (no profit from a recall and a new loan)
         let day = self.world.day;
         let zeit = if day <= SAISON_ENDE { ((SAISON_ENDE - day) as f32 / SAISON_ENDE as f32).max(r("gebuehr_zeit_min")) } else { 1.0 };
@@ -651,6 +694,8 @@ impl Career {
             opts.insert(1, (crate::id("ohne").to_string(), crate::inhalt::t("ui.wm.leihe.ohne").to_string()));
         }
         self.msg(2, &cn, &crate::tf!("ui.leihe.angebot_titel", nm), &body, Action::Wahl { art, bezug: vec![p], optionen: opts });
+        // the club next to the player in the message, one click to its page (Kai 20.12.)
+        if let Some(m) = self.inbox.first_mut() { m.vereine = vec![c]; }
     }
     pub fn leihe_antwort(&mut self, sub: &str, p: usize, key: &str) -> String {
         if key != "ja" && key != "ohne" { return crate::inhalt::t("ui.leihe.abgelehnt").into(); }
@@ -660,6 +705,8 @@ impl Career {
         // buy terms of the offer; "ohne" asks to drop them
         let (preis, pflicht) = (t.get(4).and_then(|x| x.parse::<f64>().ok()).unwrap_or(0.0), t.get(5) == Some(&"1"));
         if key == "ohne" && !self.leihe_ohne_kauf(p, c, pflicht) { return crate::tf!("ui.wm.leihe.ohne_nein", self.world.clubs[c].name.clone()); }
+        // the clubs agree, now the player decides (Kai 20.12.)
+        if !self.leihe_will(p, c, stamm) { return crate::tf!("ui.leihe.spieler_nein", self.world.players[p].name.clone(), self.world.clubs[c].name.clone()); }
         let r = self.leihe_an(p, c, fee, anteil, stamm);
         if r.is_ok() && key == "ja" { if let Some(l) = self.world.players[p].leihe.as_mut() { l.option = preis; l.pflicht = pflicht; } }
         match r { Ok(()) => crate::tf!("ui.leihe.ok", self.world.players[p].name.clone(), self.world.clubs[c].name.clone()), Err(e) => e }
@@ -848,6 +895,24 @@ mod tests {
         for q in c.world.clubs[other].squad.clone() { if q != alter && crate::kimarkt::gruppe(&c.world.players[q].pos) == g { c.world.players[q].inj = 100; } }
         let e = c.leihanfrage(alter, 6, 2).unwrap_err();
         assert_eq!(e, crate::tf!("ui.leihe.anfrage_ersatz", c.world.clubs[other].name.clone(), c.world.players[alter].name.clone()));
+    }
+    /// Kai 20.12.: a small club neither pays a star's whole wage nor gets him; its offer names the club.
+    #[test]
+    fn leihe_kleiner_verein_lohn_und_lust() {
+        let w = crate::world::testwelt(7);
+        let mut c = Career::new(w, 0, "Test");
+        c.world.day = 10;
+        let p = *c.squad().iter().max_by(|a, b| c.world.players[**a].ovr.partial_cmp(&c.world.players[**b].ovr).unwrap()).unwrap();
+        let klein = (1..c.world.clubs.len()).filter(|&k| c.world.erste_von(k).is_none() && !c.world.clubs[k].squad.is_empty())
+            .min_by(|a, b| c.world.clubs[*a].level.partial_cmp(&c.world.clubs[*b].level).unwrap()).unwrap();
+        assert!(c.leih_lohn_traegt(p, klein) < 1.0, "a small club cannot carry a star's whole wage");
+        assert!(!c.leihe_denkbar(p, klein, true), "our best player would never go there");
+        let r = c.leihe_antwort(&format!("{klein}:0:50:1"), p, "ja");
+        assert_eq!(c.world.players[p].team, c.own as i32, "he stays: {r}");
+        c.leihangebot_senden(p, klein, 1.0, false);
+        assert_eq!(c.inbox[0].vereine, vec![klein]);
+        let anteil: f32 = match &c.inbox[0].action { Action::Wahl { art, .. } => art.split(':').nth(3).unwrap().parse().unwrap(), _ => panic!() };
+        assert!(anteil <= c.leih_lohn_traegt(p, klein) * 100.0 + 0.5, "share {anteil}");
     }
     #[test]
     fn leihe_hin_und_zurueck() {

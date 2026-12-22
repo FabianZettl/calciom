@@ -342,6 +342,7 @@ impl Career {
     /// Start an application: four steps (project, playing style, question, reaction) as questions in the inbox.
     pub fn bewerben(&mut self, c: usize) -> Result<(), String> {
         if self.mgr.bewerbung.is_some() { return Err(crate::inhalt::t("ui.rest3.es_laeuft_schon_eine_bewerbung").into()); }
+        if self.world.beobachtet(c) { return Err(crate::inhalt::t("ui.rest3.beobachtet").into()); }
         // applying while in a job gets out: the own board takes it badly, the papers write about it
         if !self.fired {
             let (cn, zn) = (self.club().name.clone(), self.world.clubs[c].name.clone());

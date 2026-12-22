@@ -672,6 +672,15 @@ impl World {
                 }
                 let lv = if self.cups[ci].kind > 0 { 1 } else { self.leagues[self.clubs[h].league].detail.max(self.leagues[self.clubs[a].league].detail).max(1) };
                 let gezogen = vorab.as_ref().filter(|v| v.0 == ci).and_then(|v| v.1.iter().find(|x| x.0 == fi && x.1.h == h && x.1.a == a)).map(|x| x.1.clone());
+                // a real result (live start): the score, and who went through on penalties
+                let echt = self.echt_pokal.iter().find(|e| e.0 == self.clubs[h].id && e.1 == self.clubs[a].id).copied();
+                if let (None, Some(e)) = (&gezogen, echt) {
+                    if e.4 > 0 { self.ko_vorgabe = Some((e.4 == 1, true)); }
+                    let mut res = MatchResult { h, a, hg: e.2, ag: e.3, echt: true, ..Default::default() };
+                    self.finish_cup_match(ci, fi, &mut res);
+                    self.ko_vorgabe = None;
+                    continue;
+                }
                 let mut res = match gezogen { Some(r) => r, None => { self.neutral = self.cups[ci].fx[fi].neutral; self.pokal_spiel = Some(ci); self.play(h, a, lv, None, None) } };
                 self.finish_cup_match(ci, fi, &mut res);
             }

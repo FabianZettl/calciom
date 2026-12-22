@@ -406,48 +406,7 @@ fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
         if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
         ui.hit(b)
     };
-    // the first-time window: every pack with its licence and note, nothing ticked (Fabian 28.11.: users choose actively).
-    // Two columns and a "tick all" button (Reddit 07.12.: with 11 packs the lower ones fell under the buttons and out of
-    // the window, and "Load selected" with nothing ticked did nothing at all)
-    if !p::gefragt() {
-        let (w, h) = (breite(), hoehe());
-        draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
-        let zeilen = angebote.len().div_ceil(2).max(1) as f32;
-        let hoch = (250.0 + 96.0 * zeilen).min(h - 40.0);
-        // centred right of the sidebar, which is drawn on top of the page
-        let breit = (w - x0() - 40.0).min(1240.0);
-        let f = Rect::new(x0() + (w - x0() - breit) / 2.0, h / 2.0 - hoch / 2.0, breit, hoch);
-        ui.card_titled(f, t("ui.pakete.frage_titel"), Theme::akzent());
-        let y = ui.paragraph(t("ui.pakete.frage_text"), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
-        if laedt { ui.text(t("ui.pakete.laedt"), f.x + 20.0, y + 20.0, 15.0, Theme::text2()); }
-        if !laedt && angebote.is_empty() { ui.paragraph(&crate::tf!("ui.pakete.offline", fehler.join(" · ")), f.x + 20.0, y + 20.0, 14.0, f.w - 40.0, Theme::achtung()); }
-        let mut wahl = WAHL.lock().unwrap();
-        let spalte = (f.w - 40.0) / 2.0;
-        // rows share the room left above the buttons, so every pack stays visible on a low window too
-        let zeile = ((f.y + f.h - 80.0 - y) / zeilen).min(96.0);
-        for (n, a) in angebote.iter().enumerate() {
-            let (x, yy) = (f.x + 20.0 + (n % 2) as f32 * spalte, y + (n / 2) as f32 * zeile);
-            let an = wahl.contains(&a.id);
-            if haken(ui, x, yy + 8.0, an) || ui.hit(Rect::new(x + 30.0, yy + 8.0, spalte - 50.0, 24.0)) { if an { wahl.retain(|x| x != &a.id); } else { wahl.push(a.id.clone()); } }
-            ui.text_passend(&format!("{}  ·  {}", a.name, groesse(a.groesse)), x + 38.0, yy + 26.0, 16.0, spalte - 50.0, 1, Theme::text());
-            ui.text_passend(&a.beschreibung, x + 38.0, yy + 46.0, 13.0, spalte - 50.0, 1, Theme::text2());
-            if zeile >= 80.0 { ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), x + 38.0, yy + 64.0, 12.0, spalte - 50.0, 1, Theme::text2()); }
-            if zeile >= 96.0 { ui.text_passend(&a.hinweis, x + 38.0, yy + 82.0, 12.0, spalte - 50.0, 1, Theme::gedaempft()); }
-        }
-        let k = f.y + f.h - 60.0;
-        if ui.button_gold(Rect::new(f.x + 20.0, k, 320.0, 44.0), t("ui.pakete.auswahl_laden")) {
-            if wahl.is_empty() { v.toast(t("ui.pakete.nichts_gewaehlt"), false); } else {
-                p::installieren(angebote.iter().filter(|a| wahl.contains(&a.id)).cloned().collect());
-                p::gefragt_setzen();
-            }
-        }
-        let alle = !angebote.is_empty() && angebote.iter().all(|a| wahl.contains(&a.id));
-        if !angebote.is_empty() && ui.button(Rect::new(f.x + 360.0, k + 4.0, 240.0, 36.0), t(if alle { "ui.pakete.keins" } else { "ui.pakete.alle" }), false) {
-            *wahl = if alle { vec![] } else { angebote.iter().map(|a| a.id.clone()).collect() };
-        }
-        if ui.button(Rect::new(f.x + 620.0, k + 4.0, 320.0, 36.0), t("ui.pakete.ohne"), false) { p::gefragt_setzen(); }
-        return;
-    }
+    if erstfrage(ui, v, x0()) { return; }
     ui.card_titled(r, t("ui.einst.reiter.pakete"), Theme::akzent());
     let mut y = ui.paragraph(t("ui.pakete.einleitung"), r.x + 16.0, r.y + 64.0, 13.0, r.w - 32.0, Theme::text2()) - 10.0;
     // installed: on/off and remove
@@ -536,6 +495,78 @@ fn supporter(ui: &mut Ui, v: &mut View, r: Rect) {
 }
 fn groesse(b: u64) -> String { if b < 100_000 { format!("{} KB", b.div_ceil(1000)) } else { format!("{:.1} MB", b as f64 / 1e6) } }
 /// Ticked packs in the first-time window, and a source waiting for the warning to be confirmed.
+/// The window that offers the packs (Fabian 21.12.): at the first start every pack, later once each pack that came
+/// new to the catalogue. "Load all" is the main button; choosing one by one, or none for now, are the others. Drawn
+/// over the page right of `links`; true while it is open.
+pub fn erstfrage(ui: &mut Ui, v: &mut View, links: f32) -> bool {
+    use crate::pakete as p;
+    let t = crate::inhalt::t;
+    if !p::STORE.lock().unwrap().geladen { p::katalog_laden(); }
+    let erst = !p::gefragt();
+    let (alle_angebote, fehler, laedt) = { let s = p::STORE.lock().unwrap(); (s.angebote.clone(), s.fehler.clone(), s.laedt) };
+    // after the first start: only packs neither installed nor offered before, and only once the catalogue is read
+    let angebote: Vec<p::Angebot> = if erst { alle_angebote } else { p::neue(&alle_angebote) };
+    if !erst && angebote.is_empty() { return false; }
+    let haken = |ui: &mut Ui, x: f32, y: f32, an: bool| -> bool {
+        let b = Rect::new(x, y, 24.0, 24.0);
+        rrect_line(b.x, b.y, b.w, b.h, 5.0, Theme::text2());
+        if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
+        ui.hit(b)
+    };
+    // the first-time window: every pack with its licence and note, nothing ticked (Fabian 28.11.: users choose actively).
+    // Two columns and a "tick all" button (Reddit 07.12.: with 11 packs the lower ones fell under the buttons and out of
+    // the window, and "Load selected" with nothing ticked did nothing at all)
+    let (w, h) = (breite(), hoehe());
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
+    let zeilen = angebote.len().div_ceil(2).max(1) as f32;
+    let hoch = (250.0 + 96.0 * zeilen).min(h - 40.0);
+    // centred right of the sidebar, which is drawn on top of the page
+    let breit = (w - links - 40.0).min(1240.0);
+    let f = Rect::new(links + (w - links - breit) / 2.0, h / 2.0 - hoch / 2.0, breit, hoch);
+    ui.card_titled(f, t(if erst { "ui.pakete.frage_titel" } else { "ui.pakete.neu_titel" }), Theme::akzent());
+    let y = ui.paragraph(t(if erst { "ui.pakete.frage_text" } else { "ui.pakete.neu_text" }), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
+    if laedt { ui.text(t("ui.pakete.laedt"), f.x + 20.0, y + 20.0, 15.0, Theme::text2()); }
+    if !laedt && angebote.is_empty() { ui.paragraph(&crate::tf!("ui.pakete.offline", fehler.join(" · ")), f.x + 20.0, y + 20.0, 14.0, f.w - 40.0, Theme::achtung()); }
+    let mut wahl = WAHL.lock().unwrap();
+    let spalte = (f.w - 40.0) / 2.0;
+    // rows share the room left above the buttons, so every pack stays visible on a low window too
+    let zeile = ((f.y + f.h - 80.0 - y) / zeilen).min(96.0);
+    for (n, a) in angebote.iter().enumerate() {
+        let (x, yy) = (f.x + 20.0 + (n % 2) as f32 * spalte, y + (n / 2) as f32 * zeile);
+        let an = wahl.contains(&a.id);
+        if SELBST.load(std::sync::atomic::Ordering::Relaxed) && (haken(ui, x, yy + 8.0, an) || ui.hit(Rect::new(x + 30.0, yy + 8.0, spalte - 50.0, 24.0))) { if an { wahl.retain(|x| x != &a.id); } else { wahl.push(a.id.clone()); } }
+        ui.text_passend(&format!("{}  ·  {}", a.name, groesse(a.groesse)), x + 38.0, yy + 26.0, 16.0, spalte - 50.0, 1, Theme::text());
+        ui.text_passend(&a.beschreibung, x + 38.0, yy + 46.0, 13.0, spalte - 50.0, 1, Theme::text2());
+        if zeile >= 80.0 { ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), x + 38.0, yy + 64.0, 12.0, spalte - 50.0, 1, Theme::text2()); }
+        if zeile >= 96.0 { ui.text_passend(&a.hinweis, x + 38.0, yy + 82.0, 12.0, spalte - 50.0, 1, Theme::gedaempft()); }
+    }
+    let k = f.y + f.h - 60.0;
+    // the main way: everything (Fabian 21.12.); choosing pack by pack only when asked for
+    if !SELBST.load(std::sync::atomic::Ordering::Relaxed) {
+        if ui.button_gold(Rect::new(f.x + 20.0, k, 380.0, 44.0), t("ui.pakete.alle_laden")) && !angebote.is_empty() {
+            p::installieren(angebote.clone());
+            p::gefragt_setzen();
+            p::bekannt_setzen();
+        }
+        if ui.button(Rect::new(f.x + 420.0, k + 4.0, 240.0, 36.0), t("ui.pakete.selbst"), false) { SELBST.store(true, std::sync::atomic::Ordering::Relaxed); *wahl = vec![]; }
+        if ui.button(Rect::new(f.x + 680.0, k + 4.0, 240.0, 36.0), t("ui.pakete.nicht_jetzt"), false) { p::gefragt_setzen(); p::bekannt_setzen(); }
+        return true;
+    }
+    if ui.button_gold(Rect::new(f.x + 20.0, k, 320.0, 44.0), t("ui.pakete.auswahl_laden")) {
+        if wahl.is_empty() { v.toast(t("ui.pakete.nichts_gewaehlt"), false); } else {
+            p::installieren(angebote.iter().filter(|a| wahl.contains(&a.id)).cloned().collect());
+            p::gefragt_setzen();
+            p::bekannt_setzen();
+        }
+    }
+    let alle = !angebote.is_empty() && angebote.iter().all(|a| wahl.contains(&a.id));
+    if !angebote.is_empty() && ui.button(Rect::new(f.x + 360.0, k + 4.0, 240.0, 36.0), t(if alle { "ui.pakete.keins" } else { "ui.pakete.alle" }), false) {
+        *wahl = if alle { vec![] } else { angebote.iter().map(|a| a.id.clone()).collect() };
+    }
+    if ui.button(Rect::new(f.x + 620.0, k + 4.0, 320.0, 36.0), t("ui.pakete.ohne"), false) { p::gefragt_setzen(); p::bekannt_setzen(); }
+    true
+}
+static SELBST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static WAHL: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 static NEUE_QUELLE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The career copy running in the background (Einstellungen › Spielstand).

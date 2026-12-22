@@ -1,0 +1,28 @@
+# Challenge mode (src/challenge.rs). Money values are shares of the club's yearly turnover.
+[szenario]
+id = "great_escape"
+verein = "wahl"
+rest_spiele = 4
+name = "The Great Escape"
+name_de = "Die große Flucht"
+name_es = "La gran fuga"
+name_fr = "La grande évasion"
+name_it = "La grande fuga"
+name_el = "Η μεγάλη απόδραση"
+text = "Four matches left, five points from safety. The dressing room is quiet, the fans are nervous. Keep the club up."
+text_de = "Noch vier Spiele, fünf Punkte bis zum rettenden Ufer. Die Kabine ist still, die Fans sind nervös. Halte die Klasse."
+text_es = "Quedan cuatro partidos y la salvación está a cinco puntos. El vestuario está en silencio, la afición, nerviosa. Salva la categoría."
+text_fr = "Encore quatre matchs, cinq points de retard sur le maintien. Le vestiaire est silencieux, les supporters sont nerveux. Sauve le club."
+text_it = "Mancano quattro partite, la salvezza è a cinque punti. Lo spogliatoio è silenzioso, i tifosi sono nervosi. Salva la categoria."
+text_el = "Τέσσερα ματς απομένουν, πέντε βαθμοί από τη σωτηρία. Τα αποδυτήρια σιωπούν, οι οπαδοί είναι νευρικοί. Κράτα την ομάδα στην κατηγορία."
+
+[tabelle]
+eigener_abstand = -5
+
+[bausteine]
+entlassung = false
+
+[ziel]
+art = "platz_hoechstens"
+wert = 0
+bis = "saisonende"

@@ -98,6 +98,18 @@ impl World {
     /// Tier of a club (amateurs: their real tier).
     pub fn pokal_stufe(&self, t: usize) -> u8 { if t >= AMA { self.amateure[t - AMA].1 } else { self.leagues[self.clubs[t].league].stufe.max(1) } }
 
+    /// The amateur club of that name in a country's cup (a live start: the real cup's clubs the world lacks): the one
+    /// already made, else a new one at its real tier (daten/amateure.toml) or one below the country's lowest league.
+    pub fn amateur_holen(&mut self, land: &str, name: &str) -> Option<usize> {
+        if let Some(i) = self.amateure.iter().position(|a| norm(&a.0.name) == norm(name)) { return Some(AMA + i); }
+        let lt: Vec<usize> = self.leagues.iter().filter(|l| l.land == land && !l.beobachten).max_by_key(|l| l.stufe)?.teams.iter().copied().filter(|&t| self.erste_von(t).is_none()).collect();
+        let &t0 = lt.first()?;
+        let unten = self.leagues[self.clubs[t0].league].stufe.max(1);
+        let level = lt.iter().map(|&t| self.clubs[t].level).sum::<f32>() / lt.len() as f32;
+        let stat = lt.iter().map(|&t| self.clubs[t].static_str).sum::<f32>() / lt.len() as f32;
+        let stufe = amateur_liste().get(land).and_then(|v| v.iter().find(|x| norm(&x.0) == norm(name))).map_or(unten + 1, |x| x.1.max(unten + 1));
+        Some(self.amateur_neu(name, stufe, land, (self.clubs[t0].league, unten, level, stat)))
+    }
     fn amateur_neu(&mut self, name: &str, stufe: u8, land: &str, basis: (usize, u8, f32, f32)) -> usize {
         let (liga, unten, level, stat) = basis;
         let mut c = self.clubs[self.leagues[liga].teams[0]].clone();
@@ -134,7 +146,7 @@ impl World {
     fn pokal_anlegen_mit(&mut self, land: &str, name: String, key: String, regel: Option<&Pokal>, euro: &HashSet<usize>, busy: &mut HashSet<(usize, u32)>) -> Option<usize> {
         // the country's first teams by tier
         let mut stufen: BTreeMap<u8, Vec<usize>> = BTreeMap::new();
-        for l in self.leagues.iter().filter(|l| l.land == land) { stufen.entry(l.stufe.max(1)).or_default().extend(l.teams.iter().copied().filter(|&t| self.erste_von(t).is_none())); }
+        for l in self.leagues.iter().filter(|l| l.land == land && !l.beobachten) { stufen.entry(l.stufe.max(1)).or_default().extend(l.teams.iter().copied().filter(|&t| self.erste_von(t).is_none())); }
         let alle: Vec<usize> = stufen.values().flatten().copied().collect();
         if alle.len() < 8 { return None; }
         for v in stufen.values_mut() { v.sort_by(|a, b| self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap()); }

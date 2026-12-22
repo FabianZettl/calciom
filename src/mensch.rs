@@ -274,9 +274,7 @@ pub fn abstieg_erwartet(w: &World, c: usize) -> bool { kaderrang(w, c).0 > letzt
 /// table position; the strongest squad gets place 2, place 1 only with a lead of 4 rating points.
 pub fn saisonziel(w: &World, c: usize) -> usize {
     let l = w.clubs[c].league;
-    let (rang, st) = kaderrang(w, c);
-    let mut ziel = rang as f32;
-    if rang == 1 { ziel = if st.len() > 1 && st[0].1 - st[1].1 >= f("klima", "saisonziel.spitze_abstand") { 1.0 } else { 2.0 }; }
+    let mut ziel = anspruch(w, c) as f32;
     let table = w.table(l);
     if let Some(i) = table.iter().position(|r| r.club == c) {
         if table[i].p as f32 >= f("klima", "saisonziel.tabelle_ab_spielen") {
@@ -285,6 +283,12 @@ pub fn saisonziel(w: &World, c: usize) -> usize {
         }
     }
     (ziel.round() as usize).clamp(1, letzter_sicherer(w, l))
+}
+/// The club's claim: the place its squad's strength gives in the league (the strongest the title only with a clear lead).
+pub fn anspruch(w: &World, c: usize) -> usize {
+    let (rang, st) = kaderrang(w, c);
+    let z = if rang == 1 && !(st.len() > 1 && st[0].1 - st[1].1 >= f("klima", "saisonziel.spitze_abstand")) { 2 } else { rang };
+    z.clamp(1, letzter_sicherer(w, w.clubs[c].league))
 }
 /// The words for a season goal.
 pub fn ziel_wort(pos: usize, n: usize) -> &'static str {
@@ -858,7 +862,7 @@ impl Career {
             "hart" => base * emp * if c(TEMPERAMENT) >= 60.0 { 1.4 } else { 1.0 },
             _ => base,
         };
-        let grund = crate::tf!("ui.mensch.kurzes_gespraech_in_der_kabine", ton);
+        let grund = crate::tf!("ui.mensch.kurzes_gespraech_in_der_kabine", crate::inhalt::t(&format!("en.ton.{ton}")));
         self.moral_wirkung(p, w * k("sofort_anteil"), 0, &grund);
         self.moral_wirkung(p, w * k("folge_anteil"), k("folge_tage") as u32, &grund);
         let abs = self.abs();

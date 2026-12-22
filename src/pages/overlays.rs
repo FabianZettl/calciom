@@ -252,7 +252,7 @@ fn spiel_detail_innen(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
     let mut b = c.world.berichte.iter().rev().find(|b| b.season == c.world.season && b.day == x.f.day && b.h == h && b.a == a).cloned()
         .or_else(|| (x.f.hg >= 0).then(sim));
     // light matches keep scorers but no grades: those come from the same made-up report
-    if let Some(b) = b.as_mut().filter(|b| b.noten.is_empty()) { b.noten = sim().noten; }
+    if let Some(b) = b.as_mut().filter(|b| b.noten.is_empty() && !b.echt) { b.noten = sim().noten; }
     let mut y = my + 46.0;
     match b.as_ref() {
         Some(b) => {
@@ -262,7 +262,14 @@ fn spiel_detail_innen(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
                 let s = match e.kind { 0 => format!("{} {}'", name(e.pid), e.min), 1 => format!("{} {}' ({})", name(e.pid), e.min, t("ui.vk.eigentor")), 2 => format!("▮ {} {}'", name(e.pid), e.min), 3 => format!("▮▮ {} {}'", name(e.pid), e.min), _ => return None }; // roh
                 Some((e.side, s))
             };
-            let zl: Vec<(u8, String, bool)> = b.ev.iter().filter_map(|e| zeile(e).map(|(s, z)| (s, z, e.kind >= 2))).collect();
+            let mut zl: Vec<(u8, String, bool)> = b.ev.iter().filter_map(|e| zeile(e).map(|(s, z)| (s, z, e.kind >= 2))).collect();
+            // a real result: the source's scorers the world has no player for, by name; none known: said so
+            zl.extend(b.fremd.iter().map(|(s, m, n)| (*s, crate::tf!("live.fremd", n, m), false)));
+            if b.echt {
+                let hinweis = if zl.is_empty() { t("live.echt_ohne") } else { t("live.echt") };
+                ui.text_center(hinweis, r.x + r.w / 2.0, y, 12.0, Theme::text2());
+                y += 20.0;
+            }
             let mut yy = [y, y];
             for (s, z, karte) in zl.iter().take(16) {
                 let xx = if *s == 0 { r.x + 12.0 } else { r.x + r.w / 2.0 + 6.0 };
@@ -272,7 +279,9 @@ fn spiel_detail_innen(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
             y = yy[0].max(yy[1]) + 10.0;
             // the grades, best first (only detailed matches have them)
             if !b.noten.is_empty() {
-                ui.text_semi(t("ui.vk.noten"), r.x + 12.0, y, 13.0, Theme::text2());
+                // a real match's grades are worked out from its figures, and said so
+                let kopf = if b.echt { crate::tf!("live.noten_kopf", t("ui.vk.noten"), t("live.noten_berechnet")) } else { t("ui.vk.noten").to_string() };
+                ui.text_semi(&kopf, r.x + 12.0, y, 13.0, Theme::text2());
                 y += 20.0;
                 let platz = ((r.y + r.h - 120.0 - y) / 18.0).max(0.0) as usize;
                 // home on the left, away on the right, each best first

@@ -77,7 +77,7 @@ fn alle() -> &'static BTreeMap<String, [Texte; N]> {
             let mut t: [Texte; N] = std::array::from_fn(|_| Texte::new());
             if let Ok(v) = lesen(&p) { flach(&v, "", &mut t[0]); }
             // English, Spanish, French (Fabian 26.11.), Italian (2.12.), Greek and Portuguese: texts/<code>/; missing files fall back to English
-            for s in &SPRACHEN[1..] { if let Ok(v) = lesen(&dir.join(s.code()).join(p.file_name().unwrap())) { flach(&v, "", &mut t[*s as usize]); } }
+            for s in &SPRACHEN[1..] { if let Ok(v) = lesen(&dir.join(s.code()).join(p.file_name().unwrap())) { let (de, rest) = t.split_at_mut(1); let z = &mut rest[*s as usize - 1]; flach(&v, "", z); listen_auffuellen(&de[0], z); } } // roh
             m.insert(p.file_stem().unwrap().to_string_lossy().to_string(), t);
         }
         if let (Some(t), Ok(v)) = (m.get_mut("de"), lesen(&ordner().join("texts/en/nachtrag.json"))) {
@@ -87,6 +87,19 @@ fn alle() -> &'static BTreeMap<String, [Texte; N]> {
         }
         m
     })
+}
+/// A translated variant list shorter than the German one: the missing entries `prefix.n` repeat the translation's own
+/// `prefix.(n % m)` (m = its unbroken entries from `.0`), so a variant never falls back to German. A list the
+/// translation lacks entirely stays as it is (the usual fallback applies).
+fn listen_auffuellen(de: &Texte, t: &mut Texte) {
+    let da = |t: &Texte, k: &str| t.get(k).map_or(false, |x| !x.trim().is_empty());
+    // collected first: filling while counting would change m for the next key
+    let neu: Vec<(String, String)> = de.keys().filter(|k| !da(t, k)).filter_map(|k| {
+        let (praefix, n) = k.rsplit_once('.').and_then(|(p, n)| Some((p, n.parse::<usize>().ok()?)))?;
+        let m = (0..).take_while(|i| da(t, &format!("{praefix}.{i}"))).count();
+        (m > 0).then(|| (k.clone(), t[&format!("{praefix}.{}", n % m)].clone()))
+    }).collect();
+    t.extend(neu);
 }
 /// A text of pesm/core/texts/<datei>.json by its key (dotted path, list entries by index) in that language.
 /// Missing or empty in English: the German text. Missing in both: "" – nothing is shown, never the key.
@@ -256,6 +269,28 @@ mod tests {
             if name.starts_with("pool_") { befund.extend(b); } else { for x in b { eprintln!("Hinweis (wie im Original): {x}"); } }
         }
         assert!(befund.is_empty(), "{}", befund.join("\n"));
+    }
+    /// No conversation text of the pool, the talks or the fans shows German in English (only texts with umlauts or ß
+    /// count, so names and numbers that read the same in both languages are left out).
+    #[test]
+    fn sprache_gespraeche_englisch() {
+        let deutsch = |t: &str| t.chars().any(|c| "äöüÄÖÜß".contains(c));
+        let mut falsch = vec![];
+        for (datei, [de, ..]) in alle().iter().filter(|(n, _)| n.starts_with("pool_") || *n == "gespraeche" || *n == "fans") {
+            for (k, d) in de { if deutsch(d) && t_in(Sprache::En, k) == t_in(Sprache::De, k) { falsch.push(format!("{datei}: {k}")); } }
+        }
+        falsch.sort();
+        assert!(falsch.is_empty(), "{} German in English, e.g. {:?}", falsch.len(), &falsch[..falsch.len().min(10)]);
+    }
+    /// A shorter translated variant list repeats its own entries; a list the translation lacks stays missing.
+    #[test]
+    fn sprache_listen_auffuellen() {
+        let t = |p: &[(&str, &str)]| p.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Texte>();
+        let de = t(&[("a.0", "A0"), ("a.1", "A1"), ("a.2", "A2"), ("a.3", "A3"), ("a.4", "A4"), ("b.0", "B0"), ("c.x", "C")]);
+        let mut en = t(&[("a.0", "e0"), ("a.1", "e1"), ("a.2", " ")]);
+        listen_auffuellen(&de, &mut en);
+        assert_eq!((en["a.2"].as_str(), en["a.3"].as_str(), en["a.4"].as_str()), ("e0", "e1", "e0"));
+        assert!(!en.contains_key("b.0") && !en.contains_key("c.x"));
     }
     /// Fallback: English missing or empty → the German text; missing in both (or an unknown file) → "" (nothing is
     /// drawn, never the key). The UI table keeps unknown texts as they are and German mode changes nothing.

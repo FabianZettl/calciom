@@ -1,0 +1,27 @@
+[szenario]
+id = "financial_crisis"
+verein = "wahl"
+tag = 0
+name = "Financial crisis"
+name_de = "Finanzkrise"
+name_es = "Crisis financiera"
+name_fr = "Crise financière"
+name_it = "Crisi finanziaria"
+name_el = "Οικονομική κρίση"
+text = "The account is deep in the red, there is no transfer money and the wage bill must come down. Bring the club back into the black by the end of the season."
+text_de = "Das Konto ist tief im Minus, es gibt kein Transfergeld und die Gehälter müssen runter. Bring den Verein bis Saisonende wieder ins Plus."
+text_es = "La cuenta está en números rojos, no hay dinero para fichajes y hay que bajar la masa salarial. Devuelve al club a números negros antes del final de temporada."
+text_fr = "Le compte est dans le rouge, il n'y a pas d'argent pour les transferts et la masse salariale doit baisser. Remets le club dans le vert d'ici la fin de saison."
+text_it = "Il conto è in profondo rosso, non ci sono soldi per il mercato e il monte ingaggi deve scendere. Riporta il club in attivo entro fine stagione."
+text_el = "Ο λογαριασμός είναι βαθιά στο κόκκινο, δεν υπάρχουν χρήματα για μεταγραφές και οι μισθοί πρέπει να μειωθούν. Φέρε τον σύλλογο ξανά στα θετικά ως το τέλος της σεζόν."
+
+[bausteine]
+kasse = -0.3
+transferbudget = 0.0
+gehaltsgrenze_faktor = 0.8
+entlassung = false
+
+[ziel]
+art = "kasse_mindestens"
+wert = 0.0
+bis = "saisonende"

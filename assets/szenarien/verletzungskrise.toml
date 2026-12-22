@@ -1,0 +1,26 @@
+[szenario]
+id = "injury_crisis"
+verein = "wahl"
+rest_spiele = 15
+name = "Injury crisis"
+name_de = "Verletzungsmisere"
+name_es = "Plaga de lesiones"
+name_fr = "Hécatombe de blessés"
+name_it = "Emergenza infortuni"
+name_el = "Κρίση τραυματισμών"
+text = "Six regulars are out for weeks. Get through the run-in with what is left and finish no lower than you stand now."
+text_de = "Sechs Stammspieler fallen wochenlang aus. Bring die Saison mit dem Rest zu Ende und schließe nicht schlechter ab, als du jetzt stehst."
+text_es = "Seis titulares estarán semanas de baja. Termina la temporada con lo que queda y no acabes peor de lo que estás ahora."
+text_fr = "Six titulaires sont absents pour des semaines. Termine la saison avec ceux qui restent, sans finir plus bas qu'aujourd'hui."
+text_it = "Sei titolari restano fuori per settimane. Chiudi la stagione con chi resta e non finire più in basso di dove sei ora."
+text_el = "Έξι βασικοί είναι εκτός για εβδομάδες. Βγάλε τη σεζόν με όσους απέμειναν και μην τερματίσεις χαμηλότερα από εκεί που είσαι τώρα."
+
+[bausteine]
+verletzte = { anzahl = 6, tage = 35, nur_stammspieler = true }
+entlassung = false
+
+[ziel]
+art = "platz_hoechstens"
+wert = 0
+relativ = true
+bis = "saisonende"

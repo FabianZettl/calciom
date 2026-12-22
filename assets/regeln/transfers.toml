@@ -220,6 +220,15 @@ klausel_stamm = 0.5          # Einsatzklausel: Anteil der Ligaspiele des Leihver
 klausel_rotation = 0.2       # … für die Rotation
 klausel_ab_spielen = 10      # die Klausel zählt erst ab so vielen Ligaspielen seit Beginn der Leihe
 rueckruf_aufschlag = 0.25    # Rückruf ohne gebrochene Klausel: ungenutzter Teil der Gebühr + so viel davon als Entschädigung
+# Kai 20.12.: was ein Leihverein von unserem Spieler zahlen kann und ob der Spieler überhaupt hingeht
+anteil_min = 0.25            # weniger Gehaltsanteil kann ein Verein nicht bieten: dann fragt er gar nicht erst
+lohn_spitze = 1.2            # höchstens so viel mal das Gehalt seines bestbezahlten Spielers übernimmt ein Verein
+weg_basis = 0.45             # Lust unseres Spielers auf die Leihe; dazu Bank (+0,15 Rotation, +0,3 Rand), Ruf, Abstand
+weg_stamm = 0.1              # dort Stammspieler
+weg_jung = 0.1               # so jung höchstens: jung_bis
+weg_jung_bis = 21
+weg_zufall = 0.2             # bis zu so viel dazu, je Verein und Saison fest
+weg_ja_ab = 0.6              # ab dieser Lust sagt er Ja
 
 # Spieler handeln selbst (Fabian 29.11., wechselwunsch.rs): Vertragsfrist eines Leistungsträgers, Reaktion auf Angebote
 [forderungen]

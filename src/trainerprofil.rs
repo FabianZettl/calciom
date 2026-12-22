@@ -43,7 +43,8 @@ impl Career {
         self.trainerprofil = p;
     }
     /// The leagues offers may come from (empty: all).
-    pub fn angebot_erlaubt(&self, c: usize) -> bool { self.angebot_ligen.is_empty() || self.angebot_ligen.contains(&self.world.clubs[c].league) }
+    /// Clubs of watched leagues (beobachten.rs) never offer a job: their league plays no matches.
+    pub fn angebot_erlaubt(&self, c: usize) -> bool { !self.world.beobachtet(c) && (self.angebot_ligen.is_empty() || self.angebot_ligen.contains(&self.world.clubs[c].league)) }
     /// Without a club: offers from the allowed leagues, as far as reputation and licence reach (the weakest clubs first if
     /// nothing fits, so a newcomer always gets a chance).
     pub fn angebote_ohne_verein(&mut self) {

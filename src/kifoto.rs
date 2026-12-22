@@ -53,7 +53,7 @@ pub fn installieren() {
             let o = ordner();
             std::fs::create_dir_all(&o).map_err(|e| e.to_string())?;
             let laden = |url: &str, ziel: &Path| -> Result<(), String> {
-                let ok = std::process::Command::new("curl").args(["-fsSL", "--retry", "3", "-C", "-", "-o"]).arg(ziel).arg(url).status().map_err(|e| format!("curl: {e}"))?; // roh
+                let ok = crate::fl27::still(std::process::Command::new("curl").args(["-fsSL", "--retry", "3", "-C", "-", "-o"]).arg(ziel).arg(url)).status().map_err(|e| format!("curl: {e}"))?; // roh
                 if ok.success() { Ok(()) } else { Err(format!("Download fehlgeschlagen: {url}")) } // roh
             };
             if !o.join(crate::id("sd-cli")).is_file() && !o.join(crate::id("sd-cli.exe")).is_file() {
@@ -62,7 +62,7 @@ pub fn installieren() {
                 laden(PROGRAMM.0, &zip)?;
                 if crate::fl27::sha_file(&zip)? != PROGRAMM.1 { let _ = std::fs::remove_file(&zip); return Err("Prüfsumme des Programms stimmt nicht".into()); } // roh
                 // shortcut: unzip / bsdtar (Linux) and tar (Windows 10+) unpack the zip; a zip crate if a system lacks both
-                let aus = if cfg!(windows) { std::process::Command::new("tar").arg("-xf").arg(&zip).arg("-C").arg(&o).status() } // roh
+                let aus = if cfg!(windows) { crate::fl27::still(std::process::Command::new("tar").arg("-xf").arg(&zip).arg("-C").arg(&o)).status() } // roh
                     else { std::process::Command::new("unzip").args(["-o", "-q"]).arg(&zip).arg("-d").arg(&o).status().or_else(|_| std::process::Command::new("bsdtar").arg("-xf").arg(&zip).arg("-C").arg(&o).status()) }; // roh
                 if !aus.map_or(false, |s| s.success()) { return Err("Programm konnte nicht entpackt werden".into()); } // roh
                 let _ = std::fs::remove_file(&zip);
@@ -195,7 +195,7 @@ fn malen(sd: &Path, modell: &Path, vorlage: image::RgbaImage, prompt: &str, seed
     let (ein, aus) = (ordner.join("vorlage.png"), ordner.join("foto.png")); // roh
     gross.save(&ein).map_err(|e| e.to_string())?;
     let mut cmd = std::process::Command::new(sd);
-    cmd.current_dir(sd.parent().unwrap_or(Path::new(".")))
+    crate::fl27::still(&mut cmd).current_dir(sd.parent().unwrap_or(Path::new(".")))
         .arg("-m").arg(modell).arg("--init-img").arg(&ein).arg("-o").arg(&aus) // roh
         .args(["-p", prompt, "-n", NEGATIV]) // roh
         .args(["--strength", STAERKE, "--steps", "4", "--cfg-scale", "1", "--sampling-method", "euler", "-W"]).arg(MALEN.to_string()).arg("-H").arg(MALEN.to_string()) // roh

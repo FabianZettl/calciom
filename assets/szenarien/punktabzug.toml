@@ -1,0 +1,28 @@
+[szenario]
+id = "points_deduction"
+verein = "wahl"
+rest_spiele = 10
+name = "Points deduction"
+name_de = "Punktabzug"
+name_es = "Sanción de puntos"
+name_fr = "Retrait de points"
+name_it = "Penalizzazione"
+name_el = "Αφαίρεση βαθμών"
+text = "The league has docked the club 15 points. Ten matches remain to overturn the deficit and stay up."
+text_de = "Die Liga hat dem Verein 15 Punkte abgezogen. Zehn Spiele bleiben, um den Rückstand aufzuholen und die Klasse zu halten."
+text_es = "La liga le ha quitado 15 puntos al club. Quedan diez partidos para remontar y mantener la categoría."
+text_fr = "La ligue a retiré 15 points au club. Il reste dix matchs pour combler le retard et se maintenir."
+text_it = "La lega ha tolto 15 punti al club. Restano dieci partite per recuperare e salvarsi."
+text_el = "Η λίγκα αφαίρεσε 15 βαθμούς από τον σύλλογο. Μένουν δέκα αγώνες για να καλυφθεί η διαφορά και να μείνει στην κατηγορία."
+
+[tabelle]
+eigener_abstand = 0
+
+[bausteine]
+punktabzug = 15
+entlassung = false
+
+[ziel]
+art = "platz_hoechstens"
+wert = 0
+bis = "saisonende"

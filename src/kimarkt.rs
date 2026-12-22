@@ -35,7 +35,7 @@ pub const PHILOSOPHIEN: [&str; 6] = [crate::id("starkaeufer"), crate::id("ausbil
 
 impl Career {
     /// Detailed clubs (konzept 1.8, about 20 %): own league, first divisions and second divisions; not second teams.
-    pub fn detailliert(&self, c: usize) -> bool { let l = &self.world.leagues[self.world.clubs[c].league]; (l.detail <= 1 || l.key.contains("D2_LEAGUE")) && self.world.erste_von(c).is_none() }
+    pub fn detailliert(&self, c: usize) -> bool { let l = &self.world.leagues[self.world.clubs[c].league]; (l.detail <= 1 || l.key.contains("D2_LEAGUE")) && !l.beobachten && self.world.erste_von(c).is_none() }
 
     /// Prestige 0–100 of a club: its reputation.
     pub fn vereins_prestige(&self, c: usize) -> f32 { self.world.clubs[c].rep }
@@ -346,12 +346,15 @@ impl Career {
             if !kand.is_empty() {
                 let p = kand[(zufall(&[&s, crate::id("lwer")]) * kand.len() as f32) as usize % kand.len()];
                 let lv = self.world.clubs[self.own].level;
-                let cands: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.clubs[c].level < lv && self.world.clubs[c].level > lv - 10.0).collect();
+                let min = crate::regeln::f("transfers", "leihe.anteil_min"); // roh
+                let cands: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.clubs[c].level < lv && self.world.clubs[c].level > lv - 10.0
+                    && self.leih_lohn_traegt(p, c) >= min && self.leihe_denkbar(p, c, true)).collect();
                 if !cands.is_empty() {
                     let c = cands[(zufall(&[&s, crate::id("lverein")]) * cands.len() as f32) as usize % cands.len()];
                     let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone());
                     let opts = vec![(crate::id("ja").to_string(), crate::inhalt::t("ui.dl.leihe_ja").to_string()), (crate::id("nein").to_string(), crate::inhalt::t("ui.dl.leihe_nein").to_string())];
                     self.msg(2, &cn, &crate::tf!("ui.dl.leihe_titel", nm), &crate::tf!("ui.dl.leihe_text", cn, nm, 8 + h as u32), Action::Wahl { art: format!("dl:{c}"), bezug: vec![p], optionen: opts });
+                    if let Some(m) = self.inbox.first_mut() { m.vereine = vec![c]; }
                 }
             }
         }
@@ -360,8 +363,10 @@ impl Career {
     pub fn dl_antwort(&mut self, c: usize, p: usize, key: &str) -> String {
         if key != "ja" { return crate::inhalt::t("ui.dl.leihe_abgelehnt").into(); }
         if !self.deadline() || c >= self.world.clubs.len() { return crate::inhalt::t("ui.dl.zu_spaet").into(); }
+        if !self.leihe_will(p, c, true) { return crate::tf!("ui.leihe.spieler_nein", self.world.players[p].name.clone(), self.world.clubs[c].name.clone()); }
         let fee = crate::world::round_money(self.world.players[p].value * crate::transfer::LEIH_GEBUEHR);
-        match self.leihe_an(p, c, fee, crate::transfer::LEIH_ANTEIL, true) { Ok(()) => crate::inhalt::t("ui.akademie.er_wird_verliehen").into(), Err(e) => e }
+        let anteil = crate::transfer::LEIH_ANTEIL.min(self.leih_lohn_traegt(p, c));
+        match self.leihe_an(p, c, fee, anteil, true) { Ok(()) => crate::inhalt::t("ui.akademie.er_wird_verliehen").into(), Err(e) => e }
     }
     /// The button: during deadline day the next hour, else the next day.
     pub fn weiter(&mut self) -> Result<(), String> {

@@ -11,17 +11,18 @@ pub fn tabellen_zone(pl: usize, rows: usize, ab: usize, rel: &[usize], pout: &[u
 }
 /// A league's zones for tabellen_zone: (down, relegation tie, playout, up, play-offs, Europe).
 #[allow(clippy::type_complexity)]
-pub fn liga_zonen(c: &Career, l: usize) -> (usize, Vec<usize>, Vec<usize>, usize, Vec<usize>, Vec<(usize, usize)>) {
-    let regel = c.world.regel(l);
-    let oben = c.world.ueber_index(l);
+pub fn liga_zonen(c: &Career, l: usize) -> (usize, Vec<usize>, Vec<usize>, usize, Vec<usize>, Vec<(usize, usize)>) { liga_zonen_w(&c.world, l) }
+pub fn liga_zonen_w(w: &crate::world::World, l: usize) -> (usize, Vec<usize>, Vec<usize>, usize, Vec<usize>, Vec<(usize, usize)>) {
+    let regel = w.regel(l);
+    let oben = w.ueber_index(l);
     let (auf, ab) = (if oben.is_some() { regel.auf } else { 0 }, regel.ab);
     let po: Vec<usize> = regel.playoffs.as_ref().map(|p| p.plaetze.clone()).unwrap_or_default();
     // relegation ties and playouts only where this world has a league below (Discord 07.12.: zones shown that the
     // season end never plays)
-    let unten = c.world.hat_unter(l);
+    let unten = w.hat_unter(l);
     let rel: Vec<usize> = regel.relegation.as_ref().filter(|_| unten).map(|r| r.plaetze().collect()).unwrap_or_default();
     let pout: Vec<usize> = regel.playout.as_ref().filter(|_| unten).map(|p| p.plaetze.clone()).unwrap_or_default();
-    let euro: Vec<(usize, usize)> = c.world.uefa_ligen().iter().find(|x| x.0 == l).map(|(_, land)| land.europa.as_ref().unwrap().plaetze.iter().flat_map(|p| {
+    let euro: Vec<(usize, usize)> = w.uefa_ligen().iter().find(|x| x.0 == l).map(|(_, land)| land.europa.as_ref().unwrap().plaetze.iter().flat_map(|p| {
         let t = [crate::id("cl"), crate::id("el"), crate::id("uecl")].iter().position(|w| *w == p.wettbewerb).unwrap_or(2);
         p.plaetze.iter().filter_map(move |o| if let crate::ligaregeln::Ort::Platz(n) = o { Some((*n, t)) } else { None })
     }).collect()).unwrap_or_default();
@@ -60,7 +61,7 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let regel = c.world.regel(l);
     let oben = c.world.ueber_index(l);
     let (ab, rel, pout, auf, po, euro) = liga_zonen(c, l);
-    let hinweis = match lg.detail { 0 => crate::inhalt::t("ui.pages.deine_liga_jedes_spiel_mit"), 1 => crate::inhalt::t("ui.pages.detailliert_torschuetzen_und_verletzunge"), _ => crate::inhalt::t("ui.pages.nur_ergebnisse") };
+    let hinweis = if lg.beobachten { crate::inhalt::t("ui.pages.beobachtet_kurz") } else { match lg.detail { 0 => crate::inhalt::t("ui.pages.deine_liga_jedes_spiel_mit"), 1 => crate::inhalt::t("ui.pages.detailliert_torschuetzen_und_verletzunge"), _ => crate::inhalt::t("ui.pages.nur_ergebnisse") } };
     let hx = (x + 260.0).max(lx + ui.measure_title(&lg.name, 26.0) + 16.0);
     // the season stepper stands left of the two choice fields
     let platz = x + tw - if c.world.archiv.iter().any(|a| a.liga == l) { 780.0 } else { 500.0 } - hx;
@@ -84,10 +85,13 @@ pub(super) fn tabellen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let refs: Vec<&str> = titel.iter().map(|x| x.as_str()).collect();
         if let Some(i) = ui.segment(Rect::new(x + tw - 760.0, seite_oben() - 38.0, 270.0, 32.0), &refs, vorsaison as usize) { VORSAISON.with(|x| x.set(i == 1)); }
     }
-    let table = if vorsaison { archiv.as_ref().map(|a| a.tabelle.clone()).unwrap_or_default() } else { c.world.table(l) };
+    // a watched league (beobachten.rs) has no table before its estimate at the season's end: a short note instead
+    let leer = !vorsaison && lg.beobachten && lg.basis.is_empty();
+    let table = if vorsaison { archiv.as_ref().map(|a| a.tabelle.clone()).unwrap_or_default() } else if leer { vec![] } else { c.world.table(l) };
     let rows = table.len();
     let area = Rect::new(x, seite_oben() + 6.0, tw * 0.64, hoehe() - seite_oben() - 22.0);
     ui.card(area);
+    if leer { ui.paragraph(&crate::tf!("ui.pages.beobachtet_text", lg.teams.len()), area.x + 20.0, area.y + 60.0, 16.0, area.w - 40.0, Theme::text2()); }
     draw_rectangle(area.x + 10.0, area.y, area.w - 20.0, 3.0, lk.akzent_lesbar);
     if bilanz { player_row_head(ui, area.x, area.y + 22.0, &[("#", 10.0), (crate::inhalt::t("ui.wort.gross_verein"), 70.0), (crate::inhalt::t("ui.wort.gross_sp"), 330.0), (crate::inhalt::t("ui.tabelle.bilanz"), 386.0), (crate::inhalt::t("ui.wort.gross_tore"), 462.0), (crate::inhalt::t("ui.tabelle.diff"), 520.0), (crate::inhalt::t("ui.wort.gross_pkt"), 572.0), (crate::inhalt::t("ui.wort.gross_form"), 620.0)]); } else {
     player_row_head(ui, area.x, area.y + 22.0, &[("#", 10.0), (crate::inhalt::t("ui.wort.gross_verein"), 70.0), (crate::inhalt::t("ui.wort.gross_sp"), 330.0), (crate::inhalt::t("ui.wort.buchstabe_s"), 370.0), (crate::inhalt::t("ui.wort.buchstabe_u"), 400.0), (crate::inhalt::t("ui.wort.buchstabe_n"), 430.0), (crate::inhalt::t("ui.wort.gross_tore"), 462.0), (crate::inhalt::t("ui.tabelle.diff"), 520.0), (crate::inhalt::t("ui.wort.gross_pkt"), 572.0), (crate::inhalt::t("ui.wort.gross_form"), 620.0)]); }

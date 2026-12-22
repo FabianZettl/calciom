@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
 pub const OFFIZIELL: &str = "https://raw.githubusercontent.com/FabianZettl/calciom-mods/main/katalog.json";
-const ERLAUBT: [&str; 6] = [crate::id("toml"), crate::id("json"), crate::id("png"), crate::id("dds"), crate::id("ogg"), crate::id("txt")];
+const ERLAUBT: [&str; 7] = [crate::id("toml"), crate::id("json"), crate::id("png"), crate::id("dds"), crate::id("ogg"), crate::id("txt"), crate::id("csv")];
 const GRENZE: u64 = 50 * 1024 * 1024;
 
 /// Goes up with every installed, removed or switched pack: a reader that keeps its data compares it and reads again.
@@ -107,8 +107,8 @@ pub struct Angebot { pub quelle: String, pub quelle_name: String, pub id: String
 pub struct Store { pub laedt: bool, pub geladen: bool, pub angebote: Vec<Angebot>, pub fehler: Vec<String>, pub installiert_gerade: Option<String> }
 pub static STORE: Mutex<Store> = Mutex::new(Store { laedt: false, geladen: false, angebote: vec![], fehler: vec![], installiert_gerade: None });
 
-fn holen(url: &str) -> Result<Vec<u8>, String> {
-    let o = std::process::Command::new(crate::id("curl")).args([crate::id("-sfL"), crate::id("-m"), "30", crate::id("-H"), "User-Agent: calciom", url]).output().map_err(|e| e.to_string())?; // roh
+pub(crate) fn holen(url: &str) -> Result<Vec<u8>, String> {
+    let o = crate::fl27::still(std::process::Command::new(crate::id("curl")).args([crate::id("-sfL"), crate::id("--compressed"), crate::id("-m"), "30", crate::id("-H"), "User-Agent: calciom", url])).output().map_err(|e| e.to_string())?; // roh
     if !o.status.success() { return Err(crate::tf!("ui.pakete.fehler_laden", url)); }
     Ok(o.stdout)
 }
@@ -164,6 +164,18 @@ pub fn installieren(liste: Vec<Angebot>) {
         if let Err(e) = r { s.fehler.push(format!("{}: {e}", a.name)); }
     });
 }
+/// The packs a live start needs, from the catalogue of the sources set (read first when not yet read).
+pub fn live_laden() {
+    std::thread::spawn(|| {
+        { STORE.lock().unwrap().installiert_gerade = Some(crate::inhalt::t("ui.pakete.laedt").into()); }
+        let mut angebote = vec![];
+        for q in quellen() { if let Ok(a) = holen(&q).and_then(|d| katalog_lesen(&q, &d)) { angebote.extend(a); } }
+        let liste: Vec<Angebot> = angebote.into_iter().filter(|a| [crate::id("live-quellen"), crate::id("echte-saison-live")].contains(&a.id.as_str())).collect();
+        if liste.is_empty() { let mut s = STORE.lock().unwrap(); s.installiert_gerade = None; s.fehler.push(crate::inhalt::t("ui.pakete.nichts_gewaehlt").into()); return; }
+        for a in &liste { if let Err(e) = installieren_jetzt(a) { STORE.lock().unwrap().fehler.push(format!("{}: {e}", a.name)); } }
+        STORE.lock().unwrap().installiert_gerade = None;
+    });
+}
 /// Removes an installed pack from the data folder (never the local data repo).
 pub fn entfernen(id: &str) { if !id.is_empty() && !id.contains(['/', '\\', '.']) { let _ = std::fs::remove_dir_all(wurzel().join(id)); STAND.fetch_add(1, Ordering::SeqCst); } }
 fn hinweis_datei() -> PathBuf { wurzel().join(crate::id("hinweis_version")) }
@@ -174,9 +186,39 @@ fn gefragt_datei() -> PathBuf { wurzel().join(crate::id("gefragt")) }
 /// Whether the first-time window (which packs to load) was answered.
 pub fn gefragt() -> bool { gefragt_datei().is_file() }
 pub fn gefragt_setzen() { let _ = std::fs::create_dir_all(wurzel()); let _ = std::fs::write(gefragt_datei(), ""); }
+fn bekannt_datei() -> PathBuf { wurzel().join(crate::id("bekannt")) }
+/// The packs of the catalogue that were neither installed nor offered before (one id a line in `bekannt`; without the
+/// file, from before it existed, the installed ones count as known).
+pub fn neue(angebote: &[Angebot]) -> Vec<Angebot> {
+    let inst: Vec<String> = installiert().into_iter().map(|p| p.id).collect();
+    let bekannt = std::fs::read_to_string(bekannt_datei()).unwrap_or_default();
+    // "*": everything counts as offered (previews)
+    angebote.iter().filter(|a| !inst.contains(&a.id) && !bekannt.lines().any(|l| l == a.id || l == "*")).cloned().collect()
+}
+/// Every pack of the catalogue read counts as offered from now on.
+pub fn bekannt_setzen() {
+    let mut ids: Vec<String> = std::fs::read_to_string(bekannt_datei()).unwrap_or_default().lines().map(str::to_string).collect();
+    for a in STORE.lock().unwrap().angebote.iter() { if !ids.contains(&a.id) { ids.push(a.id.clone()); } }
+    let _ = std::fs::create_dir_all(wurzel());
+    let _ = std::fs::write(bekannt_datei(), ids.join("\n"));
+}
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn neue_pakete_einmal_anbieten() {
+        let d = std::env::temp_dir().join(format!("calciom-neu-{}", std::process::id()));
+        std::env::set_var("CALCIOM_KARRIEREN", &d);
+        let a = |id: &str| super::Angebot { id: id.into(), ..Default::default() };
+        let katalog = vec![a("eins"), a("zwei")];
+        assert_eq!(super::neue(&katalog).len(), 2, "nothing offered before: both are new");
+        super::STORE.lock().unwrap().angebote = katalog.clone();
+        super::bekannt_setzen();
+        assert!(super::neue(&katalog).is_empty(), "offered once, not again");
+        assert_eq!(super::neue(&[a("eins"), a("drei")]).iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["drei"]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     /// The neutral built-in files read without the pack: nothing real in them, and the code that reads them gets
     /// valid, empty data (Fabian 26.11.: a release without real data must run).
     #[test]

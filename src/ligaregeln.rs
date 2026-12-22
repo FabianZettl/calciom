@@ -378,6 +378,8 @@ impl World {
     pub fn make_fixtures(&mut self, l: usize) {
         self.profil_cache.clear();
         self.leagues[l].basis.clear(); // an imported table base belongs to its season only
+        // a watched league plays no matches (beobachten.rs); its table is estimated at the season's end
+        if self.leagues[l].beobachten { self.leagues[l].fixtures.clear(); self.leagues[l].gruppen.clear(); self.leagues[l].meister = None; return; }
         let mut ts = self.leagues[l].teams.clone();
         let mut r = crate::world::Rng(self.rng.next());
         for i in (1..ts.len()).rev() { let j = (r.next() % (i as u64 + 1)) as usize; ts.swap(i, j); }
@@ -616,7 +618,9 @@ impl World {
     fn wechsel_rechnen(&mut self, tables: &[Vec<Row>]) -> Vec<Wechsel> {
         let mut out = vec![];
         for oben in 0..self.leagues.len() {
-            let unten: Vec<usize> = self.unter(oben).collect();
+            // no moves into or out of a watched league (beobachten.rs)
+            if self.leagues[oben].beobachten { continue; }
+            let unten: Vec<usize> = self.unter(oben).filter(|&u| !self.leagues[u].beobachten).collect();
             if unten.is_empty() { continue; }
             let ro = self.regel(oben);
             let to: Vec<usize> = tables[oben].iter().map(|r| r.club).collect();

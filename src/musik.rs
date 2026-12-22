@@ -32,7 +32,7 @@ pub fn ist_youtube(url: &str) -> bool { url.contains(crate::id("youtube.com")) |
 pub fn programme() -> (bool, bool) {
     static P: OnceLock<(bool, bool)> = OnceLock::new();
     *P.get_or_init(|| {
-        let hat = |p: &str| Command::new(p).arg(crate::id("--version")).stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+        let hat = |p: &str| crate::fl27::still(Command::new(p).arg(crate::id("--version")).stdout(Stdio::null()).stderr(Stdio::null())).status().map(|s| s.success()).unwrap_or(false);
         (hat(crate::id("mpv")), hat(crate::id("yt-dlp")))
     })
 }
@@ -83,7 +83,7 @@ impl Musik {
         if self.kind.as_mut().map(|k| k.try_wait().ok().flatten().is_some()).unwrap_or(false) { return None; } // mpv ended (bad URL): no restart loop
         if self.kind.is_none() {
             let mut cmd = Command::new(crate::id("mpv"));
-            cmd.args([crate::id("--no-video"), crate::id("--really-quiet"), crate::id("--no-terminal"), crate::id("--loop-playlist=inf"), "--ytdl-format=bestaudio/best"])
+            crate::fl27::still(&mut cmd).args([crate::id("--no-video"), crate::id("--really-quiet"), crate::id("--no-terminal"), crate::id("--loop-playlist=inf"), "--ytdl-format=bestaudio/best"])
                 .arg(format!("--volume={}", if spiel_laeuft { 0.0 } else { lautstaerke() }))
                 // Fabian 23.11.: playlists in random order
                 .args(ist_youtube(&self.url).then_some(crate::id("--shuffle")))

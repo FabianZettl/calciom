@@ -24,7 +24,7 @@ impl Career {
         self.world.leagues.get(l)?;
         self.world.regel_liga(l)?.kader.as_ref()
     }
-    fn land_nr(&self, c: usize) -> u16 {
+    pub(crate) fn land_nr(&self, c: usize) -> u16 {
         let l = self.world.clubs[c].league;
         match self.world.regel_land(l) { Some(x) if x.pes_land > 0 => x.pes_land as u16, _ => self.world.land_nat(l) }
     }
@@ -129,8 +129,16 @@ impl Career {
         let d = self.world.day;
         if d >= 334 { Some(s + crate::date::SEASON_DAYS) } else if d <= s { Some(s) } else if d >= crate::world::WINDOWS[1].0 && d <= w { Some(w) } else { None }
     }
-    /// May this own player not play in today's league match?
-    pub fn liga_gesperrt(&self, p: usize) -> bool { self.liga_nicht.contains(&p) && matches!(self.today_match(), Some((Wo::Liga(_), _))) }
+    /// May this own player not play in the next own match? Off the league list in the league, not registered in Europe
+    /// (Kai 20.12.: both still sat on the bench).
+    pub fn liga_gesperrt(&self, p: usize) -> bool {
+        match self.next_termin() {
+            Some((Wo::Liga(_), _)) => self.liga_nicht.contains(&p),
+            Some((Wo::Pokal(ci), _)) if (1..=3).contains(&self.world.cups[ci].kind) => !self.liste_b(p)
+                && self.meldungen.iter().find(|m| m.key == self.world.cups[ci].key && m.season == self.world.season).is_some_and(|m| !m.liste_a.contains(&p) && !m.extra.contains(&p)),
+            _ => false,
+        }
+    }
     /// Registers an own player for the league or takes him off.
     pub fn liga_melden(&mut self, p: usize) -> Result<String, String> {
         if self.liga_meldung_offen(self.own).is_none() { return Err(crate::inhalt::t("ui.meldung.liga_zu").into()); }
@@ -260,6 +268,25 @@ mod tests {
         let wo = c.today_match().unwrap().0;
         c.meldung_pruefen(wo);
         assert!(!c.xi.contains(&p) && !c.bank_fuer(&c.xi).contains(&p));
+    }
+    /// Kai 20.12.: in the simulated match only the bench comes on, never a reserve or a player off the list.
+    #[test]
+    fn nur_die_bank_kommt_rein() {
+        let mut c = karriere("liste = 20\nfrei_bis = 15");
+        while !matches!(c.today_match(), Some((Wo::Liga(_), _))) { if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.ultimatum = None; c.end_day().unwrap(); }
+        c.co_lineup = false;
+        c.xi = c.current_xi().iter().map(|x| x.1).collect();
+        // the best player outside the eleven goes off the list: no bench for him
+        let mut frei: Vec<usize> = c.squad().into_iter().filter(|p| !c.xi.contains(p) && c.world.verfuegbar(*p)).collect();
+        frei.sort_by(|a, b| c.world.players[*b].ovr.total_cmp(&c.world.players[*a].ovr));
+        c.liga_nicht.insert(frei[0]);
+        let bank = c.bank_fuer(&c.xi);
+        assert!(!bank.contains(&frei[0]));
+        for _ in 0..20 {
+            let r = c.prepare_match(None);
+            let side = if r.h == c.own { 0 } else { 1 };
+            for e in r.events.iter().filter(|e| e.kind == 5 && e.side == side) { assert!(bank.contains(&e.pid2.unwrap()), "{} came on from outside the bench", c.world.players[e.pid2.unwrap()].name); }
+        }
     }
     /// Signings: foreigners with the age part, non-EU with Cotonou and Britons; an AI club with a full list buys nobody.
     #[test]

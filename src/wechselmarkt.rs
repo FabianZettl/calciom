@@ -531,7 +531,9 @@ mod tests {
     fn verliehen_mit_kauf() {
         let mut c = karriere();
         c.world.day = 10;
-        let (p, q, k) = (c.squad()[20], c.squad()[19], 1);
+        let (p, q) = (c.squad()[20], c.squad()[19]);
+        // a club both would join on loan (Kai 20.12.: a player can turn a loan down)
+        let k = (1..c.world.clubs.len()).find(|&k| k != c.own && [p, q, c.squad()[18]].iter().all(|&x| c.leihe_will(x, k, true))).unwrap();
         c.world.clubs[k].balance = 1e9;
         c.leihe_antwort(&format!("{k}:0:50:1:2000000:1"), p, "ja");
         c.leihe_antwort(&format!("{k}:0:50:1:2000000:0"), q, "ja");

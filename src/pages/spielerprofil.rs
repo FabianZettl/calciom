@@ -589,6 +589,14 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let mut z: Vec<(String, String)> = vec![(tx("spp.d.vertrag").into(), (date::START_YEAR as u32 + pl.contract_end + 1).to_string()), (tx("spp.gehalt").into(), if crate::world::geldanzeige().woche { crate::tf!("ui.lohn.je_woche", spanne(pl.wage / 52.0)) } else { spanne(pl.wage) }), (tx("spp.marktwert").into(), spanne(pl.value))];
             if let Some(le) = &pl.leihe { z.push((crate::inhalt::t("dlg.punkt.leihe").into(), crate::tf!("ui.seiten.von_bis", c.world.clubs[le.von].name, le.rueckkehr()))); }
             z.extend(c.klausel_zeilen(p));
+            // created by a live start without a source: his values are an estimate
+            if pl.profil.live_geschaetzt { z.push((crate::inhalt::t("live.werte").into(), crate::inhalt::t("live.geschaetzt").into())); }
+            // an agreed move (a real one of the live start, or a pre-contract): where to and when
+            if let Some(v) = c.vorvertraege.iter().find(|v| v.pid == p) {
+                let wann = if v.ab > 0 { crate::date::long(v.ab / crate::date::SEASON_DAYS, v.ab % crate::date::SEASON_DAYS) } else { crate::inhalt::t("live.kuenftig.sommer").to_string() };
+                z.push((crate::inhalt::t("live.kuenftig.kopf").into(), crate::tf!("live.kuenftig.profil", c.world.clubs[v.nach].name.clone(), wann)));
+            }
+            if pl.profil.live_noten { z.push((crate::inhalt::t("ui.vk.noten").into(), crate::inhalt::t("live.noten_berechnet").into())); }
             // real titles up to summer 2026: the three biggest collections
             if let Some(rs) = crate::realdaten::spieler(pl.id) {
                 let mut t: Vec<&(String, Vec<u32>)> = rs.titel.iter().filter(|x| !x.1.is_empty()).collect();

@@ -21,6 +21,24 @@ pub struct Umfeld {
     pub beantwortet: bool,
     /// The place the fans expect this season, last season's place, missed seasons in a row, half-time review done.
     pub fan_platz: usize, pub letzter: usize, pub verfehlt: u8, pub halbzeit: bool,
+    /// The season a career began in mid-season (live start, challenge): the goal is talked over on the first day anyway.
+    pub antritt: Option<u32>,
+    /// A start in mid-season: 0 the claim kept and on course, 1 kept though behind (`rueckstand` points), 2 lowered
+    /// (out of reach), 3 raised (far above the claim).
+    pub lage: u8, pub rueckstand: u16,
+}
+
+/// The goal of a start in mid-season: the claim while a place is still within a point per match left; else the next
+/// place that is (not below the last safe one); far below the place in the table, a step above it. Returns the place
+/// and how it stands to the claim (see Umfeld::lage). `punkte`: the table's points in order.
+fn antritt_ziel(anspruch: usize, rang: usize, punkte: &[i32], eigene: i32, rest: f32, sicher: usize, schritt: usize) -> (usize, u8) {
+    let je_spiel = crate::regeln::f("klima", "saisonziel.rueckstand_je_spiel");
+    let erreichbar = |z: usize| punkte.get(z - 1).is_none_or(|p| (p - eigene) as f32 <= rest * je_spiel);
+    let mut z = anspruch.max(1);
+    while z < sicher && z < rang && !erreichbar(z) { z += 1; }
+    if z > rang + schritt { z = rang + schritt; }
+    let z = z.min(sicher.max(1));
+    (z, if z > anspruch { 2 } else if z < anspruch { 3 } else if rang > z { 1 } else { 0 })
 }
 
 impl Career {
@@ -33,9 +51,30 @@ impl Career {
     pub fn umfeld_saisonstart(&mut self) {
         self.krise.umfeld.saison = 0;
         self.ziel_auffrischen();
+        // a start in mid-season (Fabian 21.12.): the club's claim stays while it can still be reached (a point behind
+        // per match left at most: Bayern fourth in December still want the title); out of reach, the next place that
+        // is; a small club far above its claim aims a step above its place, no more
+        self.krise.umfeld.lage = 0;
+        if self.antritt() && self.gespielt() as f32 >= crate::regeln::f("klima", "saisonziel.tabelle_ab_spielen") {
+            let (l, own) = (self.league(), self.own);
+            let tab = self.world.table(l);
+            let rang = self.world.rank_of(own);
+            let eigene = tab.iter().find(|r| r.club == own).map_or(0, |r| r.pts);
+            let rest = self.world.leagues[l].fixtures.iter().filter(|f| f.hg < 0 && (f.h == own || f.a == own)).count() as f32;
+            let punkte: Vec<i32> = tab.iter().map(|r| r.pts).collect();
+            let (anspruch, sicher) = (crate::mensch::anspruch(&self.world, own), crate::mensch::letzter_sicherer(&self.world, l));
+            let (z, lage) = antritt_ziel(anspruch, rang, &punkte, eigene, rest, sicher, self.zielschritt());
+            self.krise.umfeld.lage = lage;
+            self.krise.umfeld.rueckstand = punkte.get(z - 1).map_or(0, |p| (p - eigene).max(0)) as u16;
+            let n = self.world.leagues[l].teams.len();
+            let c = &mut self.world.clubs[own];
+            c.goal_pos = z;
+            c.goal_kind = crate::mensch::ziel_wort(z, n).to_string();
+        }
+        let (lage, rueckstand) = (self.krise.umfeld.lage, self.krise.umfeld.rueckstand);
         let alt = self.krise.umfeld.clone();
         let (season, verein) = (self.world.season, self.club().id);
-        self.krise.umfeld = Umfeld { saison: season, verein, letzter: alt.letzter, verfehlt: alt.verfehlt, ..Default::default() };
+        self.krise.umfeld = Umfeld { saison: season, verein, letzter: alt.letzter, verfehlt: alt.verfehlt, antritt: alt.antritt, lage, rueckstand, ..Default::default() };
         self.krise.umfeld.fan_platz = self.fan_wunsch();
         if self.fired { return; }
         if self.feature("vorstandsziele") { self.ziele_brief(); } // roh
@@ -47,10 +86,24 @@ impl Career {
             self.msg(5, t("ui.storys.fanvertreter"), t("uf.fanbrief.titel"), &crate::tf!(&k, w, z, cn), Action::None);
         }
     }
+    fn antritt(&self) -> bool { self.krise.umfeld.antritt == Some(self.world.season) }
+    /// A career started on a day in mid-season (live start, challenge; Fabian 21.12.): the season-start letters dated
+    /// before that day go, and the board talks the goal over on the first day, from the table as it stands.
+    pub fn stichtag_start(&mut self) {
+        let heute = self.abs();
+        self.inbox.retain(|m| m.season * crate::date::SEASON_DAYS + m.day >= heute);
+        self.krise.umfeld.antritt = Some(self.world.season);
+        self.umfeld_saisonstart();
+    }
     fn ziele_brief(&mut self) {
         let (z, art, budget) = (self.club().goal_pos, self.club().goal_kind.clone(), crate::world::money(self.transfer_budget));
         let k = self.vkey("uf.ziele.text", "");
         let mut text = crate::tf!(&k, z, art, budget);
+        // a start in mid-season: how the goal stands to the club's claim and the table
+        if self.antritt() && self.gespielt() as f32 >= crate::regeln::f("klima", "saisonziel.tabelle_ab_spielen") {
+            let (lage, r, cn) = (self.krise.umfeld.lage, self.krise.umfeld.rueckstand, self.club().name.clone());
+            text = format!("{text}\n\n{}", crate::tf!(&format!("uf.ziele.lage.{lage}"), cn, r)); // roh
+        }
         let season = self.world.season;
         for key in self.nebenziele.iter().filter(|x| x.season == season).map(|x| x.key.clone()).collect::<Vec<_>>() {
             text += &format!("\n• {}: {}", self.nebenziel_name(&key), self.nebenziel_stand(&key).1);
@@ -58,7 +111,7 @@ impl Career {
         let d = self.zielschritt();
         // a board that already plays in Europe or a job taken in mid-season leaves nothing to talk over
         let sicher = crate::mensch::letzter_sicherer(&self.world, self.league());
-        let action = if self.gespielt() > u("gespraech_bis_spiel") as usize { Action::None } else {
+        let action = if self.gespielt() > u("gespraech_bis_spiel") as usize && !self.antritt() { Action::None } else {
             let mut o = vec![(crate::id("so").to_string(), crate::tf!("uf.ziele.opt.so", z))];
             if z > 1 { o.push((crate::id("mehr").to_string(), crate::tf!("uf.ziele.opt.mehr", z.saturating_sub(d).max(1), format!("{:.0}", u("budget_anteil") * 100.0)))); }
             if z < sicher { o.push((crate::id("weniger").to_string(), crate::tf!("uf.ziele.opt.weniger", (z + d).min(sicher), format!("{:.0}", u("budget_anteil") * 100.0)))); }
@@ -72,7 +125,7 @@ impl Career {
     fn zielschritt(&self) -> usize { (self.world.leagues[self.league()].teams.len() / 10).max(1) }
     /// The answer to the goals: as proposed, more (money and a bonus for it) or less (costs trust).
     pub fn ziele_antwort(&mut self, sub: &str, key: &str) -> String {
-        if sub != format!("{}:{}", self.world.season, self.club().id) || !self.ziel_fest() || self.krise.umfeld.beantwortet || self.gespielt() > u("gespraech_bis_spiel") as usize { return t("uf.ziele.zu_spaet").into(); }
+        if sub != format!("{}:{}", self.world.season, self.club().id) || !self.ziel_fest() || self.krise.umfeld.beantwortet || (self.gespielt() > u("gespraech_bis_spiel") as usize && !self.antritt()) { return t("uf.ziele.zu_spaet").into(); }
         self.krise.umfeld.beantwortet = true;
         self.mensch.ziel_angenommen = true;
         let (z, n, d) = (self.club().goal_pos, crate::mensch::letzter_sicherer(&self.world, self.league()), self.zielschritt());
@@ -264,6 +317,25 @@ mod tests {
     use super::*;
     fn karriere() -> Career { Career::new(crate::world::testwelt(7), 0, "Test") }
     fn brief(c: &Career) -> usize { c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("vziel:"))).expect("goals letter") }
+    /// A start in mid-season: the goal fits the place in the table, whatever the squad's rank says.
+    #[test]
+    fn ziel_im_laufe_der_saison_nach_tabelle() {
+        let mut c = karriere();
+        let l = c.league();
+        crate::mlimport::nachspielen(&mut c, 140, &[l]);
+        let rang = c.world.rank_of(c.own);
+        assert!(c.gespielt() >= 6);
+        c.stichtag_start();
+        let z = c.club().goal_pos;
+        assert!(z <= rang + c.zielschritt() && z <= crate::mensch::letzter_sicherer(&c.world, l), "goal {z} for place {rang}");
+        assert!(c.inbox.iter().any(|m| m.body.contains(&c.club().name)), "the letter says how the goal stands");
+        // the claim against the table (Fabian 21.12.), 18 clubs, 19 matches left
+        let tab = [40, 38, 36, 34, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4];
+        assert_eq!(antritt_ziel(1, 4, &tab, 34, 19.0, 15, 1), (1, 1), "a big club fourth, 6 behind: still the title");
+        assert_eq!(antritt_ziel(1, 12, &tab, 18, 19.0, 15, 1), (3, 2), "twelfth and 22 behind: the places that can still be reached");
+        assert_eq!(antritt_ziel(14, 3, &tab, 36, 19.0, 15, 1), (4, 3), "a promoted club third: a step above, not the title");
+        assert_eq!(antritt_ziel(2, 1, &tab, 40, 19.0, 15, 1), (2, 0), "ahead of the claim by a little: the claim");
+    }
     #[test]
     fn ziel_steht_und_wird_besprochen() {
         let mut c = karriere();

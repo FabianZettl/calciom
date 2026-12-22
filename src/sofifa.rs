@@ -14,7 +14,14 @@ pub struct Zeile {
     pub alter: u8, pub ovr: f32, pub pot: f32, pub leihe_bis: Option<(i32, u32, u32)>, pub lohn: f64, pub wert: f64, pub klausel: f64,
     /// Emotion 1 very calm … 3 normal … 5 explosive (0 unknown); growth profile, see `kurve`.
     pub emotion: u8, pub wachstum: u8,
+    /// The single ratings (WERTE, 0 where the export has none): what spielerwerte.rs learns the game's values from.
+    pub werte: Vec<f32>,
 }
+/// The export's single ratings (its column names), the input of the values learned in spielerwerte.rs.
+pub const WERTE: [&str; 34] = ["Flanken", "Abschluss", "Kopfball-Präzision", "Kurzpässe", "Volleys", "Dribbling", "Effet", "Freistoß-Präzision", "Lange Pässe", "Ballkontrolle", // roh
+    "Beschleunigung", "Sprintgeschwindigkeit", "Beweglichkeit", "Reaktionen", "Balance", "Schusskraft", "Sprungkraft", "Ausdauer", "Stärke", "Fernschüsse", // roh
+    "Aggressivität", "Abfangen", "Stellungssp.", "Übersicht", "Elfmeter", "Ruhe", "Defensives Bewusstsein", "Faire Zweikämpfe", "Grätsche", // roh
+    "TH Flugparaden", "TH Fangsicherheit", "TH Abschlag", "TH Stellungsspiel", "TH Reflexe"]; // roh
 
 const EMOTION: [&str; 5] = ["Very calm", "Calm", "Normal", "Hot temper", "Explosive"]; // roh
 const WACHSTUM: [&str; 5] = ["Explosive Start", "Late Bloomer", "Meteoric Peak", "Consistent Performer", "Complete Technician"]; // roh
@@ -28,7 +35,7 @@ pub fn kurve(profil: u8, alter: f32) -> f32 {
 }
 
 /// Fields of a line split at `;`, with "…" quotes ("" inside a quote is one quote).
-fn felder(l: &str) -> Vec<String> {
+pub fn felder(l: &str) -> Vec<String> {
     let (mut v, mut f, mut q) = (vec![], String::new(), false);
     let mut it = l.chars().peekable();
     while let Some(c) = it.next() {
@@ -68,6 +75,7 @@ pub fn lesen(text: &str) -> Option<Vec<Zeile>> {
     let s: Vec<usize> = ["ID", "Name", "Vollständiger Name", "Nationalität", "Verein", "Vertrag", "Alter", "Gesamtbewertung", "Potenzial", "Leihende", "Lohn", "Wert", "Freigabeklausel"] // roh
         .iter().map(|n| sp(n)).collect::<Option<_>>()?;
     let (em, wa) = (sp("Emotion"), sp("Growth profile")); // roh
+    let wsp: Vec<Option<usize>> = WERTE.iter().map(|n| sp(n)).collect();
     Some(zeilen.filter_map(|l| {
         let f = felder(l);
         let opt = |i: Option<usize>, liste: &[&str]| i.and_then(|i| f.get(i)).and_then(|x| liste.iter().position(|n| *n == x.trim())).map_or(0, |k| k as u8 + 1);
@@ -76,6 +84,7 @@ pub fn lesen(text: &str) -> Option<Vec<Zeile>> {
             id: g(0).parse().ok()?, name: g(1).into(), voll: g(2).into(), nat: g(3).into(), verein: g(4).into(), vertrag: g(5).into(),
             alter: g(6).parse().unwrap_or(0), ovr: zahl(g(7)), pot: zahl(g(8)), leihe_bis: datum(g(9)),
             lohn: geld(g(10)), wert: geld(g(11)), klausel: geld(g(12)), emotion: opt(em, &EMOTION), wachstum: opt(wa, &WACHSTUM),
+            werte: wsp.iter().map(|i| i.and_then(|i| f.get(i)).map_or(0.0, |x| zahl(x))).collect(),
         })
     }).collect())
 }
@@ -182,7 +191,7 @@ pub fn zuordnen(w: &World, rows: &[Zeile], fest: &HashMap<u32, u32>, ehemalige: 
 }
 
 /// Abs day of a date (season 0 starts on 1 Aug of date::START_YEAR; 365-day seasons).
-fn abs_tag(y: i32, m: u32, d: u32) -> u32 {
+pub fn abs_tag(y: i32, m: u32, d: u32) -> u32 {
     const MLEN: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     let s = (y - crate::date::START_YEAR - if m < 8 { 1 } else { 0 }).max(0) as u32;
     let mut t = 0;

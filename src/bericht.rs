@@ -130,7 +130,7 @@ pub fn statistik(c: &crate::game::Career) {
     s["tag"] = tag.into();
     s["fl27"] = false.into();
     schreiben(&s);
-    std::thread::spawn(move || { let _ = std::process::Command::new(crate::id("curl")).args([crate::id("-s"), crate::id("-m"), "8", crate::id("-H"), "Content-Type: application/json", "--data-binary", &inhalt, STATISTIK_ZIEL]).output(); }); // roh
+    std::thread::spawn(move || { let _ = crate::fl27::still(std::process::Command::new(crate::id("curl")).args([crate::id("-s"), crate::id("-m"), "8", crate::id("-H"), "Content-Type: application/json", "--data-binary", &inhalt, STATISTIK_ZIEL])).output(); }); // roh
 }
 
 #[cfg(test)]

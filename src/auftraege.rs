@@ -60,7 +60,7 @@ fn a(k: &str) -> f32 { f("scouting", &format!("auftrag.{k}")) }
 impl Career {
     /// The club's yearly wage limit: the target wage share of the expected turnover plus what the board added or was moved.
     pub fn gehalt_grenze(&self) -> f64 {
-        self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) + self.gehalt_plus
+        self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) * self.szenario_gehalt_faktor() + self.gehalt_plus
     }
     /// The club's wage room: the wage limit minus the current wage bill.
     pub fn gehalt_frei(&self) -> f64 { (self.gehalt_grenze() - self.world.wage_bill(self.own)).max(0.0) }

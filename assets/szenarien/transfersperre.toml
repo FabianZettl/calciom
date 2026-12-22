@@ -1,0 +1,26 @@
+[szenario]
+id = "transfer_embargo"
+verein = "wahl"
+rest_spiele = 17
+name = "Transfer embargo"
+name_de = "Transfersperre"
+name_es = "Sanción sin fichajes"
+name_fr = "Interdiction de recrutement"
+name_it = "Blocco del mercato"
+name_el = "Μεταγραφικό μπλόκο"
+text = "The club may neither sign nor sell a player this season. Hold your place in the table with the squad you have."
+text_de = "Der Verein darf in dieser Saison weder Spieler holen noch verkaufen. Halte mit diesem Kader deinen Tabellenplatz."
+text_es = "El club no puede fichar ni vender en lo que queda de temporada. Mantén tu puesto en la tabla con esta plantilla."
+text_fr = "Le club ne peut ni recruter ni vendre jusqu'à la fin de la saison. Garde ta place au classement avec cet effectif."
+text_it = "Il club non può né acquistare né vendere per il resto della stagione. Difendi la tua posizione in classifica con questa rosa."
+text_el = "Ο σύλλογος δεν μπορεί ούτε να αγοράσει ούτε να πουλήσει παίκτη αυτή τη σεζόν. Κράτα τη θέση σου στη βαθμολογία με αυτό το ρόστερ."
+
+[bausteine]
+transfersperre = "alle"
+entlassung = false
+
+[ziel]
+art = "platz_hoechstens"
+wert = 0
+relativ = true
+bis = "saisonende"

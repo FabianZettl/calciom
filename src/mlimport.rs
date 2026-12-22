@@ -497,7 +497,7 @@ pub fn kurz(p: &Path) -> Option<String> {
 }
 
 /// The season day of a date (1 August = day 0); 29 February counts as 28 February.
-fn saisontag(season: u32, (y, m, t): (i32, u32, u32)) -> Option<u32> {
+pub(crate) fn saisontag(season: u32, (y, m, t): (i32, u32, u32)) -> Option<u32> {
     let t = if m == 2 && t == 29 { 28 } else { t };
     (0..crate::date::SEASON_DAYS).find(|&d| crate::date::ymd(season, d) == (y, m, t))
 }
@@ -562,7 +562,7 @@ fn liga_aus_tabellen(mannschaften: &[Vec<usize>], zeilen: &[(usize, u16, i32)]) 
 
 /// Database squads after promotion and relegation. Clubs in `ziel` play in that league; everyone else stays
 /// in the database league. A club is in one league.
-fn teams_danach(mannschaften: &[Vec<usize>], ziel: &HashMap<usize, usize>) -> Vec<Vec<usize>> {
+pub(crate) fn teams_danach(mannschaften: &[Vec<usize>], ziel: &HashMap<usize, usize>) -> Vec<Vec<usize>> {
     let mut aus = vec![Vec::new(); mannschaften.len()];
     let mut gesetzt = HashSet::new();
     let mut zugeordnet: Vec<(usize, usize)> = ziel.iter().map(|(&k, &l)| (l, k)).collect();
@@ -828,9 +828,16 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     }
     if let Some((t, _)) = st.budget.filter(|b| b.0 > 0.0) { c.transfer_budget = t; }
     // leagues the save did not match, the cups and Europe: played by CalcioM up to the day
+    nachspielen(&mut c, tag, &nachholen);
+    c.auto_lineup();
+    Ok(c)
+}
+
+/// Leagues `ligen`, the cups and Europe played by CalcioM from day 0 up to the day before `tag`; the world then stands on `tag`.
+pub(crate) fn nachspielen(c: &mut Career, tag: u32, ligen: &[usize]) {
     for d in 0..tag {
         c.world.day = d;
-        for &l in &nachholen {
+        for &l in ligen {
             let level = c.world.leagues[l].detail.max(1);
             for fi in 0..c.world.leagues[l].fixtures.len() {
                 let f = c.world.leagues[l].fixtures[fi];
@@ -842,8 +849,6 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
         c.world.cup_day(d, usize::MAX);
     }
     c.world.day = tag;
-    c.auto_lineup();
-    Ok(c)
 }
 
 /// A short look at the save before the start: club, date, coach, place in the league, squad, what comes over.

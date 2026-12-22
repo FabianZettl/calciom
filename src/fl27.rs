@@ -65,7 +65,7 @@ pub fn datei_dialog(png: bool) -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     std::thread::spawn(move || {
         let (win, zen, kde) = if png { ("PNG|*.png", "--file-filter=*.png", "*.png") } else { ("*|*.*", "--file-filter=*", "*") }; // roh
         #[cfg(windows)]
-        let aus = std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", &format!("Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.OpenFileDialog; $f.Filter = '{win}'; if ($f.ShowDialog() -eq 'OK') {{ $f.FileName }}")]).output(); // roh
+        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", &format!("Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.OpenFileDialog; $f.Filter = '{win}'; if ($f.ShowDialog() -eq 'OK') {{ $f.FileName }}")])).output(); // roh
         #[cfg(not(windows))]
         let aus = { let _ = win; std::process::Command::new("zenity").args(["--file-selection", zen]).output().or_else(|_| std::process::Command::new("kdialog").args(["--getopenfilename", ".", kde]).output()) }; // roh
         let _ = tx.send(aus.ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty()).map(PathBuf::from));
@@ -77,7 +77,7 @@ pub fn ordner_dialog() -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         #[cfg(windows)]
-        let aus = std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'SP Football Life 2027'; if ($f.ShowDialog() -eq 'OK') { $f.SelectedPath }"]).output(); // roh
+        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'SP Football Life 2027'; if ($f.ShowDialog() -eq 'OK') { $f.SelectedPath }"])).output(); // roh
         #[cfg(not(windows))]
         let aus = std::process::Command::new("zenity").args(["--file-selection", "--directory"]).output().or_else(|_| std::process::Command::new("kdialog").arg("--getexistingdirectory").output()); // roh
         let p = aus.ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty()).map(PathBuf::from);
@@ -1559,7 +1559,7 @@ pub fn direktmatch_zeile(heim: u32, gast: u32, kits: (u8, u8), minuten: u8, vl: 
 /// Quick start: FL27 waits at the side selection, so its window comes to the front once the next match is written.
 pub fn fenster_nach_vorne() {
     #[cfg(windows)]
-    { let _ = std::process::Command::new("powershell").args(["-NoProfile", "-Command", "(New-Object -ComObject WScript.Shell).AppActivate((Get-Process FL_2027).Id)"]).status(); } // roh
+    { let _ = still(std::process::Command::new("powershell").args(["-NoProfile", "-Command", "(New-Object -ComObject WScript.Shell).AppActivate((Get-Process FL_2027).Id)"])).status(); } // roh
     #[cfg(unix)]
     {
         // Hyprland first, then any X11 desktop; neither there: the player switches by hand
@@ -1577,9 +1577,13 @@ pub fn fl27_pid() -> Option<u32> {
     if testmodus() { return None; }
     win::prozesse().into_iter().find(|(_, n)| n.eq_ignore_ascii_case(EXE)).map(|(p, _)| p)
 }
-/// A Windows command without a console window popping up.
-#[cfg(windows)]
-fn still(c: &mut std::process::Command) -> &mut std::process::Command { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000) }
+/// A command without a console window popping up on Windows (CREATE_NO_WINDOW); elsewhere it stays as it is. Every
+/// child process CalcioM starts goes through it: curl, PowerShell, cmd, mpv, tar …
+pub fn still(c: &mut std::process::Command) -> &mut std::process::Command {
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+    c
+}
 #[cfg(windows)]
 fn lebt(pid: u32) -> bool { win::lebt(pid) }
 /// kernel32 directly (like kitstudio's user32): process list, process alive, Wine.
@@ -2624,7 +2628,7 @@ impl DienstMem {
     pub fn start(pid: u32) -> Result<DienstMem, String> {
         let p = helfer_pfad();
         if !p.exists() { return Err(format!("Speicher-Helfer fehlt ({})", p.display())); }
-        let mut child = std::process::Command::new(&p).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null())
+        let mut child = still(&mut std::process::Command::new(&p)).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null())
             .spawn().map_err(|e| format!("Speicher-Helfer: {e}"))?;
         let inp = child.stdin.take().unwrap();
         let out = BufReader::new(child.stdout.take().unwrap());

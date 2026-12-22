@@ -1,4 +1,6 @@
 //! Timing of a career: CALCIOM_TEMPO_STAND=<save> [CALCIOM_TEMPO_TAGE=n] [CALCIOM_TEMPO_WELT=<pesdb>] (ignored test, prints only).
+//! With a world: CALCIOM_TEMPO_LAENDER=<n> keeps the n strongest countries (and the own) active and the rest watched
+//! (beobachten.rs), or off with CALCIOM_TEMPO_REST=aus.
 use crate::game::*;
 fn ms(t: std::time::Instant) -> f64 { t.elapsed().as_secs_f64() * 1000.0 }
 fn zeit<T>(n: &str, f: impl FnOnce() -> T) -> T { let t = std::time::Instant::now(); let r = f(); eprintln!("{n}: {:.0} ms", ms(t)); r }
@@ -22,7 +24,27 @@ fn messen() {
     zeit(crate::id("mensch"), || crate::inhalt::eigen("mensch"));
     let mut c = match std::env::var("CALCIOM_TEMPO_STAND") {
         Ok(p) => { let p = std::path::PathBuf::from(p); let b = zeit(crate::id("lesen"), || std::fs::read(&p).unwrap()); zeit(crate::id("json"), || serde_json::from_slice::<Career>(&b).unwrap()); drop(b); zeit("load ganz", || load(&p).unwrap()) } // roh
-        _ => { let p = std::env::var("CALCIOM_TEMPO_WELT").unwrap(); let w = zeit("from_pesdb", || crate::world::World::from_pesdb(std::path::Path::new(&p), 7).unwrap()); let own = w.clubs.iter().position(|c| c.name.contains(crate::id("Chelsea"))).unwrap(); zeit(crate::id("Career::new"), || Career::new(w, own, crate::id("T"))) }
+        _ => {
+            let p = std::env::var("CALCIOM_TEMPO_WELT").unwrap();
+            let mut w = zeit("from_pesdb", || crate::world::World::from_pesdb(std::path::Path::new(&p), 7).unwrap());
+            if let Some(n) = std::env::var("CALCIOM_TEMPO_LAENDER").ok().and_then(|x| x.parse::<usize>().ok()) {
+                let mut laender: Vec<(String, f32)> = vec![];
+                for l in w.leagues.iter().filter(|l| l.stufe <= 1) { match laender.iter_mut().find(|x| x.0 == l.land) { Some(x) => x.1 = x.1.max(l.level), None => laender.push((l.land.clone(), l.level)) } }
+                laender.sort_by(|a, b| b.1.total_cmp(&a.1));
+                let own = w.clubs.iter().position(|c| c.name.contains(crate::id("Chelsea"))).unwrap();
+                let mut aktiv: Vec<String> = laender.iter().take(n).map(|x| x.0.clone()).collect();
+                aktiv.push(w.leagues[w.clubs[own].league].land.clone());
+                if std::env::var("CALCIOM_TEMPO_REST").as_deref() == Ok("aus") { // roh
+                    let keys = w.leagues.iter().filter(|l| aktiv.contains(&l.land)).map(|l| l.key.clone()).collect();
+                    w = zeit("from_pesdb_nur", || crate::world::World::from_pesdb_nur(std::path::Path::new(&p), 7, &keys).unwrap()); // roh
+                } else {
+                    let b: Vec<usize> = (0..w.leagues.len()).filter(|&l| !aktiv.contains(&w.leagues[l].land)).collect();
+                    zeit("beobachten_setzen", || w.beobachten_setzen(&b)); // roh
+                }
+            }
+            let own = w.clubs.iter().position(|c| c.name.contains(crate::id("Chelsea"))).unwrap();
+            zeit(crate::id("Career::new"), || Career::new(w, own, crate::id("T")))
+        }
     };
     c.save_name = crate::id("tempo").into();
     eprintln!("{} players, {} clubs, {} leagues, day {}, own {}", c.world.players.len(), c.world.clubs.len(), c.world.leagues.len(), c.world.day, c.club().name);
@@ -61,6 +83,9 @@ fn messen() {
     for x in t2.iter().take(12) { eprintln!("  season {} day {} {:.0} ms, weekday {}, fixtures {}, window {}", x.3, x.4, x.0, crate::date::weekday(x.4), x.6, x.5); }
     groesse(&c);
     zeit("to_vec end", || serde_json::to_vec(&c).unwrap()); // roh
+    zeit("save end", || c.save().unwrap()); // roh
+    eprintln!("save file {} MB", std::fs::metadata(c.save_path()).map(|m| m.len() / 1_000_000).unwrap_or(0)); // roh
+    zeit("load end", || load(&c.save_path()).unwrap()); // roh
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     if let serde_json::Value::Object(o) = serde_json::to_value(&c).unwrap() { for (k, x) in o { k.hash(&mut h); x.to_string().hash(&mut h); } }

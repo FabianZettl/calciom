@@ -5,6 +5,22 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 ## Next release (planned)
 - **Brazilian Portuguese:** a seventh language, chosen under Settings › Display (dates as dd/mm/yyyy).
 
+## 1.9.0 – 21.12.2026
+- **Live start, real squads:** a player of the real squad who stands in the club's second team, youth side or elsewhere in the world is now moved up instead of created a second time, also under another first name (Santos Daiber at ESPN as David Daiber); beyond the club only when age and nationality fit. New and moved players take their real shirt number, and no first-team number is given twice (several number 7s at Bayern). A new player without a birth date anywhere starts at an academy age, not at 24.
+- **Update notice:** a pre-release on GitHub is announced as a beta for testing.
+- **Choose the mode first:** a new career starts with Normal, Live or Challenge, each card saying in a line what the mode is like; the world comes after.
+- **Live start:** begin on today's date of the real season. Real tables, results and scorers; real cup draws for the national cups and the real league phase of the European cups; real injuries with diagnosis and time out; real transfers, loans and promoted youngsters; players of the real squads your world lacks are created (values from the FMInside pack or SoFIFA, learned from your world, else estimated and marked); match reports for the big six leagues with appearances, assists and a computed grade (the other leagues load in the background); moves agreed for 1 January or the summer happen on their real date. The board's target fits the club's claim and the table. Needs internet at the start and the Live sources pack.
+- **Challenge mode:** take over at a fixed point of the season with a goal and a catch (debts, a weak squad); in the end you made it or not.
+- **Continue career:** each saved career shows crest, place and league, the next match, the last results and the mode.
+- **Packs at the first start:** CalcioM offers to load all data packs at once; packs new in the catalogue are offered once.
+- Fix: player conversations stay in the chosen language: the sender's role, translations with fewer text variants and the tone of quick dressing-room chats no longer fall back to German. Messages already in the inbox keep the language they arrived in (thanks: finyfix).
+- **Watch-only leagues:** at the career start every country can be active, watch only or off, plus the number of active tiers per country. Watched leagues play no matches, but their clubs and players stay in the world: scout them, buy them, face them in Europe. At the season end their table is estimated from club strength, so European places and qualifying rounds stay. About half the time per day on a big world.
+- **Headlines:** after a friendly the paper has its own headlines; after a cup match it no longer writes about the table position or points.
+- **Windows:** no more console windows flashing up (update check, pictures, packages, music, file dialogs, stats report).
+- **Windows:** the test build compiles, and `tools/kennungen.py` reads files as UTF-8.
+- Loan offers for your players: clubs only offer the wage share they can afford, players can turn down a move to a much smaller club, and the offer links the interested club (thanks: Kai).
+- Match day squad: in simulated matches only the bench can come on, players off the league list or not registered for a European cup stay off the bench, and in FL27 the squad on match day is only the eleven and the bench (thanks: Kai).
+
 ## 1.8.0 – 21.12.2026
 - **Supporters:** new Settings › Supporters tab and a Ko-fi button in the side bar (https://ko-fi.com/hollywoodkills). CalcioM stays free and open source; nothing is locked, names are shown only with consent.
 - **Bigger player photos:** photos now fill their whole circle and are zoomed onto the face (the empty space above a miniface is cut away). New setting under Settings › Display › Player photo zoom (100–150 %, default 120 %); lower it if a face pack gets cut off (thanks: Joacoo).

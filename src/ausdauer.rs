@@ -93,7 +93,7 @@ impl Career {
         let gf_basispunkt = g("je_basispunkt");
         let gf_abbau = g("abbau_tag");
         for c in 0..self.world.clubs.len() {
-            if c == self.own || self.world.clubs[c].squad.is_empty() { continue; }
+            if c == self.own || self.world.clubs[c].squad.is_empty() || self.world.beobachtet(c) { continue; }
             let sq = self.world.clubs[c].squad.clone();
             let mude = sq.iter().map(|&p| self.world.players[p].fit).sum::<f32>() / (sq.len() as f32) < unter;
             let mut k = (heute as usize + c) % 4; // the rotation, different from club to club

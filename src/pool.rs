@@ -437,7 +437,7 @@ impl Career {
         // who speaks is always named with his role (Fabian 24.11.: player or assistant was not clear); the captain
         // speaks about the player, so he is not the player himself
         let kap = self.kapitaen().filter(|&k| k != p).map(|k| self.world.players[k].name.clone());
-        let from = if absender == "spieler" { n.clone() } else if let (true, Some(k)) = (absender == "kapitaen", kap) { crate::tf!("ui.pool.von_kapitaen", k) } else if absender == "co_trainer" || absender == "kapitaen" { crate::tf!("ui.pool.von_co", self.co_name.clone()) } else { crate::regeln::wert("posteingang", &format!("rolle.de.{absender}")).as_str().unwrap_or(absender).to_string() };
+        let from = if absender == "spieler" { n.clone() } else if let (true, Some(k)) = (absender == "kapitaen", kap) { crate::tf!("ui.pool.von_kapitaen", k) } else if absender == "co_trainer" || absender == "kapitaen" { crate::tf!("ui.pool.von_co", self.co_name.clone()) } else { { let sp = if crate::inhalt::sprache() == crate::inhalt::Sprache::De { crate::id("de") } else { crate::id("en") }; crate::regeln::wert_oder("posteingang", &format!("rolle.{sp}.{absender}")).and_then(|v| v.as_str()).unwrap_or(absender).to_string() } };
         let cat = crate::regeln::wert("posteingang", &format!("ordner.{}", th["kategorie"].as_str().unwrap_or(crate::id("spieler")))).as_u64().unwrap_or(1) as u8;
         let opts = ops.iter().map(|o| (o.id.clone(), o.text.clone())).collect();
         // a row names its ground with the real numbers
@@ -830,7 +830,7 @@ mod tests {
         for d in 1..=3u32 {
             let mut ev = vec![crate::world::MatchEvent { min: 60, side: 0, kind: 5, pid: raus, pid2: Some(p) }];
             if d <= 2 { ev.push(crate::world::MatchEvent { min: 75, side: 0, kind: 0, pid: p, pid2: None }); }
-            c.world.berichte.push(crate::world::Spielbericht { season: s, day: d, h: c.own, a: 1, hg: 1, ag: 0, ev, noten: vec![(raus, 6.5), (p, 7.4)], simuliert: false });
+            c.world.berichte.push(crate::world::Spielbericht { season: s, day: d, h: c.own, a: 1, hg: 1, ag: 0, ev, noten: vec![(raus, 6.5), (p, 7.4)], simuliert: false, ..Default::default() });
         }
         let sd = c.spieldaten(p);
         assert_eq!((sd.joker, sd.joker_tore, sd.starts), (3, 2, 0), "{sd:?}");
@@ -844,7 +844,7 @@ mod tests {
         let s1 = c.squad()[0];
         c.world.berichte.push(crate::world::Spielbericht { season: s, day: 4, h: c.own, a: 1, hg: 2, ag: 1, ev: vec![
             crate::world::MatchEvent { min: 10, side: 1, kind: 0, pid: c.world.clubs[1].squad[0], pid2: None },
-            crate::world::MatchEvent { min: 50, side: 0, kind: 0, pid: p, pid2: None }, crate::world::MatchEvent { min: 88, side: 0, kind: 0, pid: raus, pid2: None }], noten: vec![], simuliert: false });
+            crate::world::MatchEvent { min: 50, side: 0, kind: 0, pid: p, pid2: None }, crate::world::MatchEvent { min: 88, side: 0, kind: 0, pid: raus, pid2: None }], noten: vec![], simuliert: false, ..Default::default() });
         assert!(c.spieldaten(s1).comeback);
         assert!(passt(&themen()["fans_comeback"]["wenn"], &c.pool_kontext(s1).0) && !passt(&themen()["fans_comeback"]["wenn"], &c.pool_kontext(c.squad()[1]).0));
         assert!(c.pool_starten(s1, "fans_comeback"));

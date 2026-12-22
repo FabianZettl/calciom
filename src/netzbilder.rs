@@ -92,7 +92,7 @@ fn laden(art: Art, name: &str, land: &str) -> Stand {
         Some(t) => {
             let datei = d.join(format!("{k}.bild"));
             let tmp = d.join(format!("{k}.bild.tmp"));
-            let ok = std::process::Command::new(crate::id("curl")).args([crate::id("-sfL"), crate::id("-m"), "30", crate::id("--max-filesize"), "8000000", crate::id("-A"), UA, crate::id("-o")]).arg(&tmp).arg(&t.url).status().map_or(false, |s| s.success());
+            let ok = crate::fl27::still(std::process::Command::new(crate::id("curl")).args([crate::id("-sfL"), crate::id("-m"), "30", crate::id("--max-filesize"), "8000000", crate::id("-A"), UA, crate::id("-o")]).arg(&tmp).arg(&t.url)).status().map_or(false, |s| s.success());
             // only a picture the game can show (the bytes come from the web: decode before keeping)
             if !ok || image::load_from_memory(&std::fs::read(&tmp).unwrap_or_default()).is_err() { let _ = std::fs::remove_file(&tmp); return Stand::Fehlt; }
             let _ = std::fs::rename(&tmp, &datei);
@@ -107,7 +107,7 @@ struct Treffer { url: String, datei: String, lizenz: String, urheber: String, se
 
 fn json(url: &str, params: &[(&str, &str)]) -> Option<Value> {
     let mut c = std::process::Command::new(crate::id("curl"));
-    c.args([crate::id("-sf"), crate::id("-m"), "15", crate::id("-A"), UA, crate::id("--get")]);
+    crate::fl27::still(&mut c).args([crate::id("-sf"), crate::id("-m"), "15", crate::id("-A"), UA, crate::id("--get")]);
     for (a, b) in params { c.arg(crate::id("--data-urlencode")).arg(format!("{a}={b}")); }
     let o = c.arg(url).output().ok().filter(|o| o.status.success())?;
     serde_json::from_slice(&o.stdout).ok()

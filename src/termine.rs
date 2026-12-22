@@ -11,7 +11,13 @@ use serde::{Deserialize, Serialize};
 pub const AB_TAG: u32 = 153;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub struct Vorvertrag { pub pid: usize, pub von: usize, pub nach: usize, pub wage: f64, pub years: u32, pub tag: u32 }
+pub struct Vorvertrag {
+    pub pid: usize, pub von: usize, pub nach: usize, pub wage: f64, pub years: u32, pub tag: u32,
+    /// A real move agreed for a day (live start: 1 January): carried out that day (0: at the season's change), and
+    /// its real fee (paid when the own club is in it).
+    #[serde(default)] pub ab: u32,
+    #[serde(default)] pub ablose: f64,
+}
 
 impl Career {
     /// May we offer `p` a pre-contract? His contract ends this season, it is 1 January or later, he plays elsewhere.
@@ -39,7 +45,7 @@ impl Career {
     pub fn vorvertrag_abschliessen(&mut self, n: &Neg) {
         let p = n.pid;
         let von = self.world.players[p].team.max(0) as usize;
-        self.vorvertraege.push(Vorvertrag { pid: p, von, nach: self.own, wage: n.wage, years: n.years, tag: self.abs() });
+        self.vorvertraege.push(Vorvertrag { pid: p, von, nach: self.own, wage: n.wage, years: n.years, tag: self.abs(), ab: 0, ablose: 0.0 });
         let (nm, vn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone());
         self.msg(2, t("ui.game.transferabteilung"), &crate::tf!("vv.titel", nm.clone()), &crate::tf!("vv.text", nm.clone(), vn.clone(), money(n.wage), n.years), Action::None);
         let own = self.club().name.clone();
@@ -75,7 +81,7 @@ impl Career {
             let nach = cands[(zufall(&[crate::id("vorvertrag_verein"), &pl.id.to_string(), &woche]) * cands.len() as f32) as usize % cands.len()];
             let lv = self.world.leagues[self.world.clubs[nach].league].level;
             let wage = fair_wage(&self.world.players[p], lv);
-            self.vorvertraege.push(Vorvertrag { pid: p, von: self.own, nach, wage, years: contract_years(self.world.players[p].age), tag: self.abs() });
+            self.vorvertraege.push(Vorvertrag { pid: p, von: self.own, nach, wage, years: contract_years(self.world.players[p].age), tag: self.abs(), ab: 0, ablose: 0.0 });
             let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[nach].name.clone());
             self.msg(1, t("ui.game.transferabteilung"), &crate::tf!("vv.weg_titel", nm.clone()), &crate::tf!("vv.weg_text", nm.clone(), cn.clone()), Action::None);
             self.msg_sammeln("vv_weg", Some(p), &nm);
@@ -84,8 +90,15 @@ impl Career {
         }
     }
     /// At the season's change, before contracts run out: every pre-contract is carried out (if he is still where he was).
-    pub fn vorvertraege_vollziehen(&mut self) {
-        let alle = std::mem::take(&mut self.vorvertraege);
+    pub fn vorvertraege_vollziehen(&mut self) { self.vollziehen_wenn(|_| true); }
+    /// Each day: the real moves agreed for a day before or on today (live start, winter window).
+    pub fn vorvertraege_faellig(&mut self) {
+        let heute = self.abs();
+        if self.vorvertraege.iter().any(|v| v.ab > 0 && v.ab <= heute) { self.vollziehen_wenn(|v| v.ab > 0 && v.ab <= heute); }
+    }
+    fn vollziehen_wenn(&mut self, jetzt: impl Fn(&Vorvertrag) -> bool) {
+        let (alle, rest): (Vec<Vorvertrag>, Vec<Vorvertrag>) = std::mem::take(&mut self.vorvertraege).into_iter().partition(|v| jetzt(v));
+        self.vorvertraege = rest;
         let season = self.world.season;
         for v in alle {
             let pl = &self.world.players[v.pid];
@@ -102,6 +115,9 @@ impl Career {
             pl.joined = abs;
             pl.listed = false;
             let nm = pl.name.clone();
+            // a real move's fee: paid by the own club or to it
+            if v.ablose > 0.0 && v.nach == self.own { self.book(t("ui.game.abloesen_kauf"), -v.ablose); }
+            if v.ablose > 0.0 && v.von == self.own { self.book(t("ui.game.abloesen_verkauf"), v.ablose); }
             if v.nach == self.own {
                 self.world.players[v.pid].know = 1.0;
                 let vn = self.world.clubs[v.von].name.clone();

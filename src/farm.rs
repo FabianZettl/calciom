@@ -558,7 +558,8 @@ mod tests {
         // a partner club asks about a loan-list player, every time a fitting one is listed
         let partner = (0..c.world.clubs.len()).find(|&k| k != own && k != z && c.world.clubs[k].level < c.world.clubs[own].level - 3.0 && c.world.clubs[k].squad.len() < 30).unwrap();
         c.world.koops.push(Koop { haupt: own, partner, bis: c.world.season + 2, betrag: 0.0, plaetze: 3, min_leihen: 0, bleiben: false, verstoesse: 0 });
-        let p = *c.squad().iter().find(|&&p| c.world.players[p].ovr >= c.world.clubs[partner].level - 5.0 && c.world.players[p].leihe.is_none()).unwrap();
+        // Kai 20.12.: a partner only asks when it can carry the wage and the player could say yes
+        let p = *c.squad().iter().find(|&&p| c.world.players[p].ovr >= c.world.clubs[partner].level - 5.0 && c.world.players[p].leihe.is_none() && c.partner_geht(p, partner)).unwrap();
         c.leihe_abgeben(p).unwrap();
         c.partner_leihanfragen_tag();
         let m = c.inbox.iter().find(|m| matches!(&m.action, Action::Wahl { art, bezug, .. } if bezug == &vec![p] && art.starts_with(&format!("leihe:{partner}:0:")))).expect("the partner asks, without a fee");
@@ -604,7 +605,8 @@ mod tests {
         c.koop_antwort(id, "annehmen", None);
         assert_eq!((c.eigene_koops().len(), c.koop_suche.is_some(), offen(&c)), (2, false, 0));
     }
-    /// Fabian 01.12.: every partner asks about every loan-list player: too weak, academy, full squad, other offers open.
+    /// Fabian 01.12.: every partner asks about every loan-list player: too weak, academy, full squad, other offers open;
+    /// since Kai 20.12. only about those whose wage it can carry and who could say yes.
     #[test]
     fn partner_fragen_immer() {
         let mut w = crate::world::testwelt(4);
@@ -614,7 +616,8 @@ mod tests {
         let partner: Vec<usize> = (0..c.world.clubs.len()).filter(|&k| k != own && c.world.erste_von(k).is_none() && c.world.clubs[k].squad.len() < 34).take(2).collect();
         for &k in &partner { c.koop_schliessen(k, 0.0, 0, false, 4).unwrap(); }
         for &k in &partner { while c.world.clubs[k].squad.len() < 34 { let p = c.world.clubs[own + 1].squad[0]; c.world.clubs[k].squad.push(p); } }
-        let sq = c.squad();
+        // Kai 20.12.: only players every partner can pay and who could say yes
+        let sq: Vec<usize> = c.squad().into_iter().filter(|&p| partner.iter().all(|&k| c.partner_geht(p, k))).collect();
         let (schwach, jung, viele) = (sq[0], sq[1], sq[2]);
         c.world.players[schwach].ovr = 40.0;
         c.world.players[jung].youth = 19;

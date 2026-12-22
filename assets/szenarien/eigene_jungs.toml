@@ -1,0 +1,25 @@
+[szenario]
+id = "local_heroes"
+verein = "wahl"
+tag = 0
+name = "Local heroes"
+name_de = "Eigene Jungs"
+name_es = "Los de casa"
+name_fr = "Enfants du pays"
+name_it = "Eroi di casa"
+name_el = "Τα παιδιά της πόλης"
+text = "The club only signs players from its own country. Reach the board's goal with home-grown talent."
+text_de = "Der Verein holt nur noch Spieler aus dem eigenen Land. Erreiche das Ziel des Vorstands mit Spielern von hier."
+text_es = "El club solo ficha jugadores de su propio país. Cumple el objetivo de la directiva con talento de casa."
+text_fr = "Le club ne recrute que des joueurs de son pays. Atteins l'objectif de la direction avec des talents du cru."
+text_it = "Il club tessera solo giocatori del proprio paese. Raggiungi l'obiettivo della società con talenti di casa."
+text_el = "Ο σύλλογος αποκτά μόνο παίκτες από τη χώρα του. Πέτυχε τον στόχο της διοίκησης με ντόπια ταλέντα."
+
+[bausteine]
+nur_land = true
+entlassung = false
+
+[ziel]
+art = "platz_hoechstens"
+vorstandsziel = true
+bis = "saisonende"
