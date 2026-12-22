@@ -133,7 +133,7 @@ impl Career {
         self.passung_mit(c, p, preis, budget, ziel, self.philosophie(c).0, self.status_von(p).map(|s| s.status))
     }
     /// The place of `p` in the squad of `c` sorted strongest first (equal ones in squad order), without sorting it.
-    fn rang_im_kader(&self, c: usize, p: usize) -> Option<usize> {
+    pub fn rang_im_kader(&self, c: usize, p: usize) -> Option<usize> {
         let sq = &self.world.clubs[c].squad;
         let i = sq.iter().position(|&x| x == p)?;
         let o = self.world.players[p].ovr;
@@ -154,20 +154,6 @@ impl Career {
         if korridor <= 0.0 { return None; }
         if self.kaderregel_verstoss(c, p).is_some() { return None; }
         let von = von as usize;
-        // a top-5 player never goes to a clearly weaker club of the same league
-        if self.world.clubs[von].league == self.world.clubs[c].league && self.world.clubs[von].rep > self.world.clubs[c].rep + 5.0 {
-            if self.rang_im_kader(von, p).is_some_and(|r| r < 5) { return None; }
-        }
-        // realistic moves (Fabian 23.11.: nobody goes from Barça to Real because there is a gap):
-        // no deals between rivals, no starter leaves a clearly bigger club for a smaller one, starters only rarely at all
-        let r = |k: &str| crate::regeln::f("transfers", &format!("realismus.{k}"));
-        let (cv, cn) = (&self.world.clubs[von], &self.world.clubs[c]);
-        let gelistet = matches!(st, Some(Status::Transferliste));
-        if !gelistet && crate::game::is_derby(&cv.name, &cn.name).is_some() { return None; }
-        if !gelistet && cv.league == cn.league && cv.rep >= r("spitze_ab") && cn.rep >= r("spitze_ab") { return None; }
-        let stamm = !gelistet && self.rang_im_kader(von, p).is_some_and(|r| r < 11);
-        if stamm && !gelistet && pl.age < 30 && cv.rep > cn.rep + r("abstieg_ruf") { return None; }
-        if stamm && !gelistet && zufall(&["stammwechsel", &pl.id.to_string(), &(self.abs() / 7).to_string()]) > r("stamm_chance") { return None; } // roh
         let staerke = ((pl.ovr - (ziel - 5.0)) / 10.0).clamp(0.0, 1.0);
         let philo = match ph {
             "starkaeufer" => if (24..=29).contains(&pl.age) { 1.0 } else { 0.4 },
@@ -205,7 +191,7 @@ impl Career {
         let mut nach_gruppe: [Vec<usize>; 6] = Default::default();
         for (p, pl) in self.world.players.iter().enumerate() { if pl.team >= 0 && pl.youth == 0 { nach_gruppe[gruppe(&pl.pos)].push(p); } }
         for v in nach_gruppe.iter_mut() { v.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap()); }
-        let kaeufer: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.detailliert(c)).collect();
+        let kaeufer: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| self.ki_transfers < 2 && c != self.own && self.detailliert(c)).collect();
         let mut in_gespraech: std::collections::HashSet<usize> = self.anbahnung.iter().map(|a| a.p).collect();
         let mut wechsel = 0;
         // deadline day: everyone still in need looks once more (ki_regeln.py: the plan's last share bunches on the last day)
@@ -239,7 +225,7 @@ impl Career {
                 if preis > budget { continue; }
                 let kennt = self.bekannt(c, von);
                 if !pl.listed && kennt < 1.0 && zufall(&["2026", crate::id("blick"), &c.to_string(), &pl.id.to_string()]) > kennt { continue; }
-                if let Some(s) = self.passung_mit(c, p, preis, budget, ziel, ph, st) { if best.map_or(true, |b| s > b.0) && self.ki_wechsel_verstoss(p, Some(von), c, preis, false).is_none() { best = Some((s, p, preis)); } }
+                if let Some(s) = self.passung_mit(c, p, preis, budget, ziel, ph, st) { if best.map_or(true, |b| s > b.0) && self.ki_kauf_verstoss(p, von, c, preis).is_none() { best = Some((s, p, preis)); } }
             }
             let Some((s, p, preis)) = best else { continue };
             if s < 45.0 || dringend < 30.0 { continue; }
@@ -286,6 +272,8 @@ impl Career {
     /// Deals whose day has come: done when the player is still there and the buyer can still pay; now and then one falls through.
     fn anbahnungen_abschliessen(&mut self) {
         let abs = self.abs();
+        // the setting "AI transfers" was changed during the talks: they end today
+        for i in 0..self.anbahnung.len() { if self.ki_sperre(self.anbahnung[i].p, self.anbahnung[i].von) { self.anbahnung[i].fertig = abs; } }
         // the rumour grows over the days: talks get concrete, then the medical (Konzept 1.4, Fabian: rumours over weeks)
         for i in 0..self.anbahnung.len() {
             let a = self.anbahnung[i].clone();
@@ -304,9 +292,10 @@ impl Career {
         for a in faellig {
             let pl = &self.world.players[a.p];
             let geht = pl.team == a.von as i32 && self.world.clubs[a.nach].balance + self.world.revenue(a.nach) * 0.1 >= a.preis && self.ki_wechsel_verstoss(a.p, Some(a.von), a.nach, a.preis, false).is_none();
-            let platzt = zufall(&["platzt", &a.p.to_string(), &a.fertig.to_string()]) < crate::regeln::f("transfers", "realismus.platzt"); // roh
+            let sperre = self.ki_sperre(a.p, a.von);
+            let platzt = sperre || zufall(&["platzt", &a.p.to_string(), &a.fertig.to_string()]) < crate::regeln::f("transfers", "realismus.platzt"); // roh
             if geht && !platzt { self.ki_wechsel(a.p, a.von, a.nach, a.preis, &a.grund); }
-            else if geht && platzt && a.fertig > abs.saturating_sub(1) {
+            else if geht && platzt && a.fertig > abs.saturating_sub(1) && (!sperre || self.geruecht_wert(a.von, a.nach, a.preis)) {
                 let (nm, bn) = (self.world.players[a.p].name.clone(), self.world.clubs[a.nach].name.clone());
                 let v = self.variante("km_geplatzt", crate::inhalt::varianten("ui.km.geplatzt"), &nm); // roh
                 self.news_transfer(&crate::tf!(&crate::inhalt::variante_key("ui.km.geplatzt", v), nm, bn), crate::inhalt::t("ui.km.geplatzt_text"));
@@ -411,7 +400,7 @@ impl Career {
             let pl = &self.world.players[p];
             if pl.team < 0 || pl.leihe.is_some() { continue; }
             let von = pl.team as usize;
-            if von == self.own { continue; }
+            if von == self.own || self.ki_sperre(p, von) { continue; }
             let land = self.world.leagues[self.world.clubs[von].league].land.clone();
             let gr = gruppe(&pl.pos);
             let ovr = pl.ovr;
@@ -610,6 +599,34 @@ mod tests {
             assert!(zahl(Status::Transferliste) <= (n * 0.15).ceil() && zahl(Status::Leihliste) <= (n * 0.20).ceil(), "too many listed at {k} of {n}");
         }
         assert!(c.marktstatus.iter().all(|s| !matches!(s.status, Status::Transferliste | Status::Leihliste) || !s.grund.is_empty()), "jede Liste hat einen Grund");
+    }
+
+    /// Agreed deals: the weekly throw for starters does not stop them on their day; the setting "AI transfers" ends them.
+    #[test]
+    fn vereinbarte_wechsel_von_stammspielern() {
+        let mut c = karriere();
+        c.world.day = 10;
+        let abs = c.abs();
+        for von in (0..c.world.clubs.len()).filter(|&k| k != c.own) {
+            for p in c.world.clubs[von].squad.clone() {
+                let preis = c.world.players[p].value;
+                let nach = (0..c.world.clubs.len()).step_by(7).find(|&n| n != c.own && n != von && !c.anbahnung.iter().any(|a| a.nach == n) && c.ki_kauf_verstoss(p, von, n, preis) == Some("stamm") && c.ki_wechsel_verstoss(p, Some(von), n, preis, false).is_none());
+                if let Some(nach) = nach { c.anbahnung.push(crate::game::Anbahnung { p, von, nach, preis, grund: "breite".into(), fertig: abs, stufe: 0 }); break; }
+            }
+            if c.anbahnung.len() == 20 { break; }
+        }
+        let deals = c.anbahnung.clone();
+        assert_eq!(deals.len(), 20);
+        let weg = |c: &Career| deals.iter().filter(|a| c.world.players[a.p].team == a.nach as i32).count();
+        for stufe in [1, 2] {
+            let mut d = c.clone();
+            d.ki_transfers = stufe;
+            for a in d.anbahnung.iter_mut() { a.fertig = abs + 5; }
+            d.anbahnungen_abschliessen();
+            assert_eq!((weg(&d), d.anbahnung.len()), (0, 0), "level {stufe} ends the talks at once");
+        }
+        c.anbahnungen_abschliessen();
+        assert!(weg(&c) >= 14, "only the usual share falls through: {} of 20", weg(&c));
     }
 
     #[test]

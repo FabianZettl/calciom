@@ -51,6 +51,8 @@ impl Career {
     /// A skill of the manager after exhaustion (stress ≥ 70 up to −8, energy < 30 up to −6; manager.toml [abzug]).
     pub fn mgr_wert(&self, i: usize) -> f32 {
         if !self.mgr.an { return 50.0; }
+        // switched off, the exhaustion would stay for good: nothing brings it down any more
+        if !self.feature("manager") { return self.mgr.werte[i]; } // roh
         let a = |k: &str| Self::m(&format!("abzug.{k}"));
         let s = ((self.mgr.stress - a("stress_ab")) / (100.0 - a("stress_ab"))).clamp(0.0, 1.0) * a("stress_max");
         let e = ((a("energie_unter") - self.mgr.energie) / a("energie_unter")).clamp(0.0, 1.0) * a("energie_max");

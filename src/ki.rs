@@ -74,7 +74,7 @@ impl Career {
         for l in 0..self.world.leagues.len() {
             if self.world.leagues[l].detail > 0 && l != self.league() { continue; }
             let spieler: Vec<usize> = self.world.leagues[l].teams.iter().flat_map(|&t| self.world.clubs[t].squad.clone()).collect();
-            let ln = self.world.leagues[l].name.clone();
+            let ln = self.world.leagues[l].anzeige();
             if let Some(&p) = spieler.iter().filter(|&&p| self.world.players[p].rn >= 15).max_by(|&&a, &&b| self.world.players[a].avg_rating().partial_cmp(&self.world.players[b].avg_rating()).unwrap()) {
                 let pl = &self.world.players[p];
                 out.push(crate::tf!("ui.ki.spieler_der_saison_in_note", ln, pl.name, format!("{:.2}", pl.avg_rating())));

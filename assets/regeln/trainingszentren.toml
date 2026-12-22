@@ -1,0 +1,231 @@
+# Training centre and youth of every club, 1 to 10 each (2 points = 1 facility level or star).
+# ESTIMATE, not official data: our own rating from what is publicly known about training grounds and youth work
+# (size and age of the site, one campus for all teams, how many own players reach the first team). Change it freely.
+# Read by src/zentrum.rs. The numbers in [werte] are the fixed club ids of the FL27 database (the same in every world);
+# the names are comments.
+# Second teams use the values of their first team.
+
+[entwicklung]
+# How far the training value moves the development of players at other clubs away from the average club
+# (staff scale 1 to 10, average 5). At 0.8 a club with 10 trains about like the own club with level 5.
+spreizung = 0.8
+
+# Every club that is not in [werte]: base + per reputation point (0-100) + per point of its country
+# (jugendakademie.toml [region]); the youth also per home-grown player in the squad, up to a limit.
+[formel]
+training = [0.7, 0.05, 0.12]
+jugend = [1.0, 0.045, 0.2]
+jugend_je_eigengewaechs = 0.1
+jugend_eigengewaechse_hoechstens = 0.5
+
+# club id = [training centre, youth]
+[werte]
+# -- England
+101 = [8, 8]      # Arsenal FC
+107 = [8, 7]      # Aston Villa FC
+4180 = [7, 5]     # Brentford FC
+377 = [9, 8]      # Brighton & Hove Albion: modern centre at Lancing, young players sold on at a profit
+102 = [9, 8]      # Chelsea FC: Cobham, one of the largest youth sections in England
+382 = [6, 7]      # Crystal Palace FC
+177 = [7, 7]      # Everton FC
+103 = [9, 8]      # Liverpool FC: first team and academy on one new site
+104 = [6, 7]      # Leeds United
+173 = [10, 8]     # Manchester City: campus with more than a dozen pitches next to the stadium
+100 = [8, 8]      # Manchester United
+396 = [7, 7]      # Sunderland AFC
+179 = [10, 8]     # Tottenham Hotspur: one of the newest and largest training grounds in England
+207 = [8, 8]      # Southampton FC: long line of first-team players from the own youth
+105 = [6, 8]      # West Ham United
+205 = [7, 7]      # Middlesbrough FC
+388 = [7, 7]      # Norwich City
+203 = [3, 6]      # Charlton Athletic
+# -- Deutschland
+127 = [9, 8]      # Bayern München
+128 = [8, 8]      # Bayer 04 Leverkusen
+126 = [9, 8]      # Borussia Dortmund
+226 = [8, 7]      # Eintracht Frankfurt
+227 = [7, 8]      # SC Freiburg: football school, many own players in the squad
+129 = [6, 7]      # Hamburger SV
+4126 = [9, 8]     # TSG 1899 Hoffenheim: modern centres for professionals and youth
+4137 = [5, 7]     # FC Köln
+5010 = [9, 8]     # RB Leipzig
+436 = [6, 7]      # FSV Mainz 05
+225 = [7, 7]      # Borussia Mönchengladbach
+184 = [6, 8]      # FC Schalke 04: the "Knappenschmiede"
+231 = [7, 8]      # VfB Stuttgart
+4140 = [5, 4]     # FC Union Berlin
+185 = [5, 7]      # SV Werder Bremen
+# -- Spanien
+258 = [8, 9]      # Athletic Bilbao: only players from the Basque region
+108 = [9, 10]     # FC Barcelona: La Masia
+194 = [6, 7]      # Real Betis
+172 = [8, 8]      # Atlético Madrid
+109 = [10, 8]     # Real Madrid CF: Valdebebas
+260 = [4, 7]      # Málaga CF
+263 = [6, 7]      # CA Osasuna
+265 = [7, 8]      # Sevilla FC
+196 = [8, 8]      # Real Sociedad: Zubieta, many home-grown players in the squad
+110 = [7, 8]      # Valencia CF
+195 = [7, 8]      # Celta de Vigo
+267 = [8, 7]      # Villarreal CF
+363 = [5, 7]      # Sporting Gijón
+# -- Italien
+234 = [8, 8]      # Atalanta BC: Zingonia, youth among the best in Italy
+4219 = [7, 5]     # Como 1907
+124 = [9, 8]      # ACF Fiorentina: new Viola Park for all teams of the club
+120 = [9, 8]      # Juventus FC
+122 = [6, 5]      # SS Lazio
+119 = [8, 8]      # Inter Milan
+121 = [8, 8]      # AC Milan
+4914 = [7, 5]     # AC Monza
+327 = [5, 5]      # SSC Napoli
+125 = [7, 8]      # AS Roma
+1919 = [8, 7]     # US Sassuolo
+333 = [5, 7]      # Torino FC
+190 = [7, 6]      # Udinese Calcio
+235 = [5, 7]      # FC Empoli
+# -- Frankreich
+112 = [9, 8]      # AS Monaco: new performance centre, youth sold for large fees
+181 = [8, 9]      # Olympique Lyonnais
+113 = [8, 6]      # Olympique Marseille
+114 = [10, 8]     # Paris Saint-Germain: new campus in Poissy for all sections
+217 = [7, 7]      # OGC Nice
+218 = [7, 8]      # Stade Rennais FC
+213 = [8, 8]      # LOSC Lille
+182 = [7, 7]      # RC Lens
+221 = [6, 8]      # Toulouse FC
+4213 = [7, 7]     # RC Strasbourg Alsace
+413 = [5, 8]      # AC Le Havre: youth known for many later internationals
+216 = [6, 8]      # FC Nantes
+215 = [5, 7]      # Montpellier HSC
+418 = [7, 7]      # AS Saint-Étienne
+# -- Niederlande
+116 = [9, 10]     # Ajax Amsterdam: De Toekomst
+242 = [8, 9]      # AZ Alkmaar
+117 = [7, 8]      # Feyenoord Rotterdam
+118 = [8, 8]      # PSV Eindhoven
+250 = [6, 7]      # FC Twente
+251 = [6, 7]      # FC Utrecht
+245 = [5, 7]      # SC Heerenveen
+# -- Portugal
+191 = [10, 10]    # SL Benfica: Seixal, professionals and youth on one campus
+192 = [8, 8]      # FC Porto
+193 = [9, 9]      # Sporting CP: Alcochete
+1974 = [9, 8]     # Sporting Braga: new sports city
+1804 = [6, 7]     # Vitória Sport Clube
+# -- Belgien
+174 = [7, 8]      # RSC Anderlecht
+269 = [8, 8]      # Club Brugge KV
+1195 = [7, 8]     # KRC Genk
+1196 = [6, 6]     # KAA Gent
+1197 = [6, 7]     # Standard Liège
+# -- Schottland
+131 = [7, 7]      # Celtic FC
+132 = [7, 7]      # Rangers FC
+# -- Türkei
+197 = [7, 6]      # Fenerbahçe SK
+130 = [7, 6]      # Galatasaray SK
+273 = [6, 6]      # Beşiktaş JK
+1945 = [5, 7]     # Trabzonspor
+# -- Griechenland
+133 = [7, 8]      # Olympiakos Piraeus
+1212 = [5, 8]     # PAOK Thessaloniki
+# -- Russland
+1218 = [8, 7]     # Zenit St. Petersburg
+135 = [7, 7]      # Spartak Moskva
+2618 = [9, 8]     # FK Krasnodar: academy with its own stadium and school
+# -- Dänemark
+1207 = [7, 8]     # FC København
+2069 = [8, 8]     # FC Midtjylland
+1208 = [7, 9]     # FC Nordsjælland: squad built almost only from young players
+# -- Österreich
+1586 = [10, 8]    # RB Salzburg: Liefering and Taxham
+# -- Schweiz
+1706 = [6, 8]     # FC Basel 1893
+1950 = [6, 7]     # BSC Young Boys
+# -- Kroatien
+1203 = [6, 9]     # GNK Dinamo Zagreb: lives from selling its own youth
+2525 = [5, 8]     # HNK Hajduk Split
+# -- Tschechien
+175 = [6, 7]      # AC Sparta Prague
+5189 = [6, 7]     # Slavia Prague
+# -- Schweden
+1702 = [6, 7]     # Malmö FF
+# -- Brasilien
+1249 = [7, 8]     # Fluminense FC
+1248 = [9, 9]     # CR Flamengo
+1254 = [6, 9]     # Santos FC
+1255 = [8, 9]     # São Paulo FC
+137 = [9, 8]      # SE Palmeiras
+1245 = [8, 6]     # Atlético Mineiro
+274 = [8, 8]      # Cruzeiro EC
+1252 = [6, 8]     # SC Internacional
+1250 = [7, 8]     # Grêmio
+1930 = [9, 7]     # Athletico Paranaense
+136 = [5, 8]      # Vasco da Gama
+1247 = [7, 8]     # SC Corinthians
+# -- Argentinien
+138 = [8, 10]     # CA River Plate
+139 = [7, 9]      # CA Boca Juniors
+1244 = [6, 8]     # CA Vélez Sarsfield
+1929 = [5, 8]     # Club Atlético Lanús
+1236 = [4, 8]     # Argentinos Juniors: small club, long list of own talents
+1238 = [7, 7]     # Estudiantes de la Plata
+1241 = [5, 8]     # Newell's Old Boys
+# -- Ecuador
+2659 = [8, 9]     # Independiente Del Valle: youth centre far above the club's size
+# -- USA
+4159 = [7, 7]     # Philadelphia Union
+4153 = [6, 8]     # FC Dallas
+5736 = [8, 6]     # Atlanta United FC
+# -- Mexiko
+1778 = [8, 6]     # CF Monterrey
+# -- Japan
+157 = [6, 7]      # Gamba Osaka
+163 = [6, 7]      # Kawasaki Frontale
+# -- Saudi-Arabien
+1489 = [8, 6]     # Al Hilal SFC
+2577 = [7, 5]     # Al Nassr FC
+# -- Katar
+69709 = [8, 6]    # Al Sadd SC
+# -- Serbien
+272 = [5, 8]      # FK Partizan: many players sold on from the own youth
+
+# Clubs added by a league builder have another number in every world (above 70000), so these are found by country and
+# full name (every spelling seen; never a part of the name).
+[[gebaut]]  # new training ground, larger than most first-division sites
+land = "England"
+namen = ["Leicester City", "Leicester City FC"]
+werte = [9, 6]
+[[gebaut]]  # small club known for training its own players
+land = "England"
+namen = ["Crewe Alexandra"]
+werte = [2, 6]
+[[gebaut]]
+land = "Deutschland"
+namen = ["VfL Wolfsburg"]
+werte = [8, 7]
+[[gebaut]]
+land = "Deutschland"
+namen = ["Hertha BSC"]
+werte = [6, 7]
+[[gebaut]]
+land = "Niederlande"
+namen = ["Vitesse Arnhem", "SBV Vitesse"]
+werte = [5, 7]
+[[gebaut]]
+land = "Mexiko"
+namen = ["Pachuca CF", "CF Pachuca"]
+werte = [8, 8]
+[[gebaut]]
+land = "Mexiko"
+namen = ["CD Santos Laguna", "Club Santos Laguna"]
+werte = [7, 7]
+[[gebaut]]
+land = "Mexiko"
+namen = ["CD Guadalajara"]
+werte = [7, 8]
+[[gebaut]]  # its number is missing in some worlds
+land = "Österreich"
+namen = ["RB Salzburg", "FC Red Bull Salzburg"]
+werte = [10, 8]

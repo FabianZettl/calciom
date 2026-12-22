@@ -220,7 +220,7 @@ fn leistungsrad(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, st: &c
         g.as_ref().map(|x| x.1.clone()).unwrap_or_default()
     };
     let farben: Vec<Color> = crate::statistik::rad_bereiche(gr, kurz).iter().map(|x| hex(x.1)).collect();
-    let liga_name = c.world.leagues[liga].name.clone();
+    let liga_name = c.world.leagues[liga].anzeige();
     let gruppe_text = if top > 0 { crate::tf!("ui.stat.rad_gruppe_top", d.n, crate::inhalt::t(&format!("ui.stat.gruppe_lang.{gr}")), top * 5, liga_name) } else { crate::tf!("ui.stat.rad_gruppe_liga", d.n, crate::inhalt::t(&format!("ui.stat.gruppe_lang.{gr}")), liga_name) };
     // a column on the left (the wheel's corners are free): what he is compared with, few minutes, the legend
     let lw = 250.0;
@@ -300,11 +300,11 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     draw_circle(kopf.x + 22.0, kopf.y + 24.0, 6.0, ampel);
     // the two lines stop before the switches on the right (Fabian 24.11.: the pills lay over the minutes)
     let platz = (kopf.w - 1010.0 - 52.0).max(120.0);
-    let kontext = crate::tf!("ui.stat.kontext", min, get(st, SPIELE), if liga < c.world.leagues.len() { c.world.leagues[liga].name.clone() } else { "–".into() });
+    let kontext = crate::tf!("ui.stat.kontext", min, get(st, SPIELE), if liga < c.world.leagues.len() { c.world.leagues[liga].anzeige() } else { "–".into() });
     ui.text(&ui.fit(&kontext, 16.0, platz), kopf.x + 36.0, kopf.y + 29.0, 16.0, Theme::text());
     let quelle = crate::inhalt::t(if vor_geschaetzt { "ui.stat.vorsaison_geschaetzt" } else if hoch { "ui.stat.quelle_hochgerechnet" } else if min == 0 { "ui.stat.keine_daten" } else if min < 900 { "ui.stat.wackeln" } else { "ui.stat.quelle_simuliert" });
     ui.text(&ui.fit(quelle, 13.0, platz), kopf.x + 36.0, kopf.y + 52.0, 13.0, Theme::gedaempft());
-    if ui.hover(Rect::new(kopf.x + 30.0, kopf.y + 10.0, platz, 50.0)) { *ui.tooltip.borrow_mut() = Some(format!("{kontext}\n{quelle}")); }
+    if ui.info(Rect::new(kopf.x + 30.0, kopf.y + 10.0, platz, 50.0)) { *ui.tooltip.borrow_mut() = Some(format!("{kontext}\n{quelle}")); }
     if let Some(i) = ui.segment(Rect::new(kopf.x + kopf.w - 300.0, kopf.y + 14.0, 286.0, 32.0), &[crate::inhalt::t("ui.saison.diese_saison"), crate::inhalt::t("ui.stat.vorsaison")], vor as usize) {
         STAT_VORSAISON.store(i == 1, std::sync::atomic::Ordering::Relaxed);
     }
@@ -409,7 +409,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     // least 45 % of the most-used player's minutes, so the bars mean something from the first weeks)
     let gr = crate::scoutbericht::gruppe(&pl.pos);
     let (gruppe, schwelle) = if liga < c.world.leagues.len() && !vor { crate::statistik::liga_vergleich_spieler(&c.world, liga, gr) } else { (vec![], 0) };
-    let liga_name = if liga < c.world.leagues.len() { c.world.leagues[liga].name.clone() } else { "–".into() };
+    let liga_name = if liga < c.world.leagues.len() { c.world.leagues[liga].anzeige() } else { "–".into() };
     let bereiche: Vec<usize> = if gr == crate::id("tw") { vec![3, 1] } else { vec![0, 1, 2] };
     // always say what he is compared with (Fabian 24.11.)
     let vergleich = if gruppe.len() >= 5 { crate::tf!("ui.stat.vergleich", gruppe.len(), crate::inhalt::t(&format!("ui.stat.gruppe_lang.{gr}")), liga_name.clone(), schwelle) }
@@ -461,7 +461,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
                 let ix = r.x + 22.0 + iw;
                 draw_circle_lines(ix, y - 5.0, 6.0, 1.0, Theme::gedaempft());
                 ui.text_center("i", ix, y - 1.0, 10.0, Theme::gedaempft()); // roh
-                if Rect::new(r.x + 10.0, y - 16.0, r.w * 0.45, 22.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(erkl.to_string()); }
+                if ui.info(Rect::new(r.x + 10.0, y - 16.0, r.w * 0.45, 22.0)) { *ui.tooltip.borrow_mut() = Some(erkl.to_string()); }
             }
             let Some((v, je90)) = wert.wert(st) else { ui.text("–", r.x + r.w * 0.47, y, 14.0, Theme::gedaempft()); y += 25.0; continue };
             let v = um_f(b, wert, v);
@@ -490,6 +490,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
     ui.clicked = klick;
     if let Some((b, z)) = oeffnen { STAT_FENSTER.store(p * 1024 + b * 32 + z + 1, std::sync::atomic::Ordering::Relaxed); }
     if let Some((b, z)) = offen {
+        ui.fokus_oben();
         let zu = rangliste_fenster(ui, v, c, p, fr, b, z, &gruppe, wert_eigen(b, z, &st_liga), (gr, &liga_name, schwelle));
         if zu { STAT_FENSTER.store(0, std::sync::atomic::Ordering::Relaxed); }
     }
@@ -542,7 +543,7 @@ fn rangliste_fenster(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, b
             let pq = &c.world.players[q];
             let rr = Rect::new(r.x + 10.0, y - 21.0, r.w - 20.0, 30.0);
             let (t1, t2) = ui.zeile(rr, platz.unwrap_or(0), q == p);
-            if q != p && ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, Theme::ueberlagerung()); }
+            if q != p && ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, alpha(t1, 0.12)); }
             ui.text_right(&platz.map_or("–".to_string(), |i| format!("{}.", i + 1)), r.x + 52.0, y, 15.0, t2);
             ui.pos_tag(r.x + 62.0, y - 5.0, pos_de(&pq.pos));
             ui.text(&ui.fit(&pq.name, 15.0, r.w * 0.30), r.x + 108.0, y, 15.0, t1);
@@ -702,9 +703,9 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
     let e = &pl.ent;
     let ws: Vec<&crate::entwicklung::Woche> = e.verlauf.iter().filter(|w| w.ovr > 0.0).collect();
     // the overall as chosen in the settings (FL27 or the CalcioM formula, both kept per week)
-    let wv = |w: &crate::entwicklung::Woche| if crate::wertung::an() && w.ovr_cm > 0.0 { w.ovr_cm } else { w.ovr };
+    let wv = |w: &crate::entwicklung::Woche| if crate::wertung::an() && w.ovr_cm > 0.0 { w.ovr_cm } else { crate::wertung::frueher(pl, w.ovr) };
     let (gx, gy, gw, gh) = (l.x + 48.0, l.y + 52.0, l.w * 0.6 - 60.0, (l.h * 0.36).clamp(130.0, 240.0));
-    rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung());
+    if !crate::ui::flach() { rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung()); }
     let (ex, ew) = (l.x + l.w * 0.6 + 4.0, l.w * 0.4 - 18.0);
     ui.text_semi(crate::inhalt::t("ui.wv.ereignisse"), ex, gy + 10.0, 14.0, Theme::gedaempft());
     if ws.len() < 2 {
@@ -750,7 +751,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
             let x = xv((*t).clamp(t0, t1));
             draw_line(x, gy + 12.0, x, gy + gh, 1.0, alpha(*f, 0.35));
             draw_circle(x, gy + 8.0, 5.0, *f);
-            if Rect::new(x - 7.0, gy, 14.0, 16.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(format!("{} · {}", date::short(*t / date::SEASON_DAYS, *t % date::SEASON_DAYS), text)); }
+            if ui.info(Rect::new(x - 7.0, gy, 14.0, 16.0)) { *ui.tooltip.borrow_mut() = Some(format!("{} · {}", date::short(*t / date::SEASON_DAYS, *t % date::SEASON_DAYS), text)); }
         }
         // legend
         let ly = gy + gh + 18.0;
@@ -759,7 +760,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
         ui.text(&t, gx + 24.0, ly, 13.0, Theme::text2());
         let x = gx + 40.0 + ui.measure(&t, 13.0);
         for j in 0..3 { draw_line(x + j as f32 * 7.0, ly - 4.0, x + j as f32 * 7.0 + 4.0, ly - 4.0, 1.6, Theme::gold()); }
-        ui.text(&format!("{} {:.0}", crate::inhalt::t("ui.wv.legende.form"), crate::wertung::anzeige(pl) + crate::world::form_zuschlag(pl)), x + 26.0, ly, 13.0, Theme::text2());
+        ui.text(&format!("{} {:.0}", crate::inhalt::t("ui.wv.legende.form"), crate::wertung::jetzt(pl)), x + 26.0, ly, 13.0, Theme::text2());
         // the events, newest first
         let mut y = gy + 34.0;
         if ev.is_empty() { ui.paragraph(crate::inhalt::t("ui.wv.ev.keine"), ex, y, 14.0, ew, Theme::text2()); }
@@ -842,7 +843,7 @@ fn prognose(ui: &mut Ui, c: &Career, p: usize, r: Rect) -> f32 {
     let ende = band.last().unwrap();
     ui.text_right(&crate::tf!("ui.wv.prognose_ziel", format!("{:.0}–{:.0}", ende.1.round(), ende.3.round())), r.x + r.w, r.y + 14.0, 14.0, Theme::text());
     let (gx, gy, gw, gh) = (r.x + 30.0, r.y + 26.0, r.w - 36.0, 96.0);
-    rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung());
+    if !crate::ui::flach() { rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung()); }
     let ymin = band.iter().map(|b| b.1).fold(99.0f32, f32::min).floor() - 1.0;
     let ymax = band.iter().map(|b| b.3).fold(phi, f32::max).ceil() + 1.0;
     let xv = |a: u8| gx + 8.0 + (a - pl.age) as f32 / (27 - pl.age).max(1) as f32 * (gw - 16.0);
@@ -857,10 +858,10 @@ fn prognose(ui: &mut Ui, c: &Career, p: usize, r: Rect) -> f32 {
     // the ceiling: the potential (the scout's upper estimate for others)
     let mut x = gx;
     while x < gx + gw { draw_line(x, yv(phi), (x + 5.0).min(gx + gw), yv(phi), 1.2, Theme::gold()); x += 9.0; }
-    ui.text_right(&format!("{:.0}", phi), gx - 4.0, yv(phi) + 4.0, 11.0, Theme::gold());
+    ui.text_right(&format!("{:.0}", phi), gx - 4.0, yv(phi) + 4.0, 11.0, Theme::gold_text());
     ui.text_right(&format!("{:.0}", band[0].2), gx - 4.0, yv(band[0].2) + 4.0, 11.0, Theme::gedaempft());
     for a in [pl.age, 27] { ui.text_center(&crate::tf!("ui.wv.prognose_alter", a), xv(a).clamp(gx + 24.0, gx + gw - 24.0), gy + gh + 14.0, 11.0, Theme::gedaempft()); }
-    ui.text_center(&crate::tf!("ui.wv.prognose_deckel", format!("{phi:.0}")), gx + gw / 2.0, gy + gh + 14.0, 11.0, Theme::gold());
+    ui.text_center(&crate::tf!("ui.wv.prognose_deckel", format!("{phi:.0}")), gx + gw / 2.0, gy + gh + 14.0, 11.0, Theme::gold_text());
     let satz = crate::inhalt::t("ui.wv.prognose_satz");
     ui.paragraph(satz, r.x, gy + gh + 34.0, 13.0, r.w, Theme::text2());
     gh + 62.0 + ui.wrap(satz, 13.0, r.w).len() as f32 * 18.0
@@ -883,7 +884,7 @@ fn bereiche_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
     let lo = reihen.iter().flat_map(|x| zeigen.iter().map(move |&g| x[g])).fold(-0.3f32, f32::min);
     let hi = reihen.iter().flat_map(|x| zeigen.iter().map(move |&g| x[g])).fold(0.3f32, f32::max);
     let yv = |v: f32| gy + gh - (v - lo) / (hi - lo) * gh;
-    rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung());
+    if !crate::ui::flach() { rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung()); }
     draw_line(gx, yv(0.0), gx + gw, yv(0.0), 1.0, Theme::kontur());
     ui.text_right(&zahl(hi), gx - 6.0, gy + 10.0, 12.0, Theme::gedaempft());
     ui.text_right(&zahl(lo), gx - 6.0, gy + gh, 12.0, Theme::gedaempft());

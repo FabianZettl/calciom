@@ -84,9 +84,10 @@ pub fn fenster(ui: &mut Ui) {
     let mut g = OFFEN.lock().unwrap();
     let Some((text, absturz, scroll)) = g.as_mut() else { return };
     let (w, h) = (breite(), hoehe());
+    ui.fokus_oben();
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
     let r = Rect::new(w / 2.0 - 460.0, (h / 2.0 - 340.0).max(20.0), 920.0, 680.0f32.min(h - 40.0));
-    rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
+    ui.tafel(r);
     let (x, bw) = (r.x + 32.0, r.w - 64.0);
     let t = crate::inhalt::t;
     ui.title(t(if *absturz { "ui.bericht.absturz_titel" } else { "ui.bericht.titel" }), x, r.y + 56.0, 28.0, Theme::text());
@@ -96,7 +97,9 @@ pub fn fenster(ui: &mut Ui) {
     rrect(kasten.x, kasten.y, kasten.w, kasten.h, 8.0, Theme::grund_tief());
     let zeilen: Vec<String> = text.lines().flat_map(|l| ui.wrap(l, 12.0, bw - 24.0)).collect();
     let sichtbar = ((kasten.h - 16.0) / 15.6) as usize;
-    if kasten.contains(ui.mouse) { *scroll = (*scroll - ui.wheel * 3.0).clamp(0.0, zeilen.len().saturating_sub(sichtbar) as f32); }
+    let vor = *scroll as usize;
+    *scroll = (*scroll - crate::controller::rollt(ui, kasten) * 3.0).clamp(0.0, zeilen.len().saturating_sub(sichtbar) as f32);
+    crate::controller::liste(ui, kasten, vor, *scroll as usize, zeilen.len(), sichtbar);
     for (i, l) in zeilen.iter().skip(*scroll as usize).take(sichtbar).enumerate() { ui.text(l, kasten.x + 12.0, kasten.y + 22.0 + i as f32 * 15.6, 12.0, Theme::text()); }
     let bt = Rect::new(x, r.y + r.h - 72.0, (bw - 32.0) / 3.0, 44.0);
     let mut zu = false;

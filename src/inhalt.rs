@@ -151,7 +151,9 @@ pub fn t_in(sprache: Sprache, key: &str) -> &'static str {
 /// A text with placeholders %1, %2 … filled in (from the highest number down, so %1 never eats %10).
 pub fn tf(key: &str, werte: &[String]) -> String { tf_in(sprache(), key, werte) }
 pub fn tf_in(sprache: Sprache, key: &str, werte: &[String]) -> String {
-    let mut s = t_in(sprache, key).to_string();
+    // a count of one takes the singular text when there is one (`<key>_eins`)
+    let eins = werte.first().filter(|w| *w == "1").map(|_| format!("{key}_eins")).filter(|k| schluessel_tabelle().contains_key(k));
+    let mut s = t_in(sprache, eins.as_deref().unwrap_or(key)).to_string();
     for (i, w) in werte.iter().enumerate().rev() { s = s.replace(&format!("%{}", i + 1), w); }
     s
 }
@@ -206,6 +208,10 @@ mod tests {
     use super::*;
     const PYTHON: &str = "../pesm/pesm-ml-raus";
 
+    #[test]
+    fn einzahl() {
+        assert_eq!((tf_in(Sprache::En, "ui.pages.entscheidungen_im_posteingang", &["1".into()]), tf_in(Sprache::En, "ui.pages.entscheidungen_im_posteingang", &["2".into()])), ("1 decision in inbox".into(), "2 decisions in inbox".into()));
+    }
     /// Counting test: every source file of the Python version is here with at least as many entries.
     #[test]
     fn zaehltest_python_gegen_rust() {

@@ -175,7 +175,7 @@ impl Career {
         if let Some((i, r)) = tab.iter().enumerate().find(|(_, r)| r.club == own && r.p > 0) {
             let (platz, ziel) = (i + 1, self.club().goal_pos);
             let lage = if self.world.meister(l) == Some(own) { "meister" } else if platz < ziel { "ueber" } else if platz == ziel { "plan" } else { "unter" }; // roh
-            let ln = self.world.leagues[l].name.clone();
+            let ln = self.world.leagues[l].anzeige();
             let t = self.rb_satz(&format!("ui.rb.sport.{lage}"), &[&cn, &ln, &platz, &r.pts, &ziel]);
             k.saetze.push(t);
             k.zahlen = vec![("ui.rb.z.platz".into(), roh(platz)), ("ui.rb.z.punkte".into(), roh(r.pts)), ("ui.rb.z.bilanz".into(), roh(format!("{}-{}-{}", r.w, r.d, r.l))), ("ui.rb.z.tore".into(), roh(format!("{}:{}", r.gf, r.ga)))];
@@ -197,7 +197,7 @@ impl Career {
         // the champions and cup winners of our country, then Europe
         let lg = &self.world.leagues[l];
         let land = crate::cups::country(lg);
-        let mut sieger: Vec<Zeile> = self.world.meister(l).filter(|_| tab.iter().any(|r| r.p > 0)).map(|m| self.rb_club(m, &lg.name)).into_iter().collect();
+        let mut sieger: Vec<Zeile> = self.world.meister(l).filter(|_| tab.iter().any(|r| r.p > 0)).map(|m| self.rb_club(m, &lg.anzeige())).into_iter().collect();
         sieger.extend(self.world.cups.iter().filter(|c| c.kind == 0 && land.as_deref() == Some(c.country.as_str())).filter_map(|c| c.winner.map(|w| self.rb_club(w, &c.name))));
         sieger.extend(self.rb_europa());
         k.karte("ui.rb.karte.sieger", sieger);
@@ -258,7 +258,7 @@ impl Career {
         let erster = teuer.first().map(|&(p, von, nach, fee)| (w.players[p].name.clone(), name(von), name(nach), money(fee)));
         let mut ligen: Vec<usize> = (0..w.leagues.len()).filter(|&l| w.leagues[l].stufe <= 1 && w.leagues[l].fixtures.iter().any(|x| x.hg >= 0)).collect();
         ligen.sort_by(|a, b| w.leagues[*b].level.total_cmp(&w.leagues[*a].level));
-        let meister: Vec<Zeile> = ligen.iter().take(f("rueckblick.ligen") as usize).filter_map(|&l| w.meister(l).map(|m| self.rb_club(m, &w.leagues[l].name))).collect();
+        let meister: Vec<Zeile> = ligen.iter().take(f("rueckblick.ligen") as usize).filter_map(|&l| w.meister(l).map(|m| self.rb_club(m, &w.leagues[l].anzeige()))).collect();
         let europa = self.rb_europa();
         let cl = w.cups.iter().find(|c| c.kind == 1).and_then(|c| c.winner.map(|x| (w.club(x).name.clone(), c.name.clone())));
         if let Some((n, von, nach, fee)) = erster { let t = self.rb_satz("ui.rb.rekord", &[&n, &von, &nach, &fee]); k.saetze.push(t); }
@@ -306,7 +306,7 @@ impl Career {
         if !self.fired {
             let c = self.club();
             let zeile = |text: &str, wert: Satz| Zeile { text: mit(text, &[]), wert, ..Default::default() };
-            let mut v = vec![zeile("ui.rb.n.liga", roh(&self.world.leagues[c.league].name)), zeile("ui.rb.n.ziel", mit("ui.rb.n.platz", &[&c.goal_kind, &c.goal_pos]))];
+            let mut v = vec![zeile("ui.rb.n.liga", roh(&self.world.leagues[c.league].anzeige())), zeile("ui.rb.n.ziel", mit("ui.rb.n.platz", &[&c.goal_kind, &c.goal_pos]))];
             if self.feature("fanerwartung") { v.push(zeile("ui.rb.n.fans", mit("ui.rb.n.fanplatz", &[&self.fan_platz()]))); } // roh
             v.push(zeile("ui.rb.n.budget", roh(money(self.transfer_budget))));
             if let Some(k) = r.kapitel.iter_mut().find(|x| x.id == "vorstand") { k.karte("ui.rb.karte.naechste", v); }

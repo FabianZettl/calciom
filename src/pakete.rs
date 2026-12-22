@@ -107,9 +107,13 @@ pub struct Angebot { pub quelle: String, pub quelle_name: String, pub id: String
 pub struct Store { pub laedt: bool, pub geladen: bool, pub angebote: Vec<Angebot>, pub fehler: Vec<String>, pub installiert_gerade: Option<String> }
 pub static STORE: Mutex<Store> = Mutex::new(Store { laedt: false, geladen: false, angebote: vec![], fehler: vec![], installiert_gerade: None });
 
-pub(crate) fn holen(url: &str) -> Result<Vec<u8>, String> {
-    let o = crate::fl27::still(std::process::Command::new(crate::id("curl")).args([crate::id("-sfL"), crate::id("--compressed"), crate::id("-m"), "30", crate::id("-H"), "User-Agent: calciom", url])).output().map_err(|e| e.to_string())?; // roh
-    if !o.status.success() { return Err(crate::tf!("ui.pakete.fehler_laden", url)); }
+pub(crate) fn holen(url: &str) -> Result<Vec<u8>, String> { holen_still(url).map_err(|_| crate::tf!("ui.pakete.fehler_laden", url)) }
+/// The same; the error says whether the site was not reached at all (true: no connection, no answer in time) or
+/// answered with an error (false: a page it does not have).
+pub(crate) fn holen_still(url: &str) -> Result<Vec<u8>, bool> {
+    let o = crate::fl27::still(std::process::Command::new(crate::id("curl")).args([crate::id("-sfL"), crate::id("--compressed"), crate::id("-m"), "30", crate::id("-H"), "User-Agent: calciom", url])).output().map_err(|_| true)?; // roh
+    // curl's code 22: the site answered with an HTTP error
+    if !o.status.success() { return Err(o.status.code() != Some(22)); }
     Ok(o.stdout)
 }
 fn katalog_lesen(quelle: &str, daten: &[u8]) -> Result<Vec<Angebot>, String> {
@@ -207,6 +211,8 @@ pub fn bekannt_setzen() {
 mod tests {
     #[test]
     fn neue_pakete_einmal_anbieten() {
+        let _g = crate::fl27::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // the data folder is one for all tests
+        let vorher = std::env::var("CALCIOM_KARRIEREN").ok();
         let d = std::env::temp_dir().join(format!("calciom-neu-{}", std::process::id()));
         std::env::set_var("CALCIOM_KARRIEREN", &d);
         let a = |id: &str| super::Angebot { id: id.into(), ..Default::default() };
@@ -216,6 +222,7 @@ mod tests {
         super::bekannt_setzen();
         assert!(super::neue(&katalog).is_empty(), "offered once, not again");
         assert_eq!(super::neue(&[a("eins"), a("drei")]).iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["drei"]);
+        match vorher { Some(v) => std::env::set_var("CALCIOM_KARRIEREN", v), None => std::env::remove_var("CALCIOM_KARRIEREN") }
         let _ = std::fs::remove_dir_all(&d);
     }
 

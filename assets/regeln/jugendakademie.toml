@@ -6,12 +6,11 @@ anlagen = 0.35                 # Jugendstärke = 0,35·Anlagen + 0,25·Stab + 0,
 stab = 0.25
 region = 0.20
 tradition = 0.20
-ki_anlagen = [2.0, 0.08]       # KI-Vereine ohne eigene Anlagenstufe: Grundwert + je Ruf-Punkt (Ruf 0–100)
 ki_stab = [3.0, 0.05]
 tradition_basis = [3.0, 0.04]  # Grundwert + je Ruf-Punkt, dazu je Eigengewächs im Kader
 tradition_je_eigengewaechs = 0.6
 region_standard = 5
-bekannt_gewicht = 0.7          # Anteil des Startwerts aus [bekannt] an der Jugendstärke
+bekannt_gewicht = 0.7          # Anteil des Jugendwerts aus trainingszentren.toml [werte] an der Jugendstärke
 
 # Talentdichte des Landes (1–10).
 [region]
@@ -50,48 +49,12 @@ bekannt_gewicht = 0.7          # Anteil des Startwerts aus [bekannt] an der Juge
 "Südkorea" = 5
 "Island" = 3
 
-# Bekannte Akademien: Startwert der Jugendstärke (Teil des Vereinsnamens genügt). Fabian kann die Liste pflegen.
-[bekannt]
-"Ajax" = 10
-"Benfica" = 10
-"Barcelona" = 10
-"Sporting" = 9
-"Dinamo Zagreb" = 9
-"Athletic" = 9
-"Lyon" = 9
-"River Plate" = 10
-"Boca Juniors" = 9
-"Santos" = 9
-"Flamengo" = 9
-"São Paulo" = 9
-"Real Madrid" = 8
-"Freiburg" = 8
-"Rennes" = 8
-"Southampton" = 8
-"PSV" = 8
-"Feyenoord" = 8
-"Partizan" = 8
-"Manchester United" = 8
-"Bayern" = 8
-"Dortmund" = 8
-"Schalke" = 8
-"Stuttgart" = 8
-"Hertha" = 7
-"Chelsea" = 8
-"Porto" = 8
-"Real Sociedad" = 8
-"Villarreal" = 7
-"Atalanta" = 8
-"Salzburg" = 8
-"Genk" = 8
-"Anderlecht" = 8
-
 [jahrgang]
 groesse_basis = 6              # 6 + Anlagenstufe + Zufall(−1 … +2)
 zufall = [-1, 2]
 alter_15_anteil = 0.67
 gw = [42.0, 1.5, 5.0, 35.0, 62.0]   # Mittel, je Jugendstärke, Streuung, untere und obere Grenze
-pot = [58.0, 2.2, 7.0, 50.0, 90.0]
+pot = [58.0, 2.0, 7.0, 50.0, 90.0]   # Mittel, je Jugendstärke, Streuung, Grenzen (22.12. mit den Vereinswerten neu geeicht: 2,0 statt 2,2, gleich viele Talente wie vorher)
 juwel = [0.02, 0.008]          # Chance je Spieler: Grund + je Jugendstärke
 juwel_pot = [84.0, 3.0, 94.0]  # Mittel, Streuung, höchstens
 torhueter = [1, 2]
@@ -101,9 +64,9 @@ gehalt = 6000                  # Fördervertrag im Jahr
 jahre = 3
 
 [absolventen]
-anzahl_teiler = 4.0            # Anzahl = Zufall(0 … 1) + Jugendstärke/4, gerundet
-gw = [48.0, 1.5, 5.0]          # Mittel, je Jugendstärke, Streuung (+ Ligastufen-Bonus)
-pot = [60.0, 2.2, 7.0]
+anzahl_teiler = 3.8            # Anzahl = Zufall(0 … 1) + Jugendstärke/3,8, gerundet (22.12. mit den Vereinswerten neu geeicht: gleich viele Talente wie vorher)
+gw = [48.4, 1.5, 5.0]          # Mittel, je Jugendstärke, Streuung (+ Ligastufen-Bonus)
+pot = [60.3, 2.25, 7.0]
 liga_bonus = [4.0, 2.0]        # oberste, zweite Ligastufe
 kader_hoechstens = 30
 alter_bis = 19

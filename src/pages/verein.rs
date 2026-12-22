@@ -97,6 +97,7 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let y = r.y + 64.0 + j as f32 * zh;
         ui.text(a, r.x + 14.0, y, 15.0, Theme::text2());
         ui.text_right(&ui.fit(b, 15.0, r.w * 0.6), r.x + r.w - 14.0, y, 15.0, Theme::text());
+        draw_rectangle(r.x + 14.0, y + 7.0, r.w - 28.0, 1.0, Theme::linie());
     }
     // hall of fame: matches and goals for this club over every career station (and the running season of its squad)
     let r = felder[3];
@@ -127,12 +128,14 @@ pub(super) fn klima_seite(ui: &mut Ui, _v: &mut View, c: &mut Career) {
     let (l, r) = links_rechts();
     ui.card_titled(l, crate::inhalt::t("ui.main.vereinsklima"), Theme::akzent());
     for (i, (n, w)) in [(crate::inhalt::t("ui.mensch.vorstandsvertrauen"), c.mensch.vorstand), (crate::inhalt::t("story.groesse.fanstimmung"), c.fans_eff()), (crate::inhalt::t("story.groesse.medienbild"), c.media), (crate::inhalt::t("charakter.teamgeist"), c.mensch.teamgeist)].iter().enumerate() {
-        let yy = l.y + 70.0 + i as f32 * 54.0;
-        ui.text_semi(n, l.x + 14.0, yy, 18.0, Theme::text());
-        ui.bar(l.x + 230.0, yy - 12.0, l.w - 300.0, 12.0, w / 100.0, if *w >= 55.0 { Theme::gut() } else if *w >= 35.0 { Theme::achtung() } else { Theme::problem() });
-        ui.text_right(&format!("{:.0}", w), l.x + l.w - 14.0, yy, 18.0, Theme::text());
+        // one big figure each, its bar below: the four values are the page
+        let yy = l.y + 92.0 + i as f32 * 96.0;
+        let f = if *w >= 55.0 { Theme::gut() } else if *w >= 35.0 { Theme::achtung() } else { Theme::problem() };
+        ui.text_semi(n, l.x + 14.0, yy, 20.0, Theme::text());
+        ui.title_right(&format!("{:.0}", w), l.x + l.w - 14.0, yy + 4.0, 44.0, f);
+        ui.bar(l.x + 14.0, yy + 18.0, l.w - 28.0, 12.0, w / 100.0, f);
     }
-    ui.text(c.protest_wort(c.protest_stufe()), l.x + 14.0, l.y + 300.0, 17.0, Theme::text2());
+    ui.text(c.protest_wort(c.protest_stufe()), l.x + 14.0, l.y + 480.0, 18.0, Theme::text2());
     ui.card_titled(r, crate::inhalt::t("ui.seiten.die_letzten_gruende"), Theme::gold());
     // the same reason on several days in a row is one line with its sum and how often it came (no list of repeats)
     let mut z: Vec<(String, f32, u32)> = vec![];
@@ -141,7 +144,7 @@ pub(super) fn klima_seite(ui: &mut Ui, _v: &mut View, c: &mut Career) {
         match z.iter_mut().find(|x| x.0 == t) { Some(x) => { x.1 += g.wert; x.2 += 1; } None => { if z.len() >= 18 { break; } z.push((t, g.wert, 1)); } }
     }
     let z: Vec<(String, String)> = z.into_iter().map(|(t, w, n)| (if n > 1 { format!("{t} (×{n})") } else { t }, format!("{w:+.0}"))).collect();
-    zeilen(ui, r, &z, 64.0);
+    zeilen_hoch(ui, r, &z, 64.0, 34.0);
 }
 
 thread_local! {

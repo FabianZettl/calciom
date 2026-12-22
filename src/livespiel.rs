@@ -7,6 +7,7 @@ use crate::pages::{club_color, form_arrow, View};
 use crate::ui::*;
 use crate::world::pos_de;
 use macroquad::prelude::*;
+use crate::ui::draw_circle;
 use pesm_coaching_zone::live::{Event, EventKind, MatchView, PlayerView};
 use std::collections::HashMap;
 
@@ -175,10 +176,10 @@ fn ticker(ui: &mut Ui, v: &mut View, c: &Career, idx: &HashMap<u32, usize>, m: &
         let gross = einblendung_art(&e.kind).is_some() || e.kind == EventKind::Sub;
         let hh = if gross { 54.0 } else { 28.0 };
         if y + hh > rr.y + rr.h - 6.0 { break; }
-        // the bar always in the team's colour (Fabian 24.11.: Bayern showed green for a goal); the second colour when
-        // the first would vanish on the card; the kind of event as a dot next to the minute
-        let (c1, c2) = club_color(c, if e.side == 0 { h } else { a });
-        let col = if crate::ui::kontrast(c1, Theme::erhoehung()) < 1.4 { c2 } else { c1 };
+        // the bar always in the team's colour (Fabian 24.11.: Bayern showed green for a goal); lighter or
+        // darker when it would vanish on the card; the kind of event as a dot next to the minute
+        let (hc, ac) = crate::pages::paar_farben(c, h, a);
+        let col = lesbar(if e.side == 0 { hc } else { ac }, Theme::erhoehung(), 1.4);
         if gross {
             rrect(rr.x + 10.0, y, rr.w - 20.0, hh - 6.0, 10.0, Theme::erhoehung());
             draw_rectangle(rr.x + 10.0, y, 6.0, hh - 6.0, col);
@@ -212,7 +213,8 @@ fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, e:
     let mut y = rr.y + 66.0;
     for p in liste {
         if y + 24.0 > rr.y + rr.h - 4.0 { break; }
-        let (col, _) = club_color(c, if p.side == 0 { h } else { a });
+        let (hc, ac) = crate::pages::paar_farben(c, h, a);
+        let col = lesbar(if p.side == 0 { hc } else { ac }, Theme::flaeche(), 1.5);
         draw_rectangle(x, y + 4.0, 4.0, 16.0, col);
         let nm = idx.get(&p.id).map(|&q| c.world.players[q].name.clone()).unwrap_or_else(|| p.name.clone());
         ui.text(&ui.fit(&nm, 14.0, w * if mit_lauf { 0.42 } else { 0.5 } - 14.0), x + 10.0, y + 17.0, 14.0, Theme::text());
@@ -231,8 +233,7 @@ fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: us
     ui.card_titled(rr, t("live.verlauf"), Theme::akzent());
     let zeigen = kurve.len() > 1 && KURVE.load(std::sync::atomic::Ordering::Relaxed);
     if kurve.len() > 1 { if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - 230.0, rr.y + 6.0, 220.0, 24.0), &[t("ui.werte.momentum"), t("live.je_viertel")], !zeigen as usize) { KURVE.store(i == 0, std::sync::atomic::Ordering::Relaxed); } }
-    let (hc, _) = club_color(c, h);
-    let (ac, _) = club_color(c, a);
+    let (hc, ac) = crate::pages::paar_farben(c, h, a);
     if zeigen {
         ui.text(&ui.fit(t("ui.werte.momentum_info"), 13.0, rr.w - 32.0), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
         crate::pages::momentum_balken(Rect::new(rr.x + 16.0, rr.y + 64.0, rr.w - 32.0, rr.h - 78.0), &kurve, [hc, ac].map(|x| lesbar(x, Theme::flaeche(), 1.5)), Theme::linie(), 90);
@@ -278,8 +279,7 @@ fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usi
     let besitz = e.anteil(0, 120);
     let mut reihen = team_zahlen(m, besitz, Some(e).filter(|_| c.feature("fl27_werte"))); // roh
     reihen.truncate((((rr.h - 72.0) / 19.5) as usize).max(7));
-    let (hc, _) = club_color(c, h);
-    let (ac, _) = club_color(c, a);
+    let (hc, ac) = crate::pages::paar_farben(c, h, a);
     let zh = ((rr.h - 72.0) / reihen.len() as f32).min(30.0);
     for (i, (l, w, dez)) in reihen.iter().enumerate() {
         let y = rr.y + 42.0 + i as f32 * zh;
@@ -330,8 +330,7 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     // scoreboard in the team colours
     let sb = Rect::new(rr.x, rr.y, rr.w, 118.0);
     ui.card(sb);
-    let (hc, _) = club_color(c, h);
-    let (ac, _) = club_color(c, a);
+    let (hc, ac) = crate::pages::paar_farben(c, h, a);
     rrect(sb.x, sb.y, 10.0, sb.h, 4.0, hc);
     rrect(sb.x + sb.w - 10.0, sb.y, 10.0, sb.h, 4.0, ac);
     ui.club_crest(sb.x + 60.0, sb.y + 52.0, 30.0, c.world.clubs[h].id, hc, &c.world.clubs[h].short);

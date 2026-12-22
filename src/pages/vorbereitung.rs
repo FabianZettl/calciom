@@ -57,8 +57,8 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let gold = schluessel.contains(p);
             ui.player_photo(x, y, 17.0, pl.id, &pl.name);
             draw_circle_lines(x, y, 17.0, if gold { 3.0 } else { 2.0 }, if gold { Theme::gold() } else { Theme::teil(slot) });
-            rrect(x + 8.0, y - 22.0, 22.0, 14.0, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
-            ui.text_center(&format!("{:.0}", crate::wertung::anzeige(pl)), x + 19.0, y - 11.0, 11.0, hex(0x10141c));
+            rrect(x + 8.0, y - 22.0, 22.0, 14.0, 3.0, Theme::stufe(crate::wertung::jetzt_auf(pl, slot)));
+            ui.text_center(&format!("{:.0}", crate::wertung::jetzt_auf(pl, slot)), x + 19.0, y - 11.0, 11.0, on(Theme::stufe(crate::wertung::jetzt_auf(pl, slot))));
             let kurz = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
             ui.text_center(&ui.fit(&kurz, 11.0, feld.w / 5.5), x, y + 30.0, 11.0, hex(0xffffff));
         }
@@ -71,13 +71,15 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let pl = &c.world.players[p];
         let kr = Rect::new(lr.x + 14.0 + k as f32 * (dw + 8.0), dy + 14.0, dw, (lr.y + lr.h - dy - 26.0).max(80.0));
         rrect(kr.x, kr.y, kr.w, kr.h, 8.0, Theme::erhoehung());
-        rrect_line(kr.x, kr.y, kr.w, kr.h, 8.0, alpha(Theme::gold(), 0.6));
-        ui.player_photo(kr.x + kr.w / 2.0, kr.y + 28.0, 20.0, pl.id, &pl.name);
-        let nm = ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 13.0, kr.w - 8.0);
-        ui.text_center(&nm, kr.x + kr.w / 2.0, kr.y + 64.0, 13.0, Theme::text());
-        name_link(ui, v, p, &nm, kr.x + kr.w / 2.0 - ui.measure(&nm, 13.0) / 2.0, kr.y + 64.0, 13.0);
-        ui.pos_tag(kr.x + kr.w / 2.0 - 18.0, kr.y + 80.0, pos_de(&pl.pos));
-        if kr.h > 100.0 { ui.text_center(&crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists), kr.x + kr.w / 2.0, kr.y + 104.0, 11.0, Theme::text2()); }
+        // the face takes the room above the three lines
+        let fr = ((kr.h - 78.0) / 2.0).clamp(20.0, 70.0).min(kr.w / 2.0 - 10.0);
+        ui.player_photo(kr.x + kr.w / 2.0, kr.y + 8.0 + fr, fr, pl.id, &pl.name);
+        let ky = kr.y + 2.0 * fr - 32.0;
+        let nm = ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 16.0, kr.w - 8.0);
+        ui.text_center(&nm, kr.x + kr.w / 2.0, ky + 64.0, 16.0, Theme::text());
+        name_link(ui, v, p, &nm, kr.x + kr.w / 2.0 - ui.measure(&nm, 16.0) / 2.0, ky + 64.0, 16.0);
+        ui.pos_tag(kr.x + kr.w / 2.0 - 18.0, ky + 80.0, pos_de(&pl.pos));
+        if kr.h > 100.0 { ui.text_center(&crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists), kr.x + kr.w / 2.0, ky + 104.0, 13.0, Theme::text2()); }
     }
     // middle: the numbers them against us, then their last five results
     let mr = Rect::new(r.x + sw + 12.0, r.y, r.w - 2.0 * sw - 24.0, r.h);
@@ -90,7 +92,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let zh = ((zr.h - 120.0) / 7.0).clamp(30.0, 46.0);
     for (k, key) in namen.iter().enumerate() {
         let y = zr.y + 96.0 + k as f32 * zh;
-        ui.text(&ui.fit(t(key), 13.0, zr.w * 0.3 - 20.0), zr.x + 14.0, y, 13.0, Theme::text2());
+        ui.text_passend(t(key), zr.x + 14.0, y, 14.0, zr.w * 0.3 - 20.0, 2, Theme::text2());
         let max = zg[k].max(zu[k]).max(0.01);
         let bw = zr.w * 0.3;
         for (j, (wert, col)) in [(zg[k], gc), (zu[k], uc)].into_iter().enumerate() {
@@ -220,7 +222,7 @@ pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if y + 40.0 > r.y + r.h - 6.0 { break; }
         ui.text_semi(&ui.fit(crate::touren::name(&x.id), 15.0, r.w * 0.55), r.x + 14.0, y + 16.0, 15.0, Theme::text());
         ui.text(&ui.fit(&format!("{} · {}", date::long(x.season, x.tage[0]), money(x.antritt)), 12.0, r.w * 0.62), r.x + 14.0, y + 33.0, 12.0, Theme::text2());
-        ui.text_right(t(if x.stand == 0 { "ui.tour.im_posteingang" } else { "ui.vorb.geplant" }), r.x + r.w - 14.0, y + 22.0, 13.0, Theme::gold());
+        ui.text_right(t(if x.stand == 0 { "ui.tour.im_posteingang" } else { "ui.vorb.geplant" }), r.x + r.w - 14.0, y + 22.0, 13.0, Theme::gold_text());
         y += 42.0;
     }
     for tu in crate::vorbereitung::turniere() {

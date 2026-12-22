@@ -124,5 +124,10 @@
   "handbuch.einstellungen.ablauf": "Öffne Regeln und Anpassung und klicke bei einer Datei auf Anpassen.\nCalcioM legt eine Kopie im Datenordner an. Ändere Zahlen darin mit einem Texteditor.\nStarte CalcioM neu; die Kopie gilt dann statt der eingebauten Zahlen.",
   "handbuch.einstellungen.wirkung": "Eine Kopie überschreibt nur die Werte, die sie enthält. Löschst du sie, gelten wieder die Zahlen der Vorlage.",
   "handbuch.einstellungen.mehr": "Fehlerhafte Kopien werden ignoriert und auf der Seite gemeldet.\nUnter Profi-Details siehst du, wie lange ein Tag dauert und wie groß der Spielstand ist.",
-  "handbuch.einstellungen.tipps": "Ändere wenig auf einmal, dann siehst du die Wirkung."
+  "handbuch.einstellungen.tipps": "Ändere wenig auf einmal, dann siehst du die Wirkung.",
+  "handbuch.controller.titel": "Controller",
+  "handbuch.controller.kurz": "CalcioM ganz ohne Maus und Tastatur bedienen.",
+  "handbuch.controller.ablauf": "Linker Stick oder Steuerkreuz bewegt den Rahmen, bei Reglern ändert links und rechts den Wert.\nA wählt. In der Aufstellung nimmst du mit A einen Spieler und tauschst mit A auf dem zweiten.\nB schließt Fenster und bricht ab, sonst geht es eine Seite zurück.\nY zeigt Details. Hat die Stelle keine, zeigt Y die nächste Info auf der Seite, noch einmal Y die übernächste.\nX öffnet das Menü wie ein Rechtsklick.\nLB und RB wechseln den Reiter, LT und RT die Ansicht darunter.\nDer rechte Stick scrollt, auf Karten zoomt er.\nDie Menü-Taste ist der große Knopf Weiter, die Ansicht-Taste springt ins linke Menü.",
+  "handbuch.controller.mehr": "Drückst du den linken Stick, bekommst du einen freien Zeiger. Mit gehaltenem A ziehst du damit, zum Beispiel Spieler auf dem Feld.\nBei Textfeldern erscheint eine Tastatur.\nLäuft ein Spiel in FL27 oder ist CalcioM im Hintergrund, ruht der Controller.",
+  "handbuch.controller.tipps": "Unter Einstellungen, Anzeige wählst du die Zeichen von Xbox oder PlayStation oder schaltest den Controller aus.\nReagiert er nicht, starte CalcioM über Steam und wähle dort die Vorlage Gamepad."
 }

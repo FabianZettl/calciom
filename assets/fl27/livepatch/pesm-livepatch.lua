@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.9" }
+local m = { version = "1.11" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -489,7 +489,11 @@ end
 -- the file, so with FL27's own one a night match could kick off in daylight. Our values go on top of the module's.
 local WETTER = { sunny = { 0, 0 }, cloudy = { 1, 0 }, rainy = { 1, 2 }, snowy = { 2, 2 } }
 local ZEIT = { tag = 0, nacht = 1 }
+-- 1.11: line "fest=1" = Day or Night picked by hand in CalcioM: it also wins over the time of day a stadium's
+-- force_weather.ini asks for. Without the line (time by the kick-off) the stadium's wish stays.
+local WT = { gefragt = true, soll = nil, gemeldet = nil }
 local function wetter_setzen(ctx, options)
+  WT.soll = nil
   local f = io.open((ctx.sider_dir or "") .. "flw\\wetter.txt", "r")
   if not f then return nil end
   local t = f:read("*a") or ""
@@ -497,25 +501,44 @@ local function wetter_setzen(ctx, options)
   local w, z = WETTER[t:match("wetter%s*=%s*(%a+)") or ""], ZEIT[t:match("tageszeit%s*=%s*(%a+)") or ""]
   if not w and not z then return nil end
   if w then options.weather, options.weather_effects = w[1], w[2] end
-  if z then options.timeofday = z end
-  log(string.format("CalcioM-LivePatch: weather %s, time of day %s", tostring(options.weather), tostring(options.timeofday)))
+  if z then
+    options.timeofday, WT.soll = z, z
+    local fw = ctx.forced_weather
+    if t:match("fest%s*=%s*1") and type(fw) == "table" and fw.Time_of_day then
+      -- a copy without it, read by stadiums.lua right after us
+      local neu = {}
+      for k, v in pairs(fw) do if k ~= "Time_of_day" then neu[k] = v end end
+      ctx.forced_weather = neu
+      log("CalcioM-LivePatch: the stadium asks for " .. tostring(fw.Time_of_day) .. ", CalcioM's choice stays")
+    end
+  end
+  log(string.format("CalcioM-LivePatch: weather %s, time of day %s (0 day, 1 night)", tostring(options.weather), tostring(options.timeofday)))
   return options
 end
--- stadiums.lua asks ctx.weather_conditions (weather.lua); hooked at team selection, when every module is loaded
+-- stadiums.lua asks ctx.weather_conditions (weather.lua); hooked when every module is loaded
 local function wetter_einhaengen(ctx)
   local wc = ctx.weather_conditions
   if type(wc) ~= "table" or type(wc.set_conditions) ~= "function" or wc.calciom_wetter then return end
   local alt = wc.set_conditions
   wc.set_conditions = function(c, options, quelle)
+    WT.gefragt = true
     local o = alt(c, options, quelle)
     return wetter_setzen(c, o or options) or o
   end
   wc.calciom_wetter = true
 end
--- shortcut: weather.lua without stadiums.lua keeps its own choice; FL27 ships both
+-- FL27 asks three or four times before a kick-off. 1.11: when nobody asked weather.lua in the round before (no
+-- stadiums.lua, or another pack's that does not know it), we answer ourselves from then on.
 function m.set_conditions(ctx, options)
-  if ctx.weather_conditions then return nil end
+  wetter_einhaengen(ctx)
+  if ctx.weather_conditions and WT.gefragt then WT.gefragt = false return nil end
   return wetter_setzen(ctx, options)
+end
+-- what FL27 really has now, once per change: the line to look for when a match kicks off at the wrong time of day
+function m.after_set_conditions(ctx)
+  local text = WT.soll and string.format("time of day wanted %d, FL27 has %s", WT.soll, tostring(ctx.timeofday))
+  if text and text ~= WT.gemeldet then log("CalcioM-LivePatch: " .. text) end
+  WT.gemeldet = text
 end
 
 local AUS = 65535
@@ -557,6 +580,16 @@ function m.make_key(ctx, filename)
   return nil
 end
 
+-- 1.10: display_frame is registered only when CalcioM switched the half-time plan on (flw\halbzeitplan.txt "an=1", written
+-- before every start of FL27); without the file it stays off. Read once here: a later change needs a restart of FL27.
+local function halbzeitplan_an(ctx)
+  local f = io.open((ctx.sider_dir or "") .. "flw\\halbzeitplan.txt", "r")
+  if not f then return false end
+  local t = f:read("*a") or ""
+  f:close()
+  return t:match("^an=(%d)") == "1"
+end
+
 function m.init(ctx)
   wettbewerb_einhaengen(ctx)
   ctx_ref = ctx
@@ -564,11 +597,14 @@ function m.init(ctx)
   DIR = ctx.sider_dir .. "content\\pesm-livepatch\\"
   ctx.register("set_match_settings", m.set_match_settings)
   ctx.register("set_conditions", m.set_conditions)
+  ctx.register("after_set_conditions", m.after_set_conditions)
   ctx.register("set_teams", m.set_teams)
   ctx.register("livecpk_make_key", m.make_key)
   ctx.register("key_down", m.key_down)
   ctx.register("overlay_on", m.overlay_on)
-  ctx.register("display_frame", halbzeit_frame)
+  local hz = halbzeitplan_an(ctx)
+  if hz then ctx.register("display_frame", halbzeit_frame) end
+  log("CalcioM-LivePatch: half-time plan " .. (hz and "on" or "off"))
   for _, n in ipairs({ "players.txt", "teams.txt", "halbzeit.txt" }) do   -- the game has just loaded the files as they are: older patches are in them already
     local f = io.open(DIR .. n, "w")
     if f then f:close() end

@@ -24,13 +24,13 @@ pub(super) fn rueckblick_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let Some(k) = r.kapitel.get(v.tab) else { v.tab = 0; return };
     // the head: crest, chapter, the story
     let hr = Rect::new(ganz.x, ganz.y, ganz.w, 138.0);
-    rrect(hr.x, hr.y, hr.w, hr.h, 12.0, Theme::verein());
-    let auf = Theme::verein_auf();
+    crate::ui::buehne(hr, Theme::verein());
+    let auf = WHITE;
     let cl = &c.world.clubs[r.club];
-    ui.club_crest(hr.x + 70.0, hr.y + hr.h / 2.0, 46.0, cl.id, club_color(c, r.club).0, &cl.short);
+    buehnen_wappen(ui, hr.x + 70.0, hr.y + hr.h / 2.0, 46.0, cl, Theme::verein());
     ui.text_semi(&crate::tf!("ui.rb.kapitel", v.tab + 1, r.kapitel.len(), label), hr.x + 140.0, hr.y + 28.0, 14.0, alpha(auf, 0.8));
-    ui.title(namen[v.tab], hr.x + 140.0, hr.y + 60.0, 28.0, auf);
-    ui.paragraph(&k.saetze.iter().map(satz).collect::<Vec<_>>().join(" "), hr.x + 140.0, hr.y + 88.0, 17.0, hr.w - 164.0, auf);
+    ui.title(namen[v.tab], hr.x + 140.0, hr.y + 66.0, 38.0, auf);
+    ui.paragraph(&k.saetze.iter().map(satz).collect::<Vec<_>>().join(" "), hr.x + 140.0, hr.y + 94.0, 17.0, hr.w - 164.0, auf);
     let mut y = hr.y + hr.h + 12.0;
     if !k.zahlen.is_empty() {
         let w = (ganz.w - 12.0 * (k.zahlen.len() - 1) as f32) / k.zahlen.len() as f32;
@@ -72,8 +72,9 @@ fn karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, sicht: Rect, k: &Karte)
         else if let Some((i, cl)) = z.club.and_then(|i| c.world.clubs.get(i).map(|cl| (i, cl))) { ui.club_crest(x + 12.0, y - 5.0, 11.0, cl.id, club_color(c, i).0, &cl.short); x += 34.0; }
         let wert = ui.fit(&satz(&z.wert), 15.0, r.w * 0.5);
         let eigen = z.club == Some(c.own);
-        ui.text_right(&wert, r.x + r.w - 14.0, y, 15.0, if eigen { Theme::gold() } else { Theme::text() });
+        ui.text_right(&wert, r.x + r.w - 14.0, y, 15.0, if eigen { Theme::gold_text() } else { Theme::text() });
         ui.text(&ui.fit(&satz(&z.text), 15.0, r.x + r.w - 26.0 - ui.measure(&wert, 15.0) - x), x, y, 15.0, Theme::text2());
+        draw_rectangle(r.x + 14.0, y + 11.0, r.w - 28.0, 1.0, Theme::linie());
         if let Some(p) = z.p { if sicht.contains(ui.mouse) && ui.hit(Rect::new(r.x + 6.0, y - 22.0, r.w - 12.0, ZEILE)) { v.modal = Modal::Player(p); } }
     }
 }
@@ -99,7 +100,7 @@ fn elf_kapitel(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, season: u32, k: &
     for (j, (i, e)) in elfen.iter().enumerate().skip(start).take(platz).enumerate() {
         let z = Rect::new(lr.x + 8.0, lr.y + 46.0 + j as f32 * ZEILE, lr.w - 24.0, ZEILE - 4.0);
         if i == wahl { rrect(z.x, z.y, z.w, z.h, 6.0, alpha(Theme::akzent(), 0.16)); } else if ui.hover(z) { rrect(z.x, z.y, z.w, z.h, 6.0, Theme::erhoehung()); }
-        ui.text(&ui.fit(&e.wettbewerb, 15.0, z.w - 16.0), z.x + 8.0, z.y + 20.0, 15.0, if e.spieler.iter().any(|x| x.1 == c.own) { Theme::gold() } else { Theme::text() });
+        ui.text(&ui.fit(&e.wettbewerb, 15.0, z.w - 16.0), z.x + 8.0, z.y + 20.0, 15.0, if e.spieler.iter().any(|x| x.1 == c.own) { Theme::gold_text() } else { Theme::text() });
         if ui.hit(z) { WAHL.with(|w| w.set((season, i))); }
     }
     let e = elfen[wahl];
@@ -113,7 +114,8 @@ fn elf_kapitel(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, season: u32, k: &
         let (Some(pl), Some(cl)) = (c.world.players.get(p), c.world.clubs.get(club)) else { continue };
         let y = tr.y + 46.0 + (j as f32 + 0.65) * zh;
         ui.club_crest(tr.x + 24.0, y - 5.0, 9.0, cl.id, club_color(c, club).0, &cl.short);
-        ui.text(&ui.fit(&pl.name, 14.0, tr.w - 180.0), tr.x + 42.0, y, 14.0, if club == c.own { Theme::gold() } else { Theme::text() });
+        ui.player_photo(tr.x + 50.0, y - 5.0, (zh * 0.42).min(13.0), pl.id, &pl.name);
+        ui.text(&ui.fit(&pl.name, 14.0, tr.w - 212.0), tr.x + 74.0, y, 14.0, if club == c.own { Theme::gold_text() } else { Theme::text() });
         ui.text_right(&crate::tf!("ui.rb.spiele", spiele), tr.x + tr.w - 60.0, y, 13.0, Theme::text2());
         ui.text_right(&dez2(note), tr.x + tr.w - 14.0, y, 14.0, Theme::text());
         if ui.hit(Rect::new(tr.x + 6.0, y - zh * 0.65, tr.w - 12.0, zh)) { v.modal = Modal::Player(p); }

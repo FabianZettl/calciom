@@ -20,7 +20,7 @@ impl Career {
         let n = r.len();
         let unten: Vec<String> = r[n - 3..].iter().map(|&c| self.world.clubs[c].name.clone()).collect();
         let text = crate::tf!("ep.text", self.world.clubs[r[0]].name.clone(), self.world.clubs[r[1]].name.clone(), unten.join(", "), platz);
-        let ln = self.world.leagues[self.league()].name.clone();
+        let ln = self.world.leagues[self.league()].anzeige();
         self.news(&crate::tf!("ep.titel", ln.clone()), &text);
         self.msg(4, t("ui.medien.pressestelle"), &crate::tf!("ep.titel", ln), &text, Action::None);
     }

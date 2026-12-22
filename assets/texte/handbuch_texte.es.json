@@ -109,5 +109,10 @@
  "handbuch.einstellungen.ablauf": "Abre Reglas y personalización y pulsa Personalizar en un archivo.\nCalcioM hace una copia en la carpeta de datos. Cambia en ella las cifras con un editor de texto.\nReinicia CalcioM; la copia sustituye entonces las cifras integradas.",
  "handbuch.einstellungen.wirkung": "Una copia solo sobrescribe los valores que contiene. Bórrala y vuelven a aplicarse las cifras de la plantilla.",
  "handbuch.einstellungen.mehr": "Las copias defectuosas se ignoran y se indican en la página.\nEn Detalles Pro ves cuánto tarda un día y cuánto ocupa la partida.",
- "handbuch.einstellungen.tipps": "Cambia poco cada vez, así verás el efecto."
+ "handbuch.einstellungen.tipps": "Cambia poco cada vez, así verás el efecto.",
+ "handbuch.controller.titel": "Mando",
+ "handbuch.controller.kurz": "Usa CalcioM sin ratón ni teclado.",
+ "handbuch.controller.ablauf": "El stick izquierdo o la cruceta mueve el marco; en los controles deslizantes, izquierda y derecha cambian el valor.\nA selecciona. En la alineación, A coge a un jugador y A sobre otro los intercambia.\nB cierra ventanas y cancela; si no, vuelve a la página anterior.\nY muestra detalles. Si no los hay, Y muestra la información más cercana de la página y, otra vez Y, la siguiente.\nX abre el menú, como un clic derecho.\nLB y RB cambian de pestaña, LT y RT la vista de debajo.\nEl stick derecho desplaza las listas; en los mapas hace zoom.\nEl botón de menú es el botón grande Continuar, el botón de vista salta al menú de la izquierda.",
+ "handbuch.controller.mehr": "Pulsa el stick izquierdo para tener un puntero libre. Mantén A para arrastrar, por ejemplo jugadores en el campo.\nEn los campos de texto aparece un teclado.\nMientras hay un partido en FL27 o CalcioM está en segundo plano, el mando descansa.",
+ "handbuch.controller.tipps": "En Ajustes, Pantalla eliges los símbolos de Xbox o PlayStation o desactivas el mando.\nSi no responde, inicia CalcioM desde Steam y elige allí la plantilla Gamepad."
 }

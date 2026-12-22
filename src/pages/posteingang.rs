@@ -13,8 +13,7 @@ pub(super) fn posteingang(ui: &mut Ui, v: &mut View, c: &mut Career) {
         match v.msg_filter { 0 => true, 1 => m.action != Action::None && !m.done && !matches!(m.action, Action::Report { .. }), 7 => !m.read, g => frisch && art_von(m).gruppe() == g }
     }).collect();
     let lw = 400.0;
-    let area = Rect::new(x0() + 4.0, seite_oben(), lw, hoehe() - seite_oben() - 16.0);
-    ui.card(area);
+    let area = Rect::new(x0() - 8.0, seite_oben(), lw, hoehe() - seite_oben() - 8.0);
     // Posteingang, five questions (1) and (2): one sentence on what waits, and this week's progress as a bar
     let abs = c.abs();
     let braucht = |m: &Msg| m.action != Action::None && !matches!(m.action, Action::Report { .. });
@@ -29,16 +28,18 @@ pub(super) fn posteingang(ui: &mut Ui, v: &mut View, c: &mut Career) {
     rrect(area.x + 14.0, area.y + 34.0, (area.w - 28.0) * anteil.max(0.02), 6.0, 3.0, Theme::gut());
     ui.text(&crate::tf!("ui.post.kopf_woche", erledigt, woche.len()), area.x + 14.0, area.y + 56.0, 12.0, Theme::gedaempft());
     let oben = 64.0;
-    let vis = ((area.h - oben - 10.0) / 60.0) as usize;
+    let vis = ((area.h - oben - 10.0) / 64.0) as usize;
     let start = scroll_rows(ui, v, area, list.len(), vis);
     if list.is_empty() { ui.title(crate::inhalt::t("pe.hub.leer"), area.x + 16.0, area.y + oben + 40.0, 22.0, Theme::text2()); }
     for (k, &i) in list.iter().skip(start).take(vis).enumerate() {
-        let r = Rect::new(area.x + 6.0, area.y + oben + 6.0 + k as f32 * 60.0, area.w - 22.0, 56.0);
+        let r = Rect::new(area.x + 6.0, area.y + oben + 6.0 + k as f32 * 64.0, area.w - 22.0, 60.0);
         meldung_zeile(ui, c, r, &c.inbox[i], v.sel_msg == Some(c.inbox[i].id));
         if ui.hit(r) { v.sel_msg = Some(c.inbox[i].id); v.post_folgen = None; }
     }
-    let rd = Rect::new(x0() + lw + 18.0, seite_oben(), cbreite() - lw - 14.0, hoehe() - seite_oben() - 16.0);
-    ui.card(rd);
+    // the message fills the rest of the page to its edges
+    let rx = area.x + lw + 8.0;
+    let rd = Rect::new(rx, seite_oben() - 4.0, breite() - rx, hoehe() - seite_oben() + 4.0);
+    draw_rectangle(rd.x, rd.y, 1.0, rd.h, Theme::linie());
     let Some(i) = v.sel_msg.and_then(|id| c.inbox.iter().position(|m| m.id == id)) else {
         ui.text(crate::inhalt::t("meldung.waehlen"), rd.x + 20.0, rd.y + 40.0, 19.0, Theme::text2());
         return;

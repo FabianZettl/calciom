@@ -62,7 +62,7 @@ pub(super) fn werte_seite(ui: &mut Ui, v: &mut View, c: &Career) {
         saison_karte(ui, c, r);
         return;
     };
-    let farben = { let (a, (b, b2)) = (club_color(c, res.h).0, club_color(c, res.a)); let b = if crate::ui::kontrast(a, b) < 1.2 { b2 } else { b }; [a, b].map(|x| crate::ui::lesbar(x, Theme::flaeche(), 1.5)) };
+    let farben = <[Color; 2]>::from(paar_farben(c, res.h, res.a)).map(|x| lesbar(x, Theme::flaeche(), 1.5));
     let unten = 190.0;
     let l1 = Rect::new(l.x, l.y, l.w, l.h - unten - 12.0);
     ui.card_titled(l1, &format!("{} {}:{} {}", c.world.clubs[res.h].short, res.hg, res.ag, c.world.clubs[res.a].short), Theme::akzent());

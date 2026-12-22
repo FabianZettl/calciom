@@ -175,7 +175,7 @@ impl Career {
         let raus = self.liga_liste(self.own, &|p| self.liga_nicht.contains(&p), offen.is_none());
         let neu: Vec<String> = raus.iter().filter(|p| !self.liga_nicht.contains(p)).map(|&p| self.world.players[p].name.clone()).collect();
         self.liga_nicht = raus.into_iter().collect();
-        let liga = self.world.leagues[self.league()].name.clone();
+        let liga = self.world.leagues[self.league()].anzeige();
         let co = self.co_name.clone();
         if !neu.is_empty() { self.msg(1, &co, &crate::tf!("ui.meldung.liga_raus_titel", liga.clone()), &crate::tf!("ui.meldung.liga_raus", neu.join(", "), liga.clone()), Action::None); self.meldung_karte_setzen(); }
         if !self.liga_nicht.is_empty() && offen.is_some_and(|x| x == day + 3) {

@@ -82,9 +82,11 @@ ablauf = [
   { name = "2. Runde", elfmeter = true, neu = ["stufe:1:ohne_europa"] },
   { name = "3. Runde", elfmeter = true, neu = ["stufe:1:europa"] },
   { name = "4. Runde", elfmeter = true }, { name = "Viertelfinale", elfmeter = true },
-  { name = "Halbfinale", elfmeter = true, hin_rueck = true }, { name = "Finale" },
+  # Finale: Sunday 21 March 2027 at Wembley (flashscore.com, EFL Cup key dates 2026-27); the other rounds midweek before it
+  { name = "Halbfinale", elfmeter = true, hin_rueck = true }, { name = "Finale", termin = "03-20" },
 ]
 art = "ligapokal"
+runden_bis = "03-14"
 teilnehmer_echt = 92
 zweite_mannschaften = false
 unentschieden = "elfmeter"
@@ -387,8 +389,10 @@ ablauf = [
   { name = "1. Runde", quali = true, neu = ["stufe:5:60"] },
   { name = "2. Runde", quali = true, neu = ["stufe:4"] },
   { name = "3. Runde", quali = true, neu = ["stufe:3", "stufe:2"] },
-  { name = "4. Runde", neu = ["stufe:1"] },
-  { name = "5. Runde" }, { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
+  # termin: Saturday of the round's weekend (scottishfa.co.uk, Scottish Cup dates 2026-27); ligafrei: Premiership without league matches
+  { name = "4. Runde", neu = ["stufe:1"], termin = "01-16", ligafrei = [1] },
+  { name = "5. Runde", termin = "02-06", ligafrei = [1] }, { name = "Viertelfinale", termin = "03-06", ligafrei = [1] },
+  { name = "Halbfinale", termin = "04-17", ligafrei = [1] }, { name = "Finale", termin = "05-22", ligafrei = [1] },
 ]
 teilnehmer_echt = 118
 zweite_mannschaften = false

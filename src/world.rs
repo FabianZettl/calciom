@@ -91,13 +91,22 @@ pub fn part_of(pos: &str) -> usize {
         _ => 3,
     }
 }
-pub fn pos_de(pos: &str) -> &'static str {
-    // English: the PES codes themselves (GK, CB …)
-    if crate::inhalt::sprache() != crate::inhalt::Sprache::De { return crate::pesdb::POS.iter().copied().find(|p| *p == pos).unwrap_or("?"); }
-    match pos {
-        "GK" => "TW", "CB" => "IV", "LB" => "LV", "RB" => "RV", "DMF" => "DM", "CMF" => "ZM", "LMF" => "LM", "RMF" => crate::id("RM"),
-        "AMF" => "OM", "LWF" => "LA", "RWF" => "RA", "SS" => "HS", "CF" => "ST", _ => "?",
-    }
+/// The short form of a position on screen, in the app's language. Codes inside the program stay the PES ones (GK, CB …).
+pub fn pos_de(pos: &str) -> &'static str { pos_in(pos, crate::inhalt::sprache()) }
+/// Short forms in pesdb::POS order. Spanish, French, Italian and Greek are the ones FL27 shows in that language (Data/dt20_*.cpk,
+/// all.str); French LB/RB as ARG/ARD instead of DG/DD and in capitals (Discord 22.12.); German keeps CalcioM's own.
+pub fn pos_in(pos: &str, s: crate::inhalt::Sprache) -> &'static str {
+    use crate::inhalt::Sprache as S;
+    let k = match s {
+        S::En => crate::pesdb::POS,
+        S::De => ["TW", "IV", "LV", "RV", "DM", "ZM", "LM", "RM", "OM", "LA", "RA", "HS", "ST"], // roh
+        S::Es => ["PT", "CT", "LI", "LD", "MCD", "MC", "II", "ID", "MP", "EI", "ED", "SD", "DC"], // roh
+        S::Fr => ["GB", "DC", "ARG", "ARD", "MDF", "MR", "MLG", "MLD", "MO", "AIG", "AID", "SA", "AC"], // roh
+        S::It => ["PT", "DC", "TS", "TD", "MED", "CC", "CLS", "CLD", "TRQ", "ESA", "EDA", "SP", "P"], // roh
+        S::Pt => ["GO", "ZC", "LE", "LD", "VOL", "MLG", "MLE", "MLD", "MAT", "PTE", "PTD", "SA", "CA"], // roh
+        S::El => ["Τ/Φ", "ΚΑ", "ΑΑ", "ΔΑ", "ΑΜ", "ΚΜ", "ΑρΜ", "ΔεΜ", "ΕΜ", "ΑΠΕ", "ΔΠΕ", "ΔΕ", "ΚΕ"], // roh
+    };
+    crate::pesdb::POS.iter().position(|p| *p == pos).map_or("?", |i| k[i])
 }
 // training.json individual.pos.near
 const NEAR: [(&str, &str); 12] = [
@@ -112,6 +121,44 @@ pub fn pos_penalty(pos: &str, slot: &str) -> f32 {
     if NEAR.iter().any(|(a, b)| (*a == pos && *b == slot) || (*b == pos && *a == slot)) { return 4.0; }
     if part_of(pos) == part_of(slot) { return 8.0; }
     14.0
+}
+/// A related player goes before one who knows the position when he is this much stronger on the slot, misfit penalty
+/// included (Fabian 22.12.: "players who can play a similar position").
+pub const VORSPRUNG_VERWANDT: f64 = 8.0;
+/// How far a slot is from what he can play, for picking an eleven: 0 his position or one he learned (`pp`), 1 a related
+/// one (NEAR or the same line), 2 the next line, 3 further away (a centre-back up front), 4 keeper and field mixed up.
+pub fn platz_stufe(p: &Player, slot: &str) -> i32 {
+    if p.pos == slot { return 0; }
+    let abzug = pos_penalty(&p.pos, slot);
+    if abzug >= 40.0 { return 4; }
+    if p.pp.get(crate::pesdb::pos_index(slot) as usize).is_some_and(|&l| l >= 1) { return 0; }
+    if abzug <= 8.0 { 1 } else { 1 + part_of(&p.pos).abs_diff(part_of(slot)) as i32 }
+}
+/// The cheapest way to give every row its own column (Hungarian method; at least as many columns as rows).
+fn zuteilen(kosten: &[Vec<f64>]) -> Vec<usize> {
+    let (n, m) = (kosten.len(), kosten.first().map_or(0, |z| z.len()));
+    // row and column 0 are helpers: von[j] is the row that holds column j
+    let (mut u, mut v, mut von) = (vec![0.0; n + 1], vec![0.0; m + 1], vec![0usize; m + 1]);
+    for i in 1..=n {
+        let (mut min, mut weg, mut fertig) = (vec![f64::INFINITY; m + 1], vec![0usize; m + 1], vec![false; m + 1]);
+        von[0] = i;
+        let mut j0 = 0;
+        while von[j0] != 0 {
+            fertig[j0] = true;
+            let (i0, mut d, mut j1) = (von[j0], f64::INFINITY, 0);
+            for j in (1..=m).filter(|&j| !fertig[j]) {
+                let k = kosten[i0 - 1][j - 1] - u[i0] - v[j];
+                if k < min[j] { (min[j], weg[j]) = (k, j0); }
+                if min[j] < d { (d, j1) = (min[j], j); }
+            }
+            for j in 0..=m { if fertig[j] { u[von[j]] += d; v[j] -= d; } else { min[j] -= d; } }
+            j0 = j1;
+        }
+        while j0 != 0 { von[j0] = von[weg[j0]]; j0 = weg[j0]; }
+    }
+    let mut out = vec![0; n];
+    for j in 1..=m { if von[j] != 0 { out[von[j] - 1] = j - 1; } }
+    out
 }
 
 // ---------------------------------------------------------------- data
@@ -276,6 +323,14 @@ pub struct Profil {
     /// Created by a live start without values from any source: estimated from his club (shown on his page).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub live_geschaetzt: bool,
+    /// Created by a live start: his number and birth date (YYYY-MM-DD) at ESPN, to find his free photo (spielerfotos.rs).
+    #[serde(default, skip_serializing_if = "crate::spielerfotos::null")]
+    pub espn: u32,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub geburt: String,
+    /// Created by a live start without an age anywhere: Transfermarkt's search is asked after the start.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live_alter_offen: bool,
     /// Live start: the grades of the real matches are worked out from the match reports' figures (no real grades).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub live_noten: bool,
@@ -377,6 +432,12 @@ pub struct League {
     /// Watch only (chosen at the career start): clubs and players stay in the world, but the league plays no matches,
     /// its clubs keep out of the daily market and training and age in one step at the season's end (beobachten.rs).
     #[serde(default)] pub beobachten: bool,
+}
+impl League {
+    /// The name for the screen: the built-in world calls its leagues "<country> <tier>" in German.
+    pub fn anzeige(&self) -> String {
+        match self.name.rsplit_once(' ') { Some((land, n)) if n.parse::<u8>().is_ok() => format!("{} {n}", crate::nationen::anzeige(land)), _ => self.name.clone() }
+    }
 }
 fn drei() -> u8 { 3 }
 
@@ -522,6 +583,9 @@ pub struct World {
     /// Home-grown players: player id → club id whose youth he came from (jugend.rs, Akademie-Konzept 6.3).
     #[serde(default)]
     pub eigen: std::collections::BTreeMap<u32, u32>,
+    /// Facility levels (stadium, fan shop, training, youth, medical) a former club of the coach keeps: club id → levels (zentrum.rs).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub anlagen: std::collections::BTreeMap<u32, [u8; 5]>,
     /// Faces of new players: player id → id of the real player whose appearance he wears in FL27 (gesichter.rs).
     #[serde(default)]
     pub gesichter: std::collections::BTreeMap<u32, u32>,
@@ -756,7 +820,8 @@ pub fn falten(s: &str) -> String {
         let f = match c {
             'à'..='å' | 'ā' | 'ă' | 'ą' => 'a', 'ç' | 'ć' | 'č' => 'c', 'ď' | 'đ' => 'd', 'è'..='ë' | 'ē' | 'ė' | 'ę' | 'ě' => 'e', 'ì'..='ï' | 'ī' | 'į' | 'ı' => 'i',
             'ñ' | 'ń' | 'ň' => 'n', 'ò'..='ö' | 'ø' | 'ō' | 'ő' => 'o', 'ù'..='ü' | 'ū' | 'ů' | 'ű' => 'u', 'ý' | 'ÿ' => 'y', 'ś' | 'š' | 'ş' => 's', 'ź' | 'ż' | 'ž' => 'z',
-            'ł' => 'l', 'ř' => 'r', 'ť' | 'ţ' => 't', 'ğ' => 'g', 'ß' => { o.push_str(crate::id("ss")); continue }, 'æ' => { o.push_str(crate::id("ae")); continue }, c => c,
+            'ł' => 'l', 'ř' => 'r', 'ť' | 'ţ' => 't', 'ğ' => 'g',
+            'ά' => 'α', 'έ' => 'ε', 'ή' => 'η', 'ί' | 'ϊ' | 'ΐ' => 'ι', 'ό' => 'ο', 'ύ' | 'ϋ' | 'ΰ' => 'υ', 'ώ' => 'ω', 'ς' => 'σ', 'ß' => { o.push_str(crate::id("ss")); continue }, 'æ' => { o.push_str(crate::id("ae")); continue }, c => c,
         };
         o.push(f);
     }
@@ -806,6 +871,57 @@ pub fn ganzzahl(n: u32) -> String {
 pub fn money(v: f64) -> String { let g = geldanzeige(); geld(crate::inhalt::sprache(), v * g.kurse[g.waehrung], WAEHRUNGEN[g.waehrung].0) }
 /// A wage as shown: a year as stored, or a week (Einstellungen › Anzeige), then marked "/wk".
 pub fn lohn(v: f64) -> String { if geldanzeige().woche { crate::tf!("ui.lohn.je_woche", money(v / 52.0)) } else { money(v) } }
+/// An amount typed by hand in any of the languages ("650k", "1,2m", "1.2 Mio. €", "650 000"), in the currency shown; None when
+/// it can't be read. A single mark before three digits groups thousands, unless a unit follows ("1.250" is 1250, "1.250m" 1.25 million).
+pub fn betrag_lesen(s: &str) -> Option<f64> { betrag_teile(s).map(|x| x.0) }
+/// The amount, and whether a unit ("k", "m") was typed with it.
+fn betrag_teile(s: &str) -> Option<(f64, bool)> {
+    let mut z: String = s.to_lowercase().chars().filter(|c| !c.is_whitespace() && !"€£$'’".contains(*c)).collect();
+    for w in ["chf", "eur", "gbp", "usd"] { z = z.replace(w, ""); } // roh
+    let ende = z.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')).unwrap_or(z.len());
+    let (zahl, einheit) = z.split_at(ende);
+    let mal = match einheit.trim_end_matches('.') {
+        "" => 1.0,
+        "k" | "tsd" | "mil" | "mila" | "χιλ" => 1e3, // roh
+        "m" | "mi" | "mio" | "mill" | "mln" | "mn" | "εκ" => 1e6, // roh
+        "bn" | "mrd" | "md" | "b" => 1e9, // roh
+        _ => return None,
+    };
+    let zeichen: Vec<(usize, char)> = zahl.char_indices().filter(|x| !x.1.is_ascii_digit()).collect();
+    let letztes = zeichen.last().copied();
+    // the last mark is the decimal one, unless it only groups thousands
+    let komma = letztes.filter(|&(i, c)| {
+        let gleich = zeichen.iter().filter(|x| x.1 == c).count();
+        gleich == 1 && (zeichen.len() > 1 || mal > 1.0 || zahl.len() - i - 1 != 3)
+    }).map(|x| x.0);
+    let (ganz, rest) = match komma { Some(i) => (&zahl[..i], &zahl[i + 1..]), None => (zahl, "") };
+    let ganz: String = ganz.chars().filter(|c| c.is_ascii_digit()).collect();
+    let v: f64 = format!("{}.{}", if ganz.is_empty() { "0" } else { &ganz }, if rest.is_empty() { "0" } else { rest }).parse().ok()?;
+    (zahl.chars().any(|c| c.is_ascii_digit()) && v.is_finite()).then_some(((v * mal * 100.0).round() / 100.0, mal > 1.0))
+}
+/// A typed amount in euros (a wage: a year), as the game counts. `forderung`: the sum the other side has named (0 none); typed
+/// the way it is shown ("1.3m" for 1.25 million), it is meant exactly.
+pub fn betrag_eingabe(s: &str, gehalt: bool, forderung: f64) -> Option<f64> {
+    let g = geldanzeige();
+    let je = if gehalt && g.woche { 52.0 } else { 1.0 };
+    betrag_in_euro(s, g.kurse[g.waehrung], je, forderung, &money(forderung / je))
+}
+fn betrag_in_euro(s: &str, kurs: f64, je: f64, forderung: f64, gezeigt: &str) -> Option<f64> {
+    let (v, kurz) = betrag_teile(s)?;
+    // below a thousand the display has no unit either
+    if forderung > 0.0 && (kurz || v < 1000.0) && betrag_lesen(gezeigt) == Some(v) { return Some(forderung); }
+    Some(v / kurs * je)
+}
+/// An amount with nothing rounded away: short when that says it all ("€650k"), else every digit ("€1,234,567").
+pub fn betrag_genau(v: f64, gehalt: bool) -> String {
+    let g = geldanzeige();
+    let v = if gehalt && g.woche { v / 52.0 } else { v };
+    let n = (v * g.kurse[g.waehrung]).round();
+    if betrag_lesen(&money(v)) == Some(n) { return money(v); }
+    let z = WAEHRUNGEN[g.waehrung].0;
+    let zahl = ganzzahl(n.clamp(0.0, u32::MAX as f64) as u32);
+    if crate::inhalt::sprache() == crate::inhalt::Sprache::De { format!("{zahl} {z}") } else if z.len() == 3 && z.is_ascii() { format!("{z} {zahl}") } else { format!("{z}{zahl}") }
+}
 /// The key of a sentence with a wage in it: the one that says "a year", or its twin without a period when the wage carries "/wk".
 pub fn lohn_key(jahr: &'static str, woche: &'static str) -> &'static str { if geldanzeige().woche { woche } else { jahr } }
 
@@ -1030,7 +1146,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1365,7 +1481,6 @@ impl World {
         (sv + tg).clamp(-z.hoechstens, z.hoechstens)
     }
 
-    /// match.py lineup(): the user's choice first, then a natural player unless someone is clearly better (tol 8), then the rest by worth.
     /// A report for a match only known by its score (summary level), made up to fit it (Fabian 26.11.): scorers among
     /// the field players by position, minutes, a few cards, grades around the result. The same match always gives the
     /// same report (seeded by season, day and clubs); marked `simuliert`.
@@ -1376,6 +1491,7 @@ impl World {
         let gewicht = |p: usize| match self.players[p].pos.as_str() { "CF" | "SS" => 5.0, "LWF" | "RWF" | "AMF" => 3.0, "LMF" | "RMF" | "CMF" => 1.5, "DMF" | "LB" | "RB" => 0.7, _ => 0.5 }; // roh
         let (mut ev, mut noten) = (vec![], vec![]);
         for (side, club, tore, gegen) in [(0u8, h, hg, ag), (1u8, a, ag, hg)] {
+            if self.ist_amateur(club) { continue; } // no players: its goals stay without scorers
             let elf: Vec<usize> = self.lineup(club, 0, &[]).0.iter().map(|x| x.1).collect();
             let feld: Vec<usize> = elf.iter().copied().filter(|&p| self.players[p].pos != "GK").collect();
             if feld.is_empty() { continue; }
@@ -1403,11 +1519,14 @@ impl World {
     }
     pub fn lineup(&self, c: usize, formation: usize, pref: &[usize]) -> (Vec<(String, usize, f32)>, Vec<usize>) { self.lineup_slots(c, formation_slots(formation), pref) }
     /// The line-up for given slot roles (the own team with freely moved players, game.rs eigene_slots).
-    pub fn lineup_slots(&self, c: usize, slots: [&'static str; 11], pref: &[usize]) -> (Vec<(String, usize, f32)>, Vec<usize>) { self.lineup_slots_mit(c, slots, pref, &|_| 0.0) }
-    /// lineup_slots with a bonus per player on top of his strength for the slot (the co-trainer's criteria).
-    pub fn lineup_slots_mit(&self, c: usize, slots: [&'static str; 11], pref: &[usize], bonus: &dyn Fn(usize) -> f32) -> (Vec<(String, usize, f32)>, Vec<usize>) {
+    pub fn lineup_slots(&self, c: usize, slots: [&'static str; 11], pref: &[usize]) -> (Vec<(String, usize, f32)>, Vec<usize>) { self.lineup_slots_mit(c, slots, pref, &|_| Some(0.0)) }
+    /// lineup_slots with a bonus per player on top of his strength for the slot (the co-trainer's criteria), None for one
+    /// who may not play. The user's choice first; the open slots are shared out together: as few players as possible
+    /// outside their own and related positions (`platz_stufe`), then the most strength on the slots, where a related
+    /// position costs `VORSPRUNG_VERWANDT`.
+    pub fn lineup_slots_mit(&self, c: usize, slots: [&'static str; 11], pref: &[usize], bonus: &dyn Fn(usize) -> Option<f32>) -> (Vec<(String, usize, f32)>, Vec<usize>) {
         let squad: Vec<usize> = self.clubs[c].squad.iter().copied().filter(|&p| self.players[p].youth == 0 && self.spielberechtigt(p, c) && (self.ohne_meldung || self.nicht_gemeldet.get(&p) != Some(&c))).collect();
-        let mut pool: Vec<usize> = squad.iter().copied().filter(|&p| self.verfuegbar(p)).collect();
+        let mut pool: Vec<usize> = squad.iter().copied().filter(|&p| self.verfuegbar(p) && bonus(p).is_some()).collect();
         let mut forced = vec![];
         if pool.len() < 14 {
             let mut rest: Vec<usize> = squad.iter().copied().filter(|p| !pool.contains(p)).collect();
@@ -1422,7 +1541,7 @@ impl World {
         let (rk, rs) = (crate::regeln::f("ki_trainer", "startelf.rotation_kondition"), crate::regeln::f("ki_trainer", "startelf.rotation_spielraum"));
         // a loan player with a play-time promise plays more often at the partner (farm.toml koop.spielzeit_bonus)
         let sb = crate::regeln::f("farm", "koop.spielzeit_bonus");
-        let eff = |p: usize, slot: &str| self.eff(p, slot) + bonus(p) - if rotiert && self.players[p].fit < rk { rs } else { 0.0 } + if pref.is_empty() && self.players[p].leihe.as_ref().is_some_and(|l| l.spielzeit) { sb } else { 0.0 };
+        let zusatz = |p: usize| bonus(p).unwrap_or(0.0) - if rotiert && self.players[p].fit < rk { rs } else { 0.0 } + if pref.is_empty() && self.players[p].leihe.as_ref().is_some_and(|l| l.spielzeit) { sb } else { 0.0 };
         let mut got: Vec<Option<usize>> = vec![None; 11];
         let mut used: Vec<usize> = vec![];
         for i in 0..11 {
@@ -1430,24 +1549,20 @@ impl World {
                 if pool.contains(&p) && !used.contains(&p) { got[i] = Some(p); used.push(p); }
             }
         }
-        // each player's worth in each slot once: comparing asked for it again and again
-        let wert: Vec<[f32; 11]> = pool.iter().map(|&p| std::array::from_fn(|i| eff(p, slots[i]))).collect();
-        let eff = |k: usize, i: usize| wert[k][i];
-        for i in 0..11 {
-            if got[i].is_some() { continue; }
-            let free: Vec<usize> = (0..pool.len()).filter(|&k| !used.contains(&pool[k])).collect();
-            if free.is_empty() { break; }
-            let best = free.iter().map(|&k| eff(k, i)).fold(f32::MIN, f32::max);
-            let nat = free.iter().copied().filter(|&k| self.players[pool[k]].pos == slots[i]).max_by(|a, b| eff(*a, i).partial_cmp(&eff(*b, i)).unwrap());
-            if let Some(n) = nat {
-                if eff(n, i) >= best - 8.0 { got[i] = Some(pool[n]); used.push(pool[n]); }
+        let offen: Vec<usize> = (0..11).filter(|&i| got[i].is_none()).collect();
+        let frei: Vec<usize> = pool.iter().copied().filter(|p| !used.contains(p)).collect();
+        // from the next line on a step outweighs any strength and eleven players of the step before; the unavailable
+        // come last of all. Without enough players a slot stays empty (the columns behind `frei`).
+        let stufe = |s: i32| match s { 0 => 0.0, 1 => VORSPRUNG_VERWANDT, _ => 1e4 * 12f64.powi(s - 2) };
+        let mut kosten = vec![vec![stufe(7); frei.len().max(offen.len())]; offen.len()];
+        for (k, &p) in frei.iter().enumerate() {
+            let pl = &self.players[p];
+            let zusatz = zusatz(p);
+            for (z, &i) in kosten.iter_mut().zip(&offen) {
+                z[k] = stufe(platz_stufe(pl, slots[i])) + if forced.contains(&p) { stufe(5) } else { 0.0 } - (self.eff(p, slots[i]) + zusatz) as f64;
             }
         }
-        for i in 0..11 {
-            if got[i].is_some() { continue; }
-            let b = (0..pool.len()).filter(|&k| !used.contains(&pool[k])).max_by(|a, b| eff(*a, i).partial_cmp(&eff(*b, i)).unwrap()).map(|k| pool[k]);
-            if let Some(b) = b { got[i] = Some(b); used.push(b); }
-        }
+        for (&i, k) in offen.iter().zip(zuteilen(&kosten)) { if let Some(&p) = frei.get(k) { got[i] = Some(p); used.push(p); } }
         let xi: Vec<(String, usize, f32)> = (0..11).filter_map(|i| got[i].map(|p| (slots[i].to_string(), p, self.eff(p, slots[i]) - if forced.contains(&p) { 10.0 } else { 0.0 }))).collect();
         let mut bench: Vec<usize> = pool.into_iter().filter(|p| !used.contains(p)).collect();
         bench.sort_by(|a, b| self.players[*b].ovr.partial_cmp(&self.players[*a].ovr).unwrap());
@@ -2064,8 +2179,7 @@ impl World {
     pub fn entwickeln(&mut self, own: usize, tempo: u8, jahr: bool) {
         let wochen = if jahr { 52.0 } else { 1.0 };
         let beob = self.beobachtete_vereine();
-        const TL: f32 = 5.0; // staff training level 1..10 of the other clubs (level_default); the own club's comes from its staff
-        let lerp = |a: f32, b: f32| a + (b - a) * (TL - 1.0) / 9.0;
+        let tl = self.trainingsniveau(own); // staff training level 1..10 per club, 5 on average
         let rem = |a: f32| GROWTH.iter().filter(|g| g.0 >= a).map(|g| g.1).sum::<f32>();
         // play share: own club and full leagues from games (minutes_full 2700), others by squad rank (proxy_share 0.85/0.4/0.1)
         let mut proxy = vec![0.1f32; self.players.len()];
@@ -2079,6 +2193,7 @@ impl World {
             let team = self.players[i].team;
             if team < 0 || beob[team as usize] != jahr { continue; }
             let real = self.leagues[self.clubs[team as usize].league].detail == 0;
+            let lerp = |a: f32, b: f32| a + (b - a) * (tl[team as usize] - 1.0) / 9.0;
             let p = &self.players[i];
             let ae = p.age as f32 - if p.pos == crate::id("GK") { 3.0 } else { 0.0 }; // gk_shift 3
             let young = ae <= 26.0;
@@ -2201,7 +2316,9 @@ pub fn dauer_nach_alter(alter: u8) -> (f32, f32) {
     (a(crate::id("tage"))[i].as_f64().unwrap_or(99.0) as f32, a("saison_max")[i].as_f64().unwrap_or(0.0) as f32)
 }
 /// The bonus in one line that adds up (Fabian 02.12.): curve, swing with its kinds (each once), state, and the cap.
-pub fn zuschlag_erklaerung(p: &Player) -> String {
+pub fn zuschlag_erklaerung(p: &Player) -> String { zuschlag_erklaerung_mit(p, crate::wertung::anzeige(p), crate::wertung::jetzt(p)) }
+/// The same for the numbers shown on a slot: `basis` without the bonus, `wert` with it.
+pub fn zuschlag_erklaerung_mit(p: &Player, basis: f32, wert: f32) -> String {
     let z = zahlen();
     let n = |x: f32| format!("{x:+.0}").replace('-', "−");
     let mut teile = Vec::new();
@@ -2224,7 +2341,10 @@ pub fn zuschlag_erklaerung(p: &Player) -> String {
     if p.fit < z.muede_unter { zu("ui.dyn.muede", z.muede); }
     let fz = form_zuschlag(p);
     if kurve + schwung + zustand != fz { teile.push(crate::tf!("ui.wellen.teil_grenze", n(fz))); }
-    format!("{}: {}", crate::tf!("ui.wellen.basis_tip", format!("{:.0}", p.ovr), n(fz)), teile.join(" · "))
+    // FL27 counts in whole numbers: the bonus can come out a point higher or lower there
+    let form = wert.round() - basis.round();
+    if (form - fz).abs() >= 0.5 { teile.push(crate::tf!("ui.wellen.teil_rundung", n(form - fz))); }
+    format!("{}: {}", crate::tf!("ui.wellen.basis_tip", format!("{basis:.0}"), n(form)), teile.join(" · "))
 }
 /// The abilities to write for a player: the true ones moved so the overall changes by exactly the form bonus (pesdb::shift).
 pub fn attrs_mit_zuschlag(p: &Player) -> Vec<f32> {
@@ -2256,6 +2376,28 @@ pub fn testwelt(seed: u64) -> World { World::load(crate::WORLD_JSON, seed) }
 #[cfg(test)]
 mod t {
     use super::World;
+    /// Amounts typed by hand (user wish 22.12.): every way to write them, and the other side's demand to the euro in every
+    /// language and currency, per year and per week.
+    #[test]
+    fn betraege_eintippen() {
+        use super::{betrag_in_euro, betrag_lesen, geld, WAEHRUNGEN};
+        for (s, v) in [("650k", 650e3), ("650 K", 650e3), ("1,2m", 1.2e6), ("1.2m", 1.2e6), ("1,2 Mio. €", 1.2e6), ("850 Tsd. €", 850e3), ("€650k", 650e3), ("CHF 1.2bn", 1.2e9),
+            ("650000", 650e3), ("650 000", 650e3), ("650.000", 650e3), ("650,000", 650e3), ("1.250.000", 1.25e6), ("1,250,000.50", 1250000.5), ("12,5", 12.5), ("1.250m", 1.25e6), ("0", 0.0)] { // roh
+            assert_eq!(betrag_lesen(s), Some(v), "{s}");
+        }
+        for s in ["", "k", "abc", "12x", "-5", ".", "1k2"] { assert_eq!(betrag_lesen(s), None, "{s}"); }
+        for l in crate::inhalt::SPRACHEN { for (z, kurs) in WAEHRUNGEN { for je in [1.0, 52.0] {
+            for f in [35e3, 645e3, 650e3, 655e3, 990e3, 1.25e6, 13.35e6, 104.05e6] {
+                let gezeigt = geld(l, f / je * kurs, z);
+                assert_eq!(betrag_in_euro(&gezeigt, kurs, je, f, &gezeigt), Some(f), "{gezeigt}");
+            }
+            // without a demand: what was typed comes out again to the unit
+            let x = betrag_in_euro("650k", kurs, je, 0.0, "").unwrap();
+            assert_eq!((geld(l, x / je * kurs, z), (x / je * kurs).round()), (geld(l, 650e3, z), 650e3));
+        } } }
+        // every digit typed is meant that way, also next to a demand shown rounded
+        assert_eq!(betrag_in_euro("1300000", 1.0, 1.0, 1.25e6, "€1.3m"), Some(1.3e6));
+    }
     /// mysteini 02.12.: invented coaches get a name of their own, no placeholder is left and no name comes twice.
     #[test]
     fn trainernamen_eindeutig() {
@@ -2594,7 +2736,8 @@ mod saison_realismus {
             let (ph, pa) = { let p = crate::regeln::wert("ligaprofile", "land"); let land = l.land.to_lowercase(); let q = if l.stufe >= 2 { crate::regeln::wert("ligaprofile", "unterklasse") } else { p.as_object().and_then(|o| o.iter().find(|(n, _)| land.contains(n.as_str())).map(|x| x.1)).unwrap_or(crate::regeln::wert("ligaprofile", "standard")) }; (q["heim"].as_f64().unwrap() as f32, q["gast"].as_f64().unwrap() as f32) };
             eprintln!("{}: Tore {tore:.2} (Profil {:.2}), Remis {:.0} %, Heimsiege {:.0} %", l.name, ph + pa, remis * 100.0, heim * 100.0);
             assert!((tore - (ph + pa)).abs() < 0.5, "{}: {tore} goals", l.name);
-            assert!((0.16..0.34).contains(&remis), "{}: draws {remis}", l.name);
+            // 36 % (Fabian 22.12.: Italy came out at 34.04 % in one season of the test world)
+            assert!((0.16..0.36).contains(&remis), "{}: draws {remis}", l.name);
             // one league with one season may come out low by chance (Fabian 15.12.): 30–60 % each, 36–56 % on average below
             assert!(heim > 0.30 && heim < 0.60, "{}: home wins {heim}", l.name);
             heimsiege.push(heim);

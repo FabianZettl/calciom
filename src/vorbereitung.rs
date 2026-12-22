@@ -178,6 +178,7 @@ impl Career {
             }
         }
         self.touren_tag();
+        self.schalter_tag();
     }
     /// The breaks of the season in which other clubs ask for friendlies: (first day, last day, international break).
     fn pausen(&self) -> Vec<(u32, u32, bool)> {
@@ -687,6 +688,43 @@ mod tests {
         c.termine[j].selbst = false;
         c.testspiel_als_spieltag(j);
         assert!(!c.world.cups.iter().filter(|x| x.kind == 6).flat_map(|x| x.fx.iter()).any(|x| x.f.day == tag + 3));
+    }
+    /// A competitive match set later on the day of a friendly, through the real day step: the day moves on after one own match.
+    #[test]
+    fn testspiel_weicht_dem_pflichtspiel() {
+        let (mut c, tag) = konflikt();
+        c.end_day().unwrap();
+        assert_eq!(c.world.day, tag);
+        assert!(matches!(c.today_match(), Some((Wo::Liga(_), _))), "the competitive match is today's match");
+        let r = c.prepare_match(None);
+        c.apply_own_match(r);
+        assert!(c.today_match().is_none(), "no second own match that day");
+        c.ultimatum = None;
+        c.end_day().unwrap();
+        assert_eq!(c.world.day, tag + 1, "the day moves on");
+        assert!(c.termine[0].ergebnis.is_some(), "the friendly was simulated");
+    }
+    /// A save from before the fix that already stands on the day with both matches: both can be played, then the day moves on.
+    #[test]
+    fn alter_stand_am_konflikttag_laeuft_weiter() {
+        let (mut c, tag) = konflikt();
+        c.world.day = tag;
+        for _ in 0..2 { assert!(c.end_day().is_err()); let r = c.prepare_match(None); c.apply_own_match(r); }
+        c.ultimatum = None;
+        c.end_day().unwrap();
+        assert_eq!(c.world.day, tag + 1);
+    }
+    /// A career on the day before a friendly whose day also got the next own league match.
+    fn konflikt() -> (Career, u32) {
+        let mut c = karriere();
+        let (own, l) = (c.own, c.league());
+        let tag = c.freie_tage(1, 1)[0];
+        let gegner = c.testspiel_gegner()[0];
+        c.testspiel_neu(tag, gegner);
+        let i = c.world.leagues[l].fixtures.iter().position(|f| f.hg < 0 && (f.h == own || f.a == own)).unwrap();
+        c.world.leagues[l].fixtures[i].day = tag;
+        c.world.day = tag - 1;
+        (c, tag)
     }
     #[test]
     fn testspiel_reise_event_urlaub() {

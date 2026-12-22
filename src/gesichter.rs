@@ -186,20 +186,24 @@ impl Career {
     }
     pub fn gesichter_in(&mut self, datei: &Path) -> Result<bool, String> {
         let Ok(text) = std::fs::read_to_string(datei) else { return Ok(false) };
-        let welt = welt_ids(&self.welt());
-        let spiel = crate::fl27::spielordner();
-        let mut ohne = newfaces(&text);
-        ohne.extend(echte_gesichter(&spiel));
-        // only players with a record of their own (the world's newfaces players have none; the modules file may name another world's)
-        let app = mit_aussehen(&spiel);
-        if !app.is_empty() { ohne.extend(welt.iter().filter(|i| !app.contains(i))); }
-        let paare = self.gesichter_waehlen(&welt, &ohne, &baertige(&spiel));
+        let paare = self.gesichter_ergaenzen(&text);
         let neu = block_setzen(&text, &paare);
         if neu == text { return Ok(false); }
         let sicherung = datei.with_extension(crate::id("txt.vor-pesm"));
         if !sicherung.exists() { std::fs::copy(datei, &sicherung).map_err(|e| format!("{}: {e}", sicherung.display()))?; }
         crate::fl27::atomic_write(datei, neu.as_bytes())?;
         Ok(true)
+    }
+    /// Chooses the missing faces from the installed game and world, writes nothing (`text`: modules/fl26world.txt).
+    pub fn gesichter_ergaenzen(&mut self, text: &str) -> Vec<(u32, u32)> {
+        let welt = welt_ids(&self.welt());
+        let spiel = crate::fl27::spielordner();
+        let mut ohne = newfaces(text);
+        ohne.extend(echte_gesichter(&spiel));
+        // only players with a record of their own (the world's newfaces players have none; the modules file may name another world's)
+        let app = mit_aussehen(&spiel);
+        if !app.is_empty() { ohne.extend(welt.iter().filter(|i| !app.contains(i))); }
+        self.gesichter_waehlen(&welt, &ohne, &baertige(&spiel))
     }
     /// Pairs (new player, face) of every new first-team player; a missing face is chosen now and kept. A young player
     /// (up to [gesicht] bartlos_bis) gets a face without a beard while there is one (`bart`: ids with a beard).

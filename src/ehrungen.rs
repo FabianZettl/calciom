@@ -111,7 +111,7 @@ impl Career {
                 }
             }
         }
-        let lg = self.world.leagues[l].name.clone();
+        let lg = self.world.leagues[l].anzeige();
         let wer = beste[0].0;
         let (wn, wc) = (self.world.players[wer].name.clone(), self.world.players[wer].team.max(0) as usize);
         let cn = self.world.clubs[wc].name.clone();
@@ -131,7 +131,7 @@ impl Career {
         let l = self.league();
         let noten = std::mem::take(&mut self.world.noten_monat);
         let vormonat = crate::date::month_name(if m == 1 { 12 } else { m - 1 }).to_string();
-        let lg = self.world.leagues[l].name.clone();
+        let lg = self.world.leagues[l].anzeige();
         let mut je: Vec<(usize, f32, u16, u16)> = vec![];
         for (p, r, g) in noten {
             let t = self.world.players[p].team;
@@ -168,7 +168,7 @@ impl Career {
     /// fair play of the own league, and the Ballon d'Or.
     pub fn ehrungen_saisonende(&mut self) {
         let l = self.league();
-        let lg = self.world.leagues[l].name.clone();
+        let lg = self.world.leagues[l].anzeige();
         let spieler: Vec<usize> = self.world.leagues[l].teams.iter().flat_map(|&t| self.world.clubs[t].squad.clone()).collect();
         let min = kf("min_apps_season") as u16;
         let s = self.world.season.to_string();

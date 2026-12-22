@@ -54,21 +54,15 @@ pub fn rollenwert_platz(p: &Player, slot: &str, s: u8) -> f32 { (stilwert(p, s) 
 /// Today's change on top of it in CalcioM's own match simulation (World::eff: fitness, morale, form, self-confidence,
 /// team spirit), not what FL27 shows: FL27 only gets the form bonus, written into the abilities (see `fl27`).
 pub fn heute(w: &World, p: usize, slot: &str) -> f32 { let pl = &w.players[p]; w.eff(p, slot) - (pl.ovr - crate::world::pos_penalty(&pl.pos, slot)) }
-/// FL27's cut for a position he does not fully play, by his position level in Player.bin (`pp`): natural (2)
-/// none, learned (1) 4, not his (0) 10 (user report 20.12.: Bruno Fernandes, AMF, model 89 at DMF, FL27 79).
-/// Without position levels (demo world) the misfit penalty of the match simulation.
-pub const FL27_ABZUG_GELERNT: f32 = 4.0;
-pub const FL27_ABZUG_FREMD: f32 = 10.0;
-pub fn fl27_abzug(p: &Player, slot: &str) -> f32 {
-    if p.pos == slot { return 0.0; }
-    if p.pp.len() != 13 { return crate::world::pos_penalty(&p.pos, slot); }
-    match p.pp[crate::pesdb::pos_index(slot) as usize] { 2.. => 0.0, 1 => FL27_ABZUG_GELERNT, _ => FL27_ABZUG_FREMD }
+/// The overall FL27 shows for him on this slot with the abilities `attrs` (pesdb::fl27_gesamt); none without abilities.
+fn fl27_mit(p: &Player, attrs: &[f32], slot: &str) -> Option<f32> {
+    let i = crate::pesdb::pos_index;
+    (attrs.len() == 25).then(|| crate::pesdb::fl27_gesamt(attrs, p.profil.koerper[4].saturating_sub(1), i(&p.pos), &p.pp, i(slot)).min(99) as f32)
 }
-/// The overall FL27 shows for him on this slot: the rating model on the abilities CalcioM writes (form bonus
-/// included), at the slot's position, less FL27's cut for a position he does not fully play (`fl27_abzug`).
-pub fn fl27(p: &Player, slot: &str) -> Option<f32> {
-    (p.attrs.len() == 25).then(|| (crate::pesdb::ovr(&crate::world::attrs_mit_zuschlag(p), crate::pesdb::pos_index(slot)) - fl27_abzug(p, slot)).round().clamp(1.0, 99.0))
-}
+/// The overall FL27 shows for him on this slot now: from exactly the values CalcioM writes (form bonus included).
+pub fn fl27(p: &Player, slot: &str) -> Option<f32> { fl27_mit(p, &crate::world::attrs_mit_zuschlag(p), slot) }
+/// The same without the form bonus.
+pub fn fl27_basis(p: &Player, slot: &str) -> Option<f32> { fl27_mit(p, &p.attrs, slot) }
 /// His style is one the game allows on his position (0, balanced, is none).
 pub fn stil_passt(p: &Player) -> bool { p.style != 0 && erlaubt(&p.pos).contains(&p.style) }
 /// The allowed style of his position he fills best; the first allowed without abilities.
@@ -90,8 +84,13 @@ pub fn rollen_werte(p: &Player) -> Vec<(u8, f32)> {
 /// The CalcioM value of player `p` of this world.
 pub fn wert(w: &World, p: usize) -> f32 { wert_spieler(&w.players[p]) }
 /// The overall to SHOW: FL27 by default, the CalcioM value when chosen.
-pub fn anzeige(p: &Player) -> f32 { if an() { wert_spieler(p) } else { p.ovr } }
-/// How far the shown overall lies from the FL27 value (for the scout's ranges).
+pub fn anzeige(p: &Player) -> f32 { if an() { wert_spieler(p) } else { fl27_basis(p, &p.pos).unwrap_or(p.ovr) } }
+/// The overall to show on this slot today, with the form bonus: FL27's own number, with the CalcioM value his plus the bonus.
+pub fn jetzt_auf(p: &Player, slot: &str) -> f32 { fl27(p, slot).filter(|_| !an()).unwrap_or_else(|| anzeige(p) + crate::world::form_zuschlag(p)) }
+pub fn jetzt(p: &Player) -> f32 { jetzt_auf(p, &p.pos) }
+/// A kept FL27 value of an earlier week or season (Player.ovr of then) on the scale shown today.
+pub fn frueher(p: &Player, ovr: f32) -> f32 { ovr + if an() { 0.0 } else { versatz(p) } }
+/// How far the shown overall lies from Player.ovr (for the scout's ranges and the potential).
 pub fn versatz(p: &Player) -> f32 { anzeige(p).round() - p.ovr.round() }
 
 // ---- Player comparison by CalcioM (Fabian 04.12., Einstellungen › Features › spielervergleich): the lists sort and
@@ -169,7 +168,7 @@ mod tests {
         let mit: Vec<usize> = (0..w.players.len()).filter(|&p| w.players[p].team >= 0).collect();
         let a: Vec<f32> = mit.iter().map(|&p| wert(&w, p)).collect();
         assert_eq!(a, mit.iter().map(|&p| wert(&w, p)).collect::<Vec<_>>(), "deterministisch");
-        assert!(mit.iter().all(|&p| anzeige(&w.players[p]) == w.players[p].ovr), "ohne Umschalter zeigt die Anzeige FL27");
+        assert!(mit.iter().all(|&p| { let pl = &w.players[p]; Some(anzeige(pl)) == fl27_basis(pl, &pl.pos) }), "ohne Umschalter zeigt die Anzeige FL27");
         assert!(!rollen_werte(&w.players[mit[0]]).is_empty());
         // a weighted mean of his values: the weights of every style sum to 1, the value lies within his values
         for s in 0..22u8 { assert!((gewichte(s).iter().sum::<f32>() - 1.0).abs() < 1e-4, "Stil {s}"); }
@@ -208,7 +207,7 @@ mod tests {
         w.players[i].morale = 95.0;
         assert!(heute(&w, i, "CF") > ohne, "gute Form und Moral heben"); // roh
     }
-    /// The card's FL27 number: his model overall at the slot with the form bonus in the abilities; none without abilities.
+    /// FL27's own calculation (read from FL_2027.exe) for the four kinds of position: main, natural, learned, strange.
     #[test]
     fn fl27_wert_auf_dem_platz() {
         let w = crate::world::testwelt(3);
@@ -216,24 +215,20 @@ mod tests {
         p.attrs.clear();
         assert_eq!(fl27(&p, "CF"), None); // roh
         p.attrs = (0..25).map(|k| 50.0 + k as f32).collect();
-        p.ovr = crate::pesdb::ovr(&p.attrs, crate::pesdb::pos_index(&p.pos));
-        let z = crate::world::form_zuschlag(&p);
-        assert!((fl27(&p, "CF").unwrap() - (p.ovr + z).round()).abs() <= 1.0, "Basis plus Form"); // roh
-        let gk = crate::pesdb::ovr(&crate::world::attrs_mit_zuschlag(&p), crate::pesdb::pos_index("GK")); // roh
-        assert_eq!(fl27(&p, "GK"), Some((gk - fl27_abzug(&p, "GK")).round().clamp(1.0, 99.0)), "am Platz bewertet"); // roh
-    }
-    /// FL27's cut by position level: none where he is natural, 4 where learned, 10 elsewhere; the simulation's without levels.
-    #[test]
-    fn fl27_abzug_fremde_position() {
-        let mut p = crate::world::testwelt(3).players[0].clone();
-        p.attrs = (0..25).map(|k| 50.0 + k as f32).collect();
         p.pos = "AMF".into(); // roh
         p.pp = vec![0; 13];
         for (s, l) in [("AMF", 2), ("CMF", 2), ("RMF", 1)] { p.pp[crate::pesdb::pos_index(s) as usize] = l; } // roh
-        let modell = |p: &Player, s: &str, ab: f32| Some((crate::pesdb::ovr(&crate::world::attrs_mit_zuschlag(p), crate::pesdb::pos_index(s)) - ab).round().clamp(1.0, 99.0));
-        for (s, ab) in [("AMF", 0.0), ("CMF", 0.0), ("RMF", 4.0), ("DMF", 10.0)] { assert_eq!(fl27(&p, s), modell(&p, s, ab), "{s}"); } // roh
-        p.pp.clear();
-        assert_eq!(fl27(&p, "DMF"), modell(&p, "DMF", crate::world::pos_penalty("AMF", "DMF")), "ohne Stufen"); // roh
+        p.form = 0.0; p.morale = 60.0; p.fit = 100.0;
+        assert_eq!(crate::world::form_zuschlag(&p), 0.0);
+        p.profil.koerper[4] = 3;
+        let e: Vec<f32> = ["AMF", "CMF", "RMF", "DMF"].iter().map(|s| fl27(&p, s).unwrap()).collect(); // roh
+        assert_eq!(e, [50.0, 46.0, 45.0, 46.0]);
+        assert_eq!(anzeige(&p), e[0]);
+        p.profil.koerper[4] = 1;
+        assert_eq!(fl27(&p, "RMF"), Some(44.0), "der schwache Fuß zählt"); // roh
+        p.form = -5.0;
+        assert!(jetzt(&p) < anzeige(&p));
+        assert_eq!(jetzt(&p), fl27(&p, "AMF").unwrap(), "Bank und Karte sind dieselbe Zahl"); // roh
     }
     /// An academy talent without a style gets the one of his position he fills best when promoted; a style stays.
     #[test]

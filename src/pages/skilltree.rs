@@ -97,11 +97,11 @@ pub(super) fn skilltree_reiter(ui: &mut Ui, v: &mut View, c: &mut Career, p: usi
         let gruen = !matches!(k.art, 'E');
         draw_circle(*x + r * 0.7, *y - r * 0.7, 4.5, if gruen { hex(0x22c55e) } else { hex(0x3b82f6) });
         if frei { draw_circle(*x - r * 0.75, *y + r * 0.75, 8.0, hex(GOLD)); ui.text_center(&k.kosten.to_string(), *x - r * 0.75, *y + r * 0.75 + 4.0, 11.0, hex(0x1b1f27)); }
-        if ui.hover(Rect::new(x - r, y - r, 2.0 * r, 2.0 * r)) && is_mouse_button_pressed(MouseButton::Left) { gewaehlt = Some(k.id.clone()); WAHL.with(|w| *w.borrow_mut() = Some((p, k.id.clone()))); }
+        if ui.hit(Rect::new(x - r, y - r, 2.0 * r, 2.0 * r)) { gewaehlt = Some(k.id.clone()); WAHL.with(|w| *w.borrow_mut() = Some((p, k.id.clone()))); }
     }
     // the panel: coins, bar, season, the chosen node, the log
     let pr = Rect::new(area.x + area.w - panel_w - 4.0, area.y + 12.0, panel_w - 12.0, area.h - 24.0);
-    rrect(pr.x, pr.y, pr.w, pr.h, 10.0, alpha(hex(GOLD), 0.08));
+    draw_rectangle(pr.x, pr.y, 1.0, pr.h, Theme::linie());
     let mut y = pr.y + 34.0;
     for i in 0..pl.st.konto.min(6) { draw_circle(pr.x + 24.0 + i as f32 * 18.0, y - 6.0, 11.0, hex(GOLD)); draw_circle_lines(pr.x + 24.0 + i as f32 * 18.0, y - 6.0, 11.0, 2.0, hex(0xb45309)); }
     ui.text_semi(&crate::tf!("ui.st.konto", pl.st.konto), pr.x + 34.0 + pl.st.konto.min(6) as f32 * 18.0, y, 18.0, Theme::text());
@@ -128,7 +128,7 @@ pub(super) fn skilltree_reiter(ui: &mut Ui, v: &mut View, c: &mut Career, p: usi
             if !k.werte.is_empty() {
                 let mut neu = pl.attrs.clone();
                 for (a, w) in &k.werte { if let Some(x) = neu.get_mut(*a) { *x = (*x + w).min(99.0); } ui.text(&format!("{} {:.0} → {:.0}", crate::pesdb::attr_de_t()[*a], pl.attrs.get(*a).copied().unwrap_or(0.0), (pl.attrs.get(*a).copied().unwrap_or(0.0) + w).min(99.0)), pr.x + 14.0, y, 14.0, Theme::text2()); y += 20.0; }
-                if pl.attrs.len() == 25 { let pi = crate::pesdb::pos_index(&pl.pos); ui.text(&crate::tf!("ui.st.ovr", pos_de(&pl.pos), format!("{:.0}", crate::pesdb::ovr(&pl.attrs, pi)), format!("{:.0}", crate::pesdb::ovr(&neu, pi))), pr.x + 14.0, y, 14.0, Theme::text()); y += 20.0; }
+                if pl.attrs.len() == 25 { let mut mit = pl.clone(); mit.attrs = neu; ui.text(&crate::tf!("ui.st.ovr", pos_de(&pl.pos), format!("{:.0}", crate::wertung::anzeige(&pl)), format!("{:.0}", crate::wertung::anzeige(&mit))), pr.x + 14.0, y, 14.0, Theme::text()); y += 20.0; }
             }
             if let Some(s) = &k.skill { ui.text(&crate::tf!(if k.art == 'P' { "ui.st.wirkung_stil" } else { "ui.st.wirkung_skill" }, s), pr.x + 14.0, y, 14.0, Theme::text2()); y += 20.0; }
             if k.art == 'X' { y = ui.paragraph(t("ui.st.signature_spaeter"), pr.x + 14.0, y, 13.0, pr.w - 28.0, Theme::gedaempft()); }
@@ -154,7 +154,7 @@ pub(super) fn skilltree_reiter(ui: &mut Ui, v: &mut View, c: &mut Career, p: usi
     for (abs, txt, d) in pl.st.log.iter().rev() {
         if y > pr.y + pr.h - 16.0 { break; }
         let _ = abs;
-        let col = if *d > 0 { hex(GOLD) } else { Theme::text2() };
+        let col = if *d > 0 { lesbar(hex(GOLD), Theme::grund(), 4.0) } else { Theme::text2() };
         for z in ui.wrap(txt, 12.0, pr.w - 28.0).into_iter().take(2) { ui.text(&z, pr.x + 14.0, y, 12.0, col); y += 15.0; }
         y += 4.0;
     }
@@ -222,11 +222,11 @@ pub(super) fn trainerbaum(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let fz = if gekauft { hex(0xffffff) } else { Theme::text2() };
         if k.art == 'X' { draw_poly(*x, *y, 5, r * 0.55, -90.0, fz); } else { ui.text_center(match k.art { 'W' => "+", 'T' => "T", _ => "K" }, *x, *y + 6.0, 16.0, fz); } // roh
         draw_circle(*x + r * 0.7, *y - r * 0.7, 4.5, hex(0x3b82f6));
-        if ui.hover(Rect::new(x - r, y - r, 2.0 * r, 2.0 * r)) && is_mouse_button_pressed(MouseButton::Left) { gewaehlt = Some(k.id.clone()); M_WAHL.with(|w| *w.borrow_mut() = Some(k.id.clone())); }
+        if ui.hit(Rect::new(x - r, y - r, 2.0 * r, 2.0 * r)) { gewaehlt = Some(k.id.clone()); M_WAHL.with(|w| *w.borrow_mut() = Some(k.id.clone())); }
     }
     // the panel
     let pr = Rect::new(area.x + area.w - panel_w - 4.0, area.y + 12.0, panel_w - 12.0, area.h - 24.0);
-    rrect(pr.x, pr.y, pr.w, pr.h, 10.0, alpha(hex(GOLD), 0.08));
+    draw_rectangle(pr.x, pr.y, 1.0, pr.h, Theme::linie());
     let mut y = pr.y + 34.0;
     for i in 0..c.mst.konto.min(5) { draw_circle(pr.x + 24.0 + i as f32 * 18.0, y - 6.0, 11.0, hex(GOLD)); draw_circle_lines(pr.x + 24.0 + i as f32 * 18.0, y - 6.0, 11.0, 2.0, hex(0xb45309)); }
     ui.text_semi(&crate::tf!("ui.mst.konto", c.mst.konto), pr.x + 34.0 + c.mst.konto.min(5) as f32 * 18.0, y, 18.0, Theme::text());
@@ -253,7 +253,7 @@ pub(super) fn trainerbaum(ui: &mut Ui, v: &mut View, c: &mut Career) {
     y += 30.0;
     for (_, txt, d) in c.mst.log.iter().rev() {
         if y > pr.y + pr.h - 16.0 { break; }
-        for z in ui.wrap(txt, 12.0, pr.w - 28.0).into_iter().take(2) { ui.text(&z, pr.x + 14.0, y, 12.0, if *d > 0 { hex(GOLD) } else { Theme::text2() }); y += 15.0; }
+        for z in ui.wrap(txt, 12.0, pr.w - 28.0).into_iter().take(2) { ui.text(&z, pr.x + 14.0, y, 12.0, if *d > 0 { lesbar(hex(GOLD), Theme::grund(), 4.0) } else { Theme::text2() }); y += 15.0; }
         y += 4.0;
     }
 }

@@ -99,18 +99,18 @@ fn suchprofile_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let liste = v.sp_treffer.2.clone();
     if liste.is_empty() { ui.paragraph(t("sup.keine_treffer"), r3.x + 14.0, r3.y + 60.0, 15.0, r3.w - 28.0, Theme::text2()); return; }
     let area = Rect::new(r3.x, r3.y + 44.0, r3.w, r3.h - 48.0);
-    let vis = ((area.h - 8.0) / 34.0) as usize;
+    let vis = (area.h / 42.0) as usize;
     let start = scroll_rows(ui, v, area, liste.len(), vis);
     for (k, &p) in liste.iter().skip(start).take(vis).enumerate() {
         let pl = &c.world.players[p];
-        let rr = Rect::new(area.x + 6.0, area.y + k as f32 * 34.0, area.w - 12.0, 32.0);
-        if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
-        let cy = rr.y + 22.0;
-        ui.player_photo(rr.x + 16.0, rr.y + 16.0, 12.0, pl.id, &pl.name);
-        ui.text_semi(&ui.fit(&pl.name, 16.0, 168.0), rr.x + 34.0, cy, 16.0, Theme::text());
+        let rr = Rect::new(area.x, area.y - 7.0 + k as f32 * 42.0, area.w - 14.0, 42.0);
+        zeilen_grund(ui, rr, &pl.pos, false);
+        let cy = rr.y + 27.0;
+        ui.player_photo(rr.x + 28.0, rr.y + 21.0, 17.0, pl.id, &pl.name);
+        ui.text_passend(&pl.name, rr.x + 52.0, cy, 17.0, 170.0, 1, Theme::text());
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.wort.vereinslos").into() };
-        let cw = rr.w - 270.0 - 210.0 - 10.0;
-        if cw > 40.0 { ui.text(&ui.fit(&club, 14.0, cw), rr.x + 210.0, cy, 14.0, Theme::text2()); }
+        let cw = rr.w - 270.0 - 230.0 - 10.0;
+        if cw > 40.0 { ui.text(&ui.fit(&club, 14.0, cw), rr.x + 230.0, cy, 14.0, Theme::text2()); }
         ui.text(&pl.age.to_string(), rr.x + rr.w - 270.0, cy, 15.0, Theme::text());
         ui.pos_tag(rr.x + rr.w - 238.0, cy - 5.0, pos_de(&pl.pos));
         strength_cell(ui, c, p, rr.x + rr.w - 150.0, cy - 6.0);
@@ -143,7 +143,9 @@ fn pos_stufe(p: &crate::world::Player, k: usize) -> u8 {
 pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // order (Fabian 24.11.): search, transfer list, loan list, free agents, search profiles
     tabs(ui, v, &[crate::inhalt::t("menu.transfermarkt.reiter.0"), crate::inhalt::t("gl.chip.transferliste"), crate::inhalt::t("ui.leihe.leihliste"), crate::inhalt::t("gl.chip.vertragslos"), crate::inhalt::t("ui.pages.karriereende")]);
-    let w4 = (cbreite() - 36.0) / 4.0;
+    // the chosen player's column runs down the page at the right, everything else shares the width beside it
+    let cb = blick_x() - x0() - 20.0;
+    let w4 = (cb - 36.0) / 4.0;
     let y = seite_oben();
     kpi(ui, Rect::new(x0() + 4.0, y, w4, 72.0), crate::inhalt::t("ui.wort.gross_transferbudget"), &money(c.transfer_budget), crate::inhalt::t("gl.bk.transfer.unter"), Theme::gold());
     kpi(ui, Rect::new(x0() + 16.0 + w4, y, w4, 72.0), crate::inhalt::t("ui.wort.gross_kader"), &format!("{} / 40", c.squad().len()), crate::inhalt::t("gl.bk.kader.unter"), Theme::akzent());
@@ -151,10 +153,10 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     kpi(ui, Rect::new(x0() + 40.0 + 3.0 * w4, y, w4, 72.0), crate::inhalt::t("ui.wort.gross_kontostand"), &money(c.club().balance), crate::inhalt::t("bereich.verein"), Theme::gold());
     let y = y + 82.0;
     let wtxt = match c.in_window() { Some((_, b)) => crate::tf!("tv.fenster.frist", b - c.world.day, date::short(c.world.season, b)), None => { let next = WINDOWS.iter().find(|(a, _)| *a > c.world.day).map(|(a, _)| date::short(c.world.season, *a)).unwrap_or_else(|| crate::inhalt::t("ui.pages.sommer").into()); crate::tf!("ui.pages.transferfenster_geschlossen_es_oeffnet_a", next) } };
-    ui.card(Rect::new(x0() + 4.0, y, cbreite(), 38.0));
-    ui.title(&wtxt, x0() + 18.0, y + 27.0, 20.0, Theme::text());
-    let y = y + 46.0;
-    let si = Rect::new(x0() + 4.0, y, 330.0, 36.0);
+    // the search and the state of the window in one row, the filters below over the whole width
+    let si = Rect::new(x0() + 4.0, y, 290.0, 36.0);
+    let platz = cb - 310.0 - if (1..=2).contains(&v.tab) { 250.0 } else { 0.0 };
+    ui.text_passend(&wtxt, x0() + 314.0, y + 24.0, 17.0, platz, 1, Theme::text());
     if ui.hit(si) { v.market_focus = true; } else if ui.clicked { v.market_focus = false; }
     let focus = v.market_focus;
     ui.input(si, &mut v.market_text, focus, crate::inhalt::t("sup.suche.platz"));
@@ -169,9 +171,13 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         v.market_laender = n.into_iter().map(|x| (x, crate::nationen::name_anzeige(&c.world, x))).filter(|x| !x.1.is_empty()).collect();
         v.market_laender.sort_by(|a, b| a.1.cmp(&b.1));
     }
-    let fx = x0() + 344.0;
-    let cbw = 200.0;
-    let dw = ((x0() + cbreite() - cbw - 10.0 - fx) / 7.0 - 8.0).max(90.0);
+    // interest in joining us (user wish 22.12.): there where the list shows it, not for former players
+    let mit_interesse = v.tab != 4 && c.interesse_an();
+    let interesse = if mit_interesse { v.market_interesse } else { 0 };
+    let y = y + 44.0;
+    let fx = x0() + 4.0;
+    let cbw = 160.0;
+    let dw = ((x0() + cb - cbw - 10.0 - fx) / if mit_interesse { 8.0 } else { 7.0 } - 8.0).max(80.0);
     let feld = |k: usize| Rect::new(fx + k as f32 * (dw + 8.0), y, dw, 36.0);
     let teile = [crate::inhalt::t("suche.gruppe.alle"), crate::inhalt::t("ui.wort.gross_tw"), crate::inhalt::t("ui.wort.gross_abw"), crate::inhalt::t("ui.wort.gross_mit"), crate::inhalt::t("ui.wort.gross_ang")];
     let felder = vec![
@@ -185,27 +191,33 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Auswahl { r: feld(5), titel: crate::inhalt::t("ui.tm.land").into(), items: std::iter::once(if v.market_nat.is_empty() { alle.to_string() } else { v.market_laender.iter().filter(|x| v.market_nat.contains(&x.0)).map(|x| x.1.as_str()).collect::<Vec<_>>().join(", ") })
             .chain(v.market_laender.iter().map(|x| if v.market_nat.contains(&x.0) { format!("✓ {}", x.1) } else { x.1.clone() })).collect(), sel: 0 },
     ];
+    let mut felder = felder;
+    if mit_interesse {
+        let stufe = |i: u8| crate::inhalt::t(&format!("ui.markt.interesse.{i}")).to_string(); // roh
+        felder.push(Auswahl { r: feld(7), titel: crate::inhalt::t("ui.tm.interesse").into(), items: vec![alle.to_string(), stufe(2), stufe(1), stufe(0)], sel: interesse });
+    }
+    let eigene = felder.len();
     // player comparison by CalcioM (feature): a second row of choices; the strength column shows the chosen value
     let vg = vg_an(c);
-    let mut felder = felder;
     if vg { felder.extend(vg_felder(v, x0() + 4.0, y + 46.0)); }
     if let Some((f, i)) = auswahl_vorher(ui, v, &felder) {
         match f { 0 => v.market_pos = i, 1 => v.market_genau = i, 2 => v.market_scope = i, 3 => v.market_age = ALTER[i], 4 => v.market_price = WERT[i], 5 => v.market_stat = i, 6 if i == 0 => v.market_nat.clear(),
             6 => { let n = v.market_laender[i - 1].0; if let Some(k) = v.market_nat.iter().position(|&x| x == n) { v.market_nat.remove(k); } else { v.market_nat.push(n); } v.auswahl = Some(6); }
-            _ => vg_setzen(v, f - 7, i, 20, 4) }
+            7 if mit_interesse => v.market_interesse = i,
+            _ => vg_setzen(v, f - eigene, i, 20, 4) }
         v.scroll = 0.0; v.scrolls.clear();
     }
-    if vg { vg_minimum(ui, v, c, x0() + 4.0, y + 46.0, x0() + cbreite()); }
+    if vg { vg_minimum(ui, v, c, x0() + 4.0, y + 46.0, x0() + cb); }
     let vg_aktiv = vg_aktiv(v, c);
     // checkbox: only players who play the chosen position well (natural)
-    let cb = Rect::new(x0() + cbreite() - cbw, y, cbw, 36.0);
+    let kb = Rect::new(x0() + cb - cbw, y, cbw, 36.0);
     let an = v.market_gut == 1;
-    rrect(cb.x + 6.0, cb.y + 9.0, 18.0, 18.0, 4.0, if an { Theme::akzent() } else { Theme::flaeche() });
-    rrect_line(cb.x + 6.0, cb.y + 9.0, 18.0, 18.0, 4.0, if an { Theme::akzent() } else { Theme::linie() });
-    if an { draw_line(cb.x + 10.0, cb.y + 18.0, cb.x + 14.0, cb.y + 22.0, 2.0, hex(0xffffff)); draw_line(cb.x + 14.0, cb.y + 22.0, cb.x + 21.0, cb.y + 13.0, 2.0, hex(0xffffff)); }
-    ui.text(&ui.fit(crate::inhalt::t("ui.pages.kann_gut_spielen"), 13.0, cbw - 34.0), cb.x + 30.0, cb.y + 23.0, 13.0, Theme::text());
-    if ui.hit(cb) { v.market_gut = 1 - v.market_gut.min(1); v.scroll = 0.0; v.scrolls.clear(); }
-    let key = format!("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{:?}", v.tab, v.market_pos, v.market_scope, v.market_age, v.market_price, v.market_text.to_lowercase(), c.abs(), c.world.players.len(), v.market_stat, v.market_genau, v.market_gut, v.market_nat);
+    rrect(kb.x + 6.0, kb.y + 9.0, 18.0, 18.0, 4.0, if an { Theme::akzent() } else { Theme::flaeche() });
+    rrect_line(kb.x + 6.0, kb.y + 9.0, 18.0, 18.0, 4.0, if an { Theme::akzent() } else { Theme::linie() });
+    if an { draw_line(kb.x + 10.0, kb.y + 18.0, kb.x + 14.0, kb.y + 22.0, 2.0, hex(0xffffff)); draw_line(kb.x + 14.0, kb.y + 22.0, kb.x + 21.0, kb.y + 13.0, 2.0, hex(0xffffff)); }
+    ui.text(&ui.fit(crate::inhalt::t("ui.pages.kann_gut_spielen"), 13.0, cbw - 34.0), kb.x + 30.0, kb.y + 23.0, 13.0, Theme::text());
+    if ui.hit(kb) { v.market_gut = 1 - v.market_gut.min(1); v.scroll = 0.0; v.scrolls.clear(); }
+    let key = format!("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{:?}|{interesse}", v.tab, v.market_pos, v.market_scope, v.market_age, v.market_price, v.market_text.to_lowercase(), c.abs(), c.world.players.len(), v.market_stat, v.market_genau, v.market_gut, v.market_nat);
     if key != v.market_key {
         v.market_key = key;
         let q = v.market_text.to_lowercase();
@@ -233,6 +245,7 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if !q.is_empty() && !p.name.to_lowercase().contains(&q) && !(p.team >= 0 && c.world.clubs[p.team as usize].name.to_lowercase().contains(&q)) && !land_q.contains(&p.nat) { return false; }
             true
         }).collect();
+        nach_interesse(c, &mut list, interesse);
         if v.market_stat > 0 {
             let f = MARKT_ZAHLEN[v.market_stat - 1].1;
             let mut mit: Vec<(usize, f32)> = list.into_iter().filter(|&p| markt_erweitert(c, p)).filter_map(|p| { let (st, _) = crate::statistik::saison_von(&c.world, p); (crate::statistik::get(&st, crate::statistik::MIN) >= 900).then_some(())?; f(&st).map(|x| (p, x)) }).collect();
@@ -264,31 +277,29 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     });
     let y = y + if vg { 92.0 } else { 46.0 };
-    let lw = cbreite() - 300.0;
-    let area = Rect::new(x0() + 4.0, y, lw, hoehe() - y - 16.0);
+    let area = Rect::new(x0() + 4.0, y, cb, hoehe() - y - 10.0);
     ui.card(area);
     let staerke_kopf = vg_kopf(ui, v, c, crate::inhalt::t("ui.pages.staerke"), 90.0);
     sort_head(ui, v, 20, area.x, area.y + 22.0, &[(crate::inhalt::t("ui.wort.gross_name"), 16.0), (crate::inhalt::t("ui.wort.gross_verein"), 250.0), (crate::inhalt::t("ui.wort.gross_alter"), 470.0), (crate::inhalt::t("ui.wort.gross_pos"), 530.0), (staerke_kopf.as_str(), 590.0), (crate::inhalt::t("ui.wort.gross_marktwert"), 680.0), (crate::inhalt::t("ui.wort.gross_preis_leist"), 800.0)]);
-    let vis = ((area.h - 40.0) / 36.0) as usize;
+    draw_rectangle(area.x, area.y + 31.0, area.w - 14.0, 1.0, Theme::linie());
+    let vis = ((area.h - 34.0) / 42.0) as usize;
     let start = scroll_rows(ui, v, area, list.len(), vis);
     // what changed on this list within the last week (transferliste.rs)
     let art = if v.tab == 2 { crate::kimarkt::Status::Leihliste } else { crate::kimarkt::Status::Transferliste };
     let neu_da: std::collections::HashSet<usize> = c.marktstatus.iter().filter(|m| m.status == art && c.neu_auf_liste(m)).map(|m| m.p).collect();
-    if (1..=2).contains(&v.tab) { ui.text_right(&crate::tf!("ui.km.liste.woche", neu_da.len(), c.liste_weg(art).len()), x0() + cbreite() - 18.0, seite_oben() + 82.0 + 25.0, 15.0, Theme::text2()); }
-    ui.text_right(&crate::tf!("zentrale.k.spieler.viele", list.len()), x0() + cbreite() - 14.0, seite_oben() - 20.0, 16.0, Theme::text2());
+    if (1..=2).contains(&v.tab) { ui.text_right(&crate::tf!("ui.km.liste.woche", neu_da.len(), c.liste_weg(art).len()), x0() + cb, seite_oben() + 82.0 + 24.0, 15.0, Theme::text2()); }
+    let anzahl = crate::tf!("zentrale.k.spieler.viele", list.len());
+    ui.text_right(&if interesse > 0 { format!("{anzahl} · {}", crate::inhalt::t("ui.tm.interesse.nur_gescoutet")) } else { anzahl }, x0() + cb, seite_oben() - 20.0, 16.0, Theme::text2());
+    if interesse > 0 && list.is_empty() { ui.paragraph(crate::inhalt::t("ui.tm.interesse.leer"), area.x + 16.0, area.y + 60.0, 16.0, area.w - 32.0, Theme::text2()); }
     for (k, &p) in list.iter().skip(start).take(vis).enumerate() {
         let pl = &c.world.players[p];
-        let r = Rect::new(area.x + 4.0, area.y + 34.0 + k as f32 * 36.0, area.w - 8.0, 34.0);
-        let sel = v.sel_player == Some(p);
-        if sel { rrect(r.x, r.y, r.w, r.h, 4.0, alpha(Theme::akzent(), 0.14)); rrect_line(r.x, r.y, r.w, r.h, 4.0, Theme::akzent()); } else if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 4.0, Theme::erhoehung()); }
-        draw_rectangle(r.x, r.y + 4.0, 3.0, r.h - 8.0, Theme::teil(&pl.pos));
-        let cy = r.y + 23.0;
-        ui.player_photo(r.x + 22.0, r.y + r.h / 2.0, 12.0, pl.id, &pl.name);
-        let nm = ui.fit(&pl.name, 17.0, 196.0);
-        ui.text_semi(&nm, r.x + 40.0, cy, 17.0, Theme::text());
+        let r = Rect::new(area.x, area.y + 32.0 + k as f32 * 42.0, area.w - 14.0, 42.0);
+        zeilen_grund(ui, r, &pl.pos, v.sel_player == Some(p));
+        let cy = r.y + 27.0;
+        ui.player_photo(r.x + 28.0, r.y + 21.0, 17.0, pl.id, &pl.name);
+        ui.text_passend(&pl.name, r.x + 52.0, cy, 17.0, 186.0, 1, Theme::text());
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -2 { format!("{} · {}", c.ruhestand_kurz(p), c.letzter_verein(p)) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
-        let cl = ui.fit(&club, 16.0, 210.0);
-        ui.text(&cl, r.x + 248.0, cy, 16.0, Theme::text2());
+        ui.text_passend(&club, r.x + 248.0, cy, 16.0, 210.0, 1, Theme::text2());
         ui.text(&format!("{}", pl.age), r.x + 476.0, cy, 16.0, Theme::text());
         ui.pos_tag(r.x + 526.0, cy - 5.0, pos_de(&pl.pos));
         if vg { vg_rolle_zeichen(ui, v, c, p, r.x + 526.0 + pos_breite(ui, pos_de(&pl.pos)) + 10.0, cy - 5.0); }
@@ -307,12 +318,14 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
             else if let Some(k) = c.machbar(p, false) { Some((crate::inhalt::t(k).to_string(), Theme::problem())) }
             else if c.know_of(p) >= crate::regeln::f("scouting", "wissen.bericht_ab") / 100.0 { Some((crate::inhalt::t("ui.markt.schild.bericht").to_string(), Theme::gut())) } else { None };
         let schild = if (1..=2).contains(&v.tab) && neu_da.contains(&p) && schild.as_ref().is_none_or(|s| s.1 != Theme::akzent()) { Some((crate::inhalt::t("ui.km.liste.neu").to_string(), Theme::gut())) } else { schild };
-        if let Some((txt, col)) = schild { ui.text_right(&ui.fit(&txt, 13.0, r.w - 900.0), r.x + r.w - 10.0, cy, 13.0, col); }
+        if let Some((txt, col)) = schild { ui.text_right(&ui.fit(&txt, 13.0, r.w - 880.0), r.x + r.w - 10.0, cy, 13.0, lesbar(col, Theme::grund(), 3.0)); }
         if ui.hit(r) { v.sel_player = Some(p); }
     }
     // detail panel
-    let dr = Rect::new(x0() + lw + 16.0, y - 0.0, 288.0 - 4.0, hoehe() - y - 16.0);
-    ui.card(dr);
+    let dr = Rect::new(blick_x(), KOPF_H, breite() - blick_x(), hoehe() - KOPF_H);
+    draw_rectangle(dr.x, dr.y, dr.w, dr.h, Theme::flaeche());
+    draw_rectangle(dr.x, dr.y, 1.0, dr.h, Theme::linie());
+    ui.rahmen(dr);
     let Some(p) = v.sel_player.filter(|&p| p < c.world.players.len()) else {
         let mut y = ui.paragraph(crate::inhalt::t("ui.pages.waehle_einen_spieler_aus_der"), dr.x + 14.0, dr.y + 30.0, 16.0, dr.w - 28.0, Theme::text2());
         let weg = if (1..=2).contains(&v.tab) { c.liste_weg(art) } else { vec![] };
@@ -330,18 +343,19 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         return;
     };
     let pl = c.world.players[p].clone();
-    ui.player_photo(dr.x + dr.w - 40.0, dr.y + 34.0, 24.0, pl.id, &pl.name);
-    let nm = ui.fit(&pl.name, 24.0, dr.w - 84.0);
-    ui.title(&nm, dr.x + 14.0, dr.y + 34.0, 24.0, Theme::text());
-    name_link(ui, v, p, &nm, dr.x + 14.0, dr.y + 34.0, 24.0);
-    ui.pos_tag(dr.x + 14.0, dr.y + 54.0, pos_de(&pl.pos));
-    ui.text(&crate::tf!("zentrale.k.jahre", pl.age), dr.x + 56.0, dr.y + 59.0, 16.0, Theme::text2());
-    let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -2 { c.ruhestand_kurz(p) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
-    let cl = ui.fit(&club, 16.0, dr.w - 28.0);
-    ui.text(&cl, dr.x + 14.0, dr.y + 82.0, 16.0, Theme::text2());
+    let former = pl.team == -2;
+    let (lo, hi) = c.anzeige_range(p);
+    let staerke = if former { String::new() } else if hi - lo <= 1.0 { format!("{:.0}", (lo + hi) / 2.0) } else { format!("{lo}–{hi}") };
+    let k = spieler_buehne(ui, c, p, dr, if pl.team >= 0 { club_color(c, pl.team as usize).0 } else { Theme::verein() }, &staerke);
+    if ui.hit(k) { v.modal = Modal::Player(p); }
+    let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if former { c.ruhestand_kurz(p) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
+    let cy = k.y + k.h + 28.0;
+    let mut cx = dr.x + 14.0;
+    if pl.team >= 0 { let cl = &c.world.clubs[pl.team as usize]; ui.club_crest(cx + 13.0, cy - 6.0, 13.0, cl.id, hex(cl.c1), &cl.short); cx += 34.0; }
+    ui.text_passend(&club, cx, cy, 17.0, dr.x + dr.w - 14.0 - cx, 1, Theme::text());
     // a former player (Fabian 3.12.): last club, what he does today, and a comeback while it is possible
     if pl.team == -2 {
-        let y = ui.paragraph(&c.ruhestand_zeile(p), dr.x + 14.0, dr.y + 112.0, 15.0, dr.w - 28.0, Theme::text());
+        let y = ui.paragraph(&c.ruhestand_zeile(p), dr.x + 14.0, cy + 30.0, 15.0, dr.w - 28.0, Theme::text());
         match c.comeback_grund(p) {
             None => {
                 let (handgeld, gehalt) = c.comeback_preis(p);
@@ -357,17 +371,20 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         auswahl_zeichnen(ui, v, &felder);
         return;
     }
-    let (lo, hi) = c.anzeige_range(p);
     let (pa, pb) = c.pot_range(p);
-    ui.text_semi(crate::inhalt::t("ui.pages.staerke"), dr.x + 14.0, dr.y + 112.0, 13.0, Theme::gedaempft());
-    ui.title(&if hi - lo <= 1.0 { format!("{:.0}", (lo + hi) / 2.0) } else { format!("{lo}–{hi}") }, dr.x + 14.0, dr.y + 140.0, 26.0, Theme::skala((lo + hi) / 2.0));
-    ui.text_semi(crate::inhalt::t("ui.wort.gross_potenzial"), dr.x + 150.0, dr.y + 112.0, 13.0, Theme::gedaempft());
-    ui.title(&format!("{pa}–{pb}"), dr.x + 150.0, dr.y + 140.0, 26.0, Theme::gold());
-    ui.text(&crate::tf!("scouting.wissen_prozent", format!("{:.0}", c.know_of(p) * 100.0)), dr.x + 14.0, dr.y + 162.0, 14.0, Theme::text2());
-    let wb = ui.measure(&crate::tf!("scouting.wissen_prozent", "100"), 14.0) + 26.0;
-    ui.bar(dr.x + wb, dr.y + 155.0, dr.w - wb - 14.0, 6.0, c.know_of(p), Theme::akzent());
-    ui.text(&crate::tf!("ui.pages.wert_gehalt", money(pl.value), crate::world::lohn(pl.wage)), dr.x + 14.0, dr.y + 186.0, 15.0, Theme::text());
-    ui.text(&crate::tf!("ui.pages.vertrag_bis_preis", date::START_YEAR as u32 + pl.contract_end + 1, if pl.team >= 0 { money(c.ask_price(p)) } else { crate::inhalt::t("iq.wechsel.frei").into() }), dr.x + 14.0, dr.y + 206.0, 15.0, Theme::text());
+    // potential, knowledge, value, wage, contract and price as tiles
+    let kw = (dr.w - 32.0) / 2.0;
+    for (i, (titel, wert)) in [("ui.kader.kopf.potenzial", format!("{pa}–{pb}")), ("ui.post.wissen", format!("{:.0} %", c.know_of(p) * 100.0)), ("ui.kader.kopf.marktwert", money(pl.value)), ("ui.kader.kopf.gehalt", crate::world::lohn(pl.wage)),
+        ("ui.kader.kopf.vertrag", (date::START_YEAR as u32 + pl.contract_end + 1).to_string()), ("ui.post.abloese", if pl.team >= 0 { money(c.ask_price(p)) } else { crate::inhalt::t("iq.wechsel.frei").into() })].into_iter().enumerate() {
+        let r = Rect::new(dr.x + 12.0 + (i % 2) as f32 * (kw + 8.0), cy + 14.0 + (i / 2) as f32 * 48.0, kw, 44.0);
+        rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung());
+        ui.text(&ui.fit(crate::inhalt::t(titel), 11.0, kw - 16.0), r.x + 10.0, r.y + 15.0, 11.0, Theme::gedaempft());
+        let g = (19.0 * (kw - 20.0) / ui.measure_title(&wert, 19.0).max(1.0)).min(19.0);
+        ui.title(&wert, r.x + 10.0, r.y + 36.0, g, if i == 0 { lesbar(Theme::gold(), Theme::erhoehung(), 3.0) } else { Theme::text() });
+        if i == 1 { ui.bar(r.x + 62.0, r.y + 26.0, kw - 74.0, 6.0, c.know_of(p), Theme::akzent()); }
+    }
+    // where the text starts below the tiles, from the top of the column
+    let ab = cy + 14.0 + 3.0 * 48.0 + 8.0 - dr.y;
     // Dafür / Dagegen
     let best_own = c.squad().iter().filter(|&&q| part_of(&c.world.players[q].pos) == part_of(&pl.pos)).map(|&q| c.world.players[q].ovr).fold(0.0f32, f32::max);
     let mid = (lo + hi) / 2.0;
@@ -392,19 +409,19 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // both boxes are as high as their text and the buttons follow below (Fabian 01.12.); smaller letters before a card
     // that is too short shows one line each
     let box_h = |t: &str, g: f32| 38.0 + (ui.wrap(t, g, dr.w - 40.0).len().max(1) as f32 - 1.0) * g * 1.3 + 12.0;
-    let passend = [15.0, 14.0, 13.0, 12.0].into_iter().map(|g| (g, box_h(&pro, g), box_h(&con, g))).find(|b| 220.0 + b.1 + 6.0 + b.2 + 10.0 <= dr.h - 92.0);
-    let unten = passend.map_or(dr.h - 92.0, |b| 220.0 + b.1 + 6.0 + b.2 + 10.0);
+    let passend = [15.0, 14.0, 13.0, 12.0].into_iter().map(|g| (g, box_h(&pro, g), box_h(&con, g))).find(|b| ab + b.1 + 6.0 + b.2 + 10.0 <= dr.h - 92.0);
+    let unten = passend.map_or(dr.h - 92.0, |b| ab + b.1 + 6.0 + b.2 + 10.0);
     if let Some((g, h1, h2)) = passend {
-        for (y, h, titel, text, col) in [(220.0, h1, "ui.pages.dafuer", &pro, Theme::gut()), (226.0 + h1, h2, "ui.wort.gross_dagegen", &con, Theme::problem())] {
+        for (y, h, titel, text, col) in [(ab, h1, "ui.pages.dafuer", &pro, Theme::gut()), (ab + 6.0 + h1, h2, "ui.wort.gross_dagegen", &con, Theme::problem())] {
             let r = Rect::new(dr.x + 10.0, dr.y + y, dr.w - 20.0, h);
-            rrect(r.x, r.y, r.w, r.h, 6.0, alpha(col, 0.1)); rrect_line(r.x, r.y, r.w, r.h, 6.0, alpha(col, 0.5));
+            draw_rectangle(r.x, r.y + 4.0, 3.0, r.h - 8.0, col);
             ui.text_semi(crate::inhalt::t(titel), r.x + 10.0, r.y + 18.0, 13.0, col);
             ui.paragraph(text, r.x + 10.0, r.y + 38.0, g, r.w - 20.0, Theme::text());
         }
     } else {
         // one line each, the whole text when the mouse is over it (text_passend)
-        ui.text_passend(&crate::tf!("ui.pages.dafuer_zeile", &pro), dr.x + 14.0, dr.y + (unten - 28.0).max(226.0), 13.0, dr.w - 28.0, 1, Theme::gut());
-        ui.text_passend(&crate::tf!("ui.pages.dagegen_zeile", &con), dr.x + 14.0, dr.y + (unten - 10.0).max(244.0), 13.0, dr.w - 28.0, 1, Theme::problem());
+        ui.text_passend(&crate::tf!("ui.pages.dafuer_zeile", &pro), dr.x + 14.0, dr.y + (unten - 28.0).max(ab + 6.0), 13.0, dr.w - 28.0, 1, Theme::gut());
+        ui.text_passend(&crate::tf!("ui.pages.dagegen_zeile", &con), dr.x + 14.0, dr.y + (unten - 10.0).max(ab + 24.0), 13.0, dr.w - 28.0, 1, Theme::problem());
     }
     // from 1 January a player with an expiring contract can be signed for the summer, without a fee (termine.rs)
     let vv = c.vorvertrag_moeglich(p);
@@ -425,10 +442,18 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
     if ui.button(Rect::new(dr.x + 18.0 + (dr.w - 28.0) / 2.0, dr.y + unten + 48.0, (dr.w - 28.0) / 2.0, 32.0), crate::inhalt::t("aktion.profil"), false) { v.modal = Modal::Player(p); }
+    // his radar in the room that is left, when we know all his values (the same rule as in the profile)
+    let (oben, h) = (dr.y + unten + 92.0, dr.h - unten - 104.0);
+    if h > 190.0 && bekannte_werte(c, p).iter().all(|&x| x) { spinne(ui, &pl, dr.x + dr.w / 2.0, oben + h / 2.0 - 8.0, ((h - 88.0) / 2.0).min(96.0), true); }
     auswahl_zeichnen(ui, v, &felder);
 }
 
 /// "Interest in joining: Likely" and the like (Game::interesse).
+/// Only the players with that interest in joining us (0 all, 1 likely, 2 maybe, 3 no hope), as the list labels them; whoever is
+/// not scouted has none and drops out.
+fn nach_interesse(c: &Career, list: &mut Vec<usize>, wahl: usize) {
+    if wahl > 0 { list.retain(|&p| c.interesse(p) == Some(3 - wahl as u8)); }
+}
 fn interesse_text(i: u8) -> String { crate::tf!("ui.markt.interesse", crate::inhalt::t(&format!("ui.markt.interesse.{i}"))) } // roh
 
 /// Transfers › Merkliste: the players put on the watch list with "Beobachten" (profile).
@@ -439,22 +464,41 @@ pub(super) fn merkliste(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.card_titled(area, &crate::tf!("ui.pages.merkliste_spieler", c.merkliste.len()), Theme::akzent());
     if c.merkliste.is_empty() { ui.paragraph(crate::inhalt::t("ui.pages.noch_niemand_auf_der_merkliste"), area.x + 14.0, area.y + 60.0, 16.0, area.w - 28.0, Theme::text2()); return; }
     let mut weg = None;
+    let la = innen(area);
+    let s = bereich(ui, v, la);
     for (k, &p) in c.merkliste.clone().iter().enumerate() {
-        let y = area.y + 50.0 + k as f32 * 44.0;
-        if y > area.y + area.h - 44.0 { break; }
-        let r = Rect::new(area.x + 8.0, y, area.w - 16.0, 40.0);
-        if k % 2 == 1 { rrect(r.x, r.y, r.w, r.h, 4.0, alpha(Theme::erhoehung(), 0.6)); }
+        let r = Rect::new(area.x, area.y + 37.0 + k as f32 * 42.0 - s, area.w - 14.0, 42.0);
+        spieler_zeile_kopf(ui, v, c, p, r);
         let pl = &c.world.players[p];
-        ui.pos_tag(r.x + 8.0, r.y + 20.0, pos_de(&pl.pos));
-        ui.player_photo(r.x + 62.0, r.y + 20.0, 15.0, pl.id, &pl.name);
-        ui.text_semi(&ui.fit(&pl.name, 17.0, 260.0), r.x + 84.0, r.y + 26.0, 17.0, Theme::text());
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").into() };
-        ui.text(&crate::tf!("as.ent.talent", pl.age, ui.fit(&club, 15.0, 240.0)), r.x + 360.0, r.y + 26.0, 15.0, Theme::text2());
-        let (lo, hi) = c.anzeige_range(p);
-        ui.text_semi(&if hi - lo <= 1.0 { format!("{lo:.0}") } else { format!("{lo:.0}–{hi:.0}") }, r.x + 720.0, r.y + 26.0, 16.0, Theme::skala((lo + hi) / 2.0));
-        ui.text(&money(pl.value), r.x + 800.0, r.y + 26.0, 15.0, Theme::text2());
-        if ui.button(Rect::new(r.x + r.w - 220.0, r.y + 6.0, 100.0, 28.0), crate::inhalt::t("aktion.profil"), false) { v.sel_player = Some(p); v.go(Page::Spielerprofil); return; }
+        ui.text(&crate::tf!("as.ent.talent", pl.age, ui.fit(&club, 15.0, 240.0)), r.x + 320.0, r.y + 27.0, 16.0, Theme::text2());
+        strength_cell(ui, c, p, r.x + 730.0, r.y + 21.0);
+        ui.text(&money(pl.value), r.x + 800.0, r.y + 27.0, 16.0, Theme::text2());
+        if ui.button(Rect::new(r.x + r.w - 220.0, r.y + 6.0, 100.0, 28.0), crate::inhalt::t("aktion.profil"), false) { v.modal = Modal::Player(p); }
         if ui.button(Rect::new(r.x + r.w - 110.0, r.y + 6.0, 100.0, 28.0), crate::inhalt::t("karrieren.entfernen.ja"), false) { weg = Some(p); }
     }
+    bereich_ende(la, s, area.y + 37.0 + c.merkliste.len() as f32 * 42.0 - s);
     if let Some(p) = weg { c.merkliste.retain(|&x| x != p); }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The interest filter shows what the label says, only scouted players, and nothing changes without it or with the switch off.
+    #[test]
+    fn filter_nach_interesse() {
+        let mut c = Career::new(crate::world::testwelt(4), 0, "Test"); // roh
+        let fremd: Vec<usize> = (0..c.world.players.len()).filter(|&p| c.world.players[p].team >= 0 && !c.gehoert_uns(p)).collect();
+        for (k, &p) in fremd.iter().enumerate() { c.world.players[p].know = if k % 3 == 0 { 0.0 } else { 1.0 }; }
+        let filter = |c: &Career, w: usize| { let mut l = fremd.clone(); nach_interesse(c, &mut l, w); l };
+        assert_eq!(filter(&c, 0), fremd);
+        let t0 = std::time::Instant::now();
+        let teile: Vec<Vec<usize>> = (1..4).map(|w| filter(&c, w)).collect();
+        eprintln!("three filters over {} players: {:?}, hits {:?}", fremd.len(), t0.elapsed(), teile.iter().map(|t| t.len()).collect::<Vec<_>>());
+        for (t, stufe) in teile.iter().zip([2, 1, 0]) { assert!(!t.is_empty() && t.iter().all(|&p| c.interesse(p) == Some(stufe))); }
+        // together exactly the scouted ones
+        assert_eq!(teile.iter().map(|t| t.len()).sum::<usize>(), fremd.iter().filter(|&&p| c.interesse(p).is_some()).count());
+        assert!(teile.iter().flatten().all(|&p| c.world.players[p].know > 0.0));
+        c.set_feature("interesse", false); // roh
+        assert!(!c.interesse_an() && filter(&c, 1).is_empty());
+    }
 }

@@ -22,7 +22,7 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.player_photo(area.x + 70.0, y + 22.0, 18.0, pl.id, &pl.name);
             ui.text_semi(&pl.name, area.x + 96.0, y + 20.0, 20.0, Theme::text());
             name_link(ui, v, p, &pl.name, area.x + 96.0, y + 20.0, 20.0);
-            ui.text(&pl.inj_name, area.x + 96.0, y + 44.0, 16.0, Theme::problem());
+            ui.text_passend(&pl.inj_name, area.x + 96.0, y + 44.0, 16.0, 196.0, 2, Theme::problem());
             ui.text(&crate::tf!("med.hinweis.prognose", crate::tf!("med.dauer.tage", von, bis)), area.x + 300.0, y + 20.0, 16.0, Theme::text());
             ui.text_passend(&crate::tf!("med.hinweis.phase", crate::inhalt::t(&format!("med.phase.{}", ["behandlung", "aufbau", "mannschaftstraining", "einsatzbereit"][st.phase])), st.phase_rest), area.x + 300.0, y + 44.0, 15.0, colw, 1, Theme::text2()); // roh
             // the four phases as a bar
@@ -54,15 +54,13 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     } else {
         sq.sort_by(|a, b| c.world.players[*a].fit.partial_cmp(&c.world.players[*b].fit).unwrap());
-        let vis = ((area.h - 20.0) / 36.0) as usize;
+        let vis = (area.h / 42.0) as usize;
         let start = scroll_rows(ui, v, area, sq.len(), vis);
         for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
             let pl = &c.world.players[p];
-            let y = area.y + 14.0 + k as f32 * 36.0;
-            ui.pos_tag(area.x + 16.0, y + 14.0, pos_de(&pl.pos));
-            ui.player_photo(area.x + 66.0, y + 14.0, 13.0, pl.id, &pl.name);
-            ui.text(&pl.name, area.x + 86.0, y + 20.0, 17.0, Theme::text());
-            name_link(ui, v, p, &pl.name, area.x + 86.0, y + 20.0, 17.0);
+            let r = Rect::new(area.x, area.y + k as f32 * 42.0, area.w - 14.0, 42.0);
+            let y = r.y + 7.0;
+            spieler_zeile_kopf(ui, v, c, p, r);
             let col = if pl.fit >= 80.0 { Theme::gut() } else if pl.fit >= 60.0 { Theme::achtung() } else { Theme::problem() };
             ui.bar(area.x + 320.0, y + 10.0, 400.0, 10.0, pl.fit / 100.0, col);
             ui.text(&format!("{:.0} %", pl.fit), area.x + 730.0, y + 20.0, 16.0, col);

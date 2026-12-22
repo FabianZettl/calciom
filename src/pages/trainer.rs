@@ -29,8 +29,11 @@ pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if offers.is_empty() { ui.text(crate::inhalt::t("ui.pages.im_moment_liegt_kein_angebot"), r2.x + 14.0, r2.y + 56.0, 17.0, Theme::text2()); }
     for (k, &i) in offers.iter().take(5).enumerate() {
         let yy = r2.y + 50.0 + k as f32 * 60.0;
-        let t = ui.fit(&c.inbox[i].title, 18.0, r2.w - 180.0);
-        ui.text_semi(&t, r2.x + 14.0, yy + 20.0, 18.0, Theme::text());
+        let mut tx = r2.x + 14.0;
+        if let Action::JobOffer { club, .. } = c.inbox[i].action { let cl = &c.world.clubs[club]; ui.club_crest(r2.x + 34.0, yy + 15.0, 18.0, cl.id, club_color(c, club).0, &cl.short); tx += 50.0; }
+        draw_rectangle(r2.x + 14.0, yy + 45.0, r2.w - 28.0, 1.0, Theme::linie());
+        let t = ui.fit(&c.inbox[i].title, 18.0, r2.x + r2.w - 166.0 - tx);
+        ui.text_semi(&t, tx, yy + 20.0, 18.0, Theme::text());
         if ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("es.eil.ansehen"), false) { v.sel_msg = Some(c.inbox[i].id); v.go(Page::Posteingang); }
     }
     // vacant posts: apply in four steps (laufbahn.toml [bewerbung])
@@ -40,7 +43,8 @@ pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if vak.is_empty() { ui.text(crate::inhalt::t("ui.pages.gerade_ist_kein_passender_posten"), r2.x + 14.0, vy + 28.0, 16.0, Theme::text2()); }
     for (k, &cl) in vak.iter().enumerate() {
         let yy = vy + 20.0 + k as f32 * 46.0;
-        ui.text(&crate::tf!("ui.pages.praesidium", c.world.clubs[cl].name, c.persona_von(cl)), r2.x + 14.0, yy + 20.0, 16.0, Theme::text());
+        ui.text(&crate::tf!("ui.pages.praesidium", c.world.clubs[cl].name, crate::inhalt::t(&format!("tm.persona.{}", c.persona_von(cl)))), r2.x + 50.0, yy + 20.0, 16.0, Theme::text());
+        ui.club_crest(r2.x + 28.0, yy + 15.0, 14.0, c.world.clubs[cl].id, club_color(c, cl).0, &c.world.clubs[cl].short);
         if ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("lb.antwort.bewerben"), false) { match c.bewerben(cl) { Ok(()) => { v.toast(crate::inhalt::t("ui.pages.bewerbung_laeuft_fragen_im_posteingang"), true); } Err(e) => v.toast(&e, false) } }
     }
 }

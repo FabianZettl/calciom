@@ -6,13 +6,14 @@ use crate::game::Career;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-const EINGEBAUT: [&str; 6] = [
+const EINGEBAUT: [&str; 7] = [
     include_str!("../assets/szenarien/great_escape.toml"),
     include_str!("../assets/szenarien/punktabzug.toml"),
     include_str!("../assets/szenarien/finanzkrise.toml"),
     include_str!("../assets/szenarien/verletzungskrise.toml"),
     include_str!("../assets/szenarien/transfersperre.toml"),
     include_str!("../assets/szenarien/eigene_jungs.toml"),
+    include_str!("../assets/szenarien/treble.toml"),
 ];
 
 #[derive(Clone, Default, Debug, Serialize, Deserialize, PartialEq)]
@@ -66,9 +67,12 @@ pub struct Bausteine {
     pub nur_land: bool,
     /// The board may sack the coach (false: the challenge decides alone).
     pub entlassung: bool,
+    /// "ausgeschieden": out of every cup and European competition, only the league is left (ewankirky 22.12.);
+    /// "dabei": still in the national cup and in Europe (the Champions League if the club is in no European cup).
+    pub pokale: String,
 }
 impl Default for Bausteine {
-    fn default() -> Self { Bausteine { punktabzug: 0, transfersperre: String::new(), kasse: None, transferbudget: None, gehaltsgrenze_faktor: 1.0, verletzte: Verletzte::default(), nur_land: false, entlassung: true } }
+    fn default() -> Self { Bausteine { punktabzug: 0, transfersperre: String::new(), kasse: None, transferbudget: None, gehaltsgrenze_faktor: 1.0, verletzte: Verletzte::default(), nur_land: false, entlassung: true, pokale: String::new() } }
 }
 #[derive(Clone, Default, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -77,7 +81,7 @@ pub struct Verletzte { pub anzahl: usize, pub tage: u16, pub nur_stammspieler: b
 #[serde(default)]
 pub struct Ziel {
     /// "platz_hoechstens", "punkte_mindestens", "aufholen" (end level with or above the club on place `wert` at the
-    /// start) or "kasse_mindestens" (share of the turnover).
+    /// start), "kasse_mindestens" (share of the turnover) or "titel_alle" (the league and every cup still played at the start).
     pub art: String,
     pub wert: f64,
     /// platz_hoechstens: `wert` counted from the start place (0 = at least where you start), or the board's goal.
@@ -96,6 +100,8 @@ pub struct Lauf {
     pub ziel_verein: Option<usize>,
     pub ziel_kasse: f64,
     pub umsatz: f64,
+    /// titel_alle: the cups to win (indices of World::cups).
+    pub pokale: Vec<usize>,
     pub ergebnis: Option<bool>,
     pub gesehen: bool,
 }
@@ -104,7 +110,8 @@ impl Szenario {
     pub fn lesen(text: &str) -> Result<Szenario, String> {
         let s: Szenario = toml::from_str(text).map_err(|e| e.to_string())?;
         if s.szenario.id.is_empty() { return Err(crate::id("id").into()); }
-        if !["platz_hoechstens", "punkte_mindestens", "aufholen", "kasse_mindestens"].contains(&s.ziel.art.as_str()) { return Err(format!("ziel.art: {}", s.ziel.art)); } // roh
+        if !["platz_hoechstens", "punkte_mindestens", "aufholen", "kasse_mindestens", "titel_alle"].contains(&s.ziel.art.as_str()) { return Err(format!("ziel.art: {}", s.ziel.art)); } // roh
+        if !["", "ausgeschieden", "dabei"].contains(&s.bausteine.pokale.as_str()) { return Err(format!("pokale: {}", s.bausteine.pokale)); } // roh
         if !["", "keine", "kaeufe", "alle"].contains(&s.bausteine.transfersperre.as_str()) { return Err(format!("transfersperre: {}", s.bausteine.transfersperre)); } // roh
         Ok(s)
     }
@@ -128,6 +135,18 @@ pub fn alle() -> Vec<Szenario> {
     v
 }
 
+/// Club `t` still in the cup: alive, in an open tie, or entering a later round of a national cup's plan.
+fn im_pokal(cu: &crate::cups::Cup, t: usize) -> bool {
+    cu.winner.is_none() && (cu.alive.contains(&t) || cu.fx.iter().any(|x| x.f.hg < 0 && (x.f.h == t || x.f.a == t))
+        || cu.lauf.as_ref().is_some_and(|l| l.wartend.contains(&t) || l.zugang.iter().skip(l.runde + 1).any(|z| z.contains(&t))))
+}
+/// Every place a club stands in a cup, changed by `f` (its matches so far included).
+fn ersetzen(cu: &mut crate::cups::Cup, f: impl Fn(&mut usize)) {
+    cu.teams.iter_mut().chain(cu.alive.iter_mut()).for_each(&f);
+    for x in cu.fx.iter_mut() { f(&mut x.f.h); f(&mut x.f.a); }
+    if let Some(l) = cu.lauf.as_mut() { l.zugang.iter_mut().chain(l.gruppen.iter_mut()).flatten().chain(l.wartend.iter_mut()).for_each(&f); }
+}
+
 impl Career {
     fn liga_gespielt(&self, l: usize) -> u32 { self.world.leagues[l].fixtures.iter().filter(|f| f.hg >= 0 && (f.h == self.own || f.a == self.own)).count() as u32 }
     fn platz(&self) -> usize { let l = self.league(); self.world.table(l).iter().position(|r| r.club == self.own).map_or(usize::MAX, |i| i + 1) }
@@ -139,6 +158,8 @@ impl Career {
         let own = self.own;
         // the day: fixed, or just before the own club's last N league matches
         let mut eigene: Vec<u32> = self.world.leagues[l].fixtures.iter().filter(|f| f.h == own || f.a == own).map(|f| f.day).collect();
+        // a split league plays more after the split (Scotland 33 + 5): those days count too (ewankirky 22.12.)
+        if let Some(sp) = self.world.split_fuer(l).filter(|_| self.world.leagues[l].gruppen.is_empty()) { eigene.extend(self.world.spieltage(l).into_iter().skip(sp.nach_spieltagen)); }
         eigene.sort();
         let tag = if s.szenario.rest_spiele > 0 { eigene.get(eigene.len().saturating_sub(s.szenario.rest_spiele as usize)).copied().unwrap_or(0) } else { s.szenario.tag };
         if tag > 0 {
@@ -159,6 +180,8 @@ impl Career {
                 match self.world.leagues[l].basis.iter_mut().find(|b| b.0 == own) { Some(b) => b.1[6] += d, None => self.world.leagues[l].basis.push((own, [0, 0, 0, 0, 0, 0, d])) }
             }
         }
+        if s.bausteine.pokale == crate::id("ausgeschieden") { self.pokale_ausgeschieden(); }
+        let dabei = if s.bausteine.pokale == crate::id("dabei") { self.pokale_dabei() } else { vec![] };
         if s.bausteine.punktabzug != 0 { self.world.leagues[l].deduct.push((own, s.bausteine.punktabzug)); }
         let umsatz = self.world.revenue(own).max(1.0);
         if let Some(k) = s.bausteine.kasse { self.world.clubs[own].balance = k * umsatz; }
@@ -177,7 +200,7 @@ impl Career {
         }
         // the goal in numbers
         let platz_jetzt = self.platz();
-        s.lauf = Lauf { start_spiele: self.liga_gespielt(l), umsatz, ..Default::default() };
+        s.lauf = Lauf { start_spiele: self.liga_gespielt(l), umsatz, pokale: dabei, ..Default::default() };
         s.lauf.ziel_platz = if s.ziel.vorstandsziel { self.club().goal_pos } else if s.ziel.relativ { (platz_jetzt as i64 + s.ziel.wert as i64).max(1) as usize } else if s.ziel.wert <= 0.0 { (self.letzter_sicherer(l) as i64 + s.ziel.wert as i64).max(1) as usize } else { s.ziel.wert as usize };
         if s.ziel.art == crate::id("aufholen") { s.lauf.ziel_verein = self.world.table(l).get((s.ziel.wert as usize).max(1) - 1).map(|r| r.club); }
         s.lauf.ziel_kasse = s.ziel.wert * umsatz;
@@ -188,6 +211,41 @@ impl Career {
         self.szenario = Some(s);
     }
 
+    /// Out of every cup still running: a club of the same country that is not in it takes the own club's place there,
+    /// with its matches so far (as the import of a save does for Europe, mlimport.rs); else the own club's open ties go
+    /// to the opponent.
+    fn pokale_ausgeschieden(&mut self) {
+        let own = self.own;
+        let land = self.world.leagues[self.league()].land.clone();
+        for ci in 0..self.world.cups.len() {
+            let cu = &self.world.cups[ci];
+            if cu.kind > 3 || !im_pokal(cu, own) { continue; }
+            let drin: std::collections::HashSet<usize> = cu.teams.iter().chain(cu.alive.iter()).copied().collect();
+            let mut frei = (0..self.world.clubs.len()).filter(|&k| k != own && !drin.contains(&k) && !self.world.leagues[self.world.clubs[k].league].beobachten);
+            let ersatz = frei.find(|&k| self.world.leagues[self.world.clubs[k].league].land == land).or_else(|| (0..self.world.clubs.len()).find(|&k| k != own && !drin.contains(&k)));
+            let Some(e) = ersatz else { continue };
+            ersetzen(&mut self.world.cups[ci], |t| if *t == own { *t = e });
+        }
+    }
+    /// Still in the country's cup and in Europe (Treble Hunter): where the own club is out, it swaps places with the
+    /// strongest club still in it, with its matches so far. Returns the cups (national first, then European).
+    fn pokale_dabei(&mut self) -> Vec<usize> {
+        let own = self.own;
+        let land = self.world.leagues[self.league()].land.clone();
+        let national = self.world.cups.iter().position(|c| c.kind == 0 && c.country == land && c.winner.is_none() && c.lauf.as_ref().is_none_or(|l| !l.ligapokal && !l.trophy));
+        let euro = self.world.cups.iter().position(|c| (1..=3).contains(&c.kind) && im_pokal(c, own))
+            .or_else(|| self.world.cups.iter().position(|c| c.kind == 1 && c.winner.is_none()));
+        let mut aus = vec![];
+        for i in [national, euro].into_iter().flatten() {
+            if !im_pokal(&self.world.cups[i], own) {
+                let cu = &self.world.cups[i];
+                let Some(x) = (0..self.world.clubs.len()).filter(|&k| k != own && im_pokal(cu, k)).max_by(|a, b| self.world.clubs[*a].rep.total_cmp(&self.world.clubs[*b].rep)) else { continue };
+                ersetzen(&mut self.world.cups[i], |t| if *t == own { *t = x } else if *t == x { *t = own });
+            }
+            aus.push(i);
+        }
+        aus
+    }
     /// The goal in words ("Finish 17th or better by the end of the season").
     pub fn szenario_ziel_text(&self, s: &Szenario) -> String {
         let bis = if s.ziel.spiele > 0 { crate::tf!("challenge.bis_spiele", s.ziel.spiele) } else { crate::inhalt::t("challenge.bis_saisonende").to_string() };
@@ -195,6 +253,7 @@ impl Career {
             "punkte_mindestens" => crate::tf!("challenge.ziel.punkte", s.ziel.wert, bis), // roh
             "aufholen" => crate::tf!("challenge.ziel.aufholen", s.lauf.ziel_verein.map(|k| self.world.clubs[k].name.clone()).unwrap_or_default(), bis), // roh
             "kasse_mindestens" => crate::tf!("challenge.ziel.kasse", crate::world::money(s.lauf.ziel_kasse), bis), // roh
+            "titel_alle" => crate::tf!("challenge.ziel.titel", std::iter::once(self.world.leagues[self.league()].name.clone()).chain(s.lauf.pokale.iter().map(|&i| self.world.cups[i].name.clone())).collect::<Vec<_>>().join(", ")), // roh
             _ => crate::tf!("challenge.ziel.platz", s.lauf.ziel_platz, bis),
         }
     }
@@ -206,7 +265,11 @@ impl Career {
         if s.lauf.ergebnis.is_some() { return; }
         let l = self.league();
         let gespielt = self.liga_gespielt(l);
-        let faellig = if s.ziel.spiele > 0 { gespielt >= s.lauf.start_spiele + s.ziel.spiele } else { !self.world.leagues[l].fixtures.iter().any(|f| f.hg < 0 && (f.h == self.own || f.a == self.own)) };
+        // a split still to come is no season's end (Scotland after 33 rounds)
+        let split_offen = self.world.split_fuer(l).is_some() && self.world.leagues[l].gruppen.is_empty();
+        // titel_alle: when the league and every cup of the goal are decided
+        let pokale_fertig = s.lauf.pokale.iter().all(|&i| self.world.cups.get(i).is_none_or(|c| c.winner.is_some()));
+        let faellig = pokale_fertig && if s.ziel.spiele > 0 { gespielt >= s.lauf.start_spiele + s.ziel.spiele } else { !split_offen && !self.world.leagues[l].fixtures.iter().any(|f| f.hg < 0 && (f.h == self.own || f.a == self.own)) };
         if !faellig { return; }
         let tab = self.world.table(l);
         let pkt = |k: usize| tab.iter().find(|r| r.club == k).map_or(0, |r| r.pts);
@@ -214,6 +277,7 @@ impl Career {
             "punkte_mindestens" => pkt(self.own) as f64 >= s.ziel.wert, // roh
             "aufholen" => s.lauf.ziel_verein.is_none_or(|k| pkt(self.own) >= pkt(k)), // roh
             "kasse_mindestens" => self.club().balance >= s.lauf.ziel_kasse, // roh
+            "titel_alle" => self.platz() == 1 && s.lauf.pokale.iter().all(|&i| self.world.cups.get(i).is_some_and(|c| c.winner == Some(self.own))), // roh
             _ => self.platz() <= s.lauf.ziel_platz,
         };
         let name = s.feld(crate::id("name"));
@@ -281,6 +345,128 @@ mod tests {
         assert_eq!(erg, Some(c.platz() <= sicher));
     }
 
+    /// ewankirky 22.12.: after the start every player had 20 % fitness and 16 were injured (the days up to the start were
+    /// played without a day passing for the players).
+    #[test]
+    fn nach_dem_start_fit_und_kaum_verletzt() {
+        let mut c = karriere("Borussia Mönchengladbach"); // roh
+        let s = alle().into_iter().find(|s| s.szenario.id == "great_escape").unwrap(); // roh
+        c.szenario_starten(s);
+        let kader: Vec<usize> = c.club().squad.iter().copied().filter(|&p| c.world.players[p].youth == 0).collect();
+        let verletzt = kader.iter().filter(|&&p| c.world.players[p].inj > 0).count();
+        let fit = kader.iter().filter(|&&p| c.world.players[p].fit >= 80.0).count();
+        let alle_fit = c.world.players.iter().filter(|p| p.team >= 0 && p.fit < 50.0).count();
+        assert!(verletzt <= 4, "{verletzt} injured");
+        assert!(fit * 10 >= kader.len() * 8, "{fit} of {} fit", kader.len());
+    }
+    /// ewankirky 22.12. (Celtic): Scotland's 33 rounds ended on 6 March and the split was squeezed into the last weeks;
+    /// now 33 + 5 rounds, the split in April and May, the cup weekends free, and "four left" counts the split's matches.
+    #[test]
+    fn schottland_mit_split() {
+        let w = crate::world::testwelt(7);
+        let l = w.leagues.iter().position(|x| x.name == "Schottland 1").unwrap(); // roh
+        let mut c = Career::new(w, 0, "T"); // roh
+        c.own = c.world.leagues[l].teams[0];
+        let tage = c.world.spieltage(l);
+        assert_eq!(tage.len(), 38, "33 + 5");
+        let datum = |d: u32| crate::date::ymd(c.world.season, d);
+        let (m33, m38) = (datum(tage[32]), datum(tage[37]));
+        assert!(m33.1 == 4 && m33.2 >= 4, "the 33rd round in April: {m33:?}");
+        assert!(m38.1 == 5, "the last in May: {m38:?}");
+        for w in crate::pokalregeln::pokal_wochenenden("Schottland", 1) { assert!(!tage.iter().any(|&d| d >= w.0 && d <= w.1), "a league match on a Scottish Cup weekend {:?}", datum(w.0)); } // roh
+        let s = alle().into_iter().find(|s| s.szenario.id == "great_escape").unwrap(); // roh
+        c.szenario_starten(s);
+        let gespielt = c.liga_gespielt(l);
+        assert_eq!(gespielt, 34, "four left of 38, the split's included");
+        assert!(!c.world.leagues[l].gruppen.is_empty(), "the table split on its day before the start");
+        // a split still to come is no season's end: the verdict waits
+        let mut d = karriere("Borussia Mönchengladbach"); // roh
+        d.own = d.world.leagues[l].teams[0];
+        let mut s = alle().into_iter().find(|s| s.szenario.id == "great_escape").unwrap(); // roh
+        s.szenario.rest_spiele = 6;
+        d.szenario_starten(s);
+        assert!(d.world.leagues[l].gruppen.is_empty());
+        for f in d.world.leagues[l].fixtures.iter_mut() { if f.hg < 0 { f.hg = 0; f.ag = 0; } }
+        d.szenario_pruefen();
+        assert_eq!(d.szenario.as_ref().unwrap().lauf.ergebnis, None, "not judged before the split's matches");
+    }
+    /// ewankirky 22.12.: Great Escape left Celtic in the Scottish Cup and the Europa League, Coventry in two finals.
+    #[test]
+    fn great_escape_ohne_pokale() {
+        let mut c = karriere("Coventry City"); // roh
+        let s = alle().into_iter().find(|s| s.szenario.id == "great_escape").unwrap(); // roh
+        assert_eq!(s.bausteine.pokale, "ausgeschieden"); // roh
+        c.szenario_starten(s);
+        let own = c.own;
+        for cu in c.world.cups.iter().filter(|cu| cu.kind <= 3) {
+            assert!(!cu.alive.contains(&own), "{} still alive", cu.name);
+            assert!(!cu.fx.iter().any(|x| x.f.hg < 0 && (x.f.h == own || x.f.a == own)), "{}: an open tie", cu.name);
+        }
+        // the League Cup final in March, the FA Cup's in May (both finals were three days apart)
+        // by kind, not by name (packs call the cup "FA Cup", the test world "England-Pokal")
+        let fin = |liga: bool| c.world.cups.iter().find(|cu| cu.kind == 0 && cu.country == "England" && cu.lauf.as_ref().is_some_and(|l| l.ligapokal == liga && !l.trophy)).map(|cu| crate::date::ymd(c.world.season, cu.days[cu.lauf.as_ref().unwrap().slot.last().copied().unwrap()]).1); // roh
+        assert_eq!(fin(true), Some(3), "League Cup final in March");
+        assert_eq!(fin(false), Some(5), "FA Cup final in May");
+    }
+    /// Treble Hunter (ewankirky 22.12.): early March, three points behind the leader, still in the cup and in Europe;
+    /// judged when the league and both cups are decided.
+    #[test]
+    fn treble_hunter() {
+        let mut c = karriere("Borussia Mönchengladbach"); // roh
+        let s = alle().into_iter().find(|s| s.szenario.id == "treble_hunter").unwrap(); // roh
+        c.szenario_starten(s);
+        let (_, m, _) = crate::date::ymd(c.world.season, c.world.day);
+        assert_eq!(m, 3, "early March");
+        let tab = c.world.table(c.league());
+        let erster = tab.iter().filter(|r| r.club != c.own).map(|r| r.pts).max().unwrap();
+        assert_eq!(tab.iter().find(|r| r.club == c.own).unwrap().pts, erster - 3, "three behind the leader");
+        let sz = c.szenario.clone().unwrap();
+        assert_eq!(sz.lauf.pokale.len(), 2, "the cup and Europe");
+        for &i in &sz.lauf.pokale {
+            let cu = &c.world.cups[i];
+            assert!(im_pokal(cu, c.own), "still in {}", cu.name);
+            // both legs of a tie are one pairing
+            let mut paare: Vec<(usize, usize)> = cu.fx.iter().filter(|x| x.f.hg < 0).map(|x| (x.f.h.min(x.f.a), x.f.h.max(x.f.a))).collect();
+            paare.sort(); paare.dedup();
+            let offen: Vec<usize> = paare.iter().flat_map(|p| [p.0, p.1]).collect();
+            let mut a = offen.clone(); a.sort(); a.dedup();
+            assert_eq!(a.len(), offen.len(), "{}: nobody in two open ties", cu.name);
+        }
+        assert!(c.szenario_ziel_text(&sz).contains(&c.world.cups[sz.lauf.pokale[0]].name));
+        // not judged while a cup is open, even when the league is over
+        let l = c.league();
+        for f in c.world.leagues[l].fixtures.iter_mut() { if f.hg < 0 { f.hg = 1; f.ag = 0; } }
+        c.szenario_pruefen();
+        assert_eq!(c.szenario.as_ref().unwrap().lauf.ergebnis, None);
+        for &i in &sz.lauf.pokale { c.world.cups[i].winner = Some(c.own); }
+        c.szenario_pruefen();
+        assert_eq!(c.szenario.as_ref().unwrap().lauf.ergebnis, Some(c.platz() == 1));
+    }
+    /// A whole Scottish season with the cup weekends (league matches make way): every club at most once a day, the
+    /// Premiership never on a Scottish Cup weekend, 38 matches each, the cup decided.
+    #[test]
+    fn schottland_eine_saison() {
+        let mut w = crate::world::testwelt(7);
+        let l = w.leagues.iter().position(|x| x.name == "Schottland 1").unwrap(); // roh
+        for d in 0..crate::date::SEASON_DAYS {
+            w.day = d;
+            for li in [l] { for fi in 0..w.leagues[li].fixtures.len() { let f = w.leagues[li].fixtures[fi]; if f.day == d && f.hg < 0 { let r = w.play(f.h, f.a, 2, None, None); w.apply_result(li, fi, &r); } } }
+            w.cup_day(d, usize::MAX);
+            w.split_pruefen();
+        }
+        let teams = w.leagues[l].teams.clone();
+        for &t in &teams { assert_eq!(w.leagues[l].fixtures.iter().filter(|f| f.h == t || f.a == t).count(), 38, "{}", w.clubs[t].name); }
+        let wochenenden = crate::pokalregeln::pokal_wochenenden("Schottland", 1); // roh
+        assert_eq!(wochenenden.len(), 5);
+        let mut tage = std::collections::HashSet::new();
+        for f in &w.leagues[l].fixtures {
+            assert!(!wochenenden.iter().any(|x| f.day >= x.0 && f.day <= x.1), "league match on a cup weekend, day {}", f.day);
+            assert!(tage.insert((f.h, f.day)) && tage.insert((f.a, f.day)));
+        }
+        let cup = w.cups.iter().find(|c| c.kind == 0 && c.country == "Schottland").unwrap(); // roh
+        for x in &cup.fx { for t in [x.f.h, x.f.a].into_iter().filter(|t| teams.contains(t)) { assert!(tage.insert((t, x.f.day)), "{} twice on day {}", w.clubs[t].name, x.f.day); } }
+        assert!(cup.winner.is_some(), "the Scottish Cup is decided");
+    }
     #[test]
     fn bausteine_wirken() {
         let mut c = karriere("Real Madrid CF"); // roh

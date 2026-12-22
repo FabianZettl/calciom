@@ -13,7 +13,7 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let wo = if l >= 1000 { Wo::Pokal(l - 1000) } else { Wo::Liga(l) };
     let mut lk = crate::pages::wo_look(c, wo);
     seite_an(&mut lk);
-    let name = match wo { Wo::Liga(x) => c.world.leagues[x].name.clone(), Wo::Pokal(x) => c.world.cups[x].name.clone() };
+    let name = match wo { Wo::Liga(x) => c.world.leagues[x].anzeige(), Wo::Pokal(x) => c.world.cups[x].name.clone() };
     let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben() - 44.0, cbreite(), 46.0), &lk, c.comp_cid(wo), &name);
     // amateur clubs of a cup (ids from pokalregeln::AMA on) have no squad here: they stay out of the club lists
     let teams: Vec<usize> = match wo { Wo::Liga(x) => c.world.leagues[x].teams.clone(), Wo::Pokal(x) => c.world.cups[x].teams.iter().copied().filter(|&t| t < crate::pokalregeln::AMA).collect() };
@@ -78,7 +78,8 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text(&format!("{}.", idx + 1), r.x + 14.0, y, 14.0, t2);
             let cl = &c.world.clubs[*club];
             ui.club_crest(r.x + 48.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);
-            ui.text(&ui.fit(a, 14.0, r.w - 120.0), r.x + 62.0, y, 14.0, t1);
+            let vx = if let Some(p) = *sp { ui.player_photo(r.x + 72.0, y - 5.0, 10.0, c.world.players[p].id, &c.world.players[p].name); 88.0 } else { 62.0 };
+            ui.text(&ui.fit(a, 14.0, r.w - vx - 58.0), r.x + vx, y, 14.0, t1);
             ui.text_right(b, r.x + r.w - 14.0, y, 14.0, t1);
         }
     };
@@ -150,8 +151,10 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the list scrolls with the wheel when the league has more clubs than fit above the map
     let platz = ((kr.y - 4.0 - (l.y + 56.0)) / 28.0).max(1.0) as usize;
     let liste_r = Rect::new(l.x, l.y + 50.0, l.w, kr.y - l.y - 54.0);
-    if liste_r.contains(ui.mouse) && ui.wheel != 0.0 { v.league_scroll = (v.league_scroll as i32 - ui.wheel.signum() as i32).clamp(0, ts.len().saturating_sub(platz) as i32) as usize; }
+    let (vor, rad) = (v.league_scroll, crate::controller::rollt(ui, liste_r));
+    if rad != 0.0 { v.league_scroll = (v.league_scroll as i32 - rad.signum() as i32).clamp(0, ts.len().saturating_sub(platz) as i32) as usize; }
     v.league_scroll = v.league_scroll.min(ts.len().saturating_sub(platz));
+    crate::controller::liste(ui, liste_r, vor, v.league_scroll, ts.len(), platz);
     for (k, &t) in ts.iter().enumerate().skip(v.league_scroll) {
         let k = k - v.league_scroll;
         let yy = l.y + 56.0 + k as f32 * 28.0;
@@ -168,7 +171,7 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = v.sel_club.unwrap_or(c.own);
     let cl = c.world.clubs[t].clone();
     // the club colour for the hero: the first colour, the second when the first is too light for white text, else darkened
-    let farbe = { let (a, b) = (ui.wappen_farbe(cl.id).map(hex).unwrap_or(hex(cl.c1)), hex(cl.c1)); if crate::ui::kontrast(a, WHITE) >= 3.0 { a } else if crate::ui::kontrast(b, WHITE) >= 3.0 { b } else { crate::ui::with_light(a, 0.25, 0.8) } };
+    let farbe = { let (a, b) = (club_color(c, t).0, hex(cl.c1)); if crate::ui::kontrast(a, WHITE) >= 3.0 { a } else if crate::ui::kontrast(b, WHITE) >= 3.0 { b } else { crate::ui::with_light(a, 0.25, 0.8) } };
     ui.card(r);
     // the hero: stadium, gradient in the club colour, big crest, name and the line with league, strength and coach
     let hero = Rect::new(r.x, r.y, r.w, 200.0);
@@ -181,7 +184,7 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let nm = ui.fit(&cl.name, 36.0, hero.w - 200.0);
     ui.title(&nm, hero.x + 168.0, hero.y + 78.0, 36.0, weiss);
     let lg = &c.world.leagues[cl.league];
-    let zeile = format!("{} · {} · {}", lg.name, stufe_wort(crate::mensch::kaderstaerke(&c.world, t)), cl.manager);
+    let zeile = format!("{} · {} · {}", lg.anzeige(), stufe_wort(crate::mensch::kaderstaerke(&c.world, t)), cl.manager);
     ui.text(&ui.fit(&zeile, 17.0, hero.w - 200.0), hero.x + 168.0, hero.y + 106.0, 17.0, alpha(weiss, 0.9));
     // fact chips: founded, stadium, champion titles, place in the table, the coach's formation
     let rd = crate::realdaten::verein(&cl.name);
@@ -205,6 +208,8 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let rechts = Rect::new(r.x + sp + 8.0, hero.y + hero.h + 14.0, r.w - sp - 22.0, r.h - hero.h - 24.0);
     let mut y = links.y + 4.0;
     let ueberschrift = |ui: &Ui, t: &str, y: f32| { ui.text_semi(&t.to_uppercase(), links.x, y + 12.0, 13.0, farbe_lesbar(farbe)); draw_rectangle(links.x, y + 18.0, links.w, 2.0, alpha(farbe_lesbar(farbe), 0.5)); y + 30.0 };
+    ui.zentrum(links.x, y, links.w, c.zentrum(t), t != c.own);
+    y += 54.0;
     if let Some(tr) = cl.trainer.clone() {
         y = ueberschrift(ui, crate::inhalt::t("ui.verein.trainer"), y);
         let seit = match tr.seit.strip_prefix('S') { Some(s) => date::season_label(s.parse().unwrap_or(0)), None => tr.seit.clone() };
@@ -327,22 +332,22 @@ pub(super) fn vereinswelt(ui: &mut Ui, _v: &mut View, c: &mut Career) {
     let z = vec![(crate::inhalt::t("kurve.saison").to_string(), date::season_label(c.world.season)), (crate::inhalt::t("liga.art.liga_mz").into(), c.world.leagues.len().to_string()), (crate::inhalt::t("gs.partner.verein").into(), c.world.clubs.len().to_string()), (crate::inhalt::t("ui.seiten.spieler_mit_verein").into(), aktiv.to_string()),
         (crate::inhalt::t("sc.profil.vereinslos").into(), c.world.players.iter().filter(|p| p.team == -1).count().to_string()), (crate::inhalt::anzeige("Interimstrainer").into(), c.world.clubs.iter().filter(|x| x.manager == "Interimstrainer").count().to_string()), // roh
         (crate::inhalt::t("zentrale.wettbewerbe").into(), c.world.cups.len().to_string())];
-    zeilen(ui, l, &z, 64.0);
+    zeilen_hoch(ui, l, &z, 64.0, 36.0);
     ui.card_titled(r, crate::inhalt::t("ui.seiten.was_in_der_welt_passiert"), Theme::gold());
     let own = c.club().name.clone();
     let z: Vec<(String, String)> = c.feed.iter().filter(|n| !n.betrifft(c.own, &own)).take(16).map(|n| (n.head.clone(), date::short(n.season, n.day))).collect();
-    zeilen(ui, r, &z, 64.0);
+    zeilen_hoch(ui, r, &z, 64.0, 36.0);
 }
 
 pub(super) fn portal(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (l, r) = links_rechts();
     ui.card_titled(l, crate::inhalt::t("ui.portal.welt"), Theme::akzent());
     let welt = if c.fl27_welt.is_empty() { crate::inhalt::t("ui.main.eingebaute_probewelt_2").to_string() } else { std::path::Path::new(&c.fl27_welt).file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default() };
-    let z = vec![(crate::inhalt::t("ticker.kat.welt").to_string(), welt), (crate::inhalt::t("liga.art.liga_mz").into(), c.world.leagues.len().to_string()), (crate::inhalt::t("gs.partner.verein").into(), c.world.clubs.len().to_string()), (crate::inhalt::t("ui.pages.eigene_liga").into(), c.world.leagues[c.league()].name.clone())];
-    zeilen(ui, l, &z, 64.0);
-    if ui.button(Rect::new(l.x + 14.0, l.y + 200.0, 220.0, 36.0), crate::inhalt::t("ui.seiten.zu_den_einstellungen"), false) { v.go(Page::Optionen); }
+    let z = vec![(crate::inhalt::t("ticker.kat.welt").to_string(), welt), (crate::inhalt::t("liga.art.liga_mz").into(), c.world.leagues.len().to_string()), (crate::inhalt::t("gs.partner.verein").into(), c.world.clubs.len().to_string()), (crate::inhalt::t("ui.pages.eigene_liga").into(), c.world.leagues[c.league()].anzeige())];
+    zeilen_hoch(ui, l, &z, 64.0, 36.0);
+    if ui.button(Rect::new(l.x + 14.0, l.y + 216.0, 220.0, 36.0), crate::inhalt::t("ui.seiten.zu_den_einstellungen"), false) { v.go(Page::Optionen); }
     ui.card_titled(r, crate::inhalt::t("ui.seiten.in_fl27_gespielt"), Theme::gold());
     let z: Vec<(String, String)> = c.fl27_spiele.iter().rev().take(16).map(|s| (s.clone(), String::new())).collect();
     if z.is_empty() { ui.text(crate::inhalt::t("ui.seiten.noch_kein_spiel_in_fl27"), r.x + 14.0, r.y + 64.0, 16.0, Theme::text2()); }
-    zeilen(ui, r, &z, 64.0);
+    zeilen_hoch(ui, r, &z, 64.0, 36.0);
 }

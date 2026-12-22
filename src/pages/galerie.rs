@@ -55,7 +55,7 @@ pub(super) fn galerie_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             E::M(m) => {
                 // milestones and the rest under the milestone word, as on the full-screen card
                 let art = if matches!(m.feier.art.as_str(), "verletzung" | "sperre" | "neuzugang" | "titel" | "lizenz" | "gala" | "vertrag" | "derby" | "finale" | "siegerehrung") { t(&format!("ui.feier.art.{}", m.feier.art)) } else { t("ui.meilenstein.titel") }; // roh
-                ui.text_center(&art.to_uppercase(), bild.x + bild.w / 2.0, bild.y + bild.h / 2.0 - 8.0, 13.0, Theme::gold()); // roh
+                ui.text_center(&art.to_uppercase(), bild.x + bild.w / 2.0, bild.y + bild.h / 2.0 - 8.0, 13.0, Theme::gold_text()); // roh
                 ui.text_center(&ui.fit(&m.feier.titel, 22.0, bild.w - 24.0), bild.x + bild.w / 2.0, bild.y + bild.h / 2.0 + 20.0, 22.0, WHITE);
                 (m.feier.titel.clone(), datum)
             }

@@ -92,16 +92,21 @@ fn sha_datei(p: &Path) -> Result<String, String> {
 /// Program and model off the computer again.
 pub fn entfernen() { let _ = std::fs::remove_dir_all(ordner()); }
 
-fn karriere_datei(c: &Career, id: u32) -> PathBuf { c.karriere_dir().join(crate::id("passfotos")).join(format!("{id}.dds")) }
+pub fn karriere_datei(c: &Career, id: u32) -> PathBuf { c.karriere_dir().join(crate::id("passfotos")).join(format!("{id}.dds")) }
 fn spiel_datei(cpk: &str, id: u32) -> PathBuf { crate::fl27::sider().join(crate::id("livecpk")).join(cpk).join(crate::id("common/render/symbol/player")).join(format!("{id}.dds")) }
 /// Does this player have an AI photo of his own?
 pub fn hat_foto(c: &Career, id: u32) -> bool { karriere_datei(c, id).is_file() }
 
-/// The career's AI photos into its livecpk folder (missing or changed ones), when the career is loaded into the game.
+/// The photos kept in a career's folder: player id and file (passfotos/<id>.dds; the credits next to them are no photos).
+pub fn fotos(karriere: &Path) -> Vec<(u32, PathBuf)> {
+    std::fs::read_dir(karriere.join(crate::id("passfotos"))).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "dds")).filter_map(|p| Some((p.file_stem()?.to_str()?.parse().ok()?, p))).collect() // roh
+}
+/// The career's photos into its livecpk folder (missing or changed ones), when the career is loaded into the game.
 pub fn ins_spiel(karriere: &Path, cpk: &str) {
-    for e in std::fs::read_dir(karriere.join(crate::id("passfotos"))).into_iter().flatten().flatten() {
-        let Ok(b) = std::fs::read(e.path()) else { continue };
-        let ziel = spiel_datei(cpk, 0).with_file_name(e.file_name());
+    for (id, datei) in fotos(karriere) {
+        let Ok(b) = std::fs::read(datei) else { continue };
+        let ziel = spiel_datei(cpk, id);
         if std::fs::read(&ziel).ok().as_deref() != Some(&b[..]) {
             let _ = std::fs::create_dir_all(ziel.parent().unwrap());
             let _ = crate::fl27::atomic_write(&ziel, &b);

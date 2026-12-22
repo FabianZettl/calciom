@@ -5,6 +5,7 @@ use crate::livespiel::team_zahlen;
 use crate::pages::{banner_mit, club_color, liga_zonen, seite_wappen, tabellen_zone, wo_look, zone_farbe, Look, Nebenher, Seite, View};
 use crate::ui::*;
 use macroquad::prelude::*;
+use crate::ui::draw_circle;
 
 const ADDON: &str = "calciom-tv.addon64"; // roh
 /// Pictures are drawn at twice their size and averaged down (smooth corners and text).
@@ -535,7 +536,7 @@ impl Bild<'_> {
             }
         }
         // the banner last: rows sliding in from above go under it
-        self.kopf(pokal.map_or(&c.world.leagues[l].name, |k| &c.world.cups[k].name), &format!("{:.0}'", n.minute)); // roh
+        self.kopf(pokal.map_or(&c.world.leagues[l].anzeige(), |k| &c.world.cups[k].name), &format!("{:.0}'", n.minute)); // roh
     }
     /// A score in two boxes, as in the lists of a competition page.
     fn stand(&self, h: i32, a: i32, x: f32, y: f32, g: f32, boden: Color) {
@@ -569,7 +570,7 @@ impl Bild<'_> {
             let (bx, bw) = (66.0, w - 132.0);
             let anteil = if x[0] + x[1] > 0.0 { x[0] / (x[0] + x[1]) } else { 0.5 };
             // club colours moved until they stand out from the row
-            let [hc, ac] = [h, a].map(|k| lesbar(club_color(c, k).0, bg, 1.8));
+            let [hc, ac] = <[Color; 2]>::from(crate::pages::paar_farben(c, h, a)).map(|x| lesbar(x, bg, 1.8));
             draw_rectangle(bx, y + 20.0, bw * anteil - 1.0, 4.0, hc);
             draw_rectangle(bx + bw * anteil + 1.0, y + 20.0, bw * (1.0 - anteil) - 1.0, 4.0, ac);
         }
@@ -640,7 +641,7 @@ impl Bild<'_> {
         let (c, w) = (self.c, self.w);
         self.kopf(crate::inhalt::t("ui.werte.momentum"), &format!("{minute}'")); // roh
         let bg = self.grund();
-        let farben = [h, a].map(|k| lesbar(club_color(c, k).0, bg, 1.8));
+        let farben = <[Color; 2]>::from(crate::pages::paar_farben(c, h, a)).map(|x| lesbar(x, bg, 1.8));
         let r = Rect::new(52.0, KOPF + 20.0, w - 66.0, Q - KOPF - 40.0);
         for (i, k) in [h, a].into_iter().enumerate() { seite_wappen(self.ui, 27.0, r.y + r.h * (0.25 + 0.5 * i as f32), 17.0, &c.world.clubs[k], bg); }
         crate::pages::momentum_balken(r, kurve, farben, alpha(on(bg), 0.4), 90);

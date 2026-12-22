@@ -78,8 +78,7 @@ pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // calendar
     let r = Rect::new(spalte(2), seite_oben(), w3, h);
     ui.card_titled(r, t("ui.privat.kalender"), Theme::gut());
-    ui.text(&ui.fit(t("ui.privat.kalender_hinweis"), 13.0, r.w - 36.0), r.x + 18.0, r.y + 62.0, 13.0, Theme::text2());
-    let mut y = r.y + 92.0;
+    let mut y = ui.paragraph(t("ui.privat.kalender_hinweis"), r.x + 18.0, r.y + 62.0, 13.0, r.w - 36.0, Theme::text2()) + 22.0;
     let mut weg = None;
     for (i, tm) in c.privat.termine.iter().enumerate() {
         ui.text_semi(&format!("{} · {}", t(&format!("ui.privat.termin.{}", tm.art)), crate::date::wd_long(tm.wochentag as u32 + 2)), r.x + 18.0, y, 15.0, Theme::text());

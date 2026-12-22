@@ -32,6 +32,10 @@ thread_local! { static SEITE: std::cell::Cell<Option<Stil>> = const { std::cell:
 /// Returns the colours used before, to go back to them after a single card.
 pub fn seite_setzen(f: Option<Stil>) -> Option<Stil> { SEITE.with(|s| s.replace(f)) }
 pub fn seite_stil() -> Option<Stil> { SEITE.with(|s| s.get()) }
+thread_local! { static FLACH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+/// While a page is drawn its blocks lie on the ground without a box; windows, start screen and competition pages keep theirs.
+pub fn flach_setzen(an: bool) { FLACH.with(|f| f.set(an)); }
+pub fn flach() -> bool { FLACH.with(|f| f.get()) && seite_stil().is_none() }
 /// The page's colour `i` (0 ground, 1 card), lightened by `hell` (0..1); without one the app's own.
 fn seite(i: usize, hell: f32, sonst: Color) -> Color {
     SEITE.with(|s| s.get()).map_or(sonst, |f| { let f = f.farben; let m = |x: f32| x + (1.0 - x) * hell; Color::new(m(f[i].r), m(f[i].g), m(f[i].b), 1.0) })
@@ -110,10 +114,32 @@ pub fn lesbar(c: Color, bg: Color, min: f32) -> Color {
 /// The main colour of a crest picture (RGBA): the most weighty hue among clearly coloured, opaque pixels (white,
 /// black, grey and transparent left out), as the mean of that hue's pixels. None when the crest has no real colour
 /// (core/vereinsfarben_ableitung.py: vorherrschende kräftige Farbe).
-/// The crest colours found so far, by club id (filled when a crest is first drawn; pages::club_color reads them).
-pub static WAPPEN_FARBEN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<u32, Option<u32>>>> = std::sync::LazyLock::new(Default::default);
-/// The crest colour of club id `id` once its crest has been drawn.
-pub fn wappen_farbe_von(id: u32) -> Option<u32> { WAPPEN_FARBEN.lock().ok().and_then(|m| m.get(&id).copied().flatten()) }
+/// The crest colours found so far, by club id (filled when a crest is first drawn; pages::club_color reads them): every
+/// colour with a real share of the crest, the main one first.
+pub static WAPPEN_FARBEN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<u32, Vec<u32>>>> = std::sync::LazyLock::new(Default::default);
+/// The crest colours of club id `id` once its crest has been drawn.
+pub fn wappen_farben_von(id: u32) -> Vec<u32> { WAPPEN_FARBEN.lock().ok().and_then(|m| m.get(&id).cloned()).unwrap_or_default() }
+/// The colours that fill at least a fifth of a crest's opaque pixels, the largest first. A few red letters on a black and
+/// white crest (Fulham) are none.
+fn wappen_toene(rgba: &[u8]) -> Vec<u32> {
+    let mut ton = [(0u32, [0u32; 3]); 12];
+    let mut deckend = 0u32;
+    for px in rgba.chunks_exact(4).filter(|p| p[3] >= 128) {
+        deckend += 1;
+        let f = u32::from_be_bytes([0, px[0], px[1], px[2]]);
+        if !farbig(f) { continue; }
+        let (r, g, b) = (px[0] as f32, px[1] as f32, px[2] as f32);
+        let (mx, d) = (r.max(g).max(b), r.max(g).max(b) - r.min(g).min(b));
+        let h = if mx == r { ((g - b) / d).rem_euclid(6.0) } else if mx == g { (b - r) / d + 2.0 } else { (r - g) / d + 4.0 };
+        // twelve hues, red in the middle of its own
+        let t = &mut ton[(h * 2.0).round() as usize % 12];
+        t.0 += 1;
+        for k in 0..3 { t.1[k] += px[k] as u32; }
+    }
+    let mut v: Vec<_> = ton.into_iter().filter(|t| t.0 > 0 && t.0 * 5 >= deckend).collect();
+    v.sort_by_key(|t| std::cmp::Reverse(t.0));
+    v.into_iter().map(|(n, s)| u32::from_be_bytes([0, (s[0] / n) as u8, (s[1] / n) as u8, (s[2] / n) as u8])).collect()
+}
 pub fn hauptfarbe(rgba: &[u8]) -> Option<u32> {
     let mut eimer = [(0f32, 0f32, 0f32, 0f32); 24];
     let mut gesamt = 0f32;
@@ -138,6 +164,12 @@ pub fn hauptfarbe(rgba: &[u8]) -> Option<u32> {
     if e.3 <= 0.0 || e.3 < gesamt * 0.15 || gesamt < (rgba.len() / 4) as f32 * 0.01 { return None; }
     let k = |x: f32| ((x / e.3).clamp(0.0, 1.0) * 255.0).round() as u32;
     Some((k(e.0) << 16) | (k(e.1) << 8) | k(e.2))
+}
+/// A real colour (red, navy, sky blue …), not white, grey or black.
+pub fn farbig(f: u32) -> bool {
+    let c = hex(f);
+    let (mx, mn) = (c.r.max(c.g).max(c.b), c.r.min(c.g).min(c.b));
+    mx - mn >= 0.12 && (mx - mn) / (1.0 - (mx + mn - 1.0).abs()).max(1e-3) >= 0.35
 }
 /// Same hue with another lightness. shortcut: HSL instead of OKLCH, close enough for flat colours.
 pub fn with_light(c: Color, l: f32, sat: f32) -> Color {
@@ -174,23 +206,36 @@ impl Rolle {
 pub struct Theme;
 impl Theme {
     pub fn set(thema: usize, club: u32, area: u32) { THEMA.with(|t| t.set(thema)); CLUB.with(|c| c.set(club)); AREA.with(|a| a.set(area)); }
+    /// Another theme for a part of the page (a dark box on the light theme); returns the one before, to set it back.
+    pub fn thema_tauschen(t: usize) -> usize { THEMA.with(|x| x.replace(t)) }
     pub fn oled() -> bool { THEMA.with(|t| t.get()) == 2 }
     pub fn dark() -> bool { THEMA.with(|t| t.get()) != 0 || SEITE.with(|s| s.get().is_some()) }
     pub fn grund() -> Color { seite(0, 0.0, pick(0x0d1310, 0xe9eef5, 0x000000)) }
+    /// The menu bar and the head line.
+    pub fn leiste() -> Color { pick(0x090d0b, 0xffffff, 0x000000) }
     pub fn grund_tief() -> Color { seite(0, 0.0, pick(0x090d0b, 0xdfe6ef, 0x000000)) }
     pub fn flaeche() -> Color { seite(1, 0.0, pick(0x141c18, 0xffffff, 0x0c0c0c)) }
-    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1b2520, 0xf2f5f9, 0x161616)) }
-    pub fn ueberlagerung() -> Color { seite(1, 0.12, pick(0x26332c, 0xe3e9f1, 0x242424)) }
-    pub fn linie() -> Color { seite(1, 0.12, pick(0x26332c, 0xd3dce7, 0x262626)) }
+    pub fn erhoehung() -> Color { seite(1, 0.06, pick(0x1a231e, 0xf0f3f8, 0x161616)) }
+    /// Buttons, choice trays and the empty part of bars.
+    pub fn knopf() -> Color { seite(1, 0.1, pick(0x1f2a24, 0xdae2ec, 0x1c1c1c)) }
+    pub fn ueberlagerung() -> Color { seite(1, 0.14, pick(0x2c3a32, 0xcdd7e3, 0x2b2b2b)) }
+    pub fn linie() -> Color { seite(1, 0.12, pick(0x2c3a32, 0xcbd5e1, 0x2b2b2b)) }
     pub fn text() -> Color { pick(0xeef3ef, 0x0d1310, 0xededed) }
-    pub fn text2() -> Color { pick(0x9aa6b8, 0x5d6676, 0xa0a0a0) }
-    pub fn gedaempft() -> Color { pick(0x8a95a6, 0x5f6673, 0x909090) }
+    pub fn text2() -> Color { pick(0xa6b2c0, 0x525b6a, 0xa8a8a8) }
+    pub fn gedaempft() -> Color { pick(0x909ba9, 0x5a6371, 0x969696) }
     /// The accent, made readable on the current background: at least 3:1 against it (buttons, bars, markings).
     pub fn akzent() -> Color {
         if let Some(s) = seite_stil() { return lesbar(s.akzent, s.farben[1], 4.0); }
         let a = AKZENT.with(|a| a.get());
         lesbar(hex(if a == MARKE_GRUEN && !Theme::dark() { MARKE_GRUEN_HELL } else { a }), if Theme::oled() { Theme::flaeche() } else { Theme::grund() }, if Theme::oled() { 4.5 } else { 3.0 })
     }
+    /// The accent as a filled button: the club's own colour (a yellow stays yellow, with dark text on it).
+    pub fn haupt() -> Color {
+        if seite_stil().is_some() { return Theme::akzent(); }
+        let a = AKZENT.with(|a| a.get());
+        lesbar(hex(if a == MARKE_GRUEN && !Theme::dark() { MARKE_GRUEN_HELL } else { a }), Theme::flaeche(), if Theme::dark() { 2.0 } else { 1.25 })
+    }
+    pub fn haupt_hell() -> Color { let (a, g) = (Theme::haupt(), Theme::flaeche()); Color::new(a.r * 0.85 + g.r * 0.15, a.g * 0.85 + g.g * 0.15, a.b * 0.85 + g.b * 0.15, 1.0) }
     /// Frame and ground of a chosen tab or pill: the club's, on a competition page its accent.
     pub fn wahl() -> Color { if seite_stil().is_some() { Theme::akzent() } else if Theme::oled() { lesbar(Theme::verein(), Theme::flaeche(), 3.0) } else { Theme::verein() } }
     pub fn wahl_grund() -> Color { if seite_stil().is_some() { let (a, f) = (Theme::akzent(), Theme::flaeche()); Color::new(a.r * 0.25 + f.r * 0.75, a.g * 0.25 + f.g * 0.75, a.b * 0.25 + f.b * 0.75, 1.0) } else if Theme::dark() { Theme::verein_tief() } else { Theme::verein_weich() } }
@@ -205,14 +250,17 @@ impl Theme {
     /// Text on the accent: white or near black, whichever reads better (at least 4.5:1).
     pub fn auf_akzent() -> Color { on(Theme::akzent()) }
     pub fn set_akzent(c: u32) { AKZENT.with(|a| a.set(c)); }
-    pub fn gut() -> Color { hex(0x3ecf8e) }
-    pub fn achtung() -> Color { hex(0xf5b942) }
-    pub fn problem() -> Color { hex(0xff4d6a) }
+    pub fn gut() -> Color { pick(0x3ecf8e, 0x0b7a4b, 0x3ecf8e) }
+    pub fn achtung() -> Color { pick(0xf5b942, 0x855600, 0xf5b942) }
+    pub fn problem() -> Color { pick(0xff7489, 0xb3243c, 0xff7489) }
     pub fn gold() -> Color { hex(MARKE_GOLD) }
+    /// Gold for text: dark enough to read on the light theme.
+    pub fn gold_text() -> Color { pick(MARKE_GOLD, 0x855600, MARKE_GOLD) }
     pub fn kontur() -> Color { Theme::linie() }
     pub fn schatten() -> Color { Color::new(0.0, 0.0, 0.0, if Theme::dark() { 0.35 } else { 0.07 }) }
-    /// The club's colour; on black a navy or black one a little lighter, else its marks and buttons vanish.
-    pub fn verein() -> Color { let f = hex(CLUB.with(|c| c.get())); if Theme::oled() { lesbar(f, Theme::grund(), 2.0) } else { f } }
+    /// The club's colour; on a dark ground a navy or black one a little lighter (on white a white one darker), else its
+    /// marks and buttons vanish.
+    pub fn verein() -> Color { let f = hex(CLUB.with(|c| c.get())); lesbar(f, Theme::leiste(), if Theme::dark() { 2.0 } else { 1.25 }) }
     pub fn verein_auf() -> Color { on(Theme::verein()) }
     pub fn verein_tief() -> Color { with_light(Theme::verein(), 0.2, 0.9) }
     pub fn verein_weich() -> Color { with_light(Theme::verein(), 0.94, 0.5) }
@@ -243,7 +291,10 @@ impl Theme {
 }
 
 pub struct Ui {
+    /// Headings: Barlow Condensed Bold.
     pub head: Font,
+    /// Names on a stage: Barlow Condensed ExtraBold Italic.
+    pub kursiv: Font,
     pub body: Font,
     pub semi: Font,
     pub mouse: Vec2,
@@ -257,8 +308,21 @@ pub struct Ui {
     pub sfx: Vec<(String, Option<macroquad::audio::Sound>)>,
     pub sound_queue: Vec<&'static str>,
     pub hover_any: bool,
+    /// Everything clickable drawn in this frame; the arrow keys move the frame (`fokus`) from one to the next.
+    pub fokus_orte: Vec<Rect>,
+    pub fokus: Option<Rect>,
+    /// Where the frame was last, where the real mouse was last, a text field took keys last frame, Enter clicked in this frame.
+    pub fokus_pos: Vec2,
+    pub maus_roh: Vec2,
+    pub tasten_probe: usize,
+    pub tippt: std::cell::Cell<bool>,
+    pub tasten_klick: bool,
+    /// The controller (controller.rs).
+    pub pad: crate::controller::Pad,
     /// Full text of a cut text under the mouse (text_passend, buttons); drawn last in the frame.
     pub tooltip: std::cell::RefCell<Option<String>>,
+    /// This frame's cut texts and what they said in full: hovering a cut text shows it whole.
+    pub gekuerzt: std::cell::RefCell<std::collections::HashMap<String, String>>,
     /// How a role value comes about, under the mouse (pages::rechnung_zeichnen): drawn last in the frame, as a block.
     pub rechnung: std::cell::RefCell<Option<Rechnung>>,
     /// The frames of the cards and tiles drawn in this frame: every text is checked against the innermost one it starts in.
@@ -276,7 +340,7 @@ pub struct Ui {
     pub wappen_farben: std::cell::RefCell<std::collections::HashMap<u32, Option<u32>>>,
     /// Crest and logo files of the current world (fl27::bilder_index) and the world folder it was built for.
     pub bilder: crate::fl27::Bilder,
-    pub bilder_fuer: Option<std::path::PathBuf>,
+    pub bilder_fuer: (Option<std::path::PathBuf>, Option<std::path::PathBuf>),
     pub logos: std::cell::RefCell<std::collections::HashMap<u16, Option<(Texture2D, bool)>>>,
     /// Player photos with the top of their content (0…1 of the height, see foto_aus).
     pub fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<(Texture2D, f32)>>>,
@@ -294,9 +358,10 @@ pub struct Ui {
 }
 
 /// Window-size check (tools/fenstertest.py, CALCIOM_PRUEF=<report.json>): texts drawn beyond the window, texts cut to „…“,
-/// and how far right and down anything was drawn (a big empty band shows as a gap).
+/// every text and clickable place (a page before and after a redesign), and how far right and down anything was drawn (a
+/// big empty band shows as a gap).
 #[derive(Default)]
-pub struct Pruefung { pub ueberlauf: std::collections::BTreeSet<String>, pub gekuerzt: std::collections::BTreeSet<String>, pub kartenrand: std::collections::BTreeSet<String>, pub rechts: f32, pub unten: f32 }
+pub struct Pruefung { pub ueberlauf: std::collections::BTreeSet<String>, pub gekuerzt: std::collections::BTreeSet<String>, pub kartenrand: std::collections::BTreeSet<String>, pub texte: std::collections::BTreeSet<String>, pub klicks: std::collections::BTreeSet<(i32, i32, i32, i32)>, pub rechts: f32, pub unten: f32 }
 pub static PRUEFUNG: std::sync::Mutex<Option<Pruefung>> = std::sync::Mutex::new(None);
 static PRUEFUNG_AN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn pruefung_an() -> bool { PRUEFUNG_AN.load(std::sync::atomic::Ordering::Relaxed) }
@@ -305,6 +370,7 @@ fn pruefung_text(s: &str, x: f32, y: f32, w: f32) {
     if s.trim().is_empty() { return; }
     if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() {
         if x + w > breite() + 2.0 || x < -2.0 || y > hoehe() + 2.0 { p.ueberlauf.insert(format!("{s} @ {x:.0},{y:.0} (bis {:.0})", x + w)); }
+        p.texte.insert(s.to_string());
         p.rechts = p.rechts.max(x + w);
         p.unten = p.unten.max(y);
     }
@@ -313,7 +379,7 @@ fn pruefung_text(s: &str, x: f32, y: f32, w: f32) {
 pub fn pruefung_bericht() -> String {
     let g = PRUEFUNG.lock().unwrap();
     let Some(p) = g.as_ref() else { return "{}".into() };
-    serde_json::json!({ "ueberlauf": p.ueberlauf, "gekuerzt": p.gekuerzt, "kartenrand": p.kartenrand, "rechts": p.rechts, "unten": p.unten, "breite": breite(), "hoehe": hoehe() }).to_string()
+    serde_json::json!({ "ueberlauf": p.ueberlauf, "gekuerzt": p.gekuerzt, "kartenrand": p.kartenrand, "texte": p.texte, "klicks": p.klicks.len(), "rechts": p.rechts, "unten": p.unten, "breite": breite(), "hoehe": hoehe() }).to_string()
 }
 /// Reference width of the layout; very wide windows (21:9) get more width instead of side bars (breite()).
 pub const W_BASIS: f32 = 1400.0;
@@ -328,6 +394,27 @@ pub fn jetzt() -> f64 { static T0: std::sync::OnceLock<std::time::Instant> = std
 pub fn federn(t: f32) -> f32 { let t = t.clamp(0.0, 1.0) - 1.0; 1.0 + 2.7 * t * t * t + 1.7 * t * t }
 /// Ease-out cubic (0 → 1): fast start, soft stop.
 pub fn sanft(t: f32) -> f32 { 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3) }
+// The stepper button the mouse holds: its place, since when, the steps it has repeated.
+thread_local! { static HALTEN: std::cell::Cell<Option<(Rect, f64, i32)>> = const { std::cell::Cell::new(None) }; }
+/// Repeated steps after `t` seconds of holding: none for 0.4 s, then 8 a second, rising to 28 a second within 2 s.
+/// Counted from the time held, so the frame rate does not matter.
+fn schritte_gehalten(t: f64) -> i32 {
+    let u = t - 0.4;
+    if u < 0.0 { return 0; }
+    let hoch = u.min(2.0);
+    1 + (8.0 * hoch + 5.0 * hoch * hoch + 28.0 * (u - hoch)) as i32
+}
+#[test]
+fn gehalten_laeuft_nach_zeit() {
+    assert_eq!((schritte_gehalten(0.0), schritte_gehalten(0.39), schritte_gehalten(0.41)), (0, 0, 1));
+    let je_s = |a: f64| schritte_gehalten(a + 1.0) - schritte_gehalten(a);
+    assert!(je_s(0.4) < je_s(1.4) && je_s(1.4) < je_s(2.4) && (je_s(2.4) - je_s(9.0)).abs() <= 1);
+    // 30 and 144 frames a second add up to the same steps
+    let summe = |fps: i32| (1..=3 * fps).fold((0, 0), |(s, war), f| { let n = schritte_gehalten(f as f64 / fps as f64); (s + n - war, n) }).0;
+    assert_eq!(summe(30), summe(144));
+}
+static FUSS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+fn fuss() -> f32 { f32::from_bits(FUSS.load(std::sync::atomic::Ordering::Relaxed)) }
 pub fn hoehe() -> f32 { f32::from_bits(HOEHE.load(std::sync::atomic::Ordering::Relaxed)) }
 /// The UI scale chosen in the settings (0.75 … 1.5, Fabian 23.11.: on 3440×1440 everything looked like a touch screen).
 static SKALA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000); // 1.0
@@ -347,11 +434,13 @@ pub fn foto_zoom_setzen(z: f32) { FOTOZOOM.store(z.clamp(1.0, 1.6).to_bits(), st
 pub const W_MAX: f32 = 1920.0;
 /// Once per frame, from the window size in pixels: a pixel size of one unit from the window height and the chosen
 /// scale (1000 units high at 100 %), never narrower than 1400 or lower than 760 units, at most W_MAX wide and centred.
-pub fn hoehe_setzen(sw: f32, sh: f32) {
+/// `fuss`: room below the layout for the bar with the controller's buttons.
+pub fn hoehe_setzen(sw: f32, sh: f32, fuss: f32) {
     if sw > 0.0 && sh > 0.0 {
         let mut ppu = sh / 1000.0 * ui_skala();
-        ppu = ppu.min(sw / W_BASIS).min(sh / 760.0);
-        let h = sh / ppu;
+        ppu = ppu.min(sw / W_BASIS).min(sh / (760.0 + fuss));
+        let h = sh / ppu - fuss;
+        FUSS.store(fuss.to_bits(), std::sync::atomic::Ordering::Relaxed);
         HOEHE.store(h.to_bits(), std::sync::atomic::Ordering::Relaxed);
         BREITE.store((sw / ppu).clamp(W_BASIS, W_MAX).to_bits(), std::sync::atomic::Ordering::Relaxed);
     }
@@ -359,6 +448,7 @@ pub fn hoehe_setzen(sw: f32, sh: f32) {
 
 impl Ui {
     pub fn begin(&mut self) {
+        crate::controller::neu();
         self.foto_budget.set(6);
         clip_setzen(None);
         let _ = seite_setzen(None);
@@ -375,6 +465,8 @@ impl Ui {
             self.clicked = true;
         }
         self.wheel = mouse_wheel().1;
+        let tippt = self.tippt.get();
+        let (orte, benutzt) = self.fokus_tasten();
         self.time = get_time() as f32;
         self.typed.clear();
         while let Some(c) = get_char_pressed() {
@@ -382,9 +474,63 @@ impl Ui {
         }
         self.key_back = is_key_pressed(KeyCode::Backspace);
         self.key_enter = is_key_pressed(KeyCode::Enter);
+        self.pad_schritt(&orte, benutzt, tippt);
+        // held by the mouse, or by A on the controller
+        if !is_mouse_button_down(MouseButton::Left) && self.pad.e.gehalten & crate::controller::A == 0 { HALTEN.with(|h| h.set(None)); }
+        // preview aid for screenshots: CALCIOM_FOLGE=<x>,<y>;<text>;… clicks there or types the text, one step
+        // every 3 frames once the window has its size; real keys are left out
+        if let Ok(f) = std::env::var("CALCIOM_FOLGE") {
+            thread_local! { static N: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+            let n = N.with(|n| n.replace(n.get() + 1));
+            self.typed.clear();
+            if let Some(x) = f.split(';').nth((n / 3).wrapping_sub(20)).filter(|_| n % 3 == 0) {
+                match x.split_once(',').and_then(|(x, y)| Some(vec2(x.trim().parse().ok()?, y.trim().parse().ok()?))) { Some(p) => { self.mouse = p; self.clicked = true; } None => self.typed.extend(x.chars()) }
+            }
+        }
         self.hover_any = false;
         *self.tooltip.borrow_mut() = None;
+        self.gekuerzt.borrow_mut().clear();
         *self.rechnung.borrow_mut() = None;
+    }
+
+    /// The selection frame: arrow keys move it to the next clickable place in that direction, Enter clicks there, Esc or the
+    /// mouse takes it away. While it is on, the mouse counts as standing in it, so hover windows open as with the mouse.
+    /// Returns the last picture's places and whether mouse or arrow keys were used, for the controller (controller.rs).
+    /// shortcut: with the keys a list scrolls by Page Up / Page Down, only the controller scrolls past its edge.
+    fn fokus_tasten(&mut self) -> (Vec<Rect>, bool) {
+        let orte = std::mem::take(&mut self.fokus_orte);
+        let orte = self.fokus_plaetze(orte);
+        let roh = Vec2::from(mouse_position());
+        self.tasten_klick = false;
+        let mut benutzt = self.clicked || roh != self.maus_roh;
+        if benutzt { self.fokus = None; if self.clicked { self.fokus_pos = self.mouse; } }
+        self.maus_roh = roh;
+        if self.tippt.replace(false) { return (orte, benutzt); }
+        // preview aid for screenshots: CALCIOM_TASTEN=<o u l r e …> presses up, down, left, right, Enter, one per frame
+        let probe = if orte.is_empty() { None } else { self.tasten_probe += 1; std::env::var("CALCIOM_TASTEN").ok().and_then(|s| s.chars().nth(self.tasten_probe - 1)) }; // roh
+        let mut wege: Vec<Vec2> = [(KeyCode::Up, vec2(0.0, -1.0)), (KeyCode::Down, vec2(0.0, 1.0)), (KeyCode::Left, vec2(-1.0, 0.0)), (KeyCode::Right, vec2(1.0, 0.0))].into_iter().filter(|x| is_key_pressed(x.0)).map(|x| x.1).collect();
+        wege.extend(match probe { Some('o') => Some(vec2(0.0, -1.0)), Some('u') => Some(vec2(0.0, 1.0)), Some('l') => Some(vec2(-1.0, 0.0)), Some('r') => Some(vec2(1.0, 0.0)), _ => None });
+        benutzt |= !wege.is_empty();
+        for d in wege {
+            let von = self.fokus.unwrap_or(Rect::new(self.fokus_pos.x, self.fokus_pos.y, 1.0, 1.0));
+            if let Some(n) = fokus_naechster(&orte, von, d) { self.fokus = Some(n); self.fokus_pos = n.center(); }
+        }
+        if is_key_pressed(KeyCode::Escape) { self.fokus = None; }
+        // the place went away (another page): start again from there
+        if self.fokus.is_some_and(|f| !orte.is_empty() && !orte.iter().any(|o| o.contains(f.center()))) { self.fokus = None; }
+        if let Some(f) = self.fokus {
+            self.mouse = f.center();
+            if is_key_pressed(KeyCode::Enter) || probe == Some('e') { self.clicked = true; self.tasten_klick = true; }
+            if is_key_pressed(KeyCode::PageDown) { self.wheel = -1.0; } else if is_key_pressed(KeyCode::PageUp) { self.wheel = 1.0; }
+        }
+        (orte, benutzt)
+    }
+    /// The selection frame, last in the frame: white (dark on the light theme) with the club's colour round it.
+    pub fn fokus_zeichnen(&self) {
+        crate::controller::zeichnen(self);
+        let Some(f) = self.fokus.filter(|_| self.pad.tastatur.is_none()) else { return };
+        rrect_rand(f.x - 6.0, f.y - 6.0, f.w + 12.0, f.h + 12.0, 10.0, 3.0, Theme::verein());
+        rrect_rand(f.x - 3.0, f.y - 3.0, f.w + 6.0, f.h + 6.0, 8.0, 3.0, Theme::text());
     }
 
     pub fn play(&mut self, name: &'static str) {
@@ -405,6 +551,8 @@ impl Ui {
         h
     }
     pub fn hit(&mut self, r: Rect) -> bool {
+        if im_clip(r.center()) { self.fokus_orte.push(r); }
+        if pruefung_an() { if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() { p.klicks.insert((r.x as i32, r.y as i32, r.w as i32, r.h as i32)); } }
         if self.clicked && r.contains(self.mouse) && im_clip(self.mouse) {
             self.clicked = false;
             true
@@ -415,23 +563,54 @@ impl Ui {
 
     // drawn as given: fixed texts come translated from crate::inhalt::t / tf!, names never go through a translation
     pub fn text(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
+        self.voll_zeigen(s, x, y, size, |t, g| self.mess_body(t, g));
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_body(t, g));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
         draw_text_ex(&s, x, y, TextParams { font: Some(&self.body), font_size: fs, font_scale: sc, color: c, ..Default::default() });
     }
     pub fn text_semi(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
+        self.voll_zeigen(s, x, y, size, |t, g| self.mess_semi(t, g));
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_semi(t, g));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
         draw_text_ex(&s, x, y, TextParams { font: Some(&self.semi), font_size: fs, font_scale: sc, color: c, ..Default::default() });
     }
     pub fn title(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
+        self.voll_zeigen(s, x, y, size, |t, g| self.mess_head(t, g));
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_head(t, g));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
         draw_text_ex(&s, x, y, TextParams { font: Some(&self.head), font_size: fs, font_scale: sc, color: c, ..Default::default() });
     }
+    /// A name on a stage (Barlow Condensed ExtraBold Italic).
+    pub fn kursiv(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
+        let s = &*zeichen(s);
+        let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_kursiv(t, g));
+        let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
+        draw_text_ex(&s, x, y, TextParams { font: Some(&self.kursiv), font_size: fs, font_scale: sc, color: c, ..Default::default() });
+    }
+    /// Giant stage words: macroquad flattens letters for 40 px, so their curves show corners when drawn this large.
+    pub fn kursiv_riesig(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
+        static SCHRIFT: std::sync::OnceLock<fontdue::Font> = std::sync::OnceLock::new();
+        thread_local! { static ZEICHEN: std::cell::RefCell<std::collections::HashMap<(char, u32), (fontdue::Metrics, Option<Texture2D>)>> = Default::default(); }
+        let f = SCHRIFT.get_or_init(|| fontdue::Font::from_bytes(&include_bytes!("../assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf")[..], fontdue::FontSettings { scale: 400.0, ..Default::default() }).unwrap());
+        let (fs, sc) = scharf(size * text_groesse());
+        let (mut x, y) = pixelgenau(x, y);
+        ZEICHEN.with_borrow_mut(|z| for ch in zeichen(s).chars() {
+            let (m, bild) = z.entry((ch, fs as u32)).or_insert_with(|| {
+                let (m, deckung) = f.rasterize(ch, fs as f32);
+                let px: Vec<u8> = deckung.iter().flat_map(|&a| [255, 255, 255, a]).collect();
+                (m, (m.width > 0).then(|| Texture2D::from_rgba8(m.width as u16, m.height as u16, &px)))
+            });
+            if let Some(b) = bild { draw_texture_ex(b, x + m.xmin as f32 * sc, y - (m.height as f32 + m.ymin as f32) * sc, c, DrawTextureParams { dest_size: Some(vec2(m.width as f32 * sc, m.height as f32 * sc)), ..Default::default() }); }
+            x += m.advance_width * sc;
+        });
+    }
+    pub fn measure_kursiv(&self, s: &str, size: f32) -> f32 { self.mess_kursiv(s, size * text_groesse()) }
+    fn mess_kursiv(&self, s: &str, size: f32) -> f32 { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.kursiv), fs, sc).width }
+    pub fn title_center(&self, s: &str, cx: f32, y: f32, size: f32, c: Color) { self.title(s, cx - self.measure_title(s, size) / 2.0, y, size, c); }
+    pub fn title_right(&self, s: &str, right: f32, y: f32, size: f32, c: Color) { self.title(s, right - self.measure_title(s, size), y, size, c); }
     pub fn measure_title(&self, s: &str, size: f32) -> f32 { self.mess_head(s, size * text_groesse()) }
     fn mess_head(&self, s: &str, size: f32) -> f32 {
         { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.head), fs, sc).width }
@@ -458,7 +637,7 @@ impl Ui {
         let (t, g, ganz) = self.einzeilig(s, size, maxw);
         if ganz || zeilen <= 1 {
             self.text(&t, x, y, g, c);
-            if !ganz && Rect::new(x, y - g, maxw, g + 4.0).contains(self.mouse) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
+            if !ganz && self.info(Rect::new(x, y - g, maxw, g + 4.0)) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
             return 1;
         }
         let lines = self.wrap(s, g, maxw);
@@ -470,7 +649,7 @@ impl Ui {
             let l = if zu_lang { self.fit(&format!("{l} …"), g, maxw) } else { l.clone() };
             self.text(&l, x, y + k as f32 * g * 1.2, g, c);
         }
-        if gekuerzt && Rect::new(x, y - g, maxw, n as f32 * g * 1.2 + 4.0).contains(self.mouse) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
+        if gekuerzt && self.info(Rect::new(x, y - g, maxw, n as f32 * g * 1.2 + 4.0)) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
         n
     }
     /// One line in a width: the text, the size it fits in (down to 80 %), and whether it is whole (else cut with „…“).
@@ -478,6 +657,16 @@ impl Ui {
         let mut g = size;
         while g > size * 0.8 && self.measure_semi(s, g) > maxw { g -= 1.0; }
         if self.measure_semi(s, g) <= maxw { (s.to_string(), g, true) } else { (self.fit(s, g, maxw), g, false) }
+    }
+    /// One line as `einzeilig`; what does not fit stands in two smaller lines and is cut only when those are too short too.
+    pub fn zweizeilig(&self, s: &str, size: f32, maxw: f32) -> (Vec<String>, f32, bool) {
+        let (t, g, ganz) = self.einzeilig(s, size, maxw);
+        if ganz { return (vec![t], g, true); }
+        for g in [13.0, 12.0, 11.0, 10.0] {
+            let z = self.wrap(s, g, maxw);
+            if z.len() <= 2 && z.iter().all(|l| self.measure_semi(l, g) <= maxw) { return (z, g, true); }
+        }
+        (vec![t], g, false)
     }
     /// Cut a string to fit a width (adds an ellipsis).
     pub fn fit(&self, s: &str, size: f32, maxw: f32) -> String {
@@ -487,7 +676,16 @@ impl Ui {
         let n = enden.partition_point(|&e| self.measure(&format!("{}…", &s[..e]), size) <= maxw);
         let out = s[..if n == 0 { 0 } else { enden[n - 1] }].to_string();
         if pruefung_an() { if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() { p.gekuerzt.insert(s.to_string()); } }
-        out + "…"
+        let out = out + "…";
+        self.gekuerzt.borrow_mut().insert(out.clone(), s.to_string());
+        out
+    }
+    /// The full text as a tooltip when the mouse is on a text that `fit` cut.
+    fn voll_zeigen(&self, s: &str, x: f32, y: f32, size: f32, breite: impl Fn(&str, f32) -> f32) {
+        if self.pad.an && self.gekuerzt.borrow().contains_key(s) { self.info(Rect::new(x, y - size, breite(s, size * text_groesse()), size + 4.0)); }
+        if !s.ends_with('…') || self.mouse.y < y - size || self.mouse.y > y + 4.0 || self.mouse.x < x || !im_clip(self.mouse) { return; }
+        if self.mouse.x > x + breite(s, size * text_groesse()) { return; }
+        if let Some(voll) = self.gekuerzt.borrow().get(s) { *self.tooltip.borrow_mut() = Some(voll.clone()); }
     }
     /// Word-wrap into lines.
     pub fn wrap(&self, s: &str, size: f32, maxw: f32) -> Vec<String> {
@@ -537,20 +735,22 @@ impl Ui {
         if mess(s, g) <= maxw { return (s.to_string(), g); }
         let mut out: String = s.to_string();
         while !out.is_empty() && mess(&(out.clone() + "…"), g) > maxw { out.pop(); }
-        if Rect::new(x, y - g, maxw, g + 4.0).contains(self.mouse) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
+        if self.info(Rect::new(x, y - g, maxw, g + 4.0)) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
         (out + "…", g)
     }
     pub fn card(&self, r: Rect) {
+        if flach() { self.rahmen(r); } else { self.tafel(r); }
+    }
+    /// A filled card also on a page: what lies over it (a popup) or stands out as a panel.
+    pub fn tafel(&self, r: Rect) {
         self.rahmen(r);
-        rrect(r.x, r.y + 3.0, r.w, r.h, 12.0, Theme::schatten());
-        rrect(r.x, r.y, r.w, r.h, 12.0, Theme::linie());
-        rrect(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0, 11.0, Theme::flaeche());
+        rrect(r.x, r.y, r.w, r.h, 8.0, Theme::flaeche());
     }
     /// Karte mit farbigem Kopf (guide §3.2): the head carries the area colour of the page.
     /// Verlaufskurve (Teil 3): the values as a line with the last point marked, faint guide lines and the range on the left.
     /// `oben_klein`: smaller is better and stands at the top (the table place, 1 at the top).
     pub fn kurve(&self, r: Rect, werte: &[f32], farbe: Color, oben_klein: bool, fmt: &dyn Fn(f32) -> String) {
-        rrect(r.x, r.y, r.w, r.h, 6.0, Theme::erhoehung());
+        if !flach() { rrect(r.x, r.y, r.w, r.h, 6.0, Theme::erhoehung()); }
         if werte.len() < 2 { return; }
         let (mut lo, mut hi) = werte.iter().fold((f32::MAX, f32::MIN), |(a, b), &x| (a.min(x), b.max(x)));
         if hi - lo < 1e-3 { lo -= 1.0; hi += 1.0; }
@@ -573,25 +773,27 @@ impl Ui {
         self.card(r);
         // on a competition's page the head carries its colour, everywhere else a mark beside the title is enough
         if let Some(f) = seite_stil() {
-            rrect(r.x + 1.0, r.y + 1.0, r.w - 2.0, 34.0, 11.0, f.verlauf[0]);
+            rrect(r.x, r.y, r.w, 35.0, 8.0, f.verlauf[0]);
             if f.schraeg {
                 // TV look: the title on a slanted plate, the rest in the second colour
                 let k = r.x + r.w * 0.8;
-                draw_rectangle(r.x + 12.0, r.y + 1.0, r.w - 24.0, 34.0, f.verlauf[1]);
-                draw_rectangle(r.x + 12.0, r.y + 1.0, k - r.x - 12.0, 34.0, f.verlauf[0]);
-                draw_triangle(vec2(k, r.y + 1.0), vec2(k + 18.0, r.y + 1.0), vec2(k, r.y + 35.0), f.verlauf[0]);
-            } else { gradient_h(r.x + 12.0, r.y + 1.0, r.w - 24.0, 34.0, f.verlauf[0], f.verlauf[1]); }
-            rrect(r.x + r.w - 25.0, r.y + 1.0, 24.0, 34.0, 11.0, f.verlauf[1]);
-            draw_rectangle(r.x + 1.0, r.y + 20.0, 12.0, 15.0, f.verlauf[0]);
-            draw_rectangle(r.x + r.w - 13.0, r.y + 20.0, 12.0, 15.0, f.verlauf[1]);
-            let (t, w) = (title.to_uppercase(), r.w * if f.schraeg { 0.8 } else { 1.0 } - 24.0);
+                draw_rectangle(r.x + 12.0, r.y, r.w - 24.0, 35.0, f.verlauf[1]);
+                draw_rectangle(r.x + 12.0, r.y, k - r.x - 12.0, 35.0, f.verlauf[0]);
+                draw_triangle(vec2(k, r.y), vec2(k + 18.0, r.y), vec2(k, r.y + 35.0), f.verlauf[0]);
+            } else { gradient_h(r.x + 12.0, r.y, r.w - 24.0, 35.0, f.verlauf[0], f.verlauf[1]); }
+            rrect(r.x + r.w - 24.0, r.y, 24.0, 35.0, 8.0, f.verlauf[1]);
+            draw_rectangle(r.x, r.y + 20.0, 12.0, 15.0, f.verlauf[0]);
+            draw_rectangle(r.x + r.w - 12.0, r.y + 20.0, 12.0, 15.0, f.verlauf[1]);
+            let (t, w) = (title.to_string(), r.w * if f.schraeg { 0.8 } else { 1.0 } - 24.0);
             let g = (19.0 * w / self.measure_title(&t, 19.0).max(1.0)).clamp(12.0, 19.0);
-            self.title(&self.fit(&t, g, w), r.x + 16.0, r.y + 26.0, g, on(f.verlauf[0]));
+            self.title(&t, r.x + 14.0, r.y + 26.0, g, on(f.verlauf[0]));
             return;
         }
-        rrect(r.x + 14.0, r.y + 10.0, 5.0, 18.0, 2.5, lesbar(Theme::marke(edge), Theme::flaeche(), 1.6));
-        self.title(&title.to_uppercase(), r.x + 27.0, r.y + 26.0, 19.0, Theme::text());
-        draw_rectangle(r.x + 1.0, r.y + 35.0, r.w - 2.0, 1.0, Theme::linie());
+        // only good, warning and problem still carry a mark
+        let marke = [Theme::gut(), Theme::achtung(), Theme::problem()].contains(&edge);
+        if marke { rrect(r.x + 14.0, r.y + 11.0, 4.0, 17.0, 2.0, edge); }
+        self.title(title, r.x + if marke { 25.0 } else { 14.0 }, r.y + 27.0, 21.0, Theme::text());
+        draw_rectangle(r.x + 14.0, r.y + 35.0, r.w - 28.0, 1.0, Theme::linie());
     }
 
     /// The ground of row `i` in a list: in a competition's colours its rows in turn and the own row, elsewhere only the
@@ -599,7 +801,11 @@ impl Ui {
     pub fn zeile(&self, r: Rect, i: usize, eigen: bool) -> (Color, Color) {
         match seite_stil() {
             Some(s) => { let g = if eigen { s.eigen } else { s.zeilen[i % 2] }; draw_rectangle(r.x, r.y, r.w, r.h, g); (on(g), alpha(on(g), 0.75)) }
-            None => { if eigen { rrect(r.x, r.y, r.w, r.h, 5.0, alpha(Theme::akzent(), 0.16)); } (Theme::text(), Theme::text2()) }
+            None => {
+                if eigen { rrect(r.x, r.y, r.w, r.h, 5.0, alpha(Theme::akzent(), 0.16)); } else if r.contains(self.mouse) { rrect(r.x, r.y, r.w, r.h, 5.0, Theme::ueberlagerung()); }
+                draw_rectangle(r.x, r.y + r.h, r.w, 1.0, Theme::linie());
+                (Theme::text(), Theme::text2())
+            }
         }
     }
     /// Hauptknopf (primary) or Zweitknopf (outline) – guide §6.
@@ -608,63 +814,82 @@ impl Ui {
         let pressed = h && is_mouse_button_down(MouseButton::Left);
         let off = if pressed { 1.0 } else { 0.0 };
         let voll = label;
-        let (label, size, ganz) = self.einzeilig(voll, (r.h * 0.5).clamp(13.0, 22.0), r.w - 14.0);
+        // a long label takes two lines where the button is high enough
+        let gross = (r.h * 0.5).clamp(13.0, 18.0);
+        let (zeilen, size, ganz) = if r.h >= 30.0 { self.zweizeilig(voll, gross, r.w - 14.0) } else { let (t, g, ganz) = self.einzeilig(voll, gross, r.w - 14.0); (vec![t], g, ganz) };
         if !ganz && h { *self.tooltip.borrow_mut() = Some(voll.to_string()); }
-        let label = label.as_str();
+        let y0 = r.y + r.h / 2.0 + size * 0.35 + off - (zeilen.len() - 1) as f32 * size * 0.54;
+        let schreiben = |c: Color| for (i, l) in zeilen.iter().enumerate() { self.text_center(l, r.x + r.w / 2.0, y0 + i as f32 * size * 1.08, size, c); };
         if primary {
-            rrect(r.x, r.y + 3.0, r.w, r.h, 10.0, alpha(Theme::akzent(), 0.25));
-            rrect(r.x, r.y + off, r.w, r.h, 10.0, if h { Theme::akzent_hell() } else { Theme::akzent() });
-            self.text_center(label, r.x + r.w / 2.0, r.y + r.h / 2.0 + size * 0.35 + off, size, Theme::auf_akzent());
+            rrect(r.x, r.y + off, r.w, r.h, 6.0, if h { Theme::haupt_hell() } else { Theme::haupt() });
+            schreiben(on(Theme::haupt()));
         } else {
-            rrect(r.x, r.y + off, r.w, r.h, 10.0, if h { alpha(Theme::akzent(), 0.6) } else { Theme::linie() });
-            rrect(r.x + 1.5, r.y + 1.5 + off, r.w - 3.0, r.h - 3.0, 9.0, if h { Theme::erhoehung() } else { Theme::flaeche() });
-            self.text_center(label, r.x + r.w / 2.0, r.y + r.h / 2.0 + size * 0.35 + off, size, Theme::text());
+            rrect(r.x, r.y + off, r.w, r.h, 6.0, if h { Theme::ueberlagerung() } else { Theme::knopf() });
+            // the light theme's ground is nearly the button's grey
+            if !Theme::dark() && !Theme::oled() { rrect_line(r.x, r.y + off, r.w, r.h, 6.0, alpha(Theme::text(), 0.16)); }
+            schreiben(Theme::text());
         }
         if self.hit(r) { self.play(crate::id("klick")); true } else { false }
     }
-    /// Big main action: Barlow Condensed italic, upper case, shadow in the button colour.
+    /// A stepper button: how many steps this frame. One on the click, more while the mouse or A holds it (`schritte_gehalten`).
+    pub fn button_halten(&mut self, r: Rect, label: &str) -> i32 {
+        if self.button(r, label, false) { HALTEN.with(|h| h.set(Some((r, jetzt(), 0)))); return 1; }
+        let Some((_, seit, war)) = HALTEN.with(|h| h.get()).filter(|h| h.0 == r) else { return 0 };
+        if !self.hover(r) { HALTEN.with(|h| h.set(None)); return 0; }
+        let n = schritte_gehalten(jetzt() - seit);
+        HALTEN.with(|h| h.set(Some((r, seit, n))));
+        n - war
+    }
+    /// Big main action in the heading font.
     pub fn button_gold(&mut self, r: Rect, label: &str) -> bool {
         let h = self.hover(r);
-        rrect(r.x, r.y + 4.0, r.w, r.h, 10.0, alpha(Theme::akzent(), 0.3));
-        rrect(r.x, r.y, r.w, r.h, 10.0, if h { Theme::akzent_hell() } else { Theme::akzent() });
+        rrect(r.x, r.y, r.w, r.h, 6.0, if h { Theme::haupt_hell() } else { Theme::haupt() });
         let size = (r.h * 0.48).clamp(14.0, 24.0);
-        let t = label.to_uppercase();
+        let t = label.to_string();
         let size = size * ((r.w - 20.0) / self.measure_title(&t, size).max(1.0)).min(1.0); // a long translation shrinks instead of running over the edge
         let w = self.measure_title(&t, size);
-        self.title(&t, r.x + r.w / 2.0 - w / 2.0, r.y + r.h / 2.0 + size * 0.35, size, Theme::auf_akzent());
+        self.title(&t, r.x + r.w / 2.0 - w / 2.0, r.y + r.h / 2.0 + size * 0.35, size, on(Theme::haupt()));
         if self.hit(r) { self.play(crate::id("klick")); true } else { false }
     }
-    /// Filter pills (guide §6): fully round; active = club colour frame on the soft/deep club tone.
+    /// A button on a stage: white (`hell`, the main one) or dark see-through.
+    pub fn button_buehne(&mut self, r: Rect, label: &str, hell: bool) -> bool {
+        let h = self.hover(r);
+        rrect(r.x, r.y, r.w, r.h, 6.0, if hell { alpha(WHITE, if h { 0.88 } else { 1.0 }) } else { buehnen_knopf() });
+        if h && !hell { rrect_line(r.x, r.y, r.w, r.h, 6.0, alpha(WHITE, 0.6)); }
+        let (t, g, _) = self.einzeilig(label, r.h * 0.4, r.w - 12.0);
+        self.text_semi(&t, r.x + (r.w - self.measure_semi(&t, g)) / 2.0, r.y + r.h / 2.0 + g * 0.35, g, if hell { hex(0x10151a) } else { WHITE });
+        if self.hit(r) { self.play(crate::id("klick")); return true; }
+        false
+    }
+    /// A choice: a tray with equal cells, the chosen one light (dark on the light theme).
     pub fn segment(&mut self, r: Rect, items: &[&str], sel: usize) -> Option<usize> {
-        let gap = 6.0;
-        let w = (r.w - gap * (items.len() - 1) as f32) / items.len() as f32;
+        let w = (r.w - 6.0) / items.len().max(1) as f32;
         let mut out = None;
+        rrect(r.x, r.y, r.w, r.h, 7.0, Theme::knopf());
+        if !Theme::dark() && !Theme::oled() { rrect_line(r.x, r.y, r.w, r.h, 7.0, alpha(Theme::text(), 0.16)); }
         for (i, it) in items.iter().enumerate() {
-            let cell = Rect::new(r.x + i as f32 * (w + gap), r.y, w, r.h);
+            let cell = Rect::new(r.x + 3.0 + i as f32 * w, r.y + 3.0, w, r.h - 6.0);
             let h = self.hover(cell);
-            let rad = r.h / 2.0;
-            if i == sel {
-                rrect(cell.x, cell.y, cell.w, cell.h, rad, Theme::wahl());
-                rrect(cell.x + 2.0, cell.y + 2.0, cell.w - 4.0, cell.h - 4.0, rad - 2.0, if Theme::dark() { Theme::wahl_grund() } else { Theme::wahl_grund() });
-            } else {
-                rrect(cell.x, cell.y, cell.w, cell.h, rad, Theme::linie());
-                rrect(cell.x + 1.0, cell.y + 1.0, cell.w - 2.0, cell.h - 2.0, rad - 1.0, if h { Theme::erhoehung() } else { Theme::flaeche() });
-            }
-            let size = (r.h * 0.5).clamp(12.0, 19.0);
-            let label = self.fit(it, size, w - 12.0);
-            self.text_center(&label, cell.x + w / 2.0, cell.y + r.h / 2.0 + size * 0.35, size, if i == sel { Theme::text() } else { Theme::text2() });
+            if i == sel { rrect(cell.x, cell.y, cell.w, cell.h, 5.0, Theme::text()); } else if h { rrect(cell.x, cell.y, cell.w, cell.h, 5.0, Theme::ueberlagerung()); }
+            let (label, size, ganz) = self.einzeilig(it, (r.h * 0.5).clamp(12.0, 17.0), w - 8.0);
+            if !ganz && h { *self.tooltip.borrow_mut() = Some(it.to_string()); }
+            self.text_center(&label, cell.x + w / 2.0, r.y + r.h / 2.0 + size * 0.35, size, if i == sel { Theme::grund() } else { Theme::text() });
             if self.hit(cell) && i != sel { self.play(crate::id("klick")); out = Some(i); }
         }
+        let (l, r) = if self.pad.fenster { (crate::controller::LB, crate::controller::RB) } else { (crate::controller::LT, crate::controller::RT) };
+        if let Some(i) = self.pad.naechster_reiter(l, r, sel, items.len()) { self.play(crate::id("klick")); out = Some(i); }
         out
     }
     /// Slider 0..=max integer; returns new value if dragged.
     pub fn slider(&mut self, r: Rect, v: i32, min: i32, max: i32) -> Option<i32> {
         let t = (v - min) as f32 / (max - min) as f32;
-        draw_rectangle(r.x, r.y + r.h / 2.0 - 2.0, r.w, 4.0, Theme::ueberlagerung());
-        draw_rectangle(r.x, r.y + r.h / 2.0 - 2.0, r.w * t, 4.0, Theme::akzent());
+        rrect(r.x, r.y + r.h / 2.0 - 2.0, r.w, 4.0, 2.0, Theme::ueberlagerung());
+        rrect(r.x, r.y + r.h / 2.0 - 2.0, r.w * t, 4.0, 2.0, Theme::akzent());
         draw_circle(r.x + r.w * t, r.y + r.h / 2.0, 8.0, Theme::text());
-        draw_circle_lines(r.x + r.w * t, r.y + r.h / 2.0, 8.0, 2.0, Theme::akzent());
         let grab = Rect::new(r.x - 8.0, r.y - 4.0, r.w + 16.0, r.h + 8.0);
+        if self.pad.an { return crate::controller::regler(self, grab, v, min, max); }
+        // each step is a place for the selection frame: arrows walk along, Enter sets it
+        if max - min <= 6 { for i in min..=max { self.fokus_orte.push(Rect::new(r.x + r.w * (i - min) as f32 / (max - min) as f32 - 8.0, r.y - 2.0, 16.0, r.h + 4.0)); } }
         if self.hover(grab) && is_mouse_button_down(MouseButton::Left) || (self.clicked && grab.contains(self.mouse)) {
             let nt = ((self.mouse.x - r.x) / r.w).clamp(0.0, 1.0);
             let nv = min + (nt * (max - min) as f32).round() as i32;
@@ -675,6 +900,11 @@ impl Ui {
     /// Value pill (Notenpille / Wertzelle).
     pub fn pill(&self, cx: f32, cy: f32, v: f32, w: f32) {
         let c = Theme::skala(v);
+        if flach() {
+            let s = format!("{:.0}", v.round());
+            self.title(&s, cx - self.measure_title(&s, 24.0) / 2.0, cy + 9.0, 24.0, lesbar(c, Theme::grund(), 3.0));
+            return;
+        }
         rrect(cx - w / 2.0, cy - 11.0, w, 22.0, 11.0, c);
         let s = format!("{}", v.round() as i32);
         self.text_center(&s, cx, cy + 6.0, 17.0, hex(0x10141c));
@@ -682,16 +912,11 @@ impl Ui {
     pub fn note_pill(&self, cx: f32, cy: f32, r: f32) {
         let c = Theme::note(r);
         rrect(cx - 21.0, cy - 11.0, 42.0, 22.0, 5.0, c);
-        self.text_center(&format!("{:.1}", r), cx, cy + 6.0, 17.0, hex(0x10141c));
+        self.text_center(&format!("{:.1}", r), cx, cy + 6.0, 17.0, on(c));
     }
     pub fn pos_tag(&self, x: f32, y: f32, pos: &str) {
         let c = Theme::teil(pos);
-        let w = self.measure_semi(pos, 13.0) + 10.0;
-        rrect(x, y - 9.0, w, 18.0, 4.0, alpha(c, 0.15));
-        rrect_line(x, y - 9.0, w, 18.0, 4.0, alpha(c, 0.7));
-        let f = Theme::flaeche();
-        let m = |a: f32, b: f32| a * 0.85 + b * 0.15;
-        self.text_semi(pos, x + 5.0, y + 4.5, 13.0, lesbar(c, Color::new(m(f.r, c.r), m(f.g, c.g), m(f.b, c.b), 1.0), 4.5));
+        self.text_semi(pos, x + 2.0, y + 5.5, 15.0, lesbar(c, Theme::flaeche(), 4.5));
     }
     pub fn bar(&self, x: f32, y: f32, w: f32, h: f32, t: f32, c: Color) {
         rrect(x, y, w, h, h / 2.0, Theme::ueberlagerung());
@@ -708,14 +933,13 @@ impl Ui {
     /// Stimmungs-Smiley: mouth up / straight / down, coloured good / middle / bad.
     pub fn smiley(&self, cx: f32, cy: f32, r: f32, mood: f32) {
         let c = if mood >= 60.0 { Theme::gut() } else if mood >= 40.0 { Theme::achtung() } else { Theme::problem() };
-        draw_circle(cx, cy, r + 1.5, Theme::flaeche());
-        draw_circle(cx, cy, r, c);
-        let ink = hex(0x10141c);
-        draw_circle(cx - r * 0.35, cy - r * 0.25, r * 0.13, ink);
-        draw_circle(cx + r * 0.35, cy - r * 0.25, r * 0.13, ink);
+        let d = (r * 0.16).max(1.4);
+        draw_circle_lines(cx, cy, r - d / 2.0, d, c);
+        draw_circle(cx - r * 0.33, cy - r * 0.2, r * 0.13, c);
+        draw_circle(cx + r * 0.33, cy - r * 0.2, r * 0.13, c);
         let bend = if mood >= 60.0 { 1.0 } else if mood >= 40.0 { 0.0 } else { -1.0 };
-        let pts: Vec<Vec2> = (0..=6).map(|i| { let t = i as f32 / 6.0 - 0.5; vec2(cx + t * r * 1.1, cy + r * 0.35 + bend * (0.25 - t * t) * r * 0.9) }).collect();
-        for w in pts.windows(2) { draw_line(w[0].x, w[0].y, w[1].x, w[1].y, (r * 0.14).max(1.2), ink); }
+        let pts: Vec<Vec2> = (0..=6).map(|i| { let t = i as f32 / 6.0 - 0.5; vec2(cx + t * r * 0.9, cy + r * 0.33 + bend * (0.12 - t * t) * r * 0.9) }).collect();
+        for w in pts.windows(2) { draw_line(w[0].x, w[0].y, w[1].x, w[1].y, d, c); }
     }
     /// Avatar: initials on a colour circle (guide §3.5).
     /// A drawn figure for someone without a photo (board, agent, journalist, scout, staff); the role is guessed
@@ -808,7 +1032,7 @@ impl Ui {
     pub fn club_crest(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str) {
         self.wappen_orte.borrow_mut().push((id, vec2(cx, cy), r));
         // a club's colour is its crest's (Fabian 24.11.: Bayern was green, the database gives no club colours)
-        if !WAPPEN_FARBEN.lock().map_or(true, |m| m.contains_key(&id)) { let f = self.wappen_farbe(id); if let Ok(mut m) = WAPPEN_FARBEN.lock() { m.insert(id, f); } }
+        if !WAPPEN_FARBEN.lock().map_or(true, |m| m.contains_key(&id)) { let f = self.wappen_bild(id).map(|b| wappen_toene(&b)).unwrap_or_default(); if let Ok(mut m) = WAPPEN_FARBEN.lock() { m.insert(id, f); } }
         let tex = self.crests.borrow_mut().entry(id).or_insert_with(|| load_crest(self.bilder.verein.get(&id).and_then(|q| q.lesen()), id)).clone();
         if let Some(t) = tex {
             draw_texture_ex(&t, cx - r, cy - r, WHITE, DrawTextureParams { dest_size: Some(vec2(r * 2.0, r * 2.0)), ..Default::default() });
@@ -818,20 +1042,21 @@ impl Ui {
     }
     /// The main colour of a club's crest (world folder first, then assets/wappen and wappen_eigen), or None without a coloured crest.
     pub fn wappen_farbe(&self, id: u32) -> Option<u32> {
-        *self.wappen_farben.borrow_mut().entry(id).or_insert_with(|| {
-            let bytes = self.bilder.verein.get(&id).and_then(|q| q.lesen()).or_else(|| {
-                wappen_pfade(id).iter().find_map(|p| std::fs::read(p).ok())
-            })?;
-            let img = Image::from_file_with_format(&bytes, None).ok()?;
-            hauptfarbe(&img.bytes)
-        })
+        *self.wappen_farben.borrow_mut().entry(id).or_insert_with(|| hauptfarbe(&self.wappen_bild(id)?))
     }
-    /// Switches to the crests and logos of world folder `welt` (built once per world; nothing is written).
-    pub fn bilder_fuer_welt(&mut self, welt: Option<std::path::PathBuf>) {
-        if self.bilder_fuer == welt { return; }
+    /// The pixels (RGBA) of a club's crest.
+    fn wappen_bild(&self, id: u32) -> Option<Vec<u8>> {
+        let bytes = self.bilder.verein.get(&id).and_then(|q| q.lesen()).or_else(|| wappen_pfade(id).iter().find_map(|p| std::fs::read(p).ok()))?;
+        Some(Image::from_file_with_format(&bytes, None).ok()?.bytes)
+    }
+    /// Switches to the crests and logos of world folder `welt` (built once per world; nothing is written) and the photos
+    /// kept in the open career's folder `karriere` (kifoto.rs, spielerfotos.rs).
+    pub fn bilder_fuer_welt(&mut self, welt: Option<std::path::PathBuf>, karriere: Option<std::path::PathBuf>) {
+        if self.bilder_fuer.0 == welt && self.bilder_fuer.1 == karriere { return; }
         let sider = welt.as_ref().and_then(|w| w.parent()).and_then(|p| p.parent()).map(|p| p.to_path_buf());
         self.bilder = match (&welt, sider) { (Some(w), Some(s)) => crate::fl27::bilder_index(w, &s), _ => Default::default() };
-        self.bilder_fuer = welt;
+        if let Some(k) = &karriere { for (id, d) in crate::kifoto::fotos(k) { self.bilder.spieler.insert(id, crate::fl27::Quelle::Datei(d)); } }
+        self.bilder_fuer = (welt, karriere);
         for n in &mut self.bilder.trainer_namen { n.0 = crate::trainerbank::ohne_akzente(&n.0); }
         self.crests.borrow_mut().clear();
         self.wappen_farben.borrow_mut().clear();
@@ -933,11 +1158,15 @@ impl Ui {
     /// The club of the row under the mouse: the nearest crest at the same height.
     pub fn wappen_unter_maus(&self) -> Option<u32> {
         let m = self.mouse;
+        // the controller's frame: the picture in it, however wide the row is
+        if let Some(f) = self.fokus.filter(|_| self.pad.an) { if let Some(x) = self.wappen_orte.borrow().iter().find(|x| f.contains(x.1)) { return Some(x.0); } }
         self.wappen_orte.borrow().iter().filter(|(_, c, r)| (m.y - c.y).abs() <= r + 10.0 && (m.x - c.x).abs() <= 420.0)
             .min_by(|a, b| (a.1 - m).length().partial_cmp(&(b.1 - m).length()).unwrap()).map(|x| x.0)
     }
     pub fn foto_unter_maus(&self) -> Option<u32> {
         let m = self.mouse;
+        // the controller's frame: the picture in it, however wide the row is
+        if let Some(f) = self.fokus.filter(|_| self.pad.an) { if let Some(x) = self.foto_orte.borrow().iter().find(|x| f.contains(x.1)) { return Some(x.0); } }
         self.foto_orte.borrow().iter().filter(|(_, c, r)| (m.y - c.y).abs() <= r + 14.0 && (m.x - c.x).abs() <= 320.0)
             .min_by(|a, b| (a.1 - m).length().partial_cmp(&(b.1 - m).length()).unwrap()).map(|x| x.0)
     }
@@ -948,6 +1177,16 @@ impl Ui {
         let (bx, by, br) = (cx - r * 0.72, cy + r * 0.72, (r * 0.36).max(8.0));
         draw_circle(bx, by, br, ring);
         self.text_center(&no.to_string(), bx, by + br * 0.45, br * 1.15, on(ring));
+    }
+    /// The face large on a stage: dark disc, photo, white rim. Photos are 128 pixels small, so at most 92 units radius
+    /// (114 for the big GOAL). False draws nothing (no photo): the caller shows the shirt alone.
+    pub fn portraet(&self, cx: f32, cy: f32, r: f32, id: u32) -> bool {
+        let Some((t, oben)) = self.foto_tex(id) else { return false };
+        self.foto_orte.borrow_mut().push((id, vec2(cx, cy), r));
+        draw_circle(cx, cy, r, Color::new(0.0, 0.0, 0.0, 0.34));
+        foto_scheibe(&t, oben, cx, cy, r);
+        ring(cx, cy, r + 2.0, 4.0, 1.0, WHITE);
+        true
     }
     /// The player's photo in a box (profile head); false draws nothing.
     pub fn spieler_foto(&self, x: f32, y: f32, w: f32, h: f32, id: u32) -> bool {
@@ -1043,7 +1282,7 @@ impl Ui {
         let src = Rect::new((t.width() - seite) / 2.0, ((t.height() - seite) * 0.15).max(0.0), seite, seite);
         draw_texture_ex(&t, cx - s / 2.0, cy - s / 2.0, WHITE, DrawTextureParams { dest_size: Some(vec2(s, s)), source: Some(src), ..Default::default() });
         draw_circle_lines(cx, cy, r, 1.5, Theme::linie());
-        if !nachweis.is_empty() && Rect::new(cx - r, cy - r, 2.0 * r, 2.0 * r).contains(self.mouse) { *self.tooltip.borrow_mut() = Some(nachweis); }
+        if !nachweis.is_empty() && self.info(Rect::new(cx - r, cy - r, 2.0 * r, 2.0 * r)) { *self.tooltip.borrow_mut() = Some(nachweis); }
     }
     /// An outlet's logo (public domain/CC0 from Commons) on a light chip inside `r`; false when there is none.
     pub fn medium_logo(&self, r: Rect, name: &str, land: &str) -> bool {
@@ -1073,10 +1312,20 @@ impl Ui {
             for k in 0..10 { draw_triangle(vec2(cx, y), pt(k), pt((k + 1) % 10), col); }
         }
     }
+    /// Training centre and youth of a club (zentrum.rs, 1…10 each) as two rows with stars, 44 high; `geschaetzt` says so in the label.
+    pub fn zentrum(&self, x: f32, y: f32, w: f32, werte: (f32, f32), geschaetzt: bool) {
+        for (i, (k, v)) in [("ui.wirtschaft.trainingszentrum", werte.0), ("ui.wirtschaft.jugendzentrum", werte.1)].into_iter().enumerate() {
+            let yy = y + i as f32 * 22.0;
+            let name = if geschaetzt { crate::tf!("ui.zentrum.geschaetzt", crate::inhalt::t(k)) } else { crate::inhalt::t(k).to_string() };
+            self.text(&self.fit(&name, 13.0, w - 84.0), x, yy + 13.0, 13.0, Theme::text2());
+            self.sterne(x + w - 72.0, yy + 9.0, crate::zentrum::stufe(v) as f32, 6.0);
+        }
+    }
     /// Text input field; edits `s` while focused. Returns true on Enter.
     /// This frame's typing into `s`: letters, Backspace and Ctrl+V (paste), at most `max` characters. Every text field
     /// goes through here (23.11.: the country/club search read the keys itself after they were already taken).
     pub fn tippen(&self, s: &mut String, max: usize) -> bool {
+        self.tippt.set(true);
         let vorher = s.clone();
         let strg = is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl) || is_key_down(KeyCode::LeftSuper);
         if strg && is_key_pressed(KeyCode::V) {
@@ -1093,7 +1342,7 @@ impl Ui {
     pub fn input_max(&mut self, r: Rect, s: &mut String, focused: bool, placeholder: &str, max: usize) -> bool {
         rrect(r.x, r.y, r.w, r.h, r.h / 2.0, if focused { Theme::akzent() } else { Theme::linie() });
         rrect(r.x + 1.5, r.y + 1.5, r.w - 3.0, r.h - 3.0, r.h / 2.0 - 1.5, Theme::flaeche());
-        if focused { self.tippen(s, max); }
+        if focused { self.tippen(s, max); if self.tasten_klick && r.contains(self.mouse) { self.pad.tastatur_oeffnen(); } }
         let size = 20.0;
         if s.is_empty() {
             self.text(placeholder, r.x + 18.0, r.y + r.h / 2.0 + 7.0, size, Theme::gedaempft());
@@ -1141,8 +1390,8 @@ pub fn clip_setzen(r: Option<Rect>) {
     let px = r.map(|r| (((r.x + versatz()) / k * d).floor() as i32, (r.y / k * d).floor() as i32, (r.w / k * d).ceil() as i32, (r.h / k * d).ceil() as i32));
     unsafe { get_internal_gl().quad_gl.scissor(px); }
 }
-fn im_clip(m: Vec2) -> bool { CLIP.with(|c| c.get().map_or(true, |r| r.contains(m))) }
-pub fn view_scale() -> f32 { (breite() / screen_width()).max(hoehe() / screen_height()) }
+pub fn im_clip(m: Vec2) -> bool { CLIP.with(|c| c.get().map_or(true, |r| r.contains(m))) }
+pub fn view_scale() -> f32 { (breite() / screen_width()).max((hoehe() + fuss()) / screen_height()) }
 /// Left offset of the layout (0 since the width follows the window; kept for the camera and the mouse).
 pub fn versatz() -> f32 { ((screen_width() * view_scale() - breite()) / 2.0).max(0.0) }
 pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
@@ -1166,7 +1415,10 @@ pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
 /// A portrait filling its circle (Joacoo 21.12.: before only the square inside it, so the face looked small):
 /// the zoomed part of the photo (foto_ausschnitt) on a round fan of triangles, head at the top.
 fn foto_im_kreis(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
-    draw_circle(cx, cy, r, Theme::erhoehung());
+    draw_circle(cx, cy, r, Theme::knopf());
+    foto_scheibe(t, oben, cx, cy, r);
+}
+fn foto_scheibe(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
     let q = foto_ausschnitt(t, oben);
     let (tw, th) = (t.width(), t.height());
     let punkt = |dx: f32, dy: f32| macroquad::models::Vertex { position: vec3(cx + dx * r, cy + dy * r, 0.0), uv: vec2((q.x + (dx * 0.5 + 0.5) * q.w) / tw, (q.y + (dy * 0.5 + 0.5) * q.h) / th), color: [255, 255, 255, 255], normal: Vec4::ZERO };
@@ -1175,7 +1427,6 @@ fn foto_im_kreis(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
     for i in 0..=n { let a = i as f32 / n as f32 * std::f32::consts::TAU; v.push(punkt(a.cos(), a.sin())); }
     let indices: Vec<u16> = (1..=n).flat_map(|i| [0, i, i + 1]).collect();
     draw_mesh(&macroquad::models::Mesh { vertices: v, indices, texture: Some(t.clone()) });
-    draw_circle_lines(cx, cy, r, 1.5, Theme::linie());
 }
 /// The part of a photo that is shown: a square of the picture's width divided by the zoom, in the middle, starting
 /// a little above the top of its content (so the hair stays in and the empty space above a miniface goes); at zoom
@@ -1247,8 +1498,183 @@ pub fn gradient_v(x: f32, y: f32, w: f32, h: f32, a: Color, b: Color) {
         draw_rectangle(x, y + h * i as f32 / n as f32, w, h / n as f32 + 0.5, c);
     }
 }
-pub fn rrect_line(x: f32, y: f32, w: f32, h: f32, _r: f32, c: Color) {
-    draw_rectangle_lines(x, y, w, h, 1.0, c);
+pub fn rrect_line(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) { rrect_rand(x, y, w, h, r, 1.0, c); }
+/// The outline of a rounded box, `d` thick, inside the box.
+pub fn rrect_rand(x: f32, y: f32, w: f32, h: f32, r: f32, d: f32, c: Color) {
+    let r = r.min(w / 2.0).min(h / 2.0).max(d);
+    draw_rectangle(x + r, y, w - 2.0 * r, d, c);
+    draw_rectangle(x + r, y + h - d, w - 2.0 * r, d, c);
+    draw_rectangle(x, y + r, d, h - 2.0 * r, c);
+    draw_rectangle(x + w - d, y + r, d, h - 2.0 * r, c);
+    for (cx, cy, a0) in [(x + r, y + r, 180.0f32), (x + w - r, y + r, 270.0), (x + w - r, y + h - r, 0.0), (x + r, y + h - r, 90.0)] {
+        for i in 0..8 {
+            let (a, b) = ((a0 + 90.0 * i as f32 / 8.0).to_radians(), (a0 + 90.0 * (i + 1) as f32 / 8.0).to_radians());
+            let p = |w: f32, r: f32| vec2(cx + w.cos() * r, cy + w.sin() * r);
+            draw_triangle(p(a, r), p(b, r), p(a, r - d), c);
+            draw_triangle(p(b, r), p(b, r - d), p(a, r - d), c);
+        }
+    }
+}
+/// A round line of thickness `d` inside radius `r`, the first `teil` (0–1) of it, clockwise from the top.
+pub fn ring(cx: f32, cy: f32, r: f32, d: f32, teil: f32, c: Color) {
+    let n = (72.0 * teil).ceil().max(1.0) as usize;
+    let p = |i: usize, r: f32| { let w = (i as f32 / n as f32 * teil - 0.25) * std::f32::consts::TAU; vec2(cx + w.cos() * r, cy + w.sin() * r) };
+    for i in 0..n { draw_triangle(p(i, r), p(i + 1, r), p(i, r - d), c); draw_triangle(p(i + 1, r), p(i + 1, r - d), p(i, r - d), c); }
+}
+/// A sheet over the whole page (a click anywhere on it): no place for the frame.
+pub fn fokus_blatt(o: &Rect) -> bool { o.w >= 900.0 && o.h >= 90.0 }
+/// Keys and mouse buttons, pressed for real or by the controller (controller.rs). Like draw_circle they take the place of
+/// macroquad's in every page.
+pub fn is_key_pressed(k: KeyCode) -> bool { macroquad::input::is_key_pressed(k) || crate::controller::taste_nehmen(k) }
+pub fn is_mouse_button_pressed(b: MouseButton) -> bool { macroquad::input::is_mouse_button_pressed(b) || crate::controller::knopf_neu(b) }
+pub fn is_mouse_button_down(b: MouseButton) -> bool { macroquad::input::is_mouse_button_down(b) || b == MouseButton::Left && crate::controller::maus().unten }
+pub fn is_mouse_button_released(b: MouseButton) -> bool { macroquad::input::is_mouse_button_released(b) || b == MouseButton::Left && crate::controller::maus().los }
+/// The clickable place next in direction `d` (a unit vector) from `von`: the nearest one, places in line first.
+pub fn fokus_naechster(orte: &[Rect], von: Rect, d: Vec2) -> Option<Rect> {
+    let v = von.center();
+    // the gap between two spans (0 when they overlap)
+    let luecke = |a0: f32, a1: f32, b0: f32, b1: f32| (b0 - a1).max(a0 - b1).max(0.0);
+    orte.iter().filter(|o| !fokus_blatt(o) && !o.contains(v)).filter_map(|o| {
+        let vor = (o.center() - v).dot(d);
+        if vor <= 2.0 { return None; }
+        let (l, q) = if d.x != 0.0 { (luecke(von.x, von.x + von.w, o.x, o.x + o.w), luecke(von.y, von.y + von.h, o.y, o.y + o.h)) } else { (luecke(von.y, von.y + von.h, o.y, o.y + o.h), luecke(von.x, von.x + von.w, o.x, o.x + o.w)) };
+        Some((l + 0.05 * vor + 3.0 * q, *o))
+    }).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
+}
+/// Circles with as many corners as their size needs: macroquad's own have 20, which shows from about 30 units on.
+/// They take the place of macroquad's in every page.
+pub fn draw_circle(x: f32, y: f32, r: f32, c: Color) { draw_poly(x, y, ecken(r), r, 0.0, c); }
+pub fn draw_circle_lines(x: f32, y: f32, r: f32, d: f32, c: Color) { draw_poly_lines(x, y, ecken(r), r, 0.0, d, c); }
+fn ecken(r: f32) -> u8 { (20.0 + r).min(120.0) as u8 }
+/// Yellow, white and other light colours: darkened they turn olive or grey, so their stage is black with a coloured edge.
+pub fn zu_hell(c: Color) -> bool { kontrast(c, WHITE) < 2.0 }
+/// Black and dark grey: like white a colour of its own, with the same dark stage and a light edge.
+pub fn schwarz(c: Color) -> bool { !hat_ton(c) && kontrast(c, BLACK) < 2.0 }
+/// farbig() for a drawing colour.
+pub fn hat_ton(c: Color) -> bool { let k = |x: f32| (x * 255.0).round() as u8; farbig(u32::from_be_bytes([0, k(c.r), k(c.g), k(c.b)])) }
+/// A club's colour as a stage: dark enough for white text.
+pub fn buehnen_farbe(c: Color) -> Color { if zu_hell(c) || schwarz(c) { hex(0x26272b) } else { lesbar(c, WHITE, 4.5) } }
+/// A stage in the club colour `farbe`: a glow from the top right running to dark (dark theme), flat (light), black with a
+/// coloured edge (OLED). White text reads on all three.
+pub fn buehne(r: Rect, farbe: Color) {
+    let f = buehnen_farbe(farbe);
+    // the edge of a light colour, white for black
+    let kante = |h: f32| if zu_hell(farbe) || schwarz(farbe) { draw_rectangle(r.x, r.y + r.h - h, r.w, h, if schwarz(farbe) { hex(0xe4e4e4) } else { farbe }) };
+    if Theme::oled() { draw_rectangle(r.x, r.y, r.w, r.h, BLACK); draw_rectangle(r.x, r.y + r.h - 3.0, r.w, 3.0, lesbar(farbe, BLACK, 2.0)); return; }
+    if !Theme::dark() { draw_rectangle(r.x, r.y, r.w, r.h, f); kante(5.0); return; }
+    let ton = |k: f32| Color::new(f.r * k, f.g * k, f.b * k, 1.0);
+    let (a, b, c) = (ton(1.0), ton(0.67), ton(0.26));
+    let misch = |a: Color, b: Color, t: f32| Color::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1.0);
+    let (nx, ny) = (32u16, 20u16);
+    let mut ecken = vec![];
+    for j in 0..=ny { for i in 0..=nx {
+        let (x, y) = (i as f32 / nx as f32, j as f32 / ny as f32);
+        let t = (((x - 0.72) / 1.2).powi(2) + ((y + 0.2) / 1.5).powi(2)).sqrt().min(1.0);
+        let k = if t < 0.38 { misch(a, b, t / 0.38) } else { misch(b, c, (t - 0.38) / 0.62) };
+        ecken.push(macroquad::models::Vertex { position: vec3(r.x + x * r.w, r.y + y * r.h, 0.0), uv: Vec2::ZERO, color: k.into(), normal: Vec4::ZERO });
+    } }
+    let z = nx + 1;
+    let indices = (0..ny).flat_map(|j| (0..nx).flat_map(move |i| { let p = j * z + i; [p, p + 1, p + z, p + 1, p + z + 1, p + z] })).collect();
+    draw_mesh(&macroquad::models::Mesh { vertices: ecken, indices, texture: None });
+    kante(5.0);
+}
+/// Button ground on a stage.
+pub fn buehnen_knopf() -> Color { if Theme::oled() { hex(0x1c1c1c) } else if Theme::dark() { Color::new(0.0, 0.0, 0.0, 0.42) } else { Color::new(0.1, 0.0, 0.05, 0.5) } }
+/// What a club wears: shirt and sleeve colour, and the pattern of a striped, halved or hooped shirt.
+#[derive(Clone)]
+pub struct Hemd { pub farbe: Color, pub aermel: Color, pub muster: Option<std::sync::Arc<crate::trikots::Muster>> }
+/// A shirt with its number in `r` (drawn in a 200 × 210 box): body, sleeves, collar; with `name` above the number.
+pub fn trikot_nr(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
+    let (x0, y0, k) = trikot_form(r, hemd.farbe, hemd.aermel);
+    let (ny, ng) = if name.is_empty() { (140.0, 96.0) } else { (146.0, 92.0) };
+    let zahl = nr.to_string();
+    let mut auf = on(hemd.farbe);
+    let mut auf_nr = auf;
+    let mut rand = None;
+    if let Some(m) = &hemd.muster {
+        trikot_muster(x0, y0, k, m, hemd.aermel);
+        // the number stands on a plain patch as on the real shirt, unless one wide band carries it already
+        let am_besten = |c: &Color| kontrast(*c, WHITE).max(kontrast(*c, hex(0x101010)));
+        let breit = m.baender.iter().find(|b| !m.quer && m.schraeg == 0.0 && b.0 <= 0.27 && b.1 >= 0.73);
+        let grund = if let Some(b) = breit { hex(b.2) } else if m.schraeg != 0.0 { hex(m.baender[0].2) } else { m.baender.iter().map(|b| hex(b.2)).max_by(|a, b| am_besten(a).total_cmp(&am_besten(b))).unwrap_or(hemd.farbe) };
+        if breit.is_none() {
+            let b = ui.measure_title(&zahl, ng * k) + 14.0 * k;
+            rrect(x0 + 100.0 * k - b / 2.0, y0 + (ny - 0.76 * ng) * k, b, 0.84 * ng * k, 7.0 * k, grund);
+        }
+        auf_nr = on(grund);
+        // white or black, whichever reads better on the worse of the two colours; an edge where neither does (black and white)
+        let lesen = |c: Color| m.baender.iter().map(|b| kontrast(c, hex(b.2))).fold(f32::MAX, f32::min);
+        let (w, s) = (WHITE, hex(0x101010));
+        auf = if lesen(w) >= lesen(s) { w } else { s };
+        if lesen(auf) < 4.5 { rand = Some(if auf == w { s } else { w }); }
+    }
+    ui.title_center(&zahl, x0 + 100.0 * k, y0 + ny * k, ng * k, auf_nr);
+    let schrift = |s: &str, y: f32, g: f32| {
+        if let Some(f) = rand { let d = (g * 0.05).max(1.0); for (dx, dy) in [(-d, 0.0), (d, 0.0), (0.0, -d), (0.0, d), (-d, -d), (d, d), (-d, d), (d, -d)] { ui.title_center(s, x0 + 100.0 * k + dx, y + dy, g, f); } }
+        ui.title_center(s, x0 + 100.0 * k, y, g, auf);
+    };
+    if !name.is_empty() {
+        let n = name.to_uppercase();
+        let g = (22.0 * k * (92.0 * k / ui.measure_title(&n, 22.0 * k).max(1.0)).min(1.0)).max(6.0);
+        schrift(&n, y0 + 60.0 * k, g);
+    }
+}
+/// The shirt on a club stage, with a white edge: its own colour is often the stage's.
+pub fn trikot_buehne(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
+    trikot_form(Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, r.h + 4.0), alpha(WHITE, 0.9), alpha(WHITE, 0.9));
+    trikot_nr(ui, r, hemd, nr, name);
+}
+/// The bands of a pattern over the body of `trikot_form`, following its outline.
+fn trikot_muster(x0: f32, y0: f32, k: f32, m: &crate::trikots::Muster, kragen: Color) {
+    let p = |x: f32, y: f32| vec2(x0 + x * k, y0 + y * k);
+    let bogen = |t: f32, tief: f32| tief * 4.0 * t * (1.0 - t);
+    // the upper edge: shoulder, collar, shoulder
+    let oben = |x: f32| if x < 62.0 { 28.0 - 14.0 * (x - 42.0) / 20.0 } else if x > 138.0 { 14.0 + 14.0 * (x - 138.0) / 20.0 } else { 14.0 + bogen((x - 62.0) / 76.0, 9.0) };
+    // u: 0 left, 1 right; v: 0 the upper edge, 1 the hem
+    let punkt = |u: f32, v: f32| { let (xo, xu) = (42.0 + 116.0 * u, 46.0 + 108.0 * u); let (yo, yu) = (oben(xo), 204.0 + bogen(u, 6.0)); p(xo + (xu - xo) * v, yo + (yu - yo) * v) };
+    let spalte = |a: f32, b: f32, von: f32, bis: f32, c: Color| {
+        let (lo, ro, lu, ru) = (punkt(a, von), punkt(b, von), punkt(a, bis), punkt(b, bis));
+        draw_triangle(lo, ro, lu, c);
+        draw_triangle(ro, ru, lu, c);
+    };
+    for &(a, b, f) in &m.baender {
+        const N: usize = 24;
+        // a sash: row by row, each a little further to the side, cut off at the shirt's edge
+        if m.schraeg != 0.0 {
+            for i in 0..N {
+                let (v, w) = (i as f32 / N as f32, (i + 1) as f32 / N as f32);
+                let u = |x: f32, v: f32| (x + m.schraeg * (v - 0.5)).clamp(0.0, 1.0);
+                let (lo, ro, lu, ru) = (punkt(u(a, v), v), punkt(u(b, v), v), punkt(u(a, w), w), punkt(u(b, w), w));
+                draw_triangle(lo, ro, lu, hex(f));
+                draw_triangle(ro, ru, lu, hex(f));
+            }
+            continue;
+        }
+        if m.quer { for i in 0..N { spalte(i as f32 / N as f32, (i + 1) as f32 / N as f32, a, b, hex(f)); } continue; }
+        let mut u = a;
+        while u < b - 1e-4 { let n = (u + 1.0 / N as f32).min(b); spalte(u, n, 0.0, 1.0, hex(f)); u = n; }
+    }
+    for i in 0..8 { let q = |i: usize| { let x = 62.0 + 76.0 * i as f32 / 8.0; p(x, oben(x)) }; let (a, b) = (q(i), q(i + 1)); draw_line(a.x, a.y, b.x, b.y, 6.0 * k, kragen); }
+}
+/// The shirt alone; returns its left upper corner and scale.
+pub fn trikot_form(r: Rect, farbe: Color, aermel: Color) -> (f32, f32, f32) {
+    let k = (r.w / 200.0).min(r.h / 210.0);
+    let (x0, y0) = (r.x + (r.w - 200.0 * k) / 2.0, r.y + (r.h - 210.0 * k) / 2.0);
+    let p = |x: f32, y: f32| vec2(x0 + x * k, y0 + y * k);
+    let faecher = |m: Vec2, e: &[Vec2], c: Color| for i in 0..e.len() { draw_triangle(m, e[i], e[(i + 1) % e.len()], c); };
+    let bogen = |a: (f32, f32), b: (f32, f32), tief: f32| (0..=8).map(move |i| { let t = i as f32 / 8.0; (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t + tief * 4.0 * t * (1.0 - t)) });
+    for s in [false, true] {
+        let m = |x: f32, y: f32| p(if s { 200.0 - x } else { x }, y);
+        faecher(m(38.0, 58.0), &[m(64.0, 13.0), m(18.0, 34.0), m(2.0, 84.0), m(34.0, 96.0), m(47.0, 70.0)], aermel);
+    }
+    let kragen: Vec<Vec2> = bogen((62.0, 14.0), (138.0, 14.0), 9.0).map(|(x, y)| p(x, y)).collect();
+    let mut leib = kragen.clone();
+    leib.extend([p(158.0, 28.0), p(154.0, 204.0)]);
+    leib.extend(bogen((154.0, 204.0), (46.0, 204.0), 6.0).map(|(x, y)| p(x, y)));
+    leib.push(p(42.0, 28.0));
+    faecher(p(100.0, 110.0), &leib, farbe);
+    for w in kragen.windows(2) { draw_line(w[0].x, w[0].y, w[1].x, w[1].y, 6.0 * k, aermel); }
+    (x0, y0, k)
 }
 
 #[cfg(test)]
@@ -1295,6 +1721,14 @@ mod farb_tests {
     #[test]
     fn positionsfarbe_auch_fuer_anzeige() {
         for p in crate::pesdb::POS { assert_eq!(Theme::teil(p), Theme::teil(crate::world::pos_de(p)), "{p}"); }
+        // every language: a label is never another position's code or label (the colour lookup would mix them up)
+        for l in crate::inhalt::SPRACHEN { for (i, p) in crate::pesdb::POS.iter().enumerate() {
+            let k = crate::world::pos_in(p, l);
+            assert!(k != "?" && k.chars().count() <= 3, "{p} {k}");
+            assert!(crate::pesdb::POS.iter().enumerate().all(|(j, q)| i == j || (crate::world::pos_in(q, l) != k && *q != k)), "{p} {k}");
+        } }
+        assert_eq!(crate::world::pos_in("DMF", crate::inhalt::Sprache::Fr), "MDF"); // roh
+        assert_eq!(crate::world::pos_in("LB", crate::inhalt::Sprache::Fr), "ARG"); // roh
         assert_ne!(Theme::teil("IV"), Theme::teil("ST")); // roh
         assert_ne!(Theme::teil("TW"), Theme::teil("OM")); // roh
     }
@@ -1332,3 +1766,21 @@ mod farb_tests {
 pub fn haut_farbe(stufe: u8) -> Color { let f = crate::passfoto::haut_stufe(stufe); Color::from_rgba(f[0], f[1], f[2], 255) }
 /// The game's 6-bit hair RGB as a drawing colour (the pass photo's tones).
 pub fn haar_farbe(rgb: [u8; 3]) -> Color { let f = crate::passfoto::haar_rgb(rgb[0], rgb[1], rgb[2]); Color::from_rgba(f[0], f[1], f[2], 255) }
+#[cfg(test)]
+mod fokus_tests {
+    use macroquad::prelude::*;
+    /// The arrow keys go to the neighbour in that direction, a place in line before a nearer one off to the side.
+    #[test]
+    fn naechster_in_richtung() {
+        let o = [Rect::new(0.0, 0.0, 40.0, 20.0), Rect::new(60.0, 0.0, 40.0, 20.0), Rect::new(0.0, 40.0, 40.0, 20.0), Rect::new(50.0, 24.0, 10.0, 10.0)];
+        let f = |i: usize, x: f32, y: f32| super::fokus_naechster(&o, o[i], vec2(x, y));
+        assert_eq!(f(0, 1.0, 0.0), Some(o[1]));
+        assert_eq!(f(0, 0.0, 1.0), Some(o[2]));
+        assert_eq!(f(2, 0.0, -1.0), Some(o[0]));
+        assert_eq!(f(0, -1.0, 0.0), None);
+        // rows as wide as the page count, a sheet over the whole page does not
+        let z = [Rect::new(0.0, 0.0, 1100.0, 42.0), Rect::new(0.0, 42.0, 1100.0, 42.0), Rect::new(0.0, 84.0, 1400.0, 900.0)];
+        assert_eq!(super::fokus_naechster(&z, z[0], vec2(0.0, 1.0)), Some(z[1]));
+        assert_eq!(super::fokus_naechster(&z, z[1], vec2(0.0, 1.0)), None);
+    }
+}

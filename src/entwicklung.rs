@@ -859,8 +859,8 @@ impl Career {
     }
     /// The start of this season as SHOWN (settings: FL27 or the CalcioM formula).
     pub fn anzeige_saisonstart(&self, p: usize) -> Option<f32> {
-        if !crate::wertung::an() { return self.staerke_saisonstart(p); }
         let pl = &self.world.players[p];
+        if !crate::wertung::an() { return self.staerke_saisonstart(p).map(|x| crate::wertung::frueher(pl, x)); }
         let s = self.world.season;
         if let Some(x) = pl.profil.staerke.iter().rev().find(|x| x.0 + 1 == s && x.2 > 0) { return Some(x.2 as f32); }
         let von = crate::game::abs_day(s, 0);
@@ -871,7 +871,7 @@ impl Career {
     pub fn trend(&self, p: usize) -> (Vec<f32>, Option<f32>) {
         let pl = &self.world.players[p];
         let cm = crate::wertung::an();
-        let mut v: Vec<f32> = pl.ent.verlauf.iter().rev().filter(|w| w.ovr > 0.0 && (!cm || w.ovr_cm > 0.0)).take(8).map(|w| if cm { w.ovr_cm } else { w.ovr }).collect();
+        let mut v: Vec<f32> = pl.ent.verlauf.iter().rev().filter(|w| w.ovr > 0.0 && (!cm || w.ovr_cm > 0.0)).take(8).map(|w| if cm { w.ovr_cm } else { crate::wertung::frueher(pl, w.ovr) }).collect();
         v.reverse();
         (v, self.anzeige_saisonstart(p).map(|s| crate::wertung::anzeige(pl).round() - s.round()))
     }

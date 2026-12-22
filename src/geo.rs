@@ -5,6 +5,7 @@
 use crate::world::World;
 use crate::ui::*;
 use macroquad::prelude::*;
+use crate::ui::{draw_circle, draw_circle_lines, is_mouse_button_down};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -169,6 +170,7 @@ pub fn karte(ui: &mut Ui, r: Rect, w: &World, vereine: &[usize], markiert: Optio
         if !innen(p) { continue; }
         let d = p.distance(ui.mouse);
         if d < 10.0 && nah.map_or(true, |n| d < n.0) { nah = Some((d, k)); }
+        ui.fokus_orte.push(Rect::new(p.x - 3.0, p.y - 3.0, 6.0, 6.0));
         if Some(k) == markiert { continue; }
         draw_circle(p.x, p.y, 4.5, if geschaetzt { alpha(Theme::akzent(), 0.45) } else { Theme::akzent() });
         draw_circle_lines(p.x, p.y, 4.5, 1.0, Theme::flaeche());
@@ -190,9 +192,11 @@ pub fn karte(ui: &mut Ui, r: Rect, w: &World, vereine: &[usize], markiert: Optio
         if ui.hit(Rect::new(p.x - 10.0, p.y - 10.0, 20.0, 20.0)) { geklickt = Some(k); }
     }
     // zoom with the wheel, move by dragging (only while the mouse is over the map)
+    crate::controller::liste(ui, r, 0, 0, 0, 0);
     if Rect::new(r.x, r.y, r.w, r.h).contains(ui.mouse) {
-        if ui.wheel != 0.0 { *zoom = (*zoom * if ui.wheel > 0.0 { 1.2 } else { 1.0 / 1.2 }).clamp(0.3, 12.0); }
-        if is_mouse_button_down(MouseButton::Left) && nah.is_none() { let d = mouse_delta_position(); off.0 += d.x * spanne * screen_width() / 2.0; off.1 -= d.y * spanne * screen_height() / 2.0; }
+        let rad = crate::controller::rollt(ui, r);
+        if rad != 0.0 { *zoom = (*zoom * if rad > 0.0 { 1.2 } else { 1.0 / 1.2 }).clamp(0.3, 12.0); }
+        if is_mouse_button_down(MouseButton::Left) && nah.is_none() { let d = mouse_delta_position(); off.0 += d.x * spanne * screen_width() / 2.0; off.1 -= d.y * spanne * screen_height() / 2.0; let z = crate::controller::maus().weg; off.0 -= z.x * spanne; off.1 += z.y * spanne; }
     }
     if punkte.iter().any(|p| p.3) { ui.text(crate::inhalt::t("ui.karte.geschaetzt"), r.x + 10.0, r.y + r.h - 10.0, 12.0, Theme::gedaempft()); }
     geklickt

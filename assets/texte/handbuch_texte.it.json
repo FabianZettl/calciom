@@ -109,5 +109,10 @@
  "handbuch.einstellungen.ablauf": "Apri Regole e personalizzazione e clicca su Personalizza su un file.\nCalcioM crea una copia nella cartella dei dati. Modifica i numeri al suo interno con un editor di testo.\nRiavvia CalcioM: la copia sostituirà a quel punto i numeri integrati.",
  "handbuch.einstellungen.wirkung": "Una copia sovrascrive solo i valori che contiene. Eliminala e torneranno ad applicarsi i numeri del modello.",
  "handbuch.einstellungen.mehr": "Le copie danneggiate vengono ignorate e segnalate nella pagina.\nSotto Dettagli Pro vedi quanto dura una giornata e quanto è grande il salvataggio.",
- "handbuch.einstellungen.tipps": "Cambia un po' alla volta, così puoi vedere l'effetto."
+ "handbuch.einstellungen.tipps": "Cambia un po' alla volta, così puoi vedere l'effetto.",
+ "handbuch.controller.titel": "Controller",
+ "handbuch.controller.kurz": "Usare CalcioM senza mouse e tastiera.",
+ "handbuch.controller.ablauf": "La levetta sinistra o la croce direzionale sposta la cornice; sui cursori sinistra e destra cambiano il valore.\nA seleziona. Nella formazione A prende un giocatore e A su un altro li scambia.\nB chiude le finestre e annulla, altrimenti torna alla pagina precedente.\nY mostra i dettagli. Se non ce ne sono, Y mostra l'informazione più vicina della pagina e, di nuovo Y, la successiva.\nX apre il menu, come un clic destro.\nLB e RB cambiano scheda, LT e RT la vista sotto.\nLa levetta destra scorre le liste; sulle mappe fa lo zoom.\nIl tasto menu è il grande pulsante Continua, il tasto vista salta al menu a sinistra.",
+ "handbuch.controller.mehr": "Premi la levetta sinistra per un puntatore libero. Tieni premuto A per trascinare, per esempio i giocatori in campo.\nNei campi di testo appare una tastiera.\nDurante una partita in FL27 o con CalcioM in secondo piano il controller è in pausa.",
+ "handbuch.controller.tipps": "In Impostazioni, Display scegli i simboli Xbox o PlayStation o disattivi il controller.\nSe non reagisce, avvia CalcioM da Steam e scegli lì il modello Gamepad."
 }

@@ -13,6 +13,13 @@ local ev = {}
 local ctx = { sider_dir = "S\\", register = function(n, f) ev[n] = f end, tournament_id = "65535" }
 local m = dofile("assets/fl27/livepatch/pesm-livepatch.lua")
 m.init(ctx)
+assert(ev.display_frame == nil and ev.set_teams and ev.key_down, "no switch file: no display_frame, the rest registered")
+files["halbzeitplan.txt"] = "an=0\r\n"
+m.init(ctx)
+assert(ev.display_frame == nil, "half-time plan off: no display_frame")
+files["halbzeitplan.txt"] = "an=1\r\n"
+m.init(ctx)
+assert(type(ev.display_frame) == "function", "half-time plan on: display_frame registered")
 
 files["spielregeln.txt"] = "verlaengerung=1\r\nelfmeter=1\r\nhinspiel=2:1\r\nwechsel=5\r\nwechsel_vl=1\r\n"
 ctx.mis = 0xFFFFFFFF   -- issue 21
@@ -32,6 +39,46 @@ assert(o.timeofday == 1 and o.weather == 1 and o.weather_effects == 2, "night an
 assert(ev.set_conditions(ctx, {}) == nil)
 files["wetter.txt"] = "wetter=spiel\r\ntageszeit=spiel\r\n"
 assert(ctx.weather_conditions.set_conditions(ctx, {}, "StadiumServer").timeofday == 0, "the game's own choice")
+
+-- 1.11: the file as game.rs `tageszeit_wahl_bis_zur_datei` expects it -> what FL27 gets, asked again and again
+local function runde(stadiums, start)
+  local x = { timeofday = start or 0 }
+  local eigen = ev.set_conditions(ctx, x)
+  if eigen then return eigen.timeofday end
+  if not stadiums then return x.timeofday end
+  x = ctx.weather_conditions.set_conditions(ctx, x, "StadiumServer")
+  local w = ctx.forced_weather and ctx.forced_weather.Time_of_day   -- stadiums.lua: the stadium's force_weather.ini comes last
+  if w then x.timeofday = w == "Night" and 1 or 0 end
+  return x.timeofday
+end
+local NACHT, TAG = "wetter=sunny\r\ntageszeit=nacht\r\nfest=1\r\n", "wetter=sunny\r\ntageszeit=tag\r\nfest=1\r\n"
+local AUTO = "wetter=sunny\r\ntageszeit=nacht\r\n"
+for _ = 1, 4 do
+  files["wetter.txt"] = NACHT
+  assert(runde(true) == 1, "night by hand")
+  ctx.forced_weather = { Time_of_day = "Day", Season = "Summer" }
+  assert(runde(true) == 1 and ctx.forced_weather.Season == "Summer", "night by hand wins over the stadium, its season stays")
+  files["wetter.txt"], ctx.forced_weather = TAG, { Time_of_day = "Night" }
+  assert(runde(true, 1) == 0, "day by hand wins over the stadium")
+  files["wetter.txt"], ctx.forced_weather = AUTO, nil
+  assert(runde(true) == 1, "by the kick-off")
+  ctx.forced_weather = { Time_of_day = "Day" }
+  assert(runde(true) == 0, "by the kick-off: the stadium's wish stays")
+  ctx.forced_weather = nil
+end
+-- the log says what was wanted and what FL27 has, once per change
+local zeilen = {}
+log = function(s) zeilen[#zeilen + 1] = s end
+ctx.timeofday = 0
+ev.after_set_conditions(ctx)
+ev.after_set_conditions(ctx)
+assert(#zeilen == 1 and zeilen[1]:find("wanted 1, FL27 has 0", 1, true))
+log = function() end
+-- nobody asks weather.lua (no stadiums.lua, or another pack's): from the second question on the choice holds
+files["wetter.txt"] = NACHT
+runde(false)
+for _ = 1, 3 do assert(runde(false) == 1, "night without stadiums.lua") end
+
 files["wetter.txt"] = nil
 ctx.weather_conditions = nil
 assert(ev.set_conditions(ctx, {}) == nil)

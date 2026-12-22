@@ -139,7 +139,7 @@ impl Career {
     }
     /// Before a league or European match: players not registered leave the eleven; the assistant fills the places and says so.
     pub fn meldung_pruefen(&mut self, wo: Wo) {
-        let wb = match wo { Wo::Liga(l) => self.world.leagues[l].name.clone(), Wo::Pokal(ci) if (1..=3).contains(&self.world.cups[ci].kind) => self.world.cups[ci].name.clone(), _ => return };
+        let wb = match wo { Wo::Liga(l) => self.world.leagues[l].anzeige(), Wo::Pokal(ci) if (1..=3).contains(&self.world.cups[ci].kind) => self.world.cups[ci].name.clone(), _ => return };
         let (xi, squad) = (self.xi.clone(), self.squad());
         let mut darf = |p: usize| match wo { Wo::Liga(_) => !self.liga_nicht.contains(&p), Wo::Pokal(ci) => self.gemeldet(ci, p) };
         let raus: Vec<usize> = xi.into_iter().filter(|&p| !darf(p)).collect();

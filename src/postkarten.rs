@@ -163,6 +163,13 @@ pub fn bausteine(c: &Career, m: &Msg) -> Vec<B> {
             v.insert(0, B::Spielerband { pid: p });
         }
     }
+    // a loan offer for a youngster: how well he would train there
+    if let (true, Some(&k), Some(&p)) = (m.action_art() == Some(crate::id("leihe")), m.vereine.first(), beteiligte(c, m).first()) {
+        if k < c.world.clubs.len() && c.world.players[p].age as f32 <= crate::regeln::f("transfers", "leihe.weg_jung_bis") {
+            let n = crate::zentrum::stufe(c.zentrum(k).0) as f32;
+            v.push(B::Sterne { titel: crate::tf!("ui.zentrum.geschaetzt", crate::inhalt::t("ui.wirtschaft.trainingszentrum")), von: n, bis: n });
+        }
+    }
     v
 }
 fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
@@ -354,7 +361,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                 Action::JobOffer { club, wage } => {
                     let k = &c.world.clubs[*club];
                     v.push(B::Reihe(vec![B::Wappen { club: *club }, B::Titel(k.name.clone())]));
-                    v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(*wage) }, B::Zahl { titel: t("liga"), wert: c.world.leagues[k.league].name.clone() }, B::Zahl { titel: t("platz"), wert: c.world.rank_of(*club).to_string() }]));
+                    v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(*wage) }, B::Zahl { titel: t("liga"), wert: c.world.leagues[k.league].anzeige() }, B::Zahl { titel: t("platz"), wert: c.world.rank_of(*club).to_string() }]));
                 }
                 // a sponsor request (Fabian 24.11.): the brand as a word mark, the deal in figures, its place in the pyramid
                 Action::Wahl { art, .. } if art.starts_with("wv:sponsor|") => {
@@ -465,7 +472,7 @@ fn woche_bausteine(c: &Career, m: &Msg) -> Vec<B> {
     let woche = |d: u32| d > von && d <= bis;
     let rang = c.world.rank_of(c.own);
     let pkt = c.world.table(l).iter().find(|r| r.club == c.own).map_or(0, |r| r.pts);
-    let mut v = vec![B::Reihe(vec![B::Wappen { club: c.own }, B::Zahl { titel: t("platz"), wert: rang.to_string() }, B::Zahl { titel: crate::inhalt::t("ui.post.punkte").into(), wert: pkt.to_string() }, B::Zahl { titel: t("liga"), wert: lg.name.clone() }]), B::Titel(t("ergebnisse"))];
+    let mut v = vec![B::Reihe(vec![B::Wappen { club: c.own }, B::Zahl { titel: t("platz"), wert: rang.to_string() }, B::Zahl { titel: crate::inhalt::t("ui.post.punkte").into(), wert: pkt.to_string() }, B::Zahl { titel: t("liga"), wert: lg.anzeige() }]), B::Titel(t("ergebnisse"))];
     let erg: Vec<(usize, usize, i8, i8)> = lg.fixtures.iter().filter(|f| woche(f.day) && f.hg >= 0).map(|f| (f.h, f.a, f.hg, f.ag)).collect();
     if erg.is_empty() { v.push(B::Text(t("keine_spiele"))); } else { v.push(B::Ergebnisse(erg)); }
     // table around the own place, the arrow from the table of a week ago
@@ -575,6 +582,7 @@ fn links_zeichnen(ui: &Ui, zeile: &str, x: f32, y: f32) {
                 let col = if feld.contains(ui.mouse) { Theme::akzent() } else { alpha(Theme::akzent(), 0.75) };
                 ui.text(name, x0, y, g, col);
                 draw_rectangle(x0, y + 3.0, w, 1.5, col);
+                ui.pad.link(feld);
                 if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(*ziel))); }
                 ab = start + name.len();
             }
@@ -586,6 +594,7 @@ fn name_klick(ui: &Ui, p: usize, s: &str, x: f32, y: f32, size: f32) {
     let w = ui.measure(s, size);
     let feld = Rect::new(x, y - size, w, size * 1.3);
     if feld.contains(ui.mouse) { draw_line(x, y + 2.0, x + w, y + 2.0, 1.0, Theme::akzent()); }
+    ui.pad.link(feld);
     if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(Ziel::Spieler(p)))); }
 }
 /// Draws the blocks and returns where they end: the bottom of the area when they scroll, else right under the last one,
@@ -694,6 +703,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 // a click opens the match: scorers, line-ups, grades (Fabian 06.12.)
                 let feld = Rect::new(x, y, w, 32.0);
                 rrect(x, y, w, 32.0, 16.0, if feld.contains(ui.mouse) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+                ui.pad.link(feld);
                 if ui.clicked && feld.contains(ui.mouse) { KLICK.with(|k| k.set(Some(Ziel::Spiel(*h, *a)))); }
                 wappen(*h, x + 16.0, y + 16.0, 11.0); wappen(*a, x + w - 16.0, y + 16.0, 11.0);
                 let s = crate::tf!("ui.post.ergebnis_text", c.world.clubs[*h].short, hg, ag, c.world.clubs[*a].short);
@@ -726,7 +736,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             let nm = ui.fit(&pl.name, 17.0, r.w * 0.36);
             ui.text_semi(&nm, r.x + 72.0, r.y + 30.0, 17.0, tf);
             name_klick(ui, *pid, &nm, r.x + 72.0, r.y + 30.0, 17.0);
-            ui.pos_tag(r.x + 72.0, r.y + 44.0, pos_de(&pl.pos));
+            ui.text_semi(pos_de(&pl.pos), r.x + 74.0, r.y + 53.0, 15.0, crate::ui::lesbar(Theme::teil(&pl.pos), farbe, 3.0));
             ui.text(&ui.fit(&crate::tf!("ui.wort.jahre_alt", pl.age), 13.0, 120.0), r.x + 116.0, r.y + 54.0, 13.0, alpha(tf, 0.85));
             ui.pill(r.x + r.w * 0.5, r.y + 35.0, crate::wertung::anzeige(pl), 44.0);
             for (k, (titel, wert)) in [(crate::inhalt::t("ui.post.stimmung"), pl.morale), (crate::inhalt::t("ui.post.fitness"), pl.fit)].iter().enumerate() {
@@ -920,40 +930,79 @@ pub fn ergebnis_text(c: &mut Career, i: usize, f: &[(String, f32)]) -> String {
 fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usize) {
     let m = c.inbox[i].clone();
     let art = art_von(&m);
-    // band in the colour of the kind: symbol, sender with face, kind and time stamp
-    let band = Rect::new(rd.x, rd.y, rd.w, 74.0);
-    rrect(band.x, band.y, band.w, band.h, 14.0, art.farbe());
-    ui.rahmen(band);
-    draw_rectangle(band.x, band.y + band.h - 14.0, band.w, 14.0, art.farbe());
-    draw_circle(band.x + 36.0, band.y + 37.0, 22.0, alpha(hex(0xffffff), 0.18));
-    art_symbol(art, band.x + 36.0, band.y + 37.0, 14.0, hex(0xffffff));
+    // the stage in the club's colour: the player concerned with his shirt, else who writes or the club it is about; the
+    // subject large, sender, kind and time stamp below
     let wer = beteiligte(c, &m);
+    let band = Rect::new(rd.x, rd.y, rd.w, (rd.h * 0.24).clamp(150.0, 206.0));
+    let e = band.h / 206.0;
+    crate::ui::buehne(band, Theme::verein());
+    ui.rahmen(band);
     // a sender that is an office (board, press, agents, fans) shows its person: name, face and role
     let person = crate::pool::absender_echt(c.club().id, &c.club().name, &m.from);
     let gesicht = person.as_ref().map(|x| x.0.clone()).unwrap_or_else(|| m.from.clone());
-    match msg_spieler(c, &m).filter(|_| art == Art::Gespraech) {
-        Some(p) => ui.player_photo(band.x + 90.0, band.y + 37.0, 22.0, c.world.players[p].id, &m.from),
-        None => ui.avatar(band.x + 90.0, band.y + 37.0, 22.0, &gesicht),
-    }
+    let my = band.y + band.h / 2.0;
+    let absender = |ui: &mut Ui, x: f32, y: f32, r: f32| match msg_spieler(c, &m).filter(|_| art == Art::Gespraech) {
+        Some(p) => ui.player_photo(x, y, r, c.world.players[p].id, &m.from),
+        None => ui.avatar(x, y, r, &gesicht),
+    };
+    let bx = band.x + 24.0;
+    let mut tx = if let Some(&p) = wer.first() {
+        let r = 78.0 * e;
+        gesicht_mit_trikot(ui, c, p, bx + r, my, r, false);
+        bx + r * 3.08 + 22.0
+    } else {
+        let r = 56.0 * e;
+        draw_poly(bx + r, my, 72, r + 4.0, 0.0, alpha(WHITE, 0.92));
+        if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(bx + r, my, r, id)) {}
+        else if let Some(&k) = vereine_von(c, &m).first() { ui.club_crest(bx + r, my, r * 0.74, c.world.clubs[k].id, club_color(c, k).0, &c.world.clubs[k].short); }
+        else { absender(ui, bx + r, my, r); }
+        bx + r * 2.0 + 26.0
+    };
+    // urgency at the right: Must, Should or Info; the days left as a number in a ring that runs out over a week
+    let (fw, fc) = match m.pflicht { 2 => (crate::inhalt::t("ui.post.muss"), Theme::problem()), 1 => (crate::inhalt::t("ui.post.soll"), Theme::achtung()), _ => (crate::inhalt::t("ui.post.info"), hex(0x5d6676)) };
+    let tage = (m.frist > 0 && !m.done && m.pflicht > 0).then(|| (m.frist as i64 - c.abs() as i64).max(0));
+    let (kx, kr) = (band.x + band.w - 96.0, 54.0 * e);
+    let fahne = match tage { Some(0) => crate::tf!("profil.kurz_text", fw, crate::inhalt::t("ui.post.frist_heute")), Some(d) => crate::tf!("profil.kurz_text", fw, crate::tf!("ui.post.frist_noch", d)), None => fw.to_string() };
+    let fb = (ui.measure_semi(&fahne, 14.0) + 22.0).min(180.0);
+    let fy = if let Some(d) = tage {
+        crate::ui::ring(kx, my - 14.0 * e, kr, 8.0, 1.0, alpha(WHITE, 0.25));
+        if d > 0 { crate::ui::ring(kx, my - 14.0 * e, kr, 8.0, (d as f32 / 7.0).min(1.0), WHITE); }
+        ui.title_center(&d.to_string(), kx, my + 5.0 * e, 54.0 * e, WHITE);
+        my + kr + 6.0
+    } else { my - 13.0 };
+    let fr = Rect::new((kx - fb / 2.0).min(band.x + band.w - fb - 12.0), fy, fb, 26.0);
+    rrect(fr.x, fr.y, fr.w, fr.h, 13.0, fc);
+    ui.text_semi(&ui.fit(&fahne, 14.0, fr.w - 16.0), fr.x + 11.0, fr.y + 18.0, 14.0, on(fc));
+    let platz = band.x + band.w - 200.0 - tx;
+    // the subject on one line when it stays large enough, else on two
+    let g1 = 40.0 * e * (platz / ui.measure_kursiv(&m.title, 40.0 * e).max(1.0)).min(1.0);
+    let (g, zeilen) = if g1 >= 28.0 * e { (g1, vec![m.title.clone()]) } else {
+        let g = 30.0 * e;
+        let mut z = vec![String::new()];
+        for w in m.title.split_whitespace() { let n = format!("{} {w}", z[z.len() - 1]).trim().to_string(); if ui.measure_kursiv(&n, g) > platz && !z[z.len() - 1].is_empty() { z.push(w.into()); } else { *z.last_mut().unwrap() = n; } }
+        // shortcut: at most three lines, the rest of a longer subject is cut; its text says it all
+        z.truncate(3);
+        (g, z)
+    };
+    let hoch = zeilen.len() as f32 * g * 1.05;
+    let mut y = my - (hoch + 48.0) / 2.0 + g * 0.8;
+    for z in &zeilen { ui.kursiv(z, tx, y, g, WHITE); y += g * 1.05; }
+    y += 34.0 - g * 0.8;
+    // the kind with its symbol, the sender's face, name and role
+    draw_poly(tx + 13.0, y - 2.0, 40, 14.0, 0.0, WHITE);
+    draw_poly(tx + 13.0, y - 2.0, 40, 12.5, 0.0, art.farbe());
+    art_symbol(art, tx + 13.0, y - 2.0, 8.0, WHITE);
+    absender(ui, tx + 48.0, y - 2.0, 14.0);
+    tx += 70.0;
     let kopf = person.as_ref().map(|x| x.0.clone()).unwrap_or_else(|| crate::inhalt::anzeige(&m.from).to_string());
-    ui.text_semi(&ui.fit(&kopf, 17.0, band.w - 380.0), band.x + 122.0, band.y + 32.0, 17.0, hex(0xffffff));
+    ui.text_semi(&ui.fit(&kopf, 16.0, platz - 70.0), tx, y - 5.0, 16.0, WHITE);
     let unter = crate::tf!("profil.kurz_text", art.name(), date::long(m.season, m.day));
     let unter = match &person { Some((_, rolle)) if !rolle.is_empty() => crate::tf!("profil.kurz_text", rolle, unter), _ => unter };
-    ui.text(&ui.fit(&unter, 14.0, band.w - 380.0), band.x + 122.0, band.y + 54.0, 14.0, alpha(hex(0xffffff), 0.85));
-    // urgency flag: Muss, Soll or Info, with the deadline as a count-down
-    let (fw, fc) = match m.pflicht { 2 => (crate::inhalt::t("ui.post.muss"), Theme::problem()), 1 => (crate::inhalt::t("ui.post.soll"), Theme::achtung()), _ => (crate::inhalt::t("ui.post.info"), hex(0x5d6676)) };
-    let fx = band.x + band.w - 210.0;
-    draw_triangle(vec2(fx, band.y + 18.0), vec2(fx, band.y + 50.0), vec2(fx - 12.0, band.y + 34.0), fc);
-    draw_rectangle(fx, band.y + 18.0, 196.0, 32.0, fc);
-    let frist = if m.frist > 0 && !m.done && m.pflicht > 0 { let d = m.frist as i64 - c.abs() as i64; if d <= 0 { crate::inhalt::t("ui.post.frist_heute").into() } else { crate::tf!("ui.post.frist_noch", d) } } else { String::new() };
-    let fahne = if frist.is_empty() { fw.to_string() } else { crate::tf!("profil.kurz_text", fw, frist) };
-    ui.text_semi(&ui.fit(&fahne, 15.0, 184.0), fx + 8.0, band.y + 40.0, 15.0, hex(0xffffff));
-    // title
-    let mut y = band.y + band.h + 14.0;
+    ui.text(&ui.fit(&unter, 14.0, platz - 70.0), tx, y + 13.0, 14.0, alpha(WHITE, 0.88));
+    let mut y = band.y + band.h + 22.0;
     let kontext_w = 200.0;
-    let haupt = Rect::new(rd.x + 18.0, y, rd.w - kontext_w - 44.0, rd.h - (y - rd.y) - 12.0);
-    for l in ui.wrap(&m.title, 24.0, haupt.w).into_iter().take(2) { ui.title(&l, haupt.x, y + 22.0, 24.0, Theme::text()); y += 28.0; }
-    y += 14.0;
+    let haupt = Rect::new(rd.x + 24.0, y, rd.w - kontext_w - 60.0, rd.h - (y - rd.y) - 14.0);
+    y += 6.0;
     // answers as cards at the bottom, their consequences played out once per message
     let antw = antworten(&m);
     // long answers (content pool) get three lines: the cards grow from 70 to 88 units
@@ -991,15 +1040,16 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         None => {}
     }
     // answers and buttons follow the text; only a text that scrolls pushes them to the bottom
-    let ky = (ende + 8.0).min(haupt.y + haupt.h - karten_h - knopf_h);
+    let ky = (ende + 16.0).min(haupt.y + haupt.h - karten_h - knopf_h);
     if m.done { ui.text(crate::inhalt::t("md.ui.ok.erledigt"), haupt.x, (ky + karten_h + knopf_h + 18.0).min(haupt.y + haupt.h - 6.0), 16.0, Theme::gut()); }
     if !antw.is_empty() {
-        ui.text_semi(crate::inhalt::t("ui.post.deine_antwort"), haupt.x, ky + 16.0, 14.0, Theme::gedaempft());
+        ui.title(crate::inhalt::t("ui.post.deine_antwort"), haupt.x, ky + 16.0, 20.0, Theme::text());
         let kw = (haupt.w - 16.0) / 3.0;
         let mut geklickt = None;
         for (k, (txt, opt, ja, ton)) in antw.iter().enumerate() {
             let r = Rect::new(haupt.x + (k % 3) as f32 * (kw + 8.0), ky + 26.0 + (k / 3) as f32 * (kh + 8.0), kw, kh);
-            rrect(r.x, r.y, r.w, r.h, 10.0, if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+            rrect(r.x, r.y, r.w, r.h, 8.0, if ui.hover(r) { Theme::ueberlagerung() } else { Theme::flaeche() });
+            if ui.hover(r) { rrect_line(r.x, r.y, r.w, r.h, 8.0, Theme::akzent()); }
             let tc = [Theme::gut(), Theme::akzent(), Theme::problem()][*ton as usize % 3];
             match ton { 0 => draw_circle(r.x + 16.0, r.y + 18.0, 7.0, tc), 2 => draw_triangle(vec2(r.x + 9.0, r.y + 25.0), vec2(r.x + 23.0, r.y + 25.0), vec2(r.x + 16.0, r.y + 11.0), tc), _ => draw_rectangle(r.x + 10.0, r.y + 12.0, 12.0, 12.0, tc) }
             // long answers of the content pool: smaller, two lines, the rest with „…“; the whole answer on hovering the card
@@ -1008,7 +1058,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
                 let l = if z + 1 == zeilen && zl.len() > zeilen { ui.fit(&format!("{l} {}", zl[z + 1]), 14.0, r.w - 40.0) } else { l.clone() };
                 ui.text_semi(&l, r.x + 32.0, r.y + 22.0 + z as f32 * 17.0, 14.0, Theme::text());
             }
-            if ui.hover(r) && zl.len() > zeilen { *ui.tooltip.borrow_mut() = Some(txt.clone()); }
+            if zl.len() > zeilen && ui.info(r) { *ui.tooltip.borrow_mut() = Some(txt.clone()); }
             // only the tone of the answer; what it brings shows after the click (Fabian 29.11.)
             ui.text(crate::inhalt::t(&format!("ui.post.ton.{}", ton % 3)), r.x + 10.0, r.y + r.h - 10.0, 13.0, Theme::text2());
             if ui.hit(r) || (v.modal == Modal::None && !v.market_focus && is_key_pressed([KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5, KeyCode::Key6][k])) { geklickt = Some((*opt, *ja)); }
@@ -1063,9 +1113,9 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         }
     }
     // context on the right: the players concerned with photo and strength, the crests of the clubs
-    let kx = rd.x + rd.w - kontext_w - 14.0;
-    let kr = Rect::new(kx, band.y + band.h + 12.0, kontext_w, rd.h - band.h - 24.0);
-    rrect(kr.x, kr.y, kr.w, kr.h, 10.0, Theme::grund_tief());
+    let kx = rd.x + rd.w - kontext_w - 16.0;
+    let kr = Rect::new(kx, band.y + band.h + 14.0, kontext_w, rd.h - band.h - 28.0);
+    draw_rectangle(kr.x - 6.0, kr.y, 1.0, kr.h, Theme::linie());
     ui.text_semi(crate::inhalt::t("ui.post.beteiligt"), kr.x + 12.0, kr.y + 22.0, 13.0, Theme::gedaempft());
     let mut ky2 = kr.y + 40.0;
     for &p in wer.iter().take(5) {
@@ -1095,24 +1145,25 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
 /// line and the deadline.
 fn meldung_zeile(ui: &mut Ui, c: &Career, r: Rect, m: &Msg, sel: bool) {
     let art = art_von(m);
-    if sel || ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 6.0, if sel { alpha(art.farbe(), 0.14) } else { Theme::erhoehung() }); }
-    draw_rectangle(r.x, r.y + 4.0, 4.0, r.h - 8.0, art.farbe());
-    draw_circle(r.x + 22.0, r.y + 22.0, 12.0, art.farbe());
-    art_symbol(art, r.x + 22.0, r.y + 22.0, 7.5, hex(0xffffff));
-    let bild_x = r.x + 56.0;
-    if let Some(p) = beteiligte(c, m).first() { ui.player_photo(bild_x, r.y + r.h / 2.0, 16.0, c.world.players[*p].id, &c.world.players[*p].name); }
-    else if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(bild_x, r.y + r.h / 2.0, 16.0, id)) {}
-    else if let Some(&k) = vereine_von(c, m).first() { let (c1, _) = club_color(c, k); ui.club_crest(bild_x, r.y + r.h / 2.0, 15.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
-    else { ui.avatar(bild_x, r.y + r.h / 2.0, 15.0, &sprecher(c, &m.from)); }
-    let tx = r.x + 80.0;
+    if sel || ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 6.0, if sel { alpha(Theme::akzent(), 0.14) } else { Theme::erhoehung() }); }
+    draw_rectangle(r.x + 8.0, r.y + r.h + 1.0, r.w - 16.0, 1.0, Theme::linie());
+    let bild_x = r.x + 34.0;
+    if let Some(p) = beteiligte(c, m).first() { ui.player_photo(bild_x, r.y + r.h / 2.0, 22.0, c.world.players[*p].id, &c.world.players[*p].name); }
+    else if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(bild_x, r.y + r.h / 2.0, 22.0, id)) {}
+    else if let Some(&k) = vereine_von(c, m).first() { let (c1, _) = club_color(c, k); ui.club_crest(bild_x, r.y + r.h / 2.0, 20.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
+    else { ui.avatar(bild_x, r.y + r.h / 2.0, 20.0, &sprecher(c, &m.from)); }
+    // the kind as a small sign at the picture
+    draw_poly(bild_x - 17.0, r.y + r.h / 2.0 + 14.0, 40, 11.0, 0.0, art.farbe());
+    art_symbol(art, bild_x - 17.0, r.y + r.h / 2.0 + 14.0, 6.5, WHITE);
+    let tx = r.x + 70.0;
     let frist = if m.frist > 0 && !m.done && m.pflicht > 0 { let d = m.frist as i64 - c.abs() as i64; Some(if d <= 0 { crate::inhalt::t("ui.post.frist_heute").to_string() } else { crate::tf!("ui.post.frist_kurz", d) }) } else { None };
     let rechts = frist.as_ref().map_or(0.0, |f| ui.measure(f, 13.0) + 14.0);
-    if !m.read { draw_circle(r.x + r.w - 10.0 - rechts, r.y + 16.0, 4.0, art.farbe()); }
+    if !m.read { draw_circle(r.x + r.w - 10.0 - rechts, r.y + 19.0, 4.5, art.farbe()); }
     let t = ui.fit(&m.title, 17.0, r.w - (tx - r.x) - 22.0 - rechts);
-    if m.read { ui.text(&t, tx, r.y + 22.0, 17.0, Theme::text2()); } else { ui.text_semi(&t, tx, r.y + 22.0, 17.0, Theme::text()); }
+    if m.read { ui.text(&t, tx, r.y + 25.0, 17.0, Theme::text2()); } else { ui.text_semi(&t, tx, r.y + 25.0, 17.0, Theme::text()); }
     let vorschau = m.body.lines().next().unwrap_or("").to_string();
-    ui.text(&ui.fit(&vorschau, 13.0, r.w - (tx - r.x) - 12.0), tx, r.y + 42.0, 13.0, Theme::gedaempft());
-    if let Some(f) = frist { ui.text_right(&f, r.x + r.w - 8.0, r.y + 22.0, 13.0, if m.pflicht == 2 { Theme::problem() } else { Theme::achtung() }); }
+    ui.text(&ui.fit(&vorschau, 14.0, r.w - (tx - r.x) - 12.0), tx, r.y + 46.0, 14.0, Theme::gedaempft());
+    if let Some(f) = frist { ui.text_right(&f, r.x + r.w - 8.0, r.y + 25.0, 13.0, if m.pflicht == 2 { Theme::problem() } else { Theme::achtung() }); }
 }
 
 impl Career {

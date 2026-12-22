@@ -21,6 +21,8 @@ eigener_abstand = -5
 
 [bausteine]
 entlassung = false
+# out of every cup: only the league's last matches are left
+pokale = "ausgeschieden"
 
 [ziel]
 art = "platz_hoechstens"

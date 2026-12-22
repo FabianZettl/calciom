@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Greek letters (U+0384-U+03CE) from Open Sans (SIL OFL) into the three Barlow fonts, scaled to Barlow's x-height, one weight heavier than the name (Barlow runs darker);
+# Greek letters (U+0384-U+03CE) from Open Sans (SIL OFL) into the four Barlow fonts, scaled to Barlow's x-height, one weight heavier than the name (Barlow runs darker);
 # every other character stays Barlow. Run again after replacing a Barlow file: python3 -I tools/schrift_griechisch.py [folder of Open Sans]
 import sys
 from pathlib import Path
@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 ZIEL = Path(__file__).resolve().parent.parent / "assets/fonts"
 QUELLE = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/TTF")
 PAARE = {"BarlowCondensed-ExtraBoldItalic": "OpenSans-CondensedExtraBoldItalic", "BarlowSemiCondensed-Medium": "OpenSans-CondensedSemiBold",
-         "BarlowSemiCondensed-SemiBold": "OpenSans-CondensedBold"}
+         "BarlowSemiCondensed-SemiBold": "OpenSans-CondensedBold", "BarlowCondensed-Bold": "OpenSans-CondensedExtraBold"}
 
 for barlow, offen in PAARE.items():
     z, q = TTFont(ZIEL / f"{barlow}.ttf"), TTFont(QUELLE / f"{offen}.ttf")

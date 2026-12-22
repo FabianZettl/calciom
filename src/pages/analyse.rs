@@ -142,7 +142,7 @@ pub(super) fn analyse_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
 fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::MatchResult, l: Rect, r: Rect) {
     use crate::inhalt::t;
     let (ch, ca) = (&c.world.clubs[res.h], &c.world.clubs[res.a]);
-    let (fh, fa) = (club_color(c, res.h).0, club_color(c, res.a).0);
+    let (fh, fa) = paar_farben(c, res.h, res.a);
     ui.card(l);
     // the score band
     let band = Rect::new(l.x, l.y, l.w, 110.0);
@@ -228,13 +228,13 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
     let (sf, sg) = if res.h == c.own { res.shots } else { (res.shots.1, res.shots.0) };
     let bb = if res.h == c.own { res.possession } else { 100 - res.possession };
     let fazit = if sf < sg && bb < 45 { t("ui.taktik.wir_hatten_zu_wenig_vom") } else if sf > sg + 5 { t("ui.taktik.viele_abschluesse_an_der_chancenverwertu") } else { t("ui.taktik.ein_ausgeglichenes_spiel") };
-    rrect(l.x + 12.0, fy - 22.0, l.w - 24.0, 34.0, 8.0, alpha(Theme::akzent(), 0.14));
+    draw_rectangle(l.x + 12.0, fy - 18.0, 4.0, 26.0, Theme::akzent());
     ui.text(&ui.fit(fazit, 15.0, l.w - 48.0), l.x + 24.0, fy, 15.0, Theme::text());
     // right: every player of ours with his grade as a bar, his goals and assists
     ui.card_titled(r, t("bericht.noten"), Theme::gold());
     let mut n = eigen.clone();
     n.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let zeile = ((r.h - 70.0) / n.len().max(1) as f32).clamp(26.0, 40.0);
+    let zeile = ((r.h - 70.0) / n.len().max(1) as f32).clamp(26.0, 48.0);
     let ra = innen(r);
     let sr = bereich(ui, v, ra);
     for (k, &(p, note)) in n.iter().enumerate() {
@@ -243,9 +243,9 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         let rr = Rect::new(r.x + 8.0, y - zeile / 2.0 - 6.0, r.w - 16.0, zeile - 2.0);
         if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 5.0, Theme::ueberlagerung()); }
         if k == 0 { rrect(rr.x, rr.y, rr.w, rr.h, 5.0, alpha(Theme::gold(), 0.18)); }
-        ui.player_photo(r.x + 28.0, y - 6.0, 12.0, pl.id, &pl.name);
-        ui.pos_tag(r.x + 48.0, y - 6.0, pos_de(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 14.0, r.w * 0.36), r.x + 92.0, y, 14.0, Theme::text());
+        ui.player_photo(r.x + 28.0, y - 6.0, (zeile / 2.0 - 5.0).min(18.0), pl.id, &pl.name);
+        ui.pos_tag(r.x + 54.0, y - 6.0, pos_de(&pl.pos));
+        ui.text(&ui.fit(&pl.name, 16.0, r.w * 0.5 - 108.0), r.x + 98.0, y, 16.0, Theme::text());
         let tore = res.events.iter().filter(|e| e.kind == 0 && e.pid == p).count();
         let vorl = res.events.iter().filter(|e| e.kind == 0 && e.pid2 == Some(p)).count();
         let mut ix = r.x + r.w * 0.5;

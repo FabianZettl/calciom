@@ -279,7 +279,7 @@ impl Career {
         let zeilen: Vec<String> = alle.iter().take(10).map(|&(p, _)| { let pl = &self.world.players[p]; format!("{} ({}, {}, {})", pl.name, pos_de(&pl.pos), pl.age, self.world.clubs[pl.team as usize].name) }).collect();
         let sn = self.scouts[s].name.clone();
         let p = alle.first().map(|x| x.0);
-        self.msg(6, &sn, &crate::tf!("ui.auftrag.gebiet.titel", self.world.leagues[l].name.clone()), &crate::tf!("ui.auftrag.gebiet.text", zeilen.join(crate::id("\n"))), p.map_or(Action::None, |p| Action::Report { pid: p }));
+        self.msg(6, &sn, &crate::tf!("ui.auftrag.gebiet.titel", self.world.leagues[l].anzeige()), &crate::tf!("ui.auftrag.gebiet.text", zeilen.join(crate::id("\n"))), p.map_or(Action::None, |p| Action::Report { pid: p }));
     }
 }
 
@@ -313,7 +313,7 @@ impl Career {
         if preis > self.club().balance.max(0.0) + self.transfer_budget { return Err(crate::inhalt::t("tv.drama.rueckmeldung.budget").into()); }
         self.book(crate::inhalt::t("ui.daten.buchung"), -preis);
         self.datenpakete.push((l, s));
-        Ok(crate::tf!("ui.daten.gekauft", self.world.leagues[l].name.clone(), money(preis)))
+        Ok(crate::tf!("ui.daten.gekauft", self.world.leagues[l].anzeige(), money(preis)))
     }
     /// Konzept 5.2 "Auffällige Zahlen", once a week: performance against price in the analyst's leagues, ten players with a
     /// sentence each; a hit lifts the knowledge to 15 ("heard of"). A weak analyst looks at goals more than at xG and falls
@@ -356,7 +356,7 @@ impl Career {
             self.world.players[p].know = k;
             let pl = &self.world.players[p];
             let l = self.world.clubs[pl.team as usize].league;
-            zeilen.push(crate::tf!("ui.analyst.zeile", pl.name.clone(), pos_de(&pl.pos), pl.age, self.world.clubs[pl.team as usize].name.clone(), self.world.leagues[l].name.clone(), format!("{um:.2}"), money(pl.value)));
+            zeilen.push(crate::tf!("ui.analyst.zeile", pl.name.clone(), pos_de(&pl.pos), pl.age, self.world.clubs[pl.team as usize].name.clone(), self.world.leagues[l].anzeige(), format!("{um:.2}"), money(pl.value)));
         }
         let n = self.scouts[s].name.clone();
         self.analyst_liste = zehn.iter().map(|x| x.0).collect();

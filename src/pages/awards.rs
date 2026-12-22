@@ -62,20 +62,26 @@ fn gala_seite(ui: &mut Ui, v: &mut View, c: &mut Career, kats: &[&str], termine:
         ui.text_semi(t("ui.preis.ergebnis"), r.x + 18.0, y, 18.0, hex(gala().haupt));
         y += 14.0;
         let (erg, beispiele) = ergebnis_heute(c, kat, &kand);
-        let zeile = ((r.h * 0.42) / erg.len().max(1) as f32).clamp(18.0, 26.0);
+        let zeile = ((r.h * 0.42) / erg.len().max(1) as f32).clamp(20.0, 26.0);
+        let spieler = ist_spieler_preis(kat);
+        // the whole vote, scrolling when it is long: the voters and past winners below keep their room
+        let ra = Rect::new(r.x, y + 2.0, r.w, (r.h * 0.44).min(erg.len() as f32 * zeile + 8.0));
+        let sr = bereich(ui, v, ra);
+        y -= sr;
         for (i, &(w, pk)) in erg.iter().enumerate() {
             y += zeile;
-            if y > r.y + r.h * 0.48 { break; }
             if i == 0 && kat != "best_elf" { rrect(r.x + 8.0, y - zeile + 5.0, r.w - 16.0, zeile - 2.0, 5.0, alpha(hex(gala().haupt), 0.25)); } // roh
             let (name, club) = wer(c, kat, w);
             let cl = &c.world.clubs[club];
             if club == c.own { rrect(r.x + 8.0, y - zeile + 5.0, r.w - 16.0, zeile - 2.0, 5.0, alpha(Theme::akzent(), 0.25)); }
             ui.club_crest(r.x + 24.0, y - 5.0, 7.0, cl.id, hex(cl.c1), &cl.short);
-            ui.text(&ui.fit(&format!("{}. {name} ({})", i + 1, cl.short), 14.0, r.w - 110.0), r.x + 38.0, y, 14.0, hex(gala().text));
+            let vx = if spieler { ui.player_photo(r.x + 44.0, y - 5.0, (zeile * 0.45).min(10.0), c.world.players[w].id, &name); 58.0 } else { 38.0 };
+            ui.text(&ui.fit(&format!("{}. {name} ({})", i + 1, cl.short), 14.0, r.w - 72.0 - vx), r.x + vx, y, 14.0, hex(gala().text));
             if pk > 0 { ui.text_right(&crate::tf!("ui.preis.punkte", pk), r.x + r.w - 16.0, y, 13.0, hex(gala().haupt)); }
         }
+        bereich_ende(ra, sr, y);
         // how some voters chose, in words
-        y = r.y + r.h * 0.5;
+        y = (ra.y + ra.h + 24.0).max(r.y + r.h * 0.5);
         ui.text_semi(t("ui.preis.stimmen"), r.x + 18.0, y, 15.0, hex(gala().haupt));
         for (wer_, p, grund) in beispiele {
             y += 20.0;
@@ -103,7 +109,7 @@ fn gala_seite(ui: &mut Ui, v: &mut View, c: &mut Career, kats: &[&str], termine:
     }
     // past winners
     let fruehere: Vec<crate::preise::Preis> = c.preistraeger(kat).into_iter().take(5).cloned().collect();
-    let mut y = r.y + r.h * 0.74;
+    let mut y = (y + 34.0).max(r.y + r.h * 0.74);
     ui.text_semi(t("ui.preis.fruehere"), r.x + 18.0, y, 16.0, hex(gala().haupt));
     if fruehere.is_empty() { ui.text(t("ui.preis.noch_keine"), r.x + 18.0, y + 24.0, 14.0, hex(gala().matt)); }
     for p in fruehere.iter().filter(|p| kat != "best_elf" || p.season == fruehere[0].season).take(5) {
@@ -192,7 +198,8 @@ fn rennen_zeichnen(ui: &mut Ui, v: &mut View, c: &Career, l: Rect, kat: &str, re
         if club == c.own { rrect(rr.x, rr.y, rr.w, rr.h, 5.0, alpha(Theme::akzent(), 0.22)); }
         ui.text(&format!("{}.", i + 1), l.x + 18.0, y, 14.0, hex(gala().matt));
         ui.club_crest(l.x + 58.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);
-        ui.text(&ui.fit(&format!("{name} ({})", cl.short), 14.0, l.w - 330.0), l.x + 74.0, y, 14.0, hex(gala().text));
+        let vx = if ist_spieler_preis(kat) { ui.player_photo(l.x + 82.0, y - 5.0, (zeile * 0.42).min(11.0), c.world.players[w].id, &name); 100.0 } else { 74.0 };
+        ui.text(&ui.fit(&format!("{name} ({})", cl.short), 14.0, l.w - 256.0 - vx), l.x + vx, y, 14.0, hex(gala().text));
         ui.text_right(&kennzahl(c, kat, w), l.x + l.w - 86.0, y, 13.0, hex(gala().matt));
         ui.text_right(&quote(i), l.x + l.w - 18.0, y, 15.0, hex(gala().haupt));
         if ui.hit(rr) && ist_spieler_preis(kat) { v.modal = Modal::Player(w); }
@@ -235,7 +242,7 @@ pub(super) fn liga_preise_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let lgk = c.world.leagues[l].key.clone();
     let mut lk = crate::pages::wettbewerb_look(c, &lgk, 9, &c.world.leagues[l].land.clone());
     seite_an(&mut lk);
-    let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben() - 44.0, cbreite(), 46.0), &lk, c.world.cids.get(&lgk).copied(), &c.world.leagues[l].name.clone());
+    let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben() - 44.0, cbreite(), 46.0), &lk, c.world.cids.get(&lgk).copied(), &c.world.leagues[l].anzeige());
     let preise = crate::preise::liga_preisliste(&crate::preise::liga_land(&c.world, l));
     let anteil = (c.world.day as f32 / crate::world::LEAGUE_END as f32).clamp(0.1, 1.0);
     let n = preise.len().max(1);
@@ -277,7 +284,8 @@ pub(super) fn liga_preise_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let (t1, t2) = ui.zeile(Rect::new(r.x + 1.0, y - 16.0, r.w - 2.0, 22.0), i, club == c.own);
             ui.text(&format!("{}.", i + 1), r.x + 16.0, y, 14.0, t2);
             ui.club_crest(r.x + 48.0, y - 5.0, 8.0, cl.id, hex(cl.c1), &cl.short);
-            ui.text(&ui.fit(&name, 14.0, r.w - 140.0), r.x + 62.0, y, 14.0, t1);
+            let vx = if spieler { ui.player_photo(r.x + 70.0, y - 5.0, 9.0, c.world.players[wer_].id, &name); 86.0 } else { 62.0 };
+            ui.text(&ui.fit(&name, 14.0, r.w - 78.0 - vx), r.x + vx, y, 14.0, t1);
             ui.text_right(&zahl_von(wer_, wert, spieler), r.x + r.w - 16.0, y, 14.0, t1);
             y += 22.0;
         }
@@ -338,7 +346,7 @@ pub(super) fn uefa_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 ui.text(&format!("{}.", i + 1), r.x + 20.0, y, 14.0, t2);
                 ui.club_crest(r.x + 70.0, y - 5.0, 9.0, cl.id, hex(cl.c1), &cl.short);
                 ui.text(&ui.fit(&cl.name, 15.0, r.w * 0.4), r.x + 90.0, y, 15.0, t1);
-                ui.text(&ui.fit(&c.world.leagues[cl.league].name, 13.0, r.w * 0.3), r.x + r.w * 0.5, y, 13.0, t2);
+                ui.text(&ui.fit(&c.world.leagues[cl.league].anzeige(), 13.0, r.w * 0.3), r.x + r.w * 0.5, y, 13.0, t2);
                 ui.text_right(&format!("{w:.1}"), r.x + r.w - 20.0, y, 15.0, t1);
                 if ui.hit(rr) { v.kontext = None; v.sel_club = Some(k); v.go(Page::Vereine); }
             }

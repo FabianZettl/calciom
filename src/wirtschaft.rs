@@ -72,6 +72,8 @@ pub struct Wirtschaft {
     pub an: bool,
     /// Facility levels 1…5 (stadium, fan shop, training, youth, medical).
     pub stufen: [u8; 5],
+    /// Start levels of training and youth above what the club's size gives: their upkeep is part of its normal budget.
+    pub stufen_frei: u8,
     /// Building work: (facility, target level, abs day it is finished).
     pub bau: Vec<(usize, u8, u32)>,
     pub vertraege: Vec<Sponsor>,
@@ -198,6 +200,11 @@ impl Career {
         self.wi.kraft = k;
         let s = (1.0 + (k * 3.0).round()).clamp(1.0, 3.0) as u8;
         self.wi.stufen = [s; 5];
+        // training and youth start at the club's own standard (zentrum.rs), a former club keeps what was built there
+        let (t, j) = self.world.zentrum_schaetzung(self.own);
+        (self.wi.stufen[2], self.wi.stufen[3]) = (crate::zentrum::stufe(t), crate::zentrum::stufe(j));
+        self.wi.stufen_frei = (self.wi.stufen[2] + self.wi.stufen[3]).saturating_sub(2 * s);
+        if let Some(a) = self.world.anlagen.get(&self.club().id) { self.wi.stufen = *a; }
         // a new career: the real ground with its real capacity, before the money scale that counts its tickets
         self.wi.an = true;
         self.stadion_an(true);
@@ -263,7 +270,7 @@ impl Career {
     pub fn betrieb_monat(&self) -> f64 {
         let k = self.kraft();
         // upkeep only for the levels above 1 (werte.py unterhalt_monat)
-        let stufen: f64 = self.wi.stufen.iter().map(|&s| (s as f64 - 1.0).max(0.0)).sum();
+        let stufen = (self.wi.stufen.iter().map(|&s| (s as f64 - 1.0).max(0.0)).sum::<f64>() - self.wi.stufen_frei as f64).max(0.0);
         (v("ausgaben.betrieb_monat") + v("ausgaben.betrieb_monat_je_ruf") * k + (v("ausgaben.unterhalt_je_stufe_monat") + v("ausgaben.unterhalt_je_ruf") * k) * stufen) * self.skala()
     }
     pub fn sponsoren_jahr(&self) -> f64 { self.wi.vertraege.iter().map(|s| s.jahr).sum() }

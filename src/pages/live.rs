@@ -7,8 +7,7 @@ pub(super) fn match_intro(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect, t: f
     draw_rectangle(r.x, r.y, r.w, r.h, alpha(hex(0x0b0f17), 0.94 * aus));
     let (h, a) = (mv.res.h, mv.res.a);
     let ein = |d: f32| { let x = ((t - d) / 0.5).clamp(0.0, 1.0); 1.0 - (1.0 - x).powi(3) };
-    let (ch, _) = club_color(c, h);
-    let (ca, _) = club_color(c, a);
+    let (ch, ca) = paar_farben(c, h, a);
     let my = r.y + r.h * 0.42;
     let lx = r.x + r.w * 0.27 - (1.0 - ein(0.1)) * r.w * 0.4;
     let rx = r.x + r.w * 0.73 + (1.0 - ein(0.25)) * r.w * 0.4;
@@ -277,7 +276,7 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
     let start: Vec<usize> = (if side == 0 { &mv.res.xi_h } else { &mv.res.xi_a }).iter().map(|x| x.1).collect();
     let bank: Vec<usize> = c.bank_fuer(&start).into_iter().filter(|p| !elf.contains(p) && !gespielt.contains(p) && c.world.verfuegbar(*p)).collect();
     let spw = (r.w - 8.0) / 2.0;
-    let zh = ((r.h - 176.0) / 11.0).clamp(15.0, 22.0);
+    let zh = ((r.h - 176.0) / 11.0).clamp(15.0, 26.0);
     let platz = ((r.h - 172.0) / zh).max(0.0) as usize;
     for (k, &p) in elf.iter().take(platz).enumerate() {
         let rr = Rect::new(r.x, r.y + 170.0 + k as f32 * zh, spw, zh - 2.0);
@@ -288,7 +287,8 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         let (note, kraft) = (live_note(&mv.res, p, mv.minute), pl.fit - (pl.fit - live_kraft(&mv.res, side, p, mv.minute, pl.fit)) * crate::offen::verbrauch(&c.plan_jetzt()));
         let rechts = 64.0;
         ui.pos_tag(rr.x + 2.0, rr.y + zh * 0.5, pos_de(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 12.0, spw - rechts - 50.0), rr.x + 44.0, rr.y + zh * 0.7, 12.0, Theme::text());
+        ui.player_photo(rr.x + 52.0, rr.y + zh * 0.46, zh * 0.42, pl.id, &pl.name);
+        ui.text(&ui.fit(&pl.name, 13.0, spw - rechts - 72.0), rr.x + 66.0, rr.y + zh * 0.7, 13.0, Theme::text());
         ui.text_right(&format!("{note:.1}"), rr.x + spw - 36.0, rr.y + zh * 0.7, 12.0, Theme::note(note));
         ui.text_right(&format!("{kraft:.0}%"), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, if kraft < 60.0 { Theme::problem() } else if kraft < 75.0 { Theme::achtung() } else { Theme::text2() });
         if ui.hit(rr) { mv.eingriff.raus = if sel { None } else { Some(p) }; }
@@ -301,8 +301,9 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         if aktiv && ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(Theme::gut(), 0.2)); }
         let pl = &c.world.players[p];
         ui.pos_tag(rr.x + 2.0, rr.y + zh * 0.5, pos_de(&pl.pos));
-        ui.text(&ui.fit(&pl.name, 12.0, spw - 114.0), rr.x + 44.0, rr.y + zh * 0.7, 12.0, if aktiv { Theme::text() } else { Theme::text2() });
-        ui.text_right(&format!("{:.0} · {:.0}%", crate::wertung::anzeige(pl), pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
+        ui.player_photo(rr.x + 52.0, rr.y + zh * 0.46, zh * 0.42, pl.id, &pl.name);
+        ui.text(&ui.fit(&pl.name, 13.0, spw - 126.0), rr.x + 66.0, rr.y + zh * 0.7, 13.0, if aktiv { Theme::text() } else { Theme::text2() });
+        ui.text_right(&format!("{:.0} · {:.0}%", crate::wertung::jetzt(pl), pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
         if !fenster_frei && mv.eingriff.raus.is_some() && wechsel < regel.max as usize && ui.hit(rr) { v.toast(crate::inhalt::t("ui.live.fenster_leer"), false); }
         if aktiv && ui.hit(rr) {
             let raus = mv.eingriff.raus.take().unwrap();
@@ -367,6 +368,7 @@ fn uhr_lauf(c: &Career, mv: &mut MatchView, dt: f32) {
         let z = mv.szene.as_ref().unwrap();
         if !z.vorbei() { return; }
         let e = z.ereignis.clone().unwrap();
+        if e.kind <= 1 { mv.eingriff.tor_szene = mv.szene.clone(); } // to see it again
         mv.gezeigt.push((e.min, e.side, e.kind, e.pid));
     }
     let neu = if laeuft { mv.minute } else { mv.minute + dt * 0.75 * mv.speed };
@@ -396,7 +398,7 @@ fn uhr_lauf(c: &Career, mv: &mut MatchView, dt: f32) {
 /// The pitch with the running scene: both elevens, the ball, passes and what is going on.
 pub(super) fn spielfeld(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
     use crate::szene::{B, L};
-    ui.card(r);
+    ui.tafel(r);
     let f = ((r.w - 20.0) / (L + 5.0)).min((r.h - 46.0) / (B + 2.0));
     let (px, py) = (r.x + (r.w - L * f) / 2.0, r.y + 8.0 + f);
     let (x, y) = (|v: f32| px + v * f, |v: f32| py + v * f);
@@ -413,10 +415,7 @@ pub(super) fn spielfeld(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
     draw_line(x(L / 2.0), y(0.0), x(L / 2.0), y(B), 1.5, lc);
     draw_circle_lines(x(L / 2.0), y(B / 2.0), 9.15 * f, 1.5, lc);
     let Some(z) = &mv.szene else { return };
-    // the away side takes its second colour (or white) when both shirts look alike
-    let nah = |a: Color, b: Color| (a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs() < 0.45;
-    let (h, (a, a2)) = (club_color(c, mv.res.h).0, club_color(c, mv.res.a));
-    let farben = [h, if !nah(h, a) { a } else if !nah(h, a2) { a2 } else { hex(0xffffff) }];
+    let farben: [Color; 2] = paar_farben(c, mv.res.h, mv.res.a).into();
     // the passes of the scene so far
     if z.ereignis.is_some() {
         for s in z.strecken.iter().filter(|s| !s.halten && s.von < z.t) {

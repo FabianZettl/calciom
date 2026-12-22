@@ -99,7 +99,7 @@ impl Career {
         }
     }
     /// He comes to the coach himself and says why he wants to leave.
-    fn wunsch_melden(&mut self, p: usize, art: u8, ziel: usize, abmachung: bool) {
+    pub(crate) fn wunsch_melden(&mut self, p: usize, art: u8, ziel: usize, abmachung: bool) {
         let n = self.world.players[p].name.clone();
         let titel = self.wm_text(if art == 0 { "ui.wm.wunsch.bank.titel" } else { "ui.wm.wunsch.gross.titel" }, p);
         let key = self.wm_text(if abmachung { "ui.wm.wunsch.abmachung" } else if art == 0 { "ui.wm.wunsch.bank.text" } else { "ui.wm.wunsch.gross.text" }, p);
@@ -377,7 +377,7 @@ impl Career {
         let c = pl.team as usize;
         let k = &self.world.clubs[c];
         let will = k.balance >= l.option && pl.ovr >= k.level - r("zieht_staerke_unter") && pl.value >= l.option * r("zieht_wert") as f64 && pl.apps as f32 >= r("zieht_spiele");
-        if !(l.pflicht || will && self.feature("kaufoption")) { return false; } // roh
+        if !(l.pflicht || will && !self.ki_sperre(p, l.von) && self.feature("kaufoption")) { return false; } // roh
         self.leihe_endet(p);
         self.weiterverkauf_abrechnen(p, l.von, l.option);
         self.world.clubs[c].balance -= l.option;

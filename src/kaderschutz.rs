@@ -119,6 +119,38 @@ impl Career {
         von.and_then(|v| self.abgabe_verstoss(p, v, fee, leihe)).or_else(|| self.zugang_verstoss(p, nach, fee, leihe))
     }
 
+    /// The setting "AI transfers" (ki_transfers): may `p` not leave AI club `von` for another AI club at all? Level 1 keeps
+    /// the eleven strongest (equal ones count as well) even when listed, by clause or on loan, level 2 keeps everyone.
+    pub fn ki_sperre(&self, p: usize, von: usize) -> bool {
+        let pl = &self.world.players[p];
+        von != self.own && match self.ki_transfers { 0 => false, 1 => self.world.clubs[von].squad.iter().filter(|&&q| q != p && self.world.players[q].ovr > pl.ovr).count() < 11, _ => true }
+    }
+
+    /// Realistic moves (Fabian 23.11.: nobody goes from Barça to Real because there is a gap): no deals between rivals,
+    /// no starter leaves a clearly bigger club for a smaller one, starters only rarely at all (one throw per player and week).
+    fn realismus_verstoss(&self, p: usize, von: usize, nach: usize) -> Option<&'static str> {
+        let pl = &self.world.players[p];
+        let (cv, cn) = (&self.world.clubs[von], &self.world.clubs[nach]);
+        let rang = self.rang_im_kader(von, p);
+        // a top-5 player never goes to a clearly weaker club of the same league
+        if cv.league == cn.league && cv.rep > cn.rep + 5.0 && rang.is_some_and(|r| r < 5) { return Some("topstar"); } // roh
+        if pl.listed { return None; }
+        let r = |k: &str| crate::regeln::f("transfers", &format!("realismus.{k}")); // roh
+        if crate::game::is_derby(&cv.name, &cn.name).is_some() { return Some("derby"); } // roh
+        if cv.league == cn.league && cv.rep >= r("spitze_ab") && cn.rep >= r("spitze_ab") { return Some("spitze"); } // roh
+        if !rang.is_some_and(|r| r < 11) { return None; }
+        if pl.age < 30 && cv.rep > cn.rep + r("abstieg_ruf") { return Some("abstieg"); } // roh
+        if crate::mensch::zufall(&["stammwechsel", &pl.id.to_string(), &(self.abs() / 7).to_string()]) > r("stamm_chance") { return Some("stamm"); } // roh
+        None
+    }
+
+    /// A new purchase between two AI clubs, the one check of all three markets (kimarkt.rs, transferki.rs, market_round).
+    /// An agreed deal is completed with ki_wechsel_verstoss: the weekly throw for starters counts once, when talks begin.
+    pub fn ki_kauf_verstoss(&self, p: usize, von: usize, nach: usize, fee: f64) -> Option<&'static str> {
+        if self.ki_sperre(p, von) { return Some("einstellung"); } // roh
+        self.realismus_verstoss(p, von, nach).or_else(|| self.ki_wechsel_verstoss(p, Some(von), nach, fee, false))
+    }
+
     /// A club of a world added later (nachtragen.rs) whose squad lost players the career already had: new young
     /// players for the missing positions and up to the minimum, nothing taken from the other clubs.
     pub fn kader_regens(&mut self, c: usize) {
@@ -246,5 +278,87 @@ mod tests {
         assert_eq!(leih_zu_viel, 0, "loans within the cap");
         assert!((zu_viel as f32) < vereinstage as f32 * 0.001, "{meiste:?}, {zu_viel} of {vereinstage}");
         assert!(c.world.season >= start + saisons, "the seasons ran");
+    }
+
+    /// AI-to-AI moves up to `bis` (day of the first season), counted from outside, day by day.
+    #[derive(Default, Debug)]
+    struct Markt { kaeufe: u32, leihen: u32, optionen: u32, stamm: u32, stamm_leihe: u32, abstieg: u32, beispiele: Vec<String> }
+    fn staerkere(c: &Career, k: usize, p: usize) -> usize { c.world.clubs[k].squad.iter().filter(|&&q| q != p && c.world.players[q].ovr > c.world.players[p].ovr).count() }
+    fn markt_laufen(c: &mut Career, bis: u32) -> Markt {
+        let mut m = Markt::default();
+        let saison = c.world.season;
+        // a starter or not is asked when the talks begin, which can be weeks before the move
+        let mut beginn: std::collections::HashMap<usize, bool> = Default::default();
+        while c.world.season == saison && c.world.day < bis {
+            let vorher: Vec<(i32, bool, Option<usize>, bool, bool)> = (0..c.world.players.len()).map(|p| { let pl = &c.world.players[p]; (pl.team, pl.listed, pl.leihe.as_ref().map(|l| l.von), pl.team >= 0 && c.rang_im_kader(pl.team as usize, p).is_some_and(|r| r < 11), pl.team >= 0 && staerkere(c, pl.team as usize, p) < 11) }).collect();
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            c.ultimatum = None; c.fired = false; c.press = None;
+            if c.end_day().is_err() { break; }
+            let abgemacht = beginn.clone();
+            beginn.retain(|p, _| c.anbahnung.iter().any(|a| a.p == *p));
+            for a in &c.anbahnung { beginn.entry(a.p).or_insert(vorher[a.p].3); }
+            for (p, &(von, gelistet, leihe, elf, stamm)) in vorher.iter().enumerate() {
+                let pl = &c.world.players[p];
+                if von < 0 || pl.team < 0 || von == c.own as i32 || pl.team == c.own as i32 { continue; }
+                let (v, n) = (von as usize, pl.team as usize);
+                if v == n { m.optionen += (leihe.is_some_and(|l| l != c.own) && pl.leihe.is_none()) as u32; continue; }
+                // loans that end, first and second team, and the refill at the season's change are no market moves
+                if leihe.is_some() || c.world.season != saison || c.world.erste_von(v) == Some(n) || c.world.erste_von(n) == Some(v) { continue; }
+                let stamm = stamm && staerkere(c, v, p) < 11;
+                if pl.leihe.is_some() { m.leihen += 1; m.stamm_leihe += stamm as u32; continue; }
+                m.kaeufe += 1; m.stamm += stamm as u32;
+                // the review may have listed him this very day, before he was sold
+                let gelistet = gelistet || c.liste_ab.iter().any(|a| a.p == p && a.verein == v && a.tag + 1 >= c.abs()) || c.status_von(p).is_some_and(|x| x.verein == v && x.status == crate::kimarkt::Status::Transferliste);
+                let elf = abgemacht.get(&p).copied().unwrap_or(elf);
+                if stamm && elf && !gelistet && pl.age < 30 && c.world.clubs[v].rep > c.world.clubs[n].rep + 15.0 {
+                    m.abstieg += 1;
+                    m.beispiele.push(format!("day {} {} ({:.0}) {} -> {}", c.world.day, pl.name, pl.ovr, c.world.clubs[v].name, c.world.clubs[n].name));
+                }
+            }
+        }
+        m
+    }
+    /// luismás 22.12.: Aston Villa sold two starters to the second division in January. No unlisted starter under 30
+    /// goes to a clearly smaller club, whichever of the three markets the buyer uses.
+    #[test]
+    fn stammspieler_nicht_zum_kleinen_verein() {
+        let mut c = karriere();
+        let m = markt_laufen(&mut c, 184);
+        eprintln!("{m:#?}");
+        assert_eq!(m.abstieg, 0, "{:#?}", m.beispiele);
+        assert!(m.kaeufe > 300, "the market stays alive: {m:?}");
+    }
+
+    /// "Starters protected": over a whole season no starter moves between AI clubs, not from the list, by clause or on loan.
+    #[test]
+    fn ki_transfers_stammspieler_geschuetzt() {
+        let mut c = karriere();
+        c.ki_transfers = 1;
+        let m = markt_laufen(&mut c, crate::date::SEASON_DAYS);
+        eprintln!("{m:?}");
+        assert_eq!((m.stamm, m.stamm_leihe), (0, 0), "{m:?}");
+        assert!(m.kaeufe > 300 && m.leihen > 50, "the others still move: {m:?}");
+    }
+    /// "Off": no purchase, clause, option or new loan between AI clubs in a season; the squads stay playable, clubs
+    /// still ask for our players, and a save from before the setting loads as normal.
+    #[test]
+    fn ki_transfers_aus() {
+        let mut c = karriere();
+        c.ki_transfers = 2;
+        for p in c.squad() { if c.verkauf_gesperrt(p).is_none() { c.world.players[p].listed = true; } }
+        let season = c.world.season;
+        let mut m = markt_laufen(&mut c, 32);
+        assert!(c.inbox.iter().any(|x| matches!(x.action, Action::TransferOffer { .. })), "offers for our players still come");
+        let rest = markt_laufen(&mut c, crate::date::SEASON_DAYS);
+        m.kaeufe += rest.kaeufe; m.leihen += rest.leihen; m.optionen += rest.optionen;
+        assert_eq!((m.kaeufe, m.leihen, m.optionen), (0, 0, 0), "{m:?} {rest:?}");
+        assert_eq!(c.world.season, season + 1);
+        for k in (0..c.world.clubs.len()).filter(|&k| k != c.own && c.world.erste_von(k).is_none()) {
+            assert!(c.profis(k) >= 21 && torhueter(&c, k) >= 2, "{} has {} pros", c.world.clubs[k].name, c.profis(k));
+        }
+        let mut alt = serde_json::to_value(&c).unwrap();
+        assert_eq!(serde_json::from_value::<Career>(alt.clone()).unwrap().ki_transfers, 2);
+        alt.as_object_mut().unwrap().remove("ki_transfers").unwrap();
+        assert_eq!(serde_json::from_value::<Career>(alt).unwrap().ki_transfers, 0);
     }
 }

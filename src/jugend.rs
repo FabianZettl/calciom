@@ -28,20 +28,21 @@ pub fn stufe_wort(pot: f32) -> &'static str {
 pub struct Jugend { pub anlagen: f32, pub stab: f32, pub region: f32, pub tradition: f32, pub wert: f32, pub bekannt: Option<f32> }
 
 impl Career {
-    /// Youth strength (Konzept 1.2): 0,35·Anlagen + 0,25·Stab + 0,20·Region + 0,20·Tradition; a known academy of [bekannt] sets the start.
+    /// Youth strength (Konzept 1.2): 0,35·Anlagen + 0,25·Stab + 0,20·Region + 0,20·Tradition; a club rated in trainingszentren.toml starts from that value.
     pub fn jugendstaerke(&self, club: usize) -> Jugend {
         let cl = &self.world.clubs[club];
         let rep = cl.rep;
         let lin = |p: &str| { let r = reihe(p); r[0] + r[1] * rep };
         let own = club == self.own;
-        let anlagen = if own { 2.0 * self.wi.stufen[3].max(1) as f32 } else { lin("staerke.ki_anlagen") }.clamp(1.0, 10.0);
+        let anlagen = self.zentrum(club).1;
         let stab = if own { self.trainingsqualitaet() / 10.0 } else { lin("staerke.ki_stab") }.clamp(1.0, 10.0);
         let land = &self.world.leagues[cl.league].land;
         let region = wert("jugendakademie", "region").get(land.as_str()).and_then(|x| x.as_f64()).map(|x| x as f32).unwrap_or(k("staerke.region_standard"));
         let eigene = cl.squad.iter().filter(|&&p| self.world.eigen.get(&self.world.players[p].id) == Some(&cl.id)).count() as f32;
         let tradition = (lin("staerke.tradition_basis") + k("staerke.tradition_je_eigengewaechs") * eigene).clamp(1.0, 10.0);
         let formel = k("staerke.anlagen") * anlagen + k("staerke.stab") * stab + k("staerke.region") * region + k("staerke.tradition") * tradition;
-        let bekannt = wert("jugendakademie", "bekannt").as_object().and_then(|o| o.iter().find(|(n, _)| cl.name.contains(n.as_str()))).and_then(|x| x.1.as_f64()).map(|x| x as f32);
+        // levels built above the rating count in full
+        let bekannt = self.world.zentrum_eintrag(club).map(|w| w.1.max(anlagen));
         let g = k("staerke.bekannt_gewicht");
         let wert = bekannt.map_or(formel, |b| g * b + (1.0 - g) * formel).clamp(1.0, 10.0);
         Jugend { anlagen, stab, region, tradition, wert, bekannt }

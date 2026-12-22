@@ -22,18 +22,19 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let ampel = c.kaderluecke(gr);
         let farbe = [Theme::gut(), Theme::achtung(), Theme::problem()][ampel.min(2) as usize];
         draw_circle(l.x + 20.0, y - 5.0, 6.0, farbe);
-        ui.text_semi(t(&format!("ui.auftrag.gruppe.{gr}")), l.x + 34.0, y, 15.0, Theme::text());
-        ui.text_right(&crate::tf!("ui.kp.anzahl", ps.len()), l.x + l.w - 14.0, y, 13.0, Theme::text2());
-        y += 20.0;
+        ui.text_semi(t(&format!("ui.auftrag.gruppe.{gr}")), l.x + 34.0, y, 17.0, Theme::text());
+        ui.text_right(&crate::tf!("ui.kp.anzahl", ps.len()), l.x + l.w - 14.0, y, 14.0, Theme::text2());
+        y += 27.0;
         for p in ps.iter() {
             let pl = &c.world.players[*p];
-            let rr = Rect::new(l.x + 30.0, y - 14.0, l.w - 44.0, 20.0);
-            if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
+            let rr = Rect::new(l.x, y - 19.0, l.w - 6.0, 29.0);
+            zeilen_grund(ui, rr, &pl.pos, false);
+            ui.player_photo(l.x + 22.0, y - 5.0, 12.0, pl.id, &pl.name);
             let ende = pl.contract_end <= season;
-            ui.text(&ui.fit(&pl.name, 13.0, l.w * 0.5), l.x + 34.0, y, 13.0, if ende { Theme::achtung() } else { Theme::text2() });
-            ui.text_right(&format!("{} · {:.0}", pl.age, crate::wertung::anzeige(pl)), l.x + l.w - 14.0, y, 13.0, Theme::text2());
+            ui.text(&ui.fit(&pl.name, 15.0, l.w - 130.0), l.x + 42.0, y, 15.0, if ende { Theme::achtung() } else { Theme::text() });
+            ui.text_right(&format!("{} · {:.0}", pl.age, crate::wertung::anzeige(pl)), l.x + l.w - 14.0, y, 15.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
-            y += 20.0;
+            y += 29.0;
         }
         y += 8.0;
     }
@@ -43,7 +44,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ma = innen(m);
     let sm = bereich(ui, v, ma);
     let mut y = m.y + 56.0 - sm;
-    let abschnitt = |ui: &mut Ui, y: &mut f32, titel: &str| { ui.text_semi(&titel.to_uppercase(), m.x + 14.0, *y, 12.0, Theme::akzent()); *y += 20.0; };
+    let abschnitt = |ui: &mut Ui, y: &mut f32, titel: &str| { ui.text_semi(&titel.to_uppercase(), m.x + 14.0, *y, 13.0, lesbar(Theme::akzent(), Theme::grund(), 4.5)); *y += 27.0; };
     let enden_jetzt: Vec<usize> = sq.iter().copied().filter(|&p| c.world.players[p].contract_end <= season).collect();
     let enden_naechst: Vec<usize> = sq.iter().copied().filter(|&p| c.world.players[p].contract_end == season + 1).collect();
     let alt: Vec<usize> = sq.iter().copied().filter(|&p| c.world.players[p].age >= 31).collect();
@@ -53,13 +54,14 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if liste.is_empty() { ui.text(t("ui.kp.niemand"), m.x + 14.0, y, 13.0, Theme::gedaempft()); y += 22.0; continue; }
         for p in liste.iter() {
             let pl = &c.world.players[*p];
-            let rr = Rect::new(m.x + 10.0, y - 14.0, m.w - 20.0, 20.0);
-            if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
-            ui.pos_tag(m.x + 14.0, y - 4.5, pos_de(&pl.pos));
-            ui.text(&ui.fit(&pl.name, 13.0, m.w * 0.6 - 44.0), m.x + 58.0, y, 13.0, Theme::text());
-            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), pl.pot + crate::wertung::versatz(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 12.0, Theme::text2());
+            let rr = Rect::new(m.x, y - 19.0, m.w - 6.0, 29.0);
+            zeilen_grund(ui, rr, &pl.pos, false);
+            ui.player_photo(m.x + 22.0, y - 5.0, 12.0, pl.id, &pl.name);
+            ui.pos_tag(m.x + 40.0, y - 4.5, pos_de(&pl.pos));
+            ui.text(&ui.fit(&pl.name, 15.0, m.w * 0.62 - 76.0), m.x + 82.0, y, 15.0, Theme::text());
+            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), pl.pot + crate::wertung::versatz(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 13.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
-            y += 20.0;
+            y += 29.0;
         }
         y += 10.0;
     }
@@ -83,12 +85,12 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let sr = bereich(ui, v, ra);
     let mut y = r.y + 58.0 - sr;
     for (text, p, gruppe) in ideen.into_iter() {
-        let hh = ui.paragraph(&text, r.x + 14.0, y, 13.0, r.w - 120.0, Theme::text()) - y;
-        let br = Rect::new(r.x + r.w - 98.0, y - 14.0, 84.0, 24.0);
+        let hh = ui.paragraph(&text, r.x + 14.0, y, 15.0, r.w - 120.0, Theme::text()) - y;
+        let br = Rect::new(r.x + r.w - 98.0, y - 18.0, 84.0, 28.0);
         if ui.button(br, t(if gruppe.is_some() { "ui.kp.suchen" } else { "ui.kp.ansehen" }), false) {
             if let Some(p) = p { klick = Some(p); } else if let Some(g) = gruppe { let _ = g; v.go(Page::Scouting); }
         }
-        y += hh.max(24.0) + 8.0;
+        y += hh.max(24.0) + 14.0;
     }
     bereich_ende(ra, sr, y);
     if let Some(p) = klick { v.modal = Modal::Player(p); }
@@ -102,49 +104,104 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let (Some(a), None, None) = (v.vergleich[0], v.vergleich[1], v.vergleich[2]) {
         v.vergleich[1] = c.squad().into_iter().filter(|&p| p != a && c.world.players[p].pos == c.world.players[a].pos).max_by(|x, y| c.world.players[*x].ovr.partial_cmp(&c.world.players[*y].ovr).unwrap());
     }
-    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
-    ui.card(area);
-    let lw = 190.0;
-    // three columns and a strip on the right for the spider
-    let sw = (area.w - lw - 28.0 - 270.0) / 3.0;
     let spieler: Vec<Option<usize>> = v.vergleich.to_vec();
-    let farben = [Theme::akzent(), Theme::gold(), hex(0xa78bfa)];
-    // the head of each column: photo, name and a search to change the player
+    let aktive: Vec<(usize, usize)> = spieler.iter().enumerate().filter_map(|(k, p)| p.map(|p| (k, p))).collect();
+    let farben = [Theme::akzent(), gegenfarbe(), lesbar(hex(0xa78bfa), Theme::grund(), 4.0)];
+    // the stage: two players face each other, a third gets his own part
+    let plaetze = if spieler[2].is_some() { 3 } else { 2 };
+    let b = Rect::new(leiste_breite(), seite_oben() - 4.0, breite() - leiste_breite(), (hoehe() * 0.2).clamp(160.0, 210.0));
+    let e = b.h / 210.0;
+    crate::ui::buehne(b, Theme::verein());
+    ui.rahmen(b);
+    let bw = b.w / plaetze as f32;
+    for k in 0..plaetze {
+        let r = Rect::new(b.x + k as f32 * bw, b.y, bw, b.h);
+        if k > 0 { draw_rectangle(r.x - 1.0, r.y, 2.0, r.h, alpha(WHITE, 0.3)); }
+        let Some(p) = spieler[k] else { ui.text_center(t("ui.vgl.leer"), r.x + bw / 2.0, r.y + r.h / 2.0, 17.0, alpha(WHITE, 0.85)); continue };
+        let pl = &c.world.players[p];
+        // the right one of two is mirrored: his face at the outer edge
+        let links = plaetze == 2 && k == 1;
+        let fr = if plaetze == 2 { 84.0 } else { 58.0 } * e;
+        let rand = if plaetze == 2 { 30.0 } else { 18.0 };
+        let fx = if links { r.x + bw - rand - fr } else { r.x + rand + fr };
+        gesicht_mit_trikot(ui, c, p, fx, r.y + r.h / 2.0, fr, links);
+        crate::ui::ring(fx, r.y + r.h / 2.0, fr + 5.0, 5.0, 1.0, farben[k]);
+        // strength towards the middle, the name between it and the shirt
+        let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, rand + fr * 3.2 + 12.0);
+        let zg = if plaetze == 2 { 96.0 } else { 58.0 } * e;
+        let zahl = format!("{:.0}", crate::wertung::anzeige(pl));
+        let zb = ui.measure_title(&zahl, zg);
+        let platz = bw - aussen - innen - zb - 16.0;
+        ui.title(&zahl, if links { r.x + innen } else { r.x + bw - innen - zb }, r.y + r.h / 2.0 + zg * 0.36, zg, WHITE);
+        let x = |w: f32| if links { r.x + bw - aussen - w } else { r.x + aussen };
+        let (vor, nach) = namen_teilen(&pl.name);
+        let my = r.y + r.h / 2.0;
+        let vor = ui.fit(&vor, 21.0 * e, platz);
+        ui.text_semi(&vor, x(ui.measure_semi(&vor, 21.0 * e)), my - 42.0 * e, 21.0 * e, WHITE);
+        let gmax = if plaetze == 2 { 52.0 } else { 34.0 } * e;
+        let g = (gmax * platz / ui.measure_kursiv(&nach, gmax).max(1.0)).min(gmax);
+        let nb = ui.measure_kursiv(&nach, g);
+        let nr = Rect::new(x(nb), my - 36.0 * e, nb, 44.0 * e);
+        if ui.hover(nr) { draw_rectangle(nr.x, my + 12.0 * e, nb, 2.0, WHITE); }
+        ui.kursiv(&nach, nr.x, my + 6.0 * e, g, WHITE);
+        if ui.hit(nr) { v.modal = Modal::Player(p); }
+        let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.vgl.vereinslos").to_string() };
+        let fuss = if pl.profil.koerper[0] > 0 { format!(" · {}", tx(if pl.profil.koerper[2] == 1 { "spp.fuss.links" } else { "spp.fuss.rechts" })) } else { String::new() }; // roh
+        for (i, z) in [format!("{} · {}{fuss}", pos_de(&pl.pos), crate::tf!("ui.wort.alter_kurz", pl.age)), club].iter().enumerate() { // roh
+            let z = ui.fit(z, 15.0, platz);
+            ui.text(&z, x(ui.measure(&z, 15.0)), my + (34.0 + i as f32 * 21.0) * e, 15.0, alpha(WHITE, 0.9));
+        }
+        if aktive.len() > 1 {
+            let w = Rect::new(if links { r.x + bw - 36.0 } else { r.x + 8.0 }, r.y + 8.0, 28.0, 28.0);
+            if ui.button_buehne(w, "", false) { v.vergleich[k] = None; } // roh
+            let m = w.center();
+            for d in [5.0, -5.0] { draw_line(m.x - 5.0, m.y - d, m.x + 5.0, m.y + d, 2.0, WHITE); }
+        }
+    }
+    if plaetze == 2 {
+        let (mx, my) = (b.x + bw, b.y + b.h / 2.0);
+        draw_poly(mx, my, 72, 50.0 * e, 0.0, crate::ui::buehnen_farbe(Theme::verein()));
+        crate::ui::ring(mx, my, 50.0 * e, 2.0, 1.0, alpha(WHITE, 0.5));
+        ui.kursiv("vs", mx - ui.measure_kursiv("vs", 34.0 * e) / 2.0, my + 11.0 * e, 34.0 * e, WHITE); // roh
+    }
+    let area = Rect::new(x0() + 4.0, b.y + b.h + 12.0, cbreite(), hoehe() - b.y - b.h - 24.0);
+    // a search for each player, its results over what follows (drawn last)
+    let sw = (area.w - 24.0) / 3.0;
+    let mut liste = vec![];
     for k in 0..3 {
-        let x = area.x + lw + 14.0 + k as f32 * sw;
-        let feld = Rect::new(x + 6.0, area.y + 10.0, sw - 12.0, 34.0);
+        let feld = Rect::new(area.x + k as f32 * (sw + 12.0), area.y, sw, 34.0);
         let aktiv = v.vergleich_suche.0 == k;
         if ui.hit(feld) { v.vergleich_suche = (k, String::new()); }
         let mut q = if aktiv { v.vergleich_suche.1.clone() } else { String::new() };
         ui.input(feld, &mut q, aktiv, t("ui.vgl.suchen"));
-        if aktiv {
-            v.vergleich_suche.1 = q.clone();
-            if q.chars().count() >= 2 {
-                let ql = q.to_lowercase();
-                let treffer: Vec<usize> = (0..c.world.players.len()).filter(|&p| c.world.players[p].team != -2 && c.world.players[p].name.to_lowercase().contains(&ql)).take(8).collect();
-                for (i, p) in treffer.iter().enumerate() {
-                    let rr = Rect::new(feld.x, feld.y + 38.0 + i as f32 * 26.0, feld.w, 24.0);
-                    rrect(rr.x, rr.y, rr.w, rr.h, 4.0, if ui.hover(rr) { Theme::ueberlagerung() } else { Theme::erhoehung() });
-                    let pl = &c.world.players[*p];
-                    let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].short.clone() } else { "–".into() };
-                    ui.text(&ui.fit(&format!("{} · {} · {:.0}", pl.name, club, crate::wertung::anzeige(pl)), 13.0, rr.w - 12.0), rr.x + 6.0, rr.y + 17.0, 13.0, Theme::text());
-                    if ui.hit(rr) { v.vergleich[k] = Some(*p); v.vergleich_suche = (usize::MAX, String::new()); }
-                }
-                if !treffer.is_empty() { continue; }
-            }
-        }
-        let Some(p) = spieler[k] else { ui.text_center(t("ui.vgl.leer"), x + sw / 2.0, area.y + 110.0, 14.0, Theme::gedaempft()); continue };
-        let pl = &c.world.players[p];
-        ui.player_photo(x + 34.0, area.y + 86.0, 26.0, pl.id, &pl.name);
-        draw_circle_lines(x + 34.0, area.y + 86.0, 27.0, 2.5, farben[k]);
-        let nm = ui.fit(&pl.name, 16.0, sw - 80.0);
-        ui.text_semi(&nm, x + 68.0, area.y + 80.0, 16.0, Theme::text());
-        name_link(ui, v, p, &nm, x + 68.0, area.y + 80.0, 16.0);
-        let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.vgl.vereinslos").to_string() };
-        ui.text(&ui.fit(&club, 13.0, sw - 80.0), x + 68.0, area.y + 100.0, 13.0, Theme::text2());
-        if spieler.iter().flatten().count() > 1 && ui.button(Rect::new(x + sw - 34.0, area.y + 60.0, 26.0, 24.0), "×", false) { v.vergleich[k] = None; } // roh
+        draw_rectangle(feld.x + 12.0, feld.y + feld.h + 2.0, feld.w - 24.0, 3.0, farben[k]);
+        if !aktiv { continue; }
+        v.vergleich_suche.1 = q.clone();
+        if q.chars().count() < 2 { continue; }
+        let ql = q.to_lowercase();
+        liste = (0..c.world.players.len()).filter(|&p| c.world.players[p].team != -2 && c.world.players[p].name.to_lowercase().contains(&ql)).take(8).enumerate().map(|(i, p)| (k, p, Rect::new(feld.x, feld.y + 40.0 + i as f32 * 30.0, feld.w, 28.0))).collect();
     }
-    // the rows: facts, then season numbers, then abilities; the best value of a row in its column's colour
+    // a click on a result is his alone, nothing under the list gets it
+    if let Some(&(k, p, _)) = liste.iter().find(|x| ui.hit(x.2)) { v.vergleich[k] = Some(p); v.vergleich_suche = (usize::MAX, String::new()); ui.clicked = false; return; }
+    vergleich_werte(ui, c, Rect::new(area.x, area.y + 54.0, area.w, area.h - 54.0), &aktive, &farben);
+    if let (Some(a), Some(z)) = (liste.first(), liste.last()) { rrect(a.2.x - 4.0, a.2.y - 4.0, a.2.w + 8.0, z.2.y + z.2.h - a.2.y + 8.0, 6.0, Theme::flaeche()); }
+    for (_, p, rr) in liste {
+        rrect(rr.x, rr.y, rr.w, rr.h, 4.0, if ui.hover(rr) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+        rrect_line(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::linie());
+        let pl = &c.world.players[p];
+        let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].short.clone() } else { "–".into() };
+        ui.text(&ui.fit(&format!("{} · {} · {:.0}", pl.name, club, crate::wertung::anzeige(pl)), 15.0, rr.w - 16.0), rr.x + 8.0, rr.y + 19.0, 15.0, Theme::text());
+    }
+}
+
+/// Below the stage: spider and facts at the left, the 25 abilities by group and the skills at the right. Two players read
+/// from the middle outwards, three as columns.
+fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)], farben: &[Color; 3]) {
+    let t = crate::inhalt::t;
+    if aktive.is_empty() { return; }
+    let zwei = aktive.len() == 2;
+    let lw = (area.w * 0.33).clamp(400.0, 520.0);
+    // the facts, the best value of a row in its player's colour
     let fakten: Vec<(String, Box<dyn Fn(&crate::world::Player) -> (String, f32)>)> = vec![
         (t("ui.vgl.alter").into(), Box::new(|p| (p.age.to_string(), -(p.age as f32)))),
         (t("ui.vgl.groesse").into(), Box::new(|p| (if p.profil.koerper[0] > 0 { format!("{} cm", p.profil.koerper[0]) } else { "–".into() }, p.profil.koerper[0] as f32))),
@@ -157,65 +214,111 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         (t("ui.vgl.vertrag").into(), Box::new(|p| ((crate::date::START_YEAR as u32 + p.contract_end + 1).to_string(), f32::NAN))),
         (t("ui.vgl.spiele_tore").into(), Box::new(|p| (format!("{} / {}", p.apps, p.goals), p.goals as f32))),
     ];
-    let mut y = area.y + 136.0;
-    let zeile = |ui: &mut Ui, y: f32, name: &str, werte: &[(String, f32)]| {
-        ui.text(name, area.x + 14.0, y, 14.0, Theme::text2());
+    // one row: label in the middle for two players, else at the left
+    let zeile = |ui: &Ui, r: Rect, y: f32, name: &str, werte: &[(String, f32)], g: f32| {
         let best = werte.iter().filter(|w| !w.1.is_nan()).map(|w| w.1).fold(f32::MIN, f32::max);
-        for (k, (txt, w)) in werte.iter().enumerate() {
-            let x = area.x + lw + 14.0 + k as f32 * sw;
-            let top = werte.iter().filter(|w| !w.1.is_nan()).count() > 1 && *w == best;
-            ui.text(txt, x + 10.0, y, 14.0, if top { farben[k] } else { Theme::text() });
+        // nobody leads when all are equal
+        let mehrere = werte.iter().any(|w| w.1 < best);
+        for (i, (txt, w)) in werte.iter().enumerate() {
+            let f = if mehrere && *w == best { farben[aktive[i].0] } else { Theme::text() };
+            let b = ui.measure_semi(txt, g);
+            let x = if zwei { if i == 0 { r.x } else { r.x + r.w - b } } else { r.x + r.w - (werte.len() - 1 - i) as f32 * r.w * 0.21 - b };
+            ui.text_semi(txt, x, y, g, f);
         }
+        let n = ui.fit(name, g, if zwei { r.w * 0.5 } else { r.w * (1.0 - 0.21 * werte.len() as f32) });
+        ui.text(&n, if zwei { r.x + (r.w - ui.measure(&n, g)) / 2.0 } else { r.x }, y, g, Theme::text2());
     };
-    let aktive: Vec<(usize, usize)> = spieler.iter().enumerate().filter_map(|(k, p)| p.map(|p| (k, p))).collect();
-    for (name, f) in &fakten {
-        let mut werte = vec![(String::new(), f32::NAN); 3];
-        for &(k, p) in &aktive { werte[k] = f(&c.world.players[p]); }
-        zeile(ui, y, name, &werte);
-        y += 22.0;
+    let hat_werte = aktive.iter().all(|&(_, p)| c.world.players[p].attrs.len() == 25);
+    let fz = ((area.h * 0.45) / fakten.len() as f32).clamp(17.0, 27.0);
+    let oben = area.y + area.h - fz * fakten.len() as f32;
+    for (i, (name, f)) in fakten.iter().enumerate() {
+        let y = oben + i as f32 * fz;
+        draw_rectangle(area.x, y, lw, 1.0, Theme::linie());
+        let werte: Vec<_> = aktive.iter().map(|&(_, p)| f(&c.world.players[p])).collect();
+        zeile(ui, Rect::new(area.x, y, lw, fz), y + fz * 0.72, name, &werte, (fz * 0.62).min(16.0));
     }
     // the spider of the ability groups, all players on top of each other in their colours (Fabian 23.11.)
-    if aktive.iter().all(|&(_, p)| c.world.players[p].attrs.len() == 25) && !aktive.is_empty() {
+    if hat_werte {
         // keeper axes only when all compared players are keepers, a keeper against a field player on the field axes
         let gr = achsen(aktive.iter().all(|&(_, p)| c.world.players[p].pos == crate::id("GK")));
         let n = gr.len();
-        let (mx, my, rad) = (area.x + area.w - 135.0, area.y + 200.0, 90.0);
+        let rad = ((oben - area.y - 92.0) / 2.0).clamp(50.0, 124.0);
+        let (mx, my) = (area.x + lw / 2.0, area.y + (oben - area.y) / 2.0 - 2.0);
         let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };
-        for ring in [0.5, 0.75, 1.0] { for i in 0..n { let (a, b) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(a.x, a.y, b.x, b.y, 1.0, Theme::kontur()); } }
-        for (i, (id, _, _)) in gr.iter().enumerate() { let q = pt(i, 1.18); ui.text_center(&ui.fit(achsen_name(id), 11.0, 70.0), q.x, q.y + 4.0, 11.0, Theme::text2()); }
-        for &(k, p) in &aktive {
-            let pl = &c.world.players[p];
-            let wert: Vec<f32> = gr.iter().map(|(_, ix, _)| ix.iter().map(|&i| pl.attrs[i]).sum::<f32>() / ix.len().max(1) as f32).collect();
+        for ring in [0.33, 0.66, 1.0] { for i in 0..n { let (a, b) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(a.x, a.y, b.x, b.y, 1.0, alpha(Theme::text(), 0.18)); } }
+        let wert: Vec<Vec<f32>> = aktive.iter().map(|&(_, p)| gr.iter().map(|(_, ix, _)| ix.iter().map(|&i| c.world.players[p].attrs[i]).sum::<f32>() / ix.len().max(1) as f32).collect()).collect();
+        for (a, &(k, _)) in aktive.iter().enumerate() {
+            let ort = |i: usize| pt(i, ((wert[a][i] - 40.0) / 59.0).clamp(0.05, 1.0));
             for i in 0..n {
-                let (a, b) = (pt(i, (wert[i] - 30.0).max(0.0) / 69.0), pt((i + 1) % n, (wert[(i + 1) % n] - 30.0).max(0.0) / 69.0));
-                draw_line(a.x, a.y, b.x, b.y, 2.5, farben[k]);
-                draw_triangle(vec2(mx, my), a, b, alpha(farben[k], 0.12));
+                let (p, q) = (ort(i), ort((i + 1) % n));
+                draw_triangle(vec2(mx, my), p, q, alpha(farben[k], 0.14));
+                draw_line(p.x, p.y, q.x, q.y, 2.5, farben[k]);
             }
         }
+        for (i, (id, _, _)) in gr.iter().enumerate() {
+            let q = pt(i, 1.0);
+            let (dx, dy) = ((q.x - mx) / rad, (q.y - my) / rad);
+            let name = achsen_name(id);
+            let zahlen: Vec<String> = wert.iter().map(|w| format!("{:.0}", w[i])).collect();
+            let vb: f32 = zahlen.iter().map(|z| ui.measure_title(z, 18.0) + 7.0).sum::<f32>() - 7.0;
+            let x = |b: f32| if dx > 0.3 { q.x + 9.0 } else if dx < -0.3 { q.x - 9.0 - b } else { q.x - b / 2.0 };
+            let ny = if dx.abs() > 0.3 { q.y + dy * 6.0 - 1.0 } else if dy < 0.0 { q.y - 25.0 } else { q.y + 18.0 };
+            ui.text(name, x(ui.measure(name, 14.0)), ny, 14.0, Theme::text2());
+            let mut vx = x(vb);
+            for (z, &(k, _)) in zahlen.iter().zip(aktive) { ui.title(z, vx, ny + 18.0, 18.0, farben[k]); vx += ui.measure_title(z, 18.0) + 7.0; }
+        }
     }
-    // skills, shortened
-    ui.text(t("ui.vgl.skills"), area.x + 14.0, y, 14.0, Theme::text2());
-    for &(k, p) in &aktive {
+    let re = Rect::new(area.x + lw + 36.0, area.y, area.w - lw - 36.0, area.h);
+    let mut skill_y = re.y + 24.0;
+    if hat_werte {
+        // the 25 abilities in three columns of whole groups
+        // (the longest group first into the shortest column, then back into their usual order)
+        let alle = gruppen();
+        let lang = |s: &Vec<usize>| s.iter().map(|&g| alle[g].1.len() + 1).sum::<usize>();
+        let mut folge: Vec<usize> = (0..alle.len()).collect();
+        folge.sort_by_key(|&g| std::cmp::Reverse(alle[g].1.len()));
+        let mut spalten = vec![vec![]; 3];
+        for g in folge { let k = (0..3).min_by_key(|&k| lang(&spalten[k])).unwrap(); spalten[k].push(g); }
+        for s in &mut spalten { s.sort(); }
+        spalten.sort();
+        let lang = spalten.iter().map(lang).max().unwrap_or(1).max(1) as f32;
+        let zh = ((re.h - 96.0) / lang).clamp(22.0, 38.0);
+        let g = (zh * 0.45).clamp(12.0, 16.0);
+        let bw = (re.w - 2.0 * 28.0) / 3.0;
+        for (s, spalte) in spalten.iter().enumerate() {
+            let x = re.x + s as f32 * (bw + 28.0);
+            let mut y = re.y;
+            for (id, ix, _) in spalte.iter().map(|&g| &alle[g]) {
+                ui.title(tx(&format!("spp.gruppe.{id}")), x, y + zh * 0.62, g + 4.0, Theme::text());
+                draw_rectangle(x, y + zh * 0.82, bw, 1.0, Theme::linie());
+                y += zh;
+                for &i in ix {
+                    let w: Vec<f32> = aktive.iter().map(|&(_, p)| c.world.players[p].attrs[i]).collect();
+                    let werte: Vec<_> = w.iter().map(|w| (format!("{w:.0}"), *w)).collect();
+                    zeile(ui, Rect::new(x, y, bw, zh), y + zh * 0.5, crate::pesdb::attr_de_t()[i], &werte, g);
+                    if zwei {
+                        let (mx, halb) = (x + bw / 2.0, bw / 2.0 - 34.0);
+                        draw_rectangle(mx - 1.0 - halb * w[0] / 99.0, y + zh * 0.62, halb * w[0] / 99.0, 4.0, farben[aktive[0].0]);
+                        draw_rectangle(mx + 1.0, y + zh * 0.62, halb * w[1] / 99.0, 4.0, farben[aktive[1].0]);
+                    } else {
+                        let d = if w.len() == 1 { 4.0 } else { (zh * 0.1).min(3.0) };
+                        for (a, w) in w.iter().enumerate() { ui.bar(x, y + zh * 0.6 + a as f32 * (d + 1.0), bw, d, w / 99.0, farben[aktive[a].0]); }
+                    }
+                    y += zh;
+                }
+            }
+            skill_y = skill_y.max(y + 12.0);
+        }
+    } else { ui.text(t("ui.seiten.fuer_diese_spieler_sind_keine"), re.x, re.y + 20.0, 15.0, Theme::text2()); skill_y += 24.0; }
+    // skills
+    ui.title(t("ui.vgl.skills"), re.x, skill_y + 14.0, 18.0, Theme::text());
+    let sb = re.w / aktive.len() as f32;
+    for (a, &(k, p)) in aktive.iter().enumerate() {
         let pl = &c.world.players[p];
         let sk: Vec<&str> = crate::pesdb::SKILLS.iter().enumerate().filter(|(i, _)| pl.skills >> i & 1 == 1).map(|(_, s)| s.0).collect();
-        let x = area.x + lw + 14.0 + k as f32 * sw;
-        ui.paragraph(&if sk.is_empty() { "–".to_string() } else { sk.join(", ") }, x + 10.0, y, 12.0, sw - 20.0, Theme::text());
-    }
-    y += 46.0;
-    // the 25 abilities as bars
-    let hat_werte = aktive.iter().all(|&(_, p)| c.world.players[p].attrs.len() == 25);
-    if !hat_werte { ui.text(t("ui.seiten.fuer_diese_spieler_sind_keine"), area.x + 14.0, y, 14.0, Theme::text2()); return; }
-    let zh = ((area.y + area.h - y - 10.0) / 25.0).clamp(12.0, 22.0);
-    for i in 0..25 {
-        let yy = y + i as f32 * zh;
-        ui.text(crate::pesdb::attr_de_t()[i], area.x + 14.0, yy + zh * 0.7, (zh * 0.65).min(14.0), Theme::text2());
-        let best = aktive.iter().map(|&(_, p)| c.world.players[p].attrs[i]).fold(0.0f32, f32::max);
-        for &(k, p) in &aktive {
-            let w = c.world.players[p].attrs[i];
-            let x = area.x + lw + 14.0 + k as f32 * sw;
-            ui.bar(x + 10.0, yy + zh * 0.3, sw - 60.0, zh * 0.4, w / 99.0, if w >= best && aktive.len() > 1 { farben[k] } else { Theme::ueberlagerung() });
-            ui.text_right(&format!("{w:.0}"), x + sw - 10.0, yy + zh * 0.75, (zh * 0.65).min(14.0), Theme::text());
-        }
+        let x = re.x + a as f32 * sb;
+        draw_rectangle(x, skill_y + 26.0, sb - 16.0, 3.0, farben[k]);
+        ui.paragraph(&if sk.is_empty() { "–".to_string() } else { sk.join(", ") }, x, skill_y + 46.0, 13.0, sb - 16.0, Theme::text());
     }
 }
 

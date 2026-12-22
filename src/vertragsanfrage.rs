@@ -23,7 +23,7 @@ impl Career {
         let pl = &self.world.players[p];
         let spiele = a(crate::id("spiele")) as u32;
         if ANGRIFF.contains(&pl.pos.as_str()) {
-            let rate = crate::regeln::wert("gespraeche", "anfrage.tore_rate")[crate::world::pos_de(&pl.pos)].as_f64().unwrap_or(0.2) as f32;
+            let rate = crate::regeln::wert("gespraeche", "anfrage.tore_rate")[crate::world::pos_in(&pl.pos, crate::inhalt::Sprache::De)].as_f64().unwrap_or(0.2) as f32;
             return (0, (rate * spiele as f32 * a("tore_faktor")).ceil().max(1.0), spiele);
         }
         if self.xi.contains(&p) { return (2, a("note_ziel"), spiele); }

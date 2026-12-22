@@ -12,7 +12,8 @@ void main() { gl_Position = Projection * Model * vec4(position, 1.0); }"#;
 const FS: &str = r#"#version 100
 precision mediump float;
 uniform vec2 Size; uniform float Time; uniform vec3 Grund; uniform vec3 Verein; uniform float Staerke; uniform float Deckung;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// without sin(): its result for large arguments is undefined on some drivers (half the window turned black)
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // a light cone from `o` towards `d`: bright along its axis, fading with angle and distance
 float kegel(vec2 p, vec2 o, vec2 d, float breite) {
   vec2 v = p - o; float l = length(v); float c = dot(v / max(l, 0.001), d);

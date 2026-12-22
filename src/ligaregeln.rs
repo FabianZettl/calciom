@@ -99,7 +99,12 @@ impl Relegation {
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Playout { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default)] pub absteiger: usize, #[serde(default)] pub format: String }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Split { pub nach_spieltagen: usize, #[serde(default)] pub gruppen: Vec<Gruppe>, #[serde(default)] pub punkte: String }
+pub struct Split {
+    pub nach_spieltagen: usize, #[serde(default)] pub gruppen: Vec<Gruppe>, #[serde(default)] pub punkte: String,
+    /// Round robins each group plays after the split (default 2; Scotland 1: five more matches, ewankirky 22.12.).
+    #[serde(default)] pub durchgaenge: Option<usize>,
+}
+impl Split { fn danach(&self, n: usize) -> usize { self.durchgaenge.unwrap_or(2) * runden_je_durchgang(n) } }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Gruppe { #[serde(default)] pub name: String, pub plaetze: [usize; 2] }
 
@@ -322,7 +327,7 @@ impl World {
         let n = self.leagues[l].teams.len();
         let r = self.regel(l);
         match &self.split_fuer(l) {
-            Some(s) => (s.nach_spieltagen, s.gruppen.iter().map(|g| 2 * runden_je_durchgang((g.plaetze[1] + 1).saturating_sub(g.plaetze[0]))).max().unwrap_or(0)),
+            Some(s) => (s.nach_spieltagen, s.gruppen.iter().map(|g| s.danach((g.plaetze[1] + 1).saturating_sub(g.plaetze[0]))).max().unwrap_or(0)),
             None => (r.runden * runden_je_durchgang(n), 0),
         }
     }
@@ -413,7 +418,7 @@ impl World {
         out
     }
     /// Split seasons: when every match before the split is played, the table is cut into its groups, the points
-    /// change by the rule, and each group plays a double round robin on the days kept free. Returns the leagues split.
+    /// change by the rule, and each group plays its round robins (`durchgaenge`) on the days kept free. Returns the leagues split.
     pub fn split_pruefen(&mut self) -> Vec<usize> {
         let mut out = vec![];
         for l in 0..self.leagues.len() {
@@ -427,7 +432,7 @@ impl World {
             let table = self.table(l);
             let gruppen = split_gruppen(&table, &s);
             for (club, alt, neu) in split_punkte(&table, &s) { if alt != neu { self.leagues[l].deduct.push((club, alt - neu)); } }
-            for g in &gruppen { for (rd, h, a) in rundenplan(g, 2 * runden_je_durchgang(g.len())) { if let Some(&d) = rest.get(rd) { self.leagues[l].fixtures.push(Fixture { day: d, h, a, hg: -1, ag: -1, zeit: 0 }); } } }
+            for g in &gruppen { for (rd, h, a) in rundenplan(g, s.danach(g.len())) { if let Some(&d) = rest.get(rd) { self.leagues[l].fixtures.push(Fixture { day: d, h, a, hg: -1, ag: -1, zeit: 0 }); } } }
             self.anstoss_verteilen(l);
             self.leagues[l].gruppen = gruppen;
             out.push(l);

@@ -27,16 +27,19 @@ pub(super) fn stil_seite(ui: &mut Ui, c: &mut Career) {
     let h = hoehe() - seite_oben() - 16.0;
     let l = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.42, h);
     ui.card_titled(l, t("ui.stil.titel"), Theme::akzent());
-    let zh = ((l.h - 70.0) / IDEEN.len() as f32).min(54.0);
+    let zh = ((l.h - 52.0) / IDEEN.len() as f32).min(76.0);
+    let gross = zh >= 62.0;
     for (i, k) in IDEEN.iter().enumerate() {
-        let r = Rect::new(l.x + 8.0, l.y + 60.0 + i as f32 * zh, l.w - 16.0, zh - 4.0);
+        let r = Rect::new(l.x, l.y + 44.0 + i as f32 * zh, l.w, zh);
         let gewaehlt = c.t9.idee as usize == i;
-        rrect(r.x, r.y, r.w, r.h, 6.0, if gewaehlt { alpha(Theme::akzent(), 0.25) } else if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
+        zeilen_grund(ui, r, "", gewaehlt);
+        if gewaehlt { draw_rectangle(r.x, r.y, 4.0, r.h, Theme::akzent()); }
         let name = t(&format!("ui.t9.idee.{k}"));
         let name = if gewaehlt && c.t9.angepasst { crate::tf!("ui.t9.angepasst", name) } else { name.to_string() };
-        ui.text_semi(&ui.fit(&name, 15.0, r.w - 60.0), r.x + 10.0, r.y + 19.0, 15.0, Theme::text());
+        let (g1, g2, y1) = if gross { (19.0, 14.0, r.y + 27.0) } else { (15.0, 11.5, r.y + 19.0) };
+        ui.text_semi(&ui.fit(&name, g1, r.w - 60.0), r.x + 16.0, y1, g1, Theme::text());
         // what the style stands for, in one or two short sentences (Fabian 29.11.: instead of the tags)
-        ui.text_passend(t(&format!("ui.stil.{k}.text")), r.x + 10.0, r.y + 34.0, 11.5, r.w - 60.0, 2, Theme::gedaempft());
+        ui.text_passend(t(&format!("ui.stil.{k}.text")), r.x + 16.0, y1 + g2 + 5.0, g2, r.w - 66.0, 2, Theme::text2());
         if i != FREI && c.stil_luecken(i).map_or(false, |l| l.is_empty()) { daumen(r.x + r.w - 30.0, r.y + r.h / 2.0 - 10.0, Theme::gut()); }
         if ui.hit(r) && !gewaehlt { c.stil_waehlen(i); }
     }

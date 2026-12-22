@@ -49,8 +49,8 @@ pub fn alle_seiten(c: &Career) -> Vec<(Page, String)> {
 /// The search over the page: players, clubs and pages whose name holds the text; Enter opens the first, Esc closes.
 /// Empty, it shows the bookmarks.
 pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    let r = Rect::new(breite() / 2.0 - 300.0, 70.0, 600.0, 520.0);
-    ui.card(r);
+    let r = Rect::new(breite() / 2.0 - 340.0, 70.0, 680.0, 700f32.min(hoehe() - 100.0));
+    ui.tafel(r);
     ui.tippen(&mut v.suche_text, 60);
     let feld = Rect::new(r.x + 16.0, r.y + 16.0, r.w - 32.0, 44.0);
     rrect(feld.x, feld.y, feld.w, feld.h, 22.0, Theme::erhoehung());
@@ -79,7 +79,7 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         y += 16.0;
         let marken: Vec<usize> = c.lesezeichen.iter().filter_map(|m| seiten.iter().position(|s| format!("{:?}", s.0) == *m)).collect();
         if marken.is_empty() { ui.paragraph(crate::inhalt::t("ui.suche.keine_lesezeichen"), r.x + 20.0, y + 20.0, 15.0, r.w - 40.0, Theme::text2()); }
-        for i in marken { let z = Rect::new(r.x + 12.0, y, r.w - 24.0, 34.0); if zeile_suche(ui, z, &seiten[i].1, crate::inhalt::t("ui.suche.seite")) { oeffnen = Some((2, i)); } y += 38.0; }
+        for i in marken { let z = Rect::new(r.x + 12.0, y, r.w - 24.0, 40.0); if zeile_suche(ui, c, z, (2, i), &seiten[i].1, crate::inhalt::t("ui.suche.seite")) { oeffnen = Some((2, i)); } y += 40.0; }
     } else if v.suche_treffer.is_empty() {
         ui.text(crate::inhalt::t("ui.suche.nichts"), r.x + 20.0, y + 20.0, 15.0, Theme::text2());
     }
@@ -87,14 +87,14 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let sr = bereich(ui, v, ra);
     y -= sr;
     for &(art, i) in v.suche_treffer.clone().iter() {
-        let z = Rect::new(r.x + 12.0, y, r.w - 24.0, 34.0);
+        let z = Rect::new(r.x + 12.0, y, r.w - 30.0, 40.0);
         let (name, wo) = match art {
             0 => { let pl = &c.world.players[i]; (pl.name.clone(), if pl.team >= 0 { format!("{} · {}", crate::world::pos_de(&pl.pos), c.world.clubs[pl.team as usize].name) } else if pl.team == -2 { c.ruhestand_kurz(i) } else { crate::inhalt::t("sc.profil.vereinslos").to_string() }) }
             1 => (c.world.clubs[i].name.clone(), crate::inhalt::t("ui.suche.verein").to_string()),
             _ => (seiten[i].1.clone(), crate::inhalt::t("ui.suche.seite").to_string()),
         };
-        if zeile_suche(ui, z, &name, &wo) { oeffnen = Some((art, i)); }
-        y += 38.0;
+        if zeile_suche(ui, c, z, (art, i), &name, &wo) { oeffnen = Some((art, i)); }
+        y += 40.0;
     }
     bereich_ende(ra, sr, y);
     if ui.key_enter { oeffnen = oeffnen.or(v.suche_treffer.first().copied()); }
@@ -106,10 +106,17 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     if is_key_pressed(KeyCode::Escape) || (ui.clicked && !r.contains(ui.mouse)) { v.modal = Modal::None; v.suche_text.clear(); }
 }
-fn zeile_suche(ui: &mut Ui, z: Rect, name: &str, wo: &str) -> bool {
-    rrect(z.x, z.y, z.w, z.h, 8.0, if ui.hover(z) { Theme::ueberlagerung() } else { Theme::flaeche() });
-    ui.text_semi(&ui.fit(name, 16.0, z.w * 0.55), z.x + 12.0, z.y + 23.0, 16.0, Theme::text());
-    ui.text_right(&ui.fit(wo, 13.0, z.w * 0.4), z.x + z.w - 12.0, z.y + 22.0, 13.0, Theme::text2());
+/// A hit with the player's face or the club's crest; `was`: kind (0 player, 1 club, 2 page) and index.
+fn zeile_suche(ui: &mut Ui, c: &Career, z: Rect, was: (u8, usize), name: &str, wo: &str) -> bool {
+    zeilen_grund(ui, z, if was.0 == 0 { &c.world.players[was.1].pos } else { "" }, false);
+    let my = z.y + z.h / 2.0;
+    match was {
+        (0, i) => ui.player_photo(z.x + 28.0, my, 16.0, c.world.players[i].id, &c.world.players[i].name),
+        (1, i) => ui.club_crest(z.x + 28.0, my, 14.0, c.world.clubs[i].id, club_color(c, i).0, &c.world.clubs[i].short),
+        _ => {}
+    }
+    ui.text_semi(&ui.fit(name, 17.0, z.w * 0.5), z.x + 54.0, my + 6.0, 17.0, Theme::text());
+    ui.text_right(&ui.fit(wo, 14.0, z.w * 0.38), z.x + z.w - 12.0, my + 5.0, 14.0, Theme::text2());
     ui.hit(z)
 }
 
@@ -123,7 +130,7 @@ pub fn verein_kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if naechster { punkte.push((3, t("ui.vk.gegnerbericht"))); }
     let w = 240.0;
     let r = Rect::new(pos.x.min(breite() - w - 8.0), pos.y.min(hoehe() - 40.0 * punkte.len() as f32 - 50.0), w, 44.0 + 36.0 * punkte.len() as f32);
-    ui.card(r);
+    ui.tafel(r);
     let (farbe, _) = club_color(c, k);
     ui.club_crest(r.x + 22.0, r.y + 22.0, 11.0, c.world.clubs[k].id, farbe, &c.world.clubs[k].short);
     ui.text_semi(&ui.fit(&c.world.clubs[k].name, 15.0, w - 56.0), r.x + 40.0, r.y + 27.0, 15.0, Theme::text());
@@ -215,7 +222,7 @@ pub struct VereinsSpiel { pub wo: Wo, pub f: crate::world::Fixture, pub wettbewe
 pub fn spiele_des_vereins(c: &Career, k: usize) -> Vec<VereinsSpiel> {
     let mine = |f: &crate::world::Fixture| f.h == k || f.a == k;
     let l = c.world.clubs[k].league;
-    let mut fx: Vec<VereinsSpiel> = c.world.leagues[l].fixtures.iter().filter(|f| mine(f)).map(|f| VereinsSpiel { wo: Wo::Liga(l), f: *f, wettbewerb: c.world.leagues[l].name.clone(), neutral: false, pens: None }).collect();
+    let mut fx: Vec<VereinsSpiel> = c.world.leagues[l].fixtures.iter().filter(|f| mine(f)).map(|f| VereinsSpiel { wo: Wo::Liga(l), f: *f, wettbewerb: c.world.leagues[l].anzeige(), neutral: false, pens: None }).collect();
     for (ki, cu) in c.world.cups.iter().enumerate() {
         for x in cu.fx.iter().filter(|x| mine(&x.f)) {
             let paare = cu.fx.iter().filter(|y| y.stage == x.stage && y.leg <= 1).count();
@@ -337,13 +344,14 @@ pub fn kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     let punkte: Vec<(u8, &str)> = vec![(0, t("ui.kontext.profil")), (1, if gemerkt { t("ui.kontext.merkliste_weg") } else { t("ui.kontext.merkliste") }), (2, if eigen { t("ui.kontext.verlaengern") } else { t("ui.kontext.verhandeln") })];
     let w = 230.0;
-    let r = Rect::new(pos.x.min(breite() - w - 8.0), pos.y.min(hoehe() - 40.0 * punkte.len() as f32 - 50.0), w, 40.0 + 36.0 * punkte.len() as f32);
-    ui.card(r);
+    let r = Rect::new(pos.x.min(breite() - w - 8.0), pos.y.min(hoehe() - 40.0 * punkte.len() as f32 - 50.0), w, 48.0 + 36.0 * punkte.len() as f32);
+    ui.tafel(r);
     let pl = &c.world.players[p];
-    ui.text_semi(&ui.fit(&pl.name, 15.0, w - 24.0), r.x + 12.0, r.y + 24.0, 15.0, Theme::text());
+    ui.player_photo(r.x + 24.0, r.y + 22.0, 14.0, pl.id, &pl.name);
+    ui.text_semi(&ui.fit(&pl.name, 16.0, w - 56.0), r.x + 46.0, r.y + 28.0, 16.0, Theme::text());
     let mut wahl = None;
     for (k, (id, txt)) in punkte.iter().enumerate() {
-        let z = Rect::new(r.x + 6.0, r.y + 36.0 + k as f32 * 36.0, w - 12.0, 32.0);
+        let z = Rect::new(r.x + 6.0, r.y + 42.0 + k as f32 * 36.0, w - 12.0, 32.0);
         rrect(z.x, z.y, z.w, z.h, 6.0, if ui.hover(z) { Theme::ueberlagerung() } else { Theme::flaeche() });
         ui.text(txt, z.x + 10.0, z.y + 21.0, 15.0, Theme::text());
         if ui.hit(z) { wahl = Some(*id); }
@@ -447,15 +455,10 @@ fn medaille(cx: f32, cy: f32, r: f32, band: Color) {
     draw_circle_lines(cx, cy, r * 0.78, 3.0, hex(0xb45309));
     draw_poly(cx, cy, 5, r * 0.42, -90.0, hex(0xb45309));
 }
-/// A shirt in the club colours with a number.
-fn trikot(ui: &Ui, cx: f32, cy: f32, w: f32, c1: Color, c2: Color, nr: u8) {
-    let h = w * 1.05;
-    draw_rectangle(cx - w * 0.32, cy - h * 0.42, w * 0.64, h * 0.9, c1);
-    draw_triangle(vec2(cx - w * 0.32, cy - h * 0.42), vec2(cx - w * 0.55, cy - h * 0.18), vec2(cx - w * 0.32, cy - h * 0.05), c1);
-    draw_triangle(vec2(cx + w * 0.32, cy - h * 0.42), vec2(cx + w * 0.55, cy - h * 0.18), vec2(cx + w * 0.32, cy - h * 0.05), c1);
-    draw_rectangle(cx - w * 0.32, cy - h * 0.42, w * 0.64, h * 0.06, c2);
-    draw_circle(cx, cy - h * 0.42, w * 0.09, Theme::flaeche());
-    ui.title(&nr.to_string(), cx - ui.measure_title(&nr.to_string(), w * 0.42) / 2.0, cy + h * 0.2, w * 0.42, on(c1));
+/// The shirt with name and number around (`cx`, `cy`), with a light edge so it stands out on its own colour.
+fn trikot(ui: &Ui, cx: f32, cy: f32, w: f32, hemd: &crate::ui::Hemd, nr: u8, name: &str) {
+    let r = Rect::new(cx - w / 2.0, cy - w * 0.525, w, w * 1.05);
+    crate::ui::trikot_buehne(ui, r, hemd, nr, &namen_teilen(name).1);
 }
 /// Floodlights: two masts with beams towards the middle.
 fn flutlicht(r: Rect, t: f32) {
@@ -509,7 +512,7 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if c.feature("ingame_bilder") { if let Some(t) = crate::ingamebilder::passend(&c.ingame_bilder, art, f.spieler, c.abs()).and_then(|b| crate::ingamebilder::textur(c, &b.datei, false)) { crate::ingamebilder::zeichnen(&t, Rect::new(0.0, 0.0, w, h), Color::new(0.45, 0.45, 0.45, 1.0)); } } // roh
     // a single signing as the detailed announcement (switch "neuzugang_details", on by default)
     if let (true, None, Some(p)) = (art == "neuzugang" && c.feature(crate::id("neuzugang_details")), alle, f.spieler) {
-        let weiter = neuzugang_details(ui, v, c, &f, p, band, (k1, k2));
+        let weiter = neuzugang_details(ui, v, c, &f, p, band);
         if weiter || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Escape) { feier_weg(v, c); }
         let _ = crate::ui::seite_setzen(vorher);
         return;
@@ -518,14 +521,15 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if v.feier_start <= 0.0 || v.feier_start > t { v.feier_start = t; }
     let auf = crate::ui::federn((t - v.feier_start) * 2.2);
     let r = Rect::new(r.x, r.y - 70.0 * (1.0 - auf), r.w, r.h);
-    rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, if gross { Theme::gold() } else { band });
-    rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
+    ui.rahmen(r);
+    draw_rectangle(r.x, r.y, r.w, r.h, Theme::flaeche());
+    // the stage in the colour of the moment
     let kopf = Rect::new(r.x, r.y, r.w, 250.0);
-    rrect(kopf.x, kopf.y, kopf.w, kopf.h, 18.0, band);
-    draw_rectangle(kopf.x, kopf.y + kopf.h - 18.0, kopf.w, 18.0, band);
-    // a pitch pattern on the band
-    for k in 0..8 { if k % 2 == 0 { draw_rectangle(kopf.x + k as f32 * kopf.w / 8.0, kopf.y + 18.0, kopf.w / 8.0, kopf.h - 18.0, alpha(BLACK, 0.06)); } }
-    draw_circle_lines(kopf.x + kopf.w / 2.0, kopf.y + kopf.h, 90.0, 3.0, alpha(WHITE, 0.18));
+    crate::ui::buehne(kopf, band);
+    crate::ui::clip_setzen(Some(kopf));
+    crate::ui::ring(kopf.x + kopf.w / 2.0, kopf.y + 128.0, 170.0, 2.0, 1.0, alpha(WHITE, 0.16));
+    crate::ui::clip_setzen(None);
+    if gross { draw_rectangle(kopf.x, kopf.y + kopf.h - 4.0, kopf.w, 4.0, Theme::gold()); }
     let (cx, cy) = (r.x + r.w / 2.0, r.y + 128.0);
     if gross {
         konfetti(r, t, [k1, k2, Theme::gold()]);
@@ -549,10 +553,10 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.club_crest(cx - 150.0, cy, 64.0, ko.id, hex(ko.c1), &ko.short.clone());
         if let Some(g) = f.gegner { let kg = &c.world.clubs[g]; ui.club_crest(cx + 150.0, cy, 64.0, kg.id, hex(kg.c1), &kg.short.clone()); }
         let vs = 1.0 + 0.06 * (t * 4.0).sin();
-        ui.title("VS", cx - ui.measure_title("VS", 54.0 * vs) / 2.0, cy + 20.0, 54.0 * vs, on(band)); // roh
+        ui.title("VS", cx - ui.measure_title("VS", 54.0 * vs) / 2.0, cy + 20.0, 54.0 * vs, WHITE); // roh
     } else if ausfall {
         // the player's photo, and a red cross (injury) or a red card (ban) that swings in
-        if let Some(p) = f.spieler { draw_circle(cx - 110.0, cy, 74.0, alpha(WHITE, 0.9)); ui.player_photo(cx - 110.0, cy, 68.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
+        if let Some(p) = f.spieler { draw_poly(cx - 110.0, cy, 72, 74.0, 0.0, alpha(WHITE, 0.9)); ui.player_photo(cx - 110.0, cy, 68.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
         let (bx, by) = (cx + 120.0, cy);
         let s = 1.0 + 0.05 * (t * 3.0).sin();
         if art == "sperre" {
@@ -569,21 +573,20 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     } else if deal {
         let nr = f.spieler.map(|p| c.world.players[p].no).filter(|n| *n > 0).unwrap_or(10);
-        // a white outline so the shirt stands out on a band of the same colour
-        trikot(ui, cx + 110.0, cy + 6.0, 162.0, WHITE, WHITE, nr);
-        trikot(ui, cx + 110.0, cy + 6.0, 150.0, k1, k2, nr);
-        if let Some(p) = f.spieler { draw_circle(cx - 110.0, cy, 74.0, alpha(WHITE, 0.9)); ui.player_photo(cx - 110.0, cy, 68.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
+        let hemd = trikot_farben(c, own, f.spieler.is_some_and(|p| c.world.players[p].pos == crate::id("GK")));
+        trikot(ui, cx + 120.0, cy + 6.0, 130.0, &hemd, nr, f.spieler.map_or("", |p| &c.world.players[p].name));
+        if let Some(p) = f.spieler { draw_poly(cx - 90.0, cy, 72, 91.0, 0.0, alpha(WHITE, 0.9)); ui.player_photo(cx - 90.0, cy, 87.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
         // the stamp, turned a little
         let stempel = crate::inhalt::t(if art == "vertrag" { "ui.feier.stempel_vertrag" } else { "ui.feier.stempel_neu" });
         let sw = ui.measure_title(stempel, 26.0) + 24.0;
-        rrect(cx - sw / 2.0, cy + 70.0, sw, 40.0, 6.0, alpha(Theme::gold(), 0.95));
-        ui.title(stempel, cx - sw / 2.0 + 12.0, cy + 100.0, 26.0, hex(0x1b1f27));
+        rrect(cx + 120.0 - sw / 2.0, cy + 78.0, sw, 36.0, 4.0, Theme::gold());
+        ui.title(stempel, cx + 120.0 - sw / 2.0 + 12.0, cy + 105.0, 26.0, hex(0x1b1f27));
     } else {
         medaille(cx, cy + 40.0, 58.0 * (1.0 + 0.04 * (t * 3.0).sin()), k2);
         if let Some(p) = f.spieler { ui.player_photo(cx + 140.0, cy + 30.0, 44.0, c.world.players[p].id, &c.world.players[p].name.clone()); }
     }
     let art_t = match art { "verletzung" => crate::inhalt::t("ui.feier.art.verletzung"), "sperre" => crate::inhalt::t("ui.feier.art.sperre"), "neuzugang" => crate::inhalt::t("ui.feier.art.neuzugang"), "titel" => crate::inhalt::t("ui.feier.art.titel"), "lizenz" => crate::inhalt::t("ui.feier.art.lizenz"), "gala" => crate::inhalt::t("ui.feier.art.gala"), "vertrag" => crate::inhalt::t("ui.feier.art.vertrag"), "derby" => crate::inhalt::t("ui.feier.art.derby"), "finale" => crate::inhalt::t("ui.feier.art.finale"), "siegerehrung" => crate::inhalt::t("ui.feier.art.siegerehrung"), _ => crate::inhalt::t("ui.meilenstein.titel") };
-    ui.text_center(&art_t.to_uppercase(), cx, r.y + 286.0, 15.0, if gross { Theme::gold() } else { farbe_lesbar(band) });
+    ui.text_center(&art_t.to_uppercase(), cx, r.y + 286.0, 15.0, if gross { Theme::gold_text() } else { farbe_lesbar(band) });
     let size = if ui.measure_title(&f.titel, 42.0) > r.w - 60.0 { 30.0 } else { 42.0 };
     let size = if alle.is_some() { size * ((r.w - 40.0) / ui.measure_title(&f.titel, size)).min(1.0) } else { size }; // a list of long names
     let tw = ui.measure_title(&f.titel, size);
@@ -605,7 +608,7 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     y += 14.0;
     for (wer, was) in &f.stimmen {
         let ww = ui.measure(wer, 15.0) + 12.0;
-        ui.text(wer, r.x + 50.0, y, 15.0, Theme::gold());
+        ui.text(wer, r.x + 50.0, y, 15.0, Theme::gold_text());
         let was = if art == "siegerehrung" { was.clone() } else { format!("\"{was}\"") }; // scorers, not quotes
         ui.text(&ui.fit(&was, 15.0, r.w - 100.0 - ww), r.x + 50.0 + ww, y, 15.0, Theme::text());
         y += 30.0;
@@ -634,49 +637,48 @@ fn feier_weg(v: &mut View, c: &mut Career) {
 /// The detailed signing announcement (Fabian 16.12.): a short band with photo, name and shirt; below the contract,
 /// the scouting facts and the shirt number he picks (taken at once, also outside a window) with the reactions.
 /// Sized to fit a 760 high layout. Returns true on Continue.
-fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meilensteine::Feier, p: usize, band: Color, (k1, k2): (Color, Color)) -> bool {
+fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meilensteine::Feier, p: usize, band: Color) -> bool {
     let t = crate::inhalt::t;
     let (w, h) = (breite(), hoehe());
-    let (bw, bh) = (1100f32.min(w - 40.0), 640f32.min(h - 30.0));
+    let (bw, bh) = (1160f32.min(w - 40.0), 740f32.min(h - 30.0));
     let jetzt = get_time() as f32;
     if v.feier_start <= 0.0 || v.feier_start > jetzt { v.feier_start = jetzt; }
     let auf = crate::ui::federn((jetzt - v.feier_start) * 2.2);
     let r = Rect::new(w / 2.0 - bw / 2.0, h / 2.0 - bh / 2.0 - 70.0 * (1.0 - auf), bw, bh);
-    rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, band);
-    rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
-    // the band: photo left, shirt right, the name in the middle
-    let kh = 170.0;
-    rrect(r.x, r.y, r.w, kh, 18.0, band);
-    draw_rectangle(r.x, r.y + kh - 18.0, r.w, 18.0, band);
-    for k in 0..8 { if k % 2 == 0 { draw_rectangle(r.x + k as f32 * r.w / 8.0, r.y + 18.0, r.w / 8.0, kh - 18.0, alpha(BLACK, 0.06)); } }
+    ui.rahmen(r);
+    draw_rectangle(r.x, r.y, r.w, r.h, Theme::flaeche());
+    // the stage: photo left, shirt right, the name in the middle
+    let kh = 200.0;
+    crate::ui::buehne(Rect::new(r.x, r.y, r.w, kh), band);
     let pl = c.world.players[p].clone();
-    let fg = on(band);
-    draw_circle(r.x + 100.0, r.y + kh / 2.0, 64.0, alpha(WHITE, 0.9));
-    ui.player_photo(r.x + 100.0, r.y + kh / 2.0, 58.0, pl.id, &pl.name);
-    trikot(ui, r.x + r.w - 100.0, r.y + kh / 2.0 + 4.0, 128.0, WHITE, WHITE, pl.no);
-    trikot(ui, r.x + r.w - 100.0, r.y + kh / 2.0 + 4.0, 118.0, k1, k2, pl.no);
+    let fg = WHITE;
+    draw_poly(r.x + 124.0, r.y + kh / 2.0, 72, 90.0, 0.0, alpha(WHITE, 0.9));
+    ui.player_photo(r.x + 124.0, r.y + kh / 2.0, 86.0, pl.id, &pl.name);
+    let hemd = trikot_farben(c, f.club.unwrap_or(c.own), pl.pos == crate::id("GK"));
+    trikot(ui, r.x + r.w - 110.0, r.y + kh / 2.0, 150.0, &hemd, pl.no, &pl.name);
     let cx = r.x + r.w / 2.0;
-    let breit = r.w - 440.0;
-    ui.text_center(&t("ui.feier.art.neuzugang").to_uppercase(), cx, r.y + 36.0, 15.0, alpha(fg, 0.8));
-    let size = (40.0 * breit / ui.measure_title(&f.titel, 40.0).max(1.0)).min(40.0);
-    ui.title(&f.titel, cx - ui.measure_title(&f.titel, size) / 2.0, r.y + 84.0, size, fg);
+    let breit = r.w - 480.0;
+    ui.text_center(&t("ui.feier.art.neuzugang").to_uppercase(), cx, r.y + 42.0, 15.0, alpha(fg, 0.85));
+    let size = (52.0 * breit / ui.measure_title(&f.titel, 52.0).max(1.0)).min(52.0);
+    ui.title(&f.titel, cx - ui.measure_title(&f.titel, size) / 2.0, r.y + 98.0, size, fg);
     let von = f.gegner.map_or_else(|| t("ui.wort.vereinslos").to_string(), |k| c.world.clubs[k].name.clone());
     let land = crate::nationen::name_anzeige(&c.world, pl.nat);
     let kopf: Vec<String> = [crate::world::pos_de(&pl.pos).to_string(), crate::tf!("ui.feier.d.alter", pl.age), land, crate::tf!("ui.feier.d.von", von.clone())].into_iter().filter(|x| !x.is_empty()).collect();
-    ui.text_center(&ui.fit(&kopf.join(" · "), 16.0, breit), cx, r.y + 112.0, 16.0, alpha(fg, 0.85)); // roh
+    ui.text_center(&ui.fit(&kopf.join(" · "), 16.0, breit), cx, r.y + 128.0, 16.0, alpha(fg, 0.9)); // roh
     let stempel = t("ui.feier.stempel_neu");
     let sw = ui.measure_title(stempel, 20.0) + 20.0;
-    rrect(cx - sw / 2.0, r.y + 126.0, sw, 32.0, 6.0, alpha(Theme::gold(), 0.95));
-    ui.title(stempel, cx - sw / 2.0 + 10.0, r.y + 150.0, 20.0, hex(0x1b1f27));
+    rrect(cx - sw / 2.0, r.y + 146.0, sw, 30.0, 4.0, Theme::gold());
+    ui.title(stempel, cx - sw / 2.0 + 10.0, r.y + 168.0, 20.0, hex(0x1b1f27));
     // three columns under the band
     let (y0, unten) = (r.y + kh + 20.0, r.y + r.h - 84.0);
     let sp = (r.w - 48.0 - 32.0) / 3.0;
     let spalte = |i: usize| Rect::new(r.x + 24.0 + i as f32 * (sp + 16.0), y0, sp, unten - y0);
-    let kasten = |ui: &Ui, q: Rect, kopf: &str| { rrect(q.x, q.y, q.w, q.h, 12.0, Theme::erhoehung()); ui.text(&kopf.to_uppercase(), q.x + 16.0, q.y + 26.0, 13.0, Theme::gedaempft()); };
+    let kasten = |ui: &Ui, q: Rect, kopf: &str| { ui.title(&ui.fit(kopf, 20.0, q.w - 32.0), q.x + 16.0, q.y + 22.0, 20.0, Theme::text()); draw_rectangle(q.x + 16.0, q.y + 31.0, q.w - 32.0, 1.0, Theme::linie()); };
     let zeile = |ui: &Ui, q: Rect, y: f32, l: &str, wert: &str| {
         ui.text(l, q.x + 16.0, y, 15.0, Theme::text2());
         let lw = ui.measure(l, 15.0) + 16.0;
         ui.text_right(&ui.fit(wert, 15.0, q.w - 32.0 - lw), q.x + q.w - 16.0, y, 15.0, Theme::text());
+        draw_rectangle(q.x + 16.0, y + 9.0, q.w - 32.0, 1.0, Theme::linie());
     };
     // 1: the contract
     let q = spalte(0);
@@ -734,7 +736,7 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
         let k = Rect::new(q.x + 16.0 + i as f32 * (kw + 8.0), q.y + 40.0, kw, 44.0);
         let an = n == pl.no;
         let hov = ui.hover(k);
-        rrect(k.x, k.y, k.w, k.h, 8.0, if an { Theme::akzent() } else if hov { Theme::linie() } else { Theme::flaeche() });
+        rrect(k.x, k.y, k.w, k.h, 8.0, if an { Theme::akzent() } else if hov { Theme::ueberlagerung() } else { Theme::knopf() });
         let s = n.to_string();
         ui.title(&s, k.x + k.w / 2.0 - ui.measure_title(&s, 24.0) / 2.0, k.y + 32.0, 24.0, if an { Theme::auf_akzent() } else { Theme::text() });
         if ui.hit(k) { wahl = Some(n); }
@@ -758,7 +760,7 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
     let platz = q.y + q.h - y - if mehr { 40.0 } else { 0.0 };
     let je = (platz / 3.0).max(40.0);
     for (wer, was) in zeigen {
-        ui.text(&ui.fit(wer, 13.0, q.w - 32.0), q.x + 16.0, y, 13.0, Theme::gold());
+        ui.text(&ui.fit(wer, 13.0, q.w - 32.0), q.x + 16.0, y, 13.0, Theme::gold_text());
         let zz = ui.wrap(&format!("\"{was}\""), 14.0, q.w - 32.0);
         let n = (((je - 18.0) / 18.0) as usize).max(1);
         for (k, z) in zz.iter().take(n).enumerate() {
@@ -795,10 +797,13 @@ fn direktstart_einschalten(v: &mut View, c: &mut Career) {
 pub fn direktstart_frage(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (w, h) = (breite(), hoehe());
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
-    let r = Rect::new(w / 2.0 - 380.0, (h / 2.0 - 230.0).max(20.0), 760.0, 460.0);
-    rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 20.0, Theme::gold());
-    rrect(r.x, r.y, r.w, r.h, 18.0, Theme::flaeche());
-    let (x, bw) = (r.x + 32.0, r.w - 64.0);
+    // the guide is as high as its texts in the language
+    const SCHRITTE: [&str; 5] = ["ui.ds.schritt.1", "ui.ds.schritt.2", "ui.ds.schritt.3", "ui.ds.schritt.4", "ui.ds.schritt.5"]; // roh
+    let bw = 760.0 - 64.0;
+    let hoch = if v.ds_frage == 2 { SCHRITTE.iter().map(|k| 21.0 * ui.wrap(crate::inhalt::t(k), 16.0, bw - 44.0).len().max(1) as f32 + 14.0).sum::<f32>() + 20.0 * ui.wrap(crate::inhalt::t("ui.ds.luecken"), 15.0, bw).len() as f32 + 210.0 } else { 460.0 };
+    let r = Rect::new(w / 2.0 - 380.0, (h / 2.0 - hoch / 2.0).max(20.0), 760.0, hoch);
+    ui.tafel(r);
+    let x = r.x + 32.0;
     let titel = ["ui.ds.frage.titel", "ui.ds.fertig.titel", "ui.ds.fehler.titel", "ui.ds.ohne.titel"][(v.ds_frage as usize).clamp(1, 4) - 1]; // roh
     ui.title(&ui.fit(crate::inhalt::t(titel), 30.0, bw), x, r.y + 60.0, 30.0, Theme::text());
     let mut y = r.y + 100.0;
@@ -824,7 +829,7 @@ pub fn direktstart_frage(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if ui.button(Rect::new(x, r.y + r.h - 62.0, bw, 34.0), crate::inhalt::t("ui.ds.ohne.nie"), false) { c.ds_nicht_erinnern = true; v.ds_frage = 0; }
         }
         2 => {
-            for (i, k) in ["ui.ds.schritt.1", "ui.ds.schritt.2", "ui.ds.schritt.3", "ui.ds.schritt.4", "ui.ds.schritt.5"].iter().enumerate() { // roh
+            for (i, k) in SCHRITTE.iter().enumerate() {
                 draw_circle(x + 13.0, y + 11.0, 13.0, Theme::gold());
                 ui.text_center(&(i + 1).to_string(), x + 13.0, y + 17.0, 15.0, Theme::flaeche());
                 let zeilen = ui.wrap(crate::inhalt::t(k), 16.0, bw - 44.0);

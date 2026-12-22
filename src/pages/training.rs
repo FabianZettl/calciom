@@ -30,21 +30,22 @@ pub(super) fn training(ui: &mut Ui, v: &mut View, c: &mut Career) {
         trainingswoche(ui, v, c, y + 36.0);
     } else {
         let sq = c.squad();
-        let area = Rect::new(x0() + 4.0, y + 36.0, cbreite(), hoehe() - y - 52.0);
+        let area = Rect::new(x0() + 4.0, y + 36.0, cbreite(), hoehe() - y - 46.0);
         ui.card(area);
-        let vis = ((area.h - 10.0) / 40.0) as usize;
+        let vis = (area.h / 42.0) as usize;
+        // the columns share the width of the page
+        let z = ((area.w - 14.0) / 1190.0).max(1.0);
         let start = scroll_rows(ui, v, area, sq.len(), vis);
         let used = sq.iter().filter(|&&p| c.world.players[p].program > 0).count();
         for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
-            let r = Rect::new(area.x + 6.0, area.y + 6.0 + k as f32 * 40.0, area.w - 12.0, 36.0);
-            let (name, pos, age, ovr, pot, prog) = { let pl = &c.world.players[p]; (pl.name.clone(), pl.pos.clone(), pl.age, pl.ovr, pl.pot, pl.program) };
-            ui.pos_tag(r.x + 6.0, r.y + 18.0, pos_de(&pos));
-            ui.text_semi(&name, r.x + 50.0, r.y + 24.0, 17.0, Theme::text());
-            ui.text(&crate::tf!("kue.jahre", age), r.x + 290.0, r.y + 24.0, 16.0, Theme::text2());
-            ui.pill(r.x + 360.0, r.y + 18.0, ovr, 36.0);
-            ui.text(&crate::tf!("aka.talent.potenzial", format!("{:.0}", pot)), r.x + 390.0, r.y + 24.0, 15.0, Theme::text2());
+            let r = Rect::new(area.x, area.y + k as f32 * 42.0, area.w - 14.0, 42.0);
+            let (age, ovr, pot, prog) = { let pl = &c.world.players[p]; (pl.age, pl.ovr, pl.pot, pl.program) };
+            spieler_zeile_kopf(ui, v, c, p, r);
+            ui.text(&crate::tf!("kue.jahre", age), r.x + 300.0 * z, r.y + 27.0, 16.0, Theme::text2());
+            ui.pill(r.x + 360.0 * z, r.y + 21.0, ovr, 36.0);
+            ui.text(&crate::tf!("aka.talent.potenzial", format!("{:.0}", pot)), r.x + 390.0 * z, r.y + 27.0, 15.0, Theme::text2());
             let opts: &[&str] = if age <= 23 { &[crate::inhalt::t("ui.pages.kein_programm"), crate::inhalt::t("ui.pages.fokus"), crate::inhalt::t("ui.pages.extraschicht")] } else { &[crate::inhalt::t("ui.pages.kein_programm"), crate::inhalt::t("ui.pages.fokus")] };
-            if let Some(s) = ui.segment(Rect::new(r.x + 500.0, r.y + 3.0, 300.0, 30.0), opts, prog as usize) {
+            if let Some(s) = ui.segment(Rect::new(r.x + 500.0 * z, r.y + 6.0, 300.0 * z, 30.0), opts, prog as usize) {
                 if s == 0 || prog > 0 || used < 6 { c.world.players[p].program = s as u8; } else { v.toast(crate::inhalt::t("ui.pages.hoechstens_sechs_einzelprogramme_gleichz"), false); }
             }
             // focus group of the programme (×1,7 on its abilities, ×0,95 on the rest); a click goes to the next group
@@ -53,15 +54,15 @@ pub(super) fn training(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let name = crate::entwicklung::fokus_von(&c.world.players[p]);
                 let auto = c.world.players[p].ent.fokus == 0;
                 let txt = crate::tf!(if auto { "ui.ent.fokus_auto" } else { "ui.ent.fokus_gewaehlt" }, crate::inhalt::t(&format!("ui.ent.fokus.{name}")));
-                if ui.button(Rect::new(r.x + 810.0, r.y + 3.0, 116.0, 30.0), &ui.fit(&txt, 14.0, 108.0), false) { let e = &mut c.world.players[p].ent; e.fokus = (e.fokus + 1) % (fg.len() as u8 + 1); }
-            } else if prog == 2 { ui.text(&ui.fit(crate::inhalt::t("ui.ent.extraschicht"), 13.0, 120.0), r.x + 812.0, r.y + 24.0, 13.0, Theme::gedaempft()); }
+                if ui.button(Rect::new(r.x + 810.0 * z, r.y + 6.0, 122.0 * z, 30.0), &txt, false) { let e = &mut c.world.players[p].ent; e.fokus = (e.fokus + 1) % (fg.len() as u8 + 1); }
+            } else if prog == 2 { ui.text_passend(crate::inhalt::t("ui.ent.extraschicht"), r.x + 812.0 * z, r.y + 18.0, 13.0, 122.0 * z, 2, Theme::gedaempft()); }
             // load as a traffic light (entwicklung.toml belastung.zonen) and the expected development per season
             let last = c.world.players[p].ps.last;
             let zone = crate::mensch::arr("entwicklung", "belastung.zonen").iter().position(|z| last < z[1].as_f64().unwrap_or(101.0) as f32).unwrap_or(3);
             let zc = [Theme::gedaempft(), Theme::gut(), Theme::achtung(), Theme::problem()][zone.min(3)];
-            draw_circle(r.x + 940.0, r.y + 18.0, 6.0, zc);
-            ui.text(crate::inhalt::t(&format!("ui.ent.zone.{zone}")), r.x + 952.0, r.y + 23.0, 13.0, Theme::text2());
-            entwicklung_pfeil(ui, r.x + 1040.0, r.y + 18.0, c.ent_erwartung(p));
+            draw_circle(r.x + 940.0 * z, r.y + 21.0, 6.0, zc);
+            ui.text(crate::inhalt::t(&format!("ui.ent.zone.{zone}")), r.x + 940.0 * z + 12.0, r.y + 26.0, 13.0, Theme::text2());
+            entwicklung_pfeil(ui, r.x + 1040.0 * z, r.y + 21.0, c.ent_erwartung(p));
         }
     }
 }
@@ -79,14 +80,16 @@ fn trainingswoche(ui: &mut Ui, v: &mut View, c: &mut Career, y: f32) {
     let frei = !c.co_training;
     let pw = 330.0;
     let gw = cbreite() - pw - 12.0;
-    let grid = Rect::new(x0() + 4.0, y, gw, 64.0 + 3.0 * 70.0 + 40.0);
+    // the sessions take the height that is left, the abilities below get six lines
+    let sh = ((hoehe() - y - 64.0 - 40.0 - 12.0 - 200.0 - 16.0) / 3.0).clamp(70.0, 116.0);
+    let grid = Rect::new(x0() + 4.0, y, gw, 64.0 + 3.0 * sh + 40.0);
     ui.card(grid);
     let lx = 104.0;
     let dw = (gw - lx - 12.0) / 7.0;
     let tage: Vec<&str> = (0..7).map(|d| crate::inhalt::t(&format!("training.tag.{d}"))).collect();
     let heute = date::weekday(c.world.day);
     for (s, k) in [crate::id("vormittag"), crate::id("nachmittag"), crate::id("abend")].iter().enumerate() {
-        ui.text_semi(crate::inhalt::t(&format!("tp.slot.{k}")), grid.x + 12.0, grid.y + 64.0 + s as f32 * 70.0 + 38.0, 14.0, Theme::text2());
+        ui.text_semi(crate::inhalt::t(&format!("tp.slot.{k}")), grid.x + 12.0, grid.y + 64.0 + s as f32 * sh + sh / 2.0 + 3.0, 14.0, Theme::text2());
     }
     let lasten = tp::tageslast(&c.wochenplan, true);
     let mut geaendert = false;
@@ -99,7 +102,7 @@ fn trainingswoche(ui: &mut Ui, v: &mut View, c: &mut Career, y: f32) {
         ui.text_center(&ui.fit(crate::inhalt::t(&format!("tp.typ.{}", tp::TYPEN[typ as usize])), 13.0, tr.w - 8.0), tr.x + tr.w / 2.0, tr.y + 17.0, 13.0, Theme::text());
         if frei && ui.hit(tr) { tp::typ_setzen(&mut c.wochenplan.tage[d], (typ + 1) % 4); geaendert = true; }
         for s in 0..tp::SLOTS {
-            let r = Rect::new(x + 4.0, grid.y + 64.0 + s as f32 * 70.0, dw - 8.0, 64.0);
+            let r = Rect::new(x + 4.0, grid.y + 64.0 + s as f32 * sh, dw - 8.0, sh - 6.0);
             let sel = v.tp_zelle == Some((d, s));
             let geht = typ != 3 && !(typ == 1 && s > 0);
             match c.wochenplan.tage[d].slots[s].clone() {
@@ -126,35 +129,33 @@ fn trainingswoche(ui: &mut Ui, v: &mut View, c: &mut Career, y: f32) {
         }
         // the day's load
         let l = lasten[d];
-        let by = grid.y + 64.0 + 3.0 * 70.0 + 6.0;
+        let by = grid.y + 64.0 + 3.0 * sh + 6.0;
         ui.bar(x + 6.0, by, dw - 12.0, 6.0, (l / 12.0).clamp(0.0, 1.0), if l <= 0.0 { Theme::gut() } else if l <= 4.0 { Theme::akzent() } else if l <= 8.0 { Theme::achtung() } else { Theme::problem() });
         let stufe = if l <= 0.0 { crate::id("erholt") } else if l <= 3.0 { crate::id("leicht") } else if l <= 7.0 { crate::id("mittel") } else { crate::id("hoch") };
         ui.text(crate::inhalt::t(&format!("tp.last.{stufe}")), x + 6.0, by + 22.0, 12.0, Theme::gedaempft());
     }
     // what the week brings: the abilities it trains most
     let wr = Rect::new(x0() + 4.0, grid.y + grid.h + 12.0, gw, hoehe() - grid.y - grid.h - 28.0);
-    ui.card(wr);
-    ui.text_semi(crate::inhalt::t("tp.ui.wirkung"), wr.x + 14.0, wr.y + 26.0, 16.0, Theme::text());
+    ui.card_titled(wr, crate::inhalt::t("tp.ui.wirkung"), Theme::akzent());
     let pk = tp::punkte(&c.wochenplan);
     let mut rang: Vec<(usize, f32)> = pk.iter().copied().enumerate().filter(|x| x.1 > 0.0).collect();
     rang.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
     let maxp = rang.first().map_or(1.0, |x| x.1);
-    let zeilen = (((wr.h - 44.0) / 24.0) as usize).max(1);
+    // two even columns
+    let zeilen = (((wr.h - 50.0) / 24.0) as usize).clamp(1, rang.len().div_ceil(2).max(1));
     let spw = (wr.w - 28.0) / 2.0;
     for (k, (i, p)) in rang.iter().take(zeilen * 2).enumerate() {
-        let (cx, cy) = (wr.x + 14.0 + (k / zeilen) as f32 * spw, wr.y + 52.0 + (k % zeilen) as f32 * 24.0);
+        let (cx, cy) = (wr.x + 14.0 + (k / zeilen) as f32 * spw, wr.y + 60.0 + (k % zeilen) as f32 * 24.0);
         ui.text(&ui.fit(crate::inhalt::t(&format!("faehigkeit.{}", crate::entwicklung::NAMEN[*i])), 14.0, 150.0), cx, cy, 14.0, Theme::text2());
         ui.bar(cx + 160.0, cy - 9.0, spw - 220.0, 8.0, p / maxp, Theme::akzent());
     }
-    if rang.is_empty() { ui.text(crate::inhalt::t("ui.tp.bericht.nichts"), wr.x + 14.0, wr.y + 54.0, 14.0, Theme::gedaempft()); }
+    if rang.is_empty() { ui.text(crate::inhalt::t("ui.tp.bericht.nichts"), wr.x + 14.0, wr.y + 60.0, 14.0, Theme::gedaempft()); }
     // right: the units for the chosen session, else the ready-made weeks and the load of the week
     let pr = Rect::new(x0() + gw + 16.0, y, pw - 4.0, hoehe() - y - 16.0);
-    ui.card(pr);
-    let mut yy = pr.y + 26.0;
+    let mut yy = pr.y + 46.0;
     if let Some((d, s)) = v.tp_zelle.filter(|_| frei) {
         let typ = c.wochenplan.tage[d].typ;
-        ui.text_semi(&format!("{} · {}", tage[d], crate::inhalt::t(&format!("tp.slot.{}", [crate::id("vormittag"), crate::id("nachmittag"), crate::id("abend")][s]))), pr.x + 14.0, yy, 16.0, Theme::text());
-        yy += 12.0;
+        ui.card_titled(pr, &format!("{} · {}", tage[d], crate::inhalt::t(&format!("tp.slot.{}", [crate::id("vormittag"), crate::id("nachmittag"), crate::id("abend")][s]))), Theme::akzent());
         let mut kat = tp::katalog();
         kat.sort_by_key(|id| (tp::gruppe(id), tp::name(id)));
         let mut hover = None;
@@ -176,15 +177,14 @@ fn trainingswoche(ui: &mut Ui, v: &mut View, c: &mut Career, y: f32) {
         let zeig = hover.or(c.wochenplan.tage[d].slots[s].as_ref().map(|z| z.einheit.as_str()).and_then(|e| tp::katalog().into_iter().find(|x| *x == e)));
         if let Some(id) = zeig { ui.paragraph(crate::inhalt::t(&format!("tp.einheit.{id}.text")), pr.x + 14.0, yy, 13.0, pr.w - 28.0, Theme::text2()); }
     } else {
-        ui.text_semi(crate::inhalt::t("tp.ui.vorlagen"), pr.x + 14.0, yy, 16.0, Theme::text());
-        yy += 14.0;
+        ui.card_titled(pr, crate::inhalt::t("tp.ui.vorlagen"), Theme::akzent());
         for (id, w) in tp::werk() {
             let r = Rect::new(pr.x + 8.0, yy, pr.w - 16.0, 30.0);
             if frei { if ui.button(r, crate::inhalt::t(&format!("tp.vorlage.{id}.name")), c.wochenplan == w) { c.wochenplan = w; geaendert = true; v.toast(crate::inhalt::t("tp.ok.uebernommen"), true); } }
             else { ui.text(crate::inhalt::t(&format!("tp.vorlage.{id}.name")), r.x + 6.0, r.y + 20.0, 14.0, Theme::text2()); }
             yy += 36.0;
         }
-        yy += 10.0;
+        yy += 34.0;
         let sq = c.squad();
         let start = sq.iter().map(|&p| c.world.players[p].ps.last).sum::<f32>() / sq.len().max(1) as f32;
         let (_, zone) = tp::verlauf(&c.wochenplan, start);
@@ -203,21 +203,18 @@ pub(super) fn entwicklung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card_titled(area, crate::inhalt::t("ui.seiten.entwicklung_der_spieler"), Theme::akzent());
     let sq = c.squad();
-    let vis = ((area.h - 70.0) / 28.0) as usize;
+    let vis = ((area.h - 40.0) / 42.0) as usize;
     let start = scroll_rows(ui, v, area, sq.len(), vis);
     for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
         let pl = &c.world.players[p];
-        let yy = area.y + 64.0 + k as f32 * 28.0;
+        let r = Rect::new(area.x, area.y + 37.0 + k as f32 * 42.0, area.w - 14.0, 42.0);
+        let yy = r.y + 27.0;
         let (a, b) = c.pot_range(p);
         let phase = ["", crate::inhalt::t("en3.phase.aufschwung"), crate::inhalt::t("en3.betreff.formtief"), crate::inhalt::t("en3.betreff.krise")][pl.ps.phase.min(3) as usize];
-        ui.player_photo(area.x + 24.0, yy - 5.0, 10.0, pl.id, &pl.name);
-        ui.pos_tag(area.x + 40.0, yy - 5.0, pos_de(&pl.pos));
-        let nm = ui.fit(&pl.name, 15.0, 170.0);
-        ui.text(&nm, area.x + 84.0, yy, 15.0, Theme::text());
-        name_link(ui, v, p, &nm, area.x + 84.0, yy, 15.0);
-        ui.text(&crate::tf!("ui.seiten.jahre_potenzial", pl.age, stufe_wort(pl.ovr), stufe_wort((a + b) / 2.0)), area.x + 260.0, yy, 15.0, Theme::text2());
+        spieler_zeile_kopf(ui, v, c, p, r);
+        ui.text(&crate::tf!("ui.seiten.jahre_potenzial", pl.age, stufe_wort(pl.ovr), stufe_wort((a + b) / 2.0)), r.x + 320.0, yy, 16.0, Theme::text2());
         let extra = [phase.to_string(), pl.ps.umschulung.as_ref().map(|u| crate::tf!("ui.seiten.lernt", pos_de(&u.0))).unwrap_or_default(), if pl.ps.mentor.is_some() { crate::inhalt::t("ui.seiten.hat_einen_mentor").into() } else { String::new() }, if pl.ps.last >= 70.0 { crate::inhalt::t("r.ui.demo.ueberlastet").into() } else { String::new() }].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(", ");
-        ui.text_right(&extra, area.x + area.w - 14.0, yy, 15.0, Theme::achtung());
+        ui.text_right(&extra, r.x + r.w - 10.0, yy, 15.0, lesbar(Theme::achtung(), Theme::grund(), 3.0));
     }
 }
 
@@ -231,18 +228,18 @@ fn skillpunkte(ui: &mut Ui, v: &mut View, c: &mut Career) {
     sq.sort_by(|&a, &b| { let (x, y) = (&c.world.players[a], &c.world.players[b]); y.st.konto.cmp(&x.st.konto).then_with(|| x.name.cmp(&y.name)) });
     if sq.is_empty() { ui.empty(Rect::new(area.x, area.y + 50.0, area.w, area.h - 50.0), t("ui.st.uebersicht.leer")); return; }
     ui.text(t("ui.st.uebersicht.hinweis"), area.x + 14.0, area.y + 60.0, 14.0, Theme::gedaempft());
-    let vis = ((area.h - 84.0) / 40.0) as usize;
+    let vis = ((area.h - 76.0) / 42.0) as usize;
     let start = scroll_rows(ui, v, area, sq.len(), vis);
     for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
-        let r = Rect::new(area.x + 6.0, area.y + 74.0 + k as f32 * 40.0, area.w - 12.0, 36.0);
-        if ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 4.0, Theme::ueberlagerung()); }
+        let r = Rect::new(area.x, area.y + 74.0 + k as f32 * 42.0, area.w - 14.0, 42.0);
+        zeilen_grund(ui, r, &c.world.players[p].pos, false);
         let co = c.st_assistent(p);
         let pl = &c.world.players[p];
-        ui.player_photo(r.x + 20.0, r.y + 18.0, 14.0, pl.id, &pl.name);
-        ui.pos_tag(r.x + 44.0, r.y + 18.0, pos_de(&pl.pos));
-        ui.text_semi(&ui.fit(&pl.name, 17.0, 240.0), r.x + 96.0, r.y + 24.0, 17.0, Theme::text());
-        ui.text_semi(&format!("+{}", pl.st.konto), r.x + 350.0, r.y + 24.0, 18.0, Theme::gold());
-        ui.text(t(if co { "ui.st.vergabe.co" } else { "ui.st.vergabe.ich" }), r.x + 410.0, r.y + 24.0, 15.0, if co { Theme::gedaempft() } else { Theme::text2() });
+        ui.player_photo(r.x + 28.0, r.y + 21.0, 17.0, pl.id, &pl.name);
+        ui.pos_tag(r.x + 52.0, r.y + 21.0, pos_de(&pl.pos));
+        ui.text_semi(&ui.fit(&pl.name, 17.0, 240.0), r.x + 98.0, r.y + 27.0, 17.0, Theme::text());
+        ui.title(&format!("+{}", pl.st.konto), r.x + 350.0, r.y + 30.0, 26.0, lesbar(Theme::gold(), Theme::grund(), 3.0));
+        ui.text(t(if co { "ui.st.vergabe.co" } else { "ui.st.vergabe.ich" }), r.x + 410.0, r.y + 27.0, 15.0, if co { Theme::gedaempft() } else { Theme::text2() });
         if ui.hit(r) { v.sel_player = Some(p); v.go(Page::Spielerprofil); v.tab = 6; return; }
     }
 }

@@ -847,6 +847,11 @@ pub(crate) fn nachspielen(c: &mut Career, tag: u32, ligen: &[usize]) {
             }
         }
         c.world.cup_day(d, usize::MAX);
+        // a split season splits on its day here too (Scotland after 33 rounds), or its last rounds never come
+        c.world.split_pruefen();
+        // the day passes for the players too: tired legs recover, injuries heal (ewankirky 22.12.: a challenge started
+        // with every player on 20 % fitness and 16 injured)
+        c.world.recover_all();
     }
     c.world.day = tag;
 }

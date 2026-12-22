@@ -10,12 +10,12 @@ fn budget_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     for (k, (summe, frei, farbe)) in werte.iter().enumerate() {
         let r = Rect::new(x0() + 4.0 + k as f32 * (w3 + 12.0), seite_oben(), w3, 150.0);
         ui.card_titled(r, t(&format!("ui.topf.{k}")), *farbe);
-        ui.title(&money(*summe), r.x + 14.0, r.y + 86.0, 30.0, Theme::text());
+        ui.title(&money(*summe), r.x + 14.0, r.y + 92.0, 44.0, Theme::text());
         ui.text(&crate::tf!(&format!("ui.topf.frei.{k}"), money(*frei)), r.x + 14.0, r.y + 116.0, 15.0, Theme::text2());
         if k == 1 { ui.text(&crate::tf!("ui.topf.gehaelter_laufen", money(c.world.wage_bill(c.own))), r.x + 14.0, r.y + 138.0, 13.0, Theme::gedaempft()); }
     }
     // moving: from, to, amount as a share of what the source can give
-    let r = Rect::new(x0() + 4.0, seite_oben() + 162.0, cbreite(), 230.0);
+    let r = Rect::new(x0() + 4.0, seite_oben() + 178.0, cbreite(), 230.0);
     ui.card_titled(r, t("ui.topf.schieben"), Theme::akzent());
     let namen = [t("ui.topf.0"), t("ui.topf.1"), t("ui.topf.2")];
     let (von, nach, anteil) = v.topf_wahl;
@@ -63,6 +63,7 @@ fn fairplay_seite(ui: &mut Ui, c: &mut Career) {
         ui.text(n, r.x + 14.0, y, 17.0, Theme::text());
         ui.text_semi(w, r.x + r.w * 0.42, y, 18.0, if *gut { Theme::gut() } else { Theme::problem() });
         ui.text(g, r.x + r.w * 0.62, y, 15.0, Theme::text2());
+        draw_rectangle(r.x + 14.0, y + 15.0, r.w - 28.0, 1.0, Theme::linie());
     }
     ui.paragraph(t("ui.ffp.hinweis"), r.x + 14.0, r.y + r.h - 34.0, 14.0, r.w - 28.0, Theme::text2());
 }
@@ -128,17 +129,19 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let r = Rect::new(x0() + 4.0, y, cbreite() * 0.5 - 6.0, hoehe() - y - 16.0);
         ui.card_titled(r, crate::inhalt::t("ui.pages.buchungen_dieser_saison"), Theme::akzent());
         let mut yy = r.y + 56.0;
+        // every booking and the balance fit the page
+        let zh = ((r.h - 80.0) / (c.book.len() + 1) as f32).clamp(19.0, 30.0);
         if c.book.is_empty() { ui.text(crate::inhalt::t("ui.pages.noch_keine_buchungen_monatsabschluss_am"), r.x + 14.0, yy, 16.0, Theme::text2()); }
         for (n, val) in c.book.iter() {
-            ui.text(n, r.x + 14.0, yy, 18.0, Theme::text());
-            ui.text_right(&money(*val), r.x + r.w - 14.0, yy, 18.0, if *val >= 0.0 { Theme::gut() } else { Theme::problem() });
-            yy += 30.0;
+            ui.text(n, r.x + 14.0, yy, zh.min(27.0) * 0.66, Theme::text());
+            ui.text_right(&money(*val), r.x + r.w - 14.0, yy, zh.min(27.0) * 0.66, if *val >= 0.0 { Theme::gut() } else { Theme::problem() });
+            yy += zh;
         }
         let sum: f64 = c.book.iter().map(|b| b.1).sum();
         if !c.book.is_empty() {
-            draw_rectangle(r.x + 14.0, yy - 14.0, r.w - 28.0, 1.0, Theme::kontur());
-            ui.text_semi(crate::inhalt::t("ui.pages.saldo"), r.x + 14.0, yy + 10.0, 18.0, Theme::text());
-            ui.text_right(&money(sum), r.x + r.w - 14.0, yy + 10.0, 18.0, if sum >= 0.0 { Theme::gut() } else { Theme::problem() });
+            draw_rectangle(r.x + 14.0, yy - zh * 0.62, r.w - 28.0, 1.0, Theme::kontur());
+            ui.text_semi(crate::inhalt::t("ui.pages.saldo"), r.x + 14.0, yy + 6.0, 18.0, Theme::text());
+            ui.text_right(&money(sum), r.x + r.w - 14.0, yy + 6.0, 18.0, if sum >= 0.0 { Theme::gut() } else { Theme::problem() });
         }
         // where the money comes from (Fabian 23.11.): a year's income by source, then the balance over time
         let mix = c.einnahmen_mix();
@@ -196,7 +199,8 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let art_t = crate::wirtschaft::sponsor_de_t()[art as usize];
                 match laufend.get(k) {
                     Some(sp) => {
-                        ui.text_semi(&ui.fit(&format!("{art_t}: {}", sp.name), 16.0, r.w * 0.4 - einzug), r.x + 18.0 + einzug, yy, 16.0, Theme::text());
+                        draw_rectangle(r.x + 14.0, yy - 20.0, r.w - 28.0, 1.0, Theme::linie());
+                        ui.text_semi(&ui.fit(&format!("{art_t}: {}", sp.name), 16.0, r.w * 0.48 - einzug), r.x + 18.0 + einzug, yy, 16.0, Theme::text());
                         ui.text_right(&crate::tf!("ui.sponsor.zeile", money(sp.jahr), date::season_label(sp.bis), money(sp.bonus)), r.x + r.w - 18.0, yy, 13.0, Theme::text2());
                         // the condition, and where its bonus goes (a click: account → transfers → wages → infrastructure)
                         if sp.bonus > 0.0 && zeile >= 36.0 {
@@ -263,16 +267,17 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.card_titled(r, crate::inhalt::t("gs.thema.fans_stimmung"), Theme::akzent());
         let teile = [(crate::inhalt::t("ui.pages.grundstimmung"), c.fans), (crate::inhalt::t("bereich.transfers"), c.me.fan_transfer), (crate::inhalt::t("ui.pages.preise"), c.me.fan_wirtschaft), (crate::inhalt::t("ui.medien.fanaktionen"), c.me.fan_aktion)];
         let mut yy = r.y + 64.0;
-        ui.title(&format!("{:.0}", c.fans_eff()), r.x + 14.0, yy + 10.0, 40.0, if c.fans_eff() >= 55.0 { Theme::gut() } else if c.fans_eff() >= 40.0 { Theme::achtung() } else { Theme::problem() });
-        ui.text(c.protest_wort(c.protest_stufe()), r.x + 110.0, yy + 4.0, 18.0, Theme::text());
-        yy += 52.0;
-        for (n, w) in teile { ui.text(n, r.x + 14.0, yy, 17.0, Theme::text2()); ui.text_right(&format!("{:+.1}", w), r.x + r.w - 14.0, yy, 17.0, if w >= 0.0 { Theme::gut() } else { Theme::problem() }); yy += 30.0; }
+        ui.title(&format!("{:.0}", c.fans_eff()), r.x + 14.0, yy + 36.0, 72.0, if c.fans_eff() >= 55.0 { Theme::gut() } else if c.fans_eff() >= 40.0 { Theme::achtung() } else { Theme::problem() });
+        ui.text(c.protest_wort(c.protest_stufe()), r.x + 120.0, yy + 24.0, 22.0, Theme::text());
+        yy += 86.0;
+        for (n, w) in teile { ui.text(n, r.x + 14.0, yy, 18.0, Theme::text2()); ui.title_right(&format!("{:+.1}", w), r.x + r.w - 14.0, yy + 1.0, 22.0, if w >= 0.0 { Theme::gut() } else { Theme::problem() }); draw_rectangle(r.x + 14.0, yy + 15.0, r.w - 28.0, 1.0, Theme::linie()); yy += 42.0; }
         ui.paragraph(crate::inhalt::t("ui.pages.die_grundstimmung_folgt_serien_tabelle"), r.x + 14.0, yy + 10.0, 15.0, r.w - 28.0, Theme::gedaempft());
         let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, y, cbreite() * 0.5 - 6.0, hoehe() - y - 16.0);
         ui.card_titled(r2, crate::inhalt::t("ui.medien.fanaktionen"), Theme::gold());
         let abs = c.abs();
         for (i, (id, name, kosten, fans, medien, _)) in c.fanaktionen().into_iter().enumerate() {
-            let yy = r2.y + 64.0 + i as f32 * 62.0;
+            let yy = r2.y + 68.0 + i as f32 * 74.0;
+            draw_rectangle(r2.x + 14.0, yy + 40.0, r2.w - 28.0, 1.0, Theme::linie());
             ui.text_semi(&name, r2.x + 14.0, yy, 18.0, Theme::text());
             ui.text(&crate::tf!("ui.pages.fans_medien", money(kosten), format!("{:+.0}", fans), format!("{:+.0}", medien)), r2.x + 14.0, yy + 22.0, 15.0, Theme::text2());
             if let Some(x) = c.me.aktion_sperre.iter().find(|x| x.0 == id) { ui.text_right(&crate::tf!("ui.pages.wieder_in_tagen", x.1 - abs), r2.x + r2.w - 14.0, yy, 15.0, Theme::gedaempft()); }
@@ -283,7 +288,8 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.card_titled(r, crate::inhalt::t("menu.stadion_und_anlagen.titel"), Theme::akzent());
         let abs = c.abs();
         for a in 0..5 {
-            let yy = r.y + 70.0 + a as f32 * 74.0;
+            let yy = r.y + 70.0 + a as f32 * 84.0;
+            draw_rectangle(r.x + 14.0, yy + 42.0, r.w - 28.0, 1.0, Theme::linie());
             ui.text_semi(crate::wirtschaft::anlagen_de_t()[a], r.x + 14.0, yy, 19.0, Theme::text());
             for k in 0..5 { draw_circle(r.x + 300.0 + k as f32 * 22.0, yy - 6.0, 7.0, if k < c.wi.stufen[a] as usize { Theme::gold() } else { Theme::ueberlagerung() }); }
             let wirkung = match a {
@@ -358,7 +364,7 @@ fn stellschraube(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect) {
     ui.text_semi(crate::inhalt::t(&format!("vw.wi.posten.{name}")), r.x, r.y + 14.0, 17.0, Theme::text()); // roh
     let s = c.spiel_neutral();
     let preis = match p { sb::P_SITZ => Some(s.preise[0]), sb::P_STEH => Some(s.preise[1]), sb::P_DAUER => Some(s.preise[2]), sb::P_GAST => Some(s.preise[3]), _ => None };
-    if let Some(x) = preis { ui.text_right(&crate::tf!("vw.wi.preis_je_karte", money(x)), r.x + r.w, r.y + 14.0, 15.0, Theme::gold()); }
+    if let Some(x) = preis { ui.text_right(&crate::tf!("vw.wi.preis_je_karte", money(x)), r.x + r.w, r.y + 14.0, 15.0, Theme::gold_text()); }
     let labels: Vec<&str> = (0..n).map(|k| crate::inhalt::t(&format!("vw.wi.{name}.{k}"))).collect(); // roh
     let seg = Rect::new(r.x, r.y + 26.0, r.w, 32.0);
     if let Some(k) = ui.segment(seg, &labels, e[p] as usize) {
@@ -367,7 +373,7 @@ fn stellschraube(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect) {
     // the hovered level: its effect on the month, the crowd and the mood; otherwise the hint
     let gap = 6.0;
     let cw = (seg.w - gap * (n - 1) as f32) / n as f32;
-    let (mx, my) = mouse_position();
+    let (mx, my) = (ui.mouse.x, ui.mouse.y);
     let hov = (0..n).find(|&k| { let x0 = seg.x + k as f32 * (cw + gap); mx >= x0 && mx <= x0 + cw && my >= seg.y && my <= seg.y + seg.h });
     match hov.filter(|&k| k != e[p] as usize) {
         Some(k) => {

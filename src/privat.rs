@@ -289,7 +289,7 @@ impl Career {
         if self.privat.termine[i].art == "familie" && !self.privat.partner.is_empty() { self.privat.beziehung = (self.privat.beziehung - 3.0).max(0.0); } // roh
     }
     /// The factor on team talks from the coach's stress (Fabian 24.11.: from 70 they work 10 % weaker).
-    pub fn stress_faktor(&self) -> f32 { if self.privat.stress >= f("stress.ansprache_ab") { f("stress.ansprache_faktor") } else { 1.0 } }
+    pub fn stress_faktor(&self) -> f32 { if self.feature(crate::id("privat")) && self.privat.stress >= f("stress.ansprache_ab") { f("stress.ansprache_faktor") } else { 1.0 } }
 }
 
 #[cfg(test)]

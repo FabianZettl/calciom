@@ -81,6 +81,11 @@
    "id": "einstellungen",
    "symbol": "adjustments",
    "ziel": "regeln_und_anpassung"
+  },
+  {
+   "id": "controller",
+   "symbol": "device-gamepad",
+   "ziel": "regeln_und_anpassung"
   }
  ]
 }

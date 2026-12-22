@@ -401,7 +401,7 @@ impl Career {
         let id = self.koop_angebote.iter().map(|a| a.id).max().unwrap_or(0) + 1 + self.abs();
         let frist = self.abs() + fz("koop.frist_tage") as u32;
         let cn = self.world.clubs[c].name.clone();
-        let lg = self.world.leagues[self.world.clubs[c].league].name.clone();
+        let lg = self.world.leagues[self.world.clubs[c].league].anzeige();
         self.koop_angebote.push(KoopAngebot { id, club: c, betrag, min_leihen, bleiben, grund: satz.clone(), frist, plaetze, phase: None, antwort: String::new() });
         let titel = tx(if von_sich_aus { "anfrage_titel" } else { "bewerbung_titel" }).replace("%1", &cn);
         let body = crate::tf!("ui.farm.staerke_verlangt_im_jahr_mindestens", cn, lg, format!("{:.0}", self.world.clubs[c].level), money(betrag), min_leihen, if bleiben { crate::inhalt::t("ui.farm.und_die_zusage_dass_sie") } else { "" }, satz, date::long(self.world.season, self.world.day + fz("koop.frist_tage") as u32));
@@ -505,7 +505,7 @@ impl Career {
                 sq.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
                 let n = fz("koop.ki_leihen") as usize;
                 let weg: Vec<usize> = sq.into_iter().skip(20).filter(|&p| self.world.players[p].age <= 21).take(n).collect();
-                for p in weg { if self.fenster_voll(p, k.partner, true).is_none() { self.world.an_partner(p, k.haupt, k.partner, false); } }
+                for p in weg { if !self.ki_sperre(p, k.haupt) && self.fenster_voll(p, k.partner, true).is_none() { self.world.an_partner(p, k.haupt, k.partner, false); } }
             }
         }
         if day % 30 == 29 { self.world.ki_zweite_monat(self.own); }

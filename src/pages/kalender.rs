@@ -57,7 +57,7 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if erster && !fx.iter().any(|x| x.1.day == d) { ui.text(&ui.fit(&name, 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, Theme::gedaempft()); }
         }
         let gala = [("ballon_gala", "ui.kal.ballon"), ("best_gala", "ui.kal.best")].iter().find(|(k, _)| crate::regeln::f("ligapreise", &format!("termine.{k}")) as u32 == d).map(|x| x.1);
-        if let Some(g) = gala { ui.text(&ui.fit(crate::inhalt::t(g), 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, Theme::gold()); }
+        if let Some(g) = gala { ui.text(&ui.fit(crate::inhalt::t(g), 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, Theme::gold_text()); }
         if intl && c.world.pausen().iter().any(|(a, _)| *a == d) { ui.text(&ui.fit(crate::inhalt::t("ui.pages.laenderspielpause"), 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 26.0, 12.0, hex(0xB48CFF)); }
         // planned talks
         let abs = date::SEASON_DAYS * c.world.season + d;
@@ -78,7 +78,7 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text(&nm, r.x + 48.0, r.y + 46.0, 15.0, Theme::text());
             let what = match fx.iter().find(|x| x.1.day == d).map(|x| x.0) { Some(Wo::Pokal(ci)) => c.world.cups[ci].name.clone(), _ => if home { crate::inhalt::t("zentrale.k.heim").into() } else { crate::inhalt::t("zentrale.k.auswaerts").into() } };
             let what = ui.fit(&what, 14.0, r.w - 56.0);
-            ui.text(&what, r.x + 48.0, r.y + 63.0, 14.0, if matches!(fx.iter().find(|x| x.1.day == d).map(|x| x.0), Some(Wo::Pokal(_))) { Theme::gold() } else { Theme::gedaempft() });
+            ui.text(&what, r.x + 48.0, r.y + 63.0, 14.0, if matches!(fx.iter().find(|x| x.1.day == d).map(|x| x.0), Some(Wo::Pokal(_))) { Theme::gold_text() } else { Theme::gedaempft() });
             if f.hg < 0 { ui.text_right(&crate::ligaregeln::zeit_text(f.zeit), r.x + r.w - 10.0, r.y + ch - 8.0, 14.0, Theme::text2()); }
             if f.hg >= 0 {
                 let (gf, ga) = if home { (f.hg, f.ag) } else { (f.ag, f.hg) };

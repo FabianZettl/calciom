@@ -273,7 +273,7 @@ impl Career {
                 if club == self.own { self.feiern.push(crate::meilensteine::Feier { art: "gala".into(), titel: a.name(), text: crate::tf!("ui.preis.liga_sieg", n, a.name()), spieler: ist_spieler.then_some(wer), club: Some(club), stimmen: vec![], ..Default::default() }); } // roh
             }
             if !zeilen.is_empty() {
-                let ln = self.world.leagues[l].name.clone();
+                let ln = self.world.leagues[l].anzeige();
                 self.msg(0, &ln, &crate::tf!("ui.preis.liga_titel", ln.clone()), &zeilen.join(crate::id("\n")), Action::None);
             }
         }

@@ -18,6 +18,9 @@ pub const WELT_ROOT: &str = "_FL26MyWorld";
 pub const DIRECT_ROOT: &str = "CalcioM_DirectMatch";
 pub const EXE: &str = "FL_2027.exe";
 
+/// Tests that move the data folder or HOME (both one for the whole test run) or read them for long hold this.
+#[cfg(test)]
+pub static HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// CalcioM's own data folder (log, chosen game folder): Windows %APPDATA%\calciom, else ~/.local/share/calciom;
 /// tests and previews use their CALCIOM_KARRIEREN folder.
 pub fn datenordner() -> PathBuf {
@@ -602,10 +605,13 @@ impl Bilder {
 /// then the other livecpk folders. File names only; nothing is written.
 pub fn bilder_index(welt: &Path, sider: &Path) -> Bilder {
     let mut vorn = vec![welt.to_path_buf()];
-    for p in aktive_wurzeln(sider) { if !vorn.iter().any(|o| same(o, &p)) { vorn.push(p); } }
+    // never another career's folder: a player number created there is somebody else here (the open career's own photos
+    // come from its folder, ui.rs bilder_fuer_welt)
+    let fremd = |p: &Path| p.file_name().is_some_and(|n| eigener_cpk(&n.to_string_lossy()));
+    for p in aktive_wurzeln(sider) { if !fremd(&p) && !vorn.iter().any(|o| same(o, &p)) { vorn.push(p); } }
     let mut rest: Vec<PathBuf> = std::fs::read_dir(sider.join("livecpk")).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
     rest.sort();
-    rest.retain(|p| !vorn.iter().any(|o| same(o, p)));
+    rest.retain(|p| !fremd(p) && !vorn.iter().any(|o| same(o, p)));
     let ordner = |o: &Path| -> Vec<(String, Quelle)> {
         let mut v = vec![];
         for teil in ["flag", "emblemLc", "player", "coach"] {
@@ -709,11 +715,12 @@ pub fn heimstadion(text: &str, team: u32) -> Option<String> {
 pub const WETTER: [&str; 5] = ["sunny", "cloudy", "rainy", "snowy", "spiel"];
 pub const TAGESZEIT: [&str; 3] = ["tag", "nacht", "spiel"];
 /// Writes S/flw/{wettbewerb,wetter,stadion}.txt (UTF-8, CRLF, atomic). None removes the file (the modules choose).
-pub fn vorgaben_schreiben(s: &Path, turnier: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>) -> Result<(), String> { vorgaben_schreiben_mit(s, turnier, None, wetter, tageszeit, stadion, None) }
+pub fn vorgaben_schreiben(s: &Path, turnier: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>) -> Result<(), String> { vorgaben_schreiben_mit(s, turnier, None, wetter, tageszeit, false, stadion, None) }
 /// The same plus the match rules for the LivePatch module (spielregeln.txt: extra time and penalties on or off,
 /// the first leg's score as a note; idea after BlankState222's two_legs, written anew). `spiel`: a Competition.bin id as
 /// the line "spiel=<id>" in wettbewerb.txt (the LivePatch's research line; CommonLib reads only the first number).
-pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, spiel: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, stadion: Option<&str>, regeln: Option<String>) -> Result<(), String> {
+/// `fest`: the time of day was picked by hand, so the LivePatch lets it win over the stadium's force_weather.ini.
+pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, spiel: Option<u16>, wetter: Option<&str>, tageszeit: Option<&str>, fest: bool, stadion: Option<&str>, regeln: Option<String>) -> Result<(), String> {
     if let Some(w) = wetter { if !WETTER.contains(&w) { return Err(format!("Wetter {w:?} unbekannt")); } }
     if let Some(t) = tageszeit { if !TAGESZEIT.contains(&t) { return Err(format!("Tageszeit {t:?} unbekannt")); } }
     let o = s.join("flw");
@@ -726,7 +733,7 @@ pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, spiel: Option<u16>
     };
     let wb = format!("{}{}", turnier.map(|t| format!("{t}\r\n")).unwrap_or_default(), spiel.map(|c| format!("spiel={c}\r\n")).unwrap_or_default()); // roh
     set("wettbewerb.txt", (!wb.is_empty()).then_some(wb))?;
-    let wz: String = [("wetter", wetter), ("tageszeit", tageszeit)].iter().filter_map(|(k, v)| v.map(|v| format!("{k}={v}\r\n"))).collect();
+    let wz: String = [("wetter", wetter), ("tageszeit", tageszeit), ("fest", (fest && tageszeit.is_some()).then_some("1"))].iter().filter_map(|(k, v)| v.map(|v| format!("{k}={v}\r\n"))).collect();
     set("wetter.txt", (!wz.is_empty()).then_some(wz))?;
     set("stadion.txt", stadion.filter(|x| !x.is_empty()).map(|x| format!("{x}\r\n")))?;
     set("spielregeln.txt", regeln)?; // roh
@@ -1052,6 +1059,66 @@ pub fn spiegeln(karriere: &Path, s: &Path, cpk: &str, dateien: &[&str]) -> Resul
         }
     }
     Ok(())
+}
+/// The clubs whose record differs between two states of CompetitionEntry.bin (both sides of every change).
+pub fn liga_wechsler(alt: &[u8], neu: &[u8]) -> Vec<u32> {
+    let mut v: Vec<u32> = alt.chunks_exact(12).zip(neu.chunks_exact(12)).filter(|(a, b)| a != b).flat_map(|(a, b)| [le32(a, 0), le32(b, 0)]).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+/// Promotion and relegation into CompetitionEntry.bin of the career copy (Discord edwinsyah 22.12.: the database kept
+/// the leagues of the career's start). `ligen`: name, competition id and club ids of every CalcioM league. Clubs only
+/// swap records in closed rings (A down, B up), so no club is lost or in two leagues; record number, place, league id
+/// and all cup and European records stay. A league without an id or with another number of records is left out and
+/// logged; a club that moved into or out of it keeps its old record. Returns the clubs that changed (empty: not written).
+pub fn ligen_schreiben(pesdb: &Path, ligen: &[(String, Option<u16>, Vec<u32>)]) -> Result<Vec<u32>, String> {
+    let p = pesdb.join("CompetitionEntry.bin");
+    let roh = std::fs::read(&p).map_err(|e| format!("CompetitionEntry.bin: {e}"))?;
+    let (kopf, alt) = unpack(&roh)?;
+    let mut saetze: HashMap<u16, Vec<usize>> = HashMap::new();
+    for o in (0..alt.len() / 12).map(|i| i * 12) { saetze.entry(alt[o + 8] as u16 | (alt[o + 11] as u16) << 8).or_default().push(o); }
+    let (mut soll, mut orte, mut aus) = (HashMap::new(), vec![], vec![]);
+    for (l, (name, cid, teams)) in ligen.iter().enumerate() {
+        let Some(cid) = cid else { aus.push(format!("{name} (keine Liga-ID)")); continue }; // roh
+        let s = saetze.get(cid).map_or(&[][..], |v| &v[..]);
+        if s.len() != teams.len() { aus.push(format!("{name} ({} Klubs, {} Sätze)", teams.len(), s.len())); continue; } // roh
+        soll.extend(teams.iter().map(|&t| (t, l)));
+        orte.extend(s.iter().map(|&o| (l, o)));
+    }
+    // every club in the wrong league: (from, to, its record)
+    let mut wege: Vec<(usize, usize, usize)> = orte.into_iter().filter_map(|(l, o)| soll.get(&le32(&alt, o)).filter(|&&z| z != l).map(|&z| (l, z, o))).collect();
+    let (mut neu, mut offen) = (alt.clone(), 0);
+    while let Some(&(von, nach, ort)) = wege.first() {
+        // the shortest way back from `nach` to `von` closes the ring
+        let mut ueber: HashMap<usize, usize> = HashMap::new(); // league → the move that reached it
+        let mut rand = std::collections::VecDeque::from([nach]);
+        while let Some(l) = rand.pop_front() {
+            if l == von { break; }
+            for (i, w) in wege.iter().enumerate().skip(1) { if w.0 == l && w.1 != nach && !ueber.contains_key(&w.1) { ueber.insert(w.1, i); rand.push_back(w.1); } }
+        }
+        let (mut l, mut ring) = (von, vec![0]);
+        if ueber.contains_key(&von) {
+            // backwards: the record a club leaves takes the club that comes into its league
+            let mut frei = ort;
+            while l != nach { let i = ueber[&l]; neu[frei..frei + 4].copy_from_slice(&alt[wege[i].2..wege[i].2 + 4]); frei = wege[i].2; ring.push(i); l = wege[i].0; }
+            neu[frei..frei + 4].copy_from_slice(&alt[ort..ort + 4]);
+        } else { offen += 1; }
+        ring.sort();
+        for i in ring.into_iter().rev() { wege.remove(i); }
+    }
+    let bericht = if aus.is_empty() && offen == 0 { String::new() } else { format!("Ligen für FL27: ausgelassen: {}; {offen} Klubs ohne Tausch", aus.join(", ")) }; // roh
+    // written every day: the same note goes into the log only once
+    static ZULETZT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    let mut z = ZULETZT.lock().unwrap_or_else(|e| e.into_inner());
+    if *z != bericht { if !bericht.is_empty() { log(&bericht); } *z = bericht; }
+    drop(z);
+    let wechsler = liga_wechsler(&alt, &neu);
+    if wechsler.is_empty() { return Ok(wechsler); }
+    let r = atomic_write(&p, &pack(kopf, &neu)).and_then(|_| if pesdb_datei(pesdb, "CompetitionEntry.bin")? == neu { Ok(()) } else { Err("CompetitionEntry.bin weicht nach dem Schreiben ab".into()) }); // roh
+    if let Err(e) = r { let _ = std::fs::write(&p, &roh); return Err(e); }
+    log(&format!("Ligen für FL27: {} Klubs in CompetitionEntry.bin umgesetzt", wechsler.len())); // roh
+    Ok(wechsler)
 }
 pub fn asg_schreiben(karriere: &Path, head: [u8; 8], a: &[Asg]) -> Result<(), String> {
     let pesdb = karriere_pesdb(karriere);
@@ -1568,6 +1635,8 @@ pub fn fenster_nach_vorne() {
     }
 }
 pub fn direktmatch_schreiben(s: &Path, zeile: &str) -> Result<(), String> { atomic_write(&s.join("flw").join("direktmatch.txt"), format!("{zeile}\r\n").as_bytes()) }
+/// The switch the LivePatch module reads once when FL27 loads it: only with "an=1" it registers display_frame.
+pub fn halbzeitplan_schreiben(s: &Path, an: bool) -> Result<(), String> { atomic_write(&s.join("flw").join("halbzeitplan.txt"), format!("an={}\r\n", an as u8).as_bytes()) } // roh
 
 // ---------------------------------------------------------------- process and start (§5)
 /// FL_2027.exe from the process list (Toolhelp, no helper program: under Wine every started program is expensive);
@@ -2919,6 +2988,22 @@ mod t {
         let (a, b) = (bild_schluessel("symbol/flag/e_000001_r_l.png").unwrap().2, bild_schluessel("symbol/flag/e_000001_zz.png").unwrap().2);
         assert!(a < b, "bekannte Varianten vor unbekannten");
     }
+    /// A player number created in one career is somebody else in another: its photo stays in its career.
+    #[test]
+    fn keine_fotos_anderer_karrieren() {
+        let t = std::env::temp_dir().join(format!("calciom-fotos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        for (o, n) in [("Welt", 1), ("PESMSunderlandAFC02", 5), ("CalcioMBayern01", 6), ("Fotos", 7)] {
+            let d = t.join("livecpk").join(o).join("common/render/symbol/player");
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join(format!("{n}.dds")), b"x").unwrap();
+        }
+        std::fs::write(t.join("sider.ini"), "cpk.root = \".\\livecpk\\CalcioMBayern01\"\n").unwrap();
+        let mut ids: Vec<u32> = bilder_index(&t.join("livecpk/Welt"), &t).spieler.into_keys().collect();
+        ids.sort();
+        assert_eq!(ids, vec![1, 7]);
+        let _ = std::fs::remove_dir_all(&t);
+    }
     #[test]
     fn trainerfotos_und_namen() {
         assert_eq!(bild_schluessel("common/render/symbol/coach/coach_100751.png").map(|x| (x.0, x.1)), Some((3, 100751)));
@@ -3629,10 +3714,10 @@ mod t {
         vorgaben_schreiben(&dir, None, Some("spiel"), Some("spiel"), None).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("flw/wetter.txt")).unwrap(), "wetter=spiel\r\ntageszeit=spiel\r\n");
         // the match rules for the LivePatch module (two legs): written with the presets, removed with them
-        vorgaben_schreiben_mit(&dir, None, None, None, None, None, Some("verlaengerung=0\r\nelfmeter=0\r\nhinspiel=2:1\r\n".into())).unwrap();
+        vorgaben_schreiben_mit(&dir, None, None, None, None, false, None, Some("verlaengerung=0\r\nelfmeter=0\r\nhinspiel=2:1\r\n".into())).unwrap();
         assert!(std::fs::read_to_string(dir.join("flw/spielregeln.txt")).unwrap().contains("hinspiel=2:1"));
         // spieltitel: the Competition.bin id as a second line, the tournament id stays first (CommonLib reads only that)
-        vorgaben_schreiben_mit(&dir, Some(17), Some(42), None, None, None, None).unwrap();
+        vorgaben_schreiben_mit(&dir, Some(17), Some(42), None, None, false, None, None).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("flw/wettbewerb.txt")).unwrap(), "17\r\nspiel=42\r\n");
         vorgaben_schreiben(&dir, None, None, None, None).unwrap();
         // undo after the match: only what CalcioM wrote and nobody changed
@@ -3807,6 +3892,73 @@ mod anweisungen_forschung {
             let k = le32(&t, o);
             eprintln!("team {team} key {k} sliders {:032b}", le32(&t, o + 8));
             for p in (0..f.len() / 12).map(|i| i * 12).filter(|&p| le32(&f, p) == k) { eprintln!("  {:02x?}", &f[p..p + 12]); }
+        }
+    }
+}
+
+#[cfg(test)]
+mod ligen_tests {
+    use super::*;
+    /// CompetitionEntry.bin with these (team, competition id) records; record number and place count up.
+    fn datei(name: &str, v: &[(u32, u16)]) -> (PathBuf, Vec<u8>) {
+        let d = std::env::temp_dir().join(format!("calciom-ligen-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let b: Vec<u8> = v.iter().enumerate().flat_map(|(i, &(t, c))| {
+            let mut r = t.to_le_bytes().to_vec();
+            r.extend((7000 + i as u32).to_le_bytes());
+            r.extend([c as u8, i as u8 + 1, 0, (c >> 8) as u8]);
+            r
+        }).collect();
+        std::fs::write(d.join("CompetitionEntry.bin"), pack(*b"\0\0\x01WESYS", &b)).unwrap();
+        (d, b)
+    }
+    fn lesen(d: &Path) -> Vec<u8> { pesdb_datei(d, "CompetitionEntry.bin").unwrap() }
+    fn teams(b: &[u8]) -> Vec<u32> { b.chunks_exact(12).map(|r| le32(r, 0)).collect() }
+    fn liga(n: &str, cid: u16, t: &[u32]) -> (String, Option<u16>, Vec<u32>) { (n.into(), Some(cid), t.to_vec()) }
+    /// Premier League 9, Championship 66, a third league with a 16-bit id, a cup (5) in between.
+    const START: [(u32, u16); 11] = [(1, 9), (2, 9), (3, 9), (1, 5), (11, 66), (11, 5), (12, 66), (13, 66), (21, 300), (22, 300), (3, 5)];
+
+    #[test]
+    fn auf_und_abstieg_getauscht_pokal_bleibt() {
+        let (d, vor) = datei("tausch", &START);
+        // 2 and 3 down, 11 and 12 up; 13 down to the third league, 22 up
+        let l = [liga("A", 9, &[1, 11, 12]), liga("B", 66, &[2, 3, 22]), liga("C", 300, &[21, 13])];
+        assert_eq!(ligen_schreiben(&d, &l).unwrap(), vec![2, 3, 11, 12, 13, 22]);
+        let nach = lesen(&d);
+        // only team ids changed: record number, place and league id of every record stay
+        assert!(vor.chunks_exact(12).zip(nach.chunks_exact(12)).all(|(a, b)| a[4..] == b[4..]) && vor.len() == nach.len());
+        let t = teams(&nach);
+        assert_eq!((t[0], t[3], t[5], t[8], t[10]), (1, 1, 11, 21, 3), "stayers and cup records untouched");
+        for (_, cid, soll) in &l {
+            let mut ist: Vec<u32> = nach.chunks_exact(12).filter(|r| Some(r[8] as u16 | (r[11] as u16) << 8) == *cid).map(|r| le32(r, 0)).collect();
+            let mut soll = soll.clone();
+            ist.sort(); soll.sort();
+            assert_eq!(ist, soll);
+        }
+        // a second run writes nothing
+        let zeit = std::fs::metadata(d.join("CompetitionEntry.bin")).unwrap().modified().unwrap();
+        assert!(ligen_schreiben(&d, &l).unwrap().is_empty());
+        assert_eq!(std::fs::metadata(d.join("CompetitionEntry.bin")).unwrap().modified().unwrap(), zeit);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    /// Three regional moves in a ring: nobody swaps directly with his counterpart.
+    #[test]
+    fn ring_ueber_drei_ligen() {
+        let (d, _) = datei("ring", &START);
+        ligen_schreiben(&d, &[liga("A", 9, &[1, 2, 21]), liga("B", 66, &[3, 12, 13]), liga("C", 300, &[11, 22])]).unwrap();
+        assert_eq!(teams(&lesen(&d)), [1, 2, 21, 1, 3, 11, 12, 13, 11, 22, 3]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    /// C has a club too many (or no id): it is left out, its clubs stay where they were, A and B still swap.
+    #[test]
+    fn unpassende_liga_ausgelassen_kein_klub_doppelt() {
+        for c in [liga("C", 300, &[21, 13, 99]), ("C".into(), None, vec![21, 13])] {
+            let (d, vor) = datei("aus", &START);
+            ligen_schreiben(&d, &[liga("A", 9, &[1, 2, 11]), liga("B", 66, &[3, 12, 22]), c]).unwrap();
+            let t = teams(&lesen(&d));
+            assert_eq!(t, [1, 2, 11, 1, 3, 11, 12, 13, 21, 22, 3], "13 and 22 wait for league C");
+            assert_eq!(vor.len() / 12, t.len());
+            let _ = std::fs::remove_dir_all(&d);
         }
     }
 }

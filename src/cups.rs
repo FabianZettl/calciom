@@ -154,7 +154,7 @@ impl World {
     /// Europa and Conference League Thu, national cups Tue/Wed), and never the day after or before another match of
     /// either club. Finals on neutral ground keep their day.
     /// kind 8: a national cup round with a weekend of its own (pokalregeln.toml `termin`): Saturday or Sunday with a
-    /// day of rest on both sides, else, for a club whose league plays that weekend, back on the cup's Tuesday or Wednesday.
+    /// day of rest on both sides (liga_verlegen clears it), else back on the cup's Tuesday or Wednesday.
     fn place(busy: &HashSet<(usize, u32)>, h: usize, a: usize, target: u32, kind: u8, neutral: bool, ab: u32, pausen: &[(u32, u32)]) -> u32 {
         if kind == 8 {
             let ok = |d: u32| d >= ab && !pausen.iter().any(|(x, y)| d >= *x && d <= *y) && (d.saturating_sub(1)..=d + 1).all(|e| !busy.contains(&(h, e)) && !busy.contains(&(a, e)));
@@ -177,6 +177,30 @@ impl World {
         }
         (target.max(ab)..target.max(ab) + 60).find(|d| !busy.contains(&(h, *d)) && !busy.contains(&(a, *d))).unwrap_or(target.max(ab))
     }
+    /// A cup weekend goes before the league: the league matches of either club in the way are postponed to a free Tuesday
+    /// or Wednesday before the league's last day. Without that the tie went to midweek, next to European nights drawn
+    /// later (22.12.: Manchester United in the FA Cup on Tuesday, in the Champions League on Wednesday).
+    fn liga_verlegen(&mut self, busy: &mut HashSet<(usize, u32)>, h: usize, a: usize, sa: u32) {
+        let frei = |b: &HashSet<(usize, u32)>, x: usize, y: usize, d: u32, rand: u32| (d - rand..=d + rand).all(|e| !b.contains(&(x, e)) && !b.contains(&(y, e)));
+        if sa <= self.day + 1 || (sa..=sa + 1).any(|d| frei(busy, h, a, d, 1)) { return; }
+        let pausen = self.pausen();
+        for t in [h, a] {
+            if self.ist_amateur(t) { continue; }
+            let l = self.clubs[t].league;
+            let letzter = self.leagues[l].fixtures.iter().map(|f| f.day).max().unwrap_or(0);
+            for i in 0..self.leagues[l].fixtures.len() {
+                let f = self.leagues[l].fixtures[i];
+                if f.hg >= 0 || (f.h != t && f.a != t) || !(sa - 1..=sa + 1).contains(&f.day) || f.day == letzter { continue; }
+                let tage: Vec<u32> = (sa + 3..letzter).filter(|&d| [1, 2].contains(&crate::date::weekday(d)) && !pausen.iter().any(|(x, y)| d >= *x && d <= *y)).collect();
+                let Some(d) = [1, 0].iter().find_map(|&rand| tage.iter().copied().find(|&d| frei(busy, f.h, f.a, d, rand))) else { continue };
+                // the league's usual midweek kick-off
+                let zeit = self.leagues[l].fixtures.iter().find(|x| [1, 2].contains(&crate::date::weekday(x.day)) && x.zeit > 0).map_or(f.zeit, |x| x.zeit);
+                for c in [f.h, f.a] { busy.remove(&(c, f.day)); busy.insert((c, d)); }
+                let f = &mut self.leagues[l].fixtures[i];
+                (f.day, f.zeit) = (d, zeit);
+            }
+        }
+    }
     pub fn add_fx(&mut self, ci: usize, busy: &mut HashSet<(usize, u32)>, h: usize, a: usize, target: u32, stage: u8, leg: u8, neutral: bool) {
         // the second leg always comes days after the first (the round is decided on the second leg's day)
         let target = if leg == 2 { self.cups[ci].fx.iter().filter(|x| x.leg == 1 && x.stage == stage && x.f.h == a && x.f.a == h).map(|x| x.f.day + 5).max().map_or(target, |d| target.max(d)) } else { target };
@@ -186,6 +210,7 @@ impl World {
         let art = if (1..=3).contains(&self.cups[ci].kind) && (Q_STUFE..Q_STUFE + 4).contains(&stage) { 7 } else { self.cups[ci].kind };
         // a national cup round on a weekend of its own (its day slot is a Saturday or Sunday, see pokalregeln.rs)
         let art = if art == 0 && !neutral && self.cups[ci].lauf.is_some() && crate::date::weekday(target) >= 5 { 8 } else { art };
+        if art == 8 { self.liga_verlegen(busy, h, a, target); }
         let d = Self::place(busy, h, a, target, art, neutral, ab.max(1), &self.pausen());
         busy.insert((h, d));
         busy.insert((a, d));

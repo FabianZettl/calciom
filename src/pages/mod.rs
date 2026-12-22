@@ -4,6 +4,8 @@ use crate::game::*;
 use crate::ui::*;
 use crate::world::*;
 use macroquad::prelude::*;
+use crate::ui::{draw_circle, draw_circle_lines};
+use crate::ui::{is_key_pressed, is_mouse_button_down, is_mouse_button_pressed, is_mouse_button_released};
 
 // Paket 5: the pages that were still missing (included into pages.rs, so they use its building blocks).
 // Each page shows data that the career already holds; texts in plain German.
@@ -102,10 +104,12 @@ use vergleichswerte::*;
 // ================================================================ dispatch
 pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if c.fired && nur_mit_verein(v.page) { v.page = Page::Posteingang; }
-    oben_setzen(v.page);
+    oben_setzen(v.page, c);
     // an open in-game picture lies over the page: the page gets no click
     let gross_klick = crate::ingamebilder::gross_offen() && std::mem::take(&mut ui.clicked);
+    crate::ui::flach_setzen(true);
     seite_zeichnen(ui, v, c);
+    crate::ui::flach_setzen(false);
     // a page that returned inside a scrolled panel leaves no clipping behind
     crate::ui::clip_setzen(None);
     let _ = crate::ui::seite_setzen(None);
@@ -204,6 +208,29 @@ mod scroll_t {
             for z in [s.zeilen[0], s.zeilen[1], s.eigen] { assert!(crate::ui::kontrast(crate::ui::on(z), z) >= 4.0, "{key} {kind} {land}: text"); }
         }
         for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup, 0).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
+    }
+    /// Kai 22.12.: the match list crashed on a played cup tie against an amateur club (Bayeux in the Coupe de France).
+    /// Every cup of the world: each played tie of a club against an amateur club opens with a report made up for the
+    /// club alone, in a running career and in a loaded save.
+    #[test]
+    fn pokalspiel_gegen_amateure_oeffnet() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(5), 0, "Test"); // roh
+        for d in 0..200 { c.world.day = d; c.world.cup_day(d, usize::MAX); }
+        let c: crate::game::Career = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        let w = &c.world;
+        let mut laender = std::collections::BTreeSet::new();
+        for (ci, cup) in w.cups.iter().enumerate() {
+            for x in cup.fx.iter().filter(|x| x.f.hg >= 0 && w.ist_amateur(x.f.h) != w.ist_amateur(x.f.a)) {
+                let (k, seite, tore) = if w.ist_amateur(x.f.h) { (x.f.a, 1, x.f.ag) } else { (x.f.h, 0, x.f.hg) };
+                assert!(super::spiele_des_vereins(&c, k).iter().any(|y| y.wo == crate::game::Wo::Pokal(ci) && y.f.day == x.f.day), "the tie is in the club's list");
+                let b = w.bericht_simulieren(w.season, x.f.day, x.f.h, x.f.a, x.f.hg as u8, x.f.ag as u8);
+                assert!(b.ev.iter().all(|e| e.side == seite && w.players[e.pid].team == k as i32), "{}: no players of the amateur club", cup.name);
+                assert_eq!(b.ev.iter().filter(|e| e.kind == 0).count(), tore as usize, "{}: our scorers", cup.name);
+                assert_eq!(b.noten.len(), 11, "{}: our grades", cup.name);
+                laender.insert(cup.country.clone());
+            }
+        }
+        assert!(laender.contains("Frankreich") && laender.len() > 3, "{laender:?}"); // roh
     }
     /// Fabian 01.12.: ten entries, at most five tabs each, every page in exactly one place.
     #[test]

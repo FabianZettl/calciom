@@ -38,6 +38,26 @@ impl Career {
         if stufe >= 2 && heute.iter().filter(|x| x.stufe >= 2).count() as f32 >= f("medien", "posteingang.je_tag_hoechstens") { stufe = 1; }
         m.stufe = stufe;
     }
+    /// Tasks about one match end with it, without any effect: the talk to the press before the match, the tip about the
+    /// next opponent, the board's word before the cup match. Also the press question before a match that is not played.
+    pub fn spielaufgaben_verfallen(&mut self) {
+        let (abs, season, heute) = (self.abs(), self.world.season, self.today_match().is_some());
+        // the last day of this season on which we have played; the tasks come up on a day before their match
+        let gespielt = self.own_fixtures().iter().filter(|x| x.1.hg >= 0).map(|x| x.1.day).max();
+        for m in self.inbox.iter_mut().filter(|m| !m.done) {
+            let Action::Wahl { art, .. } = &m.action else { continue };
+            let vor_presse = art.starts_with("mind:"); // roh
+            if !vor_presse && !["pool:scout_vertragstipp:", "pool:praesident_pokalpraemie:"].iter().any(|k| art.starts_with(k)) { continue; } // roh
+            // the press talk is always about the match of the next day, also when that one was called off
+            let morgen = abs_day(m.season, m.day) + 1;
+            if m.season == season && gespielt.map_or(true, |t| t <= m.day) && !(vor_presse && (abs > morgen || abs == morgen && !heute)) { continue; }
+            m.done = true;
+            m.read = true;
+            m.body += crate::inhalt::t("ui.vorgang.spiel_vorbei");
+        }
+        // a show on TV uses the same card without a match (medien.rs)
+        if !heute && self.me.sendung_aktiv.is_none() && self.press.as_ref().is_some_and(|q| !q.post) { self.press = None; }
+    }
     /// Daily: outdated cases go to the archive, the assistant answers Soll cases at their deadline (cotrainer.py),
     /// Muss cases are never taken over: they escalate.
     pub fn posteingang_tag(&mut self) {
@@ -59,6 +79,7 @@ impl Career {
             };
             if verlaengert { m.done = true; m.read = true; m.body += crate::inhalt::t("ui.vorgang.ueberholt_verlaengert"); }
         }
+        self.spielaufgaben_verfallen();
         // Fabian 23.11.: nothing stays open for ever. A case left unanswered runs out at its deadline (a week for those
         // without one); the assistant answers it. A must-case first escalates and gets three more days.
         let faellig: Vec<usize> = (0..self.inbox.len()).filter(|&i| {
@@ -202,6 +223,40 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A question tied to a match is over with the match (user wish 22.12.: the talk before the game stayed a task after it).
+    #[test]
+    fn aufgaben_vor_dem_spiel_verfallen_danach() {
+        let ende = crate::inhalt::t("ui.vorgang.spiel_vorbei");
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.auto_lineup();
+        // the evening before the first match
+        while c.next_match().unwrap().day > c.world.day + 1 { c.ultimatum = None; c.end_day().unwrap(); }
+        c.mensch.co_sperre.clear();
+        c.inbox.clear();
+        c.mind_games_frage();
+        let p = c.squad()[0];
+        c.msg(4, "x", "Tipp", "Text", Action::Wahl { art: "pool:scout_vertragstipp:1".into(), bezug: vec![p], optionen: vec![("a".into(), "A".into())] });
+        c.msg(4, "x", "Anderes", "Text", Action::Wahl { art: "pool:joker_will_starten:1".into(), bezug: vec![p], optionen: vec![("a".into(), "A".into())] });
+        let ids: Vec<u64> = c.inbox.iter().map(|m| m.id).collect(); // newest first: other, tip, talk before the match
+        c.world.day += 1;
+        assert!(c.today_match().is_some());
+        c.spielaufgaben_verfallen();
+        assert!(ids.iter().all(|id| !c.inbox[c.msg_platz(*id, 0)].done), "before the match everything can be answered");
+        let r = c.prepare_match(None);
+        c.apply_own_match(r);
+        let stand = |c: &Career, k: usize| { let m = &c.inbox[c.msg_platz(ids[k], 0)]; (m.done, m.body.ends_with(ende)) };
+        assert_eq!((stand(&c, 0), stand(&c, 1), stand(&c, 2)), ((false, false), (true, true), (true, true)));
+        assert!(c.press.as_ref().is_some_and(|q| q.post), "the press conference after the match stays");
+        // a save from before: the open task is cleaned when it is loaded
+        let i = c.msg_platz(ids[2], 0);
+        c.inbox[i].done = false;
+        let datei = std::env::temp_dir().join(format!("calciom-spielaufgaben-{}.json", std::process::id()));
+        std::fs::write(&datei, serde_json::to_vec(&c).unwrap()).unwrap();
+        let d = load(&datei);
+        let _ = std::fs::remove_file(&datei);
+        let d = d.unwrap();
+        assert!(d.inbox[d.msg_platz(ids[2], 0)].done && d.press.is_some_and(|q| q.post));
+    }
     /// What an answer sets off goes on top of the inbox; the answer's own text stays in its message.
     #[test]
     fn antwort_bleibt_in_ihrer_meldung() {
@@ -244,6 +299,115 @@ mod tests {
         c.world.players[p].fit = 30.0;
         c.auto_lineup();
         assert!(!c.xi.contains(&p), "fitness alone leaves the exhausted out");
+    }
+    /// A squad of 22 for a 4-3-3 (formation 0): two per slot, the four centre-backs far stronger than the forwards
+    /// (the others strong enough that no centre-back is clearly better in a related position).
+    fn kader_433() -> (Career, [&'static str; 11]) {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let slots = crate::world::formation_slots(0);
+        c.formation = 0;
+        c.frei.clear();
+        let own = c.own;
+        let alle = c.squad();
+        assert!(alle.len() >= 22);
+        c.world.clubs[own].squad = alle[..22].to_vec();
+        for (k, &p) in alle[..22].iter().enumerate() {
+            let pl = &mut c.world.players[p];
+            pl.pos = slots[k % 11].into();
+            pl.ovr = match pl.pos.as_str() { "CB" => 88.0, "CF" | "LWF" | "RWF" => 62.0, _ => 80.0 } - (k / 11) as f32; // roh
+            (pl.inj, pl.susp, pl.fit, pl.morale, pl.form) = (0, 0, 100.0, 50.0, 0.0);
+            pl.attrs.clear();
+            pl.pp.clear();
+        }
+        (c, slots)
+    }
+    fn elf_auf(c: &Career, slot: &str) -> Vec<String> { c.current_xi().iter().filter(|x| x.0 == slot).map(|x| c.world.players[x.1].pos.clone()).collect() }
+    /// User report 22.12.: the co-trainer put a centre-back (Tah) up front, his rating beat the weaker strikers.
+    #[test]
+    fn co_trainer_stellt_nach_position_auf() {
+        let (mut c, slots) = kader_433();
+        c.auto_lineup();
+        for (i, &p) in c.xi.iter().enumerate() { assert_eq!(c.world.players[p].pos, slots[i], "everyone on his own position"); }
+        // both strikers injured
+        let vorn: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].pos == "CF").collect();
+        for &p in &vorn { c.world.players[p].inj = 20; }
+        c.auto_lineup();
+        assert!(!c.xi.iter().any(|p| vorn.contains(p)), "injured players stay out");
+        assert!(["LWF", "RWF"].contains(&elf_auf(&c, "CF")[0].as_str()), "a related position before the centre-back: {:?}", elf_auf(&c, "CF"));
+        // no forward at all: midfielders move up, still no centre-back
+        for p in c.squad() { if ["LWF", "RWF"].contains(&c.world.players[p].pos.as_str()) { c.world.players[p].susp = 1; } }
+        c.auto_lineup();
+        assert_eq!(c.xi.len(), 11);
+        assert!(c.xi.iter().all(|&p| c.world.verfuegbar(p)));
+        for s in ["CF", "LWF", "RWF"] { assert!(!elf_auf(&c, s).iter().any(|p| p == "CB" || p == "GK"), "{s}: {:?}", elf_auf(&c, s)); }
+        // a learned position counts like his own
+        let (mut c, _) = kader_433();
+        let cb = c.squad().into_iter().find(|&p| c.world.players[p].pos == "CB" && c.world.players[p].ovr < 88.0).unwrap();
+        c.world.players[cb].pp = vec![0; 13];
+        c.world.players[cb].pp[crate::pesdb::pos_index("CF") as usize] = 1;
+        c.auto_lineup();
+        assert_eq!(elf_auf(&c, "CF"), ["CB"]);
+    }
+    /// A related position goes before a learned one only when he is clearly stronger there (Díaz 75, Cardozo 56), the
+    /// next line and a centre-back never do, however strong.
+    #[test]
+    fn co_trainer_verwandt_nur_deutlich_staerker() {
+        let vorn = |stark: f32, pos: &str| {
+            let (mut c, _) = kader_433();
+            let st: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].pos == "CF").collect();
+            c.world.players[st[1]].inj = 9;
+            c.world.players[st[0]].ovr = 56.0;
+            // a third man who is not needed on his own position
+            let p = c.world.clubs[c.own].squad.iter().copied().filter(|&p| c.world.players[p].pos == "RB").min_by(|a, b| c.world.players[*a].ovr.total_cmp(&c.world.players[*b].ovr)).unwrap();
+            (c.world.players[p].pos, c.world.players[p].ovr) = (pos.into(), 62.0);
+            for q in c.squad() { if c.world.players[q].pos == pos { c.world.players[q].ovr = stark; } }
+            c.auto_lineup();
+            elf_auf(&c, "CF")[0].clone()
+        };
+        // LWF to CF costs 8 points: 83 is 75 up front, 71 is 63
+        assert_eq!(vorn(83.0, "LWF"), "LWF", "19 points stronger on the slot");
+        assert_eq!(vorn(71.0, "LWF"), "CF", "7 points are not enough");
+        assert_eq!(vorn(99.0, "AMF"), "CF", "the next line stays behind");
+        assert_eq!(vorn(99.0, "CB"), "CF", "a centre-back stays behind");
+    }
+    /// The slots are shared out together, unregistered players stay out, and without anyone fitting there are still eleven.
+    #[test]
+    fn co_trainer_verteilt_gemeinsam_und_findet_immer_elf() {
+        // one player for two slots: the right winger who also plays left goes where nobody else can
+        let (mut c, _) = kader_433();
+        let auf = |c: &Career, pos: &str| -> Vec<usize> { c.squad().into_iter().filter(|&p| c.world.players[p].pos == pos).collect() };
+        for p in auf(&c, "LWF") { c.world.players[p].inj = 9; }
+        let rw = auf(&c, "RWF");
+        c.world.players[rw[0]].ovr = 80.0;
+        c.world.players[rw[0]].pp = vec![0; 13];
+        c.world.players[rw[0]].pp[crate::pesdb::pos_index("LWF") as usize] = 1;
+        c.auto_lineup();
+        let auf_platz = |c: &Career, s: &str| c.current_xi().iter().find(|x| x.0 == s).unwrap().1;
+        assert_eq!((auf_platz(&c, "LWF"), auf_platz(&c, "RWF")), (rw[0], rw[1]));
+        // not registered for the league: not suggested
+        let (mut c, _) = kader_433();
+        let st = auf(&c, "CF");
+        assert!(matches!(c.next_termin(), Some((Wo::Liga(_), _))));
+        c.liga_nicht.insert(st[0]);
+        c.auto_lineup();
+        assert_eq!(auf_platz(&c, "CF"), st[1]);
+        // a centre-back picked up front by hand: the co-trainer names the weaker striker
+        let cb = auf(&c, "CB").into_iter().find(|p| !c.xi.contains(p)).unwrap();
+        let i = c.xi.iter().position(|&p| p == st[1]).unwrap();
+        c.xi[i] = cb;
+        assert!(c.co_opinion().contains(&c.world.players[st[1]].name), "{}", c.co_opinion());
+        // only defenders fit, both keepers out: eleven all the same, a fit field player in goal before an injured keeper
+        let (mut c, _) = kader_433();
+        for p in auf(&c, "GK") { c.world.players[p].inj = 9; }
+        for p in c.squad() { if c.world.players[p].pos != "GK" { c.world.players[p].pos = "CB".into(); } }
+        for p in c.squad().into_iter().filter(|&p| c.world.players[p].inj == 0).skip(11).collect::<Vec<_>>() { c.world.players[p].susp = 1; }
+        c.auto_lineup();
+        assert_eq!(c.xi.len(), 11);
+        assert!(c.xi.iter().all(|&p| c.world.verfuegbar(p)));
+        // fewer than eleven fit: the unavailable only fill up
+        c.world.players[c.xi[4]].inj = 9;
+        c.auto_lineup();
+        assert_eq!((c.xi.len(), c.xi.iter().filter(|&&p| c.world.verfuegbar(p)).count()), (11, 10));
     }
     #[test]
     fn warnung_nach_verlaengerung_ueberholt() {

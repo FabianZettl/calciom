@@ -71,6 +71,38 @@ pub fn shift(attrs: &mut [f32], pos: u8, delta: f32) {
     for (a, wi) in attrs.iter_mut().zip(w) { if *wi > 0.0 { *a = (*a + delta * wi / s).clamp(40.0, 99.0); } }
 }
 
+/// The overall FL27 itself shows (its own integer calculation, read from FL_2027.exe 1.00; it hits 32,636 of 32,688
+/// values the game had stored). `ovr` above is the older continuous fit: the simulation and the development use it.
+/// Weights: one row per value in the order of `reihe` in `fl27_gesamt`, then the weak foot's accuracy (0..3); columns as POS.
+const FL27_GEWICHTE: [[u32; 13]; 23] = [
+    [0, 0, 6, 6, 7, 5, 7, 7, 14, 17, 17, 15, 31], [0, 0, 9, 9, 18, 23, 15, 15, 23, 19, 19, 19, 23], [0, 0, 9, 9, 10, 16, 17, 17, 17, 15, 15, 13, 9],
+    [0, 0, 5, 5, 5, 8, 8, 8, 7, 7, 7, 6, 5], [0, 0, 0, 0, 18, 23, 7, 7, 21, 5, 5, 9, 0], [0, 0, 14, 14, 19, 21, 12, 12, 14, 9, 9, 9, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 17, 11, 11, 14, 36], [0; 13], [0, 0, 0, 0, 12, 0, 4, 4, 0, 0, 0, 0, 0], [0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3],
+    [0, 25, 14, 14, 7, 3, 0, 0, 0, 0, 0, 0, 0], [0, 17, 8, 8, 3, 0, 0, 0, 0, 0, 0, 0, 0], [0, 8, 5, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 6, 3], [0, 10, 16, 16, 3, 4, 24, 24, 5, 15, 15, 9, 5], [0, 0, 14, 14, 3, 6, 21, 21, 7, 15, 15, 21, 5],
+    [11, 19, 8, 8, 9, 3, 0, 0, 2, 2, 2, 2, 8], [0, 0, 4, 4, 4, 2, 0, 0, 3, 4, 4, 5, 2], [11, 19, 11, 11, 5, 0, 0, 0, 0, 0, 0, 0, 3],
+    [50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 9, 14, 14, 14, 17, 13, 13, 3, 6, 6, 4, 0],
+    [0, 23, 56, 56, 23, 23, 56, 56, 37, 47, 47, 37, 38],
+];
+/// Added per position: his main one, a natural one (level 2), a learned one (level 1); nothing where he is a stranger.
+const FL27_PLUS: [[u32; 13]; 3] = [[8, 8, 9, 9, 9, 8, 8, 8, 8, 10, 10, 9, 8], [5, 5, 4, 4, 4, 5, 5, 5, 5, 4, 4, 5, 5], [3, 3, 2, 2, 2, 3, 3, 3, 3, 2, 2, 3, 3]];
+/// The points for the mean of all his values, from 40 (40 % of the overall on an outfield player's main position).
+const FL27_SCHNITT: [u32; 60] = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 56, 59, 62, 65, 67, 70, 73, 75,
+    77, 79, 82, 83, 85, 87, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113];
+/// FL27's overall of a player at `pos`: his abilities as they are written (whole numbers, 40..99), the weak foot's
+/// accuracy 0..3, his main position and his position levels.
+pub fn fl27_gesamt(attrs: &[f32], fuss: u8, haupt: u8, pp: &[u8], pos: u8) -> u32 {
+    let a = |k: usize| attrs[k].round().clamp(40.0, 99.0) as u32;
+    let k = pos as usize;
+    // ATTRS indices; the keeper's five count as two means, stamina comes last
+    let mut reihe: Vec<u32> = [0, 1, 2, 3, 4, 5, 6, 8, 9, 7, 17, 18, 19, 12, 10, 11, 14, 15, 13].map(a).to_vec();
+    reihe.extend([(a(20) + a(24)) / 2, (a(21) + a(22) + a(23)) / 3, a(16)]);
+    let punkte = reihe.iter().zip(&FL27_GEWICHTE).map(|(x, w)| (x - 25) * w[k]).sum::<u32>() + fuss.min(3) as u32 * FL27_GEWICHTE[22][k];
+    let mut g = (punkte + 50) / 100 + if pos == haupt { FL27_PLUS[0][k] } else { match pp.get(k) { None | Some(0) => 0, Some(1) => FL27_PLUS[2][k], _ => FL27_PLUS[1][k] } };
+    if pos == haupt && pos != 0 { g = (60 * g + 40 * FL27_SCHNITT[((reihe.iter().sum::<u32>() * 100 / 22 + 50) / 100) as usize - 40] + 50) / 100; }
+    g.clamp(40, 109)
+}
+
 // ---------------------------------------------------------------- Player.bin
 pub struct PlayerBin { pub head: [u8; 8], pub raw: Vec<u8>, pub data: Vec<u8>, pub index: HashMap<u32, usize> }
 impl PlayerBin {
@@ -121,8 +153,8 @@ impl PlayerBin {
     /// Nationality (bit 233, 9 bits): found by matching the real data of 304 players (46 countries, every country one
     /// value, every value one country); the numbers are fl26world.txt's country numbers (210 Germany, 204 England).
     pub fn nat(&self, i: usize) -> u16 { self.bits(i, 233, 9) as u16 }
-    /// Height, weight and foot (the first three of `koerper`).
-    pub fn set_koerper(&mut self, i: usize, k: [u8; 5]) { self.set_bits(i, 216, 8, k[0].max(100) as u32 - 100); self.set_bits(i, 256, 7, k[1].clamp(30, 157) as u32 - 30); self.set_bits(i, 514, 1, k[2].min(1) as u32); }
+    /// Height, weight and foot, the weak foot when known (the five of `koerper`).
+    pub fn set_koerper(&mut self, i: usize, k: [u8; 5]) { self.set_bits(i, 216, 8, k[0].max(100) as u32 - 100); self.set_bits(i, 256, 7, k[1].clamp(30, 157) as u32 - 30); self.set_bits(i, 514, 1, k[2].min(1) as u32); if k[4] > 0 { self.set_bits(i, 454, 2, k[3].clamp(1, 4) as u32 - 1); self.set_bits(i, 462, 2, k[4].min(4) as u32 - 1); } }
     pub fn set_nat(&mut self, i: usize, n: u16) { self.set_bits(i, 233, 9, n as u32); }
     pub fn style(&self, i: usize) -> u8 { self.bits(i, 155, 5) as u8 }
     pub fn set_style(&mut self, i: usize, style: u8) { self.set_bits(i, 155, 5, (style as u32).min(STYLES.len() as u32 - 1)); }
@@ -379,6 +411,28 @@ pub fn welten(s: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 mod t {
     use super::*;
+    /// User report 20.12.: FL27 shows Bruno Fernandes, an AMF, as a 79 at DMF (default world), a position he does not know.
+    #[test]
+    fn fl27_gesamt_auf_fremder_position() {
+        let Some(w) = def() else { return };
+        let pb = PlayerBin::load(&w.join("common/etc/pesdb/Player.bin")).unwrap();
+        let i = (0..pb.n()).find(|&i| pb.name(i) == "Bruno Fernandes" && pb.position(i) == 8).unwrap(); // roh
+        assert_eq!(fl27_gesamt(&pb.attrs(i).map(|x| x as f32), pb.koerper(i)[4] - 1, 8, &pb.positions(i), 4), 79);
+    }
+    /// FL27's own overall: every value the game had stored for 520 players (40 per position) comes out exactly.
+    #[test]
+    fn fl27_gesamt_trifft_die_werte_des_spiels() {
+        let mut n = 0;
+        for z in include_str!("../tests_data/fl27_gesamtwerte.txt").lines().filter(|z| !z.starts_with('#')) {
+            let f: Vec<&str> = z.split(' ').collect();
+            let pp: Vec<u8> = f[3].bytes().map(|b| b - b'0').collect();
+            let a: Vec<f32> = f[4..].iter().map(|x| x.parse().unwrap()).collect();
+            let haupt: u8 = f[0].parse().unwrap();
+            assert_eq!(fl27_gesamt(&a, f[2].parse().unwrap(), haupt, &pp, haupt), f[1].parse::<u32>().unwrap(), "{z}");
+            n += 1;
+        }
+        assert_eq!(n, 520);
+    }
     /// Fabian 23.11.: the role chosen in the tactics is the playing style in Player.bin; it can be written and read back.
     #[test]
     fn spielstil_schreiben() {
@@ -480,7 +534,7 @@ mod t {
         let j2 = pb2.new_player(&cbs, 9_000_002, "Ole Brandt", 1, &[0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], &a, 18, 0, 0);
         assert_ne!(pb2.data[j * REC + 12..j * REC + 68], pb2.data[j2 * REC + 12..j2 * REC + 68]); // two new players, two looks
         assert_eq!((pb2.style(j), pb2.skills(j), pb2.position(j), pb2.age(j2)), (0, 0, 5, 18));
-        assert_eq!(pb2.koerper(j)[..3], crate::world::koerper_erzeugen(9_000_001, "CMF")[..3]); // the body CalcioM shows
+        assert_eq!(pb2.koerper(j), crate::world::koerper_erzeugen(9_000_001, "CMF")); // the body CalcioM shows
         let back = fl27::unpack(&pb2.bytes()).unwrap().1;
         assert_eq!(back, pb2.data);
         assert_eq!((pb2.age(i), pb2.name(j), pb2.id(j), pb2.positions(j)[5]), (30, "Jonas Krüger".to_string(), 9_000_001, 2));

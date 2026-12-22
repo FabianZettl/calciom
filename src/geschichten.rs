@@ -72,7 +72,7 @@ impl Career {
         Some(Lage { pos: idx + 1, n, pts: rows[idx].pts, frac: rows[idx].p as f64 / total as f64, spiele: rows[idx].p, rows })
     }
     fn gw_fakten(&self, l: &Lage) -> Vec<(&'static str, String)> {
-        vec![(crate::id("club"), self.club().name.clone()), (crate::id("platz"), crate::tf!("jv.platz", l.pos)), (crate::id("liga"), self.world.leagues[self.league()].name.clone()), (crate::id("spiele"), l.spiele.to_string())]
+        vec![(crate::id("club"), self.club().name.clone()), (crate::id("platz"), crate::tf!("jv.platz", l.pos)), (crate::id("liga"), self.world.leagues[self.league()].anzeige()), (crate::id("spiele"), l.spiele.to_string())]
     }
     /// One story as a message from the press, the board or the fans (and a line in the news).
     fn gw_senden(&mut self, art: &str, fakten: &[(&str, String)], stimme: u8) {

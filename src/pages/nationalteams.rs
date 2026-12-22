@@ -145,7 +145,9 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     if nats.is_empty() { return; }
     let wahl = v.nt_wahl.filter(|n| nats.contains(n)).unwrap_or_else(|| { let e = c.world.land_nat(c.league()); if nats.contains(&e) { e } else { nats[0] } });
     let platz = ((l.h - 60.0) / 26.0).max(1.0) as usize;
-    if l.contains(ui.mouse) && ui.wheel != 0.0 { v.nt_scroll = (v.nt_scroll as i32 - ui.wheel.signum() as i32 * 3).clamp(0, nats.len().saturating_sub(platz) as i32) as usize; }
+    let (vor, rad) = (v.nt_scroll, crate::controller::rollt(ui, l));
+    if rad != 0.0 { v.nt_scroll = (v.nt_scroll as i32 - rad.signum() as i32 * 3).clamp(0, nats.len().saturating_sub(platz) as i32) as usize; }
+    crate::controller::liste(ui, l, vor, v.nt_scroll, nats.len(), platz);
     for (i, &n) in nats.iter().enumerate().skip(v.nt_scroll).take(platz) {
         let rr = Rect::new(l.x + 6.0, l.y + 48.0 + (i - v.nt_scroll) as f32 * 26.0, l.w - 12.0, 24.0);
         if n == wahl { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, alpha(Theme::akzent(), 0.16)); } else if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, Theme::erhoehung()); }
@@ -201,7 +203,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     if kader.is_empty() { ui.paragraph(t("ui.nt.kein_kader"), rechts.x, rechts.y + 40.0, 14.0, rechts.w, Theme::text2()); }
     // column heads, and a gap with the line's name between keepers, defence, midfield and attack
     if !kader.is_empty() {
-        ui.text(t("ui.wort.gross_name"), rechts.x + 52.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
+        ui.text(t("ui.wort.gross_name"), rechts.x + 80.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
         ui.text(t("ui.wort.gross_verein"), rechts.x + rechts.w * 0.52, rechts.y + 40.0, 12.0, Theme::gedaempft());
         ui.text_right(t("ui.nt.spiele_kurz"), rechts.x + rechts.w - 44.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
     }
@@ -218,7 +220,8 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
         if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
         ui.pos_tag(rr.x + 4.0, rr.y + 12.0, pos_de(&pl.pos));
         let eigen = pl.team == c.own as i32;
-        ui.text(&ui.fit(&pl.name, 14.0, rr.w * 0.42), rr.x + 52.0, rr.y + 17.0, 14.0, if eigen { Theme::gold() } else { Theme::text() });
+        ui.player_photo(rr.x + 62.0, rr.y + 12.0, 10.5, pl.id, &pl.name);
+        ui.text(&ui.fit(&pl.name, 14.0, rr.w * 0.52 - 88.0), rr.x + 80.0, rr.y + 17.0, 14.0, if eigen { Theme::gold_text() } else { Theme::text() });
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { String::new() };
         ui.text(&ui.fit(&club, 13.0, rr.w * 0.3), rr.x + rr.w * 0.52, rr.y + 17.0, 13.0, Theme::text2());
         ui.text_right(&format!("{}", pl.profil.laenderspiele), rr.x + rr.w - 44.0, rr.y + 17.0, 13.0, Theme::text2());

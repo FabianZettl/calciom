@@ -204,6 +204,122 @@ pub fn von_team(team: u32) -> Vec<Trikot> {
     static CACHE: std::sync::Mutex<Option<std::collections::HashMap<u32, Vec<Trikot>>>> = std::sync::Mutex::new(None);
     CACHE.lock().unwrap().get_or_insert_with(Default::default).entry(team).or_insert_with(|| trikots(&crate::fl27::sider(), team)).clone()
 }
+/// The front of a shirt with stripes, halves, a centre block, hoops or a sash: bands from 0 to 1 in 0xRRGGBB, across or
+/// from top to bottom (`quer`), and the sleeve colour. A sash's bands are its places halfway down; `schraeg` is how far
+/// they move from the upper edge to the hem (0 for everything else); the first band is the shirt itself.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Muster { pub quer: bool, pub baender: Vec<(f32, f32, u32)>, pub aermel: u32, pub schraeg: f32 }
+/// The pattern (None: a plain shirt) and the sleeve colour of a team's home shirt, read once from its kit texture; None
+/// without a texture.
+pub fn stoff_von(team: u32) -> Option<(Option<std::sync::Arc<Muster>>, u32)> {
+    static CACHE: std::sync::Mutex<Option<HashMap<u32, Option<(Option<std::sync::Arc<Muster>>, u32)>>>> = std::sync::Mutex::new(None);
+    if let Some(m) = CACHE.lock().unwrap().get_or_insert_with(Default::default).get(&team) { return m.clone(); }
+    let m = von_team(team).first().and_then(|k| { let (w, h, px) = ftex_rgba(&k.textur.as_ref()?.lesen()?, 256)?; let (w, h) = (w as usize, h as usize); let m = muster(w, h, &px, k.farben[0]).map(|mut m| { for b in &mut m.baender { b.2 = weiss(b.2); } std::sync::Arc::new(m) }); Some((m, aermel(w, h, &px, k.farben[0]))) });
+    CACHE.lock().unwrap().get_or_insert_with(Default::default).insert(team, m.clone());
+    m
+}
+fn abstand(a: [u8; 3], b: [u8; 3]) -> i32 { (0..3).map(|i| (a[i] as i32 - b[i] as i32).abs()).sum() }
+/// The texture's colour at a place (0 to 1); see-through parts show the shirt colour `grund`.
+fn farbe_bei(w: usize, h: usize, px: &[u8], grund: u32, x: f32, y: f32) -> [u8; 3] {
+    let [_, r0, g0, b0] = grund.to_be_bytes();
+    let o = 4 * ((y * h as f32) as usize * w + (x * w as f32) as usize);
+    let a = px[o + 3] as u32;
+    [(px[o], r0), (px[o + 1], g0), (px[o + 2], b0)].map(|(c, f)| ((c as u32 * a + f as u32 * (255 - a)) / 255) as u8)
+}
+/// The most frequent colour of some pixels: the middle of the fullest group of like ones.
+fn haeufigste(v: impl Iterator<Item = [u8; 3]>) -> Option<[u8; 3]> {
+    let mut zahl: HashMap<[u8; 3], Vec<[u8; 3]>> = HashMap::new();
+    for p in v { zahl.entry(p.map(|c| c / 40)).or_default().push(p); }
+    zahl.into_values().max_by_key(|g| (g.len(), g[0])).map(|g| mitte(&g))
+}
+fn mitte(v: &[[u8; 3]]) -> [u8; 3] { [0, 1, 2].map(|i| { let mut k: Vec<u8> = v.iter().map(|c| c[i]).collect(); k.sort_unstable(); k[k.len() / 2] }) }
+fn rgb([r, g, b]: [u8; 3]) -> u32 { u32::from_be_bytes([0, r, g, b]) }
+/// The sleeve's most frequent colour.
+fn aermel(w: usize, h: usize, px: &[u8], grund: u32) -> u32 {
+    haeufigste((0..400).map(|i| farbe_bei(w, h, px, grund, 0.06 + 0.21 * (i % 20) as f32 / 19.0, 0.10 + 0.11 * (i / 20) as f32 / 19.0))).map_or(grund, rgb)
+}
+/// A slanted band from one shoulder to the other hip, or a shirt parted along such a line: of all positions the one with
+/// the most of the other colour inside and the least outside (badge and sponsor lie in both).
+fn schaerpe(w: usize, h: usize, px: &[u8], grund: u32) -> Option<(Vec<(f32, f32, u32)>, f32)> {
+    const N: usize = 30;
+    let t = |i: usize| (i as f32 + 0.5) / N as f32;
+    let feld: Vec<[u8; 3]> = (0..N * N).map(|i| farbe_bei(w, h, px, grund, 0.335 + 0.33 * t(i % N), 0.505 + 0.45 * t(i / N))).collect();
+    let basis = haeufigste(feld.iter().copied())?;
+    let anders: Vec<bool> = feld.iter().map(|p| abstand(*p, basis) > 110).collect();
+    if anders.iter().filter(|x| **x).count() * 100 < N * N * 8 { return None; }
+    let mut best = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+    for s in (-14..=14i32).filter(|s| *s == 0 || s.abs() >= 7).map(|s| s as f32 * 0.1) {
+        for m in (0..=20).map(|m| m as f32 * 0.05) {
+            for (a, b) in [0.12, 0.18, 0.24, 0.32].map(|b| (m - b / 2.0, m + b / 2.0)).into_iter().chain([(-9.0, m), (m, 9.0)]) {
+                let (mut n, mut treffer) = ([0u32; 2], [0u32; 2]);
+                for (i, x) in anders.iter().enumerate() {
+                    let u = t(i % N) - s * (t(i / N) - 0.5);
+                    let innen = (u >= a && u < b) as usize;
+                    n[innen] += 1;
+                    treffer[innen] += *x as u32;
+                }
+                if n[1] < (N * N / 20) as u32 || n[0] < (N * N / 10) as u32 { continue; }
+                let guete = treffer[1] as f32 / n[1] as f32 - treffer[0] as f32 / n[0] as f32;
+                if guete > best.0 { best = (guete, s, a, b); }
+            }
+        }
+    }
+    let (guete, s, a, b) = best;
+    // upright: halves or a block, lesen() has them
+    // (a parted shirt has to fit better: an edge alone is found more easily than a band)
+    if guete < if b - a > 1.0 { 0.6 } else { 0.55 } || s == 0.0 { return None; }
+    // a sash in two colours: each half in its own
+    let farbe = |a: f32, b: f32| haeufigste((0..N * N).filter(|&i| { let u = t(i % N) - s * (t(i / N) - 0.5); anders[i] && u >= a && u < b }).map(|i| feld[i])).map(rgb);
+    let m = (a + b) / 2.0;
+    let mut baender = vec![(-9.0, 9.0, rgb(basis))];
+    match (farbe(a, m), farbe(m, b)) {
+        (Some(l), Some(r)) if b - a < 1.0 && abstand(rgb_teile(l), rgb_teile(r)) > 120 => baender.extend([(a, m, l), (m, b, r)]),
+        _ => baender.push((a, b, farbe(a, b)?)),
+    }
+    Some((baender, s))
+}
+/// The kits note a white shirt as its shaded grey (0xb8b8b8 to 0xe6e6e6): white again.
+pub fn weiss(f: u32) -> u32 {
+    let t = rgb_teile(f);
+    let (mx, mn) = (t[0].max(t[1]).max(t[2]), t[0].min(t[1]).min(t[2]));
+    if mn > 173 && mx - mn < 21 { 0xf7f7f7 } else { f }
+}
+fn rgb_teile(f: u32) -> [u8; 3] { let [_, r, g, b] = f.to_be_bytes(); [r, g, b] }
+/// Two colours in the columns below the sponsor (stripes, halves, a centre block), else in the rows beside it (hoops).
+/// The front lies bottom centre in the kit layout, the sleeves top left (as `Ui::trikot` cuts them).
+fn muster(w: usize, h: usize, px: &[u8], grund: u32) -> Option<Muster> {
+    let punkt = |x: f32, y: f32| farbe_bei(w, h, px, grund, x, y);
+    if let Some((baender, schraeg)) = schaerpe(w, h, px, grund) { return Some(Muster { quer: false, baender, aermel: aermel(w, h, px, grund), schraeg }); }
+    let lesen = |quer: bool| -> Option<Vec<(f32, f32, u32)>> {
+        const N: usize = 60;
+        let linien: Vec<Vec<[u8; 3]>> = (0..N).map(|i| { let t = (i as f32 + 0.5) / N as f32; (0..12).map(|j| { let s = j as f32 / 11.0; if quer { punkt(0.36 + 0.05 * s, 0.55 + 0.38 * t) } else { punkt(0.35 + 0.3 * t, 0.72 + 0.19 * s) } }).collect() }).collect();
+        let farben: Vec<[u8; 3]> = linien.iter().map(|l| mitte(l)).collect();
+        // a pattern runs straight through: nearly every pixel of a line has the line's colour (a print does not)
+        let treu = linien.iter().zip(&farben).map(|(l, f)| l.iter().filter(|p| abstand(**p, *f) < 90).count()).sum::<usize>();
+        if treu * 100 < N * 12 * 80 { return None; }
+        // the two colours furthest apart, of those with a tenth of the shirt: a white wedge at the hem is none of them
+        let oft: Vec<usize> = (0..N).filter(|&i| farben.iter().filter(|f| abstand(**f, farben[i]) < 60).count() * 10 >= N).collect();
+        let (a, b) = oft.iter().flat_map(|&i| oft.iter().map(move |&j| (i, j))).max_by_key(|&(i, j)| abstand(farben[i], farben[j]))?;
+        let (a, b) = (farben[a], farben[b]);
+        if abstand(a, b) < 120 { return None; }
+        let zu_a: Vec<bool> = farben.iter().map(|f| abstand(*f, a) <= abstand(*f, b)).collect();
+        // each side in the middle colour of its lines, and at least a tenth of the shirt: a seam or a trim is no pattern
+        let seite = |s: bool| -> Vec<[u8; 3]> { farben.iter().zip(&zu_a).filter(|(_, z)| **z == s).map(|(f, _)| *f).collect() };
+        if seite(true).len().min(seite(false).len()) * 10 < N { return None; }
+        let (fa, fb) = (rgb(mitte(&seite(true))), rgb(mitte(&seite(false))));
+        if abstand(rgb_teile(fa), rgb_teile(fb)) < 130 { return None; }
+        let mut baender: Vec<(f32, f32, u32)> = vec![];
+        for (i, z) in zu_a.iter().enumerate() {
+            let (f, bis) = (if *z { fa } else { fb }, (i + 1) as f32 / N as f32);
+            match baender.last_mut() { Some(l) if l.2 == f => l.1 = bis, _ => baender.push((i as f32 / N as f32, bis, f)) }
+        }
+        // one or two slanted edges are a sash; stripes may taper a little (Atlético)
+        if baender.len() < 5 && treu * 100 < N * 12 * 88 { return None; }
+        Some(baender)
+    };
+    let (quer, baender) = lesen(false).map(|b| (false, b)).or_else(|| lesen(true).map(|b| (true, b)))?;
+    Some(Muster { quer, baender, aermel: aermel(w, h, px, grund), schraeg: 0.0 })
+}
 /// A Fox Engine texture (.ftex) as RGBA, the largest mip level not wider than `max`. Formats seen in the kits:
 /// 0 = BGRA8, 3 = BC2, 4 = BC3, 11 = BC7 (checked by eye 26.11. on Arsenal, Liverpool, Dortmund).
 /// Mip table at 0x40, 16 bytes each: offset, size, packed size, index, file, chunk count; each chunk 8 bytes
@@ -306,6 +422,25 @@ mod tests {
         assert!(trikots(&s, 1009).len() >= 2);
         let t = v[0].textur.as_ref().and_then(|q| q.lesen()).expect("u0184p1.ftex in the archive");
         assert!(ftex_rgba(&t, 256).is_some(), "the texture decodes");
+    }
+    #[test]
+    fn muster_aus_der_textur() {
+        let bild = |f: &dyn Fn(usize, usize) -> [u8; 3]| -> Vec<u8> { (0..200 * 200).flat_map(|i| { let [r, g, b] = f(i % 200, i / 200); [r, g, b, 255] }).collect() };
+        let (rot, weiss, blau) = ([200, 20, 30], [240, 240, 240], [20, 60, 160]);
+        let m = |f: &dyn Fn(usize, usize) -> [u8; 3]| muster(200, 200, &bild(f), 0);
+        assert_eq!(m(&|_, _| rot), None, "plain");
+        // a red band running down to the left, then a shirt parted along such a line
+        let s = m(&|x, y| if (x as i32 - 100 - (146 - y as i32) / 2).abs() < 8 { rot } else { [0, 0, 0] }).unwrap();
+        assert!(s.schraeg < -0.4 && s.baender.len() == 2 && s.baender[1].2 == 0xc8141e && s.baender[1].1 - s.baender[1].0 < 0.35, "a sash: {s:?}");
+        let s = m(&|x, y| if (x as i32) < 100 + (146 - y as i32) / 2 { weiss } else { [0, 0, 0] }).unwrap();
+        assert!(s.schraeg < -0.4 && s.baender.len() == 2 && s.baender[1].1 - s.baender[1].0 > 1.0, "parted: {s:?}");
+        assert_eq!(m(&|x, _| if x == 100 { weiss } else { rot }), None, "a seam");
+        let streifen = m(&|x, y| if y < 60 { blau } else if x / 10 % 2 == 0 { rot } else { weiss }).unwrap();
+        assert!(!streifen.quer && streifen.baender.len() >= 6 && streifen.aermel == 0x143ca0, "{streifen:?}");
+        let halb = m(&|x, _| if x < 100 { blau } else { weiss }).unwrap();
+        assert!(!halb.quer && halb.baender.len() == 2 && (halb.baender[0].1 - 0.5).abs() < 0.03, "{halb:?}");
+        let ringe = m(&|_, y| if y / 10 % 2 == 0 { rot } else { weiss }).unwrap();
+        assert!(ringe.quer && ringe.baender.len() >= 5, "{ringe:?}");
     }
     #[test]
     fn ftex_roh_und_gepackt() {

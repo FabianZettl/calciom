@@ -7,7 +7,7 @@ fn zweite_mannschaft_tab(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut wechsel: Option<usize> = None;
     for (k, club) in [c.own, z].into_iter().enumerate() {
         let r = Rect::new(x0() + 4.0 + k as f32 * (w2 + 12.0), seite_oben(), w2, hoehe() - seite_oben() - 16.0);
-        let lg = c.world.leagues[c.world.clubs[club].league].name.clone();
+        let lg = c.world.leagues[c.world.clubs[club].league].anzeige();
         let mut sq: Vec<usize> = c.world.clubs[club].squad.iter().copied().filter(|&p| c.world.players[p].youth == 0).collect();
         sq.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
         let titel = crate::tf!("ui.seiten_farm.spieler", c.world.clubs[club].name, lg, sq.len());
@@ -17,20 +17,19 @@ fn zweite_mannschaft_tab(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let sr = bereich(ui, v, ra);
         for (j, &p) in sq.iter().enumerate() {
             let pl = &c.world.players[p];
-            let y = r.y + 72.0 + j as f32 * 30.0 - sr;
-            let rr = Rect::new(r.x + 8.0, y, r.w - 16.0, 28.0);
-            if j % 2 == 1 { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(Theme::erhoehung(), 0.6)); }
-            ui.pos_tag(rr.x + 22.0, rr.y + 14.0, pos_de(&pl.pos));
-            ui.player_photo(rr.x + 62.0, rr.y + 14.0, 12.0, pl.id, &pl.name);
-            let nm = ui.fit(&pl.name, 15.0, rr.w - 280.0);
-            ui.text_semi(&nm, rr.x + 80.0, rr.y + 19.0, 15.0, Theme::text());
-            ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), rr.x + rr.w - 190.0, rr.y + 19.0, 14.0, if k == 1 && pl.age > ueber { Theme::achtung() } else { Theme::text2() });
-            ui.pill(rr.x + rr.w - 128.0, rr.y + 14.0, pl.ovr, 34.0);
-            if !c.world.spielberechtigt(p, z) && k == 1 { ui.text(crate::inhalt::t("ui.wort.gesperrt"), rr.x + rr.w - 260.0, rr.y + 19.0, 12.0, Theme::problem()); }
-            if ui.button(Rect::new(rr.x + rr.w - 96.0, rr.y + 2.0, 92.0, 24.0), if k == 0 { crate::inhalt::t("ui.seiten_farm.nach_unten") } else { crate::inhalt::t("ui.seiten_farm.nach_oben") }, false) { wechsel = Some(p); }
+            let y = r.y + 72.0 + j as f32 * 42.0 - sr;
+            let rr = Rect::new(r.x, y, r.w - 14.0, 42.0);
+            zeilen_grund(ui, rr, &pl.pos, false);
+            ui.player_photo(rr.x + 28.0, rr.y + 21.0, 17.0, pl.id, &pl.name);
+            ui.pos_tag(rr.x + 52.0, rr.y + 21.0, pos_de(&pl.pos));
+            ui.text_passend(&pl.name, rr.x + 98.0, rr.y + 27.0, 17.0, rr.w - 370.0, 1, Theme::text());
+            ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), rr.x + rr.w - 190.0, rr.y + 27.0, 14.0, if k == 1 && pl.age > ueber { Theme::achtung() } else { Theme::text2() });
+            ui.pill(rr.x + rr.w - 128.0, rr.y + 21.0, pl.ovr, 34.0);
+            if !c.world.spielberechtigt(p, z) && k == 1 { ui.text(crate::inhalt::t("ui.wort.gesperrt"), rr.x + rr.w - 260.0, rr.y + 27.0, 12.0, Theme::problem()); }
+            if ui.button(Rect::new(rr.x + rr.w - 96.0, rr.y + 7.0, 92.0, 28.0), if k == 0 { crate::inhalt::t("ui.seiten_farm.nach_unten") } else { crate::inhalt::t("ui.seiten_farm.nach_oben") }, false) { wechsel = Some(p); }
             if ui.hit(Rect::new(rr.x, rr.y, rr.w - 100.0, rr.h)) { v.modal = Modal::Player(p); }
         }
-        bereich_ende(ra, sr, r.y + 72.0 + sq.len() as f32 * 30.0 - sr);
+        bereich_ende(ra, sr, r.y + 72.0 + sq.len() as f32 * 42.0 - sr);
     }
     if let Some(p) = wechsel { match c.mannschaft_wechseln(p) { Ok(t) => v.toast(&t, true), Err(e) => v.toast(&e, false) } }
 }
@@ -53,7 +52,7 @@ fn kooperationen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung());
         ui.club_crest(r.x + 30.0, r.y + 32.0, 20.0, pc.id, hex(pc.c1), &pc.short);
         ui.title(&ui.fit(&pc.name, 24.0, r.w - 80.0), r.x + 62.0, r.y + 32.0, 24.0, Theme::text());
-        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[pc.league].name, format!("{:.0}", pc.level)), r.x + 62.0, r.y + 54.0, 15.0, Theme::text2());
+        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[pc.league].anzeige(), format!("{:.0}", pc.level)), r.x + 62.0, r.y + 54.0, 15.0, Theme::text2());
         let bei = c.leihen_bei(k.partner);
         let z = [crate::tf!("ui.seiten_farm.vertrag_bis_im_jahr", date::season_label(k.bis), money(k.betrag)),
             crate::tf!("ui.seiten_farm.leihplaetze_von", bei.len(), k.plaetze, if k.min_leihen > 0 { crate::tf!("ui.seiten_farm.zugesagt_mindestens", k.min_leihen) } else { String::new() }),
@@ -121,7 +120,7 @@ fn kooperationen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         rrect(b.x, b.y, b.w, b.h, 8.0, Theme::erhoehung());
         ui.club_crest(b.x + 26.0, b.y + 26.0, 16.0, cl.id, hex(cl.c1), &cl.short);
         ui.text_semi(&ui.fit(&cl.name, 17.0, b.w - 200.0), b.x + 52.0, b.y + 22.0, 17.0, Theme::text());
-        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[cl.league].name, format!("{:.0}", cl.level)), b.x + 52.0, b.y + 42.0, 13.0, Theme::text2());
+        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[cl.league].anzeige(), format!("{:.0}", cl.level)), b.x + 52.0, b.y + 42.0, 13.0, Theme::text2());
         ui.text_right(&crate::tf!("zentrale.bis", date::long(a.frist / date::SEASON_DAYS, a.frist % date::SEASON_DAYS)), b.x + b.w - 12.0, b.y + 22.0, 13.0, Theme::gedaempft());
         ui.text(&crate::tf!("ui.seiten_farm.fordert_im_jahr_mindestens_leihspieler", money(a.betrag), a.min_leihen, if a.bleiben { crate::inhalt::t("ui.wort.ja") } else { crate::inhalt::t("ui.wort.nein") }), b.x + 14.0, b.y + 66.0, 14.0, Theme::text());
         ui.text(&ui.fit(&format!("„{}“", a.grund), 14.0, b.w - 28.0), b.x + 14.0, b.y + 86.0, 14.0, Theme::text2());

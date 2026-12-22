@@ -17,6 +17,9 @@ pub struct Pokal {
     pub land: String,
     pub name: String,
     #[serde(default)] pub art: String,
+    /// "MM-DD": the midweek rounds end before this day (the League Cup's final is in March, not in May; ewankirky 22.12.:
+    /// both English finals three days apart)
+    #[serde(default)] pub runden_bis: String,
     #[serde(default)] pub heimrecht: String,
     #[serde(default)] pub ablauf: Vec<RundeDef>,
 }
@@ -222,7 +225,8 @@ impl World {
         for r in &runden { slot.push(n); n += if r.gruppen > 0 { r.spiele.max(1) } else { 1 }; }
         // comp.py cup_days: Tuesdays between day 24 and 296 outside the breaks, spread, the final on the last one
         let pausen = self.pausen();
-        let tue: Vec<u32> = (24..=296).filter(|d| d % 7 == 3 && !pausen.iter().any(|(a, b)| d >= a && d <= b)).collect();
+        let bis = regel.and_then(|r| crate::ligaregeln::tag_lesen(&r.runden_bis)).unwrap_or(296);
+        let tue: Vec<u32> = (24..=bis).filter(|d| d % 7 == 3 && !pausen.iter().any(|(a, b)| d >= a && d <= b)).collect();
         let n = n.max((teams.len() as f32).log2().ceil() as usize) + 1; // one spare day for a play-in round
         let mut days: Vec<u32> = if n > 1 { (0..n - 1).map(|i| tue[i * (tue.len() - 2) / (n - 1).max(1)]).collect() } else { vec![] };
         days.push(*tue.last().unwrap());
@@ -424,6 +428,30 @@ mod tests {
             assert!(tage.iter().all(|d| !pokal_wochenenden("England", 1).iter().any(|(a, b)| d >= a && d <= b)), "league day on an FA Cup weekend");
         }
     }
+    /// 22.12.: a tie against a club whose league plays on the cup weekend stays on the weekend, the league match is
+    /// postponed (the tie used to go to a Tuesday, next to the Champions League nights drawn later).
+    #[test]
+    fn liga_weicht_dem_fa_cup() {
+        let mut w = crate::world::testwelt(3);
+        let ci = w.cups.iter().position(|c| c.kind == 0 && c.country == "England" && c.lauf.as_ref().is_some_and(|l| !l.ligapokal && l.runden.iter().any(|r| !r.termin.is_empty()))).unwrap();
+        let liga = |w: &World, s: u8| w.leagues.iter().position(|l| l.land == "England" && l.stufe == s).unwrap();
+        let (l1, l2) = (liga(&w, 1), liga(&w, 2));
+        let sa = wochenende("03-06").unwrap();
+        w.day = sa - 14;
+        let mut busy = w.busy_days();
+        let spiele = w.leagues[l2].fixtures.len();
+        let paare: Vec<(usize, usize)> = w.leagues[l1].teams.iter().copied().zip(w.leagues[l2].teams.iter().copied()).take(8).collect();
+        assert!(paare.iter().any(|p| busy.contains(&(p.1, sa))), "the second tier plays that Saturday");
+        for (h, a) in paare {
+            w.add_fx(ci, &mut busy, h, a, sa, 24, 0, false);
+            let d = w.cups[ci].fx.last().unwrap().f.day;
+            assert!(d == sa || d == sa + 1, "{} against {} on day {d}", w.club(h).name, w.club(a).name);
+        }
+        assert_eq!(w.leagues[l2].fixtures.len(), spiele);
+        let mut tage = HashSet::new();
+        for f in w.leagues.iter().flat_map(|l| l.fixtures.iter()).chain(w.cups.iter().flat_map(|c| c.fx.iter().map(|x| &x.f))) { assert!(tage.insert((f.h, f.day)) && tage.insert((f.a, f.day)), "two matches on day {}", f.day); }
+        assert!(busy == w.busy_days(), "the busy days follow the postponed matches");
+    }
     #[test]
     fn efl_trophy() {
         let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -501,7 +529,7 @@ mod tests {
             for l in &w.leagues { for f in &l.fixtures { seen.insert((f.h, f.day)); seen.insert((f.a, f.day)); } }
             for c in &w.cups { for x in &c.fx { assert!(seen.insert((x.f.h, x.f.day)) && seen.insert((x.f.a, x.f.day)), "{}: club plays twice on day {}", c.name, x.f.day); } }
             // Discord 21.12.: FA Cup rounds on their own weekends, the Premier League and Championship clubs rested on both sides
-            if let Some(fa) = w.cups.iter().find(|c| c.kind == 0 && c.country == "England" && c.lauf.as_ref().is_some_and(|l| l.runden.iter().any(|r| !r.termin.is_empty()))) {
+            if let Some(fa) = w.cups.iter().find(|c| c.kind == 0 && c.country == "England" && c.lauf.as_ref().is_some_and(|l| !l.ligapokal && l.runden.iter().any(|r| !r.termin.is_empty()))) {
                 for x in fa.fx.iter().filter(|x| !x.neutral) {
                     let (sh, sa) = (w.pokal_stufe(x.f.h), w.pokal_stufe(x.f.a));
                     if sh == 1 && sa == 1 { assert!(crate::date::weekday(x.f.day) >= 5, "FA Cup tie of two Premier League clubs on weekday {}", crate::date::weekday(x.f.day)); }

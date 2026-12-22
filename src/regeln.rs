@@ -16,6 +16,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("jugend"), include_str!("../assets/regeln/jugend.toml")),
     ("nachwuchs", include_str!("../assets/regeln/nachwuchs.toml")), // roh
     (crate::id("jugendakademie"), include_str!("../assets/regeln/jugendakademie.toml")),
+    (crate::id("trainingszentren"), include_str!("../assets/regeln/trainingszentren.toml")),
     (crate::id("positionsrollen"), include_str!("../assets/regeln/positionsrollen.toml")),
     (crate::id("statistik"), include_str!("../assets/regeln/statistik.toml")),
     ("herausragend", include_str!("../assets/regeln/herausragend.toml")), // roh

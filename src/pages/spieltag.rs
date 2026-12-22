@@ -152,6 +152,169 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
     if ui.button_gold(Rect::new(body.x + body.w - 220.0, by, 220.0, 44.0), t("ui.wort.gross_weiter")) { mv.vorlauf += 1; }
 }
 
+/// The scoreboard: both clubs' halves (over the home stadium when there is a picture), crests, names, scorers, in the
+/// circle the score with the clock running round it; competition, date, expected goals and a derby's ribbon.
+fn anzeigetafel(ui: &mut Ui, c: &Career, mv: &MatchView, sb: Rect) {
+    let (h, a) = (mv.res.h, mv.res.a);
+    let k = sb.h / 206.0;
+    let (cx, cy) = (sb.x + sb.w / 2.0, sb.y + sb.h / 2.0);
+    paarung(ui, c, sb, h, a, true);
+    let bis = |e: &&MatchEvent| mv.phase > 0 && e.min as f32 <= mv.minute;
+    let tore = |side: u8| mv.res.events.iter().filter(bis).filter(|e| e.kind <= 1 && e.side == side).collect::<Vec<_>>();
+    // the circle
+    draw_poly(cx, cy, 72, 86.0 * k, 0.0, if Theme::dark() { hex(0x0b1110) } else { hex(0x11151c) });
+    crate::ui::ring(cx, cy, 90.0 * k, 9.0 * k, 1.0, alpha(WHITE, 0.3));
+    if mv.phase > 0 { crate::ui::ring(cx, cy, 90.0 * k, 9.0 * k, (mv.minute / 90.0).clamp(0.005, 1.0), WHITE); }
+    let (gross, klein) = match mv.phase {
+        0 => (c.today_match().map(|t| crate::ligaregeln::zeit_text(c.fixture(t).zeit).to_string()).unwrap_or_default(), crate::inhalt::t("vorbereitung.checkliste").to_string()),
+        p => (if p == 1 { format!("{}:{}", tore(0).len(), tore(1).len()) } else { format!("{}:{}", mv.res.hg, mv.res.ag) },
+            if p == 1 { format!("{}'", mv.minute.min(90.0) as u32) } else { crate::inhalt::t("ui.pages.abpfiff").to_string() }),
+    };
+    let passt = |b: f32, g: f32, platz: f32| (g * platz / b.max(1.0)).min(g);
+    let g = passt(ui.measure_kursiv(&gross, 74.0 * k), 74.0 * k, 142.0 * k);
+    ui.kursiv(&gross, cx - ui.measure_kursiv(&gross, g) / 2.0, cy + 16.0 * k, g, WHITE);
+    let g = passt(ui.measure_title(&klein, 24.0 * k), 24.0 * k, 116.0 * k);
+    ui.title_center(&klein, cx, cy + 46.0 * k, g, WHITE);
+    // names, scorers, competition and date (home), expected goals and shots so far (away; statistik.rs)
+    let wo = spieltag_wo(c).unwrap_or(Wo::Liga(c.league()));
+    let comp = c.today_match().map(|t| c.comp_name(t)).unwrap_or_else(|| match wo { Wo::Liga(l) => c.world.leagues[l].anzeige(), Wo::Pokal(k) => c.world.cups[k].name.clone() }); // after the final whistle
+    let xg = |side: u8| mv.res.schuesse.iter().filter(|x| x.side == side && (x.min as f32) <= mv.minute).fold((0.0f32, 0u32), |a, x| (a.0 + x.xg as f32 / 1000.0, a.1 + 1));
+    let (h0, a0) = (xg(0), xg(1));
+    let rechts = if mv.phase >= 1 && !mv.res.schuesse.is_empty() { crate::tf!("ui.stat.live_xg", format!("{:.2}", h0.0), format!("{:.2}", a0.0), h0.1, a0.1) } else { String::new() };
+    let rand = 52.0 + 150.0 * k;
+    let platz = sb.w / 2.0 - rand - 120.0 * k;
+    for (heim, club, zeile) in [(true, h, format!("{comp} · {}", date::long(c.world.season, c.world.day))), (false, a, rechts)] { // roh
+        let x = |b: f32| if heim { sb.x + rand } else { sb.x + sb.w - rand - b };
+        let name = &c.world.clubs[club].name;
+        let g = passt(ui.measure_kursiv(name, 48.0 * k), 48.0 * k, platz);
+        ui.kursiv(name, x(ui.measure_kursiv(name, g)), cy - 14.0 * k, g, WHITE);
+        let mut schuetzen: Vec<(usize, String)> = vec![];
+        for e in tore(if heim { 0 } else { 1 }) {
+            let og = if e.kind == 1 { format!(" ({})", crate::inhalt::t("tk.eigentor").to_lowercase()) } else { String::new() }; // roh
+            match schuetzen.iter_mut().find(|s| s.0 == e.pid) { Some(s) => s.1 += &format!(", {}'{og}", e.min), None => schuetzen.push((e.pid, format!("{} {}'{og}", namen_teilen(&c.world.players[e.pid].name).1, e.min))) }
+        }
+        let t = ui.fit(&schuetzen.into_iter().map(|s| s.1).collect::<Vec<_>>().join(" · "), 16.0, platz);
+        ui.text_semi(&t, x(ui.measure_semi(&t, 16.0)), cy + 20.0 * k, 16.0, WHITE);
+        let z = ui.fit(&zeile, 15.0, platz - 26.0);
+        let b = ui.measure(&z, 15.0);
+        let logo = heim && ui.wettbewerb_logo_auf(sb.x + rand + 10.0, cy + 49.0 * k, 10.0, c.comp_cid(wo), Some(wo_look(c, wo).c1));
+        ui.text(&z, x(b) + if logo { 26.0 } else { 0.0 }, cy + 54.0 * k, 15.0, alpha(WHITE, 0.9));
+    }
+    // derby: a ribbon with the duel's name (real rivals first) and the own record against this opponent
+    if let Some(derby) = crate::game::is_derby(&c.world.clubs[h].name, &c.world.clubs[a].name) {
+        let geg = if h == c.own { a } else { h };
+        let b = c.spiele.iter().filter(|x| x.gegner == geg).fold((0, 0, 0), |s, x| if x.tore > x.gegentore { (s.0 + 1, s.1, s.2) } else if x.tore == x.gegentore { (s.0, s.1 + 1, s.2) } else { (s.0, s.1, s.2 + 1) });
+        let txt = format!("{} · {}", crate::tf!("ui.derby.band", derby), crate::tf!("ui.derby.bilanz", b.0, b.1, b.2));
+        let tw = ui.measure_semi(&txt, 15.0) + 36.0;
+        rrect(cx - tw / 2.0, sb.y + sb.h - 14.0, tw, 28.0, 14.0, WHITE);
+        ui.text_center(&txt, cx, sb.y + sb.h + 5.0, 15.0, hex(0x10151a));
+    }
+}
+/// The figures of the running match: shots, shots on target, expected goals, and who had the chances when (from the
+/// match's real shots); goals as dots.
+fn zwischenstand(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
+    let bis: Vec<&crate::statistik::Schuss> = mv.res.schuesse.iter().filter(|x| x.min as f32 <= mv.minute).collect();
+    let (h, a) = paar_farben(c, mv.res.h, mv.res.a);
+    let farben = [h, a].map(|x| lesbar(x, Theme::flaeche(), 2.5));
+    let summe = |f: &dyn Fn(&crate::statistik::Schuss) -> f32| { // + 0.0: an empty sum is -0
+        let s = |side: u8| bis.iter().filter(|x| x.side == side).map(|x| f(x)).sum::<f32>() + 0.0; [s(0), s(1)] };
+    let ganz = |x: f32| format!("{x:.0}");
+    let zeilen = [("ui.stat.schuesse", summe(&|_| 1.0), false), ("ui.stat.aufs_tor", summe(&|x| matches!(x.aus, crate::statistik::GEHALTEN | crate::statistik::TOR) as u8 as f32), false), ("ui.stat.xg", summe(&|x| x.xg as f32 / 1000.0), true)];
+    let w = (r.w - 32.0) / 3.0;
+    for (i, (key, [x, y], komma)) in zeilen.into_iter().enumerate() {
+        let z = Rect::new(r.x + i as f32 * (w + 16.0), r.y, w, 40.0);
+        let t = |v: f32| if komma { format!("{v:.1}") } else { ganz(v) };
+        ui.title(&t(x), z.x, z.y + 20.0, 22.0, Theme::text());
+        ui.title_right(&t(y), z.x + w, z.y + 20.0, 22.0, Theme::text());
+        ui.text_center(&ui.fit(crate::inhalt::t(key), 13.0, w - 72.0), z.x + w / 2.0, z.y + 18.0, 13.0, Theme::text2());
+        let anteil = if x + y > 0.0 { (x / (x + y)).clamp(0.04, 0.96) } else { 0.5 };
+        rrect(z.x, z.y + 28.0, w * anteil - 2.0, 6.0, 2.0, farben[0]);
+        rrect(z.x + w * anteil + 2.0, z.y + 28.0, w * (1.0 - anteil) - 2.0, 6.0, 2.0, farben[1]);
+    }
+    let k = Rect::new(r.x, r.y + 86.0, r.w, (r.h - 94.0).min(130.0));
+    if k.h < 30.0 { return; }
+    ui.title(crate::inhalt::t("ui.live.druck"), k.x, k.y - 16.0, 18.0, Theme::text());
+    ui.text_right(crate::inhalt::t("ui.live.druck_hinweis"), k.x + k.w - 1.0, k.y - 17.0, 13.0, Theme::text2());
+    let werte = druck(&bis, mv.minute.min(90.0) as usize);
+    crate::pages::momentum_balken(k, &werte, farben, Theme::linie(), 90);
+    for e in mv.res.events.iter().filter(|e| e.kind <= 1 && e.min as f32 <= mv.minute) {
+        let (x, y) = (k.x + (e.min as f32 - 0.5).min(90.0) / 90.0 * k.w, if e.side == 0 { k.y + 6.0 } else { k.y + k.h - 6.0 });
+        draw_poly(x, y, 72, 6.5, 0.0, Theme::grund()); draw_poly(x, y, 72, 5.0, 0.0, Theme::text());
+    }
+}
+/// Per minute whose chances weigh more (-1 away … 1 home): each shot counts for the minutes around it, less the farther.
+fn druck(schuesse: &[&crate::statistik::Schuss], minuten: usize) -> Vec<f32> {
+    (0..minuten).map(|m| schuesse.iter().map(|s| {
+        let d = (s.min as f32 - 1.0 - m as f32).abs();
+        (0.35 + s.xg as f32 / 1000.0) * (1.0 - d / 6.0).max(0.0) * if s.side == 0 { 1.0 } else { -1.0 }
+    }).sum::<f32>().clamp(-1.0, 1.0)).collect()
+}
+/// A goal: the scoring club's stage over the whole page with the scorer's face, his shirt small beside it, assist and
+/// score. It goes by itself (sooner at turbo speed), with a click or a key. True while it shows.
+fn tor_seite(ui: &mut Ui, c: &Career, mv: &mut MatchView) -> bool {
+    let tore = mv.res.events.iter().filter(|e| e.kind <= 1 && (e.min as f32) <= mv.minute).count();
+    let jetzt = get_time() as f32;
+    if tore > mv.eingriff.tor_gesehen { mv.eingriff.tor_gesehen = tore; mv.eingriff.tor_t = jetzt; }
+    // CALCIOM_TOR=1: the latest goal held (preview)
+    let halten = std::env::var_os("CALCIOM_TOR").is_some();
+    let seit = if halten { 1.0 } else { jetzt - mv.eingriff.tor_t };
+    if !halten && (mv.eingriff.tor_t <= 0.0 || seit > if mv.speed > 4.0 { 1.6 } else { 5.0 }) { return false; }
+    let Some(e) = mv.res.events.iter().filter(|e| e.kind <= 1 && (e.min as f32) <= mv.minute).max_by_key(|e| e.min).cloned() else { return false };
+    let (h, a) = (mv.res.h, mv.res.a);
+    let team = if e.side == 0 { h } else { a };
+    let r = Rect::new(leiste_breite(), KOPF_H, breite() - leiste_breite(), hoehe() - KOPF_H);
+    let k = (r.h / 936.0).min(r.w / 1496.0);
+    let ein = 1.0 - (1.0 - (seit / 0.35).clamp(0.0, 1.0)).powi(3);
+    buehne(r, club_color(c, team).0);
+    crate::ui::clip_setzen(Some(r));
+    crate::ui::ring(r.x + r.w - 300.0 * k, r.y + r.h * 0.5, 400.0 * k, 3.0, 1.0, alpha(WHITE, 0.2));
+    crate::ui::clip_setzen(None);
+    let x = r.x + 90.0 * k;
+    let my = r.y + r.h / 2.0;
+    ui.title(&format!("{}'", e.min), x, my - 286.0 * k, 60.0 * k, WHITE);
+    let wort = crate::inhalt::t(if e.kind == 1 { "tk.eigentor" } else { "tk.tor" });
+    let g = (330.0 * k * 760.0 * k / ui.measure_kursiv(wort, 330.0 * k).max(1.0)).min(330.0 * k);
+    ui.kursiv_riesig(wort, x - (1.0 - ein) * 260.0, my + 70.0 * k, g, alpha(WHITE, ein));
+    // the scorer (an own goal: a player of the other side)
+    let pl = &c.world.players[e.pid];
+    let sein = if e.kind == 1 { h + a - team } else { team };
+    let hemd = trikot_farben(c, sein, pl.pos == crate::id("GK"));
+    let fy = my + 226.0 * k;
+    let foto = ui.portraet(x + 114.0 * k, fy, 112.0 * k, pl.id);
+    let tr = if foto { Rect::new(x + 256.0 * k, fy - 52.0 * k, 106.0 * k, 110.0 * k) } else { Rect::new(x, fy - 110.0 * k, 210.0 * k, 220.0 * k) };
+    crate::ui::trikot_buehne(ui, tr, &hemd, pl.no, &namen_teilen(&pl.name).1);
+    let tx = tr.x + tr.w + 40.0 * k;
+    let platz = r.x + r.w - 440.0 * k - tx;
+    let g = (62.0 * k * platz / ui.measure_title(&pl.name, 62.0 * k).max(1.0)).min(62.0 * k);
+    ui.title(&pl.name, tx, fy + 6.0 * k, g, WHITE);
+    let mut unter = e.pid2.map(|p| crate::tf!("ui.tor.vorlage", c.world.players[p].name)).unwrap_or_default();
+    if e.kind == 0 {
+        let n = pl.goals as usize + mv.res.events.iter().filter(|x| x.kind == 0 && x.pid == e.pid && x.min <= e.min).count();
+        if !unter.is_empty() { unter += " · "; }
+        unter += &crate::tf!("ui.tor.saison", n);
+    }
+    ui.text(&ui.fit(&unter, 22.0 * k.max(0.8), platz), tx, fy + 42.0 * k, 22.0 * k.max(0.8), alpha(WHITE, 0.92));
+    // the score
+    let stand = |s: u8| mv.res.events.iter().filter(|x| x.kind <= 1 && x.side == s && x.min <= e.min).count();
+    let t = format!("{}:{}", stand(0), stand(1));
+    let (sx, sy) = (r.x + r.w - 280.0 * k, my - 10.0 * k);
+    ui.kursiv(&t, sx - ui.measure_kursiv(&t, 118.0 * k) / 2.0, sy + 42.0 * k, 118.0 * k, WHITE);
+    for (club, d) in [(h, -1.0), (a, 1.0)] { let cl = &c.world.clubs[club]; buehnen_wappen(ui, sx + d * 150.0 * k, sy, 46.0 * k, cl, club_color(c, if e.kind == 1 { sein } else { team }).0); }
+    // back to the match, or the scene once more
+    let mut weg = is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space);
+    let (b1, b2) = (crate::inhalt::t("ui.tor.weiter"), crate::inhalt::t("ui.tor.nochmal"));
+    let (w1, w2) = (ui.measure_semi(b1, 17.0) + 40.0, if mv.eingriff.tor_szene.is_some() { ui.measure_semi(b2, 17.0) + 40.0 } else { -10.0 });
+    let by = r.y + r.h - 170.0 * k;
+    let bx = r.x + r.w - 90.0 * k - w1 - w2 - 10.0;
+    if mv.eingriff.tor_szene.is_some() && ui.button_buehne(Rect::new(bx + w1 + 10.0, by, w2, 44.0), b2, false) {
+        if let Some(mut z) = mv.eingriff.tor_szene.take() { z.t = 0.0; mv.szene = Some(z); }
+        weg = true;
+    }
+    if ui.button_buehne(Rect::new(bx, by, w1, 44.0), b1, true) || ui.hit(r) { weg = true; }
+    if weg { mv.eingriff.tor_t = 0.0; }
+    true
+}
+
 /// Win, draw and loss chance of the home side from both elevens' strengths (the home side gets about four points).
 pub fn wahrscheinlichkeiten(heim: f32, gast: f32) -> (f32, f32, f32) {
     let d = (heim + 4.0 - gast) / 10.0;
@@ -210,50 +373,11 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let mut mv = v.mv.take().unwrap();
     let (h, a) = (mv.res.h, mv.res.a);
-    // scoreboard
-    let sb = Rect::new(x0() + 4.0, seite_oben() - 42.0, cbreite(), 110.0);
-    ui.card(sb);
-    if let Some(f) = crate::ui::seite_stil() { gradient_h(sb.x, sb.y + sb.h - 4.0, sb.w, 4.0, f.verlauf[0], f.verlauf[1]); }
-    // the home team's stadium behind the scoreboard, dimmed so the names stay readable
-    if ui.stadion_bild(sb, c.world.clubs[h].id, &c.world.clubs[h].name) { draw_rectangle(sb.x, sb.y, sb.w, sb.h, alpha(Theme::flaeche(), 0.72)); }
-    let (c1, c2) = club_color(c, h);
-    let (d1, d2) = club_color(c, a);
-    let _ = (c2, d2);
-    ui.club_crest(sb.x + 70.0, sb.y + 55.0, 34.0, c.world.clubs[h].id, c1, &c.world.clubs[h].short);
-    ui.club_crest(sb.x + sb.w - 70.0, sb.y + 55.0, 34.0, c.world.clubs[a].id, d1, &c.world.clubs[a].short);
-    ui.title(&c.world.clubs[h].name, sb.x + 120.0, sb.y + 58.0, 26.0, Theme::text());
-    let an = c.world.clubs[a].name.clone();
-    let aw = measure_text(&an, Some(&ui.head), 26, 1.0).width;
-    ui.title(&an, sb.x + sb.w - 120.0 - aw, sb.y + 58.0, 26.0, Theme::text());
-    let shown_goals = |side: u8| mv.res.events.iter().filter(|e| (e.kind == 0 && e.side == side || e.kind == 1 && e.side == side) && (e.min as f32) <= mv.minute).count();
-    let (sh, sa) = if mv.phase == 0 { (0, 0) } else { (shown_goals(0), shown_goals(1)) };
-    let score = crate::tf!("rueckblick.tore_wert", sh, sa);
-    let sw = measure_text(&score, Some(&ui.head), 56, 1.0).width;
-    ui.title(&score, sb.x + sb.w / 2.0 - sw / 2.0, sb.y + 72.0, 56.0, Theme::text());
-    let clock = match mv.phase { 0 => crate::inhalt::t("vorbereitung.checkliste").to_string(), 1 => format!("{}'", mv.minute.min(90.0) as u32), _ => crate::inhalt::t("ui.pages.abpfiff").to_string() };
-    ui.text_center(&clock, sb.x + sb.w / 2.0, sb.y + 104.0, 18.0, Theme::akzent());
-    // live: expected goals and shots so far, from the match's real shots (statistik.rs)
-    if mv.phase >= 1 && !mv.res.schuesse.is_empty() {
-        let bis = |side: u8| mv.res.schuesse.iter().filter(|x| x.side == side && (x.min as f32) <= mv.minute).fold((0.0f32, 0u32), |a, x| (a.0 + x.xg as f32 / 1000.0, a.1 + 1));
-        let (h0, a0) = (bis(0), bis(1));
-        let t = crate::tf!("ui.stat.live_xg", format!("{:.2}", h0.0), format!("{:.2}", a0.0), h0.1, a0.1);
-        ui.text(&t, sb.x + sb.w / 2.0 + 44.0, sb.y + 104.0, 14.0, Theme::text2());
-    }
-    // derby: a ribbon with the duel's name (real rivals first) and the own record against this opponent
-    if let Some(derby) = crate::game::is_derby(&c.world.clubs[h].name, &c.world.clubs[a].name) {
-        let geg = if h == c.own { a } else { h };
-        let b = c.spiele.iter().filter(|x| x.gegner == geg).fold((0, 0, 0), |s, x| if x.tore > x.gegentore { (s.0 + 1, s.1, s.2) } else if x.tore == x.gegentore { (s.0, s.1 + 1, s.2) } else { (s.0, s.1, s.2 + 1) });
-        let txt = format!("{} · {}", crate::tf!("ui.derby.band", derby), crate::tf!("ui.derby.bilanz", b.0, b.1, b.2));
-        let tw = ui.measure_semi(&txt, 15.0) + 36.0;
-        let puls = 0.85 + 0.15 * (get_time() as f32 * 2.5).sin();
-        rrect(sb.x + sb.w / 2.0 - tw / 2.0, sb.y - 14.0, tw, 28.0, 14.0, alpha(hex(0xd62839), puls));
-        ui.text_center(&txt, sb.x + sb.w / 2.0, sb.y + 5.0, 15.0, hex(0xffffff));
-    }
-    let comp = c.today_match().map(|t| c.comp_name(t)).unwrap_or_else(|| c.world.leagues[c.league()].name.clone());
-        let wo = spieltag_wo(c).unwrap_or(Wo::Liga(c.league()));
-    let lx = if ui.wettbewerb_logo_auf(sb.x + 130.0, sb.y + 85.0, 10.0, c.comp_cid(wo), Some(wo_look(c, wo).c1)) { sb.x + 146.0 } else { sb.x + 120.0 };
-    ui.text(&format!("{} · {}", comp, date::long(c.world.season, c.world.day)), lx, sb.y + 90.0, 15.0, Theme::text2());
-    let body = Rect::new(x0() + 4.0, sb.y + sb.h + 12.0, cbreite(), hoehe() - sb.y - sb.h - 28.0);
+    // a goal takes the whole page for a moment; the clock waits
+    if mv.phase == 1 && tor_seite(ui, c, &mut mv) { v.mv = Some(mv); return; }
+    let sb = Rect::new(leiste_breite(), KOPF_H, breite() - leiste_breite(), if mv.phase == 1 { (hoehe() * 0.2).clamp(150.0, 206.0) } else { 150.0 });
+    anzeigetafel(ui, c, &mv, sb);
+    let body = Rect::new(x0() + 4.0, sb.y + sb.h + 16.0, cbreite(), hoehe() - sb.y - sb.h - 32.0);
     match mv.phase {
         0 if mv.vorlauf < 3 && v.fl27.is_none() => {
             vorlauf_seite(ui, v, c, &mut mv, body);
@@ -268,7 +392,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             // the other grounds run beside our match in FL27: drawn now, booked with our result or at the day's end
             if live_an && c.feature("parallel") { c.parallel_ziehen(); } // roh
             // it also covers the page banner: its own scoreboard says what the banner would
-            let live_flaeche = Rect::new(x0() + 4.0, 62.0, cbreite(), hoehe() - 62.0 - 16.0);
+            let live_flaeche = Rect::new(x0() + 4.0, KOPF_H + 8.0, cbreite(), hoehe() - KOPF_H - 24.0);
             // opponent report and kickoff choices
             let opp = if h == c.own { a } else { h };
             let r = Rect::new(body.x, body.y, body.w * 0.5 - 6.0, body.h);
@@ -511,21 +635,25 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if mv.halbzeit == 0 && before < 45.0 && mv.minute >= 45.0 { mv.minute = 45.0; mv.halbzeit = 1; }
             for e in mv.res.events.iter().filter(|e| (e.min as f32) > before && (e.min as f32) <= mv.minute) { match e.kind { 0 | 1 => ui.play(crate::id("tor")), 2 | 3 => ui.play(crate::id("karte")), 4 => ui.play(crate::id("verletzung")), _ => {} } }
             // the pitch with the scenes of the match (Fabian 30.11., szene.rs)
-            let rh = (body.w * 0.62 * 0.68).min(body.h * 0.64);
-            spielfeld(ui, c, &mv, Rect::new(body.x, body.y, body.w * 0.62, rh));
-            let r = Rect::new(body.x, body.y + rh + 10.0, body.w * 0.62, body.h - rh - 10.0);
+            // left the pitch with the figures so far below it, beside them the ticker
+            let fw = body.w * 0.385;
+            let rh = ((fw - 20.0) * 70.0 / 110.0 + 46.0).min(body.h - 130.0);
+            spielfeld(ui, c, &mv, Rect::new(body.x, body.y, fw, rh));
+            zwischenstand(ui, c, &mv, Rect::new(body.x, body.y + rh + 14.0, fw, body.h - rh - 14.0));
+            let r = Rect::new(body.x + fw + 12.0, body.y, body.w * 0.62 - fw - 12.0, body.h);
             ui.card_titled(r, crate::inhalt::t("ui.wort.live_ticker"), Theme::problem());
             let shown: Vec<&MatchEvent> = mv.res.events.iter().filter(|e| (e.min as f32) <= mv.minute).collect();
             let mut y = r.y + 56.0;
             // what the half-time talk brought, on top
             if let Some((m, t)) = mv.offen.as_ref().and_then(|o| o.meldungen.last()) { ui.text(&ui.fit(&format!("{m}' {t}"), 15.0, r.w - 32.0), r.x + 16.0, y, 15.0, Theme::achtung()); y += 24.0; }
             for w in &mv.wirkung { let hh = ui.text_passend(w, r.x + 16.0, y, 15.0, r.w - 32.0, 2, Theme::akzent()) as f32; y += 20.0 * hh.max(1.0) + 6.0; }
+            let farben = paar_farben(c, h, a);
             for e in shown.iter().rev() {
                 if y > r.y + r.h - 40.0 { break; }
                 // goals and red cards as big cards, like the mobile app (Fabian 23.11.)
                 if matches!(e.kind, 0 | 1 | 3) {
                     let team = if e.side == 0 { h } else { a };
-                    let (tc, _) = club_color(c, team);
+                    let tc = if e.side == 0 { farben.0 } else { farben.1 };
                     let kr = Rect::new(r.x + 12.0, y - 18.0, r.w - 24.0, 78.0);
                     rrect(kr.x, kr.y, kr.w, kr.h, 12.0, if e.kind == 3 { alpha(Theme::problem(), 0.16) } else { alpha(tc, 0.18) });
                     draw_rectangle(kr.x, kr.y + 8.0, 5.0, kr.h - 16.0, if e.kind == 3 { Theme::problem() } else { tc });
@@ -535,7 +663,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     let kopf = match e.kind { 0 => crate::inhalt::t("tk.tor"), 1 => crate::inhalt::t("tk.eigentor"), _ => crate::inhalt::t("tk.rot") };
                     ui.title(kopf, kr.x + 146.0, kr.y + 30.0, 24.0, if e.kind == 3 { Theme::problem() } else { Theme::text() });
                     let unter = match e.kind { 0 => format!("{pn}{}", e.pid2.map(|p| crate::tf!("ui.pages.vorlage", c.world.players[p].name)).unwrap_or_default()), _ => pn.clone() };
-                    ui.text(&ui.fit(&unter, 16.0, kr.w - 220.0), kr.x + 146.0, kr.y + 56.0, 16.0, Theme::text2());
+                    ui.text(&ui.fit(&unter, 16.0, kr.w - 204.0), kr.x + 146.0, kr.y + 56.0, 16.0, Theme::text2());
                     ui.club_crest(kr.x + kr.w - 34.0, kr.y + 39.0, 18.0, c.world.clubs[team].id, tc, &c.world.clubs[team].short);
                     y += 90.0;
                     continue;
@@ -552,14 +680,12 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     _ => (crate::tf!(&ticker_key("ui.pages.chance_fuer_scheitert", e), c.world.clubs[team].short, pn), Theme::text2()),
                 };
                 // every line in the colour of its club (from the crest), so the ticker reads at a glance
-                let (tc, _) = club_color(c, team);
-                rrect(r.x + 8.0, y - 20.0, r.w - 16.0, 28.0, 6.0, alpha(tc, 0.10));
-                draw_rectangle(r.x + 8.0, y - 20.0, 4.0, 28.0, tc);
-                ui.text_semi(&format!("{}'", e.min), r.x + 16.0, y, 18.0, tc);
+                let tc = if e.side == 0 { farben.0 } else { farben.1 };
+                                draw_rectangle(r.x + 8.0, y - 20.0, 4.0, 28.0, tc);
+                ui.text_semi(&format!("{}'", e.min), r.x + 16.0, y, 18.0, lesbar(tc, Theme::flaeche(), 4.5));
                 ui.player_photo(r.x + 72.0, y - 6.0, 11.0, c.world.players[e.pid].id, &pn);
-                let t = ui.fit(&txt, 18.0, r.w - 104.0);
-                ui.text(&t, r.x + 90.0, y, 18.0, col);
-                y += 30.0;
+                let n = ui.text_passend(&txt, r.x + 90.0, y, 15.0, r.w - 104.0, 2, col).max(1) as f32;
+                y += 30.0 + 18.0 * (n - 1.0);
             }
             let r2 = Rect::new(body.x + body.w * 0.62 + 12.0, body.y, body.w * 0.38 - 12.0, body.h);
             ui.card_titled(r2, crate::inhalt::t("bericht.achse.tempo"), Theme::akzent());
@@ -568,10 +694,10 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if is_key_pressed(KeyCode::P) && mv.minute < 90.0 { if mv.speed == 0.0 { mv.speed = mv.vor_pause.max(1.0); } else { mv.vor_pause = mv.speed; mv.speed = 0.0; } }
             let sel = sp.iter().position(|s| *s == mv.speed).unwrap_or(1);
             if let Some(s) = ui.segment(Rect::new(r2.x + 14.0, r2.y + 44.0, r2.w - 28.0, 34.0), &[crate::inhalt::t("ui.live.pause"), crate::inhalt::t("programm.intensitaet.normal"), crate::inhalt::t("ui.pages.schnell"), crate::inhalt::t("ui.pages.sehr_schnell"), crate::inhalt::t("ui.live.turbo")], sel) { if sp[s] == 0.0 { mv.vor_pause = mv.speed; } mv.speed = sp[s]; }
-            if mv.speed == 0.0 && mv.minute < 90.0 { ui.text_right(crate::inhalt::t("ui.live.pausiert"), r.x + r.w - 16.0, r.y + 30.0, 14.0, Theme::text2()); }
+            if mv.speed == 0.0 && mv.minute < 90.0 { let t = crate::inhalt::t("ui.live.pausiert"); ui.text_center(&ui.fit(t, 14.0, body.w * 0.385 - 20.0), body.x + body.w * 0.1925, body.y + 26.0, 14.0, WHITE); }
             if mv.halbzeit == 1 {
                 let (gf, ga) = c.halbzeit_tore(&mv.res);
-                if let Some(wahl) = halbzeit_karte(ui, Rect::new(r.x + 16.0, r.y + 52.0, r.w - 32.0, 300.0), gf, ga) {
+                if let Some(wahl) = halbzeit_karte(ui, Rect::new(body.x + 16.0, body.y + 20.0, body.w * 0.385 - 32.0, 300.0), gf, ga) {
                     if let Some(k) = wahl {
                         let t = c.halbzeit_antwort(Career::halbzeit_stand(gf, ga), &k);
                         mv.wirkung.push(t);
@@ -601,26 +727,6 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                         if mv.eingriff.reiter == 3 { live_taktik(ui, v, c, &mut mv, er); } else { eingriffe(ui, v, c, &mut mv, er); }
                         ui.clicked = klick;
                     }
-                }
-            }
-            // a goal: a big flash over the ticker in the scoring club's colour (Fabian 23.11.: more animation)
-            let tore = mv.res.events.iter().filter(|e| e.kind <= 1 && (e.min as f32) <= mv.minute).count();
-            if tore > mv.eingriff.tor_gesehen { mv.eingriff.tor_gesehen = tore; mv.eingriff.tor_t = get_time() as f32; }
-            let seit = get_time() as f32 - mv.eingriff.tor_t;
-            if mv.eingriff.tor_t > 0.0 && seit < 1.6 {
-                if let Some(e) = mv.res.events.iter().rev().find(|e| e.kind <= 1 && (e.min as f32) <= mv.minute) {
-                    let team = if e.side == 0 { h } else { a };
-                    let (tc, _) = club_color(c, team);
-                    let k = (seit / 0.25).min(1.0);
-                    let aus = if seit > 1.2 { (1.6 - seit) / 0.4 } else { 1.0 };
-                    let hgt = 150.0 * k;
-                    let fr = Rect::new(body.x, body.y + body.h * 0.35 - hgt / 2.0, body.w * 0.62, hgt);
-                    draw_rectangle(fr.x, fr.y, fr.w, fr.h, alpha(tc, 0.92 * aus));
-                    let txt = crate::inhalt::t("tk.tor");
-                    let gr = 40.0 + 50.0 * k;
-                    ui.title(txt, fr.x + fr.w / 2.0 - ui.measure_title(txt, gr) / 2.0, fr.y + fr.h / 2.0 + gr * 0.2, gr, alpha(hex(0xffffff), aus));
-                    let pn = c.world.players[e.pid].name.clone();
-                    ui.text_center(&pn, fr.x + fr.w / 2.0, fr.y + fr.h / 2.0 + gr * 0.2 + 34.0, 22.0, alpha(hex(0xffffff), aus * k));
                 }
             }
             // the walk-out: both crests come in from the sides, the competition between them, then kick-off
@@ -737,7 +843,7 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
     let sw = r.w * 0.34;
     // the table
     let tr = Rect::new(r.x, r.y, sw, r.h);
-    ui.card_titled(tr, &c.world.leagues[l].name.clone(), Theme::akzent());
+    ui.card_titled(tr, &c.world.leagues[l].anzeige(), Theme::akzent());
     let tab = c.world.table(l);
     let zh = ((tr.h - 60.0) / tab.len().max(1) as f32).clamp(14.0, 26.0);
     for (i, row) in tab.iter().enumerate() {
@@ -820,8 +926,10 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
 fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rect) {
     ui.card_titled(r, crate::inhalt::t("bericht.titel"), Theme::akzent());
     let mut y = r.y + 54.0;
-    if res.et { ui.text_center(&crate::tf!("ui.pages.nach_verlaengerung", res.pens.map(|p| crate::tf!("ui.pages.komma_ie", crate::cups::pens_score(p))).unwrap_or_default()), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold()); }
-    else if let Some(p) = res.pens { ui.text_center(&crate::tf!("ui.pages.im_elfmeterschiessen_ergebnis", crate::cups::pens_score(p)), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold()); }
+    // both sides in the colours of the stage above
+    let farben = <[Color; 2]>::from(paar_farben(c, res.h, res.a)).map(|x| lesbar(x, Theme::flaeche(), 2.5));
+    if res.et { ui.text_center(&crate::tf!("ui.pages.nach_verlaengerung", res.pens.map(|p| crate::tf!("ui.pages.komma_ie", crate::cups::pens_score(p))).unwrap_or_default()), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold_text()); }
+    else if let Some(p) = res.pens { ui.text_center(&crate::tf!("ui.pages.im_elfmeterschiessen_ergebnis", crate::cups::pens_score(p)), r.x + r.w / 2.0, r.y + 22.0, 15.0, Theme::gold_text()); }
     // expected goals from the players' shots (statistik.rs), when the match has statistics
     if !res.stat.is_empty() {
         let (xh, xa) = (res.summe(0, crate::statistik::XG) as f32 / 1000.0, res.summe(1, crate::statistik::XG) as f32 / 1000.0);
@@ -830,8 +938,8 @@ fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rec
         ui.text_right(&format!("{xa:.2}"), r.x + r.w - 16.0, y, 17.0, Theme::text());
         let bw = r.w / 2.0 - 90.0;
         let tot = (xh + xa).max(0.01);
-        rrect(r.x + r.w / 2.0 - 70.0 - bw * xh / tot, y + 6.0, bw * xh / tot, 6.0, 3.0, Theme::akzent());
-        rrect(r.x + r.w / 2.0 + 70.0, y + 6.0, bw * xa / tot, 6.0, 3.0, Theme::problem());
+        rrect(r.x + r.w / 2.0 - 70.0 - bw * xh / tot, y + 6.0, bw * xh / tot, 6.0, 3.0, farben[0]);
+        rrect(r.x + r.w / 2.0 + 70.0, y + 6.0, bw * xa / tot, 6.0, 3.0, farben[1]);
         y += 22.0;
         // the xG over the match in 18 sections of five minutes, both sides cumulated, goals as dots
         let (gx, gw, gh) = (r.x + 16.0, r.w - 32.0, 46.0);
@@ -840,13 +948,13 @@ fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rec
         let top = kh.last().copied().unwrap_or(0.0).max(ka.last().copied().unwrap_or(0.0)).max(1.0);
         draw_line(gx, y + gh, gx + gw, y + gh, 1.0, alpha(Theme::text(), 0.15));
         draw_line(gx + gw / 2.0, y, gx + gw / 2.0, y + gh, 1.0, alpha(Theme::text(), 0.1));
-        for (v, col) in [(&kh, Theme::akzent()), (&ka, Theme::problem())] {
+        for (v, col) in [(&kh, farben[0]), (&ka, farben[1])] {
             for k in 0..18 { draw_line(gx + gw * k as f32 / 18.0, y + gh - gh * v[k] / top, gx + gw * (k + 1) as f32 / 18.0, y + gh - gh * v[k + 1] / top, 2.0, col); }
         }
         for x in res.schuesse.iter().filter(|x| x.aus == crate::statistik::TOR) {
             let v = if x.side == 0 { &kh } else { &ka };
             let k = ((x.min as usize).saturating_sub(1) / 5).min(17) + 1;
-            draw_circle(gx + gw * k as f32 / 18.0, y + gh - gh * v[k] / top, 4.0, if x.side == 0 { Theme::akzent() } else { Theme::problem() });
+            draw_circle(gx + gw * k as f32 / 18.0, y + gh - gh * v[k] / top, 4.0, farben[(x.side != 0) as usize]);
         }
         y += gh + 18.0;
     }
@@ -863,8 +971,8 @@ fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rec
         ui.text_right(&format!("{av:.0}"), r.x + r.w - 16.0, y, 17.0, Theme::text());
         let tot = (hv + av).max(1.0);
         let bw = r.w / 2.0 - 90.0;
-        rrect(r.x + r.w / 2.0 - 70.0 - bw * hv / tot, y + 6.0, bw * hv / tot, 6.0, 3.0, Theme::akzent());
-        rrect(r.x + r.w / 2.0 + 70.0, y + 6.0, bw * av / tot, 6.0, 3.0, Theme::problem());
+        rrect(r.x + r.w / 2.0 - 70.0 - bw * hv / tot, y + 6.0, bw * hv / tot, 6.0, 3.0, farben[0]);
+        rrect(r.x + r.w / 2.0 + 70.0, y + 6.0, bw * av / tot, 6.0, 3.0, farben[1]);
         y += 34.0;
     }
     let goals: Vec<String> = res.events.iter().filter(|e| e.kind <= 1).map(|e| format!("{}' {}{}", e.min, c.world.players[e.pid].name, if e.kind == 1 { crate::inhalt::t("ui.pages.et") } else { "" })).collect();
@@ -904,6 +1012,7 @@ fn match_report(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResult, r: Rec
 fn halbzeit_karte(ui: &mut Ui, r: Rect, gf: u8, ga: u8) -> Option<Option<String>> {
     let opts = Career::halbzeit_optionen();
     let r = Rect::new(r.x, r.y, r.w, 92.0 + opts.len() as f32 * 44.0 + 50.0);
+    ui.fokus_oben();
     rrect(r.x - 2.0, r.y - 2.0, r.w + 4.0, r.h + 4.0, 12.0, Theme::akzent());
     rrect(r.x, r.y, r.w, r.h, 11.0, Theme::flaeche());
     ui.title(&crate::tf!("ui.rest3.halbzeit_beim", gf, ga), r.x + 18.0, r.y + 36.0, 26.0, Theme::text());
@@ -963,4 +1072,16 @@ pub fn minuten_stufe(i: usize) -> u8 { STUFEN.get(i).copied().unwrap_or(0) }
 pub(super) fn anpfiff_setzen(c: &mut Career, f: usize, i: usize) {
     if c.anpfiff_fest && (f == 0 && c.spielminuten > 0 || f == 3 && c.schwierigkeit > 0) { return; }
     match f { 0 => c.spielminuten = STUFEN[i], 1 => c.wetter_wahl = i as u8, 2 => c.tageszeit_wahl = i as u8, _ => c.schwierigkeit = i as u8 }
+}
+#[cfg(test)]
+mod druck_t {
+    /// The chart leans to the side with the chance around that minute and stays flat where nothing happened.
+    #[test]
+    fn druck_zeigt_die_seite_mit_der_chance() {
+        let s = |min: u8, side: u8, xg: u16| crate::statistik::Schuss { min, side, pid: 0, xg, aus: 0, art: 0, vor: None };
+        let (a, b) = (s(10, 0, 300), s(60, 1, 900));
+        let v = super::druck(&[&a, &b], 70);
+        assert_eq!(v.len(), 70);
+        assert!(v[9] > 0.5 && v[59] < -0.9 && v[30] == 0.0);
+    }
 }

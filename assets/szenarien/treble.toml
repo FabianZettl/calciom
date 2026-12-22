@@ -1,0 +1,33 @@
+# Challenge mode (src/challenge.rs). Treble Hunter (ewankirky 22.12.): early March, a few points behind the leader, still in
+# the national cup and in Europe; win all three and keep the squad fresh through the busiest weeks.
+[szenario]
+id = "treble_hunter"
+verein = "wahl"
+tag = 213
+name = "Treble Hunter"
+name_de = "Jagd aufs Triple"
+name_es = "A por el triplete"
+name_fr = "Chasse au triplé"
+name_it = "Caccia al triplete"
+name_el = "Κυνήγι του τρεμπλ"
+name_pt = "Em busca da tríplice coroa"
+text = "Early March. Three points behind the leaders, still in the cup and in Europe. A match every three days from now on: rotate, and win all three."
+text_de = "Anfang März. Drei Punkte hinter dem Spitzenreiter, noch im Pokal und im Europapokal. Ab jetzt alle drei Tage ein Spiel: rotiere und hol alle drei Titel."
+text_es = "Principios de marzo. A tres puntos del líder, todavía en la Copa y en Europa. Un partido cada tres días a partir de ahora: rota y gana los tres títulos."
+text_fr = "Début mars. Trois points derrière le leader, encore en Coupe et en Europe. Un match tous les trois jours désormais : fais tourner et remporte les trois titres."
+text_it = "Inizio marzo. Tre punti dalla capolista, ancora in Coppa e in Europa. Da ora una partita ogni tre giorni: fai turnover e vinci tutti e tre i titoli."
+text_el = "Αρχές Μαρτίου. Τρεις βαθμούς πίσω από την κορυφή, ακόμη στο Κύπελλο και στην Ευρώπη. Από εδώ και πέρα ματς κάθε τρεις μέρες: κάνε ροτέισον και κατάκτησε και τους τρεις τίτλους."
+text_pt = "Início de março. Três pontos atrás do líder, ainda na copa e na Europa. A partir de agora um jogo a cada três dias: faça rodízio e conquiste os três títulos."
+
+[tabelle]
+# three points behind place 1
+abstand_zu = 1
+eigener_abstand = -3
+
+[bausteine]
+pokale = "dabei"
+entlassung = false
+
+[ziel]
+art = "titel_alle"
+bis = "saisonende"

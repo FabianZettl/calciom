@@ -4,15 +4,27 @@ use crate::world::World;
 /// Is a nationality European (PES numbering: the European countries lie between 190 and 310)? A simplification of EU rules.
 pub fn europaeisch(n: u16) -> bool { (190..=310).contains(&n) }
 
+fn liste() -> &'static std::collections::HashMap<u16, String> {
+    static T: std::sync::OnceLock<std::collections::HashMap<u16, String>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let v: serde_json::Value = serde_json::from_str(include_str!("../assets/regeln/nationen.json")).expect("nationen.json");
+        v.as_object().map(|m| m.iter().filter_map(|(k, x)| Some((k.parse().ok()?, x.as_str()?.to_string()))).collect()).unwrap_or_default()
+    })
+}
+/// The continent of a league country (ui.kontinent.*): as the transfer corridors list it, else by the confederation of
+/// its nationality number (its own, or the one most of its players have); "?" when neither is known.
+pub fn kontinent(w: &World, land: &str) -> &'static str {
+    let k = crate::transferki::land_info(land).0;
+    if let Some(k) = KONTINENTE.into_iter().find(|x| *x == k) { return k; }
+    let n = liste().iter().find(|x| x.1 == land).map(|x| *x.0).or_else(|| (0..w.leagues.len()).find(|&l| !land.is_empty() && w.leagues[l].land == land).map(|l| w.land_nat(l))).unwrap_or(0);
+    if n == 0 { return "?"; }
+    match crate::nationalteams::verband(n) { "UEFA" => "EU", "CONMEBOL" => "SA", "CONCACAF" => "NA", "CAF" => "AF", "OFC" => "OZ", _ => crate::id("AS") }
+}
+pub const KONTINENTE: [&str; 6] = [crate::id("EU"), crate::id("SA"), crate::id("NA"), crate::id("AF"), crate::id("AS"), crate::id("OZ")];
 /// Name of a nationality: from the real data (304 players, 46 countries) or a league country; "" when unknown.
 pub fn name(w: &World, n: u16) -> String {
     if n == 0 { return String::new(); }
-    static T: std::sync::OnceLock<std::collections::HashMap<u16, String>> = std::sync::OnceLock::new();
-    let t = T.get_or_init(|| {
-        let v: serde_json::Value = serde_json::from_str(include_str!("../assets/regeln/nationen.json")).expect("nationen.json");
-        v.as_object().map(|m| m.iter().filter_map(|(k, x)| Some((k.parse().ok()?, x.as_str()?.to_string()))).collect()).unwrap_or_default()
-    });
-    let x = if let Some(x) = t.get(&n) { x.clone() } else { (0..w.leagues.len()).find(|&l| w.land_nat(l) == n && !w.leagues[l].land.is_empty()).map(|l| w.leagues[l].land.clone()).unwrap_or_default() };
+    let x = if let Some(x) = liste().get(&n) { x.clone() } else { (0..w.leagues.len()).find(|&l| w.land_nat(l) == n && !w.leagues[l].land.is_empty()).map(|l| w.leagues[l].land.clone()).unwrap_or_default() };
     x
 }
 /// The name for the screen (English in the English interface); `name` stays the key for lookups.
@@ -23,6 +35,17 @@ pub fn anzeige(de: &str) -> String {
     if crate::inhalt::sprache() == crate::inhalt::Sprache::De { return de.to_string(); }
     let fest = || FEST.iter().find(|(_, k)| crate::inhalt::t_in(crate::inhalt::Sprache::De, k) == de).map(|(_, k)| crate::inhalt::t(k).to_string());
     (crate::inhalt::sprache() != crate::inhalt::Sprache::En).then(fest).flatten().unwrap_or_else(|| englisch(de))
+}
+/// Countries in the order of their names in the interface language, accents as their plain letter (Österreich at O);
+/// one without a name last.
+pub fn sortieren(laender: &mut [String]) { laender.sort_by_cached_key(|l| (l.is_empty(), crate::world::falten(&anzeige(l)))); }
+/// The countries with a league, each once, in that order.
+pub fn liga_laender(w: &World) -> Vec<String> {
+    let mut v: Vec<String> = w.leagues.iter().map(|l| l.land.clone()).filter(|l| !l.is_empty()).collect();
+    v.sort();
+    v.dedup();
+    sortieren(&mut v);
+    v
 }
 /// The countries of the fixed league keys: key part and text.
 pub const FEST: [(&str, &str); 16] = [(crate::id("CHILE"), "ui.world.chile"), (crate::id("CHINA"), "ui.world.china"), (crate::id("GERMANY"), "md.pool.land.DE"), (crate::id("SPAIN"), "md.pool.land.ES"), (crate::id("ITALY"), "md.pool.land.IT"), (crate::id("FRANCE"), "md.pool.land.FR"), (crate::id("NETHERLANDS"), "md.pool.land.NL"), (crate::id("PORTUGAL"), "md.pool.land.PT"), (crate::id("BELGIUM"), "md.pool.land.BE"), (crate::id("BRAZIL"), "md.pool.land.BR"), (crate::id("ARGENTINA"), "md.pool.land.AR"), (crate::id("JAPAN"), "md.pool.land.JP"), (crate::id("GREECE"), "ui.world.griechenland"), (crate::id("RUSSIA"), "ui.world.russland"), (crate::id("DENMARK"), "ui.world.daenemark"), (crate::id("COLOMBIA"), "ui.world.kolumbien")];
@@ -85,6 +108,16 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn laender_nach_namen_sortiert() {
+        let mut v: Vec<String> = ["Zypern", "", "Österreich", "Portugal", "Norwegen", "Ägypten", "Albanien"].map(String::from).to_vec();
+        sortieren(&mut v);
+        let de = crate::inhalt::sprache() == crate::inhalt::Sprache::De;
+        // by the shown name: "Egypt", "Austria" and "Cyprus" in English
+        let soll = if de { ["Ägypten", "Albanien", "Norwegen", "Österreich", "Portugal", "Zypern", ""] } else { ["Albanien", "Österreich", "Zypern", "Ägypten", "Norwegen", "Portugal", ""] };
+        assert_eq!(v, soll);
+    }
 
     #[test]
     fn schluessel_bleibt_deutsch() {

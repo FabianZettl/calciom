@@ -56,7 +56,7 @@ fn zentrale(c: &Career) -> Value {
     let letzte: Vec<Value> = c.spiele.iter().rev().take(5).map(|s| json!({"gegner": c.world.clubs[s.gegner].short, "tore": s.tore, "gegentore": s.gegentore, "heim": s.heim})).collect();
     let wichtig: Vec<Value> = c.inbox.iter().filter(|m| !m.done && m.action != Action::None && !matches!(m.action, Action::Report { .. })).take(4).map(|m| json!({"id": m.id, "titel": m.title, "von": m.from})).collect();
     json!({
-        "naechstes": naechstes, "platz": platz, "teams": tab.len(), "liga": c.world.leagues[c.league()].name, "ziel": c.club().goal_pos, "ziel_wort": c.club().goal_kind,
+        "naechstes": naechstes, "platz": platz, "teams": tab.len(), "liga": c.world.leagues[c.league()].anzeige(), "ziel": c.club().goal_pos, "ziel_wort": c.club().goal_kind,
         "vertrauen": c.mensch.vorstand.round(), "fans": c.fans.round(), "kasse": money(c.club().balance), "budget": money(c.transfer_budget),
         "letzte": letzte, "wichtig": wichtig,
     })
@@ -80,7 +80,7 @@ fn post(c: &Career) -> Value {
 fn kader(c: &Career) -> Value {
     let liste: Vec<Value> = c.squad().into_iter().map(|p| {
         let pl = &c.world.players[p];
-        json!({"p": p, "fid": pl.id, "nr": pl.no, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "staerke": crate::wertung::anzeige(pl).round(), "potenzial": pl.pot.round(), "fitness": pl.fit.round(), "moral": pl.morale.round(),
+        json!({"p": p, "fid": pl.id, "nr": pl.no, "name": pl.name, "pos": pos_de(&pl.pos), "alter": pl.age, "staerke": crate::wertung::jetzt(pl).round(), "potenzial": pl.pot.round(), "fitness": pl.fit.round(), "moral": pl.morale.round(),
             "form": pl.form, "verletzt": pl.inj, "gesperrt": c.world.gesperrt(p), "sperre": c.sperr_hinweis(p), "elf": c.xi.contains(&p), "wert": money(pl.value), "vertrag": crate::date::START_YEAR as u32 + pl.contract_end + 1,
             "tore": pl.goals, "spiele": pl.apps, "note": if pl.rn > 0 { (pl.avg_rating() * 10.0).round() / 10.0 } else { 0.0 }})
     }).collect();
@@ -89,8 +89,8 @@ fn kader(c: &Career) -> Value {
 
 fn taktik(c: &Career) -> Value {
     let slots = crate::world::formation_slots(c.formation);
-    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::anzeige(pl).round(), "fitness": pl.fit.round()}) }).collect();
-    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::anzeige(pl).round(), "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
+    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::jetzt_auf(pl, slots.get(k).copied().unwrap_or(&pl.pos)).round(), "fitness": pl.fit.round()}) }).collect();
+    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::jetzt(pl).round(), "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
     json!({"formation": c.formation, "formationen": FORMATIONS, "elf": elf, "bank": bank})
 }
 
@@ -99,7 +99,7 @@ fn tabelle(c: &Career) -> Value {
     let zeilen: Vec<Value> = c.world.table(l).iter().enumerate().map(|(i, r)| json!({"platz": i + 1, "verein": c.world.clubs[r.club].name, "eigen": r.club == c.own, "sp": r.p, "tore": format!("{}:{}", r.gf, r.ga), "pkt": r.pts})).collect();
     let f = crate::pages::wo_look(c, Wo::Liga(l)).seite.map(|s| { let h = |x: macroquad::prelude::Color| format!("#{:02x}{:02x}{:02x}", (x.r * 255.0).round() as u8, (x.g * 255.0).round() as u8, (x.b * 255.0).round() as u8); // roh
         json!({"kopf": h(s.verlauf[0]), "kopf_text": h(crate::ui::on(s.verlauf[0])), "rand": h(s.verlauf[1]), "a": h(s.zeilen[0]), "b": h(s.zeilen[1]), "text": h(crate::ui::on(s.zeilen[0])), "eigen": h(s.eigen), "eigen_text": h(crate::ui::on(s.eigen))}) });
-    json!({"liga": c.world.leagues[l].name, "zeilen": zeilen, "farben": f})
+    json!({"liga": c.world.leagues[l].anzeige(), "zeilen": zeilen, "farben": f})
 }
 
 /// The market from the sofa (Stufe 2, first part): the scouts' reports with the verdict, and the shortlist.

@@ -8,19 +8,19 @@
  ],
  "kapitel": [
   {
-   "id": "primi_passi",
+   "id": "erste_schritte",
    "symbol": "plug-connected",
-   "ziel": "salvataggio_e_carriera"
+   "ziel": "spielstand_und_karriere"
   },
   {
    "id": "inbox",
    "symbol": "mail",
-   "ziel": "posta_in_arrivo"
+   "ziel": "posteingang"
   },
   {
    "id": "transfers",
    "symbol": "arrows-exchange",
-   "ziel": "calciomercato"
+   "ziel": "transfermarkt"
   },
   {
    "id": "scouting",
@@ -30,57 +30,62 @@
   {
    "id": "training",
    "symbol": "barbell",
-   "ziel": "allenamento"
+   "ziel": "training"
   },
   {
    "id": "taktik",
    "symbol": "chess-knight",
-   "ziel": "formazione_e_tattica"
+   "ziel": "aufstellung_und_taktik"
   },
   {
    "id": "medizin",
    "symbol": "first-aid-kit",
-   "ziel": "medicina"
+   "ziel": "medizin"
   },
   {
    "id": "manager",
    "symbol": "briefcase",
-   "ziel": "allenatore"
+   "ziel": "manager"
   },
   {
    "id": "verein",
    "symbol": "building-stadium",
-   "ziel": "finanze"
+   "ziel": "finanzen"
   },
   {
    "id": "jugend",
    "symbol": "seedling",
-   "ziel": "settore_giovanile"
+   "ziel": "nachwuchs"
   },
   {
    "id": "kabine",
    "symbol": "users",
-   "ziel": "spogliatoio"
+   "ziel": "kabine"
   },
   {
    "id": "medien",
    "symbol": "microphone",
-   "ziel": "stampa"
+   "ziel": "presse"
   },
   {
-   "id": "giornale",
+   "id": "zeitung",
    "symbol": "news",
-   "ziel": "giornale"
+   "ziel": "zeitung"
   },
   {
-   "id": "fine_stagione",
+   "id": "saisonende",
    "symbol": "trophy",
-   "ziel": "diario"
+   "ziel": "tagebuch"
   },
   {
-   "id": "impostazioni",
+   "id": "einstellungen",
    "symbol": "adjustments",
-   "ziel": "regole_e_adattamento"
+   "ziel": "regeln_und_anpassung"
+  },
+  {
+   "id": "controller",
+   "symbol": "device-gamepad",
+   "ziel": "regeln_und_anpassung"
   }
  ]
 }

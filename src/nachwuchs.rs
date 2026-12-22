@@ -262,7 +262,7 @@ impl Career {
                 else if note.is_some_and(|x| x >= k("leihe.note_stark")) { "stark" } // roh
                 else if nw.kurve == 2 { "stillstand" } // roh
                 else { "ordentlich" }; // roh
-            let (name, cn, ln, ovr, sz) = (pl.name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].name.clone(), pl.ovr, pl.leihe.as_ref().is_some_and(|l| l.spielzeit));
+            let (name, cn, ln, ovr, sz) = (pl.name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].anzeige(), pl.ovr, pl.leihe.as_ref().is_some_and(|l| l.spielzeit));
             let key = self.vkey(&format!("ui.nw.urteil.{urteil}"), &name); // roh
             let notentext = note.map_or("–".into(), |x| zahl(x));
             let entw = format!("{:+.0}", ovr - start.ovr);

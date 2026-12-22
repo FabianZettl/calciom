@@ -14,96 +14,135 @@ fn wert_marke(ui: &Ui, cx: f32, cy: f32, wert: f32, jetzt: f32) {
 
 pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the line-up first, it is opened most (Fabian 01.12.); then style, instructions and FL27, set pieces (roles sit on the cards);
-    // the opponent has his own tab in the head
-    tabs(ui, v, &[crate::inhalt::t("aktion.aufstellung"), crate::inhalt::t("ui.stil.reiter"), crate::inhalt::t("ui.anw.reiter"), crate::inhalt::t("ui.pages.standards_und_vorlagen")]);
+    // the opponent has his own tab; all of them stand in the head line (kopf_reiter)
     if v.tab != 0 { v.auswahl = None; }
     match v.tab { 1 => { stil_seite(ui, c); return; } 2 => { fl27_taktik_seite(ui, c); return; } 3 => { standards_seite(ui, v, c); return; } _ => {} }
-    // left: Meine Taktik
-    let lt = Rect::new(x0() + 4.0, seite_oben(), 280.0, hoehe() - seite_oben() - 16.0);
-    ui.card(lt);
-    ui.title(crate::inhalt::t("tk.kompakt.meine"), lt.x + 14.0, lt.y + 30.0, 22.0, Theme::text());
-    ui.text(crate::inhalt::t("ui.pages.gilt_fuer_alle_phasen"), lt.x + 14.0, lt.y + 50.0, 14.0, Theme::text2());
-    let mut y = lt.y + 66.0;
-    ui.text_semi(crate::inhalt::t("ui.wort.gross_formation"), lt.x + 14.0, y + 10.0, 14.0, Theme::text2());
-    if let Some(f) = ui.segment(Rect::new(lt.x + 10.0, y + 18.0, lt.w - 20.0, 30.0), &FORMATIONS, c.formation) {
+    // left: my tactics, straight on the page
+    let lt = Rect::new(x0() + 4.0, seite_oben(), 262.0, hoehe() - seite_oben() - 16.0);
+    ui.rahmen(Rect::new(lt.x, lt.y, lt.w + 14.0, lt.h));
+    // the gaps grow and shrink with the window: fixed heights 252, the rest shared out
+    let k = ((lt.h - 252.0) / 634.0).clamp(0.68, 1.12);
+    let mut y = lt.y;
+    if let Some(f) = ui.segment(Rect::new(lt.x, y, lt.w, 36.0), &FORMATIONS, c.formation) {
         c.formation = f;
         c.frei.clear();
         c.auto_lineup();
         c.world.clubs[c.own].fam = (c.world.clubs[c.own].fam - 2.5).max(0.0);
     }
-    y += 58.0;
+    y += 36.0 + 24.0 * k;
+    ui.text(&ui.fit(&format!("{} · {}", crate::inhalt::t("tk.kompakt.meine"), crate::inhalt::t("ui.pages.gilt_fuer_alle_phasen")), 14.0, lt.w), lt.x, y, 14.0, Theme::text2()); // roh
+    y += 10.0;
     // the style (chosen on the Style tab) and its fine-tuning: nine sliders in football words, four switches; every change
     // is translated at once into the game's values (tab "Instructions & FL27")
     let mut neu = false;
     if !c.t9.aktiv { c.t9 = crate::taktik9::Taktik9::aus_tactic(&c.tactic); neu = true; }
-    ui.text_semi(crate::inhalt::t("ui.stil.feinschliff"), lt.x + 14.0, y + 10.0, 14.0, Theme::text2());
     let idee = crate::inhalt::t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[(c.t9.idee as usize).min(crate::taktik9::FREI)]));
     let idee = if c.t9.angepasst { crate::tf!("ui.t9.angepasst", idee) } else { idee.to_string() };
-    if ui.button(Rect::new(lt.x + 10.0, y + 18.0, lt.w - 20.0, 28.0), &ui.fit(&idee, 14.0, lt.w - 40.0), false) { v.tab = 1; }
-    y += 54.0;
+    let sr = Rect::new(lt.x, y, lt.w, 44.0);
+    rrect(sr.x, sr.y, sr.w, sr.h, 6.0, if ui.hover(sr) { Theme::ueberlagerung() } else { Theme::flaeche() });
+    let (idee_t, g, _) = ui.einzeilig(&idee, 19.0, sr.w - 48.0);
+    ui.text_semi(&idee_t, sr.x + 14.0, sr.y + 22.0 + g * 0.35, g, Theme::text());
+    let (px, py) = (sr.x + sr.w - 24.0, sr.y + 19.0);
+    draw_line(px - 6.0, py, px, py + 6.0, 1.8, Theme::text()); draw_line(px, py + 6.0, px + 6.0, py, 1.8, Theme::text());
+    if ui.hit(sr) { v.tab = 1; }
+    y += 44.0;
     // the sliders by phase of play (Fabian 29.11.): build-up and progression, final third, pressing, block
-    for (k, name) in crate::taktik9::REGLER.iter().enumerate() {
-        if let Some(ph) = [(0, "aufbau"), (3, "drittel"), (5, "pressing"), (7, "block")].iter().find(|x| x.0 == k).map(|x| x.1) { // roh
-            ui.text_semi(crate::inhalt::t(&format!("ui.phase.{ph}")), lt.x + 14.0, y + 12.0, 11.0, Theme::gedaempft());
-            y += 14.0;
+    let regler = |ui: &mut Ui, y: &mut f32, name: &str, wort: &str, wert: i32| {
+        ui.text(name, lt.x, *y + 14.0, 15.0, Theme::text());
+        ui.text_right(&ui.fit(wort, 15.0, lt.w * 0.55), lt.x + lt.w, *y + 14.0, 15.0, Theme::text());
+        let nv = ui.slider(Rect::new(lt.x, *y + 14.0 + 7.0 * k, lt.w, 12.0), wert, 1, 5);
+        *y += 37.0 * k;
+        nv
+    };
+    for (i, name) in crate::taktik9::REGLER.iter().enumerate() {
+        if let Some(ph) = [(0, "aufbau"), (3, "drittel"), (5, "pressing"), (7, "block")].iter().find(|x| x.0 == i).map(|x| x.1) { // roh
+            y += 24.0 * k;
+            ui.text(crate::inhalt::t(&format!("ui.phase.{ph}")), lt.x, y + 12.0, 14.0, Theme::text2());
+            y += 21.0 * k;
         }
-        let val = c.t9.regler[k];
-        ui.text(crate::inhalt::t(&format!("ui.t9.r.{name}")), lt.x + 14.0, y + 12.0, 13.0, Theme::text());
-        ui.text_right(&ui.fit(crate::inhalt::t(&format!("ui.t9.r.{name}.{val}")), 12.0, lt.w * 0.5), lt.x + lt.w - 14.0, y + 12.0, 12.0, Theme::akzent());
-        if let Some(nv) = ui.slider(Rect::new(lt.x + 14.0, y + 18.0, lt.w - 28.0, 12.0), val as i32, 1, 5) { c.t9.regler[k] = nv as u8; c.t9.angepasst = true; neu = true; }
-        y += 26.0;
+        let val = c.t9.regler[i];
+        if let Some(nv) = regler(ui, &mut y, crate::inhalt::t(&format!("ui.t9.r.{name}")), crate::inhalt::t(&format!("ui.t9.r.{name}.{val}")), val as i32) { c.t9.regler[i] = nv as u8; c.t9.angepasst = true; neu = true; }
         // the final third also chooses crosses or cut-backs (simulation only)
         if *name == "freiheit" { // roh
             let fl = c.t9.flanken.clamp(1, 5);
-            ui.text(crate::inhalt::t("ui.t9.r.flanken"), lt.x + 14.0, y + 12.0, 13.0, Theme::text());
-            ui.text_right(&ui.fit(crate::inhalt::t(&format!("ui.t9.flanken.{fl}")), 12.0, lt.w * 0.5), lt.x + lt.w - 14.0, y + 12.0, 12.0, Theme::akzent());
-            if let Some(nv) = ui.slider(Rect::new(lt.x + 14.0, y + 18.0, lt.w - 28.0, 12.0), fl as i32, 1, 5) { c.t9.flanken = nv as u8; c.t9.angepasst = true; }
-            y += 26.0;
+            if let Some(nv) = regler(ui, &mut y, crate::inhalt::t("ui.t9.r.flanken"), crate::inhalt::t(&format!("ui.t9.flanken.{fl}")), fl as i32) { c.t9.flanken = nv as u8; c.t9.angepasst = true; }
         }
     }
-    let sw = (lt.w - 34.0) / 2.0;
+    // switches and cohesion stand at the bottom
+    let y = lt.y + lt.h - 118.0;
+    let sw = (lt.w - 6.0) / 2.0;
     for (k, name) in crate::taktik9::SCHALTER.iter().enumerate() {
-        let br = Rect::new(lt.x + 14.0 + (k % 2) as f32 * (sw + 6.0), y + 4.0 + (k / 2) as f32 * 32.0, sw, 28.0);
-        if ui.button(br, &ui.fit(crate::inhalt::t(&format!("ui.t9.s.{name}")), 12.0, sw - 8.0), c.t9.schalter[k]) { c.t9.schalter[k] = !c.t9.schalter[k]; if k == 0 && c.t9.schalter[0] { c.t9.ordnen = false; } c.t9.angepasst = true; neu = true; }
+        let br = Rect::new(lt.x + (k % 2) as f32 * (sw + 6.0), y + (k / 2) as f32 * 38.0, sw, 32.0);
+        if ui.button(br, crate::inhalt::t(&format!("ui.t9.s.{name}")), c.t9.schalter[k]) { c.t9.schalter[k] = !c.t9.schalter[k]; if k == 0 && c.t9.schalter[0] { c.t9.ordnen = false; } c.t9.angepasst = true; neu = true; }
     }
-    y += 74.0;
     if neu { c.taktik9_anwenden(); }
     let fam = c.club().fam;
     // how well the team knows the system (the playing idea itself is chosen above)
-    ui.text(&crate::tf!("ui.pages.eingespielt", format!("{:.0}", fam)), lt.x + 14.0, y + 16.0, 14.0, Theme::text());
-    ui.bar(lt.x + 14.0, y + 24.0, lt.w - 28.0, 6.0, fam / 100.0, Theme::akzent());
+    ui.text(&crate::tf!("ui.pages.eingespielt", format!("{:.0}", fam)), lt.x, y + 100.0, 15.0, Theme::text());
+    ui.bar(lt.x, y + 110.0, lt.w, 7.0, fam / 100.0, Theme::akzent());
     // middle: pitch
-    let mid_x = lt.x + lt.w + 14.0;
-    let mw = 560.0;
+    let mid_x = lt.x + lt.w + 22.0;
+    let rechts_w = 330.0;
+    let mw = breite() - 24.0 - rechts_w - 22.0 - mid_x;
     let xi = c.current_xi();
-    let st = c.team_strength();
-    ui.title(crate::inhalt::t("aufstellung.startelf"), mid_x, seite_oben() + 22.0, 22.0, Theme::text());
-    ui.text_semi(&crate::tf!("ui.pages.staerke_2", format!("{:.0}", st)), mid_x + 90.0, seite_oben() + 22.0, 18.0, Theme::gut());
+    // with FL27's overall the mean of the numbers on the cards
+    let st = if crate::wertung::an() { c.team_strength() } else { let xi = c.current_xi(); xi.iter().map(|x| crate::wertung::fl27(&c.world.players[x.1], &x.0).unwrap_or(x.2)).sum::<f32>() / xi.len().max(1) as f32 };
+    let oben = seite_oben();
+    // which formation the pitch shows (see below), the average and the assistant's switch in one line
+    let seg = Rect::new(mid_x, oben, (mw * 0.46).min(370.0), 40.0);
+    if let Some(i) = ui.segment(seg, &[crate::inhalt::t("ui.taktik.kombiniert"), crate::inhalt::t("ui.taktik.mit_ball"), crate::inhalt::t("ui.taktik.gegen_ball"), crate::inhalt::t("ui.taktik.beide")], v.taktik_ansicht.min(3) as usize) { v.taktik_ansicht = i as u8; }
     let mut co = c.co_lineup;
-    if ui.button(Rect::new(mid_x + mw - 210.0, seite_oben() + 2.0, 210.0, 30.0), if co { crate::inhalt::t("ui.pages.co_trainer_stellt_auf") } else { crate::inhalt::t("ui.pages.co_trainer_stellt_auf_2") }, co) { co = !co; c.co_lineup = co; if co { c.auto_lineup(); } }
-    let pitch = Rect::new(mid_x, seite_oben() + 40.0, mw, hoehe() - seite_oben() - 126.0);
+    let kb = (mw * 0.27).min(200.0);
+    if ui.button(Rect::new(mid_x + mw - kb, oben, kb, 40.0), if co { crate::inhalt::t("ui.pages.co_trainer_stellt_auf") } else { crate::inhalt::t("ui.pages.co_trainer_stellt_auf_2") }, co) { co = !co; c.co_lineup = co; if co { c.auto_lineup(); } }
+    let zahl = format!("{st:.0}");
+    let zx = mid_x + mw - kb - 14.0;
+    ui.title_right(&zahl, zx, oben + 29.0, 26.0, Theme::text());
+    let wort = crate::tf!("ui.pages.staerke_2", "").trim().to_string();
+    let wx = zx - ui.measure_title(&zahl, 26.0) - 7.0;
+    ui.text_right(&ui.fit(&wort, 15.0, wx - seg.x - seg.w - 8.0), wx, oben + 28.0, 15.0, Theme::text2());
+    // below the pitch: the criteria with what the sliders come to in the game's values, and how the board is used, all whole
+    let fuss_w = (mw * 0.62).max(mw.min(500.0));
+    let werte = crate::tf!("ui.pages.abwehrlinie_kompaktheit_pressing", c.tactic.linie, c.tactic.kompakt, if c.tactic.breite == 0 { crate::inhalt::t("ui.wort.breit") } else { crate::inhalt::t("ui.wort.eng") }, if c.tactic.pressing == 0 { crate::inhalt::t("ui.wort.hart") } else { crate::inhalt::t("ui.wort.ruhig") });
+    let mut werte_z = ui.wrap(&werte, 14.0, mw - fuss_w - 14.0);
+    let mut hinweis = crate::inhalt::t("ui.taktik.frei_hinweis").to_string();
+    // no room beside the criteria (small window): in front of the hint
+    if werte_z.len() > 2 { werte_z.clear(); hinweis = format!("{werte}\n{hinweis}"); } // roh
+    let hinweis_z = ui.wrap(&hinweis, 13.0, mw);
+    let pitch = Rect::new(mid_x, oben + 52.0, mw, hoehe() - oben - 52.0 - 66.0 - hinweis_z.len() as f32 * 16.0);
     // the co-trainer's criteria, freely combined (Fabian 23.11.): a click toggles one, the line-up follows at once
+    let fuss = Rect::new(mid_x, pitch.y + pitch.h + 10.0, fuss_w, 40.0);
     {
-        let cw = (mw - 6.0 * 6.0) / 7.0;
-        let y = pitch.y + pitch.h + 52.0;
+        rrect(fuss.x, fuss.y, fuss.w, fuss.h, 7.0, Theme::knopf());
+        let cw = (fuss.w - 6.0) / 7.0;
         for b in 0..7u8 {
             let an = c.aufstellung_kriterien & (1 << b) != 0;
-            if ui.button(Rect::new(mid_x + b as f32 * (cw + 6.0), y, cw, 28.0), &ui.fit(crate::inhalt::t(&format!("ui.kriterium.{b}")), 13.0, cw - 8.0), an) {
+            let z = Rect::new(fuss.x + 3.0 + b as f32 * cw, fuss.y + 3.0, cw, fuss.h - 6.0);
+            let h = ui.hover(z);
+            if an { rrect(z.x, z.y, z.w, z.h, 5.0, Theme::text()); } else if h { rrect(z.x, z.y, z.w, z.h, 5.0, Theme::ueberlagerung()); }
+            let name = crate::inhalt::t(&format!("ui.kriterium.{b}"));
+            let (t, g, ganz) = ui.einzeilig(name, 15.0, cw - 6.0);
+            if h && !ganz { *ui.tooltip.borrow_mut() = Some(name.to_string()); }
+            ui.text_center(&t, z.x + cw / 2.0, z.y + z.h / 2.0 + g * 0.35, g, if an { Theme::grund() } else { Theme::text() });
+            if ui.hit(z) {
                 let neu = c.aufstellung_kriterien ^ (1 << b);
                 c.aufstellung_kriterien = if neu == 0 { 1 } else { neu };
                 c.auto_lineup();
             }
         }
     }
-    rrect(pitch.x, pitch.y, pitch.w, pitch.h, 8.0, hex(0x1E5A35));
+    let (rasen, streifen) = if Theme::dark() { (hex(0x144229), hex(0x174c2f)) } else { (hex(0x1c6b40), hex(0x207748)) };
+    rrect(pitch.x, pitch.y, pitch.w, pitch.h, 8.0, rasen);
     ui.rahmen(pitch);
-    for i in 0..8 { if i % 2 == 0 { draw_rectangle(pitch.x + 6.0, pitch.y + 6.0 + i as f32 * (pitch.h - 12.0) / 8.0, pitch.w - 12.0, (pitch.h - 12.0) / 8.0, hex(0x226440)); } }
+    for i in 0..8 { if i % 2 == 1 { draw_rectangle(pitch.x, pitch.y + i as f32 * pitch.h / 8.0, pitch.w, pitch.h / 8.0 - if i == 7 { 8.0 } else { 0.0 }, streifen); } }
     let lc = Color::new(1.0, 1.0, 1.0, 0.35);
-    draw_rectangle_lines(pitch.x + 6.0, pitch.y + 6.0, pitch.w - 12.0, pitch.h - 12.0, 2.0, lc);
-    draw_line(pitch.x + 6.0, pitch.y + pitch.h / 2.0, pitch.x + pitch.w - 6.0, pitch.y + pitch.h / 2.0, 2.0, lc);
-    draw_circle_lines(pitch.x + pitch.w / 2.0, pitch.y + pitch.h / 2.0, 60.0, 2.0, lc);
-    draw_rectangle_lines(pitch.x + pitch.w / 2.0 - 120.0, pitch.y + 6.0, 240.0, 80.0, 2.0, lc);
-    draw_rectangle_lines(pitch.x + pitch.w / 2.0 - 120.0, pitch.y + pitch.h - 86.0, 240.0, 80.0, 2.0, lc);
+    let innen = Rect::new(pitch.x + 12.0, pitch.y + 12.0, pitch.w - 24.0, pitch.h - 24.0);
+    let (mx, my) = (pitch.x + pitch.w / 2.0, pitch.y + pitch.h / 2.0);
+    let (sw, sh) = (innen.w * 0.45, innen.h * 0.135);
+    draw_rectangle_lines(innen.x, innen.y, innen.w, innen.h, 3.0, lc);
+    draw_line(innen.x, my, innen.x + innen.w, my, 1.5, lc);
+    crate::ui::ring(mx, my, innen.h * 0.107, 1.5, 1.0, lc);
+    draw_rectangle_lines(mx - sw / 2.0, innen.y, sw, sh, 3.0, lc);
+    draw_rectangle_lines(mx - sw / 2.0, innen.y + innen.h - sh, sw, sh, 3.0, lc);
     // which formation the pitch shows: kick-off (editable), with the ball, against the ball (read only)
     // team shape in four views (Fabian 29.11.): combined (kick-off, editable), with the ball, against the ball, and both:
     // the cards stand where they are with the ball, a line runs to their spot without it
@@ -111,9 +150,15 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ansicht = if beide { 1 } else { v.taktik_ansicht };
     let spots = c.satz_spots(ansicht);
     let alt_slots = (ansicht > 0).then(|| c.satz_slots(ansicht));
-    if let Some(i) = ui.segment(Rect::new(pitch.x + 10.0, pitch.y + 8.0, 440.0, 26.0), &[crate::inhalt::t("ui.taktik.kombiniert"), crate::inhalt::t("ui.taktik.mit_ball"), crate::inhalt::t("ui.taktik.gegen_ball"), crate::inhalt::t("ui.taktik.beide")], v.taktik_ansicht.min(3) as usize) { v.taktik_ansicht = i as u8; }
+    // a card: the shirt with its number, below it the box with everything about him
+    let kw = (pitch.w / 5.0 - 4.0).clamp(92.0, 158.0);
+    let fs = if kw >= 136.0 { 1.0 } else { 0.8 };
+    let kasten = if fs < 1.0 { 62.0 } else { 72.0 };
+    let kh = (pitch.h * 0.1975).clamp(kasten + 34.0, kasten + 86.0);
+    // the middle of the card of a spot
+    let lage = |(sx, sy): (f32, f32)| vec2((pitch.x + stufen(&TAFEL_X, sx) * pitch.w).clamp(pitch.x + kw / 2.0 + 4.0, pitch.x + pitch.w - kw / 2.0 - 4.0), pitch.y + 10.0 + (1.0 - stufen(&TAFEL_Y, sy)) * (pitch.h - 20.0 - kh) + kh / 2.0);
+    let karte_um = |m: Vec2| Rect::new(m.x - kw / 2.0, m.y - kh / 2.0, kw, kh);
     if beide {
-        let lage = |(sx, sy): (f32, f32)| vec2(pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0));
         for (a, b) in spots.iter().zip(c.satz_spots(2).iter()) {
             let (a, b) = (lage(*a), lage(*b));
             draw_line(a.x, a.y, b.x, b.y, 2.0, alpha(Theme::problem(), 0.7));
@@ -123,16 +168,17 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let mut swap: Option<(usize, usize)> = None;
     // free placement (Fabian 22.11.): hold a card and drag it; a short click still picks and swaps
-    let zug_ziel = |m: Vec2| (((m.x - pitch.x - 40.0) / (pitch.w - 80.0)).clamp(0.02, 0.98), ((pitch.y + pitch.h - 50.0 - m.y) / (pitch.h - 100.0)).clamp(0.12, 0.95));
+    let zug_ziel = |m: Vec2| (umkehren(&TAFEL_X, (m.x - pitch.x) / pitch.w).clamp(0.02, 0.98), umkehren(&TAFEL_Y, 1.0 - (m.y - kh / 2.0 - pitch.y - 10.0) / (pitch.h - 20.0 - kh)).clamp(0.12, 0.95));
     let gezogen = v.tafel_zug.filter(|(_, s)| ui.mouse.distance(*s) > 8.0);
     // drag and drop (Fabian 23.11.): a card dropped on another card swaps the two, on a bench row it swaps with that
     // player, anywhere else on the pitch it moves the spot
-    let karten: Vec<Rect> = spots.iter().map(|&(sx, sy)| { let (cx, cy) = (pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0)); Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0) }).collect();
-    let bank_rect = { let rx = mid_x + mw + 14.0; Rect::new(rx, seite_oben(), breite() - 18.0 - rx, hoehe() - seite_oben() - 16.0) };
+    let karten: Vec<Rect> = spots.iter().map(|&o| karte_um(lage(o))).collect();
+    let bank_rect = { let rx = mid_x + mw + 22.0; Rect::new(rx, seite_oben(), rechts_w, hoehe() - seite_oben() - 16.0) };
     let mut auf_bank: Option<usize> = None;
     let mut bank_rein: Option<(usize, usize)> = None;   // a picked bench player and the pitch spot clicked for him
     // a click without moving opens the profile, as on the bench (mbomb5810 29.11.: the same everywhere)
-    let klick = v.tafel_zug.filter(|(_, s)| is_mouse_button_released(MouseButton::Left) && ui.mouse.distance(*s) <= 8.0).map(|z| z.0);
+    let klick = v.tafel_zug.filter(|(_, s)| is_mouse_button_released(MouseButton::Left) && ui.mouse.distance(*s) <= 8.0).map(|z| z.0)
+        .or_else(|| if ui.tasten_klick { karten.iter().position(|k| k.contains(ui.mouse)) } else { None });
     if let Some((i, _)) = gezogen {
         if is_mouse_button_released(MouseButton::Left) {
             if let Some(j) = karten.iter().position(|k| k.contains(ui.mouse)).filter(|&j| j != i) { swap = Some((i, j)); }
@@ -164,7 +210,13 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if crate::wertung::an() && pl.attrs.len() == 25 { (crate::wertung::rollenwert_platz(pl, slot, rolle_von(c, slot, p).0) + crate::wertung::heute(&c.world, p, slot)).clamp(1.0, 99.0) }
         else { crate::wertung::fl27(pl, slot).unwrap_or_else(|| c.world.eff(p, slot)) }
     };
-    let rolle_rect = |i: usize| { let (sx, sy) = spots[i]; let (cx, cy) = (pitch.x + 40.0 + sx * (pitch.w - 80.0), pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0)); Rect::new(cx - 44.0, cy + 23.0, 88.0, 18.0) };
+    // the same number without today's form
+    let grund = |c: &Career, slot: &str, p: usize| -> f32 {
+        let pl = &c.world.players[p];
+        if crate::wertung::an() && pl.attrs.len() == 25 { crate::wertung::rollenwert_platz(pl, slot, rolle_von(c, slot, p).0) }
+        else { crate::wertung::fl27_basis(pl, slot).unwrap_or(pl.ovr - pos_penalty(&pl.pos, slot)) }
+    };
+    let rolle_rect = |i: usize| { let k = karten[i]; Rect::new(k.x + 3.0, k.y + kh - kasten + 26.0 * fs + 1.0, kw - 6.0, 21.0 * fs) };
     // per card: the field, the role ids ("stil:<n>" or a role without the ball) and the current one
     let mut felder: Vec<Auswahl> = vec![];
     let mut rollen_ids: Vec<(Vec<String>, String)> = vec![];
@@ -191,62 +243,78 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             None => { c.std.rollen_ohne.retain(|x| x.0 != f); c.std.rollen_ohne.push((f, id)); }
         }
     }
-    // the player whose overall is under the mouse (pitch card, bench or reserve row) for his spider card, like the role
-    // line opens how his value comes about; not while a button is held (picking, dragging) or a role list is open
-    let mut unter_maus: Option<(usize, Rect)> = None;
+    // the best substitute for each spot (bench and reserve): his popup compares with him, and a yellow value says that
+    // somebody outside would be stronger there
+    let draussen: Vec<usize> = c.squad().into_iter().filter(|p| !xi.iter().any(|x| x.1 == *p) && c.world.verfuegbar(*p)).collect();
+    let ersatz: Vec<Option<(usize, f32)>> = xi.iter().enumerate().map(|(i, x)| draussen.iter().filter(|&&q| (c.world.players[q].pos == crate::id("GK")) == (i == 0)).map(|&q| (q, karte(c, &x.0, q))).max_by(|a, b| a.1.total_cmp(&b.1))).collect();
+    let (hemd, tw_hemd) = (trikot_farben(c, c.own, false), trikot_farben(c, c.own, true));
+    // the player under the mouse (pitch card, bench or reserve row) for his popup; not while a button is held (picking,
+    // dragging) or a role list is open
+    let mut unter_maus: Option<Unter> = None;
     let maus_frei = !is_mouse_button_down(MouseButton::Left) && !liste_offen;
-    for (i, (slot, p, e)) in xi.iter().enumerate() {
-        let (sx, sy) = spots[i];
-        let mut cx = pitch.x + 40.0 + sx * (pitch.w - 80.0);
-        let mut cy = pitch.y + pitch.h - 50.0 - sy * (pitch.h - 100.0);
-        if gezogen.map_or(false, |g| g.0 == i) && i > 0 { cx = ui.mouse.x; cy = ui.mouse.y; }
-        if is_mouse_button_pressed(MouseButton::Left) && !liste_offen && !rolle_rect(i).contains(ui.mouse) && Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0).contains(ui.mouse) { v.tafel_zug = Some((i, ui.mouse)); }
-        let r = Rect::new(cx - 46.0, cy - 40.0, 92.0, 96.0);
+    // upper cards first, so a box lies over the shirt behind it; the dragged one on top
+    let mut ordnung: Vec<usize> = (0..xi.len()).collect();
+    ordnung.sort_by(|a, b| karten[*a].y.total_cmp(&karten[*b].y));
+    if let Some((g, _)) = gezogen { ordnung.retain(|&i| i != g); ordnung.push(g); }
+    for i in ordnung {
+        let (slot, p, e) = &xi[i];
+        let r = if gezogen.map_or(false, |g| g.0 == i) && i > 0 { karte_um(ui.mouse) } else { karten[i] };
+        let cx = r.x + kw / 2.0;
+        if gezogen.is_none() { ui.fokus_orte.push(r); }
+        if is_mouse_button_pressed(MouseButton::Left) && !liste_offen && !rolle_rect(i).contains(ui.mouse) && r.contains(ui.mouse) { v.tafel_zug = Some((i, ui.mouse)); }
         let pl = &c.world.players[*p];
         let sel = v.pick == Some(i);
-        rrect(r.x, r.y, r.w, r.h, 6.0, if sel { alpha(Theme::akzent(), 0.35) } else { Color::new(0.07, 0.08, 0.09, 0.92) });
-        if ui.hover(r) { rrect_line(r.x, r.y, r.w, r.h, 6.0, Theme::akzent()); }
-        rrect(r.x + 4.0, r.y + 4.0, 22.0, 18.0, 3.0, Theme::akzent());
-        ui.text_center(&format!("{}", pl.no), r.x + 15.0, r.y + 18.0, 14.0, hex(0x10141c));
+        let k = Rect::new(r.x, r.y + kh - kasten, kw, kasten);
+        let hr = Rect::new(r.x, r.y, kw, kh - kasten + 2.0);
+        let h = if i == 0 { &tw_hemd } else { &hemd };
+        // a shirt as green as the pitch gets a light edge
+        if crate::ui::kontrast(h.farbe, rasen) < 1.35 { crate::ui::trikot_form(Rect::new(hr.x, hr.y - 2.0, hr.w, hr.h + 4.0), alpha(WHITE, 0.55), alpha(WHITE, 0.55)); }
+        crate::ui::trikot_nr(ui, hr, h, pl.no, "");
+        // the box is dark on every theme: the dark theme's colours on it
+        let thema = Theme::thema_tauschen(if Theme::oled() { 2 } else { 1 });
+        let schwarz = hex(0x0a0f0d);
+        rrect(k.x, k.y, k.w, k.h, 6.0, schwarz);
+        if sel || ui.hover(r) {
+            crate::ui::rrect_rand(k.x - 4.0, k.y - 4.0, k.w + 8.0, k.h + 8.0, 9.0, 3.0, Theme::verein());
+            crate::ui::rrect_rand(k.x - 1.5, k.y - 1.5, k.w + 3.0, k.h + 3.0, 7.0, 2.5, if sel { Theme::gold() } else { WHITE });
+        }
         // with the CalcioM overall the same number as in the role list, live with the role; with FL27 FL27's own number
         let (stil, _) = rolle_von(c, slot, *p);
         let basis = crate::wertung::rollenwert_platz(pl, slot, stil);
         let heute = crate::wertung::heute(&c.world, *p, slot);
         let wert = karte(c, slot, *p);
-        let ovr = Rect::new(r.x + r.w - 30.0, r.y + 4.0, 26.0, 18.0);
-        if maus_frei && gezogen.is_none() && pl.attrs.len() == 25 && ovr.contains(ui.mouse) {
-            // lit like the role line under the mouse: the accent, faint, behind it
-            rrect(ovr.x - 3.0, ovr.y - 3.0, ovr.w + 6.0, ovr.h + 6.0, 4.0, alpha(Theme::akzent(), 0.25));
-            unter_maus = Some((*p, r));
+        let rl = rolle_rect(i);
+        if maus_frei && gezogen.is_none() && r.contains(ui.mouse) && !rl.contains(ui.mouse) {
+            unter_maus = Some(Unter { p: *p, slot: slot.clone(), wert, anker: r, gegen: ersatz[i], bank: false });
         }
-        rrect(ovr.x, ovr.y, ovr.w, ovr.h, 3.0, Theme::stufe(wert));
-        ui.text_center(&format!("{:.0}", wert), r.x + r.w - 17.0, r.y + 18.0, 14.0, hex(0x10141c));
-        ui.player_photo(cx, r.y + 32.0, 14.0, pl.id, &pl.name);
-        draw_circle_lines(cx, r.y + 32.0, 14.0, 2.0, Theme::akzent());
+        let schwach = ersatz[i].is_some_and(|x| x.1.round() > wert.round());
+        ui.title_right(&format!("{wert:.0}"), k.x + kw - 6.0, k.y + 23.0 * fs, 23.0 * fs, if schwach { Theme::achtung() } else { WHITE });
         let last = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
-        let nm = ui.fit(&last, 15.0, 86.0);
-        ui.text_center(&nm, cx, r.y + 60.0, 15.0, hex(0xffffff));
+        let (nm, ng, _) = ui.einzeilig(&last, 17.0 * fs, kw - 16.0 - ui.measure_title("88", 23.0 * fs)); // roh
+        ui.text_semi(&nm, k.x + 6.0, k.y + 21.0 * fs, ng, WHITE);
         let slot = alt_slots.map(|s| s[i]).unwrap_or(slot);
         let tag = pos_de(slot);
         // the role line: position, the role's icon and name (shortened; the mouse shows it whole and how the value comes
         // about), a warning dot when his own style is not one of this slot; a click opens the list
-        let rl = Rect::new(r.x + 2.0, r.y + 63.0, r.w - 4.0, 18.0);
         let offen = v.auswahl == Some(i);
-        if offen || (!gezogen.is_some() && rl.contains(ui.mouse)) { rrect(rl.x, rl.y, rl.w, rl.h, 4.0, alpha(Theme::akzent(), if offen { 0.45 } else { 0.25 })); }
-        ui.text(tag, r.x + 6.0, r.y + 76.0, 12.0, if pos_penalty(&pl.pos, slot) > 0.0 { Theme::achtung() } else { Theme::teil(slot) });
-        let mut tx = r.x + 6.0 + ui.measure(tag, 12.0) + 4.0;
+        if offen || (!gezogen.is_some() && rl.contains(ui.mouse)) { rrect(rl.x, rl.y, rl.w, rl.h, 4.0, alpha(WHITE, if offen { 0.3 } else { 0.16 })); }
+        let ry = rl.y + rl.h / 2.0;
+        let tf = lesbar(Theme::teil(slot), schwarz, 5.5);
+        ui.text_semi(tag, k.x + 6.0, ry + 5.0 * fs, 13.0 * fs, if pos_penalty(&pl.pos, slot) > 0.0 { Theme::achtung() } else { tf });
+        let mut tx = k.x + 6.0 + ui.measure_semi(tag, 13.0 * fs) + 5.0;
         let name = if gegen { rollen_name(&rollen_ids[i].1) } else {
-            rollen_icon(stil, tx + 7.0, r.y + 72.0, Theme::teil(slot));
-            if pl.style != stil { draw_circle(tx + 13.0, r.y + 66.0, 2.5, Theme::achtung()); }
-            tx += 17.0;
+            rollen_icon(stil, tx + 7.0, ry, tf);
+            if pl.style != stil { draw_circle(tx + 14.0, ry - 6.0, 2.5, Theme::achtung()); }
+            tx += 19.0;
             stil_name(stil).to_string()
         };
-        ui.text(&ui.fit(&name, 11.0, r.x + r.w - 6.0 - tx), tx, r.y + 76.0, 11.0, hex(0xe6e9ee));
-        if !liste_offen && gezogen.is_none() && rl.contains(ui.mouse) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else if !crate::wertung::an() {
+        let (rn, rg, _) = ui.einzeilig(&name, 13.0 * fs, k.x + kw - 5.0 - tx);
+        ui.text(&rn, tx, ry + 5.0 * fs, rg, hex(0xe6e9ee));
+        if !liste_offen && gezogen.is_none() && ui.info(rl) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else if !crate::wertung::an() {
             // FL27: where the card's number comes from, and apart from it the simulation's strength today
-            let b = if pl.attrs.len() == 25 { (crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&xi[i].0)) - crate::wertung::fl27_abzug(pl, &xi[i].0)).round() } else { wert };
-            let mut z = vec![crate::tf!("ui.svg.fl27_wert", format!("{wert:.0}"), format!("{b:.0}"), format!("{:+.0}", wert - b))];
-            if crate::world::form_zuschlag(pl) != 0.0 { z.push(crate::world::zuschlag_erklaerung(pl)); }
+            let b = if pl.attrs.len() == 25 { grund(c, &xi[i].0, *p) } else { wert };
+            let mut z = vec![name, crate::tf!("ui.svg.fl27_wert", format!("{wert:.0}"), format!("{b:.0}"), format!("{:+.0}", wert - b))];
+            if crate::world::form_zuschlag(pl) != 0.0 { z.push(crate::world::zuschlag_erklaerung_mit(pl, b, wert)); }
             z.push(crate::tf!("ui.svg.matchstaerke", format!("{:.0}", e), format!("{:.0}", pl.fit), format!("{:.0}", pl.morale)));
             *ui.tooltip.borrow_mut() = Some(z.join("\n"));
         } else {
@@ -257,11 +325,16 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 r.hinweis = Some(match r.hinweis.take() { Some(x) => format!("{z} · {x}"), None => z }); // roh
             }
         } }
-        // fitness, morale and form of the last five (Fabian 23.11.)
-        ui.text(&format!("{:.0}%", pl.fit), r.x + 6.0, r.y + 89.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
-        ui.smiley(cx, r.y + 85.0, 6.0, pl.morale);
-        if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 6.0, r.y + 89.0, 11.0, Theme::note(f)); }
-        draw_rectangle(r.x + 8.0, r.y + r.h - 4.0, (r.w - 16.0) * pl.fit / 100.0, 2.0, if pl.fit > 75.0 { Theme::gut() } else { Theme::achtung() });
+        // morale, fitness and form of the last five (Fabian 23.11.)
+        let uy = k.y + kasten - 14.0 * fs;
+        ui.smiley(k.x + 13.0, uy, 7.0 * fs, pl.morale);
+        let ff = fitness_farbe(pl.fit);
+        let fx = k.x + kw - 6.0 - if form5(pl).is_some() { 27.0 * fs } else { 0.0 };
+        if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), k.x + kw - 6.0, uy + 5.0 * fs, 13.0 * fs, Theme::note(f)); }
+        ui.text_right(&format!("{:.0}%", pl.fit), fx, uy + 5.0 * fs, 13.0 * fs, if pl.fit > 75.0 { hex(0xe6e9ee) } else { ff });
+        let bx = k.x + 26.0;
+        ui.bar(bx, uy - 2.0, fx - 34.0 * fs - bx, 4.0, pl.fit / 100.0, ff);
+        Theme::thema_tauschen(thema);
         // a click picks (again: unpick), the right button opens the profile (mysteini 02.12.)
         // a click on a second player swaps the two (mysteini 02.12.): two pitch players, or the picked bench player comes on here
         if klick == Some(i) && r.contains(ui.mouse) {
@@ -274,20 +347,20 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         if is_mouse_button_pressed(MouseButton::Right) && r.contains(ui.mouse) { v.modal = Modal::Player(*p); }
         // a picked bench/reserve player: his strength on this spot; a picked pitch player: this one's strength on his spot
-        if let Some(q) = v.bank_wahl { wert_marke(ui, cx, r.y - 8.0, karte(c, slot, q), wert); }
-        if let Some(k) = v.pick.filter(|&k| k != i && k < xi.len()) {
-            let ks = alt_slots.map(|s| s[k]).unwrap_or(xi[k].0.as_str());
-            wert_marke(ui, cx, r.y - 8.0, karte(c, ks, *p), karte(c, &xi[k].0, xi[k].1));
+        if let Some(q) = v.bank_wahl { wert_marke(ui, cx + kw / 2.0 - 20.0, k.y - 14.0, karte(c, slot, q), wert); }
+        if let Some(w) = v.pick.filter(|&w| w != i && w < xi.len()) {
+            let ws = alt_slots.map(|s| s[w]).unwrap_or(xi[w].0.as_str());
+            wert_marke(ui, cx + kw / 2.0 - 20.0, k.y - 14.0, karte(c, ws, *p), karte(c, &xi[w].0, xi[w].1));
         }
     }
     if c.frei.len() == 11 && ui.button(Rect::new(pitch.x + pitch.w - 200.0, pitch.y + 10.0, 190.0, 28.0), crate::inhalt::t("ui.taktik.frei_zurueck"), false) { c.frei.clear(); c.auto_lineup(); }
-    ui.text(&crate::tf!("ui.pages.abwehrlinie_kompaktheit_pressing", c.tactic.linie, c.tactic.kompakt, if c.tactic.breite == 0 { crate::inhalt::t("ui.wort.breit") } else { crate::inhalt::t("ui.wort.eng") }, if c.tactic.pressing == 0 { crate::inhalt::t("ui.wort.hart") } else { crate::inhalt::t("ui.wort.ruhig") }), mid_x + 8.0, pitch.y + pitch.h + 22.0, 15.0, Theme::text2());
-    ui.text(&ui.fit(crate::inhalt::t("ui.taktik.frei_hinweis"), 13.0, mw - 16.0), mid_x + 8.0, pitch.y + pitch.h + 42.0, 13.0, Theme::gedaempft());
+    for (i, l) in werte_z.iter().enumerate() { ui.text(l, fuss.x + fuss.w + 14.0, fuss.y + 25.0 + (i as f32 - (werte_z.len() - 1) as f32 / 2.0) * 18.0, 14.0, Theme::text2()); }
+    for (i, l) in hinweis_z.iter().enumerate() { ui.text(l, mid_x, fuss.y + fuss.h + 17.0 + i as f32 * 16.0, 13.0, Theme::gedaempft()); }
     let mut cur: Vec<usize> = xi.iter().map(|x| x.1).collect();
     if let Some((a, b)) = swap { cur.swap(a, b); c.xi = cur.clone(); c.co_lineup = false; }
     // a bench player dropped on a card (or picked, then the card clicked) comes in for that player
     let bank_gezogen = v.bank_zug.filter(|(_, s)| ui.mouse.distance(*s) > 8.0);
-    if is_mouse_button_released(MouseButton::Left) {
+    if is_mouse_button_released(MouseButton::Left) || bank_rein.is_some() {
         let rein = bank_gezogen.and_then(|(p, _)| karten.iter().position(|k| k.contains(ui.mouse)).map(|j| (p, j))).or(bank_rein);
         if let Some((p, j)) = rein {
             {
@@ -301,11 +374,9 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
     }
     // right: bench and co-trainer
-    let rx = mid_x + mw + 14.0;
-    let rw = breite() - 18.0 - rx;
-    let rr = Rect::new(rx, seite_oben(), rw, hoehe() - seite_oben() - 16.0);
-    ui.card(rr);
-    ui.title(crate::inhalt::t("ui.pages.bank_und_reserve"), rr.x + 12.0, rr.y + 28.0, 20.0, Theme::text());
+    let rr = bank_rect;
+    let rw = rr.w;
+    ui.rahmen(Rect::new(rr.x - 4.0, rr.y - 4.0, rr.w + 18.0, rr.h + 4.0));
     // bench and reserve apart, each by keeper, defence, midfield and attack, as cards like on the pitch (Fabian 24.11.):
     // the bench is the best available keeper and the best others up to the matchday bench size, the reserve the rest
     // the bench is the coach's (dragged there) or else the best available; the reserve the rest
@@ -324,12 +395,16 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         zeilen.push(Zeile::Titel(titel));
         for &p in liste.iter() { zeilen.push(Zeile::Spieler(p)); }
     }
-    let liste = Rect::new(rr.x, rr.y + 44.0, rr.w, rr.h - 230.0 - 50.0);
-    // rows grow into free room (a short squad left half the card empty), 24 to 30 high
-    let zh = ((liste.h - 56.0) / (zeilen.len() - 2).max(1) as f32 - 2.0).clamp(24.0, 30.0);
+    // below: who fits the picked spot, else the assistant's advice, as high as its text
+    let rat = c.co_opinion();
+    let rat_z: Vec<String> = ui.wrap(&rat, 15.0, rw - 28.0).into_iter().take(8).collect();
+    let unten = if v.pick.is_some_and(|k| k < xi.len()) { 244.0 } else { (rat_z.len() as f32 * 19.0 + 98.0).min(244.0) };
+    let liste = Rect::new(rr.x, rr.y - 4.0, rw + 15.0, rr.h - unten - 8.0);
+    // rows grow into free room (a short squad left half the list empty), 24 to 33 high
+    let zh = ((liste.h - 76.0) / (zeilen.len() - 2).max(1) as f32).clamp(24.0, 33.0);
     // the widest position tag sets where photo and name start (DMF / AMF at 130 % text ran into the photo)
-    let tag_w = zeilen.iter().filter_map(|z| if let Zeile::Spieler(p) = z { Some(ui.measure(pos_de(&c.world.players[*p].pos), 12.0)) } else { None }).fold(16.0f32, f32::max);
-    let hoehe_von = |z: &Zeile| match z { Zeile::Titel(_) => 28.0, Zeile::Spieler(_) => zh + 2.0 };
+    let tag_w = zeilen.iter().filter_map(|z| if let Zeile::Spieler(p) = z { Some(ui.measure_semi(pos_de(&c.world.players[*p].pos), 14.0)) } else { None }).fold(16.0f32, f32::max);
+    let hoehe_von = |z: &Zeile| match z { Zeile::Titel(_) => 38.0, Zeile::Spieler(_) => zh };
     let gesamt: f32 = zeilen.iter().map(hoehe_von).sum();
     // while dragging (a pitch card or a bench row), the list scrolls by itself at its top and bottom edge
     if (bank_gezogen.is_some() || gezogen.is_some()) && ui.mouse.x >= liste.x && ui.mouse.x <= liste.x + liste.w {
@@ -349,39 +424,41 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let h = hoehe_von(z);
         let sichtbar = yy >= liste.y - 2.0 && yy + h <= liste.y + liste.h + 2.0;
         match z {
-            Zeile::Titel(t) if sichtbar => { ui.text_semi(t, rr.x + 12.0, yy + 20.0, 15.0, Theme::akzent()); }
+            Zeile::Titel(t) if sichtbar => { ui.title(t, rr.x, yy + 26.0, 21.0, Theme::text()); draw_rectangle(rr.x, yy + 36.0, rw, 1.0, Theme::linie()); }
             Zeile::Spieler(p) if sichtbar => {
                 let p = *p;
                 let pl = &c.world.players[p];
-                let r = Rect::new(rr.x + 12.0, yy, rr.w - 36.0, zh);
+                let r = Rect::new(rr.x, yy, rw, zh);
                 let gewaehlt = v.bank_wahl == Some(p);
-                rrect(r.x, r.y, r.w, r.h, 4.0, if gewaehlt { alpha(Theme::akzent(), 0.35) } else { Color::new(0.07, 0.08, 0.09, 0.92) });
-                if ui.hover(r) || bank_gezogen.is_some_and(|(q, _)| q != p) && r.contains(ui.mouse) { rrect_line(r.x, r.y, r.w, r.h, 4.0, Theme::akzent()); }
+                let hell = ui.hover(r) || bank_gezogen.is_some_and(|(q, _)| q != p) && r.contains(ui.mouse);
+                if gewaehlt { rrect(r.x - 4.0, r.y + 1.0, r.w + 8.0, r.h - 2.0, 5.0, alpha(Theme::akzent(), 0.3)); } else if hell { rrect(r.x - 4.0, r.y + 1.0, r.w + 8.0, r.h - 2.0, 5.0, Theme::ueberlagerung()); }
+                draw_rectangle(r.x, r.y + r.h - 1.0, r.w, 1.0, Theme::linie());
                 let my = r.y + r.h / 2.0;
-                draw_rectangle(r.x, r.y + 3.0, 3.0, r.h - 6.0, Theme::teil(&pl.pos));
-                ui.text(pos_de(&pl.pos), r.x + 8.0, my + 5.0, 12.0, Theme::teil(&pl.pos));
-                let foto_x = r.x + 12.0 + tag_w + zh * 0.38;
-                ui.player_photo(foto_x, my, zh * 0.38, pl.id, &pl.name);
-                let name_x = foto_x + zh * 0.38 + 5.0;
+                ui.text_semi(pos_de(&pl.pos), r.x, my + 5.0, 14.0, lesbar(Theme::teil(&pl.pos), Theme::grund(), 4.5));
+                let fr = (zh * 0.42).min(13.0);
+                let foto_x = r.x + tag_w + 10.0 + fr;
+                ui.player_photo(foto_x, my, fr, pl.id, &pl.name);
+                let name_x = foto_x + fr + 8.0;
                 // fixed columns from the right (ban, morale, fitness, form or the value on the picked spot, strength);
                 // the name takes the rest, the surname alone when the full name does not fit (Fabian 15.12.: only "…")
-                let rechts = 128.0;
+                let gesperrt = !c.world.verfuegbar(p);
+                let rechts = if gesperrt { 146.0 } else { 130.0 };
                 let platz = r.x + r.w - rechts - 4.0 - name_x;
-                let nm = if ui.measure(&pl.name, 14.0) <= platz { pl.name.clone() } else { ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 14.0, platz) };
-                super::kader::sperr_karte(ui, c, p, Rect::new(r.x + r.w - rechts, my - 7.0, 10.0, 14.0));
-                ui.text(&nm, name_x, my + 5.0, 14.0, if c.world.verfuegbar(p) { hex(0xffffff) } else { Theme::problem() });
-                ui.smiley(r.x + r.w - 110.0, my, 5.0, pl.morale);
-                ui.text_right(&format!("{:.0}%", pl.fit), r.x + r.w - 76.0, my + 4.0, 11.0, if pl.fit > 75.0 { Theme::gut() } else if pl.fit > 60.0 { Theme::achtung() } else { Theme::problem() });
-                if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 55.0, my, karte(c, spot, p), jetzt); }
-                else if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 40.0, my + 4.0, 11.0, Theme::note(f)); }
-                else { ui.text_right("–", r.x + r.w - 40.0, my + 4.0, 11.0, Theme::gedaempft()); } // roh
-                let ovr = Rect::new(r.x + r.w - 32.0, r.y + 3.0, 28.0, r.h - 6.0);
-                if maus_frei && bank_gezogen.is_none() && pl.attrs.len() == 25 && ovr.contains(ui.mouse) {
-                    rrect(ovr.x - 3.0, ovr.y - 3.0, ovr.w + 6.0, ovr.h + 6.0, 4.0, alpha(Theme::akzent(), 0.25));
-                    unter_maus = Some((p, r));
+                let nm = if ui.measure(&pl.name, 15.0) <= platz { pl.name.clone() } else { ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 15.0, platz) };
+                super::kader::sperr_karte(ui, c, p, Rect::new(r.x + r.w - 144.0, my - 7.0, 10.0, 14.0));
+                ui.text(&nm, name_x, my + 5.0, 15.0, if gesperrt { Theme::problem() } else { Theme::text() });
+                ui.smiley(r.x + r.w - 120.0, my, 7.0, pl.morale);
+                ui.text_right(&format!("{:.0}%", pl.fit), r.x + r.w - 68.0, my + 5.0, 14.0, if pl.fit > 75.0 { Theme::text2() } else { fitness_farbe(pl.fit) });
+                if let Some((spot, jetzt)) = wahl_spot { wert_marke(ui, r.x + r.w - 46.0, my, karte(c, spot, p), jetzt); }
+                else if let Some(f) = form5(pl) { ui.text_right(&format!("{f:.1}"), r.x + r.w - 35.0, my + 5.0, 14.0, Theme::note(f)); }
+                else { ui.text_right("–", r.x + r.w - 40.0, my + 5.0, 14.0, Theme::gedaempft()); } // roh
+                if maus_frei && bank_gezogen.is_none() && gezogen.is_none() && r.contains(ui.mouse) {
+                    // compared with the starter on the spot he fits best
+                    let gegen = xi.iter().map(|x| (x.1, karte(c, &x.0, p), karte(c, &x.0, x.1))).max_by(|a, b| a.1.total_cmp(&b.1).then(b.2.total_cmp(&a.2))).map(|x| (x.0, x.2));
+                    unter_maus = Some(Unter { p, slot: pl.pos.clone(), wert: karte(c, &pl.pos, p), anker: r, gegen, bank: true });
                 }
-                rrect(ovr.x, ovr.y, ovr.w, ovr.h, 3.0, Theme::stufe(crate::wertung::anzeige(pl)));
-                ui.text_center(&format!("{:.0}", crate::wertung::anzeige(pl)), r.x + r.w - 18.0, my + 5.0, 13.0, hex(0x10141c));
+                // what he plays like today, as on his card (user feedback 22.12.: the bench said 84, the card 79)
+                ui.title_right(&format!("{:.0}", karte(c, &pl.pos, p)), r.x + r.w, my + 7.0, 20.0, Theme::text());
                 if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {
                     if i < cur.len() && c.world.verfuegbar(p) {
                         let mut nb = bank_vorher.clone();
@@ -399,7 +476,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 if ui.hit(r) { v.bank_zug = Some((p, ui.mouse)); }
                 // a click without moving picks this player (again: unpick), the right button opens the profile (mysteini 02.12.)
                 if r.contains(ui.mouse) { auf_zeile = true; }
-                if is_mouse_button_released(MouseButton::Left) && bank_gezogen.is_none() && v.bank_zug.map_or(false, |b| b.0 == p) && r.contains(ui.mouse) {
+                if (is_mouse_button_released(MouseButton::Left) || ui.tasten_klick) && bank_gezogen.is_none() && v.bank_zug.map_or(false, |b| b.0 == p) && r.contains(ui.mouse) {
                     let verfuegbar = c.world.verfuegbar(p);
                     if gewaehlt { v.bank_wahl = None; }
                     else if let Some(a) = v.pick {
@@ -431,9 +508,11 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     // after a drop (a swap or a move) the pick is gone: the badges would show the old line-up
     if is_mouse_button_released(MouseButton::Left) && (bank_gezogen.is_some() || gezogen.is_some()) { v.pick = None; v.bank_wahl = None; }
+    // Escape (B on the controller) puts the picked one back
+    if (v.pick.is_some() || v.bank_wahl.is_some()) && is_key_pressed(KeyCode::Escape) { v.pick = None; v.bank_wahl = None; }
     // a picked bench player who has gone onto the pitch is no longer on the list
     if v.bank_wahl.is_some_and(|q| c.xi.contains(&q)) { v.bank_wahl = None; }
-    if is_mouse_button_released(MouseButton::Left) { v.bank_zug = None; }
+    if is_mouse_button_released(MouseButton::Left) || ui.tasten_klick { v.bank_zug = None; }
     // a pitch card dragged off the pitch (onto the bench list) is drawn on top as a name tag, not behind the list
     if let Some((i, _)) = gezogen.filter(|g| g.0 < xi.len() && !pitch.contains(ui.mouse)) {
         let pl = &c.world.players[xi[i].1];
@@ -452,14 +531,15 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let nm = ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 14.0, g.w - 40.0);
         ui.text(&nm, g.x + 32.0, g.y + 21.0, 14.0, Theme::auf_akzent());
     }
-    let cy = rr.y + rr.h - 230.0;
-    draw_rectangle(rr.x + 10.0, cy, rr.w - 20.0, 1.0, Theme::kontur());
+    let cy = rr.y + rr.h - unten;
+    let kr = Rect::new(rr.x, cy, rw, unten);
+    ui.card(kr);
     if let Some(k) = v.pick.filter(|&k| k < xi.len()) {
         // a picked card: who fits this slot (moved here from the tab "Roles & fit"), by the stars of both its roles;
         // a click puts him there
         let slot = xi[k].0.clone();
         let (ip, oop) = (c.rolle_platz(k, false).unwrap_or_default(), c.rolle_platz(k, true).unwrap_or_default());
-        ui.text_semi(&ui.fit(&format!("{} · {} / {}", crate::inhalt::t("ui.eignung.liste"), rollen_name(&ip), rollen_name(&oop)), 14.0, rr.w - 24.0), rr.x + 12.0, cy + 24.0, 14.0, Theme::akzent());
+        ui.text_semi(&ui.fit(&format!("{} · {} / {}", crate::inhalt::t("ui.eignung.liste"), rollen_name(&ip), rollen_name(&oop)), 15.0, rr.w - 28.0), rr.x + 14.0, cy + 26.0, 15.0, Theme::text());
         let mut wer: Vec<(usize, f32)> = c.squad().into_iter().map(|p| { let pl = &c.world.players[p]; (p, (crate::taktik9::rollen_sterne(pl, &slot, &ip) + crate::taktik9::rollen_sterne(pl, &slot, &oop)) / 2.0) }).collect();
         wer.sort_by(|a, b| b.1.total_cmp(&a.1).then(c.world.players[b.0].ovr.total_cmp(&c.world.players[a.0].ovr)));
         let im_platz = xi[k].1;
@@ -468,7 +548,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let anw = c.std.anweisungen.iter().find(|x| x.0 == id).map(|x| x.1).unwrap_or(0);
         if let Some(i) = ui.segment(Rect::new(rr.x + 10.0, cy + 34.0, rr.w - 20.0, 24.0), &crate::taktik::anweisungen_t(), anw as usize) { c.std.anweisungen.retain(|x| x.0 != id); c.std.anweisungen.push((id, i as u8)); }
         let zh = 24.0;
-        let platz = ((230.0 - 66.0 - 8.0) / zh) as usize;
+        let platz = ((unten - 66.0 - 8.0) / zh) as usize;
         let lr = Rect::new(rr.x, cy + 66.0, rr.w, platz as f32 * zh);
         let start = scroll_schritt(ui, v, lr, wer.len(), platz, zh);
         for (z, &(p, st)) in wer.iter().skip(start).take(platz).enumerate() {
@@ -487,72 +567,193 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             }
         }
     } else {
-        ui.text_semi(&crate::tf!("ui.pages.co_trainer_rat", c.co_name), rr.x + 12.0, cy + 24.0, 14.0, Theme::akzent());
-        let op = c.co_opinion();
-        let mut ty = cy + 46.0;
-        for l in ui.wrap(&op, 15.0, rr.w - 24.0).into_iter().take(8) { ui.text(&l, rr.x + 12.0, ty, 15.0, Theme::text()); ty += 19.0; }
-        if ui.button(Rect::new(rr.x + 12.0, rr.y + rr.h - 44.0, rr.w - 24.0, 34.0), crate::inhalt::t("ui.pages.vorschlag_uebernehmen"), false) { c.auto_lineup(); v.toast(crate::inhalt::t("ui.pages.aufstellung_vom_co_trainer_uebernommen"), true); }
+        ui.text_semi(&ui.fit(&crate::tf!("ui.pages.co_trainer_rat", c.co_name), 15.0, rw - 28.0), rr.x + 14.0, cy + 27.0, 15.0, Theme::text());
+        for (i, l) in rat_z.iter().enumerate() { ui.text(l, rr.x + 14.0, cy + 49.0 + i as f32 * 19.0, 15.0, Theme::text2()); }
+        if ui.button(Rect::new(rr.x + 14.0, rr.y + rr.h - 48.0, rw - 28.0, 36.0), crate::inhalt::t("ui.pages.vorschlag_uebernehmen"), false) { c.auto_lineup(); v.toast(crate::inhalt::t("ui.pages.aufstellung_vom_co_trainer_uebernommen"), true); }
     }
     // the picked player (a pitch card or a bench row) is compared with the one under the mouse
     let gewaehlt = v.pick.filter(|&k| k < xi.len()).map(|k| xi[k].1).or(v.bank_wahl);
-    spinne_karte(ui, v, c, unter_maus, gewaehlt);
+    // the popup waits a moment, so moving across the board on the way to another player is not disturbed; none for the
+    // picked player himself, so whom to swap him with stays in view
+    let wer = unter_maus.as_ref().map(|u| u.p);
+    if wer.is_some() { ui.pad.eigen.set(true); }
+    if v.popup_seit.0 != wer { v.popup_seit = (wer, crate::ui::jetzt()); }
+    if let Some(mut u) = unter_maus.filter(|u| gewaehlt != Some(u.p) && v.modal == Modal::None && ui.details_offen() && crate::ui::jetzt() - v.popup_seit.1 > 0.18) {
+        if let Some(q) = gewaehlt.filter(|&q| q != u.p) { u.gegen = Some((q, xi.iter().find(|x| x.1 == q).map_or_else(|| karte(c, &c.world.players[q].pos, q), |x| karte(c, &x.0, q)))); }
+        let platz = |q: usize| crate::inhalt::t(if xi.iter().any(|x| x.1 == q) { "ui.auf.startelf" } else if bank.contains(&q) { "ui.auf.bank" } else { "ui.auf.reserve" });
+        let pl = &c.world.players[u.p];
+        let akt = if u.bank { crate::wertung::bewertet(pl) } else { rolle_von(c, &u.slot, u.p).0 };
+        // the roles on his spot: with the ball FL27's styles with his value in each, without it the roles by stars
+        let rollen: Vec<(u8, String, String, bool)> = if gegen && !u.bank {
+            let i = xi.iter().position(|x| x.1 == u.p).unwrap_or(0);
+            rollen_ids[i].0.iter().map(|r| (0, rollen_name(r), format!("{:.1}/5", crate::taktik9::rollen_sterne(pl, &u.slot, r)), *r == rollen_ids[i].1)).collect() // roh
+        } else {
+            let h = crate::wertung::heute(&c.world, u.p, &u.slot);
+            crate::taktik9::spielstile(&u.slot).into_iter().map(|n| (n, stil_name(n).to_string(), format!("{:.0}", (crate::wertung::rollenwert_platz(pl, &u.slot, n) + h).clamp(1.0, 99.0)), n == akt)).collect()
+        };
+        let mut plaetze: Vec<(&str, f32)> = (0..13).filter(|&k| crate::pesdb::POS[k] == pl.pos || pl.pp.get(k).copied().unwrap_or(0) > 0).map(|k| (crate::pesdb::POS[k], karte(c, crate::pesdb::POS[k], u.p))).collect();
+        plaetze.sort_by(|a, b| b.1.total_cmp(&a.1));
+        plaetze.truncate(6);
+        spieler_popup(ui, c, &u, grund(c, &u.slot, u.p), u.gegen.map(|g| platz(g.0)), &rollen, &plaetze);
+    }
     auswahl_liste_zeichnen(ui, v, &felder);
 }
 
-/// The spider of the player whose overall is under the mouse on the tactics board, so the line-up can be chosen without
-/// opening each profile: a card beside the pitch card or row (right of it when there is room, else left), with photo,
-/// position and overall. With another player picked, his shape lies under it in gold for comparison.
-fn spinne_karte(ui: &mut Ui, v: &View, c: &Career, unter: Option<(usize, Rect)>, gewaehlt: Option<usize>) {
-    let Some((p, anker)) = unter.filter(|_| v.modal == Modal::None) else { return };
-    let pl = &c.world.players[p];
-    let gegen = gewaehlt.filter(|&q| q != p).map(|q| &c.world.players[q]).filter(|g| g.attrs.len() == 25 && (g.pos == crate::id("GK")) == (pl.pos == crate::id("GK")));
-    let rad = 80.0;
-    let kopf = if gegen.is_some() { 76.0 } else { 54.0 };
-    let (w, h) = (300.0, kopf + 2.0 * rad + 64.0);
-    let x = if anker.x + anker.w + 10.0 + w <= breite() - 4.0 { anker.x + anker.w + 10.0 } else { (anker.x - 10.0 - w).max(4.0) };
-    let y = (anker.y + anker.h / 2.0 - h / 2.0).clamp(4.0, hoehe() - h - 4.0);
-    // its own frame: texts fit to this card's edge, not to the pitch or the bench card it lies over (which cut them to "…")
+/// The player under the mouse on the tactics board: `wert` on `slot`, `anker` his card or row, `gegen` whom his spider is
+/// compared with (and that one's value).
+struct Unter { p: usize, slot: String, wert: f32, anker: Rect, gegen: Option<(usize, f32)>, bank: bool }
+
+/// The popup beside a player of the board (never over him): face, value, fitness, morale, form, goals, his spider against
+/// the best substitute (or the picked player), his roles with their values and his strength per position. It takes no clicks.
+fn spieler_popup(ui: &Ui, c: &Career, u: &Unter, basis: f32, gegen_wo: Option<&str>, rollen: &[(u8, String, String, bool)], plaetze: &[(&str, f32)]) {
+    let pl = &c.world.players[u.p];
+    let spinne_da = pl.attrs.len() == 25;
+    let gegen = u.gegen.map(|g| (&c.world.players[g.0], g.1)).filter(|g| g.0.attrs.len() == 25 && (g.0.pos == crate::id("GK")) == (pl.pos == crate::id("GK")));
+    let zeilen = rollen.len().div_ceil(2) as f32;
+    let (w, kopf, mitte) = (452.0, 156.0, 274.0);
+    let h = kopf + mitte + if spinne_da { 34.0 + zeilen * 33.0 + 46.0 } else { 0.0 };
+    let a = u.anker;
+    let x = if a.x + a.w + 14.0 + w <= breite() - 4.0 { a.x + a.w + 14.0 } else { (a.x - 14.0 - w).max(4.0) };
+    // below the head line, which is drawn after the page
+    let y = (a.y + a.h / 2.0 - h / 2.0).clamp(KOPF_H + 6.0, (hoehe() - h - 6.0).max(KOPF_H + 6.0));
+    // its own frame: texts fit to this card's edge, not to the pitch or the list it lies over (which cut them to "…")
     ui.rahmen(Rect::new(x, y, w, h));
-    rrect(x - 2.0, y - 2.0, w + 4.0, h + 4.0, 10.0, Theme::schatten());
-    rrect(x, y, w, h, 8.0, Theme::flaeche());
-    rrect_line(x, y, w, h, 8.0, Theme::akzent());
-    ui.player_photo(x + 26.0, y + 27.0, 16.0, pl.id, &pl.name);
-    ui.text_semi(&ui.fit(&pl.name, 16.0, w - 110.0), x + 50.0, y + 25.0, 16.0, Theme::text());
-    ui.text(pos_de(&pl.pos), x + 50.0, y + 43.0, 12.0, Theme::teil(&pl.pos));
-    ui.pill(x + w - 30.0, y + 27.0, crate::wertung::anzeige(pl), 38.0);
-    // compared: who is which colour
-    if let Some(g) = gegen {
-        let ly = y + 62.0;
-        let halb = (w - 24.0) / 2.0;
-        for (k, (wer, farbe)) in [(pl, Theme::akzent()), (g, Theme::gold())].into_iter().enumerate() {
-            let lx = x + 12.0 + k as f32 * halb;
-            draw_circle(lx + 5.0, ly - 4.0, 5.0, farbe);
-            let nm = format!("{} {:.0}", wer.name.split_whitespace().last().unwrap_or(&wer.name), crate::wertung::anzeige(wer)); // roh
-            ui.text(&ui.fit(&nm, 13.0, halb - 20.0), lx + 14.0, ly + 1.0, 13.0, Theme::text2());
+    rrect(x - 4.0, y - 2.0, w + 8.0, h + 10.0, 14.0, Theme::schatten());
+    rrect(x, y, w, h, 10.0, Theme::flaeche());
+    rrect_line(x, y, w, h, 10.0, Theme::linie());
+    let (l, r) = (x + 18.0, x + w - 18.0);
+    // face (or, without a photo, the shirt), name, value
+    let hemd = trikot_farben(c, c.own, pl.pos == crate::id("GK"));
+    if ui.portraet(l + 66.0, y + 80.0, 62.0, pl.id) { crate::ui::ring(l + 66.0, y + 80.0, 65.0, 5.0, 1.0, Theme::verein()); }
+    else {
+        crate::ui::trikot_form(Rect::new(l - 2.0, y + 12.0, 136.0, 134.0), Theme::linie(), Theme::linie());
+        crate::ui::trikot_nr(ui, Rect::new(l, y + 14.0, 132.0, 130.0), &hemd, pl.no, "");
+    }
+    let (vor, nach) = namen_teilen(&pl.name);
+    let zahl = format!("{:.0}", u.wert);
+    let zb = ui.measure_title(&zahl, 66.0);
+    let platz = r - zb - 10.0 - (l + 148.0);
+    ui.text_semi(&ui.fit(&vor, 18.0, platz), l + 148.0, y + 48.0, 18.0, Theme::text());
+    let ng = (40.0 * platz / ui.measure_kursiv(&nach, 40.0).max(1.0)).min(40.0);
+    ui.kursiv(&nach, l + 148.0, y + 88.0, ng, Theme::text());
+    let fuss = if pl.profil.koerper[0] > 0 { format!(", {}", tx(if pl.profil.koerper[2] == 1 { "spp.fuss.links" } else { "spp.fuss.rechts" })) } else { String::new() }; // roh
+    ui.text(&ui.fit(&format!("{}, {}{fuss}", pos_de(&u.slot), pl.age), 15.0, platz + zb), l + 148.0, y + 114.0, 15.0, Theme::text2()); // roh
+    ui.title_right(&zahl, r, y + 88.0, 66.0, Theme::text());
+    // his value without today's form
+    if basis.round() != u.wert.round() { ui.text_right(&crate::tf!(if crate::wertung::an() { "ui.svg.heute" } else { "ui.wellen.basis_tip" }, format!("{basis:.0}"), format!("{:+.0}", u.wert.round() - basis.round())), r, y + 134.0, 15.0, Theme::text2()); } // roh
+    draw_rectangle(l, y + kopf, w - 36.0, 1.0, Theme::linie());
+    // facts
+    let mut fy = y + kopf + 30.0;
+    let form = form5(pl);
+    for (i, (t, wert, f)) in [
+        (crate::inhalt::t("ui.post.fitness"), format!("{:.0} %", pl.fit), if pl.fit > 75.0 { Theme::text() } else { fitness_farbe(pl.fit) }), // roh
+        (crate::inhalt::t("ui.wv.k.moral"), format!("{:.0}", pl.morale), Theme::text()),
+        (crate::inhalt::t("live.ueb.form"), form.map_or("–".into(), |f| format!("{f:.1}")), form.map_or(Theme::text2(), Theme::note)), // roh
+        (crate::inhalt::t("ui.saison.tore"), crate::tf!("ui.auf.tore", pl.goals, pl.apps), Theme::text()),
+    ].into_iter().enumerate() {
+        ui.text(&ui.fit(t, 14.0, 100.0), l, fy, 14.0, Theme::text2());
+        ui.title(&wert, l, fy + 24.0, 22.0, f);
+        if i == 1 { ui.smiley(l + ui.measure_title(&wert, 22.0) + 16.0, fy + 16.0, 9.0, pl.morale); }
+        fy += 52.0;
+    }
+    if !spinne_da { ui.paragraph(tx("spp.ohne_werte"), x + 180.0, y + kopf + 60.0, 15.0, w - 200.0, Theme::text2()); return; }
+    let mx = x + 276.0;
+    spinne_vergleich(ui, pl, gegen.map(|g| g.0), mx, y + kopf + 122.0, 74.0, true);
+    // who is which line
+    let nach_von = |p: &crate::world::Player| p.name.split_whitespace().last().unwrap_or(&p.name).to_string();
+    let ly = y + kopf + mitte - 14.0;
+    let a_t = format!("{} {zahl}", nach_von(pl)); // roh
+    let b_t = gegen.map(|g| format!("{} {:.0}, {}", nach_von(g.0), g.1, gegen_wo.unwrap_or(""))).unwrap_or_default(); // roh
+    let (aw, bw) = (ui.measure_semi(&a_t, 14.0) + 18.0, ui.measure_semi(&b_t, 14.0) + 18.0);
+    let mut lx = (mx - (aw + bw + 16.0) / 2.0).max(l).min(r - aw - bw - 16.0);
+    draw_rectangle(lx, ly - 6.0, 12.0, 3.0, Theme::akzent());
+    ui.text_semi(&a_t, lx + 16.0, ly, 14.0, Theme::akzent());
+    if gegen.is_some() {
+        lx += aw + 16.0;
+        for i in 0..2 { draw_rectangle(lx + i as f32 * 7.0, ly - 6.0, 5.0, 3.0, gegenfarbe()); }
+        ui.text_semi(&b_t, lx + 16.0, ly, 14.0, gegenfarbe());
+    }
+    // roles on his spot, the current one lit
+    let mut ry = y + kopf + mitte;
+    draw_rectangle(l, ry, w - 36.0, 1.0, Theme::linie());
+    ui.text(crate::inhalt::t("ui.svg.rolle_feld"), l, ry + 22.0, 14.0, Theme::text2());
+    ui.text_right(crate::inhalt::t("ui.auf.wert_rolle"), r, ry + 22.0, 14.0, Theme::text2());
+    ry += 32.0;
+    let sp = (w - 36.0 - 10.0) / 2.0;
+    let tf = lesbar(Theme::teil(&u.slot), Theme::flaeche(), 4.5);
+    for (i, (stil, name, wert, akt)) in rollen.iter().enumerate() {
+        let z = Rect::new(l + (i % 2) as f32 * (sp + 10.0), ry + (i / 2) as f32 * 33.0, sp, 30.0);
+        if *akt { rrect(z.x, z.y, z.w, z.h, 5.0, Theme::knopf()); }
+        let nx = if *stil > 0 { rollen_icon(*stil, z.x + 18.0, z.y + 15.0, tf); z.x + 34.0 } else { z.x + 10.0 };
+        let vw = ui.measure_title(wert, 19.0);
+        ui.title_right(wert, z.x + z.w - 9.0, z.y + 22.0, 19.0, Theme::text());
+        // a long name ("Torgefährlicher Außenverteidiger") in two lines
+        let (n, g, _) = ui.zweizeilig(name, 15.0, z.x + z.w - 14.0 - vw - nx);
+        for (i, l) in n.iter().enumerate() { ui.text(l, nx, z.y + 15.0 + g * 0.35 + (i as f32 - (n.len() - 1) as f32 / 2.0) * g * 1.1, g, Theme::text()); }
+    }
+    // strength per position he can play
+    let py = ry + zeilen * 33.0 + 4.0;
+    draw_rectangle(l, py, w - 36.0, 1.0, Theme::linie());
+    let pw = (w - 36.0) / plaetze.len().max(4) as f32;
+    for (i, (pos, wert)) in plaetze.iter().enumerate() {
+        let px = l + i as f32 * pw;
+        ui.text_semi(pos_de(pos), px, py + 28.0, 13.0, lesbar(Theme::teil(pos), Theme::flaeche(), 4.5));
+        ui.title(&format!("{wert:.0}"), px + ui.measure_semi(pos_de(pos), 13.0) + 6.0, py + 30.0, 19.0, Theme::text());
+    }
+}
+
+/// Fitness as a colour: fine, tired, worn out.
+fn fitness_farbe(f: f32) -> Color { if f > 75.0 { Theme::gut() } else if f > 60.0 { Theme::achtung() } else { Theme::problem() } }
+
+/// The board spreads the spots (0..1) so that no card covers another: in the middle more room between neighbours, and the
+/// keeper clear of the centre-backs. Pairs (spot, place on the board).
+const TAFEL_X: [(f32, f32); 6] = [(0.0, 0.05), (0.15, 0.1), (0.32, 0.3), (0.38, 0.305), (0.5, 0.5), (1.0, 0.95)];
+const TAFEL_Y: [(f32, f32); 7] = [(0.04, 0.0), (0.18, 0.25), (0.3, 0.4), (0.42, 0.5), (0.64, 0.75), (0.86, 1.0), (1.0, 1.01)];
+fn stufen(t: &[(f32, f32)], w: f32) -> f32 {
+    // left half given, the right half mirrored
+    if t.len() == 6 && w > 0.5 { return 1.0 - stufen(t, 1.0 - w); }
+    let i = t.windows(2).position(|p| w < p[1].0).unwrap_or(t.len() - 2);
+    let (a, b) = (t[i], t[i + 1]);
+    a.1 + (b.1 - a.1) * ((w - a.0) / (b.0 - a.0)).clamp(0.0, 1.0)
+}
+fn umkehren(t: &[(f32, f32)], w: f32) -> f32 {
+    if t.len() == 6 && w > 0.5 { return 1.0 - umkehren(t, 1.0 - w); }
+    let i = t.windows(2).position(|p| w < p[1].1).unwrap_or(t.len() - 2);
+    let (a, b) = (t[i], t[i + 1]);
+    a.0 + (b.0 - a.0) * ((w - a.1) / (b.1 - a.1)).clamp(0.0, 1.0)
+}
+#[cfg(test)]
+mod tafel_t {
+    /// A card dropped where it stands keeps its spot, and no two cards of a formation cover each other's box.
+    #[test]
+    fn tafel_hin_und_zurueck() {
+        use super::*;
+        for f in 0..FORMATIONS.len() {
+            let s = crate::world::formation_spots(f);
+            let o: Vec<(f32, f32)> = s.iter().map(|x| (stufen(&TAFEL_X, x.0) * 812.0, (1.0 - stufen(&TAFEL_Y, x.1)) * 622.0)).collect();
+            for (a, b) in s.iter().zip(&o) {
+                assert!((umkehren(&TAFEL_X, b.0 / 812.0) - a.0).abs() < 0.01 && (umkehren(&TAFEL_Y, 1.0 - b.1 / 622.0) - a.1).abs() < 0.01, "{f}: {a:?}");
+            }
+            for i in 0..11 { for j in 0..i { let x = |k: usize| o[k].0.clamp(83.0, 729.0); assert!((x(i) - x(j)).abs() >= 158.0 || (o[i].1 - o[j].1).abs() >= 72.0, "{f}: {i} {j} {:?} {:?}", o[i], o[j]); } }
         }
     }
-    spinne_vergleich(ui, pl, gegen, x + w / 2.0, y + kopf + rad + 32.0, rad, true);
 }
 
 fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let r = Rect::new(x0() + 4.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, crate::inhalt::t("ui.pages.standards_und_kapitaen"), Theme::akzent());
     for (k, n) in [crate::inhalt::t("gb.schluessel.standard_elfmeter"), crate::inhalt::t("gb.schluessel.standard_freistoss_lang"), crate::inhalt::t("beob.stat.ecken"), crate::inhalt::t("hierarchie.rolle.kapitaen")].iter().enumerate() {
-        let yy = r.y + 70.0 + k as f32 * 56.0;
-        ui.text_semi(n, r.x + 14.0, yy, 18.0, Theme::text());
-        let wer = c.schuetze(k as u8).map(|p| c.world.players[p].name.clone()).unwrap_or("–".into());
-        ui.text(&wer, r.x + 150.0, yy, 18.0, Theme::text2());
+        let yy = r.y + 88.0 + k as f32 * 76.0;
+        schuetze_zeile(ui, v, c, Rect::new(r.x, yy - 44.0, r.w, 76.0), n, c.schuetze(k as u8), k == 3 && c.std.kapitaen.is_some());
         if ui.button(Rect::new(r.x + r.w - 140.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.wechseln"), false) { c.schuetze_waehlen(k as u8); }
         if k == 3 && c.std.kapitaen.is_some() && ui.button(Rect::new(r.x + r.w - 276.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.binde_auto"), false) { c.std.kapitaen = None; c.hierarchie(); }
     }
     // the vice: fixed by the coach or, without a choice, whoever stands highest in the dressing room and plays
-    let yy = r.y + 70.0 + 4.0 * 56.0;
-    ui.text_semi(crate::inhalt::t("hierarchie.rolle.vizekapitaen"), r.x + 14.0, yy, 18.0, Theme::text());
-    let wer = c.std.vize.and_then(|id| c.pid(id)).map(|p| c.world.players[p].name.clone()).unwrap_or("–".into());
-    ui.text(&wer, r.x + 150.0, yy, 18.0, Theme::text2());
+    let yy = r.y + 88.0 + 4.0 * 76.0;
+    schuetze_zeile(ui, v, c, Rect::new(r.x, yy - 44.0, r.w, 76.0), crate::inhalt::t("hierarchie.rolle.vizekapitaen"), c.std.vize.and_then(|id| c.pid(id)), c.std.vize.is_some());
     if ui.button(Rect::new(r.x + r.w - 140.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.wechseln"), false) { c.vize_waehlen(); c.hierarchie(); }
     if c.std.vize.is_some() && ui.button(Rect::new(r.x + r.w - 276.0, yy - 20.0, 126.0, 30.0), crate::inhalt::t("ui.pages.binde_auto"), false) { c.std.vize = None; c.hierarchie(); }
-    ui.paragraph(crate::inhalt::t("ui.pages.ohne_eigene_wahl_uebernimmt_der"), r.x + 14.0, r.y + 370.0, 15.0, r.w - 28.0, Theme::gedaempft());
+    ui.paragraph(crate::inhalt::t("ui.pages.ohne_eigene_wahl_uebernimmt_der"), r.x + 14.0, r.y + 454.0, 15.0, r.w - 28.0, Theme::gedaempft());
     let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, seite_oben(), cbreite() * 0.5 - 6.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r2, crate::inhalt::t("ui.wort.taktik_vorlagen"), Theme::gold());
     // Plan B (Taktik-Konzept 1.7): from a minute on, when the score says so, the mentality changes by itself
@@ -579,6 +780,17 @@ fn standards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text_semi(crate::inhalt::t("ui.pages.urteil_des_co_trainers"), r2.x + 14.0, yy, 16.0, Theme::akzent());
     for (k, l) in c.taktikurteil().iter().enumerate().take(4) { ui.paragraph(l, r2.x + 14.0, yy + 26.0 + k as f32 * 44.0, 15.0, r2.w - 28.0, Theme::text2()); }
 }
+/// One taker: his face, what he does and who he is; `zwei`: two buttons at the right.
+fn schuetze_zeile(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, was: &str, p: Option<usize>, zwei: bool) {
+    let pl = p.map(|p| &c.world.players[p]);
+    zeilen_grund(ui, r, pl.map_or("", |x| x.pos.as_str()), false);
+    let (x, w) = (r.x + 78.0, r.w - 78.0 - if zwei { 290.0 } else { 156.0 });
+    if let Some(pl) = pl { ui.player_photo(r.x + 42.0, r.y + r.h / 2.0, 27.0, pl.id, &pl.name); }
+    ui.text_passend(was, x, r.y + 28.0, 15.0, w, 1, Theme::text2());
+    let nm = ui.fit(pl.map_or("–", |x| x.name.as_str()), 21.0, w);
+    ui.text_semi(&nm, x, r.y + 54.0, 21.0, Theme::text());
+    if let Some(p) = p { name_link(ui, v, p, &nm, x, r.y + 54.0, 21.0); }
+}
 /// "How FL27 plays it" (Konzept 2.3): every game value with its setting, the reason, and whether CalcioM writes it into
 /// the game's database (Tactics.bin) or only the simulation knows it.
 fn fl27_taktik_seite(ui: &mut Ui, c: &mut Career) {
@@ -590,16 +802,17 @@ fn fl27_taktik_seite(ui: &mut Ui, c: &mut Career) {
     let zeilen = crate::taktik9::uebersetzen(&c.t9, &mut tac, c.zielspieler_in_elf());
     let (x1, x2, x3) = (r.x + 14.0, r.x + r.w * 0.24, r.x + r.w * 0.42);
     let mut y = r.y + 110.0;
+    let zh = ((r.h - 284.0) / zeilen.len().max(1) as f32).clamp(30.0, 42.0);
     for (k, kopf) in [t("ui.t9.k.wert"), t("ui.t9.k.einstellung"), t("ui.t9.k.grund")].iter().enumerate() { ui.text_semi(kopf, [x1, x2, x3][k], y, 13.0, Theme::gedaempft()); }
     ui.text_semi(t("ui.t9.k.stand"), r.x + r.w - 220.0, y, 13.0, Theme::gedaempft());
     y += 14.0;
     for z in &zeilen {
-        y += 34.0;
+        y += zh;
         if y > r.y + r.h - 160.0 { break; }
-        rrect(r.x + 8.0, y - 22.0, r.w - 16.0, 30.0, 6.0, Theme::erhoehung());
+        zeilen_grund(ui, Rect::new(r.x, y - 7.0 - zh / 2.0, r.w, zh), "", false);
         ui.text(t(&format!("ui.t9.n.{}", z.name)), x1, y - 2.0, 15.0, Theme::text());
         ui.text_semi(&z.wert, x2, y - 2.0, 15.0, Theme::akzent());
-        ui.text(&ui.fit(&z.grund, 14.0, r.w * 0.4), x3, y - 2.0, 14.0, Theme::text2());
+        ui.text_passend(&z.grund, x3, y - 2.0, 15.0, r.w * 0.4 - 16.0, 1, Theme::text2());
         // written into the game, or only in CalcioM's simulation until the research finds the field
         let (col, txt) = if z.geschrieben { (Theme::gut(), t("ui.t9.stand.geschrieben")) } else { (Theme::achtung(), t("ui.t9.stand.simulation")) };
         draw_circle(r.x + r.w - 214.0, y - 7.0, 6.0, col);

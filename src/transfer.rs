@@ -680,7 +680,7 @@ impl Career {
         let day = self.world.day;
         let zeit = if day <= SAISON_ENDE { ((SAISON_ENDE - day) as f32 / SAISON_ENDE as f32).max(r("gebuehr_zeit_min")) } else { 1.0 };
         let fee = if partner { 0.0 } else { round_money(value * ((r("gebuehr_von") + (r("gebuehr_bis") - r("gebuehr_von")) * reiz) * zeit) as f64) };
-        let (nm, cn, ln) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].name.clone());
+        let (nm, cn, ln) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].anzeige());
         let rolle = crate::inhalt::t(if stamm { "ui.leihe.rolle_stamm" } else { "ui.leihe.rolle_rotation" });
         let mut body = crate::tf!("ui.leihe.angebot_text", cn.clone(), ln, nm.clone(), rolle, money(fee), format!("{:.0}", anteil * 100.0));
         body = format!("{body}\n\n{}", crate::tf!("ui.leihe.klausel_zeile", format!("{:.0}", Self::leih_klausel(stamm) * 100.0), r("klausel_ab_spielen") as u32));

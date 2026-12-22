@@ -793,6 +793,7 @@ gegen = "Sieger Championship-Play-off (2.–4.)"
 format = "hin_rueck"
 [land.liga.split]
 nach_spieltagen = 33
+durchgaenge = 1 # danach je fünf Spiele, einmal gegeneinander (38 insgesamt)
 gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
 punkte = "behalten"
 [[land.liga]]
@@ -868,6 +869,7 @@ gegen = "2. der Challenge League"
 format = "hin_rueck"
 [land.liga.split]
 nach_spieltagen = 33
+durchgaenge = 1 # danach je fünf Spiele, einmal gegeneinander (38 insgesamt)
 gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
 punkte = "behalten"
 [[land.liga]]
@@ -2079,6 +2081,7 @@ gegen = "2. der Championship"
 format = "hin_rueck"
 [land.liga.split]
 nach_spieltagen = 33
+durchgaenge = 1 # danach je fünf Spiele, einmal gegeneinander (38 insgesamt)
 gruppen = [{ name = "Obere Hälfte", plaetze = [1, 6] }, { name = "Untere Hälfte", plaetze = [7, 12] }]
 punkte = "behalten"
 [[land.liga]]
@@ -3648,6 +3651,7 @@ format = "hin_rueck"
 hinweis = "11. spielt gegen den 2. der K League 2, 10. gegen den Play-off-Sieger (3.–5.)."
 [land.liga.split]
 nach_spieltagen = 33
+durchgaenge = 1 # danach je fünf Spiele, einmal gegeneinander (38 insgesamt)
 gruppen = [{ name = "Final A", plaetze = [1, 6] }, { name = "Final B", plaetze = [7, 12] }]
 punkte = "behalten"
 [[land.liga]]

@@ -4,6 +4,7 @@
 //! Numbers in assets/regeln/ingame_bilder.toml.
 use crate::game::Career;
 use macroquad::prelude::*;
+use crate::ui::is_key_pressed;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -301,6 +302,7 @@ pub fn gross(ui: &mut crate::ui::Ui, v: &mut crate::pages::View, c: &mut Career,
         draw_texture_ex(&tx, (w - bw) / 2.0, (h - 100.0 - bh) / 2.0 + 20.0, WHITE, DrawTextureParams { dest_size: Some(vec2(bw, bh)), ..Default::default() });
     }
     ui.clicked = klick;
+    ui.fokus_oben();
     let mut genutzt = false;
     // a moment's picture without an entry (deleted since) has no buttons
     if let Some(i) = c.ingame_bilder.iter().position(|b| b.datei == datei) {

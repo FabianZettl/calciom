@@ -85,7 +85,7 @@ impl Career {
         let wd = crate::date::weekday(self.world.day);
         if wd == 0 {
             let n = |i: usize| tab.get(i).map(|r| self.world.clubs[r.club].name.clone()).unwrap_or_default();
-            let werte = [(crate::id("liga"), self.world.leagues[l].name.clone()), (crate::id("erster"), n(0)), ("spitze_zwei", n(1)), (crate::id("spitze"), [n(0), n(1), n(2)].join(", ")), ("punkte_erster", tab[0].pts.to_string()),
+            let werte = [(crate::id("liga"), self.world.leagues[l].anzeige()), (crate::id("erster"), n(0)), ("spitze_zwei", n(1)), (crate::id("spitze"), [n(0), n(1), n(2)].join(", ")), ("punkte_erster", tab[0].pts.to_string()),
                 ("verein", self.club().name.clone()), ("platz", self.world.rank_of(self.own).to_string())]; // roh
             self.zt_artikel(crate::id("tabelle"), &werte, true);
         } else if wd == 3 {

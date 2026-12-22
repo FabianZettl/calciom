@@ -43,7 +43,7 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 for (t, col) in chips {
                     let w = ui.measure_semi(t, 13.0) + 18.0;
                     rrect(cx, y + 32.0, w, 20.0, 10.0, alpha(col, 0.18));
-                    ui.text_semi(t, cx + 9.0, y + 46.0, 13.0, col);
+                    ui.text_semi(t, cx + 9.0, y + 46.0, 13.0, lesbar(col, Theme::grund(), 4.5));
                     cx += w + 6.0;
                 }
                 if k == 0 {
@@ -69,27 +69,29 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let w = |p: usize| { let x = &c.world.players[p]; x.ovr + (x.age as f32 - 24.0).clamp(0.0, 8.0) * 0.8 };
             w(*b).partial_cmp(&w(*a)).unwrap()
         });
-        let tiers: [(&str, usize); 4] = [("Kapitän", 1), (crate::inhalt::t("hierarchie.rolle.fuehrungsspieler"), 3), (crate::inhalt::t("ui.pages.stammkraefte"), 7), (crate::inhalt::t("ui.pages.ergaenzung_und_talente"), 12)]; // roh
+        let tiers: [(&str, usize); 4] = [(crate::inhalt::t("hierarchie.rolle.kapitaen"), 1), (crate::inhalt::t("hierarchie.rolle.fuehrungsspieler"), 3), (crate::inhalt::t("ui.pages.stammkraefte"), 7), (crate::inhalt::t("ui.pages.ergaenzung_und_talente"), 12)];
         let mut idx = 0;
         let mut y = seite_oben() + 10.0;
+        // the pyramid fills the page: everything grows with the room
+        let g = ((cbreite() - 40.0) / (12.0 * 92.0)).min((hoehe() - y - 20.0) / (4.0 * 112.0)).clamp(1.0, 1.7);
         for (t, n) in tiers {
             let take: Vec<usize> = ranked.iter().skip(idx).take(n).copied().collect();
             idx += n;
-            let rowh = 112.0;
-            let total = take.len() as f32 * 92.0;
+            let rowh = 112.0 * g;
+            let total = take.len() as f32 * 92.0 * g;
             let lx = x0() + cbreite() / 2.0 - total / 2.0;
             let pw = total + 40.0;
-            rrect(x0() + cbreite() / 2.0 - pw / 2.0, y, pw, rowh - 10.0, 18.0, alpha(Theme::verein(), 0.10 + 0.06 * (4 - n.min(4)) as f32));
-            ui.text_semi(t, x0() + cbreite() / 2.0 - pw / 2.0 + 14.0, y + 18.0, 13.0, Theme::text2());
+            rrect(x0() + cbreite() / 2.0 - pw / 2.0, y, pw, rowh - 10.0, 18.0, alpha(Theme::verein(), 0.05 + 0.05 * (4 - n.min(4)) as f32));
+            ui.text_semi(t, x0() + cbreite() / 2.0 - pw / 2.0 + 14.0, y + 20.0, 15.0, Theme::text2());
             for (j, &p) in take.iter().enumerate() {
                 let pl = &c.world.players[p];
-                let cx = lx + 46.0 + j as f32 * 92.0;
-                ui.player_photo_nr(cx, y + 50.0, 22.0, pl.id, &pl.name, pl.no, if t == "Kapitän" { Theme::gold() } else { Theme::verein() }); // roh
-                ui.smiley(cx + 18.0, y + 64.0, 7.0, pl.morale);
+                let cx = lx + (46.0 + j as f32 * 92.0) * g;
+                ui.player_photo_nr(cx, y + 50.0 * g, 22.0 * g, pl.id, &pl.name, pl.no, if n == 1 { Theme::gold() } else { Theme::verein() }); // roh
+                ui.smiley(cx + 18.0 * g, y + 64.0 * g, 8.0 * g, pl.morale);
                 let last = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
-                let nm = ui.fit(&last, 14.0, 88.0);
-                ui.text_center(&nm, cx, y + 92.0, 14.0, Theme::text());
-                if ui.hit(Rect::new(cx - 40.0, y + 20.0, 80.0, 80.0)) { v.modal = Modal::Player(p); }
+                let nm = ui.fit(&last, 14.0 * g.min(1.25), 88.0 * g);
+                ui.text_center(&nm, cx, y + 91.0 * g, 14.0 * g.min(1.25), Theme::text());
+                if ui.hit(Rect::new(cx - 40.0 * g, y + 20.0 * g, 80.0 * g, 78.0 * g)) { v.modal = Modal::Player(p); }
             }
             y += rowh;
         }
@@ -111,7 +113,7 @@ fn gruppen_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let pl = &c.world.players[p];
             ui.player_photo(x, y, 16.0, pl.id, &pl.name);
             if pl.ps.rolle <= 2 && pl.ps.an { draw_circle_lines(x, y, 18.0, 2.0, Theme::gold()); }
-            if Rect::new(x - 16.0, y - 16.0, 32.0, 32.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(pl.name.clone()); }
+            if ui.info(Rect::new(x - 16.0, y - 16.0, 32.0, 32.0)) { *ui.tooltip.borrow_mut() = Some(pl.name.clone()); }
             if ui.hit(Rect::new(x - 16.0, y - 16.0, 32.0, 32.0)) { v.modal = Modal::Player(p); }
         }
     };
@@ -160,8 +162,14 @@ fn gruppen_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let x = r.x + r.w * 0.5 + k as f32 * 34.0;
             let pl = &c.world.players[p];
             ui.player_photo(x, y - 6.0, 14.0, pl.id, &pl.name);
-            if Rect::new(x - 14.0, y - 20.0, 28.0, 28.0).contains(ui.mouse) { *ui.tooltip.borrow_mut() = Some(pl.name.clone()); }
+            if ui.info(Rect::new(x - 14.0, y - 20.0, 28.0, 28.0)) { *ui.tooltip.borrow_mut() = Some(pl.name.clone()); }
             if ui.hit(Rect::new(x - 14.0, y - 20.0, 28.0, 28.0)) { v.modal = Modal::Player(p); }
+        }
+        // who does not fit in the row: the number, the names in the tooltip
+        if leute.len() > 9 {
+            let x = r.x + r.w * 0.5 + 9.0 * 34.0 - 14.0;
+            ui.text_semi(&format!("+{}", leute.len() - 9), x, y - 1.0, 14.0, Theme::text2());
+            if ui.info(Rect::new(x, y - 20.0, 34.0, 28.0)) { *ui.tooltip.borrow_mut() = Some(leute[9..].iter().map(|&p| c.world.players[p].name.as_str()).collect::<Vec<_>>().join(", ")); }
         }
         y += 54.0;
     }

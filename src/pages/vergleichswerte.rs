@@ -45,7 +45,8 @@ pub fn rechnung_zeichnen(ui: &Ui) {
     rrect(x, y, w, h, 8.0, Theme::flaeche());
     rrect_line(x, y, w, h, 8.0, Theme::akzent());
     rollen_icon(r.stil, x + 22.0, y + 22.0, Theme::akzent());
-    ui.text_semi(&ui.fit(&r.kopf, 16.0, w - 110.0), x + 40.0, y + 28.0, 16.0, Theme::text());
+    let (kopf, g, _) = ui.zweizeilig(&r.kopf, 16.0, w - 98.0);
+    for (i, l) in kopf.iter().enumerate() { ui.text_semi(l, x + 40.0, y + 22.0 + g * 0.35 + (i as f32 - (kopf.len() - 1) as f32 / 2.0) * g * 1.15, g, Theme::text()); }
     ui.pill(x + w - 34.0, y + 22.0, r.wert, 38.0);
     let mut yy = y + 44.0;
     for z in &hinweis { ui.text(z, x + 12.0, yy + 12.0, 13.0, Theme::achtung()); yy += 17.0; }
@@ -97,7 +98,7 @@ pub(super) fn vg_zelle(ui: &Ui, v: &View, c: &Career, p: usize, cx: f32, cy: f32
             let Some(r) = r else { return };
             rollen_icon(crate::wertung::STILE[r], cx + 30.0, cy, Theme::teil(&c.world.players[p].pos));
             if breite > 40.0 { ui.text(&ui.fit(rollen_name(r), 11.0, breite - 18.0), cx + 41.0, cy + 4.0, 11.0, Theme::text2()); }
-            if Rect::new(cx - 19.0, cy - 11.0, 42.0 + breite, 22.0).contains(ui.mouse) { rechnung(ui, &c.world.players[p], crate::wertung::STILE[r]); }
+            if ui.info(Rect::new(cx - 19.0, cy - 11.0, 42.0 + breite, 22.0)) { rechnung(ui, &c.world.players[p], crate::wertung::STILE[r]); }
         }
     }
 }
@@ -154,7 +155,7 @@ pub(super) fn vg_rolle_zeichen(ui: &Ui, v: &View, c: &Career, p: usize, x: f32, 
     if pl.style == 0 && s == crate::wertung::bewertet(pl) { rollen_icon(0, x, y, Theme::gedaempft()); }
     rollen_icon(s, x, y, Theme::teil(&pl.pos));
     if pl.style != 0 && !crate::wertung::stil_passt(pl) { draw_circle(x + 7.0, y - 7.0, 3.0, Theme::achtung()); }
-    if Rect::new(x - 9.0, y - 9.0, 18.0, 18.0).contains(ui.mouse) { rechnung(ui, pl, s); }
+    if ui.info(Rect::new(x - 9.0, y - 9.0, 18.0, 18.0)) { rechnung(ui, pl, s); }
     let _ = w;
 }
 /// Room a position tag takes (ui.pos_tag), to put the role icon right after it.
@@ -219,7 +220,7 @@ pub(super) fn vg_profil(ui: &Ui, v: &View, pl: &Player, kennt: &[bool], x: f32, 
         rollen_icon(STILE[i], x + 6.0, y - 4.0, Theme::teil(&pl.pos));
         let name = format!("      {}", rollen_name(i)); // roh
         zeile(y, &name, w2, rolle(v) == Some(i));
-        if w2.is_some() && Rect::new(x, y - 14.0, w, 20.0).contains(ui.mouse) { rechnung(ui, pl, STILE[i]); }
+        if w2.is_some() && ui.info(Rect::new(x, y - 14.0, w, 20.0)) { rechnung(ui, pl, STILE[i]); }
         y += 20.0;
     }
     y

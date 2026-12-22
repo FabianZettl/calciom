@@ -24,14 +24,14 @@ pub struct Bild { pub datei: PathBuf, pub nachweis: String }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stand { Laeuft, Fehlt, Da(Bild) }
 
-const UA: &str = "CalcioM/0.1 (https://github.com/FabianZettl/calciom; football manager, loads free pictures)"; // roh
+pub(crate) const UA: &str = "CalcioM/0.1 (https://github.com/FabianZettl/calciom; football manager, loads free pictures)"; // roh
 
-fn cache() -> PathBuf {
+pub(crate) fn cache() -> PathBuf {
     if let Ok(d) = std::env::var("CALCIOM_NETZBILDER_DIR") { return PathBuf::from(d); }
     let basis = std::env::var("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(crate::id(".cache")));
     crate::fl27::neu_oder_alt(basis.join(crate::id("calciom")), basis.join(concat!("pe", "sm"))).join(crate::id("netzbilder"))
 }
-fn offline() -> bool { std::env::var("CALCIOM_NETZBILDER").map_or(std::env::var("CALCIOM_KARRIEREN").is_ok(), |v| v == "0") }
+pub(crate) fn offline() -> bool { std::env::var("CALCIOM_NETZBILDER").map_or(std::env::var("CALCIOM_KARRIEREN").is_ok(), |v| v == "0") }
 
 /// The file name for a request: readable start plus a short hash, so different names never collide.
 fn schluessel(name: &str) -> String {
@@ -103,7 +103,7 @@ fn laden(art: Art, name: &str, land: &str) -> Stand {
 }
 
 #[derive(Debug)]
-struct Treffer { url: String, datei: String, lizenz: String, urheber: String, seite: String, nachweis: String, bezeichnung: String }
+pub(crate) struct Treffer { pub url: String, pub datei: String, pub lizenz: String, pub urheber: String, pub seite: String, pub nachweis: String, pub bezeichnung: String }
 
 fn json(url: &str, params: &[(&str, &str)]) -> Option<Value> {
     let mut c = std::process::Command::new(crate::id("curl"));
@@ -113,7 +113,7 @@ fn json(url: &str, params: &[(&str, &str)]) -> Option<Value> {
     serde_json::from_slice(&o.stdout).ok()
 }
 const WD: &str = "https://www.wikidata.org/w/api.php"; // roh
-const COMMONS: &str = "https://commons.wikimedia.org/w/api.php"; // roh
+pub(crate) const COMMONS: &str = "https://commons.wikimedia.org/w/api.php"; // roh
 
 fn sprache(land: &str) -> &'static str {
     match land { "DE" | "AT" | "CH" => "de", "ES" | "AR" | "MX" => "es", "IT" => "it", "FR" | "BE" => "fr", "PT" | "BR" => "pt", "NL" => "nl", "TR" => "tr", _ => "en" } // roh
@@ -182,16 +182,19 @@ fn suchen(art: Art, name: &str, land: &str) -> Option<Option<Treffer>> {
 fn commons(datei: &str, nur_frei_ohne_namen: bool) -> Option<Option<Treffer>> {
     let r = json(COMMONS, &[(crate::id("action"), crate::id("query")), (crate::id("titles"), &format!("File:{datei}")), (crate::id("prop"), crate::id("imageinfo")), (crate::id("iiprop"), crate::id("url|extmetadata")), (crate::id("iiurlwidth"), "800"), (crate::id("format"), crate::id("json"))])?;
     let Some(seite) = r["query"]["pages"].as_object().and_then(|p| p.values().next().cloned()) else { return Some(None) };
-    let ii = &seite["imageinfo"][0];
+    Some(treffer_aus(&seite["imageinfo"][0], datei, nur_frei_ohne_namen))
+}
+/// The picture of a Commons answer (its imageinfo) when the licence fits.
+pub(crate) fn treffer_aus(ii: &Value, datei: &str, nur_frei_ohne_namen: bool) -> Option<Treffer> {
     let m = &ii["extmetadata"];
     let lizenz = m["LicenseShortName"]["value"].as_str().unwrap_or("").to_string();
-    let Some(art) = lizenz_art(&lizenz) else { return Some(None) };
-    if nur_frei_ohne_namen && art != Lizenz::Frei { return Some(None); }
+    let art = lizenz_art(&lizenz)?;
+    if nur_frei_ohne_namen && art != Lizenz::Frei { return None; }
     let urheber = ohne_html(m["Artist"]["value"].as_str().unwrap_or(""));
     let url = ii["thumburl"].as_str().or(ii["url"].as_str()).unwrap_or("").to_string();
-    if url.is_empty() { return Some(None); }
+    if url.is_empty() { return None; }
     let nachweis = if art == Lizenz::Frei { String::new() } else { format!("{} · {lizenz} · Wikimedia Commons", if urheber.is_empty() { crate::id("unknown") } else { &urheber }) }; // roh
-    Some(Some(Treffer { url, datei: datei.to_string(), lizenz, urheber, seite: ii["descriptionurl"].as_str().unwrap_or("").to_string(), nachweis, bezeichnung: String::new() }))
+    Some(Treffer { url, datei: datei.to_string(), lizenz, urheber, seite: ii["descriptionurl"].as_str().unwrap_or("").to_string(), nachweis, bezeichnung: String::new() })
 }
 
 #[derive(PartialEq, Debug)]

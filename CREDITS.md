@@ -21,3 +21,6 @@ Newspaper names, journalists and agents are invented. Club names are used only t
 
 ## BlankState222
 Ideas for two FL27 sider modules come from BlankState222 (https://github.com/BlankState222): two-legged ties (`two_legs`) and start stamina (`start_stamina`). CalcioM does not copy their code; the match rules for first and second legs are written anew in `assets/fl27/livepatch/pesm-livepatch.lua`.
+
+## SeetaFace face detection model
+`assets/gesicht/seeta_fd_frontal_v1.0.bin` is the frontal face detection model of SeetaFace Detection (VIPL group, Institute of Computing Technology, Chinese Academy of Sciences), as shipped with the rustface crate. It is used to find the face in free player photos. BSD 2-Clause licence, see `assets/gesicht/LICENSE-seetaface`.

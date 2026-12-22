@@ -352,11 +352,13 @@ impl Career {
         }
         s
     }
+    /// The half-time plan is on: also what the LivePatch module is told before FL27 starts (fl27::halbzeitplan_schreiben).
+    pub fn halbzeitplan_an(&self) -> bool { self.feature("gegner_pause_fl27") && self.feature("gegnertaktik") } // roh
     /// FL27 at half-time (feature gegner_pause_fl27): when his bench reacts to the score, his new plan into the career's
     /// database and halbzeit.txt, which the LivePatch module applies by itself in the break (no F7). Returns the hint for the live view, None when he
     /// stays as he is.
     pub fn gegner_pause_fl27(&self, club: usize, diff: i32, rot: bool) -> Option<String> {
-        if !self.feature("gegner_pause_fl27") || !self.feature("gegnertaktik") { return None; } // roh
+        if !self.halbzeitplan_an() { return None; }
         let pokal = matches!(self.today_match(), Some((Wo::Pokal(_), _)));
         let art = self.gegner_reaktion(club, 46, diff, rot, pokal)?;
         let p = self.gegner_plan(club)?;
@@ -400,6 +402,18 @@ mod tests {
         c.set_feature("gegner_typ", false); // roh
         assert_eq!(c.gegner_plan(st).unwrap().faktor, 1.0);
         assert!(!c.gegner_plan(st).unwrap().gruende.iter().any(|g| g.contains(&c.world.clubs[st].manager)) || c.world.clubs[st].manager.is_empty());
+    }
+    #[test]
+    fn halbzeitplan_schalter() {
+        let mut c = karriere();
+        let s = std::env::temp_dir().join(format!("calciom-halbzeitplan-{}", std::process::id()));
+        let datei = |c: &Career| { crate::fl27::halbzeitplan_schreiben(&s, c.halbzeitplan_an()).unwrap(); std::fs::read_to_string(s.join("flw/halbzeitplan.txt")).unwrap() };
+        assert_eq!(datei(&c), "an=0\r\n", "off by default");
+        c.set_feature("gegner_pause_fl27", true);
+        assert_eq!(datei(&c), "an=1\r\n");
+        c.set_feature("gegnertaktik", false);
+        assert_eq!(datei(&c), "an=0\r\n", "opponents don't adapt: no plan");
+        let _ = std::fs::remove_dir_all(&s);
     }
     #[test]
     fn rueckspiel_lage() {

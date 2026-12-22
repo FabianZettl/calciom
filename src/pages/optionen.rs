@@ -65,6 +65,13 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::create_dir_all(save_dir());
         let _ = std::fs::write(theme_file(), THEMEN[t]);
     }
+    // the controller's signs, or no controller at all (Fabian 22.12.)
+    ui.text_semi(t("ui.pad.titel"), r.x + 640.0, r.y + 64.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 82.0, 330.0, 38.0), &[t("ui.pad.automatisch"), "Xbox", "PlayStation", t("ui.pad.aus")], crate::controller::wahl() as usize) { // roh
+        crate::controller::wahl_setzen(k as u8);
+        let _ = std::fs::create_dir_all(save_dir());
+        let _ = std::fs::write(controller_file(), k.to_string());
+    }
     // on a matchday the competition's colours (Fabian 24.11.), on other days light or dark as chosen
     ui.text_semi(crate::inhalt::t("ui.thema.spieltag"), r.x + 16.0, r.y + 154.0, 17.0, Theme::text());
     if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 172.0, 580.0, 38.0), &[crate::inhalt::t("ui.thema.immer_gleich"), crate::inhalt::t("ui.thema.wettbewerb")], c.thema_wettbewerb as usize) { c.thema_wettbewerb = t == 1; }
@@ -138,6 +145,9 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::write(fotozoom_file(), format!("{}", stufen[k]));
     }
     ui.paragraph(t("ui.fotozoom.hinweis"), r.x + 640.0, r.y + 226.0, 13.0, 330.0, Theme::text2());
+    // the radar of the abilities (user wish 22.12.): the same switch as Settings › Features
+    ui.text_semi(t("ui.radar.titel"), r.x + 640.0, r.y + 300.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 316.0, 330.0, 38.0), &["CalcioM", t("ui.radar.klassisch")], c.feature("spinne_fl27") as usize) { c.set_feature("spinne_fl27", k == 1); } // roh
     // money (TicTac 15.12.): wages per week instead of a year, and another currency at a fixed rate; display only, the game counts in euros
     let mut g = crate::world::geldanzeige();
     let alt = g;
@@ -199,14 +209,18 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // FC-26 wish: what AI clubs may do with our players
     if ui.button(Rect::new(r.x + 16.0, r.y + 280.0, 360.0, 34.0), crate::inhalt::t(if c.ohne_ki_vorvertraege { "ui.einst.ki_vv_aus" } else { "ui.einst.ki_vv_an" }), !c.ohne_ki_vorvertraege) { c.ohne_ki_vorvertraege = !c.ohne_ki_vorvertraege; }
     if ui.button(Rect::new(r.x + 390.0, r.y + 280.0, 360.0, 34.0), crate::inhalt::t(if c.ohne_ki_klauseln { "ui.einst.ki_kl_aus" } else { "ui.einst.ki_kl_an" }), !c.ohne_ki_klauseln) { c.ohne_ki_klauseln = !c.ohne_ki_klauseln; }
+    // moves between two AI clubs (luismás 22.12.)
+    ui.text_semi(t("ui.kitransfers.titel"), r.x + 16.0, r.y + 344.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 358.0, 560.0, 34.0), &[t("ui.kitransfers.0"), t("ui.kitransfers.1"), t("ui.kitransfers.2")], c.ki_transfers.min(2) as usize) { c.ki_transfers = k as u8; }
+    ui.paragraph(t("ui.kitransfers.info"), r.x + 16.0, r.y + 410.0, 13.0, (r.w - 32.0).min(900.0), Theme::text2());
     // the summer window of this season shut for everyone (t2-ecom, Discord 26.11.)
     let zu = c.world.sommerfenster_aus == Some(c.world.season);
-    if ui.button(Rect::new(r.x + 16.0, r.y + 412.0, 420.0, 34.0), crate::inhalt::t(if zu { "ui.einst.sommerfenster_aus" } else { "ui.einst.sommerfenster_an" }), zu) { c.world.sommerfenster_aus = if zu { None } else { Some(c.world.season) }; }
+    if ui.button(Rect::new(r.x + 16.0, r.y + 558.0, 420.0, 34.0), crate::inhalt::t(if zu { "ui.einst.sommerfenster_aus" } else { "ui.einst.sommerfenster_an" }), zu) { c.world.sommerfenster_aus = if zu { None } else { Some(c.world.season) }; }
     // market-value era: the game's values or an inflated modern market (prices and values; wages stay)
-    ui.text_semi(crate::inhalt::t("ui.aera.titel"), r.x + 16.0, r.y + 344.0, 17.0, Theme::text());
+    ui.text_semi(crate::inhalt::t("ui.aera.titel"), r.x + 16.0, r.y + 490.0, 17.0, Theme::text());
     let stufen = [100u32, 150, 220];
     let jetzt = stufen.iter().position(|&s| s == if c.marktwert_aera == 0 { 100 } else { c.marktwert_aera }).unwrap_or(0);
-    if let Some(i) = ui.segment(Rect::new(r.x + 16.0, r.y + 358.0, 560.0, 34.0), &[crate::inhalt::t("ui.aera.klassisch"), crate::inhalt::t("ui.aera.heute"), crate::inhalt::t("ui.aera.modern")], jetzt) {
+    if let Some(i) = ui.segment(Rect::new(r.x + 16.0, r.y + 504.0, 560.0, 34.0), &[crate::inhalt::t("ui.aera.klassisch"), crate::inhalt::t("ui.aera.heute"), crate::inhalt::t("ui.aera.modern")], jetzt) {
         c.marktwert_aera = stufen[i];
         crate::world::WERT_AERA.store(stufen[i], std::sync::atomic::Ordering::Relaxed);
         c.world.update_values();
@@ -259,7 +273,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         crate::tf!("ui.pages.original_sicherung", if c.karriere_dir().join("original/inhalt.json").exists() { crate::inhalt::t("ui.wort.vorhanden") } else { crate::inhalt::t("ui.pages.wird_beim_ersten_start_angelegt") }),
         if c.db_zuletzt.is_empty() { crate::inhalt::t("ui.pages.zuletzt_geschrieben_noch_nicht").to_string() } else { c.db_zuletzt.clone() },
     ];
-    let mut y = r2.y + 134.0;
+    let mut y = r2.y + 152.0;
     for l in lines { y = ui.paragraph(&l, r2.x + 16.0, y, 15.0, r2.w - 300.0, Theme::text2()) + 2.0; }
     if cfg!(unix) {
         ui.text_semi(crate::inhalt::t("ui.fl27.startweg"), r2.x + 16.0, y + 22.0, 16.0, Theme::text());
@@ -279,54 +293,8 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let ra = innen(r);
             let sr = bereich(ui, v, ra);
             let r = Rect::new(r.x, r.y - sr, r.w, r.h);
-            ui.paragraph(t("ui.features.hinweis"), r.x + 16.0, r.y + 56.0, 13.0, r.w - 32.0, Theme::text2());
-            // groups with a master switch (Fabian 2.12.): An/Aus switches the whole group, Teils only shows a mix
-            let mut y = r.y + 100.0;
-            for (g, (name, fs)) in crate::game::FEATURE_GRUPPEN.iter().enumerate() {
-                // an opt-in feature (sandbox) stays out of the group switch: switched on only on its own
-                let fs: Vec<&str> = fs.iter().copied().filter(|f| !crate::game::OPT_IN.contains(f)).chain(fs.iter().copied().filter(|f| crate::game::OPT_IN.contains(f))).collect();
-                let gs: Vec<&str> = fs.iter().copied().filter(|f| !crate::game::OPT_IN.contains(f)).collect();
-                let n = gs.iter().filter(|f| c.feature(f)).count();
-                let offen = v.features_offen & (1 << g) != 0;
-                let kopf = Rect::new(r.x + 16.0, y, r.w - 32.0, 44.0);
-                rrect(kopf.x, kopf.y, kopf.w, kopf.h, 8.0, if ui.hover(kopf) { Theme::erhoehung() } else { Theme::flaeche() });
-                let (ax, ay) = (kopf.x + 18.0, kopf.y + 22.0);
-                if offen { draw_triangle(vec2(ax - 6.0, ay - 3.0), vec2(ax + 6.0, ay - 3.0), vec2(ax, ay + 4.0), Theme::text2()); }
-                else { draw_triangle(vec2(ax - 3.0, ay - 6.0), vec2(ax - 3.0, ay + 6.0), vec2(ax + 4.0, ay), Theme::text2()); }
-                ui.text_semi(t(&format!("ui.features.gruppe.{name}")), kopf.x + 36.0, kopf.y + 28.0, 17.0, Theme::text());
-                ui.text(&crate::tf!("ui.features.zaehler", n, gs.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
-                let stand = if n == gs.len() { 0 } else if n == 0 { 2 } else { 1 };
-                if let Some(k) = ui.segment(Rect::new(kopf.x + kopf.w - 300.0, kopf.y + 5.0, 290.0, 34.0), &[t("ui.features.an"), t("ui.features.teils"), t("ui.features.aus")], stand) {
-                    if k != 1 {
-                        for f in &gs { c.set_feature(f, k == 0); }
-                        c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
-                    }
-                }
-                if ui.hit(kopf) { v.features_offen ^= 1 << g; }
-                y += 52.0;
-                if !offen { continue; }
-                for f in fs.iter() {
-                    let an = c.feature(f);
-                    if let Some(k) = ui.segment(Rect::new(r.x + 40.0, y, 180.0, 34.0), &[t("ui.features.an"), t("ui.features.aus")], (!an) as usize) {
-                        if (k == 0) != an { c.set_feature(f, k == 0); }
-                        c.world.gleichstand_einfach = !c.feature("gleichstand"); // roh
-                    }
-                    ui.text_semi(t(&format!("ui.features.{f}")), r.x + 236.0, y + 14.0, 16.0, Theme::text());
-                    // Mac/CrossOver: following the match makes FL27 stutter there, so the switch recommends off (the save is not changed)
-                    let wine = *f == "live_mitlesen" && an && crate::fl27::unter_wine(); // roh
-                    ui.text(t(&format!("ui.features.{f}.info{}", if wine { ".wine" } else { "" })), r.x + 236.0, y + 32.0, 12.0, if wine { Theme::achtung() } else { Theme::text2() }); // roh
-
-                    y += 56.0;
-                    // the overall shown (Fabian 04.12.) belongs to the player comparison: FL27 by default, or CalcioM's formula
-                    if *f == crate::id("spielervergleich") && an {
-                        ui.text_semi(t("ui.einst.gesamtwert"), r.x + 236.0, y + 14.0, 15.0, Theme::text());
-                        if let Some(k) = ui.segment(Rect::new(r.x + 236.0, y + 24.0, 330.0, 34.0), &[t("ui.einst.gesamtwert.fl27"), t("ui.einst.gesamtwert.calciom")], crate::wertung::gewaehlt() as usize) { crate::wertung::speichern(k == 1); }
-                        ui.paragraph(t("ui.einst.gesamtwert.hinweis"), r.x + 580.0, y + 22.0, 12.0, (r.w - 600.0).max(200.0), Theme::gedaempft());
-                        y += 70.0;
-                    }
-                }
-                y += 4.0;
-            }
+            let y = ui.paragraph(t("ui.features.hinweis"), r.x + 16.0, r.y + 56.0, 13.0, r.w - 32.0, Theme::text2());
+            let y = schalter(ui, v, c, r, y);
             // how much drama (Fabian 29.11.): Realistisch is the new default
             let y = y + 8.0;
             ui.text_semi(t("ui.drama.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
@@ -336,14 +304,6 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(t("ui.enttempo.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.text(t("ui.enttempo.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
             if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.enttempo.0"), t("ui.enttempo.1"), t("ui.enttempo.2"), t("ui.enttempo.3")], c.tempo.min(3) as usize) { c.tempo = k as u8; }
-            // load and relapses, each part on its own (belastung.rs)
-            let y = y + 92.0;
-            ui.text_semi(t("ui.bl.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
-            ui.text(t("ui.bl.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
-            for (i, (bit, key)) in [(crate::belastung::RUECKFALL, "ui.bl.e.rueckfall"), (crate::belastung::REISE, "ui.bl.e.reise"), (crate::belastung::DICHTE, "ui.bl.e.dichte")].into_iter().enumerate() {
-                let an = c.world.belastung_an(bit);
-                if ui.button(Rect::new(r.x + 16.0 + i as f32 * 232.0, y + 44.0, 222.0, 34.0), &format!("{} {}", t(key), if an { "✓" } else { "" }), an) { c.world.belastung_aus ^= bit; }
-            }
             // AI pass photos for academy graduates (kifoto.rs): optional, a one-off download nobody gets unasked
             let y = y + 92.0;
             ui.text_semi(t("ui.kifoto.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
@@ -392,6 +352,99 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         _ => pakete(ui, v, r),
     }
+}
+/// Einstellungen › Features: the presets, then the switches in their groups (schalter.rs). Returns the lower edge.
+fn schalter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, y: f32) -> f32 {
+    use crate::schalter as s;
+    let t = crate::inhalt::t;
+    let mut y = y;
+    // the presets as cards, the one the career matches marked
+    let aktiv = c.preset_aktiv();
+    let kb = (r.w - 32.0 - 3.0 * 12.0) / 4.0;
+    let info = |i: usize| t(&format!("ui.preset.{}.info", s::PRESETS[i].0)); // roh
+    let kh = 48.0 + (0..s::PRESETS.len()).map(|i| ui.wrap(info(i), 13.0, kb - 28.0).len()).max().unwrap_or(1) as f32 * 18.0;
+    for (i, (name, _)) in s::PRESETS.iter().enumerate() {
+        let k = Rect::new(r.x + 16.0 + i as f32 * (kb + 12.0), y, kb, kh);
+        let an = aktiv == Some(i);
+        rrect(k.x, k.y, k.w, k.h, 10.0, if an { Theme::wahl() } else { Theme::linie() });
+        rrect(k.x + 2.0, k.y + 2.0, k.w - 4.0, k.h - 4.0, 9.0, if an { Theme::wahl_grund() } else if ui.hover(k) { Theme::erhoehung() } else { Theme::flaeche() });
+        ui.text_semi(t(&format!("ui.preset.{name}")), k.x + 14.0, k.y + 26.0, 17.0, Theme::text());
+        ui.paragraph(info(i), k.x + 14.0, k.y + 48.0, 13.0, kb - 28.0, Theme::text2());
+        if ui.hit(k) && !an { v.preset_vorher = Some(c.preset_anwenden(i)); ui.play(crate::id("klick")); }
+    }
+    y += kh + 12.0;
+    let stand = match c.preset_aktiv() { Some(i) => crate::tf!("ui.preset.aktiv", t(&format!("ui.preset.{}", s::PRESETS[i].0))), None => t("ui.preset.eigene").to_string() }; // roh
+    ui.text_semi(&stand, r.x + 16.0, y + 22.0, 16.0, Theme::text());
+    if v.preset_vorher.is_some() && ui.button(Rect::new(r.x + 356.0, y, 180.0, 34.0), t("ui.preset.zurueck"), false) { if let Some(x) = v.preset_vorher.take() { c.preset_zurueck(&x); } }
+    // the search over the switches; the space bar belongs to the field while it has the focus (v.market_focus)
+    let sf = Rect::new(r.x + r.w - 16.0 - 300.0, y, 300.0, 34.0);
+    if ui.hit(sf) { v.market_focus = true; } else if ui.clicked { v.market_focus = false; }
+    let fokus = v.market_focus;
+    ui.input(sf, &mut v.schalter_suche, fokus, t("ui.preset.suche"));
+    y += 50.0;
+    // elementary features this career switched off before they lost their switch
+    let alt = c.elementar_aus();
+    if !alt.is_empty() {
+        let namen: Vec<&str> = alt.iter().map(|f| t(&s::teil_key(f))).collect();
+        if ui.button(Rect::new(r.x + r.w - 196.0, y, 180.0, 34.0), t("ui.preset.elementar_an"), false) { for f in &alt { c.set_feature(f, true); } }
+        y = ui.paragraph(&crate::tf!("ui.preset.elementar", namen.join(", ")), r.x + 16.0, y + 16.0, 13.0, r.w - 236.0, Theme::text2()).max(y + 40.0) + 8.0;
+    }
+    let suche = !v.schalter_suche.trim().is_empty();
+    let mut treffer = 0;
+    // groups with a master switch (Fabian 2.12.): On/Off switches the whole group, Mixed only shows a mix
+    for (g, (name, alle)) in s::FEATURE_GRUPPEN.iter().enumerate() {
+        let zeigen: Vec<&s::Schalter> = alle.iter().filter(|x| x.passt(&v.schalter_suche)).collect();
+        if zeigen.is_empty() { continue; }
+        treffer += zeigen.len();
+        // an opt-in switch (sandbox) stays out of the group switch: switched on only on its own
+        let gs: Vec<&s::Schalter> = alle.iter().filter(|x| !x.opt_in()).collect();
+        let staende: Vec<usize> = gs.iter().map(|x| c.schalter_stand(x)).collect();
+        let n = staende.iter().filter(|x| **x == 0).count();
+        let offen = suche || v.features_offen & (1 << g) != 0;
+        let kopf = Rect::new(r.x + 16.0, y, r.w - 32.0, 44.0);
+        rrect(kopf.x, kopf.y, kopf.w, kopf.h, 8.0, if ui.hover(kopf) { Theme::erhoehung() } else { Theme::flaeche() });
+        let (ax, ay) = (kopf.x + 18.0, kopf.y + 22.0);
+        if offen { draw_triangle(vec2(ax - 6.0, ay - 3.0), vec2(ax + 6.0, ay - 3.0), vec2(ax, ay + 4.0), Theme::text2()); }
+        else { draw_triangle(vec2(ax - 3.0, ay - 6.0), vec2(ax - 3.0, ay + 6.0), vec2(ax + 4.0, ay), Theme::text2()); }
+        ui.text_semi(t(&format!("ui.schalter.gruppe.{name}")), kopf.x + 36.0, kopf.y + 28.0, 17.0, Theme::text());
+        ui.text(&crate::tf!("ui.features.zaehler", n, gs.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
+        let stand = if n == gs.len() { 0 } else if staende.iter().all(|x| *x == 2) { 2 } else { 1 };
+        // not while searching: it would also switch the rows the search hides
+        if !suche { if let Some(k) = ui.segment(Rect::new(kopf.x + kopf.w - 300.0, kopf.y + 5.0, 290.0, 34.0), &[t("ui.features.an"), t("ui.features.teils"), t("ui.features.aus")], stand) {
+            if k != 1 { for x in &gs { c.schalter_setzen(x, k == 0); } }
+        } }
+        if ui.hit(kopf) && !suche { v.features_offen ^= 1 << g; }
+        y += 52.0;
+        if !offen { continue; }
+        for x in zeigen {
+            let stand = c.schalter_stand(x);
+            // as wide as the group's switch: three labels fit in every language ("Desativado")
+            let feld = Rect::new(r.x + 40.0, y, 290.0, 34.0);
+            // "Mixed" only where an older save has it; a click makes the parts the same
+            let neu = if stand == 1 { ui.segment(feld, &[t("ui.features.an"), t("ui.features.teils"), t("ui.features.aus")], 1) } else { ui.segment(feld, &[t("ui.features.an"), t("ui.features.aus")], stand / 2).map(|k| k * 2) };
+            if let Some(k) = neu.filter(|k| *k != 1) { c.schalter_setzen(x, k == 0); }
+            let (tx, tw) = (r.x + 346.0, r.w - 378.0);
+            ui.text_semi(t(&x.key()), tx, y + 14.0, 16.0, Theme::text());
+            // Mac/CrossOver: following the match makes FL27 stutter there, so the switch recommends off (the save is not changed)
+            let wine = x.id == "live_mitlesen" && stand == 0 && crate::fl27::unter_wine(); // roh
+            let mut unten = ui.paragraph(t(&format!("{}.info{}", x.key(), if wine { ".wine" } else { "" })), tx, y + 32.0, 12.0, tw, if wine { Theme::achtung() } else { Theme::text2() }); // roh
+            if stand == 1 {
+                let aus: Vec<&str> = x.teile.iter().filter(|f| !c.teil_an(f)).map(|f| t(&s::teil_key(f))).collect();
+                unten = ui.paragraph(&crate::tf!("ui.schalter.teile_aus", aus.join(", ")), tx, unten, 12.0, tw, Theme::achtung());
+            }
+            y = (y + 56.0).max(unten + 8.0);
+            // the overall shown (Fabian 04.12.) belongs to the player comparison: FL27 by default, or CalcioM's formula
+            if x.id == crate::id("spielervergleich") && stand == 0 {
+                ui.text_semi(t("ui.einst.gesamtwert"), tx, y + 14.0, 15.0, Theme::text());
+                if let Some(k) = ui.segment(Rect::new(tx, y + 24.0, 330.0, 34.0), &[t("ui.einst.gesamtwert.fl27"), t("ui.einst.gesamtwert.calciom")], crate::wertung::gewaehlt() as usize) { crate::wertung::speichern(k == 1); }
+                ui.paragraph(t("ui.einst.gesamtwert.hinweis"), tx + 344.0, y + 22.0, 12.0, (r.w - 710.0).max(200.0), Theme::gedaempft());
+                y += 70.0;
+            }
+        }
+        y += 4.0;
+    }
+    if treffer == 0 { ui.text(t("ui.preset.nichts"), r.x + 16.0, y + 18.0, 14.0, Theme::text2()); y += 34.0; }
+    y
 }
 /// Einstellungen › Pakete: the mod store (src/pakete.rs). The first visit asks which packs to load.
 fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
@@ -517,12 +570,14 @@ pub fn erstfrage(ui: &mut Ui, v: &mut View, links: f32) -> bool {
     // Two columns and a "tick all" button (Reddit 07.12.: with 11 packs the lower ones fell under the buttons and out of
     // the window, and "Load selected" with nothing ticked did nothing at all)
     let (w, h) = (breite(), hoehe());
+    ui.fokus_oben();
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
     let zeilen = angebote.len().div_ceil(2).max(1) as f32;
     let hoch = (250.0 + 96.0 * zeilen).min(h - 40.0);
     // centred right of the sidebar, which is drawn on top of the page
     let breit = (w - links - 40.0).min(1240.0);
     let f = Rect::new(links + (w - links - breit) / 2.0, h / 2.0 - hoch / 2.0, breit, hoch);
+    ui.tafel(f); // over the page, never flat
     ui.card_titled(f, t(if erst { "ui.pakete.frage_titel" } else { "ui.pakete.neu_titel" }), Theme::akzent());
     let y = ui.paragraph(t(if erst { "ui.pakete.frage_text" } else { "ui.pakete.neu_text" }), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
     if laedt { ui.text(t("ui.pakete.laedt"), f.x + 20.0, y + 20.0, 15.0, Theme::text2()); }
