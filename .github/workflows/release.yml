@@ -22,7 +22,7 @@ jobs:
         with:
           toolchain: "1.100.0"
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxi-dev libgl1-mesa-dev libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxi-dev libgl1-mesa-dev libasound2-dev libudev-dev pkg-config
       - run: cargo build --release --locked
       - name: Package
         shell: bash
