@@ -2185,6 +2185,7 @@
  "ui.geschichte.hoechste_niederlage": "Peor derrota",
  "ui.geschichte.torreichstes": "Partido con más goles",
  "ui.geschichte.spiele": "Partidos",
+ "ui.geschichte.spiele_davor": "%1 (%2 con resultado)",
  "ui.geschichte.hall_of_fame": "Salón de la fama",
  "ui.geschichte.spieler": "Jugador",
  "ui.geschichte.ehemalig": "%1 (antiguo)",

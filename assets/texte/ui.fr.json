@@ -2185,6 +2185,7 @@
  "ui.geschichte.hoechste_niederlage": "Plus lourde défaite",
  "ui.geschichte.torreichstes": "Match le plus prolifique",
  "ui.geschichte.spiele": "Matchs",
+ "ui.geschichte.spiele_davor": "%1 (%2 avec un résultat)",
  "ui.geschichte.hall_of_fame": "Panthéon",
  "ui.geschichte.spieler": "Joueur",
  "ui.geschichte.ehemalig": "%1 (ancien)",
