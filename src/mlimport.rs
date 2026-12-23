@@ -233,6 +233,10 @@ pub struct MlStand {
     pub budget: Option<(f64, f64)>,
     /// Own squad this season: player → (appearances, goals, assists, rated games, rating sum).
     pub saison: HashMap<u32, (u16, u16, u16, u16, f32)>,
+    /// The same figures for everything the player played at this club *before* this season. The record holds the
+    /// running season, the time before it and the sum of both; the third block is always the first two added up.
+    /// Players who only joined this summer stand at zero here, which is why the figures are read as the club's own.
+    pub vorher: HashMap<u32, (u16, u16, u16, u16, f32)>,
 }
 impl MlStand {
     pub fn eigener(&self) -> Option<&MlVerein> { self.vereine.iter().find(|v| v.id == self.verein) }
@@ -376,6 +380,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
     let own_kader: HashSet<u32> = vs.iter().find(|v| v.id == verein).map(|v| v.kader.iter().map(|x| x.0).collect()).unwrap_or_default();
     let stat = statlage(&d, &own_kader);
     let mut saison = HashMap::new();
+    let mut vorher = HashMap::new();
     let mut budget = None;
     if let Some(s) = stat {
         for i in 0..40 {
@@ -384,6 +389,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
             if id == 0 || id == u32::MAX { continue; }
             let w = |k: usize| u16_(&d, o + 4 + 2 * k);
             saison.insert(id, (w(1), w(2), w(3), w(4), w(5) as f32 / 10.0));
+            if w(7) > 0 { vorher.insert(id, (w(7), w(8), w(9), w(10), w(11) as f32 / 10.0)); }
         }
         let b = s + STAT_ZU_BUDGET;
         let (t, g) = (u32_(&d, b) as f64 * 100.0, u32_(&d, b + 20) as f64 * 100.0);
@@ -440,7 +446,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
             spiele.push(MlSpiel { datum, comp: u16_(&d, o - 4) & 1023, gespielt, h: u32_(&d, o + 12) >> 14, a: u32_(&d, o + 16) >> 14, hg: d[o + 20], ag: d[o + 23], spieler });
         }
     }
-    Ok(MlStand { datum, verein, vereine: vs, spieler: tabelle, comps, spiele, budget, saison })
+    Ok(MlStand { datum, verein, vereine: vs, spieler: tabelle, comps, spiele, budget, saison, vorher })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -817,6 +823,30 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     // the season total above mixes every competition; the rankings read the match each goal was scored in
     tore_zuordnen(&mut c, st, &spieler_ix);
     c.ml_tore_ausstehend = false;
+    // the club's history (Verein > Geschichte): what a player did here before this season becomes a career station,
+    // and the hall of fame and the club's top scorer are counted from those
+    let verein = c.world.clubs[own].name.clone();
+    for (id, &(apps, goals, _, rn, rsum)) in &st.vorher {
+        let Some(&i) = spieler_ix.get(id) else { continue };
+        if apps == 0 || c.world.players[i].team != own as i32 { continue; }
+        let schnitt = if rn > 0 { rsum / rn as f32 } else { 0.0 };
+        c.world.players[i].profil.laufbahn.push((season.saturating_sub(1), verein.clone(), apps, goals, schnitt));
+    }
+    // the matches of this season played before the import: the records of the club are read from this log, not from
+    // the league table, so without them the biggest win stays empty until the first match in CalcioM
+    let mut log: Vec<crate::spielgefuehl::SpielZeile> = vec![];
+    for sp in st.spiele.iter().filter(|x| x.gespielt && in_saison(x) && (x.h == st.verein || x.a == st.verein)) {
+        let (Some(&h), Some(&a)) = (club_ix.get(&sp.h), club_ix.get(&sp.a)) else { continue };
+        let Some(day) = saisontag(season, sp.datum) else { continue };
+        let heim = h == own;
+        let gegner = if heim { a } else { h };
+        let (tore, gegentore) = if heim { (sp.hg, sp.ag) } else { (sp.ag, sp.hg) };
+        let derby = crate::game::is_derby(&verein, &c.world.clubs[gegner].name).is_some();
+        log.push(crate::spielgefuehl::SpielZeile { abs: season * crate::date::SEASON_DAYS + day, season, wettbewerb: st.comps.get(&sp.comp).cloned().unwrap_or_default(),
+            gegner, heim, tore, gegentore, derby, verein: verein.clone(), freundschaft: false });
+    }
+    log.sort_by_key(|x| x.abs);
+    c.spiele = log;
     // Europe: the own club plays there only if it does in the save (a competition with clubs of several countries);
     // else a club of its league that is not in Europe takes its place, as in the import of the Python career
     let land = |id: &u32| club_ix.get(id).map(|&k| c.world.leagues[c.world.clubs[k].league].land.clone());
@@ -834,6 +864,10 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     if let Some((t, _)) = st.budget.filter(|b| b.0 > 0.0) { c.transfer_budget = t; }
     // leagues the save did not match, the cups and Europe: played by CalcioM up to the day
     nachspielen(&mut c, tag, &nachholen);
+    // a milestone the save already reached is kept as reached, so the first day in CalcioM does not announce a first
+    // win that happened weeks ago (the player milestones stay quiet on their first run by themselves)
+    let abs = c.abs();
+    for (id, zaehlt, ziel) in crate::meilensteine::liste() { if c.meilenstein_stand(&zaehlt) >= ziel { c.meilensteine.push((id, abs)); } }
     c.auto_lineup();
     Ok(c)
 }
