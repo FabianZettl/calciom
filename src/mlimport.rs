@@ -349,6 +349,11 @@ fn namenslaeufe(d: &[u8], schritt: usize, mindestens: usize, n: usize) -> Vec<(u
     laeufe
 }
 
+/// The own season statistics: the first run of 44-byte records that start with the own players' ids.
+fn statlage(d: &[u8], own_kader: &HashSet<u32>) -> Option<usize> {
+    (0..d.len().saturating_sub(44 * 10)).step_by(4).find(|&o| own_kader.contains(&u32_(d, o)) && (o < 44 || !own_kader.contains(&u32_(d, o - 44))) && (1..10).all(|k| own_kader.contains(&u32_(d, o + 44 * k))))
+}
+
 /// The fixture table: the longest run of rows with a valid date in steps of 596 bytes.
 fn spielplan_lage(d: &[u8]) -> Option<(usize, usize)> {
     let ok = |o: usize| o + 4 <= d.len() && gueltig(u16_(d, o) as i32, d[o + 2] as u32, d[o + 3] as u32);
@@ -369,11 +374,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
     let (_, datum, verein) = uhr(&d)?;
     let (mut vs, _) = vereine(&d, verein)?;
     let own_kader: HashSet<u32> = vs.iter().find(|v| v.id == verein).map(|v| v.kader.iter().map(|x| x.0).collect()).unwrap_or_default();
-    // own season statistics: 44-byte records starting with the own players' ids
-    let mut stat: Option<usize> = None;
-    for o in (0..d.len().saturating_sub(44 * 10)).step_by(4) {
-        if own_kader.contains(&u32_(&d, o)) && (o < 44 || !own_kader.contains(&u32_(&d, o - 44))) && (1..10).all(|k| own_kader.contains(&u32_(&d, o + 44 * k))) { stat = Some(o); break; }
-    }
+    let stat = statlage(&d, &own_kader);
     let mut saison = HashMap::new();
     let mut budget = None;
     if let Some(s) = stat {
@@ -467,12 +468,16 @@ fn beste_welt(kand: Vec<(std::path::PathBuf, usize)>, gesamt: usize, sider: &Pat
 
 /// Master League saves of FL27 on this computer, newest first: in the game's save folder and folders next to it whose
 /// name starts with "save" (renamed copies). Linux: inside the Wine prefix of the game folder; Windows: Documents.
+/// Windows can redirect Documents into OneDrive (folder backup): the game writes there and USERPROFILE\Documents
+/// stays empty, so both are looked at.
 pub fn gefundene() -> Vec<std::path::PathBuf> {
     let mut wurzeln = vec![];
     if let Some(dc) = crate::fl27::spielordner().ancestors().find(|a| a.ends_with(crate::id("drive_c"))) {
         for u in std::fs::read_dir(dc.join(crate::id("users"))).into_iter().flatten().flatten() { wurzeln.push(u.path().join("Documents/SPGAME/Football Life/2027")); } // roh
     }
-    if let Ok(h) = std::env::var(crate::id("USERPROFILE")) { wurzeln.push(Path::new(&h).join("Documents/SPGAME/Football Life/2027")); } // roh
+    for k in [crate::id("USERPROFILE"), crate::id("OneDrive"), crate::id("OneDriveConsumer"), crate::id("OneDriveCommercial")] {
+        if let Ok(h) = std::env::var(k) { if h.len() > 3 { wurzeln.push(Path::new(&h).join("Documents/SPGAME/Football Life/2027")); } } // roh
+    }
     let ml = |n: &str| n.len() == 10 && n.starts_with("ML") && n[2..].bytes().all(|b| b.is_ascii_digit()); // roh
     let mut v: Vec<(std::time::SystemTime, std::path::PathBuf)> = vec![];
     for w in wurzeln {
@@ -881,6 +886,82 @@ pub fn karriere_anlegen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     c.save_name = (1..=99).map(|n| format!("{stamm}{n:02}")).find(|n| frei(n)).ok_or("kein freier Karrierename")?; // roh
     c.fl27_welt = welt.display().to_string();
     Ok(c)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// What a save holds (research, read only)
+
+/// The season a date belongs to, named after the year it starts in (1 August).
+fn kalendersaison((y, m, _): (i32, u32, u32)) -> i32 { if m >= 8 { y } else { y - 1 } }
+
+/// `calciom --ml-dump <save>`: what a Master League save holds, to see how much of a career before CalcioM can be
+/// read (the club's history needs the seasons before the import). Reads only, writes nothing.
+/// Fixture rows per season, every match of the own club, the club record's table slots, the own season statistics
+/// field by field and the career record of the players with the most matches: the figures nobody has mapped yet
+/// sit next to the known ones, so a career total can be recognised.
+pub fn dump(pfad: &Path) -> Result<String, String> {
+    let st = lesen(pfad)?;
+    let (_, d) = oeffnen(&std::fs::read(pfad).map_err(|e| format!("{}: {e}", pfad.display()))?)?;
+    let name = |id: u32| st.vereine.iter().find(|v| v.id == id).map(|v| v.name.clone()).unwrap_or_else(|| format!("#{id}"));
+    let comp = |nr: u16| st.comps.get(&nr).filter(|x| !x.is_empty()).cloned().unwrap_or_else(|| format!("#{nr}"));
+    let (y, m, t) = st.datum;
+    let mut s = format!("save {}\nclub {} (id {})\ndate {t:02}.{m:02}.{y}, season {}\nclubs {}, players {}, competitions {}, fixture rows {}\n",
+        pfad.display(), name(st.verein), st.verein, kalendersaison(st.datum), st.vereine.len(), st.spieler.len(), st.comps.len(), st.spiele.len()); // roh
+
+    // the question behind the dump: does the fixture table keep the seasons before this one?
+    let mut saisons: Vec<(i32, [usize; 4])> = vec![];
+    for x in &st.spiele {
+        let k = kalendersaison(x.datum);
+        let z = match saisons.iter().position(|a| a.0 == k) { Some(i) => &mut saisons[i].1, None => { saisons.push((k, [0; 4])); &mut saisons.last_mut().unwrap().1 } };
+        z[0] += 1;
+        z[1] += x.gespielt as usize;
+        if x.h == st.verein || x.a == st.verein { z[2] += 1; z[3] += x.gespielt as usize; }
+    }
+    saisons.sort();
+    s += "\nfixture rows per season: rows, played, own club, own played\n"; // roh
+    for (k, z) in &saisons { s += &format!("  {k}/{:02}  {:6} {:6} {:5} {:5}\n", (k + 1) % 100, z[0], z[1], z[2], z[3]); }
+
+    // every match of the own club the save knows, oldest first
+    let mut eigene: Vec<&MlSpiel> = st.spiele.iter().filter(|x| x.h == st.verein || x.a == st.verein).collect();
+    eigene.sort_by_key(|x| x.datum);
+    s += &format!("\nmatches of the own club ({})\n", eigene.len()); // roh
+    for x in &eigene {
+        let (dy, dm, dt) = x.datum;
+        let erg = if x.gespielt { format!("{}:{}", x.hg, x.ag) } else { "-".to_string() }; // roh
+        s += &format!("  {dt:02}.{dm:02}.{dy}  {:<26} {:<24} {:<24} {erg:>5}  {} players\n", comp(x.comp), name(x.h), name(x.a), x.spieler.len()); // roh
+    }
+
+    // the club record holds 16 table slots: one season's competitions, or more than one season?
+    if let Some(v) = st.eigener() {
+        s += &format!("\ntable slots of {} ({} used of 16)\n", v.name, v.tabelle.len()); // roh
+        for (nr, z) in &v.tabelle { s += &format!("  #{nr:<5} {:<28} p{} w{} d{} l{} gf{} ga{} pts{}\n", comp(*nr), z[0], z[1], z[2], z[3], z[4], z[5], z[6]); }
+    }
+
+    // the own season statistics and the career records: the unmapped numbers next to the known ones
+    let own_kader: HashSet<u32> = st.eigener().map(|v| v.kader.iter().map(|x| x.0).collect()).unwrap_or_default();
+    let stat = statlage(&d, &own_kader);
+    if let Some(o0) = stat {
+        s += &format!("\nown season statistics at {o0:#x}: the 20 u16 after the id, 1..5 known (matches, goals, assists, rated, rating×10)\n"); // roh
+        for i in 0..40 {
+            let o = o0 + 44 * i;
+            let id = u32_(&d, o);
+            if id == 0 || id == u32::MAX { continue; }
+            let w: Vec<String> = (0..20).map(|k| u16_(&d, o + 4 + 2 * k).to_string()).collect();
+            s += &format!("  {id:<8} {}\n", w.join(" "));
+        }
+    }
+    let strom = stat.map(|o| zlib_stroeme(&d, o + STAT_ZU_STROM)).filter(|x| x.len() / SPIELER >= 1000).unwrap_or_else(|| zlib_stroeme(&d, uhr(&d).map(|x| x.0).unwrap_or(0)));
+    let n = strom.len().saturating_sub(8) / SPIELER;
+    let mut wer: Vec<(u32, u16)> = st.saison.iter().map(|(id, x)| (*id, x.0)).collect();
+    wer.sort_by_key(|x| (std::cmp::Reverse(x.1), x.0));
+    s += &format!("\ncareer records ({n} of {SPIELER} bytes), the five players with the most matches, as u16\n"); // roh
+    for (id, spiele) in wer.iter().take(5) {
+        let Some(i) = (0..n).find(|i| u32_(&strom[8 + i * SPIELER..], 28) == *id) else { continue };
+        let r = &strom[8 + i * SPIELER..8 + (i + 1) * SPIELER];
+        let w: Vec<String> = (0..SPIELER / 2).map(|k| u16_(r, 2 * k).to_string()).collect();
+        s += &format!("  id {id}, {spiele} matches this season\n    {}\n", w.join(" ")); // roh
+    }
+    Ok(s)
 }
 
 /// `calciom --import-ml <save> [<welt>]`: the career on the command line (tests and checks).
