@@ -237,6 +237,9 @@ pub struct MlStand {
     /// running season, the time before it and the sum of both; the third block is always the first two added up.
     /// Players who only joined this summer stand at zero here, which is why the figures are read as the club's own.
     pub vorher: HashMap<u32, (u16, u16, u16, u16, f32)>,
+    /// Matches the club itself played before this season: the record counts them per player for the time he was here,
+    /// so the man who was there throughout holds the club's figure. The save keeps no fixture of those matches.
+    pub vorspiele: u16,
 }
 impl MlStand {
     pub fn eigener(&self) -> Option<&MlVerein> { self.vereine.iter().find(|v| v.id == self.verein) }
@@ -381,6 +384,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
     let stat = statlage(&d, &own_kader);
     let mut saison = HashMap::new();
     let mut vorher = HashMap::new();
+    let mut vorspiele = 0;
     let mut budget = None;
     if let Some(s) = stat {
         for i in 0..40 {
@@ -390,6 +394,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
             let w = |k: usize| u16_(&d, o + 4 + 2 * k);
             saison.insert(id, (w(1), w(2), w(3), w(4), w(5) as f32 / 10.0));
             if w(7) > 0 { vorher.insert(id, (w(7), w(8), w(9), w(10), w(11) as f32 / 10.0)); }
+            vorspiele = vorspiele.max(w(6));
         }
         let b = s + STAT_ZU_BUDGET;
         let (t, g) = (u32_(&d, b) as f64 * 100.0, u32_(&d, b + 20) as f64 * 100.0);
@@ -446,7 +451,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
             spiele.push(MlSpiel { datum, comp: u16_(&d, o - 4) & 1023, gespielt, h: u32_(&d, o + 12) >> 14, a: u32_(&d, o + 16) >> 14, hg: d[o + 20], ag: d[o + 23], spieler });
         }
     }
-    Ok(MlStand { datum, verein, vereine: vs, spieler: tabelle, comps, spiele, budget, saison, vorher })
+    Ok(MlStand { datum, verein, vereine: vs, spieler: tabelle, comps, spiele, budget, saison, vorher, vorspiele })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -905,6 +910,8 @@ pub fn geschichte_aus_spielstand(c: &mut Career, st: &MlStand) -> (usize, usize)
         neu += 1;
     }
     c.spiele.sort_by_key(|x| x.abs);
+    // the club's matches before the log: counted in the records, but they bring no result of their own
+    if st.vorspiele > 0 { c.spiele_zuvor.insert(verein.clone(), st.vorspiele as u32); }
     // a milestone the save already reached is kept as reached, so the next day in CalcioM does not announce a first
     // win that happened weeks ago (the player milestones stay quiet on their first run by themselves)
     let abs = c.abs();

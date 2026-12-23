@@ -23,7 +23,9 @@ pub fn bilanz_von<'a>(it: impl Iterator<Item = &'a SpielZeile>) -> [u32; 5] {
 fn hoechster<'a>(it: impl Iterator<Item = &'a SpielZeile>) -> Option<&'a SpielZeile> { it.filter(|x| x.tore > x.gegentore).max_by_key(|x| (x.tore - x.gegentore, x.tore)) }
 fn hoechste<'a>(it: impl Iterator<Item = &'a SpielZeile>) -> Option<&'a SpielZeile> { it.filter(|x| x.tore < x.gegentore).max_by_key(|x| (x.gegentore - x.tore, x.gegentore)) }
 
-pub struct Rekorde<'a> { pub spiele: usize, pub sieg: Option<&'a SpielZeile>, pub pleite: Option<&'a SpielZeile>, pub torreich: Option<&'a SpielZeile>, pub ungeschlagen: usize, pub siege: usize, pub torschuetze: Option<(usize, u32)> }
+/// `spiele` are the matches in the log, `davor` the ones played at the club before it began (an imported Master
+/// League career): they count in the number of matches, but hold no result the other records could use.
+pub struct Rekorde<'a> { pub spiele: usize, pub davor: usize, pub sieg: Option<&'a SpielZeile>, pub pleite: Option<&'a SpielZeile>, pub torreich: Option<&'a SpielZeile>, pub ungeschlagen: usize, pub siege: usize, pub torschuetze: Option<(usize, u32)> }
 
 impl Career {
     /// The club of a match line; lines from before 28.11. carry none and count for today's club (see karrierebilanz).
@@ -58,7 +60,7 @@ impl Career {
             let frueher: u32 = pl.profil.laufbahn.iter().filter(|x| x.1 == verein).map(|x| x.3 as u32).sum();
             (i, frueher + if pl.team >= 0 && self.world.clubs[pl.team as usize].name == verein { pl.goals as u32 } else { 0 })
         }).filter(|x| x.1 > 0).max_by_key(|x| x.1);
-        Rekorde { spiele: sp.len(), sieg: hoechster(sp.iter().copied()), pleite: hoechste(sp.iter().copied()), torreich: sp.iter().copied().max_by_key(|x| x.tore as u32 + x.gegentore as u32),
+        Rekorde { spiele: sp.len(), davor: self.spiele_zuvor.get(verein).copied().unwrap_or(0) as usize, sieg: hoechster(sp.iter().copied()), pleite: hoechste(sp.iter().copied()), torreich: sp.iter().copied().max_by_key(|x| x.tore as u32 + x.gegentore as u32),
             ungeschlagen: lauf(&|x| x.tore >= x.gegentore), siege: lauf(&|x| x.tore > x.gegentore), torschuetze }
     }
     /// Daily after the transfer log: the dearest signing and sale of the club since the coach came (the log itself only
