@@ -2185,6 +2185,7 @@
  "ui.geschichte.hoechste_niederlage": "Sconfitta più pesante",
  "ui.geschichte.torreichstes": "Più gol in una partita",
  "ui.geschichte.spiele": "Partite",
+ "ui.geschichte.spiele_davor": "%1 (%2 con risultato)",
  "ui.geschichte.hall_of_fame": "Hall of fame",
  "ui.geschichte.spieler": "Giocatore",
  "ui.geschichte.ehemalig": "%1 (ex)",

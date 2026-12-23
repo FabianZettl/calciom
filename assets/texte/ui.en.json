@@ -2176,6 +2176,7 @@
  "ui.geschichte.hoechste_niederlage": "Heaviest defeat",
  "ui.geschichte.torreichstes": "Most goals in a match",
  "ui.geschichte.spiele": "Matches",
+ "ui.geschichte.spiele_davor": "%1 (%2 with a result)",
  "ui.geschichte.hall_of_fame": "Hall of fame",
  "ui.geschichte.spieler": "Player",
  "ui.geschichte.ehemalig": "%1 (former)",

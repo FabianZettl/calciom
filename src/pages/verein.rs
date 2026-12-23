@@ -91,7 +91,9 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
             z.push((t(k).to_string(), x.map(|(n, fee, s)| format!("{n} · {} · {}", crate::world::money(fee), date::season_label(s))).unwrap_or_else(strich)));
         }
     }
-    z.push((t("ui.geschichte.spiele").to_string(), rk.spiele.to_string()));
+    // matches played before the log (an imported Master League career) count here, but hold no result of their own
+    let gespielt = if rk.davor > 0 { crate::tf!("ui.geschichte.spiele_davor", rk.spiele + rk.davor, rk.spiele) } else { rk.spiele.to_string() };
+    z.push((t("ui.geschichte.spiele").to_string(), gespielt));
     let zh = ((r.h - 72.0) / z.len() as f32).clamp(20.0, 30.0);
     for (j, (a, b)) in z.iter().enumerate() {
         let y = r.y + 64.0 + j as f32 * zh;

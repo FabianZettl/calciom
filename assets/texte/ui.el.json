@@ -2174,6 +2174,7 @@
  "ui.geschichte.hoechste_niederlage": "Βαρύτερη ήττα",
  "ui.geschichte.torreichstes": "Περισσότερα γκολ σε αγώνα",
  "ui.geschichte.spiele": "Αγώνες",
+ "ui.geschichte.spiele_davor": "%1 (%2 με αποτέλεσμα)",
  "ui.geschichte.hall_of_fame": "Πάνθεον",
  "ui.geschichte.spieler": "Παίκτης",
  "ui.geschichte.ehemalig": "%1 (πρώην)",
