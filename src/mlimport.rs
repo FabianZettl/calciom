@@ -823,30 +823,6 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     // the season total above mixes every competition; the rankings read the match each goal was scored in
     tore_zuordnen(&mut c, st, &spieler_ix);
     c.ml_tore_ausstehend = false;
-    // the club's history (Verein > Geschichte): what a player did here before this season becomes a career station,
-    // and the hall of fame and the club's top scorer are counted from those
-    let verein = c.world.clubs[own].name.clone();
-    for (id, &(apps, goals, _, rn, rsum)) in &st.vorher {
-        let Some(&i) = spieler_ix.get(id) else { continue };
-        if apps == 0 || c.world.players[i].team != own as i32 { continue; }
-        let schnitt = if rn > 0 { rsum / rn as f32 } else { 0.0 };
-        c.world.players[i].profil.laufbahn.push((season.saturating_sub(1), verein.clone(), apps, goals, schnitt));
-    }
-    // the matches of this season played before the import: the records of the club are read from this log, not from
-    // the league table, so without them the biggest win stays empty until the first match in CalcioM
-    let mut log: Vec<crate::spielgefuehl::SpielZeile> = vec![];
-    for sp in st.spiele.iter().filter(|x| x.gespielt && in_saison(x) && (x.h == st.verein || x.a == st.verein)) {
-        let (Some(&h), Some(&a)) = (club_ix.get(&sp.h), club_ix.get(&sp.a)) else { continue };
-        let Some(day) = saisontag(season, sp.datum) else { continue };
-        let heim = h == own;
-        let gegner = if heim { a } else { h };
-        let (tore, gegentore) = if heim { (sp.hg, sp.ag) } else { (sp.ag, sp.hg) };
-        let derby = crate::game::is_derby(&verein, &c.world.clubs[gegner].name).is_some();
-        log.push(crate::spielgefuehl::SpielZeile { abs: season * crate::date::SEASON_DAYS + day, season, wettbewerb: st.comps.get(&sp.comp).cloned().unwrap_or_default(),
-            gegner, heim, tore, gegentore, derby, verein: verein.clone(), freundschaft: false });
-    }
-    log.sort_by_key(|x| x.abs);
-    c.spiele = log;
     // Europe: the own club plays there only if it does in the save (a competition with clubs of several countries);
     // else a club of its league that is not in Europe takes its place, as in the import of the Python career
     let land = |id: &u32| club_ix.get(id).map(|&k| c.world.leagues[c.world.clubs[k].league].land.clone());
@@ -864,10 +840,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     if let Some((t, _)) = st.budget.filter(|b| b.0 > 0.0) { c.transfer_budget = t; }
     // leagues the save did not match, the cups and Europe: played by CalcioM up to the day
     nachspielen(&mut c, tag, &nachholen);
-    // a milestone the save already reached is kept as reached, so the first day in CalcioM does not announce a first
-    // win that happened weeks ago (the player milestones stay quiet on their first run by themselves)
-    let abs = c.abs();
-    for (id, zaehlt, ziel) in crate::meilensteine::liste() { if c.meilenstein_stand(&zaehlt) >= ziel { c.meilensteine.push((id, abs)); } }
+    geschichte_aus_spielstand(&mut c, st);
     c.auto_lineup();
     Ok(c)
 }
@@ -893,6 +866,53 @@ pub(crate) fn nachspielen(c: &mut Career, tag: u32, ligen: &[usize]) {
         c.world.recover_all();
     }
     c.world.day = tag;
+}
+
+/// The club's history from the save (Verein > Geschichte): the career stations of the squad from everything it
+/// played here before this season, and the matches of this season played before CalcioM took over. The hall of fame
+/// and the club's top scorer are counted from the stations, the records card from the match log.
+/// What the career already has stays; a station or a match is never added twice, so this may run again later on a
+/// career that was imported before CalcioM could read any of it. Returns (stations, matches) added.
+pub fn geschichte_aus_spielstand(c: &mut Career, st: &MlStand) -> (usize, usize) {
+    let (season, own) = (c.world.season, c.own);
+    let verein = c.world.clubs[own].name.clone();
+    let club_ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
+    let spieler_ix: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+    let vor = season.saturating_sub(1);
+    let mut stationen = 0;
+    for (id, &(apps, goals, _, rn, rsum)) in &st.vorher {
+        // everyone the save counts here was in the squad when it was written, so a man who has left since keeps his
+        // station too: the hall of fame marks him as a former player
+        let Some(&i) = spieler_ix.get(id) else { continue };
+        if apps == 0 || c.world.players[i].profil.laufbahn.iter().any(|x| x.0 == vor && x.1 == verein) { continue; }
+        let schnitt = if rn > 0 { rsum / rn as f32 } else { 0.0 };
+        c.world.players[i].profil.laufbahn.push((vor, verein.clone(), apps, goals, schnitt));
+        stationen += 1;
+    }
+    let mut neu = 0;
+    for sp in st.spiele.iter().filter(|x| x.gespielt && (x.h == st.verein || x.a == st.verein)) {
+        let (Some(&h), Some(&a)) = (club_ix.get(&sp.h), club_ix.get(&sp.a)) else { continue };
+        // a save of an earlier season has no day in the career's season and brings nothing
+        let Some(day) = saisontag(season, sp.datum) else { continue };
+        let abs = season * crate::date::SEASON_DAYS + day;
+        if c.spiele.iter().any(|x| x.abs == abs) { continue; }
+        let heim = h == own;
+        let gegner = if heim { a } else { h };
+        let (tore, gegentore) = if heim { (sp.hg, sp.ag) } else { (sp.ag, sp.hg) };
+        let derby = crate::game::is_derby(&verein, &c.world.clubs[gegner].name).is_some();
+        c.spiele.push(crate::spielgefuehl::SpielZeile { abs, season, wettbewerb: st.comps.get(&sp.comp).cloned().unwrap_or_default(),
+            gegner, heim, tore, gegentore, derby, verein: verein.clone(), freundschaft: false });
+        neu += 1;
+    }
+    c.spiele.sort_by_key(|x| x.abs);
+    // a milestone the save already reached is kept as reached, so the next day in CalcioM does not announce a first
+    // win that happened weeks ago (the player milestones stay quiet on their first run by themselves)
+    let abs = c.abs();
+    for (id, zaehlt, ziel) in crate::meilensteine::liste() {
+        if c.meilensteine.iter().any(|m| m.0 == id) { continue; }
+        if c.meilenstein_stand(&zaehlt) >= ziel { c.meilensteine.push((id, abs)); }
+    }
+    (stationen, neu)
 }
 
 /// A short look at the save before the start: club, date, coach, place in the league, squad, what comes over.
@@ -996,6 +1016,30 @@ pub fn dump(pfad: &Path) -> Result<String, String> {
         s += &format!("  id {id}, {spiele} matches this season\n    {}\n", w.join(" ")); // roh
     }
     Ok(s)
+}
+
+/// `calciom --ml-history <career>`: fills the club's history of a career that was imported before CalcioM read any
+/// of it. The club's Master League save is read again (only read), the career keeps everything it has, and a copy of
+/// the career file is put next to the other backups first. Running it twice adds nothing a second time.
+pub fn geschichte_kommando(name: &str) -> Result<String, String> {
+    let dir = crate::game::save_dir();
+    let pfad = dir.join(format!("{name}.json"));
+    if !pfad.is_file() {
+        let da: Vec<String> = crate::game::list_saves().iter().filter_map(|p| p.file_stem().map(|x| x.to_string_lossy().to_string())).collect();
+        return Err(format!("Karriere {name} nicht gefunden in {}. Da sind: {}", dir.display(), da.join(", "))); // roh
+    }
+    let mut c = crate::game::load(&pfad)?;
+    let (verein, id) = (c.club().name.clone(), c.world.clubs[c.own].id);
+    let st = spielstand_des_vereins(id).ok_or_else(|| format!("kein lesbarer Master-Liga-Spielstand von {verein} gefunden"))?; // roh
+    if st.datum.0 < 0 || c.world.season != ((if st.datum.1 >= 8 { st.datum.0 } else { st.datum.0 - 1 }) - crate::date::START_YEAR).max(0) as u32 {
+        return Err(format!("der Spielstand steht in einer anderen Saison als die Karriere ({:?})", st.datum)); // roh
+    }
+    let sicherung = dir.join(crate::id("sicherungen")).join(format!("{name}-vor-geschichte.json"));
+    if let Some(d) = sicherung.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    std::fs::copy(&pfad, &sicherung).map_err(|e| format!("{}: {e}", sicherung.display()))?;
+    let (stationen, spiele) = geschichte_aus_spielstand(&mut c, &st);
+    c.save()?;
+    Ok(format!("{verein}: {stationen} Laufbahn-Stationen und {spiele} Spiele nachgetragen, {} Spiele im Verlauf. Sicherung: {}", c.spiele.len(), sicherung.display())) // roh
 }
 
 /// `calciom --import-ml <save> [<welt>]`: the career on the command line (tests and checks).

@@ -2495,6 +2495,10 @@ async fn main() {
     if let Some(i) = args.iter().position(|a| a == crate::id("--ml-dump")) {
         match mlimport::dump(std::path::Path::new(&args.get(i + 1).cloned().unwrap_or_default())) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
+    // calciom --ml-history <career>: the club's history into a career that was imported before CalcioM could read it
+    if let Some(i) = args.iter().position(|a| a == crate::id("--ml-history")) {
+        match mlimport::geschichte_kommando(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
     // calciom --fl27-dump <out.json> [<Player.bin>]: all stat kinds of the running FL27 match, read only (docs/FL27_SPEICHER_ARTEN.md)
     if let Some(i) = args.iter().position(|a| a == crate::id("--fl27-dump")) {
         let pb = args.get(i + 2).and_then(|p| pesdb::PlayerBin::load(std::path::Path::new(p)).ok());
