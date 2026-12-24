@@ -85,7 +85,9 @@ static SONY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(
 fn playstation() -> bool { match wahl() { 1 => false, 2 => true, _ => SONY.load(std::sync::atomic::Ordering::Relaxed) } }
 
 thread_local! {
-    static PADS: RefCell<Option<Option<gilrs::Gilrs>>> = const { RefCell::new(None) };
+    /// Never dropped: at the end of the process Windows has already stopped gilrs' thread, and its Drop waits for that thread
+    /// ("threads should not terminate unexpectedly", jondebeton and ewankirky 24.12.).
+    static PADS: RefCell<Option<Option<std::mem::ManuallyDrop<gilrs::Gilrs>>>> = const { RefCell::new(None) };
     static VORN: RefCell<Option<(usize, Vorn)>> = const { RefCell::new(None) };
     static TASTEN: RefCell<Vec<KeyCode>> = const { RefCell::new(vec![]) };
     static MAUS: Cell<Maus> = const { Cell::new(Maus { rechts: false, neu: false, unten: false, los: false, weg: Vec2::ZERO }) };
@@ -95,7 +97,7 @@ fn lesen() -> Vec<(usize, Roh)> {
     use gilrs::{Axis, Button};
     PADS.with(|p| {
         let mut p = p.borrow_mut();
-        let g = p.get_or_insert_with(|| gilrs::GilrsBuilder::new().build().map_err(|e| crate::fl27::log(&format!("Controller: {e}"))).ok()); // roh
+        let g = p.get_or_insert_with(|| gilrs::GilrsBuilder::new().build().map_err(|e| crate::fl27::log(&format!("Controller: {e}"))).ok().map(std::mem::ManuallyDrop::new)); // roh
         let Some(g) = g.as_mut() else { return vec![] };
         while let Some(e) = g.next_event() {
             let pad = g.gamepad(e.id);

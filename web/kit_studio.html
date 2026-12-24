@@ -149,6 +149,7 @@ body.dragover #stage{outline:2px dashed var(--accent);outline-offset:-8px}
 #toast.err{border-color:var(--err)}
 #toast.warn{border-color:var(--warn)}
 #toast.ok{border-color:var(--accent)}
+#toast .btn{margin-left:12px;pointer-events:auto}
 
 #modalBack{position:fixed;inset:0;background:rgba(5,6,9,.7);display:flex;align-items:center;justify-content:center;z-index:40}
 #modalBack[hidden]{display:none}
@@ -794,7 +795,7 @@ body.tv #busy{position:fixed;top:56px;right:16px;z-index:45;visibility:visible}
         <div class="gtitle">1 · Kit-server folder</div>
         <div class="row gap wrap">
           <button class="btn small primary" id="kPick">Choose folder…</button>
-          <button class="btn small" id="kPick2" title="If the quick picker fails (e.g. folder in Program Files): lists all files up front, slower">Legacy picker</button>
+          <button class="btn small" id="kPick2" title="If no folder window appears: CalcioM opens the system's own folder window">CalcioM's folder window</button>
           <input type="file" id="kDir" webkitdirectory multiple hidden>
           <input type="text" id="kPathFilter" placeholder="only paths containing… (e.g. Milan)" style="flex:1;min-width:150px">
         </div>
@@ -4203,9 +4204,10 @@ let STAGE_BG = '#ebe6de';
 
 /* ---------------------------------------------------------------- toast / busy */
 let toastTimer;
-function toast(msg, kind = '') {
+function toast(msg, kind = '', act = null) {                                    // act: [label, fn] – a button in the message, which then stays longer
   const t = $('#toast'); t.textContent = msg; t.className = 'show ' + kind;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 3600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; t.querySelector('.btn')?.remove(); }, act ? 30000 : 3600);
+  if (act) { const b = el('button', 'btn small primary', act[0]); b.onclick = () => { t.className = ''; b.remove(); act[1](); }; t.appendChild(b); }
   $('#stMsg').textContent = msg;
 }
 function busy(on, msg) {
@@ -5754,16 +5756,44 @@ function renderKitList() {
 $('#kMore').addEventListener('click', () => loadMore());
 $('#kQ').addEventListener('input', () => { renderKitList(); });
 $('#kQ').addEventListener('change', () => { if (K.src && kitView().length < K.step) loadMore(K.step - kitView().length); });
-async function pickFolder(forceInput) {
-  if (!forceInput && window.showDirectoryPicker) {
-    let h; try { h = await window.showDirectoryPicker({ mode: 'readwrite' }); }
-    catch (e) { if (e && e.name === 'AbortError') { K.autoNext = false; return; } toast('Quick folder picker is not available (' + (e && e.name) + ') – using the legacy picker.', 'warn'); $('#kDir').click(); return; }
-    $('#kProg').textContent = `Folder “${h.name}”.`; startSource({ type: 'handle', h }); return;
-  }
-  $('#kDir').click();
+/* a folder chosen in CalcioM's own window: a read-only stand-in for FileSystemDirectoryHandle, read through the local server */
+function cmDir(nr, path, name) {
+  const url = (what, p) => `/api/ordner/${what}?nr=${nr}&pfad=${encodeURIComponent(p)}`, sub = n => path ? path + '/' + n : n;
+  const get = async (what, n, p) => { const r = await fetch(url(what, p), { cache: 'no-store' }); if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); return r; };
+  const file = n => ({ kind: 'file', name: n, getFile: async () => new File([await (await get('datei', n, sub(n))).blob()], n) });
+  return {
+    kind: 'directory', name, readOnly: true, getFileHandle: async n => file(n),
+    async *entries() { const j = await (await get('liste', name, path)).json(); for (const n of j.dateien) yield [n, file(n)]; for (const n of j.ordner) yield [n, cmDir(nr, sub(n), n)]; },
+  };
 }
-$('#kPick').addEventListener('click', () => pickFolder(false));
-$('#kPick2').addEventListener('click', () => pickFolder(true));
+/* CalcioM's folder window (the studio sits inside CalcioM's window, where the browser's own dialogs may stay away); inp: the browser's file list as the last way */
+async function cmPick(done, inp) {
+  toast('Choose the folder in the window that opens…');
+  try {
+    const r = await fetch('/api/ordner', { method: 'POST' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (j.offen) { toast('A folder window is already open – look behind the other windows.', 'warn'); return; }
+    if (j.nr == null) { K.autoNext = false; toast('No folder chosen.', 'warn', ['Try the browser’s file list', () => inp.click()]); return; }
+    toast(`Folder “${j.name}” chosen.`, 'ok'); done(cmDir(j.nr, '', j.name));
+  } catch (e) { toast('CalcioM’s folder window failed (' + ((e && e.message) || e) + ').', 'err', ['Try the browser’s file list', () => inp.click()]); }
+}
+/* the browser's quick picker (reading only); where it is refused or no window shows up, a button opens CalcioM's */
+async function chooseDir(done, inp) {
+  if (!window.showDirectoryPicker) { cmPick(done, inp); return; }
+  const act = ['Use CalcioM’s folder window', () => cmPick(done, inp)];
+  const wait = setTimeout(() => toast('No folder window to be seen?', 'warn', act), 5000);
+  let h; try { h = await window.showDirectoryPicker({ mode: 'read' }); }
+  catch (e) {
+    if (e && e.name === 'AbortError') K.autoNext = false;
+    else toast('The browser’s folder picker is not available here (' + (e && e.name) + ').', 'warn', act);
+    return;
+  } finally { clearTimeout(wait); }
+  done(h);
+}
+const kDirPicked = h => { $('#kProg').textContent = `Folder “${h.name}”.`; startSource({ type: 'handle', h }); };
+const pickFolder = () => chooseDir(kDirPicked, $('#kDir'));
+$('#kPick').addEventListener('click', pickFolder);
+$('#kPick2').addEventListener('click', () => cmPick(kDirPicked, $('#kDir')));
 $('#kDir').addEventListener('change', e => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
   $('#kProg').textContent = `Folder “${(files[0].webkitRelativePath || '').split('/')[0] || 'folder'}”: ${files.length} files.`; startSource({ type: 'files', files });
@@ -7365,12 +7395,7 @@ function bdOpen() {
   { const r = $('#bdThrR', m), n = $('#bdThr', m); r.addEventListener('input', () => { n.value = r.value; }); n.addEventListener('input', () => { const v = Math.max(10, Math.min(90, +n.value || 55)); r.value = v; }); }
   $('#bdMore', m).addEventListener('toggle', () => { if ($('#bdMore').open) bdSearchAll([...BD.rows.values()].filter(r => r.extra)); });
 }
-async function bdPick() {
-  if (window.showDirectoryPicker) {
-    try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); BD.src = { type: 'handle', h }; bdFolderLabel(); }
-    catch (e) { if (e && e.name === 'AbortError') return; toast('Quick folder picker is not available (' + (e && e.name) + ') – using the legacy picker.', 'warn'); $('#bdDir').click(); }
-  } else $('#bdDir').click();
-}
+const bdPick = () => chooseDir(h => { BD.src = { type: 'handle', h }; bdFolderLabel(); }, $('#bdDir'));
 function bdNext() {
   if (!BD.src) { toast('Choose the folder to scan first.', 'warn'); return; }
   for (const b of BRANDS) bdRow(b, false); for (const b of BRANDS_EXTRA) if (!BRANDS.includes(b)) bdRow(b, true);
@@ -7385,14 +7410,15 @@ async function bdStart() {
   if (!picks.length) { toast('Tick at least one reference logo.', 'warn'); return; }
   /* ask where the report goes (must happen directly in the click, before the long scan) */
   BD.out = null;
-  if (BD.src.type === 'handle') {                                  // default: write KIT_LOGO_REPORT.xml straight into the scanned folder – no save dialog
+  const ro = BD.src.type === 'handle' && BD.src.h.readOnly;        // CalcioM's folder window only reads: the report is a download
+  if (BD.src.type === 'handle' && !ro) {                           // default: write KIT_LOGO_REPORT.xml straight into the scanned folder – no save dialog
     try {
       const h = BD.src.h; let q = h.queryPermission ? await h.queryPermission({ mode: 'readwrite' }) : 'granted';
       if (q !== 'granted' && h.requestPermission) q = await h.requestPermission({ mode: 'readwrite' });
       if (q === 'granted') BD.out = await h.getFileHandle('KIT_LOGO_REPORT.xml', { create: true });
     } catch (_) { BD.out = null; }
   }
-  if (!BD.out && window.showSaveFilePicker) {
+  if (!BD.out && !ro && window.showSaveFilePicker) {
     try { BD.out = await window.showSaveFilePicker({ suggestedName: 'KIT_LOGO_REPORT.xml', types: [{ description: 'XML report', accept: { 'text/xml': ['.xml'] } }], startIn: BD.src.type === 'handle' ? BD.src.h : undefined }); }
     catch (e) {
       if (e && e.name === 'AbortError') { toast('Report location not chosen – scan not started.', 'warn'); return; }
@@ -7530,7 +7556,7 @@ function bdDone(rep, where, noRef, ms, refInfo) {
 $('#kDetect').addEventListener('click', bdOpen);
 
 /* ---------------------------------------------------------------- open a whole kit folder (e.g. p1): main texture + numbers + font + config.txt → editor and 3D preview */
-function openKitFolder() { K.autoNext = true; showPane('paneKits'); pickFolder(false); }
+function openKitFolder() { K.autoNext = true; showPane('paneKits'); pickFolder(); }
 $('#btnOpenDir').addEventListener('click', openKitFolder);
 $('#btnOpenDir2').addEventListener('click', openKitFolder);
 

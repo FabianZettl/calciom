@@ -75,12 +75,12 @@ pub fn datei_dialog(png: bool) -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     });
     rx
 }
-/// The system's folder dialog in the background (Windows: PowerShell, Linux: zenity or kdialog); None when cancelled.
+/// The system's folder dialog in the background (Windows: PowerShell, in front of every window; Linux: zenity or kdialog); None when cancelled.
 pub fn ordner_dialog() -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         #[cfg(windows)]
-        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'SP Football Life 2027'; if ($f.ShowDialog() -eq 'OK') { $f.SelectedPath }"])).output(); // roh
+        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'SP Football Life 2027'; if ($f.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true})) -eq 'OK') { $f.SelectedPath }"])).output(); // roh
         #[cfg(not(windows))]
         let aus = std::process::Command::new("zenity").args(["--file-selection", "--directory"]).output().or_else(|_| std::process::Command::new("kdialog").arg("--getexistingdirectory").output()); // roh
         let p = aus.ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty()).map(PathBuf::from);

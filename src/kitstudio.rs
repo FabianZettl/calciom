@@ -6,6 +6,7 @@
 //!   ("71687, \"_FL26Megapack\\Prva NL\\GNK Dinamo Zagreb II\""): its p1, p2, g1, p1xuefa, p1_2627 … folders;
 //! - and the game's own kit textures (u0101p1.ftex …) from the livecpk folders and the CPK archives in Data/ and
 //!   download/ (listed in the background, the archive lists cached in kit_spielindex.json).
+//! - a folder the person picks in the system's folder window (/api/ordner), read only below that folder.
 //! Reading never changes anything. Only "Save for Sider" writes: a new kit folder below content/kits/<world>/<league>/
 //! <club>/<set>, the set's order.ini / gk_order.ini and the team's map.txt line (each file backed up once as
 //! *.bak-calciom); the files of the kit that is open are never overwritten. Problems (no kits folder, team id not
@@ -438,6 +439,9 @@ pub fn starten() -> Result<u16, String> {
                 .route("/api/stand", get(|| async { ([(header::CACHE_CONTROL, "no-store")], Json(json!({"stand": STAND.load(Relaxed), "scan_nr": SCAN_NR.load(Relaxed)}))) })) // roh
                 .route("/api/team", get(team_antwort)) // roh
                 .route("/api/datei/{i}", get(datei_antwort)) // roh
+                .route("/api/ordner", post(ordner_waehlen)) // roh
+                .route("/api/ordner/liste", get(ordner_liste)) // roh
+                .route("/api/ordner/datei", get(ordner_datei)) // roh
                 .route("/api/marke", post(marke_setzen)) // roh
                 .route("/api/sponsoren", get(sponsoren_antwort)) // roh
                 .route("/marken/{datei}", get(marken_datei)) // roh
@@ -493,6 +497,51 @@ async fn datei_antwort(UrlPfad(i): UrlPfad<usize>, Query(a): Query<HashMap<Strin
         _ => StatusCode::NOT_FOUND.into_response(),
     }
 }
+
+// ---------------------------------------------------------------- a folder chosen in the system's folder window
+/// The folders the person chose since the start; the page names them by their number, never by a path.
+static GEWAEHLTE: Mutex<Vec<PathBuf>> = Mutex::new(vec![]);
+static WAHL_OFFEN: AtomicBool = AtomicBool::new(false);
+/// `rel` ("a/b") below a chosen folder; None for "..", absolute paths and links that lead out of it.
+fn unterhalb(wurzel: &Path, rel: &str) -> Option<PathBuf> {
+    let rel = Path::new(rel);
+    if !rel.components().all(|k| matches!(k, std::path::Component::Normal(_))) { return None; }
+    wurzel.join(rel).canonicalize().ok().filter(|p| p.starts_with(wurzel))
+}
+fn gewaehlter(q: &HashMap<String, String>) -> Option<PathBuf> {
+    let wurzel = sperre(&GEWAEHLTE).get(param(q, "nr").parse::<usize>().ok()?).cloned()?; // roh
+    unterhalb(&wurzel, &param(q, "pfad")) // roh
+}
+/// Opens the system's folder window: {"nr", "name"}, {"offen": true} while one is open, {} when cancelled.
+async fn ordner_waehlen() -> Response {
+    if WAHL_OFFEN.swap(true, Relaxed) { return Json(json!({"offen": true})).into_response(); } // roh
+    let p = tokio::task::spawn_blocking(|| { let p = fl27::ordner_dialog().recv().ok().flatten(); WAHL_OFFEN.store(false, Relaxed); p }).await.ok().flatten();
+    let Some((p, wurzel)) = p.and_then(|p| p.canonicalize().ok().map(|w| (p, w))) else { return Json(json!({})).into_response() };
+    let name = p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().to_string());
+    let mut g = sperre(&GEWAEHLTE);
+    g.push(wurzel);
+    Json(json!({"nr": g.len() - 1, "name": name})).into_response() // roh
+}
+/// The names in one folder below the chosen one: {"dateien": [], "ordner": []}.
+async fn ordner_liste(Query(q): Query<HashMap<String, String>>) -> Response {
+    let r = tokio::task::spawn_blocking(move || {
+        let d = gewaehlter(&q)?;
+        let (mut dateien, mut ordner) = (vec![], vec![]);
+        for e in std::fs::read_dir(&d).ok()?.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            // links are listed only when they lead deeper into this folder: never out of it, never in circles
+            if e.file_type().map_or(true, |t| t.is_symlink()) && unterhalb(&d, &name).is_none() { continue; }
+            if e.path().is_dir() { ordner.push(name) } else { dateien.push(name) }
+        }
+        Some(json!({"dateien": dateien, "ordner": ordner})) // roh
+    }).await;
+    match r { Ok(Some(j)) => ([(header::CACHE_CONTROL, "no-store")], Json(j)).into_response(), _ => StatusCode::NOT_FOUND.into_response() } // roh
+}
+async fn ordner_datei(Query(q): Query<HashMap<String, String>>) -> Response {
+    let r = tokio::task::spawn_blocking(move || gewaehlter(&q).filter(|p| p.metadata().map_or(false, |m| m.is_file() && m.len() <= 64 << 20)).and_then(|p| std::fs::read(p).ok())).await;
+    match r { Ok(Some(b)) => ([(header::CONTENT_TYPE, "application/octet-stream"), (header::CACHE_CONTROL, "no-store")], b).into_response(), _ => StatusCode::NOT_FOUND.into_response() } // roh
+}
+
 /// The brand set by hand in the window: {"team": id, "marke": "Nike"} ("" removes it).
 async fn marke_setzen(Json(b): Json<Value>) -> Response {
     let Some(team) = b["team"].as_u64() else { return StatusCode::BAD_REQUEST.into_response() }; // roh
@@ -1131,6 +1180,21 @@ mod tests {
         assert_eq!(kits.iter().map(|k| k.ordner.as_str()).collect::<Vec<_>>(), ["g1", "p1", "p1xuefa", "p2_2627"]);
         assert_eq!(dateien.len(), 4);
         assert!(bericht_finden(&w[0], &o).is_some());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    /// A chosen folder: only what lies below it can be read.
+    #[test]
+    fn gewaehlter_ordner_bleibt_drin() {
+        let d = std::env::temp_dir().join(format!("calciom_wahl_{}", std::process::id()));
+        std::fs::create_dir_all(d.join("kits/Klub/p1")).unwrap();
+        std::fs::write(d.join("geheim.txt"), b"x").unwrap();
+        std::fs::write(d.join("kits/Klub/p1/u0101p1.png"), b"x").unwrap();
+        let w = d.join("kits").canonicalize().unwrap();
+        assert_eq!(unterhalb(&w, ""), Some(w.clone()));
+        assert!(unterhalb(&w, "Klub/p1/u0101p1.png").is_some_and(|p| p.is_file()));
+        for r in ["..", "../geheim.txt", "Klub/../../geheim.txt", "/etc", "fehlt"] { assert_eq!(unterhalb(&w, r), None, "{r}"); }
+        #[cfg(unix)]
+        { std::os::unix::fs::symlink(&d, w.join("raus")).unwrap(); assert_eq!(unterhalb(&w, "raus/geheim.txt"), None); }
         let _ = std::fs::remove_dir_all(&d);
     }
     /// /api/sponsoren: chest, sleeve and back from the contracts, the investor, and the database with logo files.

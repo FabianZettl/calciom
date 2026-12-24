@@ -4,6 +4,10 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 
 ## Next release (planned)
 
+## 2.1.1 – 24.12.2026
+- Fix: on Windows CalcioM could crash while closing and show a crash report at the next start (thanks: jondebeton, ewankirky). Not tested on Windows yet.
+- Fix: Kit Studio could not open a kit folder inside CalcioM ("Quick folder picker is not available"), and the legacy picker did nothing either. The warning now has a button that opens your system's folder window through CalcioM; it only reads below the chosen folder (thanks: kuka205). Not tested on Windows yet.
+
 ## 2.1.0 – 24.12.2026
 - **Opponent report: know who you're facing:** the report in your inbox shows the expected line-up on a pitch (formation, strength, key players highlighted, important absences), their playing style and how they will likely approach you, the last five results and your last meeting, and league position, record, manager and top scorer. Hover a shirt for face, value, form, goals and radar, click it for the profile. Teams your scouts don't know well show ranges and keep their plan hidden. After the match the report shows the result. Fix: old reports could show the wrong club after a key player had moved.
 - **Menu anthems:** on the day of your own match in the Champions League, Europa League, Conference League, DFB-Pokal or FA Cup, CalcioM's own music plays on every career page, fades in and loops until kick-off. Every competition has its own piece. Your background music pauses meanwhile and comes back afterwards (on Windows the anthem stays silent while background music is set). The loudness follows the sound setting. Two switches under Settings › Features › Menu anthems: European competitions and domestic cups.
