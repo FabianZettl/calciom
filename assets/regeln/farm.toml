@@ -47,6 +47,8 @@ ki_chance = 0.25
 ki_ab_staerke = 70.0
 ki_leihen = 2
 ki_verlaengern = 0.7
+# Größerer Verein fragt uns: Chance je Fenster (wen er leiht: transfers.toml [leihe] ueber_elf …)
+oben_chance = 0.6
 # Partner lässt einen Leihspieler mit Spielzeit-Zusage eher spielen (Punkte in der Aufstellung)
 spielzeit_bonus = 5.0
 # zwei Verstöße gegen die Zahlung beenden die Zusammenarbeit

@@ -63,6 +63,9 @@ erkennung = ["II", " B", "U21", "U23", "Jong ", "Castilla", "Atlètic", "Next Ge
 hinweis = "Eine zweite Mannschaft darf nie in die Liga der ersten Mannschaft (oder höher) aufsteigen; der Nächstplatzierte rückt nach. Erkennung über Namensteile oder über eine Liste in der Karriere."
 
 # Kontinentale Wettbewerbe: Kürzel, die unten unter europa/kontinental benutzt werden.
+# Format, Runden (phase) und Quellen: daten/kontinental.toml. Plätze 2026/27: AFC en.wikipedia.org 2026-27 AFC Champions League Elite /
+# Two / Challenge League, CAF Rangliste der besten zwölf (zwei Plätze), CONMEBOL 2027, CONCACAF Reglement Champions Cup 2027. Leagues Cup,
+# Copa Centroamericana und Caribbean Cup werden nicht gespielt: ihre Plätze gehen an die Ligen (geschätzt verteilt).
 [wettbewerbe]
 cl = "UEFA Champions League"
 el = "UEFA Europa League"
@@ -144,9 +147,10 @@ absteiger_direkt = 3
 sicher = true
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_EFL_Championship"
 [land.liga.playoffs]
-plaetze = [3, 4, 5, 6]
+# ab 2026/27 (EFL-Beschluss März 2026): Eliminators 5.–8. und 6.–7. im Einzelspiel beim Besserplatzierten, Halbfinale hin/rück, Finale in Wembley
+plaetze = [3, 4, 5, 6, 7, 8]
 aufsteiger = 1
-format = "halbfinale_hin_rueck_finale_wembley"
+format = "vorrunde_5_bis_8_einzel_halbfinale_hin_rueck_finale_wembley"
 [[land.liga]]
 stufe = 3
 name = "EFL League One"
@@ -187,6 +191,8 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_National_League"
 plaetze = [2, 3, 4, 5, 6, 7]
 aufsteiger = 1
 format = "viertelfinale_4_bis_7_halbfinale_mit_2_und_3_finale_einzel"
+runden = [{ neu = 4, spiel = "heim" }, { neu = 2, spiel = "heim" }, { spiel = "neutral" }]
+quelle = "https://ontourfootball.com/news/national-league-promotion-rules-explained-how-the-2026-27-play-offs-work-and-what-boreham-woods-nine-point-lead-means"
 [[land.liga]]
 stufe = 6
 name = "National League North/South"
@@ -201,7 +207,8 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_National_League"
 plaetze = [2, 3, 4, 5, 6, 7]
 aufsteiger = 1
 format = "wie_national_league_je_staffel"
-
+runden = [{ neu = 4, spiel = "heim" }, { neu = 2, spiel = "heim" }, { spiel = "heim" }]
+quelle = "https://en.wikipedia.org/wiki/2025–26_National_League_North"
 [[land]]
 code = "ITA"
 name = "Italien"
@@ -249,7 +256,9 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Serie_B"
 plaetze = [3, 4, 5, 6, 7, 8]
 aufsteiger = 1
 format = "vorrunde_5_bis_8_einzel_halbfinale_hin_rueck_finale_hin_rueck"
-hinweis = "Kein Play-off, wenn der 3. mindestens 15 Punkte vor dem 4. liegt (dann steigt der 3. direkt auf)."
+runden = [{ neu = 4, spiel = "heim", remis = "vl_besser" }, { neu = 2, spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }]
+hinweis = "Kein Play-off, wenn der 3. mindestens 15 Punkte vor dem 4. liegt (nicht gebaut); im Finale geht nur bei Punktgleichheit in der Tabelle etwas in die Verlängerung (nicht gebaut)."
+quelle = "https://files.figc.it/version/c:M2I0MGFhZDctYTM0NC00:NDEyMzFhYTUtOTM4OC00/25%20-%20Deroga%20Art.%2051%20NOIF%20-%20Classifica%20finale%2C%20play%20off%20e%20play%20out%20Campionato%20Serie%20B%20ss%202026-2027.pdf"
 [land.liga.playout]
 plaetze = [16, 17]
 absteiger = 1
@@ -269,7 +278,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Serie_C"
 plaetze = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 aufsteiger = 1
 format = "28_teams_ueber_alle_staffeln"
-hinweis = "Gesamt 4 Aufsteiger: 3 Staffelsieger + 1 Play-off-Sieger aus allen drei Staffeln (Plätze 2–10 + Pokalsieger)."
+hinweis = "Gesamt 4 Aufsteiger: 3 Staffelsieger + 1 Play-off-Sieger aus allen drei Staffeln (Plätze 2–10 + Pokalsieger). Vereinfacht: ein K.-o. über alle Staffeln, zuerst Einzelspiele beim besser Platzierten, ab acht Vereinen Hin- und Rückspiel; der Pokalsieger fehlt."
 [land.liga.playout]
 plaetze = [16, 17, 18, 19]
 absteiger = 2
@@ -321,6 +330,8 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Segunda_Divisi%C3%B3n"
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_hin_rueck_finale_hin_rueck"
+runden = [{ neu = 4, spiel = "hin_rueck", remis = "vl_besser" }, { spiel = "hin_rueck", remis = "vl_besser" }]
+quelle = "https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_y_Segunda_Division.pdf"
 [[land.liga]]
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 3
@@ -335,8 +346,9 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Primera_Federaci%C3%B3n"
 plaetze = [2, 3, 4, 5]
 aufsteiger = 1
 format = "je_staffel_2_gegen_5_3_gegen_4_dann_finale_hin_rueck"
-hinweis = "Gesamt 4 Aufsteiger: 2 Staffelsieger + 2 Play-off-Sieger."
-
+runden = [{ neu = 4, spiel = "hin_rueck", remis = "vl_besser" }, { spiel = "hin_rueck", remis = "vl_besser" }]
+hinweis = "Vereinfacht: jede Staffel spielt für sich, in echt kreuzen sich die Staffeln."
+quelle = "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"
 [[land]]
 code = "GER"
 name = "Deutschland"
@@ -368,7 +380,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Bundesliga"
 [land.liga.relegation]
 platz = 16
 gegen = "3. der 2. Bundesliga"
-format = "hin_rueck"
+format = "hin_rueck_ende_unten"
 [[land.liga]]
 stufe = 2
 name = "2. Bundesliga"
@@ -399,7 +411,7 @@ staffeln = 5
 aufsteiger_direkt = 1
 absteiger_direkt = 3
 sicher = true
-hinweis = "5 Staffeln (Nord, Nordost, West, Südwest, Bayern) mit je 18 Vereinen, zusammen 4 Aufsteiger in die 3. Liga. West und Südwest: Meister steigt immer direkt auf. Von Nord, Nordost und Bayern steigt reihum ein Meister direkt auf, die anderen zwei Meister spielen ein Aufstiegsspiel (Hin- und Rückspiel). 2025/26: Nord direkt (SV Meppen), Würzburger Kickers (Bayern) schlugen den Nordost-Meister. Zweite Mannschaften dürfen aufsteigen, nur nicht in die Liga der ersten. Absteiger in die Oberliga je Staffel verschieden; die Zahl hängt davon ab, wie viele Absteiger aus der 3. Liga in die Region kommen (Werte 2025/26, änderbar)."
+hinweis = "5 Staffeln (Nord, Nordost, West, Südwest, Bayern) mit je 18 Vereinen, zusammen 4 Aufsteiger in die 3. Liga. West und Südwest: Meister steigt immer direkt auf. Von Nord, Nordost und Bayern steigt reihum ein Meister direkt auf, die anderen zwei Meister spielen ein Aufstiegsspiel (Hin- und Rückspiel). 2025/26: Nord direkt (SV Meppen), Würzburger Kickers (Bayern) schlugen den Nordost-Meister. Zweite Mannschaften dürfen aufsteigen, nur nicht in die Liga der ersten. Absteiger in die Oberliga je Staffel verschieden; die Zahl hängt davon ab, wie viele Absteiger aus der 3. Liga in die Region kommen (Werte 2025/26, änderbar). Nach 2027/28 geht die Reihe weiter (Nord, Nordost, Bayern). Ab 2028/29 gibt es in echt vier Staffeln mit vier direkten Aufsteigern; hier nicht gebaut."
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Regionalliga"
 direktaufstieg_reihum = { "2022/23" = "Nord", "2023/24" = "Nordost", "2024/25" = "Bayern", "2025/26" = "Nord", "2026/27" = "Nordost", "2027/28" = "Bayern" }
 staffel = [
@@ -458,20 +470,29 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Ligue_2"
 plaetze = [3, 4, 5]
 aufsteiger = 0
 format = "5_gegen_4_dann_gegen_3_einzel_sieger_spielt_gegen_16_ligue_1"
+runden = [{ neu = 2, spiel = "heim", remis = "elfmeter" }, { neu = 1, spiel = "heim", remis = "elfmeter" }]
+quelle = "https://ligue1.com/en/articles/l1_article_5074-everything-you-need-to-know-about-the-ligue-2-bkt-play-offs"
 [land.liga.relegation]
 platz = 16
-gegen = "3. des National"
+gegen = "Play-off-Sieger der Ligue 3"
 format = "hin_rueck"
 [[land.liga]]
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 3
-name = "National (ab 2026/27 'Ligue 3')"
-vereine = 17
+name = "Ligue 3 (bis 2025/26 National)"
+vereine = 18
 aufsteiger_direkt = 2
 absteiger_direkt = 3
-sicher = false
-hinweis = "Der 3. spielt die Relegation gegen den 16. der Ligue 2. 2025/26 mit 17 Vereinen; FL-Welt nutzt 18. Korrektur 24.11.: 2025/26 stiegen nur der 16. und 17. sportlich ab (der 18. zusätzlich aus Verwaltungsgründen), weil die Liga 2026/27 als Ligue 3 weiterläuft; CalcioM nimmt 3 Absteiger (änderbar)."
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Championnat_National"
+sicher = true
+hinweis = "Die Plätze 3 bis 6 spielen Play-offs, der Sieger spielt zwei Spiele gegen den 16. der Ligue 2. Ob die Play-offs selbst Einzel- oder Doppelspiele sind, nennt die Quelle nicht; hier Hin- und Rückspiel."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_3"
+[land.liga.playoffs]
+plaetze = [3, 4, 5, 6]
+aufsteiger = 0
+format = "hin_rueck_sieger_spielt_gegen_16_ligue_2"
+runden = [{ neu = 4, spiel = "heim", remis = "elfmeter" }, { spiel = "heim", remis = "elfmeter" }]
+hinweis = "Elfmeterschießen im Finale angenommen."
+quelle = "https://en.wikipedia.org/wiki/2026–27_Ligue_3"
 [[land.liga]]
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 4
@@ -509,10 +530,12 @@ absteiger_direkt = 2
 sicher = true
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Eredivisie"
 [land.liga.playoffs]
-plaetze = [5, 6, 7, 8]
+plaetze = [4, 5, 6, 7]
 aufsteiger = 0
-format = "europa_playoff_halbfinale_finale_einzel"
 ziel = "uecl"
+runden = [{ neu = 4, spiel = "heim" }, { spiel = "heim" }]
+hinweis = "Plätze 4 bis 7, bei einem Pokalsieger unter den ersten drei 5 bis 8. CalcioM: der letzte Conference-League-Platz der Tabelle und die nächsten drei ohne Europapokal."
+quelle = "https://www.knvb.nl/downloads/bestand/30196/reglement-play-off-europees-ticket-seizoen-2026-27"
 [land.liga.relegation]
 platz = 16
 gegen = "Play-offs mit Eerste-Divisie-Vereinen"
@@ -528,9 +551,12 @@ hinweis = "Kein Abstieg (geschlossene Liga, Abstieg in Tweede Divisie nur selten
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Eerste_Divisie"
 [land.liga.playoffs]
 plaetze = [3, 4, 5, 6, 7, 8]
-aufsteiger = 1
+aufsteiger = 0
 format = "mehrstufig_mit_16_der_eredivisie"
-hinweis = "Periodensieger und beste Vereine (3–8, ohne Jong-Teams) + 16. Eredivisie."
+runden = [{ neu = 6, spiel = "hin_rueck" }, { neu = 1, spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+mit_oberem = true
+hinweis = "Mit dem 16. der Eredivisie ab dem Halbfinale. Vereinfacht: die Plätze 3 bis 8 statt der Periodensieger."
+quelle = "https://www.knvb.nl/downloads/bestand/30197/doc"
 [[land.liga]]
 stufe = 3
 name = "Tweede Divisie"
@@ -616,20 +642,12 @@ sicher = true
 gleichstand = ["siege", "diff", "tore"]
 stufe = 1
 name = "Jupiler Pro League"
-vereine = 16
+vereine = 18
 aufsteiger_direkt = 0
-absteiger_direkt = 1
+absteiger_direkt = 2
 sicher = false
-hinweis = "Sieger Europe Play-offs spielt gegen den 4./5. der Meisterrunde um einen Conference-League-Platz."
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Belgian_Pro_League"
-[land.liga.relegation]
-platz = 15
-gegen = "Sieger Aufstiegs-Play-off der Challenger Pro League"
-format = "hin_rueck"
-[land.liga.split]
-nach_spieltagen = 30
-gruppen = [{ name = "Champions' Play-offs", plaetze = [1, 6] }, { name = "Europe Play-offs", plaetze = [7, 12] }, { name = "Relegation Play-offs", plaetze = [13, 16] }]
-punkte = "halbiert_aufgerundet"
+hinweis = "Seit 2026/27 18 Vereine, Hin- und Rückrunde ohne Play-offs und ohne Punkteteilung; die letzten zwei steigen direkt ab."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Belgian_Pro_League"
 [[land.liga]]
 gleichstand = ["siege", "diff", "tore"]
 stufe = 2
@@ -643,6 +661,8 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Challenger_Pro_League"
 plaetze = [2, 3, 4, 5]
 aufsteiger = 1
 format = "halbfinale_finale"
+runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+quelle = "https://en.wikipedia.org/wiki/2026–27_Challenger_Pro_League"
 [[land.liga]]
 stufe = 3
 name = "Nationale 1 (VV / ACFF)"
@@ -683,6 +703,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_S%C3%BCper_Lig"
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 2
 name = "TFF 1. Lig"
+bank = 10
 vereine = 20
 aufsteiger_direkt = 2
 absteiger_direkt = 4
@@ -693,6 +714,8 @@ hinweis = "Korrektur 24.11.: Play-offs 2025/26 mit den Plätzen 3 bis 7; der 3. 
 plaetze = [3, 4, 5, 6, 7]
 aufsteiger = 1
 format = "4_bis_7_vorrunde_sieger_gegen_3_im_finale_einzel_neutral"
+runden = [{ neu = 4, spiel = "heim" }, { spiel = "hin_rueck" }, { neu = 1, spiel = "neutral" }]
+quelle = "https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-1-lig-musabakalari-statusu.pdf"
 [[land.liga]]
 stufe = 3
 name = "TFF 2. Lig"
@@ -743,7 +766,7 @@ vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = false
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Czech_First_League"
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Czech_First_League"
 [land.liga.relegation]
 platz = 14
 gegen = "2./3. der ČNFL"
@@ -752,6 +775,7 @@ anzahl = 2
 hinweis = "Plätze 14 und 15 spielen Relegation gegen 2. und 3. der ČNFL."
 [land.liga.split]
 nach_spieltagen = 30
+durchgaenge = 1 # fünf Runden; die Mittelrunde ist real ein K.-o. mit Hin- und Rückspiel, hier drei Spiele
 gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Mittelrunde", plaetze = [7, 10] }, { name = "Abstiegsrunde", plaetze = [11, 16] }]
 punkte = "behalten"
 [[land.liga]]
@@ -809,6 +833,8 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Scottish_Championship"
 plaetze = [2, 3, 4]
 aufsteiger = 0
 format = "3_gegen_4_dann_gegen_2_dann_gegen_11_premiership"
+runden = [{ neu = 2, spiel = "hin_rueck" }, { neu = 1, spiel = "hin_rueck" }]
+quelle = "https://spfl.co.uk/admin/filemanager/images/shares/pdfs/June%202026%20Rules%20and%20Regs.pdf"
 [land.liga.relegation]
 platz = 9
 gegen = "2.–4. der League One"
@@ -821,6 +847,13 @@ runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
 absteiger_direkt = 1
 sicher = true
+[land.liga.playoffs]
+plaetze = [2, 3, 4]
+aufsteiger = 0
+runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+mit_oberem = true
+hinweis = "Der 9. der Championship spielt im Halbfinale gegen den 4., der 2. gegen den 3."
+quelle = "https://spfl.co.uk/admin/filemanager/images/shares/pdfs/June%202026%20Rules%20and%20Regs.pdf"
 [land.liga.relegation]
 platz = 9
 gegen = "2.–4. der League Two"
@@ -833,11 +866,17 @@ runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
 absteiger_direkt = 0
 sicher = true
+[land.liga.playoffs]
+plaetze = [2, 3, 4]
+aufsteiger = 0
+runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+mit_oberem = true
+hinweis = "Wie in der League One, mit deren 9."
+quelle = "https://spfl.co.uk/admin/filemanager/images/shares/pdfs/June%202026%20Rules%20and%20Regs.pdf"
 [land.liga.relegation]
 platz = 10
 gegen = "Sieger Highland/Lowland-Play-off"
 format = "hin_rueck"
-
 [[land]]
 code = "SUI"
 name = "Schweiz"
@@ -914,11 +953,18 @@ vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Austrian_Football_Bundesliga"
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Austrian_Football_Bundesliga"
+[land.liga.playoffs]
+plaetze = [4, 5, 7]
+aufsteiger = 0
+ziel = "uecl"
+runden = [{ neu = 2, spiel = "heim" }, { neu = 1, spiel = "hin_rueck" }]
+hinweis = "Der Sieger der Qualifikationsgruppe spielt gegen den nächsten der Meistergruppe, der Sieger gegen den letzten Conference-League-Platz. In echt hat im Halbfinale der Sieger der Qualifikationsgruppe Heimrecht."
+quelle = "https://cdn.bundesliga.at/website_content/2026-06-17/BL1-Spielbetriebsrichtlinien_ab 01072026.pdf"
 [land.liga.split]
 nach_spieltagen = 22
 gruppen = [{ name = "Meistergruppe", plaetze = [1, 6] }, { name = "Qualifikationsgruppe", plaetze = [7, 12] }]
-punkte = "halbiert_abgerundet"
+punkte = "behalten" # seit 2026/27 keine Punkteteilung mehr
 [[land.liga]]
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore", "siege"]
 stufe = 2
@@ -979,6 +1025,8 @@ sicher = true
 plaetze = [3, 4, 5, 6]
 aufsteiger = 0
 format = "einzel_dann_gegen_14_eliteserien"
+runden = [{ neu = 2, spiel = "heim" }, { neu = 1, spiel = "heim" }, { neu = 1, spiel = "heim" }]
+quelle = "https://en.wikipedia.org/wiki/2026_Norwegian_First_Division"
 [land.liga.relegation]
 platz = 14
 gegen = "2.-divisjon-Play-off"
@@ -1058,6 +1106,13 @@ absteiger_direkt = 2
 sicher = true
 hinweis = "Sieger der Abstiegsrunde spielt um einen Conference-League-Platz."
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Danish_Superliga"
+[land.liga.playoffs]
+plaetze = [4, 7]
+aufsteiger = 0
+ziel = "uecl"
+runden = [{ spiel = "heim" }]
+hinweis = "Der letzte Conference-League-Platz der Tabelle gegen den 7. (Sieger der unteren Gruppe)."
+quelle = "https://en.wikipedia.org/wiki/2026–27_Danish_Superliga"
 [land.liga.split]
 nach_spieltagen = 22
 gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
@@ -1304,6 +1359,8 @@ sicher = true
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_einzel_finale_einzel"
+runden = [{ neu = 4, spiel = "heim" }, { spiel = "heim" }]
+quelle = "https://pzpn.pl/public/system/files/site_content/635/7380-Regulamin%201.%20Ligi%202.%20Ligi%20i%203.%20Ligi%20na%20sezon%202026-2027.pdf"
 [[land.liga]]
 stufe = 3
 name = "II liga"
@@ -1315,7 +1372,8 @@ sicher = true
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_einzel_finale_einzel"
-
+runden = [{ neu = 4, spiel = "heim" }, { spiel = "heim" }]
+quelle = "https://pzpn.pl/public/system/files/site_content/635/7380-Regulamin%201.%20Ligi%202.%20Ligi%20i%203.%20Ligi%20na%20sezon%202026-2027.pdf"
 [[land]]
 code = "RUS"
 name = "Russland"
@@ -1356,11 +1414,6 @@ vereine = 18
 aufsteiger_direkt = 2
 absteiger_direkt = 3
 sicher = true
-[land.liga.playoffs]
-plaetze = [3, 4]
-aufsteiger = 0
-format = "gegen_13_und_14_premier_liga"
-
 [[land]]
 code = "CYP"
 name = "Zypern"
@@ -1517,6 +1570,13 @@ aufsteiger_direkt = 0
 absteiger_direkt = 2
 sicher = true
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Liga_I"
+[land.liga.playoffs]
+plaetze = [3, 7, 8]
+aufsteiger = 0
+ziel = "uecl"
+runden = [{ neu = 2, spiel = "heim" }, { neu = 1, spiel = "heim" }]
+hinweis = "7. gegen 8., der Sieger beim letzten Conference-League-Platz der Tabelle."
+quelle = "https://en.wikipedia.org/wiki/2026–27_Liga_I"
 [land.liga.relegation]
 platz = 13
 gegen = "3./4. der Liga 2"
@@ -1561,6 +1621,13 @@ aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = false
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_First_Professional_Football_League_(Bulgaria)"
+[land.liga.playoffs]
+plaetze = [4, 5]
+aufsteiger = 0
+ziel = "uecl"
+runden = [{ spiel = "heim" }]
+hinweis = "Der letzte Conference-League-Platz der Tabelle gegen den besten Verein der zweiten Gruppe."
+quelle = "https://en.wikipedia.org/wiki/2025–26_First_Professional_Football_League_(Bulgaria)"
 [land.liga.relegation]
 platz = 14
 gegen = "2./3. der Vtora Liga"
@@ -1851,7 +1918,7 @@ quelle = "https://en.wikipedia.org/wiki/2025_League_of_Ireland_Premier_Division"
 [land.liga.relegation]
 platz = 9
 gegen = "Sieger First-Division-Play-off (2.–5.)"
-format = "hin_rueck"
+format = "einzel_neutral"
 [[land.liga]]
 stufe = 2
 name = "First Division"
@@ -1864,7 +1931,8 @@ sicher = true
 plaetze = [2, 3, 4, 5]
 aufsteiger = 0
 format = "halbfinale_hin_rueck_finale_dann_gegen_9_premier"
-
+runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "neutral" }]
+quelle = "https://www.leagueofireland.ie/news/play-offs-everything-you-need-know/"
 [[land]]
 code = "ARM"
 name = "Armenien"
@@ -2048,7 +2116,8 @@ sicher = true
 plaetze = [2, 3, 4, 5]
 aufsteiger = 1
 format = "halbfinale_hin_rueck_finale"
-
+runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "neutral" }]
+quelle = "https://rsssf.org/tablesi/ijs2026.html"
 [[land]]
 code = "NIR"
 name = "Nordirland"
@@ -2075,6 +2144,13 @@ absteiger_direkt = 1
 sicher = true
 hinweis = "Plätze 4–7 spielen Play-offs um einen Conference-League-Platz."
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_NIFL_Premiership"
+[land.liga.playoffs]
+plaetze = [3, 4, 5, 6]
+aufsteiger = 0
+ziel = "uecl"
+runden = [{ neu = 4, spiel = "heim" }, { spiel = "heim" }]
+hinweis = "Bis zu fünf Vereine vom 3. bis 7. Platz; für 2025/26 nennt eine Quelle eine Leiter statt Halbfinals (unsicher)."
+quelle = "https://en.wikipedia.org/wiki/NIFL_Premiership"
 [land.liga.relegation]
 platz = 11
 gegen = "2. der Championship"
@@ -2420,15 +2496,16 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Cymru Premier"
-vereine = 12
+vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
 sicher = false
-hinweis = "Plätze 3–7 (je nach Pokalsieger) spielen Play-offs um einen Conference-League-Platz. FL-Welt hat 16 Vereine (Modstand)."
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Cymru_Premier"
+hinweis = "Plätze 3–7 (je nach Pokalsieger) spielen Play-offs um einen Conference-League-Platz. Real spielt der 14. noch Relegation gegen den Sieger der beiden Zweiten aus North und South (nicht gebaut)."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
 [land.liga.split]
-nach_spieltagen = 22
-gruppen = [{ name = "Obere Hälfte", plaetze = [1, 6] }, { name = "Untere Hälfte", plaetze = [7, 12] }]
+nach_spieltagen = 30
+durchgaenge = 1 # einmal gegeneinander: 35 Spiele, die Mittelgruppe 33 (FAW, seit 2026/27)
+gruppen = [{ name = "Championship Conference", plaetze = [1, 6] }, { name = "Play-Off Conference", plaetze = [7, 10] }, { name = "Relegation Conference", plaetze = [11, 16] }]
 punkte = "behalten"
 [[land.liga]]
 stufe = 2
@@ -2535,7 +2612,7 @@ hoechste_stufe = 0
 hinweis = "B-Teams spielen nur in Staatsmeisterschaften, nicht in den nationalen Serien."
 sicher = true
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, 3, 4, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [5, 6], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [7, 8, 9, 10, 11, 12], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, 3, 4, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [5, 6], phase = "quali_2" }, { wettbewerb = "sudamericana", plaetze = [7, 8, 9, 10, 11, 12], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2551,9 +2628,15 @@ quelle = "https://en.wikipedia.org/wiki/2026_Campeonato_Brasileiro_S%C3%A9rie_A"
 stufe = 2
 name = "Brasileirão Série B"
 vereine = 20
-aufsteiger_direkt = 4
+aufsteiger_direkt = 2
 absteiger_direkt = 4
 sicher = true
+hinweis = "Seit 2026 steigen nur zwei direkt auf; 3. gegen 6. und 4. gegen 5. (Hin- und Rückspiel, der Bessere zuletzt daheim), beide Sieger steigen auf."
+quelle = "https://en.wikipedia.org/wiki/2026_Campeonato_Brasileiro_S%C3%A9rie_B"
+[land.liga.playoffs]
+plaetze = [3, 4, 5, 6]
+aufsteiger = 2
+format = "hin_rueck_beide_sieger_steigen_auf"
 [[land.liga]]
 stufe = 3
 name = "Brasileirão Série C"
@@ -2582,11 +2665,14 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, 3, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [4, 5], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [6, 7, 8, 9, 10, 11], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = ["meister1", "meister2", "pokal", 1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "sudamericana", plaetze = [4, 5, 6, 7, 8, 9], phase = "gruppe" }]
 hinweis = "Libertadores: Meister Apertura, Meister Clausura, Pokalsieger (Copa Argentina) und die Besten der Jahrestabelle. Sudamericana: nächste 6 der Jahrestabelle. geschätzt."
 sicher = false
 [[land.liga]]
 stufe = 1
+jahresmeister = true # Campeón de Liga: Erster der Jahrestabelle
+abstieg = "schnitt_tabelle" # Letzter des Promedio (3 Jahre) und Letzter der Jahrestabelle
+derbys = [["Tigre", "Vélez Sarsfield"], ["Atlético Tucumán", "Central Córdoba"], ["Gimnasia de Mendoza", "Independiente Rivadavia"], ["Newell's Old Boys", "Rosario Central"], ["Lanús", "Banfield"], ["Gimnasia La Plata", "Estudiantes de la Plata"], ["Belgrano", "Talleres"], ["Boca Juniors", "River Plate"], ["San Lorenzo", "Huracán"], ["Racing Club", "Independiente"], ["Barracas Central", "Deportivo Riestra"], ["Argentinos Juniors", "Platense"], ["Sarmiento", "Defensa y Justicia"], ["Instituto", "Unión"]]
 name = "Liga Profesional"
 vereine = 30
 aufsteiger_direkt = 0
@@ -2599,6 +2685,21 @@ nach_spieltagen = 16
 gruppen = [{ name = "Apertura/Clausura-Endrunde", plaetze = [1, 8] }]
 punkte = "neu"
 hinweis = "Zwei Zonen à 15, Apertura und Clausura; je Turnier die besten 8 jeder Zone ins K.-o.-Turnier."
+[[land.liga.turnier]]
+# ligaprofesional.ar 29.10.2026: ab 2027 eine Tabelle, 15 + 15 Spieltage (29 Gegner und das Derby zweimal), je Hälfte die besten 16, 1-16 bis 8-9; Halbfinale und Finale neutral (La Gaceta). In CalcioM ab Saisonstart, Verlängerung wie im Reglement 2026
+name = "Clausura"
+von = "08-08"
+ende = "12-12"
+spieltage = 15
+plaetze = 16
+runden = [{ spiel = "heim" }, { spiel = "heim" }, { spiel = "neutral" }, { spiel = "neutral" }]
+[[land.liga.turnier]]
+name = "Apertura"
+von = "01-23"
+ende = "06-06"
+spieltage = 15
+plaetze = 16
+runden = [{ spiel = "heim" }, { spiel = "heim" }, { spiel = "neutral" }, { spiel = "neutral" }]
 [[land.liga]]
 stufe = 2
 name = "Primera Nacional"
@@ -2635,7 +2736,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [4, 5, 6, 7], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [2, 3], phase = "quali_2" }, { wettbewerb = "sudamericana", plaetze = [4, 5, 6, 7], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2657,6 +2758,8 @@ sicher = false
 plaetze = [2, 3, 4, 5, 6, 7, 8]
 aufsteiger = 1
 format = "liguilla"
+runden = [{ neu = 6, spiel = "hin_rueck", remis = "elfmeter" }, { neu = 1, spiel = "hin_rueck", remis = "elfmeter" }, { spiel = "hin_rueck" }]
+quelle = "https://www.anfp.cl/?jet_download=f8d80dea4e2c1bc046407e8adcb5c377f475042b"
 [[land.liga]]
 stufe = 3
 name = "Segunda División Profesional"
@@ -2690,11 +2793,13 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3, 4], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = ["meister1", "meister2"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [1, 2], phase = "quali_2" }, { wettbewerb = "sudamericana", plaetze = ["pokal", 3, 4, 5], phase = "runde_1" }]
 hinweis = "Meister Apertura und Clausura + Pokalsieger + Beste der Jahrestabelle."
 sicher = false
 [[land.liga]]
 stufe = 1
+abstieg = "schnitt" # beide Absteiger nach Punkteschnitt über drei Jahre
+derbys = [["Millonarios", "Santa Fe"], ["Atlético Nacional", "Independiente Medellín"], ["América de Cali", "Deportivo Cali"], ["Once Caldas", "Deportivo Pereira"]] # 2027 ein Derbytag dazu; Paare geschätzt
 name = "Liga BetPlay DIMAYOR"
 vereine = 20
 aufsteiger_direkt = 0
@@ -2707,6 +2812,40 @@ nach_spieltagen = 19
 gruppen = [{ name = "Cuadrangulares (2×4)", plaetze = [1, 8] }]
 punkte = "neu"
 hinweis = "Apertura und Clausura; je Turnier die besten 8 in zwei Vierergruppen, Gruppensieger spielen Finale."
+[[land.liga.turnier]]
+# en.wikipedia.org/wiki/2026_Liga_DIMAYOR: 19 Spieltage, beste 8 in zwei Vierergruppen, Finale mit Hin- und Rückspiel
+name = "Finalización"
+von = "08-01"
+ende = "12-16"
+saison = [2026, 2026]
+spieltage = 19
+plaetze = 8
+runden = [{ spiel = "gruppen" }, { spiel = "hin_rueck", remis = "elfmeter" }]
+[[land.liga.turnier]]
+# minuto60.com 11.12.2026: 2027 20 Spieltage mit Derbytag, Cuadrangulares; Ende geschätzt
+name = "Apertura"
+von = "01-22"
+ende = "06-08"
+saison = [2026, 2026]
+spieltage = 20
+plaetze = 8
+runden = [{ spiel = "gruppen" }, { spiel = "hin_rueck", remis = "elfmeter" }]
+[[land.liga.turnier]]
+name = "Finalización"
+von = "08-01"
+ende = "12-16"
+saison = [2027]
+spieltage = 20
+plaetze = 8
+runden = [{ spiel = "gruppen" }, { spiel = "hin_rueck", remis = "elfmeter" }]
+[[land.liga.turnier]]
+name = "Apertura"
+von = "01-22"
+ende = "06-08"
+saison = [2027]
+spieltage = 20
+plaetze = 8
+runden = [{ spiel = "gruppen" }, { spiel = "hin_rueck", remis = "elfmeter" }]
 [[land.liga]]
 stufe = 2
 name = "Torneo BetPlay (Primera B)"
@@ -2715,6 +2854,21 @@ aufsteiger_direkt = 2
 absteiger_direkt = 0
 sicher = false
 hinweis = "Sieger Apertura und Clausura steigen auf (ggf. Finale)."
+[[land.liga.turnier]]
+# en.wikipedia.org/wiki/2026_Torneo_DIMAYOR; Spieltage geschätzt, Aufstieg nach Jahrestabelle vereinfacht
+name = "Finalización"
+von = "08-01"
+ende = "11-28"
+durchgaenge = 1
+plaetze = 8
+runden = [{ spiel = "gruppen" }, { spiel = "hin_rueck", remis = "elfmeter" }]
+[[land.liga.turnier]]
+name = "Apertura"
+von = "01-29"
+ende = "05-29"
+durchgaenge = 1
+plaetze = 8
+runden = [{ spiel = "gruppen" }, { spiel = "hin_rueck", remis = "elfmeter" }]
 
 [[land]]
 code = "URU"
@@ -2727,7 +2881,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3, 4], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2746,10 +2900,11 @@ aufsteiger_direkt = 2
 absteiger_direkt = 0
 sicher = false
 [land.liga.playoffs]
-plaetze = [3, 4, 5, 6, 7, 8]
+plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "k_o"
-
+runden = [{ neu = 4, spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
+quelle = "https://en.wikipedia.org/wiki/2026_Uruguayan_Segunda_División_season"
 [[land]]
 code = "PAR"
 name = "Paraguay"
@@ -2761,7 +2916,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3, 4], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2799,7 +2954,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2, "pokal"], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [4, 5, 6, 7], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2829,7 +2984,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3, 4], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2863,7 +3018,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3, 4], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2896,7 +3051,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3, 4], phase = "quali" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2926,7 +3081,7 @@ hoechste_stufe = 3
 hinweis = "Zweite Mannschaften der MLS-Vereine spielen in der MLS Next Pro (3. Stufe). Es gibt kein Auf- und Abstieg."
 sicher = true
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1, 2, 3, 4, 5, "pokal"], phase = "k_o" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister1", 1], phase = "achtelfinale" }, { wettbewerb = "concacaf_champions_cup", plaetze = ["meister2", "zweiter1", 2, 3, 4, "pokal"], phase = "runde_1" }]
 hinweis = "MLS: Meister, Supporters'-Shield-Sieger, beste Vereine je Conference + US-Open-Cup-Sieger; weitere über den Leagues Cup. geschätzt."
 sicher = false
 [[land.liga]]
@@ -2939,8 +3094,60 @@ vereine = 30
 aufsteiger_direkt = 0
 absteiger_direkt = 0
 sicher = true
-hinweis = "Kein Abstieg. Zwei Conferences à 15; die besten 9 je Conference spielen die Play-offs (8 gegen 9 als Wildcard)."
+hinweis = "Kein Abstieg. 2026/27: Rest der Saison 2026 mit Play-offs, dann die Sprint-Saison 2027; ab 2027/28 fünf Divisions von Sommer bis Frühjahr."
 quelle = "https://en.wikipedia.org/wiki/2026_Major_League_Soccer_season"
+[[land.liga.einteilung]]
+name = "conference"
+gruppen = [
+  { name = "Eastern Conference", vereine = ["Atlanta United", "Charlotte", "Chicago Fire", "Cincinnati", "Columbus Crew", "D.C. United", "Inter Miami", "Montréal", "Nashville", "New England", "New York City", "New York RB", "Orlando City", "Philadelphia Union", "Toronto"] },
+  { name = "Western Conference", vereine = ["Austin", "Colorado Rapids", "Dallas", "Houston Dynamo", "Los Angeles Galaxy", "Los Angeles FC", "Minnesota United", "Portland Timbers", "Real Salt Lake", "San Diego", "San Jose", "Seattle Sounders", "Sporting Kansas City", "St. Louis City", "Vancouver Whitecaps"] },
+]
+[[land.liga.einteilung]]
+name = "division"
+gruppen = [
+  { name = "Northeast Division", vereine = ["Montréal", "New England", "New York City", "Philadelphia Union", "New York RB", "Toronto"] },
+  { name = "Southeast Division", vereine = ["Atlanta United", "Charlotte", "D.C. United", "Inter Miami", "Nashville", "Orlando City"] },
+  { name = "Central Division", vereine = ["Chicago Fire", "Cincinnati", "Columbus Crew", "Sporting Kansas City", "Minnesota United", "St. Louis City"] },
+  { name = "Southwest Division", vereine = ["Austin", "Dallas", "Houston Dynamo", "Los Angeles FC", "Los Angeles Galaxy", "San Diego"] },
+  { name = "Northwest Division", vereine = ["Colorado Rapids", "Portland Timbers", "Real Salt Lake", "Seattle Sounders", "San Jose", "Vancouver Whitecaps"] },
+]
+[[land.liga.turnier]]
+# Rest der Saison 2026: jeder gegen die andere Conference; Play-offs der besten 9 je Conference, 8 gegen 9 vorab (mlssoccer.com/news/audi-2026-mls-cup-playoffs-format-how-it-works). Vereinfacht: erste Runde ein Spiel statt Best of 3
+name = "2026"
+von = "08-15"
+ende = "12-18"
+saison = [2026, 2026]
+spieltage = 15
+plan = "quer"
+einteilung = "conference"
+plaetze = 9
+quali = "je_gruppe"
+runden = [{ spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }]
+[[land.liga.turnier]]
+# mlssoccer.com/2027mlssprintseason/faq: 14 Spiele in der Conference, beste 8 je Conference, Einzelspiele beim Besseren der Gesamttabelle, MLS Cup 29.-31.05. Paarungen 1-8, 4-5, 3-6, 2-7 geschätzt
+name = "Sprint 2027"
+von = "02-19"
+ende = "05-30"
+saison = [2026, 2026]
+durchgaenge = 1
+plan = "gruppe"
+einteilung = "conference"
+plaetze = 8
+quali = "je_gruppe"
+runden = [{ spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }]
+[[land.liga.turnier]]
+# mlssoccer.com/news/mls-announces-new-competition-format-for-the-2027-28-mls-season: fünf Divisions, 34 Spiele, 5 Sieger + 11 Beste, zwei Runden mit Hin- und Rückspiel, Halbfinale und MLS Cup ein Spiel. Echter Start im Juli, CalcioM beginnt im August
+name = "MLS"
+von = "08-07"
+ende = "05-28"
+saison = [2027]
+pause = ["12-13", "02-04"]
+spieltage = 34
+plan = "divisionen"
+einteilung = "division"
+plaetze = 16
+quali = "gruppensieger"
+runden = [{ spiel = "hin_rueck" }, { spiel = "hin_rueck" }, { spiel = "heim" }, { spiel = "heim" }]
 [[land.liga]]
 stufe = 2
 name = "USL Championship"
@@ -2949,6 +3156,24 @@ aufsteiger_direkt = 0
 absteiger_direkt = 0
 sicher = false
 hinweis = "Kein Auf-/Abstieg (geplant ab 2028). Play-offs um den Titel."
+[[land.liga.einteilung]]
+name = "conference"
+gruppen = [
+  { name = "Eastern Conference", vereine = ["Tampa Bay Rowdies", "Charleston Battery", "Detroit City", "Louisville City", "Pittsburgh Riverhounds", "Hartford Athletic", "Rhode Island", "Miami FC", "Indy Eleven", "Birmingham Legion", "Loudoun United", "Brooklyn", "Sporting JAX"] },
+  { name = "Western Conference", vereine = ["New Mexico United", "Sacramento Republic", "El Paso Locomotive", "Lexington", "Colorado Springs", "San Antonio", "Tulsa", "Phoenix Rising", "Orange County", "Oakland Roots", "Las Vegas Lights", "Monterey Bay"] },
+]
+[[land.liga.turnier]]
+# ussoccer.com 2026/10 (Play-offs 2026): beste 8 je Conference, 1-8, 4-5, 3-6, 2-7, Einzelspiele beim Besseren, auch das Finale; 30 Spiele. Format 2027 noch nicht veröffentlicht; echt März bis November, hier in der CalcioM-Saison
+name = "USL Championship"
+von = "08-08"
+ende = "05-29"
+pause = ["11-21", "03-05"]
+spieltage = 30
+plan = "gruppe_quer"
+einteilung = "conference"
+plaetze = 8
+quali = "je_gruppe"
+runden = [{ spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }, { spiel = "heim" }]
 
 [[land]]
 code = "CAN"
@@ -2961,7 +3186,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1, "pokal"], phase = "k_o" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1, 2, "pokal"], phase = "runde_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -2985,7 +3210,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften in Liga de Expansión."
 sicher = true
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1, 2, 3, 4, 5], phase = "k_o" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister1"], phase = "achtelfinale" }, { wettbewerb = "concacaf_champions_cup", plaetze = ["meister2", "zweiter1", "zweiter2", 1, 2, 3], phase = "runde_1" }]
 hinweis = "Meister und Vizemeister von Apertura und Clausura + bester Verein der Jahrestabelle. geschätzt."
 sicher = false
 [[land.liga]]
@@ -3004,6 +3229,23 @@ nach_spieltagen = 17
 gruppen = [{ name = "Liguilla", plaetze = [1, 8] }]
 punkte = "neu"
 hinweis = "Apertura und Clausura je 17 Spiele; Plätze 1–6 direkt ins Viertelfinale, 7–10 Play-in um zwei Plätze."
+[[land.liga.turnier]]
+# en.wikipedia.org/wiki/2026-27_Liga_MX_season: kein Play-in mehr, beste 8, nach jeder Runde neu gesetzt, bei Gleichstand der besser Platzierte, Finale mit Verlängerung
+name = "Apertura"
+von = "08-01"
+ende = "12-13"
+durchgaenge = 1
+plaetze = 8
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-08"
+ende = "05-30"
+durchgaenge = 1
+plaetze = 8
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
 [[land.liga]]
 stufe = 2
 name = "Liga de Expansión MX"
@@ -3012,6 +3254,23 @@ aufsteiger_direkt = 0
 absteiger_direkt = 0
 sicher = false
 hinweis = "Kein Aufstieg in die Liga MX (ausgesetzt)."
+[[land.liga.turnier]]
+# es.wikipedia.org/wiki/Torneo_Apertura_2026_Liga_de_Expansión: 15 Spieltage, beste 8 (Auswärtstore vor Tabellenplatz nicht gebaut)
+name = "Apertura"
+von = "08-01"
+ende = "11-28"
+durchgaenge = 1
+plaetze = 8
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-14"
+ende = "05-22"
+durchgaenge = 1
+plaetze = 8
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
 [[land.liga]]
 stufe = 3
 name = "Liga Premier"
@@ -3031,7 +3290,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister2"], phase = "achtelfinale" }, { wettbewerb = "concacaf_champions_cup", plaetze = ["meister1"], phase = "runde_1" }, { wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3045,6 +3304,23 @@ sicher = false
 nach_spieltagen = 22
 gruppen = [{ name = "Endrunde Apertura/Clausura", plaetze = [1, 4] }]
 punkte = "neu"
+[[land.liga.turnier]]
+# es.wikipedia.org/wiki/Campeonato_de_Apertura_2026_(Costa_Rica): beste 4, großes Finale, wenn der Tabellenerste nicht gewinnt
+name = "Apertura"
+von = "08-01"
+ende = "12-27"
+durchgaenge = 2
+plaetze = 4
+gesamtfinale = true
+runden = [{ spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-17"
+ende = "05-29"
+durchgaenge = 2
+plaetze = 4
+gesamtfinale = true
+runden = [{ spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
 
 [[land]]
 code = "HON"
@@ -3057,7 +3333,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister2"], phase = "runde_1" }, { wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3071,6 +3347,23 @@ sicher = false
 nach_spieltagen = 18
 gruppen = [{ name = "Liguilla", plaetze = [1, 6] }]
 punkte = "neu"
+[[land.liga.turnier]]
+# lnphn.com Bases 2026-27: beste 6, Erster und Zweiter im Halbfinale, neu gesetzt, bei Gleichstand der besser Platzierte. Echt 12 Vereine in zwei Regionen (16 Spieltage), hier Hin- und Rückrunde; Ende der Clausura geschätzt
+name = "Apertura"
+von = "08-01"
+ende = "12-19"
+durchgaenge = 2
+plaetze = 6
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-15"
+ende = "05-29"
+durchgaenge = 2
+plaetze = 6
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
 
 [[land]]
 code = "GUA"
@@ -3083,7 +3376,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister2"], phase = "runde_1" }, { wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3097,6 +3390,23 @@ sicher = false
 nach_spieltagen = 22
 gruppen = [{ name = "Liguilla", plaetze = [1, 8] }]
 punkte = "neu"
+[[land.liga.turnier]]
+# es.wikipedia.org/wiki/Torneo_Apertura_2026_(Guatemala): seit 2026 beste 6; Ende der Clausura geschätzt
+name = "Apertura"
+von = "08-01"
+ende = "12-20"
+durchgaenge = 2
+plaetze = 6
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-23"
+ende = "05-29"
+durchgaenge = 2
+plaetze = 6
+neu_setzen = true
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
 
 [[land]]
 code = "SLV"
@@ -3109,7 +3419,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister2"], phase = "runde_1" }, { wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3123,6 +3433,21 @@ sicher = false
 nach_spieltagen = 22
 gruppen = [{ name = "Liguilla", plaetze = [1, 8] }]
 punkte = "neu"
+[[land.liga.turnier]]
+# es.wikipedia.org/wiki/Torneo_Apertura_2026_(El_Salvador): beste 6, Finale ein Spiel im Nationalstadion
+name = "Apertura"
+von = "08-01"
+ende = "12-19"
+durchgaenge = 2
+plaetze = 6
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "neutral" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-17"
+ende = "05-23"
+durchgaenge = 2
+plaetze = 6
+runden = [{ spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "neutral" }]
 
 [[land]]
 code = "PAN"
@@ -3135,7 +3460,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = ["meister2"], phase = "runde_1" }, { wettbewerb = "concacaf_central_american_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3145,6 +3470,33 @@ vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = false
+[[land.liga.einteilung]]
+name = "conference"
+gruppen = [
+  { name = "Conferencia Este", vereine = ["Alianza", "Plaza Amador", "UMECIT", "San Miguelito", "Tauro", "Árabe Unido"] },
+  { name = "Conferencia Oeste", vereine = ["Veraguas", "Independiente", "San Francisco", "Unión Coclé", "Universitario", "Herrera"] },
+]
+[[land.liga.turnier]]
+# lpf.com.pa Reglamento 2026: 10 Spiele in der Conference, 6 gegen die andere, beste 3 je Conference über Kreuz; Termine der Clausura geschätzt
+name = "Apertura"
+von = "08-01"
+ende = "12-05"
+spieltage = 16
+plan = "gruppe_quer"
+einteilung = "conference"
+plaetze = 3
+quali = "ueber_kreuz"
+runden = [{ spiel = "heim" }, { spiel = "hin_rueck" }, { spiel = "neutral" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-16"
+ende = "05-29"
+spieltage = 16
+plan = "gruppe_quer"
+einteilung = "conference"
+plaetze = 3
+quali = "ueber_kreuz"
+runden = [{ spiel = "heim" }, { spiel = "hin_rueck" }, { spiel = "neutral" }]
 
 [[land]]
 code = "NCA"
@@ -3171,6 +3523,23 @@ sicher = false
 nach_spieltagen = 18
 gruppen = [{ name = "Endrunde", plaetze = [1, 4] }]
 punkte = "neu"
+[[land.liga.turnier]]
+# es.wikipedia.org/wiki/Torneo_Apertura_2026_(Nicaragua): beste 6; Gleichstand vor dem Finale und Termine der Clausura geschätzt
+name = "Apertura"
+von = "08-01"
+ende = "12-19"
+durchgaenge = 2
+plaetze = 6
+neu_setzen = true
+runden = [{ spiel = "heim" }, { spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+[[land.liga.turnier]]
+name = "Clausura"
+von = "01-16"
+ende = "05-29"
+durchgaenge = 2
+plaetze = 6
+neu_setzen = true
+runden = [{ spiel = "heim" }, { spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
 
 [[land]]
 code = "BLZ"
@@ -3205,7 +3574,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_caribbean_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1], phase = "achtelfinale" }, { wettbewerb = "concacaf_caribbean_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3256,7 +3625,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_caribbean_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1], phase = "runde_1" }, { wettbewerb = "concacaf_caribbean_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3278,7 +3647,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "concacaf_caribbean_cup", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "concacaf_champions_cup", plaetze = [1], phase = "runde_1" }, { wettbewerb = "concacaf_caribbean_cup", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3587,7 +3956,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften (Ausnahme früher: U23-Teams in J3, abgeschafft)."
 sicher = true
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, 3, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_elite", plaetze = [4], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = [5], phase = "gruppe" }]
 hinweis = "Japan stellt 2026/27 auf Herbst-Frühjahr-Saison um; Feb–Jun 2026 läuft eine Sonderrunde ohne Abstieg."
 sicher = false
 [[land.liga]]
@@ -3609,6 +3978,8 @@ sicher = true
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_einzel_heim_besserer_finale"
+runden = [{ neu = 4, spiel = "heim", remis = "besser" }, { spiel = "heim", remis = "besser" }]
+quelle = "https://en.wikipedia.org/wiki/2026–27_J2_League"
 [[land.liga]]
 stufe = 3
 name = "J3 League"
@@ -3621,7 +3992,8 @@ hinweis = "Abstieg in die JFL nur, wenn dort ein Verein mit J-Lizenz aufsteigt."
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_einzel_finale"
-
+runden = [{ neu = 4, spiel = "heim", remis = "besser" }, { spiel = "heim", remis = "besser" }]
+quelle = "https://en.wikipedia.org/wiki/2026–27_J3_League"
 [[land]]
 code = "KOR"
 name = "Südkorea"
@@ -3633,7 +4005,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_elite", plaetze = [3], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = [4], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3677,7 +4049,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3707,7 +4079,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, 3, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_elite", plaetze = [4], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = [5], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3730,6 +4102,9 @@ sicher = true
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_finale"
+runden = [{ neu = 4, spiel = "heim" }, { spiel = "heim" }]
+hinweis = "Stand 2025/26."
+quelle = "https://en.wikipedia.org/wiki/2025–26_Saudi_First_Division_League"
 [[land.liga]]
 stufe = 3
 name = "Saudi Second Division"
@@ -3750,7 +4125,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_elite", plaetze = [3], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = [4], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3779,7 +4154,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3842,7 +4217,7 @@ hoechste_stufe = 0
 hinweis = "Jugendteams nur in den Staatsligen; kein Auf-/Abstieg in die A-League."
 sicher = true
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "liga" }, { wettbewerb = "afc_champions_league_elite", plaetze = [2], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = ["pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3873,7 +4248,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "liga" }, { wettbewerb = "afc_champions_league_elite", plaetze = [2], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = ["pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3931,7 +4306,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = [3], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3952,7 +4327,8 @@ sicher = false
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "halbfinale_finale_hin_rueck"
-
+runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
+quelle = "https://en.wikipedia.org/wiki/2026–27_Thai_League_2"
 [[land]]
 code = "JOR"
 name = "Jordanien"
@@ -3964,7 +4340,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = [2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -3986,7 +4362,7 @@ hoechste_stufe = 3
 hinweis = "Reserveteams in unteren Ligen."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4050,7 +4426,7 @@ hoechste_stufe = 2
 hinweis = "Zweite Mannschaften (z. B. JDT II) in der zweiten Liga."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "liga" }, { wettbewerb = "afc_champions_league_two", plaetze = ["pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4079,7 +4455,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1], phase = "vorrunde" }, { wettbewerb = "afc_champions_league_two", plaetze = ["pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4112,7 +4488,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4135,7 +4511,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4157,7 +4533,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4201,7 +4577,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4223,7 +4599,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4278,7 +4654,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4345,7 +4721,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4411,7 +4787,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4521,7 +4897,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1, "pokal"], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4543,7 +4919,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4631,7 +5007,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_champions_league_two", plaetze = [1], phase = "gruppe" }, { wettbewerb = "afc_challenge_league", plaetze = [2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4697,7 +5073,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "afc_challenge_league", plaetze = [1, 2], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4720,7 +5096,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4754,7 +5130,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4787,7 +5163,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4816,7 +5192,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4838,7 +5214,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4871,7 +5247,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4901,7 +5277,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4923,7 +5299,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4946,7 +5322,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4968,7 +5344,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -4990,7 +5366,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5012,7 +5388,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5034,7 +5410,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5056,7 +5432,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5078,7 +5454,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5100,7 +5476,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5122,7 +5498,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5144,7 +5520,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5166,7 +5542,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5188,7 +5564,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5210,7 +5586,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5232,7 +5608,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5254,7 +5630,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5276,7 +5652,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5298,7 +5674,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5320,7 +5696,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5342,7 +5718,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5364,7 +5740,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5386,7 +5762,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5408,7 +5784,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5430,7 +5806,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5452,7 +5828,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5474,7 +5850,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5496,7 +5872,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1, 2], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal", 3], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5518,7 +5894,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5540,7 +5916,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5562,7 +5938,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5584,7 +5960,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5606,7 +5982,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5628,7 +6004,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5650,7 +6026,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5672,7 +6048,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5694,7 +6070,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5716,7 +6092,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5738,7 +6114,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5760,7 +6136,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5782,7 +6158,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5804,7 +6180,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5826,7 +6202,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5848,7 +6224,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5870,7 +6246,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5892,7 +6268,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali" }]
+plaetze = [{ wettbewerb = "caf_champions_league", plaetze = [1], phase = "quali_1" }, { wettbewerb = "caf_confederation_cup", plaetze = ["pokal"], phase = "quali_1" }]
 hinweis = ""
 sicher = false
 [[land.liga]]
@@ -5915,7 +6291,7 @@ hoechste_stufe = 0
 hinweis = "Keine zweiten Mannschaften im Ligasystem."
 sicher = false
 [land.kontinental]
-plaetze = [{ wettbewerb = "ofc_champions_league", plaetze = [1, 2], phase = "gruppe" }]
+plaetze = [{ wettbewerb = "ofc_champions_league", plaetze = [1], phase = "gruppe" }]
 hinweis = ""
 sicher = false
 [[land.liga]]

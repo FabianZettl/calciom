@@ -1,0 +1,182 @@
+# Continental and world club competitions: who enters where stands with every country in ligaregeln.toml
+# ([land.kontinental], phase = the round's `phase` here), the format stands here (src/kontinental.rs).
+# regionen: country codes; a round with `region = true` is played inside each region, and `direkt`, `ziel`, `gruppen`,
+#   `beste` then count per region.
+# runde: played in this order.
+#   art      "ko" ties, "gruppen" groups, "liga" one table per region against `spiele` different opponents
+#   tage     "MM-DD": the group match days, the legs of a tie (two days: two legs)
+#   direkt   clubs entering here by their country's places (filled up with the next best, cut to it); 0: all named
+#   ziel     clubs left after a knock-out round: the best get a bye until it fits; 0: half of them
+#   paarung  "" drawn, "land" inside a country, "toepfe" better half against the other (not from one group), "tabelle" 1st v last,
+#            "regionen" one region against the other, "gruppen" by `tafel`, "baum" the tree goes on
+#   heim     "" the better club at home (in the second leg), "bilanz" better by the ties before; ort = "neutral"
+#   remis    "" extra time and penalties, "elfmeter" straight to penalties, "auswaerts" away goals, extra time, penalties,
+#            "auswaerts_elfmeter" away goals, penalties
+#   weiter   where the 1st, 2nd, … of a group (the winner of a tie) goes on: a phase here or "competition:phase"
+#   beste    the first of `weiter` is filled up to this number with the best next placed
+#   verlierer  where the beaten clubs go on
+# titel: the last winner of a competition enters here, "competition>phase". mindestens: fewer clubs in the world, no such format.
+# A calendar-year competition (CONMEBOL) is played inside one CalcioM season, August to July.
+
+[[wettbewerb]]
+kuerzel = "libertadores"
+# conmebol.com Manual de Clubes Libertadores 2027; en.wikipedia.org/wiki/2027_Copa_Libertadores: 47 clubs, three preliminary
+# stages with two legs, level: penalties; last 16 seeded by the group results; final one match, extra time. The real one runs
+# February to November: here the preliminary stages are in autumn, groups and knock-out rounds from January to June.
+titel = ["libertadores>gruppe", "sudamericana>gruppe"]
+mindestens = 40
+runde = [
+  { phase = "quali_1", name = "wb.runde.quali 1", art = "ko", tage = ["10-20", "10-27"], direkt = 6, remis = "elfmeter" },
+  { phase = "quali_2", name = "wb.runde.quali 2", art = "ko", tage = ["11-03", "11-10"], direkt = 13, remis = "elfmeter" },
+  { phase = "quali_3", name = "wb.runde.quali 3", art = "ko", tage = ["12-01", "12-08"], paarung = "baum", remis = "elfmeter", verlierer = "sudamericana:gruppe" },
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["01-20", "01-27", "02-10", "02-17", "03-03", "03-17"], direkt = 28, gruppen = 8, spiele = 6, weiter = ["achtelfinale", "achtelfinale", "sudamericana:playoff"] },
+  { phase = "achtelfinale", name = "wb.runde.achtelfinale", art = "ko", tage = ["04-21", "04-28"], paarung = "toepfe", remis = "elfmeter" },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["05-12", "05-19"], paarung = "baum", remis = "elfmeter" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["05-26", "06-02"], paarung = "baum", remis = "elfmeter" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["06-19"], paarung = "baum", ort = "neutral" },
+]
+
+[[wettbewerb]]
+kuerzel = "sudamericana"
+# en.wikipedia.org/wiki/2027_Copa_Sudamericana: first stage inside each country (two legs since 2027), Argentina and Brazil
+# straight into the groups, four losers of the Libertadores third stage join; only the group winners go straight on, the
+# runners-up play the third-placed clubs of the Libertadores.
+mindestens = 40
+runde = [
+  { phase = "runde_1", name = "wb.runde.nummer 1", art = "ko", tage = ["10-22", "10-29"], direkt = 32, paarung = "land", remis = "elfmeter" },
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["01-21", "01-28", "02-11", "02-18", "03-04", "03-18"], direkt = 12, gruppen = 8, spiele = 6, weiter = ["achtelfinale", "playoff"] },
+  { phase = "playoff", name = "wb.runde.quali_playoff", art = "ko", tage = ["03-31", "04-07"], paarung = "toepfe", remis = "elfmeter" },
+  { phase = "achtelfinale", name = "wb.runde.achtelfinale", art = "ko", tage = ["04-22", "04-29"], paarung = "toepfe", remis = "elfmeter" },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["05-13", "05-20"], paarung = "baum", remis = "elfmeter" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["05-27", "06-03"], paarung = "baum", remis = "elfmeter" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["06-18"], paarung = "baum", ort = "neutral" },
+]
+
+[[wettbewerb]]
+kuerzel = "recopa"
+# en.wikipedia.org/wiki/2026_Recopa_Sudamericana: two legs in February, the Libertadores winner at home second, extra time
+teilnehmer = ["libertadores", "sudamericana"]
+runde = [{ phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["02-24", "03-10"] }]
+
+[[wettbewerb]]
+kuerzel = "afc_champions_league_elite"
+# Amended ACL Elite 26-27 Competition Regulations (assets.the-afc.com) Art. 6-10; calendar Jul 2026 - Jun 2027; places
+# en.wikipedia.org/wiki/2026-27_AFC_Champions_League_Elite. Preliminary round one match; 8 matches against clubs of other
+# countries; last 16 1 v 8 with two legs; from the quarter-finals one match each in Saudi Arabia, West v East. No away goals.
+titel = ["afc_champions_league_elite>liga", "afc_champions_league_two>vorrunde"]
+mindestens = 36
+regionen = { west = ["KSA", "UAE", "QAT", "IRN", "UZB", "IRQ", "JOR", "BHR", "OMA", "KUW", "IND", "TKM", "TJK", "KGZ", "LIB", "SYR", "BAN", "MDV", "BHU", "PLE", "NEP", "YEM", "PAK"], ost = ["JPN", "KOR", "THA", "CHN", "AUS", "MAS", "VIE", "SIN", "HKG", "CAM", "IDN", "PHI", "MYA", "TPE", "MNG", "PRK", "LAO", "MAC", "BRU", "TLS"] }
+runde = [
+  { phase = "vorrunde", name = "wb.runde.vorrunde", art = "ko", tage = ["08-11"], region = true, direkt = 4, verlierer = "afc_champions_league_two:gruppe" },
+  { phase = "liga", name = "ui.pages.ligaphase", art = "liga", tage = ["09-15", "10-13", "10-27", "11-03", "11-24", "12-08", "02-09", "02-16"], region = true, direkt = 14, spiele = 8, plaetze = 8 },
+  { phase = "achtelfinale", name = "wb.runde.achtelfinale", art = "ko", tage = ["03-02", "03-16"], region = true, paarung = "tabelle" },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["04-23"], paarung = "regionen", ort = "neutral" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["04-27"], paarung = "baum", ort = "neutral" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["05-01"], paarung = "baum", ort = "neutral" },
+]
+
+[[wettbewerb]]
+kuerzel = "afc_champions_league_two"
+# AFC Champions League Two 2026-27 Competition Regulations (assets.the-afc.com); 32 clubs, groups A-D West, E-H East, two
+# legs inside the region up to the semi-finals. Its own preliminary round is left out (two clubs a region more go straight in);
+# venue of the final not confirmed: neutral.
+titel = ["afc_challenge_league>gruppe"]
+mindestens = 28
+regionen = { west = ["KSA", "UAE", "QAT", "IRN", "UZB", "IRQ", "JOR", "BHR", "OMA", "KUW", "IND", "TKM", "TJK", "KGZ", "LIB", "SYR", "BAN", "MDV", "BHU", "PLE", "NEP", "YEM", "PAK"], ost = ["JPN", "KOR", "THA", "CHN", "AUS", "MAS", "VIE", "SIN", "HKG", "CAM", "IDN", "PHI", "MYA", "TPE", "MNG", "PRK", "LAO", "MAC", "BRU", "TLS"] }
+runde = [
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["09-16", "10-14", "10-28", "11-04", "11-25", "12-09"], region = true, direkt = 14, gruppen = 4, spiele = 6, weiter = ["achtelfinale", "achtelfinale"] },
+  { phase = "achtelfinale", name = "wb.runde.achtelfinale", art = "ko", tage = ["02-10", "02-17"], region = true, paarung = "toepfe" },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["03-03", "03-17"], region = true, paarung = "baum" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["04-07", "04-14"], region = true, paarung = "baum" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["05-15"], paarung = "baum", ort = "neutral" },
+]
+
+[[wettbewerb]]
+kuerzel = "afc_challenge_league"
+# AFC Challenge League 2026-27 Competition Regulations (assets.the-afc.com): 5 groups of 4 at one venue each, one round;
+# West three winners and the best runner-up, East both winners and both runners-up; two legs, final one match.
+# The preliminary round is left out: the places go to the best champions of the smaller countries.
+mindestens = 20
+regionen = { west = ["TKM", "KUW", "LIB", "TJK", "KGZ", "BAN", "SYR", "MDV", "BHU", "PLE", "NEP", "YEM", "PAK", "IND", "OMA", "BHR", "JOR"], ost = ["IDN", "PHI", "MYA", "TPE", "MNG", "LAO", "BRU", "TLS", "CAM", "HKG", "MAC", "PRK", "VIE", "SIN", "MAS"] }
+runde = [
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["10-17", "10-20", "10-23"], region = true, je_region = { west = 12, ost = 8 }, spiele = 3, ort = "neutral", weiter = ["viertelfinale"], beste = 4 },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["03-03", "03-17"], region = true, paarung = "toepfe" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["04-07", "04-14"], region = true, paarung = "baum" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["05-08"], paarung = "baum", ort = "neutral" },
+]
+
+[[wettbewerb]]
+kuerzel = "caf_champions_league"
+# cafonline.com calendar 2026-27; en.wikipedia.org/wiki/2026-27_CAF_Champions_League: twelve countries with two clubs, two
+# preliminary rounds, four groups; level after two legs: away goals, then penalties, no extra time. Final with two legs as in
+# 2025/26: not officially confirmed for 2026/27 (one match: a single day in `tage`). Played midweek here, really at weekends.
+titel = ["caf_champions_league>quali_1"]
+mindestens = 32
+runde = [
+  { phase = "quali_1", name = "wb.runde.quali 1", art = "ko", tage = ["09-02", "09-09"], ziel = 32, paarung = "toepfe", remis = "auswaerts_elfmeter" },
+  { phase = "quali_2", name = "wb.runde.quali 2", art = "ko", tage = ["10-14", "10-21"], ziel = 16, paarung = "toepfe", remis = "auswaerts_elfmeter" },
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["11-25", "12-02", "12-16", "01-06", "01-13", "01-20"], gruppen = 4, spiele = 6, weiter = ["viertelfinale", "viertelfinale"] },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["02-24", "03-03"], paarung = "toepfe", remis = "auswaerts_elfmeter" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["04-07", "04-14"], paarung = "baum", remis = "auswaerts_elfmeter" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["05-12", "05-19"], paarung = "baum", remis = "auswaerts_elfmeter" },
+]
+
+[[wettbewerb]]
+kuerzel = "caf_confederation_cup"
+# en.wikipedia.org/wiki/2026-27_CAF_Confederation_Cup: format and dates of the Champions League; cup winners and third places
+mindestens = 32
+runde = [
+  { phase = "quali_1", name = "wb.runde.quali 1", art = "ko", tage = ["09-01", "09-08"], ziel = 32, paarung = "toepfe", remis = "auswaerts_elfmeter" },
+  { phase = "quali_2", name = "wb.runde.quali 2", art = "ko", tage = ["10-13", "10-20"], ziel = 16, paarung = "toepfe", remis = "auswaerts_elfmeter" },
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["11-24", "12-01", "12-15", "01-05", "01-12", "01-19"], gruppen = 4, spiele = 6, weiter = ["viertelfinale", "viertelfinale"] },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["02-23", "03-02"], paarung = "toepfe", remis = "auswaerts_elfmeter" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["04-06", "04-13"], paarung = "baum", remis = "auswaerts_elfmeter" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["05-11", "05-18"], paarung = "baum", remis = "auswaerts_elfmeter" },
+]
+
+[[wettbewerb]]
+kuerzel = "caf_super_cup"
+# cafonline.com: 8 November 2026; one match, the Champions League winner is the host, level: penalties
+teilnehmer = ["caf_champions_league", "caf_confederation_cup"]
+runde = [{ phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["11-04"], remis = "elfmeter" }]
+
+[[wettbewerb]]
+kuerzel = "concacaf_champions_cup"
+# 2027 Concacaf Champions Cup Regulations (images.concacaf.com) 2, 5.1, 12: 27 clubs, eleven ties, five byes; level: away goals,
+# extra time, penalties; final one match at the club with the better record. The Leagues Cup, the Central American and the
+# Caribbean Cup are not played here: their places go to the leagues (ligaregeln.toml).
+mindestens = 27
+runde = [
+  { phase = "runde_1", name = "wb.runde.nummer 1", art = "ko", tage = ["02-10", "02-17"], direkt = 22, paarung = "toepfe", remis = "auswaerts" },
+  { phase = "achtelfinale", name = "wb.runde.achtelfinale", art = "ko", tage = ["03-10", "03-17"], direkt = 5, paarung = "toepfe", remis = "auswaerts" },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["04-07", "04-14"], paarung = "baum", heim = "bilanz", remis = "auswaerts" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["04-28", "05-05"], paarung = "baum", heim = "bilanz", remis = "auswaerts" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["06-02"], paarung = "baum", heim = "bilanz" },
+]
+
+[[wettbewerb]]
+kuerzel = "ofc_champions_league"
+# en.wikipedia.org/wiki/2027_OFC_Men's_Champions_League; oceaniafootball.com: two groups of four, one round, semi-finals and
+# final at one venue, 29 August to 11 September. The qualifying group is left out: the world has eight OFC countries.
+mindestens = 8
+runde = [
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["08-29", "09-01", "09-04"], direkt = 8, gruppen = 2, spiele = 3, ort = "neutral", weiter = ["halbfinale", "halbfinale"] },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["09-08"], paarung = "toepfe", ort = "neutral" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["09-11"], paarung = "baum", ort = "neutral" },
+]
+
+[[wettbewerb]]
+kuerzel = "fifa_club_world_cup"
+# FIFA has published nothing for 2029 but the year (48 clubs: press only). Until then the rules of 2025
+# (en.wikipedia.org/wiki/2025_FIFA_Club_World_Cup_qualification): 32 clubs, the continental winners of four years, then the
+# best of each confederation, two per country at most apart from winners; the host's place goes to CONCACAF as in 2025.
+jahre = [2029, 4]
+quote = { UEFA = 12, CONMEBOL = 6, AFC = 4, CAF = 4, CONCACAF = 5, OFC = 1 }
+je_land = 2
+runde = [
+  { phase = "gruppe", name = "wb.modus.gruppe", art = "gruppen", tage = ["06-15", "06-20", "06-25"], gruppen = 8, spiele = 3, ort = "neutral", weiter = ["achtelfinale", "achtelfinale"] },
+  { phase = "achtelfinale", name = "wb.runde.achtelfinale", art = "ko", tage = ["06-30"], paarung = "gruppen", tafel = ["1A2B", "1C2D", "1E2F", "1G2H", "1B2A", "1D2C", "1F2E", "1H2G"], ort = "neutral" },
+  { phase = "viertelfinale", name = "wb.runde.viertelfinale", art = "ko", tage = ["07-04"], paarung = "baum", ort = "neutral" },
+  { phase = "halbfinale", name = "wb.runde.halbfinale", art = "ko", tage = ["07-08"], paarung = "baum", ort = "neutral" },
+  { phase = "finale", name = "wb.runde.finale", art = "ko", tage = ["07-13"], paarung = "baum", ort = "neutral" },
+]

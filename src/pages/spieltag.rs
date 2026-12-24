@@ -48,13 +48,13 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
             let (key_h, key_a) = (schluessel(c, &elf_h), schluessel(c, &elf_a));
             if mv.duell.is_empty() { mv.duell = c.duell_stimmen(h, a, sh, sa, key_h[0], key_a[0]); }
             let sw = r.w * 0.3;
-            for (k, (club, st, keys)) in [(h, sh, &key_h), (a, sa, &key_a)].into_iter().enumerate() {
+            for (k, (club, st, keys)) in [(h, crate::wertung::elf(&c.world, &elf_h), &key_h), (a, crate::wertung::elf(&c.world, &elf_a), &key_a)].into_iter().enumerate() {
                 let kr = Rect::new(if k == 0 { r.x } else { r.x + r.w - sw }, r.y, sw, r.h);
                 let (farbe, _) = club_color(c, club);
                 ui.card_titled(kr, &c.world.clubs[club].name.clone(), farbe);
                 let form = tab.iter().find(|x| x.club == club).map(|x| x.form.clone()).unwrap_or_default();
                 form_squares(ui, kr.x + kr.w - 14.0 - form.len() as f32 * 26.0, kr.y + 44.0, &form);
-                ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", c.world.clubs[club].manager.clone()), 15.0, kr.w - 28.0), kr.x + 14.0, kr.y + 82.0, 15.0, Theme::text());
+                ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", crate::inhalt::anzeige(&c.world.clubs[club].manager)), 15.0, kr.w - 28.0), kr.x + 14.0, kr.y + 82.0, 15.0, Theme::text());
                 ui.text(&crate::tf!("ui.vorlauf.staerke_platz", format!("{st:.0}"), c.world.rank_of(club)), kr.x + 14.0, kr.y + 104.0, 14.0, Theme::text2());
                 // the last five league results
                 ui.text_semi(t("ui.duell.letzte"), kr.x + 14.0, kr.y + 136.0, 13.0, Theme::gedaempft());
@@ -83,7 +83,7 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
                     name_link(ui, v, p, &nm, kr.x + 58.0, y - 2.0, 15.0);
                     ui.pos_tag(kr.x + 58.0, y + 12.0, pos_de(&pl.pos));
                     ui.text(&crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists), kr.x + 102.0, y + 16.0, 12.0, Theme::text2());
-                    ui.pill(kr.x + kr.w - 30.0, y, pl.ovr, 32.0);
+                    staerke_schmal(ui, c, p, kr.x + kr.w - 30.0, y, 32.0);
                 }
             }
             // the middle: record, odds, voices
@@ -400,10 +400,12 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let (oxi, _) = c.world.lineup(opp, 0, &[]);
             let ostr = oxi.iter().map(|x| x.2).sum::<f32>() / oxi.len().max(1) as f32;
             let mine = c.team_strength();
+            // the numbers shown are the cards'; the odds stay the simulation's
+            let (ostr_z, mine_z) = (crate::wertung::elf(&c.world, &oxi), c.elf_anzeige());
             let (sh_, sa_) = if h == c.own { (mine, ostr) } else { (ostr, mine) };
             let (lh, la) = World::rates(sh_, sa_, if h == c.own { c.tactic.style() } else { c.world.clubs[h].style }, if a == c.own { c.tactic.style() } else { c.world.clubs[a].style });
             let (ph, pd, pa) = World::win_probs(lh, la);
-            ui.text(&crate::tf!("ui.pages.staerke_gegen_deine_trainer", format!("{:.0}", ostr), format!("{:.0}", mine), c.world.clubs[opp].manager), r.x + 14.0, r.y + 58.0, 17.0, Theme::text());
+            ui.text(&crate::tf!("ui.pages.staerke_gegen_deine_trainer", format!("{ostr_z:.0}"), format!("{mine_z:.0}"), crate::inhalt::anzeige(&c.world.clubs[opp].manager)), r.x + 14.0, r.y + 58.0, 17.0, Theme::text());
             ui.text(&crate::tf!("ui.pages.platz_spielweise", c.world.rank_of(opp), [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][(c.world.clubs[opp].style + 1) as usize]), r.x + 14.0, r.y + 84.0, 17.0, Theme::text2());
             let bw = r.w - 28.0;
             let y = r.y + 110.0;
@@ -412,20 +414,20 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             rrect(r.x + 14.0 + bw * (ph + pd), y, bw * pa, 26.0, 4.0, Theme::problem());
             ui.text(&crate::tf!("ui.pages.heimsieg_remis_auswaertssieg", format!("{:.0}", ph * 100.0), format!("{:.0}", pd * 100.0), format!("{:.0}", pa * 100.0)), r.x + 14.0, y + 48.0, 15.0, Theme::text2());
             ui.text_semi(crate::inhalt::t("ui.pages.gefaehrlichste_spieler"), r.x + 14.0, y + 86.0, 16.0, Theme::text2());
-            let mut top: Vec<(String, usize, f32)> = oxi.clone();
-            top.sort_by(|x, y| y.2.partial_cmp(&x.2).unwrap());
+            let mut top: Vec<(String, usize, (f32, f32))> = oxi.iter().map(|x| (x.0.clone(), x.1, c.platz_range(x.1, crate::wertung::platzwert(&c.world, x)))).collect();
+            top.sort_by(|x, y| (y.2.0 + y.2.1).total_cmp(&(x.2.0 + x.2.1)));
             for (k, (slot, p, e)) in top.iter().take(5).enumerate() {
                 let yy = y + 112.0 + k as f32 * 30.0;
                 ui.pos_tag(r.x + 14.0, yy - 5.0, pos_de(slot));
                 ui.player_photo(r.x + 66.0, yy - 5.0, 11.0, c.world.players[*p].id, &c.world.players[*p].name);
                 ui.text(&c.world.players[*p].name, r.x + 84.0, yy, 17.0, Theme::text());
                 name_link(ui, v, *p, &c.world.players[*p].name, r.x + 84.0, yy, 17.0);
-                ui.pill(r.x + r.w - 40.0, yy - 6.0, *e, 36.0);
+                staerke_zelle(ui, c, *p, *e, r.x + r.w - 40.0, yy - 6.0, 36.0);
                 zuschlag_text(ui, r.x + r.w - 82.0, yy - 1.0, &c.world.players[*p]);
             }
             let r2 = Rect::new(body.x + body.w * 0.5 + 6.0, body.y, body.w * 0.5 - 6.0, body.h);
             ui.card_titled(r2, crate::inhalt::t("gl.anpfiff"), Theme::gold());
-            ui.text(&crate::tf!("ui.pages.deine_startelf", format!("{:.0}", mine), FORMATIONS[c.formation], [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][c.tactic.haltung as usize]), r2.x + 14.0, r2.y + 58.0, 17.0, Theme::text());
+            ui.text(&crate::tf!("ui.pages.deine_startelf", format!("{mine_z:.0}"), FORMATIONS[c.formation], [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][c.tactic.haltung as usize]), r2.x + 14.0, r2.y + 58.0, 17.0, Theme::text());
             if ui.button(Rect::new(r2.x + 14.0, r2.y + 74.0, 200.0, 32.0), crate::inhalt::t("pm.aufstellung.aendern"), false) { v.mv = Some(mv); v.go(Page::Aufstellung); return; }
             if c.press.is_some() {
                 ui.text(crate::inhalt::t("ui.pages.die_pressekonferenz_vor_dem_spiel"), r2.x + 14.0, r2.y + 126.0, 15.0, Theme::achtung());
@@ -510,10 +512,10 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 // a fresh start waits in FL27's main menu (a waiting FL27 stands at the side selection already)
                 else if !c.fl27_offen { y = ui.paragraph(crate::inhalt::t("ui.fl27.hauptmenue"), r2.x + 14.0, y + 14.0, 15.0, r2.w - 28.0, Theme::text()) - 8.0; }
                 // §5.9: FL27 must be running within 240 s
-                if v.fl27_status == "FL27 läuft nicht." && get_time() as f32 - v.fl27_t0 > 240.0 { v.fl27_status = crate::inhalt::t("ui.pages.fl27_ist_nach_240_s").into(); } // roh
+                if v.fl27_status == crate::inhalt::t("fl.nicht") && get_time() as f32 - v.fl27_t0 > 240.0 { v.fl27_status = crate::inhalt::t("ui.pages.fl27_ist_nach_240_s").into(); } // roh
                 let live = v.fl27_live.map(|(h, a)| crate::tf!("ui.pages.stand", h, a)).unwrap_or_default();
                 let st = v.fl27_status.as_str();
-                let status = if !c.direktstart { st } else if st == "FL27 läuft nicht." || st == crate::inhalt::t("ui.pages.warte_auf_fl27") { crate::inhalt::t("ui.fl27.startet") } else if st == "FL27 läuft, warte auf den Anstoß …" { crate::inhalt::t("ui.fl27.anstoss") } else { st }.to_string(); // roh
+                let status = if !c.direktstart { st } else if st == crate::inhalt::t("fl.nicht") || st == crate::inhalt::t("ui.pages.warte_auf_fl27") { crate::inhalt::t("ui.fl27.startet") } else if st == crate::inhalt::t("fl.wartet") { crate::inhalt::t("ui.fl27.anstoss") } else { st }.to_string(); // roh
                 ui.text_semi(&format!("{status}{live}"), r2.x + 14.0, y + 26.0, 15.0, Theme::akzent());
                 if ui.button(Rect::new(r2.x + r2.w - 170.0, y + 8.0, 156.0, 28.0), crate::inhalt::t("ui.pages.mitlesen_beenden"), false) { v.fl27 = None; }
                 // the final whistle is not always seen (Fabian 24.11.): book the score and figures as they stand
@@ -777,7 +779,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 }
                 let r = Rect::new(x0() + cbreite() / 2.0 - 220.0, 330.0, 440.0, 90.0);
                 rrect(r.x, r.y, r.w, r.h, 18.0, alpha(Theme::verein(), a));
-                let t = crate::id("SIEG!");
+                let t = crate::inhalt::t("ui.nach.jubel");
                 let w = measure_text(t, Some(&ui.head), 64, 1.0).width;
                 ui.title(t, r.x + r.w / 2.0 - w / 2.0, r.y + 66.0, 64.0, alpha(Theme::verein_auf(), a));
             }

@@ -1,0 +1,5 @@
+# Angezeigter Gesamtwert, Wahl "Realistische untere Ligen" (Einstellungen > Anzeige). Nur Anzeige: FL27 zeigt nie weniger
+# als 40, hier zählt die FL27-Rechnung ohne diese Grenze. Ab `ab` gleich wie FL27, darunter ab - (ab - x) * faktor.
+[untere_ligen]
+ab = 60.0
+faktor = 1.6

@@ -59,7 +59,7 @@ impl Career {
         namen.truncate(2);
         let cn = self.club().name.clone();
         let _ = rep;
-        self.news(&crate::tf!("kr2.nachfolger", cn), &crate::tf!("kr2.nachfolger_text", namen.join(crate::id(" und "))));
+        self.news(&crate::tf!("kr2.nachfolger", cn), &crate::tf!("kr2.nachfolger_text", crate::sammeln::aufzaehlung(&namen.iter().map(String::as_str).collect::<Vec<_>>())));
     }
     /// The story of a change of club: farewell from the old, the first days, the contracts on the desk.
     pub fn wechsel_geschichte(&mut self, alt: usize, war_entlassen: bool) {

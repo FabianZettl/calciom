@@ -47,7 +47,7 @@ pub(super) fn praesidium(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let r = Rect::new(x0() + 4.0 + k as f32 * (pw + 12.0), y + 344.0, pw, 140.0);
         ui.card(r);
         ui.text_semi(crate::inhalt::t(&format!("ui.pr.rolle.{}", p.rolle)), r.x + 82.0, r.y + 28.0, 13.0, Theme::gedaempft());
-        ui.figur(r.x + 42.0, r.y + 50.0, 28.0, &p.name, crate::ui::Rolle::Vorstand);
+        ui.personal_kopf(r.x + 42.0, r.y + 50.0, 28.0, &c.club().name, &p.name, crate::ui::Rolle::Vorstand);
         ui.text_semi(&ui.fit(&p.name, 18.0, r.w - 96.0), r.x + 82.0, r.y + 50.0, 18.0, Theme::text());
         ui.text_passend(crate::inhalt::t(&format!("ui.pr.haltung.{}", p.haltung)), r.x + 82.0, r.y + 72.0, 14.0, r.w - 90.0, 1, Theme::text2());
         let m = c.person_stimmung(p);
@@ -102,17 +102,20 @@ pub(super) fn ziele(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text(&crate::tf!("ui.seiten.vision_des_praesidiums", crate::inhalt::t(&format!("tm.persona.{}", c.vision()))), l.x + 14.0, ly + 70.0, 18.0, Theme::text2());
     // milestones below the promises: seal when reached, otherwise progress (meilensteine.toml)
     // 19 milestones in two columns: the card takes the room it needs, the promises keep the rest
-    let n_ms = crate::meilensteine::liste().len();
+    // (a licence the coach started with can't be earned any more: no row)
+    let da = |id: &str| c.meilensteine.iter().any(|x| x.0 == id);
+    let ms: Vec<_> = crate::meilensteine::liste().into_iter().filter(|(id, zaehlt, ziel)| zaehlt != crate::id("lizenz") || (c.ms_start().0 as f32) < *ziel || da(id)).collect();
+    let n_ms = ms.len();
     let hm = (70.0 + n_ms.div_ceil(2) as f32 * 40.0).min(r.h * 0.78);
     let m = Rect::new(r.x, r.y + r.h - hm, r.w, hm);
     let r = Rect::new(r.x, r.y, r.w, r.h - hm - 12.0);
     ui.card_titled(m, crate::inhalt::t("ui.meilenstein.titel"), Theme::gold());
-    for (k, (id, zaehlt, ziel)) in crate::meilensteine::liste().iter().enumerate() {
+    for (k, (id, zaehlt, ziel)) in ms.iter().enumerate() {
         let (sp, zeile) = (k % 2, k / 2);
         let bw = (m.w - 42.0) / 2.0;
         let (x, y) = (m.x + 14.0 + sp as f32 * (bw + 14.0), m.y + 58.0 + zeile as f32 * ((m.h - 70.0) / n_ms.div_ceil(2).max(1) as f32));
-        let erreicht = c.meilensteine.iter().any(|x| &x.0 == id);
-        let stand = c.meilenstein_stand(zaehlt).min(*ziel);
+        let erreicht = da(id);
+        let stand = if erreicht { *ziel } else { c.meilenstein_stand(zaehlt).min(*ziel) };
         draw_circle(x + 12.0, y - 5.0, 11.0, if erreicht { Theme::gold() } else { alpha(Theme::gedaempft(), 0.3) });
         if erreicht { ui.text_center("✓", x + 12.0, y + 1.0, 14.0, hex(0x1b1f27)); }
         ui.text_semi(crate::inhalt::t(&format!("ui.meilenstein.{id}")), x + 30.0, y, 15.0, if erreicht { Theme::text() } else { Theme::text2() });

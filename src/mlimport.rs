@@ -104,18 +104,18 @@ fn name_bei(d: &[u8], o: usize, n: usize) -> Option<String> {
 
 /// Version text and the game data area of a Master League save.
 pub fn oeffnen(roh: &[u8]) -> Result<(String, Vec<u8>), String> {
-    if roh.len() < 528 { return Err("zu kurz für einen Spielstand".into()); } // roh
+    if roh.len() < 528 { return Err(crate::inhalt::t("ui.mlimport.zu_kurz").into()); } // roh
     for key in [KEY_FL27, KEY_FL26] {
         let lauf = laufschluessel(&roh[..320], &hex(key));
         let kopf = entschluesseln(&roh[320..528], &bereich(&lauf, 208));
         let l = |k: usize| u32::from_le_bytes(kopf[0x40 + 4 * k..0x44 + 4 * k].try_into().unwrap()) as usize;
         let (data, logo, desc, serial) = (l(0), l(1), l(2), l(3));
         if 528usize.saturating_add(desc).saturating_add(logo).saturating_add(data).saturating_add(2 * serial) != roh.len() { continue; }
-        if text(&kopf[0x90..0xB0]) != "ML" { return Err("kein Meister-Liga-Spielstand".into()); } // roh
+        if text(&kopf[0x90..0xB0]) != "ML" { return Err(crate::inhalt::t("ui.mlimport.kein_ml").into()); } // roh
         let ab = 528 + desc + logo;
         return Ok((text(&kopf[0xB0..0xD0]), entschluesseln(&roh[ab..ab + data], &bereich(&lauf, 2))));
     }
-    Err("Spielstand nicht lesbar (Schlüssel oder Datei unvollständig)".into()) // roh
+    Err(crate::inhalt::t("ui.mlimport.nicht_lesbar").into()) // roh
 }
 
 /// A kit built in the game's editor is not a folder in the kit server. The system save marks that club with
@@ -267,7 +267,7 @@ fn uhr(d: &[u8]) -> Result<(usize, (i32, u32, u32), u32), String> {
         let v = u32_(d, at + 8) >> 14;
         if (1..262143).contains(&v) { funde.push((at, (y, m, t), v)); }
     }
-    if funde.len() != 1 { return Err(format!("Karriere-Uhr nicht eindeutig ({} Treffer)", funde.len())); } // roh
+    if funde.len() != 1 { return Err(crate::tf!("ui.mlimport.uhr", funde.len())); } // roh
     Ok(funde[0])
 }
 
@@ -293,7 +293,7 @@ fn verein_satz(d: &[u8], o: usize) -> Option<MlVerein> {
 /// All club records around the own one (contiguous, 1680 bytes each).
 fn vereine(d: &[u8], own: u32) -> Result<(Vec<MlVerein>, Vec<usize>), String> {
     let start = (0..d.len().saturating_sub(VEREIN)).step_by(4).find(|&o| u32_(d, o) >> 14 == own && verein_satz(d, o).is_some_and(|v| v.kader.len() == d[o + 1062] as usize))
-        .ok_or("Vereinssatz des eigenen Vereins nicht gefunden")?; // roh
+        .ok_or(crate::inhalt::t("ui.mlimport.verein"))?; // roh
     let mut a = start;
     while a >= VEREIN && verein_satz(d, a - VEREIN).is_some() { a -= VEREIN; }
     let (mut v, mut lagen) = (vec![], vec![]);
@@ -391,7 +391,7 @@ pub fn lesen(pfad: &Path) -> Result<MlStand, String> {
     // the player table: the zlib streams behind the statistics (found from the clock if that fails)
     let mut tabelle = stat.map(|s| spielertabelle(&zlib_stroeme(&d, s + STAT_ZU_STROM))).unwrap_or_default();
     if tabelle.len() < 1000 { tabelle = spielertabelle(&zlib_stroeme(&d, uhr(&d)?.0)); }
-    if tabelle.len() < 1000 { return Err("Spielertabelle nicht gefunden".into()); } // roh
+    if tabelle.len() < 1000 { return Err(crate::inhalt::t("ui.mlimport.spieler").into()); } // roh
     // game plans: one row per club (the record's row number at +652): coach name and the eleven
     let lagen = vereine(&d, verein)?.1;
     let zeile = |l: usize| u32_(&d, l + 652) as usize;
@@ -671,14 +671,14 @@ pub fn spielstand_des_vereins(id: u32) -> Option<MlStand> {
 /// other clubs, league tables and fixtures, the season's player figures and the own budget. Cups and Europe are played
 /// by CalcioM up to the day (their rounds are not read).
 pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
-    let w = World::from_pesdb(&welt.join("common/etc/pesdb"), 7).map_err(|e| format!("pesdb: {e}"))?; // roh
-    let own = w.clubs.iter().position(|c| c.id == st.verein).ok_or("eigener Verein nicht in der Welt")?; // roh
+    let w = World::from_pesdb_alle(&welt.join("common/etc/pesdb"), 7, &Default::default()).map_err(|e| format!("pesdb: {e}"))?; // roh
+    let own = w.clubs.iter().position(|c| c.id == st.verein).ok_or(crate::inhalt::t("ui.mlimport.welt"))?; // roh
     let trainer = st.eigener().map(|v| v.trainer.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| crate::inhalt::t("ui.main.fabian_trainer").to_string());
     let mut c = Career::new(w, own, &trainer);
     let (y, m, _) = st.datum;
     let season = ((if m >= 8 { y } else { y - 1 }) - crate::date::START_YEAR).max(0) as u32;
     c.world.season = season;
-    let tag = saisontag(season, st.datum).ok_or("Datum des Spielstands passt in keine Saison")?; // roh
+    let tag = saisontag(season, st.datum).ok_or(crate::inhalt::t("ui.mlimport.datum"))?; // roh
     let club_ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
     let mut spieler_ix: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
 
@@ -830,12 +830,15 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     // leagues the save did not match, the cups and Europe: played by CalcioM up to the day
     nachspielen(&mut c, tag, &nachholen);
     c.auto_lineup();
+    c.platzhalter_ausblenden();
     Ok(c)
 }
 
 /// Leagues `ligen`, the cups and Europe played by CalcioM from day 0 up to the day before `tag`; the world then stands on `tag`.
 pub(crate) fn nachspielen(c: &mut Career, tag: u32, ligen: &[usize]) {
+    crate::fl27::fort(crate::fl27::FORT_TAGE, tag as usize);
     for d in 0..tag {
+        crate::fl27::FORT_FERTIG.store(d as usize, std::sync::atomic::Ordering::Relaxed);
         c.world.day = d;
         for &l in ligen {
             let level = c.world.leagues[l].detail.max(1);
@@ -873,12 +876,9 @@ pub fn vorschau(st: &MlStand, welt: &Path, treffer: usize) -> String {
 /// Builds and saves the career with its own database copy, like a new career (the save stays as it is).
 pub fn karriere_anlegen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     let mut c = aufbauen(st, welt)?;
-    // a name free in the game and among the careers: existing careers of the club stay untouched
-    let lc = crate::fl27::sider().join(crate::id("livecpk"));
-    let erster = crate::fl27::cpk_name(&c.club().name.clone(), &lc);
-    let stamm = &erster[..erster.len() - 2];
-    let frei = |n: &str| !lc.join(n).exists() && !crate::game::save_dir().join(n).exists() && !crate::game::save_dir().join(format!("{n}.json")).exists(); // roh
-    c.save_name = (1..=99).map(|n| format!("{stamm}{n:02}")).find(|n| frei(n)).ok_or("kein freier Karrierename")?; // roh
+    // a name of its own: existing careers of the club stay untouched
+    let name = crate::fl27::cpk_name(&c.club().name.clone(), &crate::fl27::sider().join(crate::id("livecpk")), &[]);
+    c.save_name = crate::game::freier_name(&name).ok_or(crate::inhalt::t("ui.mlimport.kein_name"))?; // roh
     c.fl27_welt = welt.display().to_string();
     Ok(c)
 }

@@ -16,6 +16,9 @@ mod awards;
 mod aufstellung;
 mod common;
 mod finanzen;
+mod details;
+mod entlassung;
+mod foto;
 mod fl27_steuerung;
 mod fl27_werte;
 mod kabine;
@@ -75,9 +78,10 @@ pub use tabellen::{liga_zonen, tabellen_zone, turnierbaum_bild, turnierbaum_bild
 use manager::*;
 use medizin::*;
 use nationalteams::*;
+pub use nationalteams::nt_nummer;
 use optionen::*;
 pub use overlays::*;
-use personal::*;
+pub use personal::*;
 use rueckblick::*;
 use posteingang::*;
 use praesidium::*;
@@ -86,6 +90,9 @@ use privat::*;
 use scouting::*;
 use skilltree::*;
 pub use spielerkarte::*;
+pub use details::details_modal;
+pub use entlassung::{entlassen_modal, entlassen_start};
+pub use foto::*;
 pub use spielerprofil::*;
 pub use spieltag::*;
 pub use statistik::*;
@@ -209,6 +216,57 @@ mod scroll_t {
         }
         for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup, 0).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
     }
+    /// Fabian 23.12.: the Coppa's preliminary round (four ties, 36 clubs still to come) was named the quarter-finals. Over
+    /// a season a round is named by its size only when nobody comes in after it, the same on every day and afterwards.
+    #[test]
+    fn rundennamen_der_pokale() {
+        rundennamen(crate::world::testwelt(2), false);
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        let p = crate::fl27::sider().join("livecpk/_FL26-27-Def/common/etc/pesdb");
+        if crate::fl27::echte_welt(&p) { rundennamen(crate::world::World::from_pesdb(&p, 5).unwrap(), true); }
+    }
+    /// `echt`: the real FL world (the test world has no English tiers 3 and 4, its League Cup ends in the first round).
+    fn rundennamen(mut w: crate::world::World, echt: bool) {
+        let kos = [(8, "wb.runde.achtelfinale"), (4, "wb.runde.viertelfinale"), (2, "wb.runde.halbfinale"), (1, "wb.runde.finale")]; // roh
+        let paare = |c: &crate::cups::Cup, st: u8| c.fx.iter().filter(|x| x.stage == st && x.leg <= 1).count();
+        let mut namen: std::collections::BTreeMap<(usize, u8), String> = Default::default();
+        for day in 0..crate::date::SEASON_DAYS {
+            w.day = day;
+            w.cup_day(day, usize::MAX);
+            for (ci, c) in w.cups.iter().enumerate().filter(|(_, c)| c.kind == 0 && c.stage >= 20) {
+                for st in c.fx.iter().map(|x| x.stage).filter(|s| *s >= 20).collect::<std::collections::BTreeSet<u8>>() {
+                    let n = crate::cups::runden_name(c, st, paare(c, st));
+                    let alt = namen.entry((ci, st)).or_insert_with(|| n.clone());
+                    assert_eq!(*alt, n, "{} stage {st}, day {day}: the name changed", c.name);
+                }
+                if let Some((stages, i)) = super::tabellen::baum_start(c) { assert!(!c.kommen_noch(stages[i]), "{}: bracket from an early round", c.name); }
+            }
+        }
+        let mut gesehen = vec![];
+        for (ci, c) in w.cups.iter().enumerate().filter(|(_, c)| c.kind == 0 && c.lauf.is_some() && !c.country.is_empty()) {
+            assert!(c.winner.is_some(), "{}", c.name);
+            let l = c.lauf.as_ref().unwrap();
+            let r: Vec<(usize, String)> = namen.iter().filter(|(k, _)| k.0 == ci).map(|(k, n)| (paare(c, k.1), n.clone())).collect();
+            println!("{} {} {echt}: {r:?}", c.country, c.name);
+            // the last rounds by their size, each name once; everything before is a numbered round
+            let ende = r.len() - r.iter().rev().zip([1, 2, 4, 8]).take_while(|(x, n)| x.0 == *n).count();
+            for (i, (p, n)) in r.iter().enumerate() {
+                if i >= ende { assert_eq!(*n, crate::inhalt::t(kos.iter().find(|k| k.0 == *p).unwrap().1), "{}", c.name); }
+                else { assert_eq!(*n, crate::tf!("wb.runde.nummer", i + 1), "{} round {i}", c.name); }
+            }
+            gesehen.push((c.country.clone(), l.ligapokal, r));
+        }
+        // the sponsors' "cup quarter-final reached": the Coppa's eight clubs of the preliminary round only if they got there
+        let coppa = w.cups.iter().find(|c| c.country == "Italien" && c.lauf.as_ref().is_some_and(|l| l.zugang.len() > 2)).unwrap(); // roh
+        let in_runde = |n: usize| -> std::collections::BTreeSet<usize> { let st = coppa.fx.iter().map(|x| x.stage).filter(|&st| paare(coppa, st) == n && !coppa.kommen_noch(st)).min().unwrap(); coppa.fx.iter().filter(|x| x.stage == st).flat_map(|x| [x.f.h, x.f.a]).collect() };
+        assert_eq!(coppa.teams.iter().copied().filter(|&t| coppa.viertelfinale_erreicht(t)).collect::<std::collections::BTreeSet<_>>(), in_runde(4), "bonus for the eight quarter-finalists only");
+        let pokal = |land: &str, liga: bool| &gesehen.iter().find(|g| g.0 == land && g.1 == liga).unwrap_or_else(|| panic!("{land}")).2;
+        assert_eq!(pokal("Italien", false)[0], (4, crate::tf!("wb.runde.nummer", 1)), "the Coppa's preliminary round"); // roh
+        for (land, liga) in [("Italien", false), ("Deutschland", false), ("England", false), ("England", true)] { // roh
+            if liga && !echt { continue; }
+            for k in &kos[1..] { assert_eq!(pokal(land, liga).iter().filter(|x| x.1 == crate::inhalt::t(k.1)).count(), 1, "{land} {liga}: {}", k.1); }
+        }
+    }
     /// Kai 22.12.: the match list crashed on a played cup tie against an amateur club (Bayeux in the Coupe de France).
     /// Every cup of the world: each played tie of a club against an amateur club opens with a report made up for the
     /// club alone, in a running career and in a loaded save.
@@ -253,6 +311,46 @@ mod scroll_t {
         assert_eq!(farbe("x", 0, "England"), 0xc8102e); // roh
         assert_eq!(farbe("", 1, ""), 0x0b1b4d);
         assert_eq!(farbe("GERMANY_D1_LEAGUE", 9, "Deutschland"), 0xd20515); // roh
+    }
+
+    /// Octoh 23.12.: every big cup has its own colour, found by its role (not its name), and reads in every theme.
+    #[test]
+    fn pokalfarben_je_wettbewerb_lesbar() {
+        use macroquad::prelude::Color;
+        use crate::ui::{kontrast, on, Theme};
+        let mut c = crate::game::Career::new(crate::world::testwelt(2), 0, "Test"); // roh
+        let mut cup = |kind: u8, key: &str, land: &str, liga: bool, trophy: bool| {
+            let lauf = (liga || trophy).then(|| Box::new(crate::pokalregeln::Lauf { ligapokal: liga, trophy, ..Default::default() }));
+            c.world.cups.push(crate::cups::Cup { name: "x".into(), key: key.into(), kind, country: land.into(), teams: vec![], fx: vec![], stage: 34, alive: vec![], winner: None, days: vec![], lauf });
+            crate::game::Wo::Pokal(c.world.cups.len() - 1)
+        };
+        let mut alle = vec![cup(1, "a", "", false, false), cup(2, "a", "", false, false), cup(3, "a", "", false, false), cup(0, "", "", false, false), cup(0, "a", "England", true, false), cup(0, "a", "England", false, true)]; // roh
+        for l in ["England", "Deutschland", "Italien", "Spanien", "Frankreich", "Niederlande", "Portugal", "Schottland"] { alle.push(cup(0, "a", l, false, false)); } // roh
+        for k in crate::cups::KONTINENTAL { alle.push(cup(0, k.1, "", false, false)); }
+        let ligapokal_ohne_eintrag = cup(0, "a", "Frankreich", true, false); // roh
+        let farbe = |wo| { let l = super::wo_look(&c, wo); (super::thema_farben(&l).0, l.akzent) };
+        assert!(farbe(ligapokal_ohne_eintrag) == farbe(alle[10]), "without an own entry: the country's");
+        for (i, &a) in alle.iter().enumerate() { for &b in &alle[..i] { assert!(farbe(a) != farbe(b), "{i}: colours of its own"); } }
+        let mix = |a: Color, b: Color, t: f32| Color::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1.0);
+        let mut schlecht = vec![];
+        for thema in 0..super::common::THEMEN.len() { for (i, &wo) in alle.iter().enumerate() {
+            Theme::set(thema, 0x1e6bff, 0x38bdf8);
+            let mut lk = super::wo_look(&c, wo);
+            let s = lk.seite.clone().unwrap();
+            lk.akzent_lesbar = crate::ui::lesbar(lk.akzent, s.farben[1], 4.5);
+            super::look_an(&lk);
+            let mut p = |was: &str, text: Color, grund: Color| { let k = kontrast(mix(grund, text, text.a), grund); if k < 4.5 { schlecht.push(format!("{thema} {i} {was}: {k:.2}")); } };
+            p("accent text", lk.akzent_lesbar, s.farben[1]);
+            p("chosen tab", on(lk.akzent_lesbar), lk.akzent_lesbar);
+            p("text", Theme::text(), s.farben[1]);
+            p("text2", Theme::text2(), s.farben[1]);
+            for z in [s.zeilen[0], s.zeilen[1], s.eigen] { p("row", on(z), z); }
+            // the banner: the name at its left, the status line up to about two thirds
+            p("name", if s.schraeg { on(s.verlauf[0]) } else { lk.text }, s.verlauf[0]);
+            p("status", lk.text, if s.schraeg { s.verlauf[1] } else { mix(s.verlauf[0], s.verlauf[1], 0.7) });
+            crate::ui::seite_setzen(None);
+        } }
+        assert!(schlecht.is_empty(), "{schlecht:#?}");
     }
 
     /// thema.txt: every theme comes back as saved; files from before OLED, empty or unknown ones still load.

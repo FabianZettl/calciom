@@ -2,6 +2,7 @@
 //! world (search, scouting, profiles, transfers), but the league plays no matches, its clubs don't train, buy or rest
 //! day by day. Once a season they grow older and develop in one step (season_end), and their table is estimated from
 //! the clubs' strength with a little luck, so European places, qualifying rounds and continental cups stay as they are.
+//! In the own club's country they play after all, as results only (`eigenes_land_spielen`).
 use crate::game::Career;
 use crate::world::World;
 
@@ -24,11 +25,37 @@ impl World {
         }
         self.setup_cups(None);
     }
-    /// The final table of every watched league, estimated from the clubs' strength with a little luck: it stands as the
+    /// The watched leagues of the own club's country play their matches as results only (Kai, Discord 23.12.): a real table,
+    /// and promotion and relegation by it. A season under way is played up to today by the same match model. The own
+    /// league is never watched. Called at the start, on loading, after a change of club and at the turn of the season.
+    pub fn eigenes_land_spielen(&mut self, own: usize) {
+        let liga = self.clubs[own].league;
+        let land = self.leagues[liga].land.clone();
+        for l in 0..self.leagues.len() {
+            if !self.leagues[l].ohne_spiele() || (l != liga && (land.is_empty() || self.leagues[l].land != land)) { continue; }
+            self.leagues[l].mitspielen = true;
+            self.make_fixtures(l);
+            self.anstoss_verteilen(l);
+            let heute = self.day;
+            for d in 0..heute {
+                self.day = d;
+                for fi in 0..self.leagues[l].fixtures.len() {
+                    let f = self.leagues[l].fixtures[fi];
+                    if f.day != d || f.hg >= 0 { continue; }
+                    let res = self.play(f.h, f.a, 2, None, None);
+                    self.apply_result(l, fi, &res);
+                }
+                self.split_liga(l);
+            }
+            self.day = heute;
+        }
+        self.leagues[liga].beobachten = false;
+    }
+    /// The final table of every watched league without matches, estimated from the clubs' strength with a little luck: it stands as the
     /// table base (League::basis) until the next season's fixtures, so European places and the archive read it.
     pub fn tabellen_schaetzen(&mut self) {
         for l in 0..self.leagues.len() {
-            if !self.leagues[l].beobachten { continue; }
+            if !self.leagues[l].ohne_spiele() { continue; }
             let n = self.leagues[l].teams.len();
             if n < 2 { continue; }
             let mut st: Vec<(f32, usize)> = self.leagues[l].teams.clone().into_iter().map(|c| (self.clubs[c].level + self.rng.gauss(STREUUNG), c)).collect();
@@ -162,6 +189,94 @@ mod t {
             assert_eq!(vorher, jetzt, "no promotion or relegation in a watched league");
         }
         if c.world.players[p].team >= 0 { assert_eq!(c.world.players[p].age, alter + 1); }
+    }
+    /// A club of the lowest tier with the rest of its country and all others watched.
+    fn untere_liga() -> (Career, Vec<usize>, Vec<usize>) {
+        let mut w = crate::world::testwelt(3);
+        let eigene = (0..w.leagues.len()).filter(|&l| w.ueber_index(l).is_some()).max_by_key(|&l| w.leagues[l].stufe).expect("a second tier");
+        let own = w.leagues[eigene].teams[0];
+        let land = w.leagues[eigene].land.clone();
+        w.beobachten_setzen(&(0..w.leagues.len()).filter(|&l| l != eigene).collect::<Vec<_>>());
+        let (inland, ausland): (Vec<usize>, Vec<usize>) = (0..w.leagues.len()).filter(|&l| l != eigene).partition(|&l| w.leagues[l].land == land);
+        assert!(!inland.is_empty() && !ausland.is_empty());
+        (Career::new(w, own, crate::id("T")), inland, ausland)
+    }
+    fn bis_saisonende(c: &mut Career) {
+        let s = c.world.season;
+        while c.world.season == s {
+            c.ultimatum = None; c.press = None; c.fired = false;
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            c.end_day().unwrap();
+        }
+    }
+    /// Kai, Discord 23.12.: watched leagues of the own country have a played table, and who goes up and down follows it.
+    #[test]
+    fn eigenes_land_mit_tabelle_und_aufstieg() {
+        let (mut c, inland, ausland) = untere_liga();
+        for &l in &inland { assert!(c.world.leagues[l].beobachten && !c.world.leagues[l].fixtures.is_empty(), "{}", c.world.leagues[l].name); }
+        for &l in &ausland { assert!(c.world.leagues[l].fixtures.is_empty(), "{}", c.world.leagues[l].name); }
+        let (eigene, own) = (c.league(), c.own);
+        let oben = c.world.ueber_index(eigene).unwrap();
+        // the own club runs away with it: it goes up into the watched league, which is active from then on
+        c.world.leagues[eigene].basis = vec![(own, [0, 0, 0, 0, 0, 0, 500])];
+        bis_saisonende(&mut c);
+        for &l in &inland {
+            let a = c.world.archiv.iter().find(|a| a.liga == l && a.season == 0).expect("table archived");
+            assert!(a.tabelle.iter().all(|r| r.p > 0 && r.p == r.w + r.d + r.l && r.pts == (3 * r.w + r.d) as i32), "{}", c.world.leagues[l].name);
+            assert_eq!(a.tabelle.iter().map(|r| r.gf).sum::<i32>(), a.tabelle.iter().map(|r| r.ga).sum::<i32>(), "every goal belongs to a match");
+        }
+        assert_eq!(c.league(), oben, "promoted into the watched league");
+        assert!(!c.world.leagues[oben].beobachten && c.world.leagues[oben].detail == 0);
+        let letzter = c.world.archiv.iter().find(|a| a.liga == oben).unwrap().tabelle.last().unwrap().club;
+        assert_eq!(c.world.clubs[letzter].league, eigene, "the last of the table goes down");
+        for &l in inland.iter().chain([&eigene]) { assert!(c.world.leagues[l].fixtures.iter().all(|f| f.hg < 0) && !c.world.leagues[l].fixtures.is_empty(), "a new season for {}", c.world.leagues[l].name); }
+    }
+    /// A save from before 23.12. in the middle of a season: the matches due are played on loading, once.
+    #[test]
+    fn laufende_karriere_bekommt_tabellen() {
+        let (mut c, inland, ausland) = untere_liga();
+        for _ in 0..120 { c.ultimatum = None; c.press = None; c.fired = false; if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.end_day().unwrap(); }
+        let mut v = serde_json::to_value(&c.world).unwrap();
+        for &l in &inland {
+            let lg = v["leagues"][l].as_object_mut().unwrap(); // roh
+            lg.remove(crate::id("mitspielen"));
+            lg.insert(crate::id("fixtures").into(), serde_json::json!([]));
+        }
+        c.world = serde_json::from_value(v).unwrap();
+        c.ligaregeln_laden();
+        let (own, tag) = (c.own, c.world.day);
+        assert!(inland.iter().all(|&l| c.world.leagues[l].ohne_spiele()), "as in the old save");
+        c.world.eigenes_land_spielen(own);
+        assert_eq!(c.world.day, tag);
+        for &l in &inland {
+            let fx = &c.world.leagues[l].fixtures;
+            assert!(fx.iter().any(|f| f.hg >= 0) && fx.iter().any(|f| f.hg < 0));
+            assert!(fx.iter().all(|f| (f.hg >= 0) == (f.day < tag)), "played up to yesterday");
+        }
+        for &l in &ausland { assert!(c.world.leagues[l].fixtures.is_empty()); }
+        let vorher = serde_json::to_string(&c.world.leagues).unwrap();
+        c.world.eigenes_land_spielen(own);
+        assert_eq!(vorher, serde_json::to_string(&c.world.leagues).unwrap(), "loading again changes nothing");
+    }
+    /// The case itself on the Megapack: sixth tier of Hungary, one active tier per country.
+    #[test]
+    fn ungarn_sechste_liga() {
+        let p = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        if !crate::fl27::echte_welt(&p) { return; }
+        let mut w = World::from_pesdb(&p.join("common/etc/pesdb"), 7).unwrap();
+        let land = crate::id("Ungarn");
+        let l6 = (0..w.leagues.len()).find(|&l| w.leagues[l].land == land && w.leagues[l].stufe == 6).expect("tier 6");
+        let own = w.leagues[l6].teams[0];
+        let (_, b) = crate::start_beobachten(&w, &[], &[], Some(land), Some(l6), 1);
+        assert!(b.len() >= 7, "{} watched", b.len());
+        w.beobachten_setzen(&b);
+        let c = Career::new(w, own, crate::id("T"));
+        // the third tier has four groups: they share the places above like groups of an active league
+        let gruppen: Vec<usize> = b.iter().copied().filter(|&l| c.world.leagues[l].stufe == 3).collect();
+        let mut aktiv = c.world.clone();
+        for l in aktiv.leagues.iter_mut() { l.beobachten = false; }
+        assert!(gruppen.len() > 1 && gruppen.iter().all(|&l| c.world.aufstieg_plaetze(l) == aktiv.aufstieg_plaetze(l)));
+        for &l in &b { assert!(c.world.leagues[l].beobachten && !c.world.leagues[l].fixtures.is_empty() && c.world.table(l).len() == c.world.leagues[l].teams.len(), "{}", c.world.leagues[l].name); }
     }
     #[test]
     fn alter_spielstand_ohne_feld() {

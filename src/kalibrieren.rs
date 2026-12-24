@@ -61,6 +61,79 @@ pub fn lauf(saisons: usize, liga: Option<&str>) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// Every result of whole seasons as a table for the outlier check (goals per match, 6+ goals, wins by five …), one
+    /// line per match: seed, season, kind (liga, euro, pokal, plus -eigen for the own club), country, tier, day, home, away,
+    /// score, extra time. `CALCIOM_WELT=<pesdb folder> CALCIOM_SEEDS=1-20 CALCIOM_AUS=<file> cargo test --release
+    /// ergebnisse_messen -- --ignored --nocapture`; also CALCIOM_SAISONS, CALCIOM_VEREIN, CALCIOM_FADEN, and
+    /// CALCIOM_LIVE=<day>: a live start on that day without a source, so everything before it is caught up.
+    #[test]
+    #[ignore]
+    fn ergebnisse_messen() {
+        use std::io::Write;
+        let env = |k: &str| std::env::var(k).ok();
+        let zahl = |k: &str, d: usize| env(k).and_then(|x| x.parse().ok()).unwrap_or(d);
+        let (von, bis) = env("CALCIOM_SEEDS").and_then(|x| { let (a, b) = x.split_once('-')?; Some((a.parse().ok()?, b.parse().ok()?)) }).unwrap_or((1u64, 4u64));
+        let (saisons, live) = (zahl("CALCIOM_SAISONS", 1) as u32, zahl("CALCIOM_LIVE", 0) as u32);
+        let verein = env("CALCIOM_VEREIN").unwrap_or("Arsenal".into());
+        let aus = std::sync::Mutex::new(std::fs::File::create(env("CALCIOM_AUS").expect("CALCIOM_AUS")).unwrap());
+        // CALCIOM_LIGEN=<keys, comma>: only these leagues (much faster); CALCIOM_PROBEN=<n>: every own match drawn n more
+        // times in each way to play it, with the goal rates (kind eigen-…)
+        let ligen: std::collections::HashSet<String> = env("CALCIOM_LIGEN").iter().flat_map(|x| x.split(',')).map(String::from).collect();
+        let (proben, gut) = (zahl("CALCIOM_PROBEN", 0), env("CALCIOM_GUT").is_some());
+        let naechster = std::sync::atomic::AtomicU64::new(von);
+        let lauf = |seed: u64| {
+            let w = match env("CALCIOM_WELT") { Some(d) => crate::world::World::from_pesdb_nur(std::path::Path::new(&d), seed, &ligen).unwrap(), None => crate::world::testwelt(seed) };
+            let own = w.clubs.iter().position(|c| c.name.contains(&verein)).unwrap();
+            let mut c = crate::game::Career::new(w, own, "Test"); // roh
+            c.mensch.vertrag_bis = u32::MAX;
+            if live > 0 { crate::livestart::anwenden(&mut c, &crate::livestart::Saisonstand { stand: live - 1, ..Default::default() }, &[], false); }
+            let start = c.world.season;
+            let mut zeilen = vec![];
+            while c.world.season < start + saisons && c.world.day < 330 || c.world.season + 1 < start + saisons {
+                // CALCIOM_GUT: a club in good spirits, as a person who looks after it has it (nobody does here)
+                if gut { c.mensch.teamgeist = c.mensch.teamgeist.max(85.0); for p in c.squad() { let pl = &mut c.world.players[p]; pl.morale = pl.morale.max(80.0); pl.ps.sv = pl.ps.sv.max(80.0); } }
+                if let Some((wo, _)) = c.today_match() {
+                    for k in 0..proben * 3 {
+                        let mut r = c.prepare_match(None);
+                        let art = ["eigen-sofort", "eigen-offen", "eigen-offensiv"][k % 3]; // roh
+                        if k % 3 > 0 {
+                            let (mut o, mut ment, mut m) = (c.offen_start(&r), (k % 3 == 2) as i8, 0.0f32);
+                            while m < 90.0 { if ment == 1 { o.zuruf = Some((0, 99.0)); } c.offen_takt(&mut r, m, &mut o, &mut ment, false); m += 1.0; }
+                            c.offen_ende(&o, &mut r);
+                        }
+                        let liga = matches!(wo, crate::game::Wo::Liga(_));
+                        zeilen.push(format!("{seed}\t{}\t{art}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t0\t{:.2}\t{:.2}\t{:.3}\t{:.3}\n", c.world.season, if liga { "liga" } else { "pokal" }, 0, c.world.day, c.world.club(r.h).name, c.world.club(r.a).name, r.hg, r.ag, r.sh, r.sa, r.lh, r.la));
+                    }
+                    let mut r = c.prepare_match(None);
+                    // every other season in the open match, played to the end without touching it
+                    if seed % 2 == 0 { let (mut o, mut m) = (c.offen_start(&r), 0); c.offen_zu_ende(&mut r, 0.0, &mut o, &mut m); c.offen_ende(&o, &mut r); }
+                    c.apply_own_match(r);
+                }
+                for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. } | crate::game::Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
+                c.ultimatum = None; c.fired = false; c.press = None;
+                let (season, day) = (c.world.season, c.world.day);
+                if day == 329 { zeilen.extend(ergebnisse(&c, seed)); }
+                if c.end_day().is_err() { eprintln!("seed {seed}: stopped {season}/{day}"); break; } // roh
+            }
+            aus.lock().unwrap().write_all(zeilen.concat().as_bytes()).unwrap();
+            eprintln!("seed {seed} done"); // roh
+        };
+        std::thread::scope(|s| for _ in 0..zahl("CALCIOM_FADEN", 4) { s.spawn(|| loop {
+            let n = naechster.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if n > bis { break; }
+            lauf(n);
+        }); });
+    }
+    fn ergebnisse(c: &crate::game::Career, seed: u64) -> Vec<String> {
+        let w = &c.world;
+        let zeile = |art: &str, land: &str, stufe: u8, f: &crate::world::Fixture, et: bool| {
+            let eigen = if f.h == c.own || f.a == c.own { "-eigen" } else { "" }; // roh
+            format!("{seed}\t{}\t{art}{eigen}\t{land}\t{stufe}\t{}\t{}\t{}\t{}\t{}\t{}\n", w.season, f.day, w.club(f.h).name, w.club(f.a).name, f.hg, f.ag, et as u8)
+        };
+        let ligen = w.leagues.iter().filter(|l| !l.beobachten).flat_map(|l| l.fixtures.iter().filter(|f| f.hg >= 0).map(|f| zeile("liga", &l.land, l.stufe, f, false)));
+        let pokale = w.cups.iter().filter(|x| x.kind < 5).flat_map(|x| x.fx.iter().filter(|y| y.f.hg >= 0).map(|y| zeile(if (1..=3).contains(&x.kind) { "euro" } else { "pokal" }, &x.name, x.kind, &y.f, y.et))); // roh
+        ligen.chain(pokale).collect()
+    }
     #[test]
     #[ignore]
     fn eine_saison_kalibrieren() { eprintln!("{}", super::lauf(1, None)); }

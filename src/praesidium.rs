@@ -117,11 +117,11 @@ impl Career {
         match key {
             "eigengewaechse" => {
                 let cid = self.club().id;
-                let x = self.squad().iter().filter(|&&p| self.world.eigen.get(&self.world.players[p].id) == Some(&cid) && self.world.players[p].apps >= 5).count();
+                let x = self.squad().iter().filter(|&&p| self.world.eigen.get(&self.world.players[p].id) == Some(&cid) && self.saison_bei_uns(p).0 >= 5).count();
                 (x as f32 >= n(crate::id("eigengewaechse")), crate::tf!("ui.pr.ziel.eigengewaechse", x, n(crate::id("eigengewaechse"))))
             }
             "gehaltsquote" => {
-                let q = (self.world.wage_bill(self.own) / self.umsatz_prognose().max(1.0)) as f32;
+                let q = (self.gehaelter() / self.umsatz_prognose().max(1.0)) as f32;
                 (q <= n(crate::id("gehaltsquote")), crate::tf!("ui.pr.ziel.gehaltsquote", format!("{:.0}", q * 100.0), format!("{:.0}", n(crate::id("gehaltsquote")) * 100.0)))
             }
             "tore" => {

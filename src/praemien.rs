@@ -29,7 +29,7 @@ impl Career {
     pub fn pokal_praemie(&mut self, ci: usize) {
         let own = self.own;
         let cup = &self.world.cups[ci];
-        if cup.kind != 0 { return; }
+        if cup.kind != 0 || cup.ist_supercup() { return; }
         let runde = cup.fx.iter().filter(|x| (x.f.h == own || x.f.a == own) && x.f.hg >= 0).count() as i32;
         if runde == 0 { return; }
         let mio = p("pokal.basis_mio") * p("pokal.faktor_je_runde").powi(runde.min(p("pokal.runden_max") as i32) - 1);

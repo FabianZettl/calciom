@@ -14,7 +14,7 @@ pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if i >= c.stab.len() { break; }
         let (sx, yy) = (r.x + 14.0 + (i % 2) as f32 * spalte, r.y + 106.0 + (i / 2) as f32 * 72.0 - sr);
         let s = c.stab[i].clone();
-        ui.figur(sx + 24.0, yy + 5.0, 24.0, &s.name, crate::ui::Rolle::Stab);
+        ui.personal_kopf(sx + 24.0, yy + 5.0, 24.0, &c.club().name, &s.name, crate::ui::Rolle::Stab);
         ui.text_semi(&s.name, sx + 62.0, yy, 19.0, Theme::text());
         draw_rectangle(sx, yy + 40.0, spalte - 24.0, 1.0, Theme::linie());
         let sx = sx + 62.0;
@@ -76,6 +76,67 @@ pub(super) fn personalmarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     bereich_ende(ra, sr, yy);
 }
 
+/// How an application stands, in a few words.
+fn bewerbung_stand(x: &crate::bewerbung::Bewerbung) -> String {
+    let tag = |abs: u32| date::short(abs / date::SEASON_DAYS, abs % date::SEASON_DAYS);
+    if x.angebot { crate::tf!("tm.stand.zusage", tag(x.halten_bis)) } else if !x.frei { crate::tf!("tm.stand.wartet", tag(crate::bewerbung::verfall(x.seit))) } else if x.entscheid > 0 { crate::tf!("tm.stand.beraet", tag(x.entscheid)) } else { crate::inhalt::t("tm.stand.fragen").into() }
+}
+/// Opens the plan for a club, filled with the own formation and style.
+pub fn bewerbung_oeffnen(v: &mut View, c: &Career, cl: usize) { v.plan = c.plan_vorlage(); v.modal = Modal::Bewerbung(cl); }
+/// The plan for a club: what one sees of the club, then formation, style, one or two aims and the season goal.
+pub fn bewerbung_modal(ui: &mut Ui, v: &mut View, c: &mut Career, cl: usize) {
+    use crate::bewerbung::{vorhaben_t, ziel_t, ziele, VORHABEN};
+    let t = crate::inhalt::t;
+    let k = &c.world.clubs[cl];
+    let frei = k.manager == "Interimstrainer"; // roh
+    let r = Rect::new(breite() / 2.0 - 440.0, (hoehe() / 2.0 - 320.0).max(20.0), 880.0, 640.0);
+    rrect(r.x, r.y, r.w, r.h, 6.0, Theme::flaeche());
+    let (x, w) = (r.x + 24.0, r.w - 48.0);
+    crate::ui::buehne(Rect::new(r.x, r.y, r.w, 96.0), club_color(c, cl).0);
+    ui.club_crest(r.x + 60.0, r.y + 48.0, 32.0, k.id, club_color(c, cl).0, &k.short);
+    ui.kursiv(&ui.fit(&k.name, 30.0, w - 90.0), r.x + 112.0, r.y + 46.0, 30.0, WHITE);
+    ui.text_passend(&crate::tf!("tm.plan.lage", c.world.leagues[k.league].anzeige(), c.world.rank_of(cl), k.goal_pos, t(&format!("tm.persona.{}", c.persona_von(cl)))), r.x + 112.0, r.y + 74.0, 15.0, w - 92.0, 1, alpha(WHITE, 0.88)); // roh
+    let kader: Vec<&crate::world::Player> = k.squad.iter().map(|&p| &c.world.players[p]).filter(|p| p.youth == 0).collect();
+    let anzahl = |teil: usize| kader.iter().filter(|p| crate::world::part_of(&p.pos) == teil).count();
+    let alter = kader.iter().map(|p| p.age as f32).sum::<f32>() / kader.len().max(1) as f32;
+    ui.text_passend(&crate::tf!("tm.plan.kader", anzahl(1), anzahl(2), anzahl(3), crate::entwicklung::komma(alter), money(k.balance)), x, r.y + 124.0, 15.0, w, 1, Theme::text2());
+    let mut y = r.y + 158.0;
+    let titel = |ui: &Ui, s: &str, y: f32| ui.text_semi(s, x, y, 14.0, Theme::gedaempft());
+    titel(ui, t("tm.plan.formation"), y);
+    if let Some(i) = ui.segment(Rect::new(x, y + 8.0, w, 36.0), &crate::world::FORMATIONS, v.plan.formation) { v.plan.formation = i; }
+    y += 74.0;
+    titel(ui, t("tm.plan.stil"), y);
+    let bw = (w - 3.0 * 8.0) / 4.0;
+    for (i, s) in crate::taktik9::IDEEN.iter().enumerate() {
+        let br = Rect::new(x + (i % 4) as f32 * (bw + 8.0), y + 8.0 + (i / 4) as f32 * 40.0, bw, 34.0);
+        if ui.button(br, t(&format!("ui.t9.idee.{s}")), v.plan.stil == i) { v.plan.stil = i; } // roh
+    }
+    y += 154.0;
+    titel(ui, t("tm.plan.vorhaben"), y);
+    for i in 0..VORHABEN.len() {
+        let an = v.plan.vorhaben.contains(&i);
+        if ui.button(Rect::new(x + i as f32 * (bw + 8.0), y + 8.0, bw, 36.0), vorhaben_t(i), an) {
+            if an { v.plan.vorhaben.retain(|&q| q != i); } else { v.plan.vorhaben.push(i); if v.plan.vorhaben.len() > 2 { v.plan.vorhaben.remove(0); } }
+        }
+    }
+    y += 74.0;
+    titel(ui, t("tm.plan.ziel"), y);
+    let zl = ziele(&c.world, cl);
+    let namen: Vec<String> = zl.iter().map(|z| if z.1 > 1 { crate::tf!("tm.plan.ziel_platz", ziel_t(z.0), z.1) } else { ziel_t(z.0).to_string() }).collect();
+    if let Some(i) = ui.segment(Rect::new(x, y + 8.0, w, 36.0), &namen.iter().map(|s| s.as_str()).collect::<Vec<_>>(), zl.iter().position(|z| Some(z.0) == v.plan.ziel).unwrap_or(usize::MAX)) { v.plan.ziel = Some(zl[i].0); }
+    y += 72.0;
+    ui.text_passend(t(if frei { "tm.plan.hinweis_frei" } else { "tm.plan.hinweis_wackelt" }), x, y, 14.0, w, 2, Theme::text2());
+    let by = r.y + r.h - 60.0;
+    if ui.button_gold(Rect::new(x, by, 300.0, 44.0), t(if frei { "tm.plan.senden" } else { "tm.interesse" })) {
+        match c.bewerben(cl, v.plan.clone()) {
+            Ok(()) => { v.modal = Modal::None; v.toast(t(if frei { "ui.pages.bewerbung_laeuft_fragen_im_posteingang" } else { "tm.vorgemerkt" }), true); }
+            Err(e) => { v.toast(&e, false); ui.play(crate::id("fehler")); }
+        }
+        return;
+    }
+    if ui.button(Rect::new(r.x + r.w - 160.0, by, 136.0, 44.0), t("aktion.schliessen"), false) || is_key_pressed(KeyCode::Escape) { v.modal = Modal::None; }
+}
+
 // ================================================================ Trainerprofil
 /// The coach market: vacant posts and hot seats with league, place, board, budget and goal; apply where we may.
 pub(super) fn trainermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
@@ -86,7 +147,7 @@ pub(super) fn trainermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.text(hinweis, r.x + 14.0, r.y + 56.0, 14.0, Theme::text2());
     let markt = c.trainermarkt();
     if markt.is_empty() { ui.text(t("ui.pages.gerade_ist_kein_passender_posten"), r.x + 14.0, r.y + 90.0, 16.0, Theme::text2()); return; }
-    let kopf = [(t("ui.wort.gross_verein"), 60.0), (t("tm.liga"), 360.0), (t("tm.platz"), 580.0), (t("tm.praesidium"), 650.0), (t("tm.budget"), 800.0), (t("tm.ziel"), 940.0)];
+    let kopf = [(t("ui.wort.gross_verein"), 60.0), (t("tm.liga"), 320.0), (t("tm.platz"), 500.0), (t("tm.praesidium"), 555.0), (t("tm.budget"), 665.0), (t("tm.ziel"), 765.0)];
     for (n, x) in kopf { ui.text(n, r.x + x, r.y + 86.0, 13.0, Theme::gedaempft()); }
     let area = Rect::new(r.x, r.y + 96.0, r.w, r.h - 100.0);
     let vis = ((area.h - 8.0) / 44.0) as usize;
@@ -98,18 +159,26 @@ pub(super) fn trainermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         draw_rectangle(r.x + 6.0, y + 42.0, r.w - 12.0, 1.0, Theme::linie());
         let (c1, _) = club_color(c, cl);
         ui.club_crest(r.x + 30.0, y + 20.0, 15.0, k_.id, c1, &k_.short);
-        ui.text_semi(&ui.fit(&k_.name, 16.0, 280.0), r.x + 60.0, y + 26.0, 16.0, Theme::text());
-        ui.text(&ui.fit(&c.world.leagues[k_.league].anzeige(), 14.0, 210.0), r.x + 360.0, y + 26.0, 14.0, Theme::text2());
-        ui.text(&c.world.rank_of(cl).to_string(), r.x + 580.0, y + 26.0, 14.0, Theme::text());
-        ui.text(t(&format!("tm.persona.{}", c.persona_von(cl))), r.x + 650.0, y + 26.0, 14.0, Theme::text2()); // roh
-        ui.text(&money(round_money(c.world.revenue(cl) * 0.22)), r.x + 800.0, y + 26.0, 14.0, Theme::text());
-        ui.text(&crate::tf!("jv.platz", k_.goal_pos), r.x + 940.0, y + 26.0, 14.0, Theme::text2());
+        ui.text_semi(&ui.fit(&k_.name, 16.0, 245.0), r.x + 60.0, y + 26.0, 16.0, Theme::text());
+        ui.text(&ui.fit(&c.world.leagues[k_.league].anzeige(), 14.0, 170.0), r.x + 320.0, y + 26.0, 14.0, Theme::text2());
+        ui.text(&c.world.rank_of(cl).to_string(), r.x + 500.0, y + 26.0, 14.0, Theme::text());
+        ui.text(t(&format!("tm.persona.{}", c.persona_von(cl))), r.x + 555.0, y + 26.0, 14.0, Theme::text2()); // roh
+        ui.text(&money(round_money(c.world.revenue(cl) * 0.22)), r.x + 665.0, y + 26.0, 14.0, Theme::text());
+        ui.text(&crate::tf!("jv.platz", k_.goal_pos), r.x + 765.0, y + 26.0, 14.0, Theme::text2());
         let bx = Rect::new(r.x + r.w - 190.0, y + 5.0, 176.0, 30.0);
+        // no coach's name here: invented pressure never stands next to a real person
+        if let Some(x) = c.bewerbung_bei(cl) {
+            let stand = bewerbung_stand(x);
+            let ganz = ui.einzeilig(&stand, 13.0, bx.x - r.x - 857.0).2;
+            ui.text_passend(&stand, r.x + 845.0, y + if ganz { 26.0 } else { 19.0 }, 13.0, bx.x - r.x - 857.0, 2, Theme::akzent());
+            if ui.button(bx, t("tm.zurueckziehen"), false) { c.bewerbung_zurueckziehen(cl); v.toast(t("tm.zurueckgezogen"), true); return; }
+            continue;
+        }
+        ui.text_passend(t(if frei { "tm.frei" } else if k_.pressure >= 0.7 * k_.patience { "tm.wackelt_stark" } else { "tm.wackelt" }), r.x + 845.0, y + 26.0, 13.0, bx.x - r.x - 857.0, 1, if frei { Theme::gut() } else { Theme::achtung() });
         if ok {
-            if ui.button(bx, t("lb.antwort.bewerben"), true) { match c.bewerben(cl) { Ok(()) => v.toast(t("ui.pages.bewerbung_laeuft_fragen_im_posteingang"), true), Err(e) => v.toast(&e, false) } }
+            if ui.button(bx, t(if frei { "lb.antwort.bewerben" } else { "tm.interesse" }), frei) { bewerbung_oeffnen(v, c, cl); }
         } else {
-            let w = if !frei { t("tm.wackelt") } else { t(&format!("tm.grund.{grund}")) }; // roh
-            ui.text_right(w, r.x + r.w - 20.0, y + 26.0, 13.0, if frei { Theme::gedaempft() } else { Theme::achtung() });
+            ui.text_passend(t(&format!("tm.grund.{grund}")), bx.x, y + 19.0, 13.0, bx.w, 2, Theme::gedaempft()); // roh
         }
     }
 }

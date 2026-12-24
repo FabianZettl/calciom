@@ -1,8 +1,8 @@
 //! Rest of Paket 3: the manager as a person (manager.toml, §12), half-time talk and mind games (§6, kabine.toml),
-//! the youth network (jugend.toml, §19) and applying for vacant coaching jobs (laufbahn.toml [bewerbung], §12).
+//! the youth network (jugend.toml, §19) and the market of coaching jobs (the application itself: bewerbung.rs).
 use crate::game::*;
 use crate::mensch::{arr, zufall};
-use crate::regeln::{f, wert};
+use crate::regeln::f;
 use crate::world::*;
 use serde::{Deserialize, Serialize};
 
@@ -28,14 +28,23 @@ pub struct Manager {
     pub netz: Vec<(String, f32, u8)>,
     pub kontakte: Vec<(String, f32)>,
     pub anwerbung: Vec<(String, u32)>,
-    /// Application: (club, step 0…3, summed answer effects).
+    /// The talents of those recruitments as agreed (the fee shown is the fee booked), and those decided this month.
+    pub geworben: Vec<Talent>,
+    /// Keys of the talents the inbox or the page has shown already, those of the current list only.
+    pub talente_bekannt: Vec<String>,
+    /// Talents of this month's list another club has signed: (talent, club, reported in the inbox).
+    pub weggeholt: Vec<(Talent, usize, bool)>,
+    /// Running applications (bewerbung.rs) and clubs that do not listen again yet: (club, until).
+    pub bewerbungen: Vec<crate::bewerbung::Bewerbung>,
+    pub bewerbung_sperre: Vec<(usize, u32)>,
+    /// Application of a save from before the plan: (club, step 0…3, summed answer effects); taken over in `load`.
     pub bewerbung: Option<(usize, u8, f32)>,
     /// Running talks about the coach's own contract with a new club (jobverhandlung.rs).
     pub verh: Option<crate::jobverhandlung::JobVerh>,
 }
 
 /// A fictive U17 talent of a region (jugend.toml): visible from network 20, fixed per country and month.
-#[derive(Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct Talent { pub key: String, pub name: String, pub land: String, pub alter: u8, pub ovr: f32, pub pot: f32, pub pos: String, pub wert: f64 }
 
 impl Career {
@@ -181,7 +190,7 @@ impl Career {
         let gn = self.world.clubs[g].name.clone();
         // the opponent in the words (Fabian 24.11.: "the same every time, the same for every opponent"): their coach,
         // their best player, both places; title, question and the three answers each from their own bag
-        let trainer = { let m = self.world.clubs[g].manager.clone(); if m.is_empty() { gn.clone() } else { m } };
+        let trainer = { let m = crate::inhalt::anzeige(&self.world.clubs[g].manager).to_string(); if m.is_empty() { gn.clone() } else { m } };
         let star = self.world.clubs[g].squad.iter().copied().max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap()).map(|p| self.world.players[p].name.clone()).unwrap_or_else(|| gn.clone());
         let (rg, ro) = (self.world.rank_of(g).to_string(), self.world.rank_of(self.own).to_string());
         let kt = self.vkey("ui.mind.titel", &gn);
@@ -219,16 +228,25 @@ impl Career {
         }
     }
     fn jugendleiter(&self) -> f32 { self.stab.iter().filter(|s| s.rolle == 4).map(|s| s.f).fold(0.0, f32::max) }
+    /// What the investment levels 0…3 cost per country and month (the page shows it, netz_monat books it).
+    pub fn netz_stufenkosten() -> [f64; 4] { let k = arr("jugend", "netz.invest_kosten"); std::array::from_fn(|i| k[i].as_f64().unwrap()) }
+    /// The running costs of all countries a month.
+    pub fn netz_kosten(&self) -> f64 { let k = Self::netz_stufenkosten(); self.mgr.netz.iter().map(|r| k[r.2 as usize]).sum() }
+    /// What a talent costs when he signs: (fee once, wage a year, years of contract), all from the balance.
+    pub fn talent_kosten(t: &Talent) -> (f64, f64, u32) {
+        let a = |k: &str| Self::j(&format!("anwerbung.{k}")) as f64;
+        ((t.wert * a(crate::id("entschaedigung"))).max(a("mindest_entschaedigung")), f("akademie", "aufnahme.gehalt") as f64, f("akademie", "aufnahme.jahre") as u32)
+    }
+    /// The days until the list of talents changes.
+    pub fn talente_tage(&self) -> u32 { 30 - self.abs() % 30 }
     /// Monthly: investment and youth leader grow a region, without care it decays 0.6; contacts grow; costs are booked.
     pub fn netz_monat(&mut self) {
         self.netz_an();
         let jl = self.jugendleiter() / 100.0 * self.mgr_faktor(4);
-        let kosten = arr("jugend", "netz.invest_kosten");
         let zuw = arr("jugend", "netz.invest_zuwachs");
-        let mut summe = 0.0;
+        let summe = self.netz_kosten();
         for r in self.mgr.netz.iter_mut() {
             let st = r.2 as usize;
-            summe += kosten[st].as_f64().unwrap();
             let plus = zuw[st].as_f64().unwrap() as f32 + if st > 0 { Self::j("netz.leiter_zuwachs") * jl } else { 0.0 };
             r.1 = (r.1 + if st > 0 { plus } else { -Self::j("netz.verfall") }).clamp(0.0, 100.0);
         }
@@ -245,23 +263,87 @@ impl Career {
     }
     /// The talents a region shows this month (from network 20), at most liste_hoechstens over all regions.
     pub fn talente(&self) -> Vec<Talent> {
-        let monat = (self.abs() / 30).to_string();
-        let mut v = vec![];
-        let pos = [crate::id("GK"), crate::id("CB"), crate::id("LB"), crate::id("RB"), crate::id("DMF"), crate::id("CMF"), crate::id("AMF"), crate::id("LMF"), crate::id("RMF"), crate::id("LWF"), crate::id("RWF"), crate::id("CF")];
-        for (land, netz, _) in &self.mgr.netz {
-            if *netz < Self::j("netz.sicht_ab") { continue; }
-            for i in 0..3 {
-                let key = format!("{land}|{monat}|{i}");
-                let z = |k: &str| zufall(&["2026", crate::id("talent"), &key, k]);
-                let ovr = 36.0 + z(crate::id("o")) * 14.0 + netz / 20.0;
-                let pot = (ovr + 15.0 + z(crate::id("p")) * 25.0).min(92.0);
-                let name = format!("{} {}", [crate::inhalt::t("ui.rest3.ilyas"), crate::inhalt::t("ui.rest3.mattia"), crate::inhalt::t("ui.rest3.kofi"), crate::inhalt::t("ui.rest3.yannick"), crate::inhalt::t("ui.rest3.sami"), crate::inhalt::t("ui.rest3.oskar"), crate::inhalt::t("ui.rest3.rui"), crate::inhalt::t("ui.rest3.lev"), crate::inhalt::t("ui.rest3.dario"), crate::inhalt::t("ui.game.anton")][(z(crate::id("v")) * 10.0) as usize % 10], [crate::inhalt::t("ui.rest3.varga"), crate::inhalt::t("ui.rest3.okoro"), crate::inhalt::t("ui.rest3.silva"), crate::inhalt::t("ui.akademie.novak"), crate::inhalt::t("ui.game.haas"), crate::inhalt::t("ui.rest3.moreau"), crate::inhalt::t("ui.rest3.ricci"), crate::inhalt::t("ui.rest3.berg"), crate::inhalt::t("ui.rest3.petrov"), crate::inhalt::t("ui.rest3.lund")][(z(crate::id("n")) * 10.0) as usize % 10]);
-                let (alter, posi) = (15 + (z(crate::id("a")) * 3.0) as u8 % 3, pos[(z(crate::id("x")) * 12.0) as usize % 12].to_string());
-                v.push(Talent { key: key.clone(), name, land: land.clone(), alter, ovr, pot, pos: posi, wert: round_money(10_000.0 + (pot as f64 - 55.0).max(0.0) * 15_000.0) });
-            }
-        }
+        let monat = self.abs() / 30;
+        let mut v: Vec<Talent> = self.mgr.netz.iter().filter(|r| r.1 >= Self::j("netz.sicht_ab")).flat_map(|r| (0..3).map(move |i| Self::talent(&r.0, r.1, monat, i))).collect();
         v.truncate(Self::j("spieler.liste_hoechstens") as usize);
+        // decided already: he is ours or has said no
+        v.retain(|t| !self.mgr.geworben.iter().any(|g| g.key == t.key) || self.mgr.anwerbung.iter().any(|a| a.0 == t.key));
+        v.retain(|t| !self.mgr.weggeholt.iter().any(|w| w.0.key == t.key));
         v
+    }
+    /// The talents for the page: the running recruitments first, as agreed, then the others of this month.
+    pub fn talente_seite(&self) -> Vec<Talent> {
+        let laeuft: Vec<Talent> = self.mgr.geworben.iter().filter(|g| self.mgr.anwerbung.iter().any(|a| a.0 == g.key)).cloned().collect();
+        let rest: Vec<Talent> = self.talente().into_iter().filter(|t| !laeuft.iter().any(|g| g.key == t.key)).collect();
+        laeuft.into_iter().chain(rest).collect()
+    }
+    fn netz_von(&self, land: &str) -> f32 { self.mgr.netz.iter().find(|r| r.0 == land).map_or(0.0, |r| r.1) }
+    /// The sentence about the deadline (page and message); None when we may not recruit anywhere yet or the switch is off.
+    /// The grace period runs from the first day of the list: a country is strong enough to recruit long after its talents
+    /// show, so no talent is seen later than that.
+    pub fn abwerbe_frist(&self) -> Option<String> {
+        let ab = Self::j("netz.anwerben_ab");
+        if !self.feature("nachwuchs") || !self.mgr.netz.iter().any(|r| r.1 >= ab) { return None; } // roh
+        let rest = (Self::j("abwerben.schonfrist_tage") as u32).saturating_sub(self.abs() % 30);
+        Some(if rest > 0 { crate::tf!("ui.jn.frist_in", format!("{ab:.0}"), rest) } else { crate::tf!("ui.jn.frist_jetzt", format!("{ab:.0}")) })
+    }
+    /// Daily (Kai 23.12.): after the grace period a club of his country may sign a talent we could recruit ourselves; never
+    /// one we are recruiting. He is a real player there. The names come in one message a week at most.
+    pub fn abwerben_tag(&mut self) {
+        let abs = self.abs();
+        let monat = (abs / 30).to_string();
+        self.mgr.weggeholt.retain(|w| w.0.key.split('|').nth(1) == Some(monat.as_str()));
+        let tag = abs % 30;
+        let frist = Self::j("abwerben.schonfrist_tage") as u32;
+        if tag < frist || !self.feature("nachwuchs") { return; } // roh
+        for t in self.talente() {
+            if self.netz_von(&t.land) < Self::j("netz.anwerben_ab") || self.mgr.anwerbung.iter().any(|a| a.0 == t.key) || zufall(&["2026", crate::id("abwerben"), &t.key, &abs.to_string()]) >= Self::j("abwerben.je_tag") { continue; }
+            // a club of the country he fits: he is behind its first team, but not hopelessly
+            let w = &self.world;
+            let zu: Vec<usize> = (0..w.clubs.len()).filter(|&c| c != self.own && w.erste_von(c).is_none() && w.leagues[w.clubs[c].league].land == t.land && !w.clubs[c].squad.is_empty()
+                && w.clubs[c].squad.len() < crate::regeln::f("jugendakademie", "absolventen.kader_hoechstens") as usize && (0.0..=Self::j("abwerben.abstand")).contains(&(w.clubs[c].level - t.ovr))).collect();
+            if zu.is_empty() { continue; }
+            let c = zu[(zufall(&["2026", crate::id("abwerben_wer"), &t.key]) * zu.len() as f32) as usize % zu.len()];
+            let nat = self.world.land_nat(self.world.clubs[c].league);
+            let p = self.nachwuchs_anlegen(c, t.name.clone(), &t.pos, t.alter, t.ovr, t.pot, nat, 0);
+            self.world.players[p].joined = abs;
+            self.mgr.weggeholt.push((t, c, false));
+        }
+        if (tag - frist) % 7 != 6 && tag != 29 { return; }
+        let neu: Vec<(Talent, usize)> = self.mgr.weggeholt.iter().filter(|w| !w.2).map(|w| (w.0.clone(), w.1)).collect();
+        if neu.is_empty() { return; }
+        for w in self.mgr.weggeholt.iter_mut() { w.2 = true; }
+        let zeilen: Vec<String> = neu.iter().map(|(t, c)| crate::tf!("ui.jn.weg_zeile", crate::tf!("ui.wort.name_alter_land", t.name, t.alter, crate::nationen::anzeige(&t.land)), self.world.clubs[*c].name)).collect();
+        let k = self.vkey("ui.jn.weg_text", &neu[0].0.key);
+        self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.jn.weg_titel", neu.len()), &format!("{}\n\n{}", crate::inhalt::t(&k), zeilen.join(crate::id("\n"))), Action::None);
+    }
+    /// Talent `i` of a country in a month, at that network strength.
+    fn talent(land: &str, netz: f32, monat: u32, i: u32) -> Talent {
+        let pos = [crate::id("GK"), crate::id("CB"), crate::id("LB"), crate::id("RB"), crate::id("DMF"), crate::id("CMF"), crate::id("AMF"), crate::id("LMF"), crate::id("RMF"), crate::id("LWF"), crate::id("RWF"), crate::id("CF")];
+        let key = format!("{land}|{monat}|{i}");
+        let z = |k: &str| zufall(&["2026", crate::id("talent"), &key, k]);
+        let ovr = 36.0 + z(crate::id("o")) * 14.0 + netz / 20.0;
+        let pot = (ovr + 15.0 + z(crate::id("p")) * 25.0).min(92.0);
+        let name = format!("{} {}", [crate::inhalt::t("ui.rest3.ilyas"), crate::inhalt::t("ui.rest3.mattia"), crate::inhalt::t("ui.rest3.kofi"), crate::inhalt::t("ui.rest3.yannick"), crate::inhalt::t("ui.rest3.sami"), crate::inhalt::t("ui.rest3.oskar"), crate::inhalt::t("ui.rest3.rui"), crate::inhalt::t("ui.rest3.lev"), crate::inhalt::t("ui.rest3.dario"), crate::inhalt::t("ui.game.anton")][(z(crate::id("v")) * 10.0) as usize % 10], [crate::inhalt::t("ui.rest3.varga"), crate::inhalt::t("ui.rest3.okoro"), crate::inhalt::t("ui.rest3.silva"), crate::inhalt::t("ui.akademie.novak"), crate::inhalt::t("ui.game.haas"), crate::inhalt::t("ui.rest3.moreau"), crate::inhalt::t("ui.rest3.ricci"), crate::inhalt::t("ui.rest3.berg"), crate::inhalt::t("ui.rest3.petrov"), crate::inhalt::t("ui.rest3.lund")][(z(crate::id("n")) * 10.0) as usize % 10]);
+        let (alter, posi) = (15 + (z(crate::id("a")) * 3.0) as u8 % 3, pos[(z(crate::id("x")) * 12.0) as usize % 12].to_string());
+        Talent { key: key.clone(), name, land: land.to_string(), alter, ovr, pot, pos: posi, wert: round_money(10_000.0 + (pot as f64 - 55.0).max(0.0) * 15_000.0) }
+    }
+    /// The talents on the list now are known (the page shows them): no message about them.
+    pub fn talente_gesehen(&mut self) { self.mgr.talente_bekannt = self.talente().into_iter().map(|t| t.key).collect(); }
+    /// Daily: talents new on the list come in one message; the one about an older list goes, its names are gone.
+    pub fn talente_melden(&mut self) {
+        let neu: Vec<Talent> = self.talente().into_iter().filter(|t| !self.mgr.talente_bekannt.contains(&t.key)).collect();
+        if neu.is_empty() { return; }
+        self.talente_gesehen();
+        self.inbox.retain(|m| m.karte != "jugendnetz"); // roh
+        if !self.feature("nachwuchs") { return; } // roh
+        let zeilen: Vec<String> = neu.iter().map(|t| crate::tf!("ui.jn.mail.zeile", crate::tf!("ui.wort.name_alter_land", t.name, t.alter, crate::nationen::anzeige(&t.land)), pos_de(&t.pos), crate::pages::stufe_wort(t.pot), money(Self::talent_kosten(t).0))).collect();
+        let k = self.vkey("ui.jn.mail.text", &neu[0].key);
+        let schluss = crate::tf!("ui.jn.mail.schluss", format!("{:.0}", Self::j("netz.anwerben_ab")), self.talente_tage());
+        let schluss = match self.abwerbe_frist() { Some(f) => format!("{schluss} {f}"), None => schluss };
+        let text = format!("{}\n\n{}\n\n{schluss}", crate::inhalt::t(&k), zeilen.join(crate::id("\n")));
+        self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.jn.mail.titel", neu.len()), &text, Action::None);
+        if let Some(m) = self.inbox.first_mut() { m.karte = crate::id("jugendnetz").into(); }
     }
     /// Recruit a talent (from network 35): 28 days, at most 2 at once; chance 0.25 + 0.45·network + 0.15·contact + 0.2·(own − their reputation).
     pub fn anwerben(&mut self, t: &Talent) -> Result<(), String> {
@@ -271,6 +353,7 @@ impl Career {
         if self.mgr.anwerbung.iter().any(|a| a.0 == t.key) { return Err(crate::inhalt::t("ui.rest3.laeuft_schon").into()); }
         let abs = self.abs();
         self.mgr.anwerbung.push((t.key.clone(), abs + Self::j("anwerbung.dauer_tage") as u32));
+        self.mgr.geworben.push(t.clone());
         Ok(())
     }
     /// Daily: finished recruitments decide with the fixed chance; a success joins the academy and costs 25 % of his value (at least 10 000 €).
@@ -285,18 +368,17 @@ impl Career {
             let kontakt = self.mgr.kontakte.iter().find(|k| k.0 == land).map(|k| k.1).unwrap_or(0.0) / 100.0;
             let a = |k: &str| Self::j(&format!("anwerbung.{k}"));
             let chance = a(crate::id("basis")) + a("netz_gewicht") * netz + a("kontakt_gewicht") * kontakt + a("ruf_gewicht") * (self.club().rep - 50.0) / 100.0;
-            // rebuild the talent of that month
-            let jetzt = self.abs();
-            let t = { let mut c2 = self.talente(); c2.retain(|t| t.key == key); c2.pop() }.or_else(|| { let _ = (monat, jetzt); None });
-            let Some(t) = t else { continue };
+            // as agreed; a recruitment from a save without that: the talent of that month again
+            let i = key.split('|').nth(2).and_then(|i| i.parse().ok()).unwrap_or(0);
+            let t = self.mgr.geworben.iter().find(|t| t.key == key).cloned().unwrap_or_else(|| Self::talent(&land, netz * 100.0, monat, i));
             if zufall(&["2026", crate::id("anwerbung"), &key]) < chance {
-                let ent = (t.wert * a(crate::id("entschaedigung")) as f64).max(a("mindest_entschaedigung") as f64);
+                let (ent, gehalt, jahre) = Self::talent_kosten(&t);
                 self.book(crate::inhalt::t("ui.rest3.abloesen_jugend"), -ent);
                 let (attrs, pp) = self.world.template_attrs(&t.pos, t.ovr);
                 let id = self.world.new_id();
                 let season = self.world.season;
                 let pl = Player { nat: 0, id, name: t.name.clone(), pos: t.pos.clone(), age: t.alter, ovr: t.ovr, pot: t.pot, talent: 1.0, no: 0, team: self.own as i32, youth: 17, form: 0.0, fit: 100.0, gf: 0.0, morale: 60.0, inj: 0, inj_name: String::new(), susp: 0,
-                    wage: f("akademie", "aufnahme.gehalt") as f64, contract_end: season + 3, value: t.wert, apps: 0, goals: 0, assists: 0, rsum: 0.0, rn: 0, yellow: 0, last: vec![], know: 1.0,
+                    wage: gehalt, contract_end: season + jahre, value: t.wert, apps: 0, goals: 0, assists: 0, rsum: 0.0, rn: 0, yellow: 0, last: vec![], know: 1.0,
                     listed: false, persona: 0, unhappy_days: 0, benched: 0, promise: 0, program: 0, joined: abs, talk_day: 0, ps: Default::default(), leihe: None, ent: Default::default(), st: Default::default(), attrs, pp, style: 0, skills: 0, db: false, profil: crate::world::Profil { koerper: crate::world::koerper_erzeugen(id, &t.pos), ..Default::default() } };
                 let idx = self.world.players.len();
                 self.world.players.push(pl);
@@ -308,6 +390,9 @@ impl Career {
                 self.msg_sammeln("akademie_absage", None, &t.name);
             }
         }
+        // the decided ones stay known while their month's list is up, so nobody is asked twice
+        let (monat, laufend) = ((abs / 30).to_string(), &self.mgr.anwerbung);
+        self.mgr.geworben.retain(|t| laufend.iter().any(|a| a.0 == t.key) || t.key.split('|').nth(1) == Some(monat.as_str()));
     }
 
     // ------------------------------------------------------------ applying for a vacant job (laufbahn.toml [bewerbung])
@@ -323,73 +408,20 @@ impl Career {
     /// The coach market (Fabian 23.11.): every vacant post and every coach on a hot seat, with whether we may apply
     /// (reputation and licence) and why not: (club, vacant, reachable, reason key).
     pub fn trainermarkt(&self) -> Vec<(usize, bool, bool, &'static str)> {
-        let rt = self.mgr_rep / 100.0;
-        let luft = f("laufbahn", "interesse.ruf_luft");
         let mut v: Vec<(usize, bool, bool, &'static str)> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.erste_von(c).is_none() && self.world.leagues[self.world.clubs[c].league].detail <= 1).filter_map(|c| {
             let cl = &self.world.clubs[c];
             let frei = cl.manager == "Interimstrainer"; // roh
             // a hot seat: far below the goal after a few matches, or the board's patience nearly used up
             let gespielt = self.world.table(cl.league).iter().find(|r| r.club == c).map(|r| r.p).unwrap_or(0);
             let wackelt = !frei && ((gespielt >= 6 && self.world.rank_of(c) as i32 - cl.goal_pos as i32 >= 4) || (cl.pressure > 0.0 && cl.pressure >= 0.7 * cl.patience));
-            if !frei && !wackelt { return None; }
-            let r = cl.rep / 100.0;
-            let (ok, grund) = if r > self.lizenz_grenze() { (false, crate::id("lizenz")) } else if r > rt + luft { (false, crate::id("ruf")) } else if !frei { (false, crate::id("besetzt")) } else { (true, "") };
-            Some((c, frei, ok, grund))
+            let laeuft = self.bewerbung_bei(c).is_some();
+            if !frei && !wackelt && !laeuft { return None; }
+            let grund = self.stelle_grund(c, frei);
+            Some((c, frei, grund.is_empty(), grund))
         }).collect();
-        v.sort_by(|a, b| (b.1, b.2).cmp(&(a.1, a.2)).then(self.world.clubs[b.0].rep.partial_cmp(&self.world.clubs[a.0].rep).unwrap()));
+        v.sort_by(|a, b| (self.bewerbung_bei(b.0).is_some(), b.1, b.2).cmp(&(self.bewerbung_bei(a.0).is_some(), a.1, a.2)).then(self.world.clubs[b.0].rep.partial_cmp(&self.world.clubs[a.0].rep).unwrap()));
         v.truncate(40);
         v
-    }
-    pub fn persona_von(&self, c: usize) -> &'static str { PERSONA[(zufall(&["2026", crate::id("persona"), &self.world.clubs[c].id.to_string()]) * 4.0) as usize % 4] }
-    /// Start an application: four steps (project, playing style, question, reaction) as questions in the inbox.
-    pub fn bewerben(&mut self, c: usize) -> Result<(), String> {
-        if self.mgr.bewerbung.is_some() { return Err(crate::inhalt::t("ui.rest3.es_laeuft_schon_eine_bewerbung").into()); }
-        if self.world.beobachtet(c) { return Err(crate::inhalt::t("ui.rest3.beobachtet").into()); }
-        // applying while in a job gets out: the own board takes it badly, the papers write about it
-        if !self.fired {
-            let (cn, zn) = (self.club().name.clone(), self.world.clubs[c].name.clone());
-            self.klima(-2.0, -1.0, -5.0, crate::inhalt::t("tm.bewerbung_grund"));
-            self.news(&crate::tf!("tm.bewerbung_news", self.coach.clone(), zn), &crate::tf!("tm.bewerbung_news_text", cn));
-        }
-        self.mgr.bewerbung = Some((c, 0, 0.0));
-        self.bewerbung_schritt();
-        Ok(())
-    }
-    fn bewerbung_schritt(&mut self) {
-        let Some((c, s, _)) = self.mgr.bewerbung else { return };
-        let schritt = SCHRITTE[s as usize];
-        let opts: Vec<(String, String)> = wert("laufbahn", &format!("bewerbung.wirkung.{schritt}")).as_object().unwrap().keys().map(|k| (k.clone(), match k.as_str() {
-            "entwicklung" => crate::inhalt::t("ui.rest3.ich_will_den_verein_entwickeln"), "erfolg" => crate::inhalt::t("ui.rest3.ich_will_sofort_erfolg"), "stabilitaet" => crate::inhalt::t("ui.rest3.ich_bringe_ruhe_und_stabilitaet"), "jugend" => crate::inhalt::t("ui.rest3.ich_setze_auf_die_eigene"), "neuaufbau" => crate::inhalt::t("ui.rest3.ich_baue_die_mannschaft_neu"),
-            "eigener" => crate::inhalt::t("ui.rest3.ich_bringe_meinen_eigenen_stil"), "anpassen" => crate::inhalt::t("ui.rest3.ich_passe_mich_dem_kader"), "ueberzeugen" => crate::inhalt::t("ui.rest3.ich_ueberzeuge_die_spieler_von"),
-            "ehrlich" => crate::inhalt::t("ui.rest3.ehrlich_antworten"), "ausweichend" => crate::inhalt::t("ui.rest3.ausweichend_antworten"), "versprechen" => crate::inhalt::t("ui.rest3.grosse_versprechen_machen"),
-            "loyal" => crate::inhalt::t("ui.rest3.ich_bleibe_dem_verein_treu"), "offen" => crate::inhalt::t("ui.rest3.ich_bin_offen_fuer_alles"), _ => crate::inhalt::t("ui.rest3.ich_wiegle_ab"),
-        }.to_string())).collect();
-        let n = self.world.clubs[c].name.clone();
-        let text = [crate::inhalt::t("ui.rest3.erzaehlen_sie_uns_von_ihrem"), crate::inhalt::t("ui.rest3.welchen_fussball_wollen_sie_spielen"), crate::inhalt::t("ui.rest3.eine_rueckfrage_des_praesidiums"), crate::inhalt::t("ui.rest3.wie_reagieren_sie_auf_gegenwind")][s as usize];
-        self.msg(5, &n, &crate::tf!("ui.rest3.bewerbung_bei_von_4", n, s + 1), text, Action::Wahl { art: format!("bewerbung:{c}:{s}"), bezug: vec![], optionen: opts });
-    }
-    /// One answer: its effect for the club's persona (−1…+1); after the fourth: verdict (Zusage from 0.62, hinhalten from 0.42).
-    pub fn bewerbung_antwort(&mut self, key: &str) -> String {
-        let Some((c, s, sum)) = self.mgr.bewerbung else { return crate::inhalt::t("ui.rest3.die_bewerbung_ist_vorbei").into() };
-        let persona = self.persona_von(c);
-        let w = crate::regeln::f_oder("laufbahn", &format!("bewerbung.wirkung.{}.{key}.{persona}", SCHRITTE[s as usize]), 0.0);
-        let mut sum = sum + w;
-        if s == 3 && zufall(&["2026", crate::id("vorfall"), &c.to_string(), &self.abs().to_string()]) < 0.33 { sum -= f("laufbahn", "bewerbung.vorfall.wirkung"); }
-        if s < 3 { self.mgr.bewerbung = Some((c, s + 1, sum)); self.bewerbung_schritt(); return crate::inhalt::t("ui.rest3.weiter_geht_s").into(); }
-        self.mgr.bewerbung = None;
-        let b = |k: &str| f("laufbahn", &format!("bewerbung.{k}"));
-        let rt = self.mgr_rep / 100.0;
-        let passung = (1.0 - (self.world.clubs[c].rep / 100.0 - rt).abs() * 2.0).clamp(0.0, 1.0);
-        let argumente = ((sum / 4.0) + 1.0) / 2.0;
-        let wert = b("w_passung") * passung + b("w_argumente") * argumente + b("w_ruf") * rt;
-        let n = self.world.clubs[c].name.clone();
-        if wert >= b("zusage_ab") {
-            let wage = self.trainergehalt(c);
-            self.msg(5, &n, &crate::tf!("lb.bewerbung.zusage.betreff", n), &crate::tf!("ui.rest3.will_dich_als_trainer_im", n, money(wage)), Action::JobOffer { club: c, wage });
-            crate::inhalt::t("ui.rest3.zusage").into()
-        } else if wert >= b("hinhalten_ab") {
-            crate::inhalt::t("ui.rest3.der_verein_will_sich_noch").into()
-        } else { crate::tf!("ui.rest3.sagt_ab_2", n) }
     }
 }
 
@@ -397,7 +429,7 @@ impl Career {
 mod tests {
     use super::*;
     #[test]
-    fn manager_netz_bewerbung() {
+    fn manager_netz() {
         let w = crate::world::testwelt(7);
         let mut c = Career::new(w, 0, "Test");
         c.manager_an();
@@ -416,11 +448,146 @@ mod tests {
         for _ in 0..3 { c.netz_monat(); }
         let t = c.talente().into_iter().find(|t| t.land == heim).unwrap();
         c.anwerben(&t).unwrap();
-        // a vacancy, then four answers
-        c.world.clubs[5].manager = "Interimstrainer".into();
-        c.mgr_rep = 90.0;
-        c.bewerben(5).unwrap();
-        for _ in 0..4 { let k = c.inbox.iter().find_map(|m| if let Action::Wahl { art, optionen, .. } = &m.action { art.starts_with("bewerbung").then(|| optionen[0].0.clone()) } else { None }).unwrap(); c.inbox.retain(|m| !matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("bewerbung"))); c.bewerbung_antwort(&k); }
-        assert!(c.mgr.bewerbung.is_none());
+    }
+    /// What the page says the network costs is what the month books, from the balance, not from the transfer budget.
+    #[test]
+    fn netz_kosten_wie_gebucht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.netz_an();
+        let l: Vec<String> = c.mgr.netz.iter().take(3).map(|r| r.0.clone()).collect();
+        for (i, x) in l.iter().enumerate() { c.netz_stufe(x, i as u8 + 1); }
+        let (soll, kasse, budget) = (c.netz_kosten(), c.club().balance, c.transfer_budget);
+        assert_eq!((Career::netz_stufenkosten(), soll), ([0.0, 6_000.0, 18_000.0, 45_000.0], 69_000.0));
+        c.netz_monat();
+        assert_eq!((c.club().balance, c.transfer_budget), (kasse - soll, budget));
+    }
+    /// The fee and wage shown when he is asked are booked, although the month has changed and the network has grown by then;
+    /// a no costs nothing, and every recruitment gets an answer.
+    #[test]
+    fn talent_kosten_wie_gebucht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.netz_an();
+        for r in c.mgr.netz.iter_mut() { r.1 = 60.0; }
+        c.world.day = 40;
+        let (mut ja, mut nein) = (0, 0);
+        for _ in 0..12 {
+            let t = c.talente_seite().into_iter().find(|t| !c.mgr.geworben.iter().any(|g| g.key == t.key)).unwrap();
+            c.anwerben(&t).unwrap();
+            let (abloese, gehalt, jahre) = Career::talent_kosten(&t);
+            c.world.day += 27;
+            for r in c.mgr.netz.iter_mut() { r.1 += 3.0; }
+            let (kasse, budget, kader, post) = (c.club().balance, c.transfer_budget, c.club().squad.len(), c.inbox.len());
+            c.anwerbung_tag();
+            assert!(c.mgr.anwerbung.len() == 1 && c.talente_seite()[0].wert == t.wert, "still running, as agreed");
+            c.world.day += 1;
+            c.anwerbung_tag();
+            assert!(c.mgr.anwerbung.is_empty() && c.inbox.len() > post, "an answer");
+            assert!(!c.talente_seite().iter().any(|x| x.key == t.key), "not asked twice");
+            assert_eq!(c.transfer_budget, budget);
+            if c.club().squad.len() > kader {
+                ja += 1;
+                let p = &c.world.players[*c.club().squad.last().unwrap()];
+                assert_eq!((c.club().balance, p.wage, p.contract_end, &p.name), (kasse - abloese, gehalt, c.world.season + jahre, &t.name));
+            } else { nein += 1; assert_eq!(c.club().balance, kasse); }
+        }
+        assert!(ja > 0 && nein > 0, "{ja} yes, {nein} no");
+    }
+    /// A save from before knows only the key of a running recruitment; it loads and still gets its answer.
+    #[test]
+    fn anwerbung_aus_altem_stand() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.netz_an();
+        for r in c.mgr.netz.iter_mut() { r.1 = 60.0; }
+        c.world.day = 40;
+        let t = c.talente()[0].clone();
+        c.anwerben(&t).unwrap();
+        let mut x = serde_json::to_value(&c).unwrap();
+        let m = x["mgr"].as_object_mut().unwrap();
+        assert!(m.remove("geworben").is_some() && m.remove("talente_bekannt").is_some());
+        let datei = std::env::temp_dir().join(format!("calciom-jugendnetz-{}.json", std::process::id()));
+        std::fs::write(&datei, serde_json::to_vec(&x).unwrap()).unwrap();
+        let mut g = crate::game::load(&datei).unwrap();
+        let _ = std::fs::remove_file(&datei);
+        assert!(g.mgr.geworben.is_empty() && g.mgr.anwerbung.len() == 1);
+        g.world.day += 28;
+        let n = g.inbox.len();
+        g.anwerbung_tag();
+        assert!(g.mgr.anwerbung.is_empty() && g.inbox.len() == n + 1 && g.inbox[0].title.contains(&t.name));
+    }
+    /// One message for all new talents, never the same ones again, the next list replaces it; none when the page has shown
+    /// them or the switch is off.
+    #[test]
+    fn neue_talente_in_einer_nachricht() {
+        let post = |c: &Career| c.inbox.iter().filter(|m| m.karte == "jugendnetz").map(|m| m.body.clone()).collect::<Vec<_>>();
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.talente_melden();
+        assert!(post(&c).is_empty(), "nothing before the network runs");
+        c.netz_an();
+        c.mgr.netz[1].1 = 30.0;
+        c.world.day = 31;
+        let t = c.talente();
+        assert!(t.len() >= 6);
+        c.talente_melden();
+        let p = post(&c);
+        assert!(p.len() == 1 && t.iter().all(|t| p[0].contains(&t.name) && p[0].contains(&money(Career::talent_kosten(t).0))));
+        c.inbox.clear();
+        for _ in 0..20 { c.world.day += 1; c.talente_melden(); }
+        assert!(post(&c).is_empty(), "the same list is no news");
+        c.world.day = 60;
+        c.talente_melden();
+        c.world.day = 90;
+        c.talente_melden();
+        assert_eq!(post(&c).len(), 1, "the newer list replaces the older one");
+        c.inbox.clear();
+        c.world.day = 120;
+        c.talente_gesehen();
+        c.talente_melden();
+        c.world.day = 150;
+        c.set_feature("nachwuchs", false);
+        c.talente_melden();
+        assert!(post(&c).is_empty());
+    }
+    /// Another club signs a talent only after the grace period, only where we may recruit, never one we are recruiting;
+    /// he is a real player there, reported once; a save from before loads.
+    #[test]
+    fn andere_vereine_holen_talente() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.netz_an();
+        let da: Vec<String> = c.mgr.netz.iter().map(|r| r.0.clone()).filter(|l| c.world.leagues.iter().filter(|x| x.land == *l).map(|x| x.teams.len()).sum::<usize>() > 10).take(2).collect();
+        let (stark, schwach) = (da[0].clone(), da[1].clone());
+        for r in c.mgr.netz.iter_mut() { r.1 = if r.0 == stark { 60.0 } else if r.0 == schwach { 34.0 } else { 4.0 }; }
+        // the test clubs are all much stronger than a 16-year-old: some small ones
+        for (k, x) in c.world.clubs.iter_mut().enumerate() { if k > 0 { x.level = 55.0; x.squad.truncate(24); } }
+        let (mut weg, mut post) = (0, 0);
+        for monat in 1..13 {
+            c.world.day = monat * 30;
+            c.abwerben_tag();
+            let liste = c.talente();
+            assert!(liste.iter().any(|t| t.land == schwach) && c.mgr.weggeholt.is_empty(), "a new list starts clean");
+            let unser = liste.iter().find(|t| t.land == stark).unwrap().clone();
+            c.mgr.anwerbung.clear();
+            c.anwerben(&unser).unwrap();
+            c.inbox.clear();
+            for d in 1..30 {
+                c.world.day = monat * 30 + d;
+                let n = c.world.players.len();
+                c.abwerben_tag();
+                assert!(d >= 12 || c.mgr.weggeholt.is_empty(), "grace period, day {d}");
+                for p in &c.world.players[n..] { assert!(p.team > 0 && c.world.clubs[p.team as usize].squad.iter().any(|&q| c.world.players[q].id == p.id), "a real player of a real club"); }
+            }
+            assert!(c.mgr.weggeholt.iter().all(|w| w.0.land == stark && w.0.key != unser.key && w.2 && !c.talente().iter().any(|t| t.key == w.0.key)));
+            let text: Vec<&crate::game::Msg> = c.inbox.iter().filter(|m| m.cat == 1).collect();
+            assert!(text.len() <= 3 && c.mgr.weggeholt.iter().all(|w| text.iter().filter(|m| m.body.contains(&w.0.name)).count() == 1), "each one reported once");
+            weg += c.mgr.weggeholt.len(); post += text.len();
+        }
+        assert!(weg > 1 && weg < 20 && post <= weg, "now and then, not all: {weg} of 24");
+        c.set_feature("nachwuchs", false);
+        c.world.day += 1; c.abwerben_tag();
+        let n = c.mgr.weggeholt.len();
+        for d in 0..28 { c.world.day = 13 * 30 + 1 + d; c.abwerben_tag(); }
+        assert!(c.mgr.weggeholt.is_empty() && c.abwerbe_frist().is_none(), "switched off ({n})");
+        let mut x = serde_json::to_value(&c.mgr).unwrap();
+        assert!(x.as_object_mut().unwrap().remove("weggeholt").is_some());
+        assert!(serde_json::from_value::<Manager>(x).unwrap().weggeholt.is_empty());
     }
 }

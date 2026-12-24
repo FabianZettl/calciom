@@ -38,6 +38,7 @@ impl Career {
         self.world.players[p].team = team;
         let i = r?;
         self.negs[i].vorvertrag = true;
+        self.negs[i].verein = team;
         self.negs[i].text = crate::tf!("vv.gespraech", self.world.players[p].name.clone());
         Ok(i)
     }
@@ -133,6 +134,68 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Pre-contract talks with a young player of another club, opened on day `tag`: (career, player, his club, talks).
+    fn gespraech(tag: u32) -> (Career, usize, usize, usize) {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day = tag;
+        c.world.clubs[0].balance = 1e9;
+        for p in 0..c.world.players.len() {
+            let pl = &mut c.world.players[p];
+            if pl.team <= 0 || pl.age > 26 || pl.youth > 0 || pl.leihe.is_some() { continue; }
+            let (k, bisher) = (pl.team as usize, std::mem::replace(&mut pl.contract_end, c.world.season));
+            if let Ok(i) = c.vorvertrag_oeffnen(p) { return (c, p, k, i); }
+            c.world.players[p].contract_end = bisher;
+        }
+        panic!("nobody to talk to");
+    }
+    /// The talks took his own club for a new one and ended at the first check.
+    #[test]
+    fn vorvertrag_gespraech_bleibt_offen() {
+        let (mut c, _, k, i) = gespraech(200);
+        assert!(!c.negs_pruefen() && c.negs[i].stage == 1, "{}", c.negs[i].text);
+        // from an older save: no club noted
+        c.negs[i].verein = -1;
+        assert!(!c.negs_pruefen() && c.negs[i].stage == 1 && c.negs[i].verein == k as i32);
+    }
+    #[test]
+    fn vorvertrag_vom_gespraech_bis_zum_wechsel() {
+        // in the winter window and after it: it does not matter for a pre-contract
+        for tag in [170, 200] {
+            let (mut c, p, k, i) = gespraech(tag);
+            for l in &mut c.world.leagues { l.fixtures.retain(|f| f.day != tag && f.day != tag + 1); }
+            for x in &mut c.world.cups { x.fx.retain(|x| x.f.day != tag && x.f.day != tag + 1); }
+            c.end_day().unwrap();
+            c.end_day().unwrap();
+            assert!(c.world.day == tag + 2 && c.negs[i].pid == p && c.negs[i].stage == 1, "{}", c.negs[i].text);
+            (c.negs[i].med, c.negs[i].gate) = (true, true);
+            let geld = (c.transfer_budget, c.world.clubs[k].balance);
+            c.neg_einig(i, 1000.0);
+            assert!(c.negs[i].state == NegState::Accepted, "{}", c.negs[i].text);
+            c.geplante_wechsel();
+            assert!(c.geplant.is_empty() && c.world.players[p].team == k as i32, "he finishes the season there");
+            assert!(geld == (c.transfer_budget, c.world.clubs[k].balance) && c.vorvertraege.iter().any(|v| v.pid == p && v.nach == 0 && v.ablose == 0.0));
+            c.world.day = crate::date::SEASON_DAYS - 1;
+            c.end_day().unwrap();
+            assert_eq!(c.world.players[p].team, 0, "ours from the summer");
+            assert!(c.squad().contains(&p) && !c.world.clubs[k].squad.contains(&p));
+        }
+    }
+    #[test]
+    fn vorvertrag_gespraech_endet_wenn_er_woanders_unterschreibt() {
+        for (alt, wechsel) in [(false, true), (true, true), (false, false)] {
+            let (mut c, p, k, i) = gespraech(200);
+            if alt { c.negs[i].verein = -1; c.negs_pruefen(); }
+            if wechsel {
+                let neu = (1..c.world.clubs.len()).find(|&x| x != k).unwrap();
+                c.world.clubs[k].squad.retain(|&x| x != p);
+                c.world.clubs[neu].squad.push(p);
+                c.world.players[p].team = neu as i32;
+            } else { c.world.players[p].contract_end = c.world.season + 1; } // a new contract at his club
+            c.neg_einig(i, 1000.0);
+            assert!(c.negs[i].stage == 2 && c.negs[i].state == NegState::Rejected);
+            assert!(!c.vorvertraege.iter().any(|v| v.pid == p));
+        }
+    }
     #[test]
     fn vorvertrag_vom_januar_bis_zum_sommer() {
         let w = crate::world::testwelt(7);
@@ -143,7 +206,7 @@ mod tests {
         assert!(!c.vorvertrag_moeglich(p), "not before 1 January");
         c.world.day = AB_TAG;
         assert!(c.vorvertrag_moeglich(p));
-        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, leihe: None, verlauf: vec![], verein: i32::MIN };
+        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, mit_offen: false, gebot: 0.0, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, liegt_stunde: 0, leihe: None, verlauf: vec![], verein: i32::MIN };
         c.vorvertrag_abschliessen(&n);
         assert_eq!(c.world.players[p].team, andere as i32, "he stays until the summer");
         c.vorvertraege_vollziehen();

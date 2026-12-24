@@ -22,8 +22,129 @@ fn wettbewerbe(u21: bool) -> Vec<serde_json::Value> {
         let kz = w["kuerzel"].as_str().unwrap_or("");
         let jung = kz.starts_with(crate::id("u2")) || kz == "olympia";
         let fmt = w["format"].as_str().unwrap_or("");
-        jung == u21 && (fmt == "gruppen_ko" || kz == "nations_league")
+        jung == u21 && (fmt == "gruppen_ko" || kz.ends_with("nations_league"))
     }).collect()
+}
+
+/// The place of a competition in the list of the page.
+pub fn nt_nummer(kz: &str) -> usize { wettbewerbe(false).iter().position(|w| w["kuerzel"].as_str() == Some(kz)).unwrap_or(0) }
+fn wb_titel(w: &serde_json::Value) -> String { crate::natturnier::wb_name(w["kuerzel"].as_str().unwrap_or(""), w["name"].as_str().unwrap_or("")) }
+
+/// A tournament being played (or the last one): the group tables, the bracket or the matches with their scorers.
+fn turnier_karte(ui: &mut Ui, v: &mut View, c: &Career, l: Rect, tu: &crate::natturnier::NatTurnier) {
+    let t = crate::inhalt::t;
+    let titel = if tu.stufe.is_empty() { crate::natturnier::wb_name(&tu.kz, &tu.name) } else { crate::natquali::stufe_name(&tu.stufe) };
+    ui.card_titled(l, &crate::tf!("ui.nt.wb_naechste", titel, tu.jahr), Theme::akzent());
+    // only the views this stage has
+    let da: Vec<usize> = (0..3).filter(|i| match i { 0 => !tu.gruppen.is_empty(), 1 => tu.spiele.iter().any(|x| x.runde > 0), _ => true }).collect();
+    let namen: Vec<&str> = da.iter().map(|&i| [t("ui.nt.ansicht.gruppen"), t("ui.nt.ansicht.ko"), t("ui.nt.ansicht.spiele")][i]).collect();
+    let jetzt = da.iter().position(|i| *i == v.nt_ansicht).unwrap_or(0);
+    let bw = 127.0 * da.len() as f32;
+    let neu = ui.segment(Rect::new(l.x + l.w - bw - 16.0, l.y + 3.0, bw, 29.0), &namen, jetzt);
+    if neu.is_some() { v.nt_scroll = 0; }
+    v.nt_ansicht = da[neu.unwrap_or(jetzt)];
+    let eigene: Vec<u16> = c.squad().into_iter().map(|p| c.world.players[p].nat).collect();
+    let land = |n: u16| crate::natquali::nat_name(&c.world, n);
+    let marke = |n: u16, r: Rect| if eigene.contains(&n) { rrect(r.x, r.y, r.w, r.h, 5.0, alpha(Theme::akzent(), 0.16)); };
+    let tag = |x: &crate::natturnier::NatSpiel| crate::date::short(x.tag / crate::date::SEASON_DAYS, x.tag % crate::date::SEASON_DAYS);
+    let stand = |x: &crate::natturnier::NatSpiel| if x.hg < 0 { "–".to_string() } else { format!("{}:{}", x.hg, x.ag) }; // roh
+    let o = l.y + 56.0;
+    match v.nt_ansicht {
+        0 => {
+            let durch: Vec<u16> = if tu.stufe.is_empty() { vec![] } else { c.world.stufe_weiter(tu) };
+            let dritte: Vec<u16> = c.world.nat_dritte(tu).into_iter().take(tu.dritte()).map(|x| x.1.nat).collect();
+            let sp = if tu.gruppen.len() > 9 { 4 } else { 3.min(tu.gruppen.len()).max(1) };
+            let zeilen = tu.gruppen.len().div_ceil(sp);
+            let (gw, gh) = ((l.w - 32.0) / sp as f32, (l.h - 66.0) / zeilen as f32);
+            let zh = ((gh - 40.0) / tu.gruppen.iter().map(|g| g.len()).max().unwrap_or(4) as f32).clamp(16.0, 34.0);
+            for g in 0..tu.gruppen.len() {
+                let (x, y) = (l.x + 16.0 + (g % sp) as f32 * gw, o + 14.0 + (g / sp) as f32 * gh);
+                let w = gw - 16.0;
+                ui.text_semi(&crate::tf!("ui.nt.gruppe_kurz", ((b'A' + g as u8) as char).to_string()), x, y, 13.0, Theme::akzent());
+                ui.text_right(&format!("{}   +/−   {}", t("ui.nt.tab.sp"), t("ui.nt.tab.pkt")), x + w, y, 11.0, Theme::gedaempft());
+                for (i, z) in c.world.nat_gruppe(tu, g).iter().enumerate() {
+                    let yy = y + 12.0 + zh / 2.0 + i as f32 * zh;
+                    marke(z.nat, Rect::new(x - 4.0, yy - 4.5 - zh / 2.0 + 0.5, w + 8.0, zh - 1.0));
+                    let weiter = i < tu.weiter() || i == 2 && dritte.contains(&z.nat) || durch.contains(&z.nat);
+                    ui.text(&format!("{}.", i + 1), x, yy, 13.0, if weiter { Theme::gut() } else { Theme::gedaempft() });
+                    ui.text(&ui.fit(&land(z.nat), 13.0, w - 104.0), x + 20.0, yy, 13.0, Theme::text());
+                    ui.text_right(&format!("{}", z.sp), x + w - 62.0, yy, 13.0, Theme::text2());
+                    ui.text_right(&format!("{:+}", z.t - z.g), x + w - 28.0, yy, 13.0, Theme::text2());
+                    ui.text_right(&format!("{}", z.pkt), x + w, yy, 13.0, Theme::text());
+                }
+            }
+        }
+        1 => {
+            // a column per round, each tie level with the two it comes from
+            let runden = tu.spiele.iter().map(|x| x.runde).max().unwrap_or(0) as usize;
+            let platz3 = |x: &crate::natturnier::NatSpiel| x.von.0.starts_with('L');
+            let mut enden: Vec<u16> = tu.spiele.iter().filter(|x| x.runde as usize == runden && !platz3(x)).map(|x| x.nr).collect();
+            enden.dedup();
+            let mut spalten: Vec<Vec<u16>> = vec![enden];
+            loop {
+                let vor: Vec<u16> = spalten.last().unwrap().iter().filter_map(|nr| tu.spiele.iter().find(|x| x.runde > 0 && x.nr == *nr)).flat_map(|x| [&x.von.0, &x.von.1]).filter_map(|s| s.strip_prefix('W')?.parse().ok()).collect();
+                if vor.is_empty() { break; }
+                spalten.push(vor);
+            }
+            spalten.reverse();
+            let (cw, h) = ((l.w - 32.0) / spalten.len().max(1) as f32, l.h - 90.0);
+            let kasten = |ui: &Ui, nr: u16, r: Rect| {
+                // over two legs: both results, seen from the home side of the second
+                let beine: Vec<&crate::natturnier::NatSpiel> = tu.spiele.iter().filter(|y| y.runde > 0 && y.nr == nr).collect();
+                let Some(x) = beine.last() else { return };
+                rrect(r.x, r.y, r.w, r.h, 6.0, Theme::erhoehung());
+                let sieg = tu.entschieden(x.nr).map(|e| e.0);
+                for (i, (n, von, elf)) in [(x.h, &x.von.0, x.elf.map(|e| e.0)), (x.a, &x.von.1, x.elf.map(|e| e.1))].into_iter().enumerate() {
+                    let tore: Vec<String> = beine.iter().filter(|y| y.hg >= 0).map(|y| if y.h == n { y.hg } else { y.ag }.to_string()).collect();
+                    let tore = tore.join("  ");
+                    let y = r.y + r.h * (0.25 + 0.5 * i as f32) + 4.5;
+                    if n > 0 { marke(n, Rect::new(r.x, r.y + r.h * 0.5 * i as f32, r.w, r.h * 0.5)); }
+                    let offen = match von.strip_prefix('W').or(von.strip_prefix('L')) { Some(_) => "–".into(), None => von.chars().take(1).chain("·".chars()).chain(von.chars().skip(1)).collect::<String>() }; // roh
+                    ui.text(&ui.fit(&if n > 0 { land(n) } else { offen }, 12.0, r.w - 46.0), r.x + 8.0, y, 12.0, if n == 0 || sieg.is_some_and(|s| s != n) { Theme::gedaempft() } else { Theme::text() });
+                    if !tore.is_empty() { ui.text_right(&match elf { Some(e) => format!("{tore} ({e})"), None => tore }, r.x + r.w - 8.0, y, 12.0, Theme::text()); }
+                }
+            };
+            for (s, nr) in spalten.iter().enumerate() {
+                let x = l.x + 16.0 + s as f32 * cw;
+                let mehrere = spalten.last().is_some_and(|l| l.len() > 1);
+                let titel = match nr.len() { _ if tu.stufe == "cnl_vf" => "ui.nt.runde.viertel", _ if mehrere && spalten.len() == 1 => "ui.nt.runde.playoff", _ if mehrere && s + 1 == spalten.len() => "ui.nt.runde.finale", _ if mehrere && s + 2 == spalten.len() => "ui.nt.runde.halb", 1 => "ui.nt.runde.finale", 2 => "ui.nt.runde.halb", 4 => "ui.nt.runde.viertel", 8 => "ui.nt.runde.achtel", _ => "ui.nt.runde.sechzehntel" };
+                ui.text_semi(&ui.fit(t(titel), 12.0, cw - 12.0), x, o + 12.0, 12.0, Theme::akzent());
+                let sh = h / nr.len() as f32;
+                for (i, k) in nr.iter().enumerate() {
+                    let bh = (sh - 6.0).min(46.0);
+                    kasten(ui, *k, Rect::new(x, o + 22.0 + (i as f32 + 0.5) * sh - bh / 2.0, cw - 12.0, bh));
+                }
+                if nr.len() == 1 && runden > 1 {
+                    if let Some(d) = tu.spiele.iter().find(|x| x.runde > 0 && platz3(x)) {
+                        ui.text_semi(&ui.fit(t("ui.nt.runde.dritter"), 12.0, cw - 12.0), x, o + 22.0 + h * 0.72, 12.0, Theme::akzent());
+                        kasten(ui, d.nr, Rect::new(x, o + 30.0 + h * 0.72, cw - 12.0, 46.0));
+                    }
+                }
+            }
+        }
+        _ => {
+            let mut sp: Vec<&crate::natturnier::NatSpiel> = tu.spiele.iter().filter(|x| x.h > 0 && x.a > 0).collect();
+            // the next ones first, then the results, newest first
+            sp.sort_by_key(|x| if x.hg < 0 { (0, x.tag) } else { (1, u32::MAX - x.tag) });
+            let b = Rect::new(l.x, o - 6.0, l.w, l.h - 60.0);
+            let platz = (b.h / 26.0).max(1.0) as usize;
+            let (vor, rad) = (v.nt_scroll, crate::controller::rollt(ui, b));
+            if rad != 0.0 { v.nt_scroll = (v.nt_scroll as i32 - rad.signum() as i32 * 3).clamp(0, sp.len().saturating_sub(platz) as i32) as usize; }
+            crate::controller::liste(ui, b, vor, v.nt_scroll, sp.len(), platz);
+            for (i, x) in sp.into_iter().skip(v.nt_scroll).take(platz).enumerate() {
+                let y = o + 14.0 + i as f32 * 26.0;
+                for (n, xx) in [(x.h, l.x + 92.0), (x.a, l.x + 92.0 + l.w * 0.28 + 50.0)] { marke(n, Rect::new(xx - 4.0, y - 16.0, l.w * 0.26, 22.0)); }
+                ui.text(&tag(x), l.x + 16.0, y, 12.0, Theme::gedaempft());
+                ui.text_right(&ui.fit(&land(x.h), 14.0, l.w * 0.26), l.x + 84.0 + l.w * 0.26, y, 14.0, Theme::text());
+                let zusatz = match x.elf { Some((a, b)) => crate::tf!("ui.nt.elf", a, b), None if x.vl => t("ui.nt.vl").to_string(), None => String::new() };
+                ui.text_semi(&stand(x), l.x + 96.0 + l.w * 0.26, y, 14.0, Theme::text());
+                ui.text(&ui.fit(&land(x.a), 14.0, l.w * 0.26), l.x + 92.0 + l.w * 0.28 + 50.0, y, 14.0, Theme::text());
+                let tore: Vec<String> = x.tore.iter().map(|&(p, m)| format!("{} {m}'", c.world.players[p].name.split_whitespace().last().unwrap_or(""))).collect(); // roh
+                let xs = l.x + 100.0 + l.w * 0.54 + 50.0;
+                ui.text(&ui.fit(&if zusatz.is_empty() { tore.join(", ") } else { format!("{zusatz} {}", tore.join(", ")) }, 12.0, l.x + l.w - xs - 12.0), xs, y, 12.0, Theme::text2());
+            }
+        }
+    }
 }
 
 /// Nationalteams › Wettbewerbe (and the same for the U21): a dropdown with the tournaments; the next edition with its
@@ -37,14 +158,31 @@ pub(super) fn nt_wettbewerbe(ui: &mut Ui, v: &mut View, c: &mut Career, u21: boo
     let kz = liste[wahl]["kuerzel"].as_str().unwrap_or("");
     let mut lk = wettbewerb_look(c, &format!("NT_{kz}"), 9, "");
     seite_an(&mut lk);
-    let _ = wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben(), cbreite(), 46.0), &lk, None, liste[wahl]["name"].as_str().unwrap_or(""));
-    let felder = vec![Auswahl { r: Rect::new(x0() + cbreite() - 430.0, seite_oben() + 5.0, 420.0, 36.0), titel: t("zentrale.wettbewerbe").into(), items: liste.iter().map(|w| w["name"].as_str().unwrap_or("").to_string()).collect(), sel: wahl }];
-    if let Some((_, i)) = auswahl_vorher(ui, v, &felder) { v.nt_wb[k] = i; }
+    let _ = wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben(), cbreite(), 46.0), &lk, None, &wb_titel(&liste[wahl]));
+    // the stages of its qualifiers, as far as they are drawn; two editions side by side are told apart by their year
+    let stufen: Vec<crate::natturnier::NatTurnier> = if u21 { vec![] } else { c.world.nat_quali.iter().filter(|q| q.kz == kz).cloned().collect() };
+    // the CONCACAF Nations League is nothing but its stages
+    let nur_stufen = kz == "concacaf_nations_league" && !stufen.is_empty();
+    if nur_stufen { v.nt_stufe = v.nt_stufe.max(1); }
+    let mut felder = vec![Auswahl { r: Rect::new(x0() + cbreite() - 430.0, seite_oben() + 5.0, 420.0, 36.0), titel: t("zentrale.wettbewerbe").into(), items: liste.iter().map(wb_titel).collect(), sel: wahl }];
+    if !stufen.is_empty() {
+        let erste = (!nur_stufen).then(|| t(if kz == "nations_league" { "ui.nt.stufe_liga" } else { "ui.nt.stufe_endrunde" }).to_string());
+        let items = erste.into_iter().chain(stufen.iter().map(|q| format!("{} {}", crate::natquali::stufe_name(&q.stufe), q.jahr))).collect();
+        felder.push(Auswahl { r: Rect::new(x0() + cbreite() - 780.0, seite_oben() + 5.0, 340.0, 36.0), titel: t("ui.nt.stufe_wahl").into(), items, sel: (v.nt_stufe - nur_stufen as usize).min(stufen.len()) });
+    }
+    match auswahl_vorher(ui, v, &felder) { Some((0, i)) => { v.nt_wb[k] = i; v.nt_stufe = 0; } Some((_, i)) => { v.nt_stufe = i + nur_stufen as usize; v.nt_scroll = 0; } None => {} }
     let w = liste[v.nt_wb[k].min(liste.len() - 1)].clone();
     let name = w["name"].as_str().unwrap_or("").to_string();
+    let anzeige = wb_titel(&w);
     let kz = w["kuerzel"].as_str().unwrap_or("");
     let top = seite_oben() + 54.0;
+    if let Some(q) = v.nt_stufe.checked_sub(1).and_then(|i| stufen.get(i)).filter(|q| q.kz == kz) {
+        turnier_karte(ui, v, c, Rect::new(x0() + 4.0, top, cbreite(), hoehe() - top - 16.0), q);
+        auswahl_zeichnen(ui, v, &felder);
+        return;
+    }
     if kz == "nations_league" { nl_seite(ui, v, c, top); auswahl_zeichnen(ui, v, &felder); return; }
+    if kz == "concacaf_nations_league" { ui.card_titled(Rect::new(x0() + 4.0, top, cbreite(), hoehe() - top - 16.0), &anzeige, Theme::akzent()); ui.text(t("ui.nl.noch_nicht"), x0() + 20.0, top + 64.0, 15.0, Theme::text2()); auswahl_zeichnen(ui, v, &felder); return; }
     let h = hoehe() - top - 16.0;
     let lw = cbreite() * 0.62;
     let (l, r) = (Rect::new(x0() + 4.0, top, lw, h), Rect::new(x0() + lw + 16.0, top, cbreite() - lw - 12.0, h));
@@ -53,11 +191,19 @@ pub(super) fn nt_wettbewerbe(ui: &mut Ui, v: &mut View, c: &mut Career, u21: boo
     let (erst, rh) = (w["erstes_jahr"].as_i64().unwrap_or(0) as i32, w["rhythmus"].as_i64().unwrap_or(4).max(1) as i32);
     let mut j = erst.max(jahr);
     while (j - erst) % rh != 0 { j += 1; }
-    if c.world.turniere.iter().any(|x| x.jahr == j && x.name == name) { j += rh; }
+    if let Some(r) = crate::natturnier::endrunden().iter().find(|r| r.kz == kz) {
+        let heute = crate::game::abs_day(c.world.season, c.world.day);
+        j = (jahr - 1..jahr + 8).find(|&y| r.beginn(y).is_some_and(|b| b + r.dauer() >= heute) && !c.world.turniere.iter().any(|x| x.jahr == y && x.name == name)).unwrap_or(j);
+    }
+    // being played, or over and the next one not drawn yet: the real tables, bracket and results
+    let lauf = if u21 { None } else { c.world.nat_turniere.iter().find(|x| x.kz == kz && (!x.fertig || !c.world.turnier_lose.iter().any(|y| y.0 == name))).cloned() };
+    if let Some(tu) = &lauf { turnier_karte(ui, v, c, l, tu); }
     let vb = w["verband"].as_str().unwrap_or("FIFA").to_string(); // roh
     let teams = w["teams"].as_u64().unwrap_or(16) as usize;
-    ui.card_titled(l, &crate::tf!("ui.nt.wb_naechste", name.clone(), j), Theme::akzent());
-    ui.text(&crate::tf!("ui.nt.wb_fakten", vb.clone(), teams, rh), l.x + 16.0, l.y + 62.0, 14.0, Theme::text2());
+    if lauf.is_none() {
+        ui.card_titled(l, &crate::tf!("ui.nt.wb_naechste", anzeige.clone(), j), Theme::akzent());
+        ui.text(&crate::tf!("ui.nt.wb_fakten", vb.clone(), teams, rh), l.x + 16.0, l.y + 62.0, 14.0, Theme::text2());
+    }
     let eigene: Vec<u16> = c.squad().into_iter().map(|p| c.world.players[p].nat).collect();
     let gruppen: Option<Vec<Vec<u16>>> = c.world.turnier_lose.iter().find(|x| x.0 == name && x.1 == j).map(|x| x.2.clone());
     let nat_zeile = |ui: &Ui, n: u16, x: f32, y: f32, w: f32| {
@@ -65,6 +211,7 @@ pub(super) fn nt_wettbewerbe(ui: &mut Ui, v: &mut View, c: &mut Career, u21: boo
         ui.text(&ui.fit(&crate::nationen::name_anzeige(&c.world, n), 14.0, w - 10.0), x, y, 14.0, Theme::text());
     };
     match gruppen {
+        _ if lauf.is_some() => {}
         Some(g) => {
             // the drawn groups, four columns
             let sp = 4usize;
@@ -80,6 +227,8 @@ pub(super) fn nt_wettbewerbe(ui: &mut Ui, v: &mut View, c: &mut Career, u21: boo
             // not drawn yet: who would be there today, by ranking (A) or by the U21 squads' strength
             ui.paragraph(t("ui.nt.wb_noch_nicht"), l.x + 16.0, l.y + 92.0, 14.0, l.w - 32.0, Theme::text2());
             let mut nats: Vec<(u16, f32)> = c.world.nationalteams.iter().map(|x| x.nat).filter(|&n| (vb == "FIFA" || crate::nationalteams::verband(n) == vb) && !crate::nationen::name(&c.world, n).is_empty()).map(|n| (n, if u21 { u21_staerke(c, n) } else { c.world.fifa_punkte(n) })).collect();
+            // finals with a match plan: exactly who would be in
+            if let Some(f) = (!u21).then(|| c.world.turnier_teilnehmer(&w, j)).flatten() { nats = f.into_iter().map(|n| (n, c.world.fifa_punkte(n))).collect(); }
             nats.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
             nats.truncate(teams);
             let sp = 3usize;
@@ -139,7 +288,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     if let Some(i) = ui.segment(Rect::new(l.x + 8.0, l.y + 44.0, l.w - 16.0, 28.0), &vt, v.nt_verband) { v.nt_verband = i; v.nt_scroll = 0; }
     if let Some(i) = ui.segment(Rect::new(l.x + 8.0, l.y + 78.0, l.w - 16.0, 28.0), &[t("ui.nt.sort_staerke"), t("ui.nt.sort_name")], v.nt_sort) { v.nt_sort = i; }
     if v.nt_verband > 0 { nats.retain(|&n| crate::nationalteams::verband(n) == VERBAENDE[v.nt_verband - 1]); }
-    if v.nt_sort == 1 { nats.sort_by_cached_key(|&n| crate::nationen::name_anzeige(&c.world, n)); }
+    if v.nt_sort == 1 { nats.sort_by_cached_key(|&n| crate::world::falten(&crate::nationen::name_anzeige(&c.world, n))); }
     let l = Rect::new(l.x, l.y + 68.0, l.w, l.h - 68.0);
     if nats.is_empty() { ui.paragraph(t("ui.nt.noch_keine"), l.x + 14.0, l.y + 60.0, 14.0, l.w - 28.0, Theme::text2()); return; }
     if nats.is_empty() { return; }
@@ -195,17 +344,17 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     y += 30.0;
     let erfolge: Vec<_> = c.world.turniere.iter().rev().filter(|x| x.sieger == wahl || x.zweiter == wahl).collect();
     if erfolge.is_empty() { ui.text(t("ui.cup.keine"), links.x, y + 6.0, 14.0, Theme::gedaempft()); }
-    for x in erfolge { if y > links.y + links.h - 20.0 { break; } ui.text(&ui.fit(&crate::tf!(if x.sieger == wahl { "ui.nt.erfolg_sieg" } else { "ui.nt.erfolg_finale" }, x.jahr, x.name.clone()), 14.0, links.w), links.x, y + 6.0, 14.0, Theme::text()); y += 20.0; }
+    for x in erfolge { if y > links.y + links.h - 20.0 { break; } ui.text(&ui.fit(&crate::tf!(if x.sieger == wahl { "ui.nt.erfolg_sieg" } else { "ui.nt.erfolg_finale" }, x.jahr, crate::natturnier::wb_name(crate::natturnier::kz_von(&x.name), &x.name)), 14.0, links.w), links.x, y + 6.0, 14.0, Theme::text()); y += 20.0; }
     // the squad by lines, own players marked; a click opens the profile
     ui.text_semi(&t("ui.nt.aktueller_kader").to_uppercase(), rechts.x, rechts.y + 12.0, 13.0, Theme::akzent());
     let mut kader = if u21 { team.u21.clone() } else { team.kader.clone() };
-    kader.sort_by(|a, b| (part_of(&c.world.players[*a].pos), -(c.world.players[*a].ovr as i32)).cmp(&(part_of(&c.world.players[*b].pos), -(c.world.players[*b].ovr as i32))));
+    kader.sort_by_cached_key(|&p| (part_of(&c.world.players[p].pos), -c.staerke_schluessel(p)));
     if kader.is_empty() { ui.paragraph(t("ui.nt.kein_kader"), rechts.x, rechts.y + 40.0, 14.0, rechts.w, Theme::text2()); }
     // column heads, and a gap with the line's name between keepers, defence, midfield and attack
     if !kader.is_empty() {
         ui.text(t("ui.wort.gross_name"), rechts.x + 80.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
         ui.text(t("ui.wort.gross_verein"), rechts.x + rechts.w * 0.52, rechts.y + 40.0, 12.0, Theme::gedaempft());
-        ui.text_right(t("ui.nt.spiele_kurz"), rechts.x + rechts.w - 44.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
+        ui.text_right(t("ui.nt.spiele_kurz"), rechts.x + rechts.w - 52.0, rechts.y + 40.0, 12.0, Theme::gedaempft());
     }
     let ra = Rect::new(rechts.x - 6.0, rechts.y + 46.0, rechts.w + 12.0, rechts.h - 46.0);
     let sr = bereich(ui, v, ra);
@@ -224,8 +373,8 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
         ui.text(&ui.fit(&pl.name, 14.0, rr.w * 0.52 - 88.0), rr.x + 80.0, rr.y + 17.0, 14.0, if eigen { Theme::gold_text() } else { Theme::text() });
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { String::new() };
         ui.text(&ui.fit(&club, 13.0, rr.w * 0.3), rr.x + rr.w * 0.52, rr.y + 17.0, 13.0, Theme::text2());
-        ui.text_right(&format!("{}", pl.profil.laenderspiele), rr.x + rr.w - 44.0, rr.y + 17.0, 13.0, Theme::text2());
-        ui.pill(rr.x + rr.w - 18.0, rr.y + 12.0, crate::wertung::anzeige(pl), 30.0);
+        ui.text_right(&format!("{}", pl.profil.laenderspiele), rr.x + rr.w - 52.0, rr.y + 17.0, 13.0, Theme::text2());
+        staerke_schmal(ui, c, p, rr.x + rr.w - 18.0, rr.y + 12.0, 30.0);
         if ui.hit(rr) { klick = Some(p); }
         yy += 26.0;
     }

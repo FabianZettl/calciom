@@ -1,0 +1,459 @@
+{
+ "talent_wartet_auf_einsatz.betreff": {
+  "standard": [
+   "{spieler_kurz} is waiting for his first match"
+  ]
+ },
+ "talent_wartet_auf_einsatz.text": {
+  "standard": [
+   "{spieler} has not been in the starting eleven once this season. In training he is one of the most eye-catching. At some point we have to see what he can do in a match.",
+   "I would like to put in a word for {spieler_kurz}. He has not started a match yet, but he works properly every day. If he waits too long, he will stop believing in it."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.einsatz": {
+  "standard": [
+   "He will get his chance from the start soon. Tell him that."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.geduld": {
+  "standard": [
+   "He should carry on like this. When he is ready, he plays. I will not name a date."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.absage": {
+  "standard": [
+   "He is not ready yet. For now he is not an option for the starting eleven."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.einsatz": {
+  "standard": [
+   "That will please him. I will prepare him. He will remind you of your word."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.geduld": {
+  "standard": [
+   "I will tell him that. He can work with it, even if he had hoped for more."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.absage": {
+  "standard": [
+   "That is hard for a boy his age. I will break it to him, but expect him to hang his head."
+  ]
+ },
+ "altstar_karriereende.betreff": {
+  "standard": [
+   "{spieler_kurz} asks what happens next"
+  ]
+ },
+ "altstar_karriereende.text": {
+  "standard": [
+   "Coach, my contract is running out soon and I am not getting any younger. I would like to know whether you are planning another season with me.",
+   "Coach, I feel the years, I admit it. Even so, I feel good enough for another year. How do you see it?"
+  ],
+  "typ": {
+   "egoist": [
+    "Coach, I have shown enough in my career. I expect to be made an offer in good time and not to be kept waiting until the last day."
+   ],
+   "kumpel": [
+    "Coach, the dressing room is my second home. I would love to add another year, even with fewer matches. Does that work for you?"
+   ],
+   "heisssporn": [
+    "Coach, everyone is already talking about my farewell, only nobody is talking to me. I am not finished yet. Tell me whether you see it that way too."
+   ],
+   "vorbildprofi": [
+    "Coach, I do not want to be a burden to the club. If you still need me, I will gladly stay. If not, I will finish properly and help the young ones until the last day."
+   ],
+   "diva": [
+    "Coach, leaving through the back door is out of the question for me. If we carry on, then with a role that fits my name."
+   ],
+   "anfuehrer": [
+    "Coach, the young ones listen to me, and I would like to use that for one more year. Tell me honestly whether you see me in the squad for that."
+   ]
+  }
+ },
+ "altstar_karriereende.antwort.verlaengern": {
+  "standard": [
+   "I want you here for another year. We will talk about a new contract."
+  ]
+ },
+ "altstar_karriereende.antwort.rolle": {
+  "standard": [
+   "There will be less for you on the pitch. But I need you in the dressing room, for the young ones."
+  ]
+ },
+ "altstar_karriereende.antwort.abschied": {
+  "standard": [
+   "It ends after this season. We will give you a proper send-off."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.verlaengern": {
+  "standard": [
+   "That is what I wanted to hear. Thank you, coach. You will not regret it."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.rolle": {
+  "standard": [
+   "I have to think about that. I cannot picture myself without any matches yet."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.abschied": {
+  "standard": [
+   "That hurts. But fine, now I know and can plan."
+  ]
+ },
+ "neuzugang_angekommen.betreff": {
+  "standard": [
+   "{spieler_kurz} has settled in"
+  ]
+ },
+ "neuzugang_angekommen.text": {
+  "standard": [
+   "{spieler} has settled in. He knows the routines, speaks up on the pitch and no longer sits alone at meals. From my side there is nothing left to do.",
+   "A quick word on {spieler_kurz}: the team has accepted him. He plays regularly and the understanding with those around him is there. We can tick off this transfer."
+  ]
+ },
+ "neuzugang_angekommen.antwort.kenntnis": {
+  "standard": [
+   "Good to hear."
+  ]
+ },
+ "egoist_auf_der_bank.betreff": {
+  "standard": [
+   "{spieler_kurz} is causing unrest in the dressing room"
+  ]
+ },
+ "egoist_auf_der_bank.text": {
+  "standard": [
+   "Coach, {spieler_kurz} is on the bench and lets everyone feel it. He talks the line-up down in the dressing room. Hardly anyone listens yet, but it should not go on like this.",
+   "Coach, just between us: {spieler_kurz} cannot cope with the bench. In training he does his own thing, after the match he is the first to leave. The lads notice."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.gespraech": {
+  "standard": [
+   "I will talk to him myself and tell him what he has to do for the starting eleven."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.kapitaen": {
+  "standard": [
+   "Sort it out among yourselves. You have my trust in the dressing room."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.durchgreifen": {
+  "standard": [
+   "Anyone who causes unrest trains with the second group for now."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.gespraech": {
+  "standard": [
+   "Good, coach. If he hears it from you, he is more likely to accept it. I will keep the dressing room calm until then."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.kapitaen": {
+  "standard": [
+   "All right, I will have a word with him. But I cannot promise you that he will listen to me."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.durchgreifen": {
+  "standard": [
+   "Understood. That is a clear signal to everyone. But expect him not to take it quietly."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.betreff": {
+  "standard": [
+   "{spieler_kurz} is in a slump"
+  ]
+ },
+ "fuehrungsspieler_ausser_form.text": {
+  "standard": [
+   "Coach, I know myself that it is not going well. The simple things are not coming off. I wanted to bring it up before you did.",
+   "Coach, I am not happy with my last matches. The team looks to me, and right now I am giving it too little."
+  ],
+  "typ": {
+   "egoist": [
+    "Coach, I hear what people are saying. A few weaker matches and everything is called into question. I will get out of this, but I need your backing."
+   ],
+   "kumpel": [
+    "Coach, what annoys me most is letting the lads down. If someone else helps the team more right now, say so. I will understand."
+   ],
+   "heisssporn": [
+    "Coach, I could climb the walls right now. Nothing works, and the harder I try, the worse it gets. What should I do?"
+   ],
+   "vorbildprofi": [
+    "Coach, I have watched my last matches again. I lack freshness and pace. I would like to do extra work if you agree."
+   ],
+   "diva": [
+    "Coach, a few matches without sparkle and the carping starts at once. I know what I can do. Please make sure I get some peace during this spell."
+   ],
+   "anfuehrer": [
+    "Coach, I lead from the front, even when things are not going well for me. But I do not want to harm the team. If you have to take me out, I will accept it."
+   ]
+  }
+ },
+ "fuehrungsspieler_ausser_form.antwort.vertrauen": {
+  "standard": [
+   "You keep playing. I know what you can do, and it will come back."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.antwort.pause": {
+  "standard": [
+   "You sit out a match or two and get your freshness back. Then you go again."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.antwort.druck": {
+  "standard": [
+   "I need more from you. Otherwise someone else plays at the weekend."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.vertrauen": {
+  "standard": [
+   "Thank you, coach. I will repay that trust."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.pause": {
+  "standard": [
+   "It is not easy for me, but you are probably right."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.druck": {
+  "standard": [
+   "Message received. I would have wished for something else at a time like this."
+  ]
+ },
+ "vorstand_nach_niederlagen.betreff": {
+  "standard": [
+   "{zahl} defeats in a row"
+  ]
+ },
+ "vorstand_nach_niederlagen.text": {
+  "standard": [
+   "{zahl} defeats in a row are too many. The board would like to hear from you what the reason is and what you will change. – {vorstand}",
+   "After {zahl} defeats in a row, people around the club are asking questions I can no longer answer alone. I would like your assessment. – {vorstand}"
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.verantwortung": {
+  "standard": [
+   "The responsibility is mine. I will make changes, and you will see a response in the next match."
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.erklaeren": {
+  "standard": [
+   "The performances were better than the results. We are sticking to our path."
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.mannschaft": {
+  "standard": [
+   "Some players are not showing what they can do. I will take a firm line with the team."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.verantwortung": {
+  "standard": [
+   "That is what we wanted to hear. We are relying on that response."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.erklaeren": {
+  "standard": [
+   "The board will go along with it for now. But there is not much patience left."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.mannschaft": {
+  "standard": [
+   "That is up to you. Make sure the dressing room does not turn against you."
+  ]
+ },
+ "abstiegszone.betreff": {
+  "standard": [
+   "League position: {platz}"
+  ]
+ },
+ "abstiegszone.text": {
+  "standard": [
+   "Position {platz} is not what we set out to achieve. The board expects your assessment of how we get out of this. – {vorstand}",
+   "We are in position {platz}. Concern about staying up is growing at the club. Please let me know how you want to tackle the coming weeks. – {vorstand}"
+  ]
+ },
+ "abstiegszone.antwort.plan": {
+  "standard": [
+   "We will play more defensively and collect points through stability. Give me four matches."
+  ]
+ },
+ "abstiegszone.antwort.verstaerkung": {
+  "standard": [
+   "It will be tight with this squad. I need new signings."
+  ]
+ },
+ "abstiegszone.antwort.ruhe": {
+  "standard": [
+   "The team is better than its league position. I am not changing anything, we stay calm."
+  ]
+ },
+ "abstiegszone.rueckmeldung.plan": {
+  "standard": [
+   "Good. Four matches, then we talk again. The board will measure you by this plan."
+  ]
+ },
+ "abstiegszone.rueckmeldung.verstaerkung": {
+  "standard": [
+   "I will take that to the meeting. I cannot promise anything, and people will ask why the squad is not good enough only now."
+  ]
+ },
+ "abstiegszone.rueckmeldung.ruhe": {
+  "standard": [
+   "We have taken note. It did not convince the board. Now the results have to speak for you."
+  ]
+ },
+ "saisonziel_vorschlag.betreff": {
+  "standard": [
+   "Season objective: position {zahl} or better"
+  ]
+ },
+ "saisonziel_vorschlag.text": {
+  "standard": [
+   "The board has discussed the season. We consider position {zahl} or better a fair objective. Please let me know whether you support it. – {vorstand}",
+   "We need a common objective for this season. Our proposal: at least position {zahl}. If you see the squad differently, say so now. – {vorstand}"
+  ]
+ },
+ "saisonziel_vorschlag.antwort.annehmen": {
+  "standard": [
+   "Agreed. Position {zahl} or better is our objective."
+  ]
+ },
+ "saisonziel_vorschlag.antwort.hoeher": {
+  "standard": [
+   "That is too little for me. With this team I want to finish higher."
+  ]
+ },
+ "saisonziel_vorschlag.antwort.niedriger": {
+  "standard": [
+   "I think that is aiming too high. I suggest a more cautious objective."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.annehmen": {
+  "standard": [
+   "Then that is settled. The board will measure the season by this objective."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.hoeher": {
+  "standard": [
+   "We like to hear that. But bear in mind: those who promise more are measured by more."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.niedriger": {
+  "standard": [
+   "The board will go along with it, if reluctantly. We expect you to reach this objective without fail."
+  ]
+ },
+ "saisonziel_erreicht.betreff": {
+  "standard": [
+   "Season objective achieved"
+  ]
+ },
+ "saisonziel_erreicht.text": {
+  "standard": [
+   "Position {platz}: the objective for this season has been achieved. The board thanks you and the team for your work. – {vorstand}",
+   "We wanted at least position {zahl}, and it turned out to be position {platz}. You have delivered what was agreed. The board is satisfied. – {vorstand}"
+  ]
+ },
+ "saisonziel_erreicht.antwort.kenntnis": {
+  "standard": [
+   "Thank you, I will pass that on to the team."
+  ]
+ },
+ "saisonziel_verfehlt.betreff": {
+  "standard": [
+   "Season objective missed"
+  ]
+ },
+ "saisonziel_verfehlt.text": {
+  "standard": [
+   "We agreed on position {zahl} or better, and it ended in position {platz}. The objective has been missed. The board will go through the season with you. – {vorstand}",
+   "Position {platz} does not meet our standards. We had agreed on position {zahl}. That will play a part when we judge your work. – {vorstand}"
+  ]
+ },
+ "saisonziel_verfehlt.antwort.kenntnis": {
+  "standard": [
+   "Understood. I will face that conversation."
+  ]
+ },
+ "vertrauen_sinkt.betreff": {
+  "standard": [
+   "The board is worried"
+  ]
+ },
+ "vertrauen_sinkt.text": {
+  "standard": [
+   "Let me be frank: doubts about our development are growing on the board. We still stand behind you. But we soon need signs that things are looking up. – {vorstand}",
+   "The mood on the board has clouded over lately. Some members are asking questions I can no longer answer easily. How do you plan to turn this around? – {vorstand}"
+  ]
+ },
+ "vertrauen_sinkt.antwort.zusage": {
+  "standard": [
+   "I understand the concern. You will see a turnaround in the next matches, I vouch for that."
+  ]
+ },
+ "vertrauen_sinkt.antwort.geduld": {
+  "standard": [
+   "The path is right, it needs time. I ask the board for patience."
+  ]
+ },
+ "vertrauen_sinkt.antwort.gegenhalten": {
+  "standard": [
+   "I work with what the club gives me. Anyone who wants results has to let me work."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.zusage": {
+  "standard": [
+   "We take you at your word. If the turnaround does not come, it will get difficult for all of us."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.geduld": {
+  "standard": [
+   "Patience is in short supply on the board. I will argue for it, but I cannot promise anything."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.gegenhalten": {
+  "standard": [
+   "The board will not forget that tone. I advise you to deliver results soon."
+  ]
+ },
+ "vertrauen_steigt.betreff": {
+  "standard": [
+   "Tailwind from the board"
+  ]
+ },
+ "vertrauen_steigt.text": {
+  "standard": [
+   "Some good news: the board is pleased with the development. Your work is seen at the club, and you have our full support. – {vorstand}",
+   "Your name came up several times at the last meeting, and in a good way. The board expects a lot of you and the team this season. – {vorstand}"
+  ]
+ },
+ "vertrauen_steigt.antwort.bescheiden": {
+  "standard": [
+   "Thank you. The praise belongs to the team, we will quietly keep working."
+  ]
+ },
+ "vertrauen_steigt.antwort.fordern": {
+  "standard": [
+   "I am glad to hear it. Then we should talk about new signings now."
+  ]
+ },
+ "vertrauen_steigt.antwort.ziel": {
+  "standard": [
+   "Thank you for the trust. I think we can aim higher than we have so far."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.bescheiden": {
+  "standard": [
+   "That is how we know you. The board appreciates that attitude."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.fordern": {
+  "standard": [
+   "You are seizing the moment, I understand that. I will raise it at the next meeting, but do not expect miracles."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.ziel": {
+  "standard": [
+   "Bold. The board likes to hear that and will remind you of it."
+  ]
+ }
+}

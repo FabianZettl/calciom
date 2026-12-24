@@ -14,6 +14,8 @@
 | Club leadership, staff, stadiums and training grounds (`assets/vereinsfuehrung.toml`) | Wikipedia club articles (source URL per entry) | CC BY-SA 4.0 |
 | Stadium photos, press outlet logos, reporter photos (loaded at runtime, not shipped) | Wikidata, Wikimedia Commons (credit line shown with each picture) | CC0, public domain, CC BY, CC BY-SA |
 | Overall rating weights (`assets/ovr_weights_fl27.json`) | Own fit against FL27 ratings | MIT |
+| Menu anthems (`assets/musik/`) | Composed for CalcioM, no recording or score used, not the music of any competition; sounds from the MuseScore_General SoundFont (S. Christian Collins, Frank Wen and others) | MIT |
+| `vendor/miniquad`, `vendor/quad-snd` | miniquad and quad-snd by Fedor Logachev and contributors, lightly adapted (licence files in each folder) | MIT OR Apache-2.0 |
 
 Not included: game files, Sider modules, crests, player photos, stadium pictures, kit textures and databases. CalcioM reads those at runtime from the player's own installation and never ships them.
 

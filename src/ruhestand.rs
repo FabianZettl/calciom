@@ -59,8 +59,9 @@ impl Career {
         self.xi.retain(|&x| x != i);
         let danach = danach_waehlen(id, ovr);
         let cm = crate::wertung::wert(&self.world, i);
+        let stationen = self.saison_stationen(i);
         let p = &mut self.world.players[i];
-        if p.apps > 0 && !club.is_empty() { let st = (season, club.clone(), p.apps, p.goals, p.avg_rating()); p.profil.laufbahn.push(st); }
+        p.profil.laufbahn.extend(stationen);
         p.profil.staerke_merken(season, p.ovr, cm);
         p.team = -2;
         p.listed = false;
@@ -96,7 +97,7 @@ impl Career {
     pub fn ruhestand_nachtragen(&mut self, ende: u32, rows: &[crate::sofifa::Zeile], immer: &[String]) -> Vec<(usize, Option<usize>, bool)> {
         let zu = crate::sofifa::zuordnen(&self.world, rows, &crate::sofifa::fest(), true);
         let sommer = crate::date::START_YEAR + ende as i32;
-        let alte: Vec<usize> = (0..self.world.players.len()).filter(|&i| { let p = &self.world.players[i]; p.team == -2 && p.profil.ende == 0 }).collect();
+        let alte: Vec<usize> = (0..self.world.players.len()).filter(|&i| { let p = &self.world.players[i]; p.team == -2 && p.profil.ende == 0 && !p.ausgeblendet() }).collect();
         let mut v = vec![];
         for i in alte {
             let r = zu.get(&i).copied();

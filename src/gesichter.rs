@@ -1,4 +1,4 @@
-//! Faces of new players (youth, regens, Fabian 24.11.). FL27 finds a player's appearance (head, skin, hair: a 56-byte
+//! Faces and boots of new players (youth, regens, Fabian 24.11.). FL27 finds a player's appearance (head, skin, hair: a 56-byte
 //! record of PlayerAppearance.bin) by his id, so a player CalcioM adds has none and wears the default look. fl26regen
 //! (FL Mod Studio, modules/fl26regen.dll) reads "faceapp <to>:<from>" lines in modules/fl26world.txt at the game's start
 //! and copies the appearance record of `from` to `to` in memory (fl26regen.c fl26_regen_copy/apply_copies, at most
@@ -8,7 +8,7 @@
 use crate::game::Career;
 use crate::regeln::{f, wert};
 use crate::world::Rng;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 const ANFANG: &str = crate::id("# CalcioM faces begin (written by CalcioM at every match start)");
@@ -108,23 +108,24 @@ pub fn echte_gesichter(spiel: &Path) -> HashSet<u32> {
         s
     }).clone()
 }
+/// A packed (WESYS) file from the game's CPKs: download before Data, the last name first.
+fn aus_cpk(spiel: &Path, name: &str) -> Option<Vec<u8>> {
+    for ordner in [crate::id("download"), crate::id("Data")] {
+        let mut cpks: Vec<_> = std::fs::read_dir(spiel.join(ordner)).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(crate::id("cpk")))).collect();
+        cpks.sort();
+        for c in cpks.iter().rev() {
+            let Ok(cpk) = pesm_coaching_zone::cpk::Cpk::open(c) else { continue };
+            if !cpk.has(name) { continue; }
+            let Ok(b) = cpk.read(name) else { continue };
+            if crate::fl27::unpack(&b).is_ok() { return Some(b); }
+        }
+    }
+    None
+}
 /// The game's PlayerAppearance.bin records (unpacked), read once per session; empty when not found.
 fn aussehen(spiel: &Path) -> &'static [u8] {
     static C: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    C.get_or_init(|| {
-        for ordner in [crate::id("download"), crate::id("Data")] {
-            let mut cpks: Vec<_> = std::fs::read_dir(spiel.join(ordner)).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(crate::id("cpk")))).collect();
-            cpks.sort();
-            for c in cpks.iter().rev() {
-                let Ok(cpk) = pesm_coaching_zone::cpk::Cpk::open(c) else { continue };
-                if !cpk.has(APPEARANCE) { continue; }
-                let Ok(b) = cpk.read(APPEARANCE) else { continue };
-                let Ok((_, d)) = crate::fl27::unpack(&b) else { continue };
-                return d;
-            }
-        }
-        vec![]
-    })
+    C.get_or_init(|| aus_cpk(spiel, APPEARANCE).and_then(|b| crate::fl27::unpack(&b).ok()).map(|x| x.1).unwrap_or_default())
 }
 pub fn baertige(spiel: &Path) -> HashSet<u32> { baertige_aus(aussehen(spiel)) }
 /// Ids that have an appearance record of their own (only these can be copied).
@@ -176,7 +177,72 @@ pub fn aussehen_von(id: u32) -> Option<Aussehen> {
     m.get(&q).copied()
 }
 
+/// Who wears which boots: (player id, boot id) as two u32 per record, sorted by player (every player of the Megapack
+/// has one, checked 23.12.). A player without a record wears the game's default boot.
+const SCHUHE: &str = crate::id("common/character0/model/character/boots/BootsList.bin");
+/// The boots of the game itself (Data/dt33_g4.cpk, listed in its Boots.bin), so they show with and without a boot
+/// pack. 62, the hundredth, is left out: no player of FL27's own list wears it.
+pub(crate) const SCHUH_IDS: [std::ops::RangeInclusive<u32>; 5] = [1010..=1039, 2010..=2040, 3010..=3028, 4010..=4018, 5010..=5019];
+/// The boot of a generated player, fixed by his id.
+pub fn schuh(id: u32) -> u32 {
+    let v: Vec<u32> = SCHUH_IDS.into_iter().flatten().collect();
+    v[((crate::mensch::zufall(&["schuh", &id.to_string()]) * v.len() as f32) as usize).min(v.len() - 1)] // roh
+}
+/// The unpacked list, player → boot. None: not the known format.
+fn schuhliste(d: &[u8]) -> Option<BTreeMap<u32, u32>> {
+    let le = |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap());
+    let v: Vec<(u32, u32)> = d.chunks_exact(8).map(|r| (le(&r[..4]), le(&r[4..]))).collect();
+    if v.is_empty() || d.len() % 8 != 0 || v.windows(2).any(|w| w[0].0 >= w[1].0) { return None; }
+    Some(v.into_iter().collect())
+}
+
 impl Career {
+    /// The players CalcioM made (not in the world's Player.bin) that go into the career's Player.bin.
+    fn neue_spieler(&self, welt: &HashSet<u32>) -> Vec<usize> {
+        (0..self.world.players.len()).filter(|&i| { let p = &self.world.players[i]; p.team != -2 && p.attrs.len() == 25 && !welt.contains(&p.id) }).collect()
+    }
+    /// Boots for the players CalcioM made (Discord 23.12.: all of them wore the default black), into the career's own
+    /// BootsList.bin. Its base is the list FL27 would use without it: the career's copy of the world's list, else the
+    /// first active livecpk folder's (a boot pack), else the game's. The boots the person chose (spielerdetails.rs) replace
+    /// an entry. FL27 reads it at its start. Whether it was written.
+    pub fn schuhe_schreiben(&mut self, sider: &Path, spiel: &Path) -> Result<bool, String> {
+        let welt = self.welt();
+        let bekannt = welt_ids(&welt);
+        if bekannt.is_empty() { return Ok(false); }
+        let ids: Vec<u32> = self.neue_spieler(&bekannt).into_iter().map(|i| self.world.players[i].id).collect();
+        let (k, wahl) = (self.karriere_dir(), self.schuh_wahl(sider));
+        let mut original = crate::spielerdetails::Original::lesen(&k)?;
+        if ids.is_empty() && wahl.is_empty() && original.schuh.is_empty() { return Ok(false); }
+        let ziel = sider.join(crate::id("livecpk")).join(self.fl27_cpk()).join(SCHUHE);
+        let jetzt = std::fs::read(&ziel).ok();
+        let Some((roh, aus_karriere)) = self.schuh_basis(sider, spiel) else { return Ok(false) };
+        let (kopf, d) = crate::fl27::unpack(&roh)?;
+        let mut v = schuhliste(&d).ok_or("BootsList.bin: unbekanntes Format")?; // roh
+        // a base built anew holds the originals already
+        if aus_karriere { for (&id, alt) in original.schuh.iter().filter(|x| !wahl.contains_key(x.0)) { match alt { Some(b) => { v.insert(id, *b); } None => { v.remove(&id); } } } }
+        for i in ids { v.entry(i).or_insert_with(|| schuh(i)); }
+        let vorher = original.clone();
+        for (&id, &b) in &wahl { let alt = v.insert(id, b); original.schuh.entry(id).or_insert(alt); }
+        if original != vorher { original.schreiben(&k)?; }
+        let neu: Vec<u8> = v.iter().flat_map(|x| [x.0.to_le_bytes(), x.1.to_le_bytes()].concat()).collect();
+        let neu = crate::pesdb::container(&roh, kopf, &neu);
+        if jetzt.as_ref() == Some(&neu) { return Ok(false); }
+        crate::fl27::atomic_write(&ziel, &neu)?;
+        Ok(true)
+    }
+    /// The list the career's own one is built on, packed; true: it is the career's own (with earlier choices in it).
+    fn schuh_basis(&self, sider: &Path, spiel: &Path) -> Option<(Vec<u8>, bool)> {
+        let eigen = sider.join(crate::id("livecpk")).join(&self.fl27_cpk);
+        if let Ok(w) = std::fs::read(self.welt().join(SCHUHE)) { return Some(std::fs::read(eigen.join(SCHUHE)).map(|b| (b, true)).unwrap_or((w, false))); }
+        // built anew each time, so a changed boot pack comes through
+        crate::fl27::aktive_wurzeln(sider).iter().filter(|w| **w != eigen).find_map(|w| std::fs::read(w.join(SCHUHE)).ok()).or_else(|| aus_cpk(spiel, SCHUHE)).map(|b| (b, false))
+    }
+    /// The boot he wears without an own choice; None: the game's default.
+    pub fn schuh_original(&self, id: u32, sider: &Path, spiel: &Path) -> Option<u32> {
+        let (roh, aus_karriere) = self.schuh_basis(sider, spiel)?;
+        if aus_karriere { if let Some(alt) = crate::spielerdetails::Original::lesen(&self.karriere_dir()).ok()?.schuh.get(&id) { return *alt; } }
+        schuhliste(&crate::fl27::unpack(&roh).ok()?.1)?.get(&id).copied().or_else(|| self.world.gesichter.contains_key(&id).then(|| schuh(id)))
+    }
     /// Chooses the missing faces and writes the "faceapp" block into the game's modules/fl26world.txt (once a backup
     /// fl26world.txt.vor-pesm). No fl26regen file: nothing to do. FL27 reads it at its next start.
     pub fn gesichter_schreiben(&mut self) {
@@ -213,7 +279,7 @@ impl Career {
         let bartlos_bis = f("jugendakademie", "gesicht.bartlos_bis") as u8;
         // a face chosen before a source became unfit (real face model, no record) is chosen again
         self.world.gesichter.retain(|_, q| !ohne.contains(q));
-        let neue: Vec<usize> = (0..self.world.players.len()).filter(|&i| { let p = &self.world.players[i]; p.team != -2 && p.attrs.len() == 25 && !welt.contains(&p.id) }).collect();
+        let neue = self.neue_spieler(welt);
         for &i in &neue {
             let (id, nat, alter) = (self.world.players[i].id, self.world.players[i].nat, self.world.players[i].age);
             if self.world.gesichter.contains_key(&id) { continue; }
@@ -313,6 +379,59 @@ mod tests {
         assert!((0.08..0.16).contains(&andere), "{andere}");
         // a country without origins keeps its own
         assert!((0..200).all(|_| herkunft(144, &mut r) == 144));
+    }
+    #[test]
+    fn schuhe_nur_fuer_erzeugte() {
+        assert_eq!(SCHUH_IDS.into_iter().flatten().count(), 99);
+        let v: Vec<u32> = (1..=2000).map(schuh).collect();
+        assert!(SCHUH_IDS.into_iter().flatten().all(|s| v.contains(&s)) && v.iter().all(|s| SCHUH_IDS.iter().any(|r| r.contains(s))));
+        assert_eq!(v, (1..=2000).map(schuh).collect::<Vec<_>>());
+        assert!(schuhliste(&[0; 12]).is_none() && schuhliste(&[0; 16]).is_none() && schuhliste(&[]).is_none());
+
+        let t = std::env::temp_dir().join(format!("calciom-schuhe-{}", std::process::id()));
+        let liste = |v: &[(u32, u32)]| crate::fl27::pack(*b"\xff\x10\x81WESYS", &v.iter().flat_map(|x| [x.0.to_le_bytes(), x.1.to_le_bytes()].concat()).collect::<Vec<u8>>());
+        let lesen = |p: &Path| -> Vec<(u32, u32)> { crate::fl27::unpack(&std::fs::read(p).unwrap()).unwrap().1.chunks_exact(8).map(|r| (u32::from_le_bytes(r[..4].try_into().unwrap()), u32::from_le_bytes(r[4..].try_into().unwrap()))).collect() };
+        let legen = |p: &Path, b: &[u8]| { std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, b).unwrap(); };
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let ids: Vec<u32> = c.world.players.iter().map(|p| p.id).collect();
+        for p in c.world.players.iter_mut() { p.attrs = vec![60.0; 25]; }
+        for (id, team) in [(9_000_001, 0), (9_000_002, 0), (9_000_003, -2)] { let mut p = c.world.players[0].clone(); p.id = id; p.team = team; c.world.players.push(p); }
+        let (welt, eigen, paket) = (t.join("livecpk/Welt"), t.join("livecpk/CalcioMTest01"), t.join("livecpk/boot-AddOn"));
+        let mut d = vec![0u8; ids.len() * crate::pesdb::REC];
+        for (r, id) in d.chunks_exact_mut(crate::pesdb::REC).zip(&ids) { r[8..12].copy_from_slice(&id.to_le_bytes()); }
+        legen(&welt.join("common/etc/pesdb/Player.bin"), &crate::fl27::pack(*b"\xff\x10\x81WESYS", &d));
+        legen(&t.join("sider.ini"), b"cpk.root = \".\\livecpk\\CalcioMTest01\"\ncpk.root = \".\\livecpk\\Welt\"\ncpk.root = \".\\livecpk\\boot-AddOn\"\n");
+        c.fl27_welt = welt.display().to_string();
+        c.fl27_cpk = "CalcioMTest01".into();
+        // no list anywhere: nothing written
+        assert_eq!(c.schuhe_schreiben(&t, &t), Ok(false));
+        assert!(!eigen.exists());
+        // a boot pack's list is the base; its entries stay, also one for a new player; the retired one gets none
+        legen(&paket.join(SCHUHE), &liste(&[(ids[0].min(5), 62), (9_000_002, 8064)]));
+        assert_eq!(c.schuhe_schreiben(&t, &t), Ok(true));
+        assert_eq!(lesen(&eigen.join(SCHUHE)), [(ids[0].min(5), 62), (9_000_001, schuh(9_000_001)), (9_000_002, 8064)]);
+        assert_eq!(c.schuhe_schreiben(&t, &t), Ok(false), "second start: nothing to do");
+        // the pack changed: its new list comes through
+        legen(&paket.join(SCHUHE), &liste(&[(1, 7025)]));
+        assert_eq!(c.schuhe_schreiben(&t, &t), Ok(true));
+        assert_eq!(lesen(&eigen.join(SCHUHE)), [(1, 7025), (9_000_001, schuh(9_000_001)), (9_000_002, schuh(9_000_002))]);
+        // a world with a list of its own: the career's copy is only added to
+        legen(&welt.join(SCHUHE), &liste(&[(1, 1010)]));
+        legen(&eigen.join(SCHUHE), &liste(&[(1, 2020), (9_000_001, 3010)]));
+        assert_eq!(c.schuhe_schreiben(&t, &t), Ok(true));
+        assert_eq!(lesen(&eigen.join(SCHUHE)), [(1, 2020), (9_000_001, 3010), (9_000_002, schuh(9_000_002))]);
+        assert_eq!(lesen(&welt.join(SCHUHE)), [(1, 1010)]);
+        std::fs::remove_dir_all(&t).unwrap();
+    }
+    #[test]
+    fn schuhe_im_echten_spiel() {
+        // read only: every boot we hand out has its model in the game's own CPKs, and the game's list has the known format
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let spiel = crate::fl27::spielordner();
+        let Ok(cpk) = pesm_coaching_zone::cpk::Cpk::open(&spiel.join("Data/dt33_g4.cpk")) else { return };
+        for s in SCHUH_IDS.into_iter().flatten() { assert!(cpk.has(&format!("Asset/model/character/boots/k{s:04}/#Win/boots.fpk")), "{s}"); }
+        let (_, d) = crate::fl27::unpack(&aus_cpk(&spiel, SCHUHE).unwrap()).unwrap();
+        assert!(d.len() > 8 * 40_000 && schuhliste(&d).unwrap().len() * 8 == d.len());
     }
     #[test]
     fn gesichter_im_text() {

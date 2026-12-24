@@ -36,7 +36,7 @@ pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_semi(&t, tx, yy + 20.0, 18.0, Theme::text());
         if ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("es.eil.ansehen"), false) { v.sel_msg = Some(c.inbox[i].id); v.go(Page::Posteingang); }
     }
-    // vacant posts: apply in four steps (laufbahn.toml [bewerbung])
+    // vacant posts: apply with an own plan (bewerbung.rs)
     let vy = r2.y + r2.h * 0.5;
     ui.text_semi(crate::inhalt::t("ui.pages.freie_posten"), r2.x + 14.0, vy, 14.0, Theme::text2());
     let vak = c.vakanzen();
@@ -45,6 +45,6 @@ pub(super) fn trainer(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let yy = vy + 20.0 + k as f32 * 46.0;
         ui.text(&crate::tf!("ui.pages.praesidium", c.world.clubs[cl].name, crate::inhalt::t(&format!("tm.persona.{}", c.persona_von(cl)))), r2.x + 50.0, yy + 20.0, 16.0, Theme::text());
         ui.club_crest(r2.x + 28.0, yy + 15.0, 14.0, c.world.clubs[cl].id, club_color(c, cl).0, &c.world.clubs[cl].short);
-        if ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("lb.antwort.bewerben"), false) { match c.bewerben(cl) { Ok(()) => { v.toast(crate::inhalt::t("ui.pages.bewerbung_laeuft_fragen_im_posteingang"), true); } Err(e) => v.toast(&e, false) } }
+        if c.bewerbung_bei(cl).is_none() && ui.button(Rect::new(r2.x + r2.w - 150.0, yy, 136.0, 32.0), crate::inhalt::t("lb.antwort.bewerben"), false) { bewerbung_oeffnen(v, c, cl); }
     }
 }

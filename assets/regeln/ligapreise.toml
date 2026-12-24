@@ -7,6 +7,13 @@
 # share of the league's games a player needs for a league award; weight of goals per game in the player award
 min_spiele_anteil = 0.5
 tor_gewicht = 0.8
+# world awards (Ballon d'Or, Kopa, Yashin, The Best): grade points off for a league 10 strength points below the world's
+# strongest one, growing with the square: the top leagues stay close together (Megapack world: Bundesliga 0.1,
+# Championship 0.4, League Two 1.3)
+liga_abzug = 1.0
+# Ballon d'Or and The Best honour the best players (Fabian 22.12.): grade points per point of overall, beside the
+# season's grade, goals and titles (ten points of overall weigh as much as half a grade)
+ovr_gewicht = 0.05
 
 standard = [
   { id = "spieler", art = "spieler" },

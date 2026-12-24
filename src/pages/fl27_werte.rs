@@ -116,7 +116,7 @@ pub(super) fn werte_seite(ui: &mut Ui, v: &mut View, c: &Career) {
                 let (px, py) = (f.x + f.w * m / 105.0, f.y + f.h * q);
                 draw_circle(px, py, 12.0, WHITE);
                 draw_circle(px, py, 10.5, farben[side]);
-                ui.text_center(&c.world.players[x.p].no.to_string(), px, py + 4.0, 12.0, crate::ui::on(farben[side]));
+                ui.text_center(&nr_text(c.world.players[x.p].no), px, py + 4.0, 12.0, crate::ui::on(farben[side]));
             }
         }
         ui.text(&ui.fit(t(if WER.load(Relaxed) == usize::MAX { "ui.werte.wo_info" } else { "ui.werte.wo_spieler" }), 12.0, r.w - 28.0), r.x + 14.0, feld.y + feld.h + 16.0, 12.0, Theme::gedaempft());
@@ -141,7 +141,7 @@ pub(super) fn werte_seite(ui: &mut Ui, v: &mut View, c: &Career) {
         if x.p == WER.load(Relaxed) { rrect(rr.x, rr.y, rr.w, rr.h, 5.0, alpha(Theme::gold(), 0.18)); } else if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 5.0, Theme::ueberlagerung()); }
         let pl = &c.world.players[x.p];
         ui.player_photo(r.x + 24.0, y - 5.0, 9.0, pl.id, &pl.name);
-        ui.text(&ui.fit(&format!("{} {}", pl.no, pl.name), 14.0, r.w * 0.36 - 44.0), r.x + 40.0, y, 14.0, Theme::text());
+        ui.text(&ui.fit(&format!("{} {}", nr_text(pl.no), pl.name), 14.0, r.w * 0.36 - 44.0), r.x + 40.0, y, 14.0, Theme::text());
         for (i, s) in spalten.iter().enumerate() { ui.text_right(&(s.1)(x), x1 + sw * (i + 1) as f32, y, 14.0, Theme::text2()); }
         if ui.hit(rr) { WER.store(if x.p == WER.load(Relaxed) { usize::MAX } else { x.p }, Relaxed); }
         y += 26.0;

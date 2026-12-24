@@ -13,5 +13,7 @@ gala_tag = 88       # Ende Oktober: Gala mit Ballon d'Or, Kopa, Jaschin und Gerd
 [finale]
 
 # Nationale Supercups: Meister gegen Pokalsieger (Fabian 23.11.), nach dem Namen des Landespokals.
-# Korrektur 24.11.: Schottland hat keinen Supercup; der belgische Supercup wird seit 2024 nicht mehr gespielt (änderbar).
+# Korrektur 24.11.: Schottland hat keinen Supercup; der belgische Supercup wird seit 2026 wieder gespielt
+# (31.07.2026, https://en.wikipedia.org/wiki/2026_Belgian_Super_Cup). Er steht auch hier, für ältere Stände des Pakets.
 [supercup]
+"Croky Cup" = "Belgian Super Cup"

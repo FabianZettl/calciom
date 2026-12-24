@@ -355,17 +355,16 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
         for (k, &(q, sim)) in liste.iter().take(3).enumerate() {
             let pq = &c.world.players[q];
             let kr = Rect::new(r.x + 14.0 + k as f32 * (kw + 12.0), r.y + 54.0, kw, kh);
-            let club = if pq.team >= 0 { pq.team as usize } else { c.own };
-            let (farbe, _) = crate::pages::club_color(c, club);
+            let farbe = crate::pages::spieler_farben(c, q).0;
             rrect(kr.x, kr.y, kr.w, kr.h, 12.0, Theme::erhoehung());
             rrect(kr.x, kr.y, kr.w, 70.0, 12.0, alpha(farbe, 0.85));
             if ui.hover(kr) { rrect_line(kr.x, kr.y, kr.w, kr.h, 12.0, Theme::akzent()); }
             ui.player_photo(kr.x + 44.0, kr.y + 52.0, 32.0, pq.id, &pq.name);
             ui.title(&ui.fit(&pq.name, 20.0, kr.w - 170.0), kr.x + 86.0, kr.y + 32.0, 20.0, hex(0xffffff));
-            if pq.team >= 0 { ui.club_crest(kr.x + kr.w - 30.0, kr.y + 30.0, 16.0, c.world.clubs[club].id, farbe, &c.world.clubs[club].short); }
-            ui.text(&ui.fit(&if pq.team >= 0 { c.world.clubs[club].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").to_string() }, 13.0, kr.w - 140.0), kr.x + 86.0, kr.y + 54.0, 13.0, alpha(hex(0xffffff), 0.85));
+            if pq.team >= 0 { let cl = &c.world.clubs[pq.team as usize]; ui.club_crest(kr.x + kr.w - 30.0, kr.y + 30.0, 16.0, cl.id, farbe, &cl.short); }
+            ui.text(&ui.fit(&if pq.team >= 0 { c.world.clubs[pq.team as usize].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").to_string() }, 13.0, kr.w - 140.0), kr.x + 86.0, kr.y + 54.0, 13.0, alpha(hex(0xffffff), 0.85));
             ui.pos_tag(kr.x + 86.0, kr.y + 84.0, pos_de(&pq.pos));
-            ui.text(&format!("{} · {}", crate::tf!("ui.wort.jahre_alt", pq.age), money(pq.value)), kr.x + 130.0, kr.y + 89.0, 13.0, Theme::text2());
+            ui.text(&format!("{} · {}", crate::tf!("ui.wort.jahre_alt", pq.age), c.wert_text(q)), kr.x + 130.0, kr.y + 89.0, 13.0, Theme::text2());
             ui.title(&format!("{sim:.0} %"), kr.x + kr.w - 76.0, kr.y + 94.0, 24.0, Theme::akzent());
             ui.text_right(crate::inhalt::t("ui.stat.aehnlich"), kr.x + kr.w - 12.0, kr.y + 108.0, 11.0, Theme::gedaempft());
             let (sq, _) = crate::statistik::saison_von(&c.world, q);
@@ -395,7 +394,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
             ui.text(&ui.fit(&format!("{} · {}", pq.name, pq.age), 15.0, r.w * 0.35 - 44.0), r.x + 124.0, y, 15.0, Theme::text());
             let club = if pq.team >= 0 { c.world.clubs[pq.team as usize].name.clone() } else { String::new() };
             ui.text(&ui.fit(&club, 14.0, r.w * 0.25), r.x + r.w * 0.42, y, 14.0, Theme::text2());
-            ui.text(&money(pq.value), r.x + r.w * 0.70, y, 14.0, Theme::text());
+            ui.text(&c.wert_text(q), r.x + r.w * 0.70, y, 14.0, Theme::text());
             if let Some(k) = c.machbar(q, false) { ui.text_right(crate::inhalt::t(k), r.x + r.w - 16.0, y, 13.0, Theme::problem()); }
             if ui.hit(rr) { v.sel_player = Some(q); v.modal = crate::pages::Modal::Player(q); }
             y += 32.0;
@@ -704,6 +703,9 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
     let ws: Vec<&crate::entwicklung::Woche> = e.verlauf.iter().filter(|w| w.ovr > 0.0).collect();
     // the overall as chosen in the settings (FL27 or the CalcioM formula, both kept per week)
     let wv = |w: &crate::entwicklung::Woche| if crate::wertung::an() && w.ovr_cm > 0.0 { w.ovr_cm } else { crate::wertung::frueher(pl, w.ovr) };
+    // the same with that week's form bonus
+    let wz = |w: &crate::entwicklung::Woche| if crate::wertung::untere() { crate::wertung::auf_skala(pl, w.ovr + w.zuschlag) } else { wv(w) + w.zuschlag };
+    let je = crate::wertung::je_punkt(crate::wertung::anzeige(pl));
     let (gx, gy, gw, gh) = (l.x + 48.0, l.y + 52.0, l.w * 0.6 - 60.0, (l.h * 0.36).clamp(130.0, 240.0));
     if !crate::ui::flach() { rrect(gx, gy, gw, gh, 4.0, Theme::erhoehung()); }
     let (ex, ew) = (l.x + l.w * 0.6 + 4.0, l.w * 0.4 - 18.0);
@@ -712,7 +714,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
         ui.paragraph(crate::inhalt::t("ui.ent.noch_kein_verlauf"), gx + 12.0, gy + 30.0, 15.0, gw - 24.0, Theme::text2());
     } else {
         let (t0, t1) = (ws[0].tag.saturating_sub(7), ws[ws.len() - 1].tag);
-        let werte = ws.iter().flat_map(|w| [wv(w).round(), (wv(w) + w.zuschlag).round()]);
+        let werte = ws.iter().flat_map(|w| [wv(w).round(), wz(w).round()]);
         let (lo, hi) = werte.fold((99.0f32, 0.0f32), |(a, b), x| (a.min(x), b.max(x)));
         let (lo, hi) = (lo - 1.0, hi + 1.0);
         let xv = |t: u32| gx + 6.0 + (t.saturating_sub(t0)) as f32 / (t1 - t0).max(1) as f32 * (gw - 12.0);
@@ -729,7 +731,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
             ui.text_right(&format!("{v:.0}"), gx - 6.0, yv(v) + 4.0, 12.0, Theme::gedaempft());
         }
         // the base strength as steps; the strength with the form bonus dashed
-        let mut a = (xv(t0), yv(wv(ws[0]).round() - ws[0].anteile.iter().map(|x| x.1).sum::<f32>().round()));
+        let mut a = (xv(t0), yv(wv(ws[0]).round() - (ws[0].anteile.iter().map(|x| x.1).sum::<f32>() * je).round()));
         for w in &ws {
             let (x, y) = (xv(w.tag), yv(wv(w).round()));
             draw_line(a.0, a.1, x, a.1, 2.5, Theme::akzent());
@@ -738,7 +740,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
         }
         draw_circle(a.0, a.1, 4.0, Theme::akzent());
         for k in 1..ws.len() {
-            let (x0_, y0_, x1_, y1_) = (xv(ws[k - 1].tag), yv((wv(ws[k - 1]) + ws[k - 1].zuschlag).round()), xv(ws[k].tag), yv((wv(ws[k]) + ws[k].zuschlag).round()));
+            let (x0_, y0_, x1_, y1_) = (xv(ws[k - 1].tag), yv(wz(ws[k - 1]).round()), xv(ws[k].tag), yv(wz(ws[k]).round()));
             let n = (((x1_ - x0_).powi(2) + (y1_ - y0_).powi(2)).sqrt() / 7.0).max(1.0) as usize;
             for j in (0..n).step_by(2) {
                 let (f0, f1) = (j as f32 / n as f32, ((j + 1) as f32 / n as f32).min(1.0));
@@ -776,8 +778,9 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
     let (von, bis) = (crate::game::abs_day(c.world.season, 0), c.abs() + 1);
     let mut y = gy + gh + 50.0;
     ui.text_semi(crate::inhalt::t("ui.wv.bilanz"), l.x + 14.0, y, 14.0, Theme::gedaempft());
-    let summe: f32 = e.verlauf.iter().filter(|w| w.tag >= von && w.tag < bis).flat_map(|w| w.anteile.iter().map(|a| a.1)).sum();
-    let bil = crate::entwicklung::bilanz(e, von, bis);
+    let summe: f32 = e.verlauf.iter().filter(|w| w.tag >= von && w.tag < bis).flat_map(|w| w.anteile.iter().map(|a| a.1)).sum::<f32>() * je;
+    let mut bil = crate::entwicklung::bilanz(e, von, bis);
+    for x in bil.iter_mut() { x.1 *= je; }
     if bil.is_empty() { ui.text(crate::inhalt::t("ui.wv.bilanz_leer"), l.x + 14.0, y + 26.0, 14.0, Theme::text2()); return; }
     ui.text_right(&crate::tf!("ui.wv.summe", plus_eins(summe)), l.x + l.w - 14.0, y, 14.0, Theme::text());
     y += 12.0;
@@ -820,11 +823,10 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
 fn prognose(ui: &mut Ui, c: &Career, p: usize, r: Rect) -> f32 {
     let pl = &c.world.players[p];
     if pl.age > 23 || pl.attrs.len() != 25 || pl.team == -2 { return 0.0; }
-    let ((olo, ohi), (plo, phi)) = (c.anzeige_range(p), c.pot_range(p));
-    let (plo, phi) = (plo + crate::wertung::versatz(pl), phi + crate::wertung::versatz(pl));
+    let ((olo, ohi), (plo, phi)) = (c.anzeige_range(p), c.anzeige_pot_range(p));
     let streu = (ohi - olo) / 2.0;
     let decke_mitte = (plo + phi) / 2.0;
-    let erw = c.ent_erwartung(p);
+    let erw = c.ent_erwartung(p) * crate::wertung::je_punkt((olo + ohi) / 2.0);
     let ei = |k: &str| crate::regeln::f("entwicklung3", &format!("einsatz.{k}"));
     let l = c.ent_lage(p);
     let fq = crate::entwicklung::faktoren(&l, 0).iter().find(|x| x.0 == "spielzeit").map(|x| x.1).unwrap_or(1.0).max(0.1); // roh

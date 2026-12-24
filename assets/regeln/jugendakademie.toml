@@ -49,6 +49,40 @@ bekannt_gewicht = 0.7          # Anteil des Jugendwerts aus trainingszentren.tom
 "Südkorea" = 5
 "Island" = 3
 
+# Neue Spieler passen zu ihrem Verein (Kai 23.12.): im Schnitt so weit unter der ersten Mannschaft; Werte geschätzt
+[verein]
+abstand = 8                    # mit 17,5 Jahren
+je_jahr = 3                    # je Jahr jünger zusätzlich
+unten = 20                     # tiefer liegt kein Schnitt (und kein Verein mit echtem Kader)
+
+# Jugendligen nach Ligastufe (Kai 23.12.): Stufe 1–2 U19 und U17, Stufe 3 nur U19, darunter eine kleine Trainingsgruppe ohne
+# Liga. Eine starke Liga (Niveau) hat die Mannschaften auch weiter unten; Werte geschätzt
+[liga]
+u17_stufe = 2
+u19_stufe = 3
+u17_ab = 60                     # so stark sind etwa England 3–4, Deutschland 3, Italien 3
+u19_ab = 53                     # etwa Regionalliga, Frankreich 4
+
+[amateure]
+start = 12                     # so viele Spieler hat die Gruppe am Anfang einer Karriere
+jahrgang = 4                   # neue je Sommer höchstens
+spielanteil = 0.3              # Entwicklung: nur Freundschaftsspiele
+
+# Amateur-Talente haben keinen Vertrag: nach der Geduldszeit fragen größere Vereine (Kai 23.12.); Werte geschätzt
+[abwerbung]
+geduld = [90, 180]             # Tage, je Spieler fest
+treu_ab = 65                   # Loyalität (0–100), ab der er länger wartet
+treu_plus = 60
+je_tag = 0.01                  # Chance je offenem Spieler und Tag
+ruhe_tage = 30                 # so lange kommt danach keine neue Anfrage
+frist_tage = 7
+groesser_um = 3                # so viel stärker ist der andere Verein mindestens
+abstand = 20                   # Stärke höchstens so weit unter dem anderen Verein …
+pot_abstand = 6                # … und das Potenzial fast auf dessen Höhe
+gehalt = 12000                 # Jahresgehalt, wenn wir mitziehen
+entschaedigung = [30000, 20000, 10000]   # je Jahr bei uns, nach der Ligastufe des neuen Vereins (1–3)
+entschaedigung_ab_tage = 180
+
 [jahrgang]
 groesse_basis = 6              # 6 + Anlagenstufe + Zufall(−1 … +2)
 zufall = [-1, 2]

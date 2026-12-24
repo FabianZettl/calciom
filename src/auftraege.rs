@@ -12,6 +12,10 @@ pub const BEOBACHTEN: u8 = 1;
 pub const GEBIET: u8 = 2;
 pub const ZWEITE: u8 = 3;
 pub const NACHFOLGER: u8 = 4;
+/// Where a scout's message comes from (Msg.herkunft, texts ui.scout.herkunft.*); 0: not known (older saves, other messages).
+pub const AUS_AUFTRAG: u8 = 1;
+pub const AUF_ANFRAGE: u8 = 2;
+pub const EIGENER_TIPP: u8 = 3;
 pub const ARTEN: [&str; 5] = [crate::id("suche"), crate::id("beobachten"), crate::id("gebiet"), crate::id("zweite"), crate::id("nachfolger")];
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
@@ -63,15 +67,17 @@ impl Career {
         self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) * self.szenario_gehalt_faktor() + self.gehalt_plus
     }
     /// The club's wage room: the wage limit minus the current wage bill.
-    pub fn gehalt_frei(&self) -> f64 { (self.gehalt_grenze() - self.world.wage_bill(self.own)).max(0.0) }
+    pub fn gehalt_frei(&self) -> f64 { (self.gehalt_grenze() - self.gehaelter()).max(0.0) }
     /// Free transfer budget: the budget minus the fees agreed or on offer in our running purchases. A finished deal is
     /// paid from the budget already, a failed one costs nothing and a sale brings money in (Fabian 1.12.: "over budget" everywhere).
     pub fn transfer_frei(&self) -> f64 {
-        (self.transfer_budget - self.negs.iter().filter(|n| !n.verkauf && !n.renew && (n.stage == 1 || n.stage == 0 && (n.liegt_bis > 0 || n.state == NegState::Waiting))).map(|n| n.fee).sum::<f64>()).max(0.0)
+        (self.transfer_budget - self.negs.iter().filter(|n| !n.verkauf && !n.renew && (n.stage == 1 || n.stage == 0 && (n.liegt_bis > 0 || n.state == NegState::Waiting))).map(|n| n.fee.max(0.0)).sum::<f64>()).max(0.0)
     }
     /// Konzept 3.3: can we do it? None if yes, else the reason's text key. `knapp`: up to 15 % over budget counts.
     pub fn machbar(&self, p: usize, knapp: bool) -> Option<&'static str> {
         let pl = &self.world.players[p];
+        // the lock of open_neg comes first: before the next window no money and no reputation helps
+        if self.gesperrt_bis(p).is_some() { return Some(if pl.leihe.is_some() { "ui.auftrag.grund.leihe" } else { "ui.auftrag.grund.frisch" }); }
         let rand = if knapp { 1.0 + a("knapp_drueber") as f64 } else { 1.0 };
         if pl.team >= 0 && self.ask_price(p) > self.transfer_frei() * rand { return Some("ui.auftrag.grund.budget"); }
         let wunsch = crate::verhandlung::wunschgehalt(pl, self.world.leagues[self.league()].level, 2);
@@ -79,7 +85,6 @@ impl Career {
         // would he come? our reputation against his (players' reputation like the base knowledge)
         let ruf = pl.ovr * f("scouting", "grundwissen.ruf_ovr") + if pl.team >= 0 { self.world.clubs[pl.team as usize].rep * (1.0 - f("scouting", "grundwissen.ruf_ovr")) } else { 0.0 };
         if self.club().rep < ruf - a("prestige_luecke") { return Some("ui.auftrag.grund.kommt_nicht"); }
-        if pl.team >= 0 && pl.joined > 0 && self.abs().saturating_sub(pl.joined) < a("frisch_gewechselt") as u32 { return Some("ui.auftrag.grund.frisch"); }
         if pl.inj as f32 >= a("verletzt_ab") { return Some("ui.auftrag.grund.verletzt"); }
         None
     }
@@ -166,7 +171,7 @@ impl Career {
                     self.wissen_gesehen(p);
                     let dauer = if x.art == ZWEITE { a("zweite_tage") as u32 } else { u32::MAX };
                     if k2 >= f("scouting", "wissen.genau_ab") / 100.0 || abs >= x.ende || abs >= x.start + dauer {
-                        if x.art == ZWEITE { self.zweite_meinung(s, p); } else { self.bericht_von(s, p, crate::inhalt::t("ui.scouting.bericht")); }
+                        if x.art == ZWEITE { self.zweite_meinung(s, p); } else { self.bericht_von(s, p, crate::inhalt::t("ui.scouting.bericht"), AUF_ANFRAGE); }
                         self.auftraege[k].fertig = true;
                     }
                 }
@@ -242,15 +247,18 @@ impl Career {
         let p = v[0].2;
         for &(_, s, q) in &v { let (lo, hi) = self.ovr_range(q); let abs = self.abs(); self.person(s).pruefen.push((q, (lo + hi) / 2.0, abs)); }
         self.msg(if sofort > 0 { 1 } else { 6 }, &von, &titel, &zeilen.join(crate::id("\n")), Action::Report { pid: p });
+        self.inbox[0].herkunft = AUS_AUFTRAG;
     }
     /// A full report of one player from scout `s` (inbox, with the report card).
-    pub fn bericht_von(&mut self, s: usize, p: usize, art: &str) {
+    pub fn bericht_von(&mut self, s: usize, p: usize, art: &str, herkunft: u8) {
+        // the verdict of the scouting concept (scoutbericht.rs) under the short estimate
         let body = format!("{}\n\n{}", self.report_text(p), self.urteil_text(p));
         let (lo, hi) = self.ovr_range(p);
         let abs = self.abs();
         self.person(s).pruefen.push((p, (lo + hi) / 2.0, abs));
         let (n2, sn) = (self.world.players[p].name.clone(), self.scouts[s].name.clone());
         self.msg(6, &sn, &format!("{art}{n2}"), &body, Action::Report { pid: p });
+        self.inbox[0].herkunft = herkunft;
     }
     /// Konzept 3.2 "Zweite Meinung": another scout's view, his personality moves the points; the difference is shown.
     fn zweite_meinung(&mut self, s: usize, p: usize) {
@@ -262,6 +270,7 @@ impl Career {
         let satz = if urteil == b.urteil { crate::inhalt::t("ui.auftrag.zweite.gleich").to_string() } else if urteil < b.urteil { crate::inhalt::t("ui.auftrag.zweite.besser").to_string() } else { crate::inhalt::t("ui.auftrag.zweite.schlechter").to_string() };
         let body = crate::tf!("ui.auftrag.zweite.text", sn.clone(), n.clone(), crate::inhalt::t(&format!("ui.sb.urteil.{urteil}")), crate::inhalt::t(&format!("ui.sb.urteil.{}", b.urteil)), satz);
         self.msg(6, &sn, &crate::tf!("ui.auftrag.zweite.titel", n), &body, Action::Report { pid: p });
+        self.inbox[0].herkunft = AUF_ANFRAGE;
     }
     /// Konzept 3.2 "Gebiet erkunden": the league's regulars get better known (+15) and the ten most interesting are named.
     fn gebiet_abschluss(&mut self, s: usize, l: usize) {
@@ -280,6 +289,7 @@ impl Career {
         let sn = self.scouts[s].name.clone();
         let p = alle.first().map(|x| x.0);
         self.msg(6, &sn, &crate::tf!("ui.auftrag.gebiet.titel", self.world.leagues[l].anzeige()), &crate::tf!("ui.auftrag.gebiet.text", zeilen.join(crate::id("\n"))), p.map_or(Action::None, |p| Action::Report { pid: p }));
+        self.inbox[0].herkunft = AUS_AUFTRAG;
     }
 }
 
@@ -361,6 +371,7 @@ impl Career {
         let n = self.scouts[s].name.clone();
         self.analyst_liste = zehn.iter().map(|x| x.0).collect();
         self.msg(6, &n, crate::inhalt::t("ui.analyst.titel"), &format!("{}\n{}", crate::inhalt::t("ui.analyst.einleitung"), zeilen.join(crate::id("\n"))), Action::Report { pid: zehn[0].0 });
+        self.inbox[0].herkunft = EIGENER_TIPP;
     }
 }
 
@@ -380,7 +391,7 @@ impl Career {
     }
     /// Konzept 5.4: once a week the shortlist's state — transfer list, contract ending, other clubs after him.
     pub fn merkliste_woche(&mut self) {
-        let mut zeilen = vec![];
+        let (mut zeilen, mut wer) = (vec![], vec![]);
         for &p in &self.merkliste {
             let pl = &self.world.players[p];
             if pl.team == self.own as i32 { continue; }
@@ -389,11 +400,12 @@ impl Career {
             if pl.team >= 0 && pl.contract_end <= self.world.season { was.push(crate::inhalt::t("ui.merk.vertrag")); }
             if self.anbahnung.iter().any(|x| x.p == p) { was.push(crate::inhalt::t("ui.merk.konkurrenz")); }
             if pl.inj > 0 { was.push(crate::inhalt::t("ui.merk.verletzt")); }
-            if !was.is_empty() { zeilen.push(format!("{}: {}", pl.name, was.join(", "))); }
+            if !was.is_empty() { wer.push(p); zeilen.push(format!("{}: {}", pl.name, was.join(", "))); }
         }
-        if zeilen.is_empty() { return; }
-        let p = self.merkliste[0];
+        let Some(&p) = wer.first() else { return };
         self.msg(6, crate::inhalt::t("ui.merk.absender"), crate::inhalt::t("ui.merk.titel"), &zeilen.join(crate::id("\n")), Action::Report { pid: p });
+        if let Some(m) = self.inbox.first_mut() { m.spieler = wer; }
+        self.inbox[0].herkunft = AUF_ANFRAGE;
     }
 }
 
@@ -462,5 +474,129 @@ mod tests {
         assert_ne!(c.machbar(p, false), Some("ui.auftrag.grund.budget"));
         c.transfer_budget = c.ask_price(p) * 0.9;
         assert_eq!(c.machbar(p, false), Some("ui.auftrag.grund.budget"));
+    }
+
+    /// A club that can pay and tempt everyone, so only the lock decides.
+    fn reicher_verein() -> Career {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        (c.transfer_budget, c.gehalt_plus) = (1e12, 1e12);
+        let own = c.own;
+        c.world.clubs[own].rep = 99.0;
+        c.world.day = 40;
+        c
+    }
+    fn fremde(c: &Career) -> Vec<usize> { (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; pl.team >= 0 && pl.team != c.own as i32 && pl.youth == 0 && pl.leihe.is_none() }).collect() }
+    fn leihe() -> crate::transfer::Leihe { crate::transfer::Leihe { von: 1, bis: 9, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 } }
+    /// The players of all scout reports in the inbox with that origin.
+    fn gemeldet(c: &Career, herkunft: u8) -> Vec<usize> { c.inbox.iter().filter(|m| m.herkunft == herkunft).filter_map(|m| if let Action::Report { pid } = m.action { Some(pid) } else { None }).collect() }
+
+    /// Kai: a scout without an assignment recommended a player who had only just joined his club.
+    #[test]
+    fn eigensuche_meldet_keinen_gesperrten() {
+        let mut c = reicher_verein();
+        let abs = c.abs();
+        for (k, p) in fremde(&c).into_iter().enumerate() { match k % 3 { 0 => c.world.players[p].joined = abs, 1 => c.world.players[p].leihe = Some(leihe()), _ => {} } }
+        assert!(c.in_window().is_none(), "the shut window alone keeps nobody out");
+        for _ in 0..12 { c.scouting_week(); c.world.day += 7; }
+        let v = gemeldet(&c, EIGENER_TIPP);
+        assert!(!v.is_empty(), "he still finds players on his own");
+        assert!(v.iter().all(|&p| c.world.players[p].joined == 0 && c.world.players[p].leihe.is_none()));
+    }
+    #[test]
+    fn eigensuche_laeuft_nach_kurzauftrag_weiter() {
+        let mut c = reicher_verein();
+        c.scouts.truncate(1);
+        c.auftrag(0, 7, 0, 99).unwrap();
+        c.scouting_week();
+        assert!(!gemeldet(&c, AUS_AUFTRAG).is_empty() && gemeldet(&c, EIGENER_TIPP).is_empty(), "the assignment's own finds");
+        for _ in 0..8 { c.world.day += 7; c.scouting_week(); }
+        assert!(!gemeldet(&c, EIGENER_TIPP).is_empty(), "then he looks around on his own again");
+    }
+    #[test]
+    fn machbar_und_sperre_stimmen_ueberein() {
+        let mut c = reicher_verein();
+        let p = fremde(&c).into_iter().find(|&p| c.machbar(p, false).is_none() && c.can_open(p).is_ok()).unwrap();
+        // (joined, today): more than 150 days in the same half of the season, fewer than 150 with a new window between
+        for (kam, heute, frei) in [(1, 152, false), (30, 153, true)] {
+            c.world.day = kam;
+            c.world.players[p].joined = c.abs();
+            c.world.day = heute;
+            assert_eq!((c.machbar(p, false).is_none(), c.verkauf_gesperrt(p).is_none(), c.neg_grund(p).is_none()), (frei, frei, frei), "day {heute}");
+        }
+        c.world.day = 152;
+        c.world.clubs[0].rep = 0.0;
+        assert_eq!(c.machbar(p, false), Some("ui.auftrag.grund.frisch"), "the lock before \"would not come\"");
+        c.world.players[p].leihe = Some(leihe());
+        assert_eq!(c.machbar(p, false), Some("ui.auftrag.grund.leihe"));
+    }
+    /// The window before the talks names exactly what open_neg would refuse, in and outside the transfer window.
+    #[test]
+    fn dialoggrund_ist_die_ablehnung() {
+        let mut c = reicher_verein();
+        let v: Vec<usize> = fremde(&c).into_iter().step_by(37).take(40).collect();
+        let (mut ja, mut nein) = (0, 0);
+        for tag in [20, 60, 160, 200] {
+            c.world.day = tag;
+            for (k, &p) in v.iter().enumerate() {
+                c.world.players[p].joined = if k % 2 == 0 { c.abs() } else { 0 };
+                c.world.players[p].contract_end = c.world.season + (k % 4 / 2) as u32;
+                let team = c.world.players[p].team;
+                let grund = c.neg_grund(p);
+                assert_eq!(c.world.players[p].team, team);
+                let r = c.open_neg(p);
+                if r.is_ok() { ja += 1; c.negs.pop(); } else { nein += 1; }
+                assert_eq!(grund, r.err(), "day {tag}");
+            }
+        }
+        assert!(ja > 0 && nein > 0, "{ja} {nein}");
+        // a pre-contract stays open to him although his club could not sell him
+        let q = v.into_iter().find(|&p| c.world.players[p].joined > 0 && c.vorvertrag_moeglich(p) && c.neg_grund(p).is_none());
+        assert!(q.is_some_and(|p| c.in_window().is_none() && c.verkauf_gesperrt(p).is_some()));
+    }
+    #[test]
+    fn alte_nachricht_ohne_herkunft() {
+        let mut c = reicher_verein();
+        let p = fremde(&c)[0];
+        c.bericht_von(0, p, "", AUF_ANFRAGE);
+        assert!(c.inbox[0].herkunft_text().is_some());
+        let mut j = serde_json::to_value(&c).unwrap();
+        assert!(j["inbox"][0].as_object_mut().unwrap().remove("herkunft").is_some());
+        let alt: Career = serde_json::from_value(j).unwrap();
+        assert!(alt.inbox[0].herkunft_text().is_none() && alt.inbox[0].title == c.inbox[0].title);
+    }
+    /// The weaker half of the clubs by reputation, a few of them.
+    fn kleine_vereine(w: &World) -> Vec<usize> {
+        let mut k: Vec<usize> = (0..w.clubs.len()).filter(|&k| w.clubs[k].squad.len() >= 18 && w.clubs[k].league < w.leagues.len()).collect();
+        k.sort_by(|a, b| w.clubs[*a].rep.total_cmp(&w.clubs[*b].rep));
+        k[..k.len() / 2].iter().copied().step_by(k.len() / 8).collect()
+    }
+    /// At a small club machbar rules out nearly everyone; its scouts still find players, on their own and on an assignment.
+    #[test]
+    fn scouts_kleiner_vereine_finden_spieler() {
+        let w = crate::world::testwelt(7);
+        for own in kleine_vereine(&w) {
+            let mut c = Career::new(w.clone(), own, "Test");
+            c.world.day = 40;
+            let abs = c.abs();
+            for (k, p) in fremde(&c).into_iter().enumerate() { if k % 3 == 0 { c.world.players[p].joined = abs; } }
+            let mut n = 0;
+            // the lock ends with the winter window on day 153
+            for woche in 0..40 {
+                c.scouting_week();
+                for m in c.inbox.iter().filter(|m| m.herkunft == EIGENER_TIPP && m.day == c.world.day && m.season == c.world.season) {
+                    n += 1;
+                    let Action::Report { pid } = m.action else { panic!("a report") };
+                    assert!(c.world.day >= 153 || c.world.players[pid].joined == 0, "week {woche}: a locked player");
+                    assert!(!m.body.contains(crate::inhalt::t("ui.sb.urteil.5")), "{}", m.body);
+                }
+                c.world.day += 7;
+            }
+            assert!(n >= 5, "{} (reputation {}): {n} tips in 40 weeks", c.club().name, c.club().rep);
+            let mut c = Career::new(w.clone(), own, "Test");
+            c.world.day = 40;
+            c.auftrag(0, 7, 0, 99).unwrap();
+            c.scouting_week();
+            assert!(!gemeldet(&c, AUS_AUFTRAG).is_empty(), "{}: a short assignment brings reports", c.club().name);
+        }
     }
 }

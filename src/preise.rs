@@ -24,8 +24,8 @@ pub const BEST: [(&str, usize); 5] = [("best_spieler", 11), ("best_torwart", 5),
 
 fn tag(k: &str) -> u32 { crate::regeln::f("ligapreise", &format!("termine.{k}")) as u32 }
 
-/// Club of the coach: the manager's name (ours is the career's).
-pub fn trainer_name(c: &Career, club: usize) -> String { if club == c.own { c.coach.clone() } else { c.world.clubs[club].manager.clone() } }
+/// Club of the coach: the manager's name as shown (ours is the career's; a caretaker in the chosen language).
+pub fn trainer_name(c: &Career, club: usize) -> String { if club == c.own { c.coach.clone() } else { crate::inhalt::anzeige(&c.world.clubs[club].manager).to_string() } }
 
 impl Career {
     /// The race for any award: players or clubs with their score, best first. Covers ballon, kopa, yashin, mueller
@@ -358,25 +358,58 @@ impl Career {
 /// The UEFA five-year ranking of the countries (Fabian 24.11.): per country the points of each of the last five
 /// seasons (a season's points divided by the country's clubs in Europe that season), the starting value fading by a
 /// fifth with every season played. Best first: (country, five seasons oldest first, total).
-pub fn uefa_laender(w: &crate::world::World) -> Vec<(String, Vec<f32>, f32)> {
-    let mut laender: Vec<String> = crate::regeln::wert("uefa", "land").as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
-    for x in &w.coef { if !laender.contains(&x.0) { laender.push(x.0.clone()); } }
+pub fn uefa_laender(w: &crate::world::World) -> Vec<(String, Vec<f32>, f32)> { uefa_laender_bis(w, w.season as i64) }
+/// The same ranking as it stood with season `bis` as its last one (−1: before the career; the points kept reach back to
+/// the season before the running one).
+pub fn uefa_laender_bis(w: &crate::world::World, bis: i64) -> Vec<(String, Vec<f32>, f32)> {
+    use std::collections::HashMap;
+    let mut laender: Vec<&str> = crate::regeln::wert("uefa", "land").as_object().map(|o| o.keys().map(|k| k.as_str()).collect()).unwrap_or_default();
+    for x in &w.coef { if !laender.contains(&x.0.as_str()) { laender.push(&x.0); } }
+    // per country and season of the window: points and clubs
+    let mut je: HashMap<(&str, i64), (f32, usize)> = HashMap::new();
+    for x in &w.coef { je.entry((&x.0, x.1 as i64)).or_default().0 += x.2; }
+    for x in &w.club_coef { if let Some(l) = w.leagues.get(w.clubs[x.0].league) { je.entry((&l.land, x.1 as i64)).or_default().1 += 1; } }
     let mut v: Vec<(String, Vec<f32>, f32)> = laender.into_iter().map(|land| {
         let start = crate::regeln::wert_oder("uefa", &format!("land.{land}")).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32;
-        let jahre = crate::regeln::wert_oder("uefa", &format!("land_jahre.{land}")).and_then(|x| x.as_array().cloned());
-        let je: Vec<f32> = (0..5).map(|k| {
-            let s = w.season as i64 - 4 + k as i64;
+        let jahre = crate::regeln::wert_oder("uefa", &format!("land_jahre.{land}")).and_then(|x| x.as_array());
+        let fuenf: Vec<f32> = (bis - 4..=bis).map(|s| {
             // before the career: the pack's points of that season, else a fifth of the estimated sum
-            if s < 0 { return match &jahre { Some(v) => vor_karriere(v, s), None => start / 5.0 }; }
-            let pts: f32 = w.coef.iter().filter(|x| x.0 == land && x.1 as i64 == s).map(|x| x.2).sum();
-            let n = w.club_coef.iter().filter(|x| x.1 as i64 == s && crate::cups::country(&w.leagues[w.clubs[x.0].league]).as_deref() == Some(land.as_str())).count();
-            if n > 0 { pts / n as f32 } else { 0.0 }
+            if s < 0 { return if jahre.is_some_and(|v| v.len() as i64 + s >= 0) { vor_karriere(jahre.unwrap(), s) } else { start / 5.0 }; }
+            je.get(&(land, s)).filter(|x| x.1 > 0).map_or(0.0, |x| x.0 / x.1 as f32)
         }).collect();
-        let sum = je.iter().sum();
-        (land, je, sum)
+        let sum = fuenf.iter().sum();
+        (land.to_string(), fuenf, sum)
     }).collect();
-    v.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap());
+    v.sort_by(|a, b| b.2.total_cmp(&a.2));
     v
+}
+/// A country's rank (from 1) at the end of each season, oldest first: before the career, every season kept in
+/// World::uefa_rang, last season (a career from before the list) and the running one as it stands.
+pub fn uefa_rangverlauf(w: &crate::world::World, land: &str) -> Vec<(i64, usize)> {
+    let jetzt = w.season as i64;
+    let rang = |s: i64| uefa_laender_bis(w, s).iter().position(|x| x.0 == land).map(|i| (s, i + 1));
+    let mut v: Vec<(i64, usize)> = rang(-1).into_iter().collect();
+    v.extend(w.uefa_rang.iter().filter_map(|(s, l)| Some((*s as i64, l.iter().position(|x| x == land)? + 1))));
+    if jetzt > 0 && !w.uefa_rang.iter().any(|x| x.0 as i64 == jetzt - 1) { v.extend(rang(jetzt - 1)); }
+    if !w.uefa_rang.iter().any(|x| x.0 as i64 == jetzt) { v.extend(rang(jetzt)); }
+    v
+}
+impl Career {
+    /// Season end: the own country's new rank in the UEFA ranking, when it changes its European places or entry rounds.
+    pub fn uefa_rang_melden(&mut self) {
+        let (l, s) = (self.league(), self.world.season as i64);
+        let land = self.world.leagues[l].land.clone();
+        let stand = |bis: i64| -> Option<(usize, Vec<(usize, String, String)>)> {
+            let p = self.world.europa_plaetze(bis).into_iter().find(|x| self.world.leagues[x.0].land == land)?.2;
+            Some((uefa_laender_bis(&self.world, bis).iter().position(|x| x.0 == land)? + 1, p.iter().flat_map(|x| x.zeilen()).collect()))
+        };
+        let (Some((alt, vorher)), Some((neu, jetzt))) = (stand(s - 1), stand(s)) else { return };
+        if alt == neu || vorher == jetzt { return; }
+        let zeilen = jetzt.iter().map(|(k, ort, runde)| format!("{ort}: {}, {runde}", crate::cups::EURO[*k].0)).collect::<Vec<_>>().join(crate::id("\n"));
+        let name = crate::nationen::anzeige(&land);
+        let titel = if neu < alt { crate::tf!("ui.uefa.auf", name, neu) } else { crate::tf!("ui.uefa.ab", name, neu) };
+        self.msg(0, crate::inhalt::t("zentrale.kennzahl.liga"), &titel, &crate::tf!("ui.uefa.folge", alt, neu, crate::date::season_label(s as u32 + 2), zeilen), Action::None);
+    }
 }
 /// A season before the career (−1 = the last one) in a list that ends with that last season.
 fn vor_karriere(v: &[serde_json::Value], s: i64) -> f32 { usize::try_from(v.len() as i64 + s).ok().and_then(|i| v.get(i)).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32 }
@@ -455,7 +488,7 @@ fn uefa_vereine_mit(w: &crate::world::World, klubs: &[PaketKlub]) -> Vec<(usize,
         let land = crate::cups::country(w.leagues.get(l)?)?;
         let summe = *laender.get(&land)?;
         if w.erste_von(c).is_some() { return None; }
-        let jetzt: f32 = w.club_coef.iter().filter(|x| x.0 == c).map(|x| x.2).sum();
+        let jetzt: f32 = w.club_coef.iter().filter(|x| x.0 == c && x.1 + 5 > w.season).map(|x| x.2).sum();
         if echt.is_empty() {
             let t = jetzt + ((w.clubs[c].rep - ab).max(0.0) * je) * vor;
             return (t > 0.0).then_some((c, t));
@@ -526,6 +559,79 @@ mod tests {
         let de = |v: &Vec<(String, Vec<f32>, f32)>| v.iter().find(|x| x.0 == "Deutschland").unwrap().2; // roh
         assert!(de(&uefa_laender(&w)) > de(&vorher));
         assert!(uefa_vereine(&w).iter().any(|x| x.0 == c));
+    }
+    /// 23.12.: the ranking decides the places, a season later: a country with the best five years gets the first rank's
+    /// package, the number of clubs per competition and round stays, the league cup's place stays in England.
+    #[test]
+    fn plaetze_folgen_der_rangliste() {
+        let mut w = crate::world::testwelt(2);
+        let zahl = |v: &[(usize, String, Vec<crate::ligaregeln::Platz>)]| { let mut m = std::collections::BTreeMap::new(); for p in v.iter().flat_map(|x| &x.2) { *m.entry((p.stufe(), p.runde())).or_insert(0) += p.plaetze.len(); } m };
+        let vorher = w.europa_plaetze(-1);
+        assert_eq!(vorher[0].1, "ENG");
+        let letzter = vorher.last().unwrap().clone();
+        let (land, c) = (w.leagues[letzter.0].land.clone(), w.leagues[letzter.0].teams[0]);
+        w.coef.push((land.clone(), 0, 900.0));
+        w.club_coef.push((c, 0, 900.0));
+        assert_eq!(w.europa_plaetze(-1).last().unwrap().1, letzter.1, "the running season's points do not count for the next one");
+        let jetzt = w.europa_plaetze(0);
+        assert_eq!((jetzt[0].1.as_str(), jetzt[1].1.as_str()), (letzter.1.as_str(), "ENG"));
+        assert_eq!(zahl(&vorher), zahl(&jetzt));
+        let ligapokal = |i: usize| jetzt[i].2.iter().any(|p| p.plaetze.contains(&crate::ligaregeln::Ort::Pokal("ligapokal".into()))); // roh
+        assert!(!ligapokal(0) && ligapokal(1), "the league cup's place stays in England");
+        w.season_honours();
+        w.season += 1;
+        assert_eq!(uefa_rangverlauf(&w, &land), vec![(-1, letzter_rang(&w, &land)), (0, 1), (1, 1)]);
+    }
+    /// The season's end tells the person when the own country's places change, and only then.
+    #[test]
+    fn neuer_rang_wird_gemeldet() {
+        let mut w = crate::world::testwelt(2);
+        let l = w.europa_plaetze(-1).last().unwrap().0;
+        let own = w.leagues[l].teams[0];
+        w.coef.clear();
+        w.club_coef.clear();
+        let mut c = Career::new(w, own, "Test");
+        c.inbox.clear();
+        c.uefa_rang_melden();
+        let vorher = c.inbox.len();
+        c.world.coef.push((c.world.leagues[l].land.clone(), 0, 900.0));
+        c.world.club_coef.push((own, 0, 900.0));
+        c.uefa_rang_melden();
+        assert_eq!(c.inbox.len(), vorher + 1);
+        let m = c.inbox.iter().max_by_key(|m| m.id).unwrap();
+        assert!(m.body.contains("2028/29") && m.body.contains("Champions League"), "{} / {}", m.title, m.body);
+        eprintln!("{}\n{}", m.title, m.body);
+    }
+    fn letzter_rang(w: &crate::world::World, land: &str) -> usize { uefa_laender_bis(w, -1).iter().position(|x| x.0 == land).unwrap() + 1 }
+    /// Measures how the ranking moves over the seasons on the real Megapack world: strengths stay, only results count.
+    #[test]
+    #[ignore]
+    fn rangliste_messen() {
+        let p = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        let mut w = crate::world::World::from_pesdb(&p.join("common/etc/pesdb"), std::env::var("SAAT").ok().and_then(|x| x.parse().ok()).unwrap_or(7)).unwrap(); // roh
+        // only the top leagues are played, everything below is watched (estimated tables)
+        let unten: Vec<usize> = (0..w.leagues.len()).collect();
+        w.beobachten_setzen(&unten);
+        for s in 0..12 {
+            for d in 0..crate::date::SEASON_DAYS { w.day = d; w.cup_day_mit(d, usize::MAX, None); }
+            w.tabellen_schaetzen();
+            let eps = w.eps_berechnen();
+            let q = w.euro_qualify();
+            let l = uefa_laender(&w);
+            eprintln!("S{s} EPS {eps:?} | {}", l.iter().take(24).map(|x| format!("{} {:.0}/{:.1}", &x.0.chars().take(4).collect::<String>(), x.2, x.1[4])).collect::<Vec<_>>().join(", "));
+            // the best country of the season club by club: too few clubs would lift its average
+            for x in l.iter().filter(|x| x.1[4] > 20.0) {
+                eprintln!("   {} {:?}", x.0, w.club_coef.iter().filter(|y| y.1 == w.season && w.leagues[w.clubs[y.0].league].land == x.0).map(|y| format!("{} {:.1}", w.clubs[y.0].name, y.2)).collect::<Vec<_>>());
+            }
+            assert!(w.cups.iter().filter(|c| (1..=3).contains(&c.kind)).all(|c| c.teams.len() == 36));
+            w.season_honours();
+            w.season += 1;
+            for l in 0..w.leagues.len() { w.make_fixtures(l); }
+            w.setup_cups(Some(q));
+        }
+        let mut sprung: Vec<(usize, String, Vec<usize>)> = uefa_laender(&w).iter().map(|x| { let v: Vec<usize> = uefa_rangverlauf(&w, &x.0).iter().map(|y| y.1).collect(); (v.windows(2).map(|y| y[0].abs_diff(y[1])).max().unwrap_or(0), x.0.clone(), v) }).collect();
+        sprung.sort_by_key(|x| x.2.last().copied());
+        for x in sprung.iter().take(30) { eprintln!("{:>2} {} {:?}", x.0, x.1, x.2); }
     }
     /// Data pack (1.12.): real points season by season fade out of the five-year window, clubs are found by number or name,
     /// the world ranking starts in the pack's order and follows squad strength more and more.

@@ -14,14 +14,18 @@
   ["Colchester United", 4],
   ["Crawley Town", 4],
   ["Crewe Alexandra", 4],
+  ["Exeter City", 4],
   ["Fleetwood Town", 4],
   ["Gillingham", 4],
   ["Grimsby Town", 4],
   ["Harrogate Town", 4],
   ["Milton Keynes Dons", 4],
   ["Newport County", 4],
+  ["Northampton Town", 4],
   ["Notts County", 4],
   ["Oldham Athletic", 4],
+  ["Port Vale", 4],
+  ["Rotherham United", 4],
   ["Salford City", 4],
   ["Shrewsbury Town", 4],
   ["Swindon Town", 4],
@@ -187,7 +191,6 @@
   ["Worcester City", 7],
   ["Workington", 7],
   ["Yate Town", 7],
-  ["'''Pontefract Collieries'''", 8],
   ["AFC Croydon Athletic", 8],
   ["AFC Dunstable", 8],
   ["AFC Portchester", 8],
@@ -870,6 +873,7 @@
   ["Audace Cerignola", 3],
   ["Rimini", 3],
   ["Ternana", 3],
+  ["Union Brescia", 3],
   ["Vicenza", 3],
 ]
 "Portugal" = [
@@ -1323,3 +1327,146 @@
   ["Wick Academy", 5],
   ["Wigtown & Bladnoch", 5],
 ]
+
+# Derselbe Verein heißt in den Welten von FL27 anders: links der Name aus den Listen oben, rechts die Schreibweisen im Spiel.
+# Steht eine davon in der Welt, kommt der Verein nicht noch einmal als Amateur in den Pokal. Nur sichere Paare eintragen.
+[gleich]
+# England
+"Barrow" = ["Barrow AFC"]
+"Bromley" = ["Bromley FC"]
+"Cambridge United" = ["Cambridge United FC"]
+"Milton Keynes Dons" = ["Milton Keynes Dons FC"]
+"Notts County" = ["Notts County FC"]
+"Hampton & Richmond Borough" = ["Hampton & Richmond"]
+# Deutschland
+"Kickers Emden" = ["BSV Kickers Emden"]
+"Weiche Flensburg" = ["SC Weiche Flensburg 08"]
+"HSC Hannover" = ["Hannoverscher SC"]
+"SSV Jeddeloh" = ["SSV Jeddeloh II"]
+"Phönix Lübeck" = ["1. FC Phönix Lübeck"]
+"Eintracht Norderstedt" = ["FC Eintracht Norderstedt"]
+"SV Babelsberg" = ["SV Babelsberg 03"]
+"BFC Dynamo" = ["Berliner FC Dynamo"]
+"BFC Preussen" = ["Berliner FC Preussen"]
+"Rot-Weiß Erfurt" = ["FC Rot-Weiß Erfurt"]
+"Carl Zeiss Jena" = ["FC Carl Zeiss Jena"]
+"Chemie Leipzig" = ["BSG Chemie Leipzig"]
+"Lokomotive Leipzig" = ["1. FC Lokomotive Leipzig"]
+"Fortuna Köln" = ["SC Fortuna Köln"]
+"Barockstadt Fulda-Lehnerz" = ["Barockstadt"]
+"Sonnenhof Großaspach" = ["SG Sonnenhof Großaspach"]
+"Hessen Kassel" = ["KSV Hessen Kassel"]
+"Stuttgarter Kickers" = ["SV Stuttgarter Kickers"]
+"Eintracht Trier" = ["SV Eintracht Trier 05"]
+"Astoria Walldorf" = ["FC Astoria Walldorf"]
+"Schwaben Augsburg" = ["TSV Schwaben Augsburg"]
+"Wacker Burghausen" = ["SV Wacker Burghausen"]
+"Würzburger Kickers" = ["FC Würzburger Kickers"]
+"RSV Eintracht" = ["RSV Eintracht Stahnsdorf"]
+"Atlas Delmenhorst" = ["SV Atlas Delmenhorst"]
+# Spanien
+"Antequera" = ["Antequera C.F."]
+"Arenas Getxo" = ["Arenas de Getxo"]
+"Avilés Industrial" = ["Avilés"]
+"Eldense" = ["CD Eldense"]
+"Europa" = ["C.E. Europa"]
+"Gimnàstic" = ["Tarragona"]
+"Juventud Torremolinos" = ["Torremolinos"]
+"Ponferradina" = ["Ponferrada"]
+"Racing Ferrol" = ["Ferrol"]
+"Sabadell" = ["CE Sabadell FC"]
+"Tenerife" = ["CD Tenerife"]
+"Extremadura" = ["C.D. Extremadura 1924"]
+"Jaén" = ["Real Jaén"]
+"Sant Andreu" = ["U.E. Sant Andreu"]
+# Frankreich
+"Avranches" = ["US Avranches"]
+"Biesheim" = ["Biesheim ASC"]
+"Chantilly" = ["US Chantilly"]
+"Dieppe" = ["Football Club Dieppois"]
+"Feignies" = ["Entente Feignies Aulnoye"]
+"Istres" = ["Istres FC"]
+"Les Herbiers" = ["Vendée Herbiers Football"]
+"Lusitanos Saint-Maur" = ["US Lusitanos Saint-Maur"]
+"Canet Roussillon" = ["Canet Roussillon FC"]
+# Italien
+"Vicenza" = ["LR Vicenza"]
+# Portugal
+"Amarante" = ["Amarante FC", "Amarante Futebol Clube"]
+"Caldas" = ["Caldas Sport Clube"]
+"Sp. Covilhã" = ["SC Covilhã"]
+"São João de Ver" = ["SC São João de Ver"]
+"Varzim" = ["Varzim Sport Clube"]
+"Lusitano Évora" = ["Lusitano Ginásio Clube"]
+"Lusitânia Lourosa" = ["Lusitânia FC Lourosa"]
+"U. Santarém" = ["União de Santarém"]
+"Vianense" = ["Sport Clube Vianense"]
+# Belgien
+"Beveren" = ["SK Beveren"]
+"Eupen" = ["KAS Eupen"]
+"Francs Borains" = ["Royal Francs Borains"]
+"Kortrijk" = ["KV Kortrijk"]
+"Lierse" = ["SK Lierse"]
+"Lokeren" = ["KSC Lokeren"]
+"Lommel" = ["Lommel SK"]
+"Patro Eisden Maasmechelen" = ["Patro Eisden"]
+"Seraing" = ["RFC Seraing"]
+"Belisia Bilzen" = ["SV Belisia Bilzen"]
+"Dessel Sport" = ["KFC Dessel Sport"]
+"Hoogstraten" = ["Hoogstraten VV"]
+"Houtvenne" = ["KFC Houtvenne"]
+"Knokke" = ["R Knokke FC"]
+"Lyra-Lierse" = ["K Lyra-Lierse"]
+"Merelbeke" = ["KFC Merelbeke"]
+"Roeselare" = ["SK Roeselare"]
+"Thes Sport" = ["KVV Thes Sport"]
+"Tienen" = ["KVK Tienen"]
+"Virton" = ["R Excelsior Virton"]
+"Harelbeke" = ["Racing Club Harelbeke"]
+"Heist" = ["KSK Heist"]
+# Türkei
+"Adana 01 Futbol Kulübü" = ["Adana 01 FK"]
+"Adanaspor" = ["Adanaspor A.Ş."]
+"Arnavutköy Belediye" = ["Arnavutköy Bld."]
+"Batman Petrolspor" = ["Batman Petrol Spor A.Ş."]
+"Beykoz Anadolu" = ["Beykoz Anadolu Spor A.Ş."]
+"Beyoğlu Yeniçarşıspor" = ["Beyoğlu Yeni Çarşı"]
+"GMG Kastamonuspor" = ["Kastamonuspor"]
+"Isparta 32 Spor" = ["Isparta 32 Spor Kulübü"]
+"Kahramanmaraş İstiklalspor" = ["K.Maraş İstiklal"]
+"Kepezspor FAŞ" = ["Kepez Spor Futbol A.Ş."]
+"Menemen FK" = ["Menemen Futbol Kulübü"]
+"Muğlaspor" = ["Muğlaspor Kulübü"]
+"Sincan Belediye Ankaraspor" = ["Sincan Bld. Ankaraspor"]
+"Yeni Mersin İdman Yurdu" = ["Yeni Mersin İ.Y."]
+"Alanya 1221 FSK" = ["Alanya 1221"]
+"Ağrı 1970 Spor" = ["Ağrı 1970 Spor Kulübü"]
+"Beykoz İshaklıspor" = ["Beykoz İshaklı"]
+"Bursa Nilüfer FK" = ["Bursa Nilüfer"]
+"Bursa Yıldırımspor" = ["Bursa Yıldırım"]
+"Denizli İY Güreller" = ["Denizli İ.Y."]
+"Diyarbekirspor" = ["Diyarbekir Spor A.Ş."]
+"Erciyes 38 FSK" = ["Erciyes 38"]
+"Eskişehir Anadolu SF" = ["Eskişehir Anadolu Spor"]
+"Eskişehirspor" = ["Eskişehirspor Kulübü"]
+"Etimesgutspor" = ["Etimesgut Spor Kulübü"]
+"Galata" = ["Galata Spor Kulübü"]
+"Karadeniz Ereğli Belediye" = ["Karadeniz Ereğli Bld."]
+"Küçükçekmece Sinopspor" = ["K. Çekmece Sinop"]
+"Kırşehir Futbol SK" = ["Kırşehir FSK"]
+"Mazıdağı Fosfat SK" = ["Mazıdağı Fosfat Spor"]
+"Orduspor 1967 SK" = ["Orduspor 1967 A.Ş."]
+"Sebat Gençlik SK" = ["Sebat Gençlik Spor"]
+"Tire 2021 FK" = ["Tire 2021 Futbol Kulübü"]
+"Tokat Bld Plevnespor" = ["Tokat Bld."]
+"Yalova FK 77" = ["Yalova FK"]
+"Zonguldakspor FK" = ["Zonguldak SFK"]
+"İnegöl Kafkas GK" = ["İnegöl Kafkas SK"]
+"Bitlis Özgüzeldere" = ["Bitlis Özgüzelderespor"]
+# Niederlande
+"Quick Boys" = ["KVV Quick Boys"]
+"IJsselmeervogels" = ["VV IJsselmeervogels"]
+"Kozakken Boys" = ["SV Kozakken Boys"]
+# Schottland
+"St Johnstone" = ["St. Johnstone FC"]
+"Inverness Caledonian Thistle" = ["Inverness CT"]

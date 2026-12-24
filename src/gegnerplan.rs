@@ -25,7 +25,8 @@ pub struct GegnerPlan { pub k: Taktik9, pub t: crate::game::Tactic, pub gruende:
 struct Wunsch { r: [f32; 9], ment: f32, gruende: Vec<(f32, String)> }
 impl Wunsch {
     fn regler(&mut self, n: &str, v: f32) { if let Some(i) = REGLER.iter().position(|x| *x == n) { self.r[i] += v; } }
-    fn grund(&mut self, gewicht: f32, text: String) { self.gruende.push((gewicht, text)); }
+    /// `text`: a finished sentence or the key of one without placeholders.
+    fn grund(&mut self, gewicht: f32, text: String) { let t = crate::inhalt::t(&text); self.gruende.push((gewicht, if t.is_empty() { text } else { t.to_string() })); }
 }
 
 /// A reaction of the opponent's bench during the match.
@@ -135,7 +136,7 @@ impl Career {
         }
         k.angepasst = true;
         w.gruende.sort_by(|a, b| b.0.total_cmp(&a.0));
-        if typ_an { gruende.insert(0, crate::tf!(&self.vk(&format!("gp.typ.{}", crate::ki::TYPEN[typ]), &salz), cl.manager.clone())); } // roh
+        if typ_an { gruende.insert(0, crate::tf!(&self.vk(&format!("gp.typ.{}", crate::ki::TYPEN[typ]), &salz), crate::inhalt::anzeige(&cl.manager))); } // roh
         gruende.extend(w.gruende.into_iter().map(|x| x.1));
         let mut t = crate::game::Tactic::default();
         crate::taktik9::uebersetzen(&k, &mut t, false);
@@ -226,12 +227,22 @@ impl Career {
             if pl.goals as f32 >= g("plan.torjaeger_ab") { w.regler("haerte", 1.0); w.grund(1.3, crate::tf!(&self.vk("gp.g.torjaeger", salz), pl.name.clone(), pl.goals)); } // roh
         }
     }
+    /// How well we know his squad, 0 to 1.
+    fn gegner_wissen(&self, club: usize) -> f32 {
+        let sq = &self.world.clubs[club].squad;
+        sq.iter().map(|&q| self.world.players[q].know).sum::<f32>() / sq.len().max(1) as f32
+    }
+    /// His plan as the sliders name it (label, value) for the report; empty while we know too little of him.
+    pub fn gegner_stil(&self, club: usize) -> Vec<(&'static str, &'static str)> {
+        if self.gegner_wissen(club) < g("plan.wissen_vage") { return vec![]; }
+        let Some((k, _)) = self.gegner_taktik(club) else { return vec![] };
+        ["pressing", "linie", "tempo", "passweg", "seite"].iter().map(|n| (crate::inhalt::t(&format!("ui.t9.r.{n}")), crate::inhalt::t(&format!("ui.t9.r.{n}.{}", k.r(n))))).collect() // roh
+    }
     /// For the report: "how he will probably set up", as exact as our knowledge of his squad allows.
     pub fn gegner_erwartung(&self, club: usize) -> Option<String> {
         if !self.feature("gegner_scout") { return None; } // roh
         let p = self.gegner_plan(club)?;
-        let sq = &self.world.clubs[club].squad;
-        let wissen = sq.iter().map(|&q| self.world.players[q].know).sum::<f32>() / sq.len().max(1) as f32;
+        let wissen = self.gegner_wissen(club);
         let salz = format!("{}|e", self.world.clubs[club].id);
         let ment = crate::inhalt::t(&format!("ui.t9.ment.{}", p.k.mentalitaet.clamp(1, 7)));
         if wissen < g("plan.wissen_vage") { return Some(crate::tf!(&self.vk("gp.erwartung.vage", &salz), ment)); }
@@ -272,7 +283,8 @@ impl Career {
         let regel = self.world.wechsel_regel(if let Some((Wo::Pokal(ci), _)) = self.today_match() { Some(ci) } else { None }, res.h);
         if gemacht >= regel.max as usize { return None; }
         let war: Vec<usize> = res.events.iter().filter(|e| e.side == side && e.kind == 5).flat_map(|e| [Some(e.pid), e.pid2]).flatten().collect();
-        let (_, bank) = self.world.lineup(club, 0, &[]);
+        let (_, mut bank) = self.world.lineup(club, 0, &[]);
+        bank.truncate(regel.bank as usize); // the bench World::play used
         fn vorne(p: &str) -> bool { matches!(p, "CF" | "SS" | "LWF" | "RWF" | "AMF") } // roh
         fn hinten(p: &str) -> bool { matches!(p, "CB" | "DMF") } // roh
         fn mitte(p: &str) -> bool { matches!(p, "DMF" | "CMF" | "CB") } // roh
@@ -341,7 +353,7 @@ impl Career {
     /// The report's sentence for a reaction of the opponent's bench (coach, club, minute, the sub when there was one).
     pub fn reaktion_satz(&mut self, club: usize, art: Art, m: u8, wechsel: Option<(usize, usize)>) -> String {
         let cl = &self.world.clubs[club];
-        let (trainer, name) = (cl.manager.clone(), cl.name.clone());
+        let (trainer, name) = (crate::inhalt::anzeige(&cl.manager).to_string(), cl.name.clone());
         let form = cl.trainer.as_ref().filter(|t| t.ausweich.len() == 11).map(|t| crate::fl27::formation_name(&t.ausweich));
         let basis = match (art, &form) { (Art::Pause, Some(_)) => "gp.b.pause_form".to_string(), (a, _) => format!("gp.b.{}", a.key()) }; // roh
         let key = self.vkey(&basis, &name);
@@ -372,7 +384,7 @@ impl Career {
         // applied by the module itself in the break (no F7): a stamp per match and change
         crate::livepatch::halbzeit_plan(&pesdb, id, &format!("{}-{id}-{}", self.abs(), art.key())).ok()?.then_some(())?;
         let cl = &self.world.clubs[club];
-        Some(crate::tf!(&self.vk("gp.live.hinweis", &cl.name), cl.manager.clone(), cl.name.clone(), crate::inhalt::t(&format!("gp.live.art.{}", art.key()))))
+        Some(crate::tf!(&self.vk("gp.live.hinweis", &cl.name), crate::inhalt::anzeige(&cl.manager), cl.name.clone(), crate::inhalt::t(&format!("gp.live.art.{}", art.key()))))
     }
 }
 
@@ -425,8 +437,8 @@ mod tests {
         let ci = c.world.cups.len();
         let mut cup = c.world.cups.first().cloned().expect("a cup");
         cup.fx.clear();
-        cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: f.day.saturating_sub(7), h: geg, a: c.own, hg: 0, ag: 3, zeit: 0 }, stage: 30, leg: 1, neutral: false, pens: None, et: false });
-        cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: f.day, h: c.own, a: geg, hg: -1, ag: -1, zeit: 0 }, stage: 30, leg: 2, neutral: false, pens: None, et: false });
+        cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: f.day.saturating_sub(7), h: geg, a: c.own, hg: 0, ag: 3, zeit: 0 }, stage: 30, leg: 1, neutral: false, pens: None, et: false, remis: 0 });
+        cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: f.day, h: c.own, a: geg, hg: -1, ag: -1, zeit: 0 }, stage: 30, leg: 2, neutral: false, pens: None, et: false, remis: 0 });
         c.world.cups.push(cup);
         let w = c.spiel_gegen(geg);
         assert!(w.is_some());

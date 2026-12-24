@@ -9,12 +9,12 @@ fn r(k: &str) -> f32 { crate::regeln::f("meilensteine", &format!("rekordjagd.{k}
 
 impl Career {
     /// Goals of player `p` for club `verein`, all seasons: the real ones before the career (realdaten), then as in the club records.
-    fn vereinstore(&self, p: usize, verein: &str) -> u32 {
+    pub(crate) fn vereinstore(&self, p: usize, verein: &str) -> u32 {
         let pl = &self.world.players[p];
         let norm = crate::trainerbank::norm(verein);
         let echt: u32 = crate::realdaten::spieler(pl.id).map_or(0, |s| s.stationen.iter().filter(|x| crate::trainerbank::norm(&x.verein) == norm).filter_map(|x| x.tore).sum());
         echt + pl.profil.laufbahn.iter().filter(|x| x.1 == verein).map(|x| x.3 as u32).sum::<u32>()
-            + if pl.team >= 0 && self.world.clubs[pl.team as usize].name == verein { pl.goals as u32 } else { 0 }
+            + if pl.team >= 0 && self.world.clubs[pl.team as usize].name == verein { self.saison_im_verein(p).1 } else { 0 }
     }
     /// The club's record scorer: (player of the world, name, goals). The real record counts until somebody beats it; without
     /// a known one the career's best only from `mindestens` goals on (Discord 18.12.: three goals were a "club record").

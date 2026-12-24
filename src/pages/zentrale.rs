@@ -117,7 +117,7 @@ fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     let zeit = crate::ligaregeln::zeit_text(f.zeit).to_string();
     let g = (88.0 * k * 250.0 * k / ui.measure_kursiv(&zeit, 88.0 * k).max(1.0)).min(88.0 * k);
     ui.kursiv(&zeit, cx - ui.measure_kursiv(&zeit, g) / 2.0, cy + 14.0 * k, g, WHITE);
-    let when = if f.day == c.world.day { crate::id("heute").to_string() } else { crate::tf!("zentrale.in_tagen.viele", f.day - c.world.day) };
+    let when = if f.day == c.world.day { crate::inhalt::t("ui.wort.heute").to_string() } else { crate::tf!("zentrale.in_tagen.viele", f.day - c.world.day) };
     mitte(ui, &format!("{} · {when}", date::long(c.world.season, f.day)), cy + 40.0 * k, 16.0, 280.0); // roh
     let heute = c.today_match().is_some();
     let label = crate::inhalt::t(if heute { "pm.zum_spiel" } else { "ui.pages.elf_vorbereiten" });
@@ -147,7 +147,7 @@ fn ansteht(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     let mut tasks: Vec<(String, Page, Color)> = vec![];
     if c.fired { tasks.push((crate::inhalt::t("ui.pages.du_bist_ohne_verein_angebote").into(), Page::Posteingang, Theme::problem())); }
     if c.today_match().is_some() { tasks.push((crate::inhalt::t("ui.pages.heute_ist_spieltag").into(), Page::Spieltag, Theme::wahl())); }
-    if c.press.is_some() { tasks.push((crate::inhalt::t("vorbereitung.pk_offen").into(), Page::Presse, hex(0x38bdf8))); }
+    if c.press.is_some() { tasks.push((crate::inhalt::t(if c.me.sendung_aktiv.is_some() { "ui.sendung.wartet" } else { "vorbereitung.pk_offen" }).into(), Page::Presse, hex(0x38bdf8))); }
     let dec = c.open_decisions();
     if dec > 0 { tasks.push((crate::tf!("ui.pages.entscheidungen_im_posteingang", dec), Page::Posteingang, Theme::achtung())); }
     let negs = c.negs.iter().filter(|n| n.am_zug()).count();

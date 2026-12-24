@@ -12,7 +12,7 @@ fn budget_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.card_titled(r, t(&format!("ui.topf.{k}")), *farbe);
         ui.title(&money(*summe), r.x + 14.0, r.y + 92.0, 44.0, Theme::text());
         ui.text(&crate::tf!(&format!("ui.topf.frei.{k}"), money(*frei)), r.x + 14.0, r.y + 116.0, 15.0, Theme::text2());
-        if k == 1 { ui.text(&crate::tf!("ui.topf.gehaelter_laufen", money(c.world.wage_bill(c.own))), r.x + 14.0, r.y + 138.0, 13.0, Theme::gedaempft()); }
+        if k == 1 { ui.text(&crate::tf!("ui.topf.gehaelter_laufen", money(c.gehaelter())), r.x + 14.0, r.y + 138.0, 13.0, Theme::gedaempft()); }
     }
     // moving: from, to, amount as a share of what the source can give
     let r = Rect::new(x0() + 4.0, seite_oben() + 178.0, cbreite(), 230.0);
@@ -52,7 +52,7 @@ fn fairplay_seite(ui: &mut Ui, c: &mut Career) {
         z.push((t("ui.ffp.verlust"), money(verlust.max(0.0)), grenze(vg.map(money)), vg.is_none_or(|g| verlust <= g)));
         z.push((t("ui.ffp.ergebnis"), money(c.ffp_ergebnis()), String::new(), c.ffp_ergebnis() >= 0.0));
     }
-    let q = c.world.wage_bill(c.own) / c.umsatz_prognose().max(1.0);
+    let q = c.gehaelter() / c.umsatz_prognose().max(1.0);
     z.push((t("ui.ffp.gehalt"), pz(q), grenze(Some(pz(c.gehaltsquote()))), q <= c.gehaltsquote()));
     if let Some((g, _)) = c.gehaltsdeckel(c.own) { z.push((t("ui.ffp.liga_deckel"), money(g), String::new(), true)); }
     if c.feature("tv_platz") { z.push((t("ui.ffp.tv"), format!("{} : 1", crate::kredit::prozent(c.tv_spreizung())), String::new(), true)); } // roh
@@ -115,7 +115,7 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let w4 = (cbreite() - 36.0) / 4.0;
     let y = seite_oben();
     let rev = c.umsatz_prognose();
-    let wages = c.world.wage_bill(c.own);
+    let wages = c.gehaelter();
     // the four money figures head the overview; the stadium tabs need the room for their settings
     let zeigen = !matches!(v.tab, 1 | 3) && v.page != Page::Fans; // money has no place on the fans page
     if zeigen {

@@ -212,6 +212,13 @@ impl Career {
         let abs = self.abs();
         for p in self.squad() {
             let Some((pos, bis)) = self.world.players[p].ps.umschulung.clone() else { continue };
+            // injured he does not train the new position: every day out moves the end by a day
+            if self.world.players[p].inj > 0 {
+                let ps = &mut self.world.players[p].ps;
+                ps.umschulung = Some((pos, bis + 1));
+                ps.umschulung_start = Some(ps.umschulung_start.unwrap_or(abs) + 1);
+                continue;
+            }
             // halfway: he can already play there now and then (B), and the coach says so once
             let pi = crate::pesdb::pos_index(&pos) as usize;
             let start = self.world.players[p].ps.umschulung_start.unwrap_or(abs);
@@ -228,9 +235,13 @@ impl Career {
             pl.ps.umschulung = None;
             pl.ps.umschulung_start = None;
             if pl.pp.len() == 13 { pl.pp[crate::pesdb::pos_index(&pos) as usize] = 2; }
-            pl.pos = pos.clone();
+            let vorher = crate::wertung::anzeige(pl).round();
+            pl.hauptposition(&pos);
             let n = pl.name.clone();
-            self.msg(1, &self.co_name.clone(), &crate::tf!("ui.personal.umschulung_fertig", n), &crate::tf!("ui.personal.beherrscht_jetzt_die_position", n, pos_de(&pos)), Action::None);
+            let jetzt = crate::wertung::anzeige(pl).round();
+            let mut text = crate::tf!("ui.personal.beherrscht_jetzt_die_position", n, pos_de(&pos));
+            if jetzt != vorher { text = format!("{text} {}", crate::tf!("ui.personal.umschulung_staerke", format!("{jetzt:.0}"), format!("{vorher:.0}"))); }
+            self.msg(1, &self.co_name.clone(), &crate::tf!("ui.personal.umschulung_fertig", n), &text, Action::None);
             self.msg_sammeln("umschulung_fertig", Some(p), &n);
         }
     }

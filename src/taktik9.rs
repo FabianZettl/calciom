@@ -264,15 +264,17 @@ impl crate::game::Career {
     /// What the squad lacks for a style (spielideen.toml [ideen.<k>.braucht] against the squad's key figures and the
     /// stamina of the eleven), as text keys; empty: the style suits the squad (thumbs up).
     /// None when the abilities it would be judged by are unknown (a world without Player.bin values).
-    pub fn stil_luecken(&self, i: usize) -> Option<Vec<String>> {
-        if self.xi.iter().any(|&p| self.world.players[p].attrs.len() != 25) { return None; }
+    pub fn stil_luecken(&self, i: usize) -> Option<Vec<String>> { self.stil_luecken_bei(self.own, &self.xi, i) }
+    /// The same for any club and the eleven it would play.
+    pub fn stil_luecken_bei(&self, club: usize, elf: &[usize], i: usize) -> Option<Vec<String>> {
+        if elf.iter().any(|&p| self.world.players[p].attrs.len() != 25) { return None; }
         let Some(b) = crate::regeln::wert_oder("spielideen", &format!("ideen.{}.braucht", IDEEN[i.min(FREI)])).and_then(|v| v.as_object()) else { return Some(vec![]) };
-        let m = crate::taktik::merkmale(&self.world, self.own);
+        let m = crate::taktik::merkmale(&self.world, club);
         // measured against the eleven's own level, so the thumb means something in every league
-        let niveau = self.xi.iter().map(|&p| self.world.players[p].ovr).sum::<f32>() / self.xi.len().max(1) as f32;
-        let elf: Vec<f32> = self.xi.iter().filter_map(|&p| self.world.players[p].attrs.get(16).copied()).collect(); // stamina
+        let niveau = elf.iter().map(|&p| self.world.players[p].ovr).sum::<f32>() / elf.len().max(1) as f32;
+        let ausdauer: Vec<f32> = elf.iter().filter_map(|&p| self.world.players[p].attrs.get(16).copied()).collect(); // stamina
         b.iter().filter(|(k, s)| {
-            let ist = if k.as_str() == "ausdauer" { (!elf.is_empty()).then(|| elf.iter().sum::<f32>() / elf.len() as f32) } else { m.iter().find(|x| x.0 == k.as_str()).and_then(|x| x.1) }; // roh
+            let ist = if k.as_str() == "ausdauer" { (!ausdauer.is_empty()).then(|| ausdauer.iter().sum::<f32>() / ausdauer.len() as f32) } else { m.iter().find(|x| x.0 == k.as_str()).and_then(|x| x.1) }; // roh
             ist.map_or(false, |v| v < (niveau + s.as_f64().unwrap_or(0.0) as f32).min(crate::regeln::f("spielideen", "passung.stark_ab")))
         }).map(|(k, _)| format!("ui.stil.braucht.{k}")).collect::<Vec<_>>().into() // roh
     }

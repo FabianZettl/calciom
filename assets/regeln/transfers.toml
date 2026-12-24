@@ -223,6 +223,9 @@ rueckruf_aufschlag = 0.25    # Rückruf ohne gebrochene Klausel: ungenutzter Tei
 # Kai 20.12.: was ein Leihverein von unserem Spieler zahlen kann und ob der Spieler überhaupt hingeht
 anteil_min = 0.25            # weniger Gehaltsanteil kann ein Verein nicht bieten: dann fragt er gar nicht erst
 lohn_spitze = 1.2            # höchstens so viel mal das Gehalt seines bestbezahlten Spielers übernimmt ein Verein
+ueber_elf = 5                # Leihe unter Vereinen: höchstens so weit über der besten Elf dort,
+ueber_liga = 8               # höchstens so weit über der Stärke der Liga dort,
+einsatz_rang = 14            # und unter den besten so vielen des Kaders (Spielzeit); geschätzt
 weg_basis = 0.45             # Lust unseres Spielers auf die Leihe; dazu Bank (+0,15 Rotation, +0,3 Rand), Ruf, Abstand
 weg_stamm = 0.1              # dort Stammspieler
 weg_jung = 0.1               # so jung höchstens: jung_bis
@@ -343,3 +346,26 @@ anteil = 0.85              # Vereine nehmen lieber Geld als Spieler
 je_punkt = 0.03            # Bedarf: je Punkt Gesamtwert über dem Schnitt seines Mannschaftsteils dort
 bedarf_min = 0.5
 bedarf_max = 1.2
+
+[entlassung]
+# Vertrag vorzeitig beenden (Kai 23.12., alle Zahlen geschätzt und änderbar): einseitig kostet das volle Restgehalt.
+# Einvernehmlich fordert der Spieler einen Anteil davon:
+# basis - markt * Marktchance - bank - unzufrieden + kurz bzw. - lang_je_jahr je Jahr Restzeit über einem.
+# Marktchance: übliches Gehalt in dieser Liga / sein Gehalt (höchstens 1), ab alt_ab fallend bis alt_rest mit alt_bis Jahren.
+basis = 0.75
+markt = 0.35
+alt_ab = 29
+alt_bis = 35
+alt_rest = 0.3
+bank = 0.15
+bank_ab = 3                # so viele Spiele in Folge ohne Einsatz
+unzufrieden = 0.10
+unzufrieden_unter = 40     # Moral
+kurz = 0.10                # unter einem halben Jahr Restzeit
+lang_je_jahr = 0.05
+lang_max = 0.15
+mindestens = 0.2
+# Wer gebraucht wird und zufrieden ist, stimmt nicht zu: ab stamm_ab Einsätzen (oder Führungsrolle), ab zufrieden_ab Moral,
+# nicht auf der Bank und auf keiner Liste
+stamm_ab = 5
+zufrieden_ab = 60

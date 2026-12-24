@@ -13,7 +13,7 @@ faktor_staerker = 1.2
 faktor_schwaecher = 0.7
 konto_max = 6
 grenze_alter = [[21, 8], [26, 7], [30, 5], [33, 3], [99, 2]]   # bis Alter → höchstens SP je Saison
-meilenstein_sp = ["debuet", "spiele50", "spiele100", "spiele200", "spiele300", "erstes_laenderspiel", "hattrick"]
+meilenstein_sp = ["spiele50", "spiele100", "spiele200", "spiele300", "erstes_laenderspiel", "hattrick"]
 
 [regeln]
 boost_je_woche = 0.5

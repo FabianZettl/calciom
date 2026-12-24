@@ -306,29 +306,76 @@ pub(super) fn uefa_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if v.tab < 2 { seite_an(&mut wettbewerb_look(c, "", 1, "")); }
     tabs(ui, v, &[t("ui.uefa.laender"), t("ui.uefa.vereine"), t("ui.uefa.welt")]);
     let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
-    ui.card(r);
     let zeile = 26.0;
     let n = ((r.h - 70.0) / zeile) as usize;
-    let start = scroll_rows(ui, v, r, 200, n);
     match v.tab {
         0 => {
-            let liste = crate::preise::uefa_laender(&c.world);
-            let jahr = crate::date::START_YEAR + c.world.season as i32;
-            let kopf: Vec<String> = (0..5).map(|k| format!("{}/{:02}", jahr - 4 + k as i32, (jahr - 3 + k as i32) % 100)).collect();
-            ui.text(t("ui.uefa.land"), r.x + 60.0, r.y + 30.0, 13.0, Theme::gedaempft());
-            for (k, h) in kopf.iter().enumerate() { ui.text_right(h, r.x + r.w * (0.45 + k as f32 * 0.09), r.y + 30.0, 13.0, Theme::gedaempft()); }
-            ui.text_right(t("ui.uefa.summe"), r.x + r.w - 20.0, r.y + 30.0, 13.0, Theme::gedaempft());
-            let eigen = crate::cups::country(&c.world.leagues[c.league()]).unwrap_or_default();
+            let w = &c.world;
+            let liste = crate::preise::uefa_laender(w);
+            // the running season's places were settled by last season's final ranking; the arrows compare with it too
+            let (fest, vorher) = (w.europa_plaetze(w.season as i64 - 1), crate::preise::uefa_laender_bis(w, w.season as i64 - 1));
+            let kurz = |land: &str| fest.iter().find(|x| w.leagues[x.0].land == land).map(|x| (0..3).filter_map(|t| {
+                let n: usize = x.2.iter().filter(|p| p.stufe() == t).map(|p| p.plaetze.len()).sum();
+                (n > 0).then(|| format!("{n} {}", ["CL", "EL", "UECL"][t])) // roh
+            }).collect::<Vec<_>>().join(" · ")).unwrap_or_default();
+            let (detail, r) = { let b = (r.w * 0.3).max(300.0); (Rect::new(r.x + r.w - b, r.y, b, r.h), Rect::new(r.x, r.y, r.w - b - 12.0, r.h)) };
+            ui.card(r);
+            let start = scroll_rows(ui, v, r, liste.len(), n);
+            let jahr = crate::date::START_YEAR + w.season as i32;
+            let (summe_x, plaetze_x) = (r.x + r.w - 190.0, r.x + r.w - 20.0);
+            let jahr_x = |k: usize| summe_x - 80.0 - (4 - k) as f32 * 56.0;
+            ui.text(t("ui.uefa.land"), r.x + 80.0, r.y + 30.0, 13.0, Theme::gedaempft());
+            for k in 0..5 { ui.text_right(&format!("{:02}/{:02}", (jahr - 4 + k as i32) % 100, (jahr - 3 + k as i32) % 100), jahr_x(k), r.y + 30.0, 13.0, Theme::gedaempft()); }
+            ui.text_right(t("ui.uefa.summe"), summe_x, r.y + 30.0, 13.0, Theme::gedaempft());
+            ui.text_right(&crate::tf!("ui.uefa.plaetze", crate::date::season_label(w.season + 1)), plaetze_x, r.y + 30.0, 13.0, Theme::gedaempft());
+            let eigen = w.leagues[c.league()].land.clone();
+            let wahl = v.uefa_land.clone().filter(|x| liste.iter().any(|y| y.0 == *x)).unwrap_or_else(|| if liste.iter().any(|x| x.0 == eigen) { eigen.clone() } else { liste[0].0.clone() });
             for (i, (land, je, sum)) in liste.iter().enumerate().skip(start).take(n) {
                 let y = r.y + 60.0 + (i - start) as f32 * zeile;
-                let (t1, t2) = ui.zeile(Rect::new(r.x + 1.0, y - 18.0, r.w - 2.0, zeile), i, *land == eigen);
+                let rr = Rect::new(r.x + 1.0, y - 18.0, r.w - 2.0, zeile);
+                let (t1, t2) = ui.zeile(rr, i, *land == eigen);
+                if *land == wahl { draw_rectangle(rr.x, rr.y + 3.0, 3.0, rr.h - 6.0, Theme::akzent()); }
                 ui.text(&format!("{}.", i + 1), r.x + 20.0, y, 14.0, t2);
-                ui.text(&crate::nationen::anzeige(land), r.x + 60.0, y, 15.0, t1);
-                for (k, x) in je.iter().enumerate() { ui.text_right(&format!("{x:.1}"), r.x + r.w * (0.45 + k as f32 * 0.09), y, 14.0, t2); }
-                ui.text_right(&format!("{sum:.1}"), r.x + r.w - 20.0, y, 15.0, t1);
+                let alt = vorher.iter().position(|x| x.0 == *land).unwrap_or(i);
+                if alt != i {
+                    let (px, py, h) = (r.x + 62.0, y - 5.0, if alt > i { -4.0 } else { 4.0 });
+                    draw_triangle(vec2(px - 4.0, py - h * 0.5), vec2(px + 4.0, py - h * 0.5), vec2(px, py + h), if alt > i { Theme::gut() } else { Theme::problem() });
+                }
+                ui.text(&ui.fit(&crate::nationen::anzeige(land), 15.0, jahr_x(0) - 50.0 - r.x - 80.0), r.x + 80.0, y, 15.0, t1);
+                for (k, x) in je.iter().enumerate() { ui.text_right(&format!("{x:.1}"), jahr_x(k), y, 14.0, t2); }
+                ui.text_right(&format!("{sum:.1}"), summe_x, y, 15.0, t1);
+                ui.text_right(&kurz(land), plaetze_x, y, 13.0, t2);
+                if ui.hit(rr) { v.uefa_land = Some(land.clone()); }
+            }
+            // the chosen country: its rank over the seasons and what the rank of today would bring
+            ui.card(detail);
+            let (x, b) = (detail.x + 20.0, detail.w - 40.0);
+            let rang = liste.iter().position(|y| y.0 == wahl).unwrap_or(0) + 1;
+            ui.title(&ui.fit(&crate::nationen::anzeige(&wahl), 22.0, b), x, detail.y + 36.0, 22.0, Theme::text());
+            ui.text(&crate::tf!("ui.uefa.rang_jetzt", rang), x, detail.y + 60.0, 15.0, Theme::text2());
+            ui.text(t("ui.uefa.verlauf"), x, detail.y + 92.0, 13.0, Theme::gedaempft());
+            let verlauf = crate::preise::uefa_rangverlauf(w, &wahl);
+            ui.kurve(Rect::new(x, detail.y + 100.0, b, 120.0), &verlauf.iter().map(|y| y.1 as f32).collect::<Vec<_>>(), Theme::akzent(), true, &|y| if verlauf.iter().any(|r| r.1 as f32 == y) { format!("{y}.") } else { String::new() });
+            let name = |s: i64| { let j = crate::date::START_YEAR as i64 + s; format!("{}/{:02}", j, (j + 1) % 100) };
+            if let (Some(a), Some(z)) = (verlauf.first(), verlauf.last()) {
+                ui.text(&name(a.0), x, detail.y + 236.0, 12.0, Theme::gedaempft());
+                ui.text_right(&name(z.0), x + b, detail.y + 236.0, 12.0, Theme::gedaempft());
+            }
+            let mut y = detail.y + 266.0;
+            if let Some(p) = w.europa_plaetze(w.season as i64).into_iter().find(|p| w.leagues[p.0].land == wahl) {
+                y += ui.text_passend(&crate::tf!("ui.uefa.bringt", crate::date::season_label(w.season + 2)), x, y, 14.0, b, 2, Theme::text()) as f32 * 19.0 + 6.0;
+                for (k, ort, runde) in p.2.iter().flat_map(|p| p.zeilen()) {
+                    draw_rectangle(x, y - 12.0, 4.0, 32.0, super::tabellen::zone_farbe(k as u8));
+                    ui.text(&ui.fit(&ort, 14.0, b - 14.0), x + 12.0, y, 14.0, Theme::text());
+                    ui.text(&ui.fit(&format!("{} · {runde}", crate::cups::EURO[k].0), 12.0, b - 14.0), x + 12.0, y + 16.0, 12.0, Theme::text2());
+                    y += 38.0;
+                }
+                ui.text_passend(t("ui.uefa.land_hinweis"), x, y + 10.0, 13.0, b, 6, Theme::gedaempft());
             }
         }
         _ => {
+            ui.card(r);
+            let start = scroll_rows(ui, v, r, 200, n);
             // the list goes over every club of the world: once a day, not every frame
             thread_local! { static LISTE: std::cell::RefCell<Option<([usize; 5], Vec<(usize, f32)>)>> = const { std::cell::RefCell::new(None) }; }
             let w = &c.world;

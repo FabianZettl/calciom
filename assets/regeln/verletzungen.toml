@@ -1,0 +1,25 @@
+# CalcioM: how often players get hurt and for how long, for every club of the world. Own copy under Settings › Rules.
+# Overload injuries stay in ausdauer.toml, relapses in belastung.toml and medizin.toml, internationals in nationaltrainer.toml.
+
+[spiel]
+je_spieler = 0.02                      # risk per player and 90 minutes (simulated or played in FL27)
+tage = [3, 7, 14, 28, 56, 120]         # days out …
+gewichte = [0.3, 0.25, 0.2, 0.12, 0.08, 0.05]   # … and how likely each is
+
+[training]
+je_woche = 0.0015                      # own club: risk per player and week of normal training, times the unit (rest 0 … intensive 2.5)
+tage = [3, 7, 14, 28, 60]
+gewichte = [0.45, 0.3, 0.15, 0.07, 0.03]
+
+[lager]
+durchziehen = 0.15                     # training camp: the aching player trains on
+tage = 5
+
+# The setting "Injury frequency" (Settings › Features): one factor per level, in the order normal, reduced, minimal, realistic.
+# `spiel` is for everything rolled in and around matches (also overload, internationals, camp; relapses only downwards, they
+# already grow with the injuries before them), `training` for training. To drop "Realistic": remove the last number of both
+# lists and its entry in World::VERLETZUNG_STUFEN (verletzungen.rs).
+[stufen]
+spiel = [1.0, 0.5, 0.15, 1.6]
+training = [1.0, 0.5, 0.15, 5.5]       # above 1 the extra risk is the same for every unit from normal on, so intensive weeks stay playable
+ki_einheit = 1.5                       # AI clubs have no training injuries on "Normal"; above it they get the same extra as the own club (measured: average unit × medical and base fitness factors per day)

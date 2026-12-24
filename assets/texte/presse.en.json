@@ -11,7 +11,7 @@
  ],
  "fragen": {
   "standard": [
-   "Tomorrow it's {gegner}. What do you expect?",
+   "Next up: {gegner}. What do you expect?",
    "Position {platz} before facing {gegner}: how's the mood?",
    "{gegner} are known as awkward opponents. Your tactics?",
    "How fit is your squad before the {gegner} game?",
@@ -139,8 +139,6 @@
    "Is {spieler} the best player in the league right now?",
    "How important is {spieler} to your game?",
    "What did you tell {spieler} after the match?",
-   "How long can you keep hold of {spieler}?",
-   "Can you keep {spieler} at the club?",
    "Is {spieler} the best player in the league?",
    "How important is {spieler} for the dressing room?",
    "What does {spieler} do better than the others?",
@@ -181,7 +179,9 @@
    "Would you let {spieler} go if he wants to leave?",
    "Is there a price at which {spieler} leaves?",
    "Is the dressing room talking about the rumours around {spieler}?",
-   "Is {spieler} still here in his head?"
+   "Is {spieler} still here in his head?",
+   "How long can you keep hold of {spieler}?",
+   "Can you keep {spieler} at the club?"
   ],
   "ausfall": [
    "{spieler} is out. How will you cope without him?",
@@ -223,10 +223,10 @@
    "What can the fans expect this season?",
    "Are you aiming higher than the board?",
    "What target have you agreed with the team?",
-   "Is the squad good enough for {ziel}th place?",
+   "Is the squad good enough for position {ziel}?",
    "What would a good season be for you?",
    "What should you be judged on in the end?",
-   "Would you sign for {ziel}th place today?"
+   "Would you sign for position {ziel} today?"
   ],
   "zusage_spieler": [
    "Can you guarantee that {spieler} stays?",
@@ -236,11 +236,107 @@
    "Are you planning long-term with {spieler}?",
    "Can you promise {spieler} stays?",
    "Will {spieler} be here next season?",
-   "Would you tie your future to that of {spieler}?",
-   "Is {spieler} a player you build the team around?",
-   "What do you tell the clubs asking about {spieler}?",
-   "Will {spieler} get a new contract?",
-   "Has {spieler} told you he wants to stay?"
+   "Can the fans count on {spieler} staying?",
+   "Would you say no to a record fee for {spieler}?",
+   "{interessent} want {spieler}. Can you rule out a sale?",
+   "Is {spieler} staying, whatever {interessent} offer?",
+   "Is the future of {spieler} at {verein} settled?"
+  ],
+  "tabelle": [
+   "You are in position {platz}, the target is {ziel}. How do you read the table?",
+   "{punkte} points so far. Is that what you had planned?",
+   "Does position {platz} show how good {verein} really are?",
+   "What has to happen for {verein} to finish in position {ziel}?"
+  ],
+  "letztes_spiel": [
+   "Let's go back to the {ergebnis} against {gegner}. What stays with you from that game?",
+   "You have watched the {ergebnis} against {gegner} again. What did you see?",
+   "Would you set your team up against {gegner} in the same way again?",
+   "What did you tell your players after the {ergebnis} against {gegner}?"
+  ],
+  "naechstes_spiel": [
+   "The next opponent is {naechster}. What kind of game do you expect?",
+   "Where can {naechster} be hurt?",
+   "How do you prepare your team for {naechster}?",
+   "Would you be happy with a point against {naechster}?"
+  ],
+  "transferfenster": [
+   "The transfer window is open. Will anything else happen at {verein}?",
+   "Where does your squad still need help?",
+   "How much say do you have in transfers at {verein}?",
+   "Are you happy with the squad as it is now?"
+  ],
+  "trainervertrag": [
+   "Your own contract runs out before long. Do you want to stay at {verein}?",
+   "Have you talked to the club about your contract yet?",
+   "What would {verein} have to offer for you to sign again?",
+   "Does your expiring contract bother you in your daily work?"
+  ],
+  "pokal": [
+   "You are still in the {pokal}. How far can it go?",
+   "How important is the {pokal} to you this season?",
+   "Will you rest players in the {pokal}?",
+   "Is the {pokal} the shortest way to a trophy for {verein}?"
+  ],
+  "europa": [
+   "{pokal}: what do these nights mean to you?",
+   "Can {verein} keep up with the best in the {pokal}?",
+   "How do you handle the extra games in the {pokal}?",
+   "Which goal have you set yourselves in the {pokal}?"
+  ],
+  "jugend": [
+   "{spieler} is still very young. How do you look after him?",
+   "How far can {spieler} go?",
+   "How much courage does it take to play {spieler}?",
+   "What does {spieler} still have to learn?"
+  ],
+  "topform": [
+   "{spieler} is in excellent form. What has changed?",
+   "Can you imagine your team without {spieler} right now?",
+   "How do you make sure {spieler} stays this good?",
+   "Is this the best {spieler} you have seen?"
+  ],
+  "formkrise": [
+   "{spieler} is out of form. What is wrong?",
+   "How long will you stick with {spieler}?",
+   "What do you say to {spieler} at a time like this?",
+   "Does {spieler} need a break?"
+  ],
+  "neuzugang_tor": [
+   "{spieler} has scored for his new club. Has he arrived?",
+   "What does that goal do for {spieler}?",
+   "Did you expect {spieler} to score so soon?",
+   "{spieler} is among the goals. Is this what you signed him for?"
+  ],
+  "fans": [
+   "How do you feel the support of the fans of {verein}?",
+   "What do the fans say to you when you meet them in town?",
+   "What do you owe the fans this season?",
+   "Do you hear what the stands shout during a match?"
+  ],
+  "kabine": [
+   "What is the mood like in your dressing room at the moment?",
+   "Who speaks up in the dressing room when things get difficult?",
+   "How close is your group really?",
+   "How do you get on with your players in the dressing room?"
+  ],
+  "philosophie": [
+   "How should a team of yours play? Describe it to someone who has never seen it.",
+   "Would you rather win 1-0 or 4-3?",
+   "What matters more to you: the plan or the players?",
+   "What is the first thing a player has to understand when he works with you?"
+  ],
+  "werdegang": [
+   "How did you become the manager you are today?",
+   "What has shaped you most as a manager?",
+   "Tell us about your path: how did you end up here?",
+   "When you look back: what has your career taught you?"
+  ],
+  "druck": [
+   "How do you sleep the night after a defeat?",
+   "How do you switch off from football?",
+   "How do you deal with pressure?",
+   "How much of the job do you take home with you?"
   ]
  },
  "antworten": {
@@ -253,8 +349,8 @@
   "kontern": "That question is an insinuation."
  },
  "zusage_antwort": {
-  "zusage_ziel": "Yes. We'll do it, you have my word.",
-  "zusage_spieler": "Yes. {spieler} will not be sold."
+  "zusage_ziel": "Position {ziel} is what we will deliver, you have my word.",
+  "zusage_spieler": "{spieler} will not be sold, you have my word."
  },
  "proteste": {
   "stadion": "Stadium protest",
@@ -323,7 +419,7 @@
    ],
    "ausweichend": [
     "I won't say anything about our tactics against {gegner} before the game.",
-    "Ask me again tomorrow after the final whistle.",
+    "Ask me again after the final whistle.",
     "Let's wait for the game."
    ]
   },
@@ -542,13 +638,254 @@
    ],
    "kontern": [
     "The only guarantees come with fridges.",
-    "Ask {spieler} himself, he will tell you the same.",
+    "Ask {spieler} himself, he can answer that better than I can.",
     "Ask me that again in two years."
    ],
    "ausweichend": [
     "I won't comment on contract matters in public.",
     "We discuss that internally.",
     "I don't comment on personnel matters."
+   ]
+  },
+  "tabelle": {
+   "ehrlich": [
+    "The table doesn't lie. {punkte} points is what we have earned.",
+    "Position {platz} is fair. In some games we were good, in others we weren't."
+   ],
+   "kaempferisch": [
+    "The season is long, and we are not done yet.",
+    "We want more points, whoever we play."
+   ],
+   "diplomatisch": [
+    "I look at our performances first and at the table second.",
+    "The target is agreed with the club. We work on it every day."
+   ]
+  },
+  "letztes_spiel": {
+   "ehrlich": [
+    "A lot of what we planned against {gegner} worked, some of it didn't.",
+    "I would change one or two things. You always know better afterwards."
+   ],
+   "lob": [
+    "I liked how the lads worked for each other against {gegner}.",
+    "The effort was right from the first minute to the last."
+   ],
+   "kritik": [
+    "We gave the ball away too easily, and I have told the team so.",
+    "There were phases against {gegner} that I don't want to see again."
+   ]
+  },
+  "naechstes_spiel": {
+   "ehrlich": [
+    "{naechster} have clear strengths. We need a good day.",
+    "It will be a tight game, small things will decide it."
+   ],
+   "kaempferisch": [
+    "We want to win against {naechster}, nothing else.",
+    "They should worry about us."
+   ],
+   "ausweichend": [
+    "I'd rather tell my players first.",
+    "{naechster} are listening too, so I'll keep that to myself."
+   ]
+  },
+  "transferfenster": {
+   "ehrlich": [
+    "If the right player is available at the right price, we'll do it.",
+    "There are one or two positions where I would like more choice."
+   ],
+   "diplomatisch": [
+    "We decide that together at the club, step by step.",
+    "I work with the players I have, and I like doing it."
+   ],
+   "ausweichend": [
+    "I don't give names, not even here.",
+    "Ask me again when the window is closed."
+   ]
+  },
+  "trainervertrag": {
+   "ehrlich": [
+    "I feel good here, and I can imagine staying.",
+    "Both sides have to want it. We will sit down in time."
+   ],
+   "diplomatisch": [
+    "The team is more important than my contract.",
+    "I discuss that with the club first and with the public after that."
+   ],
+   "ausweichend": [
+    "My contract is not a topic for today.",
+    "When there is something to say, you will hear it."
+   ]
+  },
+  "pokal": {
+   "ehrlich": [
+    "One bad day and you are out. That's why we take every round seriously.",
+    "The league comes first, but nobody gives a cup away."
+   ],
+   "kaempferisch": [
+    "If you are in it, you want to win it.",
+    "We want to go all the way."
+   ],
+   "diplomatisch": [
+    "We think from round to round.",
+    "Everyone in the squad will get minutes there."
+   ]
+  },
+  "europa": {
+   "ehrlich": [
+    "The level is very high, and we learn something in every game.",
+    "The travelling costs energy. We have to rotate cleverly."
+   ],
+   "kaempferisch": [
+    "We don't travel through Europe for the sights.",
+    "On a good day we can beat anyone."
+   ],
+   "diplomatisch": [
+    "We respect every opponent and enjoy every one of these games.",
+    "First we want to get through the next round of games well."
+   ]
+  },
+  "jugend": {
+   "ehrlich": [
+    "{spieler} will make mistakes. He is allowed to.",
+    "He has talent, but the hard part starts now."
+   ],
+   "lob": [
+    "{spieler} trains like an old hand. That impresses me.",
+    "He has earned every minute he has played."
+   ],
+   "diplomatisch": [
+    "We give {spieler} time and don't make him bigger than he is.",
+    "Age is not a criterion for me, only performance is."
+   ]
+  },
+  "topform": {
+   "ehrlich": [
+    "{spieler} is playing with confidence. Every player has spells like this.",
+    "He does the simple things right, that's the secret."
+   ],
+   "lob": [
+    "{spieler} has worked hard for this. I'm pleased for him.",
+    "Right now he makes everyone around him better."
+   ],
+   "diplomatisch": [
+    "{spieler} is good because the team works for him too.",
+    "I don't like to single anyone out."
+   ]
+  },
+  "formkrise": {
+   "ehrlich": [
+    "{spieler} knows that he can do better. We are working on it.",
+    "Every player goes through this. It takes patience."
+   ],
+   "lob": [
+    "I know what {spieler} can do, and I stand by him.",
+    "He works harder than anyone in training. It will come back."
+   ],
+   "kritik": [
+    "I need more from {spieler}, and he knows it.",
+    "Nobody has a guaranteed place with me."
+   ]
+  },
+  "neuzugang_tor": {
+   "ehrlich": [
+    "A goal helps every new player. There is still work to do.",
+    "It takes pressure off {spieler}, and off me too."
+   ],
+   "lob": [
+    "{spieler} deserved that goal, he has worked hard since day one.",
+    "You could see how much the whole team enjoyed it with him."
+   ],
+   "diplomatisch": [
+    "It's good for {spieler}, but the points matter more to me.",
+    "Who scores is not important to me."
+   ]
+  },
+  "fans": {
+   "ehrlich": [
+    "They are honest. If we play badly, they tell me.",
+    "They pay a lot of money for their ticket. They may expect something for it."
+   ],
+   "kaempferisch": [
+    "With these fans behind us we fear nobody.",
+    "They should see a team that never gives up."
+   ],
+   "lob": [
+    "They carry us, home and away. I can only say thank you.",
+    "Our fans are something special. The team feels that."
+   ]
+  },
+  "kabine": {
+   "ehrlich": [
+    "There is laughter, and sometimes there are harsh words. Both belong there.",
+    "I'm not everyone's friend. I have to leave players out every week."
+   ],
+   "lob": [
+    "The group sticks together. That makes my work easy.",
+    "I have lads who take responsibility without being asked."
+   ],
+   "kritik": [
+    "Sometimes it's too quiet for me. I want more players to speak up.",
+    "One or two still have to learn that the team comes first."
+   ]
+  },
+  "philosophie": {
+   "ehrlich": [
+    "I adapt to my players. A plan nobody can play is worth nothing.",
+    "I want to win. If it looks good too, all the better."
+   ],
+   "kaempferisch": [
+    "Courage. I would rather lose going forward than hide.",
+    "Anyone who plays for me runs. We can talk about everything else."
+   ],
+   "diplomatisch": [
+    "There are many ways to play good football. We are looking for ours.",
+    "Balance is the most important thing, at both ends of the pitch."
+   ]
+  },
+  "werdegang": {
+   "ehrlich": [
+    "I used to think I had to know everything. Today I ask more questions.",
+    "I never had a big plan. I just wanted to be on the pitch every day."
+   ],
+   "diplomatisch": [
+    "I was lucky to meet people who helped me at the right time.",
+    "Every job has taught me something. I wouldn't want to miss any of it."
+   ],
+   "kontern": [
+    "Are you trying to get me into retirement already?",
+    "That would fill the whole evening. Do you have that much time?"
+   ]
+  },
+  "druck": {
+   "ehrlich": [
+    "After a defeat I'm still going through the game at three in the morning.",
+    "I'm still learning to switch off. My phone is on far too often."
+   ],
+   "kaempferisch": [
+    "Pressure is part of the job. Without it I would be bored.",
+    "Criticism makes me stubborn, and that helps me."
+   ],
+   "ausweichend": [
+    "That stays at home with me.",
+    "I'd rather talk about football than about myself."
+   ]
+  },
+  "nachfrage": {
+   "ehrlich": [
+    "I mean it the way I said it.",
+    "Good question. I haven't got a finished answer to that yet.",
+    "I stand by it, and I would say it again tomorrow."
+   ],
+   "diplomatisch": [
+    "We talk about the details inside the club.",
+    "I think everyone understood what I meant.",
+    "There are always two sides to it."
+   ],
+   "kontern": [
+    "You don't let go, do you? Next question, please.",
+    "You can ask three more times, the answer stays the same.",
+    "You would make a good defender, you're hard to shake off."
    ]
   }
  },
@@ -600,7 +937,7 @@
    "A point, {ergebnis}.",
    "Honours even with {gegner}.",
    "After the {ergebnis} today.",
-   "Another draw, {ergebnis}.",
+   "{remisserie} draws in a row, the latest {ergebnis}.",
    "You stay {platz}. after the {ergebnis}.",
    "{gegner} held on for the {ergebnis}.",
    "A point that could have been three:",
@@ -631,12 +968,12 @@
   "star": [
    "{spieler} was everywhere today.",
    "What a game from {spieler}.",
-   "{spieler} again.",
+   "Let's talk about {spieler}.",
    "The crowd chanted {spieler}'s name.",
    "Man of the match {spieler}:",
    "Without {spieler} today.",
    "The papers are celebrating {spieler}.",
-   "Once again it was {spieler}."
+   "A word on {spieler}:"
   ],
   "vorstand": [
    "There's talk in the boardroom.",
@@ -656,7 +993,7 @@
    "{spieler}'s agent was seen at the stadium.",
    "Scouts were in the stands to watch {spieler}.",
    "The rumours about {spieler} won't go away.",
-   "A big club is said to have asked about {spieler}.",
+   "{interessent} are said to have asked about {spieler}.",
    "A photo of {spieler} in another club's shirt is going round online."
   ],
   "ausfall": [
@@ -683,15 +1020,106 @@
    "The board talks about position {ziel}.",
    "Everyone wants to hear a target from you.",
    "The fans want ambition:",
-   "The bookmakers see you in {platz}th place.",
+   "The bookmakers see you in position {platz}.",
    "Before the season starts, everyone asks about the target."
   ],
   "zusage_spieler": [
    "{spieler} is the name on everyone's lips.",
-   "Clubs are queuing up for {spieler}.",
+   "Clubs are queuing up for {spieler}, {interessent} and {interessent2} among them.",
    "{spieler}'s future is the question of the week.",
    "The fans have painted a banner for {spieler}.",
-   "The contract of {spieler} is the talk of the town."
+   "The contract of {spieler} is the talk of the town.",
+   "{interessent} have made an offer for {spieler}."
   ]
+ },
+ "nachfrage": {
+  "ehrlich": [
+   "You said: “{zitat}” What follows from that?",
+   "That was very honest. Does your team know that too?"
+  ],
+  "kaempferisch": [
+   "“{zitat}” Those are big words. Can your team live up to them?",
+   "You sound determined. Where does that confidence come from?"
+  ],
+  "ausweichend": [
+   "“{zitat}” That was not quite an answer. Shall we try again?",
+   "You are avoiding the question. Why?"
+  ],
+  "lob": [
+   "So much praise. Is there nothing that annoys you?",
+   "“{zitat}” Do you say that to them in person as well?"
+  ],
+  "kritik": [
+   "“{zitat}” That is harsh. Why do you say it in public?",
+   "How will the dressing room take that criticism?"
+  ],
+  "diplomatisch": [
+   "That sounds very careful. What do you really think?",
+   "“{zitat}” And if I ask you for a clear yes or no?"
+  ],
+  "kontern": [
+   "Fair enough. But the question is still there, isn't it?",
+   "“{zitat}” Do questions like this annoy you?"
+  ]
+ },
+ "einleitung_medium": {
+  "tv": [
+   "Many viewers have written to us about this.",
+   "Let's look at this together here in the studio.",
+   "The studio audience wants to know this too.",
+   "We have a few minutes for the next topic."
+  ],
+  "podcast": [
+   "Take your time, nobody is stopping the clock here.",
+   "We like to go a bit deeper here.",
+   "Our listeners love stories, so tell us.",
+   "I have wanted to ask you this for a while."
+  ],
+  "radio": [
+   "Quick question:",
+   "Live on air:",
+   "In one sentence, please.",
+   "Before the next song:"
+  ],
+  "zeitung": [
+   "For our readers:",
+   "Let's stick to the facts.",
+   "For the record:",
+   "On another subject:"
+  ]
+ },
+ "fragen_medium": {
+  "tv": {
+   "letztes_spiel": [
+    "We have the pictures from the {ergebnis} against {gegner} here. Which scene would you show your team?"
+   ],
+   "tabelle": [
+    "Here is the table on our big screen, {verein} in position {platz}. Do you like looking at it?"
+   ]
+  },
+  "podcast": {
+   "letztes_spiel": [
+    "Take us along: what goes through your head on the way home after a {ergebnis} against {gegner}?"
+   ],
+   "kabine": [
+    "If I sat in your dressing room for a day, what would surprise me?"
+   ]
+  },
+  "radio": {
+   "letztes_spiel": [
+    "{ergebnis} against {gegner}: one word for it?"
+   ],
+   "naechstes_spiel": [
+    "{naechster} next: do you win?"
+   ]
+  },
+  "zeitung": {
+   "tabelle": [
+    "{punkte} points, position {platz}, target {ziel}: how do you assess the season so far?"
+   ],
+   "transferfenster": [
+    "Which positions are you looking at in this transfer window?"
+   ]
+  }
  }
 }

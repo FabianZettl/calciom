@@ -1,6 +1,6 @@
 [package]
 name = "calciom"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 default-run = "calciom"
 
@@ -31,6 +31,14 @@ rustface = { version = "0.1", default-features = false }
 pesm-coaching-zone = { git = "https://github.com/FabianZettl/pesm-coaching-zone", rev = "74c069f" }
 # gamepads (controller.rs): hotplug, button layouts of the common pads
 gilrs = "0.11.2"
+# the menu anthems (hymnen.rs) in their own thread; already in the tree as macroquad's sound
+quad-snd = "0.2.8"
+
+# miniquad 0.4.11 with the mouse's side buttons reported (MouseButton::Back/Forward: X11, Wayland, Windows)
+[patch.crates-io]
+miniquad = { path = "vendor/miniquad" }
+# quad-snd 0.2.8 with a looped sound going on without a gap (mixer.rs)
+quad-snd = { path = "vendor/quad-snd" }
 
 [profile.dev]
 opt-level = 1

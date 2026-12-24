@@ -272,7 +272,7 @@ impl Ui {
         if self.pad.seite == seite { return; }
         let alt = std::mem::replace(&mut self.pad.seite, seite);
         self.pad.seiten.insert(alt, self.fokus_pos);
-        let ort = self.pad.seiten.get(&self.pad.seite).copied().unwrap_or(start);
+        let ort = self.pad.seiten.get(&self.pad.seite).filter(|_| self.pad.seite != crate::id("entlassen")).copied().unwrap_or(start);
         if !self.pad.an { self.pad.anfang = Some(ort); return; }
         self.fokus_pos = ort;
         self.fokus = None;

@@ -265,7 +265,7 @@ impl Career {
             let (name, cn, ln, ovr, sz) = (pl.name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].anzeige(), pl.ovr, pl.leihe.as_ref().is_some_and(|l| l.spielzeit));
             let key = self.vkey(&format!("ui.nw.urteil.{urteil}"), &name); // roh
             let notentext = note.map_or("–".into(), |x| zahl(x));
-            let entw = format!("{:+.0}", ovr - start.ovr);
+            let entw = format!("{:+.0}", crate::wertung::schritt(&self.world.players[p], ovr - start.ovr));
             zeilen.push(format!("{}\n{}", crate::tf!("ui.nw.leihe.zeile", name.clone(), cn.clone(), ln, e, n, s.goals.saturating_sub(m.goals), notentext, entw), crate::tf!(&key, name.clone()))); // roh
             karte.push((p, ovr));
             if n >= k("leihe.spiele_mindestens") as u32 && self.world.players[p].inj == 0 {
@@ -351,7 +351,7 @@ impl Career {
         let d = pl.ovr - s.ovr;
         let urteil = if d >= 2.0 { "gut" } else if e < 8 { "kaum" } else if d < 0.5 { "ohne" } else { "solide" }; // roh
         let (n, cn) = (pl.name.clone(), self.world.clubs[pl.team as usize].name.clone());
-        let body = format!("{} {}", crate::tf!("ui.nw.bilanz.text", n.clone(), cn, e, pl.goals.saturating_sub(s.goals), note, format!("{d:+.0}")), crate::inhalt::t(&format!("ui.nw.bilanz.{urteil}"))); // roh
+        let body = format!("{} {}", crate::tf!("ui.nw.bilanz.text", n.clone(), cn, e, pl.goals.saturating_sub(s.goals), note, format!("{:+.0}", crate::wertung::schritt(pl, d))), crate::inhalt::t(&format!("ui.nw.bilanz.{urteil}"))); // roh
         self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), &crate::tf!("ui.nw.bilanz.titel", n.clone()), &body, Action::None);
         self.msg_sammeln(crate::id("leihbilanz"), Some(p), &n);
     }

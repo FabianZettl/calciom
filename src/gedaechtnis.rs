@@ -56,7 +56,7 @@ impl Career {
         // goals for the club over every station and the running season, the coach's time or not
         let torschuetze = self.world.players.iter().enumerate().map(|(i, pl)| {
             let frueher: u32 = pl.profil.laufbahn.iter().filter(|x| x.1 == verein).map(|x| x.3 as u32).sum();
-            (i, frueher + if pl.team >= 0 && self.world.clubs[pl.team as usize].name == verein { pl.goals as u32 } else { 0 })
+            (i, frueher + if pl.team >= 0 && self.world.clubs[pl.team as usize].name == verein { self.saison_im_verein(i).1 } else { 0 })
         }).filter(|x| x.1 > 0).max_by_key(|x| x.1);
         Rekorde { spiele: sp.len(), sieg: hoechster(sp.iter().copied()), pleite: hoechste(sp.iter().copied()), torreich: sp.iter().copied().max_by_key(|x| x.tore as u32 + x.gegentore as u32),
             ungeschlagen: lauf(&|x| x.tore >= x.gegentore), siege: lauf(&|x| x.tore > x.gegentore), torschuetze }

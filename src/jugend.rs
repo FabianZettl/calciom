@@ -7,7 +7,7 @@ use crate::mensch::{cw, zufall, EGO, FUEHRUNG, PROF, TEMPERAMENT};
 use crate::regeln::{f, wert};
 use crate::world::*;
 
-fn k(p: &str) -> f32 { f("jugendakademie", p) }
+pub(crate) fn k(p: &str) -> f32 { f("jugendakademie", p) }
 fn money_txt(v: f64) -> String { crate::world::money(v) }
 pub(crate) fn reihe(p: &str) -> Vec<f32> { wert("jugendakademie", p).as_array().map(|a| a.iter().map(|x| x.as_f64().unwrap_or(0.0) as f32).collect()).unwrap_or_default() }
 /// A normal draw from two keyed uniform draws (Box-Muller), so a year group stays the same on reload.
@@ -47,11 +47,28 @@ impl Career {
         let wert = bekannt.map_or(formel, |b| g * b + (1.0 - g) * formel).clamp(1.0, 10.0);
         Jugend { anlagen, stab, region, tradition, wert, bekannt }
     }
+    /// Which youth teams play a league at the level of our league: (U17, U19). An unknown tier has both.
+    pub fn jugend_ligen(&self) -> (bool, bool) {
+        let l = self.league();
+        let (st, lv) = (self.world.stufe_von(l) as f32, self.world.leagues[l].level);
+        (st <= k("liga.u17_stufe") || lv >= k("liga.u17_ab"), st <= k("liga.u19_stufe") || lv >= k("liga.u19_ab"))
+    }
+    /// No youth league this season: all youngsters are one group of amateur trainees.
+    pub fn amateurjugend(&self) -> bool { self.youth[1].rows.len() < 2 }
+    /// New young players fit their club (Kai 23.12.: the academy of a sixth-tier club was far better than its first team):
+    /// how far the averages go down so that a new player of `alter` starts `verein.abstand` below the first team on average.
+    /// 0 where they start lower anyway, so big clubs keep their numbers.
+    pub(crate) fn jugend_abzug(&self, club: usize, alter: f32, mittel: f32) -> f32 {
+        let lv = self.world.clubs[club].level;
+        // a squad still empty says nothing about the club
+        if lv < k("verein.unten") { return 0.0; }
+        ((lv - k("verein.abstand") - (17.5 - alter).max(0.0) * k("verein.je_jahr")).max(k("verein.unten")) - mittel).min(0.0)
+    }
     /// The youth reputation in stars 1–5.
     pub fn jugend_ruf(&self) -> u8 { ((self.jugendstaerke(self.own).wert / 2.0).round() as u8).clamp(1, 5) }
 
     /// A new player of a club built from the template of the position (talent day, graduates).
-    fn nachwuchs_anlegen(&mut self, club: usize, name: String, pos: &str, alter: u8, ovr: f32, pot: f32, nat: u16, youth: u8) -> usize {
+    pub(crate) fn nachwuchs_anlegen(&mut self, club: usize, name: String, pos: &str, alter: u8, ovr: f32, pot: f32, nat: u16, youth: u8) -> usize {
         let (attrs, pp) = self.world.template_attrs(pos, ovr);
         let mut p = self.world.players[0].clone();
         p.id = self.world.new_id();
@@ -145,9 +162,13 @@ impl Career {
         let mut n = (k("jahrgang.groesse_basis") + stufe + zr[0] + (zufall(&[&s, "groesse"]) * (zr[1] - zr[0] + 1.0)).floor()).max(0.0) as usize; // roh
         let u17 = self.world.clubs[self.own].squad.iter().filter(|&&p| self.world.players[p].youth == 17).count();
         n = n.min(self.akademie_plaetze().0.saturating_sub(u17));
+        // by the league of the new season: the leagues are drawn after this day
+        let amateure = !self.jugend_ligen().1;
+        if amateure { n = n.min(k("amateure.jahrgang") as usize); }
         if n == 0 { return vec![]; }
         let mut namen: std::collections::HashMap<u16, (Vec<String>, Vec<String>)> = Default::default();
         let (gw, pt, jp, juwel) = (reihe("jahrgang.gw"), reihe("jahrgang.pot"), reihe("jahrgang.juwel_pot"), reihe("jahrgang.juwel"));
+        let ab = self.jugend_abzug(self.own, 15.5, gw[0] + gw[1] * js);
         let tw = reihe("jahrgang.torhueter");
         let torhueter = (tw[0] + (zufall(&[&s, "tw"]) * (tw[1] - tw[0] + 1.0)).floor()) as usize; // roh
         let felder = [[crate::id("CB"), crate::id("LB"), crate::id("RB"), crate::id("CB")], [crate::id("DMF"), crate::id("CMF"), crate::id("AMF"), crate::id("CMF")], [crate::id("CF"), crate::id("LWF"), crate::id("RWF"), crate::id("SS")]];
@@ -158,9 +179,10 @@ impl Career {
             let sk = format!("{s}:{i}");
             let alter = if zufall(&[&sk, "alter"]) < k("jahrgang.alter_15_anteil") { 15 } else { 16 }; // roh
             let pos = if i < torhueter { "GK".to_string() } else { let g = felder[(zufall(&[&sk, "teil"]) * 3.0) as usize % 3]; g[(zufall(&[&sk, "pos"]) * 4.0) as usize % 4].to_string() }; // roh
-            let mut ovr = normal(&format!("{sk}:gw"), gw[0] + gw[1] * js, gw[2]).clamp(gw[3], gw[4]);
+            let mut ovr = normal(&format!("{sk}:gw"), gw[0] + gw[1] * js, gw[2]).clamp(gw[3], gw[4]) + ab;
             let ist_juwel = zufall(&[&sk, "juwel"]) < juwel[0] + juwel[1] * js; // roh
-            let mut pot = if ist_juwel { normal(&format!("{sk}:jp"), jp[0], jp[1]).min(jp[2]) } else { normal(&format!("{sk}:pot"), pt[0] + pt[1] * js, pt[2]).clamp(pt[3], pt[4]) };
+            // the rare jewel stays one, only less high at a small club
+            let mut pot = if ist_juwel { normal(&format!("{sk}:jp"), jp[0], jp[1]).min(jp[2]) + ab / 2.0 } else { normal(&format!("{sk}:pot"), pt[0] + pt[1] * js, pt[2]).clamp(pt[3], pt[4]) + ab };
             let mz = zufall(&[&sk, "merkmal"]); // roh
             let merkmal = if mz < k("jahrgang.spaetzuender") { Some("spaetzuender") } else if mz < k("jahrgang.spaetzuender") + k("jahrgang.fruehentwickler") { Some("fruehentwickler") } else { None }; // roh
             if merkmal == Some("fruehentwickler") { ovr += 3.0; pot -= 2.0; } // roh
@@ -168,16 +190,17 @@ impl Career {
             let nat = self.jugend_nat(self.own, &sk);
             let name = self.name_aus(namen.entry(nat).or_insert_with(|| self.namen_von(nat)), &sk);
             let p = self.nachwuchs_anlegen(self.own, name, &pos, alter, ovr, pot.max(ovr + 2.0), nat, 17);
+            if amateure { let abs = self.abs(); let pl = &mut self.world.players[p]; pl.wage = 0.0; pl.joined = abs; } // no contract (abwerbung.rs)
             if let Some(m) = merkmal { self.world.players[p].ent.merkmale.push(m.into()); }
             self.world.eigen.insert(self.world.players[p].id, self.club().id);
             let pl = &self.world.players[p];
-            let (pa, pb) = self.pot_range(p);
-            zeilen.push(format!("{}{}, {}, {} – {} ({pa:.0}–{pb:.0}){}", if ist_juwel { crate::inhalt::t("ui.jugend.juwel.kurz") } else { "" }, pl.name, pl.age, crate::world::pos_de(&pl.pos), stufe_wort((pa + pb) / 2.0), merkmal.map(|m| format!(" ({})", crate::inhalt::t(&format!("ui.jugend.merkmal.{m}")))).unwrap_or_default())); // roh
+            let ((pa, pb), (za, zb)) = (self.pot_range(p), self.anzeige_pot_range(p));
+            zeilen.push(format!("{}{}, {}, {} – {} ({za:.0}–{zb:.0}){}", if ist_juwel { crate::inhalt::t("ui.jugend.juwel.kurz") } else { "" }, pl.name, pl.age, crate::world::pos_de(&pl.pos), stufe_wort((pa + pb) / 2.0), merkmal.map(|m| format!(" ({})", crate::inhalt::t(&format!("ui.jugend.merkmal.{m}")))).unwrap_or_default())); // roh
             if ist_juwel { juwelen.push(p); }
             neu.push(p);
         }
         let leiter = crate::inhalt::t("meldung.absender.jugendleiter");
-        let text = format!("{}\n\n{}", crate::tf!("ui.jugend.talenttag.text", n, format!("{js:.1}")), zeilen.join(crate::id("\n")));
+        let text = format!("{}\n\n{}", crate::tf!(if amateure { "ui.jugend.amateure.talenttag" } else { "ui.jugend.talenttag.text" }, n, format!("{js:.1}")), zeilen.join(crate::id("\n")));
         self.msg(1, leiter, crate::inhalt::t("ui.jugend.talenttag.titel"), &text, Action::None);
         let karte: Vec<(usize, f32)> = neu.iter().map(|&p| (p, self.world.players[p].pot)).collect();
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), karte.into_iter().take(6).collect());
@@ -224,12 +247,13 @@ impl Career {
             }
             if rest == 0 { continue; }
             let bonus = match self.world.leagues[l].stufe { 1 => lb[0], 2 => lb[1], _ => 0.0 };
+            let ab = self.jugend_abzug(c, 17.5, gw[0] + gw[1] * js + bonus);
             for i in 0..rest {
                 let sk = format!("{s}:{i}");
                 let nat = self.jugend_nat(c, &sk);
                 let nm = namen.entry(nat).or_insert_with(|| self.namen_von(nat)).clone();
-                let ovr = normal(&format!("{sk}:gw"), gw[0] + gw[1] * js + bonus, gw[2]).clamp(38.0, 75.0);
-                let pot = normal(&format!("{sk}:pot"), pt[0] + pt[1] * js, pt[2]).clamp(ovr + 2.0, 92.0);
+                let ovr = normal(&format!("{sk}:gw"), gw[0] + gw[1] * js + bonus, gw[2]).clamp(38.0, 75.0) + ab;
+                let pot = normal(&format!("{sk}:pot"), pt[0] + pt[1] * js + ab, pt[2]).clamp(ovr + 2.0, 92.0);
                 let pos = ["GK", "CB", "CB", "LB", "RB", "DMF", "CMF", "AMF", "LWF", "RWF", "CF"][(zufall(&[&sk, "pos"]) * 11.0) as usize % 11]; // roh
                 let alter = 17 + (zufall(&[&sk, "alter"]) * 2.0) as u8 % 2; // roh
                 let name = self.name_aus(&nm, &sk);
@@ -255,12 +279,13 @@ impl Career {
         let n = 4 + (zufall(&[&s, "n"]) * 7.0) as usize; // roh
         let nat = self.world.land_nat(self.league());
         let namen = self.namen_von(nat);
+        let ab = self.jugend_abzug(self.own, 15.5, k("sichtung.gw") + 1.2 * js);
         let mut talente = vec![];
         for i in 0..n {
             let sk = format!("{s}:{i}");
             let gut = zufall(&[&sk, "gut"]) < k("sichtung.gut_chance"); // roh
-            let ovr = normal(&format!("{sk}:gw"), k("sichtung.gw") + 1.2 * js + if gut { 6.0 } else { 0.0 }, 5.0).clamp(35.0, 64.0);
-            let pot = normal(&format!("{sk}:pot"), k("sichtung.pot") + 2.0 * js + if gut { 12.0 } else { 0.0 }, 7.0).clamp(ovr + 2.0, 92.0);
+            let ovr = normal(&format!("{sk}:gw"), k("sichtung.gw") + 1.2 * js + if gut { 6.0 } else { 0.0 }, 5.0).clamp(35.0, 64.0) + ab;
+            let pot = normal(&format!("{sk}:pot"), k("sichtung.pot") + 2.0 * js + if gut { 12.0 } else { 0.0 } + ab, 7.0).clamp(ovr + 2.0, 92.0);
             let pos = ["GK", "CB", "LB", "RB", "DMF", "CMF", "AMF", "LWF", "RWF", "CF"][(zufall(&[&sk, "pos"]) * 10.0) as usize % 10]; // roh
             let alter = 15 + (zufall(&[&sk, "alter"]) * 2.0) as u8 % 2; // roh
             let name = self.name_aus(&namen, &sk);
@@ -270,12 +295,12 @@ impl Career {
             talente.push(p);
         }
         talente.sort_by(|a, b| self.world.players[*b].pot.partial_cmp(&self.world.players[*a].pot).unwrap());
-        let zeilen: Vec<String> = talente.iter().map(|&p| { let pl = &self.world.players[p]; let (pa, pb) = self.pot_range(p); format!("{}, {}, {} – {} ({pa:.0}–{pb:.0})", pl.name, pl.age, crate::world::pos_de(&pl.pos), stufe_wort((pa + pb) / 2.0)) }).collect();
-        let mut opts: Vec<(String, String)> = talente.iter().take(3).map(|&p| (format!("{p}"), crate::tf!("ui.jugend.sichtung.nehmen", self.world.players[p].name.clone()))).collect();
+        let zeilen: Vec<String> = talente.iter().map(|&p| { let pl = &self.world.players[p]; let ((pa, pb), (za, zb)) = (self.pot_range(p), self.anzeige_pot_range(p)); format!("{}, {}, {} – {} ({za:.0}–{zb:.0})", pl.name, pl.age, crate::world::pos_de(&pl.pos), stufe_wort((pa + pb) / 2.0)) }).collect();
+        let mut opts: Vec<(String, String)> = talente.iter().take(3).map(|&p| (format!("{p}"), crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.nehmen" } else { "ui.jugend.sichtung.nehmen" }, self.world.players[p].name.clone()))).collect();
         // Konzept 3.2: a trial first — a few days with us, then the estimate is much sharper
         opts.extend(talente.iter().take(3).map(|&p| (format!("probe:{p}"), crate::tf!("ui.jugend.probe.knopf", self.world.players[p].name.clone()))));
         opts.push((crate::id("keinen").into(), crate::inhalt::t("ui.jugend.sichtung.keinen").into()));
-        let text = format!("{}\n\n{}", crate::tf!("ui.jugend.sichtung.text", n, money_txt(kosten)), zeilen.join(crate::id("\n")));
+        let text = format!("{}\n\n{}", crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.sichtung" } else { "ui.jugend.sichtung.text" }, n, money_txt(kosten)), zeilen.join(crate::id("\n")));
         self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), crate::inhalt::t("ui.jugend.sichtung.titel"), &text, Action::Wahl { art: crate::id("sichtung").into(), bezug: talente.iter().take(3).copied().collect(), optionen: opts });
         Ok(crate::tf!("ui.jugend.sichtung.ok", n))
     }
@@ -283,11 +308,12 @@ impl Career {
         if let Some(p) = key.strip_prefix(crate::id("probe:")).and_then(|x| x.parse::<usize>().ok()) { return self.probetraining(p).unwrap_or_else(|e| e); }
         let Ok(p) = key.parse::<usize>() else { return crate::inhalt::t("ui.akademie.notiert").into() };
         if p >= self.world.players.len() || self.world.players[p].team != -1 { return crate::inhalt::t("ui.jugend.sichtung.weg").into(); }
+        let (amateure, abs) = (self.amateurjugend(), self.abs());
         let pl = &mut self.world.players[p];
-        pl.team = self.own as i32; pl.youth = 17; pl.know = 1.0; pl.contract_end = self.world.season + k("jahrgang.jahre") as u32; pl.wage = k("jahrgang.gehalt") as f64;
+        pl.team = self.own as i32; pl.youth = 17; pl.know = 1.0; pl.contract_end = self.world.season + k("jahrgang.jahre") as u32; pl.wage = if amateure { 0.0 } else { k("jahrgang.gehalt") as f64 }; pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
         self.world.eigen.insert(self.world.players[p].id, self.club().id);
-        crate::tf!("ui.jugend.sichtung.aufgenommen", self.world.players[p].name.clone())
+        crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.aufgenommen" } else { "ui.jugend.sichtung.aufgenommen" }, self.world.players[p].name.clone())
     }
 
     // ------------------------------------------------------------ trial training (Konzept 3.2)
@@ -311,11 +337,11 @@ impl Career {
             if self.world.players[p].team != -1 { continue; }
             let k2 = (self.world.players[p].know + k("probe.wissen") / 100.0).min(0.97);
             self.world.players[p].know = k2;
-            let (pa, pb) = self.pot_range(p);
+            let ((pa, pb), (za, zb)) = (self.pot_range(p), self.anzeige_pot_range(p));
             let gut = (pa + pb) / 2.0 >= k("probe.gut_ab");
             let n = self.world.players[p].name.clone();
-            let text = crate::tf!(if gut { "ui.jugend.probe.gut" } else { "ui.jugend.probe.mittel" }, n.clone(), pa, pb, stufe_wort((pa + pb) / 2.0));
-            let opts = vec![(format!("{p}"), crate::tf!("ui.jugend.sichtung.nehmen", n.clone())), (crate::id("keinen").into(), crate::inhalt::t("ui.jugend.probe.nein").into())];
+            let text = crate::tf!(if gut { "ui.jugend.probe.gut" } else { "ui.jugend.probe.mittel" }, n.clone(), za, zb, stufe_wort((pa + pb) / 2.0));
+            let opts = vec![(format!("{p}"), crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.nehmen" } else { "ui.jugend.sichtung.nehmen" }, n.clone())), (crate::id("keinen").into(), crate::inhalt::t("ui.jugend.probe.nein").into())];
             self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.jugend.probe.titel", n), &text, Action::Wahl { art: crate::id("sichtung").into(), bezug: vec![p], optionen: opts });
         }
     }
@@ -472,8 +498,8 @@ impl Career {
             if pl.youth == 19 && pl.age >= ab && ohne_zweite {
                 let n = pl.name.clone();
                 let opts = vec![(crate::id("profi").to_string(), crate::inhalt::t("ui.jugend.abschluss.profi").to_string()), (crate::id("leihe").to_string(), crate::inhalt::t("ui.jugend.abschluss.leihe").to_string()), (crate::id("frei").to_string(), crate::inhalt::t("ui.jugend.abschluss.frei").to_string())];
-                let (pa, pb) = self.pot_range(p);
-                self.msg(1, leiter, &crate::tf!("ui.jugend.abschluss.titel", n), &crate::tf!("ui.jugend.abschluss.text", n, format!("{:.0}", pl.ovr), pa, pb), Action::Wahl { art: crate::id("abschluss").into(), bezug: vec![p], optionen: opts });
+                let (pa, pb) = self.anzeige_pot_range(p);
+                self.msg(1, leiter, &crate::tf!("ui.jugend.abschluss.titel", n), &crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.abschluss" } else { "ui.jugend.abschluss.text" }, n, format!("{:.0}", crate::wertung::anzeige(pl)), pa, pb), Action::Wahl { art: crate::id("abschluss").into(), bezug: vec![p], optionen: opts });
             }
         }
         self.absolventen_jahr();
@@ -483,7 +509,7 @@ impl Career {
         match key {
             "profi" => { self.promote(p); crate::inhalt::t("ui.akademie.er_gehoert_jetzt_zum_profikader").into() }
             "leihe" => match self.leihe_abgeben(p) { Ok(()) => crate::inhalt::t("ui.leihe.auf_liste").into(), Err(e) => e },
-            _ => { self.release(p); crate::inhalt::t("ui.jugend.abschluss.frei_ok").into() }
+            _ => match self.entlassen(p, false) { Ok(_) => crate::inhalt::t("ui.jugend.abschluss.frei_ok").into(), Err(e) => e },
         }
     }
 
@@ -501,8 +527,8 @@ impl Career {
         if !gew.is_empty() { body.push(crate::tf!("ui.jugend.bericht.gewinner", gew.join(", "))); }
         let sorgen: Vec<String> = jung.iter().filter(|&&p| self.world.players[p].morale < 40.0).take(2).map(|&p| name(p)).chain(v.iter().rev().filter(|x| x.1 < 0.0).take(1).map(|x| name(x.0))).collect();
         if !sorgen.is_empty() { body.push(crate::tf!("ui.jugend.bericht.sorgen", sorgen.join(", "))); }
-        for k in 0..2 {
-            if let Some(pl) = self.youth[k].rows.iter().position(|r| r.own) { body.push(crate::tf!("ui.jugend.bericht.tabelle", self.youth[k].name.clone(), pl + 1)); }
+        for (k, tag) in [crate::id("U17"), crate::id("U19")].iter().enumerate() {
+            if let Some(pl) = self.youth[k].rows.iter().position(|r| r.own) { body.push(crate::tf!("ui.jugend.bericht.tabelle", crate::tf!("ui.pages.jugendliga", tag), pl + 1)); }
         }
         body.extend(self.kurven_bericht(&jung));
         let schwach = self.xi.iter().map(|&p| self.world.players[p].ovr).fold(f32::MAX, f32::min);
@@ -523,7 +549,8 @@ impl Career {
         if jung.len() < 5 { return false; }
         let mut zahl: std::collections::HashMap<i32, usize> = Default::default();
         for &p in &jung { *zahl.entry(self.world.players[p].ovr.round() as i32).or_default() += 1; }
-        if zahl.values().copied().max().unwrap_or(0) * 10 < jung.len() * 6 { return false; }
+        // a small club's group can lie together at the game's lower limit, that is no old save
+        if !zahl.iter().any(|(&o, &n)| o >= 50 && n * 10 >= jung.len() * 6) { return false; }
         let js = self.jugendstaerke(self.own).wert;
         let (gw, pt, jp, juwel) = (reihe("jahrgang.gw"), reihe("jahrgang.pot"), reihe("jahrgang.juwel_pot"), reihe("jahrgang.juwel"));
         for p in jung {
@@ -650,5 +677,83 @@ mod tests {
         assert!(c.world.players[wahl].team == c.own as i32 && c.world.players[wahl].youth == 17);
         // the academy factor stays in a sensible band
         for &p in &neu { let f = c.akademie_faktor(p); assert!((0.6..=1.5).contains(&f), "{f}"); }
+    }
+    /// A career in the first club, its league on `stufe` and with every player of the world `minus` weaker.
+    fn kleiner_verein(stufe: u8, minus: f32) -> Career {
+        let mut w = crate::world::testwelt(7);
+        for p in w.players.iter_mut() { p.ovr = (p.ovr - minus).max(25.0); p.pot = p.pot.max(p.ovr); }
+        w.refresh_levels();
+        let l = w.clubs[0].league;
+        w.leagues[l].stufe = stufe;
+        Career::new(w, 0, "Test")
+    }
+    /// Kai 23.12.: the youngsters of a small club stay behind its first team, a big club keeps its numbers.
+    #[test]
+    fn jugend_passt_zum_verein() {
+        let gross = Career::new(crate::world::testwelt(7), 0, "Test");
+        let gw = reihe("jahrgang.gw");
+        assert_eq!(gross.jugend_abzug(0, 15.5, gw[0] + gw[1] * gross.jugendstaerke(0).wert), 0.0);
+        let minus = gross.world.clubs[0].level - 40.0;
+        let mut c = kleiner_verein(6, minus);
+        let lv = c.world.clubs[0].level;
+        assert!((35.0..45.0).contains(&lv), "{lv}");
+        let schnitt = |c: &Career, v: &[usize]| v.iter().map(|&p| c.world.players[p].ovr).sum::<f32>() / v.len() as f32;
+        let jung: Vec<usize> = c.world.clubs[0].squad.iter().copied().filter(|&p| c.world.players[p].youth > 0).collect();
+        assert!(schnitt(&c, &jung) < lv - 3.0 && jung.iter().all(|&p| c.world.players[p].pot > c.world.players[p].ovr));
+        let mut neu = vec![];
+        for _ in 0..30 { c.world.season += 1; let v = c.talenttag(); assert!(v.len() <= 4); for &p in &v { c.world.clubs[0].squad.retain(|&x| x != p); } neu.extend(v); }
+        assert!(schnitt(&c, &neu) < lv - 8.0, "{} at {lv}", schnitt(&c, &neu));
+        assert!(neu.iter().any(|&p| c.world.players[p].pot > 65.0), "a rare talent stays possible");
+        assert!(neu.iter().filter(|&&p| c.world.players[p].pot > 65.0).count() * 5 < neu.len(), "but rare");
+    }
+    /// Kai 23.12.: tier 1–2 U19 and U17, tier 3 U19, below a small group without a league; a strong league keeps both
+    /// teams further down. In a running career everybody stays, up and down.
+    #[test]
+    fn jugendligen_nach_stufe() {
+        let c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let minus = c.world.clubs[0].level - 40.0;
+        assert_eq!(kleiner_verein(2, minus).jugend_ligen(), (true, true));
+        assert_eq!(kleiner_verein(3, minus).jugend_ligen(), (false, true));
+        assert_eq!(kleiner_verein(4, 0.0).jugend_ligen(), (true, true), "a strong fourth tier");
+        let mut c = kleiner_verein(5, minus);
+        let zahl = |c: &Career| c.world.clubs[0].squad.iter().filter(|&&p| c.world.players[p].youth > 0).count();
+        assert!(c.amateurjugend() && c.youth[0].rows.is_empty() && zahl(&c) == 12);
+        c.inbox.clear();
+        for _ in 0..12 { c.youth_round(); c.world.day += 7; c.akademie_woche(); }
+        assert!(!c.inbox.iter().any(|m| matches!(&m.action, Action::Wahl { art, .. } if art == "eltern")), "nobody asks for league matches");
+        let c2: Career = serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
+        assert!(c2.amateurjugend());
+        // a career from before: full leagues and 30 youngsters, the new season brings the group and nobody leaves
+        let mut c = kleiner_verein(1, minus);
+        assert_eq!((c.youth[0].rows.len() > 1, zahl(&c)), (true, 30));
+        for (stufe, rows) in [(5, (false, false)), (3, (false, true)), (1, (true, true))] {
+            let l = c.league();
+            c.world.leagues[l].stufe = stufe;
+            c.inbox.clear();
+            c.jugendligen_neu();
+            assert_eq!((c.youth[0].rows.len() > 1, c.youth[1].rows.len() > 1), rows);
+            assert_eq!((zahl(&c), c.inbox.len()), (30, 1));
+            c.jugendligen_neu();
+            assert_eq!(c.inbox.len(), 1, "only when something changes");
+        }
+    }
+    /// Fabian 23.12.: the new players of the AI clubs fit their club too, graduates and the season refill; big clubs keep
+    /// their numbers.
+    #[test]
+    fn ki_nachwuchs_passt_zum_verein() {
+        let mut c = kleiner_verein(6, 0.0);
+        let gw = reihe("absolventen.gw");
+        let gross: Vec<usize> = (1..c.world.clubs.len()).filter(|&x| c.world.clubs[x].level >= 74.0).collect();
+        assert!(!gross.is_empty() && gross.iter().all(|&x| c.jugend_abzug(x, 17.5, gw[0] + gw[1] * c.jugendstaerke(x).wert + 4.0) == 0.0));
+        for x in 1..c.world.clubs.len() { for p in c.world.clubs[x].squad.clone() { let pl = &mut c.world.players[p]; pl.ovr = (pl.ovr - 32.0).max(25.0); } }
+        c.world.refresh_levels();
+        let n = c.world.players.len();
+        for x in 1..c.world.clubs.len() { let weg = c.world.clubs[x].squad.split_off(20); for p in weg { c.world.players[p].team = -2; } }
+        c.absolventen_jahr();
+        let mitte = |c: &Career, ab: usize| { let v: Vec<f32> = c.world.players[ab..].iter().filter(|p| p.team > 0).map(|p| p.ovr - c.world.clubs[p.team as usize].level).collect(); assert!(v.len() > 20); v.iter().sum::<f32>() / v.len() as f32 };
+        assert!((-13.0..-5.0).contains(&mitte(&c, n)), "graduates {}", mitte(&c, n));
+        let n = c.world.players.len();
+        for x in 1..60.min(c.world.clubs.len()) { c.regen_pos(x, "CB"); }
+        assert!((-13.0..-5.0).contains(&mitte(&c, n)), "refill {}", mitte(&c, n));
     }
 }

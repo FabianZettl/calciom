@@ -39,6 +39,8 @@ pub struct Merkmal { pub i: usize, pub abstand: f32, pub gross: bool, pub wohl: 
 #[derive(Clone, Debug)]
 pub struct Bericht {
     pub gruppe: &'static str,
+    /// His role strength as the scouts know it: the range, and its middle, from which rank, scores and verdict follow.
+    pub spanne: (f32, f32),
     pub staerke: f32,
     /// Kader besser, System, Preis-Leistung, Zukunft, Risiko (0–100) and the points.
     pub teil: [f32; 5],
@@ -83,14 +85,15 @@ impl Career {
         if n == 0.0 { return vec![60.0; 25]; }
         summe.into_iter().map(|x| x / n).collect()
     }
-    /// Strengths and weaknesses only from the values that count for the group (Konzept 4.5): egal never, plus only as strength.
+    /// Strengths and weaknesses only from the values that count for the group (Konzept 4.5) and that we know: egal never, plus only as strength.
     pub fn staerken_schwaechen(&self, p: usize, gr: &str, mass: &[f32]) -> (Vec<Merkmal>, Vec<Merkmal>) {
         let pl = &self.world.players[p];
         if pl.attrs.len() != 25 { return (vec![], vec![]); }
         let unsicher = if self.gehoert_uns(p) { 0.0 } else { self.spanne(p) };
         let (st, gr_s) = (g("schwelle.staerke"), g("schwelle.gross"));
+        let kennt = crate::pages::bekannte_werte(self, p);
         let (mut plus, mut minus) = (vec![], vec![]);
-        for i in 0..25 {
+        for i in (0..25).filter(|&i| kennt[i]) {
             let w = wichtig(gr, i);
             if w == 0 { continue; }
             let d = pl.attrs[i] - mass[i];
@@ -108,7 +111,8 @@ impl Career {
     pub fn scout_urteil(&self, p: usize) -> Bericht {
         let pl = &self.world.players[p];
         let gr = gruppe(&pl.pos);
-        let staerke = self.rollen_staerke(p, gr);
+        let spanne = self.wie_gezeigt(p, self.rollen_staerke(p, gr));
+        let staerke = (spanne.0 + spanne.1) / 2.0;
         let mass = self.massstab(gr);
         let (staerken, schwaechen) = self.staerken_schwaechen(p, gr, &mass);
         let mut rang: Vec<(usize, f32)> = self.squad().into_iter().filter(|&q| q != p && gruppe(&self.world.players[q].pos) == gr).map(|q| (q, self.rollen_staerke(q, gr))).collect();
@@ -121,7 +125,8 @@ impl Career {
         };
         let system = (40.0 + 60.0 * self.system_fit(p)).clamp(0.0, 100.0);
         let preis = (60.0 + self.moneyball(p) * 5.0 + if pl.team < 0 { 20.0 } else { 0.0 }).clamp(0.0, 100.0);
-        let luft = (pl.pot - pl.ovr).max(0.0);
+        let ((pa, pb), (oa, ob)) = (self.pot_range(p), self.ovr_range(p));
+        let luft = ((pa + pb - oa - ob) / 2.0).max(0.0);
         let zukunft = (if pl.age <= 23 { 65.0 } else if pl.age >= 31 { 15.0 } else { 45.0 } + luft * 2.0).clamp(0.0, 100.0);
         let unsicher = if self.gehoert_uns(p) { 0.0 } else { self.spanne(p) };
         let risiko = (unsicher * 5.0 + if pl.age >= 31 { 25.0 } else { 0.0 } + if pl.inj > 0 { 20.0 } else { 0.0 }).clamp(0.0, 100.0);
@@ -129,7 +134,8 @@ impl Career {
         let teil = [kader, system, preis, zukunft, risiko];
         let punkte = gw[0] * kader + gw[1] * system + gw[2] * preis + gw[3] * zukunft - gw[4] * risiko + gw[4] * 50.0;
         // knock-out reasons: a core value far under the league's regulars
-        let ko = if pl.attrs.len() == 25 && (0..25).any(|i| wichtig(gr, i) == 3 && pl.attrs[i] < mass[i] - 10.0) { Some("ui.sb.ko.kern") } else { None };
+        let kennt = crate::pages::bekannte_werte(self, p);
+        let ko = if (0..25).any(|i| kennt[i] && wichtig(gr, i) == 3 && pl.attrs[i] < mass[i] - 10.0) { Some("ui.sb.ko.kern") } else { None };
         let urteil = stufe(punkte, kader, preis, zukunft, unsicher, ko.is_some(), rang.get(1).map_or(false, |x| staerke < x.1));
         // first eleven before and after: the candidate takes the place of the weakest of his group in it
         let elf: Vec<f32> = self.xi.iter().map(|&q| self.rollen_staerke(q, gruppe(&self.world.players[q].pos))).collect();
@@ -139,7 +145,7 @@ impl Career {
         if let Some((k, &q)) = self.xi.iter().enumerate().filter(|(_, &q)| gruppe(&self.world.players[q].pos) == gr).min_by(|a, b| elf[a.0].partial_cmp(&elf[b.0]).unwrap()) {
             if staerke > elf[k] { nach = vor + (staerke - elf[k]) / elf.len().max(1) as f32; verlierer.push(q); }
         }
-        Bericht { gruppe: gr, staerke, teil, punkte, urteil, ko, rang, platz, startelf: (vor, nach), verlierer, staerken, schwaechen }
+        Bericht { gruppe: gr, spanne, staerke, teil, punkte, urteil, ko, rang, platz, startelf: (vor, nach), verlierer, staerken, schwaechen }
     }
     /// The verdict for the same report seen by another scout whose personality moves the points by `bonus`.
     pub fn urteil_stufe(&self, b: &Bericht, bonus: f32) -> usize {
@@ -155,12 +161,13 @@ impl Career {
         if let Some(k) = b.ko { z.push(t(k).to_string()); }
         let rolle = match b.platz { 0 if b.rang.first().map_or(true, |x| b.staerke - x.1 > 2.0) => "stamm", 0 => "herausforderer", 1 => crate::id("rotation"), _ if self.world.players[p].age <= 20 => "talent", _ => crate::id("ersatz") };
         let konk = b.rang.iter().take(3).map(|(q, s)| format!("{} ({s:.0})", name(*q))).collect::<Vec<_>>().join(", ");
-        z.push(crate::tf!("ui.sb.bei_uns", b.platz + 1, t(&format!("ui.sb.rolle.{rolle}")), format!("{:.0}", b.staerke), if konk.is_empty() { t("ui.sb.niemand").to_string() } else { konk }));
+        z.push(crate::tf!("ui.sb.bei_uns", b.platz + 1, t(&format!("ui.sb.rolle.{rolle}")), crate::scouting::spanne_text(b.spanne), if konk.is_empty() { t("ui.sb.niemand").to_string() } else { konk }));
         z.push(crate::tf!("ui.sb.startelf", format!("{:.1}", b.startelf.0), format!("{:.1}", b.startelf.1)));
         if !b.verlierer.is_empty() { z.push(crate::tf!("ui.sb.verliert", b.verlierer.iter().map(|&q| name(q)).collect::<Vec<_>>().join(", "))); }
         let wort = |m: &Merkmal, art: &str| format!("{}{} ({:+.0})", if m.wohl { t("ui.sb.wohl") } else { "" }, t(&format!("ui.sb.{art}.{}", crate::entwicklung::NAMEN[m.i])), m.abstand);
         if !b.staerken.is_empty() { z.push(crate::tf!("ui.sb.staerken", b.staerken.iter().map(|m| wort(m, crate::id("plus"))).collect::<Vec<_>>().join(" · "))); }
-        z.push(if b.schwaechen.is_empty() { t("ui.sb.keine_schwaeche").to_string() } else { crate::tf!("ui.sb.schwaechen", b.schwaechen.iter().map(|m| wort(m, crate::id("minus"))).collect::<Vec<_>>().join(" · ")) });
+        // "no weakness" only once we know all his values
+        if !b.schwaechen.is_empty() || self.sicht(p) >= 4 { z.push(if b.schwaechen.is_empty() { t("ui.sb.keine_schwaeche").to_string() } else { crate::tf!("ui.sb.schwaechen", b.schwaechen.iter().map(|m| wort(m, crate::id("minus"))).collect::<Vec<_>>().join(" · ")) }); }
         let sicher = if self.gehoert_uns(p) { 0 } else { let s = self.spanne(p); if s <= 2.0 { 0 } else if s <= 4.0 { 1 } else { 2 } };
         z.push(t(&format!("ui.sb.sicher.{sicher}")).to_string());
         z.join(crate::id("\n"))

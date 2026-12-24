@@ -1,5 +1,29 @@
 use super::*;
 
+/// Their probable eleven for the next match: the formation's name and per player his slot and spot (x 0 left … 1 right,
+/// y 0 own goal … 1 theirs). The coach's formation as FL27 gets it, else the world's own, else the simulation's 4-3-3.
+pub(super) fn gegner_elf(c: &Career, g: usize) -> (String, Vec<(String, usize, (f32, f32))>) {
+    // a club whose coach has no formation plays the world's own, which FL27 keeps (read once per world and club)
+    thread_local! { static WELT_FORMATION: std::cell::RefCell<((std::path::PathBuf, u32), Option<Vec<(u8, u8, u8)>>)> = Default::default(); }
+    let wahl = c.world.formation_wahl(g, c.own, c.abs()).filter(|f| f.len() == 11).or_else(|| WELT_FORMATION.with(|m| {
+        if c.fl27_welt.is_empty() { return None; }
+        let k = (c.welt(), c.world.clubs[g].id);
+        let mut m = m.borrow_mut();
+        if m.0 != k { m.1 = crate::fl27::formation_satz(&k.0.join("common/etc/pesdb"), k.1, 0); m.0 = k; } // roh
+        m.1.clone()
+    }));
+    let mut slots = crate::world::formation_slots(0);
+    let mut lagen = crate::world::formation_spots(0);
+    if let Some(f) = &wahl { for (i, x) in f.iter().enumerate() { slots[i] = crate::pesdb::POS[(x.0 as usize).min(12)]; lagen[i] = (x.2 as f32 / 104.0, x.1 as f32 / 47.0); } }
+    // a thin squad leaves slots empty: every player goes to the next spot of his own slot
+    let mut i = 0;
+    let elf = c.world.lineup_slots(g, slots, &[]).0.into_iter().filter_map(|(slot, p, _)| {
+        while i < 11 && slots[i] != slot { i += 1; }
+        i += 1;
+        lagen.get(i - 1).map(|&l| (slot, p, l))
+    }).collect();
+    (wahl.map_or_else(|| FORMATIONS[0].to_string(), |f| crate::fl27::formation_name(&f)), elf)
+}
 /// The opponent report (Fabian 24.11.: "stats, stats, stats; how they line up, how they play, what the assistant
 /// would do, and do it at once"): their probable eleven, both sides' season numbers, the report, the suggestions.
 pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
@@ -16,7 +40,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let lr = Rect::new(r.x, r.y, sw, r.h);
     ui.card_titled(lr, &gn, gc);
     ui.club_crest(lr.x + lr.w - 28.0, lr.y + 22.0, 14.0, c.world.clubs[g].id, gc, &c.world.clubs[g].short);
-    let trainer = c.world.clubs[g].manager.clone();
+    let trainer = crate::inhalt::anzeige(&c.world.clubs[g].manager).to_string();
     if !trainer.is_empty() { ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", trainer), 14.0, lr.w * 0.4), lr.x + 14.0, lr.y + 62.0, 14.0, Theme::text2()); }
     let feld = Rect::new(lr.x + 12.0, lr.y + 74.0, lr.w - 24.0, (lr.h * 0.58).max(300.0));
     rrect(feld.x, feld.y, feld.w, feld.h, 8.0, hex(0x1e5a35));
@@ -28,37 +52,23 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // their coach's formation for this match as FL27 gets it (Fabian 29.11.: it always showed 4-3-3), the players on
     // its spots; without a coach formation (no game world) the simulation's 4-3-3
     if !c.fl27_welt.is_empty() && c.world.trainer_an { let p = c.welt().join("common/etc/pesdb"); c.world.trainer_formationen(&p); } // once; returns at once later // roh
-    // a club whose coach has no formation plays the world's own, which FL27 keeps (read once per world and club)
-    thread_local! { static WELT_FORMATION: std::cell::RefCell<((std::path::PathBuf, u32), Option<Vec<(u8, u8, u8)>>)> = Default::default(); }
-    let wahl = c.world.formation_wahl(g, c.own, c.abs()).filter(|f| f.len() == 11).or_else(|| WELT_FORMATION.with(|m| {
-        if c.fl27_welt.is_empty() { return None; }
-        let k = (c.welt(), c.world.clubs[g].id);
-        let mut m = m.borrow_mut();
-        if m.0 != k { m.1 = crate::fl27::formation_satz(&k.0.join("common/etc/pesdb"), k.1, 0); m.0 = k; } // roh
-        m.1.clone()
-    }));
-    let (elf, lagen): (Vec<(String, usize, f32)>, Vec<(f32, f32)>) = match &wahl {
-        Some(f) => {
-            let mut slots = [crate::pesdb::POS[0]; 11];
-            for (i, x) in f.iter().enumerate() { slots[i] = crate::pesdb::POS[(x.0 as usize).min(12)]; }
-            (c.world.lineup_slots(g, slots, &[]).0, f.iter().map(|x| (x.2 as f32 / 104.0, x.1 as f32 / 47.0)).collect())
-        }
-        None => (c.world.lineup(g, 0, &[]).0, crate::world::formation_spots(0).to_vec()),
-    };
-    let name = wahl.as_ref().map(|f| crate::fl27::formation_name(f)).unwrap_or_else(|| FORMATIONS[0].to_string());
+    let (name, elf) = gegner_elf(c, g);
     // and the plan he will play against us (his coach's style, adapted to us when the feature is on)
     let plan = match c.gegner_taktik(g) { Some((gk, _)) => format!("{name} · {} · {}", t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[(gk.idee as usize).min(crate::taktik9::FREI)])), t(&format!("ui.t9.ment.{}", gk.mentalitaet.clamp(1, 7)))), None => name.clone() };
     ui.text_right(&ui.fit(&plan, 14.0, lr.w * 0.55), lr.x + lr.w - 14.0, lr.y + 62.0, 14.0, Theme::akzent());
     {
-        for (i, (slot, p, _)) in elf.iter().enumerate() {
-            let (lx, ly) = lagen.get(i).copied().unwrap_or((0.5, 0.5));
+        for (slot, p, (lx, ly)) in &elf {
             let (x, y) = (feld.x + feld.w * (0.1 + 0.8 * lx), feld.y + feld.h * (0.9 - 0.78 * ly));
             let pl = &c.world.players[*p];
             let gold = schluessel.contains(p);
             ui.player_photo(x, y, 17.0, pl.id, &pl.name);
             draw_circle_lines(x, y, 17.0, if gold { 3.0 } else { 2.0 }, if gold { Theme::gold() } else { Theme::teil(slot) });
-            rrect(x + 8.0, y - 22.0, 22.0, 14.0, 3.0, Theme::stufe(crate::wertung::jetzt_auf(pl, slot)));
-            ui.text_center(&format!("{:.0}", crate::wertung::jetzt_auf(pl, slot)), x + 19.0, y - 11.0, 11.0, on(Theme::stufe(crate::wertung::jetzt_auf(pl, slot))));
+            let wert = c.platz_range(*p, crate::wertung::jetzt_auf(pl, slot));
+            let (text, farbe) = (crate::scouting::spanne_text(wert), Theme::stufe((wert.0 + wert.1) / 2.0));
+            let b = if text.chars().count() > 3 { 36.0 } else { 22.0 };
+            rrect(x + 8.0, y - 22.0, b, 14.0, 3.0, farbe);
+            ui.text_center(&text, x + 8.0 + b / 2.0, y - 11.0, 11.0, on(farbe));
+            schaetz_tipp(ui, c, *p, Rect::new(x + 8.0, y - 22.0, b, 14.0));
             let kurz = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
             ui.text_center(&ui.fit(&kurz, 11.0, feld.w / 5.5), x, y + 30.0, 11.0, hex(0xffffff));
         }
@@ -138,7 +148,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // right: the assistant's assessment in his words, then his suggestions to apply
     let rr = Rect::new(r.x + r.w - sw, r.y, sw, r.h);
     ui.card_titled(rr, &crate::tf!("ui.gv.co_titel", c.co_name.clone()), Theme::gold());
-    ui.figur(rr.x + 40.0, rr.y + 86.0, 26.0, &c.co_name.clone(), crate::ui::Rolle::Stab);
+    ui.personal_kopf(rr.x + 40.0, rr.y + 86.0, 26.0, &c.club().name, &c.co_name, crate::ui::Rolle::Stab);
     let einschaetzung = c.co_einschaetzung(g, siege.min(fx.len().min(5)), &zeilen);
     let mut y = rr.y + 70.0;
     for satz in &einschaetzung {

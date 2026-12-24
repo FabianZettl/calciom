@@ -31,7 +31,7 @@ muster = "streifen"
 [art.uecl]
 grund = "04140c"
 flaeche = "0a2417"
-verlauf = ["0b2a1c", "00be46"]
+verlauf = ["0b2a1c", "009a3a"]
 zeilen = ["0f3020", "153b28"]
 eigen = "00be46"
 farbe1 = "0b2a1c"
@@ -262,34 +262,126 @@ muster = "keins"
 "Dänemark" = ["c60c30", "ffffff"]
 "Russland" = ["0039a6", "d52b1e"]
 
-# Nationale Pokale (Fabian 24.11.: DFB-Pokal grün …), je Land; GESCHÄTZT, änderbar
+# Nationale Pokale (Fabian 24.11.: DFB-Pokal grün …; Octoh 23.12.: jeder Pokal mit eigener Farbe), je Land; GESCHÄTZT, änderbar.
+# Vor dem Land gilt ein eigener Eintrag: der Wettbewerbsschlüssel (z. B. CONMEBOL_LIBERTADORES), england_ligapokal,
+# england_trophy oder uefa_supercup. Länder ohne Eintrag: die Farben aus [land].
 [pokal."Deutschland"]
 form = "schraeg"
-verlauf = ["ffffff", "00703a"]
-eigen = "00843d"
+verlauf = ["ffffff", "007a6c"]
+eigen = "008374"
 tabelle = "bilanz"
-farbe1 = "00843d"
-farbe2 = "005a2b"
-akzent = "ffffff"
+farbe1 = "007a6c"
+farbe2 = "004f4a"
+akzent = "5fe0cf"
 muster = "keins"
 [pokal."England"]
 farbe1 = "c8102e"
 farbe2 = "0b2a5b"
-akzent = "ffffff"
+akzent = "f0d490"
+muster = "keins"
+[pokal."england_ligapokal"]
+farbe1 = "12603a"
+farbe2 = "0a2f22"
+akzent = "b6e34a"
+muster = "keins"
+[pokal."england_trophy"]
+farbe1 = "1f3a6e"
+farbe2 = "101f3d"
+akzent = "ffb057"
 muster = "keins"
 [pokal."Spanien"]
 eigen = "ffc400"
 farbe1 = "a50034"
-farbe2 = "ffc400"
+farbe2 = "6b0022"
 akzent = "ffc400"
 muster = "keins"
 [pokal."Italien"]
-farbe1 = "0a3d91"
-farbe2 = "008c45"
-akzent = "ffffff"
+farbe1 = "b3131b"
+farbe2 = "5e0a10"
+akzent = "ff8a75"
 muster = "keins"
 [pokal."Frankreich"]
 farbe1 = "1d3f8f"
-farbe2 = "e4002b"
-akzent = "ffffff"
+farbe2 = "b00022"
+akzent = "8db4ff"
+muster = "keins"
+[pokal."Niederlande"]
+farbe1 = "b84a00"
+farbe2 = "6e2c00"
+akzent = "ffb37a"
+muster = "keins"
+[pokal."Portugal"]
+farbe1 = "0b6b3a"
+farbe2 = "8f101c"
+akzent = "ffd24a"
+muster = "keins"
+[pokal."Schottland"]
+farbe1 = "1b4f9c"
+farbe2 = "0d2550"
+akzent = "9cc2ff"
+muster = "keins"
+[pokal."uefa_supercup"]
+farbe1 = "12324f"
+farbe2 = "0e6680"
+akzent = "5fd4f0"
+muster = "sterne"
+[pokal."AFC_CHAMPIONS_LEAGUE_TWO"]
+farbe1 = "0a4d5c"
+farbe2 = "123047"
+akzent = "7fe3e8"
+muster = "keins"
+[pokal."AFC_CHALLENGE_LEAGUE"]
+farbe1 = "5a2350"
+farbe2 = "2d1440"
+akzent = "f3a6dc"
+muster = "keins"
+[pokal."CAF_CONFEDERATION_CUP"]
+farbe1 = "6b2c0c"
+farbe2 = "3a1a10"
+akzent = "ffb27a"
+muster = "keins"
+[pokal."CAF_SUPER_CUP"]
+farbe1 = "4a4308"
+farbe2 = "1f3d1c"
+akzent = "e6dc6a"
+muster = "keins"
+[pokal."CONMEBOL_RECOPA"]
+farbe1 = "26325c"
+farbe2 = "4a1f3a"
+akzent = "c3cdfa"
+muster = "keins"
+[pokal."OFC_CHAMPIONS_LEAGUE"]
+farbe1 = "075048"
+farbe2 = "0a2f4d"
+akzent = "7ff0cf"
+muster = "keins"
+[pokal."FIFA_CLUB_WORLD_CUP"]
+farbe1 = "3b3326"
+farbe2 = "14181f"
+akzent = "f0d9a4"
+muster = "keins"
+[pokal."CONMEBOL_LIBERTADORES"]
+farbe1 = "5c4310"
+farbe2 = "2b1f08"
+akzent = "e8c25a"
+muster = "keins"
+[pokal."CONMEBOL_SUDAMERICANA"]
+farbe1 = "0b3c8c"
+farbe2 = "0a2352"
+akzent = "6fc3ff"
+muster = "keins"
+[pokal."AFC_CHAMPIONS_LEAGUE"]
+farbe1 = "2a1a6b"
+farbe2 = "0b5f8f"
+akzent = "b9a5ff"
+muster = "keins"
+[pokal."FL_CAFCL"]
+farbe1 = "0f5a2e"
+farbe2 = "5e4a08"
+akzent = "f2cf4d"
+muster = "keins"
+[pokal."FL_CONCACAF"]
+farbe1 = "14304f"
+farbe2 = "7a1f2b"
+akzent = "ffa37a"
 muster = "keins"

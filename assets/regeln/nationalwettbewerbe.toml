@@ -7,6 +7,9 @@
 [meta]
 version = 1
 stand = "2026-11-23"
+# "ko": je Runde "Nummer Heim Gast Tag" (Tage nach dem Eröffnungsspiel): 1A = Sieger der Gruppe A, 3ABC = Dritter aus A, B
+# oder C, W74/L74 = Sieger/Verlierer von Spiel 74. "gruppentage": je Spieltag der Tag jeder Gruppe. "gelb_gestrichen_nach":
+# 0 = nach der Gruppenphase, 1, 2 … = nach dieser K.-o.-Runde. "ausgaben": abweichende Jahre mit ihrem ersten Tag.
 quellen = ["FIFA International Match Calendar 2025–2030", "UEFA-Wettbewerbsseiten", "Wikipedia-Artikel je Turnier"]
 
 # ------------------------------------------------------------------ Fenster
@@ -71,48 +74,26 @@ gruppe_groesse = 4
 weiter = { gruppensieger = true, zweite = true, beste_dritte = 8 }
 ko_ab = "sechzehntelfinale"
 startplaetze = { UEFA = 16, CAF = 9, AFC = 8, CONMEBOL = 6, CONCACAF = 6, OFC = 1, interkontinental = 2 }
-gastgeber = { 2030 = ["ESP", "POR", "MAR"], 2034 = ["KSA"] }
+playoff_plaetze = { UEFA = 1, CAF = 2, AFC = 1, CONMEBOL = 2, CONCACAF = 1, OFC = 1 }
+gastgeber = { 2030 = ["ESP", "POR", "MAR", "ARG", "URU", "PAR"], 2034 = ["KSA"] }
+quali = { UEFA = ["uefa_w1:direkt", "W:uefa_wp"], CONMEBOL = ["conmebol_w:direkt"], CONCACAF = ["concacaf_w3:direkt"], AFC = ["afc_w3:direkt", "afc_w4:1-2"], CAF = ["caf_w1:direkt"], OFC = ["W:ofc_w2"], FIFA = ["W:fifa_w"] }
 sicher = true
-hinweis = "2030: zusätzlich drei Jubiläumsspiele in Uruguay, Argentinien und Paraguay (nur Ortsangabe)."
-
-[[wettbewerb]]
-kuerzel = "wm_quali_uefa"
-name = "WM-Qualifikation Europa"
-team = "A"
-verband = "UEFA"
-fuer = "wm"
-jahre_vorher = [1]
-monate_fenster = ["Herbst", "November", "März"]
-format = "quali_gruppen"
-gruppe_groesse = [4, 5]
-direkt = "gruppensieger"
-playoff = "gruppenzweite + 4 beste Nations-League-Gruppensieger ohne Platz, Halbfinale und Finale im März"
-sicher = false
-
-[[wettbewerb]]
-kuerzel = "wm_quali_conmebol"
-name = "WM-Qualifikation Südamerika"
-team = "A"
-verband = "CONMEBOL"
-fuer = "wm"
-jahre_vorher = [3, 2, 1]
-format = "liga"
-runden = 2
-teams = 10
-direkt = 6
-interkontinental = 1
-sicher = true
-
-[[wettbewerb]]
-kuerzel = "wm_quali_andere"
-name = "WM-Qualifikation AFC/CAF/CONCACAF/OFC"
-team = "A"
-verband = "AFC CAF CONCACAF OFC"
-fuer = "wm"
-jahre_vorher = [2, 1]
-format = "quali_gruppen"
-hinweis = "Vereinfacht: Gruppen nach FIFA-Rang, Gruppensieger direkt, beste Zweite in Play-offs bzw. Interkontinental-Play-off. Echte Mehrrunden-Formate später."
-sicher = false
+hinweis = "2030 sind alle sechs Gastgeber qualifiziert, ihre Plätze zählen zum Kontinent. Je Kontinent die Besten der Rangliste; um die zwei Plätze der Interkontinental-Play-offs geht es zwischen den Nächstbesten (playoff_plaetze), die zwei Besten der Rangliste bekommen sie. 2034 gelten dieselben Zahlen (noch nicht beschlossen)."
+quelle = "https://www.rte.ie/sport/soccer/2026/1216/1603157-14-uefa-slots-as-all-six-hosts-given-2030-world-cup-place/"
+start = "06-13"
+kader = 26
+gruppentage = [[0, 1, 2, 1, 3, 3, 4, 4, 5, 5, 6, 6], [7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12], [13, 13, 13, 14, 14, 14, 15, 15, 15, 16, 16, 16]]
+direktvergleich = true
+gelb_gestrichen_nach = [0, 3]
+ko = [
+  ["73 2A 2B 17", "74 1E 3ABCDF 18", "75 1F 2C 18", "76 1C 2F 18", "77 1I 3CDFGH 19", "78 2E 2I 19", "79 1A 3CEFHI 19", "80 1L 3EHIJK 20", "81 1D 3BEFIJ 20", "82 1G 3AEHIJ 20", "83 2K 2L 21", "84 1H 2J 21", "85 1B 3EFGIJ 21", "86 1J 2H 22", "87 1K 3DEIJL 22", "88 2D 2G 22"],
+  ["89 W74 W77 23", "90 W73 W75 23", "91 W76 W78 24", "92 W79 W80 24", "93 W83 W84 25", "94 W81 W82 25", "95 W86 W88 26", "96 W85 W87 26"],
+  ["97 W89 W90 28", "98 W93 W94 29", "99 W91 W92 30", "100 W95 W96 30"],
+  ["101 W97 W98 33", "102 W99 W100 34"],
+  ["103 L101 L102 37", "104 W101 W102 38"],
+]
+hinweis_ablauf = "Spielplan, Turnierbaum und Regeln der WM 2026, für 2030 noch nicht veröffentlicht. Die drei Jubiläumsspiele am 8. und 9.6.2030 in Südamerika sind weggelassen, das Turnier beginnt am 13.6. Welcher Dritte auf wen trifft: eine erlaubte Zuordnung statt der amtlichen Tafel mit 495 Zeilen."
+quelle_ablauf = "https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_knockout_stage"
 
 # ------------------------------------------------------------------ Europa
 [[wettbewerb]]
@@ -130,22 +111,22 @@ gruppe_groesse = 4
 weiter = { gruppensieger = true, zweite = true, beste_dritte = 4 }
 ko_ab = "achtelfinale"
 gastgeber = { 2028 = ["ENG", "SCO", "WAL", "IRL"], 2032 = ["ITA", "TUR"] }
+quali = { UEFA = ["uefa_e1:direkt", "W:uefa_ep"] }
 sicher = true
 hinweis = "2028: Gastgeber spielen trotzdem die Quali, höchstens 2 Gastgeber-Plätze garantiert."
-
-[[wettbewerb]]
-kuerzel = "em_quali"
-name = "EM-Qualifikation"
-team = "A"
-verband = "UEFA"
-fuer = "em"
-jahre_vorher = [1]
-monate_fenster = ["März", "Juni", "Herbst", "November"]
-format = "quali_gruppen"
-gruppe_groesse = [4, 5]
-direkt = "erste und zweite jeder Gruppe"
-playoff = "über Nations League, im März des Turnierjahres"
-sicher = false
+start = "06-09"
+kader = 26
+gruppentage = [[0, 1, 2, 2, 3, 4], [5, 5, 6, 7, 7, 8], [9, 10, 11, 11, 12, 12]]
+direktvergleich = true
+gelb_gestrichen_nach = [2]
+baum = "uefa"
+ko = [
+  ["37 1A 2C 15", "38 2A 2B 15", "39 1B 3ADEF 16", "40 1C 3DEF 16", "44 1E 3ABCD 18", "41 1F 3ABC 17", "42 2D 2E 17", "43 1D 2F 18"],
+  ["45 W39 W37 21", "46 W41 W42 21", "47 W44 W43 22", "48 W40 W38 22"],
+  ["49 W45 W46 25", "50 W47 W48 26"],
+  ["51 W49 W50 30"],
+]
+quelle_ablauf = "https://en.wikipedia.org/wiki/UEFA_Euro_2028"
 
 [[wettbewerb]]
 kuerzel = "nations_league"
@@ -153,17 +134,19 @@ name = "UEFA Nations League"
 team = "A"
 verband = "UEFA"
 rhythmus = 2
-erstes_jahr = 2026
+erstes_jahr = 2027
 monate_fenster = ["Herbst", "November"]
 format = "liga_stufen"
 stufen = { A = 16, B = 16, C = 16, D = 6 }
 gruppe_groesse = 4
 runden = 2
-aufstieg = "Gruppensieger B–D steigen auf, Gruppenletzte A–C steigen ab, Dritte A gegen Zweite B im März"
+aufstieg = "2026/27: 4 Sieger B und C sowie alle D steigen auf, direkt ab nur die 2 schlechtesten Letzten A; Play-offs A/B und B/C im März. Ab 2028/29 drei Ligen mit je 18 Teams: Sieger auf, Sechste ab, Vierte und Fünfte gegen Zweite und Dritte der Liga darunter"
 viertelfinale_a = { monat = "März", hin_rueck = true }
 endrunde = { monat = "Juni", teams = 4, ort = "ein Gastgeber unter den vier" }
-sicher = false
-hinweis = "Läuft beim Karrierestart (Ausgabe 2026/27). Ab 2028/29 ggf. neues Format – dann hier anpassen."
+sicher = true
+hinweis = "Die Ligen und Paarungen stehen im Programm (natquali.rs). Format ab 2028/29 laut UEFA-Konzept vom 20.5.2026, Einzelheiten noch vorläufig. Die Endrunde wird auf neutralem Platz gespielt, ein Gastgeber ist nicht modelliert."
+quelle = "https://editorial.uefa.com/resources/02a9-21985b7e3370-3f0fda209606-1000/promotion_and_relegation_unl_website.pdf"
+quelle_2028 = "https://www.uefa.com/uefanationsleague/news/02a5-20abaa999b8a-b0a852eae001-1000/"
 
 [[wettbewerb]]
 kuerzel = "u21_em"
@@ -199,18 +182,30 @@ gruppen = 4
 gruppe_groesse = 4
 weiter = { gruppensieger = true, zweite = true, beste_dritte = 0 }
 ko_ab = "viertelfinale"
-gaeste = 6
 sicher = false
-hinweis = "Gäste aus CONCACAF/AFC nach FIFA-Rang."
+start = "06-09"
+kader = 26
+startplaetze = { CONMEBOL = 10, CONCACAF = 6 }
+ueber = "gold_cup"
+gastgeber = { 2028 = ["USA"] }
+gruppentage = [[0, 1, 2, 3], [6, 7, 8, 9], [11, 12, 13, 14]]
+direktvergleich = false
+gelb_gestrichen_nach = [0]
+vl_nur_finale = true
+ko = [
+  ["25 1A 2B 18", "26 1B 2A 19", "27 1C 2D 20", "28 1D 2C 20"],
+  ["29 W25 W26 24", "30 W27 W28 25"],
+  ["31 L29 L30 29", "32 W29 W30 30"],
+]
+hinweis = "Die sechs Gäste kommen über den Gold Cup des Vorjahres: Halbfinalisten und die besten Verlierer der Viertelfinals. Ablauf wie 2024, auf die Dauer von 2028 gestreckt."
+quelle = "https://www.concacaf.com/competitions/gold-cup/news/concacaf-announces-qualification-criteria-for-its-representatives-at-the-conmebol-copa-america-2028"
+quelle_ablauf = "https://cdn.conmebol.com/wp-content/uploads/2023/11/CONMEBOL-Copa-America-2024-Reglamento_2023.11.17_V4-Espanol-Pdf-.pdf"
 
 [[wettbewerb]]
 kuerzel = "afrika_cup"
 name = "Afrika-Cup"
 team = "A"
 verband = "CAF"
-rhythmus = 2
-erstes_jahr = 2027
-monate = ["06", "07"]
 format = "gruppen_ko"
 teams = 24
 gruppen = 6
@@ -218,17 +213,31 @@ gruppe_groesse = 4
 weiter = { gruppensieger = true, zweite = true, beste_dritte = 4 }
 ko_ab = "achtelfinale"
 gastgeber = { 2027 = ["KEN", "TAN", "UGA"] }
+quali = { CAF = ["caf_a1:pro2"] }
 sicher = false
-hinweis = "Austragungsmonat schwankt (Winter oder Sommer). Liegt er im Januar, fehlen Spieler mitten in der Saison ohne Ligapause. CAF plant später einen 4-Jahres-Rhythmus – dann rhythmus = 4."
+rhythmus = 2
+erstes_jahr = 2031
+start = "06-14"
+ausgaben = { 2027 = "06-19", 2028 = "06-10" }
+gruppentage = [[0, 1, 2, 2, 3, 3], [5, 5, 6, 6, 7, 7], [8, 8, 9, 9, 10, 10]]
+direktvergleich = true
+gelb_gestrichen_nach = [0]
+baum = "afc"
+ko = [
+  ["43 1A 3CDE 14", "39 1B 3ACD 15", "41 1C 3ABF 15", "38 1D 3BEF 13", "37 2A 2C 13", "40 1F 2E 16", "42 1E 2D 16", "44 2B 2F 14"],
+  ["45 W37 W38 19", "46 W39 W40 19", "47 W41 W42 20", "48 W43 W44 20"],
+  ["49 W45 W46 24", "50 W47 W48 24"],
+  ["51 L49 L50 27", "52 W49 W50 28"],
+]
+hinweis = "Ausgaben 2027, 2028, 2031, 2033 (CAF 29.10.2026). 2028: Gastgeber, Termin und Teilnehmerzahl (24 oder 28) offen. Spielplan wie 2025."
+quelle = "https://www.cafonline.com/inside-caf/news/caf-decides-to-return-to-the-afcon-taking-place-every-two-years/"
+quelle_ablauf = "https://en.wikipedia.org/wiki/2025_Africa_Cup_of_Nations_knockout_stage"
 
 [[wettbewerb]]
 kuerzel = "asien_cup"
 name = "AFC-Asien-Cup"
 team = "A"
 verband = "AFC"
-rhythmus = 4
-erstes_jahr = 2027
-monate = ["01", "02"]
 format = "gruppen_ko"
 teams = 24
 gruppen = 6
@@ -236,8 +245,28 @@ gruppe_groesse = 4
 weiter = { gruppensieger = true, zweite = true, beste_dritte = 4 }
 ko_ab = "achtelfinale"
 gastgeber = { 2027 = ["KSA"] }
-mitten_in_der_saison = true
-sicher = true
+rhythmus = 4
+erstes_jahr = 2032
+start = "01-07"
+ausgaben = { 2027 = "12-23" }
+kader = 26
+gruppentage = [[0, 1, 2, 2, 3, 4], [5, 6, 6, 7, 8, 9], [10, 11, 11, 12, 13, 13]]
+direktvergleich = true
+gelb_gestrichen_nach = [2]
+baum = "afc"
+ko = [
+  ["43 1A 3CDE 16", "39 1B 3ACD 15", "41 1C 3ABF 18", "38 1D 3BEF 16", "37 2A 2C 15", "40 1F 2E 17", "42 1E 2D 18", "44 2B 2F 17"],
+  ["45 W37 W38 21", "46 W39 W40 21", "47 W41 W42 22", "48 W43 W44 22"],
+  ["49 W45 W46 25", "50 W47 W48 26"],
+  ["51 W49 W50 29"],
+]
+quali = { AFC = ["afc_w2:1-18", "afc_a1:1-6"] }
+sicher = false
+hinweis = "Ausgabe 2027 auf 23.12.2027 bis 21.1.2028 verlegt (Zustimmung der FIFA offen), die nächste 2032 (Termin offen, hier Januar)."
+quelle = "https://www.the-afc.com/en/national/afc_asian_cup.html/news/important-update-afc-asian-cup-saudi-arabia-2027%E2%84%A2"
+quelle_ablauf = "https://en.wikipedia.org/wiki/2027_AFC_Asian_Cup"
+[wettbewerb.gruppen_fest]
+2027 = [["KSA", "KUW", "OMA", "PLE"], ["UZB", "BHR", "PRK", "JOR"], ["IRN", "SYR", "KGZ", "CHN"], ["AUS", "TJK", "IRQ", "SGP"], ["KOR", "UAE", "VIE", "YEM"], ["JPN", "QAT", "THA", "IDN"]]
 
 [[wettbewerb]]
 kuerzel = "gold_cup"
@@ -249,12 +278,27 @@ erstes_jahr = 2027
 monate = ["06", "07"]
 format = "gruppen_ko"
 teams = 16
-gruppen = 4
-gruppe_groesse = 4
-weiter = { gruppensieger = true, zweite = true, beste_dritte = 0 }
 ko_ab = "viertelfinale"
 nicht_im_wm_jahr = true
+quali = { CONCACAF = ["W:cnl_vf", "cnl_b:1-4", "W:concacaf_g"] }
 sicher = false
+gruppen = 2
+gruppe_groesse = 8
+weiter = { gruppensieger = true, zweite = true, dritte = true, vierte = true }
+start = "06-17"
+gaeste = { 2027 = ["KSA"] }
+gastgeber = { 2027 = ["USA", "CAN"] }
+gruppentage = [[0, 2], [4, 6], [8, 10], [12, 13]]
+direktvergleich = false
+gelb_gestrichen_nach = [0, 1]
+vl_nur_finale = true
+ko = [
+  ["33 1A 4B 16", "34 2B 3A 16", "35 1B 4A 17", "36 2A 3B 17"],
+  ["37 W33 W34 20", "38 W35 W36 21"],
+  ["39 W37 W38 24"],
+]
+hinweis = "Neues Format ab 2027: zwei Achtergruppen, vier Spiele je Team (ein Gegner aus jedem Leistungsband), die ersten vier weiter. Paarungen des Viertelfinals, Spieltage und Regeln bei Gleichstand noch nicht veröffentlicht."
+quelle = "https://www.concacaf.com/competitions/gold-cup/news/concacaf-sets-stage-for-2027-gold-cup-with-exciting-new-format-and-dates"
 
 [[wettbewerb]]
 kuerzel = "concacaf_nations_league"
@@ -262,12 +306,14 @@ name = "CONCACAF Nations League"
 team = "A"
 verband = "CONCACAF"
 rhythmus = 2
-erstes_jahr = 2026
+erstes_jahr = 2027
 monate_fenster = ["Herbst", "November"]
 format = "liga_stufen"
-stufen = { A = 12, B = 16, C = 13 }
+stufen = { A = 16, B = 16 }
 endrunde = { monat = "März", teams = 4 }
-sicher = false
+sicher = true
+hinweis = "Liga C, ihre Play-ins und die Endrunden der Ligen B und C sind nicht gebaut (keine Welt hat mehr als 32 Nationen des Verbands). Die Auswärtstorregel fehlt. Die Ligen 2026/27 folgen der Rangliste. Die Regeln ab 2028/29 sind nicht veröffentlicht und wie 2026/27 angesetzt."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_CONCACAF_Nations_League"
 
 [[wettbewerb]]
 kuerzel = "ofc_nations_cup"
@@ -276,7 +322,6 @@ team = "A"
 verband = "OFC"
 rhythmus = 4
 erstes_jahr = 2028
-monate = ["06"]
 format = "gruppen_ko"
 teams = 8
 gruppen = 2
@@ -284,6 +329,15 @@ gruppe_groesse = 4
 weiter = { gruppensieger = true, zweite = true, beste_dritte = 0 }
 ko_ab = "halbfinale"
 sicher = false
+start = "07-03"
+gruppentage = [[0, 0], [3, 3], [6, 6]]
+direktvergleich = false
+ko = [
+  ["13 1A 2B 9", "14 1B 2A 9"],
+  ["15 L13 L14 13", "16 W13 W14 13"],
+]
+hinweis = "Format wie 2024, Termin 2028 (3. bis 16.7.) nicht amtlich."
+quelle = "https://en.wikipedia.org/wiki/2024_OFC_Men%27s_Nations_Cup"
 
 [[wettbewerb]]
 kuerzel = "u23_asien"
@@ -324,6 +378,388 @@ gastgeber = { 2028 = ["USA"] }
 startplaetze = { UEFA = 3, CAF = 3, AFC = 3, CONMEBOL = 2, CONCACAF = 2, OFC = 1, gastgeber = 1, playoff = 1 }
 sicher = false
 hinweis = "UEFA-Plätze über die U21-EM des Vorjahres."
+
+# ------------------------------------------------------------------ Qualifikation
+# Eine Stufe je Eintrag. "termine": Jahr vor dem Turnier und Fenster (S Anfang Herbst, O Ende Herbst, N November, M März,
+# J Juni) mit dem Spieltag 1 oder 2. "feld": wer spielt ("alle" des Verbands nach Rangliste, "stufe:1-8" die Besten einer Stufe
+# über alle Gruppen ohne Gastgeber, "stufe:pro2" je Gruppe zwei samt Gastgeber, "W:stufe"/"L:stufe" Sieger und Verlierer der
+# letzten Runde, "nl:1-36" Stand der Nations League, "+1" zählt ab dem letzten direkten Platz), "ohne" zieht ab. art: "gruppen",
+# "vorrunde" (die Letzten spielen in Hin- und Rückspiel, bis "teams" übrig sind) oder "ko" mit Setzplätzen s1, s2 …
+# Die Zahl der direkten Plätze ("direkt") folgt aus den Startplätzen des Turniers, den Gastgebern und den Play-offs.
+
+# --- Europa, EM 2028: https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/
+# Zwölf Sieger und acht beste Zweite, zwei Plätze für nicht qualifizierte Gastgeber, Play-offs im März 2028 (Art. 16 und 23).
+# Ausgelost wird mit den Ergebnissen dieser Karriere aus der Nations League, nicht mit der echten Auslosung vom 6.12.2026.
+[[stufe]]
+id = "uefa_em28"
+kz = "em"
+verband = "UEFA"
+jahre = [2028]
+art = "gruppen"
+gruppen = 12
+doppelt = true
+feld = ["alle"]
+termine = ["-1M1", "-1M2", "-1J1", "-1J2", "-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+[[stufe]]
+id = "uefa_em28_po"
+kz = "em"
+verband = "UEFA"
+jahre = [2028]
+art = "ko"
+feld = ["uefa_em28"]
+termine = ["0M1", "0M2"]
+
+# --- Europa ab der WM 2030: Liga 1 mit 36 Teams in drei Zwölfergruppen (sechs Spiele, zwei gegen jeden Topf), Liga 2 wie die
+# Nations League. https://www.uefa.com/uefanationsleague/news/02a5-20abaa999b8a-b0a852eae001-1000/ Unsicher: Zahl der direkten
+# Plätze je Gruppe, Teilnehmer der Play-offs und Termine sind noch nicht veröffentlicht.
+[[stufe]]
+id = "uefa_w1"
+kz = "wm"
+verband = "UEFA"
+art = "gruppen"
+gruppen = 3
+feld = ["nl:1-36"]
+termine = ["-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+[[stufe]]
+id = "uefa_w2"
+kz = "wm"
+verband = "UEFA"
+art = "gruppen"
+gruppen = 3
+feld = ["nl:37-60"]
+termine = ["-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+[[stufe]]
+id = "uefa_wp"
+kz = "wm"
+verband = "UEFA"
+art = "ko"
+feld = ["uefa_w1:+2-+6", "uefa_w2:1-3"]
+ko = [["1 s1 s8", "2 s4 s5", "3 s2 s7", "4 s3 s6"], ["5 W1 W2", "6 W3 W4"]]
+termine = ["0M1", "0M2"]
+[[stufe]]
+id = "uefa_e1"
+kz = "em"
+verband = "UEFA"
+ab = 2032
+art = "gruppen"
+gruppen = 3
+feld = ["nl:1-36"]
+termine = ["-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+[[stufe]]
+id = "uefa_e2"
+kz = "em"
+verband = "UEFA"
+ab = 2032
+art = "gruppen"
+gruppen = 3
+feld = ["nl:37-60"]
+termine = ["-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+[[stufe]]
+id = "uefa_ep"
+kz = "em"
+verband = "UEFA"
+ab = 2032
+art = "ko"
+feld = ["uefa_e1:+1-+12", "uefa_e2:1-4"]
+ko = [["1 s1 s16", "2 s8 s9", "3 s2 s15", "4 s7 s10", "5 s3 s14", "6 s6 s11", "7 s4 s13", "8 s5 s12"], ["9 W1 W2", "10 W3 W4", "11 W5 W6", "12 W7 W8"]]
+termine = ["0M1", "0M2"]
+
+# --- Südamerika: jeder gegen jeden wie 2026, 2030 mit den drei Gastgebern. Unsicher: für 2030 noch nichts beschlossen.
+# https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_qualification_(CONMEBOL)
+[[stufe]]
+id = "conmebol_w"
+kz = "wm"
+verband = "CONMEBOL"
+art = "gruppen"
+gruppen = 1
+doppelt = true
+tordifferenz = true
+feld = ["alle"]
+termine = ["-3S1", "-3S2", "-3O1", "-3O2", "-3N1", "-3N2", "-2M1", "-2M2", "-2S1", "-2S2", "-2O1", "-2O2", "-2N1", "-2N2", "-1M1", "-1M2", "-1J1", "-1J2"]
+
+# --- Nord- und Mittelamerika: https://www.concacaf.com/news/concacaf-anuncia-calendario-de-competiciones-de-selecciones-nacionales-masculinas-del-2026-2030
+[[stufe]]
+id = "concacaf_w1"
+kz = "wm"
+verband = "CONCACAF"
+art = "vorrunde"
+teams = 24
+feld = ["alle"]
+termine = ["-3S1", "-3S2"]
+[[stufe]]
+id = "concacaf_w2"
+kz = "wm"
+verband = "CONCACAF"
+art = "gruppen"
+gruppen = 6
+doppelt = true
+tordifferenz = true
+teams = 24
+feld = ["alle"]
+ohne = ["L:concacaf_w1"]
+termine = ["-3O1", "-3O2", "-3N1", "-3N2", "-2M1", "-2M2"]
+[[stufe]]
+id = "concacaf_w3"
+kz = "wm"
+verband = "CONCACAF"
+art = "gruppen"
+gruppen = 3
+doppelt = true
+tordifferenz = true
+feld = ["concacaf_w2:1-12"]
+termine = ["-2J1", "-2J2", "-1S1", "-1S2", "-1O1", "-1O2"]
+[[stufe]]
+id = "concacaf_w4"
+kz = "wm"
+verband = "CONCACAF"
+art = "ko"
+feld = ["concacaf_w3:+1-+2"]
+ko = [["1 s2 s1"]]
+beine = 2
+termine = ["-1N1", "-1N2"]
+
+# --- Asien: Runden 1 und 2 nach Presseberichten vom 23.12.2026, danach wie 2026. Unsicher.
+# https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_qualification_(AFC)
+[[stufe]]
+id = "afc_w1"
+kz = "wm"
+verband = "AFC"
+art = "vorrunde"
+teams = 36
+feld = ["alle"]
+termine = ["-3M1", "-3M2"]
+[[stufe]]
+id = "afc_w2"
+kz = "wm"
+verband = "AFC"
+art = "gruppen"
+gruppen = 9
+doppelt = true
+teams = 36
+feld = ["alle"]
+ohne = ["L:afc_w1"]
+termine = ["-3S1", "-3S2", "-3N1", "-3N2", "-2M1", "-2M2"]
+[[stufe]]
+id = "afc_w3"
+kz = "wm"
+verband = "AFC"
+art = "gruppen"
+gruppen = 3
+doppelt = true
+feld = ["afc_w2:1-18"]
+termine = ["-2J1", "-2J2", "-2S1", "-2S2", "-2O1", "-2O2", "-2N1", "-2N2", "-1M1", "-1M2"]
+[[stufe]]
+id = "afc_w4"
+kz = "wm"
+verband = "AFC"
+art = "gruppen"
+gruppen = 2
+feld = ["afc_w3:+1-+6"]
+termine = ["-1S1", "-1S2", "-1O1"]
+[[stufe]]
+id = "afc_w5"
+kz = "wm"
+verband = "AFC"
+art = "ko"
+feld = ["afc_w4:3-4"]
+ko = [["1 s2 s1"]]
+beine = 2
+termine = ["-1N1", "-1N2"]
+# Asien-Cup 2032: die 18 Teams der dritten WM-Runde sind dabei, sechs Plätze über eine eigene Runde (Modell der Ausgabe 2027).
+[[stufe]]
+id = "afc_a1"
+kz = "asien_cup"
+verband = "AFC"
+ab = 2032
+art = "gruppen"
+gruppen = 6
+doppelt = true
+teams = 24
+feld = ["alle"]
+ohne = ["afc_w2:1-18"]
+termine = ["-2S1", "-2S2", "-2O1", "-2O2", "-2N1", "-2N2"]
+
+# --- Afrika: WM neun Sechsergruppen, die neun Plätze samt Marokko, zwei der vier besten Zweiten in die Interkontinental-Play-offs
+# (unsicher: https://africasoccer.com/fifa-approves-cafs-proposed-2030-world-cup-qualifying-format-in-doha/).
+[[stufe]]
+id = "caf_w1"
+kz = "wm"
+verband = "CAF"
+art = "gruppen"
+gruppen = 9
+doppelt = true
+feld = ["alle"]
+termine = ["-3M1", "-3M2", "-3S1", "-3S2", "-3O1", "-3O2", "-3N1", "-3N2", "-2M1", "-2M2"]   # später neben der Quali des Afrika-Cups
+termine_2030 = ["-2M1", "-2M2", "-2S1", "-2S2", "-2N1", "-2N2", "-1M1", "-1M2", "-1J1", "-1J2"]
+[[stufe]]
+id = "caf_w2"
+kz = "wm"
+verband = "CAF"
+art = "ko"
+feld = ["caf_w1:+1-+4"]
+ko = [["1 s1 s4", "2 s2 s3"]]
+termine = ["-1N1"]
+# Afrika-Cup: zwölf Vierergruppen, zwei je Gruppe, ein Gastgeber zählt mit. 2027 die echten Gruppen
+# (https://en.wikipedia.org/wiki/2027_Africa_Cup_of_Nations_qualification); 2028 Format und Termine nicht veröffentlicht.
+[[stufe]]
+id = "caf_a0"
+kz = "afrika_cup"
+verband = "CAF"
+ab = 2028
+art = "vorrunde"
+teams = 48
+feld = ["alle"]
+termine = ["-1J1", "-1J2"]
+[[stufe]]
+id = "caf_a1"
+kz = "afrika_cup"
+verband = "CAF"
+art = "gruppen"
+gruppen = 12
+doppelt = true
+teams = 48
+feld = ["alle"]
+ohne = ["L:caf_a0"]
+termine = ["-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+termine_2027 = ["-1S1", "-1O1", "-1N1", "-1N2", "0M1", "0M2"]
+[stufe.gruppen_fest]
+2027 = [["MAR", "GAB", "LES", "NIG"], ["ANG", "EGY", "MWI", "SSD"], ["CIV", "GAM", "GHA", "SOM"], ["RSA", "GUI", "KEN", "ERI"], ["COD", "ZIM", "EQG", "SLE"], ["BEN", "BFA", "MTN", "CTA"], ["CMR", "COM", "NAM", "CGO"], ["UGA", "LBY", "BOT", "TUN"], ["ALG", "TOG", "ZAM", "BDI"], ["SEN", "MOZ", "SDN", "ETH"], ["MLI", "RWA", "LBR", "CPV"], ["GNB", "NGA", "MAD", "TAN"]]
+
+# --- Ozeanien wie 2026 (https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_qualification_(OFC)), für 2030 nichts angekündigt.
+[[stufe]]
+id = "ofc_w1"
+kz = "wm"
+verband = "OFC"
+art = "gruppen"
+gruppen = 2
+tordifferenz = true
+teams = 8
+feld = ["alle"]
+termine = ["-2O1", "-2O2", "-2N1"]
+[[stufe]]
+id = "ofc_w2"
+kz = "wm"
+verband = "OFC"
+art = "ko"
+feld = ["ofc_w1:gruppe2"]
+ko = [["1 s1 s4", "2 s3 s2"], ["3 W1 W2"]]
+termine = ["-1M1", "-1M2"]
+
+# --- Interkontinental-Play-offs: acht Teams, zwei Plätze (FIFA-Rat 16.12.2026), auf neutralem Platz; die Paarungen sind unsicher.
+[[stufe]]
+id = "fifa_w"
+kz = "wm"
+verband = "FIFA"
+art = "ko"
+feld = ["uefa_w1:+1-+1", "conmebol_w:+1-+2", "W:concacaf_w4", "W:afc_w5", "W:caf_w2", "L:ofc_w2"]
+nach_rangliste = true
+neutral = true
+ko = [["1 s1 s8", "2 s4 s5", "3 s2 s7", "4 s3 s6"], ["5 W1 W2", "6 W3 W4"]]
+termine = ["0M1", "0M2"]
+
+# --- Gold Cup: acht Teams nach Rangliste direkt, 14 in sieben Duellen im März um die übrigen Plätze.
+# Vereinfacht: die direkten Plätze vergibt in Wirklichkeit die CONCACAF Nations League.
+# https://www.concacaf.com/competitions/gold-cup/news/2027-concacaf-gold-cup-qualification-pathway-confirmed
+# CONCACAF Nations League: zwei Sechsergruppen der Liga A, vier Gesetzte erst ab dem Viertelfinale
+[[stufe]]
+id = "cnl_a"
+kz = "concacaf_nations_league"
+verband = "CONCACAF"
+art = "gruppen"
+ab = 2027
+feld = ["cnl:A"]
+gruppen = 2
+tordifferenz = true
+termine = ["-1S1", "-1S2", "-1O1", "-1O2"]
+
+[[stufe]]
+id = "cnl_b"
+kz = "concacaf_nations_league"
+verband = "CONCACAF"
+art = "gruppen"
+ab = 2027
+feld = ["cnl:B"]
+gruppen = 4
+doppelt = true
+tordifferenz = true
+termine = ["-1S1", "-1S2", "-1O1", "-1O2", "-1N1", "-1N2"]
+
+[[stufe]]
+id = "cnl_vf"
+kz = "concacaf_nations_league"
+verband = "CONCACAF"
+art = "ko"
+ab = 2027
+feld = ["frei:cnl_a", "cnl_a:1-4"]
+ko = [["1 s8 s1", "2 s7 s2", "3 s6 s3", "4 s5 s4"]]
+beine = 2
+termine = ["-1N1", "-1N2"]
+
+[[stufe]]
+id = "cnl_f"
+kz = "concacaf_nations_league"
+verband = "CONCACAF"
+art = "ko"
+ab = 2027
+feld = ["W:cnl_vf"]
+nach_rangliste = true
+ko = [["1 s1 s4", "2 s2 s3"], ["3 L1 L2", "4 W1 W2"]]
+neutral = true
+termine = ["0M1", "0M2"]
+
+[[stufe]]
+id = "concacaf_g"
+kz = "gold_cup"
+verband = "CONCACAF"
+art = "ko"
+feld = ["L:cnl_vf", "cnl_a:5-8", "cnl_b:5-6", "cnl_a:9-12", "alle"]   # dahinter nur, falls Plätze frei bleiben
+ohne = ["W:cnl_vf", "cnl_b:1-4"]
+teams = 14
+nach_rangliste = true
+ko = [["1 s14 s1", "2 s13 s2", "3 s12 s3", "4 s11 s4", "5 s10 s5", "6 s9 s6", "7 s8 s7"]]
+beine = 2
+termine = ["0M1", "0M2"]
+
+# ------------------------------------------------------------------ Beste Dritte (24 Teams)
+# Gruppen der vier weitergekommenen Dritten -> die Gruppen ihrer Gegner-Plätze in der Reihenfolge von "ko".
+[dritte_tafel.afc]   # Gegner von 1A, 1B, 1C, 1D; Asien-Cup und Afrika-Cup
+ABCD = "CDAB"
+ABCE = "CABE"
+ABCF = "CABF"
+ABDE = "DABE"
+ABDF = "DABF"
+ABEF = "EABF"
+ACDE = "CDAE"
+ACDF = "CDAF"
+ACEF = "CAFE"
+ADEF = "DAFE"
+BCDE = "CDBE"
+BCDF = "CDBF"
+BCEF = "ECBF"
+BDEF = "EDBF"
+CDEF = "CDFE"
+[dritte_tafel.uefa]  # Gegner von 1B, 1C, 1E, 1F; EM (https://en.wikipedia.org/wiki/UEFA_Euro_2028)
+ABCD = "ADBC"
+ABCE = "AEBC"
+ABCF = "AFBC"
+ABDE = "DEAB"
+ABDF = "DFAB"
+ABEF = "EFBA"
+ACDE = "EDCA"
+ACDF = "FDCA"
+ACEF = "EFCA"
+ADEF = "EFDA"
+BCDE = "EDBC"
+BCDF = "FDCB"
+BCEF = "FECB"
+BDEF = "FEDB"
+CDEF = "FEDC"
+
+# ------------------------------------------------------------------ Ausschluss
+# Russland ist seit 2022 von FIFA und UEFA ausgeschlossen und fehlt in der Auslosung der EM-Qualifikation 2028. Wie lange noch: offen.
+[ausgeschlossen]
+codes = ["RUS"]
+bis = 2028
 
 # ------------------------------------------------------------------ Freundschaftsspiele
 [freundschaftsspiele]

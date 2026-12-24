@@ -39,7 +39,7 @@ impl World {
     pub fn ueberlastung_risiko(&self, p: usize, fit: f32) -> f32 {
         if self.ausdauer.is_none() { return 0.0; }
         let beine = crate::belastung::ueber(self.players[p].profil.beine);
-        (a("ueberlastung.je_punkt") * (a("ueberlastung.unter_fitness") - fit).max(0.0) + a("ueberlastung.je_spiel_beine") * beine).min(a("ueberlastung.hoechstens"))
+        ((a("ueberlastung.je_punkt") * (a("ueberlastung.unter_fitness") - fit).max(0.0) + a("ueberlastung.je_spiel_beine") * beine) * self.verletzung_faktor(crate::id("spiel"))).min(a("ueberlastung.hoechstens"))
     }
     /// After a match: fitness off for everybody who played; with the switch on the overloaded ones may pull a muscle.
     pub(crate) fn ermueden_nach_spiel(&mut self, res: &MatchResult) {

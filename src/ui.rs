@@ -96,6 +96,8 @@ fn cmap4(f: &[u8]) -> std::collections::HashSet<u32> {
     s
 }
 pub fn on(bg: Color) -> Color { if (1.05 / (lum(bg) + 0.05)) >= ((lum(bg) + 0.05) / 0.0625) { hex(0xffffff) } else { hex(0x1b1f27) } }
+/// Side buttons of the mouse: which way to page (both at once: neither).
+fn seitentaste_aus(zurueck: bool, vor: bool, gesperrt: bool) -> Option<bool> { (!gesperrt && zurueck != vor).then_some(vor) }
 /// Contrast ratio of two colours (WCAG).
 pub fn kontrast(a: Color, b: Color) -> f32 { let (x, y) = (lum(a), lum(b)); (x.max(y) + 0.05) / (x.min(y) + 0.05) }
 /// The colour with its lightness moved (darker on light backgrounds, lighter on dark ones) until it reaches `min`
@@ -545,6 +547,10 @@ impl Ui {
         }
     }
 
+    /// The mouse's side button pressed this frame: Some(false) back, Some(true) forward; none while typing or with an open list.
+    pub fn seitentaste(&self, liste_offen: bool) -> Option<bool> {
+        seitentaste_aus(is_mouse_button_pressed(MouseButton::Back), is_mouse_button_pressed(MouseButton::Forward), self.tippt.get() || liste_offen)
+    }
     pub fn hover(&mut self, r: Rect) -> bool {
         let h = r.contains(self.mouse) && im_clip(self.mouse);
         if h { self.hover_any = true; }
@@ -862,7 +868,9 @@ impl Ui {
         false
     }
     /// A choice: a tray with equal cells, the chosen one light (dark on the light theme).
-    pub fn segment(&mut self, r: Rect, items: &[&str], sel: usize) -> Option<usize> {
+    pub fn segment(&mut self, r: Rect, items: &[&str], sel: usize) -> Option<usize> { self.segment_in(r, items, sel, Theme::text()) }
+    /// The same with the chosen tab in `wahl` (a cup's accent).
+    pub fn segment_in(&mut self, r: Rect, items: &[&str], sel: usize, wahl: Color) -> Option<usize> {
         let w = (r.w - 6.0) / items.len().max(1) as f32;
         let mut out = None;
         rrect(r.x, r.y, r.w, r.h, 7.0, Theme::knopf());
@@ -870,10 +878,10 @@ impl Ui {
         for (i, it) in items.iter().enumerate() {
             let cell = Rect::new(r.x + 3.0 + i as f32 * w, r.y + 3.0, w, r.h - 6.0);
             let h = self.hover(cell);
-            if i == sel { rrect(cell.x, cell.y, cell.w, cell.h, 5.0, Theme::text()); } else if h { rrect(cell.x, cell.y, cell.w, cell.h, 5.0, Theme::ueberlagerung()); }
+            if i == sel { rrect(cell.x, cell.y, cell.w, cell.h, 5.0, wahl); } else if h { rrect(cell.x, cell.y, cell.w, cell.h, 5.0, Theme::ueberlagerung()); }
             let (label, size, ganz) = self.einzeilig(it, (r.h * 0.5).clamp(12.0, 17.0), w - 8.0);
             if !ganz && h { *self.tooltip.borrow_mut() = Some(it.to_string()); }
-            self.text_center(&label, cell.x + w / 2.0, r.y + r.h / 2.0 + size * 0.35, size, if i == sel { Theme::grund() } else { Theme::text() });
+            self.text_center(&label, cell.x + w / 2.0, r.y + r.h / 2.0 + size * 0.35, size, if i != sel { Theme::text() } else if wahl == Theme::text() { Theme::grund() } else { on(wahl) });
             if self.hit(cell) && i != sel { self.play(crate::id("klick")); out = Some(i); }
         }
         let (l, r) = if self.pad.fenster { (crate::controller::LB, crate::controller::RB) } else { (crate::controller::LT, crate::controller::RT) };
@@ -1070,6 +1078,8 @@ impl Ui {
     /// Python version, read only); None while the frame's loading budget is used up or when there is no photo.
     /// A new photo file of a player (kifoto.rs): shown from now on.
     pub fn foto_neu(&mut self, id: u32, datei: std::path::PathBuf) { self.bilder.spieler.insert(id, crate::fl27::Quelle::Datei(datei)); self.fotos.borrow_mut().remove(&id); }
+    /// Reads the picture lists again at the next frame ("Reset photo": the photo from the game or a pack comes back).
+    pub fn bilder_neu(&mut self) { self.bilder_fuer = Default::default(); }
     fn foto_tex(&self, id: u32) -> Option<(Texture2D, f32)> {
         if let Some(t) = self.fotos.borrow().get(&id) { return t.clone(); }
         if self.foto_budget.get() == 0 { return None; }
@@ -1174,6 +1184,7 @@ impl Ui {
     pub fn player_photo_nr(&self, cx: f32, cy: f32, r: f32, id: u32, name: &str, no: u8, ring: Color) {
         self.player_photo(cx, cy, r, id, name);
         draw_circle_lines(cx, cy, r, 2.0, ring);
+        if no == 0 { return; }
         let (bx, by, br) = (cx - r * 0.72, cy + r * 0.72, (r * 0.36).max(8.0));
         draw_circle(bx, by, br, ring);
         self.text_center(&no.to_string(), bx, by + br * 0.45, br * 1.15, on(ring));
@@ -1260,16 +1271,28 @@ impl Ui {
     }
     /// A picture from a free web source as a texture with its credit; None while it loads or when there is none.
     pub fn netz_bild(&self, art: crate::netzbilder::Art, name: &str, land: &str) -> Option<(Texture2D, String)> {
-        let k = (art, name.to_string());
+        self.bild_gemerkt((art, name.to_string()), || crate::netzbilder::holen(art, name, land))
+    }
+    /// A picture with its credit, decoded once and kept (at most foto_budget new ones per frame).
+    fn bild_gemerkt(&self, k: (crate::netzbilder::Art, String), holen: impl FnOnce() -> crate::netzbilder::Stand) -> Option<(Texture2D, String)> {
         if let Some(t) = self.netz.borrow().get(&k) { return t.clone(); }
         if self.foto_budget.get() == 0 { return None; }
-        let t = match crate::netzbilder::holen(art, name, land) {
+        let t = match holen() {
             crate::netzbilder::Stand::Laeuft => return None,
             crate::netzbilder::Stand::Fehlt => None,
             crate::netzbilder::Stand::Da(b) => { self.foto_budget.set(self.foto_budget.get() - 1); std::fs::read(&b.datei).ok().and_then(|x| png_tex(&x)).map(|t| (t, b.nachweis)) }
         };
         self.netz.borrow_mut().insert(k, t.clone());
         t
+    }
+    /// Someone of a club's board or staff: the photo of the pack echte-personalfotos in a circle (its credit under the
+    /// mouse, as for journalists), else the drawn figure.
+    pub fn personal_kopf(&self, cx: f32, cy: f32, r: f32, club: &str, name: &str, rolle: Rolle) {
+        // the club belongs to the key: a namesake elsewhere has no photo
+        let foto = self.bild_gemerkt((crate::netzbilder::Art::Person, format!("{club}\n{name}")), || crate::vereinsfuehrung::foto(club, name).map_or(crate::netzbilder::Stand::Fehlt, crate::netzbilder::Stand::Da)); // roh
+        let Some((t, nachweis)) = foto else { self.figur(cx, cy, r, name, rolle); return };
+        foto_im_kreis(&t, 0.0, cx, cy, r);
+        if self.info(Rect::new(cx - r, cy - r, 2.0 * r, 2.0 * r)) { *self.tooltip.borrow_mut() = Some(nachweis); }
     }
     /// A journalist: the free photo (head part) in a circle when there is one, else the drawn press figure.
     /// `land` is the country of a real reporter of the media pool; "" (invented journalist) never searches the web.
@@ -1414,7 +1437,7 @@ pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
 /// A picture from a world folder; a broken file gives None (then the next source) instead of a crash.
 /// A portrait filling its circle (Joacoo 21.12.: before only the square inside it, so the face looked small):
 /// the zoomed part of the photo (foto_ausschnitt) on a round fan of triangles, head at the top.
-fn foto_im_kreis(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
+pub fn foto_im_kreis(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
     draw_circle(cx, cy, r, Theme::knopf());
     foto_scheibe(t, oben, cx, cy, r);
 }
@@ -1439,7 +1462,7 @@ fn foto_ausschnitt(t: &Texture2D, oben: f32) -> Rect {
 }
 /// A photo texture and the top of its content: the first row with a visible pixel, as part of the height (0 for a
 /// picture without transparency, like the AI photos).
-fn foto_aus(b: &[u8]) -> Option<(Texture2D, f32)> {
+pub fn foto_aus(b: &[u8]) -> Option<(Texture2D, f32)> {
     let i = Image::from_file_with_format(b, None).ok()?;
     let oben = oberkante(i.width as usize, i.height as usize, &i.bytes);
     let t = Texture2D::from_image(&i);
@@ -1583,7 +1606,7 @@ pub fn buehnen_knopf() -> Color { if Theme::oled() { hex(0x1c1c1c) } else if The
 /// What a club wears: shirt and sleeve colour, and the pattern of a striped, halved or hooped shirt.
 #[derive(Clone)]
 pub struct Hemd { pub farbe: Color, pub aermel: Color, pub muster: Option<std::sync::Arc<crate::trikots::Muster>> }
-/// A shirt with its number in `r` (drawn in a 200 × 210 box): body, sleeves, collar; with `name` above the number.
+/// A shirt with its number (0: none) in `r` (drawn in a 200 × 210 box): body, sleeves, collar; with `name` above the number.
 pub fn trikot_nr(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
     let (x0, y0, k) = trikot_form(r, hemd.farbe, hemd.aermel);
     let (ny, ng) = if name.is_empty() { (140.0, 96.0) } else { (146.0, 92.0) };
@@ -1597,7 +1620,7 @@ pub fn trikot_nr(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
         let am_besten = |c: &Color| kontrast(*c, WHITE).max(kontrast(*c, hex(0x101010)));
         let breit = m.baender.iter().find(|b| !m.quer && m.schraeg == 0.0 && b.0 <= 0.27 && b.1 >= 0.73);
         let grund = if let Some(b) = breit { hex(b.2) } else if m.schraeg != 0.0 { hex(m.baender[0].2) } else { m.baender.iter().map(|b| hex(b.2)).max_by(|a, b| am_besten(a).total_cmp(&am_besten(b))).unwrap_or(hemd.farbe) };
-        if breit.is_none() {
+        if breit.is_none() && nr > 0 {
             let b = ui.measure_title(&zahl, ng * k) + 14.0 * k;
             rrect(x0 + 100.0 * k - b / 2.0, y0 + (ny - 0.76 * ng) * k, b, 0.84 * ng * k, 7.0 * k, grund);
         }
@@ -1608,7 +1631,7 @@ pub fn trikot_nr(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
         auf = if lesen(w) >= lesen(s) { w } else { s };
         if lesen(auf) < 4.5 { rand = Some(if auf == w { s } else { w }); }
     }
-    ui.title_center(&zahl, x0 + 100.0 * k, y0 + ny * k, ng * k, auf_nr);
+    if nr > 0 { ui.title_center(&zahl, x0 + 100.0 * k, y0 + ny * k, ng * k, auf_nr); }
     let schrift = |s: &str, y: f32, g: f32| {
         if let Some(f) = rand { let d = (g * 0.05).max(1.0); for (dx, dy) in [(-d, 0.0), (d, 0.0), (0.0, -d), (0.0, d), (-d, -d), (d, d), (-d, d), (d, -d)] { ui.title_center(s, x0 + 100.0 * k + dx, y + dy, g, f); } }
         ui.title_center(s, x0 + 100.0 * k, y, g, auf);
@@ -1749,6 +1772,13 @@ mod farb_tests {
         assert!(hauptfarbe(&bild(&[(128, 128, 128, 255), (255, 255, 255, 255), (10, 10, 10, 255)], 100)).is_none());
     }
 
+    /// Kai 23.12.: the mouse's side buttons page like the arrows; nothing while typing or with an open list.
+    #[test]
+    fn seitentasten_der_maus() {
+        assert_eq!(seitentaste_aus(true, false, false), Some(false));
+        assert_eq!(seitentaste_aus(false, true, false), Some(true));
+        for x in [(false, false, false), (true, true, false), (true, false, true), (false, true, true)] { assert_eq!(seitentaste_aus(x.0, x.1, x.2), None); }
+    }
     #[test]
     fn akzent_bleibt_lesbar() {
         let hell = hex(0xf6f3ee);

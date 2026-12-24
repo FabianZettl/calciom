@@ -3,7 +3,8 @@
 # Wochentags-Spieltagen relativ zum Mittwoch (-1 Dienstag, 0 Mittwoch, 1 Donnerstag). Die Spiele eines Spieltags werden
 # im Verhältnis der Gewichte auf die Slots verteilt. Ohne Eintrag gilt [standard]. Startwerte, änderbar.
 # start/ende: erster und letzter Samstag der Saison ("MM-DD"), pause_von/pause_bis: Winterpause, top: Termin des stärksten Spiels,
-# schluss: gemeinsame Anstoßzeit am letzten Spieltag. Saisontermine der acht großen Ligen nach dem Kalender 2026/27.
+# schluss: Tag und gemeinsame Anstoßzeit am letzten Spieltag ("Tag:HH:MM", Tag wie oben), ohne Angabe der Termin mit dem größten
+# Gewicht am Samstag oder Sonntag; schluss_oben: nach einer Teilung der Termin der ersten Gruppe (Schottland). Saisontermine der acht großen Ligen nach dem Kalender 2026/27.
 # Sind die Gewichte zusammen größer als die Spiele eines Spieltags, wechselt von Spieltag zu Spieltag, welche Slots
 # leer bleiben: ein Slot mit kleinem Gewicht (Freitag, Montag) ist dann nur an manchen Spieltagen belegt.
 
@@ -21,7 +22,7 @@ pause_bis = "01-08"
 wochenende = ["-1:20:30:1", "0:15:30:5", "0:18:30:1", "1:15:30:1", "1:17:30:1"]
 woche = ["-1:18:30:2", "-1:20:30:2", "0:18:30:3", "0:20:30:2"]
 top = "0:18:30"
-schluss = "15:30"
+schluss = "0:15:30"
 
 [[liga]]
 land = "Deutschland"
@@ -33,7 +34,7 @@ pause_bis = "01-15"
 wochenende = ["-1:18:30:2", "0:13:00:3", "0:20:30:1", "1:13:30:3"]
 woche = ["-1:18:30:4", "0:18:30:4", "0:20:30:1"]
 top = "0:20:30"
-schluss = "15:30"
+schluss = "1:15:30"
 
 [[liga]]
 land = "Deutschland"
@@ -44,7 +45,7 @@ pause_von = "12-21"
 pause_bis = "01-15"
 wochenende = ["-1:19:00:1", "0:14:00:6", "0:16:30:1", "1:13:30:1", "1:16:30:1"]
 woche = ["-1:19:00:5", "0:19:00:5"]
-schluss = "13:30"
+schluss = "0:13:30"
 
 [[liga]]
 land = "England"
@@ -54,7 +55,7 @@ ende = "05-29"
 wochenende = ["-1:20:00:1", "0:12:30:3", "0:15:00:10", "0:17:30:3", "1:14:00:6", "1:16:30:3", "2:20:00:1"]
 woche = ["-1:19:30:3", "-1:20:00:2", "0:19:30:2", "0:20:00:3", "0:20:15:1"]
 top = "1:16:30"
-schluss = "16:00"
+schluss = "1:16:00"
 
 [[liga]]
 land = "England"
@@ -63,7 +64,7 @@ start = "08-15"
 ende = "05-01"
 wochenende = ["-1:20:00:1", "0:12:30:3", "0:15:00:8"]
 woche = ["-1:19:45:8", "0:19:45:4"]
-schluss = "12:30"
+schluss = "0:12:30"
 
 [[liga]]
 land = "England"
@@ -72,7 +73,7 @@ start = "08-15"
 ende = "05-01"
 wochenende = ["0:12:30:2", "0:15:00:10"]
 woche = ["-1:19:45:12"]
-schluss = "15:00"
+schluss = "0:15:00"
 
 [[liga]]
 land = "England"
@@ -81,7 +82,7 @@ start = "08-15"
 ende = "05-01"
 wochenende = ["0:12:30:1", "0:15:00:11"]
 woche = ["-1:19:45:12"]
-schluss = "15:00"
+schluss = "0:15:00"
 
 [[liga]]
 land = "Spanien"
@@ -92,6 +93,7 @@ pause_von = "12-22"
 pause_bis = "01-01"
 wochenende = ["-1:21:00:1", "0:14:00:1", "0:16:15:1", "0:18:30:1", "0:21:00:1", "1:14:00:1", "1:16:15:1", "1:18:30:1", "1:21:00:1", "2:21:00:1"]
 woche = ["-1:19:00:2", "-1:21:30:2", "0:19:00:2", "0:21:30:2", "1:21:00:2"]
+schluss = "0:21:00"
 top = "1:21:00"
 
 [[liga]]
@@ -113,6 +115,7 @@ pause_von = "12-25"
 pause_bis = "01-01"
 wochenende = ["-1:20:45:1", "0:15:00:1", "0:18:00:1", "0:20:45:1", "1:12:30:1", "1:15:00:2", "1:18:00:1", "1:20:45:1", "2:20:45:1"]
 woche = ["-1:18:30:2", "-1:20:45:3", "0:18:30:2", "0:20:45:3"]
+schluss = "1:20:45"
 top = "1:20:45"
 
 [[liga]]
@@ -124,7 +127,7 @@ pause_von = "12-28"
 pause_bis = "01-08"
 wochenende = ["-1:20:30:1", "0:15:00:6", "0:17:15:1", "1:15:00:1", "1:17:15:1"]
 woche = ["-1:20:30:10"]
-schluss = "15:00"
+schluss = "0:15:00"
 
 [[liga]]
 land = "Frankreich"
@@ -136,7 +139,7 @@ pause_bis = "01-01"
 wochenende = ["-1:20:45:1", "0:17:00:1", "0:19:00:1", "0:21:05:1", "1:15:00:1", "1:17:15:3", "1:20:45:1"]
 woche = ["0:19:00:5", "0:21:05:4"]
 top = "1:20:45"
-schluss = "21:00"
+schluss = "0:21:00"
 
 [[liga]]
 land = "Frankreich"
@@ -147,7 +150,7 @@ pause_von = "12-20"
 pause_bis = "01-08"
 wochenende = ["-1:20:00:6", "0:14:00:1", "0:20:00:1", "2:20:45:1"]
 woche = ["-1:20:30:9"]
-schluss = "20:00"
+schluss = "0:20:00"
 
 [[liga]]
 land = "Niederlande"
@@ -158,7 +161,7 @@ pause_von = "12-22"
 pause_bis = "01-07"
 wochenende = ["-1:20:00:1", "0:16:30:1", "0:18:45:1", "0:20:00:1", "0:21:00:1", "1:12:15:1", "1:14:30:2", "1:16:45:1"]
 woche = ["-1:18:45:3", "0:18:45:3", "0:21:00:3"]
-schluss = "14:30"
+schluss = "1:14:30"
 
 [[liga]]
 land = "Niederlande"
@@ -169,7 +172,7 @@ pause_von = "12-22"
 pause_bis = "01-07"
 wochenende = ["-1:20:00:7", "1:14:30:1"]
 woche = ["-1:20:00:8"]
-schluss = "20:00"
+schluss = "0:20:00"
 
 [[liga]]
 land = "Portugal"
@@ -204,6 +207,9 @@ start = "08-01"
 ende = "05-15"
 wochenende = ["0:15:00:4", "0:17:30:1", "1:12:00:1"]
 woche = ["-1:19:45:2", "0:19:45:4"]
+# SPFL 2024/25 und 2025/26: die oberen Sechs am Samstag, die unteren am Sonntag; andersherum: die beiden Tage tauschen
+schluss_oben = "0:12:30"
+schluss = "1:15:00"
 
 [[liga]]
 land = "Türkei"
@@ -243,7 +249,7 @@ pause_von = "12-10"
 pause_bis = "02-26"
 wochenende = ["0:13:30:1", "0:16:00:2", "0:18:30:1", "1:13:30:1", "1:16:00:2", "1:18:30:1"]
 woche = ["0:18:00:4", "0:20:00:4"]
-schluss = "16:00"
+schluss = "0:16:00"
 
 [[liga]]
 land = "Dänemark"
@@ -299,14 +305,14 @@ land = "Norwegen"
 stufe = 1
 wochenende = ["0:16:00:1", "0:18:00:1", "1:17:00:5", "1:19:15:1"]
 woche = ["0:18:00:5", "0:20:00:3"]
-schluss = "17:00"
+schluss = "0:17:00"
 
 [[liga]]
 land = "Schweden"
 stufe = 1
 wochenende = ["0:15:00:2", "0:17:30:1", "1:14:00:2", "1:16:30:2", "2:19:00:1"]
 woche = ["0:19:00:8"]
-schluss = "15:00"
+schluss = "0:15:00"
 
 [[liga]]
 land = "Island"
@@ -325,7 +331,7 @@ land = "Brasilien"
 stufe = 1
 wochenende = ["0:16:00:1", "0:18:30:2", "0:21:00:1", "1:11:00:1", "1:16:00:2", "1:18:30:2", "1:20:30:1"]
 woche = ["0:19:00:3", "0:21:30:4", "1:19:30:3"]
-schluss = "16:00"
+schluss = "0:16:00"
 
 [[liga]]
 land = "Brasilien"
@@ -374,14 +380,14 @@ land = "Japan"
 stufe = 1
 wochenende = ["0:14:00:5", "0:16:00:1", "0:19:00:2", "1:14:00:2"]
 woche = ["0:19:00:10"]
-schluss = "14:00"
+schluss = "0:14:00"
 
 [[liga]]
 land = "China"
 stufe = 1
 wochenende = ["-1:19:35:2", "0:15:30:1", "0:19:35:2", "1:19:35:3"]
 woche = ["0:19:35:8"]
-schluss = "15:30"
+schluss = "0:15:30"
 
 [[liga]]
 land = "Saudi-Arabien"

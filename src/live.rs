@@ -31,6 +31,7 @@ impl Career {
             for a in &p.attrs { a.to_bits().hash(&mut h); }
             (crate::mensch::pfeil(p.form), p.style, p.skills).hash(&mut h);
         }
+        self.trikot_wahl().hash(&mut h);
         (&self.xi, self.formation).hash(&mut h);
         // the game plan (LivePatch 1.2): a changed switch or slider is a change for the running game too
         let t = &self.tactic;

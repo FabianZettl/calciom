@@ -215,7 +215,6 @@ nachfolger_abstand = 3.0        # Nachfolger: Rollen-Stärke mindestens die eige
 knapp_drueber = 0.15
 gehaltsquote = 0.65             # Gehaltsrahmen = erwarteter Umsatz · 0,65
 prestige_luecke = 20.0          # würde kommen, wenn Vereinsruf ≥ Spieler-Ruf − 20
-frisch_gewechselt = 150
 verletzt_ab = 28
 analyst_ab_stufe = 3            # Vereinsruf-Stufe (1–5)
 analyst_min = 600               # Minuten mindestens

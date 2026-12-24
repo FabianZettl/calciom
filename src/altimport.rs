@@ -85,7 +85,7 @@ pub fn importieren(json: &Value, alt: &Path, welt: &Path) -> Result<Career, Stri
             let stage = if runden[&rnd] == 1 { 34 } else { (19 + rnd).min(33) as u8 };
             let pens = f["pens"].as_array().map(|p| (p[0].as_u64().unwrap_or(0) as u8, p[1].as_u64().unwrap_or(0) as u8));
             for t in [x.h, x.a] { if !teams.contains(&t) { teams.push(t); } }
-            fx.push(CupFx { f: x, stage, leg: 0, neutral: stage == 34, pens, et: pens.is_some() });
+            fx.push(CupFx { f: x, stage, leg: 0, neutral: stage == 34, pens, et: pens.is_some(), remis: 0 });
         }
         if fx.is_empty() { continue; }
         let stage = fx.iter().map(|x| x.stage).max().unwrap_or(20);
@@ -142,8 +142,8 @@ pub fn kommando(json_pfad: &str, alt: &str, welt: &str) -> Result<String, String
     let (alt, welt) = (Path::new(alt), Path::new(welt));
     let mut c = importieren(&json, alt, welt)?;
     // a name of its own: the existing careers of the club stay untouched
-    let name = crate::fl27::cpk_name(&c.club().name.clone(), &crate::fl27::sider().join(crate::id("livecpk")));
-    if crate::game::save_dir().join(&name).exists() { return Err(format!("{name} gibt es schon")); } // roh
+    let name = crate::fl27::cpk_name(&c.club().name.clone(), &crate::fl27::sider().join(crate::id("livecpk")), &[]);
+    let name = crate::game::freier_name(&name).ok_or("kein freier Karrierename")?; // roh
     c.save_name = name;
     c.fl27_welt = welt.display().to_string();
     let s2 = welt.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf()).unwrap_or_else(crate::fl27::sider);
@@ -202,8 +202,8 @@ pub fn neue_karriere(welt: &str, team: &str, trainer: &str) -> Result<String, St
     let id: u32 = team.parse().map_err(|_| "Team-ID fehlt".to_string())?; // roh
     let own = w.clubs.iter().position(|c| c.id == id).ok_or("Verein nicht in der Welt")?; // roh
     let mut c = Career::new(w, own, trainer);
-    let name = crate::fl27::cpk_name(&c.club().name.clone(), &crate::fl27::sider().join(crate::id("livecpk")));
-    if crate::game::save_dir().join(&name).exists() { return Err(format!("{name} gibt es schon")); } // roh
+    let name = crate::fl27::cpk_name(&c.club().name.clone(), &crate::fl27::sider().join(crate::id("livecpk")), &[]);
+    let name = crate::game::freier_name(&name).ok_or("kein freier Karrierename")?; // roh
     c.save_name = name;
     c.fl27_welt = welt.display().to_string();
     let s2 = welt.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf()).unwrap_or_else(crate::fl27::sider);

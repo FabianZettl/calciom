@@ -39,7 +39,7 @@ pub(super) fn training(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let used = sq.iter().filter(|&&p| c.world.players[p].program > 0).count();
         for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
             let r = Rect::new(area.x, area.y + k as f32 * 42.0, area.w - 14.0, 42.0);
-            let (age, ovr, pot, prog) = { let pl = &c.world.players[p]; (pl.age, pl.ovr, pl.pot, pl.program) };
+            let (age, ovr, pot, prog) = { let pl = &c.world.players[p]; (pl.age, crate::wertung::anzeige(pl), crate::wertung::potenzial(pl), pl.program) };
             spieler_zeile_kopf(ui, v, c, p, r);
             ui.text(&crate::tf!("kue.jahre", age), r.x + 300.0 * z, r.y + 27.0, 16.0, Theme::text2());
             ui.pill(r.x + 360.0 * z, r.y + 21.0, ovr, 36.0);

@@ -62,6 +62,14 @@ vertrag_ende_bonus = 0.10
 klausel_malus = 0.15       # hohe Klausel schreckt ab (bei Klausel ab zwei Jahresgehältern)
 zufrieden_ab_spielen = 6   # ab so vielen Ligaspielen sucht ein Verein, der mindestens so gut steht wie seine Größe, keinen neuen Trainer (Posten frei: immer); eigene Mannschaft in der unteren Hälfte: nur Vereine bis zur eigenen Größe
 
+[anfrage]                  # ab wann andere Vereine einen Trainer im Amt ansprechen (ohne Verein: immer)
+mindest_tage = 120         # Tage seit dem eigenen Amtsantritt, auch beim Live Start
+mindest_spiele = 12        # eigene Pflichtspiele seit dem Amtsantritt
+erfolg_spiele = 34         # so viele letzte eigene Pflichtspiele zählen für die Punkte je Spiel
+erfolg_punkte_ueber = 0.3  # „deutlich über der Erwartung“: so viele Punkte je Spiel mehr als der Verein auf dem Zielplatz
+ruf_ab = 50                # ohne solchen Erfolg: ab diesem Trainerruf (bekannter Name) …
+ruf_spanne = 10            # … Vereine, deren Ruf höchstens so weit vom eigenen Trainerruf weg ist
+
 [motor]
 intervall_tage = 7
 angebot_wahrscheinlichkeit = 0.35  # je Woche bei Interesse 1,0 (mal Interesse zum Quadrat)
@@ -93,20 +101,51 @@ laufzeit = [1, 4]
 persona_gewicht = { traditionell = { klausel = 1.5, mitsprache = 1.3 }, ehrgeizig = { ziel = 1.6 }, sparsam = { gehalt = 1.5, budget = 1.5 }, geduldig = { laufzeit = 0.5, ziel = 0.6 } }
 mitsprache_max = { traditionell = 1, ehrgeizig = 2, sparsam = 0, geduldig = 2 }
 
-[bewerbung]
-schritte = ["projekt", "spielstil", "rueckfrage", "reaktion"]
-zusage_ab = 0.62
-hinhalten_ab = 0.42
-w_passung = 0.30
-w_argumente = 0.45
-w_ruf = 0.25
+[bewerbung]                # Bewerbung mit eigenem Plan (src/bewerbung.rs)
+schritte = ["projekt", "spielstil", "rueckfrage", "reaktion"]   # die ersten beiden ersetzt der Plan
 persona = ["traditionell", "ehrgeizig", "sparsam", "geduldig"]
+zusage_ab = 0.62           # gewichtete Summe der sieben Teile (0 bis 1), ab der der Verein zusagt
+hoechstens = 3             # so viele Bewerbungen dürfen gleichzeitig laufen
+antwort_tage = 3           # nach der letzten Antwort berät das Präsidium so lange
+halten_tage = 14           # so lange hält der Verein die freie Stelle höchstens für die Bewerbung offen
+angebot_tage = 14          # so lange gilt eine Zusage, danach darf der Verein die Stelle besetzen
+verfall_saisontag = 331    # Interesse bei wackelndem Trainer: verfällt an diesem Saisontag (Ende Juni, nach der letzten Sitzung der Präsidien) …
+verfall_tage = 60          # … frühestens aber nach so vielen Tagen
+neutral = 0.6              # Teilnote, die weder für noch gegen den Trainer spricht (Begründung der Antwort)
+name_steil = 2.5           # je Punkt Rufunterschied zum Verein (Ruf 0 bis 1)
+ergebnis_voll_spiele = 12  # ab so vielen Pflichtspielen im Amt zählen die Ergebnisse voll …
+ergebnis_ohne = 0.25       # … ohne eigene Ergebnisse gilt diese Note
+ergebnis_je_punkt = 1.0    # je Punkt pro Spiel über dem Verein auf dem Zielplatz des eigenen Präsidiums
+punkte_meister = 2.2       # üblicher Schnitt des Meisters und des Letzten, solange die Tabelle noch nichts sagt
+punkte_letzter = 0.8
+formation_spanne = 2.0     # so viele Stärkepunkte schwächer als in der besten Formation: Note 0
+ziel_luft = 0.15           # Anteil der Liga, um den das Ziel vom erreichbaren Vereinsziel abweichen darf
+ziel_unrealistisch = 0.25  # Anteil der Liga darüber hinaus, bei dem ein zu hohes Ziel nichts mehr zählt
+ziel_zu_niedrig = 0.35     # dasselbe für ein zu bescheidenes Ziel
+ohne_antwort = 0.25        # Note einer Rückfrage, die offen blieb
+
+[bewerbung.gewicht]        # zusammen 1: Ruf und Ergebnisse 40 %, Kader 25 %, Vorhaben und Ziel 25 %, Antworten 10 %
+name = 0.16
+ergebnisse = 0.24
+formation = 0.15
+taktik = 0.10
+vorhaben = 0.125
+ziel = 0.125
+antworten = 0.10
+
+[bewerbung.lage]           # was die Lage des Vereins für ein Vorhaben bedeutet (Wirkung wie die Zahlen unten)
+wirkung = 0.5
+alt_ab = 27.0              # Durchschnittsalter: alternder Kader, spricht für Jugend und Umbau
+krise_plaetze = 4          # so weit unter dem Ziel: Krise, spricht für sofortigen Erfolg und Umbau, gegen Jugend
+reich_anteil = 0.5         # Kontostand über diesem Anteil des Jahresumsatzes: Sparen ist kein Thema
+
 [bewerbung.wirkung.projekt]     # Wirkung der Antworten auf die Persona: Zahl von −1 bis +1
 entwicklung = { traditionell = 0.5, ehrgeizig = -0.2, sparsam = 0.6, geduldig = 1.0 }
 erfolg = { traditionell = 0.3, ehrgeizig = 1.0, sparsam = -0.3, geduldig = -0.4 }
 stabilitaet = { traditionell = 1.0, ehrgeizig = -0.3, sparsam = 0.5, geduldig = 0.4 }
 jugend = { traditionell = 0.4, ehrgeizig = 0.0, sparsam = 1.0, geduldig = 0.8 }
 neuaufbau = { traditionell = -0.5, ehrgeizig = 0.4, sparsam = -0.5, geduldig = 0.6 }
+finanzen = { traditionell = 0.6, ehrgeizig = -0.4, sparsam = 1.0, geduldig = 0.4 }
 
 [bewerbung.wirkung.spielstil]
 eigener = { traditionell = 0.3, ehrgeizig = 0.5, sparsam = 0.2, geduldig = 0.4 }
@@ -122,10 +161,6 @@ versprechen = { traditionell = -0.1, ehrgeizig = 0.8, sparsam = -0.6, geduldig =
 loyal = { traditionell = 0.9, ehrgeizig = -0.1, sparsam = 0.4, geduldig = 0.5 }
 offen = { traditionell = -0.2, ehrgeizig = 0.6, sparsam = 0.2, geduldig = 0.3 }
 abwiegeln = { traditionell = 0.1, ehrgeizig = -0.4, sparsam = 0.0, geduldig = 0.0 }
-
-[bewerbung.vorfall]
-arten = ["geldfrage", "vorgaenger", "presse"]     # unvorhergesehene Rückfrage im letzten Schritt (nach Zufall)
-wirkung = 0.25
 
 [wechsel]
 frist_nach_zusage_tage = 14

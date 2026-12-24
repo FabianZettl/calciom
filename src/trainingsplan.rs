@@ -190,7 +190,7 @@ impl Career {
         body.push(crate::tf!("ui.tp.bericht.last", crate::inhalt::t(&format!("tp.zone.{}", zone_name(zone)))));
         let mut gew = std::mem::take(&mut self.tr_gewinn);
         gew.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-        gew.retain(|x| x.1 > 0.0);
+        gew.retain(|x| x.1 > 0.0 && self.world.players[x.0].inj == 0);
         if !gew.is_empty() { body.push(crate::tf!("ui.tp.bericht.profit", gew.iter().take(5).map(|(p, x)| format!("{} (+{:.2})", self.world.players[*p].name, x)).collect::<Vec<_>>().join(", "))); }
         // the areas a field player needs that the week did not touch
         let fk = faktoren(&w);

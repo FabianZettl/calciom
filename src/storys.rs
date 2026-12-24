@@ -1,5 +1,5 @@
 //! Paket 3q: scenarios and stories (Mechanik-Übergabe §2; core/story.py). The rules, values and texts are the
-//! original's data, copied unchanged into assets/story/. After every own match (one "Takt") the engine checks the
+//! original's data, copied unchanged into assets/story/; the texts that are sent come from assets/texte/storys.json. After every own match (one "Takt") the engine checks the
 //! active rules, rolls their chance with fixed randomness and sends at most 6 messages (2 per rule) by priority.
 use crate::game::*;
 use crate::mensch::{cw, pfeil, typen, zufall};
@@ -24,7 +24,7 @@ fn daten() -> &'static Daten {
         Daten { regeln, texte, zustand: serde_json::from_str(include_str!("../assets/story/zustand.json")).unwrap() }
     })
 }
-fn regel(id: &str) -> Option<&'static Value> { daten().regeln.iter().find(|r| r["id"].as_str() == Some(id)) }
+pub(crate) fn regel(id: &str) -> Option<&'static Value> { daten().regeln.iter().find(|r| r["id"].as_str() == Some(id)) }
 fn aktiv(r: &Value) -> bool {
     let id = r["id"].as_str().unwrap_or("");
     r["aktiv"].as_bool().unwrap_or(false) || daten().zustand["aktive_regeln"].as_array().map_or(false, |a| a.iter().any(|x| x.as_str() == Some(id)))
@@ -98,7 +98,9 @@ impl Career {
     }
     /// The text of a rule, in the version of the player's first message type (persoenlichkeit.json nachrichten_typen).
     fn story_text(&mut self, key: &str, p: Option<usize>, zweck: &str) -> String {
-        let Some(t) = daten().texte.get(key) else { return String::new() };
+        // the rules that are sent have their texts in every language, the others only in the German original
+        let original = || daten().texte.get(key).filter(|_| crate::inhalt::sprache() == crate::inhalt::Sprache::De);
+        let Some(t) = crate::inhalt::eigen("storys").get(key).or_else(original) else { return String::new() };
         let mut v = t["standard"].as_array().cloned().unwrap_or_default();
         if let Some(p) = p {
             let nt = crate::mensch::arr("persoenlichkeit", "nachrichten_typen");
@@ -114,15 +116,18 @@ impl Career {
         let kurz = name.split(' ').last().unwrap_or("").to_string();
         let gegner = self.last_result.as_ref().map(|r| self.world.clubs[if r.h == self.own { r.a } else { r.h }].name.clone()).unwrap_or_default();
         let ergebnis = self.last_result.as_ref().map(|r| format!("{}:{}", r.hg, r.ag)).unwrap_or_default();
+        // {zahl}: the run the rule asks for, else the season's objective (position)
+        let serie = regel(key.split('.').next().unwrap_or("")).and_then(|r| r["bedingungen"].as_array()?.iter().filter_map(|b| b["wert"].as_str()).find(|w| w.ends_with("_in_folge") || *w == "spiele_ohne_sieg")); // roh
+        let zahl = self.story_wert(serie.unwrap_or("ziel_vorschlag"), p).as_f64().unwrap_or(0.0); // roh
         let mut s = s.replace("{spieler_kurz}", &kurz).replace("{spieler}", &name).replace("{verein}", &self.club().name).replace("{gegner}", &gegner)
             .replace("{platz}", &self.world.rank_of(self.own).to_string()).replace("{ergebnis}", &ergebnis).replace("{vorstand}", crate::inhalt::t("ui.storys.der_praesident"))
             .replace("{reporter}", crate::inhalt::t("ui.storys.ein_reporter")).replace("{medium}", PAPERS[self.abs() as usize % PAPERS.len()]).replace("{fanvertreter}", crate::inhalt::t("ui.storys.der_fanvertreter"))
-            .replace("{berater}", crate::inhalt::t("ui.storys.sein_berater")).replace("{zahl}", &self.club().goal_pos.to_string()).replace("{tage}", crate::id("einigen"));
+            .replace("{berater}", crate::inhalt::t("ui.storys.sein_berater")).replace("{zahl}", &zahl.to_string()).replace("{tage}", crate::id("einigen"));
         while let (Some(a), Some(b)) = (s.find('{'), s.find('}')) { if b > a { s.replace_range(a..=b, ""); } else { break; } }
         s
     }
     /// Send the message of a rule (also for follow-up rules, without conditions).
-    fn story_senden(&mut self, r: &Value, p: Option<usize>) {
+    pub(crate) fn story_senden(&mut self, r: &Value, p: Option<usize>) {
         let id = r["id"].as_str().unwrap_or("").to_string();
         let opts: Vec<(String, String)> = r["antworten"].as_array().map(|a| a.iter().map(|x| {
             let aid = x["id"].as_str().unwrap_or("").to_string();
@@ -209,7 +214,10 @@ impl Career {
         let Some(a) = r["antworten"].as_array().and_then(|a| a.iter().find(|x| x["id"].as_str() == Some(key))) else { return String::new() };
         let p = bezug.first().copied();
         let cap = daten().zustand["zustand"]["aenderung_je_antwort"].as_f64().unwrap_or(10.0) as f32;
-        let grund = crate::tf!("ui.storys.antwort_auf", self.story_text(&format!("{id}.betreff"), p, crate::id("betreff")));
+        // the subject as it was sent: a run in it may be over by the time of the answer
+        let art = format!("story:{id}"); // roh
+        let gesendet = self.inbox.iter().filter(|m| matches!(&m.action, Action::Wahl { art: a, bezug: b, .. } if *a == art && b == bezug)).max_by_key(|m| m.id).map(|m| m.title.clone());
+        let grund = crate::tf!("ui.storys.antwort_auf", gesendet.unwrap_or_else(|| self.story_text(&format!("{id}.betreff"), p, crate::id("betreff"))));
         for w in a["wirkungen"].as_array().cloned().unwrap_or_default() {
             let d = (w["delta"].as_f64().unwrap_or(0.0) as f32).clamp(-cap, cap);
             match w["ziel"].as_str().unwrap_or("") {
@@ -239,6 +247,40 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Every text of a rule that is sent is in storys.json, the file with the translations (the originals are German only).
+    #[test]
+    fn gesendete_regeln_sind_uebersetzt() {
+        let da = crate::inhalt::eigen("storys").as_object().unwrap();
+        let fehlt: Vec<&String> = daten().regeln.iter().filter(|r| aktiv(r)).flat_map(|r| {
+            let id = r["id"].as_str().unwrap();
+            daten().texte.keys().filter(move |k| k.strip_prefix(id).and_then(|x| x.strip_prefix('.')).is_some_and(|x| matches!(x.split('.').next(), Some("betreff" | "text" | "antwort" | "rueckmeldung"))))
+        }).filter(|k| !da.contains_key(*k)).collect();
+        assert!(fehlt.is_empty(), "{fehlt:?}");
+    }
+    /// ewankirky 23.12.: "9 defeats in a row" after three – the number was the season's target position.
+    #[test]
+    fn niederlagen_in_folge_sind_die_echte_serie() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.psyche_an();
+        c.world.clubs[c.own].goal_pos = 9;
+        c.results = ["N 0:1", "S 1:0", "N 0:1", "N 0:1", "N 0:1", "N 0:1"].map(String::from).to_vec();
+        let r = regel("vorstand_nach_niederlagen").unwrap();
+        assert!(c.story_erfuellt(r, None));
+        c.story_senden(r, None);
+        let i = c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art == "story:vorstand_nach_niederlagen")).unwrap();
+        assert_eq!(c.inbox[i].title, "4 Niederlagen in Folge");
+        assert!(c.inbox[i].body.contains('4') && !c.inbox[i].body.contains('9'), "{}", c.inbox[i].body);
+        // answered after the next win: the reason names the subject as it was sent
+        c.results.push("S 2:0".into());
+        c.answer(i, true, 0);
+        assert!(c.mensch.gruende.iter().any(|g| g.grund.contains("4 Niederlagen in Folge")), "{:?}", c.mensch.gruende.iter().map(|g| &g.grund).collect::<Vec<_>>());
+        // the season's objective keeps its position
+        assert_eq!(c.story_text("saisonziel_vorschlag.betreff", None, "x"), "Saisonziel: Platz 9 oder besser");
+        for l in ["", ".en", ".es", ".fr", ".it", ".el", ".pt"] {
+            let t: Value = serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/storys{l}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+            for k in ["betreff", "text"] { assert!(t[format!("vorstand_nach_niederlagen.{k}")]["standard"].as_array().unwrap().iter().all(|x| x.as_str().unwrap().contains("{zahl}")), "{l} {k}"); }
+        }
+    }
     #[test]
     fn regeln_und_texte_aus_der_vorlage() {
         assert_eq!(daten().regeln.len(), 78);

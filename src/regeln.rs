@@ -48,6 +48,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("farm"), include_str!("../assets/regeln/farm.toml")),
     (crate::id("belastung"), include_str!("../assets/regeln/belastung.toml")),
     ("ausdauer", include_str!("../assets/regeln/ausdauer.toml")), // roh
+    ("verletzungen", include_str!("../assets/regeln/verletzungen.toml")), // roh
     (crate::id("medizin"), include_str!("../assets/regeln/medizin.toml")),
     (crate::id("praemien"), include_str!("../assets/regeln/praemien.toml")),
     (crate::id("spieltag"), include_str!("../assets/regeln/spieltag.toml")),
@@ -56,6 +57,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("entwicklung2"), include_str!("../assets/regeln/entwicklung2.toml")),
     (crate::id("entwicklung3"), include_str!("../assets/regeln/entwicklung3.toml")),
     ("entwicklung_pesm", include_str!("../assets/regeln/entwicklung_pesm.toml")),
+    ("gesamtwert", include_str!("../assets/regeln/gesamtwert.toml")), // roh
     ("wertegruppen", include_str!("../assets/regeln/wertegruppen.toml")), // roh
     ("live_spiel", include_str!("../assets/regeln/live_spiel.toml")),
     ("ingame_bilder", include_str!("../assets/regeln/ingame_bilder.toml")), // roh

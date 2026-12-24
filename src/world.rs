@@ -55,12 +55,14 @@ pub const AWAY_GOALS: f32 = 1.17;
 pub const BETA: f32 = 0.072;
 pub const RHO: f32 = -0.07;
 pub const MAX_GOALS: usize = 9;
+/// Expected goals of one side: from the first value on every further factor counts less, the sum of both is never reached
+/// (torerwartung).
+const RATE_AB: f32 = 2.0;
+const RATE_LUFT: f32 = 1.5;
 pub const MORALE_SCALE: f32 = 1.5;
 pub const FITNESS_WEIGHT: f32 = 0.15;
 pub const YELLOW_PER_TEAM: f32 = 1.7;
 pub const RED_PER_TEAM: f32 = 0.06;
-pub const INJURY_PER_PLAYER: f32 = 0.02;
-pub const INJURY_DAYS: [(u16, f32); 6] = [(3, 0.3), (7, 0.25), (14, 0.2), (28, 0.12), (56, 0.08), (120, 0.05)];
 pub const FATIGUE_PER_MATCH: f32 = 16.0;
 /// Keeps the mean grade at 6.72 with the weights of fn ratings (measured with statistik.rs notenschnitt_messen).
 const NOTE_AUSGLEICH: f32 = 0.47;
@@ -300,6 +302,9 @@ pub struct Profil {
     pub danach: u8,
     #[serde(default)]
     pub comebacks: u8,
+    /// Back in the U19 with a professional contract (zur_u19): releasing him costs the rest of it (entlassung.rs).
+    #[serde(default)]
+    pub profivertrag: bool,
     #[serde(default)]
     pub comeback_frage: u32,
     /// SoFIFA id of the player (0: not found, sofifa.rs) and his market value as a factor on the model's value (0: none).
@@ -352,6 +357,25 @@ impl Player {
     pub fn in_liga(&self, l: usize) -> LigaStat { self.profil.ligen.iter().find(|x| x.l as usize == l).cloned().unwrap_or_default() }
     pub fn avg_rating(&self) -> f32 { if self.rn == 0 { 0.0 } else { self.rsum / self.rn as f32 } }
     pub fn available(&self) -> bool { self.inj == 0 && self.susp == 0 }
+    /// A new main position counts the same abilities with other weights. The strength follows at once, and the kept weeks
+    /// move along: otherwise the next weekly review books the new weights as development of that week.
+    pub fn hauptposition(&mut self, pos: &str) {
+        let (cm, karte) = (crate::wertung::wert_spieler(self), crate::wertung::woche_roh(self));
+        self.pos = pos.into();
+        if self.attrs.len() != 25 { return; }
+        let neu = crate::pesdb::ovr(&self.attrs, crate::pesdb::pos_index(pos)).clamp(30.0, 99.0);
+        let (d, d_cm) = (neu - self.ovr, crate::wertung::wert_spieler(self) - cm);
+        self.ovr = neu;
+        self.pot = self.pot.max(neu);
+        self.woche_verschieben(d);
+        if let (Some(alt), Some(neu)) = (karte, crate::wertung::woche_roh(self).filter(|_| self.ps.wo_fl27 > 0.0)) { self.ps.wo_fl27 += neu - alt; }
+        for w in self.ent.verlauf.iter_mut().filter(|w| w.ovr_cm > 0.0) { w.ovr_cm += d_cm; }
+    }
+    /// The strengths kept for the weekly comparison move by `d` with a strength that was only counted anew.
+    fn woche_verschieben(&mut self, d: f32) {
+        for w in self.ent.verlauf.iter_mut().filter(|w| w.ovr > 0.0) { w.ovr = (w.ovr + d).min(99.0); }
+        if self.ps.wo_wert > 0.0 { self.ps.wo_wert += d; }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -421,23 +445,33 @@ pub struct League {
     #[serde(default = "drei")] pub auf: u8,
     #[serde(default = "drei")] pub ab: u8,
     #[serde(default)] pub pokal: Option<String>,
+    /// The country has a supercup: its key in Competition.bin, empty when the world only names it.
+    #[serde(default)] pub supercup: Option<String>,
     /// fl26world country= number (0 unknown): finds the country in daten/ligaregeln.toml.
     #[serde(default)] pub land_nr: u32,
     /// After a split (ligaregeln.rs): the groups in table order; the table lists them one after the other.
     #[serde(default)] pub gruppen: Vec<Vec<usize>>,
     /// Winner of the title round of only the best (Liguilla, Apertura/Clausura finals); the champion when set.
     #[serde(default)] pub meister: Option<usize>,
+    /// The season's tournaments (turniere.rs: Apertura and Clausura, conferences); empty: one table, and older saves.
+    #[serde(default)] pub turniere: Vec<crate::turniere::Turnier>,
     /// A table base taken over from an imported career (club, [p, w, d, l, gf, ga, pts]); the fixtures count on top.
     #[serde(default)] pub basis: Vec<(usize, [i32; 7])>,
     /// Watch only (chosen at the career start): clubs and players stay in the world, but the league plays no matches,
     /// its clubs keep out of the daily market and training and age in one step at the season's end (beobachten.rs).
     #[serde(default)] pub beobachten: bool,
+    /// Watched, but in the own club's country: the league plays its matches as results only (beobachten.rs).
+    #[serde(default)] pub mitspielen: bool,
 }
 impl League {
+    /// Watched and without matches: no table before the season's end, no promotion or relegation.
+    pub fn ohne_spiele(&self) -> bool { self.beobachten && !self.mitspielen }
     /// The name for the screen: the built-in world calls its leagues "<country> <tier>" in German.
-    pub fn anzeige(&self) -> String {
-        match self.name.rsplit_once(' ') { Some((land, n)) if n.parse::<u8>().is_ok() => format!("{} {n}", crate::nationen::anzeige(land)), _ => self.name.clone() }
-    }
+    pub fn anzeige(&self) -> String { liga_anzeige(&self.name) }
+}
+/// The stored name of a competition as it is shown: "Deutschland 1" with the country in the interface language.
+pub fn liga_anzeige(name: &str) -> String {
+    match name.rsplit_once(' ') { Some((land, n)) if n.parse::<u8>().is_ok() => format!("{} {n}", crate::nationen::anzeige(land)), _ => name.to_string() }
 }
 fn drei() -> u8 { 3 }
 
@@ -468,7 +502,7 @@ pub struct Spielbericht { pub season: u32, pub day: u32, pub h: usize, pub a: us
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub fremd: Vec<(u8, u8, String)> }
 /// A league's season as it ended: the final table and its scorers (player, goals, assists), best first.
 #[derive(Serialize, Deserialize, Clone, Default)]
-pub struct LigaArchiv { pub season: u32, pub liga: usize, pub tabelle: Vec<Row>, pub torjaeger: Vec<(usize, u16, u16)>, #[serde(default)] pub meister: Option<usize> }
+pub struct LigaArchiv { pub season: u32, pub liga: usize, pub tabelle: Vec<Row>, pub torjaeger: Vec<(usize, u16, u16)>, #[serde(default)] pub meister: Option<usize>, #[serde(default)] pub turniere: Vec<crate::turniere::TurnierEnde> }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct MatchEvent {
@@ -602,6 +636,9 @@ pub struct World {
     /// Parts of the load model that are switched off (bits in belastung.rs), default all on.
     #[serde(default)]
     pub belastung_aus: u8,
+    /// How often players get hurt (verletzungen.rs): 0 normal, 1 reduced, 2 minimal, 3 realistic.
+    #[serde(default)]
+    pub verletzungen: u8,
     /// Referees on (schiri.rs): the cards of a detailed match follow the strictness of its referee. Set by the career.
     #[serde(default)]
     pub schiri_an: bool,
@@ -642,6 +679,9 @@ pub struct World {
     /// The clubs' European points per season (club, season, points): the UEFA club coefficient (Fabian 24.11.).
     #[serde(default)]
     pub club_coef: Vec<(usize, u32, f32)>,
+    /// The UEFA ranking of the countries at the end of every season, best first (preise.rs uefa_rangverlauf).
+    #[serde(default)]
+    pub uefa_rang: Vec<(u32, Vec<String>)>,
     /// The nations' A-teams with their squads (nationalteams.rs).
     #[serde(default)]
     pub nationalteams: Vec<crate::nationalteams::Nationalteam>,
@@ -668,8 +708,16 @@ pub struct World {
     pub vstat: Vec<VereinStat>,
     #[serde(default)]
     pub vstat_vor: Vec<VereinStat>,
-    #[serde(skip)]
-    pub turnier_tore: std::collections::HashMap<usize, u16>,
+    /// The tournaments of the national teams being played (the last edition stays until the next), and who is away for them.
+    #[serde(default)]
+    pub nat_turniere: Vec<crate::natturnier::NatTurnier>,
+    /// Stages of the qualifiers and the Nations League's knock-out rounds (natquali.rs), and goals and injuries of the running break.
+    #[serde(default)]
+    pub nat_quali: Vec<crate::natturnier::NatTurnier>,
+    #[serde(default)]
+    pub nat_fenster: Vec<(usize, u16, u16)>,
+    #[serde(default)]
+    pub nat_weg: std::collections::HashMap<usize, crate::natturnier::NatWeg>,
     #[serde(default)]
     pub cup_money: Vec<(usize, f64)>,
     /// The next match is on neutral ground (a final): no home advantage. Set by the caller right before play().
@@ -681,6 +729,9 @@ pub struct World {
     /// Decided play-off, playout and relegation ties of this season: (a, b, winner) (ligaregeln.rs entscheidungen_planen).
     #[serde(default)]
     pub entscheid: Vec<(usize, usize, usize)>,
+    /// Winners of this season's play-offs for the last Conference League place: (league, club) (ligaregeln.rs europa_spiele).
+    #[serde(default)]
+    pub europa_playoff: Vec<(usize, usize)>,
     /// While planning those ties: the league above and the kind of tie.
     #[serde(skip)]
     pub planen: Option<(usize, &'static str)>,
@@ -708,6 +759,9 @@ pub struct World {
     /// Generated players have a body of their own (koerper_erzeugen); false: a save from before (they all had one).
     #[serde(default)]
     pub koerper_neu: bool,
+    /// Outfield players' strengths no longer carry their goalkeeping values (torwartwerte_nachtragen); false: a save from before.
+    #[serde(default)]
+    pub torwartwerte_neu: bool,
     /// Bans are kept per competition (sperren.rs); false: a save from before.
     #[serde(default)]
     pub sperren_an: bool,
@@ -870,7 +924,9 @@ pub fn ganzzahl(n: u32) -> String {
 /// Money in the chosen language and currency (the one place that formats it); amounts are stored in euros.
 pub fn money(v: f64) -> String { let g = geldanzeige(); geld(crate::inhalt::sprache(), v * g.kurse[g.waehrung], WAEHRUNGEN[g.waehrung].0) }
 /// A wage as shown: a year as stored, or a week (Einstellungen › Anzeige), then marked "/wk".
-pub fn lohn(v: f64) -> String { if geldanzeige().woche { crate::tf!("ui.lohn.je_woche", money(v / 52.0)) } else { money(v) } }
+pub fn lohn(v: f64) -> String { if geldanzeige().woche { crate::tf!("ui.lohn.je_woche", lohn_betrag(v)) } else { lohn_betrag(v) } }
+/// The same amount without the mark, for a column whose head names the period.
+pub fn lohn_betrag(v: f64) -> String { money(if geldanzeige().woche { v / 52.0 } else { v }) }
 /// An amount typed by hand in any of the languages ("650k", "1,2m", "1.2 Mio. €", "650 000"), in the currency shown; None when
 /// it can't be read. A single mark before three digits groups thousands, unless a unit follows ("1.250" is 1250, "1.250m" 1.25 million).
 pub fn betrag_lesen(s: &str) -> Option<f64> { betrag_teile(s).map(|x| x.0) }
@@ -1017,7 +1073,7 @@ pub fn formation_spots(f: usize) -> [(f32, f32); 11] {
 // ---------------------------------------------------------------- world building
 /// The fixed coach names of the first worlds: only placeholders, replaced by `trainernamen_vergeben`.
 pub const PLATZHALTER_TRAINER: [&str; 20] = ["Hans Müller", "Carlo Bianchi", "Luis Fernández", "Jean Dupont", "Pedro Silva", "Jan de Vries", "John Smith", "Marko Petrović", "Ali Yılmaz", "Takeshi Sato", "Tomasz Nowak", "Lars Eriksen", "Paolo Ferri", "Diego Ramos", "Henrik Berg", "Marc Lefèvre", "Stefan Brandt", "Kenji Mori", "Rui Costa Neves", "Oliver Grant"]; // roh
-fn hash(s: &str) -> u64 {
+pub(crate) fn hash(s: &str) -> u64 {
     let mut h: u64 = 1469598103934665603;
     for b in s.bytes() { h = (h ^ b as u64).wrapping_mul(1099511628211); }
     h
@@ -1084,13 +1140,20 @@ impl World {
     pub fn from_pesdb(dir: &std::path::Path, seed: u64) -> Result<World, String> { Self::from_pesdb_nur(dir, seed, &Default::default()) }
     /// Only the leagues of `nur` (league keys; empty = all), see pesdb::read_world_nur.
     pub fn from_pesdb_nur(dir: &std::path::Path, seed: u64, nur: &std::collections::HashSet<String>) -> Result<World, String> {
+        let mut w = Self::from_pesdb_alle(dir, seed, nur)?;
+        // they stand at the end of the list, behind every squad: no index of anybody else moves
+        w.players.retain(|p| p.team != -1 || !p.ist_platzhalter());
+        Ok(w)
+    }
+    /// With FL27's clubless placeholders (platzhalter.rs) too: the Master League import needs those a save has in a squad.
+    pub fn from_pesdb_alle(dir: &std::path::Path, seed: u64, nur: &std::collections::HashSet<String>) -> Result<World, String> {
         let d = crate::pesdb::read_world_nur(dir, nur)?;
-        let meta: Vec<_> = d.leagues.iter().map(|l| (l.land.clone(), l.stufe, l.ueber.clone(), l.auf, l.ab, l.pokal.clone(), l.land_nr)).collect();
+        let meta: Vec<_> = d.leagues.iter().map(|l| (l.land.clone(), l.stufe, l.ueber.clone(), l.auf, l.ab, l.pokal.clone(), l.land_nr, l.supercup.clone())).collect();
         let leagues = d.leagues.into_iter().map(|l| (l.name, l.key, l.teams)).collect();
         let n = d.teams.len();
         let (cups, euro) = (d.cups, d.euro);
         let mut w = World::build(leagues, d.teams, d.pool, vec![None; n], seed, dir.display().to_string(), true);
-        for (l, m) in w.leagues.iter_mut().zip(meta) { (l.land, l.stufe, l.ueber, l.auf, l.ab, l.pokal, l.land_nr) = m; }
+        for (l, m) in w.leagues.iter_mut().zip(meta) { (l.land, l.stufe, l.ueber, l.auf, l.ab, l.pokal, l.land_nr, l.supercup) = m; }
         w.spielplan_laden();
         for l in 0..w.leagues.len() { w.make_fixtures(l); } // again, now that countries and tiers are known
         w.ueber_ergaenzen();
@@ -1140,13 +1203,13 @@ impl World {
             });
         }
         for p in pool { let pl = mk(p, -1, &mut rng); players.push(pl); } // players without a league club are free agents
-        let leagues = leagues.into_iter().map(|(name, key, teams)| League {
+        let leagues = leagues.into_iter().map(|(name, key, teams)| League { turniere: vec![],
             detail: if key.contains("D1_LEAGUE") { 1 } else { 2 },
-            land: fest_land(&key).unwrap_or_default(), stufe: fest_stufe(&key), ueber: None, auf: 3, ab: 3, pokal: None, land_nr: 0, gruppen: vec![], meister: None, basis: vec![], beobachten: false,
+            land: fest_land(&key).unwrap_or_default(), stufe: fest_stufe(&key), ueber: None, auf: 3, ab: 3, pokal: None, supercup: None, land_nr: 0, gruppen: vec![], meister: None, basis: vec![], beobachten: false, mitspielen: false,
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], turnier_tore: Default::default() };
+        let mut w = World { fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1176,6 +1239,32 @@ impl World {
         }
         self.koerper_neu = true;
         n
+    }
+    /// Saves from before 23.12.: `pesdb::ovr` took points off outfield players with goalkeeping values above 40. Their
+    /// strength, potential, kept weeks and value are put right at once, or the next training week would book it as a jump.
+    /// Once per save (`torwartwerte_neu`), and only a strength still nearer to the old formula is moved. Wages stay as agreed.
+    pub fn torwartwerte_nachtragen(&mut self) -> usize {
+        if std::mem::replace(&mut self.torwartwerte_neu, true) { return 0; }
+        let mut wer = vec![];
+        for (i, p) in self.players.iter_mut().enumerate().filter(|(_, p)| p.attrs.len() == 25) {
+            let pos = crate::pesdb::pos_index(&p.pos);
+            let ab = crate::pesdb::torwart_abzug(&p.attrs, pos);
+            let neu = crate::pesdb::ovr(&p.attrs, pos).clamp(30.0, 99.0);
+            let alt = (crate::pesdb::ovr(&p.attrs, pos) - ab).clamp(30.0, 99.0);
+            if ab < 0.05 || (p.ovr - alt).abs() >= (p.ovr - neu).abs() { continue; }
+            let d = neu - p.ovr;
+            p.ovr = neu;
+            p.pot = (p.pot + d).clamp(neu, 99.0);
+            p.woche_verschieben(d);
+            wer.push(i);
+        }
+        if wer.is_empty() { return 0; }
+        self.refresh_levels();
+        for &i in wer.iter().filter(|&&i| self.players[i].value > 0.0).collect::<Vec<_>>() {
+            let lv = self.league_level_of(&self.players[i]);
+            self.players[i].value = market_value(&self.players[i], self.season, lv);
+        }
+        wer.len()
     }
     pub fn new_id(&mut self) -> u32 {
         if self.next_id == 0 { self.next_id = self.players.iter().map(|p| p.id).max().unwrap_or(0) + 1; }
@@ -1436,12 +1525,15 @@ impl World {
     pub fn table(&self, l: usize) -> Vec<Row> { self.table_live(l, &[]) }
     /// The table with today's matches at the scores given (home, away, goals): deductions, an imported table base and
     /// split groups count as in the real one.
-    pub fn table_live(&self, l: usize, live: &[(usize, usize, i32, i32)]) -> Vec<Row> {
+    pub fn table_live(&self, l: usize, live: &[(usize, usize, i32, i32)]) -> Vec<Row> { self.tabelle_aus(l, live, None) }
+    /// The same over some of the matches only (a tournament of the season): no table base, no deductions.
+    pub(crate) fn tabelle_teil(&self, l: usize, dabei: &dyn Fn(&Fixture) -> bool) -> Vec<Row> { self.tabelle_aus(l, &[], Some(dabei)) }
+    fn tabelle_aus(&self, l: usize, live: &[(usize, usize, i32, i32)], dabei: Option<&dyn Fn(&Fixture) -> bool>) -> Vec<Row> {
         let lg = &self.leagues[l];
         let mut rows: Vec<Row> = lg.teams.iter().map(|&t| Row { club: t, ..Default::default() }).collect();
         let idx = |c: usize, rows: &Vec<Row>| rows.iter().position(|r| r.club == c);
         let mut gespielt: Vec<(usize, usize, i32, i32)> = Vec::with_capacity(lg.fixtures.len());
-        for f in &lg.fixtures {
+        for f in lg.fixtures.iter().filter(|f| dabei.is_none_or(|d| d(f))) {
             let (hg, ag) = live.iter().find(|x| f.day == self.day && x.0 == f.h && x.1 == f.a).map_or((f.hg as i32, f.ag as i32), |x| (x.2, x.3));
             gespielt.push((f.h, f.a, hg, ag));
             if hg < 0 { continue; }
@@ -1455,8 +1547,8 @@ impl World {
                 r.form.push(c);
             }
         }
-        for (c, b) in &lg.basis { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.p += b[0] as u32; r.w += b[1] as u32; r.d += b[2] as u32; r.l += b[3] as u32; r.gf += b[4]; r.ga += b[5]; r.pts += b[6]; } }
-        for (c, d) in &lg.deduct { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.pts -= d; } }
+        if dabei.is_none() { for (c, b) in &lg.basis { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.p += b[0] as u32; r.w += b[1] as u32; r.d += b[2] as u32; r.l += b[3] as u32; r.gf += b[4]; r.ga += b[5]; r.pts += b[6]; } }
+        for (c, d) in &lg.deduct { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.pts -= d; } } }
         for r in rows.iter_mut() { let n = r.form.len(); if n > 5 { r.form = r.form[n - 5..].to_vec(); } }
         self.tabelle_ordnen(l, &mut rows, &gespielt);
         if !lg.gruppen.is_empty() { rows.sort_by_key(|r| lg.gruppen.iter().position(|g| g.contains(&r.club)).unwrap_or(lg.gruppen.len())); }
@@ -1508,14 +1600,16 @@ impl World {
                 let n = k.to_string();
                 ev.push(MatchEvent { min: 10 + (z(&[crate::id("kmin"), &s, &n]) * 80.0) as u8, side, kind: 2, pid: feld[(z(&[crate::id("karte"), &s, &n]) * feld.len() as f32) as usize % feld.len()], pid2: None });
             }
-            for &p in &elf {
-                let tore_p = ev.iter().filter(|e| e.kind == 0 && e.pid == p).count() as f32;
-                let note = 6.55 + (tore as f32 - gegen as f32).clamp(-3.0, 3.0) * 0.25 + (z(&[crate::id("note"), &p.to_string()]) - 0.5) * 1.2 + tore_p * 0.6;
-                noten.push((p, (note.clamp(4.75, 9.75) * 10.0).round() / 10.0));
-            }
+            noten.extend(elf.iter().map(|&p| (p, Self::note_simulieren(&id, p, &ev, tore, gegen))));
         }
         ev.sort_by_key(|e| e.min);
         Spielbericht { season, day, h, a, hg, ag, ev, noten, simuliert: true, ..Default::default() }
+    }
+    /// A made-up grade that fits the score and the player's goals in `ev`; the same match always gives the same one.
+    fn note_simulieren(id: &str, p: usize, ev: &[MatchEvent], tore: u8, gegen: u8) -> f32 {
+        let tore_p = ev.iter().filter(|e| e.kind == 0 && e.pid == p).count() as f32;
+        let note = 6.55 + (tore as f32 - gegen as f32).clamp(-3.0, 3.0) * 0.25 + (crate::mensch::zufall(&[crate::id("sim"), id, crate::id("note"), &p.to_string()]) - 0.5) * 1.2 + tore_p * 0.6;
+        (note.clamp(4.75, 9.75) * 10.0).round() / 10.0
     }
     pub fn lineup(&self, c: usize, formation: usize, pref: &[usize]) -> (Vec<(String, usize, f32)>, Vec<usize>) { self.lineup_slots(c, formation_slots(formation), pref) }
     /// The line-up for given slot roles (the own team with freely moved players, game.rs eigene_slots).
@@ -1582,6 +1676,12 @@ impl World {
         la *= (1.0 + own(sty_a)) * (1.0 + opp(sty_h));
         (lh, la)
     }
+
+    /// The expected goals a match is drawn with (Lurchi 23.12.: 7-0, 8-4 and 7-0 within four league matches): form, morale,
+    /// team spirit, tactics, mentality and shouts multiply, and for a strong side in good shape they came to five and more.
+    pub fn torerwartung(roh: f32) -> f32 { if roh <= RATE_AB { roh } else { RATE_AB + RATE_LUFT * (1.0 - (-(roh - RATE_AB) / RATE_LUFT).exp()) } }
+    /// Back to the product of the factors, to go on multiplying during the match.
+    pub fn torerwartung_roh(rate: f32) -> f32 { if rate <= RATE_AB { rate } else { RATE_AB - RATE_LUFT * (1.0 - (rate - RATE_AB) / RATE_LUFT).max(0.01).ln() } }
 
     pub fn pmf(lh: f32, la: f32) -> Vec<(usize, usize, f32)> {
         let fact = |k: usize| (1..=k).map(|x| x as f32).product::<f32>();
@@ -1680,6 +1780,7 @@ impl World {
         la *= pa / AWAY_GOALS;
         if let Some((c, fe, fg)) = self.taktik_faktor.take() { if c == h { lh *= fe; la *= fg; } else if c == a { la *= fe; lh *= fg; } }
         if std::mem::take(&mut self.neutral) { let m = (ph + pa) / 2.0; lh *= m / ph; la *= m / pa; } // neutral ground: both the mean
+        (lh, la) = (Self::torerwartung(lh), Self::torerwartung(la));
         let (hg, ag) = match forced { Some(x) => x, None => self.draw_score(lh, la, remis_k) };
         res.hg = hg; res.ag = ag; res.sh = sh; res.sa = sa; res.lh = lh; res.la = la;
         if level < 2 {
@@ -1800,8 +1901,8 @@ impl World {
         let alt = if start.is_empty() { if side == 0 { res.sh } else { res.sa } } else { start.iter().map(|&p| self.eff(p, &self.players[p].pos.clone())).sum::<f32>() / 11.0 + self.fam_bonus(club) };
         let d = neu - alt;
         let (l_eigen, l_gegner) = if side == 0 { (res.lh, res.la) } else { (res.la, res.lh) };
-        let le = l_eigen * rest * (0.06 * d).exp() * f_eigen;
-        let lg = l_gegner * rest * (-0.06 * d).exp() * f_gegner;
+        let le = Self::torerwartung(Self::torerwartung_roh(l_eigen) * (0.06 * d).exp() * f_eigen) * rest;
+        let lg = Self::torerwartung(Self::torerwartung_roh(l_gegner) * (-0.06 * d).exp() * f_gegner) * rest;
         // the opponents on the pitch: their eleven minus those sent off or taken off
         let weg: Vec<usize> = res.events.iter().filter(|e| e.kind == 3 || e.kind == 5).map(|e| e.pid).collect();
         let rein: Vec<usize> = res.events.iter().filter(|e| e.kind == 5 && e.side != side).filter_map(|e| e.pid2).collect();
@@ -1809,7 +1910,8 @@ impl World {
         for (s, elf, lam) in [(side, xi.to_vec(), le), (1 - side, gegner.clone(), lg)] {
             if elf.is_empty() { continue; }
             let opp = if s == side { &gegner } else { xi };
-            for _ in 0..self.rng.poisson(lam) {
+            let schon = res.events.iter().filter(|e| e.side == s && e.kind <= 1).count();
+            for _ in 0..self.rng.poisson(lam).min(MAX_GOALS.saturating_sub(schon) as u32) {
                 let min = self.rng.int(ab as i32 + 1, 90) as u8;
                 if self.rng.chance(OWN_GOAL) && !opp.is_empty() {
                     let i = self.rng.int(0, opp.len() as i32 - 1) as usize;
@@ -1836,10 +1938,9 @@ impl World {
     /// Draws whether `p` got hurt in the match (a relapse, or the risk for the share `anteil` of 90 minutes) and notes it in `res`.
     pub fn verletzung_im_spiel(&mut self, res: &mut MatchResult, p: usize, anteil: f32) -> bool {
         let rueck = self.rueckfall_im_spiel(p);
-        let risiko = INJURY_PER_PLAYER * self.muede_beine_risiko(p) * anteil;
+        let risiko = crate::regeln::f("verletzungen", "spiel.je_spieler") * self.muede_beine_risiko(p) * anteil * self.verletzung_faktor("spiel"); // roh
         if rueck.is_none() && !self.rng.chance(risiko) { return false; }
-        let w: Vec<f32> = INJURY_DAYS.iter().map(|d| d.1).collect();
-        let days = match rueck { Some(d) => { res.rueckfall.push(p); d } None => INJURY_DAYS[self.rng.weighted(&w)].0 };
+        let days = match rueck { Some(d) => { res.rueckfall.push(p); d } None => self.verletzung_tage("spiel") }; // roh
         res.injuries.push((p, days));
         true
     }
@@ -1968,7 +2069,8 @@ impl World {
             tj.sort_by_key(|x| (std::cmp::Reverse(x.1), std::cmp::Reverse(x.2)));
             tj.truncate(30);
             let meister = self.meister(l);
-            self.archiv.push(LigaArchiv { season: s, liga: l, tabelle, torjaeger: tj, meister });
+            let turniere = self.leagues[l].turniere.iter().map(|t| crate::turniere::TurnierEnde { name: t.regel.name.clone(), meister: t.meister, zweiter: t.zweiter }).collect();
+            self.archiv.push(LigaArchiv { season: s, liga: l, tabelle, torjaeger: tj, meister, turniere });
         }
         self.archiv.retain(|a| a.season + 5 > s);
         self.berichte.retain(|b| b.season + 1 >= s);
@@ -2034,8 +2136,12 @@ impl World {
             return; // welt.py: summary-level matches skip _apply
         }
         // goals, cards and subs for the match pages (injuries and chances stay out: they are many and not shown)
-        let ev = res.events.iter().filter(|e| matches!(e.kind, 0 | 1 | 2 | 3 | 5)).cloned().collect();
-        let noten = if res.ratings.is_empty() && vereine { self.bericht_simulieren(self.season, self.day, res.h, res.a, res.hg, res.ag).noten } else { res.ratings.clone() };
+        let ev: Vec<MatchEvent> = res.events.iter().filter(|e| matches!(e.kind, 0 | 1 | 2 | 3 | 5)).cloned().collect();
+        // made-up grades go to those who played and scored, not to a line-up picked anew after the match (jondebeton 22.12.)
+        let noten = if res.ratings.is_empty() && vereine {
+            let id = format!("{}:{}:{}:{}", self.season, self.day, res.h, res.a);
+            res.minutes.iter().map(|&(p, _)| { let (t, g) = if res.seite(p) == 0 { (res.hg, res.ag) } else { (res.ag, res.hg) }; (p, Self::note_simulieren(&id, p, &ev, t, g)) }).collect()
+        } else { res.ratings.clone() };
         if vereine { self.berichte.push(Spielbericht { season: self.season, day: self.day, h: res.h, a: res.a, hg: res.hg, ag: res.ag, ev, noten, simuliert: false, ..Default::default() }); }
         let heute = self.heute();
         let oben: Vec<bool> = res.minutes.iter().map(|(p, _)| self.players[*p].team >= 0 && self.zweite_von(self.players[*p].team as usize).is_some()).collect();
@@ -2137,7 +2243,7 @@ impl World {
                 p.ps.dyn_tage = if z >= d_ab { p.ps.dyn_tage.max(0) + 1 } else if z <= -d_ab { p.ps.dyn_tage.min(0) - 1 } else { 0 };
                 if p.ps.dyn_dauer.0 != self.season { p.ps.dyn_dauer = (self.season, 0.0); }
                 let (tage, max) = dauer[p.age as usize];
-                let rauf = p.ps.dyn_tage as f32 >= tage && p.ovr + 1.0 <= 99.0 && p.ps.dyn_dauer.1 < max;
+                let rauf = p.inj == 0 && p.ps.dyn_tage as f32 >= tage && p.ovr + 1.0 <= 99.0 && p.ps.dyn_dauer.1 < max;
                 let runter = p.ps.dyn_tage as f32 <= -tage && p.ps.dyn_dauer.1 > -max;
                 if (rauf || runter) && p.attrs.len() == 25 {
                     let s = if rauf { 1.0 } else { -1.0 };
@@ -2343,7 +2449,7 @@ pub fn zuschlag_erklaerung_mit(p: &Player, basis: f32, wert: f32) -> String {
     if kurve + schwung + zustand != fz { teile.push(crate::tf!("ui.wellen.teil_grenze", n(fz))); }
     // FL27 counts in whole numbers: the bonus can come out a point higher or lower there
     let form = wert.round() - basis.round();
-    if (form - fz).abs() >= 0.5 { teile.push(crate::tf!("ui.wellen.teil_rundung", n(form - fz))); }
+    if (form - fz).abs() >= 0.5 { teile.push(crate::tf!(if crate::wertung::untere() { "ui.wellen.teil_skala" } else { "ui.wellen.teil_rundung" }, n(form - fz))); }
     format!("{}: {}", crate::tf!("ui.wellen.basis_tip", format!("{basis:.0}"), n(form)), teile.join(" · "))
 }
 /// The abilities to write for a player: the true ones moved so the overall changes by exactly the form bonus (pesdb::shift).
@@ -2688,6 +2794,23 @@ mod saison_realismus {
         assert_eq!(ar.tabelle.len(), vorher.len());
         assert_eq!(ar.tabelle[0].pts, vorher[0].pts);
     }
+    /// jondebeton 22.12.: the report of another club's match graded a line-up picked anew after it. The graded players
+    /// are exactly those who played, also when one of them is banned or free again right after the match.
+    #[test]
+    fn bericht_nennt_die_gespielte_elf() {
+        let mut w = crate::world::testwelt(3);
+        for i in 0..200usize {
+            let (h, a) = (i % 40, (i + 1 + i / 40) % 41);
+            if h == a { continue; }
+            w.day = i as u32 / 40 * 7 + 1;
+            let r = w.play(h, a, 1, None, None);
+            w.apply_stats(&r, "liga"); // roh
+            let mut n: Vec<usize> = w.berichte.last().unwrap().noten.iter().map(|x| x.0).collect();
+            let mut elf: Vec<usize> = r.xi_h.iter().chain(&r.xi_a).map(|x| x.1).collect();
+            n.sort(); elf.sort();
+            assert_eq!(n, elf, "match {i}");
+        }
+    }
     /// Fabian 26.11. (club match page): a detailed match keeps its scorers and grades; only this and last season stay.
     #[test]
     fn spielbericht_gemerkt() {
@@ -2761,17 +2884,25 @@ mod saison_realismus {
         let heim_schnitt = heimsiege.iter().sum::<f32>() / heimsiege.len().max(1) as f32;
         assert!(heim_schnitt > 0.36 && heim_schnitt < 0.56, "home wins on average {heim_schnitt}");
         // limit 1.35 (Fabian 22.12.: 1.9.0 had 1.37 over three seasons, 1.8.0 1.46; the drop is still to be found)
-        // the spread over three seasons (Fabian 22.12.: one season moved between 1.36 and 1.49 with any change to texts
-        // or dates; the limit stays)
-        for seed in [8, 9] {
-            let c2 = lauf(seed);
-            for (li, l) in c2.world.leagues.iter().enumerate() {
-                if l.fixtures.iter().filter(|f| f.hg >= 0).count() < 100 || l.detail > 1 || !l.gruppen.is_empty() { continue; }
-                let t = c2.world.table(li);
-                let ppg = |r: &Row| r.pts as f32 / r.p.max(1) as f32;
-                spanne.push((ppg(&t[0]), ppg(t.last().unwrap())));
-            }
-        }
+        // the spread over twelve seasons, seeds 7 to 18: one season moves by 0.05 with any change to texts or dates, and of
+        // all groups of three seasons 7 % came out under the limit without a cause (23.12.; the limit stays)
+        let (lauf, weitere) = (&lauf, (8..=18).collect::<Vec<u64>>());
+        spanne.extend(std::thread::scope(|sc| {
+            let faeden: Vec<_> = weitere.chunks(3).map(|seeds| sc.spawn(move || {
+                let mut v: Vec<(f32, f32)> = vec![];
+                for &seed in seeds {
+                    let c2 = lauf(seed);
+                    for (li, l) in c2.world.leagues.iter().enumerate() {
+                        if l.fixtures.iter().filter(|f| f.hg >= 0).count() < 100 || l.detail > 1 || !l.gruppen.is_empty() { continue; }
+                        let t = c2.world.table(li);
+                        let ppg = |r: &Row| r.pts as f32 / r.p.max(1) as f32;
+                        v.push((ppg(&t[0]), ppg(t.last().unwrap())));
+                    }
+                }
+                v
+            })).collect();
+            faeden.into_iter().flat_map(|f| f.join().unwrap()).collect::<Vec<_>>()
+        }));
         let mittel = |x: &dyn Fn(&(f32, f32)) -> f32| spanne.iter().map(x).sum::<f32>() / spanne.len().max(1) as f32;
         let (erster, letzter) = (mittel(&|x| x.0), mittel(&|x| x.1));
         eprintln!("spread over {} leagues: first {erster:.3}, last {letzter:.3}", spanne.len());
@@ -2800,6 +2931,38 @@ mod koerper_t {
         }
         let mittel = |pos| (1..=2000).map(|id| koerper_erzeugen(id, pos)[0] as f32).sum::<f32>() / 2000.0;
         assert!(mittel("GK") > mittel("CB") && mittel("CB") > mittel("CF") && mittel("CF") > mittel("LB") && mittel("LB") > mittel("AMF")); // roh
+    }
+    /// Saves from before 23.12. (Kai): only outfield players with goalkeeping values above 40 are put right, once.
+    #[test]
+    fn torwartwerte_in_alten_spielstaenden() {
+        let mut w = testwelt(3);
+        let tw = w.players.iter().position(|p| p.pos == "GK").unwrap();
+        let rv = w.players.iter().position(|p| p.pos == "RB" && p.team >= 0).unwrap();
+        let normal = w.players.iter().position(|p| p.pos == "CMF").unwrap();
+        for (i, g) in [(tw, 70.0), (rv, 55.0), (normal, 40.0)] {
+            let p = &mut w.players[i];
+            let pos = crate::pesdb::pos_index(&p.pos);
+            p.attrs = vec![70.0; 25];
+            p.attrs[20..].fill(g);
+            p.ovr = crate::pesdb::ovr(&p.attrs, pos) - crate::pesdb::torwart_abzug(&p.attrs, pos);
+            (p.pot, p.wage) = (p.ovr + 4.0, 30_000.0);
+            p.ent.verlauf = vec![crate::entwicklung::Woche { ovr: p.ovr, ..Default::default() }];
+        }
+        w.refresh_levels();
+        w.update_values();
+        assert_eq!(w.torwartwerte_nachtragen(), 0, "a new world is right from the start");
+        w.torwartwerte_neu = false;
+        let vorher = w.clone();
+        assert_eq!(w.torwartwerte_nachtragen(), 1);
+        let (a, b) = (&vorher.players[rv], &w.players[rv]);
+        let d = b.ovr - a.ovr;
+        assert!(d > 15.0 && (b.pot - a.pot - d).abs() < 0.01 && (b.ent.verlauf[0].ovr - b.ovr).abs() < 0.01, "{d}");
+        assert!(b.value > a.value * 5.0, "{} {}", a.value, b.value);
+        assert_eq!((b.wage, &b.attrs), (a.wage, &a.attrs));
+        for i in [tw, normal] { let (a, b) = (&vorher.players[i], &w.players[i]); assert_eq!((a.ovr, a.pot, a.value), (b.ovr, b.pot, b.value)); }
+        assert_eq!(w.torwartwerte_nachtragen(), 0, "a second run changes nothing");
+        w.torwartwerte_neu = false;
+        assert_eq!(w.torwartwerte_nachtragen(), 0, "not even without the mark");
     }
     #[test]
     fn koerper_nachtragen_nur_erzeugte() {

@@ -157,7 +157,7 @@ impl Career {
             let summe: Vec<f32> = (0..5).map(|g| wochen.iter().rev().take(4).map(|w| w.gruppen[g]).sum()).collect();
             let wort = |g: usize| crate::inhalt::t(&format!("ui.ent.gruppe.{}", crate::entwicklung::GRUPPEN[g])).to_string();
             let (hoch, tief) = (0..5).fold((0, 0), |a, g| (if summe[g] > summe[a.0] { g } else { a.0 }, if summe[g] < summe[a.1] { g } else { a.1 }));
-            if summe[hoch] >= z("training_plus") { aus.push(("training_plus", vec![wort(hoch), format!("{:+.1}", summe[hoch])])); } // roh
+            if summe[hoch] >= z("training_plus") && pl.inj == 0 { aus.push(("training_plus", vec![wort(hoch), format!("{:+.1}", summe[hoch])])); } // roh
             if summe[tief] <= -z("training_minus") && pl.inj == 0 && (pl.age as f32) < z("training_alter") { aus.push(("training_minus", vec![wort(tief), format!("{:+.1}", summe[tief])])); } // roh
         }
         aus

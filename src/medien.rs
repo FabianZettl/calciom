@@ -18,7 +18,7 @@ pub struct Medien {
     pub journalisten: Vec<(String, u8, f32)>,
     /// The paper or outlet each journalist writes for (medienpool.json, from the own country), same order.
     pub blaetter: Vec<String>,
-    /// Topic → abs day it was last asked.
+    /// What was asked about when, press conferences and interviews together: topic or "topic:player" → abs day.
     pub themen: Vec<(String, u32)>,
     /// The variants used last (key → index), so a question, an answer or a rumour does not come twice in a row.
     pub zuletzt: Vec<(String, usize)>,
@@ -47,10 +47,27 @@ pub struct Medien {
     pub sendung: Option<(String, u8, u32)>,
     #[serde(default)]
     pub sendung_aktiv: Option<(String, f32)>,
+    /// By kind (ART_*); older saves hold only TV and podcast.
     #[serde(default)]
-    pub sendung_zuletzt: [u32; 2],
+    pub sendung_zuletzt: Vec<u32>,
+    /// How far the running interview is.
+    #[serde(default)]
+    pub sendung_stand: Stand,
 }
+/// The running interview: its kind, the questions answered, the follow-ups left and the sentence that sticks.
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct Stand { pub art: u8, pub gestellt: u8, pub nachfragen: u8, pub zitat: String, pub ton: String, pub gewicht: f32 }
+/// The kinds of interview (medien.toml [interview.<kind>]): the place in the list is `Stand::art`.
+pub const MEDIEN: [&str; 4] = ["tv", "podcast", "zeitung", "radio"]; // roh
+/// The journalist of an interview question: nobody of the press room, the show itself asks.
+pub const GASTGEBER: u8 = u8::MAX;
 
+/// A quote as it goes into the "%1" of `vorlage`: without its own full stop when a full stop or comma follows the closing mark.
+fn zitat_in<'a>(vorlage: &str, zitat: &'a str) -> &'a str {
+    let danach = vorlage.split("%1").nth(1).unwrap_or("").trim_start_matches([' ', '\u{a0}', '"', '”', '“', '»']);
+    if danach.starts_with(['.', ',']) { zitat.trim_end_matches('.') } else { zitat }
+}
 impl Career {
     // ------------------------------------------------------------ fans (§14)
     /// Effective fan mood = climate fans + transfer effect + economy mood + fan actions, 0…100.
@@ -189,47 +206,134 @@ impl Career {
         }
         self.blaetter_an();
     }
-    /// Topics that fit now (medien.toml [toene] keys), the fresh ones first (wiederholung_tage 21).
+    /// The last own match: opponent, own goals, goals against, day. From the fixtures of the season (a live start has
+    /// real results there, but no match played in CalcioM), else the last match in memory.
+    fn letztes_spiel(&self) -> Option<(usize, u8, u8, u32)> {
+        let aus = |h: usize, a: usize, hg: i32, ag: i32, tag: u32| if h == self.own { (a, hg as u8, ag as u8, tag) } else { (h, ag as u8, hg as u8, tag) };
+        self.own_fixtures().iter().rev().map(|x| x.1).find(|f| f.hg >= 0 && f.day <= self.world.day).map(|f| aus(f.h, f.a, f.hg as i32, f.ag as i32, abs_day(self.world.season, f.day)))
+            .or_else(|| self.last_result.as_ref().filter(|r| r.h == self.own || r.a == self.own).map(|r| aus(r.h, r.a, r.hg as i32, r.ag as i32, 0)))
+    }
+    /// S, U or N of the own matches, oldest first; without a match in CalcioM yet from the fixtures played.
+    fn verlauf(&self) -> Vec<char> {
+        if !self.results.is_empty() { return self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect(); }
+        self.own_fixtures().iter().map(|x| x.1).filter(|f| f.hg >= 0).map(|f| { let (g, k) = if f.h == self.own { (f.hg, f.ag) } else { (f.ag, f.hg) }; if g > k { 'S' } else if g < k { 'N' } else { 'U' } }).collect()
+    }
+    /// May the topic come (again)? Not within its pause (konferenz.pause_tage), unless something new has happened since
+    /// (`anlass`, abs day); two players of the same topic keep a distance (konferenz.abstand_tage).
+    fn thema_frei(&self, thema: &str, p: Option<usize>, anlass: u32) -> bool {
+        let abs = self.abs();
+        let k = |name: &str, sonst: f32| crate::regeln::f_oder("medien", &format!("konferenz.{name}.{thema}"), sonst) as u32;
+        // the bare topic of a player: saves from before 23.12. did not note whom the question was about
+        let zuletzt = self.me.themen.iter().filter(|y| y.0 == thema_key(thema, p) || y.0 == thema).map(|y| y.1).max();
+        if zuletzt.is_some_and(|z| anlass <= z && abs < z + k("pause_tage", f("medien", "konferenz.wiederholung_tage"))) { return false; }
+        let gruppe = format!("{thema}:");
+        p.is_none() || !self.me.themen.iter().any(|y| y.0.starts_with(&gruppe) && abs < y.1 + k("abstand_tage", 0.0))
+    }
+    fn thema_merken(&mut self, thema: &str, p: Option<usize>) {
+        let (abs, key) = (self.abs(), thema_key(thema, p));
+        self.me.themen.retain(|x| x.0 != key && abs < x.1 + 2 * crate::date::SEASON_DAYS);
+        self.me.themen.push((key, abs));
+    }
+    /// The best own player `wer` picks out about whom `thema` may be asked.
+    fn thema_spieler(&self, thema: &str, wer: impl Fn(&crate::world::Player) -> Option<u32>) -> Option<(String, Option<usize>)> {
+        self.squad().into_iter().filter(|&p| wer(&self.world.players[p]).is_some_and(|anlass| self.thema_frei(thema, Some(p), anlass)))
+            .max_by(|&a, &b| self.world.players[a].ovr.partial_cmp(&self.world.players[b].ovr).unwrap()).map(|p| (thema.to_string(), Some(p)))
+    }
+    /// The standing topics of the press that fit now (medien.toml [toene] keys): only what may be asked again. A
+    /// conference with little to ask is short, it does not repeat itself (Fabian 23.12.).
+    fn themen_lage(&self) -> Vec<(String, Option<usize>)> {
+        let mut t: Vec<(String, Option<usize>)> = vec![];
+        let abs = self.abs();
+        let res = self.verlauf();
+        let mut allgemein = |thema: &str, gilt: bool| if gilt && self.thema_frei(thema, None, 0) { t.push((thema.into(), None)); };
+        allgemein("serie_gut", res.iter().rev().take_while(|&&x| x == 'S').count() >= 3);
+        allgemein("serie_schlecht", res.iter().rev().take_while(|&&x| x != 'S').count() >= 3);
+        allgemein(crate::id("vorstand"), self.mensch.vorstand < 45.0);
+        // the first goal of a new signing in the last match: something new to ask about him
+        let tore: Vec<usize> = self.last_result.as_ref().map(|r| r.events.iter().filter(|e| e.kind == 0).map(|e| e.pid).collect()).unwrap_or_default();
+        t.extend(self.squad().into_iter().find(|&p| tore.contains(&p) && self.world.players[p].joined > 0 && abs < self.world.players[p].joined + 120 && self.thema_frei("neuzugang_tor", Some(p), 0)).map(|p| ("neuzugang_tor".to_string(), Some(p))));
+        // the rumour about one of ours: asked about once in a while, not at every conference (Fabian 23.11.)
+        // (only one with an offer behind it, and none from before he came: that was our own offer for him, Fabian 23.12.)
+        if let Some(&(p, tag, _, dementi)) = self.me.geruechte.iter().rev().find(|g| g.2 && self.seit_ankunft(g.0, g.1) && !self.interessenten(g.0).is_empty()) {
+            if self.thema_frei(crate::id("geruecht"), Some(p), if dementi { 0 } else { tag }) {
+                t.push((crate::id("geruecht").into(), Some(p)));
+                if self.thema_frei("zusage_spieler", Some(p), 0) && !self.me.zusagen.iter().any(|z| z.0 == "nicht_verkaufen" && z.1 == Some(p) && z.4 == 0) { t.push(("zusage_spieler".into(), Some(p))); }
+            }
+        }
+        t.extend(self.thema_spieler(crate::id("ausfall"), |pl| (pl.inj >= 14 && pl.ps.rolle <= 3).then_some(0)));
+        t.extend(self.thema_spieler(crate::id("neuzugang"), |pl| (pl.joined > 0 && abs < pl.joined + 30).then_some(pl.joined)));
+        if !self.me.zusagen.iter().any(|z| z.0 == crate::id("saisonziel") && z.4 == 0) && self.world.day < 120 && self.thema_frei("zusage_ziel", None, 0) { t.push(("zusage_ziel".into(), None)); }
+        t
+    }
+    /// May the press ask whether our player `p` leaves? Not on loan (not ours to sell), not soon after he came.
+    fn abwerbbar(&self, p: usize) -> bool {
+        let pl = &self.world.players[p];
+        pl.team == self.own as i32 && pl.leihe.is_none() && (pl.joined == 0 || self.abs() >= pl.joined + f("medien", "konferenz.abwerben_ab_tage") as u32)
+    }
+    /// Was that day after he came to us (`joined` 0: here from the start)?
+    fn seit_ankunft(&self, p: usize, tag: u32) -> bool { let j = self.world.players[p].joined; j == 0 || tag > j }
+    /// The clubs that made us an offer for our player `p` lately, the newest first; empty while nobody may ask about it.
+    fn interessenten(&self, p: usize) -> Vec<usize> {
+        let mut v = vec![];
+        if !self.abwerbbar(p) { return v; }
+        let (abs, dauer) = (self.abs(), f("medien", "konferenz.interesse_tage") as u32);
+        for m in &self.inbox {
+            let Action::TransferOffer { pid, club, .. } = m.action else { continue };
+            let tag = abs_day(m.season, m.day);
+            if pid == p && self.seit_ankunft(p, tag) && abs < tag + dauer && !v.contains(&club) { v.push(club); }
+        }
+        v
+    }
+    /// The topics of a press conference: the match first, then what else is going on.
     fn themen_jetzt(&self, post: bool) -> Vec<(String, Option<usize>)> {
         let mut t: Vec<(String, Option<usize>)> = vec![];
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
         if post {
-            let last = res.last().copied().unwrap_or('U');
-            t.push((match last { 'S' => "sieg", 'N' => "niederlage", _ => crate::id("remis") }.into(), None));
-            if let Some(r) = &self.last_result {
-                if let Some(b) = r.ratings.iter().filter(|x| self.world.players[x.0].team == self.own as i32).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) { if b.1 >= 7.75 { t.push((crate::id("star").into(), Some(b.0))); } }
+            if let Some(last) = self.results.last().and_then(|r| r.chars().next()) { t.push((match last { 'S' => "sieg", 'N' => "niederlage", _ => crate::id("remis") }.into(), None)); }
+            if let Some(b) = self.last_result.as_ref().and_then(|r| r.ratings.iter().filter(|x| self.world.players[x.0].team == self.own as i32).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())) {
+                if b.1 >= 7.75 && self.thema_frei(crate::id("star"), Some(b.0), 0) { t.push((crate::id("star").into(), Some(b.0))); }
             }
-        } else {
-            t.push((crate::id("standard").into(), None));
         }
-        if res.iter().rev().take_while(|&&x| x == 'S').count() >= 3 { t.push(("serie_gut".into(), None)); }
-        if res.iter().rev().take_while(|&&x| x != 'S').count() >= 3 { t.push(("serie_schlecht".into(), None)); }
-        if self.mensch.vorstand < 45.0 { t.push((crate::id("vorstand").into(), None)); }
-        // the rumour about one of ours: asked about once in a while, not at every conference (Fabian 23.11.)
-        let abs0 = self.abs();
-        if let Some(&(p, ..)) = self.me.geruechte.iter().rev().find(|g| self.world.players[g.0].team == self.own as i32) {
-            let zuletzt = self.me.themen.iter().find(|y| y.0 == crate::id("geruecht")).map_or(0, |y| y.1);
-            if zuletzt == 0 || abs0 >= zuletzt + f("medien", "konferenz.geruecht_pause_tage") as u32 { t.push((crate::id("geruecht").into(), Some(p))); t.push(("zusage_spieler".into(), Some(p))); }
-        }
-        if let Some(p) = self.squad().into_iter().filter(|&p| self.world.players[p].inj >= 14 && self.world.players[p].ps.rolle <= 3).max_by(|&a, &b| self.world.players[a].ovr.partial_cmp(&self.world.players[b].ovr).unwrap()) { t.push((crate::id("ausfall").into(), Some(p))); }
-        if let Some(p) = self.squad().into_iter().filter(|&p| self.world.players[p].joined > 0 && self.abs() < self.world.players[p].joined + 30).max_by(|&a, &b| self.world.players[a].ovr.partial_cmp(&self.world.players[b].ovr).unwrap()) { t.push((crate::id("neuzugang").into(), Some(p))); }
-        if !self.me.zusagen.iter().any(|z| z.0 == crate::id("saisonziel") && z.4 == 0) && self.world.day < 120 { t.push(("zusage_ziel".into(), None)); }
-        let abs = self.abs();
-        let wh = f("medien", "konferenz.wiederholung_tage") as u32;
-        t.sort_by_key(|x| self.me.themen.iter().any(|y| y.0 == x.0 && abs < y.1 + wh) as u8);
+        if t.is_empty() { t.push((crate::id("standard").into(), None)); }
+        t.extend(self.themen_lage());
         t
+    }
+    /// Everything an interview can be about now, by topic: the press topics and those only interviews have.
+    fn themen_interview(&self) -> Vec<(String, Option<usize>)> {
+        let mut t = self.themen_lage();
+        let abs = self.abs();
+        let mut allgemein = |thema: &str, gilt: bool, anlass: u32| if gilt && self.thema_frei(thema, None, anlass) { t.push((thema.into(), None)); };
+        let zuletzt = self.letztes_spiel();
+        allgemein("letztes_spiel", zuletzt.is_some_and(|x| x.3 > 0 && abs <= x.3 + 14), zuletzt.map_or(0, |x| x.3));
+        allgemein("naechstes_spiel", self.next_match().is_some_and(|x| x.day <= self.world.day + 14), self.next_match().map_or(0, |x| abs_day(self.world.season, x.day)));
+        allgemein(crate::id("tabelle"), self.world.table(self.league()).iter().any(|r| r.club == self.own && r.p >= 4), 0);
+        allgemein(crate::id("transferfenster"), self.in_window().is_some(), 0);
+        allgemein(crate::id("trainervertrag"), self.mensch.vertrag_bis > abs && self.mensch.vertrag_bis < abs + 270, 0);
+        allgemein(crate::id("pokal"), self.pokal_name(false).is_some(), 0);
+        allgemein(crate::id("europa"), self.pokal_name(true).is_some(), 0);
+        for thema in [crate::id("fans"), crate::id("kabine"), crate::id("philosophie"), crate::id("werdegang"), crate::id("druck")] { allgemein(thema, true, 0); }
+        let schnitt = |pl: &crate::world::Player| (pl.last.len() >= 3).then(|| pl.last.iter().rev().take(3).sum::<f32>() / 3.0);
+        t.extend(self.thema_spieler(crate::id("topform"), |pl| (schnitt(pl)? >= f("medien", "interview.topform_ab")).then_some(0)));
+        t.extend(self.thema_spieler(crate::id("formkrise"), |pl| (schnitt(pl)? <= f("medien", "interview.formkrise_bis")).then_some(0)));
+        t.extend(self.thema_spieler(crate::id("jugend"), |pl| (pl.age <= 20 && pl.youth == 0 && pl.apps >= 2).then_some(0)));
+        t
+    }
+    /// The cup (or European competition) in which our next match is already fixed.
+    fn pokal_name(&self, europa: bool) -> Option<String> {
+        self.own_fixtures().iter().filter(|x| x.1.hg < 0).find_map(|x| match x.0 { Wo::Pokal(k) if if europa { (1..=3).contains(&self.world.cups[k].kind) } else { self.world.cups[k].kind == 0 } => Some(self.world.cups[k].name.clone()), _ => None })
     }
     /// A variant out of `n` like a shuffle bag (Fabian 23.11.: nothing may repeat): never one already used for this
     /// key until all were used; then the bag starts again, but not with the one used last.
-    pub fn variante(&mut self, schluessel: &str, n: usize, salz: &str) -> usize {
-        if n <= 1 { return 0; }
+    pub fn variante(&mut self, schluessel: &str, n: usize, salz: &str) -> usize { self.variante_aus(schluessel, &(0..n).collect::<Vec<_>>(), salz) }
+    /// The same out of the variants `wahl` only (those whose placeholders can be filled now).
+    fn variante_aus(&mut self, schluessel: &str, wahl: &[usize], salz: &str) -> usize {
+        if wahl.len() <= 1 { return wahl.first().copied().unwrap_or(0); }
         let mut benutzt: Vec<usize> = self.me.zuletzt.iter().filter(|x| x.0 == schluessel).map(|x| x.1).collect();
         let letzte = benutzt.last().copied();
-        if benutzt.iter().filter(|&&i| i < n).count() >= n {
-            self.me.zuletzt.retain(|x| x.0 != schluessel);
+        if wahl.iter().all(|i| benutzt.contains(i)) {
+            self.me.zuletzt.retain(|x| x.0 != schluessel || !wahl.contains(&x.1));
             benutzt = letzte.into_iter().collect();
         }
-        let frei: Vec<usize> = (0..n).filter(|i| !benutzt.contains(i)).collect();
+        let frei: Vec<usize> = wahl.iter().copied().filter(|i| !benutzt.contains(i)).collect();
         let i = frei[(zufall(&["variante", schluessel, salz, &self.abs().to_string()]) * frei.len() as f32) as usize % frei.len()]; // roh
         if benutzt.len() == 1 && self.me.zuletzt.iter().all(|x| x.0 != schluessel) { if let Some(l) = letzte { self.me.zuletzt.push((schluessel.to_string(), l)); } }
         self.me.zuletzt.push((schluessel.to_string(), i));
@@ -237,61 +341,86 @@ impl Career {
     }
     /// The key of the next variant of `basis` (basis, basis.1, basis.2 …) out of its own shuffle bag.
     pub fn vkey(&mut self, basis: &str, salz: &str) -> String { let i = self.variante(&format!("v:{basis}"), crate::inhalt::varianten(basis), salz); crate::inhalt::variante_key(basis, i) } // roh
-    fn frage_text(&mut self, thema: &str, p: Option<usize>, salz: &str) -> String {
-        let fr = presse()["fragen"][thema].as_array().cloned().unwrap_or_default();
-        let i = self.variante(&format!("frage:{thema}"), fr.len(), salz);
-        let s = fr.get(i).and_then(|x| x.as_str()).unwrap_or(crate::inhalt::t("ui.medien.ihre_meinung")).to_string();
+    /// One text of `liste` from its bag, filled in; None when none of them fits what has happened so far.
+    fn text_aus(&mut self, bag: &str, liste: &[serde_json::Value], thema: &str, p: Option<usize>, salz: &str) -> Option<String> {
+        let werte = self.platzhalter_werte(thema, p);
+        let wahl: Vec<usize> = (0..liste.len()).filter(|&i| liste[i].as_str().is_some_and(|s| fuellen(s, &werte).is_some())).collect();
+        if wahl.is_empty() { return None; }
+        let i = self.variante_aus(bag, &wahl, salz);
+        fuellen(liste[i].as_str()?, &werte)
+    }
+    /// The question with a lead-in; `medium`: an interview (MEDIEN), with its own lead-ins and questions on top.
+    fn frage_text(&mut self, thema: &str, p: Option<usize>, medium: Option<&str>, salz: &str) -> Option<String> {
+        let liste = |v: &serde_json::Value| v.as_array().cloned().unwrap_or_default();
+        let mut fr = liste(&presse()["fragen"][thema]);
+        if let Some(m) = medium { fr.extend(liste(&presse()["fragen_medium"][m][thema])); }
+        let q = self.text_aus(&format!("frage:{thema}"), &fr, thema, p, salz)?;
         // a lead-in with the real context (score, streak, table, next opponent) in front of most questions, from its
         // own bag, so question and lead-in combine anew each time (Fabian 23.11.: every question completely new)
-        let ein = presse()["einleitung"][thema].as_array().cloned().unwrap_or_default();
-        let mit = zufall(&["einleitung", thema, salz, &self.abs().to_string()]) < 0.9; // roh
-        let s = if mit && !ein.is_empty() { let j = self.variante(&format!("einleitung:{thema}"), ein.len(), salz); format!("{} {s}", ein[j].as_str().unwrap_or("")) } else { s };
-        self.platzhalter(&s, thema, p)
+        let (bag, ein, anteil) = match medium { Some(m) => (m, liste(&presse()["einleitung_medium"][m]), 0.4), None => (thema, liste(&presse()["einleitung"][thema]), 0.9) };
+        if zufall(&["einleitung", thema, salz, &self.abs().to_string()]) >= anteil { return Some(q); } // roh
+        Some(match self.text_aus(&format!("einleitung:{bag}"), &ein, thema, p, salz) { Some(e) => {
+            // the full name once is enough: after the lead-in only the surname
+            let name = p.map(|p| self.world.players[p].name.clone()).filter(|n| e.contains(n.as_str()));
+            format!("{e} {}", name.map_or(q.clone(), |n| q.replace(&n, nachname(&n))))
+        } None => q })
     }
-    /// {gegner}, {spieler}, {platz}, {ziel} in a question or an answer of the press conference.
-    fn platzhalter(&self, s: &str, thema: &str, p: Option<usize>) -> String {
-        let gegner = self.next_match().map(|f| self.world.clubs[if f.h == self.own { f.a } else { f.h }].name.clone())
-            .or_else(|| self.last_result.as_ref().map(|r| self.world.clubs[if r.h == self.own { r.a } else { r.h }].name.clone())).unwrap_or_default();
-        let gegner = if self.last_result.is_some() && thema != crate::id("standard") { self.last_result.as_ref().map(|r| self.world.clubs[if r.h == self.own { r.a } else { r.h }].name.clone()).unwrap_or(gegner) } else { gegner };
-        let naechster = self.next_match().map(|f| self.world.clubs[if f.h == self.own { f.a } else { f.h }].name.clone()).unwrap_or_else(|| gegner.clone());
-        let ergebnis = self.last_result.as_ref().map(|r| if r.h == self.own { format!("{}:{}", r.hg, r.ag) } else { format!("{}:{}", r.ag, r.hg) }).unwrap_or_default();
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
-        let serie = res.iter().rev().take_while(|&&x| x == 'S').count().max(1);
-        let sieglos = res.iter().rev().take_while(|&&x| x != 'S').count().max(1);
-        let punkte = self.world.table(self.league()).iter().find(|x| x.club == self.own).map(|x| x.pts).unwrap_or(0);
-        s.replace("{gegner}", &gegner).replace("{spieler}", &p.map(|p| self.world.players[p].name.clone()).unwrap_or_default())
-            .replace("{platz}", &self.world.rank_of(self.own).to_string()).replace("{ziel}", &self.club().goal_pos.to_string())
-            .replace("{naechster}", &naechster).replace("{ergebnis}", &ergebnis).replace("{serie}", &serie.to_string())
-            .replace("{sieglos}", &sieglos.to_string()).replace("{punkte}", &punkte.to_string())
+    /// What {gegner}, {spieler}, {platz}, {ziel} … stand for in a question or an answer; empty: not known now.
+    /// {gegner} is the opponent of the last match, before a match ("standard") the next one.
+    fn platzhalter_werte(&self, thema: &str, p: Option<usize>) -> Vec<(&'static str, String)> {
+        let name = |k: usize| self.world.clubs[k].name.clone();
+        let naechster = self.next_match().map(|f| name(if f.h == self.own { f.a } else { f.h })).unwrap_or_default();
+        let letztes = self.letztes_spiel();
+        let res = self.verlauf();
+        let wer = p.map(|p| self.interessenten(p)).unwrap_or_default();
+        let interessent = |i: usize| wer.get(i).map(|&k| name(k)).unwrap_or_default();
+        // a run is one from two matches on
+        let serie = |passt: &dyn Fn(char) -> bool| { let n = res.iter().rev().take_while(|&&x| passt(x)).count(); if n >= 2 { n.to_string() } else { String::new() } };
+        vec![
+            ("{gegner}", if thema == crate::id("standard") { naechster.clone() } else { letztes.map(|x| name(x.0)).unwrap_or_default() }),
+            ("{naechster}", naechster), ("{ergebnis}", letztes.map(|x| format!("{}:{}", x.1, x.2)).unwrap_or_default()),
+            ("{spieler}", p.map(|p| self.world.players[p].name.clone()).unwrap_or_default()), ("{verein}", self.club().name.clone()),
+            ("{platz}", self.world.rank_of(self.own).to_string()), ("{ziel}", self.club().goal_pos.to_string()),
+            ("{serie}", serie(&|x| x == 'S')), ("{sieglos}", serie(&|x| x != 'S')), ("{remisserie}", serie(&|x| x == 'U')),
+            ("{punkte}", self.world.table(self.league()).iter().find(|x| x.club == self.own).map_or(0, |x| x.pts).to_string()),
+            ("{pokal}", self.pokal_name(thema == crate::id("europa")).unwrap_or_default()),
+            // clubs with a real offer for him; the second one only when there are several
+            ("{interessent}", interessent(0)), ("{interessent2}", interessent(1)),
+            ("{zitat}", kurz(&self.me.sendung_stand.zitat, 90)),
+        ]
+    }
+    /// The answers to a topic: one text per tone (medien.toml [toene]), fitting the question (Fabian 22.11.).
+    fn antworten(&mut self, thema: &str, p: Option<usize>, salz: &str) -> Vec<(String, u8)> {
+        let toene = crate::regeln::wert("medien", &format!("toene.{thema}")).as_array().cloned().unwrap_or_default();
+        toene.iter().filter_map(|t| t.as_str()).map(|t| {
+            let v = presse()["antworten_thema"][thema][t].as_array().cloned().unwrap_or_default();
+            // the generic one only as a fallback
+            let text = self.text_aus(&format!("antwort:{thema}:{t}"), &v, thema, p, salz).unwrap_or_else(|| presse()["antworten"][t].as_str().unwrap_or("").to_string());
+            (text, TOENE.iter().position(|x| *x == t).unwrap_or(0) as u8)
+        }).collect()
     }
     /// A conference of up to 4 questions (konferenz.fragen); answers are the tones of the topic.
     pub fn press_question(&mut self, post: bool) -> PressQ {
         self.journalisten_an();
+        // who is fit again and gets injured once more is news again
+        let fit: Vec<String> = self.squad().into_iter().filter(|&p| self.world.players[p].inj == 0).map(|p| thema_key(crate::id("ausfall"), Some(p))).collect();
+        self.me.themen.retain(|x| !fit.contains(&x.0));
         let themen = self.themen_jetzt(post);
         let n = (f("medien", "konferenz.fragen") as usize).min(themen.len()).max(1);
         let abs = self.abs();
         let mut fragen: Vec<PressQ> = vec![];
         for (k, (thema, p)) in themen.into_iter().take(n).enumerate() {
-            let toene = crate::regeln::wert("medien", &format!("toene.{}", if thema.starts_with(crate::id("zusage")) { &thema } else { &thema })).as_array().cloned().unwrap_or_default();
-            // the answer fits the question (Fabian 22.11.): text per topic and tone, a variant by day, the generic one only as a fallback
-            let mut answers: Vec<(String, u8)> = vec![];
-            for t in toene.iter().filter_map(|t| t.as_str()) {
-                let v = presse()["antworten_thema"][&thema][t].as_array().cloned().unwrap_or_default();
-                let i = self.variante(&format!("antwort:{thema}:{t}"), v.len(), &k.to_string());
-                let roh = v.get(i).and_then(|x| x.as_str()).or(presse()["antworten"][t].as_str()).unwrap_or("");
-                answers.push((self.platzhalter(roh, &thema, p), TOENE.iter().position(|x| *x == t).unwrap_or(0) as u8));
-            }
+            let Some(q) = self.frage_text(&thema, p, None, &k.to_string()) else { continue };
+            let mut answers = self.antworten(&thema, p, &k.to_string());
             if thema.starts_with(crate::id("zusage")) {
-                let z = presse()["zusage_antwort"][&thema].as_str().unwrap_or("").replace("{spieler}", &p.map(|p| self.world.players[p].name.clone()).unwrap_or_default());
+                let z = fuellen(presse()["zusage_antwort"][&thema].as_str().unwrap_or(""), &self.platzhalter_werte(&thema, p)).unwrap_or_default();
                 let ton = if thema == "zusage_ziel" { 1 } else { 0 };
                 answers.insert(0, (z, ton + 10)); // + 10 marks the answer that gives the public promise
             }
-            let q = self.frage_text(&thema, p, &k.to_string());
             // the question comes from a journalist whose beat it is (Fabian 24.11.), else from anyone
             let wer = { let v = self.fuer_thema(&thema); if v.is_empty() { (0..self.me.journalisten.len()).collect() } else { v } };
             let j = wer[(zufall(&["2026", crate::id("frage"), &abs.to_string(), &k.to_string()]) * wer.len() as f32) as usize % wer.len().max(1)] as u8;
-            self.me.themen.retain(|x| x.0 != thema);
-            self.me.themen.push((thema.clone(), abs));
+            self.thema_merken(&thema, p);
             fragen.push(PressQ { q, answers, post, thema, journalist: j, bezug: p, rest: vec![], summe: [0.0; 4] });
         }
         let mut erste = fragen.remove(0);
@@ -307,6 +436,15 @@ impl Career {
     pub fn answer_press(&mut self, choice: Option<usize>) {
         let Some(mut pq) = self.press.take() else { return };
         let Some(i) = choice else {
+            // the interview: the empty chair, or cut short; what was said before no longer counts
+            if let Some((name, _)) = self.me.sendung_aktiv.take() {
+                let da = std::mem::take(&mut self.me.sendung_stand).gestellt > 0;
+                let k = |s: &str| f("medien", &format!("konferenz.nicht_erschienen.{s}"));
+                self.klima(k(crate::id("fanstimmung")), k(crate::id("medienbild")), k(crate::id("vorstandsvertrauen")), &crate::tf!(if da { "ui.sendung.abbruch" } else { "ui.sendung.gefehlt" }, name.clone()));
+                let coach = self.coach.clone();
+                self.news_eigen(&crate::tf!(if da { "ui.sendung.abbruch_titel" } else { "ui.sendung.gefehlt_titel" }, coach.clone(), name.clone()), &crate::tf!(if da { "ui.sendung.abbruch_text" } else { "ui.sendung.gefehlt_text" }, coach, name));
+                return;
+            }
             let k = |s: &str| f("medien", &format!("konferenz.nicht_erschienen.{s}"));
             self.klima(k(crate::id("fanstimmung")), k(crate::id("medienbild")), k(crate::id("vorstandsvertrauen")), crate::inhalt::t("ui.medien.nicht_zur_pressekonferenz_erschienen"));
             let coach = self.coach.clone();
@@ -321,7 +459,8 @@ impl Career {
         };
         let mut eff = [w(crate::id("medienbild")) * self.mgr_faktor(3), w(crate::id("vorstandsvertrauen")), w(crate::id("fanstimmung")), w(crate::id("moral"))];
         let stil = crate::regeln::wert_oder("manager", &format!("presse_ton.{ton}")).and_then(|v| v.as_str()).unwrap_or(crate::id("ruhig"));
-        self.stil_punkte(crate::id("presse"), stil);
+        // a long interview shapes the coach's style no more than a press conference
+        if self.me.sendung_aktiv.is_none() || (self.me.sendung_stand.gestellt as f32) < f("medien", "konferenz.fragen") { self.stil_punkte(crate::id("presse"), stil); }
         if let Some(j) = self.me.journalisten.get_mut(pq.journalist as usize) {
             let neigung = crate::regeln::f_oder("medien", &format!("journalist.neigung.{}.{ton}", STILE[j.1 as usize % 4]), 0.0);
             let v = f("medien", "journalist.verstaerkung");
@@ -335,7 +474,8 @@ impl Career {
         let jn = self.me.journalisten.get(pq.journalist as usize).map(|j| j.0.clone()).unwrap_or_default();
         let gesamt = eff[0] + 0.5 * (eff[1] + eff[2]);
         let g = if gesamt > 0.4 { "gut" } else if gesamt < -0.4 { "schlecht" } else { "neutral" }; // roh
-        let mut reaktion = crate::tf!(&self.vkey(&format!("ui.presse.reaktion.{g}"), &pq.q), jn);
+        let gast = self.me.sendung_aktiv.as_ref().map(|x| x.0.clone());
+        let mut reaktion = match &gast { Some(_) => crate::inhalt::t(&self.vkey(&format!("ui.sendung.reaktion.{g}"), &pq.q)).to_string(), None => crate::tf!(&self.vkey(&format!("ui.presse.reaktion.{g}"), &pq.q), jn) };
         let zeiger: Vec<String> = [("ui.presse.medien", eff[0]), ("ui.presse.vorstand", eff[1]), ("ui.presse.fans", eff[2]), ("ui.presse.kabine", eff[3])].iter()
             .filter(|x| x.1.abs() >= 0.3).map(|(k, d)| crate::tf!("ui.post.folge.eine", crate::inhalt::t(k), if *d > 0.0 { "+" } else { "−" })).collect();
         if !zeiger.is_empty() { reaktion = crate::tf!("ui.post.ergebnis.satz", reaktion, zeiger.join(", ")); }
@@ -357,24 +497,39 @@ impl Career {
         self.me.letzte_wirkung = reaktion;
         self.me.wirkung_tag = self.abs();
         let quote = pq.answers[i].0.clone();
-        let rest = std::mem::take(&mut pq.rest);
+        let mut rest = std::mem::take(&mut pq.rest);
+        if gast.is_some() {
+            let st = &mut self.me.sendung_stand;
+            st.gestellt += 1;
+            let frage = pq.thema != "nachfrage"; // roh
+            let nach = frage && st.nachfragen > 0 && (ton == crate::id("ausweichend") || zufall(&["nachfrage", &pq.q, &quote]) < f("medien", "interview.nachfrage_chance")); // roh
+            // the sentence that sticks: the one that moved most
+            let gewicht = eff.iter().map(|x| x.abs()).sum::<f32>();
+            let (bester, bg) = ((st.zitat.clone(), st.ton.clone()), st.gewicht);
+            if nach {
+                // the host asks back on this very answer
+                st.nachfragen -= 1;
+                st.zitat = quote.clone();
+                let liste = presse()["nachfrage"][ton].as_array().cloned().unwrap_or_default();
+                if let Some(q) = self.text_aus(&format!("nachfrage:{ton}"), &liste, crate::id("nachfrage"), None, &quote) {
+                    let answers = self.antworten(crate::id("nachfrage"), None, &quote);
+                    rest.insert(0, PressQ { q, answers, post: false, thema: "nachfrage".into(), journalist: GASTGEBER, bezug: None, rest: vec![], summe: [0.0; 4] });
+                }
+            }
+            let st = &mut self.me.sendung_stand;
+            (st.zitat, st.ton) = bester;
+            if frage && (st.zitat.is_empty() || gewicht > bg) { (st.zitat, st.ton, st.gewicht) = (quote.clone(), ton.to_string(), gewicht); }
+        }
         if let Some(mut next) = rest.first().cloned() {
             next.rest = rest[1..].to_vec();
             next.summe = pq.summe;
             self.press = Some(next);
             return;
         }
-        // a TV show or podcast reaches more people: its factor on the effects, a wider cap (Konzept 6b.5)
-        let sendung = self.me.sendung_aktiv.take();
-        let (faktor, cap) = match &sendung { Some((_, f_)) => (*f_, f("medien", "sendung.deckel")), None => (1.0, f("medien", "konferenz.deckel")) };
-        let s = pq.summe.map(|x| (x * faktor).clamp(-cap, cap));
+        if let Some((name, faktor)) = self.me.sendung_aktiv.take() { self.sendung_ende(name, faktor, pq.summe, quote, ton); return; }
+        let cap = f("medien", "konferenz.deckel");
+        let s = pq.summe.map(|x| x.clamp(-cap, cap));
         let g = crate::inhalt::t("ui.medien.auftritt_auf_der_pressekonferenz");
-        if let Some((name, _)) = &sendung {
-            self.klima(s[2], s[0], s[1], &crate::tf!("ui.sendung.auftritt", name.clone()));
-            let coach = self.coach.clone();
-            self.news_eigen(&crate::tf!("ui.sendung.nachlese_titel", coach.clone(), name.clone()), &crate::tf!("ui.sendung.nachlese_text", coach, name.clone(), quote));
-            return;
-        }
         self.klima(s[2], s[0], s[1], g);
         if s[3] != 0.0 { for p in self.squad() { self.moral_wirkung(p, s[3], 0, g); } }
         let coach = self.coach.clone();
@@ -388,8 +543,8 @@ impl Career {
         if !tt.is_empty() && !tx.is_empty() {
             // from the no-repeat bag (Fabian 23.11.: every newspaper report one of a kind)
             let (it, ix) = (self.variante(&format!("zt.pk.{ton}.titel"), tt.len(), &quote), self.variante(&format!("zt.pk.{ton}.text"), tx.len(), &quote));
-            let kurz: String = if quote.chars().count() > 70 { quote.chars().take(68).collect::<String>() + "…" } else { quote.clone() };
-            self.news_eigen(&tt[it].replace("%1", &kurz), &tx[ix].replace("%1", &quote));
+            let kurz = kurz(&quote, 70);
+            self.news_eigen(&tt[it].replace("%1", zitat_in(&tt[it], &kurz)), &tx[ix].replace("%1", zitat_in(&tx[ix], &quote)));
             return;
         }
         let head = match ton { "kaempferisch" => crate::inhalt::t("sp.ton.vor.bestimmt"), "kritik" => crate::inhalt::t("ui.medien.trainer_kritisiert_eigene_spieler"), "kontern" => crate::inhalt::t("ui.medien.trainer_teilt_aus"), "ausweichend" => crate::inhalt::t("ui.medien.schweigen_auf_dem_podium"), "lob" => crate::inhalt::t("ui.medien.rueckendeckung_fuer_die_mannschaft"), _ => crate::inhalt::t("ui.medien.klare_worte_vom_trainer") };
@@ -407,15 +562,15 @@ impl Career {
         for (tag, ton, quote, n) in self.me.aussagen.iter().rev().filter(|a| abs < a.0 + z("aussagen_tage")) {
             let seit: Vec<&String> = self.results.iter().skip(*n).collect();
             let (s, u, nl) = (seit.iter().filter(|r| r.starts_with('S')).count(), seit.iter().filter(|r| r.starts_with('U')).count(), seit.iter().filter(|r| r.starts_with('N')).count());
-            let bilanz = crate::tf!("ui.zeitung.bilanz", s, u, nl);
-            let kurz: String = if quote.chars().count() > 60 { quote.chars().take(58).collect::<String>() + "…" } else { quote.clone() };
-            let tage = abs.saturating_sub(*tag);
+            let bilanz = [crate::tf!("ui.zeitung.siege", s), crate::tf!("ui.zeitung.remis", u), crate::tf!("ui.zeitung.niederlagen", nl)].join(", ");
+            let kurz = kurz(quote, 60);
+            let tage = crate::tf!("ui.zeitung.tage", abs.saturating_sub(*tag));
             let art = if seit.is_empty() { crate::id("offen") } else if nl > s { crate::id("verpufft") } else { crate::id("gehalten") };
             let _ = ton;
             zeilen.push(format!("{art}\t{kurz}\t{tage}\t{bilanz}")); // roh
             if zeilen.len() >= 2 { break; }
         }
-        let mut zeilen: Vec<String> = zeilen.into_iter().map(|z| { let v: Vec<&str> = z.splitn(4, '\t').collect(); let k = self.vkey(&format!("ui.zeitung.bezug.{}", v[0]), v[1]); crate::tf!(&k, v[1], v[2], v[3]) }).collect();
+        let mut zeilen: Vec<String> = zeilen.into_iter().map(|z| { let v: Vec<&str> = z.splitn(4, '\t').collect(); let k = self.vkey(&format!("ui.zeitung.bezug.{}", v[0]), v[1]); crate::tf!(&k, zitat_in(crate::inhalt::t(&k), v[1]), v[2], v[3]) }).collect();
         let max = z(crate::id("schlagzeilen")) as usize;
         for nw in self.feed.iter().filter(|n| crate::game::abs_day(n.season, n.day) + 7 > abs && n.betrifft(self.own, &own)) {
             if zeilen.len() >= max { break; }
@@ -428,7 +583,7 @@ impl Career {
         self.journalisten_an();
         let blatt_s = if self.me.blaetter.is_empty() { PAPERS[(abs as usize / 7) % PAPERS.len()].to_string() } else { self.me.blaetter[(abs as usize / 7) % self.me.blaetter.len()].clone() };
         let blatt = blatt_s.as_str();
-        self.msg(4, blatt, crate::inhalt::t("ui.zeitung.wochenschau"), &zeilen.iter().map(|z| format!("• {z}")).collect::<Vec<_>>().join(" "), Action::None);
+        self.msg(4, blatt, crate::inhalt::t("ui.zeitung.wochenschau"), &zeilen.iter().map(|z| format!("• {z}")).collect::<Vec<_>>().join(crate::id("\n")), Action::None);
     }
     /// A promise to the public (gespraeche.toml [zusage_verein]): not selling a player (120 days) or the season goal (300 days).
     fn zusage_geben(&mut self, thema: &str, p: Option<usize>) {
@@ -444,7 +599,7 @@ impl Career {
         self.me.zusagen[i].4 = if gehalten { 1 } else { 2 };
         let teil = if gehalten { crate::id("gehalten") } else { crate::id("gebrochen") };
         let k = |s: &str| crate::regeln::f_oder("gespraeche", &format!("zusage_verein.{teil}.{}.{s}", z.0), 0.0);
-        let grund = crate::tf!("ui.medien.oeffentliches_versprechen", teil, if z.0 == crate::id("saisonziel") { crate::inhalt::t("zentrale.k.ziel").to_string() } else { z.1.map(|p| crate::tf!("ui.seiten.bleibt", self.world.players[p].name)).unwrap_or_default() });
+        let grund = crate::tf!(if gehalten { "ui.medien.versprechen_gehalten" } else { "ui.medien.versprechen_gebrochen" }, if z.0 == crate::id("saisonziel") { crate::inhalt::t("zentrale.k.ziel").to_string() } else { z.1.map(|p| crate::tf!("ui.seiten.bleibt", self.world.players[p].name)).unwrap_or_default() });
         self.klima(k(crate::id("fanstimmung")), k(crate::id("medienbild")), k(crate::id("vorstandsvertrauen")), &grund);
         if k(crate::id("moral")) != 0.0 { for p in self.squad() { self.moral_wirkung(p, k(crate::id("moral")), 0, &grund); } }
     }
@@ -471,7 +626,7 @@ impl Career {
             self.me.geruechte[i].1 = u32::MAX;
         }
         self.me.geruechte.retain(|g| g.1 != u32::MAX && abs < g.1 + 90);
-        let key = self.squad().into_iter().filter(|&p| self.world.players[p].ps.rolle <= 3).max_by(|&a, &b| self.world.players[a].ovr.partial_cmp(&self.world.players[b].ovr).unwrap());
+        let key = self.squad().into_iter().filter(|&p| self.world.players[p].ps.rolle <= 3 && self.abwerbbar(p)).max_by(|&a, &b| self.world.players[a].ovr.partial_cmp(&self.world.players[b].ovr).unwrap());
         let gesperrt = self.me.geruechte.iter().any(|g| !g.2 && abs < g.1 + f("medien", "geruecht.falsch_sperre_tage") as u32);
         // a rumour needs a core (Medien-Konzept 5.1/5.2): only a club that needs his position, can pay and is at least as big
         if let Some(p) = key { if !gesperrt && zufall(&["2026", crate::id("falschgeruecht"), &abs.to_string()]) < f("medien", "geruecht.falsch_wahrscheinlichkeit") {
@@ -526,16 +681,19 @@ impl Career {
         let chance = if erfolg { g("chance_erfolg") } else if krise { g("chance_krise") } else { g("chance_grund") } * (0.4 + 0.6 * self.club().rep / 100.0);
         if zufall(&["sendung", &self.club().id.to_string(), &(abs / 7).to_string()]) >= chance { return; } // roh
         let land = land_kuerzel(&self.world.leagues[self.league()].land);
-        let frei = |art: usize| abs >= self.me.sendung_zuletzt[art] + 28 || self.me.sendung_zuletzt[art] == 0;
-        let art: u8 = if frei(0) && (krise || erfolg || !frei(1)) { 0 } else if frei(1) { 1 } else { return };
-        let typen: &[&str] = if art == 0 { &["tv_radio"] } else { &[crate::id("podcast"), crate::id("youtube")] };
-        let kand: Vec<&(String, String, String, String)> = pool_eintraege().iter().filter(|e| e.1 == land && typen.contains(&e.2.as_str())).collect();
+        let kandidaten = |art: usize| -> Vec<&(String, String, String, String)> { pool_eintraege().iter().filter(|e| e.1 == land && medienart(e) == Some(art)).collect() };
+        let frei = |art: usize| { let z = self.me.sendung_zuletzt.get(art).copied().unwrap_or(0); (z == 0 || abs >= z + 28) && !kandidaten(art).is_empty() };
+        // the big stage first when the club is the story, else the quieter ones
+        let reihe = if erfolg || krise { [0, 1, 2, 3] } else { [1, 2, 3, 0] };
+        let Some(art) = reihe.into_iter().find(|&a| frei(a)) else { return };
+        let kand = kandidaten(art);
         let Some(e) = kand.get((zufall(&["sendung_wahl", &abs.to_string()]) * kand.len() as f32) as usize % kand.len().max(1)) else { return }; // roh
-        self.me.sendung_zuletzt[art as usize] = abs;
-        self.me.sendung_angebot = Some((e.0.clone(), art));
+        if self.me.sendung_zuletzt.len() < MEDIEN.len() { self.me.sendung_zuletzt.resize(MEDIEN.len(), 0); }
+        self.me.sendung_zuletzt[art] = abs;
+        self.me.sendung_angebot = Some((e.0.clone(), art as u8));
         let anlass = crate::inhalt::t(if erfolg { "ui.sendung.anlass.erfolg" } else if krise { "ui.sendung.anlass.krise" } else { "ui.sendung.anlass.ruf" });
         let opts = vec![(crate::id("zusage").to_string(), crate::inhalt::t("ui.sendung.zusage").to_string()), (crate::id("absage").to_string(), crate::inhalt::t("ui.sendung.absage").to_string())];
-        self.msg(4, &e.0.clone(), &crate::tf!("ui.sendung.einladung_titel", e.0.clone()), &crate::tf!(if art == 0 { "ui.sendung.einladung_tv" } else { "ui.sendung.einladung_podcast" }, e.0.clone(), anlass), Action::Wahl { art: crate::id("sendung").into(), bezug: vec![], optionen: opts });
+        self.msg(4, &e.0.clone(), &crate::tf!("ui.sendung.einladung_titel", e.0.clone()), &crate::tf!(&format!("ui.sendung.einladung_{}", MEDIEN[art]), e.0.clone(), anlass), Action::Wahl { art: crate::id("sendung").into(), bezug: vec![], optionen: opts });
     }
     pub fn sendung_antwort(&mut self, key: &str) -> String {
         let Some((name, art)) = self.me.sendung_angebot.take() else { return crate::inhalt::t("ui.akademie.notiert").into() };
@@ -544,22 +702,103 @@ impl Career {
         self.me.sendung = Some((name.clone(), art, tag));
         crate::tf!("ui.sendung.zugesagt", name)
     }
-    /// Daily: on the day of an accepted appearance the show starts as a longer press scene with its factor.
+    /// Daily, on the new day: the accepted appearance begins, on a match day or with a conference waiting a day later.
     pub fn sendung_tag(&mut self) {
         let Some((name, art, tag)) = self.me.sendung.clone() else { return };
         if self.abs() < tag || self.press.is_some() || self.today_match().is_some() { return; }
         self.me.sendung = None;
-        let mut q = self.press_question(false);
-        let zweite = self.press_question(true);
-        let mut rest = std::mem::take(&mut q.rest);
-        let mut extra = vec![zweite.clone()];
-        extra.extend(zweite.rest.clone());
-        for mut x in extra { if !rest.iter().any(|r| r.thema == x.thema) && x.thema != q.thema { x.rest.clear(); rest.push(x); } }
-        q.rest = rest;
-        q.q = format!("{name}: {}", q.q);
-        let faktor = if art == 0 { f("medien", "sendung.faktor_tv") } else { f("medien", "sendung.faktor_podcast") };
-        self.me.sendung_aktiv = Some((name, faktor));
+        self.interview_starten(name, art);
+    }
+    /// The interview (Fabian 23.12.): the topics of the moment in the order that suits the medium, each once, at most
+    /// `spielerfragen` about single players and one per player. It runs on the card of the press conference.
+    pub fn interview_starten(&mut self, name: String, art: u8) {
+        let medium = MEDIEN[art as usize % MEDIEN.len()];
+        let r = |k: &str| crate::regeln::wert("medien", &format!("interview.{medium}.{k}"));
+        let zahl = |k: &str| r(k).as_f64().unwrap_or(0.0) as usize;
+        self.me.sendung_stand = Stand { art, nachfragen: zahl(crate::id("nachfragen")) as u8, ..Default::default() };
+        let offen = self.themen_interview();
+        let mut fragen: Vec<PressQ> = vec![];
+        for thema in r(crate::id("themen")).as_array().into_iter().flatten().filter_map(|x| x.as_str()) {
+            if fragen.len() >= zahl(crate::id("fragen")) { break; }
+            let Some((_, p)) = offen.iter().find(|x| x.0 == thema).cloned() else { continue };
+            if p.is_some() && (fragen.iter().any(|q| q.bezug == p) || fragen.iter().filter(|q| q.bezug.is_some()).count() >= f("medien", "interview.spielerfragen") as usize) { continue; }
+            let salz = format!("{medium}{}", fragen.len());
+            let Some(q) = self.frage_text(thema, p, Some(medium), &salz) else { continue };
+            let answers = self.antworten(thema, p, &salz);
+            self.thema_merken(thema, p);
+            fragen.push(PressQ { q, answers, post: false, thema: thema.into(), journalist: GASTGEBER, bezug: p, rest: vec![], summe: [0.0; 4] });
+        }
+        if fragen.is_empty() { return; }
+        let mut erste = fragen.remove(0);
+        erste.rest = fragen;
+        erste.q = format!("{name}: {}", erste.q); // who asks, on the phone page too
+        self.me.sendung_aktiv = Some((name, f("medien", &format!("sendung.faktor_{medium}"))));
+        self.press = Some(erste);
+    }
+    /// The end of an interview: its effects, the headline and the summary on the card. The number of questions does not
+    /// make it stronger: beyond those of a press conference the average counts.
+    fn sendung_ende(&mut self, name: String, faktor: f32, summe: [f32; 4], quote: String, ton: &str) {
+        let st = std::mem::take(&mut self.me.sendung_stand);
+        let anteil = (f("medien", "konferenz.fragen") / (st.gestellt.max(1) as f32)).min(1.0);
+        let (cap, kabine) = (f("medien", "sendung.deckel"), f("medien", "konferenz.deckel"));
+        let s = summe.map(|x| (x * anteil * faktor).clamp(-cap, cap));
+        let grund = crate::tf!("ui.sendung.auftritt", name.clone());
+        self.klima(s[2], s[0], s[1], &grund);
+        let moral = s[3].clamp(-kabine, kabine);
+        if moral != 0.0 { for p in self.squad() { self.moral_wirkung(p, moral, 0, &grund); } }
+        let (zitat, ton) = if st.zitat.is_empty() { (quote, ton.to_string()) } else { (st.zitat, st.ton) };
+        let (abs, n_res, coach) = (self.abs(), self.results.len(), self.coach.clone());
+        self.me.aussagen.push((abs, ton, zitat.clone(), n_res));
+        if self.me.aussagen.len() > 20 { self.me.aussagen.remove(0); }
+        let gesamt = s[0] + 0.5 * (s[1] + s[2]);
+        let g = if gesamt > 1.5 { "gut" } else if gesamt < -1.5 { "schlecht" } else { "neutral" }; // roh
+        let titel = self.vkey(&format!("ui.sendung.schlagzeile.{g}"), &name);
+        self.news_eigen(&crate::tf!(&titel, coach.clone(), name.clone()), &crate::tf!("ui.sendung.nachlese_text", coach, name.clone(), zitat));
+        let zeiger: Vec<String> = [("ui.presse.medien", s[0]), ("ui.presse.vorstand", s[1]), ("ui.presse.fans", s[2]), ("ui.presse.kabine", moral)].iter()
+            .filter(|x| x.1.abs() >= 0.5).map(|(k, d)| format!("{} {d:+.0}", crate::inhalt::t(k))).collect();
+        let fazit = crate::tf!(&format!("ui.sendung.fazit.{g}"), name, st.gestellt);
+        self.me.letzte_wirkung = if zeiger.is_empty() { fazit } else { crate::tf!("ui.post.ergebnis.satz", fazit, zeiger.join(", ")) };
+    }
+    /// A new press conference comes up: an interview nobody finished is over.
+    pub fn presse_neu(&mut self, post: bool) {
+        if self.me.sendung_aktiv.is_some() { self.answer_press(None); self.me.sendung_aktiv = None; }
+        let q = self.press_question(post);
         self.press = Some(q);
+        if self.co_press { self.presse_assistent(); }
+    }
+    /// Loading: a show from before 23.12. ran on press conference questions, some about a match nobody played ("Another
+    /// draw, ." with the next opponent). It starts anew as an interview; a conference about no match closes.
+    pub fn presse_nachtragen(&mut self) {
+        let alt = self.press.as_ref().is_some_and(|q| q.journalist != GASTGEBER);
+        match self.me.sendung_aktiv.clone() {
+            Some((name, faktor)) if alt => { self.press = None; self.me.sendung_aktiv = None; self.interview_starten(name, (faktor < 1.0) as u8); }
+            Some(_) if self.press.is_none() => self.me.sendung_aktiv = None,
+            None if self.last_result.is_none() && self.press.as_ref().is_some_and(|q| q.post) => self.press = None,
+            _ => {}
+        }
+        self.abwerbefragen_pruefen();
+    }
+    /// Loading: open questions about clubs after a player nobody asked for (Fabian 23.12.: Havertz, a week after he
+    /// signed) go; when none is left another one takes the place, the answers given so far keep counting.
+    fn abwerbefragen_pruefen(&mut self) {
+        let Some(mut erste) = self.press.take() else { return };
+        let (summe, rest, vorlage) = (erste.summe, std::mem::take(&mut erste.rest), erste.clone());
+        let mut fragen: Vec<PressQ> = std::iter::once(erste).chain(rest).collect();
+        fragen.retain(|q| !["geruecht", "zusage_spieler"].contains(&q.thema.as_str()) || q.bezug.is_some_and(|p| !self.interessenten(p).is_empty())); // roh
+        if fragen.is_empty() {
+            let medium = self.me.sendung_aktiv.is_some().then(|| MEDIEN[self.me.sendung_stand.art as usize % MEDIEN.len()]);
+            let thema = medium.and_then(|_| self.themen_interview().into_iter().find(|x| x.1.is_none())).map_or(crate::id("standard").to_string(), |x| x.0);
+            let Some(q) = self.frage_text(&thema, None, medium, "ersatz") else { return }; // roh
+            let answers = self.antworten(&thema, None, "ersatz"); // roh
+            self.thema_merken(&thema, None);
+            fragen.push(PressQ { q, answers, thema, bezug: None, ..vorlage.clone() });
+        }
+        let mut neu = fragen.remove(0);
+        // the show's name stands before its first question
+        if let Some((name, _)) = self.me.sendung_aktiv.as_ref().filter(|_| neu.q != vorlage.q && self.me.sendung_stand.gestellt == 0) { neu.q = format!("{name}: {}", neu.q); }
+        neu.summe = summe;
+        neu.rest = fragen;
+        self.press = Some(neu);
     }
     /// Our first offer for player `p` (Fabian 24.11.): the bigger the deal, the likelier a transfer reporter asks
     /// the press office whether we are negotiating. Once per player within the rumour quiet time.
@@ -622,6 +861,373 @@ impl Career {
 
 #[cfg(test)]
 mod tests {
+    /// Every topic of a press scene with its player, in the order it comes.
+    fn themen_von(q: &crate::game::PressQ) -> Vec<(String, Option<usize>)> { std::iter::once(q).chain(q.rest.iter()).map(|x| (x.thema.clone(), x.bezug)).collect() }
+    /// Fabian 23.12.: a new signing came up at every single press conference for a month. Over real match days no topic
+    /// about a player comes back, and none of the other standing topics within its pause.
+    /// The weekly paper: no double full stop behind a quote, one item a line, "1 win" and "1 day".
+    #[test]
+    fn wochenschau_liste_und_einzahl() {
+        assert_eq!(zitat_in("He said: “%1”. Well.", "That's normal."), "That's normal");
+        assert_eq!(zitat_in("« %1 », a-t-il dit", "C'est normal."), "C'est normal");
+        assert_eq!(zitat_in("He said: “%1”", "That's normal."), "That's normal.");
+        for (s, sieg, tag) in [(crate::inhalt::Sprache::En, "1 win", "1 day"), (crate::inhalt::Sprache::De, "1 Sieg", "1 Tag")] {
+            assert_eq!((crate::inhalt::tf_in(s, "ui.zeitung.siege", &["1".into()]), crate::inhalt::tf_in(s, "ui.zeitung.tage", &["1".into()])), (sieg.to_string(), tag.to_string()));
+        }
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.inbox.clear();
+        c.results = vec!["S".into()];
+        c.world.day = 10;
+        let tag = crate::regeln::f("posteingang", "zeitung.wochentag") as u32;
+        while (crate::date::weekday(c.world.day) as u32 + 6) % 7 != tag { c.world.day += 1; }
+        let abs = c.abs();
+        for i in 0..2 { c.me.aussagen.push((abs - 1, "ruhig".into(), format!("That's normal {i}."), 0)); }
+        c.zeitung_woche();
+        let text = &c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.zeitung.wochenschau")).expect("a weekly paper").body;
+        assert!(text.lines().count() >= 2 && text.lines().all(|l| l.starts_with("• ") && !l[3..].contains(" • ")), "{text}");
+        assert!(!text.contains(".“.") && !text.contains(".\".") && !text.contains(".”."), "{text}");
+    }
+    #[test]
+    fn neuzugang_nicht_nach_jedem_spiel() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        while c.next_match().unwrap().day > c.world.day + 1 { c.ultimatum = None; c.press = None; c.end_day().unwrap(); }
+        let p = c.squad()[3];
+        c.world.players[p].joined = c.abs();
+        let start = c.abs();
+        let mut gefragt: Vec<(String, Option<usize>, u32)> = vec![];
+        let mut spiele = 0;
+        while c.abs() < start + 29 {
+            let abs = c.abs();
+            if let Some(q) = c.press.take() { gefragt.extend(themen_von(&q).into_iter().map(|(t, b)| (t, b, abs))); }
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); spiele += 1; }
+            if let Some(q) = c.press.take() { gefragt.extend(themen_von(&q).into_iter().map(|(t, b)| (t, b, abs))); }
+            c.ultimatum = None;
+            c.fired = false;
+            c.end_day().unwrap();
+        }
+        assert!(spiele >= 3, "{spiele} matches");
+        assert_eq!(gefragt.iter().filter(|x| x.0 == "neuzugang" && x.1 == Some(p)).count(), 1, "{gefragt:?}");
+        for (i, x) in gefragt.iter().enumerate() {
+            if ["standard", "sieg", "niederlage", "remis"].contains(&x.0.as_str()) { continue; } // each about its own match
+            assert!(!gefragt[..i].iter().any(|y| y.0 == x.0 && y.1 == x.1), "{x:?} again: {gefragt:?}");
+        }
+    }
+    /// Fabian 23.12.: after a live start (no own match in CalcioM yet, the next one in three days) his podcast asked
+    /// "Wieder ein Remis, . Wer war die bessere Mannschaft gegen Gladbach?" – a draw nobody played, the next opponent, no score.
+    #[test]
+    fn auftritt_ohne_gespieltes_spiel_fragt_nicht_nach_einem() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        assert!(c.results.is_empty() && c.last_result.is_none());
+        c.me.sendung = Some(("Rasenfunk".into(), 1, c.abs()));
+        c.press = None;
+        c.sendung_tag();
+        let q = c.press.clone().expect("the show starts");
+        for x in std::iter::once(&q).chain(q.rest.iter()) {
+            assert!(!["sieg", "niederlage", "remis"].contains(&x.thema.as_str()), "{}: {}", x.thema, x.q);
+            assert!(!x.q.contains(", .") && !x.q.contains('{'), "{}", x.q);
+        }
+    }
+    /// An offer for our player `p` from the club `club`, `vor` days ago, and the rumour in the papers about it.
+    fn angebot(c: &mut crate::game::Career, p: usize, club: usize, vor: u32) {
+        c.msg(2, "x", &format!("Offer {club}"), "x", Action::TransferOffer { pid: p, club, fee: 5e6 });
+        let abs = c.abs() - vor;
+        (c.inbox[0].season, c.inbox[0].day) = (abs / crate::date::SEASON_DAYS, abs % crate::date::SEASON_DAYS);
+        c.me.geruechte.push((p, abs, true, false));
+    }
+    const ABWERBEN: [&str; 2] = ["geruecht", "zusage_spieler"];
+    /// Is `p` a topic of poaching now, in the press room or in an interview?
+    fn umworben(c: &crate::game::Career, p: usize) -> bool { c.themen_jetzt(false).iter().chain(c.themen_interview().iter()).any(|x| ABWERBEN.contains(&x.0.as_str()) && x.1 == Some(p)) }
+    /// Fabian 23.12.: Havertz signed a week ago, and BILD asked what he tells the clubs queuing up for him. Our own first
+    /// offer for him had gone into the list of rumours and counted as one about our player once he was here.
+    #[test]
+    fn neuzugang_wird_nicht_umworben() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day = 200;
+        let p = c.squad()[3];
+        let abs = c.abs();
+        c.me.geruechte.push((p, abs - 12, true, false)); // presse_nachfrage: our own offer
+        c.world.players[p].joined = abs - 7;
+        assert!(!umworben(&c, p), "our own offer for him is no interest of others");
+        angebot(&mut c, p, 1, 1);
+        assert!(!umworben(&c, p), "a week at the club, even with an offer");
+        c.world.players[p].joined = abs - 59;
+        assert!(!umworben(&c, p));
+        c.world.players[p].joined = abs - 60;
+        assert!(umworben(&c, p), "after the time with a real offer");
+        c.inbox.clear();
+        assert!(!umworben(&c, p), "without an offer nobody asks");
+        angebot(&mut c, p, 1, 1);
+        c.world.players[p].leihe = Some(crate::transfer::Leihe { von: 1, bis: c.world.season, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
+        assert!(!umworben(&c, p), "a player on loan is not ours to sell");
+    }
+    /// Clubs queue up only when there are several; with one offer the press names that one club, in every language.
+    #[test]
+    fn schlange_nur_bei_mehreren_vereinen() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day = 200;
+        let p = c.squad()[3];
+        let (a, b) = (c.world.clubs[1].name.clone(), c.world.clubs[2].name.clone());
+        for sp in ["", ".en", ".es", ".fr", ".it", ".el", ".pt"] {
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/presse{sp}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+            let texte: Vec<&str> = ["fragen", "einleitung"].iter().flat_map(|t| ABWERBEN.iter().flat_map(|k| v[*t][*k].as_array().unwrap())).filter_map(|x| x.as_str()).collect();
+            let gefuellt = |c: &crate::game::Career| -> Vec<String> { let w = c.platzhalter_werte("zusage_spieler", Some(p)); texte.iter().filter(|t| t.contains("{interessent")).filter_map(|t| fuellen(t, &w)).collect() };
+            c.inbox.clear();
+            c.me.geruechte.clear();
+            assert!(gefuellt(&c).is_empty(), "presse{sp}: nobody asked for him");
+            angebot(&mut c, p, 1, 5);
+            let eins = gefuellt(&c);
+            assert!(eins.len() >= 3 && eins.iter().all(|t| t.contains(&a) && !t.contains(&b) && !t.contains('{')), "presse{sp}: {eins:?}");
+            angebot(&mut c, p, 1, 3);
+            assert_eq!(gefuellt(&c).len(), eins.len(), "the same club twice is one club");
+            angebot(&mut c, p, 2, 1);
+            let zwei = gefuellt(&c);
+            assert!(zwei.len() > eins.len() && zwei.iter().any(|t| t.contains(&a) && t.contains(&b)), "presse{sp}: {zwei:?}");
+        }
+        c.world.day += 60;
+        assert!(c.interessenten(p).is_empty(), "old offers no longer count");
+    }
+    /// The full name stands once in a question: in the lead-in, then the surname.
+    #[test]
+    fn voller_name_nur_einmal() {
+        for (n, kurz) in [("Kai Havertz", "Havertz"), ("Virgil van Dijk", "van Dijk"), ("Vinícius Júnior", "Vinícius Júnior"), ("Neymar", "Neymar")] { assert_eq!(nachname(n), kurz); }
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = c.squad()[3];
+        c.world.players[p].name = "Kai Havertz".into();
+        let mut kurz = 0;
+        for i in 0..60 { let q = c.frage_text("neuzugang", Some(p), None, &i.to_string()).unwrap(); assert!(q.matches("Kai Havertz").count() <= 1, "{q}"); kurz += (q.matches("Havertz").count() == 2) as u32; }
+        assert!(kurz > 0);
+    }
+    /// An open question of this kind in a save is replaced on loading, in a conference and in an interview; one with a
+    /// real offer behind it stays, and so do the effects of the answers given.
+    #[test]
+    fn offene_abwerbefrage_wird_ersetzt() {
+        let datei = std::env::temp_dir().join(format!("calciom-abwerben-{}.json", std::process::id()));
+        let laden = |c: &crate::game::Career| { std::fs::write(&datei, serde_json::to_vec(c).unwrap()).unwrap(); let c = crate::game::load(&datei); let _ = std::fs::remove_file(&datei); c.unwrap() };
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day = 100;
+        c.world.day = c.next_match().unwrap().day; // a conference before a match is over with that match's day (vorgang.rs)
+        let p = c.squad()[3];
+        c.world.players[p].joined = c.abs() - 7;
+        let frage = |thema: &str, j: u8| PressQ { q: "Clubs are queuing up.".into(), answers: vec![("Yes.".into(), 10)], post: false, thema: thema.into(), journalist: j, bezug: Some(p), rest: vec![], summe: [1.0, 0.0, 0.0, 0.0] };
+        c.press = Some(frage("zusage_spieler", 0));
+        let q = laden(&c).press.unwrap();
+        assert!(q.thema == "standard" && q.bezug.is_none() && q.answers.len() >= 3 && q.summe[0] == 1.0, "{}", q.q);
+        // the next question of the conference moves up
+        let mut erste = frage("geruecht", 0);
+        erste.rest = vec![PressQ { q: "New here?".into(), thema: "neuzugang".into(), ..frage("", 0) }, frage("zusage_spieler", 0)];
+        c.press = Some(erste);
+        let q = laden(&c).press.unwrap();
+        assert!(q.q == "New here?" && q.rest.is_empty() && q.summe[0] == 1.0);
+        // an interview
+        c.interview_starten("Sendung".into(), 0);
+        c.press = Some(frage("geruecht", GASTGEBER));
+        let d = laden(&c);
+        let q = d.press.unwrap();
+        assert!(d.me.sendung_aktiv.is_some() && q.journalist == GASTGEBER && q.bezug.is_none() && q.q.starts_with("Sendung: ") && q.answers.len() >= 3, "{}", q.q);
+        // a real offer: the question stays
+        c.me.sendung_aktiv = None;
+        c.world.players[p].joined = 0;
+        angebot(&mut c, p, 1, 1);
+        c.press = Some(frage("zusage_spieler", 0));
+        assert_eq!(laden(&c).press.unwrap().q, "Clubs are queuing up.");
+    }
+    /// The first own league matches played with these scores (own goals first), the day after the last of them.
+    fn gespielt(c: &mut crate::game::Career, stand: &[(i8, i8)]) {
+        let (l, own) = (c.league(), c.own);
+        let mut fx: Vec<usize> = (0..c.world.leagues[l].fixtures.len()).filter(|&i| { let f = &c.world.leagues[l].fixtures[i]; f.h == own || f.a == own }).collect();
+        fx.sort_by_key(|&i| c.world.leagues[l].fixtures[i].day);
+        for (&i, &(g, k)) in fx.iter().zip(stand) {
+            let f = &mut c.world.leagues[l].fixtures[i];
+            (f.hg, f.ag) = if f.h == own { (g as _, k as _) } else { (k as _, g as _) };
+            c.world.day = f.day + 1;
+        }
+        c.press = None;
+    }
+    /// An interview from the first to the last answer: the questions in their order.
+    fn durchspielen(c: &mut crate::game::Career, name: &str, art: u8, antwort: usize) -> Vec<crate::game::PressQ> {
+        c.interview_starten(name.into(), art);
+        let mut v = vec![];
+        while let Some(q) = c.press.clone() { c.answer_press(Some(antwort.min(q.answers.len() - 1))); v.push(q); assert!(v.len() < 20); }
+        v
+    }
+    /// Fabian 23.12.: an accepted invitation is a real conversation: as long as the medium, each topic once, only what
+    /// the save gives, and questions that suit the medium.
+    #[test]
+    fn interview_laenge_und_themen_je_medium() {
+        for (art, von, bis) in [(0u8, 6, 8), (1, 7, 9), (2, 4, 6), (3, 3, 4)] {
+            let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+            gespielt(&mut c, &[(1, 0), (2, 2), (0, 1), (1, 1), (3, 1)]);
+            let v = durchspielen(&mut c, "Sendung", art, 0);
+            assert!((von..=bis).contains(&v.len()), "{}: {} questions {:?}", MEDIEN[art as usize], v.len(), v.iter().map(|q| &q.thema).collect::<Vec<_>>());
+            let liste = crate::regeln::wert("medien", &format!("interview.{}.themen", MEDIEN[art as usize]));
+            let erlaubt: Vec<&str> = liste.as_array().unwrap().iter().filter_map(|x| x.as_str()).collect();
+            let themen: Vec<&str> = v.iter().map(|q| q.thema.as_str()).filter(|t| *t != "nachfrage").collect();
+            for (i, t) in themen.iter().enumerate() { assert!(erlaubt.contains(t) && !themen[..i].contains(t), "{t} in {themen:?}"); }
+            // nothing without a reason: no run, no board trouble, no contract running out in this save
+            for t in ["serie_gut", "serie_schlecht", "geruecht", "formkrise"] { assert!(!themen.contains(&t), "{t}"); }
+            assert!(v.iter().all(|q| q.journalist == GASTGEBER && q.answers.len() >= 3 && q.answers.iter().all(|a| !a.0.is_empty())));
+            assert!(c.me.sendung_aktiv.is_none() && !c.me.letzte_wirkung.is_empty(), "a summary at the end");
+            assert!(c.me.aussagen.len() == 1 && c.feed.first().is_some_and(|n| n.text.contains(&c.me.aussagen[0].2)), "the headline quotes an answer that was given");
+        }
+        // every topic of every medium has its questions and answers
+        for m in MEDIEN { for t in crate::regeln::wert("medien", &format!("interview.{m}.themen")).as_array().unwrap() {
+            let t = t.as_str().unwrap();
+            assert!(presse()["fragen"][t].as_array().is_some_and(|v| v.len() >= 4), "{t}");
+            for ton in crate::regeln::wert("medien", &format!("toene.{t}")).as_array().unwrap() { assert!(presse()["antworten_thema"][t][ton.as_str().unwrap()].as_array().is_some_and(|v| v.len() >= 2), "{t} {ton}"); }
+        } }
+    }
+    /// A topic exists only while there is a reason for it, and what the press asked is not asked again on television.
+    #[test]
+    fn interview_themen_aus_der_lage() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        let hat = |c: &crate::game::Career, t: &str| c.themen_interview().iter().any(|x| x.0 == t);
+        assert!(!hat(&c, "letztes_spiel") && !hat(&c, "tabelle") && !hat(&c, "trainervertrag"));
+        gespielt(&mut c, &[(1, 0), (2, 0), (1, 0), (3, 1)]);
+        assert!(hat(&c, "letztes_spiel") && hat(&c, "tabelle") && hat(&c, "serie_gut") && !hat(&c, "serie_schlecht"));
+        c.mensch.vertrag_bis = c.abs() + 100;
+        assert!(hat(&c, "trainervertrag"));
+        let p = c.squad()[4];
+        c.world.players[p].last = vec![8.0, 7.9, 8.1];
+        assert!(hat(&c, "topform"));
+        c.world.players[p].joined = c.abs();
+        let q = c.press_question(false);
+        assert!(themen_von(&q).contains(&("neuzugang".into(), Some(p))));
+        assert!(!hat(&c, "neuzugang"), "one memory for the press room and the interviews");
+    }
+    /// Something new opens a topic again: a second injury after he was fit, a player signed once more.
+    #[test]
+    fn neuer_anlass_neue_frage() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = c.squad()[2];
+        c.world.players[p].ps.rolle = 1;
+        let gefragt = |c: &mut crate::game::Career, t: &str| themen_von(&c.press_question(false)).contains(&(t.to_string(), Some(p)));
+        c.world.players[p].inj = 60;
+        assert!(gefragt(&mut c, "ausfall"));
+        c.world.day += 30;
+        assert!(!gefragt(&mut c, "ausfall"), "the same injury");
+        c.world.players[p].inj = 0;
+        assert!(!gefragt(&mut c, "ausfall"));
+        c.world.players[p].inj = 40;
+        assert!(gefragt(&mut c, "ausfall"), "a new injury");
+        c.world.players[p].joined = c.abs();
+        c.me.themen.push(("neuzugang".into(), c.abs()));
+        assert!(!gefragt(&mut c, "neuzugang"), "an older save has already asked about him");
+        c.world.day += 10;
+        assert!(!gefragt(&mut c, "neuzugang"));
+        c.world.players[p].joined = c.abs();
+        assert!(gefragt(&mut c, "neuzugang"));
+    }
+    /// A long interview does not count more than a short one with the same answers, and never above the cap.
+    #[test]
+    fn interview_wirkung_gedeckelt() {
+        let wirkung = |n: u8, je: f32| {
+            let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+            (c.media, c.fans, c.mensch.vorstand) = (50.0, 50.0, 50.0);
+            c.me.sendung_stand.gestellt = n;
+            c.sendung_ende("Sendung".into(), 1.5, [je * n as f32, 0.0, je * n as f32, 0.0], "x".into(), "lob");
+            (c.media - 50.0, c.fans - 50.0)
+        };
+        let (vier, acht) = (wirkung(4, 0.5), wirkung(8, 0.5));
+        assert!(vier.0 > 0.0 && (vier.0 - acht.0).abs() < 1e-3 && (vier.1 - acht.1).abs() < 1e-3, "{vier:?} {acht:?}");
+        let viel = wirkung(9, 5.0);
+        assert!(viel.0 <= 8.0 + 1e-3 && viel.1 <= 8.0 + 1e-3, "{viel:?}");
+    }
+    /// Accept, wait two days, talk: through the real day step, also when a match follows the next day. A show left open
+    /// ends with the next press conference and does not lend it its reach.
+    #[test]
+    fn interview_kommt_im_tageslauf() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        while c.next_match().unwrap().day > c.world.day + 3 { c.ultimatum = None; c.press = None; c.end_day().unwrap(); }
+        c.me.sendung_angebot = Some(("Sendung".into(), 0));
+        c.sendung_antwort("zusage");
+        let mut da = false;
+        for _ in 0..8 {
+            c.ultimatum = None;
+            if c.today_match().is_some() { c.press = None; let r = c.prepare_match(None); c.apply_own_match(r); }
+            if c.press.as_ref().is_some_and(|q| q.journalist == GASTGEBER) { da = true; break; }
+            c.end_day().unwrap();
+        }
+        assert!(da && c.me.sendung_aktiv.is_some());
+        c.answer_press(Some(0));
+        let m = c.media;
+        c.presse_neu(false);
+        assert!(c.me.sendung_aktiv.is_none() && c.media < m && c.press.as_ref().is_some_and(|q| q.journalist != GASTGEBER));
+    }
+    /// Saving in the middle of an interview and loading goes on at the same question; a save from before 23.12. loads,
+    /// and its open show about a match nobody played starts anew.
+    #[test]
+    fn interview_speichern_und_alte_spielstaende() {
+        let datei = std::env::temp_dir().join(format!("calciom-interview-{}.json", std::process::id()));
+        let laden = |v: &serde_json::Value| { std::fs::write(&datei, serde_json::to_vec(v).unwrap()).unwrap(); let c = crate::game::load(&datei); let _ = std::fs::remove_file(&datei); c.unwrap() };
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.interview_starten("Sendung".into(), 1);
+        for _ in 0..3 { c.answer_press(Some(0)); }
+        let d = laden(&serde_json::to_value(&c).unwrap());
+        let (a, b) = (c.press.as_ref().unwrap(), d.press.as_ref().unwrap());
+        assert!(a.q == b.q && a.rest.len() == b.rest.len() && a.summe == b.summe && d.me.sendung_stand.gestellt == 3);
+        let mut d = d;
+        while d.press.is_some() { d.answer_press(Some(0)); }
+        assert!(d.me.sendung_aktiv.is_none());
+        // the save of 22.12.: no `sendung_stand`, two kinds of show, topics without a player, the wrong question open
+        let mut v = serde_json::to_value(&c).unwrap();
+        let me = v["me"].as_object_mut().unwrap();
+        me.remove("sendung_stand");
+        me.insert("sendung_zuletzt".into(), serde_json::json!([0, 154]));
+        me.insert("themen".into(), serde_json::json!([["neuzugang", 3], ["remis", 5]]));
+        me.insert("sendung_aktiv".into(), serde_json::json!(["Sendung", 0.8]));
+        v["press"] = serde_json::json!({"q": "Another draw, . Who was better?", "answers": [["x", 0]], "post": true, "thema": "remis", "journalist": 0});
+        let mut e = laden(&v);
+        let q = e.press.clone().expect("the interview");
+        assert!(q.journalist == GASTGEBER && !themen_von(&q).iter().any(|x| x.0 == "remis" || x.0 == "letztes_spiel"));
+        while e.press.is_some() { e.answer_press(Some(0)); }
+        // without a show a conference about no match closes
+        v["me"]["sendung_aktiv"] = serde_json::Value::Null;
+        assert!(laden(&v).press.is_none());
+    }
+    /// Every question, lead-in and answer in every language, before the first match and after a draw, two draws, wins and
+    /// defeats: filled in completely, or not asked at all.
+    #[test]
+    fn fragen_ohne_leere_platzhalter() {
+        fn flach(v: &serde_json::Value, aus: &mut Vec<String>) { match v { serde_json::Value::String(s) => aus.push(s.clone()), serde_json::Value::Array(a) => a.iter().for_each(|x| flach(x, aus)), serde_json::Value::Object(o) => o.values().for_each(|x| flach(x, aus)), _ => {} } }
+        let lagen: [&[(i8, i8)]; 5] = [&[], &[(1, 1)], &[(1, 1), (0, 0)], &[(1, 0), (2, 0), (3, 1)], &[(0, 1), (1, 2)]];
+        let mut karrieren: Vec<crate::game::Career> = lagen.iter().map(|l| { let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test"); gespielt(&mut c, l); c.me.sendung_stand.zitat = "Ein Satz.".into(); c }).collect();
+        let en: serde_json::Value = serde_json::from_str(include_str!("../assets/texte/presse.en.json")).unwrap();
+        let mut fehler = vec![];
+        for sp in ["", ".en", ".es", ".fr", ".it", ".el", ".pt"] {
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/presse{sp}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+            for teil in ["fragen", "einleitung", "antworten_thema", "nachfrage", "einleitung_medium", "fragen_medium"] {
+                for (thema, x) in v[teil].as_object().unwrap() {
+                    let mut texte = vec![];
+                    flach(x, &mut texte);
+                    for (l, c) in karrieren.iter_mut().enumerate() {
+                        let p = Some(c.squad()[0]);
+                        let werte = c.platzhalter_werte(thema, p);
+                        for t in &texte {
+                            let Some(f) = fuellen(t, &werte) else { continue };
+                            let schlecht = f.is_empty() || f.contains(['{', '}']) || f.contains("  ") || [", .", ",.", " .", " ,", ", :", "::", "..", "()"].iter().any(|z| f.contains(z)) || f.starts_with(['.', ',', ':', ' ']);
+                            if schlecht { fehler.push(format!("presse{sp} {teil}.{thema} [{l}]: {f}")); }
+                            if l == 0 && ["{gegner}", "{ergebnis}"].iter().any(|z| t.contains(z)) && thema != "standard" { fehler.push(format!("presse{sp} {teil}.{thema}: about a match nobody played: {f}")); }
+                            if l != 2 && t.contains("{remisserie}") { fehler.push(format!("presse{sp} {thema} [{l}]: no run of draws: {f}")); }
+                        }
+                    }
+                }
+            }
+            // the interview texts are complete in every language
+            for teil in ["nachfrage", "einleitung_medium", "fragen_medium", "antworten_thema", "fragen"] {
+                let (mut a, mut b) = (vec![], vec![]);
+                for t in en[teil].as_object().unwrap().keys().filter(|t| !en["einleitung"].as_object().unwrap().contains_key(*t)) { flach(&en[teil][t], &mut a); flach(&v[teil][t], &mut b); }
+                if a.len() != b.len() || b.iter().any(|x| x.trim().is_empty()) { fehler.push(format!("presse{sp} {teil}: {} of {} texts", b.iter().filter(|x| !x.trim().is_empty()).count(), a.len())); }
+            }
+        }
+        // the right match: opponent and score of the last one, the next one before a match
+        let c = &karrieren[1];
+        let letztes = c.letztes_spiel().unwrap();
+        let w = c.platzhalter_werte("letztes_spiel", None);
+        assert_eq!(fuellen("{gegner} {ergebnis}", &w).unwrap(), format!("{} 1:1", c.world.clubs[letztes.0].name));
+        let f = c.next_match().unwrap();
+        assert_eq!(fuellen("{gegner}", &c.platzhalter_werte("standard", None)).unwrap(), c.world.clubs[if f.h == c.own { f.a } else { f.h }].name);
+        assert!(fehler.is_empty(), "{} Befunde:\n{}", fehler.len(), fehler.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    }
     #[test]
     fn sendung_einladung_und_auftritt() {
         let w = crate::world::testwelt(7);
@@ -720,6 +1326,55 @@ mod tests {
         assert!(c.media > medien);
         assert_eq!(c.protest_stufe(), 0);
     }
+}
+
+/// Preview: two clubs have made an offer for our best player, and the press asks whether he stays (five answers).
+pub fn probe_abwerben(c: &mut Career) {
+    let Some(p) = c.squad().into_iter().max_by(|&a, &b| c.world.players[a].ovr.total_cmp(&c.world.players[b].ovr)) else { return };
+    c.world.players[p].joined = 0;
+    let (own, abs) = (c.own, c.abs());
+    let andere: Vec<usize> = c.world.leagues[c.league()].teams.iter().copied().filter(|&t| t != own).take(2).collect();
+    for k in andere { let n = c.world.clubs[k].name.clone(); c.msg(2, &n, &n, "", Action::TransferOffer { pid: p, club: k, fee: c.world.players[p].value }); }
+    c.me.geruechte = vec![(p, abs, true, false)];
+    c.me.themen.clear();
+    let q = c.press_question(false);
+    c.press = Some(q);
+    while c.press.as_ref().is_some_and(|q| q.thema != "zusage_spieler") { c.answer_press(Some(0)); }
+}
+/// An outlet of the own country that gives interviews of this kind (preview).
+pub fn probe_sendung(c: &Career, art: usize) -> String {
+    let land = land_kuerzel(&c.world.leagues[c.league()].land);
+    pool_eintraege().iter().find(|e| e.1 == land && medienart(e) == Some(art)).map_or(MEDIEN[art % MEDIEN.len()].to_string(), |e| e.0.clone())
+}
+/// The key of the memory `Medien::themen`.
+fn thema_key(thema: &str, p: Option<usize>) -> String { p.map_or(thema.to_string(), |p| format!("{thema}:{p}")) }
+/// `s` with its placeholders filled; None when one of them has no value now or is unknown.
+fn fuellen(s: &str, werte: &[(&'static str, String)]) -> Option<String> {
+    if werte.iter().any(|(k, w)| w.is_empty() && s.contains(k)) { return None; }
+    let offen = werte.iter().fold(s.to_string(), |a, (k, _)| a.replace(k, ""));
+    (!offen.contains('{')).then(|| werte.iter().fold(s.to_string(), |a, (k, w)| a.replace(k, w)))
+}
+/// The surname with its particle ("van Dijk"); the whole name where the last word alone is none ("Vinícius Júnior").
+fn nachname(n: &str) -> &str {
+    let Some(i) = n.rfind(' ') else { return n };
+    if ["Jr", "Jr.", "Junior", "Júnior", "Neto", "Filho", "II", "III"].contains(&&n[i + 1..]) { return n; } // roh
+    n.match_indices(' ').map(|x| x.0).find(|&k| n[k + 1..].starts_with(|c: char| c.is_lowercase())).map_or(&n[i + 1..], |k| &n[k + 1..])
+}
+/// A quote of at most `max` characters, cut after a whole word.
+fn kurz(s: &str, max: usize) -> String {
+    if s.chars().count() <= max { return s.to_string(); }
+    let a: String = s.chars().take(max - 1).collect();
+    a.rsplit_once(' ').map_or(a.as_str(), |x| x.0).trim_end_matches([',', ' ']).to_string() + "…"
+}
+#[test]
+fn zitat_endet_mit_ganzem_wort() {
+    assert_eq!(kurz("hoy no había para más", 12), "hoy no…"); // roh
+    assert_eq!(kurz("Vale", 12), "Vale"); // roh
+}
+/// The kind of interview an entry of the media pool gives (index of MEDIEN); radio stations by their name.
+fn medienart(e: &(String, String, String, String)) -> Option<usize> {
+    let radio = || e.0.to_lowercase().contains("radio") || pool_schlagworte().get(&e.0).is_some_and(|t| t.iter().any(|x| x == "radio")); // roh
+    match e.2.as_str() { "tv_radio" => Some(if radio() { 3 } else { 0 }), "podcast" | "youtube" => Some(1), "zeitung" | "magazin" => Some(2), _ => None }
 }
 
 /// The press pool (pesm/core/config/story/medienpool.json): (name, country code, tone) of 175 outlets.

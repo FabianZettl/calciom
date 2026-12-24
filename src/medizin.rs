@@ -128,6 +128,7 @@ impl Career {
     /// Daily: notes the total of a new injury, relapses of those back too early, the fading effect of an injection.
     pub fn medizin_tag(&mut self) {
         let abs = self.abs();
+        let stufe = self.world.verletzung_faktor("spiel").min(1.0); // roh
         for p in self.world.clubs[self.own].squad.clone() {
             let pl = &mut self.world.players[p];
             if pl.inj > 0 && (pl.ent.inj_gesamt == 0 || pl.inj > pl.ent.inj_gesamt) { pl.ent.inj_gesamt = pl.inj; pl.ent.inj_beginn = abs; }
@@ -136,7 +137,7 @@ impl Career {
             // relapse: an extra daily risk while the factor runs (rueckfall_basis × factor)
             if pl.inj == 0 && pl.ent.rueck_bis > abs {
                 let r = crate::mensch::zufall(&[crate::id("rueckfall"), &pl.id.to_string(), &abs.to_string()]);
-                if r < mk("reha.rueckfall_basis") * pl.ent.rueck_faktor {
+                if r < mk("reha.rueckfall_basis") * pl.ent.rueck_faktor * stufe {
                     let tage = ((pl.ent.rueck_tage.max(3) as f32) * (1.0 + mk("reha.rueckfall_verlaengerung"))).round() as u16;
                     pl.inj = tage;
                     pl.ent.rueck_bis = 0;

@@ -14,6 +14,9 @@ mod inhalt;
 #[path = "../pakete.rs"]
 #[allow(dead_code)]
 mod pakete;
+#[allow(dead_code)]
+#[path = "../update.rs"]
+mod update;
 #[cfg(unix)]
 use std::io::{BufRead, Write};
 
@@ -22,6 +25,8 @@ use std::io::{BufRead, Write};
 fn main() {}
 #[cfg(unix)]
 fn main() {
+    // CalcioM shows the errors of this helper: in its language
+    if let Ok(c) = std::env::var("CALCIOM_SPRACHE") { inhalt::sprache_setzen(inhalt::sprache_aus(&c)); }
     let stdin = std::io::stdin();
     let mut out = std::io::stdout();
     let mut mem: Option<fl27::ProcMem> = None;

@@ -163,7 +163,7 @@ impl Career {
         eigene.sort();
         let tag = if s.szenario.rest_spiele > 0 { eigene.get(eigene.len().saturating_sub(s.szenario.rest_spiele as usize)).copied().unwrap_or(0) } else { s.szenario.tag };
         if tag > 0 {
-            let ligen: Vec<usize> = (0..self.world.leagues.len()).filter(|&x| !self.world.leagues[x].beobachten).collect();
+            let ligen: Vec<usize> = (0..self.world.leagues.len()).filter(|&x| !self.world.leagues[x].ohne_spiele()).collect();
             crate::mlimport::nachspielen(self, tag, &ligen);
         }
         // the table: the own points set against the reference place (the others' table without us)
@@ -239,7 +239,10 @@ impl Career {
         for i in [national, euro].into_iter().flatten() {
             if !im_pokal(&self.world.cups[i], own) {
                 let cu = &self.world.cups[i];
-                let Some(x) = (0..self.world.clubs.len()).filter(|&k| k != own && im_pokal(cu, k)).max_by(|a, b| self.world.clubs[*a].rep.total_cmp(&self.world.clubs[*b].rep)) else { continue };
+                // in Europe rather one whose league-phase games, once swapped, bring no two clubs of a country together
+                let l = |t: usize| &self.world.leagues[self.world.clubs[t].league].land;
+                let passt = |k: usize| cu.kind == 0 || l(k) == l(own) || !cu.fx.iter().filter(|x| x.stage < crate::cups::Q_STUFE).any(|x| [(x.f.h, x.f.a), (x.f.a, x.f.h)].iter().any(|&(t, g)| (t == k && l(g) == l(own)) || (t == own && l(g) == l(k))));
+                let Some(x) = (0..self.world.clubs.len()).filter(|&k| k != own && im_pokal(cu, k)).max_by(|&a, &b| passt(a).cmp(&passt(b)).then(self.world.clubs[a].rep.total_cmp(&self.world.clubs[b].rep))) else { continue };
                 ersetzen(&mut self.world.cups[i], |t| if *t == own { *t = x } else if *t == x { *t = own });
             }
             aus.push(i);
@@ -253,7 +256,7 @@ impl Career {
             "punkte_mindestens" => crate::tf!("challenge.ziel.punkte", s.ziel.wert, bis), // roh
             "aufholen" => crate::tf!("challenge.ziel.aufholen", s.lauf.ziel_verein.map(|k| self.world.clubs[k].name.clone()).unwrap_or_default(), bis), // roh
             "kasse_mindestens" => crate::tf!("challenge.ziel.kasse", crate::world::money(s.lauf.ziel_kasse), bis), // roh
-            "titel_alle" => crate::tf!("challenge.ziel.titel", std::iter::once(self.world.leagues[self.league()].name.clone()).chain(s.lauf.pokale.iter().map(|&i| self.world.cups[i].name.clone())).collect::<Vec<_>>().join(", ")), // roh
+            "titel_alle" => crate::tf!("challenge.ziel.titel", std::iter::once(self.world.leagues[self.league()].anzeige()).chain(s.lauf.pokale.iter().map(|&i| self.world.cups[i].name.clone())).collect::<Vec<_>>().join(", ")), // roh
             _ => crate::tf!("challenge.ziel.platz", s.lauf.ziel_platz, bis),
         }
     }
@@ -425,6 +428,9 @@ mod tests {
         for &i in &sz.lauf.pokale {
             let cu = &c.world.cups[i];
             assert!(im_pokal(cu, c.own), "still in {}", cu.name);
+            // the swap brings no two clubs of a country together in the league phase (Dip 22.12.)
+            let land = |t: usize| &c.world.leagues[c.world.clubs[t].league].land;
+            if cu.kind > 0 { assert!(cu.fx.iter().filter(|x| x.stage < 10).all(|x| land(x.f.h) != land(x.f.a)), "{}: same country", cu.name); }
             // both legs of a tie are one pairing
             let mut paare: Vec<(usize, usize)> = cu.fx.iter().filter(|x| x.f.hg < 0).map(|x| (x.f.h.min(x.f.a), x.f.h.max(x.f.a))).collect();
             paare.sort(); paare.dedup();

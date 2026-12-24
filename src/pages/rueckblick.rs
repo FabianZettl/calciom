@@ -100,7 +100,7 @@ fn elf_kapitel(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, season: u32, k: &
     for (j, (i, e)) in elfen.iter().enumerate().skip(start).take(platz).enumerate() {
         let z = Rect::new(lr.x + 8.0, lr.y + 46.0 + j as f32 * ZEILE, lr.w - 24.0, ZEILE - 4.0);
         if i == wahl { rrect(z.x, z.y, z.w, z.h, 6.0, alpha(Theme::akzent(), 0.16)); } else if ui.hover(z) { rrect(z.x, z.y, z.w, z.h, 6.0, Theme::erhoehung()); }
-        ui.text(&ui.fit(&e.wettbewerb, 15.0, z.w - 16.0), z.x + 8.0, z.y + 20.0, 15.0, if e.spieler.iter().any(|x| x.1 == c.own) { Theme::gold_text() } else { Theme::text() });
+        ui.text(&ui.fit(&crate::world::liga_anzeige(&e.wettbewerb), 15.0, z.w - 16.0), z.x + 8.0, z.y + 20.0, 15.0, if e.spieler.iter().any(|x| x.1 == c.own) { Theme::gold_text() } else { Theme::text() });
         if ui.hit(z) { WAHL.with(|w| w.set((season, i))); }
     }
     let e = elfen[wahl];
@@ -108,7 +108,7 @@ fn elf_kapitel(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, season: u32, k: &
     let elf = e.spieler.iter().filter(|x| x.0 < c.world.players.len()).map(|x| (x.0, x.2, Some(x.1))).collect();
     b_eins(ui, c, pr, &B::Elf(elf));
     let tr = Rect::new(pr.x + pr.w + 12.0, r.y, r.x + r.w - pr.x - pr.w - 12.0, r.h);
-    ui.card_titled(tr, &ui.fit(&e.wettbewerb, 18.0, tr.w - 30.0), Theme::gold());
+    ui.card_titled(tr, &ui.fit(&crate::world::liga_anzeige(&e.wettbewerb), 18.0, tr.w - 30.0), Theme::gold());
     let zh = ((tr.h - 50.0) / 11.0).min(ZEILE);
     for (j, &(p, club, note, spiele)) in e.spieler.iter().enumerate() {
         let (Some(pl), Some(cl)) = (c.world.players.get(p), c.world.clubs.get(club)) else { continue };

@@ -12,12 +12,32 @@ pub struct Schalter { pub id: &'static str, pub teile: &'static [&'static str], 
 /// The presets and their negotiation pace (0 instant, 1 brisk, 2 realistic). The last one is the state of a new career.
 pub const PRESETS: [(&str, u8); 4] = [("minimal", 0), ("klassisch", 0), ("realistisch", 2), ("immersiv", 1)]; // roh
 pub const STANDARD: usize = 3;
+/// The place after the PRESETS: the person's own one (`Eigenes`), offered once it is saved.
+pub const EIGENES: usize = PRESETS.len();
+/// The last part of its text key "ui.preset.…".
+pub fn preset_name(i: usize) -> &'static str { PRESETS.get(i).map_or(crate::id("meins"), |p| p.0) }
+
+/// "My preset": every part of every switch, the technical ones too, and the negotiation pace. One for all careers, in a
+/// file beside the other settings. A part the file does not know (a newer feature) takes its default, an unknown one is ignored.
+#[derive(serde::Serialize, serde::Deserialize, Clone, PartialEq, Debug)]
+pub struct Eigenes { #[serde(default)] teile: std::collections::BTreeMap<String, bool>, #[serde(default = "tempo_neu")] tempo: u8 } // roh
+fn tempo_neu() -> u8 { crate::game::TEMPO_NEU }
+impl Eigenes {
+    pub fn datei() -> std::path::PathBuf { crate::game::save_dir().join("../features_preset.json") } // roh
+    pub fn laden(p: &std::path::Path) -> Option<Eigenes> {
+        let mut e: Eigenes = serde_json::from_str(&std::fs::read_to_string(p).ok()?).ok()?;
+        if e.tempo > 2 { e.tempo = tempo_neu(); }
+        Some(e)
+    }
+    pub fn speichern(&self, p: &std::path::Path) -> Result<(), String> { std::fs::write(p, serde_json::to_string_pretty(self).map_err(|e| e.to_string())?).map_err(|e| e.to_string()) }
+    fn an(&self, teil: &str) -> bool { self.teile.get(teil).copied().unwrap_or(!OPT_IN.contains(&teil)) }
+}
 
 const fn s(id: &'static str, teile: &'static [&'static str], preset: Option<[bool; 4]>) -> Schalter { Schalter { id, teile, preset } }
 const fn p(minimal: u8, klassisch: u8, realistisch: u8, immersiv: u8) -> Option<[bool; 4]> { Some([minimal == 1, klassisch == 1, realistisch == 1, immersiv == 1]) }
 
 /// The switches in collapsible groups with one master switch each.
-pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 6] = [
+pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
     ("spiel", &[ // roh
         s("gegner", &["gegnertaktik", "gegner_typ", "gegner_lage", "gegner_scout", "gegner_lernt", "gegner_plan_b"], p(1, 1, 1, 1)), // roh
         s("plaetze", &["parallel", "tormeldungen"], p(1, 1, 1, 1)), // roh
@@ -31,6 +51,7 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 6] = [
         s("jugend", &["nachwuchs", "leihen"], p(0, 1, 1, 1)), // roh
         s("skilltree", &["skilltree"], p(0, 1, 0, 1)), // roh
         s("eingewoehnung", &["eingewoehnung"], p(0, 0, 1, 1)), // roh
+        s("spieler_details", &["spieler_details"], None), // roh
     ]),
     ("transfers", &[ // roh
         s("beraterwunsch", &["berater", "wechselwunsch"], p(0, 0, 1, 1)), // roh
@@ -48,6 +69,10 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 6] = [
         s("medien", &["medien"], p(0, 0, 0, 1)), // roh
         s("momente", &["feiern", "neuzugang_details", "saisonrueckblick"], p(0, 1, 1, 1)), // roh
         s("atmosphaere", &["atmosphaere"], None), // roh
+    ]),
+    ("hymnen", &[ // roh
+        s("hymnen_europa", &["hymnen_europa"], p(0, 1, 1, 1)), // roh
+        s("hymnen_pokale", &["hymnen_pokale"], p(0, 1, 1, 1)), // roh
     ]),
     ("technik", &[ // roh
         s("tvbild", &["tv", "tv_torkarte", "tv_angriff", "tv_momentum", "tv_laufweg", "tv_serien"], None), // roh
@@ -69,7 +94,7 @@ pub const ELEMENTAR: [&str; 11] = ["fl27_werte", "momentum", "mann_des_spiels", 
 pub fn alle() -> impl Iterator<Item = &'static Schalter> { FEATURE_GRUPPEN.iter().flat_map(|g| g.1.iter()) }
 
 impl Schalter {
-    /// Off in a new career and left out of the group's master switch (a test, or display only).
+    /// Off in a new career; the group's "On" leaves it alone (a test, or display only), it is switched on only on its own.
     pub fn opt_in(&self) -> bool { self.teile.iter().all(|t| OPT_IN.contains(t)) }
     /// The key of its name; the description is the same key with ".info".
     pub fn key(&self) -> String { if let [t] = self.teile { teil_key(t) } else { format!("ui.schalter.{}", self.id) } }
@@ -99,6 +124,22 @@ impl Career {
         match s.teile.iter().filter(|t| self.teil_an(t)).count() { 0 => 2, n if n == s.teile.len() => 0, _ => 1 }
     }
     pub fn schalter_setzen(&mut self, s: &Schalter, an: bool) { for t in s.teile { self.teil_setzen(t, an); } }
+    /// The switches of a group that are fully on, and the group's state: 0 on, 1 mixed, 2 off. Every switch the open group
+    /// shows counts.
+    pub fn gruppe_stand(&self, gruppe: &[Schalter]) -> (usize, usize) {
+        let n = |k: usize| gruppe.iter().filter(|s| self.schalter_stand(s) == k).count();
+        (n(0), if n(0) == gruppe.len() { 0 } else if n(2) == gruppe.len() { 2 } else { 1 })
+    }
+    /// The group's master switch: off is off for all of them, on leaves the opt-in switches as they are.
+    pub fn gruppe_setzen(&mut self, gruppe: &[Schalter], an: bool) { for s in gruppe.iter().filter(|s| !an || !s.opt_in()) { self.schalter_setzen(s, an); } }
+    pub fn eigenes_preset(&self) -> Eigenes { Eigenes { teile: alle().flat_map(|s| s.teile).map(|t| (t.to_string(), self.teil_an(t))).collect(), tempo: self.verhandlungstempo } }
+    pub fn eigenes_aktiv(&self, e: &Eigenes) -> bool { self.verhandlungstempo == e.tempo && alle().flat_map(|s| s.teile).all(|t| self.teil_an(t) == e.an(t)) }
+    pub fn eigenes_anwenden(&mut self, e: &Eigenes) -> Vorher {
+        let vorher = Vorher { teile: alle().flat_map(|s| s.teile).map(|&t| (t, self.teil_an(t))).collect(), tempo: self.verhandlungstempo };
+        for t in alle().flat_map(|s| s.teile) { self.teil_setzen(t, e.an(t)); }
+        self.verhandlungstempo = e.tempo;
+        vorher
+    }
     /// The preset the career matches exactly; None: own settings.
     pub fn preset_aktiv(&self) -> Option<usize> {
         (0..PRESETS.len()).find(|&i| self.verhandlungstempo == PRESETS[i].1 && alle().all(|s| s.preset.is_none_or(|p| self.schalter_stand(s) == if p[i] { 0 } else { 2 })))
@@ -115,9 +156,13 @@ impl Career {
     }
     /// The preset chosen for a new career. The letters and goals of the first day were written with everything on:
     /// without board goals the letter and the cup goals go again.
-    pub fn preset_start(&mut self, i: usize) {
-        if i == STANDARD { return; }
-        self.preset_anwenden(i);
+    /// EIGENES without a readable file starts like the standard.
+    pub fn preset_start(&mut self, i: usize, eigenes: Option<&Eigenes>) {
+        match eigenes {
+            Some(e) if i == EIGENES => { self.eigenes_anwenden(e); }
+            _ if i < PRESETS.len() && i != STANDARD => { self.preset_anwenden(i); }
+            _ => return,
+        }
         if self.feature("vorstandsziele") { return; } // roh
         self.inbox.retain(|m| !ist_zielbrief(m));
         self.nebenziele.clear();
@@ -150,7 +195,7 @@ mod tests {
             assert_eq!(alle().filter(|x| x.id == s.id).count(), 1, "{}", s.id);
             assert!(s.opt_in() || s.teile.iter().all(|t| !OPT_IN.contains(t)), "{}: a new career would show a mixed switch", s.id);
         }
-        assert_eq!(alle().count(), 32);
+        assert_eq!(alle().count(), 35);
     }
     /// A new career is exactly "Immersive", with today's defaults: nothing changes without a click.
     #[test]
@@ -223,11 +268,64 @@ mod tests {
     fn start_mit_preset() {
         let mut c = karriere();
         let (briefe, ziele) = (c.inbox.len(), c.nebenziele.iter().filter(|z| !z.key.contains(':')).map(|z| z.key.clone()).collect::<Vec<_>>());
-        c.preset_start(STANDARD);
+        c.preset_start(STANDARD, None);
         assert_eq!(c.inbox.len(), briefe);
-        c.preset_start(0);
+        c.preset_start(EIGENES, None);
+        assert_eq!((c.preset_aktiv(), c.inbox.len()), (Some(STANDARD), briefe), "no saved preset: the standard");
+        c.preset_start(0, None);
         assert_eq!((c.preset_aktiv(), c.inbox.len()), (Some(0), briefe - 1));
         assert_eq!(c.nebenziele.iter().map(|z| z.key.clone()).collect::<Vec<_>>(), ziele, "the cup goals are gone, the drawn ones the same");
+    }
+    /// Counter and state of every group are those of the rows the open group shows; the group's "On" starts no test.
+    #[test]
+    fn gruppen_zaehlen_alle_schalter() {
+        let mut c = karriere();
+        let stand = |c: &Career| FEATURE_GRUPPEN.iter().map(|g| { let (n, s) = c.gruppe_stand(g.1); (n, g.1.len(), s) }).collect::<Vec<_>>();
+        assert_eq!(stand(&c), [(6, 6, 0), (5, 5, 0), (4, 4, 0), (4, 4, 0), (3, 3, 0), (2, 2, 0), (3, 11, 1)], "a new career");
+        for (_, g) in &FEATURE_GRUPPEN {
+            let opt = g.iter().filter(|s| s.opt_in()).count();
+            c.gruppe_setzen(g, false);
+            assert_eq!(c.gruppe_stand(g), (0, 2));
+            c.gruppe_setzen(g, true);
+            assert_eq!(c.gruppe_stand(g), (g.len() - opt, if opt == 0 { 0 } else { 1 }));
+            for s in g.iter() { c.schalter_setzen(s, true); }
+            assert_eq!(c.gruppe_stand(g), (g.len(), 0));
+            c.gruppe_setzen(g, true);
+            assert_eq!(c.gruppe_stand(g), (g.len(), 0), "On keeps a test that is on");
+        }
+        c.set_feature("tv_serien", false);
+        assert_eq!(c.gruppe_stand(FEATURE_GRUPPEN[6].1), (10, 1), "a mixed switch is not on");
+    }
+    /// My preset: saved, loaded, applied to another career and at a career's start; new features take their default.
+    #[test]
+    fn eigenes_preset_speichern_laden_start() {
+        let datei = std::env::temp_dir().join(format!("calciom-preset-{}.json", std::process::id()));
+        let mut c = karriere();
+        for f in ["spielervergleich", "sandbox"] { c.set_feature(f, true); }
+        for f in ["tv_serien", "vorstandsziele", "medien"] { c.set_feature(f, false); }
+        c.world.belastung_aus = crate::belastung::REISE;
+        c.verhandlungstempo = 2;
+        c.eigenes_preset().speichern(&datei).unwrap();
+        let e = Eigenes::laden(&datei).unwrap();
+        assert!(e == c.eigenes_preset() && c.eigenes_aktiv(&e));
+        // a career start with it: the same switches, and no letter about goals that are off
+        let mut neu = karriere();
+        let briefe = neu.inbox.len();
+        neu.preset_start(EIGENES, Some(&e));
+        assert!(neu.eigenes_aktiv(&e) && neu.feature("sandbox") && !neu.feature("tv_serien") && !neu.world.belastung_an(crate::belastung::REISE));
+        assert_eq!((neu.verhandlungstempo, neu.inbox.len()), (2, briefe - 1));
+        // Undo brings back the technical switches too
+        let mut c = karriere();
+        let v = c.eigenes_anwenden(&e);
+        c.preset_zurueck(&v);
+        assert!(c.aus.is_empty() && c.world.belastung_aus == 0 && c.preset_aktiv() == Some(STANDARD));
+        // a file from another version: unknown parts ignored, missing ones and a bad pace at their default
+        std::fs::write(&datei, r#"{"teile":{"medien":false,"gibt_es_nicht":true},"tempo":9}"#).unwrap();
+        c.eigenes_anwenden(&Eigenes::laden(&datei).unwrap());
+        assert_eq!((c.aus.clone(), c.world.belastung_aus, c.verhandlungstempo), (vec!["medien".to_string()], 0, crate::game::TEMPO_NEU));
+        std::fs::write(&datei, "{").unwrap();
+        assert!(Eigenes::laden(&datei).is_none());
+        std::fs::remove_file(&datei).unwrap();
     }
     /// Every language has every text of the page, and the same placeholders as English.
     #[test]

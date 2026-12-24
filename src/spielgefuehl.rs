@@ -34,6 +34,7 @@ impl Career {
         let w = |titel: String, grund: String, frist: String, knopf: &str, ziel: Page, msg: Option<usize>, vorrang: bool| WasJetzt { titel, grund, frist, knopf: knopf.into(), ziel: Some(ziel), msg, vorrang };
         let frist = |f: u32| if f <= abs { t("ui.wj.frist.heute").to_string() } else { crate::tf!("ui.wj.frist.tage", f - abs) };
         if self.fired { return w(t("ui.wj.entlassen.titel").into(), t("ui.wj.entlassen.grund").into(), String::new(), t("ui.wj.entlassen.knopf"), Page::Posteingang, None, true); }
+        if let (Some((name, _)), true) = (&self.me.sendung_aktiv, self.press.is_some()) { return w(name.clone(), t("ui.sendung.wartet").into(), t("ui.wj.frist.heute").into(), t("ui.sendung.knopf"), Page::Presse, None, true); }
         if self.press.is_some() { return w(t("ui.wj.presse.titel").into(), t("ui.wj.presse.grund").into(), t("ui.wj.frist.heute").into(), t("ui.wj.presse.knopf"), Page::Presse, None, true); }
         // open decisions by deadline: a Muss due today can't wait
         let offen = |pflicht: u8| self.inbox.iter().enumerate().filter(|(_, m)| !m.done && m.pflicht == pflicht && m.action != Action::None && !matches!(m.action, Action::Report { .. })).min_by_key(|(_, m)| m.frist);
@@ -222,6 +223,23 @@ mod karrieren_tests {
         let p = c.save_path();
         assert!(crate::game::save_info(&p).map_or(false, |i| i["verein"].as_str() == Some(c.club().name.as_str())));
         assert_eq!(crate::game::sicherungen(&p).len(), 3, "three backups, the oldest drops out");
+        // four saves of different days: every backup keeps its own content and the time its state was saved
+        let zeit = |t: u32| std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_790_000_000 + t as u64 * 3601);
+        for t in 1..=4u32 {
+            c.world.day = t;
+            if t % 2 == 0 { c.save_mit_sicherung().unwrap(); } else {
+                c.save_hintergrund(true);
+                while crate::game::SPEICHERT.load(std::sync::atomic::Ordering::Relaxed) > 0 { std::thread::sleep(std::time::Duration::from_millis(20)); }
+            }
+            std::fs::File::options().write(true).open(&p).unwrap().set_modified(zeit(t)).unwrap();
+        }
+        c.save_mit_sicherung().unwrap();
+        let s = crate::game::sicherungen(&p);
+        let tage: Vec<u32> = s.iter().map(|b| crate::game::load(b).unwrap().world.day).collect();
+        assert_eq!(tage, [4, 3, 2], "three different states, newest first");
+        for (b, t) in s.iter().zip([4, 3, 2]) { assert_eq!(std::fs::metadata(b).unwrap().modified().unwrap(), zeit(t), "backup of day {t}"); }
+        let texte: std::collections::BTreeSet<_> = s.iter().map(|b| crate::game::dateizeit(b).unwrap()).collect();
+        assert_eq!(texte.len(), 3, "three different times in the list: {texte:?}");
         crate::game::karriere_wegwerfen(&p).unwrap();
         assert!(!p.exists() && !crate::game::list_saves().contains(&p), "gone from the list");
         let korb = tmp.join("papierkorb");

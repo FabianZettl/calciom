@@ -2,7 +2,7 @@
 //! distance, language, historical flows, money leagues), a player's market radius, and flow draws for the summary
 //! leagues. Numbers in assets/regeln/korridore.toml.
 use crate::game::*;
-use crate::world::World;
+use crate::world::{contract_years, fair_wage, World};
 
 fn k(x: &str) -> f32 { crate::regeln::f("korridore", x) }
 
@@ -169,10 +169,13 @@ impl Career {
         self.world.clubs[nach].squad.push(p);
         self.world.clubs[von].balance += fee;
         self.world.clubs[nach].balance -= fee;
+        let (season, lv) = (self.world.season, self.world.leagues[self.world.clubs[nach].league].level);
         let pl = &mut self.world.players[p];
         pl.team = nach as i32;
         pl.joined = abs;
         pl.listed = false;
+        pl.contract_end = season + contract_years(pl.age) - 1;
+        pl.wage = fair_wage(pl, lv);
         self.strom_log.push((p, von, nach, fee));
     }
 }

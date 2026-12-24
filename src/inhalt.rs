@@ -52,9 +52,9 @@ pub fn sprache_aus(s: &str) -> Sprache {
     SPRACHEN.into_iter().find(|x| x.code() == s).unwrap_or(Sprache::En)
 }
 
-type Texte = HashMap<String, String>;
+pub(crate) type Texte = HashMap<String, String>;
 /// Texts of a file as dotted key paths (list entries by index); only texts, no numbers.
-fn flach(v: &serde_json::Value, pfad: &str, out: &mut Texte) {
+pub(crate) fn flach(v: &serde_json::Value, pfad: &str, out: &mut Texte) {
     let unter = |k: &str| if pfad.is_empty() { k.to_string() } else { format!("{pfad}.{k}") };
     match v {
         serde_json::Value::Object(o) => for (k, w) in o { flach(w, &unter(k), out) },
@@ -117,7 +117,7 @@ const UI: [&str; N] = [include_str!("../assets/texte/ui.de.json"), include_str!(
     include_str!("../assets/texte/ui.fr.json"), include_str!("../assets/texte/ui.it.json"), include_str!("../assets/texte/ui.el.json"), include_str!("../assets/texte/ui.pt.json")];
 /// Every text by key in every language: the code's texts (assets/texte/ui.<code>.json) and the original's
 /// (pesm/core/texts, de.json first, then the files by name; the others from texts/<code> and the nachtrag). Built once.
-fn schluessel_tabelle() -> &'static HashMap<String, [&'static str; N]> {
+pub(crate) fn schluessel_tabelle() -> &'static HashMap<String, [&'static str; N]> {
     static T: OnceLock<HashMap<String, [&'static str; N]>> = OnceLock::new();
     T.get_or_init(|| {
         let leak = |s: &String| -> &'static str { Box::leak(s.clone().into_boxed_str()) };
@@ -188,6 +188,8 @@ pub fn eigen(name: &str) -> &'static serde_json::Value {
             ("farm", paar(dateien!("farm"))),
             ("handbuch", paar(dateien!("handbuch"))),
             ("handbuch_texte", paar(dateien!("handbuch_texte"))),
+            ("geschichten", paar(dateien!("geschichten"))),
+            ("storys", paar(dateien!("storys"))),
         ])
     });
     let p = m.get(name).unwrap_or_else(|| panic!("Textdatei {name} fehlt")); // roh
@@ -389,7 +391,7 @@ mod tests {
                 Some(e) => if platz(d) != platz(e) { fehler.push(format!("{k}: Platzhalter {:?} / {:?}", platz(d), platz(e))) } }
         }
         for k in en.keys() { if !de.contains_key(k) { fehler.push(format!("{k}: nur Englisch")); } }
-        for name in ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte"] {
+        for name in ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte", "geschichten", "storys"] {
             let d = serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(format!("{}/assets/texte/{name}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
             let e = serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(format!("{}/assets/texte/{name}.en.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
             let (mut fd, mut fe) = (Texte::new(), Texte::new());
@@ -448,7 +450,7 @@ mod tests {
         assert_ne!(t_in(Sprache::Pt, "bereich.zentrale"), "Zentrale", "never German");
         assert_eq!(t_in(Sprache::Pt, "gibt.es.nicht"), "");
         // the own text files: same placeholders as English
-        for name in ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte"] {
+        for name in ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte", "geschichten", "storys"] {
             let (e, p) = (lade(format!("{dir}/assets/texte/{name}.en.json")), lade(format!("{dir}/assets/texte/{name}.pt.json")));
             for (k, x) in &p { if let Some(y) = e.get(k) { if !x.trim().is_empty() && platzhalter(x) != platzhalter(y) { fehler.push(format!("{name}.pt.json {k}: placeholders {:?}, English {:?}", platzhalter(x), platzhalter(y))); } } }
         }

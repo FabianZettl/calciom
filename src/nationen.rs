@@ -1,5 +1,6 @@
 //! Nationality (Player.bin bit 233): names and the country of a league (squad rules: kaderliste.rs).
 use crate::world::World;
+use std::collections::HashMap;
 
 /// Is a nationality European (PES numbering: the European countries lie between 190 and 310)? A simplification of EU rules.
 pub fn europaeisch(n: u16) -> bool { (190..=310).contains(&n) }
@@ -27,14 +28,27 @@ pub fn name(w: &World, n: u16) -> String {
     let x = if let Some(x) = liste().get(&n) { x.clone() } else { (0..w.leagues.len()).find(|&l| w.land_nat(l) == n && !w.leagues[l].land.is_empty()).map(|l| w.leagues[l].land.clone()).unwrap_or_default() };
     x
 }
+/// Every nationality number of the world by its English country name (trainerbank::norm): `name` for all numbers in one
+/// pass over the leagues. Asked number by number, a live start with real squads stood still for minutes (Fabian 23.12.).
+pub fn nummern(w: &World) -> HashMap<String, u16> {
+    let mut ligen: HashMap<u16, &str> = HashMap::new();
+    for (l, lg) in w.leagues.iter().enumerate() { if !lg.land.is_empty() { ligen.entry(w.land_nat(l)).or_insert(&lg.land); } }
+    let mut aus = HashMap::new();
+    for n in 1..=400u16 {
+        let Some(d) = liste().get(&n).map(|x| x.as_str()).or(ligen.get(&n).copied()).filter(|d| !d.is_empty()) else { continue };
+        aus.entry(crate::trainerbank::norm(&englisch(d))).or_insert(n);
+    }
+    aus
+}
 /// The name for the screen (English in the English interface); `name` stays the key for lookups.
 pub fn name_anzeige(w: &World, n: u16) -> String { anzeige(&name(w, n)) }
 /// A country name (German, as the lists keep it) in the interface language: English from the Natural Earth names
 /// (assets/geo/laender.json) plus the home nations; unknown names stay as they are.
-pub fn anzeige(de: &str) -> String {
-    if crate::inhalt::sprache() == crate::inhalt::Sprache::De { return de.to_string(); }
-    let fest = || FEST.iter().find(|(_, k)| crate::inhalt::t_in(crate::inhalt::Sprache::De, k) == de).map(|(_, k)| crate::inhalt::t(k).to_string());
-    (crate::inhalt::sprache() != crate::inhalt::Sprache::En).then(fest).flatten().unwrap_or_else(|| englisch(de))
+pub fn anzeige(de: &str) -> String { anzeige_in(crate::inhalt::sprache(), de) }
+pub fn anzeige_in(s: crate::inhalt::Sprache, de: &str) -> String {
+    if s == crate::inhalt::Sprache::De { return de.to_string(); }
+    let fest = || FEST.iter().find(|(_, k)| crate::inhalt::t_in(crate::inhalt::Sprache::De, k) == de).map(|(_, k)| crate::inhalt::t_in(s, k).to_string());
+    (s != crate::inhalt::Sprache::En).then(fest).flatten().unwrap_or_else(|| englisch(de))
 }
 /// Countries in the order of their names in the interface language, accents as their plain letter (Österreich at O);
 /// one without a name last.
@@ -109,6 +123,16 @@ mod tests {
 
     use super::*;
 
+    /// The table in one pass gives every number `name` gives.
+    #[test]
+    fn nummern_wie_einzeln_gefragt() {
+        let w = crate::world::testwelt(7);
+        let alle = nummern(&w);
+        let mut soll: HashMap<String, u16> = HashMap::new();
+        for n in 1..=400u16 { let d = name(&w, n); if !d.is_empty() { soll.entry(crate::trainerbank::norm(&englisch(&d))).or_insert(n); } }
+        assert!(soll.len() > 40);
+        assert_eq!(alle, soll);
+    }
     #[test]
     fn laender_nach_namen_sortiert() {
         let mut v: Vec<String> = ["Zypern", "", "Österreich", "Portugal", "Norwegen", "Ägypten", "Albanien"].map(String::from).to_vec();

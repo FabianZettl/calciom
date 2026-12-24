@@ -23,7 +23,7 @@ pub fn charakter(name: &str) -> (f32, f32, f32, f32, (f32, f32), (f32, f32), f32
     }
 }
 pub fn charakter_wort(name: &str) -> &'static str {
-    match name { "pragmatiker" => "kompromissbereit", "hardliner" => "knallhart", _ => crate::id("fair") }
+    crate::inhalt::t(match name { "pragmatiker" => "ui.vh.charakter.pragmatiker", "hardliner" => "ui.vh.charakter.hardliner", _ => "ui.vh.charakter.fair" })
 }
 /// Tone and action: (chance, patience cost, risk, relation) — runden.py TON / HANDLUNG.
 pub fn toene_t() -> [(&'static str, &'static str, f32, f32); 3] { [("sachlich", crate::inhalt::t("an.ton.sachlich"), 0.01, 0.0), ("herzlich", crate::inhalt::t("an.ton.foerdernd"), 0.03, -2.0), ("bestimmt", crate::inhalt::t("gs.ton.bestimmt"), 0.0, 2.0)] } // roh: ids
@@ -84,15 +84,19 @@ impl Phase {
         let plus = toene_t()[ton].2 + handlungen_t()[handlung].2 + 0.03 * self.beziehung + 0.04 * self.lage + bonus;
         ((lo + (hi - lo) * self.anteil(wert, za)) * (0.5 + 0.5 * self.geduld / 100.0) + plus).clamp(0.0, 0.95)
     }
+    /// Risk that pressure bursts before the offer is even weighed.
+    pub fn druck_risiko(&self, handlung: usize) -> f32 {
+        if handlungen_t()[handlung].0 != crate::id("druck") { return 0.0; }
+        handlungen_t()[handlung].4 + 0.08 * (-self.beziehung).max(0.0) + if self.charakter == crate::id("hardliner") { 0.08 } else { 0.0 }
+    }
     /// Send an offer (runden.py senden). `w(k)` gives the k-th fixed random number of this move.
     pub fn senden(&mut self, wert: f64, letztes: bool, ton: usize, handlung: usize, bonus: f32, w: &dyn Fn(u32) -> f32) -> (Reaktion, Folgen) {
         let c = charakter(&self.charakter);
         let mut fo = Folgen::default();
         self.runde += 1;
-        let (dg, risiko0, dbez) = (toene_t()[ton].3 + handlungen_t()[handlung].3, handlungen_t()[handlung].4, handlungen_t()[handlung].5);
+        let (dg, dbez) = (toene_t()[ton].3 + handlungen_t()[handlung].3, handlungen_t()[handlung].5);
         if handlungen_t()[handlung].0 == crate::id("druck") {
-            let risiko = risiko0 + 0.08 * (-self.beziehung).max(0.0) + if self.charakter == crate::id("hardliner") { 0.08 } else { 0.0 };
-            if w(1) < risiko {
+            if w(1) < self.druck_risiko(handlung) {
                 self.geduld = (self.geduld - 45.0).max(0.0);
                 fo.stimmung = -8.0;
                 fo.beziehung = -1.0;

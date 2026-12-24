@@ -54,7 +54,7 @@ impl Career {
     /// The infrastructure pot (Fabian 23.11.): facilities are paid from it.
     pub fn infra(&self) -> f64 { self.infra_topf.unwrap_or_else(|| round_money(self.umsatz_prognose() * f("vereinswelt", "toepfe.infra_anteil") as f64)) }
     /// The wage pot: the yearly wage sum the club allows (share of the revenue plus what the board added or was moved).
-    pub fn gehalt_topf(&self) -> f64 { self.world.wage_bill(self.own) + self.gehalt_frei() }
+    pub fn gehalt_topf(&self) -> f64 { self.gehaelter() + self.gehalt_frei() }
     /// What each pot can give away: transfers (minus running bids), wages (never below the wages paid), infrastructure.
     pub fn topf_frei(&self, t: u8) -> f64 { match t { 0 => self.transfer_frei(), 1 => self.gehalt_frei(), _ => self.infra().max(0.0) } }
     /// Moves money between the pots (0 transfers, 1 wages per year, 2 infrastructure). Up to `frei_bis` of the whole

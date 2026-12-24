@@ -371,7 +371,7 @@ impl Career {
             ("weh", "schonen") => { if let Some(&p) = sq.iter().min_by(|a, b| self.world.players[**a].fit.partial_cmp(&self.world.players[**b].fit).unwrap()) { self.world.players[p].fit = (self.world.players[p].fit + 10.0).min(100.0); } t("ui.lager.a_weh_schonen").into() }
             ("weh", _) => {
                 let p = sq.iter().copied().min_by(|a, b| self.world.players[*a].fit.partial_cmp(&self.world.players[*b].fit).unwrap());
-                if let Some(p) = p.filter(|&p| zufall(&[crate::id("weh"), &self.world.players[p].id.to_string(), &self.abs().to_string()]) < 0.15) { self.world.players[p].inj = 5; self.world.players[p].inj_name = t("ui.lager.weh_verletzung").into(); return t("ui.lager.a_weh_verletzt").into(); }
+                if let Some(p) = p.filter(|&p| zufall(&[crate::id("weh"), &self.world.players[p].id.to_string(), &self.abs().to_string()]) < crate::regeln::f("verletzungen", "lager.durchziehen") * self.world.verletzung_faktor(crate::id("spiel"))) { self.world.players[p].inj = crate::regeln::f("verletzungen", "lager.tage") as u16; self.world.players[p].inj_name = t("ui.lager.weh_verletzung").into(); return t("ui.lager.a_weh_verletzt").into(); }
                 t("ui.lager.a_weh_gut").into()
             }
             ("fans", "auto") => { self.klima(1.0, 0.5, 0.0, t("ui.lager.fans_grund")); t("ui.lager.a_fans_auto").into() }
@@ -465,7 +465,7 @@ impl Career {
         let cup = &mut self.world.cups[ci];
         cup.fx.retain(|x| !(x.f.day == tm.tag && x.f.a == tm.gegner && x.f.hg < 0));
         if tm.selbst {
-            cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: tm.tag, h: own, a: tm.gegner, hg: -1, ag: -1, zeit: 15 * 60 }, stage: tm.stufe, leg: 0, neutral: crate::touren::def(&tm.turnier).is_some_and(|d| d["gastgeber"].as_u64() != Some(self.world.clubs[own].id as u64)), pens: None, et: false });
+            cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: tm.tag, h: own, a: tm.gegner, hg: -1, ag: -1, zeit: 15 * 60 }, stage: tm.stufe, leg: 0, neutral: crate::touren::def(&tm.turnier).is_some_and(|d| d["gastgeber"].as_u64() != Some(self.world.clubs[own].id as u64)), pens: None, et: false, remis: 0 });
             if !cup.teams.contains(&tm.gegner) { cup.teams.push(tm.gegner); }
         }
     }

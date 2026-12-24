@@ -18,7 +18,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut klick = None;
     for gr in GR {
         let mut ps: Vec<usize> = sq.iter().copied().filter(|&p| crate::scoutbericht::gruppe(&c.world.players[p].pos) == gr).collect();
-        ps.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
+        ps.sort_by(|a, b| crate::wertung::beste_zuerst(&c.world.players[*a], &c.world.players[*b]));
         let ampel = c.kaderluecke(gr);
         let farbe = [Theme::gut(), Theme::achtung(), Theme::problem()][ampel.min(2) as usize];
         draw_circle(l.x + 20.0, y - 5.0, 6.0, farbe);
@@ -59,13 +59,13 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.player_photo(m.x + 22.0, y - 5.0, 12.0, pl.id, &pl.name);
             ui.pos_tag(m.x + 40.0, y - 4.5, pos_de(&pl.pos));
             ui.text(&ui.fit(&pl.name, 15.0, m.w * 0.62 - 76.0), m.x + 82.0, y, 15.0, Theme::text());
-            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), pl.pot + crate::wertung::versatz(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 13.0, Theme::text2());
+            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), crate::wertung::potenzial(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 13.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
             y += 29.0;
         }
         y += 10.0;
     }
-    let lohn = c.world.wage_bill(c.own);
+    let lohn = c.gehaelter();
     abschnitt(ui, &mut y, t("ui.kp.geld"));
     ui.text(&crate::tf!("ui.kp.geld_zeile", crate::world::lohn(lohn), crate::world::lohn(c.gehalt_frei()), money(c.transfer_budget)), m.x + 14.0, y, 13.0, Theme::text2());
     bereich_ende(ma, sm, y + 10.0);
@@ -129,10 +129,12 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         // strength towards the middle, the name between it and the shirt
         let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, rand + fr * 3.2 + 12.0);
         let zg = if plaetze == 2 { 96.0 } else { 58.0 } * e;
-        let zahl = format!("{:.0}", crate::wertung::anzeige(pl));
+        let zahl = c.staerke_text(p);
+        let zg = if zahl.chars().count() > 3 { zg * 0.6 } else { zg };
         let zb = ui.measure_title(&zahl, zg);
         let platz = bw - aussen - innen - zb - 16.0;
         ui.title(&zahl, if links { r.x + innen } else { r.x + bw - innen - zb }, r.y + r.h / 2.0 + zg * 0.36, zg, WHITE);
+        schaetz_tipp(ui, c, p, Rect::new(if links { r.x + innen } else { r.x + bw - innen - zb }, r.y + (r.h - zg) / 2.0, zb, zg));
         let x = |w: f32| if links { r.x + bw - aussen - w } else { r.x + aussen };
         let (vor, nach) = namen_teilen(&pl.name);
         let my = r.y + r.h / 2.0;
@@ -190,10 +192,35 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         rrect_line(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::linie());
         let pl = &c.world.players[p];
         let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].short.clone() } else { "–".into() };
-        ui.text(&ui.fit(&format!("{} · {} · {:.0}", pl.name, club, crate::wertung::anzeige(pl)), 15.0, rr.w - 16.0), rr.x + 8.0, rr.y + 19.0, 15.0, Theme::text());
+        ui.text(&ui.fit(&format!("{} · {} · {}", pl.name, club, c.staerke_text(p)), 15.0, rr.w - 16.0), rr.x + 8.0, rr.y + 19.0, 15.0, Theme::text());
     }
 }
 
+/// The names of the facts below the spider, in the order of `fakten`.
+const FAKTEN: [&str; 10] = ["ui.vgl.alter", "ui.vgl.groesse", "ui.vgl.gewicht", "ui.vgl.position", "ui.vgl.staerke", "ui.vgl.potenzial", "ui.vgl.marktwert", "ui.vgl.gehalt", "ui.vgl.vertrag", "ui.vgl.spiele_tore"];
+/// The facts of player `i` as his profile shows them, each with what decides who leads (NaN: nobody); a range by its middle.
+fn fakten(c: &Career, i: usize) -> [(String, f32); 10] {
+    let p = &c.world.players[i];
+    let k = &p.profil.koerper;
+    let mitte = |x: f64, art: &str| { let (a, b) = c.geld_range(i, x, art); ((a + b) / 2.0) as f32 };
+    let (a, b) = c.anzeige_pot_range(i);
+    [
+        (p.age.to_string(), -(p.age as f32)),
+        (if k[0] > 0 { format!("{} cm", k[0]) } else { "–".into() }, k[0] as f32),
+        (if k[1] > 0 { format!("{} kg", k[1]) } else { "–".into() }, f32::NAN),
+        (pos_de(&p.pos).to_string(), f32::NAN),
+        (c.staerke_text(i), c.staerke_schluessel(i) as f32),
+        (crate::scouting::spanne_text((a, b)), a + b),
+        (c.wert_text(i), mitte(p.value, "wert")),
+        (c.lohn_text(i), if p.team >= 0 { -mitte(p.wage, "lohn") } else { f32::NAN }),
+        (c.vertrag_text(i), f32::NAN),
+        (format!("{} / {}", p.apps, p.goals), p.goals as f32),
+    ]
+}
+/// Ability `i` of player `p` as his profile shows it, "?" and NaN while unknown (`kennt`, bekannte_werte).
+fn einzelwert(c: &Career, p: usize, kennt: &[bool], i: usize) -> (String, f32) {
+    if kennt[i] { let w = c.world.players[p].attrs[i]; (format!("{w:.0}"), w) } else { ("?".into(), f32::NAN) }
+}
 /// Below the stage: spider and facts at the left, the 25 abilities by group and the skills at the right. Two players read
 /// from the middle outwards, three as columns.
 fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)], farben: &[Color; 3]) {
@@ -201,19 +228,6 @@ fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)
     if aktive.is_empty() { return; }
     let zwei = aktive.len() == 2;
     let lw = (area.w * 0.33).clamp(400.0, 520.0);
-    // the facts, the best value of a row in its player's colour
-    let fakten: Vec<(String, Box<dyn Fn(&crate::world::Player) -> (String, f32)>)> = vec![
-        (t("ui.vgl.alter").into(), Box::new(|p| (p.age.to_string(), -(p.age as f32)))),
-        (t("ui.vgl.groesse").into(), Box::new(|p| (if p.profil.koerper[0] > 0 { format!("{} cm", p.profil.koerper[0]) } else { "–".into() }, p.profil.koerper[0] as f32))),
-        (t("ui.vgl.gewicht").into(), Box::new(|p| (if p.profil.koerper[1] > 0 { format!("{} kg", p.profil.koerper[1]) } else { "–".into() }, f32::NAN))),
-        (t("ui.vgl.position").into(), Box::new(|p| (pos_de(&p.pos).to_string(), f32::NAN))),
-        (t("ui.vgl.staerke").into(), Box::new(|p| (format!("{:.0}", crate::wertung::anzeige(p)), crate::wertung::anzeige(p)))),
-        (t("ui.vgl.potenzial").into(), Box::new(|p| (format!("{:.0}", p.pot), p.pot))),
-        (t("ui.vgl.marktwert").into(), Box::new(|p| (money(p.value), p.value as f32))),
-        (t("ui.vgl.gehalt").into(), Box::new(|p| (crate::world::lohn(p.wage), -(p.wage as f32)))),
-        (t("ui.vgl.vertrag").into(), Box::new(|p| ((crate::date::START_YEAR as u32 + p.contract_end + 1).to_string(), f32::NAN))),
-        (t("ui.vgl.spiele_tore").into(), Box::new(|p| (format!("{} / {}", p.apps, p.goals), p.goals as f32))),
-    ];
     // one row: label in the middle for two players, else at the left
     let zeile = |ui: &Ui, r: Rect, y: f32, name: &str, werte: &[(String, f32)], g: f32| {
         let best = werte.iter().filter(|w| !w.1.is_nan()).map(|w| w.1).fold(f32::MIN, f32::max);
@@ -228,14 +242,17 @@ fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)
         let n = ui.fit(name, g, if zwei { r.w * 0.5 } else { r.w * (1.0 - 0.21 * werte.len() as f32) });
         ui.text(&n, if zwei { r.x + (r.w - ui.measure(&n, g)) / 2.0 } else { r.x }, y, g, Theme::text2());
     };
+    // what we know of each, as in his profile
+    let kennt: Vec<Vec<bool>> = aktive.iter().map(|&(_, p)| bekannte_werte(c, p)).collect();
     let hat_werte = aktive.iter().all(|&(_, p)| c.world.players[p].attrs.len() == 25);
-    let fz = ((area.h * 0.45) / fakten.len() as f32).clamp(17.0, 27.0);
-    let oben = area.y + area.h - fz * fakten.len() as f32;
-    for (i, (name, f)) in fakten.iter().enumerate() {
+    let fz = ((area.h * 0.45) / FAKTEN.len() as f32).clamp(17.0, 27.0);
+    let oben = area.y + area.h - fz * FAKTEN.len() as f32;
+    let spalten: Vec<_> = aktive.iter().map(|&(_, p)| fakten(c, p)).collect();
+    for (i, name) in FAKTEN.iter().enumerate() {
         let y = oben + i as f32 * fz;
         draw_rectangle(area.x, y, lw, 1.0, Theme::linie());
-        let werte: Vec<_> = aktive.iter().map(|&(_, p)| f(&c.world.players[p])).collect();
-        zeile(ui, Rect::new(area.x, y, lw, fz), y + fz * 0.72, name, &werte, (fz * 0.62).min(16.0));
+        let werte: Vec<_> = spalten.iter().map(|f| f[i].clone()).collect();
+        zeile(ui, Rect::new(area.x, y, lw, fz), y + fz * 0.72, t(name), &werte, (fz * 0.62).min(16.0));
     }
     // the spider of the ability groups, all players on top of each other in their colours (Fabian 23.11.)
     if hat_werte {
@@ -246,8 +263,11 @@ fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)
         let (mx, my) = (area.x + lw / 2.0, area.y + (oben - area.y) / 2.0 - 2.0);
         let pt = |i: usize, t: f32| { let w = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32; vec2(mx + w.cos() * rad * t, my + w.sin() * rad * t) };
         for ring in [0.33, 0.66, 1.0] { for i in 0..n { let (a, b) = (pt(i, ring), pt((i + 1) % n, ring)); draw_line(a.x, a.y, b.x, b.y, 1.0, alpha(Theme::text(), 0.18)); } }
-        let wert: Vec<Vec<f32>> = aktive.iter().map(|&(_, p)| gr.iter().map(|(_, ix, _)| ix.iter().map(|&i| c.world.players[p].attrs[i]).sum::<f32>() / ix.len().max(1) as f32).collect()).collect();
-        for (a, &(k, _)) in aktive.iter().enumerate() {
+        // only players whose abilities we all know, the reason for the others below
+        let offen: Vec<(usize, usize)> = aktive.iter().zip(&kennt).filter(|(_, k)| k.iter().all(|x| *x)).map(|(a, _)| *a).collect();
+        if offen.len() < aktive.len() { ui.paragraph(&format!("{} {}", tx("spp.scout_fehlt"), tx("spp.sicht_ab")), area.x, area.y + 14.0, 13.0, lw * 0.4, Theme::gedaempft()); }
+        let wert: Vec<Vec<f32>> = offen.iter().map(|&(_, p)| gr.iter().map(|(_, ix, _)| ix.iter().map(|&i| c.world.players[p].attrs[i]).sum::<f32>() / ix.len().max(1) as f32).collect()).collect();
+        for (a, &(k, _)) in offen.iter().enumerate() {
             let ort = |i: usize| pt(i, ((wert[a][i] - 40.0) / 59.0).clamp(0.05, 1.0));
             for i in 0..n {
                 let (p, q) = (ort(i), ort((i + 1) % n));
@@ -265,7 +285,7 @@ fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)
             let ny = if dx.abs() > 0.3 { q.y + dy * 6.0 - 1.0 } else if dy < 0.0 { q.y - 25.0 } else { q.y + 18.0 };
             ui.text(name, x(ui.measure(name, 14.0)), ny, 14.0, Theme::text2());
             let mut vx = x(vb);
-            for (z, &(k, _)) in zahlen.iter().zip(aktive) { ui.title(z, vx, ny + 18.0, 18.0, farben[k]); vx += ui.measure_title(z, 18.0) + 7.0; }
+            for (z, &(k, _)) in zahlen.iter().zip(&offen) { ui.title(z, vx, ny + 18.0, 18.0, farben[k]); vx += ui.measure_title(z, 18.0) + 7.0; }
         }
     }
     let re = Rect::new(area.x + lw + 36.0, area.y, area.w - lw - 36.0, area.h);
@@ -293,8 +313,9 @@ fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)
                 draw_rectangle(x, y + zh * 0.82, bw, 1.0, Theme::linie());
                 y += zh;
                 for &i in ix {
-                    let w: Vec<f32> = aktive.iter().map(|&(_, p)| c.world.players[p].attrs[i]).collect();
-                    let werte: Vec<_> = w.iter().map(|w| (format!("{w:.0}"), *w)).collect();
+                    let werte: Vec<_> = aktive.iter().zip(&kennt).map(|(&(_, p), k)| einzelwert(c, p, k, i)).collect();
+                    // an unknown one has no bar
+                    let w: Vec<f32> = werte.iter().map(|w| if w.1.is_nan() { 0.0 } else { w.1 }).collect();
                     zeile(ui, Rect::new(x, y, bw, zh), y + zh * 0.5, crate::pesdb::attr_de_t()[i], &werte, g);
                     if zwei {
                         let (mx, halb) = (x + bw / 2.0, bw / 2.0 - 34.0);
@@ -318,7 +339,48 @@ fn vergleich_werte(ui: &mut Ui, c: &Career, area: Rect, aktive: &[(usize, usize)
         let sk: Vec<&str> = crate::pesdb::SKILLS.iter().enumerate().filter(|(i, _)| pl.skills >> i & 1 == 1).map(|(_, s)| s.0).collect();
         let x = re.x + a as f32 * sb;
         draw_rectangle(x, skill_y + 26.0, sb - 16.0, 3.0, farben[k]);
-        ui.paragraph(&if sk.is_empty() { "–".to_string() } else { sk.join(", ") }, x, skill_y + 46.0, 13.0, sb - 16.0, Theme::text());
+        ui.paragraph(&if !c.gehoert_uns(p) && c.sicht(p) < 5 { tx("spp.unbekannt").to_string() } else if sk.is_empty() { "–".to_string() } else { sk.join(", ") }, x, skill_y + 46.0, 13.0, sb - 16.0, Theme::text());
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The comparison shows of another club's player what his profile shows and nowhere the true value; ours stay exact.
+    #[test]
+    fn vergleich_zeigt_scouting_stand() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = c.world.clubs[1].squad[0];
+        let pl = &mut c.world.players[p];
+        (pl.know, pl.value, pl.wage) = (0.54, 7.0e5, 2.6e5);
+        pl.attrs = (0..25).map(|i| 50.0 + i as f32).collect();
+        let kennt = bekannte_werte(&c, p);
+        assert!(kennt.iter().any(|x| *x) && kennt.iter().any(|x| !*x), "part known");
+        for i in 0..25 {
+            let (text, w) = einzelwert(&c, p, &kennt, i);
+            if kennt[i] { assert_eq!(text, format!("{}", 50 + i)); } else { assert!(text == "?" && w.is_nan(), "{text} {w}"); }
+        }
+        let f = fakten(&c, p);
+        let pl = &c.world.players[p];
+        assert_eq!([&f[4].0, &f[5].0, &f[6].0, &f[7].0], [&c.staerke_text(p), &crate::scouting::spanne_text(c.anzeige_pot_range(p)), &c.wert_text(p), &c.lohn_text(p)]);
+        // the range holds the true amount, and no fixed factor leads from its ends back to it
+        let mut unten: Vec<f64> = c.world.clubs[1].squad.iter().chain(&c.world.clubs[2].squad).flat_map(|&q| ["wert", "lohn"].map(|art| (q, art))).filter(|x| c.sicht(x.0) < 5).map(|(q, art)| {
+            let (a, b) = c.geld_range(q, 1.0, art);
+            assert!(a < 0.99 && b > 1.01 && (b / a - 1.15 / 0.9).abs() < 1e-9, "{a} {b}");
+            a
+        }).collect();
+        unten.sort_by(|a, b| a.total_cmp(b));
+        assert!(unten[unten.len() - 1] - unten[0] > 0.1, "{unten:?}");
+        for (k, echt) in [(4, format!("{:.0}", crate::wertung::anzeige(pl))), (5, format!("{:.0}", crate::wertung::potenzial(pl))), (6, money(pl.value)), (7, crate::world::lohn(pl.wage))] {
+            assert!(f[k].0 != echt && f[k].0.contains('–'), "{}: {} shows {echt}", FAKTEN[k], f[k].0);
+        }
+        assert!(f[6].1 != pl.value as f32 && f[7].1 != -(pl.wage as f32), "who leads comes from the range too");
+        // ours: everything exact
+        let q = c.squad()[0];
+        c.world.players[q].know = 0.0;
+        c.world.players[q].attrs = vec![60.0; 25];
+        let (pl, f) = (&c.world.players[q], fakten(&c, q));
+        assert_eq!([&f[4].0, &f[6].0, &f[7].0], [&format!("{:.0}", crate::wertung::anzeige(pl)), &money(pl.value), &crate::world::lohn(pl.wage)]);
+        assert!((0..25).all(|i| einzelwert(&c, q, &bekannte_werte(&c, q), i).1 == 60.0));
+    }
+}

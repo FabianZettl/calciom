@@ -177,7 +177,17 @@ impl Career {
     }
 
     // ------------------------------------------------------------ drama during talks (drama.py)
-    pub fn deadline(&self) -> bool { self.in_window().map_or(false, |(_, b)| self.world.day + 1 >= b) }
+    /// The last day of the open window (31 August, 31 January); the window shuts when this day ends.
+    pub fn deadline(&self) -> bool { self.in_window().map_or(false, |(_, b)| self.world.day == b) }
+    /// Deadline day is played hour by hour (kimarkt.rs weiter); on a match day only once the match is over.
+    pub fn stundenmodus(&self) -> bool { self.deadline() && !self.fired && self.today_match().is_none() }
+    /// The hour (`dl_stunde`) an answer about `p` comes on deadline day: 1 to 3 hours by the pace, `letzte` at the
+    /// latest; None outside deadline day.
+    pub fn antwort_stunde(&self, p: usize, letzte: u8) -> Option<u8> {
+        if !self.stundenmodus() { return None; }
+        let h = if self.verhandlungstempo < 2 { 1 } else { 2 + (zufall(&["tempo", &p.to_string(), &self.abs().to_string(), &self.dl_stunde.to_string()]) * 2.0) as u8 }; // roh
+        Some((self.dl_stunde + h).min(letzte))
+    }
     pub fn drama_tag(&mut self) {
         let abs = self.abs();
         let fak = if self.deadline() { DEADLINE_FAKTOR } else { 1.0 };
@@ -285,11 +295,11 @@ impl Career {
         self.negs[i].state = NegState::Counter;
         let weiter = match (art, key) {
             ("medizin", "nachverhandeln") => {
-                if zufall(&["2026", crate::id("nachlass"), &p.to_string(), &abs.to_string()]) < MED_NACHLASS_CHANCE { let a = self.negs[i].abschlag; self.negs[i].fee = round_money(self.negs[i].fee * (1.0 - a)); true } else { false }
+                if zufall(&["2026", crate::id("nachlass"), &p.to_string(), &abs.to_string()]) < MED_NACHLASS_CHANCE { let a = self.negs[i].abschlag; self.negs[i].fee_um(-a); true } else { false }
             }
             ("medizin", "trotzdem") | ("nachforderung", "zahlen") => { if art == crate::id("nachforderung") { self.negs[i].wage = round_money(self.negs[i].wage * 1.1); } true }
             ("nachforderung", "verhandeln") => zufall(&["2026", crate::id("nachverhandeln"), &p.to_string(), &abs.to_string()]) < 0.5,
-            ("hijack", "ueberbieten") => { self.negs[i].fee = round_money(self.negs[i].fee * 1.1); self.transfer_budget >= self.negs[i].fee }
+            ("hijack", "ueberbieten") => { self.negs[i].fee_um(0.1); self.transfer_budget >= self.negs[i].fee }
             _ => false,
         };
         if !weiter {
@@ -344,7 +354,7 @@ impl Career {
         self.mensch.teamgeist = (self.mensch.teamgeist + d).clamp(0.0, 100.0);
         let name = self.world.players[p].name.clone();
         self.grund(crate::inhalt::t("bereich.mannschaft"), crate::inhalt::t("charakter.teamgeist"), d, &crate::tf!("ui.transfer.protestiert_gegen_den_geplatzten_wechsel", name));
-        let (t, b) = match stufe { 1 => (crate::inhalt::t("dr.ui.streik.stufe.1"), crate::tf!("ui.transfer.ist_sauer_ueber_das_abgelehnte", name)), 2 => ("Trainingsstreik", crate::tf!("ui.transfer.erscheint_nicht_mehr_zum_training", name)), _ => ("Einsatzstreik", crate::tf!("ui.transfer.weigert_sich_zu_spielen_bis", name)) }; // roh
+        let (t, b) = match stufe { 1 => (crate::inhalt::t("dr.ui.streik.stufe.1"), crate::tf!("ui.transfer.ist_sauer_ueber_das_abgelehnte", name)), 2 => (crate::inhalt::anzeige("Trainingsstreik"), crate::tf!("ui.transfer.erscheint_nicht_mehr_zum_training", name)), _ => (crate::inhalt::anzeige("Einsatzstreik"), crate::tf!("ui.transfer.weigert_sich_zu_spielen_bis", name)) }; // roh
         self.msg(1, &self.co_name.clone(), &crate::tf!("diagnose.schalter", t, name), &b, Action::None);
         if stufe >= 2 { let n2 = name.clone(); self.news_eigen(&crate::tf!("ui.transfer.streikt", n2), crate::inhalt::t("ui.transfer.der_spieler_will_den_verein")); }
     }
@@ -387,6 +397,24 @@ impl Career {
         self.world.refresh_levels();
         Ok(())
     }
+    /// What a loan request costs: the fee the club has in mind and the price of the buy clause (0 without one).
+    fn leih_kosten(&self, p: usize, monate: u32, kauf: u8) -> (f64, f64) {
+        let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.anfrage_{k}"));
+        let (value, pflicht) = (self.world.players[p].value, kauf == 2);
+        let fee = round_money(value * (r("gebuehr_jahr") * (monate as f32 / 12.0) * if pflicht { r("gebuehr_pflicht") } else { 1.0 }) as f64);
+        (fee, if kauf == 0 { 0.0 } else { round_money(value * if pflicht { r("preis_pflicht") } else { r("preis_option") } as f64) })
+    }
+    /// The same as the lines of the request window, as exact as we know his value and wage.
+    /// Fee and price move with his value: a second range of their own would narrow the true one down.
+    pub fn leih_kosten_zeilen(&self, p: usize, monate: u32, kauf: u8) -> [String; 3] {
+        let (fee, preis) = self.leih_kosten(p, monate, kauf);
+        let klausel = if kauf == 0 { format!("{}.", crate::inhalt::t("ui.leihe.ohne_kauf")) } else { self.leih_kaufzeile(kauf, self.geld_text(p, preis, crate::id("wert"))).trim().to_string() };
+        [crate::tf!("ui.leihe.kosten_gebuehr", self.geld_text(p, fee, crate::id("wert"))), self.leih_lohnzeile(p), klausel]
+    }
+    /// The share of his wage we pay while he is on loan with us.
+    fn leih_lohnzeile(&self, p: usize) -> String {
+        crate::tf!(crate::world::lohn_key("ui.leihe.kosten_lohn", "ui.leihe.kosten_lohn_woche"), format!("{:.0}", LEIH_ANTEIL * 100.0), self.lohn_teil_text(p, LEIH_ANTEIL as f64))
+    }
     /// A loan request like a transfer request (Fabian 23.11.): 6 to 24 months, none, an option or an obligation to buy.
     /// A club that will not lend him says so at once (his role, its loan list, the terms); else the talks begin (Fabian 1.12.:
     /// nothing is settled by the request): the fee with the club, then the player. Returns the index of the talks.
@@ -399,10 +427,8 @@ impl Career {
         if self.negs.iter().any(|n| n.pid == p && n.stage < 2) { return Err(crate::inhalt::t("ui.game.es_laeuft_schon_eine_verhandlung").into()); }
         if let Some(x) = self.mensch.neg_sperre.iter().find(|x| x.0 == p && self.abs() < x.1) { return Err(crate::tf!("ui.game.nach_dem_scheitern_will_die", x.1 - self.abs())); }
         let von = pl.team as usize;
-        let pflicht = kauf == 2;
         let jahre = monate as f32 / 12.0;
-        let fee = round_money(pl.value * (r("gebuehr_jahr") * jahre * if pflicht { r("gebuehr_pflicht") } else { 1.0 }) as f64);
-        let preis = if kauf == 0 { 0.0 } else { round_money(pl.value * if pflicht { r("preis_pflicht") } else { r("preis_option") } as f64) };
+        let (fee, preis) = self.leih_kosten(p, monate, kauf);
         if fee > self.transfer_budget { return Err(crate::inhalt::t("ui.transfer.die_leihgebuehr_sprengt_das_transferbudg").into()); }
         // Octoh 14.12.: a club lends a young player with a future at the club only without a buy clause, and nobody it
         // has no replacement for
@@ -417,13 +443,13 @@ impl Career {
         // the keener the club, the more it gives way on the fee
         let mut ph = self.vereins_phase(p, fee);
         ph.schmerz = fee * (1.0 - 0.4 * (bereit - r("ja_ab")).clamp(0.0, 0.5) as f64 - 0.1);
-        let kaufzeile = self.leih_kaufzeile(kauf, preis);
+        let (kaufzeile, lohnzeile) = (self.leih_kaufzeile(kauf, money(preis)), self.leih_lohnzeile(p));
         let n = &mut self.negs[i];
         n.ask = fee;
         n.fee = round_money(fee * 0.8);
         n.ph = Some(ph);
         n.leihe = Some((monate, kauf, preis));
-        n.text = crate::tf!("ui.leihe.neg.verein", vn, name, monate, money(fee), kaufzeile);
+        n.text = format!("{} {lohnzeile}", crate::tf!("ui.leihe.neg.verein", vn, name, monate, money(fee), kaufzeile));
         Ok(i)
     }
     /// A young player the club `von` builds on (Octoh 14.12.): young, with room to grow and the potential to become a
@@ -433,7 +459,7 @@ impl Career {
         let pl = &self.world.players[p];
         pl.age as f32 <= r("bis_alter") && pl.pot - pl.ovr >= r(crate::id("luft")) && pl.pot >= self.world.clubs[von].level
     }
-    fn leih_kaufzeile(&self, kauf: u8, preis: f64) -> String { match kauf { 2 => crate::tf!("ui.leihe.mit_pflicht", money(preis)), 1 => crate::tf!("ui.leihe.mit_option", money(preis)), _ => String::new() } }
+    fn leih_kaufzeile(&self, kauf: u8, preis: String) -> String { match kauf { 2 => crate::tf!("ui.leihe.mit_pflicht", preis), 1 => crate::tf!("ui.leihe.mit_option", preis), _ => String::new() } }
     /// The club agrees to the loan fee: now the player has his say.
     pub fn leihe_verein_einig(&mut self, i: usize, fee: f64) {
         let p = self.negs[i].pid;
@@ -499,7 +525,7 @@ impl Career {
         pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
         if spielzeit { self.versprechen_geben(p, crate::id("spielzeit")); }
-        let text = crate::tf!("ui.leihe.anfrage_ja", name.clone(), vn, monate, money(fee), self.leih_kaufzeile(kauf, preis));
+        let text = format!("{} {}", crate::tf!("ui.leihe.anfrage_ja", name.clone(), vn, monate, money(fee), self.leih_kaufzeile(kauf, money(preis))), self.leih_lohnzeile(p));
         self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), &crate::tf!("vhd.titel.loan", name), &text, Action::None);
         self.nachspiel(p);
         self.world.refresh_levels();
@@ -603,7 +629,7 @@ impl Career {
         }
     }
     /// How much a player draws clubs that look for a loan (0 to 1): strength, room to grow, youth.
-    fn leih_reiz(&self, p: usize) -> f32 {
+    pub(crate) fn leih_reiz(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
         ((pl.ovr - 55.0) / 20.0).clamp(0.0, 1.0) * 0.6 + ((pl.pot - pl.ovr) / 15.0).clamp(0.0, 1.0) * 0.3 + if pl.age <= 23 { 0.1 } else { 0.0 }
     }
@@ -648,6 +674,22 @@ impl Career {
         let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.weg_{k}")); // roh
         self.leihe_lust_weg(p, c, stamm) + r(crate::id("zufall")) >= r("ja_ab")
     }
+    /// Is a loan of `p` to club `c` realistic (Kai 23.12.: no stars in much worse teams)? The one rule for the AI clubs and
+    /// for the offers to us: not far above the best eleven there and above their league, one of the players who get
+    /// matches there, and he could say yes.
+    pub(crate) fn leihe_realistisch(&self, p: usize, c: usize) -> bool {
+        let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.{k}")); // roh
+        let w = &self.world;
+        let ovr = w.players[p].ovr;
+        let mut dort: Vec<f32> = w.clubs[c].squad.iter().filter(|&&q| q != p && w.players[q].youth == 0).map(|&q| w.players[q].ovr).collect();
+        dort.sort_by(|a, b| b.partial_cmp(a).unwrap());
+        // without those on loan there: else every loan would open the door for a stronger one
+        let mut eigene: Vec<f32> = w.clubs[c].squad.iter().filter(|&&q| q != p && w.players[q].youth == 0 && w.players[q].leihe.is_none()).map(|&q| w.players[q].ovr).collect();
+        eigene.sort_by(|a, b| b.partial_cmp(a).unwrap());
+        let elf = eigene.iter().take(11).sum::<f32>() / eigene.len().clamp(1, 11) as f32;
+        ovr <= elf + r("ueber_elf") && ovr <= w.leagues[w.clubs[c].league].level + r("ueber_liga")
+            && dort.iter().filter(|&&x| x > ovr).count() < r("einsatz_rang") as usize && self.leihe_denkbar(p, c, true)
+    }
     /// Daily: our partner clubs ask about every player on the loan list, academy players included (Fabian 01.12.).
     pub fn partner_leihanfragen_tag(&mut self) {
         for p in self.world.clubs[self.own].squad.clone() { if self.world.players[p].ps.leihliste { self.partner_fragen(p, false); } }
@@ -667,9 +709,9 @@ impl Career {
             if !gefragt && self.partner_geht(p, c) && self.world.clubs[c].squad.len() < crate::fl27::PLAETZE { self.leihangebot_senden(p, c, self.leih_reiz(p), true); }
         }
     }
-    /// One loan offer from club `c` for our player `p`; a partner club takes him without fee and
-    /// promises play time unless he is far below its level.
-    pub(crate) fn leihangebot_senden(&mut self, p: usize, c: usize, reiz: f32, partner: bool) {
+    /// The terms of a loan offer from club `c` for our player `p`: as the key `leihe_antwort` books, as text and as
+    /// answers. A partner club takes him without fee and promises play time unless he is far below its level.
+    pub(crate) fn leih_konditionen(&self, p: usize, c: usize, reiz: f32, partner: bool) -> (String, String, Vec<(String, String)>) {
         let r = |k: &str| crate::regeln::f("transfers", &format!("leihe.{k}"));
         let (ovr, value) = (self.world.players[p].ovr, self.world.players[p].value);
         let stamm = ovr >= self.world.clubs[c].level - if partner { 5.0 } else { 1.0 };
@@ -684,16 +726,24 @@ impl Career {
         let rolle = crate::inhalt::t(if stamm { "ui.leihe.rolle_stamm" } else { "ui.leihe.rolle_rotation" });
         let mut body = crate::tf!("ui.leihe.angebot_text", cn.clone(), ln, nm.clone(), rolle, money(fee), format!("{:.0}", anteil * 100.0));
         body = format!("{body}\n\n{}", crate::tf!("ui.leihe.klausel_zeile", format!("{:.0}", Self::leih_klausel(stamm) * 100.0), r("klausel_ab_spielen") as u32));
+        let lohn = self.world.players[p].wage;
+        if lohn > 0.0 { body = format!("{body}\n\n{}", crate::tf!("ui.leihe.gehalt_zeile", crate::world::lohn(lohn), crate::world::lohn(lohn * anteil as f64), crate::world::lohn(lohn * (1.0 - anteil as f64)))); }
         if partner { body = format!("{}\n\n{body}", crate::tf!(if stamm { "ui.leihe.partner_fragt" } else { "ui.leihe.partner_fragt_rotation" }, cn.clone(), nm.clone())); }
         let (kauf, preis) = if partner { (0, 0.0) } else { self.leihangebot_kauf(p, c) };
         let mut opts = vec![(crate::id("ja").to_string(), crate::inhalt::t("ui.leihe.annehmen").to_string()), (crate::id("nein").to_string(), crate::inhalt::t("ui.leihe.ablehnen").to_string())];
-        let mut art = format!("leihe:{c}:{}:{}:{}", fee as u64, (anteil * 100.0) as u32, stamm as u8);
+        let mut art = format!("{c}:{}:{}:{}", fee as u64, (anteil * 100.0).round() as u32, stamm as u8);
         if kauf > 0 {
             art += &format!(":{}:{}", preis as u64, (kauf == 2) as u8);
             body = format!("{body}\n\n{}", crate::tf!(if kauf == 2 { "ui.wm.leihe.angebot_pflicht" } else { "ui.wm.leihe.angebot_option" }, cn.clone(), crate::world::money(preis)));
             opts.insert(1, (crate::id("ohne").to_string(), crate::inhalt::t("ui.wm.leihe.ohne").to_string()));
-        }
-        self.msg(2, &cn, &crate::tf!("ui.leihe.angebot_titel", nm), &body, Action::Wahl { art, bezug: vec![p], optionen: opts });
+        } else { body = format!("{body}\n\n{}.", crate::inhalt::t("ui.leihe.ohne_kauf")); }
+        (art, body, opts)
+    }
+    /// One loan offer from club `c` for our player `p`.
+    pub(crate) fn leihangebot_senden(&mut self, p: usize, c: usize, reiz: f32, partner: bool) {
+        let (art, body, opts) = self.leih_konditionen(p, c, reiz, partner);
+        let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone());
+        self.msg(2, &cn, &crate::tf!("ui.leihe.angebot_titel", nm), &body, Action::Wahl { art: format!("leihe:{art}"), bezug: vec![p], optionen: opts });
         // the club next to the player in the message, one click to its page (Kai 20.12.)
         if let Some(m) = self.inbox.first_mut() { m.vereine = vec![c]; }
     }
@@ -722,7 +772,7 @@ impl Career {
             let entw = if l.start > 0.0 { pl.ovr - l.start } else { 0.0 };
             let note = if pl.rn > 0 { format!("{:.1}", pl.avg_rating()) } else { "–".into() };
             let urteil = crate::inhalt::t(if pl.apps < 3 { "ui.leihe.kaum_spielzeit" } else if entw >= 1.0 { "ui.leihe.waechst" } else { "ui.leihe.spielt" });
-            crate::tf!("ui.leihe.bericht_zeile", pl.name.clone(), self.world.clubs[pl.team as usize].name.clone(), pl.apps, pl.goals, note, format!("{entw:+.0}"), urteil)
+            crate::tf!("ui.leihe.bericht_zeile", pl.name.clone(), self.world.clubs[pl.team as usize].name.clone(), pl.apps, pl.goals, note, format!("{:+.0}", crate::wertung::schritt(pl, entw)), urteil)
         }).collect();
         let karte: Vec<(usize, f32)> = weg.iter().map(|&p| (p, self.world.players[p].ovr)).collect();
         self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), crate::inhalt::t("ui.leihe.bericht_titel"), &zeilen.join(crate::id("\n")), Action::None);
@@ -771,6 +821,8 @@ impl Career {
         }
         v
     }
+    /// The yearly wages the own club really pays: the squad's, with our share only for loans (in and out). The wage budget counts these.
+    pub fn gehaelter(&self) -> f64 { self.world.wage_bill(self.own) - self.leih_entlastung() }
     pub fn treue_wort(&self, p: usize) -> &'static str { if cw(&self.world.players[p], LOYAL) >= 60.0 { crate::id("treu") } else { crate::inhalt::t("ui.transfer.offen_fuer_neues") } }
 }
 
@@ -871,6 +923,42 @@ mod tests {
         c.leihen_tag();
         assert!(c.world.players[rand].leihe.is_none() && c.world.players[rand].team == 0, "obligation: he stays");
         assert_eq!(c.world.players[rand2].team, other as i32, "without: back to his club");
+    }
+    /// Kai 23.12.: the request window names what the loan costs, and exactly that is booked, for every length and buy
+    /// clause; of a player we hardly know it shows a range only.
+    #[test]
+    fn leihanfrage_angezeigt_ist_verbucht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.transfer_budget = 1e9;
+        let other = (1..c.world.clubs.len()).find(|&k| c.world.clubs[k].squad.len() > 22).unwrap();
+        let p = *c.world.clubs[other].squad.iter().min_by(|a, b| c.world.players[**a].ovr.partial_cmp(&c.world.players[**b].ovr).unwrap()).unwrap();
+        c.world.clubs[0].level = c.world.players[p].ovr;
+        { let pl = &mut c.world.players[p]; (pl.age, pl.value, pl.wage) = (30, 4.3e6, 7.3e5); }
+        for (monate, kauf) in [6, 12, 18, 24].into_iter().flat_map(|m| [0, 1, 2].map(|k| (m, k))) {
+            let mut n = c.clone();
+            n.world.players[p].know = 1.0;
+            let zeilen = n.leih_kosten_zeilen(p, monate, kauf);
+            let i = n.leihanfrage(p, monate, kauf).unwrap();
+            assert!(n.negs[i].text.contains(&zeilen[1]), "{}", n.negs[i].text);
+            let (kasse, ask) = (n.transfer_budget, n.negs[i].ask);
+            n.neg_einig(i, ask);
+            n.leihe_spieler(i, true);
+            let l = n.world.players[p].leihe.clone().expect("he comes");
+            let fee = kasse - n.transfer_budget;
+            assert!(fee > 0.0 && zeilen[0] == crate::tf!("ui.leihe.kosten_gebuehr", money(fee)), "{zeilen:?} {fee}");
+            assert!(zeilen[1].contains(&format!("{:.0} %", l.anteil * 100.0)) && zeilen[1].contains(&money(7.3e5 * l.anteil as f64)), "{zeilen:?}");
+            assert!((l.option > 0.0) == (kauf > 0) && l.pflicht == (kauf == 2) && (kauf == 0 || zeilen[2].contains(&money(l.option))), "{zeilen:?} {l:?}");
+            let m = n.inbox.iter().find(|m| m.title == crate::tf!("vhd.titel.loan", n.world.players[p].name.clone())).unwrap();
+            assert!(m.body.contains(&zeilen[1]) && m.body.contains(&money(fee)), "{}", m.body);
+            // hardly known: every amount is a range, in the first words of the club too
+            c.world.players[p].know = 0.0;
+            assert!(c.sicht(p) < 5);
+            let grob = c.leih_kosten_zeilen(p, monate, kauf);
+            assert!(grob[0].contains('–') && grob[1].contains('–') && (kauf == 0 || grob[2].contains('–')) && grob[1] != zeilen[1], "{grob:?}");
+            let mut u = c.clone();
+            let i = u.leihanfrage(p, monate, kauf).unwrap();
+            assert!(u.negs[i].text.contains(&grob[1]), "{}", u.negs[i].text);
+        }
     }
     /// Octoh 14.12.: a young talent comes on loan only without a buy clause; nobody leaves a club without cover.
     #[test]
@@ -999,8 +1087,9 @@ mod frist_tests {
         c.world.day = b;
         assert_eq!(c.frist(4), 0, "deadline day: today");
         assert!(!c.frist_text(0).is_empty() && c.frist_text(0) != c.frist_text(1));
-        // an offer sent on deadline day is answered the same day, not left lying
+        // an offer sent in the last hour of deadline day is answered at once, not left lying
         c.verhandlungstempo = 2;
+        c.dl_stunde = 12;
         let p = (0..c.world.players.len()).find(|&x| c.world.players[x].team >= 0 && c.world.players[x].team != c.own as i32 && c.world.players[x].joined == 0 && c.world.players[x].leihe.is_none()).unwrap();
         if let Ok(i) = c.open_neg(p) {
             c.submit_neg(i);
@@ -1021,17 +1110,23 @@ impl Career {
         for i in 0..self.negs.len() {
             let n = &self.negs[i];
             if n.stage >= 2 || n.renew || n.verkauf { continue; }
-            let jetzt = self.world.players[n.pid].team;
-            if n.verein == i32::MIN { self.negs[i].verein = jetzt; continue; }
-            if jetzt == n.verein { continue; }
             let p = n.pid;
+            let jetzt = self.world.players[p].team;
+            // pre-contract talks of older saves were opened without his club
+            let unbekannt = n.verein == i32::MIN || n.vorvertrag && n.verein < 0;
+            // a pre-contract needs a contract that runs out: he has signed a new one where he is
+            let verlaengert = n.vorvertrag && (self.world.players[p].contract_end > self.world.season || self.world.day < crate::termine::AB_TAG);
+            if unbekannt { self.negs[i].verein = jetzt; }
+            // a swap in answer to a bid also ends when our player has left
+            let tausch = if self.negs[i].gegentausch() { self.tausch_hindernis(&self.negs[i]) } else { None };
+            if (unbekannt || jetzt == self.negs[i].verein) && !verlaengert && tausch.is_none() { continue; }
             let name = self.world.players[p].name.clone();
             let neu = if jetzt >= 0 { self.world.clubs[jetzt as usize].name.clone() } else { crate::inhalt::t("ui.wort.vereinslos").to_string() };
             let nn = &mut self.negs[i];
             nn.stage = 2;
             nn.state = NegState::Rejected;
             nn.liegt_bis = 0;
-            nn.text = crate::tf!("ui.neg.weggeschnappt", name.clone(), neu.clone());
+            nn.text = tausch.unwrap_or_else(|| crate::tf!("ui.neg.weggeschnappt", name.clone(), neu.clone()));
             let t = nn.text.clone();
             nn.verlauf.push((2, t.clone()));
             self.neg_msg(p, &crate::tf!("ui.neg.weggeschnappt_titel", name), &t);

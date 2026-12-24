@@ -1,5 +1,6 @@
 //! Background music (Einstellungen → Musik): a radio stream URL or a YouTube playlist, played by mpv in the
-//! background (mpv opens YouTube links through yt-dlp by itself). Paused while a match runs (FL27 or the simulation).
+//! background (mpv opens YouTube links through yt-dlp by itself). Paused while a match runs (FL27 or the simulation)
+//! and while a menu anthem plays (hymnen.rs).
 //! The URL lives in musik.txt beside klang.txt; empty means no music.
 #[cfg(unix)]
 use std::io::Write;
@@ -80,7 +81,7 @@ impl Musik {
     pub fn takt(&mut self, url: &str, spiel_laeuft: bool, dt: f32) -> Option<String> {
         if url != self.url { self.stopp(); self.url = url.to_string(); TITEL.lock().unwrap().clear(); }
         if self.url.is_empty() { return None; }
-        if self.kind.as_mut().map(|k| k.try_wait().ok().flatten().is_some()).unwrap_or(false) { return None; } // mpv ended (bad URL): no restart loop
+        if self.kind.as_mut().map(|k| k.try_wait().ok().flatten().is_some()).unwrap_or(false) { self.pegel = 0.0; return None; } // mpv ended (bad URL): no restart loop
         if self.kind.is_none() {
             let mut cmd = Command::new(crate::id("mpv"));
             crate::fl27::still(&mut cmd).args([crate::id("--no-video"), crate::id("--really-quiet"), crate::id("--no-terminal"), crate::id("--loop-playlist=inf"), "--ytdl-format=bestaudio/best"])
@@ -113,6 +114,9 @@ impl Musik {
             None
         }
     }
+
+    /// Nothing to hear from mpv: none started, it ended, or faded down.
+    pub fn stumm(&self) -> bool { self.kind.is_none() || self.pegel <= 0.0 }
 
     #[cfg(unix)]
     fn steuern(&mut self, spiel_laeuft: bool, dt: f32) -> Option<String> {

@@ -157,7 +157,7 @@ impl Career {
             }
         }
         if let Some(&(c, p, n)) = pkt.iter().filter(|x| x.2 >= 2).max_by(|a, b| (a.1 as f32 / a.2 as f32).partial_cmp(&(b.1 as f32 / b.2 as f32)).unwrap()) {
-            let mg = if c == self.own { self.coach.clone() } else { self.world.clubs[c].manager.clone() };
+            let mg = crate::preise::trainer_name(self, c);
             let cn = self.world.clubs[c].name.clone();
             let tt = titel("coach_month", &[(crate::id("lg"), lg), (crate::id("m"), vormonat.clone()), (crate::id("name"), mg), (crate::id("club"), cn.clone())]);
             let grund = teile("m_trainer", &format!("{}|{m}|t", self.world.season), &[(crate::id("m"), vormonat), (crate::id("club"), cn), (crate::id("pts"), p.to_string()), (crate::id("n"), n.to_string())]);
@@ -206,6 +206,10 @@ impl Career {
             self.world.titles.iter().filter(|t| t.season == season && t.club == club).map(|t| if self.world.leagues.iter().any(|x| x.name == t.comp) { kf("ballon.title.league") } else { kf("ballon.title.cup") }).sum()
         };
         let ppg = self.punkte_je_spiel();
+        // the jury looks at the level he shines at (Kuka205 22.12.: a League Two striker was in the race)
+        let staerke: Vec<f32> = (0..self.world.leagues.len()).map(|l| crate::statistik::liga_staerke(&self.world, l)).collect();
+        let beste = staerke.iter().copied().fold(0.0, f32::max);
+        let (abzug, je_ovr) = (crate::regeln::f("ligapreise", "liga_abzug"), crate::regeln::f("ligapreise", "ovr_gewicht"));
         let mut v: Vec<(usize, f32)> = (0..self.world.players.len()).filter_map(|p| {
             let pl = &self.world.players[p];
             if pl.team < 0 || pl.youth != 0 { return None; }
@@ -215,11 +219,12 @@ impl Career {
             let (apps, goals, note) = award_zahlen(&self.world, p, &ppg)?;
             if apps < min.max(1) { return None; }
             let tore = kf("goal_weight") * goals as f32 / apps.max(1) as f32;
+            let note = note - staerke.get(self.world.clubs[pl.team as usize].league).map_or(0.0, |s| ((beste - s) / 10.0).powi(2) * abzug);
             Some((p, match kat {
-                "ballon" | "best_alle" => note + tore + 0.1 * titel_pkt(pl.team as usize) + pl.ovr / 100.0, // roh
+                "ballon" | "best_alle" => note + tore + 0.1 * titel_pkt(pl.team as usize) + 0.8 + (pl.ovr - 80.0) * je_ovr, // roh; around 80 as before, so it stays comparable with preise.rs start_rennen
                 "kopa" => note + tore + pl.ovr / 100.0, // roh
                 "yashin" => note + pl.ovr / 100.0, // roh
-                _ => goals as f32 + note / 100.0,
+                _ => goals as f32 + note / 100.0, // Müller: goals only, as on the page
             }))
         }).collect();
         v.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
@@ -267,6 +272,32 @@ mod tests {
         assert!(c.award_rennen("mueller", 1.0).iter().all(|x| c.world.players[x.0].rn >= 10), "the full season asks for all games"); // roh
         assert!(c.award_rennen("yashin", 0.5).iter().all(|x| c.world.players[x.0].pos == "GK")); // roh
         assert!(c.award_rennen("kopa", 0.5).iter().all(|x| c.world.players[x.0].age <= 21)); // roh
+    }
+    /// Kuka205 22.12.: the same season counts less in a weaker league.
+    #[test]
+    fn schwache_liga_zaehlt_weniger() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let l = c.league();
+        let m = (0..c.world.leagues.len()).find(|&x| x != l && !c.world.leagues[x].teams.is_empty()).unwrap();
+        for (liga, level) in [(l, 85.0), (m, 65.0)] { for t in c.world.leagues[liga].teams.clone() { c.world.clubs[t].level = level; } }
+        let mut wer = vec![];
+        for liga in [l, m] {
+            let t = c.world.leagues[liga].teams[0];
+            let p = c.world.clubs[t].squad.iter().copied().find(|&q| c.world.players[q].youth == 0 && c.world.players[q].pos != "GK").unwrap(); // roh
+            let pl = &mut c.world.players[p];
+            pl.ovr = 85.0; pl.rn = 30; pl.rsum = 225.0; pl.apps = 30; pl.goals = 18;
+            pl.profil.ligen.clear();
+            wer.push(p);
+        }
+        let r = c.award_rennen("ballon", 1.0); // roh
+        let punkte = |p: usize| r.iter().find(|x| x.0 == p).map(|x| x.1);
+        let (stark, schwach) = (punkte(wer[0]).unwrap(), punkte(wer[1]).unwrap());
+        assert!(stark - schwach > 0.5, "{stark} {schwach}");
+        // the best players are honoured: ten points of overall outweigh a slightly better grade (Fabian 22.12.)
+        c.world.players[wer[0]].ovr = 95.0;
+        c.world.players[wer[0]].rsum = 219.0;
+        let r = c.award_rennen("ballon", 1.0); // roh
+        assert!(r.iter().find(|x| x.0 == wer[0]).unwrap().1 > stark + 0.2);
     }
     #[test]
     fn woche_monat_saison() {

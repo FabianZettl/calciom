@@ -1,0 +1,1241 @@
+{
+ "maerchen_start": {
+  "ton": {
+   "presse": [
+    [
+     "Promu en {liga}, {club} tient tête aux clubs installés : {platz} après {spiele} matchs.",
+     "Personne n'attendait {club} aussi haut après la montée, et voilà le nouveau venu à la {platz}.",
+     "Le promu {club} crée la surprise de la saison en {liga} : {platz}.",
+     "Ce qui avait commencé comme une aventure prend des airs de belle histoire : {club} pointe à la {platz}."
+    ],
+    [
+     "À force de courage, de cohésion et grâce à un public acquis à sa cause, le nouveau venu a gagné le respect.",
+     "Les adversaires ont cessé de regarder le promu avec condescendance.",
+     "Là où d'autres tremblent après la montée, cette équipe joue libérée.",
+     "Le mélange d'audace et de discipline convient jusqu'ici étonnamment bien à ce championnat.",
+     "Les matchs à domicile, surtout, ont fait la différence : le stade porte l'équipe."
+    ],
+    [
+     "Les prochaines semaines diront si cela tiendra jusqu'au bout.",
+     "Les plus expérimentés mettent encore en garde contre l'euphorie.",
+     "La fin de saison dira si le conte de fées finit bien.",
+     "Quand le promu faiblira, si tant est qu'il faiblisse, nul ne le sait."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction est ravie : {platz} après {spiele} matchs, personne ne l'avait prévu avant la saison.",
+     "En coulisses, on évoque déjà à demi-mot mieux que le maintien : {club} occupe la {platz}.",
+     "Les dirigeants voient la montée justifiée : à la {platz}, l'équipe dépasse de loin les attentes.",
+     "La présidence salue un début de saison qui pulvérise tous les objectifs : {platz}."
+    ],
+    [
+     "À force de courage, de cohésion et grâce à un public acquis à sa cause, le nouveau venu a gagné le respect.",
+     "Les adversaires ont cessé de regarder le promu avec condescendance.",
+     "Là où d'autres tremblent après la montée, cette équipe joue libérée.",
+     "Le mélange d'audace et de discipline convient jusqu'ici étonnamment bien à ce championnat.",
+     "Les matchs à domicile, surtout, ont fait la différence : le stade porte l'équipe."
+    ],
+    [
+     "Les prochaines semaines diront si cela tiendra jusqu'au bout.",
+     "Les plus expérimentés mettent encore en garde contre l'euphorie.",
+     "La fin de saison dira si le conte de fées finit bien.",
+     "Quand le promu faiblira, si tant est qu'il faiblisse, nul ne le sait."
+    ]
+   ],
+   "fans": [
+    [
+     "Dans le kop, c'est l'euphorie : {club} à la {platz}, le club n'avait plus été aussi haut depuis des années.",
+     "Les supporters rêvent déjà : {platz} après {spiele} matchs, et pour un promu !",
+     "L'ambiance au stade est contagieuse : {club} occupe la {platz} et personne ne veut se réveiller.",
+     "En tribunes, on fête cela comme si quelque chose était déjà gagné : {platz}."
+    ],
+    [
+     "À force de courage, de cohésion et grâce à un public acquis à sa cause, le nouveau venu a gagné le respect.",
+     "Les adversaires ont cessé de regarder le promu avec condescendance.",
+     "Là où d'autres tremblent après la montée, cette équipe joue libérée.",
+     "Le mélange d'audace et de discipline convient jusqu'ici étonnamment bien à ce championnat.",
+     "Les matchs à domicile, surtout, ont fait la différence : le stade porte l'équipe."
+    ],
+    [
+     "Les prochaines semaines diront si cela tiendra jusqu'au bout.",
+     "Les plus expérimentés mettent encore en garde contre l'euphorie.",
+     "La fin de saison dira si le conte de fées finit bien.",
+     "Quand le promu faiblira, si tant est qu'il faiblisse, nul ne le sait."
+    ]
+   ]
+  }
+ },
+ "maerchen_start_betreff": {
+  "teile": [
+   [
+    "Le conte de fées du promu",
+    "Le nouveau venu bouscule la hiérarchie",
+    "Trop beau pour être vrai ?",
+    "Un promu qui refuse d'en être un",
+    "Bien plus que le maintien"
+   ]
+  ]
+ },
+ "maerchen_verlauf": {
+  "ton": {
+   "presse": [
+    [
+     "Le conte de fées continue : {club} se maintient à la {platz} et alimente toutes les discussions en {liga}.",
+     "Des semaines dans le haut du tableau : la concurrence prend désormais le promu au sérieux, {platz}.",
+     "{club} reste au contact des cadors, actuellement à la {platz}.",
+     "Le promu ne se laisse pas décrocher et conserve la {platz}."
+    ],
+    [
+     "Au fil des semaines, l'équipe a acquis une solidité qu'on n'attendait pas d'un nouveau venu.",
+     "Fait marquant : l'attention médiatique ne perturbe guère les joueurs.",
+     "La défense tient, et devant, quelques occasions suffisent souvent.",
+     "Chaque semaine apporte de nouvelles raisons pour que cela échoue, et chaque semaine ça passe.",
+     "Jusqu'ici, même les revers ont été vite digérés."
+    ],
+    [
+     "C'est maintenant une affaire de nerfs.",
+     "La saison réserve encore des rebondissements dans les deux sens.",
+     "Le maintien serait déjà une réussite, tout le reste un cadeau.",
+     "Le conte de fées compte encore quelques chapitres."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction suit la série avec fierté : {platz} et toujours aucun coup d'arrêt.",
+     "En haut lieu, on parle déjà de la saison prochaine : {club} conserve la {platz}.",
+     "Les dirigeants louent le calme autour du club, alors que l'équipe occupe la {platz}.",
+     "Au club, on est satisfait mais soucieux de garder les pieds sur terre : {platz}."
+    ],
+    [
+     "Au fil des semaines, l'équipe a acquis une solidité qu'on n'attendait pas d'un nouveau venu.",
+     "Fait marquant : l'attention médiatique ne perturbe guère les joueurs.",
+     "La défense tient, et devant, quelques occasions suffisent souvent.",
+     "Chaque semaine apporte de nouvelles raisons pour que cela échoue, et chaque semaine ça passe.",
+     "Jusqu'ici, même les revers ont été vite digérés."
+    ],
+    [
+     "C'est maintenant une affaire de nerfs.",
+     "La saison réserve encore des rebondissements dans les deux sens.",
+     "Le maintien serait déjà une réussite, tout le reste un cadeau.",
+     "Le conte de fées compte encore quelques chapitres."
+    ]
+   ],
+   "fans": [
+    [
+     "Le kop chante toujours : {platz} et pas de fin en vue.",
+     "Les supporters calculent déjà ce qui reste possible depuis la {platz}.",
+     "Aux abords du stade, un seul sujet : jusqu'où ira le conte de fées, actuellement à la {platz}.",
+     "Les abonnements pour la saison prochaine partent comme jamais : {club} occupe la {platz}."
+    ],
+    [
+     "Au fil des semaines, l'équipe a acquis une solidité qu'on n'attendait pas d'un nouveau venu.",
+     "Fait marquant : l'attention médiatique ne perturbe guère les joueurs.",
+     "La défense tient, et devant, quelques occasions suffisent souvent.",
+     "Chaque semaine apporte de nouvelles raisons pour que cela échoue, et chaque semaine ça passe.",
+     "Jusqu'ici, même les revers ont été vite digérés."
+    ],
+    [
+     "C'est maintenant une affaire de nerfs.",
+     "La saison réserve encore des rebondissements dans les deux sens.",
+     "Le maintien serait déjà une réussite, tout le reste un cadeau.",
+     "Le conte de fées compte encore quelques chapitres."
+    ]
+   ]
+  }
+ },
+ "maerchen_verlauf_betreff": {
+  "teile": [
+   [
+    "Le conte de fées continue",
+    "Toujours en haut",
+    "Le promu tient bon",
+    "Aucun signe de fatigue"
+   ]
+  ]
+ },
+ "maerchen_gut": {
+  "teile": [
+   [
+    "Le conte de fées connaît une fin heureuse : {club} termine la saison à la {platz} et le promu est fêté.",
+    "{platz} à la fin de la saison : le promu {club} a surpris le championnat et dépassé toutes les attentes.",
+    "Un promu à la {platz} : on reparlera longtemps de cette saison à {club}."
+   ],
+   [
+    "L'équipe s'est surpassée.",
+    "L'outsider est devenu un prétendant.",
+    "La confiance au club n'a jamais été aussi grande."
+   ],
+   [
+    "Il s'agit maintenant de garder cet élan.",
+    "Cet été, le stade résonnera encore de récits à donner la chair de poule.",
+    "Les attentes pour la saison prochaine ont toutefois grandi."
+   ]
+  ]
+ },
+ "maerchen_schlecht": {
+  "teile": [
+   [
+    "La saison du promu {club} s'achève à la {platz} : le grand rêve ne s'est pas réalisé.",
+    "{club} recule à la {platz} en fin de saison, le conte de fées est terminé.",
+    "Au bout du compte, {club} doit se contenter de la {platz}, le haut du tableau était hors de portée."
+   ],
+   [
+    "De l'envolée de l'automne, il ne reste pas grand-chose.",
+    "Les forces n'ont pas suffi sur toute la saison.",
+    "La concurrence a baissé de pied, l'équipe moins, mais elle avait aussi moins de réserves."
+   ],
+   [
+    "La bonne impression laissée par le nouveau venu demeure.",
+    "Il y a beaucoup à retenir de cette saison.",
+    "Cet été, de nouveaux objectifs seront fixés."
+   ]
+  ]
+ },
+ "titel_start": {
+  "ton": {
+   "presse": [
+    [
+     "{club} joue le titre en {liga} : {platz}, {luecke}.",
+     "Le sacre en {liga} tourne au duel : {club} occupe la {platz}, {luecke}.",
+     "La course au titre s'emballe en {liga} : {club} à la {platz}, {luecke}.",
+     "Qui soulèvera le trophée ? À la {platz}, {club} est en plein dans la course, {luecke}."
+    ],
+    [
+     "Une course où chaque point compte.",
+     "Les confrontations directes seront décisives.",
+     "Aucun camp ne s'autorise plus le moindre faux pas, ou presque.",
+     "Il y a longtemps que le championnat n'avait pas été aussi haletant."
+    ],
+    [
+     "Qui gardera son sang-froid sera champion.",
+     "Les prochaines semaines décideront du titre.",
+     "La pression monte à chaque journée.",
+     "Un seul faux pas peut tout coûter."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction compte depuis longtemps sur le titre : {platz}, {luecke}.",
+     "En haut lieu, les attentes ont grandi : {club} occupe la {platz} et le titre est à portée de main.",
+     "Les dirigeants appellent à la concentration : {platz}, {luecke}, plus question de gâcher.",
+     "Le président fait savoir que le titre deviendra une obligation si l'équipe reste à la {platz}."
+    ],
+    [
+     "Une course où chaque point compte.",
+     "Les confrontations directes seront décisives.",
+     "Aucun camp ne s'autorise plus le moindre faux pas, ou presque.",
+     "Il y a longtemps que le championnat n'avait pas été aussi haletant."
+    ],
+    [
+     "Qui gardera son sang-froid sera champion.",
+     "Les prochaines semaines décideront du titre.",
+     "La pression monte à chaque journée.",
+     "Un seul faux pas peut tout coûter."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters flairent le sacre : {platz}, {luecke}.",
+     "En ville, on ne parle plus que du titre : {club} occupe la {platz}.",
+     "En tribunes, on commande déjà les écharpes de champion : {platz}.",
+     "Le kop a le titre en ligne de mire et exige des victoires, {platz}, {luecke}."
+    ],
+    [
+     "Une course où chaque point compte.",
+     "Les confrontations directes seront décisives.",
+     "Aucun camp ne s'autorise plus le moindre faux pas, ou presque.",
+     "Il y a longtemps que le championnat n'avait pas été aussi haletant."
+    ],
+    [
+     "Qui gardera son sang-froid sera champion.",
+     "Les prochaines semaines décideront du titre.",
+     "La pression monte à chaque journée.",
+     "Un seul faux pas peut tout coûter."
+    ]
+   ]
+  }
+ },
+ "titel_start_betreff": {
+  "teile": [
+   [
+    "La course au titre est lancée",
+    "Le trophée en vue",
+    "Une course pour le titre",
+    "L'heure de vérité"
+   ]
+  ]
+ },
+ "titel_verlauf": {
+  "ton": {
+   "presse": [
+    [
+     "La course au titre reste serrée : {club} à la {platz}, {luecke}.",
+     "La lutte pour le titre passe un nouveau tour, {club} conserve la {platz}.",
+     "{club} ne lâche rien : {platz}, {luecke}.",
+     "Rien de tranché dans la course au titre, {club} occupe la {platz}."
+    ],
+    [
+     "Chaque week-end apporte son lot de rebondissements.",
+     "L'équipe paraît rodée et solide.",
+     "Les poursuivants s'accrochent.",
+     "La concurrence ne desserre pas l'étreinte.",
+     "Vu de l'extérieur, le vestiaire affiche sa sérénité."
+    ],
+    [
+     "Rien n'est encore joué.",
+     "Le sprint final tranchera.",
+     "Tout est possible.",
+     "Les dernières journées pourraient être dramatiques."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction suit la course au titre sous tension : {platz}, {luecke}.",
+     "En haut lieu, on compte chaque point : {club} pointe à la {platz}.",
+     "Le club attend désormais des nerfs solides : {platz}.",
+     "La présidence mise toujours sur le calme, {club} conserve la {platz}."
+    ],
+    [
+     "Chaque week-end apporte son lot de rebondissements.",
+     "L'équipe paraît rodée et solide.",
+     "Les poursuivants s'accrochent.",
+     "La concurrence ne desserre pas l'étreinte.",
+     "Vu de l'extérieur, le vestiaire affiche sa sérénité."
+    ],
+    [
+     "Rien n'est encore joué.",
+     "Le sprint final tranchera.",
+     "Tout est possible.",
+     "Les dernières journées pourraient être dramatiques."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters tremblent : {platz}, {luecke}.",
+     "Le kop pousse l'équipe vers l'avant, {platz}.",
+     "La fièvre du titre gagne la ville, {club} à la {platz}.",
+     "L'ambiance est bouillante : la {platz} est acquise, on en veut plus."
+    ],
+    [
+     "Chaque week-end apporte son lot de rebondissements.",
+     "L'équipe paraît rodée et solide.",
+     "Les poursuivants s'accrochent.",
+     "La concurrence ne desserre pas l'étreinte.",
+     "Vu de l'extérieur, le vestiaire affiche sa sérénité."
+    ],
+    [
+     "Rien n'est encore joué.",
+     "Le sprint final tranchera.",
+     "Tout est possible.",
+     "Les dernières journées pourraient être dramatiques."
+    ]
+   ]
+  }
+ },
+ "titel_verlauf_betreff": {
+  "teile": [
+   [
+    "La course au titre reste ouverte",
+    "Du suspense jusqu'au bout",
+    "Toujours dans la course",
+    "Le duel pour le trophée"
+   ]
+  ]
+ },
+ "titel_gewonnen": {
+  "teile": [
+   [
+    "{club} décroche le titre en {liga} : la course est terminée, avec la {platz} et le trophée en récompense.",
+    "Titre pour {club} ! Au terme d'une longue course, le verdict est tombé en {liga}.",
+    "Le titre est pour {club} : après des semaines de suspense, le sacre en {liga} est acquis."
+   ],
+   [
+    "La joie est sans limites.",
+    "L'équipe a gardé son sang-froid au moment décisif.",
+    "La ville fête les héros de la saison."
+   ],
+   [
+    "Ce titre restera dans les mémoires.",
+    "La fête durera jusqu'au petit matin.",
+    "Le club peut désormais préparer une grande parade."
+   ]
+  ]
+ },
+ "titel_verpasst": {
+  "teile": [
+   [
+    "Le titre s'envole : {club} termine la saison de {liga} à la {platz}.",
+    "{club} manque de souffle dans la course au titre et finit à la {platz}.",
+    "Cela n'a pas suffi : {club} finit à la {platz}, le trophée part ailleurs."
+   ],
+   [
+    "La déception est immense, l'équipe a longtemps tenu la cadence.",
+    "Au final, les rivaux étaient un cran au-dessus.",
+    "Il a manqué le sprint final."
+   ],
+   [
+    "De cet échec, il faut maintenant tirer de la force pour la saison prochaine.",
+    "Le club veut repartir à l'assaut l'an prochain.",
+    "La fierté du chemin parcouru demeure malgré tout."
+   ]
+  ]
+ },
+ "abstieg_start": {
+  "ton": {
+   "presse": [
+    [
+     "{club} est englué dans la lutte pour le maintien en {liga} : {platz}, {luecke}.",
+     "L'étau se resserre pour {club} : {platz}, {luecke}.",
+     "La lutte pour le maintien a rattrapé {club}, à la {platz}.",
+     "En {liga}, l'horizon s'assombrit pour {club} : {platz} après {spiele} matchs."
+    ],
+    [
+     "Seul le résultat compte désormais, pas la manière.",
+     "L'équipe doit accepter le combat.",
+     "Les matchs à domicile décideront du maintien.",
+     "Après des semaines trop maigres, la pression a monté."
+    ],
+    [
+     "Il faut absolument les trois points.",
+     "Les prochaines semaines engagent l'avenir du club.",
+     "Tout reste jouable.",
+     "L'union fera le maintien."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction est en alerte : {platz}, {luecke}.",
+     "En haut lieu, l'inquiétude grandit : {club} occupe la {platz}.",
+     "Les dirigeants attendent une réaction : à la {platz}, la relégation menace.",
+     "La présidence parle d'une situation grave : {platz}, {luecke}."
+    ],
+    [
+     "Seul le résultat compte désormais, pas la manière.",
+     "L'équipe doit accepter le combat.",
+     "Les matchs à domicile décideront du maintien.",
+     "Après des semaines trop maigres, la pression a monté."
+    ],
+    [
+     "Il faut absolument les trois points.",
+     "Les prochaines semaines engagent l'avenir du club.",
+     "Tout reste jouable.",
+     "L'union fera le maintien."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters ont peur : {platz}, {luecke}.",
+     "La nervosité gagne les tribunes, {club} à la {platz}.",
+     "Dans le kop, on rit jaune : la {platz} n'est pas digne de ce club.",
+     "Les supporters réclament du combat : à la {platz}, la relégation est trop proche."
+    ],
+    [
+     "Seul le résultat compte désormais, pas la manière.",
+     "L'équipe doit accepter le combat.",
+     "Les matchs à domicile décideront du maintien.",
+     "Après des semaines trop maigres, la pression a monté."
+    ],
+    [
+     "Il faut absolument les trois points.",
+     "Les prochaines semaines engagent l'avenir du club.",
+     "Tout reste jouable.",
+     "L'union fera le maintien."
+    ]
+   ]
+  }
+ },
+ "abstieg_start_betreff": {
+  "teile": [
+   [
+    "Lutte pour le maintien",
+    "La situation se tend",
+    "Le maintien, rivage lointain",
+    "La peur de la descente"
+   ]
+  ]
+ },
+ "abstieg_verlauf": {
+  "ton": {
+   "presse": [
+    [
+     "La situation reste tendue : {club} à la {platz}, {luecke}.",
+     "{club} se bat toujours pour le maintien, actuellement à la {platz}.",
+     "Pas de répit pour {club} dans le bas du tableau en {liga} : {platz}.",
+     "{club} garde espoir : {platz}, {luecke}."
+    ],
+    [
+     "Chaque match ressemble à une finale.",
+     "L'équipe paraît fébrile, mais elle se bat.",
+     "Ce sont les détails qui font la différence en ce moment.",
+     "Les concurrents du bas de tableau prennent eux aussi des points.",
+     "Les nerfs sont à vif."
+    ],
+    [
+     "Le maintien reste à portée.",
+     "Il reste du temps, mais plus beaucoup.",
+     "Le moindre faux pas peut désormais mener à la descente.",
+     "Les semaines décisives approchent."
+    ]
+   ],
+   "vorstand": [
+    [
+     "Chaque semaine, la direction scrute le classement avec inquiétude : {platz}, {luecke}.",
+     "Réunions de crise en haut lieu : {club} reste à la {platz}.",
+     "Les dirigeants maintiennent leur confiance au groupe, mais leur patience a des limites : {platz}.",
+     "Le club demande du calme, mais la {platz} ne peut pas durer."
+    ],
+    [
+     "Chaque match ressemble à une finale.",
+     "L'équipe paraît fébrile, mais elle se bat.",
+     "Ce sont les détails qui font la différence en ce moment.",
+     "Les concurrents du bas de tableau prennent eux aussi des points.",
+     "Les nerfs sont à vif."
+    ],
+    [
+     "Le maintien reste à portée.",
+     "Il reste du temps, mais plus beaucoup.",
+     "Le moindre faux pas peut désormais mener à la descente.",
+     "Les semaines décisives approchent."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters oscillent entre colère et espoir : {platz}, {luecke}.",
+     "Au stade, sifflets et encouragements se mêlent, {club} à la {platz}.",
+     "Le kop reste soudé, même si la {platz} fait mal.",
+     "Les supporters n'abandonnent pas, {platz}, {luecke}."
+    ],
+    [
+     "Chaque match ressemble à une finale.",
+     "L'équipe paraît fébrile, mais elle se bat.",
+     "Ce sont les détails qui font la différence en ce moment.",
+     "Les concurrents du bas de tableau prennent eux aussi des points.",
+     "Les nerfs sont à vif."
+    ],
+    [
+     "Le maintien reste à portée.",
+     "Il reste du temps, mais plus beaucoup.",
+     "Le moindre faux pas peut désormais mener à la descente.",
+     "Les semaines décisives approchent."
+    ]
+   ]
+  }
+ },
+ "abstieg_verlauf_betreff": {
+  "teile": [
+   [
+    "Toujours dans la zone rouge",
+    "L'espoir demeure",
+    "Se battre jusqu'au bout",
+    "La pression reste forte"
+   ]
+  ]
+ },
+ "abstieg_gerettet": {
+  "teile": [
+   [
+    "{club} a assuré son maintien : {platz} au terme d'une saison éprouvante pour les nerfs.",
+    "Sauvé ! Avec la {platz}, {club} reste en {liga}.",
+    "Le maintien est acquis : à la {platz}, {club} atteint le rivage."
+   ],
+   [
+    "Le soulagement est immense.",
+    "La peur a laissé place à la joie.",
+    "L'équipe a montré du caractère dans les semaines décisives."
+   ],
+   [
+    "Cet été, place à la reconstruction.",
+    "Le club peut enfin souffler.",
+    "La leçon de cette saison : prendre des points plus tôt."
+   ]
+  ]
+ },
+ "abstieg_abgestiegen": {
+  "teile": [
+   [
+    "{club} est relégué : {platz} au bout d'une saison où rien n'a vraiment tourné.",
+    "La descente est actée, {club} termine la saison à la {platz}.",
+    "Adieu amer à la {liga} : {club} finit à la {platz}."
+   ],
+   [
+    "La déception au club est immense.",
+    "Les blessures et les revers ont coûté trop cher.",
+    "Il n'a manqué que quelques points au final."
+   ],
+   [
+    "La reconstruction commence.",
+    "Le club veut remonter au plus vite.",
+    "Des décisions difficiles attendent le club cet été."
+   ]
+  ]
+ },
+ "druck_start": {
+  "ton": {
+   "presse": [
+    [
+     "Le banc de {club} vacille : {platz} et une équipe qui ne convainc pas.",
+     "À {club}, l'air se raréfie pour le coach, la {platz} ne satisfait personne.",
+     "Combien de temps encore ? Les critiques se multiplient à {club}, la {platz} ne suffit pas.",
+     "La crise à {club} porte un nom, celui du coach : la {platz} est insuffisante."
+    ],
+    [
+     "La confiance envers le coach s'effrite.",
+     "Les critiques sur la composition et la tactique montent.",
+     "Résultats et prestations ne sont pas à la hauteur des objectifs.",
+     "En coulisses, on discute de la situation."
+    ],
+    [
+     "Il faut un déclic, et vite.",
+     "Seules les victoires comptent désormais.",
+     "Les prochains matchs seront décisifs.",
+     "Sinon, le climat va se gâter."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction affiche son mécontentement : la {platz} n'est pas conforme aux objectifs.",
+     "En haut lieu, on évoque ouvertement la situation : la {platz} est insuffisante.",
+     "Les dirigeants attendent un redressement, la {platz} est pour eux inacceptable.",
+     "Le président a demandé un entretien, la {platz} ne lui convient pas."
+    ],
+    [
+     "La confiance envers le coach s'effrite.",
+     "Les critiques sur la composition et la tactique montent.",
+     "Résultats et prestations ne sont pas à la hauteur des objectifs.",
+     "En coulisses, on discute de la situation."
+    ],
+    [
+     "Il faut un déclic, et vite.",
+     "Seules les victoires comptent désormais.",
+     "Les prochains matchs seront décisifs.",
+     "Sinon, le climat va se gâter."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters s'impatientent : la {platz} n'est pas ce qu'ils veulent voir.",
+     "Les premiers appels au changement montent des tribunes, la {platz} ne suffit pas.",
+     "Dans le kop, la confiance s'étiole : {club} occupe la {platz}.",
+     "Déçus par la {platz}, les supporters exigent des réponses."
+    ],
+    [
+     "La confiance envers le coach s'effrite.",
+     "Les critiques sur la composition et la tactique montent.",
+     "Résultats et prestations ne sont pas à la hauteur des objectifs.",
+     "En coulisses, on discute de la situation."
+    ],
+    [
+     "Il faut un déclic, et vite.",
+     "Seules les victoires comptent désormais.",
+     "Les prochains matchs seront décisifs.",
+     "Sinon, le climat va se gâter."
+    ]
+   ]
+  }
+ },
+ "druck_start_betreff": {
+  "teile": [
+   [
+    "Le banc vacille",
+    "Le coach sous pression",
+    "La patience s'épuise",
+    "Climat de crise"
+   ]
+  ]
+ },
+ "druck_verlauf": {
+  "ton": {
+   "presse": [
+    [
+     "La pression sur le coach de {club} ne retombe pas, {platz}.",
+     "La situation reste tendue à {club}, la {platz} ne fait pas taire les rumeurs.",
+     "Le débat autour du coach continue, {club} occupe la {platz}.",
+     "Toujours pas de déclic à {club}, {platz}."
+    ],
+    [
+     "Dans l'entourage, on ne parle plus que de l'avenir du coach.",
+     "L'équipe aussi ressent l'agitation.",
+     "La moindre erreur est désormais grossie.",
+     "Il faut reconquérir les soutiens."
+    ],
+    [
+     "Une victoire pourrait changer beaucoup de choses.",
+     "Il n'y a plus de temps à perdre.",
+     "Le coach doit maintenant répondre sur le terrain.",
+     "Seuls les résultats apaiseront la situation."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction attend un redressement : {platz}.",
+     "En haut lieu, le mécontentement persiste, la {platz} ne suffit pas.",
+     "Les dirigeants se taisent pour l'instant, mais leur patience a des limites : {platz}.",
+     "Les dirigeants surveillent la situation de près, {platz}."
+    ],
+    [
+     "Dans l'entourage, on ne parle plus que de l'avenir du coach.",
+     "L'équipe aussi ressent l'agitation.",
+     "La moindre erreur est désormais grossie.",
+     "Il faut reconquérir les soutiens."
+    ],
+    [
+     "Une victoire pourrait changer beaucoup de choses.",
+     "Il n'y a plus de temps à perdre.",
+     "Le coach doit maintenant répondre sur le terrain.",
+     "Seuls les résultats apaiseront la situation."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters restent nerveux, la {platz} n'arrange personne.",
+     "Le kop ne protège plus le coach, {platz}.",
+     "Ça gronde en tribunes, {club} à la {platz}.",
+     "L'atmosphère reste pesante au stade, {platz}."
+    ],
+    [
+     "Dans l'entourage, on ne parle plus que de l'avenir du coach.",
+     "L'équipe aussi ressent l'agitation.",
+     "La moindre erreur est désormais grossie.",
+     "Il faut reconquérir les soutiens."
+    ],
+    [
+     "Une victoire pourrait changer beaucoup de choses.",
+     "Il n'y a plus de temps à perdre.",
+     "Le coach doit maintenant répondre sur le terrain.",
+     "Seuls les résultats apaiseront la situation."
+    ]
+   ]
+  }
+ },
+ "druck_verlauf_betreff": {
+  "teile": [
+   [
+    "La pression demeure",
+    "Pas de répit à {club}",
+    "Toujours sous surveillance",
+    "Le temps presse"
+   ]
+  ]
+ },
+ "druck_befreit": {
+  "teile": [
+   [
+    "Le coach de {club} a redressé la barre : {platz} et le calme est revenu.",
+    "{club} respire : avec la {platz}, la crise est passée pour le moment.",
+    "Le déclic est là, {club} s'est donné de l'air avec la {platz}."
+   ],
+   [
+    "La direction a renouvelé son soutien.",
+    "L'équipe joue de nouveau avec confiance.",
+    "Les voix critiques se sont faites plus discrètes."
+   ],
+   [
+    "Les prochains résultats diront si le calme tiendra.",
+    "La confiance est revenue, mais elle reste fragile.",
+    "Il faut maintenant confirmer."
+   ]
+  ]
+ },
+ "druck_bleibt": {
+  "teile": [
+   [
+    "La pression sur le coach de {club} aura duré toute la saison, achevée à la {platz}.",
+    "La saison de {club} se termine à la {platz}, la pression sur le coach n'est pas retombée.",
+    "{club} termine la saison à la {platz}, les critiques contre le coach n'ont jamais tout à fait cessé."
+   ],
+   [
+    "Rares sont ceux que cette saison a vraiment convaincus.",
+    "La direction dressera le bilan cet été.",
+    "L'agitation a laissé des traces."
+   ],
+   [
+    "L'été dira comment les choses vont évoluer.",
+    "Un nouveau départ exige des soutiens.",
+    "Il faut maintenant tirer les leçons."
+   ]
+  ]
+ },
+ "talent_start": {
+  "ton": {
+   "presse": [
+    [
+     "{spieler} ({alter} ans) s'impose au premier plan à {club} : prestations convaincantes et très bonnes notes.",
+     "Un jeune frappe à la porte à {club} : {spieler}, {alter} ans à peine, est en forme.",
+     "Le nom de {spieler} ({alter} ans) revient dans chaque compte rendu de {club}, et toujours en bien.",
+     "{club} a déniché un talent : {spieler} ({alter} ans) convainc semaine après semaine."
+    ],
+    [
+     "Courage, technique et assurance : le jeune homme joue comme s'il avait toujours fait ça.",
+     "Staff et coéquipiers saluent sa maturité.",
+     "Ses progrès des dernières semaines sont remarquables.",
+     "Il met à profit chaque minute qu'on lui donne."
+    ],
+    [
+     "D'autres clubs vont le remarquer.",
+     "Il faudra désormais bien le gérer.",
+     "La fin de saison dira s'il supporte la pression.",
+     "Son avenir pourrait dépasser de loin cette équipe."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction suit avec intérêt {spieler} ({alter} ans) : un pur produit du club qui s'impose.",
+     "En haut lieu, on est fier de {spieler} ({alter} ans), dont la progression est exemplaire.",
+     "Pour les dirigeants, {spieler} ({alter} ans) incarne l'avenir de {club}.",
+     "Au club, on se réjouit que {spieler} ({alter} ans) ait franchi le cap."
+    ],
+    [
+     "Courage, technique et assurance : le jeune homme joue comme s'il avait toujours fait ça.",
+     "Staff et coéquipiers saluent sa maturité.",
+     "Ses progrès des dernières semaines sont remarquables.",
+     "Il met à profit chaque minute qu'on lui donne."
+    ],
+    [
+     "D'autres clubs vont le remarquer.",
+     "Il faudra désormais bien le gérer.",
+     "La fin de saison dira s'il supporte la pression.",
+     "Son avenir pourrait dépasser de loin cette équipe."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters ont un nouveau chouchou : {spieler} ({alter} ans) enchante sous le maillot de {club}.",
+     "En tribunes, {spieler} ({alter} ans) est fêté comme une star.",
+     "Le kop a adopté {spieler} ({alter} ans).",
+     "Le nom de {spieler} ({alter} ans) est sur toutes les lèvres en ville."
+    ],
+    [
+     "Courage, technique et assurance : le jeune homme joue comme s'il avait toujours fait ça.",
+     "Staff et coéquipiers saluent sa maturité.",
+     "Ses progrès des dernières semaines sont remarquables.",
+     "Il met à profit chaque minute qu'on lui donne."
+    ],
+    [
+     "D'autres clubs vont le remarquer.",
+     "Il faudra désormais bien le gérer.",
+     "La fin de saison dira s'il supporte la pression.",
+     "Son avenir pourrait dépasser de loin cette équipe."
+    ]
+   ]
+  }
+ },
+ "talent_start_betreff": {
+  "teile": [
+   [
+    "Un talent éclot",
+    "Un enfant du club s'impose",
+    "Un nouveau nom dans le onze",
+    "La révélation de la saison"
+   ]
+  ]
+ },
+ "talent_verlauf": {
+  "ton": {
+   "presse": [
+    [
+     "{spieler} ({alter} ans) reste la révélation de la saison à {club} et continue de faire mouche.",
+     "L'envolée de {spieler} ({alter} ans) à {club} se poursuit.",
+     "{spieler} ({alter} ans) confirme chaque semaine que son éclosion ne devait rien au hasard.",
+     "Encore et toujours {spieler} ({alter} ans) : à {club}, il est devenu incontournable."
+    ],
+    [
+     "Sa régularité est le plus impressionnant.",
+     "Même dans les matchs difficiles, il reste calme.",
+     "Le staff l'a fait grandir avec méthode.",
+     "Il joue comme s'il avait déjà de longues années de professionnalisme derrière lui."
+    ],
+    [
+     "Reste à savoir combien de temps il restera abordable.",
+     "Sa cote grimpe.",
+     "Il sera difficile de le retenir.",
+     "Vu son contrat, une discussion s'imposera bientôt."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction veut lier {spieler} ({alter} ans) au club sur la durée.",
+     "En haut lieu, on espère que {spieler} ({alter} ans) restera au club.",
+     "Les dirigeants suivent avec bonheur les progrès de {spieler} ({alter} ans).",
+     "Pour l'avenir de {club}, {spieler} ({alter} ans) est une pièce maîtresse."
+    ],
+    [
+     "Sa régularité est le plus impressionnant.",
+     "Même dans les matchs difficiles, il reste calme.",
+     "Le staff l'a fait grandir avec méthode.",
+     "Il joue comme s'il avait déjà de longues années de professionnalisme derrière lui."
+    ],
+    [
+     "Reste à savoir combien de temps il restera abordable.",
+     "Sa cote grimpe.",
+     "Il sera difficile de le retenir.",
+     "Vu son contrat, une discussion s'imposera bientôt."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters acclament {spieler} ({alter} ans) à chaque match à domicile.",
+     "Le kop chante déjà le nom de {spieler} ({alter} ans).",
+     "Les supporters espèrent que {spieler} ({alter} ans) restera.",
+     "Le chouchou du kop s'appelle {spieler} ({alter} ans)."
+    ],
+    [
+     "Sa régularité est le plus impressionnant.",
+     "Même dans les matchs difficiles, il reste calme.",
+     "Le staff l'a fait grandir avec méthode.",
+     "Il joue comme s'il avait déjà de longues années de professionnalisme derrière lui."
+    ],
+    [
+     "Reste à savoir combien de temps il restera abordable.",
+     "Sa cote grimpe.",
+     "Il sera difficile de le retenir.",
+     "Vu son contrat, une discussion s'imposera bientôt."
+    ]
+   ]
+  }
+ },
+ "talent_verlauf_betreff": {
+  "teile": [
+   [
+    "L'envolée continue",
+    "Le talent confirme",
+    "Toujours au sommet",
+    "Plus un hasard"
+   ]
+  ]
+ },
+ "talent_ende": {
+  "teile": [
+   [
+    "{spieler} ({alter} ans) boucle sa saison à {club} avec des chiffres solides : l'éclosion est réussie.",
+    "Le bilan de la saison pour {spieler} ({alter} ans) : d'espoir à cadre de {club}.",
+    "{spieler} ({alter} ans) s'est installé à {club} et aborde l'été en pleine confiance."
+   ],
+   [
+    "Il a gagné sa place.",
+    "Sa progression a surpris jusqu'aux optimistes.",
+    "Tout le club est conquis."
+   ],
+   [
+    "Place maintenant aux prochaines étapes.",
+    "Sa cote sera difficile à maintenir.",
+    "Il faudra bientôt se pencher sur son contrat."
+   ]
+  ]
+ },
+ "rivale_start": {
+  "ton": {
+   "presse": [
+    [
+     "Entre {club} et {gegner}, l'heure des comptes a sonné : {bilanz}.",
+     "La rivalité entre {club} et {gegner} connaît un nouvel épisode, {bilanz}.",
+     "Tout le monde ne parle que du duel avec {gegner} : {bilanz}, et personne n'a oublié.",
+     "Face à {gegner}, l'enjeu dépasse les points pour {club}, {bilanz}."
+    ],
+    [
+     "La tension monte de jour en jour.",
+     "L'électricité se sent dans toute la ville.",
+     "Avant le coup d'envoi, il y a de l'électricité dans l'air.",
+     "Chaque joueur sait ce qui est en jeu."
+    ],
+    [
+     "Au bout du compte, seul le résultat comptera.",
+     "Une victoire vaudrait plus que trois points.",
+     "Le vainqueur pourra longtemps fanfaronner.",
+     "On reparlera longtemps de ce match en ville."
+    ]
+   ],
+   "vorstand": [
+    [
+     "La direction attend une réaction dans le duel avec {gegner}, {bilanz}.",
+     "En haut lieu, on sait ce que représente le match contre {gegner} : {bilanz}.",
+     "Les dirigeants exigent du caractère contre {gegner}, {bilanz}.",
+     "Le club veut marquer les esprits contre {gegner}, {bilanz}."
+    ],
+    [
+     "La tension monte de jour en jour.",
+     "L'électricité se sent dans toute la ville.",
+     "Avant le coup d'envoi, il y a de l'électricité dans l'air.",
+     "Chaque joueur sait ce qui est en jeu."
+    ],
+    [
+     "Au bout du compte, seul le résultat comptera.",
+     "Une victoire vaudrait plus que trois points.",
+     "Le vainqueur pourra longtemps fanfaronner.",
+     "On reparlera longtemps de ce match en ville."
+    ]
+   ],
+   "fans": [
+    [
+     "Les supporters attendent fébrilement le duel avec {gegner} : {bilanz}.",
+     "Le kop veut prendre sa revanche sur {gegner}, {bilanz}.",
+     "En tribunes, on parle de {gegner} des semaines à l'avance, {bilanz}.",
+     "Pour les supporters, le match contre {gegner} est le plus important de la saison, {bilanz}."
+    ],
+    [
+     "La tension monte de jour en jour.",
+     "L'électricité se sent dans toute la ville.",
+     "Avant le coup d'envoi, il y a de l'électricité dans l'air.",
+     "Chaque joueur sait ce qui est en jeu."
+    ],
+    [
+     "Au bout du compte, seul le résultat comptera.",
+     "Une victoire vaudrait plus que trois points.",
+     "Le vainqueur pourra longtemps fanfaronner.",
+     "On reparlera longtemps de ce match en ville."
+    ]
+   ]
+  }
+ },
+ "rivale_start_betreff": {
+  "teile": [
+   [
+    "Le duel approche",
+    "Des comptes à régler",
+    "La rivalité à l'état pur",
+    "Le match des matchs"
+   ]
+  ]
+ },
+ "rivale_sieg": {
+  "teile": [
+   [
+    "{club} remporte le duel avec {gegner} {ergebnis} : les comptes sont réglés.",
+    "La victoire contre {gegner} ({ergebnis}) valait plus que trois points pour {club}.",
+    "{club} bat {gegner} {ergebnis} et renverse le duel."
+   ],
+   [
+    "La ville est en fête.",
+    "Le kop exulte.",
+    "Les supporters ont porté les joueurs en triomphe."
+   ],
+   [
+    "La rivalité reste bien vivante.",
+    "La fierté est de retour.",
+    "Le match retour écrira la suite de l'histoire."
+   ]
+  ]
+ },
+ "rivale_niederlage": {
+  "teile": [
+   [
+    "{club} perd le duel avec {gegner} {ergebnis} : un après-midi amer.",
+    "La défaite contre {gegner} ({ergebnis}) fait particulièrement mal à {club}.",
+    "{gegner} remporte le duel avec {club} {ergebnis}."
+   ],
+   [
+    "La déception est grande en ville.",
+    "Le kop reste muet.",
+    "Les joueurs savent ce qu'ils n'ont pas donné."
+   ],
+   [
+    "L'heure de l'analyse viendra dans les prochains jours.",
+    "Le match retour offrira l'occasion de rectifier le tir.",
+    "Les comptes restent à régler."
+   ]
+  ]
+ },
+ "rivale_remis": {
+  "teile": [
+   [
+    "{club} et {gegner} se quittent sur le score de {ergebnis} : le grand duel ne désigne aucun vainqueur.",
+    "Personne ne remporte le duel : {club} contre {gegner} s'achève sur un {ergebnis}.",
+    "Pas de vainqueur dans le duel entre {club} et {gegner} ({ergebnis})."
+   ],
+   [
+    "Les deux camps ne sont satisfaits qu'à moitié.",
+    "Les kops espéraient mieux.",
+    "La rivalité reste intacte."
+   ],
+   [
+    "Au match retour d'apporter la réponse.",
+    "Les comptes restent à régler.",
+    "Un match qui restera dans les mémoires."
+   ]
+  ]
+ },
+ "ruf_ausbildung": {
+  "teile": [
+   [
+    "{club} passe de plus en plus pour un club formateur : les jeunes s'y imposent régulièrement.",
+    "À {club}, les talents ont leur chance, et cela se sait.",
+    "Sa réputation de pépinière grandit : {club} forme et fait confiance à la jeunesse."
+   ],
+   [
+    "Parents et agents y envoient volontiers leurs jeunes.",
+    "Supporters et sponsors apprécient cette ligne.",
+    "Voilà qui rend le club attractif pour les talents."
+   ]
+  ]
+ },
+ "ruf_spektakel": {
+  "teile": [
+   [
+    "{club} est réputé pour le spectacle : les matchs à buts y sont la règle.",
+    "Avec {club}, on a droit à du football offensif et à des buts des deux côtés.",
+    "La réputation de spectacle de {club} n'est plus à faire."
+   ],
+   [
+    "Le public adore.",
+    "Les spectateurs neutres regardent avec plaisir.",
+    "Les attaquants s'y sentent bien."
+   ]
+  ]
+ },
+ "ruf_bollwerk": {
+  "teile": [
+   [
+    "{club} s'est forgé une réputation de forteresse : derrière, l'équipe est solide.",
+    "Contre {club}, il y a rarement quelque chose à prendre : la défense passe pour l'une des meilleures.",
+    "Grâce à sa défense sûre, {club} a gagné le respect."
+   ],
+   [
+    "Les adversaires s'attendent à des matchs rugueux.",
+    "Défenseurs et gardiens apprécient le travail qui s'y fait.",
+    "Les supporters adorent cette ténacité."
+   ]
+  ]
+ },
+ "ruf_stehaufmaennchen": {
+  "teile": [
+   [
+    "{club} est salué pour sa capacité à rebondir : les revers ne mettent pas le club à terre.",
+    "Toujours capable de se relever, {club} passe pour un club à la volonté indomptable.",
+    "La réputation d'increvable colle à {club}."
+   ],
+   [
+    "Les supporters sont fiers de ce caractère.",
+    "Les joueurs sentent qu'on a besoin d'eux ici.",
+    "La cohésion du club est citée en exemple."
+   ]
+  ]
+ },
+ "ruf_titelsammler": {
+  "teile": [
+   [
+    "{club} s'est fait un nom de collectionneur de titres : ici, les trophées font partie du quotidien.",
+    "La réputation de machine à gagner précède {club}.",
+    "Partout où joue {club}, il est question de titres."
+   ],
+   [
+    "Sponsors et joueurs veulent en être.",
+    "L'exigence au club est à la hauteur.",
+    "De quoi attirer les stars."
+   ]
+  ]
+ },
+ "ruf_fahrstuhl": {
+  "teile": [
+   [
+    "{club} passe désormais pour un club ascenseur : on monte, on descend, on change sans cesse de division.",
+    "L'étiquette de club ascenseur colle à {club}.",
+    "À force de faire la navette entre les divisions, {club} s'est forgé une image douteuse."
+   ],
+   [
+    "Les supporters s'y sont faits, mais à contrecœur.",
+    "Les joueurs voient l'incertitude.",
+    "Le calme ne reviendra qu'avec la stabilité."
+   ]
+  ]
+ },
+ "ruf_grund": {
+  "teile": [
+   [
+    "Cette réputation s'est bâtie sur plusieurs saisons, pas en une nuit.",
+    "Au fil de plusieurs exercices, cette image du club s'est ancrée.",
+    "Le club a construit cette image au cours des dernières années."
+   ]
+  ]
+ },
+ "gedaechtnis_titel": {
+  "teile": [
+   [
+    "Il y a {jahre}, {club} était sacré champion, une saison dont on aime se souvenir.",
+    "{jahre_c} déjà que {club} a fêté le titre.",
+    "Tu te souviens ? Il y a {jahre}, {club} exultait avec le titre."
+   ],
+   [
+    "Beaucoup de supporters y repensent encore.",
+    "En tribunes, certains y étaient à l'époque.",
+    "Le club a écrit l'histoire."
+   ],
+   [
+    "Ce souvenir donne envie d'en revivre d'autres.",
+    "On signerait volontiers pour que cela recommence.",
+    "La barre est haute."
+   ]
+  ]
+ },
+ "gedaechtnis_aufstieg": {
+  "teile": [
+   [
+    "Il y a {jahre}, {club} décrochait la montée et vivait une nuit de folie.",
+    "{jahre_c} se sont écoulés depuis la montée de {club}, un beau souvenir.",
+    "Il y a {jahre}, la montée faisait chavirer {club}."
+   ],
+   [
+    "La ville n'a pas oublié ce moment.",
+    "Ceux qui y étaient le racontent encore.",
+    "C'était un autre club à l'époque."
+   ],
+   [
+    "Il s'en est passé des choses depuis.",
+    "Le chemin en valait la peine.",
+    "Ce souvenir donne de la force."
+   ]
+  ]
+ },
+ "gedaechtnis_abstieg": {
+  "teile": [
+   [
+    "Il y a {jahre}, {club} a dû prendre le douloureux chemin de l'étage inférieur.",
+    "{jahre_c} se sont écoulés depuis la relégation de {club}, une plaie longtemps restée vive.",
+    "Il y a {jahre}, {club} descendait, un jour que personne n'a oublié."
+   ],
+   [
+    "Le club en a tiré les leçons.",
+    "Beaucoup de supporters n'aiment pas y repenser.",
+    "L'équipe de l'époque s'est dispersée depuis longtemps."
+   ],
+   [
+    "Aujourd'hui, on voit cela d'un autre œil.",
+    "Cela ne doit pas se reproduire.",
+    "Les leçons portent encore."
+   ]
+  ]
+ },
+ "gedaechtnis_pokal": {
+  "teile": [
+   [
+    "Il y a {jahre}, {club} remportait la coupe, un jour de liesse.",
+    "{jahre_c} déjà depuis le sacre en coupe de {club}, un moment d'éternité.",
+    "Il y a {jahre}, {club} brandissait la coupe vers le ciel."
+   ],
+   [
+    "La ville avait fait la fête des jours durant.",
+    "Les photos de l'époque sont toujours accrochées au siège du club.",
+    "Bien des joueurs d'alors sont devenus des légendes."
+   ],
+   [
+    "Il serait temps de revoir la coupe de près.",
+    "De quoi donner du courage pour la saison en cours.",
+    "Le souvenir reste vivant."
+   ]
+  ]
+ },
+ "zahlen": [
+  "zéro",
+  "un",
+  "deux",
+  "trois",
+  "quatre",
+  "cinq",
+  "six",
+  "sept",
+  "huit",
+  "neuf",
+  "dix",
+  "onze",
+  "douze"
+ ]
+}

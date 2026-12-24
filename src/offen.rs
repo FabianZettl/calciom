@@ -189,7 +189,7 @@ impl Career {
         let haerte = |t: &Taktik9| 1.0 + r("karten_haerte") * (t.r("haerte") as f32 - 3.0); // roh
         let mut karten = [haerte(&g); 2]; karten[s] = haerte(&k) * if o.zuruf.is_some_and(|z| z.0 == 4 && m < z.1) { 1.2 } else { 1.0 };
         let mut misch = [mischung(&g, &k, false), mischung(&g, &k, false)]; misch[s] = mischung(&k, &g, fluegel);
-        Lage { rate: [res.lh * f[0], res.la * f[1]], karten, misch }
+        Lage { rate: [(res.lh, f[0]), (res.la, f[1])].map(|(l, f)| World::torerwartung(World::torerwartung_roh(l) * f)), karten, misch }
     }
     /// The opponent's bench at minute `m`: behind he opens up, ahead late he closes, and he adapts to a new plan of ours.
     fn offen_gegner(&self, res: &MatchResult, m: f32, o: &mut Offen) {
@@ -295,6 +295,37 @@ mod tests {
         let mut bank: Vec<usize> = c.squad().into_iter().filter(|p| !drin.contains(p) && !r.events.iter().any(|e| e.pid == *p || e.pid2 == Some(*p))).collect();
         for p in drin.into_iter().skip(1) { if r.events.iter().filter(|e| e.side == s && e.kind == 5).count() >= 5 { break; } let pos = c.world.players[p].pos.clone(); if let Some(i) = bank.iter().position(|&q| c.world.players[q].pos == pos) { let q = bank.remove(i); r.events.push(MatchEvent { min: 60, side: s, kind: 5, pid: p, pid2: Some(q) }); } }
         r.events.sort_by_key(|e| e.min);
+    }
+    /// Lurchi 23.12.: 7-0, 7-0 and 8-4 within four league matches of a strong club. In top shape against the weakest club
+    /// of the league, with everything that lifts the own goals switched on for 90 minutes, a side still scores seven or
+    /// more only now and then, and the better side stays the better one.
+    #[test]
+    fn kantersiege_bleiben_selten() {
+        let mut c = karriere();
+        c.aus.push("gegnertaktik".into()); // roh
+        c.mensch.teamgeist = 95.0;
+        c.world.teamgeist_eigen = Some((c.own, 95.0));
+        let l = c.league();
+        let g = c.world.leagues[l].teams.iter().copied().filter(|&k| k != c.own).min_by(|a, b| c.world.clubs[*a].level.total_cmp(&c.world.clubs[*b].level)).unwrap();
+        for p in c.squad() { let pl = &mut c.world.players[p]; pl.ovr += 6.0; pl.form = 5.0; pl.morale = 90.0; pl.fit = 100.0; pl.ps.an = true; pl.ps.sv = 95.0; }
+        let n = 1500;
+        let mut z = |offensiv: bool| {
+            let (mut hoch, mut tore, mut siege) = (0, 0, 0);
+            for _ in 0..n {
+                let own = Some((c.own, c.formation, c.xi.clone(), c.tactic.style()));
+                let mut res = c.world.play(c.own, g, 0, own, None);
+                let (mut o, mut ment, mut m) = (c.offen_start(&res), offensiv as i8, 0.0f32);
+                while m < 90.0 { if offensiv { o.zuruf = Some((0, 99.0)); } c.offen_takt(&mut res, m, &mut o, &mut ment, false); m += 1.0; }
+                hoch += (res.hg >= 7) as usize; tore += res.hg as usize; siege += (res.hg > res.ag) as usize;
+            }
+            eprintln!("offensive {offensiv}: 7+ goals {:.1} %, goals {:.2}, wins {:.0} %", hoch as f32 * 100.0 / n as f32, tore as f32 / n as f32, siege as f32 * 100.0 / n as f32); // roh
+            (hoch as f32 / n as f32, tore as f32 / n as f32, siege as f32 / n as f32)
+        };
+        let (still, off) = (z(false), z(true));
+        // without the brake (torerwartung) 71 % and 87 % of these matches, with it 6 % and 7 %
+        assert!(off.0 < 0.10 && still.0 < 0.10, "seven or more: {still:?} {off:?}");
+        assert!(still.1 > 2.4 && off.1 > still.1 && still.2 > 0.7, "the strong side still wins, attacking still brings goals: {still:?} {off:?}");
+        for x in [0.3f32, 1.9, 2.0, 2.4, 3.5, 5.0] { let y = World::torerwartung(x); assert!(y <= x && y < 3.5 && (World::torerwartung_roh(y) - x).abs() < 0.01 && World::torerwartung(x + 0.1) > y, "{x} {y}"); }
     }
     #[test]
     fn eingriffe_haben_folgen() {

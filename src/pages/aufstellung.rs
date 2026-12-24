@@ -86,7 +86,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mw = breite() - 24.0 - rechts_w - 22.0 - mid_x;
     let xi = c.current_xi();
     // with FL27's overall the mean of the numbers on the cards
-    let st = if crate::wertung::an() { c.team_strength() } else { let xi = c.current_xi(); xi.iter().map(|x| crate::wertung::fl27(&c.world.players[x.1], &x.0).unwrap_or(x.2)).sum::<f32>() / xi.len().max(1) as f32 };
+    let st = c.elf_anzeige();
     let oben = seite_oben();
     // which formation the pitch shows (see below), the average and the assistant's switch in one line
     let seg = Rect::new(mid_x, oben, (mw * 0.46).min(370.0), 40.0);
@@ -200,22 +200,11 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let rolle_von = |c: &Career, slot: &str, p: usize| -> (u8, Vec<u8>) {
         let pl = &c.world.players[p];
         let st = crate::taktik9::spielstile(slot);
-        let s = if st.contains(&pl.style) || st.is_empty() { pl.style } else { st.iter().copied().max_by(|a, b| crate::wertung::stilwert(pl, *a).total_cmp(&crate::wertung::stilwert(pl, *b))).unwrap_or(0) };
-        (s, st)
+        (crate::wertung::stil_auf(pl, slot), st)
     };
-    // the card's number, also the swap markers': with the CalcioM overall his role value on the slot plus today's change;
-    // with FL27 (default) the overall FL27 itself shows for him there (user feedback 18.12.: three different numbers)
-    let karte = |c: &Career, slot: &str, p: usize| -> f32 {
-        let pl = &c.world.players[p];
-        if crate::wertung::an() && pl.attrs.len() == 25 { (crate::wertung::rollenwert_platz(pl, slot, rolle_von(c, slot, p).0) + crate::wertung::heute(&c.world, p, slot)).clamp(1.0, 99.0) }
-        else { crate::wertung::fl27(pl, slot).unwrap_or_else(|| c.world.eff(p, slot)) }
-    };
-    // the same number without today's form
-    let grund = |c: &Career, slot: &str, p: usize| -> f32 {
-        let pl = &c.world.players[p];
-        if crate::wertung::an() && pl.attrs.len() == 25 { crate::wertung::rollenwert_platz(pl, slot, rolle_von(c, slot, p).0) }
-        else { crate::wertung::fl27_basis(pl, slot).unwrap_or(pl.ovr - pos_penalty(&pl.pos, slot)) }
-    };
+    // the card's number, also the swap markers' and the weekly report's, and the same without today's form
+    let karte = |c: &Career, slot: &str, p: usize| -> f32 { crate::wertung::karte(&c.world, p, slot) };
+    let grund = |c: &Career, slot: &str, p: usize| -> f32 { crate::wertung::karte_basis(&c.world.players[p], slot) };
     let rolle_rect = |i: usize| { let k = karten[i]; Rect::new(k.x + 3.0, k.y + kh - kasten + 26.0 * fs + 1.0, kw - 6.0, 21.0 * fs) };
     // per card: the field, the role ids ("stil:<n>" or a role without the ball) and the current one
     let mut felder: Vec<Auswahl> = vec![];
@@ -313,9 +302,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if !liste_offen && gezogen.is_none() && ui.info(rl) { if gegen { *ui.tooltip.borrow_mut() = Some(name); } else if !crate::wertung::an() {
             // FL27: where the card's number comes from, and apart from it the simulation's strength today
             let b = if pl.attrs.len() == 25 { grund(c, &xi[i].0, *p) } else { wert };
-            let mut z = vec![name, crate::tf!("ui.svg.fl27_wert", format!("{wert:.0}"), format!("{b:.0}"), format!("{:+.0}", wert - b))];
+            let mut z = vec![name, crate::tf!(if crate::wertung::untere() { "ui.svg.untere_wert" } else { "ui.svg.fl27_wert" }, format!("{wert:.0}"), format!("{b:.0}"), format!("{:+.0}", wert - b))];
+            z.extend(crate::wertung::spiel_hinweis(pl, &xi[i].0));
             if crate::world::form_zuschlag(pl) != 0.0 { z.push(crate::world::zuschlag_erklaerung_mit(pl, b, wert)); }
-            z.push(crate::tf!("ui.svg.matchstaerke", format!("{:.0}", e), format!("{:.0}", pl.fit), format!("{:.0}", pl.morale)));
+            z.push(crate::tf!("ui.svg.matchstaerke", format!("{:.0}", if crate::wertung::untere() { crate::wertung::auf_skala(pl, *e) } else { *e }), format!("{:.0}", pl.fit), format!("{:.0}", pl.morale)));
             *ui.tooltip.borrow_mut() = Some(z.join("\n"));
         } else {
             rechnung(ui, pl, stil);
@@ -601,17 +591,20 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 /// The player under the mouse on the tactics board: `wert` on `slot`, `anker` his card or row, `gegen` whom his spider is
 /// compared with (and that one's value).
-struct Unter { p: usize, slot: String, wert: f32, anker: Rect, gegen: Option<(usize, f32)>, bank: bool }
+#[derive(Clone)]
+pub(super) struct Unter { pub p: usize, pub slot: String, pub wert: f32, pub anker: Rect, pub gegen: Option<(usize, f32)>, pub bank: bool }
 
 /// The popup beside a player of the board (never over him): face, value, fitness, morale, form, goals, his spider against
 /// the best substitute (or the picked player), his roles with their values and his strength per position. It takes no clicks.
-fn spieler_popup(ui: &Ui, c: &Career, u: &Unter, basis: f32, gegen_wo: Option<&str>, rollen: &[(u8, String, String, bool)], plaetze: &[(&str, f32)]) {
+/// Another club's player shows only what our scouts know, his value and goals instead of fitness and morale.
+pub(super) fn spieler_popup(ui: &Ui, c: &Career, u: &Unter, basis: f32, gegen_wo: Option<&str>, rollen: &[(u8, String, String, bool)], plaetze: &[(&str, f32)]) {
     let pl = &c.world.players[u.p];
+    let fremd = !c.gehoert_uns(u.p);
     let spinne_da = pl.attrs.len() == 25;
     let gegen = u.gegen.map(|g| (&c.world.players[g.0], g.1)).filter(|g| g.0.attrs.len() == 25 && (g.0.pos == crate::id("GK")) == (pl.pos == crate::id("GK")));
     let zeilen = rollen.len().div_ceil(2) as f32;
     let (w, kopf, mitte) = (452.0, 156.0, 274.0);
-    let h = kopf + mitte + if spinne_da { 34.0 + zeilen * 33.0 + 46.0 } else { 0.0 };
+    let h = kopf + mitte + if spinne_da && !rollen.is_empty() { 34.0 + zeilen * 33.0 + 46.0 } else { 0.0 };
     let a = u.anker;
     let x = if a.x + a.w + 14.0 + w <= breite() - 4.0 { a.x + a.w + 14.0 } else { (a.x - 14.0 - w).max(4.0) };
     // below the head line, which is drawn after the page
@@ -623,40 +616,48 @@ fn spieler_popup(ui: &Ui, c: &Career, u: &Unter, basis: f32, gegen_wo: Option<&s
     rrect_line(x, y, w, h, 10.0, Theme::linie());
     let (l, r) = (x + 18.0, x + w - 18.0);
     // face (or, without a photo, the shirt), name, value
-    let hemd = trikot_farben(c, c.own, pl.pos == crate::id("GK"));
+    let hemd = trikot_von(c, u.p).0;
     if ui.portraet(l + 66.0, y + 80.0, 62.0, pl.id) { crate::ui::ring(l + 66.0, y + 80.0, 65.0, 5.0, 1.0, Theme::verein()); }
     else {
         crate::ui::trikot_form(Rect::new(l - 2.0, y + 12.0, 136.0, 134.0), Theme::linie(), Theme::linie());
         crate::ui::trikot_nr(ui, Rect::new(l, y + 14.0, 132.0, 130.0), &hemd, pl.no, "");
     }
     let (vor, nach) = namen_teilen(&pl.name);
-    let zahl = format!("{:.0}", u.wert);
-    let zb = ui.measure_title(&zahl, 66.0);
+    let zahl = if fremd { crate::scouting::spanne_text(c.platz_range(u.p, u.wert)) } else { format!("{:.0}", u.wert) };
+    let zg = if zahl.chars().count() > 3 { 34.0 } else { 66.0 };
+    let zb = ui.measure_title(&zahl, zg);
     let platz = r - zb - 10.0 - (l + 148.0);
     ui.text_semi(&ui.fit(&vor, 18.0, platz), l + 148.0, y + 48.0, 18.0, Theme::text());
     let ng = (40.0 * platz / ui.measure_kursiv(&nach, 40.0).max(1.0)).min(40.0);
     ui.kursiv(&nach, l + 148.0, y + 88.0, ng, Theme::text());
     let fuss = if pl.profil.koerper[0] > 0 { format!(", {}", tx(if pl.profil.koerper[2] == 1 { "spp.fuss.links" } else { "spp.fuss.rechts" })) } else { String::new() }; // roh
     ui.text(&ui.fit(&format!("{}, {}{fuss}", pos_de(&u.slot), pl.age), 15.0, platz + zb), l + 148.0, y + 114.0, 15.0, Theme::text2()); // roh
-    ui.title_right(&zahl, r, y + 88.0, 66.0, Theme::text());
+    ui.title_right(&zahl, r, y + 88.0, zg, Theme::text());
     // his value without today's form
     if basis.round() != u.wert.round() { ui.text_right(&crate::tf!(if crate::wertung::an() { "ui.svg.heute" } else { "ui.wellen.basis_tip" }, format!("{basis:.0}"), format!("{:+.0}", u.wert.round() - basis.round())), r, y + 134.0, 15.0, Theme::text2()); } // roh
+    if let Some(t) = crate::wertung::spiel_hinweis(pl, &u.slot).filter(|_| !fremd) { ui.text_right(&t, r, y + 150.0, 13.0, Theme::gedaempft()); }
     draw_rectangle(l, y + kopf, w - 36.0, 1.0, Theme::linie());
     // facts
     let mut fy = y + kopf + 30.0;
     let form = form5(pl);
-    for (i, (t, wert, f)) in [
+    let form_zeile = (crate::inhalt::t("live.ueb.form"), form.map_or("–".into(), |f| format!("{f:.1}")), form.map_or(Theme::text2(), Theme::note)); // roh
+    let tore = (crate::inhalt::t("ui.saison.tore"), crate::tf!("ui.auf.tore", pl.goals, pl.apps), Theme::text());
+    for (i, (t, wert, f)) in if fremd { [(crate::inhalt::t("ui.post.marktwert"), c.wert_text(u.p), Theme::text()), form_zeile, tore, (tx("spp.k.vorlagen"), pl.assists.to_string(), Theme::text())] } else { [
         (crate::inhalt::t("ui.post.fitness"), format!("{:.0} %", pl.fit), if pl.fit > 75.0 { Theme::text() } else { fitness_farbe(pl.fit) }), // roh
         (crate::inhalt::t("ui.wv.k.moral"), format!("{:.0}", pl.morale), Theme::text()),
-        (crate::inhalt::t("live.ueb.form"), form.map_or("–".into(), |f| format!("{f:.1}")), form.map_or(Theme::text2(), Theme::note)), // roh
-        (crate::inhalt::t("ui.saison.tore"), crate::tf!("ui.auf.tore", pl.goals, pl.apps), Theme::text()),
-    ].into_iter().enumerate() {
+        form_zeile, tore,
+    ] }.into_iter().enumerate() {
         ui.text(&ui.fit(t, 14.0, 100.0), l, fy, 14.0, Theme::text2());
-        ui.title(&wert, l, fy + 24.0, 22.0, f);
-        if i == 1 { ui.smiley(l + ui.measure_title(&wert, 22.0) + 16.0, fy + 16.0, 9.0, pl.morale); }
+        ui.title(&wert, l, fy + 24.0, (22.0 * 150.0 / ui.measure_title(&wert, 22.0).max(1.0)).min(22.0), f);
+        if i == 1 && !fremd { ui.smiley(l + ui.measure_title(&wert, 22.0) + 16.0, fy + 16.0, 9.0, pl.morale); }
         fy += 52.0;
     }
     if !spinne_da { ui.paragraph(tx("spp.ohne_werte"), x + 180.0, y + kopf + 60.0, 15.0, w - 200.0, Theme::text2()); return; }
+    if fremd && !bekannte_werte(c, u.p).iter().all(|&b| b) {
+        ui.text_semi(crate::inhalt::t("ui.post.nicht_gescoutet"), x + 190.0, y + kopf + 70.0, 15.0, Theme::text2());
+        ui.paragraph(&c.schaetz_hinweis(u.p).unwrap_or_default(), x + 190.0, y + kopf + 94.0, 14.0, w - 208.0, Theme::text2());
+        return;
+    }
     let mx = x + 276.0;
     spinne_vergleich(ui, pl, gegen.map(|g| g.0), mx, y + kopf + 122.0, 74.0, true);
     // who is which line
@@ -673,6 +674,7 @@ fn spieler_popup(ui: &Ui, c: &Career, u: &Unter, basis: f32, gegen_wo: Option<&s
         for i in 0..2 { draw_rectangle(lx + i as f32 * 7.0, ly - 6.0, 5.0, 3.0, gegenfarbe()); }
         ui.text_semi(&b_t, lx + 16.0, ly, 14.0, gegenfarbe());
     }
+    if rollen.is_empty() { return; }
     // roles on his spot, the current one lit
     let mut ry = y + kopf + mitte;
     draw_rectangle(l, ry, w - 36.0, 1.0, Theme::linie());
@@ -707,9 +709,9 @@ fn fitness_farbe(f: f32) -> Color { if f > 75.0 { Theme::gut() } else if f > 60.
 
 /// The board spreads the spots (0..1) so that no card covers another: in the middle more room between neighbours, and the
 /// keeper clear of the centre-backs. Pairs (spot, place on the board).
-const TAFEL_X: [(f32, f32); 6] = [(0.0, 0.05), (0.15, 0.1), (0.32, 0.3), (0.38, 0.305), (0.5, 0.5), (1.0, 0.95)];
-const TAFEL_Y: [(f32, f32); 7] = [(0.04, 0.0), (0.18, 0.25), (0.3, 0.4), (0.42, 0.5), (0.64, 0.75), (0.86, 1.0), (1.0, 1.01)];
-fn stufen(t: &[(f32, f32)], w: f32) -> f32 {
+pub(super) const TAFEL_X: [(f32, f32); 6] = [(0.0, 0.05), (0.15, 0.1), (0.32, 0.3), (0.38, 0.305), (0.5, 0.5), (1.0, 0.95)];
+pub(super) const TAFEL_Y: [(f32, f32); 7] = [(0.04, 0.0), (0.18, 0.25), (0.3, 0.4), (0.42, 0.5), (0.64, 0.75), (0.86, 1.0), (1.0, 1.01)];
+pub(super) fn stufen(t: &[(f32, f32)], w: f32) -> f32 {
     // left half given, the right half mirrored
     if t.len() == 6 && w > 0.5 { return 1.0 - stufen(t, 1.0 - w); }
     let i = t.windows(2).position(|p| w < p[1].0).unwrap_or(t.len() - 2);

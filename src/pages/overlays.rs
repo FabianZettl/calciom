@@ -65,9 +65,9 @@ pub fn suche_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if q.chars().count() >= 2 {
             t.extend(seiten.iter().enumerate().filter(|(_, x)| x.1.to_lowercase().contains(&q)).map(|(i, _)| (2u8, i)).take(4));
             t.extend(c.world.clubs.iter().enumerate().filter(|(_, x)| x.name.to_lowercase().contains(&q)).map(|(i, _)| (1u8, i)).take(5));
-            // former players too (Fabian 3.12.), after the active ones
-            let mut sp: Vec<usize> = c.world.players.iter().enumerate().filter(|(_, x)| x.name.to_lowercase().contains(&q)).map(|(i, _)| i).collect();
-            sp.sort_by(|a, b| { let (x, y) = (&c.world.players[*a], &c.world.players[*b]); (x.team == -2).cmp(&(y.team == -2)).then(y.ovr.total_cmp(&x.ovr)) });
+            // former players too (Fabian 3.12.), after the active ones; those by market value, which everyone knows
+            let mut sp: Vec<usize> = c.world.players.iter().enumerate().filter(|(_, x)| x.name.to_lowercase().contains(&q) && !x.ausgeblendet()).map(|(i, _)| i).collect();
+            sp.sort_by(|a, b| { let (x, y) = (&c.world.players[*a], &c.world.players[*b]); (x.team == -2).cmp(&(y.team == -2)).then(if x.team == -2 { y.ovr.total_cmp(&x.ovr) } else { y.value.total_cmp(&x.value) }) });
             t.extend(sp.into_iter().take(8).map(|i| (0u8, i)));
         }
         v.suche_treffer = t;
@@ -211,7 +211,8 @@ fn spielplan_inhalt(ui: &mut Ui, v: &mut View, c: &Career, k: usize, r: Rect) {
             let gewonnen = x.pens.map(|(ph, pa)| if heim { ph > pa } else { pa > ph });
             let col = match gewonnen { Some(true) => Theme::gut(), Some(false) => Theme::problem(), None if g > gg => Theme::gut(), None if g == gg => Theme::achtung(), None => Theme::problem() };
             draw_circle(r.x + lw * 0.30 + 222.0, y - 4.0, 5.0, col);
-            ui.text(&format!("{}{g}–{gg}", if x.pens.is_some() { t("ui.vk.elfmeter_kurz") } else { "" }), r.x + lw * 0.30 + 232.0, y, 13.0, Theme::text()); // roh
+            // home goals first, as on the match page beside it (jondebeton 22.12.: the same away match read 2–1 here and 1–2 there)
+            ui.text(&format!("{}{}–{}", if x.pens.is_some() { t("ui.vk.elfmeter_kurz") } else { "" }, x.f.hg, x.f.ag), r.x + lw * 0.30 + 232.0, y, 13.0, Theme::text()); // roh
         }
         ui.text(&ui.fit(&x.wettbewerb, 12.0, lw * 0.70 - 290.0), r.x + lw * 0.30 + 282.0, y, 12.0, Theme::gedaempft());
     }
@@ -226,13 +227,26 @@ pub fn spiele_des_vereins(c: &Career, k: usize) -> Vec<VereinsSpiel> {
     for (ki, cu) in c.world.cups.iter().enumerate() {
         for x in cu.fx.iter().filter(|x| mine(&x.f)) {
             let paare = cu.fx.iter().filter(|y| y.stage == x.stage && y.leg <= 1).count();
-            let mut w = format!("{} · {}", cu.name, crate::cups::runden_name(x.stage, cu.kind, paare)); // roh
+            let mut w = format!("{} · {}", cu.name, crate::cups::runden_name(cu, x.stage, paare)); // roh
             if x.leg == 1 { w = format!("{w} · {}", crate::inhalt::t("ui.vk.hinspiel")); } else if x.leg == 2 { w = format!("{w} · {}", crate::inhalt::t("ui.vk.rueckspiel")); } // roh
             fx.push(VereinsSpiel { wo: Wo::Pokal(ki), f: x.f, wettbewerb: w, neutral: x.neutral, pens: x.pens });
         }
     }
     fx.sort_by_key(|x| (x.f.day, x.f.zeit));
     fx
+}
+/// A club's matches after day `nach`: those of the next 31 days, at least the next five (winter break), the league ones
+/// with their matchday.
+pub fn kommende_spiele(c: &Career, k: usize, nach: u32) -> Vec<VereinsSpiel> {
+    let mut v = spiele_des_vereins(c, k);
+    v.retain(|x| x.f.day > nach);
+    let n = v.iter().filter(|x| x.f.day <= nach + 31).count().max(5);
+    v.truncate(n);
+    let tage = spieltage(&c.world.leagues[c.world.clubs[k].league].fixtures);
+    for x in v.iter_mut().filter(|x| matches!(x.wo, Wo::Liga(_))) {
+        if let Some(n) = tage.iter().position(|t| t.iter().any(|f| (f.day, f.h, f.a) == (x.f.day, x.f.h, x.f.a))) { x.wettbewerb = format!("{} · {}", x.wettbewerb, crate::tf!("ui.spielplan.spieltag", n + 1)); } // roh
+    }
+    v
 }
 /// The right side of the match page: score, scorers and cards of both sides, the grades, earlier meetings.
 fn spiel_detail(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
@@ -399,7 +413,7 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let vorher = look_an(&lk);
     rrect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, 6.0, Theme::akzent());
     rrect(r.x, r.y, r.w, r.h, 4.0, Theme::grund());
-    let runde = if liga { crate::inhalt::t("ui.losung.ligaphase").to_string() } else { crate::cups::runden_name(st, cup.kind, paare.len()) };
+    let runde = if liga { crate::inhalt::t("ui.losung.ligaphase").to_string() } else { crate::cups::runden_name(cup, st, paare.len()) };
     let _ = banner_mit(ui, Rect::new(r.x, r.y, r.w, 58.0), &lk, c.comp_cid(Wo::Pokal(ci)), &cup.name, 0.6, 0.6);
     let titel = format!("{} · {runde}", crate::inhalt::t("ui.losung.titel"));
     ui.title(&ui.fit(&titel, 24.0, r.w - 40.0), r.x + 24.0, r.y + 96.0, 24.0, Theme::text());

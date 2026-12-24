@@ -53,7 +53,7 @@ fn analyst_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let um = if liga < c.world.leagues.len() { crate::statistik::umrechnen(&c.world, e, liga, c.league(), 0) } else { e };
             ui.text(&crate::tf!("ui.analyst.wert", format!("{e:.2}"), format!("{um:.2}")), r.x + r.w * 0.55, y, 14.0, Theme::akzent());
         }
-        ui.text(&money(pl.value), r.x + r.w * 0.70, y, 14.0, Theme::text());
+        ui.text(&c.wert_text(p), r.x + r.w * 0.70, y, 14.0, Theme::text());
         if ui.hit(rr) { klick = Some(p); }
         let laeuft = c.auftraege.iter().any(|x| !x.fertig && x.spieler == Some(p));
         if ui.button(Rect::new(r.x + r.w - 190.0, y - 20.0, 176.0, 28.0), t(if laeuft { "ui.scout.laeuft" } else { "ui.scout.schicken" }), false) && !laeuft {
@@ -272,8 +272,7 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(r.x + 66.0, y + 9.0, pos_de(&pl.pos));
             ui.text(&ui.fit(&format!("{} · {} {}", pl.name, pl.age, club), 15.0, r.w * 0.5 - 90.0), r.x + 112.0, y + 14.0, 15.0, Theme::text());
             ui.text(t(&format!("ui.sb.urteil.{}", b.urteil)), r.x + r.w * 0.56, y + 14.0, 13.0, urteil_farbe(b.urteil));
-            let (lo, hi) = c.anzeige_range(p);
-            ui.text_right(&format!("{lo:.0}–{hi:.0} · {}", money(c.ask_price(p))), r.x + r.w - 20.0, y + 14.0, 13.0, Theme::text2());
+            ui.text_right(&format!("{} · {}", c.staerke_text(p), money(c.ask_price(p))), r.x + r.w - 20.0, y + 14.0, 13.0, Theme::text2());
             if ui.hit(rr) { klick = Some(p); }
             y += 42.0;
         }
@@ -311,7 +310,10 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let fw: Vec<String> = (0..4).map(|k| format!("{} {}", crate::scouting::faehigkeiten_t()[k], if pe.f[k] >= 70.0 { crate::inhalt::t("ui.wort.stark") } else if pe.f[k] >= 50.0 { crate::inhalt::t("ui.wort.solide") } else { crate::inhalt::t("ui.wort.schwach") })).collect();
                 ui.text(&crate::tf!("ui.pages.fachgebiet", fw.join(", "), crate::scouting::gruppen_t()[pe.spezial as usize % 5], crate::scouting::typ_wort_t()[pe.typ as usize % 4]), r.x + 84.0, r.y + 58.0, 15.0, Theme::text2());
                 let vt = if pe.vertrauen >= 60.0 { crate::inhalt::t("md.pool.tag.verlässlich") } else if pe.vertrauen >= 40.0 { crate::inhalt::t("zentrale.k.keins") } else { crate::inhalt::t("ui.pages.lag_oft_daneben") }; // roh: key
-                ui.text_right(&crate::tf!(crate::world::lohn_key("ui.pages.im_jahr_urteil", "ui.lohn.scout_zeile"), crate::world::lohn(pe.gehalt), if pe.auftrag_bis > abs { crate::tf!("ui.pages.auftrag_noch_tage", pe.auftrag_bis - abs) } else { crate::inhalt::t("ui.pages.kein_auftrag").into() }, vt), r.x + r.w - 16.0, r.y + 34.0, 15.0, Theme::text2());
+                // no area and no worldwide search: he has nowhere to look
+                let bis = c.auftraege.iter().find(|x| !x.fertig && x.scout == sc.name).map_or(pe.auftrag_bis, |x| x.ende);
+                let stand = if bis > abs { crate::tf!("ui.pages.auftrag_noch_tage", bis - abs) } else { crate::inhalt::t(if sc.league.is_some() || c.gebiet_erlaubt(s, None) { "ui.pages.scout_frei" } else { "ui.pages.kein_auftrag" }).into() };
+                ui.text_right(&crate::tf!(crate::world::lohn_key("ui.pages.im_jahr_urteil", "ui.lohn.scout_zeile"), crate::world::lohn(pe.gehalt), stand, vt), r.x + r.w - 16.0, r.y + 34.0, 15.0, Theme::text2());
             } else {
                 ui.text(&crate::tf!("ui.pages.spieler_gesichtet", sc.seen), r.x + 84.0, r.y + 58.0, 16.0, Theme::text2());
             }
@@ -374,7 +376,8 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if let Some(p) = wer { let pl = &c.world.players[p]; ui.player_photo(r.x + 42.0, r.y + 37.0, 28.0, pl.id, &pl.name); }
             ui.text_semi(&m.title, r.x + 84.0, r.y + 24.0, 18.0, if m.title.starts_with("Geheimtipp") { Theme::gold_text() } else { Theme::text() }); // roh
             let rechts = if vg_aktiv { 150.0 } else { 0.0 };
-            ui.text_passend(&m.body.split_whitespace().collect::<Vec<_>>().join(" "), r.x + 84.0, r.y + 45.0, 15.0, r.w - 98.0 - rechts, 2, Theme::text2());
+            let text = m.body.split_whitespace().collect::<Vec<_>>().join(" ");
+            ui.text_passend(&match m.herkunft_text() { Some(h) => crate::tf!("profil.kurz_text", h, text), None => text }, r.x + 84.0, r.y + 45.0, 15.0, r.w - 98.0 - rechts, 2, Theme::text2());
             if let (true, Some(p)) = (vg_aktiv, spieler(c, i)) { vg_zelle(ui, v, c, p, r.x + r.w - 130.0, r.y + 32.0, 100.0); }
             if ui.hit(r) { if let Action::Report { pid } = m.action { v.modal = Modal::Player(pid); c.inbox[i].read = true; } }
         }

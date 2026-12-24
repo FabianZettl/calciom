@@ -16,9 +16,9 @@
 #                      "stufe:N" alle Erstteams der Stufe N (fehlt die Liga in der Welt: Amateurvereine dieser Stufe aus amateure.toml),
 #                      "stufe:N:K" die K stärksten, "stufe:N:-K" die K schwächsten, "stufe:N:rest" die übrigen,
 #                      "stufe:N:europa" / "stufe:N:ohne_europa" mit / ohne Europapokal, "beste:K" die K stärksten des Landes,
-#                      "ab:N:K" K zufällige Amateurvereine ab Stufe N, "landespokal:K:p" K Landespokalsieger (Anteil p Drittligisten, sonst Amateure).
+#                      "ab:N:K" K zufällige Amateurvereine ab Stufe N, "landespokal:K:p" K Landespokalsieger (Anteil p Drittligisten, sonst Erstteams tieferer Ligen der Welt, dann Amateure).
 #                      quali = nur Amateure, wird nebenbei berechnet; hin_rueck; elfmeter = ohne Verlängerung; tiefste = Neueinsteiger
-#                      gegen die tiefsten Vereine; gruppen/spiele = Gruppenphase; toepfe = obere Hälfte gegen untere Hälfte gelost. Ungerade Zahl: der Stärkste hat ein Freilos; nach dem
+#                      gegen die tiefsten Vereine; gruppen/spiele = Gruppenphase (weiter = so viele je Gruppe, beste = die besten Nächsten bis zur Zweierpotenz dazu, bonus = Elfmeterschießen nach Remis um einen Bonuspunkt); toepfe = obere Hälfte gegen untere Hälfte gelost. Ungerade Zahl: der Stärkste hat ein Freilos; nach dem
 #                      letzten Einstieg Freilose bis zur Zweierpotenz.
 #   welt             = was die FL-Welt (_FL26-27-Def, Megapack und MyWorld gleich) an Vereinen hat
 #   vorschlag        = wie CalcioM das Feld füllt, solange Vereine fehlen
@@ -112,7 +112,7 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_EFL_Cup", "https://www
 land = "England"
 name = "EFL Trophy"
 ablauf = [
-  { name = "Gruppenphase", neu = ["stufe:3", "stufe:4"], gruppen = 16, spiele = 3 },
+  { name = "Gruppenphase", neu = ["stufe:3", "stufe:4"], gruppen = 16, spiele = 3, bonus = true },
   { name = "2. Runde", elfmeter = true }, { name = "3. Runde", elfmeter = true },
   { name = "Viertelfinale", elfmeter = true }, { name = "Halbfinale", elfmeter = true }, { name = "Finale", elfmeter = true },
 ]
@@ -123,7 +123,7 @@ unentschieden = "elfmeter"
 heimrecht = "auslosung"
 halbfinale = "einzelspiel"
 finale = "Wembley-Stadion, London"
-gruppenphase = { teams = 48, gruppen = 16, je_gruppe = 3, spiele = 2, hinweis = "echt 16 Gruppen à 4 mit je einer U21-Akademiemannschaft; CalcioM ohne Akademien: 16 Gruppen à 3, jeder Verein 2 Spiele. Echter Bonuspunkt fürs Elfmeterschießen nach Remis in der Gruppe fehlt." }
+gruppenphase = { teams = 48, gruppen = 16, je_gruppe = 3, spiele = 2, hinweis = "echt 16 Gruppen à 4 mit je einer U21-Akademiemannschaft; CalcioM ohne Akademien: 16 Gruppen à 3, jeder Verein 2 Spiele." }
 runden = ["Gruppenphase (48 ohne Akademien)", "2. Runde (32)", "3. Runde (16)", "Viertelfinale", "Halbfinale", "Finale"]
 einstieg = [{ stufe = 3, runde = 1, hinweis = "League One und League Two (48); die 16 U21-Akademien spielen in CalcioM nicht mit" }]
 europa = "kein Europapokalplatz, kein Supercup"
@@ -198,7 +198,7 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Copa_del_Rey", "https:
 land = "Italien"
 name = "Coppa Italia"
 ablauf = [
-  { name = "Vorrunde", elfmeter = true, neu = ["stufe:3", "stufe:2:-4"] },
+  { name = "Vorrunde", elfmeter = true, neu = ["stufe:3:4", "stufe:2:-4"] },
   { name = "1. Runde", elfmeter = true, neu = ["stufe:2:rest", "stufe:1:-12"] },
   { name = "2. Runde", elfmeter = true },
   { name = "Achtelfinale", elfmeter = true, neu = ["stufe:1:rest"] },
@@ -222,10 +222,10 @@ einstieg = [
 ]
 europa = "Sieger: Europa League, Ligaphase"
 welt = { stufe_1 = 20, stufe_2 = 20, datenbank_pokal = 40 }
-fehlt = "Die 4 Serie-C-Vereine."
-vorschlag = "4 generierte Serie-C-Vereine, oder die Vorrunde streichen (die 4 Serie-B-Vereine der Vorrunde kommen direkt weiter). Beides kleine Abweichung."
+fehlt = "In Welten ohne Serie C kommen die 4 Vereine aus amateure.toml."
+vorschlag = "Die 4 stärksten Serie-C-Vereine (echt: nach Vorsaison)."
 sicher = true
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Coppa_Italia", "https://www.inter.it/en/news/coppa-italia-24-25-bracket-inter"]
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Coppa_Italia", "https://en.wikipedia.org/wiki/2025%E2%80%9326_Coppa_Italia", "https://www.inter.it/en/news/coppa-italia-24-25-bracket-inter"]
 
 # ============================================================ 6. Coupe de France
 [[pokal]]
@@ -295,31 +295,32 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_KNVB_Cup", "https://ww
 land = "Portugal"
 name = "Taça de Portugal"
 ablauf = [
-  { name = "1. Runde", quali = true, neu = ["stufe:5", "stufe:4"] },
-  { name = "2. Runde", quali = true, neu = ["stufe:3"] },
-  { name = "3. Runde", neu = ["stufe:2", "stufe:1"] },
-  { name = "4. Runde" }, { name = "Achtelfinale" }, { name = "Viertelfinale" }, { name = "Halbfinale", hin_rueck = true }, { name = "Finale" },
+  { name = "1. Runde", quali = true, neu = ["stufe:5"] },
+  { name = "2. Runde", neu = ["stufe:4:29", "stufe:3", "stufe:2"] },
+  { name = "3. Runde", neu = ["stufe:1:ohne_europa"] },
+  { name = "4. Runde", neu = ["stufe:1:europa"] },
+  { name = "Achtelfinale" }, { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
 ]
-teilnehmer_echt = 149
+teilnehmer_echt = 146
 zweite_mannschaften = false
 unentschieden = "verlaengerung_elfmeter"
 heimrecht = "unterklassig"
 heimrecht_hinweis = "In der 3. Runde spielen Erstligisten immer auswärts."
-halbfinale = "hin_rueck"
-halbfinale_hinweis = "Ab 2026/27 soll das Halbfinale ein Einzelspiel sein und die Erstligisten erst in Runde 4 einsteigen (änderbar)."
+halbfinale = "einzelspiel"
+halbfinale_hinweis = "Seit 2026/27 ein Einzelspiel auf neutralem Platz; CalcioM lost das Heimrecht aus."
 finale = "Estádio Nacional, Jamor (Oeiras)"
-runden = ["1. Runde", "2. Runde", "3. Runde (64, Erstligisten steigen ein)", "4. Runde", "Achtelfinale", "Viertelfinale", "Halbfinale (Hin- und Rückspiel)", "Finale"]
+runden = ["1. Runde", "2. Runde", "3. Runde (54, Erstligisten ohne Europapokal)", "4. Runde (32, Europapokal-Teilnehmer)", "Achtelfinale", "Viertelfinale", "Halbfinale", "Finale"]
 einstieg = [
-  { stufe = 2, runde = 0, hinweis = "Liga 2, Liga 3, Campeonato de Portugal und Distriktvereine ab Runde 1/2" },
-  { stufe = 1, runde = 1, hinweis = "Primeira Liga (18) in der 3. Runde" },
+  { stufe = 2, runde = 2, hinweis = "Liga 2 ab Runde 2, Liga 3, Campeonato de Portugal und Distriktvereine ab Runde 1/2" },
+  { stufe = 1, runde = 3, hinweis = "Primeira Liga ohne Europapokal in der 3. Runde, die Europapokal-Teilnehmer in der 4. Runde" },
 ]
 amateure = { anzahl = 31, herkunft = "Liga 3, Campeonato de Portugal, Distriktmeister", stufen = "3.–5. Liga" }
 europa = "Sieger: Europa League, Ligaphase"
 welt = { stufe_1 = 18, stufe_2 = 15, datenbank_pokal = 18 }
 fehlt = "Datenbank-Liste nur Primeira Liga; Liga 2 hat in der Welt 15 statt 18 Vereine (B-Teams fehlen, richtig so); keine Amateure."
-vorschlag = "3. Runde mit 64: 18 + 15 + 31 generierte Amateure, Erstligisten auswärts."
+vorschlag = "Weniger Vereine in den ersten zwei Runden (echt 146), ab der 4. Runde 32 wie in echt; Erstligisten auswärts."
 sicher = true
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Ta%C3%A7a_de_Portugal"]
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Ta%C3%A7a_de_Portugal", "https://en.wikipedia.org/wiki/2025%E2%80%9326_Ta%C3%A7a_de_Portugal"]
 
 # ============================================================ 9. Belgischer Pokal
 [[pokal]]
@@ -354,32 +355,32 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Belgian_Cup"]
 land = "Türkei"
 name = "Türkiye Kupası"
 ablauf = [
-  { name = "1. Runde", quali = true, neu = ["stufe:5", "stufe:4:30"] },
-  { name = "2. Runde", quali = true, neu = ["stufe:3"] },
-  { name = "3. Runde", neu = ["stufe:2"] },
-  { name = "4. Runde", neu = ["stufe:1:ohne_europa"] },
-  { name = "Gruppenphase", neu = ["stufe:1:europa"], gruppen = 3, spiele = 4 },
-  { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
+  { name = "1. Runde", quali = true, neu = ["stufe:5", "stufe:4:-20"] },
+  { name = "2. Runde", neu = ["stufe:4:33", "stufe:3:-9"] },
+  { name = "3. Runde", neu = ["stufe:3:26", "stufe:2:-9", "stufe:1:-6"] },
+  { name = "4. Runde", neu = ["stufe:2:rest", "stufe:1:ohne_europa"] },
+  { name = "5. Runde", neu = ["stufe:1:europa"] },
+  { name = "Achtelfinale" }, { name = "Viertelfinale" }, { name = "Halbfinale", hin_rueck = true }, { name = "Finale" },
 ]
-teilnehmer_echt = 155
+teilnehmer_echt = 146
 zweite_mannschaften = false
 unentschieden = "verlaengerung_elfmeter"
 heimrecht = "auslosung"
-halbfinale = "einzelspiel"
+halbfinale = "hin_rueck"
 finale = "neutral (wechselnd)"
-gruppenphase = { teams = 24, gruppen = 3, je_gruppe = 8, spiele = 4, hinweis = "seit 2024/25; jedes Team 4 Spiele (2 heim, 2 auswärts), danach K.-o.-Runde. Gruppenzahl in Quellen widersprüchlich (3×8 besser belegt)." }
-runden = ["4 Qualifikationsrunden", "Gruppenphase (24)", "Viertelfinale", "Halbfinale", "Finale"]
+runden = ["1. Runde (40)", "2. Runde (62)", "3. Runde (72)", "4. Runde (54)", "5. Runde (32)", "Achtelfinale", "Viertelfinale", "Halbfinale (Hin- und Rückspiel)", "Finale"]
 einstieg = [
-  { stufe = 1, runde = 0, hinweis = "Süper Lig ohne Europapokal ab der 3. Qualifikationsrunde" },
-  { stufe = 1, runde = 1, anzahl = 5, hinweis = "Europapokal-Teilnehmer direkt in die Gruppenphase" },
+  { stufe = 3, runde = 2, hinweis = "2. Lig: 9 Vereine in Runde 2, 26 in Runde 3" },
+  { stufe = 2, runde = 3, hinweis = "1. Lig: 9 Vereine in Runde 3, 11 in Runde 4" },
+  { stufe = 1, runde = 3, hinweis = "Süper Lig: 6 Vereine in Runde 3, 7 in Runde 4, Europapokal-Teilnehmer in Runde 5" },
 ]
 amateure = { anzahl = 16, herkunft = "Amateurvereine (BAL) und 2.–4. Liga", stufen = "2.–5. Liga" }
 europa = "Sieger: Europa League, Play-off"
 welt = { stufe_1 = 18, stufe_2 = 20, datenbank_pokal = 18 }
 fehlt = "Datenbank-Liste nur Süper Lig; 1. Lig (20) in der Welt vorhanden, aber nicht in der Liste. Keine 2./3. Lig."
-vorschlag = "Qualifikationsrunde mit 38 (13 Süper Lig + 20 1. Lig + 5 generierte) → 19 Sieger + 5 Europapokal-Teams = 24 in der Gruppenphase. Braucht Gruppen im Pokal (Code fehlt)."
+vorschlag = "Wie in echt, nur die erste Runde etwas kleiner (weniger Amateurvereine in amateure.toml). Echt steigt der Pokalsieger in Runde 5 ein, auch ohne Europapokal; hier zählt nur der Europapokal."
 sicher = false
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Turkish_Cup", "https://www.tff.org/Resources/Tamsaha/250/128-129/"]
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Turkish_Cup", "https://kureansiklopedi.com/tr/detay/ziraat-turkiye-kupasi-yeni-formati-2026-27-150bc", "https://en.wikipedia.org/wiki/2025%E2%80%9326_Turkish_Cup", "https://www.tff.org/Resources/Tamsaha/250/128-129/"]
 
 # ============================================================ 11. Scottish Cup
 [[pokal]]
@@ -413,6 +414,223 @@ fehlt = "Alles unterhalb der Premiership (die Welt hat nur 12 schottische Verein
 vorschlag = "4. Runde mit 32: 12 Premiership + 20 generierte Vereine (Championship bis Highland League)."
 sicher = true
 quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Scottish_Cup", "https://www.scottishfa.co.uk/en/scottish-cup/scottish-gas-mens-scottish-cup/format-rules"]
+
+# ============================================================ Ligapokale (23.12.2026: die Länder, für die fl26world.txt lcup= nennt)
+# Ohne Eintrag, weil es ihn nicht mehr gibt: Wales (2026/27 gestrichen, https://faw.cymru/cymru-leagues/?p=18804) und
+# Libanon (letzte belegte Austragung Juli 2023, https://en.wikipedia.org/wiki/Lebanese_Federation_Cup).
+[[pokal]]
+land = "Schottland"
+name = "Scottish League Cup"
+ablauf = [
+  { name = "Gruppenphase", neu = ["stufe:1:ohne_europa", "stufe:2", "stufe:3", "stufe:4", "ab:5:3"], gruppen = 8, spiele = 5, weiter = 1, beste = true, bonus = true },
+  { name = "Achtelfinale", neu = ["stufe:1:europa"] },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+art = "ligapokal"
+runden_bis = "12-13"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Die Gruppen spielen in echt im Juli, vor dem Saisonbeginn der CalcioM-Welt; hier von August an."
+sicher = true
+quellen = ["https://spfl.co.uk/league/league-cup/format", "https://en.wikipedia.org/wiki/2026–27_Scottish_League_Cup"]
+
+[[pokal]]
+land = "Portugal"
+name = "Taça da Liga"
+ablauf = [
+  { name = "Viertelfinale", neu = ["stufe:1:6", "stufe:2:2"], toepfe = true, elfmeter = true },
+  { name = "Halbfinale", elfmeter = true },
+  { name = "Finale", elfmeter = true },
+]
+art = "ligapokal"
+runden_bis = "01-09"
+heimrecht = "gesetzt"
+europa = "kein Europapokalplatz"
+hinweis = "In echt die ersten sechs und die besten zwei der Liga 2 der Vorsaison, hier die stärksten. Ab 2027/28 neues Format: 26 Vereine mit je zwei Spielen, Play-off, die Europapokal-Vereine ab dem Viertelfinale (nicht gebaut)."
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2026–27_Taça_da_Liga", "https://www.record.pt/futebol/futebol-nacional/detalhe/alteracoes-aprovadas-taca-da-liga-com-novo-formato-e-var-passa-a-rever-os-pontapes-de-canto"]
+
+[[pokal]]
+land = "Thailand"
+name = "Thai League Cup"
+ablauf = [
+  { name = "Play-off", neu = ["stufe:2"] },
+  { name = "1. Runde", neu = ["stufe:1"] },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "In echt 78 Vereine; die Vorrunden der dritten Liga fehlen."
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2026–27_Thai_League_Cup"]
+
+[[pokal]]
+land = "Südafrika"
+name = "Carling Knockout Cup"
+ablauf = [
+  { name = "Achtelfinale", neu = ["stufe:1"] },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+art = "ligapokal"
+runden_bis = "12-12"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Der MTN8 (die besten acht der Vorsaison) ist nicht gebaut."
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2026_Carling_Knockout_Cup"]
+
+[[pokal]]
+land = "Nordirland"
+name = "NIFL League Cup"
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:1", "stufe:2", "stufe:3"] },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+art = "ligapokal"
+runden_bis = "03-14"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Stand 2025/26 (38 Vereine mit Vorrunde der dritten Liga)."
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2025–26_Northern_Ireland_Football_League_Cup"]
+
+[[pokal]]
+land = "Ägypten"
+name = "Egyptian League Cup"
+ablauf = [
+  { name = "Gruppenphase", neu = ["stufe:1"], gruppen = 4, spiele = 5, weiter = 2 },
+  { name = "Viertelfinale", hin_rueck = true, elfmeter = true },
+  { name = "Halbfinale", hin_rueck = true, elfmeter = true },
+  { name = "Finale", elfmeter = true },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2026–27_Egyptian_League_Cup", "https://en.wikipedia.org/wiki/2025–26_Egyptian_League_Cup"]
+
+[[pokal]]
+land = "Israel"
+name = "Toto Cup"
+ablauf = [
+  { name = "Gruppenphase", neu = ["stufe:1:ohne_europa"], gruppen = 2, spiele = 5, weiter = 1 },
+  { name = "Play-off", neu = ["stufe:1:europa"], elfmeter = true },
+  { name = "Halbfinale", elfmeter = true },
+  { name = "Finale", elfmeter = true },
+]
+art = "ligapokal"
+runden_bis = "12-20"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Zwei der vier Europapokal-Vereine spielen in echt im Supercup um den Halbfinalplatz; hier wird das Play-off gelost. Platzierungsspiele fehlen; in echt endet er im Oktober."
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2026–27_Toto_Cup_Al"]
+
+[[pokal]]
+land = "Katar"
+name = "QSL Cup"
+ablauf = [
+  { name = "Ligaphase", neu = ["stufe:1", "stufe:2:8"], gruppen = 1, spiele = 4, weiter = 8 },
+  { name = "Viertelfinale", elfmeter = true },
+  { name = "Halbfinale", elfmeter = true },
+  { name = "Finale", elfmeter = true },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Belegt: 19 Vereine, vier Spiele, die besten acht ins Viertelfinale. Halbfinale und Finale als Einzelspiele angenommen."
+sicher = false
+quellen = ["https://qsl.qa/en/news/qsl-cup-2026-2027-season"]
+
+[[pokal]]
+land = "Malaysia"
+name = "Malaysia Cup"
+ablauf = [
+  { name = "Achtelfinale", neu = ["stufe:1", "stufe:2:4"], hin_rueck = true },
+  { name = "Viertelfinale", hin_rueck = true },
+  { name = "Halbfinale", hin_rueck = true },
+  { name = "Finale" },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Format 2025/26; die Verteilung 12 + 4 für 2026/27 ist angenommen."
+sicher = false
+quellen = ["https://en.wikipedia.org/wiki/2026_Malaysia_Cup"]
+
+[[pokal]]
+land = "Jordanien"
+name = "Jordan Shield Cup"
+ablauf = [
+  { name = "Ligaphase", neu = ["stufe:1"], gruppen = 1, spiele = 9, weiter = 1 },
+]
+art = "ligapokal"
+runden_bis = "12-28"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Jeder gegen jeden, der Erste gewinnt (Stand 2025)."
+sicher = true
+quellen = ["https://en.wikipedia.org/wiki/2025_Jordan_Shield_Cup"]
+
+[[pokal]]
+land = "Vereinigte Arabische Emirate"
+name = "UAE League Cup"
+ablauf = [
+  { name = "Achtelfinale", neu = ["stufe:1"], hin_rueck = true },
+  { name = "Viertelfinale", hin_rueck = true },
+  { name = "Halbfinale", hin_rueck = true },
+  { name = "Finale", elfmeter = true },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Seit 2026/27 mit einer Ligaphase, deren Format nicht belegt ist; hier das K.-o. bis 2025/26."
+sicher = false
+quellen = ["https://www.uaeproleague.ae/en/news-and-gallery/adib-cup-167"]
+
+[[pokal]]
+land = "Hongkong"
+name = "Hong Kong League Cup"
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:1"] },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "2026/27 mit doppeltem K.-o. (nicht gebaut), hier das einfache K.-o. von 2025/26."
+sicher = false
+quellen = ["https://en.wikipedia.org/wiki/2026–27_Hong_Kong_League_Cup"]
+
+[[pokal]]
+land = "Kuwait"
+name = "Kuwait Crown Prince Cup"
+ablauf = [
+  { name = "Vorrunde", neu = ["stufe:1", "stufe:2"] },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+art = "ligapokal"
+heimrecht = "auslosung"
+europa = "kein Europapokalplatz"
+hinweis = "Der Federation Cup wird seit 2023 nicht mehr gespielt; hier der Kronprinzenpokal nach dem Format 2025/26."
+sicher = false
+quellen = ["https://en.wikipedia.org/wiki/2025–26_Kuwait_Crown_Prince_Cup"]
 
 # ============================================================ weitere (aus Wissen, sicher = false, änderbar)
 [[pokal]]

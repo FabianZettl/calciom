@@ -117,15 +117,15 @@ pub fn sider() -> PathBuf { spielordner().join(crate::id("SiderAddons")) }
 pub fn welt_ordner(s: &Path) -> PathBuf { s.join(crate::id("livecpk")).join(WELT_ROOT) }
 
 /// Career CPK name (Übergabe Daten und Datenbank §8.1): "CalcioM" + club name (accents dropped, ASCII letters and digits,
-/// at most 30) + the first free number 01..99 in the livecpk folder.
-pub fn cpk_name(club: &str, livecpk: &Path) -> String {
+/// at most 30) + the first number free in the livecpk folder and not `vergeben` to another career.
+pub fn cpk_name(club: &str, livecpk: &Path, vergeben: &[String]) -> String {
     let base: String = club.chars().filter_map(|c| {
         let b = match c { 'ä' | 'á' | 'à' | 'â' | 'ã' | 'å' => 'a', 'Ä' | 'Á' | 'À' | 'Â' | 'Ã' | 'Å' => 'A', 'ö' | 'ó' | 'ò' | 'ô' | 'õ' | 'ø' => 'o', 'Ö' | 'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ø' => 'O',
             'ü' | 'ú' | 'ù' | 'û' => 'u', 'Ü' | 'Ú' | 'Ù' | 'Û' => 'U', 'é' | 'è' | 'ê' | 'ë' => 'e', 'É' | 'È' | 'Ê' | 'Ë' => 'E', 'í' | 'ì' | 'î' | 'ï' | 'ı' => 'i', 'Í' | 'Ì' | 'Î' | 'Ï' | 'İ' => 'I',
             'ñ' => 'n', 'Ñ' => 'N', 'ç' => 'c', 'Ç' => 'C', 'ş' | 'š' => 's', 'Ş' | 'Š' => 'S', 'ğ' => 'g', 'Ğ' => 'G', 'ž' => 'z', 'Ž' => 'Z', 'č' | 'ć' => 'c', 'Č' | 'Ć' => 'C', x => x };
         b.is_ascii_alphanumeric().then_some(b)
     }).take(30).collect();
-    (1..=99).map(|n| format!("CalcioM{base}{n:02}")).find(|n| !livecpk.join(n).exists()).unwrap_or_else(|| format!("CalcioM{base}99"))
+    (1..1000).map(|n| format!("CalcioM{base}{n:02}")).find(|n| !livecpk.join(n).exists() && !vergeben.contains(n)).unwrap_or_else(|| format!("CalcioM{base}999"))
 }
 
 /// Our own career folders: those from before the rename (26.11.2026) start with the old short name, new ones with CalcioM.
@@ -251,7 +251,7 @@ pub fn atomic_write(p: &Path, b: &[u8]) -> Result<(), String> {
     let tmp = p.with_extension(format!("{}.calciom-tmp", p.extension().and_then(|e| e.to_str()).unwrap_or("")));
     std::fs::write(&tmp, b).map_err(|e| format!("{}: {e}", tmp.display()))?;
     std::fs::rename(&tmp, p).map_err(|e| format!("{}: {e}", p.display()))?;
-    match std::fs::read(p) { Ok(back) if back == b => Ok(()), _ => Err(format!("{}: nach dem Schreiben nicht gleich", p.display())) }
+    match std::fs::read(p) { Ok(back) if back == b => Ok(()), _ => Err(crate::tf!("fl.nicht_gleich", p.display())) }
 }
 
 /// Progress of the long career-start steps for the loading bar (beta 23.11.: Windows showed "Not Responding" while
@@ -260,7 +260,12 @@ pub fn atomic_write(p: &Path, b: &[u8]) -> Result<(), String> {
 pub static FORT_PHASE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 pub static FORT_FERTIG: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 pub static FORT_GESAMT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-fn fort(phase: usize, gesamt: usize) {
+/// The phases around the backup: reading the world, building the career, playing the season so far, the first save.
+pub const FORT_WELT: usize = 4;
+pub const FORT_AUFBAU: usize = 5;
+pub const FORT_TAGE: usize = 6;
+pub const FORT_SPEICHERN: usize = 7;
+pub fn fort(phase: usize, gesamt: usize) {
     use std::sync::atomic::Ordering::Relaxed;
     FORT_PHASE.store(phase, Relaxed); FORT_FERTIG.store(0, Relaxed); FORT_GESAMT.store(gesamt, Relaxed);
 }
@@ -295,7 +300,7 @@ pub fn diagnose_paket() -> Result<PathBuf, String> {
     #[cfg(not(windows))]
     let (ziel, st) = { let z = tmp.with_extension("tar.gz"); let st = std::process::Command::new("tar").arg("czf").arg(&z).arg("-C").arg(&tmp).arg(".").status(); (z, st) }; // roh
     let _ = std::fs::remove_dir_all(&tmp);
-    match st { Ok(s) if s.success() && ziel.exists() => Ok(ziel), _ => Err(format!("{}: Archiv nicht erstellt", ziel.display())) } // roh
+    match st { Ok(s) if s.success() && ziel.exists() => Ok(ziel), _ => Err(crate::tf!("fl.archiv", ziel.display())) } // roh
 }
 /// FL27 overwrites sider.log at every start, so a crash is gone after the next one: before a start (and at CalcioM's
 /// start) the last run's sider.log and ReShade.log are kept in fl27-protokolle, the newest 5 runs. Errors only go to the log.
@@ -398,13 +403,13 @@ fn stamp() -> String {
 // ---------------------------------------------------------------- pesdb container (§2.1)
 /// 16-byte header (3 bytes id, "WESYS", u32 packed length, u32 unpacked length) + zlib data.
 pub fn unpack(raw: &[u8]) -> Result<([u8; 8], Vec<u8>), String> {
-    if raw.len() < 16 || !raw[3..8].eq_ignore_ascii_case(b"WESYS") { return Err("kein pesdb-Container (WESYS fehlt)".into()); }
+    if raw.len() < 16 || !raw[3..8].eq_ignore_ascii_case(b"WESYS") { return Err(crate::inhalt::t("fl.kein_container").into()); }
     let mut head = [0u8; 8];
     head.copy_from_slice(&raw[..8]);
     let mut out = vec![];
     flate2::read::ZlibDecoder::new(&raw[16..]).read_to_end(&mut out).map_err(|e| format!("zlib: {e}"))?;
     let want = u32::from_le_bytes(raw[12..16].try_into().unwrap()) as usize;
-    if want != out.len() { return Err(format!("Länge {} statt {}", out.len(), want)); }
+    if want != out.len() { return Err(crate::tf!("fl.laenge", out.len(), want)); }
     Ok((head, out))
 }
 pub fn pack(head: [u8; 8], data: &[u8]) -> Vec<u8> {
@@ -459,16 +464,29 @@ pub fn schuetzen_setzen(a: &mut [Asg], team: u32, takers: [Option<u32>; 4]) {
 }
 pub fn set_lineup(a: &mut [Asg], team: u32, order: &[u32]) -> Result<(), String> {
     let sq = squad_order(a, team);
-    if sq.len() > 64 { return Err(format!("Kader {team} hat {} Spieler (höchstens 64)", sq.len())); }
+    if sq.len() > 64 { return Err(crate::tf!("fl.kader_voll", team, sq.len())); }
     let mut seen = HashSet::new();
     for p in order {
-        if !seen.insert(*p) { return Err(format!("Spieler {p} doppelt")); }
-        if !sq.iter().any(|&i| a[i].pid == *p) { return Err(format!("Spieler {p} ist nicht im Verein {team}")); }
+        if !seen.insert(*p) { return Err(crate::tf!("fl.doppelt", p)); }
+        if !sq.iter().any(|&i| a[i].pid == *p) { return Err(crate::tf!("fl.nicht_im_verein", p, team)); }
     }
     let mut folge: Vec<usize> = order.iter().map(|p| *sq.iter().find(|&&i| a[i].pid == *p).unwrap()).collect();
     folge.extend(sq.iter().copied().filter(|i| !order.contains(&a[*i].pid)));
     for (platz, i) in folge.into_iter().enumerate() { a[i].k = (a[i].k & !PLATZ_MASK) | ((platz as u32) << 10); }
     Ok(())
+}
+/// Players of `a` with a new record (not in `vorher`) get back the flags they carry at the same club in the world's own
+/// file (folder `original`), as long as nobody else of the club has them.
+pub fn schuetzen_zurueck(a: &mut [Asg], vorher: &[Asg], original: &Path) {
+    let alt = vorher.iter().map(|x| x.nr).max().unwrap_or(0);
+    if !a.iter().any(|x| x.nr > alt) { return; }
+    let Ok((_, welt)) = asg_laden(original) else { return };
+    let flaggen: HashMap<(u32, u32), u32> = welt.iter().filter(|x| x.k & SCHUETZEN_MASK != 0).map(|x| ((x.pid, x.team), x.k & SCHUETZEN_MASK)).collect();
+    for i in 0..a.len() {
+        let Some(f) = flaggen.get(&(a[i].pid, a[i].team)).filter(|_| a[i].nr > alt) else { continue };
+        let vergeben = a.iter().filter(|x| x.team == a[i].team).fold(0, |v, x| v | x.k);
+        a[i].k |= f & !vergeben;
+    }
 }
 /// Transfer: the record at the old club gets the new team id; number = wish if free, else the first free one;
 /// place = end of the new squad. No old record: new record with nr = max + 1. New team 0 (free agent): record removed.
@@ -485,7 +503,7 @@ pub fn transfer(a: &mut Vec<Asg>, pid: u32, from: u32, to: u32, wish: u32) -> Re
         return Ok(());
     }
     let used: HashSet<u32> = a.iter().filter(|x| x.team == to).map(|x| x.nummer()).collect();
-    let no = if (1..=128).contains(&wish) && !used.contains(&wish) { wish } else { (1..=128).find(|n| !used.contains(n)).ok_or("keine Rückennummer frei")? };
+    let no = if (1..=128).contains(&wish) && !used.contains(&wish) { wish } else { (1..=128).find(|n| !used.contains(n)).ok_or(crate::inhalt::t("fl.keine_nummer"))? };
     let platz = a.iter().filter(|x| x.team == to).map(|x| x.platz() + 1).max().unwrap_or(0).min(63);
     // the set-piece and captain flags (bits 16..21) stay at the old club (Discord 07.12.: a departed captain took the
     // armband along and left his old side without one)
@@ -516,7 +534,7 @@ pub fn regionen(d: &[u8]) -> HashMap<u16, u8> { d.chunks_exact(36).map(|r| (r[5]
 /// One `league <n> key=wert … name=<Rest>` line of <Welt>/fl26world.txt. `above` and `cup` are numbers of the league
 /// space (league lines and tournament ids of CompetitionRegulation), never competition ids.
 #[derive(Clone, Debug, Default)]
-pub struct FlLiga { pub n: u32, pub cid: u16, pub country: u32, pub tier: u8, pub above: Option<u32>, pub promote: u8, pub demote: u8, pub cup: Option<u32>, pub name: String }
+pub struct FlLiga { pub n: u32, pub cid: u16, pub country: u32, pub tier: u8, pub above: Option<u32>, pub promote: u8, pub demote: u8, pub cup: Option<u32>, pub scup: Option<u32>, pub name: String }
 pub fn fl26world(text: &str) -> Vec<FlLiga> {
     text.lines().filter_map(|z| {
         let rest = z.strip_prefix("league ")?;
@@ -526,7 +544,7 @@ pub fn fl26world(text: &str) -> Vec<FlLiga> {
         for kv in t {
             let Some((k, v)) = kv.split_once('=') else { continue };
             let Ok(x) = v.parse::<u32>() else { continue };
-            match k { "cid" => l.cid = x as u16, "country" => l.country = x, "tier" => l.tier = x as u8, "above" => l.above = Some(x), "promote" => l.promote = x as u8, "demote" => l.demote = x as u8, "cup" => l.cup = Some(x), _ => {} }
+            match k { "cid" => l.cid = x as u16, "country" => l.country = x, "tier" => l.tier = x as u8, "above" => l.above = Some(x), "promote" => l.promote = x as u8, "demote" => l.demote = x as u8, "cup" => l.cup = Some(x), "scup" => l.scup = Some(x), _ => {} }
         }
         (l.cid > 0).then_some(l)
     }).collect()
@@ -552,7 +570,7 @@ impl Quelle {
 }
 pub const WAPPEN_VARIANTEN: [&str; 9] = ["r_l", "r_w_l", "r_b_l", "r", "r_w", "r_b", "r_ll", "r_w_ll", "r_b_ll"];
 /// A folder below `base` by parts, whatever their case.
-fn ordner_ci(base: &Path, teile: &[&str]) -> Option<PathBuf> { teile.iter().try_fold(base.to_path_buf(), |p, t| datei_ci(&p, t).filter(|x| x.is_dir())) }
+pub(crate) fn ordner_ci(base: &Path, teile: &[&str]) -> Option<PathBuf> { teile.iter().try_fold(base.to_path_buf(), |p, t| datei_ci(&p, t).filter(|x| x.is_dir())) }
 /// Active `cpk.root` folders of sider.ini in their order (commented lines do not count).
 pub fn aktive_wurzeln(sider: &Path) -> Vec<PathBuf> {
     let ini = std::fs::read_to_string(sider.join("sider.ini")).unwrap_or_default();
@@ -795,7 +813,7 @@ pub fn sider_ini_einrichten(text: &str, cpk: &str, welt: &str, andere: &[String]
             Some(i) if root_line(&lines[i], DIRECT_ROOT) == Some(false) => lines[i] = uncomment(&lines[i]),
             Some(_) => {}
             None => {
-                let first = lines.iter().position(|l| root_line_any(l)).ok_or("keine cpk.root-Zeile in sider.ini")?;
+                let first = lines.iter().position(|l| root_line_any(l)).ok_or(crate::inhalt::t("fl.sider_zeile"))?;
                 let indent = indent_of(&lines[first]);
                 lines.insert(first, root_line_of("", DIRECT_ROOT, &indent));
                 lines.insert(first, format!("{indent};--- CalcioM Direktstart (Stufe 1) ---"));
@@ -813,7 +831,7 @@ pub fn sider_ini_einrichten(text: &str, cpk: &str, welt: &str, andere: &[String]
     };
     if !correct {
         for i in own.into_iter().rev() { lines.remove(i); }
-        let at = want_at(&lines).ok_or("keine cpk.root-Zeile in sider.ini")?;
+        let at = want_at(&lines).ok_or(crate::inhalt::t("fl.sider_zeile"))?;
         let indent = indent_of(&lines[at.min(lines.len() - 1)]);
         lines.insert(at, root_line_of("", cpk, &indent));
     }
@@ -933,19 +951,19 @@ fn schlank_datei() -> PathBuf {
 }
 pub fn original_pruefen(karriere: &Path) -> Result<(), String> {
     let dest = karriere.join("original");
-    let txt = std::fs::read_to_string(dest.join("inhalt.json")).map_err(|_| "Sicherung der Original-Welt fehlt".to_string())?;
+    let txt = std::fs::read_to_string(dest.join("inhalt.json")).map_err(|_| crate::inhalt::t("fl.sicherung_fehlt").to_string())?;
     let list: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
     // the full hash pass runs once per manifest (tens of thousands of files froze every match start); after that a
     // stamp with the manifest's hash allows a cheap existence check. Deleting geprueft.stamp forces the full pass again.
     let stempel = dest.join("geprueft.stamp");
     let marke = sha256_hex(txt.as_bytes());
     if std::fs::read_to_string(&stempel).ok().as_deref() == Some(marke.as_str()) {
-        return match list.keys().find(|f| !dest.join(f).is_file()) { Some(f) => Err(format!("Sicherung beschädigt: {f} fehlt")), None => Ok(()) };
+        return match list.keys().find(|f| !dest.join(f).is_file()) { Some(f) => Err(crate::tf!("fl.sicherung_kaputt", f)), None => Ok(()) };
     }
     fort(2, list.len());
     for (f, h) in &list {
         FORT_FERTIG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if sha_file(&dest.join(f)).ok().as_deref() != h.as_str() { return Err(format!("Sicherung beschädigt: {f}")); }
+        if sha_file(&dest.join(f)).ok().as_deref() != h.as_str() { return Err(crate::tf!("fl.sicherung_kaputt", f)); }
     }
     atomic_write(&stempel, marke.as_bytes())
 }
@@ -1022,7 +1040,7 @@ pub fn pesdb_schreiben(karriere: &Path, player: Option<&[u8]>, head: [u8; 8], a:
         if let Some(b) = player { atomic_write(&pesdb.join("Player.bin.neu"), b)?; }
         match a { Some(a) => asg_schreiben(karriere, head, a)?, None => {} }
         if player.is_some() { std::fs::rename(pesdb.join("Player.bin.neu"), pesdb.join("Player.bin")).map_err(|e| e.to_string())?; }
-        if let Some(b) = player { if std::fs::read(pesdb.join("Player.bin")).ok().as_deref() != Some(b) { return Err("Player.bin weicht nach dem Schreiben ab".to_string()); } }
+        if let Some(b) = player { if std::fs::read(pesdb.join("Player.bin")).ok().as_deref() != Some(b) { return Err(crate::tf!("fl.schreiben_ab", "Player.bin")); } }
         Ok(())
     })();
     if res.is_err() {
@@ -1055,7 +1073,7 @@ pub fn spiegeln(karriere: &Path, s: &Path, cpk: &str, dateien: &[&str]) -> Resul
         atomic_write(&p, &b)?;
         if std::fs::read(&p).map(|x| sha256_hex(&x)).ok() != Some(sha256_hex(&b)) {
             if let Some(v) = vorher { let _ = atomic_write(&p, &v); }
-            return Err(format!("{f} im Karriere-Ordner von FL27 weicht nach dem Schreiben ab"));
+            return Err(crate::tf!("fl.weicht_ab", f));
         }
     }
     Ok(())
@@ -1115,7 +1133,7 @@ pub fn ligen_schreiben(pesdb: &Path, ligen: &[(String, Option<u16>, Vec<u32>)]) 
     drop(z);
     let wechsler = liga_wechsler(&alt, &neu);
     if wechsler.is_empty() { return Ok(wechsler); }
-    let r = atomic_write(&p, &pack(kopf, &neu)).and_then(|_| if pesdb_datei(pesdb, "CompetitionEntry.bin")? == neu { Ok(()) } else { Err("CompetitionEntry.bin weicht nach dem Schreiben ab".into()) }); // roh
+    let r = atomic_write(&p, &pack(kopf, &neu)).and_then(|_| if pesdb_datei(pesdb, "CompetitionEntry.bin")? == neu { Ok(()) } else { Err(crate::tf!("fl.schreiben_ab", "CompetitionEntry.bin")) }); // roh
     if let Err(e) = r { let _ = std::fs::write(&p, &roh); return Err(e); }
     log(&format!("Ligen für FL27: {} Klubs in CompetitionEntry.bin umgesetzt", wechsler.len())); // roh
     Ok(wechsler)
@@ -1126,7 +1144,7 @@ pub fn asg_schreiben(karriere: &Path, head: [u8; 8], a: &[Asg]) -> Result<(), St
     let p = pesdb.join("PlayerAssignment.bin");
     let res = atomic_write(&p, &pack(head, &asg_bytes(a))).and_then(|_| {
         let (_, back) = asg_laden(&pesdb)?;
-        if back == a { Ok(()) } else { Err("PlayerAssignment.bin weicht nach dem Schreiben ab".into()) }
+        if back == a { Ok(()) } else { Err(crate::tf!("fl.schreiben_ab", "PlayerAssignment.bin")) }
     });
     if res.is_err() { let _ = std::fs::copy(dir.join("PlayerAssignment.bin"), &p); }
     res
@@ -1149,7 +1167,7 @@ pub fn plan_orte(t: &[u8], team: u32) -> Vec<usize> {
 /// first record, as confirmed in game 22.11.).
 fn formation_kennung(pesdb: &Path, team: u32) -> Result<u32, String> {
     let (_, t) = unpack(&std::fs::read(pesdb.join("Tactics.bin")).map_err(|e| format!("Tactics.bin: {e}"))?)?;
-    plan_orte(&t, team).first().map(|&o| le32(&t, o)).ok_or_else(|| format!("Team {team} nicht in Tactics.bin")) // roh
+    plan_orte(&t, team).first().map(|&o| le32(&t, o)).ok_or_else(|| crate::tf!("fl.tactics", team)) // roh
 }
 /// Position codes (0 GK … 12 CF) of the formation the game uses for a team, in the order of its places 0..10.
 pub fn formation_codes(pesdb: &Path, team: u32) -> Result<Vec<u8>, String> {
@@ -1182,7 +1200,7 @@ pub fn formation_schreiben(pesdb: &Path, team: u32, plaetze: &[(u8, u8, u8)]) ->
 /// The same with its own places per set (Fabian 24.11., three formations: 0 kick-off, 1 and 2 with and
 /// against the ball – which of 1/2 is which is not confirmed in the game yet).
 pub fn formation_schreiben_saetze(pesdb: &Path, team: u32, saetze: [&[(u8, u8, u8)]; 3]) -> Result<bool, String> {
-    if saetze.iter().any(|plaetze| plaetze.len() != 11 || plaetze.iter().any(|p| p.0 > 12 || p.1 > 47 || p.2 > 104)) { return Err("Formation ungültig".into()); } // roh
+    if saetze.iter().any(|plaetze| plaetze.len() != 11 || plaetze.iter().any(|p| p.0 > 12 || p.1 > 47 || p.2 > 104)) { return Err(crate::inhalt::t("fl.formation").into()); } // roh
     let k = formation_kennung(pesdb, team)?;
     let p = pesdb.join("TacticsFormation.bin");
     let (kopf, mut f) = unpack(&std::fs::read(&p).map_err(|e| format!("TacticsFormation.bin: {e}"))?)?;
@@ -1209,7 +1227,7 @@ pub fn regler_schreiben(pesdb: &Path, team: u32, kompakt: Option<u8>, unterstuet
 /// else the team's `satz`-th record.
 fn satz_ort(t: &[u8], team: u32, satz: usize) -> Result<usize, String> {
     let orte = plan_orte(t, team);
-    orte.iter().copied().find(|&o| (le32(t, o + 8) >> 24 & 1) as usize == satz).or_else(|| orte.get(satz).copied()).ok_or_else(|| format!("Team {team} nicht in Tactics.bin")) // roh
+    orte.iter().copied().find(|&o| (le32(t, o + 8) >> 24 & 1) as usize == satz).or_else(|| orte.get(satz).copied()).ok_or_else(|| crate::tf!("fl.tactics", team)) // roh
 }
 /// The sliders into set `satz` (1: the second set, the opponent's Plan B, feature gegner_satz2, unconfirmed in the game).
 pub fn regler_schreiben_satz(pesdb: &Path, team: u32, satz: usize, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> {
@@ -1305,7 +1323,7 @@ pub fn tactics_anlegen(pesdb: &Path, team: u32) -> Result<bool, String> {
         if o.len() != 2 || le32(&t, o[0] + 8) >> 24 & 1 != 0 || le32(&t, o[1] + 8) >> 24 & 1 != 1 { return None; }
         let (za, zb) = (zeilen(le32(&t, o[0])), zeilen(le32(&t, o[1])));
         (za.len() == 33 && zb.len() == 33).then(|| [(le32(&t, o[0] + 8), za), (le32(&t, o[1] + 8), zb)])
-    }).ok_or("keine Vorlage in Tactics.bin")?; // roh
+    }).ok_or_else(|| crate::tf!("fl.keine_vorlage", "Tactics.bin"))?; // roh
     let max = (0..t.len() / 12).map(|i| le32(&t, i * 12)).max().unwrap_or(0);
     for (i, (wert, rows)) in vorlage.into_iter().enumerate() {
         let k = max + 1 + i as u32;
@@ -1375,7 +1393,7 @@ pub fn karriere_abgleichen(karriere: &Path, s: &Path, cpk: &str) -> Result<Vec<S
     Ok(out)
 }
 pub fn karriere_laden(karriere: &Path, s: &Path, welt: &Path, cpk: &str) -> Result<(), String> {
-    if fl27_pid().is_some() { return Err("Bitte FL27 erst beenden.".into()); }
+    if fl27_pid().is_some() { return Err(crate::inhalt::t("fl.erst_beenden").into()); }
     let root = s.join("livecpk").join(cpk);
     wache(&root);
     let backup = karriere.join("cpk-vorher").join(stamp());
@@ -1405,7 +1423,7 @@ pub fn karriere_laden(karriere: &Path, s: &Path, welt: &Path, cpk: &str) -> Resu
 }
 /// sider.ini: backup, career line and Direktstart in, write, read back; on a difference the backup goes back.
 pub fn sider_ini_anwenden(karriere: &Path, s: &Path, f: impl Fn(&str) -> Result<String, String>) -> Result<bool, String> {
-    if fl27_pid().is_some() { return Err("Bitte FL27 erst beenden.".into()); }
+    if fl27_pid().is_some() { return Err(crate::inhalt::t("fl.erst_beenden").into()); }
     let p = s.join("sider.ini");
     let raw = std::fs::read(&p).map_err(|e| format!("sider.ini: {e}"))?;
     let text = String::from_utf8_lossy(&raw).to_string();
@@ -1439,13 +1457,13 @@ pub fn module_pruefen(s: &Path, assets: &Path, karriere: &Path, reparieren: bool
     let mut out = vec![];
     for (rel, name) in MODULE {
         let p = s.join(rel);
-        let Ok(b) = std::fs::read(&p) else { out.push(format!("{rel} fehlt")); continue };
+        let Ok(b) = std::fs::read(&p) else { out.push(crate::tf!("fl.m.fehlt", rel)); continue };
         if crate::fl27::von_uns(&String::from_utf8_lossy(&b)) {
             // an older CalcioM addition: the function gets the home stadium fallback (29.11.), the rest stays
             if let Some(t) = (name == "stadiums").then(|| stadion_auffrischen(&String::from_utf8_lossy(&b))).flatten() { // roh
                 let sich = karriere.join("sicherungen").join(format!("{name}.lua.{}", stamp()));
                 let ok = reparieren && std::fs::create_dir_all(sich.parent().unwrap()).and_then(|_| std::fs::write(&sich, &b)).is_ok() && atomic_write(&p, t.as_bytes()).is_ok();
-                out.push(if ok { format!("{rel}: Heimstadion-Regel ergänzt") } else { format!("{rel}: Heimstadion-Regel fehlt") });
+                out.push(if ok { crate::tf!("fl.m.heim_ok", rel) } else { crate::tf!("fl.m.heim_fehlt", rel) });
             }
             continue;
         }
@@ -1453,13 +1471,13 @@ pub fn module_pruefen(s: &Path, assets: &Path, karriere: &Path, reparieren: bool
         // beta 23.11.: other packs ship a different stadiums.lua; the public release has no copy of the original at all
         // (export.sh): the addition goes in at its anchors either way, the copy is only the last resort
         let angepasst = (name == "stadiums").then(|| stadion_einsetzen(&String::from_utf8_lossy(&b))).flatten(); // roh
-        if sha256_hex(&b) != orig.trim() && angepasst.is_none() { out.push(format!("{rel}: Ergänzung fehlt und die Datei weicht ab; die Partie startet normal, nur ohne CalcioM-Vorgabe")); continue; }
-        if !reparieren { out.push(format!("{rel}: Ergänzung fehlt")); continue; }
+        if sha256_hex(&b) != orig.trim() && angepasst.is_none() { out.push(crate::tf!("fl.m.weicht_ab", rel)); continue; }
+        if !reparieren { out.push(crate::tf!("fl.m.ergaenzung_fehlt", rel)); continue; }
         let sich = karriere.join("sicherungen").join(format!("{name}.lua.{}", stamp()));
         let neu = match angepasst { Some(t) => Ok(t.into_bytes()), None => std::fs::read(assets.join(format!("module/{name}.lua"))).map_err(|e| e.to_string()) };
         let ok = std::fs::create_dir_all(sich.parent().unwrap()).and_then(|_| std::fs::write(&sich, &b)).is_ok()
             && neu.and_then(|n| atomic_write(&p, &n)).is_ok();
-        out.push(if ok { format!("{rel}: Ergänzung wieder eingesetzt") } else { format!("{rel}: Ergänzung konnte nicht eingesetzt werden") });
+        out.push(if ok { crate::tf!("fl.m.wieder", rel) } else { crate::tf!("fl.m.nicht_moeglich", rel) });
     }
     out
 }
@@ -1782,7 +1800,7 @@ pub fn lutris_spiel() -> Result<LutrisSpiel, String> {
         let passt = wd.as_deref().map(|w| Path::new(w) == spiel).unwrap_or(false) || exe.as_deref().map(|x| Path::new(x).starts_with(&spiel)).unwrap_or(false);
         if let (true, Some(p)) = (passt, prefix) { return Ok(LutrisSpiel { prefix: p.into(), wine: wine.unwrap_or_else(|| "system".into()) }); }
     }
-    Err("Die Lutris-Konfiguration von FL27 ist nicht zu finden.".into())
+    Err(crate::inhalt::t("fl.lutris_fehlt").into())
 }
 /// Does a process environment (/proc/<pid>/environ) run in this Wine prefix?
 pub fn im_prefix(environ: &[u8], prefix: &Path) -> bool {
@@ -1795,26 +1813,26 @@ pub fn im_prefix(environ: &[u8], prefix: &Path) -> bool {
 /// `wineserver -k` in that prefix so no Wine remains hang. Lutris and other programs stay open; nothing is written.
 #[cfg(windows)]
 pub fn fl27_beenden() -> Result<String, String> {
-    let pid = fl27_pid().ok_or("FL27 läuft nicht.")?;
+    let pid = fl27_pid().ok_or(crate::inhalt::t("fl.nicht"))?;
     let kill = |hart: bool| { let mut c = std::process::Command::new("taskkill"); c.args(["/PID", &pid.to_string()]); if hart { c.arg("/F"); } still(&mut c).status().map(|_| ()).map_err(|e| e.to_string()) };
     kill(false)?;
-    for _ in 0..40 { if !lebt(pid) { return Ok("FL27 beendet.".into()); } std::thread::sleep(std::time::Duration::from_millis(250)); }
+    for _ in 0..40 { if !lebt(pid) { return Ok(crate::inhalt::t("fl.beendet").into()); } std::thread::sleep(std::time::Duration::from_millis(250)); }
     kill(true)?;
-    Ok("FL27 beendet (hart).".into())
+    Ok(crate::inhalt::t("fl.beendet_hart").into())
 }
 #[cfg(unix)]
 pub fn fl27_beenden() -> Result<String, String> {
     // test mode: only the substitute process, no prefix and no wineserver
     let lu = if testmodus() { None } else { Some(lutris_spiel()?) };
-    let pid = fl27_pid().ok_or("FL27 läuft nicht.")?;
+    let pid = fl27_pid().ok_or(crate::inhalt::t("fl.nicht"))?;
     if let Some(lu) = &lu {
         let env = std::fs::read(format!("/proc/{pid}/environ")).map_err(|e| format!("Prozess {pid}: {e}"))?;
-        if !im_prefix(&env, &lu.prefix) { return Err(format!("FL_2027.exe läuft nicht im Prefix {}; CalcioM beendet es nicht.", lu.prefix.display())); }
+        if !im_prefix(&env, &lu.prefix) { return Err(crate::tf!("fl.prefix", lu.prefix.display())); }
     }
     let lebt = || lebt(pid);
     let signal = |s: &str| std::process::Command::new("kill").args([s, &pid.to_string()]).status().map(|_| ()).map_err(|e| e.to_string());
     signal("-TERM")?;
-    for _ in 0..40 { if !lebt() { return Ok(if lu.is_none() { "Ersatzprozess beendet (Testmodus)." } else { "FL27 beendet." }.into()); } std::thread::sleep(std::time::Duration::from_millis(250)); }
+    for _ in 0..40 { if !lebt() { return Ok(if lu.is_none() { "Ersatzprozess beendet (Testmodus)." } else { crate::inhalt::t("fl.beendet") }.into()); } std::thread::sleep(std::time::Duration::from_millis(250)); }
     signal("-KILL")?;
     std::thread::sleep(std::time::Duration::from_secs(1));
     let Some(lu) = lu else { return Ok("Ersatzprozess beendet (Testmodus).".into()) };
@@ -1823,10 +1841,10 @@ pub fn fl27_beenden() -> Result<String, String> {
         if p.exists() { p } else { PathBuf::from("wineserver") }
     };
     let _ = std::process::Command::new(ws).arg("-k").env("WINEPREFIX", &lu.prefix).status();
-    Ok("FL27 beendet (hart, Wine-Reste im Prefix aufgeräumt).".into())
+    Ok(crate::inhalt::t("fl.beendet_hart").into())
 }
 /// Starts FL27 with sider: on Windows the pack's launcher, on Linux through Lutris.
-pub fn spiel_starten() -> Result<&'static str, String> {
+pub fn spiel_starten() -> Result<String, String> {
     if testmodus() { return Err("Testmodus: FL27 wird nicht gestartet.".into()); }
     protokolle_sichern();
     #[cfg(windows)]
@@ -1850,15 +1868,15 @@ pub fn spiel_starten() -> Result<&'static str, String> {
         // the launcher brings up sider and the game together; if it fails, sider and the game directly
         let start = g.join("FL 2027 start.exe");
         if start.is_file() {
-            match los(start) { Ok(()) => return Ok("FL27 startet über FL 2027 start.exe …"), Err(e) => log(&format!("Startprogramm: {e}, versuche sider.exe")) }
+            match los(start) { Ok(()) => return Ok(crate::tf!("fl.startet", "FL 2027 start.exe")), Err(e) => log(&format!("Startprogramm: {e}, versuche sider.exe")) }
         }
         // else sider first, the game shortly after (sider.ini has no start.game, so sider alone would end without the game)
-        let sider_exe = [sider().join("sider.exe"), g.join("sider.exe")].into_iter().find(|p| p.is_file()).ok_or("sider.exe nicht gefunden")?;
+        let sider_exe = [sider().join("sider.exe"), g.join("sider.exe")].into_iter().find(|p| p.is_file()).ok_or_else(|| crate::tf!("fl.nicht_gefunden", "sider.exe"))?;
         los(sider_exe)?;
-        let exe = [g.join(EXE), sider().join(EXE)].into_iter().find(|p| p.is_file()).ok_or(format!("{EXE} nicht gefunden"))?;
+        let exe = [g.join(EXE), sider().join(EXE)].into_iter().find(|p| p.is_file()).ok_or_else(|| crate::tf!("fl.nicht_gefunden", EXE))?;
         std::thread::sleep(std::time::Duration::from_millis(1500));
         los(exe)?;
-        return Ok("FL27 startet über sider.exe …");
+        return Ok(crate::tf!("fl.startet", "sider.exe"));
     }
     // Linux (Fabian 28.11.): through the Steam shortcut when there is one (Steam Input, overlay), else Lutris, else Heroic, as
     // chosen in Einstellungen › Football Life 2027; CALCIOM_FL27_START (steam, lutris, heroic, selbst) overrides the choice.
@@ -1869,14 +1887,14 @@ pub fn spiel_starten() -> Result<&'static str, String> {
         for (weg, name) in STARTWEGE.iter().enumerate().skip(1).take(3) {
             if wahl != 0 && wahl != weg { continue; }
             let r = match *name {
-                "steam" => steam_verknuepfung().map(|id| steam_starten(id).map(|_| "FL27 startet über Steam …")), // roh
-                "lutris" => lutris_slug().map(|s| lutris_starten(&s).map(|_| "FL27 startet über Lutris …")), // roh
-                _ => heroic_spiel().map(|id| heroic_starten(&id).map(|_| "FL27 startet über Heroic …")),
+                "steam" => steam_verknuepfung().map(|id| steam_starten(id).map(|_| crate::tf!("fl.startet", "Steam"))), // roh
+                "lutris" => lutris_slug().map(|s| lutris_starten(&s).map(|_| crate::tf!("fl.startet", "Lutris"))), // roh
+                _ => heroic_spiel().map(|id| heroic_starten(&id).map(|_| crate::tf!("fl.startet", "Heroic"))),
             };
             match r { Some(Ok(t)) => return Ok(t), Some(Err(e)) => log(&e), None if wahl == weg => log(&format!("FL27 in {name} nicht gefunden")), None => {} }
         }
         // prepared; the person starts FL27, CalcioM waits for it
-        Ok(crate::inhalt::t(if wahl == 4 { "ui.fl27.start_selbst" } else { "ui.fl27.start_nichts" }))
+        Ok(crate::inhalt::t(if wahl == 4 { "ui.fl27.start_selbst" } else { "ui.fl27.start_nichts" }).into())
     }
 }
 /// The ways to start FL27 on Linux, in the order of the choice: automatic, Steam, Lutris, Heroic, only prepare.
@@ -1897,7 +1915,7 @@ fn heroic_id(json: &str, spiel: &Path) -> Option<String> {
 fn heroic_starten(id: &str) -> Result<(), String> {
     std::process::Command::new("setsid").args(["xdg-open", &format!("heroic://launch?appName={id}&runner=sideload")])
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
-        .spawn().map(|_| ()).map_err(|e| format!("Heroic lässt sich nicht starten: {e}"))
+        .spawn().map(|_| ()).map_err(|e| crate::tf!("fl.kein_start", "Heroic", e))
 }
 /// The appid of a Steam shortcut ("non-Steam game") that starts FL27: name "Football Life 27/2027", or the game's exe or its
 /// Lutris game in the target or launch options. Read from every userdata/*/config/shortcuts.vdf.
@@ -1953,14 +1971,14 @@ fn steam_starten(appid: u32) -> Result<(), String> {
     let url = format!("steam://rungameid/{}", (appid as u64) << 32 | 0x0200_0000);
     std::process::Command::new("setsid").args(["steam", &url])
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
-        .spawn().map(|_| ()).map_err(|e| format!("Steam lässt sich nicht starten: {e}"))
+        .spawn().map(|_| ()).map_err(|e| crate::tf!("fl.kein_start", "Steam", e))
 }
 /// Starts a game of this person's Lutris by its own name there.
 fn lutris_starten(slug: &str) -> Result<(), String> {
     if testmodus() { return Err("Testmodus: FL27 wird nicht gestartet.".into()); }
     std::process::Command::new("setsid").args(["lutris", &format!("lutris:rungame/{slug}")]).current_dir(spielordner())
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
-        .spawn().map(|_| ()).map_err(|e| format!("Lutris lässt sich nicht starten: {e}"))
+        .spawn().map(|_| ()).map_err(|e| crate::tf!("fl.kein_start", "Lutris", e))
 }
 
 /// The steps of "Match starten", each one stops with a clear text (§5). Implemented by the career; faked in tests.
@@ -1983,8 +2001,8 @@ pub trait Ablauf {
     fn live_patch(&mut self) -> Result<(), String>;
 }
 pub fn match_starten(a: &mut dyn Ablauf) -> Result<(), String> {
-    if !a.erlaubt() { return Err("Der Spielstart ist ausgeschaltet (Einstellungen › Spielstart erlaubt).".into()); }
-    if !a.bestaetigt() { return Err("Bitte zuerst bestätigen, dass die Karriere in den Spielordner geladen wird.".into()); }
+    if !a.erlaubt() { return Err(crate::inhalt::t("fl.start_aus").into()); }
+    if !a.bestaetigt() { return Err(crate::inhalt::t("fl.start_bestaetigen").into()); }
     if let Some(e) = a.hindernis() { return Err(e); }
     a.speichern()?;
     // FL27 stays open between matches (Fabian 23.11.): database and patches for the running game, no restart
@@ -2696,14 +2714,14 @@ pub fn helfer_pfad() -> PathBuf { std::env::current_exe().ok().and_then(|p| p.pa
 impl DienstMem {
     pub fn start(pid: u32) -> Result<DienstMem, String> {
         let p = helfer_pfad();
-        if !p.exists() { return Err(format!("Speicher-Helfer fehlt ({})", p.display())); }
-        let mut child = still(&mut std::process::Command::new(&p)).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null())
-            .spawn().map_err(|e| format!("Speicher-Helfer: {e}"))?;
+        if !p.exists() { return Err(crate::tf!("fl.helfer_fehlt", p.display())); }
+        let mut child = still(&mut std::process::Command::new(&p)).env("CALCIOM_SPRACHE", crate::inhalt::sprache().code()).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null())
+            .spawn().map_err(|e| crate::tf!("fl.kein_start", "calciom-speicher", e))?;
         let inp = child.stdin.take().unwrap();
         let out = BufReader::new(child.stdout.take().unwrap());
         let mut d = DienstMem { pid, child, inp, out };
         let r = d.frage(serde_json::json!({"op": "offen", "pid": pid}))?;
-        if r["ok"] != true { return Err(r["fehler"].as_str().unwrap_or("Speicherzugriff nicht freigeschaltet").to_string()); }
+        if r["ok"] != true { return Err(r["fehler"].as_str().unwrap_or(crate::inhalt::t("fl.speicher_zu")).to_string()); }
         Ok(d)
     }
     fn frage(&mut self, q: serde_json::Value) -> Result<serde_json::Value, String> {
@@ -2741,7 +2759,7 @@ impl Mem for WinMem {
     fn alive(&mut self) -> bool { cz::process::is_alive(&self.0) }
 }
 #[cfg(windows)]
-pub fn freischalten_hinweis() -> String { "Unter Windows nicht nötig. Verweigert Windows den Zugriff, CalcioM als derselbe Benutzer wie FL27 oder als Administrator starten.".into() }
+pub fn freischalten_hinweis() -> String { crate::inhalt::t("fl.recht_windows").into() }
 #[cfg(windows)]
 pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
     if testmodus() { return Ok(None); }
@@ -2749,7 +2767,7 @@ pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
 }
 /// What the person runs once so the helper may read FL27's memory.
 #[cfg(unix)]
-pub fn freischalten_hinweis() -> String { format!("Einmal im Terminal ausführen: sudo setcap cap_sys_ptrace+ep \"{}\"", helfer_pfad().display()) }
+pub fn freischalten_hinweis() -> String { crate::tf!("fl.recht_linux", format!("sudo setcap cap_sys_ptrace+ep \"{}\"", helfer_pfad().display())) }
 /// The real finder: the game's process, read directly if allowed, else through the helper; without rights a clear message.
 #[cfg(unix)]
 pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
@@ -2758,7 +2776,7 @@ pub fn finder() -> Result<Option<Box<dyn Mem>>, String> {
         if let Some(&(lo, _)) = m.regions().first() { if m.read(lo, 4).is_some() { return Ok(Some(Box::new(m))); } }
     }
     DienstMem::start(pid).map(|d| Some(Box::new(d) as Box<dyn Mem>))
-        .map_err(|e| format!("Speicherzugriff nicht freigeschaltet: {e}. {}", freischalten_hinweis()))
+        .map_err(|e| format!("{}: {e}. {}", crate::inhalt::t("fl.speicher_zu"), freischalten_hinweis()))
 }
 
 /// Runs a Mitlauf in its own thread (beat 2 s) and reports to the interface.
@@ -2794,7 +2812,7 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool, l
             // confirmed by hand: the figures so far are the result (once; the page drops the reader after booking)
             let mut weg = weg;
             if doc.is_none() && a2.swap(false, std::sync::atomic::Ordering::Relaxed) { doc = ml.jetzt_fertig(t0.elapsed().as_secs_f64()); weg = false; }
-            let status = if let Some(e) = &ml.fehler { e.clone() } else if ml.m.is_none() { "FL27 läuft nicht.".into() } else if ml.basis.is_none() { "FL27 läuft, warte auf den Anstoß …".into() } else { "Partie läuft, CalcioM liest mit.".into() };
+            let status = if let Some(e) = &ml.fehler { e.clone() } else if ml.m.is_none() { crate::inhalt::t("fl.nicht").into() } else if ml.basis.is_none() { crate::inhalt::t("fl.wartet").into() } else { crate::inhalt::t("fl.liest").into() };
             if status != last { let _ = tx.send(Meldung::Status(status.clone())); last = status; }
             if let Some((h, a)) = ml.live() { let _ = tx.send(Meldung::Live(h, a)); }
             if let Some(a) = ml.ansicht() { let _ = tx.send(Meldung::Ansicht(Box::new(a), Box::new(ml.extra.clone()))); }
@@ -3759,7 +3777,8 @@ mod t {
         let ini3 = "\tcpk.root = \".\\livecpk\\boot-root\"\n\tcpk.root = \".\\livecpk\\PESMSunderlandAFC01\"\n";
         let n3 = sider_ini_einrichten(ini3, "PESMSunderlandAFC01", WELT_ROOT, &[], false).unwrap();
         assert_eq!(n3, "\tcpk.root = \".\\livecpk\\PESMSunderlandAFC01\"\n\tcpk.root = \".\\livecpk\\_FL26MyWorld\"\n\tcpk.root = \".\\livecpk\\boot-root\"\n");
-        assert_eq!(cpk_name("Bayern München", Path::new("/nonexistent")), "CalcioMBayernMunchen01");
+        assert_eq!(cpk_name("Bayern München", Path::new("/nonexistent"), &[]), "CalcioMBayernMunchen01");
+        assert_eq!(cpk_name("Bayern München", Path::new("/nonexistent"), &["CalcioMBayernMunchen01".into()]), "CalcioMBayernMunchen02");
         assert!(zeit().len() == 15);
     }
 

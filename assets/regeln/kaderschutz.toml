@@ -35,8 +35,18 @@ max_anteil = 2.5      # über so viel vom Marktwert kauft kein KI-Verein
 bester_ab_anteil = 1.5 # den Besten einer Gruppe ohne gleichwertigen Ersatz gibt ein Verein nur für so viel ab
 bester_abstand = 4.0   # "gleichwertig" = höchstens so viele Stärkepunkte schwächer
 
+[niveau]               # Wechsel in eine schwächere Liga (Kai 23.12.: aus der 1. in die 6. Liga). Ligastärke = Mittel der Vereinsstärken, nicht die Stufe
+liga_abstand = 4       # erst ab so viel schwächerer Liga zählt es als Abstieg; so viel besser ist die Liga eines Vereins, der zuerst zum Zug kommt
+ueber_verein = 3       # höchstens so weit über der Stärke des neuen Vereins …
+ueber_verein_alt = 5   # … ab `alt_ab` so weit
+ueber_liga = 8         # und höchstens so weit über der Stärke der neuen Liga
+alt_ab = 31            # ab hier darf er absteigen, auch wenn bessere Vereine ihn nehmen könnten
+abnehmer_unter = 3     # ein besserer Verein passt zu ihm: höchstens so viel schwächer als der Spieler …
+abnehmer_ueber = 2     # … und höchstens so viel stärker
+
 [geld]
-reserve_umsatz = 0.1   # Ablöse höchstens Kasse plus dieser Anteil vom Umsatz
+anteil_kasse = 0.5     # Ablöse höchstens dieser Anteil der Kasse …
+reserve_umsatz = 0.1   # … plus dieser Anteil vom Umsatz
 gehalt_quote = 0.9     # Gehälter nach dem Kauf höchstens dieser Anteil vom Umsatz (sonst nur, wenn es nicht schlechter wird)
 
 [verbesserung]

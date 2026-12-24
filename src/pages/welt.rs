@@ -164,8 +164,8 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let cl = &c.world.clubs[t];
         ui.club_crest(rr.x + 14.0, rr.y + 13.0, 10.0, cl.id, hex(cl.c1), &cl.short);
         ui.text(&ui.fit(&cl.name, 15.0, rr.w * 0.55), rr.x + 30.0, rr.y + 18.0, 15.0, Theme::text());
-        ui.text_right(&ui.fit(&cl.manager, 13.0, rr.w * 0.3), rr.x + rr.w - 44.0, rr.y + 18.0, 13.0, Theme::text2());
-        ui.pill(rr.x + rr.w - 20.0, rr.y + 13.0, crate::mensch::kaderstaerke(&c.world, t), 30.0);
+        ui.text_right(&ui.fit(crate::inhalt::anzeige(&cl.manager), 13.0, rr.w * 0.3), rr.x + rr.w - 44.0, rr.y + 18.0, 13.0, Theme::text2());
+        ui.pill(rr.x + rr.w - 20.0, rr.y + 13.0, crate::wertung::verein(&c.world, t), 30.0);
         if ui.hit(rr) { v.sel_club = Some(t); }
     }
     let t = v.sel_club.unwrap_or(c.own);
@@ -184,7 +184,7 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let nm = ui.fit(&cl.name, 36.0, hero.w - 200.0);
     ui.title(&nm, hero.x + 168.0, hero.y + 78.0, 36.0, weiss);
     let lg = &c.world.leagues[cl.league];
-    let zeile = format!("{} · {} · {}", lg.anzeige(), stufe_wort(crate::mensch::kaderstaerke(&c.world, t)), cl.manager);
+    let zeile = format!("{} · {} · {}", lg.anzeige(), stufe_wort(crate::wertung::verein(&c.world, t)), crate::inhalt::anzeige(&cl.manager));
     ui.text(&ui.fit(&zeile, 17.0, hero.w - 200.0), hero.x + 168.0, hero.y + 106.0, 17.0, alpha(weiss, 0.9));
     // fact chips: founded, stadium, champion titles, place in the table, the coach's formation
     let rd = crate::realdaten::verein(&cl.name);
@@ -252,7 +252,7 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the squad by lines: keeper, defence, midfield, attack; photo, number, name, age, strength
     let mut sq = cl.squad.clone();
     sq.retain(|&p| c.world.players[p].youth == 0);
-    sq.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
+    sq.sort_by_cached_key(|&p| std::cmp::Reverse(c.staerke_schluessel(p)));
     let teile = [(crate::inhalt::t("aka.pos.tw"), 0usize), (crate::inhalt::t("achse.Abwehr"), 1), (crate::inhalt::t("gb2.vgl.mittel"), 2), (crate::inhalt::t("bericht.achse.angriff"), 3)];
     // the whole squad scrolls (Fabian 29.11.: squad lists always scroll when they do not fit)
     let ra = Rect::new(rechts.x - 6.0, rechts.y, rechts.w + 12.0, rechts.h);
@@ -269,11 +269,12 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let rr = Rect::new(rechts.x - 4.0, y, rechts.w + 8.0, 24.0);
             if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
             ui.player_photo(rechts.x + 10.0, y + 12.0, 10.0, pl.id, &pl.name);
-            ui.text_semi(&format!("{}", pl.no), rechts.x + 26.0, y + 17.0, 13.0, Theme::gedaempft());
+            ui.text_semi(&nr_text(pl.no), rechts.x + 26.0, y + 17.0, 13.0, Theme::gedaempft());
             ui.pos_tag(rechts.x + 50.0, y + 12.0, pos_de(&pl.pos));
-            ui.text(&ui.fit(&pl.name, 14.0, rechts.w - 214.0), rechts.x + 94.0, y + 17.0, 14.0, Theme::text());
-            ui.text_right(&crate::tf!("as.ent.talent", pl.age, money(pl.value)), rechts.x + rechts.w - 40.0, y + 17.0, 13.0, Theme::text2());
-            ui.pill(rechts.x + rechts.w - 16.0, y + 12.0, crate::wertung::anzeige(pl), 30.0);
+            let wert = crate::tf!("as.ent.talent", pl.age, c.wert_text(p));
+            ui.text(&ui.fit(&pl.name, 14.0, rechts.w - 154.0 - ui.measure(&wert, 13.0)), rechts.x + 94.0, y + 17.0, 14.0, Theme::text());
+            ui.text_right(&wert, rechts.x + rechts.w - 50.0, y + 17.0, 13.0, Theme::text2());
+            staerke_schmal(ui, c, p, rechts.x + rechts.w - 16.0, y + 12.0, 30.0);
             if ui.hit(rr) { v.modal = Modal::Player(p); }
             y += 25.0;
         }

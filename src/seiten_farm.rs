@@ -24,7 +24,7 @@ fn zweite_mannschaft_tab(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(rr.x + 52.0, rr.y + 21.0, pos_de(&pl.pos));
             ui.text_passend(&pl.name, rr.x + 98.0, rr.y + 27.0, 17.0, rr.w - 370.0, 1, Theme::text());
             ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), rr.x + rr.w - 190.0, rr.y + 27.0, 14.0, if k == 1 && pl.age > ueber { Theme::achtung() } else { Theme::text2() });
-            ui.pill(rr.x + rr.w - 128.0, rr.y + 21.0, pl.ovr, 34.0);
+            ui.pill(rr.x + rr.w - 128.0, rr.y + 21.0, crate::wertung::anzeige(pl), 34.0);
             if !c.world.spielberechtigt(p, z) && k == 1 { ui.text(crate::inhalt::t("ui.wort.gesperrt"), rr.x + rr.w - 260.0, rr.y + 27.0, 12.0, Theme::problem()); }
             if ui.button(Rect::new(rr.x + rr.w - 96.0, rr.y + 7.0, 92.0, 28.0), if k == 0 { crate::inhalt::t("ui.seiten_farm.nach_unten") } else { crate::inhalt::t("ui.seiten_farm.nach_oben") }, false) { wechsel = Some(p); }
             if ui.hit(Rect::new(rr.x, rr.y, rr.w - 100.0, rr.h)) { v.modal = Modal::Player(p); }
@@ -41,10 +41,28 @@ fn kooperationen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let hoechstens = crate::regeln::f("farm", "koop.hoechstens") as usize;
     let eigene: Vec<usize> = (0..c.world.koops.len()).filter(|&i| c.world.koops[i].haupt == c.own).collect();
     ui.card_titled(l, &crate::tf!("ui.seiten_farm.unsere_farmteams_von", eigene.len(), hoechstens), Theme::akzent());
-    if eigene.is_empty() { ui.paragraph(crate::inhalt::t("ui.seiten_farm.noch_kein_partnerverein_ein_farmteam"), l.x + 14.0, l.y + 60.0, 16.0, l.w - 28.0, Theme::text2()); }
     let mut aktion: Option<(usize, u8)> = None;
     let mut rueck: Option<usize> = None;
     let mut y = l.y + 52.0;
+    // the bigger club that lends us young players (farm.rs koop_oben)
+    if let Some(ki) = c.koop_oben() {
+        let k = c.world.koops[ki].clone();
+        let pc = &c.world.clubs[k.haupt];
+        let r = Rect::new(l.x + 10.0, y, l.w - 20.0, 98.0);
+        rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung());
+        ui.club_crest(r.x + 30.0, r.y + 30.0, 20.0, pc.id, hex(pc.c1), &pc.short);
+        ui.title(&ui.fit(&pc.name, 22.0, r.w - 220.0), r.x + 62.0, r.y + 28.0, 22.0, Theme::text());
+        ui.text(&ui.fit(&crate::tf!("ui.farm.oben.karte", date::season_label(k.bis)), 14.0, r.w - 220.0), r.x + 62.0, r.y + 48.0, 14.0, Theme::text2());
+        let bei: Vec<String> = c.leihen_von(k.haupt).into_iter().map(|p| c.world.players[p].name.clone()).collect();
+        let t = if bei.is_empty() { crate::inhalt::t("ui.farm.oben.karte_leer").to_string() } else { crate::tf!("ui.farm.oben.karte_bei_uns", bei.join(crate::id(", "))) };
+        ui.text(&ui.fit(&t, 14.0, r.w - 28.0), r.x + 14.0, r.y + 80.0, 14.0, Theme::text());
+        if ui.button(Rect::new(r.x + r.w - 154.0, r.y + 14.0, 140.0, 30.0), crate::inhalt::t("ui.seiten_farm.kuendigen"), false) { aktion = Some((ki, 1)); }
+        y += r.h + 10.0;
+    }
+    if eigene.is_empty() && c.koop_oben().is_none() {
+        let h = ui.paragraph(crate::inhalt::t("ui.seiten_farm.noch_kein_partnerverein_ein_farmteam"), l.x + 14.0, y + 8.0, 16.0, l.w - 28.0, Theme::text2());
+        if c.world.leagues[c.league()].stufe > 1 { ui.paragraph(crate::inhalt::t("ui.farm.oben.hinweis"), l.x + 14.0, h + 12.0, 16.0, l.w - 28.0, Theme::text2()); }
+    }
     for &ki in &eigene {
         let k = c.world.koops[ki].clone();
         let pc = &c.world.clubs[k.partner];
@@ -52,7 +70,7 @@ fn kooperationen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung());
         ui.club_crest(r.x + 30.0, r.y + 32.0, 20.0, pc.id, hex(pc.c1), &pc.short);
         ui.title(&ui.fit(&pc.name, 24.0, r.w - 80.0), r.x + 62.0, r.y + 32.0, 24.0, Theme::text());
-        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[pc.league].anzeige(), format!("{:.0}", pc.level)), r.x + 62.0, r.y + 54.0, 15.0, Theme::text2());
+        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[pc.league].anzeige(), format!("{:.0}", crate::wertung::verein(&c.world, k.partner))), r.x + 62.0, r.y + 54.0, 15.0, Theme::text2());
         let bei = c.leihen_bei(k.partner);
         let z = [crate::tf!("ui.seiten_farm.vertrag_bis_im_jahr", date::season_label(k.bis), money(k.betrag)),
             crate::tf!("ui.seiten_farm.leihplaetze_von", bei.len(), k.plaetze, if k.min_leihen > 0 { crate::tf!("ui.seiten_farm.zugesagt_mindestens", k.min_leihen) } else { String::new() }),
@@ -120,7 +138,7 @@ fn kooperationen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         rrect(b.x, b.y, b.w, b.h, 8.0, Theme::erhoehung());
         ui.club_crest(b.x + 26.0, b.y + 26.0, 16.0, cl.id, hex(cl.c1), &cl.short);
         ui.text_semi(&ui.fit(&cl.name, 17.0, b.w - 200.0), b.x + 52.0, b.y + 22.0, 17.0, Theme::text());
-        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[cl.league].anzeige(), format!("{:.0}", cl.level)), b.x + 52.0, b.y + 42.0, 13.0, Theme::text2());
+        ui.text(&crate::tf!("ui.seiten_farm.staerke", c.world.leagues[cl.league].anzeige(), format!("{:.0}", crate::wertung::verein(&c.world, a.club))), b.x + 52.0, b.y + 42.0, 13.0, Theme::text2());
         ui.text_right(&crate::tf!("zentrale.bis", date::long(a.frist / date::SEASON_DAYS, a.frist % date::SEASON_DAYS)), b.x + b.w - 12.0, b.y + 22.0, 13.0, Theme::gedaempft());
         ui.text(&crate::tf!("ui.seiten_farm.fordert_im_jahr_mindestens_leihspieler", money(a.betrag), a.min_leihen, if a.bleiben { crate::inhalt::t("ui.wort.ja") } else { crate::inhalt::t("ui.wort.nein") }), b.x + 14.0, b.y + 66.0, 14.0, Theme::text());
         ui.text(&ui.fit(&format!("„{}“", a.grund), 14.0, b.w - 28.0), b.x + 14.0, b.y + 86.0, 14.0, Theme::text2());

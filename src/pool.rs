@@ -411,9 +411,12 @@ impl Career {
         ]);
         (k.as_object().cloned().unwrap_or_default(), var, typ)
     }
+    /// Talks about playing time and the place in the side do not start while he is injured (drosselung.toml [verletzt]).
+    fn verletzt_schweigt(&self, p: usize, tid: &str) -> bool { self.world.players[p].inj > 0 && arr("drosselung", "verletzt.themen").iter().any(|x| x.as_str() == Some(tid)) }
     /// Starts a pool conversation with an own player in the inbox: opening and answers; false when nothing fits.
     pub fn pool_starten(&mut self, p: usize, tid: &str) -> bool {
         let Some(th) = themen().get(tid) else { return false };
+        if self.verletzt_schweigt(p, tid) { return false; }
         let abs = self.abs();
         let (k, var, tp) = self.pool_kontext(p);
         let samen = format!("{abs}|{tid}|{}", self.world.players[p].id);
@@ -462,8 +465,10 @@ impl Career {
         let abs = self.abs();
         let id = self.world.players[p].id;
         self.pool_antworten.retain(|x| abs < x.1 + r("vorgang.stimmung_tage") as u32);
-        let zu_viel = self.pool_antworten.iter().filter(|x| x.0 == id).count() >= r("vorgang.stimmung_max_je_woche") as usize;
-        self.pool_antworten.push((id, abs));
+        // a theme about the whole team is no talk with him: `p` is only the first player of the squad
+        let team = themen()[tid]["team"].as_bool() == Some(true);
+        let zu_viel = !team && self.pool_antworten.iter().filter(|x| x.0 == id).count() >= r("vorgang.stimmung_max_je_woche") as usize;
+        if !team { self.pool_antworten.push((id, abs)); }
         let grund = crate::tf!("ui.pool.grund", titel(tid));
         let vorher = (self.vertrauen(p), self.world.players[p].ps.bez, self.mensch.teamgeist);
         let tage = crate::regeln::f("gespraeche", "motor.folge_tage") as u32;
@@ -491,7 +496,7 @@ impl Career {
         }
         self.wellen(p, d, zusage.as_deref(), &grund, vorher);
         // the talk also shows on the pitch (Fabian 24.11.): a solved worry lifts his form, an escalation weighs on it
-        let fo = match art.as_str() { "geloest" => crate::regeln::f_oder("gespraeche", "antwort.form_geloest", 0.4), "eskalation" => crate::regeln::f_oder("gespraeche", "antwort.form_eskalation", -0.5), _ => 0.0 }; // roh
+        let fo = match art.as_str() { _ if team => 0.0, "geloest" => crate::regeln::f_oder("gespraeche", "antwort.form_geloest", 0.4), "eskalation" => crate::regeln::f_oder("gespraeche", "antwort.form_eskalation", -0.5), _ => 0.0 }; // roh
         if fo != 0.0 { let pl = &mut self.world.players[p]; pl.form = (pl.form + fo).clamp(-3.0, 3.0); }
         let wirkung = if d != 0.0 || fo != 0.0 { crate::tf!("ui.pool.wirkung", format!("{d:+.0}"), format!("{fo:+.1}")) } else { String::new() };
         [reakt, schluss, wirkung].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ")
@@ -547,6 +552,7 @@ impl Career {
             let mut beste: Option<(i64, f32, String)> = None;
             for th in kandidaten(&k) {
                 let tid = th["id"].as_str().unwrap_or_default();
+                if self.verletzt_schweigt(p, tid) { continue; }
                 if frueh && !matches!(th["kategorie"].as_str(), Some("drama" | "vertrag")) { continue; } // roh
                 if nicht.iter().any(|n| th["kategorie"].as_str() == Some(n) || n == tid) { continue; }
                 if self.world.players[p].ps.sperre.iter().any(|s| s.0 == format!("pool:{tid}") && abs < s.1) { continue; }
@@ -596,6 +602,29 @@ impl Career {
 
 #[cfg(test)]
 mod tests {
+    /// An answer to a theme about the whole team leaves the form and the weekly limit of the squad's first player alone;
+    /// a talk of his own still counts. The squad's morale moves.
+    #[test]
+    fn team_thema_trifft_nicht_den_ersten_spieler() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = c.squad()[0];
+        c.world.players[p].form = 0.0;
+        // his own talks of the week are used up: the squad's morale moves all the same
+        let (id, abs) = (c.world.players[p].id, c.abs());
+        for _ in 0..super::r("vorgang.stimmung_max_je_woche") as usize { c.pool_antworten.push((id, abs)); }
+        let (mut moral, n) = (0, c.pool_antworten.len());
+        for (tid, th) in super::themen().iter().filter(|t| t.1["team"].as_bool() == Some(true)) {
+            for a in th["antwort"].as_array().unwrap() {
+                c.pool_antwort(&format!("{tid}:t"), p, a["id"].as_str().unwrap());
+                assert_eq!((c.world.players[p].form, c.pool_antworten.len()), (0.0, n), "{tid}");
+            }
+            moral += th["antwort"].as_array().unwrap().iter().flat_map(|a| a["wirkungen"].as_array().unwrap()).filter(|w| w["ziel"] == "moral").count();
+        }
+        assert!(moral > 0 && c.squad().iter().all(|&q| c.world.players[q].ps.gespr.len() >= moral), "the squad's morale moves");
+        let (tid, th) = super::themen().iter().find(|t| t.1["team"].as_bool() != Some(true) && !t.1["antwort"][0]["id"].is_null()).unwrap();
+        c.pool_antwort(&format!("{tid}:t"), p, th["antwort"][0]["id"].as_str().unwrap());
+        assert_eq!(c.pool_antworten.len(), n + 1);
+    }
     /// Fabian 24.11.: after the season's end nobody complains about playing time.
     #[test]
     fn keine_spielzeitklage_nach_saisonende() {

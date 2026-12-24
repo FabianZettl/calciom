@@ -206,7 +206,7 @@ impl Career {
             for (gr, dringend, bedarf_grund) in self.bedarf(c) {
             // financial fair play: a season's fees at most a share of the revenue (plus what the club really has)
             let ffp = self.world.revenue(c) * crate::regeln::f("transfers", "ffp.anteil_umsatz") as f64 + self.world.clubs[c].balance.max(0.0) * crate::regeln::f("transfers", "ffp.anteil_kasse") as f64 - self.world.ki_ausgaben.get(&c).copied().unwrap_or(0.0);
-            let budget = (self.world.clubs[c].balance * 0.5 + self.world.revenue(c) * 0.1).min(ffp).max(0.0) * if self.wg_shopping(c) { 2.0 } else { 1.0 };
+            let budget = self.ki_budget(c).min(ffp).max(0.0);
             let g = self.gruppen(c);
             let ziel = g[gr].iter().take(SOLL[gr].0).map(|&x| self.world.players[x].ovr).fold(0.0f32, f32::max).max(self.world.clubs[c].level);
             let ph = self.philosophie(c).0;
@@ -310,6 +310,8 @@ impl Career {
         let h = self.dl_stunde;
         let s = format!("dl:{}:{h}", self.abs());
         self.ki_markt_tag();
+        self.negs_pruefen();
+        self.negotiations(Some(h));
         let k = |x: &str| crate::regeln::f("transfers", &format!("deadline.{x}"));
         // a late bid: clubs that missed out pay more
         if zufall(&[&s, crate::id("gebot")]) < k("gebot_chance") {
@@ -337,21 +339,24 @@ impl Career {
                 let lv = self.world.clubs[self.own].level;
                 let min = crate::regeln::f("transfers", "leihe.anteil_min"); // roh
                 let cands: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.clubs[c].level < lv && self.world.clubs[c].level > lv - 10.0
-                    && self.leih_lohn_traegt(p, c) >= min && self.leihe_denkbar(p, c, true)).collect();
+                    && self.leih_lohn_traegt(p, c) >= min && self.leihe_denkbar(p, c, self.world.players[p].ovr >= self.world.clubs[c].level - 1.0)).collect();
                 if !cands.is_empty() {
                     let c = cands[(zufall(&[&s, crate::id("lverein")]) * cands.len() as f32) as usize % cands.len()];
                     let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone());
-                    let opts = vec![(crate::id("ja").to_string(), crate::inhalt::t("ui.dl.leihe_ja").to_string()), (crate::id("nein").to_string(), crate::inhalt::t("ui.dl.leihe_nein").to_string())];
-                    self.msg(2, &cn, &crate::tf!("ui.dl.leihe_titel", nm), &crate::tf!("ui.dl.leihe_text", cn, nm, 8 + h as u32), Action::Wahl { art: format!("dl:{c}"), bezug: vec![p], optionen: opts });
+                    let (art, body, opts) = self.leih_konditionen(p, c, self.leih_reiz(p), false);
+                    self.msg(2, &cn, &crate::tf!("ui.dl.leihe_titel", nm), &format!("{}\n\n{body}", crate::tf!("ui.dl.leihe_text", cn, 8 + h as u32)), Action::Wahl { art: format!("dl:{art}"), bezug: vec![p], optionen: opts });
                     if let Some(m) = self.inbox.first_mut() { m.vereine = vec![c]; }
                 }
             }
         }
         if h >= 12 { self.msg(3, crate::inhalt::t("ui.game.transferabteilung"), crate::inhalt::t("ui.dl.ende_titel"), crate::inhalt::t("ui.dl.ende_text"), Action::None); }
     }
-    pub fn dl_antwort(&mut self, c: usize, p: usize, key: &str) -> String {
-        if key != "ja" { return crate::inhalt::t("ui.dl.leihe_abgelehnt").into(); }
+    /// `sub`: the terms the message showed (transfer.rs leih_konditionen); only the club in saves from before 23.12.
+    pub fn dl_antwort(&mut self, sub: &str, p: usize, key: &str) -> String {
+        let c = sub.split(':').next().and_then(|x| x.parse().ok()).unwrap_or(usize::MAX);
+        if key != "ja" && key != "ohne" { return crate::inhalt::t("ui.dl.leihe_abgelehnt").into(); }
         if !self.deadline() || c >= self.world.clubs.len() { return crate::inhalt::t("ui.dl.zu_spaet").into(); }
+        if sub.contains(':') { return self.leihe_antwort(sub, p, key); }
         if !self.leihe_will(p, c, true) { return crate::tf!("ui.leihe.spieler_nein", self.world.players[p].name.clone(), self.world.clubs[c].name.clone()); }
         let fee = crate::world::round_money(self.world.players[p].value * crate::transfer::LEIH_GEBUEHR);
         let anteil = crate::transfer::LEIH_ANTEIL.min(self.leih_lohn_traegt(p, c));
@@ -359,7 +364,7 @@ impl Career {
     }
     /// The button: during deadline day the next hour, else the next day.
     pub fn weiter(&mut self) -> Result<(), String> {
-        if self.deadline() && self.dl_stunde < 12 && !self.fired && self.today_match().is_none() { self.deadline_stunde(); return Ok(()); }
+        if self.stundenmodus() && self.dl_stunde < 12 { self.deadline_stunde(); return Ok(()); }
         self.end_day()
     }
 
@@ -418,7 +423,7 @@ impl Career {
                 if ovr < stamm - 3.0 { continue; }
                 let s = -(ovr - stamm).abs() + if partner.contains(&n) { 10.0 } else { 0.0 };
                 // the costly check last, and only for a club that would be the new best
-                if best.map_or(true, |b| s > b.0) && self.zugang_verstoss(p, n, gebuehr, true).is_none() { best = Some((s, n)); }
+                if best.map_or(true, |b| s > b.0) && self.zugang_verstoss(p, n, gebuehr, true).is_none() && self.leihe_realistisch(p, n) { best = Some((s, n)); }
             }
             let Some((_, nach)) = best else { continue };
             let talent = self.leih_talent(p, von);
@@ -477,7 +482,7 @@ impl Career {
         let mut warum = crate::inhalt::t(&format!("ui.km.bedarf.{bedarf_grund}")).to_string();
         if !status_grund.is_empty() { warum = format!("{warum} {}", self.grund_text(p, "ui.km.grund", &status_grund, von)); }
         // voices around the deal: the buying coach, and the fans of the selling club when a regular leaves
-        let trainer = self.world.clubs[nach].manager.clone();
+        let trainer = crate::inhalt::anzeige(&self.world.clubs[nach].manager).to_string();
         let v = (zufall(&["stimme", &p.to_string()]) * 3.0) as usize % 3; // roh
         if !trainer.is_empty() { warum = format!("{warum} {}", crate::tf!(&format!("ui.km.stimme.trainer.{v}"), trainer, nm.clone())); }
         let mut elf = self.world.clubs[von].squad.clone();
@@ -568,16 +573,220 @@ mod tests {
 
     #[test]
     fn deadline_day_in_stunden() {
-        let mut c = karriere();
-        let (_, b) = crate::world::WINDOWS[0];
+        assert_eq!((crate::date::ymd(0, crate::world::WINDOWS[0].1), crate::date::ymd(0, crate::world::WINDOWS[1].1)), ((2026, 8, 31), (2027, 1, 31)));
+        for (_, b) in [crate::world::WINDOWS[0], crate::world::WINDOWS[1]] {
+            let mut c = karriere();
+            let ende = |c: &Career| c.inbox.iter().filter(|m| m.title == crate::inhalt::t("ui.dl.ende_titel")).count();
+            spielfrei(&mut c, &[b - 1, b]);
+            c.world.day = b - 1;
+            c.weiter().unwrap();
+            assert_eq!((c.world.day, c.dl_stunde, ende(&c)), (b, 0, 0), "the day before is a normal day");
+            for h in 1..=12 { c.weiter().unwrap(); assert_eq!((c.world.day, c.dl_stunde), (b, h), "Stunde {h}"); }
+            c.weiter().unwrap();
+            assert_eq!((c.world.day, c.dl_stunde), (b + 1, 0), "nach zwölf Stunden kommt der nächste Tag");
+            assert!(ende(&c) == 1 && c.in_window().is_none(), "closed once, and really closed");
+        }
+    }
+
+    /// A save from the time when the hours ran on 30 August too, stored in the middle of them: the day ends, the open
+    /// answers come with it, and the real deadline day follows.
+    #[test]
+    fn stand_vom_vortag_mitten_in_den_stunden() {
+        let (mut c, i) = am_deadline_day();
+        let b = c.world.day;
         c.world.day = b - 1;
-        while c.today_match().is_some() { c.world.day -= 1; }
-        if !c.deadline() { return; }
-        let tag = c.world.day;
-        for h in 1..=12 { c.weiter().unwrap(); assert_eq!((c.world.day, c.dl_stunde), (tag, h), "Stunde {h}"); }
-        assert!(c.inbox.iter().any(|m| m.title == crate::inhalt::t("ui.dl.ende_titel")));
+        spielfrei(&mut c, &[b - 1]);
+        c.dl_stunde = 5;
+        (c.negs[i].liegt_bis, c.negs[i].liegt_stunde) = (c.abs(), 7);
+        let mut c: Career = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        let p = c.negs[i].pid;
         c.weiter().unwrap();
-        assert_eq!((c.world.day, c.dl_stunde), (tag + 1, 0), "nach zwölf Stunden kommt der nächste Tag");
+        assert_eq!((c.world.day, c.dl_stunde), (b, 0));
+        assert!(c.negs.iter().find(|n| n.pid == p).is_none_or(|n| n.liegt_bis == 0 && n.round > 0), "the answer came with the end of the day");
+        c.weiter().unwrap();
+        assert_eq!((c.world.day, c.dl_stunde), (b, 1), "deadline day starts with its first hour");
+    }
+
+    /// Loans and sales of our own players take the same way: the club answers after hours.
+    #[test]
+    fn deadline_day_leihe_und_verkauf() {
+        for verkauf in [false, true] {
+            let (mut c, _) = am_deadline_day();
+            c.negs.clear();
+            c.verhandlungstempo = 1;
+            let i = if verkauf {
+                let p = c.squad()[0];
+                let (k, v) = ((0..c.world.clubs.len()).find(|&k| k != c.own).unwrap(), c.world.players[p].value);
+                c.world.players[p].ps.schub = 200.0; // he would go
+                c.verkauf_verhandeln(p, k, v)
+            } else {
+                let p = (0..c.world.players.len()).find(|&p| c.world.players[p].team >= 0 && c.world.players[p].team != c.own as i32 && c.world.players[p].leihe.is_none()).unwrap();
+                let i = c.neg_anlegen(p);
+                c.negs[i].leihe = Some((12, 0, 0.0));
+                i
+            };
+            assert_eq!(c.negs[i].stage, 0);
+            c.submit_neg(i);
+            assert!(c.negs[i].liegt_stunde == 1 && c.negs[i].round == 0, "sale {verkauf}: on the table for an hour");
+            c.weiter().unwrap();
+            assert!(c.negs[i].liegt_bis == 0 && c.negs[i].round > 0, "sale {verkauf}: answered");
+        }
+    }
+
+    /// Takes all matches off these days.
+    fn spielfrei(c: &mut Career, tage: &[u32]) {
+        for l in &mut c.world.leagues { l.fixtures.retain(|f| !tage.contains(&f.day)); }
+        for k in &mut c.world.cups { k.fx.retain(|x| !tage.contains(&x.f.day)); }
+    }
+
+    /// A career on the last day of the summer window (no own match), with open talks about a free agent.
+    fn am_deadline_day() -> (Career, usize) {
+        let mut c = karriere();
+        c.world.day = crate::world::WINDOWS[0].1;
+        spielfrei(&mut c, &[crate::world::WINDOWS[0].1]);
+        assert!(c.stundenmodus());
+        let p = (0..c.world.players.len()).find(|&p| c.world.players[p].team >= 0 && c.world.players[p].team != c.own as i32 && c.world.players[p].ovr < 65.0).unwrap();
+        let von = c.world.players[p].team as usize;
+        c.world.clubs[von].squad.retain(|&x| x != p);
+        c.world.players[p].team = -1;
+        let i = c.neg_anlegen(p);
+        assert_eq!(c.negs[i].stage, 1, "a free agent: only the player");
+        (c, i)
+    }
+
+    #[test]
+    fn deadline_day_antwort_nach_stunden() {
+        for (tempo, von, bis) in [(1, 1, 1), (2, 2, 3)] {
+            let (mut c, i) = am_deadline_day();
+            c.verhandlungstempo = tempo;
+            let (tag, runde) = (c.world.day, c.negs[i].round);
+            c.weiter().unwrap(); // 10:00
+            c.submit_neg(i);
+            let h = c.negs[i].liegt_stunde;
+            assert!((1 + von..=1 + bis).contains(&h) && !c.negs[i].am_zug(), "pace {tempo}: hour {h}");
+            assert!(c.negs[i].text.contains(&(9 + h).to_string()), "{}", c.negs[i].text);
+            while c.dl_stunde < h { assert!(c.negs[i].liegt_bis > 0 && c.negs[i].round == runde); c.weiter().unwrap(); }
+            assert!(c.negs[i].liegt_bis == 0 && c.negs[i].round > runde && c.world.day == tag, "answered the same day");
+        }
+        // late in the evening: before the window closes, with no hour left at once
+        for stunde in [9, 10, 11, 12] {
+            let (mut c, i) = am_deadline_day();
+            (c.verhandlungstempo, c.dl_stunde) = (2, stunde);
+            c.submit_neg(i);
+            assert!(c.negs[i].liegt_stunde <= 11 && (stunde < 11 || c.negs[i].liegt_bis == 0), "sent at {stunde}");
+        }
+        // instant stays instant
+        let (mut c, i) = am_deadline_day();
+        c.verhandlungstempo = 0;
+        c.submit_neg(i);
+        assert!(c.negs[i].liegt_bis == 0 && c.negs[i].round > 0);
+    }
+
+    #[test]
+    fn deadline_day_nichts_geht_verloren() {
+        // sent days ago, due tomorrow: answered with the first hour (also a save from before the hours: no liegt_stunde)
+        let (mut c, i) = am_deadline_day();
+        c.negs[i].liegt_bis = c.abs() + 1;
+        let mut v = serde_json::to_value(&c.negs[i]).unwrap();
+        v.as_object_mut().unwrap().remove("liegt_stunde").unwrap();
+        c.negs[i] = serde_json::from_value(v).unwrap();
+        c.weiter().unwrap();
+        assert!(c.negs[i].liegt_bis == 0 && c.negs[i].round > 0, "answered in the first hour");
+        // the day is ended without the hours: the answer comes with it
+        let (mut c, i) = am_deadline_day();
+        c.verhandlungstempo = 2;
+        c.submit_neg(i);
+        assert!(c.negs[i].liegt_bis > 0);
+        c.negotiations(None);
+        assert!(c.negs[i].liegt_bis == 0 && c.negs[i].liegt_stunde == 0 && c.negs[i].round > 0);
+        // time to think: hours, not a night
+        let (mut c, i) = am_deadline_day();
+        let h = c.antwort_stunde(c.negs[i].pid, 12).unwrap();
+        (c.negs[i].state, c.negs[i].reply_day, c.negs[i].liegt_stunde) = (NegState::Waiting, c.abs(), h);
+        while c.dl_stunde < h { assert!(c.negs[i].state == NegState::Waiting); c.weiter().unwrap(); }
+        assert!(c.negs[i].state != NegState::Waiting, "thought it over by hour {h}");
+    }
+
+    /// The last day of the summer window without an own match, with a loan request of deadline day at the top.
+    fn mit_leihanfrage() -> Career {
+        let mut c = karriere();
+        let l = c.league();
+        c.world.day = crate::world::WINDOWS[0].1;
+        c.world.leagues[l].fixtures.retain(|f| f.day != c.world.day);
+        for k in &mut c.world.cups { k.fx.retain(|x| x.f.day != c.world.day); }
+        assert!(c.deadline() && c.today_match().is_none());
+        for _ in 0..50 {
+            if c.inbox.iter().any(|m| m.action_art() == Some("dl")) { return c; }
+            // another season number is another draw for the same hours
+            if c.dl_stunde >= 12 { c.dl_stunde = 0; c.world.season += 1; }
+            c.deadline_stunde();
+        }
+        panic!("no loan request in 50 hours");
+    }
+
+    /// Kai 23.12.: the request shows its terms, and exactly these are booked.
+    #[test]
+    fn deadline_leihe_angezeigt_ist_verbucht() {
+        let mut c = mit_leihanfrage();
+        let i = c.inbox.iter().position(|m| m.action_art() == Some("dl")).unwrap();
+        let Action::Wahl { art, bezug, .. } = c.inbox[i].action.clone() else { panic!() };
+        assert!(art.split(':').count() >= 5, "the terms stand in the message: {art}");
+        let p = bezug[0];
+        c.world.players[p].wage = c.world.players[p].wage.max(100_000.0);
+        c.world.players[p].age = 24; // an obligation to buy is for players from 21 on
+        // every kind of clause: none, option, obligation
+        let mut arten = [false; 3];
+        for k in (0..c.world.clubs.len()).filter(|&k| k != c.own) {
+            let (sub, body, opts) = c.leih_konditionen(p, k, 0.5, false);
+            let t: Vec<&str> = sub.split(':').collect();
+            let art = match t.get(5) { None => 0, Some(&"0") => 1, _ => 2 };
+            if arten[art] || !c.leihe_will(p, k, t[3] == "1") { continue; }
+            arten[art] = true;
+            for key in opts.iter().map(|o| o.0.clone()).filter(|x| x != "nein") {
+                let mut n = c.clone();
+                n.inbox[i].action = Action::Wahl { art: format!("dl:{sub}"), bezug: vec![p], optionen: opts.clone() };
+                let kasse = n.world.clubs[n.own].balance;
+                n.answer(i, true, opts.iter().position(|o| o.0 == key).unwrap() as u8);
+                let Some(l) = n.world.players[p].leihe.clone() else { assert_eq!(key, "ohne", "{}", n.inbox[i].body); continue };
+                let lohn = c.world.players[p].wage;
+                let zeile = crate::tf!("ui.leihe.gehalt_zeile", crate::world::lohn(lohn), crate::world::lohn(lohn * l.anteil as f64), crate::world::lohn(lohn * (1.0 - l.anteil as f64)));
+                assert!(body.contains(&zeile) && body.contains(&format!("{:.0} %", l.anteil * 100.0)) && body.contains(&money(l.gebuehr)), "{l:?}\n{body}");
+                assert_eq!(n.world.clubs[n.own].balance - kasse, l.gebuehr);
+                if key == "ohne" { assert_eq!(l.option, 0.0); continue; }
+                let kauf = match art { 0 => format!("{}.", crate::inhalt::t("ui.leihe.ohne_kauf")), x => crate::tf!(if x == 2 { "ui.wm.leihe.angebot_pflicht" } else { "ui.wm.leihe.angebot_option" }, c.world.clubs[k].name.clone(), money(l.option)) };
+                assert!(body.contains(&kauf) && (l.option > 0.0) == (art > 0) && l.pflicht == (art == 2), "{l:?}\n{body}");
+            }
+        }
+        assert_eq!(arten, [true; 3], "all three kinds were checked");
+        // a request from a save before: only the club in it, still answered
+        let k = (0..c.world.clubs.len()).find(|&k| k != c.own && c.leihe_will(p, k, true)).unwrap();
+        c.inbox[i].action = Action::Wahl { art: format!("dl:{k}"), bezug: vec![p], optionen: vec![("ja".into(), String::new()), ("nein".into(), String::new())] };
+        c.answer(i, true, 0);
+        assert_eq!(c.world.players[p].team, k as i32);
+    }
+
+    /// Kai 23.12.: what has to be decided today is due today and gone tomorrow, and nobody says yes for the coach.
+    #[test]
+    fn deadline_anfragen_heute_faellig() {
+        let mut c = mit_leihanfrage();
+        let heute = c.abs();
+        let id = c.inbox.iter().find(|m| m.action_art() == Some("dl")).unwrap().id;
+        let Action::Wahl { bezug, .. } = c.inbox[c.msg_platz(id, 0)].action.clone() else { panic!() };
+        let q = c.squad().into_iter().find(|&q| q != bezug[0]).unwrap();
+        c.msg(2, "x", "Bid", "x", Action::TransferOffer { pid: q, club: 1, fee: 1e6 });
+        let gebot = c.inbox[0].id;
+        c.leihangebot_senden(q, 1, 0.5, false);
+        let leihe = c.inbox[0].id;
+        for x in [id, gebot, leihe] { let m = &c.inbox[c.msg_platz(x, 0)]; assert!(m.id == x && m.pflicht > 0 && m.frist == heute, "{}: {} {heute}", m.title, m.frist); }
+        c.dl_stunde = 12;
+        c.weiter().unwrap();
+        assert_eq!(c.abs(), heute + 1);
+        for x in [id, gebot, leihe] { let m = &c.inbox[c.msg_platz(x, 0)]; assert!(m.id == x && m.done && m.body.ends_with(crate::inhalt::t("ui.vorgang.ohne_antwort_abgelaufen")), "{}", m.body); }
+        for p in [bezug[0], q] { assert!(c.world.players[p].leihe.is_none() && c.world.players[p].team == c.own as i32); }
+        // a week before the end the usual five days stay
+        c.world.day = crate::world::WINDOWS[0].1 - 10;
+        c.leihangebot_senden(q, 1, 0.5, false);
+        assert_eq!(c.inbox[0].frist, c.abs() + 5);
     }
 
     #[test]

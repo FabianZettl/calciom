@@ -1,5 +1,5 @@
 //! Stories, club reputation and the world's memory for the own club (pesm/fl/sim/geschichten.py; values
-//! assets/story/welt/werte.json, texts as building blocks assets/story/welt/texte.json, unchanged from the original).
+//! assets/story/welt/werte.json, texts as building blocks assets/texte/geschichten.json and its translations).
 //! Weekly: running arcs get an update every three weeks, a new one starts (fairy tale of a promoted club, title race,
 //! relegation fight, coach under pressure, a talent's breakthrough, the rivals' duel); at the season's end the arcs close
 //! and the reputation tags (Ausbildungsverein, Spektakel-Klub, Bollwerk …) grow or fade; now and then the papers remember.
@@ -9,11 +9,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::OnceLock;
 
-fn daten() -> &'static (Value, Value) {
-    static D: OnceLock<(Value, Value)> = OnceLock::new();
-    D.get_or_init(|| (serde_json::from_str(include_str!("../assets/story/welt/werte.json")).unwrap(), serde_json::from_str(include_str!("../assets/story/welt/texte.json")).unwrap()))
+fn daten() -> &'static Value {
+    static D: OnceLock<Value> = OnceLock::new();
+    D.get_or_init(|| serde_json::from_str(include_str!("../assets/story/welt/werte.json")).unwrap())
 }
-fn g(pfad: &str) -> f64 { pfad.split('.').fold(&daten().0, |v, k| &v[k]).as_f64().unwrap_or(0.0) }
+fn g(pfad: &str) -> f64 { pfad.split('.').fold(daten(), |v, k| &v[k]).as_f64().unwrap_or(0.0) }
 const STIMMEN: [&str; 3] = [crate::id("presse"), crate::id("vorstand"), crate::id("fans")];
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
@@ -40,7 +40,7 @@ pub struct Geschichten {
 
 /// One text from the building blocks: one piece per part (the voice's own parts if it has them), facts filled in.
 pub fn sagen(key: &str, fakten: &[(&str, String)], stimme: Option<&str>, seed: &str) -> String {
-    let d = &daten().1[key];
+    let d = &crate::inhalt::eigen("geschichten")[key];
     let teile = stimme.and_then(|s| d["ton"][s].as_array()).or(d["teile"].as_array());
     let Some(teile) = teile else { return String::new() };
     let mut out = String::new();
@@ -54,10 +54,13 @@ pub fn sagen(key: &str, fakten: &[(&str, String)], stimme: Option<&str>, seed: &
         out.push_str(s);
     }
     for (n, w) in fakten { out = out.replace(&format!("{{{n}}}"), w); }
-    out.replace("  ", " ").trim().to_string()
+    let out = out.replace("  ", " ");
+    // a text can start with a fact ("position 4 …")
+    let mut z = out.trim().chars();
+    z.next().map(|c| c.to_uppercase().collect::<String>() + z.as_str()).unwrap_or_default()
 }
 
-fn zahl(n: i32) -> String { daten().0["zahlen"].as_array().and_then(|z| z.get(n as usize)).and_then(|x| x.as_str()).map(|s| s.to_string()).unwrap_or(n.to_string()) }
+fn zahl(n: i32) -> String { crate::inhalt::eigen("geschichten")["zahlen"].as_array().and_then(|z| z.get(n as usize)).and_then(|x| x.as_str()).map(|s| s.to_string()).unwrap_or(n.to_string()) }
 fn punkte(n: i32) -> String { if n == 1 { crate::inhalt::t("gw.ein_punkt").into() } else { crate::tf!("gw.punkte", zahl(n)) } }
 
 struct Lage { pos: usize, n: usize, pts: i32, frac: f64, spiele: u32, rows: Vec<crate::world::Row> }
@@ -72,7 +75,7 @@ impl Career {
         Some(Lage { pos: idx + 1, n, pts: rows[idx].pts, frac: rows[idx].p as f64 / total as f64, spiele: rows[idx].p, rows })
     }
     fn gw_fakten(&self, l: &Lage) -> Vec<(&'static str, String)> {
-        vec![(crate::id("club"), self.club().name.clone()), (crate::id("platz"), crate::tf!("jv.platz", l.pos)), (crate::id("liga"), self.world.leagues[self.league()].anzeige()), (crate::id("spiele"), l.spiele.to_string())]
+        vec![(crate::id("club"), self.club().name.clone()), (crate::id("platz"), crate::tf!("gw.platz", l.pos)), (crate::id("liga"), self.world.leagues[self.league()].anzeige()), (crate::id("spiele"), l.spiele.to_string())]
     }
     /// One story as a message from the press, the board or the fans (and a line in the news).
     fn gw_senden(&mut self, art: &str, fakten: &[(&str, String)], stimme: u8) {
@@ -201,7 +204,7 @@ impl Career {
         let abs = self.abs();
         if abs < self.geschichten.mem_last + g("gedaechtnis.abstand_tage") as u32 { return; }
         let s = self.world.season;
-        let jahre: Vec<u32> = daten().0["gedaechtnis"]["jahre"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64()).map(|x| x as u32).collect()).unwrap_or_default();
+        let jahre: Vec<u32> = daten()["gedaechtnis"]["jahre"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64()).map(|x| x as u32).collect()).unwrap_or_default();
         let mut cands = vec![];
         let hist = self.geschichten.hist.clone();
         for (i, h) in hist.iter().enumerate() {
@@ -244,7 +247,7 @@ impl Career {
         }
         let season = self.world.season;
         let meister = l.pos == 1;
-        let pokal = self.world.titles.iter().any(|t| t.club == self.own && t.season == season && self.world.cups.iter().any(|c| c.kind == 0 && c.name == t.comp));
+        let pokal = self.world.titles.iter().any(|t| t.club == self.own && t.season == season && self.world.cups.iter().any(|c| c.kind == 0 && !c.ist_supercup() && c.name == t.comp));
         self.geschichten.hist.push((season, self.world.leagues[self.league()].stufe, meister, pokal));
         if self.geschichten.hist.len() > 12 { self.geschichten.hist.remove(0); }
         self.geschichten.done.retain(|d| d.0 + 2 > season);
@@ -266,7 +269,7 @@ impl Career {
         akt.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         self.geschichten.tags = akt.into_iter().take(2).map(|x| x.0).collect();
         for k in self.geschichten.tags.clone() {
-            let eff = daten().0["ruf"]["fans"][k.as_str()].as_f64().unwrap_or(0.0) as f32;
+            let eff = daten()["ruf"]["fans"][k.as_str()].as_f64().unwrap_or(0.0) as f32;
             if eff != 0.0 { self.klima(eff, 0.0, 0.0, crate::inhalt::t(&format!("gw.ruf.{k}"))); } // roh
             if !self.geschichten.seen.contains(&k) {
                 self.geschichten.seen.push(k.clone());

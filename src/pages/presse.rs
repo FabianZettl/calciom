@@ -11,8 +11,8 @@ pub(super) fn presse(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if c.press.is_some() {
         let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), 60.0);
         rrect(r.x, r.y, r.w, r.h, 8.0, alpha(Theme::achtung(), 0.12));
-        ui.title(crate::inhalt::t("ui.pages.die_presse_wartet_auf_dich"), r.x + 16.0, r.y + 38.0, 24.0, Theme::achtung());
-        if ui.button(Rect::new(r.x + r.w - 200.0, r.y + 12.0, 184.0, 36.0), crate::inhalt::t("ui.pages.zur_konferenz"), true) { v.tab = 1; ui.play(crate::id("pressefrage")); }
+        ui.title(crate::inhalt::t(if c.me.sendung_aktiv.is_some() { "ui.sendung.wartet" } else { "ui.pages.die_presse_wartet_auf_dich" }), r.x + 16.0, r.y + 38.0, 24.0, Theme::achtung());
+        if ui.button(Rect::new(r.x + r.w - 200.0, r.y + 12.0, 184.0, 36.0), crate::inhalt::t(if c.me.sendung_aktiv.is_some() { "ui.sendung.knopf" } else { "ui.pages.zur_konferenz" }), true) { v.tab = 1; ui.play(crate::id("pressefrage")); }
     }
     let y0 = if c.press.is_some() { seite_oben() + 72.0 } else { seite_oben() };
     webblog(ui, v, c, y0);
@@ -155,9 +155,62 @@ fn webblog(ui: &mut Ui, v: &mut View, c: &mut Career, y0: f32) {
     ui.paragraph(&pk, r3.x + 14.0, r3.y + 62.0, 14.0, r3.w - 28.0, Theme::text());
 }
 
-pub fn press_card(ui: &mut Ui, _v: &mut View, c: &mut Career, r: Rect) {
+/// Where everything on the press card goes. Narrow (beside the match report): the needles in one row under the head
+/// instead of beside it. When it gets tight the press seats go first, then the answers scroll; the button always has
+/// its own line at the bottom.
+struct PresseMasse {
+    /// Right edge of name, outlet and stance.
+    kopf_bis: f32,
+    zeiger: [Rect; 4],
+    /// Centre height of the press seats.
+    sitze: Option<f32>,
+    frage: Rect,
+    /// Top of the reaction to the last answer.
+    reaktion: f32,
+    /// The answers' area, and each answer in it when nothing is scrolled.
+    feld: Rect,
+    karten: Vec<Rect>,
+    knopf: Rect,
+}
+/// `frage`, `reaktion` and `antworten` are the lines of the texts, `sitze`: there are press seats (no interview).
+fn presse_masse(r: Rect, sitze: bool, frage: usize, reaktion: usize, antworten: &[usize]) -> PresseMasse {
+    let schmal = r.w < 700.0;
+    let spalten = if r.w > 900.0 { 2 } else { 1 };
+    let kw = (r.w - 32.0 - (spalten as f32 - 1.0) * 10.0) / spalten as f32;
+    let knopf = Rect::new(r.x + 16.0, r.y + r.h - 44.0, 220.0_f32.min(r.w - 32.0), 34.0);
+    let zeiger = std::array::from_fn(|i| if schmal { let b = (r.w - 32.0) / 4.0; Rect::new(r.x + 16.0 + i as f32 * b, r.y + 152.0, b - 10.0, 28.0) } else { Rect::new(r.x + r.w * 0.58, r.y + 56.0 + i as f32 * 20.0, r.w * 0.42 - 16.0, 19.0) });
+    let kopf_bis = if schmal { r.x + r.w - 16.0 } else { zeiger[0].x - 16.0 };
+    let unter_kopf = r.y + if schmal { 188.0 } else { 154.0 };
+    let bauen = |sitze: bool| {
+        let fy = unter_kopf + if sitze { 52.0 } else { 8.0 };
+        let fr = Rect::new(r.x + 16.0, fy, r.w - 32.0, 22.0 + frage as f32 * 25.0);
+        let ry = fr.y + fr.h + 12.0;
+        let oben = ry + if reaktion > 0 { 18.0 * reaktion as f32 + 12.0 } else { 0.0 };
+        let mut karten = vec![];
+        let mut y = oben;
+        for zeile in antworten.chunks(spalten) {
+            let h = 34.0 + zeile.iter().copied().max().unwrap_or(1) as f32 * 19.5;
+            for k in 0..zeile.len() { karten.push(Rect::new(r.x + 16.0 + k as f32 * (kw + 10.0), y, kw, h)); }
+            y += h + 8.0;
+        }
+        (fr, ry, oben, karten, y)
+    };
+    let mut sitze = sitze;
+    let mut m = bauen(sitze);
+    if sitze && m.4 > knopf.y { sitze = false; m = bauen(false); }
+    let (frage, reaktion, oben, karten, unten) = m;
+    // with room to spare the button follows the answers
+    let knopf = Rect { y: knopf.y.min(unten + 4.0), ..knopf };
+    PresseMasse { kopf_bis, zeiger, sitze: sitze.then_some(unter_kopf + 22.0), frage, reaktion, feld: Rect::new(r.x + 16.0, oben, r.w - 32.0, (knopf.y - 4.0 - oben).max(0.0)), karten, knopf }
+}
+
+pub fn press_card(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     use crate::inhalt::t;
-    ui.card_titled(r, t("vorbereitung.pk"), Theme::akzent());
+    // an interview uses the same card: the show asks instead of the press room
+    let gast = c.press.as_ref().and(c.me.sendung_aktiv.as_ref()).map(|x| x.0.clone());
+    let st = c.me.sendung_stand.clone();
+    let medium = crate::medien::MEDIEN[st.art as usize % crate::medien::MEDIEN.len()];
+    ui.card_titled(r, t(if gast.is_some() { "ui.sendung.karte" } else { "vorbereitung.pk" }), Theme::akzent());
     // what the last answer brought (Fabian 29.11.: after the click, never on the card), on the day it was given
     let reaktion = if c.me.wirkung_tag == c.abs() && !c.me.letzte_wirkung.is_empty() { Some(c.me.letzte_wirkung.clone()) } else { None };
     let Some(pq) = c.press.clone() else {
@@ -174,65 +227,82 @@ pub fn press_card(ui: &mut Ui, _v: &mut View, c: &mut Career, r: Rect) {
     // the beats (Fabian 24.11.): what this journalist mostly covers
     let faecher: Vec<&str> = c.faecher(j).iter().map(|f| t(&format!("md.ui.journalist.fach.{f}"))).collect();
     let land = crate::medien::land_kuerzel(&c.world.leagues[c.league()].land);
+    let reihe: Vec<(String, u8, f32)> = if gast.is_some() { vec![] } else { c.me.journalisten.iter().take(7).cloned().collect() };
+    let zeilen = ui.wrap(&pq.q, 19.0, r.w - 64.0);
+    let spalten = if r.w > 900.0 { 2 } else { 1 };
+    // room for the scroll bar on the right of every answer
+    let aw = (r.w - 32.0 - (spalten as f32 - 1.0) * 10.0) / spalten as f32 - 34.0;
+    let antworten: Vec<Vec<String>> = pq.answers.iter().map(|a| ui.wrap(&a.0, 15.0, aw)).collect();
+    let rz = reaktion.as_ref().map_or(0, |w| ui.wrap(w, 14.0, r.w - 56.0).len().clamp(1, 3));
+    let m = presse_masse(r, !reihe.is_empty(), zeilen.len(), rz, &antworten.iter().map(|z| z.len()).collect::<Vec<_>>());
     let (fx, fy, fr) = (r.x + 64.0, r.y + 100.0, 44.0);
+    let jn = gast.clone().unwrap_or(jn);
     ui.presse_kopf(fx, fy, fr, &jn, crate::medien::pool_land(&jn));
-    ui.text_semi(&jn, r.x + 124.0, r.y + 84.0, 20.0, Theme::text());
+    let kx = r.x + 124.0;
+    let name = ui.fit(&jn, 20.0, m.kopf_bis - kx - 84.0);
+    ui.text_semi(&name, kx, r.y + 84.0, 20.0, Theme::text());
     // the outlet's logo next to the name when a free one exists
-    let lx = r.x + 134.0 + ui.measure_semi(&jn, 20.0);
+    let lx = (kx + 10.0 + ui.measure_semi(&name, 20.0)).min(m.kopf_bis - 70.0);
+    if let Some(name) = &gast { ui.medium_logo(Rect::new(lx, r.y + 64.0, 70.0, 26.0), name, land); }
     if !blatt.is_empty() { ui.medium_logo(Rect::new(lx, r.y + 64.0, 70.0, 26.0), &blatt, land); }
-    ui.text(&ui.fit(&format!("{} · {} · {}", if blatt.is_empty() { "–".to_string() } else { blatt.clone() }, stil_t, faecher.join(", ")), 15.0, r.w * 0.45), r.x + 124.0, r.y + 106.0, 15.0, Theme::text2());
-    ui.text(halt_t, r.x + 124.0, r.y + 128.0, 14.0, if haltung > 15.0 { Theme::gut() } else if haltung < -15.0 { Theme::problem() } else { Theme::gedaempft() });
+    if gast.is_some() {
+        ui.text(&ui.fit(t(&format!("ui.sendung.art.{medium}")), 15.0, m.kopf_bis - kx), kx, r.y + 106.0, 15.0, Theme::text2());
+        ui.text(&crate::tf!("ui.sendung.stand", st.gestellt + 1, st.gestellt as usize + 1 + pq.rest.len()), kx, r.y + 128.0, 14.0, Theme::akzent());
+    } else {
+        ui.text(&ui.fit(&format!("{} · {} · {}", if blatt.is_empty() { "–".to_string() } else { blatt.clone() }, stil_t, faecher.join(", ")), 15.0, m.kopf_bis - kx), kx, r.y + 106.0, 15.0, Theme::text2());
+        ui.text(halt_t, kx, r.y + 128.0, 14.0, if haltung > 15.0 { Theme::gut() } else if haltung < -15.0 { Theme::problem() } else { Theme::gedaempft() });
+    }
     // the needles: what the answer moves (media, board, fans, dressing room), current values
     let zeiger = [(t("ui.presse.medien"), c.media), (t("ui.presse.vorstand"), c.mensch.vorstand), (t("ui.presse.fans"), c.fans), (t("ui.presse.kabine"), c.mensch.teamgeist)];
-    let zx = r.x + r.w * 0.58;
-    for (i, (n, w)) in zeiger.iter().enumerate() {
-        let y = r.y + 70.0 + i as f32 * 20.0;
-        ui.text(n, zx, y, 13.0, Theme::text2());
-        ui.bar(zx + 110.0, y - 9.0, r.w * 0.42 - 170.0, 8.0, (*w / 100.0).clamp(0.0, 1.0), Theme::skala(40.0 + *w * 0.59));
-        ui.text_right(&format!("{w:.0}"), r.x + r.w - 16.0, y, 13.0, Theme::text());
+    for ((n, w), z) in zeiger.iter().zip(m.zeiger) {
+        let (anteil, farbe, wert) = ((*w / 100.0).clamp(0.0, 1.0), Theme::skala(40.0 + *w * 0.59), format!("{w:.0}"));
+        let y = z.y + 14.0;
+        // side by side: the bar under its name, below each other: between name and value
+        let nw = if r.w < 700.0 { z.w - 28.0 } else { 104.0 };
+        ui.text_passend(n, z.x, y, 13.0, nw, 1, Theme::text2());
+        if r.w < 700.0 { ui.bar(z.x, z.y + 20.0, z.w, 6.0, anteil, farbe); } else { ui.bar(z.x + 110.0, y - 9.0, z.w - 154.0, 8.0, anteil, farbe); }
+        ui.text_right(&wert, z.x + z.w, y, 13.0, Theme::text());
     }
+    // the question as a speech bubble from the journalist, its tail behind the seats
+    rrect(m.frage.x, m.frage.y, m.frage.w, m.frage.h, 12.0, Theme::erhoehung());
+    if m.sitze.is_none() && r.w >= 700.0 { draw_triangle(vec2(fx - 8.0, fy + fr - 2.0), vec2(fx + 14.0, fy + fr - 2.0), vec2(fx + 2.0, m.frage.y + 1.0), Theme::erhoehung()); }
     // the press seats (Medien-Konzept 6.8): the journalists in a row, the one asking raised and ringed
-    let reihe: Vec<(String, u8, f32)> = c.me.journalisten.iter().take(7).cloned().collect();
-    for (k, (n, _, hal)) in reihe.iter().enumerate() {
+    if let Some(mitte) = m.sitze { for (k, (n, _, hal)) in reihe.iter().enumerate() {
         let fragt = k == j;
-        let (sx, sy) = (r.x + 40.0 + k as f32 * 52.0, r.y + 176.0 - if fragt { 6.0 + 3.0 * (ui.time * 4.0).sin().abs() } else { 0.0 });
-        if fragt { draw_circle(sx, sy, 22.0, alpha(Theme::akzent(), 0.35)); }
+        let (sx, sy) = (r.x + 40.0 + k as f32 * 52.0, mitte - if fragt { 3.0 * (ui.time * 4.0).sin().abs() } else { 0.0 });
+        if fragt { draw_triangle(vec2(sx - 8.0, sy + 16.0), vec2(sx + 8.0, sy + 16.0), vec2(sx, m.frage.y + 1.0), Theme::erhoehung()); draw_circle(sx, sy, 20.0, alpha(Theme::akzent(), 0.35)); }
         ui.presse_kopf(sx, sy, if fragt { 18.0 } else { 15.0 }, n, crate::medien::pool_land(n));
         draw_circle(sx + 12.0, sy + 12.0, 4.0, if *hal > 15.0 { Theme::gut() } else if *hal < -15.0 { Theme::problem() } else { Theme::gedaempft() });
-    }
-    // the question as a speech bubble from the journalist
-    let qy = r.y + 206.0;
-    let zeilen = ui.wrap(&pq.q, 19.0, r.w - 64.0);
-    let qh = 22.0 + zeilen.len() as f32 * 25.0;
-    rrect(r.x + 16.0, qy, r.w - 32.0, qh, 12.0, Theme::erhoehung());
-    draw_triangle(vec2(fx - 8.0, fy + fr - 2.0), vec2(fx + 14.0, fy + fr - 2.0), vec2(fx + 2.0, qy + 1.0), Theme::erhoehung());
-    let mut yy = qy + 28.0;
-    for z in &zeilen { ui.text(z, r.x + 32.0, yy, 19.0, Theme::text()); yy += 25.0; }
+    } }
+    for (i, z) in zeilen.iter().enumerate() { ui.text(z, r.x + 32.0, m.frage.y + 28.0 + i as f32 * 25.0, 19.0, Theme::text()); }
     // answers as tone cards: tone and the answer; what it brought shows above them after the click
-    let mut y = qy + qh + 12.0;
     if let Some(w) = &reaktion {
-        let n = ui.text_passend(w, r.x + 28.0, y + 18.0, 14.0, r.w - 56.0, 2, Theme::text2()).max(1) as f32;
-        draw_rectangle(r.x + 16.0, y + 4.0, 3.0, 18.0 * n, Theme::akzent());
-        y += 18.0 * n + 12.0;
+        ui.text_passend(w, r.x + 28.0, m.reaktion + 14.0, 14.0, r.w - 56.0, rz, Theme::text2());
+        draw_rectangle(r.x + 16.0, m.reaktion, 3.0, 18.0 * rz as f32, Theme::akzent());
     }
-    let spalten = if r.w > 900.0 { 2 } else { 1 };
-    let kw = (r.w - 32.0 - (spalten as f32 - 1.0) * 10.0) / spalten as f32;
+    // too many for the room: they scroll row by row, none is ever drawn cut off
+    let reihen: Vec<&[Rect]> = m.karten.chunks(spalten).collect();
+    let ende = reihen.last().map_or(0.0, |z| z[0].y + z[0].h);
+    let sichtbar = reihen.iter().filter(|z| z[0].y >= ende - m.feld.h - 0.5).count().max(1);
+    let start = scroll_schritt(ui, v, m.feld, reihen.len(), sichtbar, 1.0);
+    let hoch = reihen.get(start).map_or(0.0, |z| z[0].y - m.feld.y);
     let mut picked = None;
-    for (i, (a, ton)) in pq.answers.iter().enumerate() {
-        let (sx, sy) = (r.x + 16.0 + (i % spalten) as f32 * (kw + 10.0), y + (i / spalten) as f32 * 82.0);
-        let kr = Rect::new(sx, sy, kw, 74.0);
+    for (i, (zeilen, k)) in antworten.iter().zip(&m.karten).enumerate() {
+        let kr = Rect { y: k.y - hoch, w: k.w - if reihen.len() > sichtbar && (i + 1) % spalten == 0 { 14.0 } else { 0.0 }, ..*k };
+        let key = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5][i.min(4)];
+        if is_key_pressed(key) { picked = Some(i); }
+        if i / spalten < start || (i / spalten > start && kr.y + kr.h > m.feld.y + m.feld.h + 0.5) { continue; }
         let hover = ui.hover(kr);
         rrect(kr.x, kr.y, kr.w, kr.h, 10.0, if hover { alpha(Theme::akzent(), 0.18) } else { Theme::erhoehung() });
-        let key = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4][i.min(3)];
-        let ton_n = t(&format!("md.ui.ton.{}", crate::medien::TOENE[(*ton % 10) as usize % crate::medien::TOENE.len()]));
-        ui.text_semi(&format!("{}  {}", i + 1, ton_n), kr.x + 12.0, kr.y + 20.0, 14.0, Theme::akzent());
-        ui.paragraph(&ui.fit(a, 15.0, (kr.w - 24.0) * 2.0), kr.x + 12.0, kr.y + 42.0, 15.0, kr.w - 24.0, Theme::text());
-        if ui.hit(kr) || is_key_pressed(key) { picked = Some(i); }
+        let ton_n = t(&format!("md.ui.ton.{}", crate::medien::TOENE[(pq.answers[i].1 % 10) as usize % crate::medien::TOENE.len()]));
+        ui.text_semi(&format!("{}  {}", i + 1, ton_n), kr.x + 12.0, kr.y + 19.0, 14.0, Theme::akzent());
+        for (n, l) in zeilen.iter().enumerate() { ui.text(l, kr.x + 12.0, kr.y + 39.0 + n as f32 * 19.5, 15.0, Theme::text()); }
+        if ui.hit(kr) { picked = Some(i); }
     }
-    y += ((pq.answers.len() + spalten - 1) / spalten) as f32 * 82.0;
-    if ui.button(Rect::new(r.x + 16.0, (y + 4.0).min(r.y + r.h - 44.0), 220.0, 34.0), t("ui.pages.nicht_hingehen"), false) { c.answer_press(None); return; }
+    if ui.button(m.knopf, t(if gast.is_none() { "ui.pages.nicht_hingehen" } else if st.gestellt == 0 { "ui.sendung.nicht_hingehen" } else { "ui.sendung.abbrechen" }), false) { c.answer_press(None); return; }
     if let Some(i) = picked {
         c.answer_press(Some(i));
+        v.scrolls.remove(&(m.feld.x as i32, m.feld.y as i32)); // the next question starts at its first answer
         ui.play(crate::id("bestaetigt"));
     }
 }
@@ -300,4 +370,34 @@ pub(super) fn zeitung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         for (i, l) in zeilen_bis(ui, &n.text, 14.0, cw, platz).iter().enumerate() { ui.text(l, sx, ty + i as f32 * 19.0, 14.0, Theme::text2()); }
     }
     ui.text_right(&crate::tf!("ui.zeitung.seite", seite + 1, seiten), x + w, area.y + area.h - 18.0, 13.0, Theme::gedaempft());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn frei(a: Rect, b: Rect) -> bool { a.x + a.w <= b.x + 0.1 || b.x + b.w <= a.x + 0.1 || a.y + a.h <= b.y + 0.1 || b.y + b.h <= a.y + 0.1 }
+    /// Fabian 23.12.: beside the match report the outlet lay over the needles and the button over the fifth answer.
+    /// In no width, height and length of the texts does one part of the card lie on another or stick out of it.
+    #[test]
+    fn pressekarte_ohne_ueberlappung() {
+        for w in [400.0, 453.0, 560.0, 699.0, 700.0, 901.0, 1370.0, 2000.0] { for h in [560.0, 650.0, 760.0, 900.0] { for sitze in [true, false] { for frage in 1..=4 { for reaktion in 0..=3 { for n in 3..=5 { for z in 1..=3 {
+            let r = Rect::new(20.0, 60.0, w, h);
+            let m = presse_masse(r, sitze, frage, reaktion, &vec![z; n]);
+            let lage = format!("{w}x{h} seats {sitze} question {frage} reaction {reaktion} answers {n}x{z}");
+            let kopf = Rect::new(r.x + 20.0, r.y + 56.0, m.kopf_bis - r.x - 20.0, 90.0);
+            let mut teile = vec![kopf, m.frage, m.feld, m.knopf];
+            teile.extend(m.zeiger);
+            if let Some(y) = m.sitze { teile.push(Rect::new(r.x + 16.0, y - 22.0, 360.0, 42.0)); }
+            if reaktion > 0 { teile.push(Rect::new(r.x + 16.0, m.reaktion, r.w - 32.0, 18.0 * reaktion as f32)); }
+            for (i, a) in teile.iter().enumerate() {
+                assert!(a.x >= r.x && a.x + a.w <= r.x + r.w && a.y >= r.y && a.y + a.h <= r.y + r.h, "{lage}: {a:?} sticks out");
+                for b in &teile[i + 1..] { assert!(frei(*a, *b), "{lage}: {a:?} on {b:?}"); }
+            }
+            assert_eq!(m.karten.len(), n);
+            for (i, a) in m.karten.iter().enumerate() {
+                assert!(a.h >= 34.0 + z as f32 * 19.5 && a.h <= m.feld.h + 0.5, "{lage}: an answer fits whole");
+                for b in &m.karten[i + 1..] { assert!(frei(*a, *b), "{lage}"); }
+            }
+        } } } } } } }
+    }
 }

@@ -1,6 +1,7 @@
 # UEFA five-year ranking (Fabian 24.11.): starting values for the seasons before the career, GESCHÄTZT from the
 # ranking after 2024/25 (sum of five seasons), changeable. Country names as in the world (German).
-# In the game: each season adds the points of that season (win 2, draw 1, per club, divided by the country's clubs in
+# The ranking decides every country's European places and entry rounds (ligaregeln.rs europa_plaetze).
+# In the game: each season adds the points of that season (win 2, draw 1, half in qualifying, per club, divided by the country's clubs in
 # Europe); the starting value fades by a fifth with every season played.
 
 [land]
@@ -29,6 +30,37 @@ Ukraine = 25.0
 Kroatien = 25.0
 Ungarn = 22.0
 "Rumänien" = 20.0
+# the smaller countries, estimated and changeable as well: without a value they would all share the last rank, and one
+# good season would decide the places of the next years
+Slowenien = 24.0
+Aserbaidschan = 21.0
+Slowakei = 20.5
+Bulgarien = 19.5
+Island = 17.0
+Irland = 16.0
+Armenien = 15.0
+"Bosnien-Herzegowina" = 14.0
+Kosovo = 13.0
+Kasachstan = 12.0
+Finnland = 11.5
+Lettland = 11.0
+Moldau = 10.5
+Liechtenstein = 10.0
+"Färöer" = 9.5
+Nordmazedonien = 8.5
+Malta = 8.0
+Albanien = 7.5
+Belarus = 7.0
+Litauen = 6.8
+Gibraltar = 6.6
+Montenegro = 6.4
+Nordirland = 6.2
+Luxemburg = 6.0
+Andorra = 5.8
+Georgien = 5.4
+Estland = 5.0
+Wales = 4.5
+"San Marino" = 3.0
 
 # A data pack may give a country's points season by season as well ([land_jahre]: arrays, oldest first, the last one is
 # the season before the career), and list real clubs: [[klub]] with name (as in the world), land, optionally id (Konami

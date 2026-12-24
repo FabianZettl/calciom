@@ -20,8 +20,10 @@ pub struct Klauseln {
     pub praemie_einsatz: f64,
     /// Bonus per title the club wins (paid at the end of the season).
     pub praemie_titel: f64,
-    /// Bonus each time his season's matches reach a mark of `praemie.meilensteine` (10, 15, 20).
+    /// Bonus each time his season's matches for us (`saison_bei_uns`) reach a mark of `praemie.meilensteine` (10, 15, 20).
     pub praemie_meilenstein: f64,
+    /// The season and its marks already paid; None only in saves from before 23.12. (`meilensteinpraemien_nachtragen`).
+    pub meilensteine_bezahlt: Option<(u32, Vec<u32>)>,
     /// Bonus when the club stays up (paid at the end of the season).
     pub praemie_klassenerhalt: f64,
     /// Raise of the wage at each new season of the contract (0.05 = +5 %).
@@ -39,9 +41,10 @@ pub struct Wahl { pub ausstieg: u8, pub tor: u8, pub einsatz: u8, pub steigerung
 /// A payment still to come from a transfer in instalments (+ to us, − from us), due on an absolute day.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Rate { pub faellig: u32, pub betrag: f64, pub spieler: String, pub verein: usize }
-/// A conditional add-on of a transfer: paid once the player has played `noetig` matches for the buying club.
+/// A conditional add-on of a transfer: paid once the player has played `noetig` competitive matches for the buying club's
+/// first team since the move. `taeglich`: counted match by match; false only in saves from before 23.12. (`boni_nachtragen`).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
-pub struct Bonus { pub pid: usize, pub kaeufer: usize, pub verkaeufer: usize, pub betrag: f64, pub noetig: u16, pub gespielt: u16 }
+pub struct Bonus { pub pid: usize, pub kaeufer: usize, pub verkaeufer: usize, pub betrag: f64, pub noetig: u16, pub gespielt: u16, #[serde(default)] pub taeglich: bool }
 
 /// What instalments and an add-on are worth to the selling club, as a share of the fee (− instalments, + expected add-on).
 pub fn zahlweise_anteil(w: &Wahl) -> f64 {
@@ -49,6 +52,11 @@ pub fn zahlweise_anteil(w: &Wahl) -> f64 {
     let b = crate::regeln::wert("klauseln", "bonus.stufen").as_array().and_then(|v| v.get(w.bonus as usize)).and_then(|x| x.as_f64()).unwrap_or(0.0);
     -a + b * crate::regeln::f("klauseln", "bonus.erwartung") as f64
 }
+
+/// The marks of the milestone bonus.
+pub fn marken() -> Vec<u32> { crate::mensch::arr("klauseln", "praemie.meilensteine").iter().filter_map(|m| m.as_i64()).map(|m| m as u32).collect() }
+/// The marks as shown in the negotiation and the contract: "10/15/20".
+pub fn marken_text() -> String { marken().iter().map(|m| m.to_string()).collect::<Vec<_>>().join("/") }
 
 impl Career {
     /// Does the player want a release clause? (werte.py: ego from 0.7 or the trait „selbstbewusst“)
@@ -114,31 +122,46 @@ impl Career {
             k.steigerung = stufe("steigerung.stufen", n.kl.steigerung) as f32;
             k.praemie_meilenstein = round_money(stufe("praemie.meilenstein_stufen", n.kl.meilenstein) * wage);
             k.praemie_klassenerhalt = round_money(stufe("praemie.klassenerhalt_stufen", n.kl.klassenerhalt) * wage);
+            k.meilensteine_bezahlt.get_or_insert((season, vec![]));
         }
     }
     /// After an own match: bonuses for goals and matches of own players with such clauses.
-    pub fn praemien_nach_spiel(&mut self, res: &crate::world::MatchResult) {
+    pub fn praemien_nach_spiel(&mut self, res: &crate::world::MatchResult, freundschaft: bool) {
         let mut summe = 0.0;
         for &(p, _) in &res.minutes { if self.world.players[p].team == self.own as i32 { summe += self.world.players[p].profil.klauseln.praemie_einsatz; } }
         for e in res.events.iter().filter(|e| e.kind == 0) { if self.world.players[e.pid].team == self.own as i32 { summe += self.world.players[e.pid].profil.klauseln.praemie_tor; } }
-        // marks of the season's matches (apps already counts this match)
-        let marken = crate::mensch::arr("klauseln", "praemie.meilensteine");
-        for &(p, _) in &res.minutes {
-            let pl = &self.world.players[p];
-            if pl.team == self.own as i32 && pl.profil.klauseln.praemie_meilenstein > 0.0 && marken.iter().any(|m| m.as_i64() == Some(pl.apps as i64)) { summe += pl.profil.klauseln.praemie_meilenstein; }
-        }
+        if !freundschaft { for &(p, _) in &res.minutes { summe += self.meilensteinpraemie(p); } }
         if summe > 0.0 { self.book(crate::inhalt::t("ui.klausel.buchung_praemien"), -summe); }
-        let gespielt: Vec<usize> = res.minutes.iter().map(|x| x.0).collect();
-        self.boni_nach_spiel(&gespielt);
+        if !freundschaft { self.boni_nach_spiel(&res.minutes.iter().map(|x| x.0).collect::<Vec<_>>()); }
+    }
+    /// The milestone bonus due after a competitive match he played (the figures already count it); each mark once a season.
+    fn meilensteinpraemie(&mut self, p: usize) -> f64 {
+        let (season, spiele) = (self.world.season, self.saison_bei_uns(p).0);
+        let pl = &mut self.world.players[p];
+        let k = &mut pl.profil.klauseln;
+        if pl.team != self.own as i32 || k.praemie_meilenstein <= 0.0 || !marken().contains(&spiele) { return 0.0; }
+        let bezahlt = k.meilensteine_bezahlt.get_or_insert_default();
+        if bezahlt.0 != season { *bezahlt = (season, vec![]); }
+        if bezahlt.1.contains(&spiele) { return 0.0; }
+        bezahlt.1.push(spiele);
+        k.praemie_meilenstein
+    }
+    /// Saves from before 23.12. paid by all matches of the season, wherever played: the marks passed in our matches
+    /// count as paid, so none comes twice.
+    /// shortcut: takes our matches as his latest of the season, a mark may stay unpaid once after a loan back; only the season of the update.
+    pub fn meilensteinpraemien_nachtragen(&mut self) {
+        for p in 0..self.world.players.len() {
+            let pl = &self.world.players[p];
+            if pl.profil.klauseln.praemie_meilenstein <= 0.0 || pl.profil.klauseln.meilensteine_bezahlt.is_some() { continue; }
+            let alle = pl.apps as u32;
+            let vorher = alle.saturating_sub(self.saison_bei_uns(p).0);
+            let bezahlt = marken().into_iter().filter(|&m| m > vorher && m <= alle).collect();
+            self.world.players[p].profil.klauseln.meilensteine_bezahlt = Some((self.world.season, bezahlt));
+        }
     }
     /// New season: title bonuses for the titles of the season just ended, the raise of every own player whose contract
     /// runs on.
     pub fn klauseln_saison(&mut self) {
-        // add-ons on players we sold: their season's matches at the new club count at the end of the season
-        let fremd: Vec<usize> = self.boni.iter().filter(|b| b.kaeufer != self.own).map(|b| b.pid).collect();
-        for p in fremd { let apps = self.world.players[p].apps; for b in self.boni.iter_mut().filter(|b| b.pid == p && b.kaeufer != self.own) { b.gespielt = b.gespielt.saturating_add(apps.saturating_sub(1)); } }
-        let alle: Vec<usize> = self.boni.iter().filter(|b| b.kaeufer != self.own).map(|b| b.pid).collect();
-        self.boni_nach_spiel_fuer(&alle);
         let season = self.world.season;
         let titel = self.world.titles.iter().filter(|t| t.club == self.own && t.season + 1 >= season).count() as f64;
         let l = self.league();
@@ -282,7 +305,7 @@ impl Career {
         if k.praemie_tor > 0.0 { z.push((t("ui.klausel.tor").to_string(), crate::tf!("ui.klausel.je_tor", money(k.praemie_tor)))); }
         if k.praemie_titel > 0.0 { z.push((t("ui.klausel.titelpraemie").to_string(), crate::tf!("ui.klausel.je_titel", money(k.praemie_titel)))); }
         if k.praemie_einsatz > 0.0 { z.push((t("ui.klausel.einsatz").to_string(), crate::tf!("ui.klausel.je_spiel", money(k.praemie_einsatz)))); }
-        if k.praemie_meilenstein > 0.0 { z.push((t("ui.klausel.meilenstein").to_string(), crate::tf!("ui.klausel.je_meilenstein", money(k.praemie_meilenstein)))); }
+        if k.praemie_meilenstein > 0.0 { z.push((t("ui.klausel.meilenstein").to_string(), crate::tf!("ui.klausel.je_meilenstein", money(k.praemie_meilenstein), marken_text()))); }
         if k.praemie_klassenerhalt > 0.0 { z.push((t("ui.klausel.klassenerhalt").to_string(), money(k.praemie_klassenerhalt))); }
         if k.steigerung > 0.0 { z.push((t("ui.klausel.steigerung").to_string(), crate::tf!("ui.klausel.je_saison", format!("{:.0}", k.steigerung * 100.0)))); }
         if let Some((c, pct)) = k.weiterverkauf { z.push((t("ui.klausel.weiterverkauf").to_string(), crate::tf!("ui.klausel.fuer", format!("{pct}"), self.world.clubs[c].short.clone()))); }
@@ -315,7 +338,7 @@ mod tests {
         c.world.players[p].profil.klauseln = Klauseln { praemie_einsatz: 10_000.0, praemie_tor: 50_000.0, steigerung: 0.1, ..Default::default() };
         let res = crate::world::MatchResult { h: c.own, a: c.own, minutes: vec![(p, 90)], events: vec![crate::world::MatchEvent { min: 10, side: 0, kind: 0, pid: p, pid2: None }], ..Default::default() };
         let k0 = c.club().balance;
-        c.praemien_nach_spiel(&res);
+        c.praemien_nach_spiel(&res, false);
         assert!((k0 - c.club().balance - 60_000.0).abs() < 1.0, "one match and one goal");
         let w0 = c.world.players[p].wage;
         c.world.players[p].contract_end = c.world.season + 2;
@@ -347,7 +370,7 @@ mod tests {
         for (apps, soll) in [(9u16, 0.0), (10, 30_000.0), (11, 0.0), (15, 30_000.0)] {
             c.world.players[p].apps = apps;
             let k = c.club().balance;
-            c.praemien_nach_spiel(&res);
+            c.praemien_nach_spiel(&res, false);
             assert!((k - c.club().balance - soll).abs() < 1.0, "{apps} matches");
         }
         let l = c.league();
@@ -355,6 +378,153 @@ mod tests {
         let k = c.club().balance;
         c.klauseln_saison();
         assert!((k - c.club().balance - if drin { 70_000.0 } else { 0.0 }).abs() < 1.0);
+    }
+
+    /// One own match as `apply_own_match` books it: the figures, the season's matches (a friendly leaves them), the bonuses.
+    /// Returns what was paid.
+    fn spiel(c: &mut Career, minuten: Vec<(usize, u8)>, freundschaft: bool) -> f64 {
+        let res = crate::world::MatchResult { h: c.own, a: 1, minutes: minuten, ..Default::default() };
+        if !freundschaft { for &(p, _) in &res.minutes { c.world.players[p].apps += 1; } }
+        c.statistik_buchen(&res, if freundschaft { "Test" } else { "Liga" }, false, freundschaft); // roh
+        let k = c.club().balance;
+        c.praemien_nach_spiel(&res, freundschaft);
+        k - c.club().balance
+    }
+    fn mit_praemie(c: &mut Career, p: usize) { c.world.players[p].profil.klauseln = Klauseln { praemie_meilenstein: 30_000.0, ..Default::default() }; }
+    /// A newcomer with matches at his old club: only his matches for us reach the marks, each mark pays once.
+    #[test]
+    fn meilensteinpraemie_nur_spiele_bei_uns() {
+        let mut c = karriere();
+        c.world.wechsel_pruefen();
+        let (own, alt) = (c.own, if c.own == 0 { 1 } else { 0 });
+        let p = c.world.clubs[alt].squad[0];
+        c.world.clubs[alt].squad.retain(|&x| x != p);
+        c.world.clubs[own].squad.push(p);
+        (c.world.players[p].team, c.world.players[p].apps) = (own as i32, 6);
+        mit_praemie(&mut c, p);
+        c.world.wechsel_pruefen();
+        let bezahlt: Vec<usize> = (1..=21).filter(|_| spiel(&mut c, vec![(p, 20)], false) > 0.0).collect();
+        assert_eq!(bezahlt, [10, 15, 20]);
+    }
+    /// A friendly on a mark and a match on the bench pay nothing.
+    #[test]
+    fn meilensteinpraemie_ohne_testspiel_und_bank() {
+        let mut c = karriere();
+        c.world.wechsel_pruefen();
+        let (p, q) = (c.squad()[3], c.squad()[4]);
+        mit_praemie(&mut c, p);
+        for _ in 0..9 { assert_eq!(spiel(&mut c, vec![(p, 90)], false), 0.0); }
+        assert_eq!(spiel(&mut c, vec![(p, 90)], true), 0.0, "a friendly is no tenth match");
+        assert_eq!(spiel(&mut c, vec![(q, 90)], false), 0.0, "on the bench");
+        assert_eq!(spiel(&mut c, vec![(p, 90)], false), 30_000.0);
+        assert_eq!(spiel(&mut c, vec![(p, 90)], true), 0.0, "a friendly after the mark");
+        assert_eq!(spiel(&mut c, vec![(q, 90)], false), 0.0);
+        assert!(c.klausel_zeilen(p)[0].1.contains("10/15/20"), "{:?}", c.klausel_zeilen(p));
+        // the next season starts again
+        c.world.season += 1;
+        c.statistik_saisonende();
+        c.world.players[p].apps = 0;
+        assert_eq!((1..=10).map(|_| spiel(&mut c, vec![(p, 90)], false)).sum::<f64>(), 30_000.0);
+    }
+    /// A save from before the paid marks were kept: what the old count paid does not come again.
+    #[test]
+    fn meilensteinpraemie_alter_stand() {
+        let mut c = karriere();
+        c.world.wechsel_pruefen();
+        let p = c.squad()[3];
+        c.world.team_stand[p] = 1;
+        c.world.wechsel_pruefen(); // came to us this season
+        mit_praemie(&mut c, p);
+        for _ in 0..6 { spiel(&mut c, vec![(p, 90)], false); }
+        c.world.players[p].apps = 11; // five elsewhere: the old count paid mark 10 in his fifth match for us
+        c.world.players[p].profil.klauseln.meilensteine_bezahlt = None;
+        let mut v = serde_json::to_value(&c).unwrap();
+        v["world"]["players"][p]["profil"]["klauseln"].as_object_mut().unwrap().remove("meilensteine_bezahlt");
+        let mut c: Career = serde_json::from_value(v).unwrap();
+        c.meilensteinpraemien_nachtragen();
+        assert_eq!(c.world.players[p].profil.klauseln.meilensteine_bezahlt, Some((c.world.season, vec![10])));
+        let bezahlt: Vec<usize> = (7..=21).filter(|_| spiel(&mut c, vec![(p, 90)], false) > 0.0).collect();
+        assert_eq!(bezahlt, [15, 20]);
+    }
+    /// The add-on on a player we bought: his competitive matches for us since the move, paid once at the mark.
+    #[test]
+    fn transferbonus_kauf_nur_pflichtspiele() {
+        let mut c = karriere();
+        let (p, q) = (c.squad()[3], c.squad()[4]);
+        c.world.players[p].apps = 30; // his matches before the move
+        c.zahlweise_buchen(9_000_000.0, Wahl { bonus: 1, ..Default::default() }, false, p, 1);
+        c.boni[0].noetig = 3;
+        assert_eq!(spiel(&mut c, vec![(p, 90)], false), 0.0);
+        assert_eq!(spiel(&mut c, vec![(p, 90)], false), 0.0);
+        assert_eq!(spiel(&mut c, vec![(p, 90)], true), 0.0, "a friendly is no third match");
+        assert_eq!(spiel(&mut c, vec![(q, 90)], false), 0.0, "on the bench");
+        assert_eq!(spiel(&mut c, vec![(p, 1)], false), 900_000.0, "coming on counts");
+        assert_eq!((0..5).map(|_| spiel(&mut c, vec![(p, 90)], false)).sum::<f64>(), 0.0, "paid once");
+    }
+    /// A match of today for the clubs' match pages, as `World::apply_stats` keeps it.
+    fn bericht(c: &mut Career, h: usize, a: usize, spieler: &[usize]) {
+        let (season, day) = (c.world.season, c.world.day);
+        c.world.berichte.push(crate::world::Spielbericht { season, day, h, a, noten: spieler.iter().map(|&p| (p, 6.5)).collect(), ..Default::default() });
+    }
+    /// The add-on on a player we sold: the buyer's competitive matches he played since the move, paid to us once.
+    #[test]
+    fn transferbonus_verkauf_nur_pflichtspiele_des_kaeufers() {
+        let mut c = karriere();
+        c.world.wechsel_pruefen();
+        let (p, k) = (c.squad()[3], (0..c.world.clubs.len()).find(|&k| k != c.own && c.world.erste_von(k).is_none()).unwrap());
+        let x = (0..c.world.clubs.len()).rfind(|&x| x != c.own && x != k).unwrap();
+        c.world.players[p].apps = 30; // his matches for us
+        c.zahlweise_buchen(9_000_000.0, Wahl { bonus: 1, ..Default::default() }, true, p, k);
+        c.boni[0].noetig = 3;
+        c.sell(p, k, 9_000_000.0);
+        let stand = |c: &Career| c.boni.first().map(|b| b.gespielt);
+        let tag = |c: &mut Career| { assert!(c.today_match().is_none()); c.end_day().unwrap() };
+        bericht(&mut c, k, x, &[p]); tag(&mut c);
+        assert_eq!(stand(&c), Some(1));
+        bericht(&mut c, x, k, &[]); tag(&mut c);
+        assert_eq!(stand(&c), Some(1), "on the bench");
+        let mut test = c.world.cups[0].clone();
+        test.kind = 6;
+        test.fx = vec![crate::cups::CupFx { f: crate::world::Fixture { day: c.world.day, h: k, a: x, hg: 1, ag: 0, zeit: 0 }, stage: 0, leg: 0, neutral: false, pens: None, et: false, remis: 0 }];
+        c.world.cups.push(test);
+        bericht(&mut c, k, x, &[p]); tag(&mut c);
+        assert_eq!(stand(&c), Some(1), "a friendly");
+        c.world.players[p].team = x as i32; // on loan elsewhere
+        bericht(&mut c, x, k, &[p]); tag(&mut c);
+        c.world.players[p].team = k as i32;
+        assert_eq!(stand(&c), Some(1), "not for the buyer");
+        // against us he plays for the buyer too; the season's end adds nothing
+        spiel(&mut c, vec![(p, 90)], true);
+        spiel(&mut c, vec![(p, 90)], false);
+        assert_eq!(stand(&c), Some(2));
+        c.klauseln_saison();
+        assert_eq!(stand(&c), Some(2));
+        let kasse = |c: &Career| c.book.iter().find(|b| b.0 == crate::inhalt::t("ui.game.abloesen_verkauf")).map_or(0.0, |b| b.1);
+        let vorher = kasse(&c);
+        bericht(&mut c, k, x, &[p]); tag(&mut c);
+        assert_eq!((stand(&c), kasse(&c) - vorher), (None, 900_000.0), "paid at the third match");
+        bericht(&mut c, k, x, &[p]); tag(&mut c);
+        assert_eq!(kasse(&c) - vorher, 900_000.0, "paid once");
+    }
+    /// A save from before the daily count: this season's matches for the buyer so far count once, nothing is paid on loading.
+    #[test]
+    fn transferbonus_alter_stand() {
+        let mut c = karriere();
+        c.world.wechsel_pruefen();
+        let (p, k) = (c.squad()[3], (0..c.world.clubs.len()).find(|&k| k != c.own && c.world.erste_von(k).is_none()).unwrap());
+        let x = (0..c.world.clubs.len()).rfind(|&x| x != c.own && x != k).unwrap();
+        c.zahlweise_buchen(9_000_000.0, Wahl { bonus: 1, ..Default::default() }, true, p, k);
+        bericht(&mut c, k, x, &[p]); // before the move
+        c.world.day += 3;
+        c.sell(p, k, 9_000_000.0);
+        c.world.wechsel_pruefen();
+        for _ in 0..4 { c.world.day += 1; bericht(&mut c, k, x, &[p]); }
+        let mut v = serde_json::to_value(&c).unwrap();
+        v["boni"][0].as_object_mut().unwrap().remove("taeglich");
+        let mut c: Career = serde_json::from_value(v).unwrap();
+        let kasse = c.club().balance;
+        for _ in 0..2 { c.boni_nachtragen(); }
+        assert_eq!((c.boni[0].gespielt, c.boni[0].taeglich, c.club().balance), (4, true, kasse));
     }
 }
 
@@ -372,7 +542,7 @@ impl Career {
         let b = crate::regeln::wert("klauseln", "bonus.stufen").as_array().and_then(|v| v.get(w.bonus as usize)).and_then(|x| x.as_f64()).unwrap_or(0.0);
         if b > 0.0 {
             let (kaeufer, verkaeufer) = if an_uns { (anderer, self.own) } else { (self.own, anderer) };
-            self.boni.push(Bonus { pid: p, kaeufer, verkaeufer, betrag: crate::world::round_money(fee * b), noetig: f("bonus.einsaetze") as u16, gespielt: 0 });
+            self.boni.push(Bonus { pid: p, kaeufer, verkaeufer, betrag: crate::world::round_money(fee * b), noetig: f("bonus.einsaetze") as u16, gespielt: 0, taeglich: true });
         }
         fee - rate * (teile - 1) as f64
     }
@@ -390,15 +560,36 @@ impl Career {
             self.msg_sammeln("rate", None, &r.spieler);
         }
     }
-    /// After a match: add-ons count the matches of players with one; once reached, the add-on is paid (to or by us).
-    pub fn boni_nach_spiel(&mut self, gespielt: &[usize]) {
-        let eigene: Vec<usize> = gespielt.iter().copied().filter(|&p| self.boni.iter().any(|b| b.pid == p && b.kaeufer == self.own)).collect();
-        self.boni_nach_spiel_fuer(&eigene);
+    /// The competitive matches between other clubs from day `ab` on that the player played for `club`: the match pages'
+    /// reports, which also know the line-ups of leagues without player figures.
+    fn einsaetze_fuer(&self, p: usize, club: usize, ab: u32) -> u16 {
+        let test = |b: &crate::world::Spielbericht| self.world.cups.iter().any(|c| c.kind == 6 && c.fx.iter().any(|x| (x.f.day, x.f.h, x.f.a) == (b.day, b.h, b.a)));
+        self.world.berichte.iter().filter(|b| crate::game::abs_day(b.season, b.day) >= ab && (b.h == club || b.a == club) && b.h != self.own && b.a != self.own
+            && b.noten.iter().any(|x| x.0 == p) && !test(b)).count() as u16
     }
-    fn boni_nach_spiel_fuer(&mut self, gespielt: &[usize]) {
+    /// Daily after the matches: add-ons on players we sold count today's matches of the buyer (those against us: `praemien_nach_spiel`).
+    pub fn boni_tag(&mut self) {
+        let heute = self.abs();
+        let gespielt: Vec<usize> = self.boni.iter().filter(|b| b.verkaeufer == self.own && self.einsaetze_fuer(b.pid, b.kaeufer, heute) > 0).map(|b| b.pid).collect();
+        self.boni_nach_spiel(&gespielt);
+    }
+    /// Saves from before 23.12. counted sold players only at the season's end: this season's matches for the buyer so far.
+    /// shortcut: without those against us, at most a few matches late, only in the season of the update.
+    pub fn boni_nachtragen(&mut self) {
+        for k in 0..self.boni.len() {
+            let b = self.boni[k].clone();
+            if b.taeglich { continue; }
+            let kam = self.world.wechsel.iter().rev().find(|w| w.p == b.pid && w.nach == b.kaeufer as i32).map_or(0, |w| w.abs);
+            let dazu = if b.verkaeufer == self.own { self.einsaetze_fuer(b.pid, b.kaeufer, kam.max(crate::game::abs_day(self.world.season, 0))) } else { 0 };
+            (self.boni[k].gespielt, self.boni[k].taeglich) = (b.gespielt.saturating_add(dazu), true);
+        }
+    }
+    /// After a competitive match: add-ons count the matches of players with one who play for the buyer; once reached, the
+    /// add-on is paid (to or by us). Deals of a club the coach has left are not ours.
+    pub fn boni_nach_spiel(&mut self, gespielt: &[usize]) {
         let mut fertig = vec![];
         for (k, b) in self.boni.iter_mut().enumerate() {
-            if !gespielt.contains(&b.pid) || self.world.players[b.pid].team != b.kaeufer as i32 { continue; }
+            if !gespielt.contains(&b.pid) || self.world.players[b.pid].team != b.kaeufer as i32 || (b.kaeufer != self.own && b.verkaeufer != self.own) { continue; }
             b.gespielt += 1;
             if b.gespielt >= b.noetig { fertig.push(k); }
         }

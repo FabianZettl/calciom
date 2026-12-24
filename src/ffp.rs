@@ -58,7 +58,7 @@ impl Career {
     fn preisgeld(&self) -> f64 { ["ui.game.siegpraemien", "ui.game.praemien_europapokal", "vw.art.praemie_wettbewerb"].iter().map(|k| self.buch(k)).sum() } // roh
     pub fn ffp_umsatz(&self) -> f64 { (self.umsatz_prognose() + self.preisgeld().max(self.wi.ffp.praemien)).max(1.0) }
     /// Squad cost as a share of the revenue.
-    pub fn ffp_quote(&self) -> f64 { (self.world.wage_bill(self.own) + self.ffp_abschreibung()) / self.ffp_umsatz() }
+    pub fn ffp_quote(&self) -> f64 { (self.gehaelter() + self.ffp_abschreibung()) / self.ffp_umsatz() }
     /// The season's result for fair play: fees spread over the contracts; buildings and loans do not count.
     /// shortcut: a sale counts in full, the rest value of the sold player is not taken off.
     pub fn ffp_ergebnis(&self) -> f64 {

@@ -25,7 +25,10 @@ impl Career {
             Action::None => (0, None),
         };
         m.pflicht = pflicht;
-        m.frist = abs + match pflicht { 2 => f("medien", "posteingang.frist_tage") as u32, 1 => 5, _ => 0 };
+        let tage = match pflicht { 2 => f("medien", "posteingang.frist_tage") as u32, 1 => 5, _ => 0 };
+        // what only works in the transfer window is due on its last day at the latest
+        let fenster = matches!(m.action, Action::TransferOffer { .. }) || matches!(m.action_art(), Some("leihe" | "dl" | "medizin" | "nachforderung" | "hijack")); // roh
+        m.frist = abs + if fenster { self.frist(tage) } else { tage };
         m.faden = pid.map(|p| format!("{}|{}", self.world.players[p].id, m.cat)).unwrap_or_default();
         let eil = ["Ultimatum", "entlassen", "Medizincheck", "grätscht", "Streik", "geplatzt", "will weg", "Trainingsstreik", "Einsatzstreik", "berät über deine Zukunft"].iter().any(|k| m.title.contains(k)); // roh
         let stamm = pid.map_or(false, |p| self.world.players[p].team == self.own as i32 && (self.world.players[p].ps.rolle <= 3 || self.xi.contains(&p)));
@@ -119,7 +122,7 @@ impl Career {
             Action::Complaint { .. } => { self.answer(i, true, 1); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             Action::Graduate { .. } => { self.answer(i, true, 0); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             // nobody promises, releases or buys in the coach's name (wechselmarkt.rs): put off, or the matter stays open
-            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf")) => { // roh
+            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf" | "koopoben" | "leihgabe" | "abwerbung" | "leihe" | "dl")) => { // roh
                 let k = optionen.iter().position(|o| o.0 == "spaeter" || o.0 == "lassen").or_else(|| (art == "berater:klient").then_some(1)); // roh
                 if let Some(k) = k { self.answer(i, true, k as u8); }
                 let k = self.msg_platz(id, i);
@@ -130,7 +133,7 @@ impl Career {
             }
             Action::Wahl { .. } => {
                 // the calm answer: the first matter-of-fact option, else the first friendly one, else the first
-                let antw = crate::pages::antworten(&self.inbox[i]);
+                let antw = crate::pages::antworten(self, &self.inbox[i]);
                 let k = antw.iter().find(|a| a.3 == 1).or_else(|| antw.iter().find(|a| a.3 == 0)).map(|a| a.1).unwrap_or(0);
                 self.answer(i, true, k);
                 { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); }
@@ -158,15 +161,17 @@ impl Career {
         self.mensch.co_sperre.retain(|x| abs < x.1);
         let co = self.co_name.clone();
         let mut raete: Vec<(String, usize, String, bool)> = vec![];
+        // his own eleven, picked as on the lineup page: "bring him in" only for one he would pick there too
+        let (elf, _) = self.world.lineup_slots_mit(self.own, self.eigene_slots(), &[], &|p| self.co_zuschlag(p));
         for p in self.squad() {
             let pl = &self.world.players[p];
             if pl.youth > 0 || !pl.ps.an { continue; }
             let anteil = if pl.ps.einsatz.is_empty() { 0.0 } else { pl.ps.einsatz.iter().sum::<f32>() / pl.ps.einsatz.len() as f32 };
             let note = if pl.last.is_empty() { 6.75 } else { pl.last.iter().sum::<f32>() / pl.last.len() as f32 };
             let n = pl.name.clone();
-            if (note >= r("form.gut_note") || pl.form >= r("form.gut_form")) && anteil < r("form.wenig_anteil") && pl.inj == 0 { raete.push((crate::id("bringen").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.ist_in_form_spielt_aber", zufall_v("ui.vorgang.ist_in_form_spielt_aber", abs, p)), n), false)); }
+            if (note >= r("form.gut_note") || pl.form >= r("form.gut_form")) && anteil < r("form.wenig_anteil") && pl.inj == 0 && self.co_wuerde_bringen(&elf, p) { raete.push((crate::id("bringen").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.ist_in_form_spielt_aber", zufall_v("ui.vorgang.ist_in_form_spielt_aber", abs, p)), n), false)); }
             else if (note <= r("form.schwach_note") || pl.form <= r("form.tief_form")) && anteil >= r("form.stamm_anteil") && !pl.last.is_empty() { raete.push((crate::id("rausnehmen").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.steckt_im_formtief_setz_ihn", zufall_v("ui.vorgang.steckt_im_formtief_setz_ihn", abs, p)), n), false)); }
-            else if pl.age as f32 <= r("jugend.max_alter") && pl.pot - pl.ovr >= r("jugend.pot_luecke") && anteil < r("jugend.wenig_anteil") { raete.push((crate::id("talent").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.hat_grosses_potenzial_gib_ihm", zufall_v("ui.vorgang.hat_grosses_potenzial_gib_ihm", abs, p)), n), false)); }
+            else if pl.age as f32 <= r("jugend.max_alter") && pl.inj == 0 && pl.pot - pl.ovr >= r("jugend.pot_luecke") && anteil < r("jugend.wenig_anteil") { raete.push((crate::id("talent").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.hat_grosses_potenzial_gib_ihm", zufall_v("ui.vorgang.hat_grosses_potenzial_gib_ihm", abs, p)), n), false)); }
             else if pl.morale < r("stimmung.unzufrieden") { raete.push((crate::id("gespraech").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.ist_unzufrieden_rede_mit_ihm", zufall_v("ui.vorgang.ist_unzufrieden_rede_mit_ihm", abs, p)), n, if pl.morale < r("stimmung.sehr") { crate::inhalt::t("ui.vorgang.sehr_sogar") } else { "" }), pl.morale < r("stimmung.sehr"))); }
             else if pl.inj as f32 >= r("verletzt.lang_tage") { raete.push((crate::id("verletzt").into(), p, crate::tf!(&crate::inhalt::variante_key("ui.vorgang.faellt_lange_aus_tage_wir", zufall_v("ui.vorgang.faellt_lange_aus_tage_wir", abs, p)), n, pl.inj), false)); }
         }
@@ -180,17 +185,42 @@ impl Career {
             let key = format!("{art}|{p}");
             if self.mensch.co_sperre.iter().any(|x| x.0 == key) { continue; }
             self.mensch.co_sperre.push((key, abs + sperre));
-            let opts = vec![(crate::id("annehmen").to_string(), crate::inhalt::t("ui.vorgang.einverstanden").to_string()), (crate::id("ablehnen").to_string(), crate::inhalt::t("ui.vorgang.nein_ich_sehe_das_anders").to_string())];
+            // a long injury: his ideas by name as a list, each with its own answer
+            let ideen = if art == "verletzt" { self.luecken_ideen(p) } else { vec![] };
+            let kopf = match ideen.len() { 0 => "", 1 => crate::inhalt::t("ui.vorgang.idee.eine"), _ => crate::inhalt::t("ui.vorgang.idee.zwei") };
+            let text = if ideen.is_empty() { text } else { format!("{text} {kopf}{}", ideen.iter().map(|x| format!("\n• {}", x.0)).collect::<String>()) };
+            let mut opts: Vec<(String, String)> = ideen.into_iter().enumerate().map(|(k, x)| (format!("annehmen_{k}"), x.1)).collect();
+            if opts.is_empty() { opts.push((crate::id("annehmen").to_string(), crate::inhalt::t("ui.vorgang.einverstanden").to_string())); }
+            opts.push((crate::id("ablehnen").to_string(), crate::inhalt::t("ui.vorgang.nein_ich_sehe_das_anders").to_string()));
             let bezug = if p == usize::MAX { vec![] } else { vec![p] };
             self.msg(1, &co, &crate::tf!("ui.vorgang.rat_vom_co_trainer", if dringend { crate::inhalt::t("ui.vorgang.dringend") } else { "" }), &text, Action::Wahl { art: format!("rat:{art}:{}", dringend as u8), bezug, optionen: opts });
             n += 1;
         }
     }
+    /// What the assistant thinks of while `p` is out for long, at most two as (line, answer): who is next in line for his
+    /// position, then a youngster near our level, the open market or a starter who can move over. Names only, no ratings;
+    /// the answers promise no more than to think about it.
+    fn luecken_ideen(&self, p: usize) -> Vec<(String, String)> {
+        let w = &self.world;
+        let stufe = |q: usize| platz_stufe(&w.players[q], &w.players[p].pos);
+        let bester = |wer: &dyn Fn(usize) -> bool| w.clubs[self.own].squad.iter().copied()
+            .filter(|&q| q != p && wer(q) && stufe(q) <= 1 && w.verfuegbar(q) && w.spielberechtigt(q, self.own) && !self.liga_gesperrt(q))
+            .min_by(|&a, &b| stufe(a).cmp(&stufe(b)).then(w.eff(b, &w.players[p].pos).total_cmp(&w.eff(a, &w.players[p].pos))));
+        let idee = |k: &str, x: String| (crate::tf!(&format!("ui.vorgang.idee.{k}"), x), crate::tf!(&format!("ui.vorgang.idee.{k}_antwort"), x));
+        let name = |q: usize| w.players[q].name.clone();
+        // near our level: the academy's own bar for a promotion
+        let nah = self.xi.iter().map(|&q| w.players[q].ovr).fold(f32::MAX, f32::min) - f("akademie", "befoerderung.abstand_profi");
+        let ersatz = bester(&|q| w.players[q].youth == 0 && !self.xi.contains(&q)).map(|q| idee(crate::id("ersatz"), name(q)));
+        let zweite = bester(&|q| w.players[q].youth > 0 && w.players[q].ovr >= nah).map(|q| idee(crate::id("jugend"), name(q)))
+            .or_else(|| self.in_window().filter(|_| w.players[p].inj as f32 >= f("assistent", "verletzt.markt_tage")).map(|(_, b)| idee(crate::id("markt"), crate::date::short(w.season, b))))
+            .or_else(|| bester(&|q| self.xi.contains(&q) && w.players[q].pos != w.players[p].pos).map(|q| idee(crate::id("umbau"), name(q))));
+        ersatz.into_iter().chain(zweite).collect()
+    }
     pub fn rat_antwort(&mut self, sub: &str, bezug: &[usize], key: &str) -> String {
         let (art, dringend) = sub.split_once(':').unwrap_or((sub, "0"));
         let faktor = if dringend == "1" { f("assistent", "beziehung.hoch_faktor") } else { 1.0 };
         let abs = self.abs();
-        let ja = key == crate::id("annehmen");
+        let ja = key.starts_with(crate::id("annehmen"));
         let w = if ja { f("assistent", "beziehung.angenommen") } else { f("assistent", "beziehung.abgelehnt") } * faktor;
         self.mensch.co_eintraege.push((abs, w));
         self.mensch.co_eintraege.retain(|x| abs < x.0 + 60);
@@ -200,23 +230,72 @@ impl Career {
         let Some(&p) = bezug.first() else { return crate::inhalt::t("ui.akademie.notiert").into() };
         match art {
             "bringen" | "talent" => {
-                if !self.xi.contains(&p) {
-                    let teil = part_of(&self.world.players[p].pos);
-                    if let Some(k) = (0..self.xi.len()).filter(|&k| part_of(&self.world.players[self.xi[k]].pos) == teil).min_by(|&a, &b| self.world.players[self.xi[a]].ovr.partial_cmp(&self.world.players[self.xi[b]].ovr).unwrap()) { self.xi[k] = p; }
-                }
+                self.co_wort_geben(p, true);
+                if !self.xi.contains(&p) { self.co_bringt(p); }
                 crate::inhalt::t("ui.vorgang.er_steht_in_der_naechsten").into()
             }
-            "rausnehmen" => { self.xi.retain(|&x| x != p); self.auto_lineup_fill(); crate::inhalt::t("ui.vorgang.er_sitzt_erst_einmal_draussen").into() }
+            "rausnehmen" => {
+                self.co_wort_geben(p, false);
+                self.co_nimmt_raus(p);
+                // nobody else for his position (the only keeper): he plays on, and the assistant takes nothing back
+                if self.xi.contains(&p) { self.co_wort_vergessen(p); return crate::inhalt::t("ui.akademie.notiert").into(); }
+                crate::inhalt::t("ui.vorgang.er_sitzt_erst_einmal_draussen").into()
+            }
             "gespraech" => { self.anliegen(p, crate::id("form"), true); crate::inhalt::t("ui.vorgang.ein_gespraech_steht_an").into() }
             _ => crate::inhalt::t("ui.akademie.notiert").into(),
         }
     }
-    /// Fill a short starting eleven with the best available players of the formation.
-    pub fn auto_lineup_fill(&mut self) {
-        if self.xi.len() >= 11 { return; }
-        let keep = self.xi.clone();
-        let (xi, _) = self.world.lineup_slots(self.own, self.eigene_slots(), &keep);
-        self.xi = xi.iter().map(|x| x.1).collect();
+    // ------------------------------------------------------------ the assistant keeps his word (edwinsyah 23.12.: "bring
+    // him in", agreed, and on matchday the same assistant wanted somebody else). Kept in `co_sperre` with its days.
+    fn wort_key(&self, p: usize, rein: bool) -> String { format!("{}|{}", if rein { "wort_rein" } else { "wort_raus" }, self.world.players[p].id) } // roh
+    /// Did coach and assistant agree that `p` starts next (`rein`), or that he sits out?
+    pub fn co_wort(&self, p: usize, rein: bool) -> bool {
+        if self.mensch.co_sperre.is_empty() { return false; }
+        let (abs, key) = (self.abs(), self.wort_key(p, rein));
+        self.mensch.co_sperre.iter().any(|x| x.0 == key && abs < x.1)
+    }
+    fn co_wort_vergessen(&mut self, p: usize) {
+        let k = [self.wort_key(p, true), self.wort_key(p, false)];
+        self.mensch.co_sperre.retain(|x| !k.contains(&x.0));
+    }
+    fn co_wort_geben(&mut self, p: usize, rein: bool) {
+        self.co_wort_vergessen(p);
+        let eintrag = (self.wort_key(p, rein), self.abs() + f("assistent", "ablauf.tage") as u32);
+        self.mensch.co_sperre.push(eintrag);
+    }
+    /// After an own match the word is kept: he played at least a half, or he was left out.
+    pub(crate) fn co_wort_nach_spiel(&mut self, played: &[(usize, u8)]) {
+        let minuten = |id: &str| played.iter().find(|m| self.world.players[m.0].id.to_string() == id).map_or(0, |m| m.1);
+        self.mensch.co_sperre.retain(|x| match x.0.split_once('|') {
+            Some(("wort_rein", id)) => minuten(id) < 45, // roh
+            Some(("wort_raus", id)) => minuten(id) > 0, // roh
+            _ => true,
+        });
+    }
+    /// The assistant's extra points when he picks an eleven: his word outweighs strength, never the position (a step of
+    /// `platz_stufe` costs more). None for one who may not play.
+    pub fn co_zuschlag(&self, p: usize) -> Option<f32> {
+        if self.liga_gesperrt(p) { return None; }
+        Some(if self.co_wort(p, true) { 30.0 } else if self.co_wort(p, false) { -30.0 } else { 0.0 })
+    }
+    /// Would he pick `p` himself, while the coach does not? Only then he says "bring him in".
+    fn co_wuerde_bringen(&self, elf: &[(String, usize, f32)], p: usize) -> bool { elf.iter().any(|x| x.1 == p) && !self.current_xi().iter().any(|x| x.1 == p) }
+    /// `p` into the eleven on the slot that suits him best, there for the weakest; everyone else stays where he is.
+    fn co_bringt(&mut self, p: usize) {
+        let elf = self.current_xi();
+        if self.xi.len() != 11 || elf.len() != 11 { self.auto_lineup(); return; }
+        let stufe = |k: usize| platz_stufe(&self.world.players[p], &elf[k].0);
+        let k = elf.iter().position(|x| x.1 == p).or_else(|| (0..11).filter(|&k| !self.co_wort(elf[k].1, true)).min_by(|&a, &b| stufe(a).cmp(&stufe(b)).then(elf[a].2.total_cmp(&elf[b].2))));
+        if let Some(k) = k { self.xi[k] = p; }
+    }
+    /// `p` out of the eleven: only his slot is filled anew. The list is read by slot, so it must not get shorter.
+    fn co_nimmt_raus(&mut self, p: usize) {
+        let Some(k) = self.xi.iter().position(|&x| x == p) else { return };
+        let mut wahl = self.xi.clone();
+        wahl[k] = usize::MAX;
+        let (elf, _) = self.world.lineup_slots_mit(self.own, self.eigene_slots(), &wahl, &|q| self.co_zuschlag(q));
+        if self.xi.len() != 11 || elf.len() != 11 { self.auto_lineup(); return; }
+        self.xi[k] = elf[k].1;
     }
 }
 
@@ -439,5 +518,123 @@ mod tests {
         assert!((c.co_beziehung() - 55.0).abs() < 1e-3);
         c.rat_antwort("bringen:0", &[p], "annehmen");
         assert!(c.co_beziehung() > 55.0);
+    }
+    /// The assistant names what he announces: two ideas, one or none, with as many answers.
+    #[test]
+    fn rat_bei_langer_verletzung_nennt_seine_ideen() {
+        let t = crate::inhalt::t;
+        let rat = |c: &mut Career, p: usize| {
+            c.inbox.clear();
+            c.mensch.co_sperre.clear();
+            c.results = vec!["S".into(); 5];
+            for q in c.squad() { c.world.players[q].ps.an = q == p; }
+            c.cotrainer_woche();
+            let m = c.inbox.iter().find(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("rat:verletzt"))).expect("his advice").clone();
+            let Action::Wahl { optionen, .. } = m.action else { unreachable!() };
+            (m.body, optionen)
+        };
+        let (mut c, _) = kader_433();
+        c.world.day = 100; // no transfer window
+        assert!(c.in_window().is_none());
+        c.auto_lineup();
+        let auf = |c: &Career, pos: &str| -> Vec<usize> { c.squad().into_iter().filter(|&p| c.world.players[p].pos == pos).collect() };
+        let st = auf(&c, "CF");
+        let p = *st.iter().find(|q| c.xi.contains(q)).unwrap();
+        let q = *st.iter().find(|&&q| q != p).unwrap();
+        (c.world.players[p].inj, c.world.players[q].name) = (62, "Pál Kerkézy".into());
+        { let pl = &mut c.world.players[p]; pl.age = 28; pl.last.clear(); } // no other advice about him
+        // a youngster near our level
+        let y = c.squad().into_iter().find(|&y| c.world.players[y].pos == "RB" && !c.xi.contains(&y)).unwrap();
+        { let pl = &mut c.world.players[y]; (pl.youth, pl.pos, pl.ovr, pl.name) = (19, "CF".into(), 61.0, "Bence Orlay".into()); }
+        let (text, opts) = rat(&mut c, p);
+        assert!(text.contains(t("ui.vorgang.idee.zwei")) && text.contains("Pál Kerkézy") && text.contains("Bence Orlay"), "{text}");
+        assert_eq!((text.matches("\n• ").count(), opts.len()), (2, 3));
+        // the answer moves only the relationship with the assistant
+        let vorher = (c.world.players[p].form, c.world.players[p].morale, c.xi.clone(), c.co_beziehung());
+        assert_eq!(c.rat_antwort("verletzt:0", &[p], &opts[1].0), t("ui.akademie.notiert"));
+        assert!(c.co_beziehung() > vorher.3 && (c.world.players[p].form, c.world.players[p].morale, c.xi.clone()) == (vorher.0, vorher.1, vorher.2));
+        // no youngster, the window open: the market, but not for a short absence
+        c.world.players[y].inj = 9;
+        c.world.day = WINDOWS[1].0;
+        let bis = crate::date::short(c.world.season, WINDOWS[1].1);
+        assert!(rat(&mut c, p).0.contains(&bis));
+        c.world.players[p].inj = 30;
+        assert!(!rat(&mut c, p).0.contains(&bis));
+        // nobody can move over: one idea; the next in line injured too: none
+        c.world.day = 100;
+        for q in c.squad() { if ["LWF", "RWF"].contains(&c.world.players[q].pos.as_str()) { c.world.players[q].susp = 1; } }
+        for q in c.squad() { if platz_stufe(&c.world.players[q], "CF") == 1 { c.world.players[q].inj = 9; } }
+        let (text, opts) = rat(&mut c, p);
+        assert!(text.contains(t("ui.vorgang.idee.eine")) && text.contains("Pál Kerkézy"), "{text}");
+        assert_eq!((text.matches("\n• ").count(), opts.len()), (1, 2));
+        c.world.players[q].inj = 9;
+        let (text, opts) = rat(&mut c, p);
+        assert!(!text.contains('•') && !text.contains(t("ui.vorgang.idee.eine")) && !text.contains(t("ui.vorgang.idee.zwei")), "{text}");
+        assert_eq!(opts.iter().map(|o| o.0.as_str()).collect::<Vec<_>>(), ["annehmen", "ablehnen"]);
+    }
+    fn auf_platz(c: &Career, slot: &str) -> usize { c.current_xi().iter().find(|x| x.0 == slot).unwrap().1 }
+    fn zweiter(c: &Career, pos: &str) -> usize { c.squad().into_iter().find(|&p| c.world.players[p].pos == pos && !c.xi.contains(&p)).unwrap() }
+    /// edwinsyah 23.12.: "bring Josh Key in", agreed, and on matchday the same assistant wanted another right-back.
+    #[test]
+    fn co_trainer_haelt_sein_wort() {
+        let (mut c, _) = kader_433();
+        c.auto_lineup();
+        let (p, erster, vorher) = (zweiter(&c, "RB"), auf_platz(&c, "RB"), c.xi.clone());
+        c.world.players[p].ovr = 70.0; // ten points behind the other one
+        assert_eq!(c.rat_antwort("bringen:0", &[p], "annehmen"), crate::inhalt::t("ui.vorgang.er_steht_in_der_naechsten"));
+        assert_eq!(auf_platz(&c, "RB"), p, "on his own position, not for the weakest defender");
+        assert_eq!(c.xi.iter().zip(&vorher).filter(|(a, b)| a != b).count(), 1);
+        assert!(!c.co_opinion().contains(&c.world.players[erster].name), "{}", c.co_opinion());
+        c.auto_lineup();
+        assert!(c.xi.contains(&p), "accepting his eleven keeps him in");
+        // injured: no word helps
+        c.world.players[p].inj = 9;
+        c.auto_lineup();
+        assert!(!c.xi.contains(&p));
+        c.world.players[p].inj = 0;
+        // a short appearance is no start; after a half the word is kept and strength counts again
+        c.co_wort_nach_spiel(&[(p, 20)]);
+        assert!(c.co_wort(p, true));
+        c.co_wort_nach_spiel(&[(p, 90)]);
+        assert!(!c.co_wort(p, true));
+        c.auto_lineup();
+        assert_eq!(auf_platz(&c, "RB"), erster);
+    }
+    /// "Leave him out" moved everybody behind him one slot on.
+    #[test]
+    fn co_trainer_nimmt_nur_einen_raus() {
+        let (mut c, _) = kader_433();
+        c.auto_lineup();
+        let (p, vorher) = (auf_platz(&c, "RB"), c.xi.clone());
+        c.rat_antwort("rausnehmen:0", &[p], "annehmen");
+        assert_eq!(c.xi.len(), 11);
+        for (a, b) in c.xi.iter().zip(&vorher) { assert!(if *b == p { *a != p && c.world.players[*a].pos == "RB" } else { a == b }); }
+        assert!(!c.co_opinion().contains(&c.world.players[p].name), "{}", c.co_opinion());
+        c.auto_lineup();
+        assert!(!c.xi.contains(&p));
+        c.co_wort_nach_spiel(&[]);
+        c.auto_lineup();
+        assert!(c.xi.contains(&p), "one match out, then strength counts again");
+        // the only keeper stays
+        let tw: Vec<usize> = c.squad().into_iter().filter(|&q| c.world.players[q].pos == "GK").collect();
+        let nr1 = *tw.iter().find(|q| c.xi.contains(q)).unwrap();
+        for &q in &tw { if q != nr1 { c.world.players[q].inj = 9; } }
+        assert_eq!(c.rat_antwort("rausnehmen:0", &[nr1], "annehmen"), crate::inhalt::t("ui.akademie.notiert"));
+        assert!(c.xi.contains(&nr1) && !c.co_wort(nr1, false));
+    }
+    /// He recommends only whom he would pick himself.
+    #[test]
+    fn co_trainer_empfiehlt_nur_wen_er_aufstellt() {
+        let (mut c, _) = kader_433();
+        c.world.day = crate::world::LEAGUE_START + 10;
+        c.auto_lineup();
+        c.results = vec!["S".into(); 5];
+        let p = zweiter(&c, "RB");
+        for q in c.squad() { c.world.players[q].ps.an = q == p; }
+        { let pl = &mut c.world.players[p]; pl.last = vec![8.0; 3]; pl.ps.einsatz = vec![0.0; 5]; pl.age = 28; pl.ovr = 60.0; }
+        let rat = |c: &mut Career| { c.inbox.clear(); c.mensch.co_sperre.clear(); c.cotrainer_woche(); c.inbox.iter().any(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("rat:bringen"))) };
+        assert!(!rat(&mut c), "in form, but clearly weaker than the starter");
+        c.world.players[p].ovr = 90.0;
+        assert!(rat(&mut c));
     }
 }

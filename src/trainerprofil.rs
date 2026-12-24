@@ -69,7 +69,7 @@ impl Career {
     pub fn ohne_verein_starten(&mut self) {
         self.fired = true;
         // the save is named after the coach, not after the club the career is parked at
-        self.save_name = format!("CalcioM{}01", self.coach.chars().filter(|c| c.is_alphanumeric()).take(16).collect::<String>());
+        self.save_name = crate::game::karriere_name(&self.coach.chars().filter(|c| c.is_alphanumeric()).take(16).collect::<String>());
         self.inbox.clear();
         self.history.clear();
         self.msg(5, t("tp.absender"), t("tp.ohne_titel"), t("tp.ohne_text"), Action::None);

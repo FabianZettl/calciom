@@ -33,7 +33,7 @@ pub(super) fn tagebuch(ui: &mut Ui, v: &mut View, c: &mut Career) {
     for (k, g) in c.mensch.gruende.iter().rev().skip(start).take(vis).enumerate() {
         let yy = area.y + 64.0 + k as f32 * 28.0;
         ui.text(&date::short(g.abs / date::SEASON_DAYS, g.abs % date::SEASON_DAYS), area.x + 14.0, yy, 15.0, Theme::gedaempft());
-        ui.text(&ui.fit(&crate::tf!("profil.kurz_text", crate::inhalt::anzeige(&g.bezug), g.was), 15.0, 300.0), area.x + 110.0, yy, 15.0, Theme::text());
+        ui.text(&ui.fit(&crate::tf!("profil.kurz_text", crate::inhalt::anzeige(&g.bezug), crate::inhalt::anzeige(&g.was)), 15.0, 300.0), area.x + 110.0, yy, 15.0, Theme::text());
         draw_rectangle(area.x + 14.0, yy + 9.0, area.w - 28.0, 1.0, Theme::linie());
         ui.text(&ui.fit(&g.grund, 15.0, area.w - 560.0), area.x + 430.0, yy, 15.0, Theme::text2());
         if g.wert != 0.0 { ui.text_right(&format!("{:+.1}", g.wert), area.x + area.w - 14.0, yy, 15.0, if g.wert > 0.0 { Theme::gut() } else { Theme::problem() }); }

@@ -45,7 +45,7 @@ pub fn takt(c: &mut Career) -> Option<(u32, PathBuf)> {
         }
         let (_, rx, fertig) = l.as_mut()?;
         match rx.try_recv() {
-            Ok(x) => return Some(x),
+            Ok(x) => return (!crate::eigenfoto::hat(c, x.0)).then_some(x),
             Err(TryRecvError::Disconnected) if !*fertig => { *fertig = true; ki_luecken(c); }
             _ => {}
         }
@@ -71,6 +71,7 @@ fn ki_luecken(c: &mut Career) {
 }
 /// Credit line and Commons page of a free photo; None for any other photo.
 pub fn nachweis(c: &Career, id: u32) -> Option<(String, String)> {
+    if crate::eigenfoto::hat(c, id) { return None; }
     let j: Value = serde_json::from_slice(&std::fs::read(crate::kifoto::karriere_datei(c, id).with_extension("json")).ok()?).ok()?; // roh
     Some((j["nachweis"].as_str()?.to_string(), j["seite"].as_str()?.to_string()))
 }

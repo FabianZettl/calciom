@@ -20,6 +20,7 @@ sehr = 25
 
 [verletzt]
 lang_tage = 21
+markt_tage = 45                 # ab so vielen Tagen Ausfall denkt er bei offenem Fenster auch an den Markt
 
 [luecken]                       # einsatzbereite Spieler je Mannschaftsteil, darunter schlägt er Alarm
 tor = 2

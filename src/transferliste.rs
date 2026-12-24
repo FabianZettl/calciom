@@ -238,6 +238,11 @@ impl Career {
             let pl = &self.world.players[m.p];
             if m.status != Status::Transferliste || !["kein_platz", "bank", "verdraengt", "alter_vertrag"].contains(&m.grund.as_str()) || pl.age < 30 || pl.apps > 2 || ((abs as i32 - m.seit) as f32) < r("aufloesung_tage") { continue; } // roh
             if pl.value > r("aufloesung_wert") as f64 || zufall(&["aufloesung", &pl.id.to_string(), &woche]) > 0.05 || self.negs.iter().any(|x| x.pid == m.p && x.stage < 2) || self.abgabe_kader_verstoss(m.p, m.verein).is_some() { continue; } // roh
+            // the rest of the contract costs an AI club what it would cost us (entlassung.rs); our second team is not its business
+            let (a, kasse) = (self.abfindung(m.p), self.world.erste_von(m.verein).unwrap_or(m.verein));
+            let betrag = a.einig.unwrap_or(a.voll);
+            if kasse == self.own || self.world.clubs[kasse].balance < betrag { continue; }
+            self.world.clubs[kasse].balance -= betrag;
             self.world.clubs[m.verein].squad.retain(|&x| x != m.p);
             let pl = &mut self.world.players[m.p];
             pl.team = -1; pl.listed = false;
@@ -275,6 +280,32 @@ impl Career {
 mod tests {
     use super::*;
     fn karriere() -> Career { Career::new(crate::world::testwelt(7), 3, "Test") }
+
+    /// An AI club pays the same severance for a running contract as we would, and keeps the player when it can't.
+    #[test]
+    fn ki_aufloesung_kostet_abfindung() {
+        let mut c = karriere();
+        c.marktstatus_pruefen();
+        let mut m = c.marktstatus.iter().find(|m| m.grund == "kein_platz" && m.status == Status::Transferliste && c.abgabe_kader_verstoss(m.p, m.verein).is_none() && c.world.erste_von(m.verein).is_none()).unwrap().clone();
+        m.seit = -200;
+        let (p, v) = (m.p, m.verein);
+        let pl = &mut c.world.players[p];
+        (pl.age, pl.apps, pl.value, pl.wage, pl.contract_end) = (31, 0, 1e6, 1e6, 20);
+        c.marktstatus = vec![m];
+        let wochen = |c: &mut Career, geld: f64| -> Option<(f64, f64)> {
+            c.world.clubs[v].balance = geld;
+            for _ in 0..150 {
+                c.world.day += 7;
+                let a = c.abfindung(p);
+                c.zwischen_den_fenstern();
+                if c.world.players[p].team == -1 { return Some((a.einig.unwrap_or(a.voll), geld - c.world.clubs[v].balance)); }
+            }
+            None
+        };
+        assert!(wochen(&mut c, 1000.0).is_none() && c.world.players[p].team == v as i32);
+        let (soll, ist) = wochen(&mut c, 1e9).expect("5 % a week");
+        assert!(soll > 0.0 && soll == ist, "{soll} {ist}");
+    }
 
     #[test]
     fn rauf_und_runter_mit_grund() {

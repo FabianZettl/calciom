@@ -1,7 +1,9 @@
 //! Real club leadership and staff (assets/vereinsfuehrung.toml, collected from Wikipedia 23.11., 153 clubs). Names with
 //! `sicher = false` are old or disputed: they are only used when no confirmed name for the role exists. Nothing here
 //! is stored in the save, so running careers get the names on the next start too.
+use crate::netzbilder::Bild;
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::OnceLock;
 
 /// (role, name, sure) per club, keyed by a normalised club name.
@@ -45,6 +47,26 @@ pub fn personen(club: &str, rolle: &str) -> Vec<String> {
     v.sort_by_key(|p| !p.2);
     v.into_iter().map(|p| p.1.clone()).collect()
 }
+/// The photo of one of a club's people with its credit line, from the pack echte-personalfotos; None without the pack,
+/// without a free photo, or for a namesake at another club.
+pub fn foto(club: &str, name: &str) -> Option<Bild> {
+    static F: OnceLock<HashMap<(String, String), Bild>> = OnceLock::new();
+    F.get_or_init(|| crate::pakete::datei("personalfotos.json").and_then(|d| Some(fotos(&std::fs::read_to_string(&d).ok()?, d.parent()?))).unwrap_or_default())
+        .get(&(norm(club), norm(name))).cloned()
+}
+/// personalfotos.json by (club, person); the pictures lie in fotos/ next to it (only the file name counts, so a pack can't
+/// point anywhere else).
+fn fotos(json: &str, ordner: &Path) -> HashMap<(String, String), Bild> {
+    let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
+    let mut m = HashMap::new();
+    for f in v["fotos"].as_array().into_iter().flatten() {
+        let s = |k: &str| f[k].as_str().unwrap_or_default();
+        let Some(datei) = Path::new(s(crate::id("datei"))).file_name().map(|n| ordner.join(crate::id("fotos")).join(n)) else { continue };
+        let bild = Bild { datei, nachweis: crate::tf!("ui.foto.nachweis", s("urheber"), s("lizenz")) }; // roh
+        for verein in [s(crate::id("verein")), s("verein_lokal")].into_iter().filter(|x| !x.is_empty()) { m.entry((norm(verein), norm(s(crate::id("name"))))).or_insert_with(|| bild.clone()); }
+    }
+    m
+}
 /// Inbox sender role (posteingang.toml [von]) to the roles of the list.
 pub fn amt(rolle: &str) -> &'static [&'static str] {
     match rolle {
@@ -69,6 +91,35 @@ mod tests {
         let fehlt: Vec<&String> = super::tabelle().keys().filter(|k| !welt.contains(*k)).collect();
         let treffer = w.clubs.iter().filter(|c| super::tabelle().contains_key(&super::norm(&c.name))).count();
         eprintln!("{treffer} Vereine der Welt mit Namen; Schlüssel ohne Verein: {fehlt:?}");
+    }
+    /// A person's photo is found under both names of the club; a namesake at another club, or no pack, gets none.
+    #[test]
+    fn foto_nur_beim_eigenen_verein() {
+        let j = r#"{"fotos":[{"verein":"Bayern Munich","verein_lokal":"FC Bayern München","name":"Hans Muster","datei":"../../fotos/a.png","urheber":"Jane Doe","lizenz":"CC BY-SA 4.0"}]}"#; // roh
+        let m = super::fotos(j, std::path::Path::new("/p"));
+        let hat = |club: &str, name: &str| m.get(&(super::norm(club), super::norm(name)));
+        let b = hat("Bayern München", "Hans Muster").unwrap(); // roh
+        assert_eq!(b.datei, std::path::Path::new("/p/fotos/a.png"), "only files of the pack");
+        assert!(b.nachweis.contains("Jane Doe") && b.nachweis.contains("CC BY-SA 4.0"), "{}", b.nachweis); // roh
+        assert!(hat("Arsenal", "Hans Muster").is_none() && hat("Bayern München", "Hans Meier").is_none()); // roh
+        assert!(super::fotos("", std::path::Path::new("/p")).is_empty(), "no pack: the drawn figure");
+    }
+    /// Every photo of the pack belongs to someone the boards list names at that club, is a PNG that opens, and has a free licence.
+    #[test]
+    fn fotos_des_pakets_passen() {
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
+        let (Some(d), Some(_)) = (crate::pakete::datei("personalfotos.json"), crate::pakete::datei("vereinsfuehrung.toml")) else { eprintln!("ÜBERSPRUNGEN: Paket echte-personalfotos fehlt"); return };
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&d).unwrap()).unwrap();
+        let alle = v["fotos"].as_array().unwrap();
+        assert!(alle.len() > 50);
+        for f in alle {
+            let s = |k: &str| f[k].as_str().unwrap_or_else(|| panic!("{k} fehlt: {f}"));
+            assert!(super::tabelle()[&super::norm(s("verein"))].iter().any(|p| p.1 == s("name")), "{f}");
+            let b = super::foto(s("verein"), s("name")).unwrap();
+            let i = image::open(&b.datei).unwrap();
+            assert!(i.width() == i.height() && i.width() >= 192, "{f}");
+            assert!(["CC0", "CC BY ", "CC BY-SA ", "Public domain"].iter().any(|l| s("lizenz").starts_with(l)) && !s("urheber").is_empty() && s("seite").starts_with("https://commons.wikimedia.org/"), "{f}"); // roh
+        }
     }
     #[test]
     fn namen_gefunden() {

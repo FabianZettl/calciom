@@ -1,0 +1,459 @@
+{
+ "talent_wartet_auf_einsatz.betreff": {
+  "standard": [
+   "{spieler_kurz} attend son premier match"
+  ]
+ },
+ "talent_wartet_auf_einsatz.text": {
+  "standard": [
+   "{spieler} n'a pas encore été titularisé une seule fois cette saison. À l'entraînement, il fait partie de ceux qui se remarquent le plus. Il faudra bien voir un jour ce qu'il vaut en match.",
+   "Je veux te recommander {spieler_kurz}. Il n'a pas encore débuté un seul match, mais il travaille proprement tous les jours. S'il attend trop longtemps, il finira par ne plus y croire."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.einsatz": {
+  "standard": [
+   "Il aura bientôt sa chance comme titulaire. Dis-le-lui."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.geduld": {
+  "standard": [
+   "Qu'il continue comme ça. Quand il sera prêt, il jouera. Je ne donne pas de date."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.absage": {
+  "standard": [
+   "Il n'est pas encore prêt. Le onze de départ n'est pas à l'ordre du jour jusqu'à nouvel ordre."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.einsatz": {
+  "standard": [
+   "Ça va lui faire plaisir. Je le prépare. Il te rappellera ta parole."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.geduld": {
+  "standard": [
+   "Je le lui dirai comme ça. Il peut travailler avec ça, même s'il espérait davantage."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.absage": {
+  "standard": [
+   "C'est dur pour un gamin de cet âge. Je vais le lui expliquer, mais attends-toi à le voir baisser la tête."
+  ]
+ },
+ "altstar_karriereende.betreff": {
+  "standard": [
+   "{spieler_kurz} s'interroge sur la suite"
+  ]
+ },
+ "altstar_karriereende.text": {
+  "standard": [
+   "Coach, mon contrat arrive à son terme et je ne rajeunis pas. J'aimerais savoir si vous comptez sur moi pour une saison de plus.",
+   "Coach, je sens le poids des années, je le reconnais. Malgré tout, je me sens assez bien pour une année de plus. Qu'en pensez-vous ?"
+  ],
+  "typ": {
+   "egoist": [
+    "Coach, j'en ai assez montré dans ma carrière. J'attends qu'on me fasse une offre à temps, sans me faire patienter jusqu'au dernier jour."
+   ],
+   "kumpel": [
+    "Coach, le vestiaire est ma deuxième maison. J'aimerais prolonger d'un an, même avec moins de temps de jeu. Ça vous convient ?"
+   ],
+   "heisssporn": [
+    "Coach, tout le monde parle déjà de mon départ, mais personne ne m'en parle à moi. Je n'ai pas fini. Dites-moi si vous le voyez aussi comme ça."
+   ],
+   "vorbildprofi": [
+    "Coach, je ne veux pas être un poids pour le club. Si vous avez encore besoin de moi, je reste volontiers. Sinon, j'arrête proprement et j'aide les jeunes jusqu'au dernier jour."
+   ],
+   "diva": [
+    "Coach, pas question pour moi de partir par la petite porte. Si je continue, c'est avec un rôle à la hauteur de mon nom."
+   ],
+   "anfuehrer": [
+    "Coach, les jeunes m'écoutent, et j'aimerais en profiter encore un an. Dites-moi franchement si vous me voyez dans le groupe pour ça."
+   ]
+  }
+ },
+ "altstar_karriereende.antwort.verlaengern": {
+  "standard": [
+   "Je veux te garder avec nous un an de plus. On va parler d'un nouveau contrat."
+  ]
+ },
+ "altstar_karriereende.antwort.rolle": {
+  "standard": [
+   "Sur le terrain, ça diminuera. Mais dans le vestiaire, j'ai besoin de toi, pour les jeunes."
+  ]
+ },
+ "altstar_karriereende.antwort.abschied": {
+  "standard": [
+   "À la fin de la saison, ce sera terminé. Nous te ferons des adieux dignes de ce nom."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.verlaengern": {
+  "standard": [
+   "C'est ce que je voulais entendre. Merci, coach. Vous ne le regretterez pas."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.rolle": {
+  "standard": [
+   "Il faut que j'y réfléchisse. Je ne m'imagine pas encore sans jouer du tout."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.abschied": {
+  "standard": [
+   "Ça fait mal. Mais bon, maintenant je sais et je peux m'organiser."
+  ]
+ },
+ "neuzugang_angekommen.betreff": {
+  "standard": [
+   "{spieler_kurz} a trouvé ses marques"
+  ]
+ },
+ "neuzugang_angekommen.text": {
+  "standard": [
+   "{spieler} s'est bien intégré. Il connaît le fonctionnement, se fait entendre sur le terrain et ne mange plus seul à table. De mon côté, il n'y a plus rien à faire.",
+   "Petit point sur {spieler_kurz} : l'équipe l'a adopté. Il joue régulièrement, l'entente avec ses partenaires est bonne. On peut classer le dossier du transfert."
+  ]
+ },
+ "neuzugang_angekommen.antwort.kenntnis": {
+  "standard": [
+   "Ça fait plaisir à entendre."
+  ]
+ },
+ "egoist_auf_der_bank.betreff": {
+  "standard": [
+   "{spieler_kurz} agite le vestiaire"
+  ]
+ },
+ "egoist_auf_der_bank.text": {
+  "standard": [
+   "Coach, {spieler_kurz} ne joue pas et le fait sentir à tout le monde. Dans le vestiaire, il critique la composition. Pour l'instant, presque personne n'écoute, mais ça ne doit pas continuer.",
+   "Coach, entre nous : {spieler_kurz} ne supporte pas le banc. À l'entraînement, il fait ses trucs dans son coin, après le match il part le premier. Les gars le remarquent."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.gespraech": {
+  "standard": [
+   "Je vais lui parler moi-même et lui dire ce qu'il doit faire pour être titulaire."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.kapitaen": {
+  "standard": [
+   "Réglez ça entre vous. Dans le vestiaire, tu as ma confiance."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.durchgreifen": {
+  "standard": [
+   "Qui sème le trouble s'entraîne pour l'instant avec le second groupe."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.gespraech": {
+  "standard": [
+   "Très bien, coach. Si ça vient de vous, il l'acceptera mieux. En attendant, je garde le vestiaire au calme."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.kapitaen": {
+  "standard": [
+   "D'accord, je vais le prendre à part. Mais je ne peux pas vous promettre qu'il m'écoutera."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.durchgreifen": {
+  "standard": [
+   "Compris. C'est un signal clair pour tout le monde. Mais attendez-vous à ce qu'il ne l'accepte pas sans rien dire."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.betreff": {
+  "standard": [
+   "{spieler_kurz} traverse un passage à vide"
+  ]
+ },
+ "fuehrungsspieler_ausser_form.text": {
+  "standard": [
+   "Coach, je sais bien que ça ne va pas en ce moment. Je rate les choses simples. Je voulais en parler avant que vous le fassiez.",
+   "Coach, je ne suis pas satisfait de mes derniers matchs. L'équipe compte sur moi, et en ce moment je lui apporte trop peu."
+  ],
+  "typ": {
+   "egoist": [
+    "Coach, j'entends ce qui se dit. Quelques matchs moins bons, et tout est remis en question. Je vais m'en sortir, mais il me faut votre soutien."
+   ],
+   "kumpel": [
+    "Coach, ce qui me contrarie le plus, c'est de laisser tomber les gars. Si un autre aide davantage l'équipe en ce moment, dites-le. Je comprendrai."
+   ],
+   "heisssporn": [
+    "Coach, je suis à deux doigts de craquer. Rien ne marche, et plus je force, pire c'est. Qu'est-ce que je dois faire ?"
+   ],
+   "vorbildprofi": [
+    "Coach, j'ai revu mes derniers matchs. Je manque de fraîcheur et de vitesse. J'aimerais travailler en plus, si vous êtes d'accord."
+   ],
+   "diva": [
+    "Coach, quelques matchs sans éclat et on me cherche déjà des poux. Je sais ce que je vaux. Faites en sorte qu'on me laisse tranquille pendant cette période, s'il vous plaît."
+   ],
+   "anfuehrer": [
+    "Coach, je montre l'exemple, même quand ça ne marche pas pour moi. Mais je ne veux pas nuire à l'équipe. Si vous devez me sortir, je l'assumerai."
+   ]
+  }
+ },
+ "fuehrungsspieler_ausser_form.antwort.vertrauen": {
+  "standard": [
+   "Tu continues de jouer. Je sais de quoi tu es capable, et ça va revenir."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.antwort.pause": {
+  "standard": [
+   "Tu souffles un ou deux matchs et tu retrouves de la fraîcheur. Ensuite, tu repars à l'attaque."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.antwort.druck": {
+  "standard": [
+   "Tu dois en faire plus. Sinon, un autre jouera ce week-end."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.vertrauen": {
+  "standard": [
+   "Merci, coach. Je vous rendrai cette confiance."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.pause": {
+  "standard": [
+   "Ce n'est pas facile à accepter, mais vous avez sans doute raison."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.druck": {
+  "standard": [
+   "Message reçu. Dans cette période, j'aurais espéré autre chose."
+  ]
+ },
+ "vorstand_nach_niederlagen.betreff": {
+  "standard": [
+   "{zahl} défaites d'affilée"
+  ]
+ },
+ "vorstand_nach_niederlagen.text": {
+  "standard": [
+   "{zahl} défaites de suite, c'est trop. La direction souhaite savoir à quoi cela tient et ce que vous comptez changer. – {vorstand}",
+   "Après cette {zahl}e défaite consécutive, l'entourage pose des questions auxquelles je ne peux plus répondre seul. Je vous demande votre analyse. – {vorstand}"
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.verantwortung": {
+  "standard": [
+   "La responsabilité est la mienne. Je fais des changements, vous verrez une réaction au prochain match."
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.erklaeren": {
+  "standard": [
+   "Les prestations valaient mieux que les résultats. Nous gardons notre cap."
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.mannschaft": {
+  "standard": [
+   "Certains joueurs ne sont pas à leur niveau. Je vais sévir dans le groupe."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.verantwortung": {
+  "standard": [
+   "C'est ce que nous voulions entendre. Nous comptons sur cette réaction."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.erklaeren": {
+  "standard": [
+   "La direction vous suit pour l'instant. Mais il ne reste plus beaucoup de patience."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.mannschaft": {
+  "standard": [
+   "C'est votre affaire. Veillez à ce que le vestiaire ne se retourne pas contre vous."
+  ]
+ },
+ "abstiegszone.betreff": {
+  "standard": [
+   "Classement : place {platz}"
+  ]
+ },
+ "abstiegszone.text": {
+  "standard": [
+   "La place {platz} ne correspond pas à ce que nous nous étions fixé. La direction attend votre analyse sur la manière de sortir de cette situation. – {vorstand}",
+   "Nous sommes à la place {platz}. Au club, l'inquiétude grandit pour le maintien. Merci de m'indiquer comment vous comptez aborder les prochaines semaines. – {vorstand}"
+  ]
+ },
+ "abstiegszone.antwort.plan": {
+  "standard": [
+   "Nous allons jouer plus bas et prendre des points grâce à la solidité. Donnez-moi quatre matchs."
+  ]
+ },
+ "abstiegszone.antwort.verstaerkung": {
+  "standard": [
+   "Avec cet effectif, ce sera juste. J'ai besoin de renforts."
+  ]
+ },
+ "abstiegszone.antwort.ruhe": {
+  "standard": [
+   "L'équipe vaut mieux que son classement. Je ne change rien, nous restons calmes."
+  ]
+ },
+ "abstiegszone.rueckmeldung.plan": {
+  "standard": [
+   "Bien. Quatre matchs, puis nous en reparlons. La direction vous jugera sur ce plan."
+  ]
+ },
+ "abstiegszone.rueckmeldung.verstaerkung": {
+  "standard": [
+   "J'en parlerai en réunion. Je ne peux rien promettre, et on demandera pourquoi l'effectif ne suffit plus seulement maintenant."
+  ]
+ },
+ "abstiegszone.rueckmeldung.ruhe": {
+  "standard": [
+   "Nous en prenons note. La direction n'est pas convaincue. Les résultats doivent désormais parler pour vous."
+  ]
+ },
+ "saisonziel_vorschlag.betreff": {
+  "standard": [
+   "Objectif de la saison : place {zahl} ou mieux"
+  ]
+ },
+ "saisonziel_vorschlag.text": {
+  "standard": [
+   "La direction a délibéré sur la saison. Nous jugeons que la place {zahl} ou mieux est un objectif raisonnable. Merci de me dire si vous y adhérez. – {vorstand}",
+   "Il nous faut un objectif commun pour cette saison. Notre proposition : au minimum la place {zahl}. Si vous évaluez l'effectif autrement, dites-le maintenant. – {vorstand}"
+  ]
+ },
+ "saisonziel_vorschlag.antwort.annehmen": {
+  "standard": [
+   "D'accord. La place {zahl} ou mieux, voilà notre objectif."
+  ]
+ },
+ "saisonziel_vorschlag.antwort.hoeher": {
+  "standard": [
+   "C'est trop peu à mon goût. Avec cette équipe, je veux finir plus haut."
+  ]
+ },
+ "saisonziel_vorschlag.antwort.niedriger": {
+  "standard": [
+   "Cela me paraît trop ambitieux. Je propose un objectif plus prudent."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.annehmen": {
+  "standard": [
+   "Alors nous l'actons ainsi. La direction jugera la saison sur cet objectif."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.hoeher": {
+  "standard": [
+   "Voilà qui fait plaisir. Songez-y : qui annonce plus sera aussi jugé sur plus."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.niedriger": {
+  "standard": [
+   "La direction l'accepte, mais à contrecœur. Nous attendons alors que cet objectif soit atteint sans faute."
+  ]
+ },
+ "saisonziel_erreicht.betreff": {
+  "standard": [
+   "Objectif de la saison atteint"
+  ]
+ },
+ "saisonziel_erreicht.text": {
+  "standard": [
+   "Place {platz} : l'objectif de la saison est atteint. La direction vous remercie, ainsi que l'équipe, pour le travail accompli. – {vorstand}",
+   "Nous visions au minimum la place {zahl}, ce sera la place {platz}. Vous avez tenu ce qui était convenu. La direction est satisfaite. – {vorstand}"
+  ]
+ },
+ "saisonziel_erreicht.antwort.kenntnis": {
+  "standard": [
+   "Merci, je transmettrai à l'équipe."
+  ]
+ },
+ "saisonziel_verfehlt.betreff": {
+  "standard": [
+   "Objectif de la saison manqué"
+  ]
+ },
+ "saisonziel_verfehlt.text": {
+  "standard": [
+   "L'accord portait sur la place {zahl} ou mieux, au final c'est la place {platz}. L'objectif est manqué. La direction fera le bilan de la saison avec vous. – {vorstand}",
+   "La place {platz} n'est pas à la hauteur de nos exigences. Nous nous étions entendus sur la place {zahl}. Cela pèsera dans l'évaluation de votre travail. – {vorstand}"
+  ]
+ },
+ "saisonziel_verfehlt.antwort.kenntnis": {
+  "standard": [
+   "Compris. Je me tiens prêt pour cet entretien."
+  ]
+ },
+ "vertrauen_sinkt.betreff": {
+  "standard": [
+   "La direction s'inquiète"
+  ]
+ },
+ "vertrauen_sinkt.text": {
+  "standard": [
+   "Je vais être franc : au sein de la direction, les doutes sur l'évolution se multiplient. Nous vous soutenons encore. Mais il nous faut bientôt des signes de progrès. – {vorstand}",
+   "L'humeur de la direction s'est assombrie ces derniers temps. Certains membres posent des questions auxquelles j'ai désormais du mal à répondre. Comment comptez-vous réagir ? – {vorstand}"
+  ]
+ },
+ "vertrauen_sinkt.antwort.zusage": {
+  "standard": [
+   "Je comprends l'inquiétude. Vous verrez un redressement lors des prochains matchs, j'en réponds."
+  ]
+ },
+ "vertrauen_sinkt.antwort.geduld": {
+  "standard": [
+   "La voie est la bonne, il lui faut du temps. Je demande à la direction de la patience."
+  ]
+ },
+ "vertrauen_sinkt.antwort.gegenhalten": {
+  "standard": [
+   "Je travaille avec ce que le club me donne. Qui veut des résultats doit me laisser travailler."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.zusage": {
+  "standard": [
+   "Nous vous prenons au mot. Sans redressement, ce sera difficile pour nous tous."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.geduld": {
+  "standard": [
+   "La patience est une denrée rare à la direction. Je plaiderai en ce sens, sans rien pouvoir promettre."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.gegenhalten": {
+  "standard": [
+   "La direction n'oubliera pas ce ton. Je vous conseille d'obtenir vite des résultats."
+  ]
+ },
+ "vertrauen_steigt.betreff": {
+  "standard": [
+   "La direction vous soutient"
+  ]
+ },
+ "vertrauen_steigt.text": {
+  "standard": [
+   "Une bonne nouvelle : la direction est satisfaite de l'évolution. Votre travail est reconnu au club et vous avez tout notre soutien. – {vorstand}",
+   "Lors de la dernière réunion, votre nom est revenu plusieurs fois, et en bien. La direction vous croit capables de belles choses cette saison, l'équipe et vous. – {vorstand}"
+  ]
+ },
+ "vertrauen_steigt.antwort.bescheiden": {
+  "standard": [
+   "Merci. Le mérite revient à l'équipe, nous continuons de travailler dans le calme."
+  ]
+ },
+ "vertrauen_steigt.antwort.fordern": {
+  "standard": [
+   "Cela me fait plaisir. Alors parlons maintenant de renforts."
+  ]
+ },
+ "vertrauen_steigt.antwort.ziel": {
+  "standard": [
+   "Merci pour la confiance. Je pense que nous pouvons viser plus haut qu'avant."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.bescheiden": {
+  "standard": [
+   "Nous vous reconnaissons bien là. Cette attitude plaît à la direction."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.fordern": {
+  "standard": [
+   "Vous saisissez l'occasion, je le comprends. Je porterai la demande à la prochaine réunion, mais n'attendez pas de miracles."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.ziel": {
+  "standard": [
+   "Audacieux. La direction apprécie et saura vous le rappeler."
+  ]
+ }
+}

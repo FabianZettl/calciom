@@ -1,0 +1,315 @@
+# Nationale Supercups: wer spielt, wo und wie. Gespielt wird einer, wenn die Welt ihn kennt (fl26world.txt scup=) oder das
+# Namenspaket ihn nennt (regeln/pokalnamen.toml [supercup]), und nur in Ländern mit einem Landespokal.
+# Ohne Eintrag: Meister gegen Pokalsieger, ein Spiel auf neutralem Platz, bei Gleichstand Elfmeterschießen; hat ein Verein
+# beides gewonnen, rückt der Nächste der Liga nach. Alle finden vor dem ersten Ligaspieltag statt (pokalnamen.toml
+# supercup_tag), auch wo sie in echt im Winter gespielt werden.
+# Stand 23.12.2026.
+#   teilnehmer = "liga:N", "pokal" (Sieger), "finalist" (Pokalfinalist), "ligapokal" (Sieger); Doppelte füllt die Liga auf
+#   doppel     = "finalist": nach dem Double kommt der Pokalfinalist; "kein": dann gibt es kein Spiel
+#   ort        = "meister" / "pokal": bei diesem Verein statt neutral
+#   verlaengerung = true: erst Verlängerung, dann Elfmeterschießen
+#   aus        = true: wird zurzeit nicht (oder nicht als Meister gegen Pokalsieger) gespielt
+#   sicher     = false: etwas davon ist nicht belegt, siehe hinweis
+
+[[supercup]]
+land = "Usbekistan"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Uzbekistan_Super_Cup"
+
+[[supercup]]
+land = "Tadschikistan"
+verlaengerung = true
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Tajik_Supercup"
+
+[[supercup]]
+land = "Iran"
+doppel = "kein"
+verlaengerung = true
+sicher = true
+hinweis = "Nach dem Double geht der Titel ohne Spiel an den Meister."
+quelle = "https://en.wikipedia.org/wiki/Iranian_Super_Cup"
+
+[[supercup]]
+land = "Irak"
+teilnehmer = ["liga:1", "pokal", "liga:2", "finalist"]
+sicher = true
+hinweis = "Seit 2027 mit vier Vereinen."
+quelle = "https://en.wikipedia.org/wiki/Iraqi_Super_Cup"
+
+[[supercup]]
+land = "Kirgisistan"
+verlaengerung = true
+sicher = false
+hinweis = "Regel nach dem Double nicht gefunden."
+quelle = "https://en.wikipedia.org/wiki/Kyrgyzstan_Super_Cup"
+
+[[supercup]]
+land = "Vietnam"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Vietnamese_National_Football_Super_Cup"
+
+[[supercup]]
+land = "Libanon"
+sicher = false
+hinweis = "Zuletzt 2024 gespielt; ob 2025 und 2026, nicht gefunden."
+quelle = "https://en.wikipedia.org/wiki/Lebanese_Super_Cup"
+
+[[supercup]]
+land = "Malaysia"
+ort = "meister"
+sicher = false
+hinweis = "In echt zugleich das erste Ligaspiel mit Punkten; hier ein eigenes Spiel."
+quelle = "https://en.wikipedia.org/wiki/Piala_Sumbangsih"
+
+[[supercup]]
+land = "Thailand"
+aus = true
+sicher = true
+hinweis = "Seit 2024 nicht mehr ausgetragen."
+quelle = "https://en.wikipedia.org/wiki/Thailand_Champions_Cup"
+
+[[supercup]]
+land = "Turkmenistan"
+doppel = "finalist"
+sicher = false
+hinweis = "Verlängerung oder nicht: nicht gefunden."
+quelle = "https://en.wikipedia.org/wiki/Turkmenistan_Super_Cup"
+
+[[supercup]]
+land = "Vereinigte Arabische Emirate"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/UAE_Super_Cup"
+
+[[supercup]]
+land = "China"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Chinese_FA_Super_Cup"
+
+[[supercup]]
+land = "Japan"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Japanese_Super_Cup"
+
+[[supercup]]
+land = "Saudi-Arabien"
+teilnehmer = ["liga:1", "pokal", "liga:2", "finalist"]
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Saudi_Super_Cup"
+
+[[supercup]]
+land = "Ägypten"
+teilnehmer = ["liga:1", "pokal", "ligapokal", "liga:2"]
+sicher = true
+hinweis = "Der vierte Verein wird in echt eingeladen, hier der Vizemeister."
+quelle = "https://en.wikipedia.org/wiki/Egyptian_Super_Cup"
+
+[[supercup]]
+land = "Mosambik"
+sicher = false
+hinweis = "Nur belegt, dass es ihn gibt; Teilnehmer und Regeln angenommen."
+quelle = "https://pt.soccerway.com/noticias/futebol-mocambola-mocambique-black-bulls-conquistam-supertaca-mario-esteves-coluna/CUoasfJ8"
+
+[[supercup]]
+land = "Tunesien"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Tunisian_Super_Cup"
+
+[[supercup]]
+land = "Mexiko"
+aus = true
+sicher = true
+hinweis = "Meister der Apertura gegen Meister der Clausura, nicht gebaut."
+quelle = "https://en.wikipedia.org/wiki/Campeón_de_Campeones"
+
+[[supercup]]
+land = "Kolumbien"
+aus = true
+sicher = true
+hinweis = "Meister der Apertura gegen Meister der Finalización, Hin- und Rückspiel, nicht gebaut."
+quelle = "https://en.wikipedia.org/wiki/Superliga_Colombiana"
+
+[[supercup]]
+land = "Uruguay"
+aus = true
+sicher = true
+hinweis = "Meister gegen Sieger des Torneo Intermedio, nicht gebaut."
+quelle = "https://en.wikipedia.org/wiki/Supercopa_Uruguaya"
+
+[[supercup]]
+land = "Ecuador"
+doppel = "finalist"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Supercopa_Ecuador"
+
+[[supercup]]
+land = "Paraguay"
+sicher = false
+hinweis = "In echt der Bessere der beiden Halbjahresmeister gegen den Pokalsieger."
+quelle = "https://en.wikipedia.org/wiki/Supercopa_Paraguay"
+
+[[supercup]]
+land = "Argentinien"
+verlaengerung = true
+sicher = false
+hinweis = "In echt seit 2025 Sieger der Copa Argentina gegen Sieger des Trofeo de Campeones."
+quelle = "https://en.wikipedia.org/wiki/Supercopa_Argentina"
+
+[[supercup]]
+land = "Bulgarien"
+sicher = false
+hinweis = "Nach dem Double widersprechen sich die Quellen; 2025 kam der Vizemeister."
+quelle = "https://en.wikipedia.org/wiki/Bulgarian_Supercup"
+
+[[supercup]]
+land = "Zypern"
+doppel = "finalist"
+sicher = false
+hinweis = "Ob es Verlängerung gibt, ist widersprüchlich."
+quelle = "https://en.wikipedia.org/wiki/Cypriot_Super_Cup"
+
+[[supercup]]
+land = "Irland"
+ort = "meister"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/President_of_Ireland's_Cup"
+
+[[supercup]]
+land = "Israel"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Israel_Super_Cup"
+
+[[supercup]]
+land = "Polen"
+doppel = "finalist"
+ort = "meister"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Polish_Super_Cup"
+
+[[supercup]]
+land = "Rumänien"
+doppel = "finalist"
+ort = "meister"
+sicher = false
+hinweis = "2026 kam nach dem Double der Pokalfinalist, 2025 der Vizemeister."
+quelle = "https://en.wikipedia.org/wiki/2026_Supercupa_României"
+
+[[supercup]]
+land = "Ukraine"
+aus = true
+sicher = true
+hinweis = "Seit 2022 ausgesetzt."
+quelle = "https://en.wikipedia.org/wiki/Ukrainian_Super_Cup"
+
+[[supercup]]
+land = "Albanien"
+doppel = "finalist"
+verlaengerung = true
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Albanian_Supercup"
+
+[[supercup]]
+land = "Armenien"
+doppel = "finalist"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Armenian_Supercup"
+
+[[supercup]]
+land = "Belarus"
+doppel = "finalist"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Belarusian_Super_Cup"
+
+[[supercup]]
+land = "Dänemark"
+aus = true
+sicher = true
+hinweis = "Zuletzt 2004."
+quelle = "https://en.wikipedia.org/wiki/Danish_Super_Cup"
+
+[[supercup]]
+land = "Estland"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Estonian_Supercup"
+
+[[supercup]]
+land = "Färöer"
+sicher = false
+hinweis = "Regel nach dem Double nicht gefunden."
+quelle = "https://en.wikipedia.org/wiki/Faroe_Islands_Super_Cup"
+
+[[supercup]]
+land = "Litauen"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Lithuanian_Supercup"
+
+[[supercup]]
+land = "Georgien"
+teilnehmer = ["liga:1", "pokal", "liga:2", "liga:3"]
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Georgian_Super_Cup"
+
+[[supercup]]
+land = "Island"
+verlaengerung = true
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Icelandic_Men's_Football_Super_Cup"
+
+[[supercup]]
+land = "Kasachstan"
+verlaengerung = true
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Kazakhstan_Super_Cup"
+
+[[supercup]]
+land = "Kosovo"
+doppel = "kein"
+sicher = false
+hinweis = "Nach dem Double 2024 gab es kein Spiel; Regel bei Gleichstand nicht gefunden."
+quelle = "https://en.wikipedia.org/wiki/Kosovar_Supercup"
+
+[[supercup]]
+land = "Malta"
+verlaengerung = true
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Maltese_Super_Cup"
+
+[[supercup]]
+land = "Russland"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Russian_Super_Cup"
+
+[[supercup]]
+land = "England"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/FA_Community_Shield"
+
+[[supercup]]
+land = "Deutschland"
+ort = "pokal"
+sicher = true
+hinweis = "Nach dem Double beim Vizemeister."
+quelle = "https://en.wikipedia.org/wiki/DFL-Supercup"
+
+[[supercup]]
+land = "Niederlande"
+ort = "meister"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Johan_Cruyff_Shield"
+
+[[supercup]]
+land = "Frankreich"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Trophée_des_Champions"
+
+[[supercup]]
+land = "Portugal"
+doppel = "finalist"
+verlaengerung = true
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/Supertaça_Cândido_de_Oliveira"
+
+[[supercup]]
+land = "Belgien"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026_Belgian_Super_Cup"

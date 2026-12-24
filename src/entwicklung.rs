@@ -120,7 +120,7 @@ pub fn anteile_woche(l: &Lage, phase: u8, werte: &[f32], punkte: &[f32; 25], men
     let b = if (1..=3).contains(&phase) { basisphase(l) } else { phase };
     let n0 = Neu { phase: b, dauer: 0, staerke: 1.0, tiefe: 0.0, gruende: vec![], neu: false, sperre_wochen: 0, verbraucht: false };
     let mut neutral = Lage::neutral(l.alter, l.pos, l.pot, l.gw);
-    (neutral.rate, neutral.abbau, neutral.heute, neutral.seed) = (l.rate, l.abbau, l.heute, l.seed.clone());
+    (neutral.rate, neutral.abbau, neutral.heute, neutral.seed, neutral.verletzt) = (l.rate, l.abbau, l.heute, l.seed.clone(), l.verletzt);
     let p0 = ovr(&wochenpunkte(&neutral, &n0, werte, &mut [0.0; 25], &mut [0.0; 25]));
     let p1 = ovr(&wochenpunkte(l, &n0, werte, &mut [0.0; 25], &mut [0.0; 25]));
     let m: f32 = mentor.iter().map(|(i, d)| d * w[*i]).sum();
@@ -134,7 +134,7 @@ pub fn anteile_woche(l: &Lage, phase: u8, werte: &[f32], punkte: &[f32; 25], men
     v
 }
 /// One decimal in the language's style (decimal comma in German).
-fn komma(x: f32) -> String { let s = format!("{x:.1}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::De { s.replace('.', ",") } else { s } }
+pub fn komma(x: f32) -> String { let s = format!("{x:.1}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::De { s.replace('.', ",") } else { s } }
 /// The name of a cause of the season's account (labels `ui.wv.k.*`).
 pub fn anteil_name(k: &str) -> &'static str { crate::inhalt::t(&format!("ui.wv.k.{k}")) }
 /// Adds a cause to a list of shares (one entry per cause).
@@ -182,6 +182,8 @@ pub struct Lage {
     pub vertrag: f32,
     pub teamgeist: Option<f32>,
     pub rueckkehr: bool,
+    /// Injured: no training, no upswing, no leap, no mentor; only the mental abilities grow a little (entwicklung2.toml verletzung.kopf_wachstum).
+    pub verletzt: bool,
     /// Facilities of this build (≥ 1 favourable), counted with the favourable circumstances.
     pub anlagen: f32,
     /// Straight factor on the growth rate (academy: rate_faktor × akademie_faktor of akademie.toml [entwicklung_plus]).
@@ -196,7 +198,7 @@ impl Lage {
     pub fn neutral(alter: u8, pos: usize, pot: f32, gw: f32) -> Lage {
         Lage { alter, pos, pot, gw, merkmale: vec![], quote: None, noten: vec![], serie_siege: 0, serie_niederlagen: 0, moral: 50.0, moral_vorher: 50.0, rolle: "stammspieler".into(),
             fokus: vec![], einheiten: vec![], training: 1.0, einzel: false, mentor: 0.0, mentor_werte: None, beziehung: 50.0, stab: None, belastung: 30.0, gespraeche: 0.0, vertrag: 0.0, teamgeist: None,
-            rueckkehr: false, anlagen: 1.0, rate: 1.0, abbau: 1.0, seed: "x".into(), heute: 0 }
+            rueckkehr: false, verletzt: false, anlagen: 1.0, rate: 1.0, abbau: 1.0, seed: "x".into(), heute: 0 }
     }
 }
 
@@ -364,7 +366,8 @@ pub fn wochenpunkte(l: &Lage, ph: &Neu, werte: &[f32], abzug: &mut [f32], peak: 
     let gunst: f32 = faktoren(l, p).iter().filter(|x| x.0 != PHASEN[p as usize]).map(|x| x.1).product();
     let alt_m = effekt(&l.merkmale, crate::id("altern")) * if l.belastung >= ei("belastung_ab") { ei("belastung_altern") } else { 1.0 };
     let pers = |s: &str, g: usize| wert("entwicklung3", &format!("persistenz.{s}")).get(GRUPPEN[g]).map(num).unwrap_or(0.0);
-    let erholung = if p == 2 || p == 3 { 0.0 } else { k3("phase.erholung_je_woche") * effekt(&l.merkmale, crate::id("erholung")) };
+    // what a slump took comes back in training, not on the treatment table
+    let erholung = if p == 2 || p == 3 || l.verletzt { 0.0 } else { k3("phase.erholung_je_woche") * effekt(&l.merkmale, crate::id("erholung")) };
     let laufend = (1..=3).contains(&p);
     let dauer = ph.dauer.max(1) as f32;
     let wachstum = f("entwicklung3", &format!("phase.wachstum.{}", PHASEN[p as usize]));
@@ -384,7 +387,7 @@ pub fn wochenpunkte(l: &Lage, ph: &Neu, werte: &[f32], abzug: &mut [f32], peak: 
             let fokf = if l.fokus.is_empty() { 1.0 } else if l.fokus.contains(&i) { ei("fokus_plus") } else { ei("fokus_andere") };
             let cap = obergrenze(i);
             let cf = if werte[i] <= cap - k3("talent.cap_abstand") { 1.0 } else { klemme((cap - werte[i]) / k3("talent.cap_abstand"), 0.0, 1.0) };
-            pt = rate * tal * verdichten(gunst * wachstum * pf * fokf * l.einheiten.get(i).copied().unwrap_or(1.0)) * cf;
+            pt = rate * tal * verdichten(gunst * wachstum * pf * fokf * l.einheiten.get(i).copied().unwrap_or(1.0)) * cf * if !l.verletzt { 1.0 } else if g == 3 { k2("verletzung.kopf_wachstum") } else { 0.0 };
         } else if rate < 0.0 {
             pt = rate * altern * alt_m;
         }
@@ -394,7 +397,7 @@ pub fn wochenpunkte(l: &Lage, ph: &Neu, werte: &[f32], abzug: &mut [f32], peak: 
             let verlust = (ph.tiefe * gruppe("verlust_gruppe", g) / dauer).min(hoechstens - abzug[i]).max(0.0);
             pt -= verlust;
             abzug[i] += verlust * (1.0 - pers(crate::id("verlust"), g));
-        } else if laufend && p == 1 {
+        } else if laufend && p == 1 && !l.verletzt {
             let gewinn = ph.tiefe * gruppe("gewinn_gruppe", g) * positionsfaktor(i, l.pos).min(1.5) / dauer;
             pt += gewinn;
             peak[i] += gewinn * (1.0 - pers(crate::id("gewinn"), g));
@@ -420,7 +423,7 @@ pub fn wochenpunkte(l: &Lage, ph: &Neu, werte: &[f32], abzug: &mut [f32], peak: 
 pub fn mentor_vorbild(l: &Lage, werte: &[f32]) -> Vec<(usize, f32)> {
     let m = |k: &str| f("entwicklung3", &format!("mentor.{k}"));
     let Some(vb) = &l.mentor_werte else { return vec![] };
-    if l.mentor <= 0.0 { return vec![]; }
+    if l.mentor <= 0.0 || l.verletzt { return vec![]; }
     let mut st = l.mentor * (0.5 + 0.5 * klemme(l.beziehung / 100.0, 0.0, 1.0));
     st *= klemme(1.0 - (l.alter as f32 - m("alter_voll")).max(0.0) * m("alter_je_jahr"), 0.0, 1.0);
     st *= klemme((l.pot - l.gw) / m("potenzial_voll"), 0.0, 1.0);
@@ -436,7 +439,7 @@ pub fn sprung_pruefen(l: &Lage, e: &Ent, werte: &[f32]) -> Vec<(usize, i32)> {
     let s = |k: &str| f("entwicklung3", &format!("sprung.{k}"));
     let bis = s("alter_bis") + if l.merkmale.iter().any(|x| x == "fruehreif") { 1.0 } else { 0.0 };
     let q = l.quote.unwrap_or(0.0);
-    if l.alter as f32 > bis || l.quote.is_none() || q < s("quote_ab") || l.moral < s("moral_ab") { return vec![]; }
+    if l.verletzt || l.alter as f32 > bis || l.quote.is_none() || q < s("quote_ab") || l.moral < s("moral_ab") { return vec![]; }
     if e.letzter_sprung.is_some_and(|d| ((l.heute.saturating_sub(d)) / 7) < s("sperre_wochen") as u32) { return vec![]; }
     let n: Vec<f32> = l.noten.iter().take(k3("woche.noten_fenster") as usize).copied().collect();
     if n.len() < 3 { return vec![]; }
@@ -656,6 +659,8 @@ impl Career {
         l.vertrag = pl.ps.treiber.iter().filter(|t| t.0 == "vertrag" || t.0 == "gehalt").map(|t| (-t.1).max(0.0)).fold(0.0, f32::max);
         l.teamgeist = Some(self.mensch.teamgeist);
         l.rueckkehr = abs < pl.ent.rueckkehr_bis;
+        // shortcut: the day of the review decides for the whole week, count the days out if single weeks ever matter
+        l.verletzt = pl.inj > 0;
         l.anlagen = self.training_faktor();
         l
     }
@@ -684,9 +689,11 @@ impl Career {
             let pl = &mut self.world.players[p];
             let mut e = std::mem::take(&mut pl.ent);
             let mut werte = std::mem::take(&mut pl.attrs);
+            // the squad's comparison below keeps an injured player at what a fit week would bring, so the others' marks do not move
+            let fit = l.verletzt.then(|| schritt(&Lage { verletzt: false, ..l.clone() }, &mut e.clone(), &mut werte.clone()).punkte);
             let b = schritt(&l, &mut e, &mut werte);
             // the training report: what the trained abilities (factor above 1) gained this week
-            let gewinn: f32 = (0..25).filter(|&i| l.einheiten.get(i).map_or(false, |x| *x > 1.0)).map(|i| b.punkte[i].max(0.0)).sum();
+            let gewinn: f32 = (0..25).filter(|&i| l.einheiten.get(i).map_or(false, |x| *x > 1.0)).map(|i| fit.unwrap_or(b.punkte)[i].max(0.0)).sum();
             self.tr_gewinn.push((p, gewinn));
             let ovr_vorher = pl.ovr;
             let pos = crate::pesdb::pos_index(&pl.pos);
@@ -700,7 +707,8 @@ impl Career {
             let (mut gr, mut zahl) = ([0.0f32; 5], [0.0f32; 5]);
             for i in 0..25 { gr[GRUPPE[i]] += b.punkte[i] + b.sprung.iter().find(|x| x.0 == i).map(|x| x.1 as f32).unwrap_or(0.0); zahl[GRUPPE[i]] += 1.0; }
             for g in 0..5 { gr[g] /= zahl[g]; }
-            if !l.fokus.is_empty() { gruende.insert(0, crate::id("fokus+").into()); }
+            if l.verletzt { gruende = vec!["verletzt-".into()]; } // roh
+            else if !l.fokus.is_empty() { gruende.insert(0, crate::id("fokus+").into()); }
             if !b.mentor.is_empty() { gruende.push(crate::id("vorbild+").into()); }
             if !b.sprung.is_empty() { gruende.insert(0, crate::id("sprung+").into()); }
             if e.nw.kurve > 0 { gruende.insert(0, if e.nw.kurve == 1 { "schub+" } else { "stillstand-" }.into()); } // roh
@@ -778,10 +786,14 @@ impl Career {
         for x in woche.iter().filter(|x| x.0 != usize::MAX) {
             let pl = &mut self.world.players[x.0];
             let jetzt = pl.ovr + crate::world::form_zuschlag(pl);
-            delta.push((x.0, jetzt - if pl.ps.wo_wert > 0.0 { pl.ps.wo_wert } else { x.1 }));
+            let alt = jetzt - if pl.ps.wo_wert > 0.0 { pl.ps.wo_wert } else { x.1 };
+            delta.push((x.0, crate::wertung::woche_schritt(pl, pl.ps.wo_fl27).unwrap_or_else(|| crate::wertung::schritt(pl, alt))));
             pl.ps.wo_wert = jetzt;
+            pl.ps.wo_fl27 = crate::wertung::woche_roh(pl).unwrap_or(0.0);
         }
         let pl = |p: usize| &self.world.players[p];
+        // an injured player does not play: what his form does meanwhile is no development
+        delta.retain(|x| pl(x.0).inj == 0);
         let mut auf: Vec<(usize, f32)> = delta.iter().copied().filter(|x| x.1.round() >= 1.0).collect();
         let mut ab: Vec<(usize, f32)> = delta.iter().copied().filter(|x| x.1.round() <= -1.0).collect();
         auf.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
@@ -795,9 +807,9 @@ impl Career {
         let dauer: Vec<String> = woche.iter().filter(|x| x.0 != usize::MAX).filter_map(|x| {
             let p = pl(x.0);
             let g = p.ps.dyn_gruende.iter().rev().find(|g| g.0 + 7 > heute && (g.1 == "dauer_hoch" || g.1 == "dauer_runter"))?; // roh
-            Some(crate::tf!(&format!("ui.ent.woche.{}", g.1), &p.name, format!("{:.0}", p.ovr)))
+            Some(crate::tf!(&format!("ui.ent.woche.{}", g.1), &p.name, format!("{:.0}", crate::wertung::karte_basis(p, &p.pos))))
         }).collect();
-        let mut body = vec![crate::tf!("ui.ent.woche.summe", format!("{werte:+}"))];
+        let mut body = vec![crate::tf!("ui.ent.woche.summe", format!("{werte:+}"), crate::date::long(self.world.season, self.world.day))];
         body.extend(dauer);
         if !auf.is_empty() { body.push(crate::tf!("ui.ent.woche.auf", format!("\n{}", liste(&auf)))); }
         if !ab.is_empty() { body.push(crate::tf!("ui.ent.woche.ab", format!("\n{}", liste(&ab)))); }
@@ -806,7 +818,8 @@ impl Career {
         self.msg(1, crate::inhalt::t("en3.absender"), crate::inhalt::t("ui.ent.woche.titel"), &body.join(crate::id("\n")), Action::None);
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), spieler);
     }
-    /// A player's line in the weekly report: the change of the week, the rating he plays with against his base, the three
+    /// A player's line in the weekly report: the change `d` of the week in points shown, the
+    /// number of his line-up card on his main position against his base, the three
     /// abilities the form moves most, and why (a series of top or poor games, a run held for weeks, else the main event).
     pub fn form_zeile(&self, p: usize, d: f32) -> String {
         let pl = &self.world.players[p];
@@ -825,8 +838,12 @@ impl Career {
             else if d > 0.0 && pl.ps.dyn_tage as f32 >= dy("lauf_tage") { crate::inhalt::t("ui.ent.lauf.lauf").to_string() }
             else if d < 0.0 && pl.ps.dyn_tage as f32 <= -dy("lauf_tage") { crate::inhalt::t("ui.ent.lauf.tief").to_string() }
             else { pl.ps.dyn_gruende.iter().rev().find(|g| g.2 * d > 0.0).map(|g| crate::inhalt::t(&format!("ui.dyn.{}", g.1)).to_string()).unwrap_or_default() };
+        // no event behind it and the base stood still: only the form went back to normal
+        let basis_schritt: f32 = pl.ent.verlauf.last().map_or(0.0, |w| w.anteile.iter().map(|a| a.1).sum());
+        let warum = if warum.is_empty() && basis_schritt.abs() < 0.5 { crate::inhalt::t("ui.ent.lauf.normal").to_string() } else { warum };
         let dd = format!("{d:+.0}").replace('-', "−");
-        let kopf = if z != 0.0 { crate::tf!("ui.ent.woche.zeile", &pl.name, dd, format!("{:.0}", pl.ovr + z), format!("{:.0}", pl.ovr)) } else { crate::tf!("ui.ent.woche.zeile_basis", &pl.name, dd, format!("{:.0}", pl.ovr)) };
+        let (karte, basis) = (format!("{:.0}", crate::wertung::karte(&self.world, p, &pl.pos)), format!("{:.0}", crate::wertung::karte_basis(pl, &pl.pos)));
+        let kopf = if z != 0.0 || karte != basis { crate::tf!("ui.ent.woche.zeile", &pl.name, dd, karte, basis) } else { crate::tf!("ui.ent.woche.zeile_basis", &pl.name, dd, basis) };
         [kopf, wo, warum].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(crate::id(" · "))
     }
     /// Every fourth week: the month of the squad from the history (winners, losers, phases, leaps).
@@ -911,7 +928,7 @@ impl Career {
     pub fn ent_erwartung(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
         if pl.attrs.len() != 25 { return 0.0; }
-        let l = self.ent_lage(p);
+        let l = Lage { verletzt: false, ..self.ent_lage(p) };
         // what a normal week brings: a form low, a surge and what is given back after them last weeks, not a season
         // (01.12.: one such week times 52 showed −42.7 per season)
         let neu = Neu { phase: 0, ..phase_bestimmen(&l, &pl.ent) };

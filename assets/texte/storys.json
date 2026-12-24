@@ -1,0 +1,459 @@
+{
+ "talent_wartet_auf_einsatz.betreff": {
+  "standard": [
+   "{spieler_kurz} wartet auf sein erstes Spiel"
+  ]
+ },
+ "talent_wartet_auf_einsatz.text": {
+  "standard": [
+   "{spieler} stand in dieser Saison noch kein einziges Mal in der Startelf. Im Training gehört er zu den Auffälligsten. Irgendwann müssen wir sehen, was er im Spiel kann.",
+   "Ich will dir {spieler_kurz} ans Herz legen. Er hat noch kein Spiel von Beginn an gemacht, arbeitet aber jeden Tag sauber. Wenn er zu lange wartet, verliert er den Glauben daran."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.einsatz": {
+  "standard": [
+   "Er bekommt bald seine Chance von Beginn an. Sag ihm das."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.geduld": {
+  "standard": [
+   "Er soll so weitermachen. Wenn er so weit ist, spielt er. Einen Termin nenne ich nicht."
+  ]
+ },
+ "talent_wartet_auf_einsatz.antwort.absage": {
+  "standard": [
+   "Er ist noch nicht so weit. Für die Startelf ist er bis auf Weiteres kein Thema."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.einsatz": {
+  "standard": [
+   "Das wird ihn freuen. Ich bereite ihn vor. Er wird dich an dein Wort erinnern."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.geduld": {
+  "standard": [
+   "Sage ich ihm so. Damit kann er arbeiten, auch wenn er sich mehr erhofft hat."
+  ]
+ },
+ "talent_wartet_auf_einsatz.rueckmeldung.absage": {
+  "standard": [
+   "Das ist hart für einen Jungen in dem Alter. Ich bringe es ihm bei, aber rechne damit, dass er den Kopf hängen lässt."
+  ]
+ },
+ "altstar_karriereende.betreff": {
+  "standard": [
+   "{spieler_kurz} fragt, wie es weitergeht"
+  ]
+ },
+ "altstar_karriereende.text": {
+  "standard": [
+   "Trainer, mein Vertrag läuft bald aus und ich werde nicht jünger. Ich würde gern wissen, ob Sie noch eine Saison mit mir planen.",
+   "Trainer, ich merke die Jahre, das gebe ich zu. Trotzdem fühle ich mich gut genug für ein weiteres Jahr. Wie sehen Sie das?"
+  ],
+  "typ": {
+   "egoist": [
+    "Trainer, ich habe in meiner Laufbahn genug gezeigt. Ich erwarte, dass man mir rechtzeitig ein Angebot macht und mich nicht bis zum letzten Tag warten lässt."
+   ],
+   "kumpel": [
+    "Trainer, die Kabine ist mein zweites Zuhause. Ich würde gern noch ein Jahr dranhängen, auch mit weniger Einsätzen. Passt das für Sie?"
+   ],
+   "heisssporn": [
+    "Trainer, alle reden schon von meinem Abschied, nur mit mir redet keiner. Ich bin noch nicht fertig. Sagen Sie mir, ob Sie das auch so sehen."
+   ],
+   "vorbildprofi": [
+    "Trainer, ich will dem Verein nicht zur Last fallen. Wenn Sie mich noch brauchen, bleibe ich gern. Wenn nicht, höre ich sauber auf und helfe den Jungen bis zum letzten Tag."
+   ],
+   "diva": [
+    "Trainer, ein Abschied durch die Hintertür kommt für mich nicht infrage. Wenn es weitergeht, dann mit einer Rolle, die zu meinem Namen passt."
+   ],
+   "anfuehrer": [
+    "Trainer, die Jungen hören auf mich, und das möchte ich noch ein Jahr nutzen. Sagen Sie mir offen, ob Sie mich dafür im Kader sehen."
+   ]
+  }
+ },
+ "altstar_karriereende.antwort.verlaengern": {
+  "standard": [
+   "Ich will dich noch ein Jahr dabeihaben. Wir reden über einen neuen Vertrag."
+  ]
+ },
+ "altstar_karriereende.antwort.rolle": {
+  "standard": [
+   "Auf dem Platz wird es weniger. Aber in der Kabine brauche ich dich, für die Jungen."
+  ]
+ },
+ "altstar_karriereende.antwort.abschied": {
+  "standard": [
+   "Nach der Saison ist Schluss. Wir verabschieden dich anständig."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.verlaengern": {
+  "standard": [
+   "Das wollte ich hören. Danke, Trainer. Sie werden es nicht bereuen."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.rolle": {
+  "standard": [
+   "Darüber muss ich nachdenken. Ganz ohne Spiele kann ich es mir noch nicht vorstellen."
+  ]
+ },
+ "altstar_karriereende.rueckmeldung.abschied": {
+  "standard": [
+   "Das sitzt. Aber gut, dann weiß ich es jetzt und kann planen."
+  ]
+ },
+ "neuzugang_angekommen.betreff": {
+  "standard": [
+   "{spieler_kurz} ist angekommen"
+  ]
+ },
+ "neuzugang_angekommen.text": {
+  "standard": [
+   "{spieler} hat sich eingelebt. Er kennt die Abläufe, redet auf dem Platz mit und sitzt beim Essen nicht mehr allein. Von meiner Seite gibt es da nichts mehr zu tun.",
+   "Kurze Rückmeldung zu {spieler_kurz}: Die Mannschaft hat ihn angenommen. Er spielt regelmäßig, die Abstimmung mit den Nebenleuten passt. Den Wechsel können wir abhaken."
+  ]
+ },
+ "neuzugang_angekommen.antwort.kenntnis": {
+  "standard": [
+   "Gut zu hören."
+  ]
+ },
+ "egoist_auf_der_bank.betreff": {
+  "standard": [
+   "{spieler_kurz} sorgt für Unruhe in der Kabine"
+  ]
+ },
+ "egoist_auf_der_bank.text": {
+  "standard": [
+   "Trainer, {spieler_kurz} sitzt draußen und lässt es alle spüren. Er redet in der Kabine schlecht über die Aufstellung. Noch hört kaum einer hin, aber so sollte das nicht weiterlaufen.",
+   "Trainer, kurz unter uns: {spieler_kurz} kommt mit der Bank nicht klar. Im Training zieht er sein eigenes Ding durch, nach dem Spiel ist er als Erster weg. Die Jungs merken das."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.gespraech": {
+  "standard": [
+   "Ich rede selbst mit ihm und sage ihm, was er für die Startelf tun muss."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.kapitaen": {
+  "standard": [
+   "Regelt das unter euch. In der Kabine hast du mein Vertrauen."
+  ]
+ },
+ "egoist_auf_der_bank.antwort.durchgreifen": {
+  "standard": [
+   "Wer Unruhe stiftet, trainiert vorerst mit der zweiten Gruppe."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.gespraech": {
+  "standard": [
+   "Gut, Trainer. Wenn er es von Ihnen hört, nimmt er es eher an. Ich halte so lange die Kabine ruhig."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.kapitaen": {
+  "standard": [
+   "In Ordnung, ich nehme ihn mir vor. Ob er auf mich hört, kann ich Ihnen aber nicht versprechen."
+  ]
+ },
+ "egoist_auf_der_bank.rueckmeldung.durchgreifen": {
+  "standard": [
+   "Verstanden. Das ist ein klares Zeichen an alle. Rechnen Sie aber damit, dass er das nicht still hinnimmt."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.betreff": {
+  "standard": [
+   "{spieler_kurz} steckt im Formtief"
+  ]
+ },
+ "fuehrungsspieler_ausser_form.text": {
+  "standard": [
+   "Trainer, ich weiß selbst, dass es gerade nicht läuft. Die einfachen Dinge gelingen mir nicht. Ich wollte es ansprechen, bevor Sie es tun.",
+   "Trainer, ich bin mit meinen letzten Spielen nicht zufrieden. Die Mannschaft schaut auf mich, und im Moment gebe ich ihr zu wenig."
+  ],
+  "typ": {
+   "egoist": [
+    "Trainer, ich höre, was geredet wird. Ein paar schwächere Spiele, und schon wird alles infrage gestellt. Ich komme da raus, aber dafür brauche ich Ihre Rückendeckung."
+   ],
+   "kumpel": [
+    "Trainer, mich ärgert am meisten, dass ich die Jungs hängen lasse. Wenn ein anderer der Mannschaft gerade mehr hilft, dann sagen Sie es. Ich verstehe das."
+   ],
+   "heisssporn": [
+    "Trainer, ich könnte gerade aus der Haut fahren. Nichts klappt, und je mehr ich will, desto schlimmer wird es. Was soll ich machen?"
+   ],
+   "vorbildprofi": [
+    "Trainer, ich habe mir meine letzten Spiele noch einmal angesehen. Es fehlt an Frische und an Tempo. Ich würde gern zusätzlich arbeiten, wenn Sie einverstanden sind."
+   ],
+   "diva": [
+    "Trainer, ein paar Spiele ohne Glanz, und sofort wird gemäkelt. Ich weiß, was ich kann. Sorgen Sie bitte dafür, dass in dieser Phase Ruhe um mich herrscht."
+   ],
+   "anfuehrer": [
+    "Trainer, ich gehe voran, auch wenn es bei mir nicht läuft. Aber ich will der Mannschaft nicht schaden. Wenn Sie mich rausnehmen müssen, trage ich das mit."
+   ]
+  }
+ },
+ "fuehrungsspieler_ausser_form.antwort.vertrauen": {
+  "standard": [
+   "Du spielst weiter. Ich weiß, was du kannst, und das kommt wieder."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.antwort.pause": {
+  "standard": [
+   "Du setzt ein, zwei Spiele aus und holst dir die Frische zurück. Danach greifst du wieder an."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.antwort.druck": {
+  "standard": [
+   "Von dir muss mehr kommen. Sonst spielt am Wochenende ein anderer."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.vertrauen": {
+  "standard": [
+   "Danke, Trainer. Das Vertrauen zahle ich zurück."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.pause": {
+  "standard": [
+   "Leicht fällt mir das nicht, aber wahrscheinlich haben Sie recht."
+  ]
+ },
+ "fuehrungsspieler_ausser_form.rueckmeldung.druck": {
+  "standard": [
+   "Angekommen. In dieser Phase hätte ich mir etwas anderes gewünscht."
+  ]
+ },
+ "vorstand_nach_niederlagen.betreff": {
+  "standard": [
+   "{zahl} Niederlagen in Folge"
+  ]
+ },
+ "vorstand_nach_niederlagen.text": {
+  "standard": [
+   "{zahl} Niederlagen hintereinander sind zu viel. Der Vorstand möchte von Ihnen hören, woran es liegt und was Sie ändern. – {vorstand}",
+   "Nach der {zahl}. Niederlage in Folge kommen Fragen aus dem Umfeld, die ich nicht mehr allein beantworten kann. Ich bitte um Ihre Einschätzung. – {vorstand}"
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.verantwortung": {
+  "standard": [
+   "Die Verantwortung liegt bei mir. Ich stelle um, im nächsten Spiel sehen Sie eine Reaktion."
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.erklaeren": {
+  "standard": [
+   "Die Leistungen waren besser als die Ergebnisse. Wir bleiben bei unserem Weg."
+  ]
+ },
+ "vorstand_nach_niederlagen.antwort.mannschaft": {
+  "standard": [
+   "Einige Spieler bringen nicht, was sie können. Ich greife in der Mannschaft durch."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.verantwortung": {
+  "standard": [
+   "Das wollten wir hören. Wir verlassen uns darauf, dass die Reaktion kommt."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.erklaeren": {
+  "standard": [
+   "Der Vorstand trägt das vorerst mit. Viel Geduld ist aber nicht mehr da."
+  ]
+ },
+ "vorstand_nach_niederlagen.rueckmeldung.mannschaft": {
+  "standard": [
+   "Das ist Ihre Sache. Achten Sie darauf, dass sich die Kabine dabei nicht gegen Sie stellt."
+  ]
+ },
+ "abstiegszone.betreff": {
+  "standard": [
+   "Tabellenlage: Platz {platz}"
+  ]
+ },
+ "abstiegszone.text": {
+  "standard": [
+   "Platz {platz} entspricht nicht dem, was wir uns vorgenommen haben. Der Vorstand erwartet von Ihnen eine Einschätzung, wie wir aus dieser Lage herauskommen. – {vorstand}",
+   "Wir stehen auf Platz {platz}. Im Verein wächst die Sorge um den Klassenerhalt. Bitte teilen Sie mir mit, wie Sie die nächsten Wochen angehen wollen. – {vorstand}"
+  ]
+ },
+ "abstiegszone.antwort.plan": {
+  "standard": [
+   "Wir stellen defensiver um und holen die Punkte über Stabilität. Geben Sie mir vier Spiele."
+  ]
+ },
+ "abstiegszone.antwort.verstaerkung": {
+  "standard": [
+   "Mit diesem Kader wird es eng. Ich brauche Verstärkung."
+  ]
+ },
+ "abstiegszone.antwort.ruhe": {
+  "standard": [
+   "Die Mannschaft ist besser als ihr Tabellenplatz. Ich ändere nichts, wir bleiben ruhig."
+  ]
+ },
+ "abstiegszone.rueckmeldung.plan": {
+  "standard": [
+   "Gut. Vier Spiele, dann sprechen wir wieder. Der Vorstand misst Sie an diesem Plan."
+  ]
+ },
+ "abstiegszone.rueckmeldung.verstaerkung": {
+  "standard": [
+   "Ich nehme das mit in die Sitzung. Zusagen kann ich nichts, und man wird fragen, warum der Kader erst jetzt nicht reicht."
+  ]
+ },
+ "abstiegszone.rueckmeldung.ruhe": {
+  "standard": [
+   "Wir nehmen das zur Kenntnis. Überzeugt hat es den Vorstand nicht. Die Ergebnisse müssen jetzt für Sie sprechen."
+  ]
+ },
+ "saisonziel_vorschlag.betreff": {
+  "standard": [
+   "Saisonziel: Platz {zahl} oder besser"
+  ]
+ },
+ "saisonziel_vorschlag.text": {
+  "standard": [
+   "Der Vorstand hat über die Saison beraten. Wir halten Platz {zahl} oder besser für ein angemessenes Ziel. Bitte teilen Sie mir mit, ob Sie das mittragen. – {vorstand}",
+   "Für diese Saison brauchen wir ein gemeinsames Ziel. Unser Vorschlag: mindestens Platz {zahl}. Wenn Sie den Kader anders einschätzen, sagen Sie es jetzt. – {vorstand}"
+  ]
+ },
+ "saisonziel_vorschlag.antwort.annehmen": {
+  "standard": [
+   "Einverstanden. Platz {zahl} oder besser ist unser Ziel."
+  ]
+ },
+ "saisonziel_vorschlag.antwort.hoeher": {
+  "standard": [
+   "Das ist mir zu wenig. Mit dieser Mannschaft will ich weiter oben landen."
+  ]
+ },
+ "saisonziel_vorschlag.antwort.niedriger": {
+  "standard": [
+   "Das halte ich für zu hoch gegriffen. Ich schlage ein vorsichtigeres Ziel vor."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.annehmen": {
+  "standard": [
+   "Dann halten wir das so fest. Der Vorstand misst die Saison an diesem Ziel."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.hoeher": {
+  "standard": [
+   "Das hören wir gern. Bedenken Sie: Wer mehr ankündigt, wird auch an mehr gemessen."
+  ]
+ },
+ "saisonziel_vorschlag.rueckmeldung.niedriger": {
+  "standard": [
+   "Der Vorstand trägt das mit, wenn auch ungern. Wir erwarten, dass Sie dieses Ziel dann sicher erreichen."
+  ]
+ },
+ "saisonziel_erreicht.betreff": {
+  "standard": [
+   "Saisonziel erreicht"
+  ]
+ },
+ "saisonziel_erreicht.text": {
+  "standard": [
+   "Platz {platz}: Das Ziel für diese Saison ist erreicht. Der Vorstand dankt Ihnen und der Mannschaft für die Arbeit. – {vorstand}",
+   "Wir wollten mindestens Platz {zahl}, geworden ist es Platz {platz}. Damit haben Sie eingehalten, was vereinbart war. Der Vorstand ist zufrieden. – {vorstand}"
+  ]
+ },
+ "saisonziel_erreicht.antwort.kenntnis": {
+  "standard": [
+   "Danke, das gebe ich an die Mannschaft weiter."
+  ]
+ },
+ "saisonziel_verfehlt.betreff": {
+  "standard": [
+   "Saisonziel verfehlt"
+  ]
+ },
+ "saisonziel_verfehlt.text": {
+  "standard": [
+   "Vereinbart war Platz {zahl} oder besser, am Ende steht Platz {platz}. Das Ziel ist verfehlt. Der Vorstand wird die Saison mit Ihnen aufarbeiten. – {vorstand}",
+   "Platz {platz} genügt unseren Ansprüchen nicht. Wir hatten uns auf Platz {zahl} verständigt. Das wird in der Bewertung Ihrer Arbeit eine Rolle spielen. – {vorstand}"
+  ]
+ },
+ "saisonziel_verfehlt.antwort.kenntnis": {
+  "standard": [
+   "Verstanden. Ich stelle mich dem Gespräch."
+  ]
+ },
+ "vertrauen_sinkt.betreff": {
+  "standard": [
+   "Der Vorstand macht sich Sorgen"
+  ]
+ },
+ "vertrauen_sinkt.text": {
+  "standard": [
+   "Ich will offen sein: Im Vorstand mehren sich die Zweifel an der Entwicklung. Noch stehen wir hinter Ihnen. Wir brauchen aber bald Anzeichen, dass es aufwärts geht. – {vorstand}",
+   "Die Stimmung im Vorstand hat sich zuletzt eingetrübt. Einzelne Mitglieder stellen Fragen, die ich nicht mehr leicht beantworten kann. Wie wollen Sie gegensteuern? – {vorstand}"
+  ]
+ },
+ "vertrauen_sinkt.antwort.zusage": {
+  "standard": [
+   "Ich verstehe die Sorge. In den nächsten Spielen sehen Sie eine Wende, dafür stehe ich gerade."
+  ]
+ },
+ "vertrauen_sinkt.antwort.geduld": {
+  "standard": [
+   "Der Weg stimmt, er braucht Zeit. Ich bitte den Vorstand um Geduld."
+  ]
+ },
+ "vertrauen_sinkt.antwort.gegenhalten": {
+  "standard": [
+   "Ich arbeite mit dem, was mir der Verein hinstellt. Wer Ergebnisse will, muss mich arbeiten lassen."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.zusage": {
+  "standard": [
+   "Wir nehmen Sie beim Wort. Bleibt die Wende aus, wird es für uns alle schwierig."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.geduld": {
+  "standard": [
+   "Geduld ist im Vorstand ein knappes Gut. Ich werbe dafür, versprechen kann ich nichts."
+  ]
+ },
+ "vertrauen_sinkt.rueckmeldung.gegenhalten": {
+  "standard": [
+   "Diesen Ton wird man im Vorstand nicht vergessen. Ich rate Ihnen, bald Ergebnisse zu liefern."
+  ]
+ },
+ "vertrauen_steigt.betreff": {
+  "standard": [
+   "Rückenwind aus dem Vorstand"
+  ]
+ },
+ "vertrauen_steigt.text": {
+  "standard": [
+   "Eine erfreuliche Nachricht: Der Vorstand ist mit der Entwicklung zufrieden. Ihre Arbeit wird im Verein gesehen, und Sie haben unsere volle Unterstützung. – {vorstand}",
+   "In der letzten Sitzung fiel Ihr Name mehrfach, und zwar im Guten. Der Vorstand traut Ihnen und der Mannschaft in dieser Saison einiges zu. – {vorstand}"
+  ]
+ },
+ "vertrauen_steigt.antwort.bescheiden": {
+  "standard": [
+   "Danke. Das Lob gehört der Mannschaft, wir arbeiten ruhig weiter."
+  ]
+ },
+ "vertrauen_steigt.antwort.fordern": {
+  "standard": [
+   "Das freut mich. Dann sollten wir jetzt über Verstärkungen reden."
+  ]
+ },
+ "vertrauen_steigt.antwort.ziel": {
+  "standard": [
+   "Danke für das Vertrauen. Ich denke, wir können uns mehr vornehmen als bisher."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.bescheiden": {
+  "standard": [
+   "So kennen wir Sie. Diese Haltung kommt im Vorstand gut an."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.fordern": {
+  "standard": [
+   "Sie nutzen den Moment, das verstehe ich. Ich bringe es in die nächste Sitzung ein, erwarten Sie aber keine Wunder."
+  ]
+ },
+ "vertrauen_steigt.rueckmeldung.ziel": {
+  "standard": [
+   "Mutig. Der Vorstand hört das gern und wird Sie daran erinnern."
+  ]
+ }
+}

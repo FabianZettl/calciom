@@ -25,6 +25,8 @@ impl Career {
         let ohne_wochen = Self::a("ohne_perspektive.wochen_mindestens") as u32;
         // at most one parents' question a week; the others wait for the next week (Fabian 22.11.: too many at once)
         let mut eltern_gefragt = false;
+        // amateur trainees have no league: friendlies for everybody, no question about missing matches
+        let amateure = self.amateurjugend();
         // Konzept Akademie 4.2: homesickness in the first six months for talents from abroad; a countryman in the
         // academy or a mentor halves it
         let land = self.world.land_nat(self.league());
@@ -40,14 +42,16 @@ impl Career {
         for p in self.world.clubs[self.own].squad.clone() {
             let pl = &self.world.players[p];
             if pl.youth == 0 { continue; }
+            let pl_verletzt = pl.inj > 0;
             let akademie = pl.youth == 17;
             let stamm = u23.iter().take(11).any(|&q| q == p) || pl.ps.u23_stamm;
-            let quote = if akademie || !spielt { 0.0 } else if stamm { 1.0 } else { 0.3 };
+            let quote = if amateure { crate::regeln::f("jugendakademie", "amateure.spielanteil") } else if akademie || !spielt { 0.0 } else if stamm { 1.0 } else { 0.3 };
             let note = if quote > 0.0 { 6.25 + (pl.ovr - mittel) / 10.0 } else { 6.25 };
             // the growth itself runs per ability in entwicklung.rs; the academy gives it the play share and the grade
             self.world.players[p].ent.u23 = Some((quote, note));
             // U23 without matches for 4 weeks: the parents ask (Paket 3p, §20 parents with effect)
-            if !akademie && !stamm {
+            if pl_verletzt { continue; } // the parents do not ask why an injured boy does not play
+            if !akademie && !stamm && !amateure {
                 let pl = &mut self.world.players[p];
                 if !(eltern_gefragt && pl.ps.ohne_spiel + 1 == ohne_wochen) { pl.ps.ohne_spiel += 1; }
                 if pl.ps.ohne_spiel == ohne_wochen && !eltern_gefragt {
@@ -73,8 +77,8 @@ impl Career {
             if pl.youth != 19 || pl.ovr < schwach - Self::a("befoerderung.abstand_profi") || pl.ps.befoerdert_gefragt { continue; }
             let n = pl.name.clone();
             self.world.players[p].ps.befoerdert_gefragt = true;
-            let opts = vec![(crate::id("befoerdern").to_string(), crate::inhalt::t("ui.akademie.er_kommt_zu_den_profis").to_string()), (crate::id("abwarten").to_string(), crate::inhalt::t("ui.akademie.noch_ein_bisschen_u23").to_string())];
-            self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.akademie.ist_bereit_fuer_die_profis", n), &crate::tf!("ui.akademie.ist_in_der_u23_kaum", n), Action::Wahl { art: crate::id("befoerderung").into(), bezug: vec![p], optionen: opts });
+            let opts = vec![(crate::id("befoerdern").to_string(), crate::inhalt::t("ui.akademie.er_kommt_zu_den_profis").to_string()), (crate::id("abwarten").to_string(), crate::inhalt::t(if self.amateurjugend() { "ui.jugend.amateure.abwarten" } else { "ui.akademie.noch_ein_bisschen_u23" }).to_string())];
+            self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.akademie.ist_bereit_fuer_die_profis", n), &crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.bereit" } else { "ui.akademie.ist_in_der_u23_kaum" }, n), Action::Wahl { art: crate::id("befoerderung").into(), bezug: vec![p], optionen: opts });
         }
     }
     pub fn akademie_antwort(&mut self, art: &str, p: usize, key: &str) -> String {

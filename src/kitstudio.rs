@@ -359,7 +359,7 @@ pub fn lage_setzen(c: &crate::game::Career, sofort: bool) {
     let texte: serde_json::Map<String, Value> = TEXTE.iter().map(|k| (k.trim_start_matches("kit.w.").to_string(), json!(crate::inhalt::t(k)))).collect(); // roh
     let v = json!({ // roh
         "team": cl.id, "name": cl.name, "kurz": cl.short, "jahr": jahr, "saison": saison_kurz(jahr), // roh
-        "liga": c.world.leagues.get(cl.league).map(|l| l.name.clone()).unwrap_or_default(), // roh
+        "liga": c.world.leagues.get(cl.league).map(|l| l.anzeige()).unwrap_or_default(), // roh
         "welt": fl27::welt_name(&c.welt()), // roh
         "dunkel": T::dark(), "sprache": crate::inhalt::sprache().code(), "texte": texte, // roh
         "sponsoren": sponsoren_lage(c), // roh

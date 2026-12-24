@@ -30,6 +30,10 @@ sperre_tage = 45
 themen = ["rolle", "spielzeit", "perspektive", "reservist_unzufrieden", "talent_wartet_auf_einsatz", "positionswunsch"]
 sperre_tage = 45
 
+# Gespräche über Spielzeit und Stammplatz, die ein Verletzter nicht neu beginnt (auch nicht über Co-Trainer, Kapitän oder Presse)
+[verletzt]
+themen = ["spielzeit_stammkraft", "reservist_unzufrieden", "talent_wartet_auf_einsatz", "neuzugang_aussen_vor", "joker_will_starten", "kapitaen_fuer_joker", "trifft_und_sitzt", "torwart_will_chance", "talent_draengt", "rivalen_gleiche_position", "kabinenstreit", "leihanfrage", "presse_joker", "presse_torwartfrage"]
+
 # Wie viel Drama (Fabian 29.11.: zu viel Drama, deutlich runter). Einstellungen › Features: 0 Realistisch (neue Basis),
 # 1 Mehr, 2 Absolutes Drama (der Stand vor dem 29.11. und etwas darüber). Der Faktor wirkt auf die Chance von
 # Spieler-Gesprächen (Pool), Kabinenstreit, Disziplin-Vorfällen, Geschichten, Familie; Wechsel- und Vertragsthemen sind

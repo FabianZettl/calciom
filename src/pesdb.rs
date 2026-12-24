@@ -58,17 +58,26 @@ pub fn trikotname_kurz(name: &str, gleicher_nachname: bool) -> String {
 }
 pub fn pos_index(pos: &str) -> u8 { POS.iter().position(|p| *p == pos).unwrap_or(5) as u8 }
 /// ovr(pos) = Σ w[pos][i]·attr[i] + w[pos][25] (convert.ovr_model; CalcioM rounds it for display).
+/// An outfield player's five goalkeeping values count as 40: they were always 40 in the data the model was fitted to, so
+/// their weights only hold its constant (about −52). Real values above 40 cost him up to 0.3 points each (Kai 23.12.).
 pub fn ovr(attrs: &[f32], pos: u8) -> f32 {
     let w = wvec(pos);
-    attrs.iter().zip(w).map(|(a, w)| a * w).sum::<f32>() + w[25]
+    attrs.iter().zip(w).enumerate().map(|(i, (a, w))| if pos != 0 && i >= TW { 40.0 * w } else { a * w }).sum::<f32>() + w[25]
+}
+/// The first of the five goalkeeping values in ATTRS (they come last).
+const TW: usize = 20;
+/// What `ovr` took off an outfield player for goalkeeping values above 40 before 23.12. (for older saves).
+pub fn torwart_abzug(attrs: &[f32], pos: u8) -> f32 {
+    if pos == 0 { 0.0 } else { attrs.iter().zip(wvec(pos)).skip(TW).map(|(a, w)| (40.0 - a) * w).sum() }
 }
 /// Moves the abilities so the model's rating changes by `delta`: each ability that counts for the position moves in
 /// proportion to its weight (Σ w·Δa = delta). Abilities stay in 40..99. Like convert.fit_overall, but continuous.
 pub fn shift(attrs: &mut [f32], pos: u8, delta: f32) {
     let w = wvec(pos);
-    let s: f32 = w[..25].iter().filter(|x| **x > 0.0).map(|x| x * x).sum();
+    let n = if pos == 0 { 25 } else { TW };
+    let s: f32 = w[..n].iter().filter(|x| **x > 0.0).map(|x| x * x).sum();
     if s <= 0.0 { return; }
-    for (a, wi) in attrs.iter_mut().zip(w) { if *wi > 0.0 { *a = (*a + delta * wi / s).clamp(40.0, 99.0); } }
+    for (a, wi) in attrs.iter_mut().zip(w).take(n) { if *wi > 0.0 { *a = (*a + delta * wi / s).clamp(40.0, 99.0); } }
 }
 
 /// The overall FL27 itself shows (its own integer calculation, read from FL_2027.exe 1.00; it hits 32,636 of 32,688
@@ -90,8 +99,10 @@ const FL27_PLUS: [[u32; 13]; 3] = [[8, 8, 9, 9, 9, 8, 8, 8, 8, 10, 10, 9, 8], [5
 const FL27_SCHNITT: [u32; 60] = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 56, 59, 62, 65, 67, 70, 73, 75,
     77, 79, 82, 83, 85, 87, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113];
 /// FL27's overall of a player at `pos`: his abilities as they are written (whole numbers, 40..99), the weak foot's
-/// accuracy 0..3, his main position and his position levels.
-pub fn fl27_gesamt(attrs: &[f32], fuss: u8, haupt: u8, pp: &[u8], pos: u8) -> u32 {
+/// accuracy 0..3, his main position and his position levels. The game never shows less than 40.
+pub fn fl27_gesamt(attrs: &[f32], fuss: u8, haupt: u8, pp: &[u8], pos: u8) -> u32 { fl27_ungekappt(attrs, fuss, haupt, pp, pos).clamp(40, 109) }
+/// The same calculation before the game cuts it off at 40.
+pub fn fl27_ungekappt(attrs: &[f32], fuss: u8, haupt: u8, pp: &[u8], pos: u8) -> u32 {
     let a = |k: usize| attrs[k].round().clamp(40.0, 99.0) as u32;
     let k = pos as usize;
     // ATTRS indices; the keeper's five count as two means, stamina comes last
@@ -100,7 +111,7 @@ pub fn fl27_gesamt(attrs: &[f32], fuss: u8, haupt: u8, pp: &[u8], pos: u8) -> u3
     let punkte = reihe.iter().zip(&FL27_GEWICHTE).map(|(x, w)| (x - 25) * w[k]).sum::<u32>() + fuss.min(3) as u32 * FL27_GEWICHTE[22][k];
     let mut g = (punkte + 50) / 100 + if pos == haupt { FL27_PLUS[0][k] } else { match pp.get(k) { None | Some(0) => 0, Some(1) => FL27_PLUS[2][k], _ => FL27_PLUS[1][k] } };
     if pos == haupt && pos != 0 { g = (60 * g + 40 * FL27_SCHNITT[((reihe.iter().sum::<u32>() * 100 / 22 + 50) / 100) as usize - 40] + 50) / 100; }
-    g.clamp(40, 109)
+    g
 }
 
 // ---------------------------------------------------------------- Player.bin
@@ -221,7 +232,7 @@ pub fn container(raw: &[u8], head: [u8; 8], data: &[u8]) -> Vec<u8> {
 // ---------------------------------------------------------------- the world from a pesdb folder
 pub struct DbPlayer { pub id: u32, pub nat: u16, pub name: String, pub pos: String, pub age: u8, pub ovr: f32, pub no: u8, pub attrs: Vec<f32>, pub pp: Vec<u8>, pub style: u8, pub skills: u64, pub koerper: [u8; 5] }
 pub struct DbTeam { pub id: u32, pub name: String, pub squad: Vec<DbPlayer> }
-pub struct DbLeague { pub id: u16, pub key: String, pub teams: Vec<usize>, pub name: String, pub land: String, pub stufe: u8, pub ueber: Option<String>, pub auf: u8, pub ab: u8, pub pokal: Option<String>, pub land_nr: u32 }
+pub struct DbLeague { pub id: u16, pub key: String, pub teams: Vec<usize>, pub name: String, pub land: String, pub stufe: u8, pub ueber: Option<String>, pub auf: u8, pub ab: u8, pub pokal: Option<String>, pub supercup: Option<String>, pub land_nr: u32 }
 pub struct DbWorld { pub cids: HashMap<String, u16>, pub leagues: Vec<DbLeague>, pub teams: Vec<DbTeam>, pub pool: Vec<DbPlayer>, pub cups: Vec<(String, Vec<usize>)>, pub euro: [Vec<usize>; 3] }
 
 fn rd(dir: &Path, name: &str) -> Result<Vec<u8>, String> { fl27::pesdb_datei(dir, name) }
@@ -259,6 +270,7 @@ fn liga_meta(dir: &Path, comp_bytes: &[u8], comps: &[(u16, String)], ligen: &mut
             l.ueber = f.above.and_then(cid_von).and_then(|c| key_of.get(&c)).map(|k| k.to_string());
             (l.auf, l.ab) = (f.promote, f.demote);
             l.pokal = f.cup.and_then(cid_von).and_then(|c| key_of.get(&c)).filter(|k| k.ends_with(crate::id("CUP"))).map(|k| k.to_string());
+            l.supercup = f.scup.map(|n| cid_von(n).and_then(|c| key_of.get(&c)).map(|k| k.to_string()).unwrap_or_default());
         } else {
             l.name = crate::world::echter_name(&l.key).unwrap_or_else(|| crate::world::league_name(&l.key));
             l.land = crate::world::fest_land(&l.key).or_else(|| region.get(&l.id).and_then(|r| eindeutig(r))).unwrap_or_default();
@@ -266,6 +278,15 @@ fn liga_meta(dir: &Path, comp_bytes: &[u8], comps: &[(u16, String)], ligen: &mut
         }
         if l.name.starts_with("FL ") { l.name = if l.land.is_empty() { crate::tf!("ui.pesdb.liga", l.id) } else { crate::tf!("ui.pesdb.liga_2", l.id, l.land) }; } // roh
     }
+}
+
+/// The supercup of each league (keys of Competition.bin), for saves from before that field.
+pub fn supercups(dir: &Path) -> HashMap<String, String> {
+    let Ok(d) = rd(dir, "Competition.bin") else { return HashMap::new() };
+    let comps = fl27::competitions(&d);
+    let mut ligen: Vec<DbLeague> = comps.iter().filter(|c| c.1.ends_with(crate::id("_LEAGUE"))).map(|(id, key)| DbLeague { id: *id, key: key.clone(), teams: vec![], name: String::new(), land: String::new(), stufe: 0, ueber: None, auf: 3, ab: 3, pokal: None, supercup: None, land_nr: 0 }).collect();
+    liga_meta(dir, &d, &comps, &mut ligen);
+    ligen.into_iter().filter_map(|l| Some((l.key, l.supercup?))).collect()
 }
 
 /// Reads clubs of the leagues with squads, and the pool of players without a league club (welt.py import_pesdb):
@@ -321,7 +342,7 @@ pub fn read_world_nur(dir: &Path, nur: &HashSet<String>) -> Result<DbWorld, Stri
             lt.push(out.teams.len());
             out.teams.push(DbTeam { id: t, name: names[&t].clone(), squad: sq });
         }
-        out.leagues.push(DbLeague { id: *cid, key: key.clone(), teams: lt, name: String::new(), land: String::new(), stufe: 0, ueber: None, auf: 3, ab: 3, pokal: None, land_nr: 0 });
+        out.leagues.push(DbLeague { id: *cid, key: key.clone(), teams: lt, name: String::new(), land: String::new(), stufe: 0, ueber: None, auf: 3, ab: 3, pokal: None, supercup: None, land_nr: 0 });
     }
     liga_meta(dir, &comp_bytes, &comps, &mut out.leagues);
     // cups (Übergabe §3.4, welt.py import_pesdb): name ends in CUP, not one of sim.json cups.exclude, at least 8 teams from the leagues
@@ -411,6 +432,28 @@ pub fn welten(s: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 mod t {
     use super::*;
+    /// Kai 23.12.: a right-back shown as 67 was worth 60,000: his goalkeeping values of about 60 had cost him some 10 to 26
+    /// points of strength. They count for nothing on an outfield position; with 40 (nearly everyone) and for keepers all stays.
+    #[test]
+    fn torwartwerte_zaehlen_nur_beim_torwart() {
+        let alt = |a: &[f32], pos: u8| a.iter().zip(wvec(pos)).map(|(a, w)| a * w).sum::<f32>() + wvec(pos)[25];
+        let mut a = vec![67.0f32; 25];
+        a[20..].fill(40.0);
+        let mut b = a.clone();
+        b[20..].fill(60.0);
+        for pos in 1..13u8 {
+            assert!((ovr(&a, pos) - alt(&a, pos)).abs() < 0.01, "{}: 40 changes nothing", POS[pos as usize]);
+            assert_eq!(ovr(&a, pos), ovr(&b, pos), "{}", POS[pos as usize]);
+            assert!((ovr(&b, pos) - torwart_abzug(&b, pos) - alt(&b, pos)).abs() < 0.01, "{}", POS[pos as usize]);
+            let mut c = b.clone();
+            shift(&mut c, pos, 2.0);
+            assert_eq!(c[20..], b[20..], "{}: growth leaves them alone", POS[pos as usize]);
+            assert!((ovr(&c, pos) - ovr(&b, pos) - 2.0).abs() < 0.01);
+        }
+        assert!(torwart_abzug(&b, 3) > 26.0);
+        assert_eq!((torwart_abzug(&b, 0), ovr(&b, 0)), (0.0, alt(&b, 0)));
+        assert!(ovr(&b, 0) > ovr(&a, 0) + 15.0);
+    }
     /// User report 20.12.: FL27 shows Bruno Fernandes, an AMF, as a 79 at DMF (default world), a position he does not know.
     #[test]
     fn fl27_gesamt_auf_fremder_position() {

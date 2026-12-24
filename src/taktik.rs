@@ -156,6 +156,8 @@ impl Career {
             let co = self.co_name.clone();
             self.msg(0, &co, &crate::tf!("ui.pages.gegnerbericht", gn), &z.join(" · "), Action::None);
             self.meldung_art(crate::pages::Art::Gegner, self.schluesselspieler());
+            let g = self.next_match().map(|f| if f.h == self.own { f.a } else { f.h });
+            if let Some(m) = self.inbox.first_mut() { m.vereine = g.into_iter().collect(); }
         }
     }
     /// Suitability of a player for a slot (taktikeignung.py): natural (main position or level 2), usable (level 1 or the
@@ -242,11 +244,15 @@ impl Career {
     /// Only in a transfer window: during the season the numbers stay as registered.
     pub fn rueckennummer(&mut self, p: usize, d: i32) -> Result<(), String> {
         if self.in_window().is_none() { return Err(crate::inhalt::t("ui.nummer.nur_im_fenster").into()); }
-        let belegt: Vec<u8> = self.world.clubs[self.own].squad.iter().filter(|&&q| q != p).map(|&q| self.world.players[q].no).collect();
-        let mut n = self.world.players[p].no as i32;
-        for _ in 0..99 { n = (n + d - 1).rem_euclid(99) + 1; if !belegt.contains(&(n as u8)) { break; } }
-        self.world.players[p].no = n as u8;
+        self.world.players[p].no = self.naechste_nummer(p, self.world.players[p].no, d);
         Ok(())
+    }
+    /// The next number from `n` in the direction `d` that no team mate wears.
+    pub fn naechste_nummer(&self, p: usize, n: u8, d: i32) -> u8 {
+        let belegt: Vec<u8> = self.world.clubs[self.own].squad.iter().filter(|&&q| q != p).map(|&q| self.world.players[q].no).collect();
+        let mut n = n as i32;
+        for _ in 0..99 { n = (n + d - 1).rem_euclid(99) + 1; if !belegt.contains(&(n as u8)) { break; } }
+        n as u8
     }
     /// The numbers a new signing may pick in his welcome moment (Fabian 16.12.): none another first-team player wears;
     /// his own first, then the usual ones of his part, then the rest of 1…99.
@@ -265,14 +271,19 @@ impl Career {
     }
     /// Own first-team players without a number or with one already taken (new signings, promoted youth) get one: who was
     /// here first keeps his number, the newcomer his old one if free, else the first free of the usual ones for his part.
-    pub fn nummern_vergeben(&mut self) {
-        let mut sq: Vec<usize> = self.world.clubs[self.own].squad.iter().copied().filter(|&p| self.world.players[p].youth == 0).collect();
+    pub fn nummern_vergeben(&mut self) { self.nummern_ordnen(self.own); }
+    /// The same for the first team of any club (Lurchi 22.12.: two number 9s at an AI club, so FL27 got the first free
+    /// number for one of them, a forward with the 1).
+    pub fn nummern_ordnen(&mut self, club: usize) {
+        let mut sq: Vec<usize> = self.world.clubs[club].squad.iter().copied().filter(|&p| self.world.players[p].youth == 0).collect();
         sq.sort_by_key(|&p| (self.world.players[p].no == 0, self.world.players[p].joined));
+        // a new number is one nobody in the squad wears, so no one else has to change
+        let getragen: Vec<u8> = sq.iter().map(|&p| self.world.players[p].no).collect();
         let mut belegt: Vec<u8> = vec![];
         for p in sq {
             let pl = &self.world.players[p];
             if pl.no != 0 && !belegt.contains(&pl.no) { belegt.push(pl.no); continue; }
-            let Some(n) = uebliche_nummern(&pl.pos).iter().copied().chain(1..=99).find(|n| !belegt.contains(n)) else { continue };
+            let Some(n) = uebliche_nummern(&pl.pos).iter().copied().chain(1..=99).find(|n| !belegt.contains(n) && !getragen.contains(n)) else { continue };
             belegt.push(n);
             self.world.players[p].no = n;
         }
@@ -361,6 +372,18 @@ mod tests {
         c.nummern_vergeben();
         assert_eq!(c.world.players[p].no, alt);
         assert_ne!(c.world.players[q].no, alt);
+        // the same at an AI club after its transfers, by the daily step
+        let sq: Vec<usize> = c.world.clubs[1].squad.iter().copied().filter(|&q| c.world.players[q].youth == 0).collect();
+        let (alt, neu) = (sq[0], *sq.iter().find(|&&q| q != sq[0] && part_of(&c.world.players[q].pos) == 3).unwrap());
+        c.world.players[alt].no = 9;
+        c.world.players[neu].no = 9;
+        c.world.players[neu].joined = 99;
+        c.psyche_tag();
+        assert_eq!(c.world.players[alt].no, 9);
+        let mut nos: Vec<u8> = sq.iter().map(|&q| c.world.players[q].no).collect();
+        nos.sort();
+        nos.dedup();
+        assert_eq!(nos.len(), sq.len(), "unique at the AI club too");
         c.world.day = 60;
         assert!(c.rueckennummer(p, 1).is_err(), "no changes outside a transfer window");
         c.world.day = 0;

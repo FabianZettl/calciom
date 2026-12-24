@@ -5,10 +5,11 @@
 use crate::game::{Career, Wo};
 use crate::world::{Profil, World};
 
-/// Does the `n`-th yellow of the season in competition `wb` ban? League and cups every fifth; UEFA the third, then
-/// every second (5th, 7th …); friendlies never.
+/// Does the `n`-th yellow of the season in competition `wb` ban? League and cups every fifth; UEFA the fourth, then
+/// every second (6th, 8th …), new in 2026/27 (uefa.com, 9.12.2026); friendlies never.
+/// shortcut: the qualifying rounds count the same way (really still 3, 5, 7), a stage argument when that matters.
 pub fn gelbsperre(wb: &str, n: u8) -> bool {
-    match wb { "test" => false, "uefa" => n >= 3 && n % 2 == 1, _ => n > 0 && n % 5 == 0 } // roh
+    match wb { "test" => false, "uefa" => n >= 4 && n % 2 == 0, _ => n > 0 && n % 5 == 0 } // roh
 }
 
 impl Profil {
@@ -28,6 +29,10 @@ impl Profil {
 }
 
 impl World {
+    /// The UEFA yellows expire before the league phase and after the quarter-finals; a ban already given stays.
+    pub fn uefa_gelbe_verfallen(&mut self, clubs: Option<&[usize]>) {
+        for p in self.players.iter_mut().filter(|p| clubs.map_or(true, |c| p.team >= 0 && c.contains(&(p.team as usize)))) { p.profil.gelbe.retain(|g| g.0 != crate::id("uefa")); }
+    }
     pub fn sperr_key(&self, wo: Wo) -> String {
         let Wo::Pokal(ci) = wo else { return crate::id("liga").into() };
         let c = &self.cups[ci];
@@ -127,7 +132,7 @@ mod tests {
         let f = |day| Fixture { day, h: 2, a: 1, hg: -1, ag: -1, zeit: 0 };
         let (f1, f2, f3) = (f(10), f(13), f(17));
         c.world.leagues[l].fixtures = vec![f1, f3];
-        c.world.cups.push(Cup { name: "FA Cup".into(), key: "K".into(), kind: 0, country: "X".into(), teams: vec![2, 1], fx: vec![CupFx { f: f2, stage: 34, leg: 0, neutral: true, pens: None, et: false }], stage: 20, alive: vec![], winner: None, days: vec![], lauf: None });
+        c.world.cups.push(Cup { name: "FA Cup".into(), key: "K".into(), kind: 0, country: "X".into(), teams: vec![2, 1], fx: vec![CupFx { f: f2, stage: 34, leg: 0, neutral: true, pens: None, et: false, remis: 0 }], stage: 20, alive: vec![], winner: None, days: vec![], lauf: None });
         let p = c.squad()[0];
         c.world.players[p].inj = 0;
         c.world.players[p].susp = 0;
@@ -165,7 +170,9 @@ mod tests {
         assert_eq!(c.world.players[p].profil.sperren, vec![("liga".to_string(), 1)], "the fifth league yellow");
         c.world.day = 13;
         assert!(!c.world.gesperrt(p), "the cup is free");
-        assert!(crate::sperren::gelbsperre("uefa", 3) && !crate::sperren::gelbsperre("uefa", 4) && crate::sperren::gelbsperre("uefa", 5) && !crate::sperren::gelbsperre("test", 5));
+        let uefa: Vec<u8> = (1..=9).filter(|&n| crate::sperren::gelbsperre("uefa", n)).collect(); // roh
+        assert_eq!(uefa, vec![4, 6, 8]);
+        assert!(!crate::sperren::gelbsperre("test", 5));
     }
     /// A save without the new fields loads; its ban goes to the competition of the last match, once.
     #[test]

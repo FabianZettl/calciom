@@ -157,7 +157,7 @@ impl Career {
             'H' => { crate::tf!("ui.st.log.haupt", n, crate::world::pos_de(&k.name)) }
             _ => crate::tf!("ui.st.log.kauf", n, self.knoten_name(k)),
         };
-        if k.art == 'H' { self.world.players[p].pos = k.name.clone(); }
+        if k.art == 'H' { self.world.players[p].hauptposition(&k.name); }
         let b = &mut self.world.players[p].st;
         b.log.push((abs, text.clone(), -(kosten as i8)));
         if b.log.len() > 30 { b.log.remove(0); }

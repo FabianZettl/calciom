@@ -11,7 +11,7 @@
  ],
  "fragen": {
   "standard": [
-   "Morgen geht es gegen {gegner}. Was erwarten Sie?",
+   "Der nächste Gegner ist {gegner}. Was erwarten Sie?",
    "Platz {platz} vor dem Spiel gegen {gegner}: wie ist die Stimmung?",
    "{gegner} gilt als unangenehmer Gegner. Ihre Taktik?",
    "Wie fit ist Ihre Mannschaft vor dem Duell mit {gegner}?",
@@ -139,8 +139,6 @@
    "Ist {spieler} gerade der beste Spieler der Liga?",
    "Wie wichtig ist {spieler} für Ihr Spiel?",
    "Was haben Sie {spieler} nach dem Spiel gesagt?",
-   "Wie lange können Sie {spieler} noch halten?",
-   "Können Sie {spieler} halten?",
    "Ist {spieler} der beste Spieler der Liga?",
    "Wie wichtig ist {spieler} für die Kabine?",
    "Was macht {spieler} besser als die anderen?",
@@ -181,7 +179,9 @@
    "Würden Sie {spieler} ziehen lassen, wenn er gehen will?",
    "Gibt es eine Schmerzgrenze für {spieler}?",
    "Spricht die Kabine über die Gerüchte um {spieler}?",
-   "Ist {spieler} mit dem Kopf noch hier?"
+   "Ist {spieler} mit dem Kopf noch hier?",
+   "Wie lange können Sie {spieler} noch halten?",
+   "Können Sie {spieler} halten?"
   ],
   "ausfall": [
    "{spieler} fällt aus. Wie wollen Sie das auffangen?",
@@ -236,11 +236,107 @@
    "Planen Sie langfristig mit {spieler}?",
    "Können Sie versprechen, dass {spieler} bleibt?",
    "Ist {spieler} nächste Saison noch hier?",
-   "Würden Sie Ihre Zukunft mit der von {spieler} verknüpfen?",
-   "Ist {spieler} ein Spieler, um den Sie die Mannschaft bauen?",
-   "Was sagen Sie den Vereinen, die nach {spieler} fragen?",
-   "Bekommt {spieler} einen neuen Vertrag?",
-   "Hat {spieler} Ihnen gesagt, dass er bleiben will?"
+   "Können sich die Fans darauf verlassen, dass {spieler} bleibt?",
+   "Würden Sie bei {spieler} auch eine Rekordablöse ablehnen?",
+   "{interessent} will {spieler}. Schließen Sie einen Verkauf aus?",
+   "Bleibt {spieler}, egal was {interessent} bietet?",
+   "Ist die Zukunft von {spieler} bei {verein} geklärt?"
+  ],
+  "tabelle": [
+   "Sie stehen auf Platz {platz}, das Ziel ist Platz {ziel}. Wie lesen Sie die Tabelle?",
+   "{punkte} Punkte bisher. Hatten Sie so geplant?",
+   "Zeigt Platz {platz}, wie gut {verein} wirklich ist?",
+   "Was muss passieren, damit {verein} am Ende auf Platz {ziel} steht?"
+  ],
+  "letztes_spiel": [
+   "Blicken wir zurück auf das {ergebnis} gegen {gegner}. Was bleibt bei Ihnen hängen?",
+   "Sie haben sich das {ergebnis} gegen {gegner} noch einmal angesehen. Was haben Sie entdeckt?",
+   "Würden Sie Ihre Mannschaft gegen {gegner} wieder so aufstellen?",
+   "Was haben Sie Ihren Spielern nach dem {ergebnis} gegen {gegner} gesagt?"
+  ],
+  "naechstes_spiel": [
+   "Der nächste Gegner heißt {naechster}. Was für ein Spiel erwarten Sie?",
+   "Wo ist {naechster} zu packen?",
+   "Wie bereiten Sie Ihre Mannschaft auf {naechster} vor?",
+   "Wären Sie mit einem Punkt gegen {naechster} zufrieden?"
+  ],
+  "transferfenster": [
+   "Das Transferfenster ist offen. Passiert bei {verein} noch etwas?",
+   "Wo braucht Ihr Kader noch Hilfe?",
+   "Wie viel reden Sie bei Transfers von {verein} mit?",
+   "Sind Sie mit dem Kader zufrieden, so wie er jetzt ist?"
+  ],
+  "trainervertrag": [
+   "Ihr eigener Vertrag läuft bald aus. Wollen Sie bei {verein} bleiben?",
+   "Haben Sie mit dem Verein schon über Ihren Vertrag gesprochen?",
+   "Was müsste {verein} bieten, damit Sie wieder unterschreiben?",
+   "Stört Sie der auslaufende Vertrag bei der täglichen Arbeit?"
+  ],
+  "pokal": [
+   "Sie sind im Wettbewerb {pokal} noch dabei. Wie weit kann es gehen?",
+   "Wie wichtig ist Ihnen der Wettbewerb {pokal} in dieser Saison?",
+   "Werden Sie im Wettbewerb {pokal} Spieler schonen?",
+   "Ist der Wettbewerb {pokal} für {verein} der kürzeste Weg zu einem Titel?"
+  ],
+  "europa": [
+   "{pokal}: Was bedeuten Ihnen diese Abende?",
+   "Kann {verein} in der {pokal} mit den Besten mithalten?",
+   "Wie gehen Sie mit den zusätzlichen Spielen in der {pokal} um?",
+   "Welches Ziel haben Sie sich in der {pokal} gesetzt?"
+  ],
+  "jugend": [
+   "{spieler} ist noch sehr jung. Wie passen Sie auf ihn auf?",
+   "Wie weit kann es {spieler} bringen?",
+   "Wie viel Mut braucht es, {spieler} spielen zu lassen?",
+   "Was muss {spieler} noch lernen?"
+  ],
+  "topform": [
+   "{spieler} ist in Topform. Was hat sich verändert?",
+   "Können Sie sich Ihre Mannschaft gerade ohne {spieler} vorstellen?",
+   "Wie sorgen Sie dafür, dass {spieler} so gut bleibt?",
+   "Ist das der beste {spieler}, den Sie bisher gesehen haben?"
+  ],
+  "formkrise": [
+   "{spieler} ist außer Form. Was ist los?",
+   "Wie lange halten Sie noch an {spieler} fest?",
+   "Was sagen Sie {spieler} in so einer Phase?",
+   "Braucht {spieler} eine Pause?"
+  ],
+  "neuzugang_tor": [
+   "{spieler} hat für seinen neuen Verein getroffen. Ist er angekommen?",
+   "Was macht dieses Tor mit {spieler}?",
+   "Hatten Sie erwartet, dass {spieler} so schnell trifft?",
+   "{spieler} trifft. Haben Sie ihn genau dafür geholt?"
+  ],
+  "fans": [
+   "Wie spüren Sie die Unterstützung der Fans von {verein}?",
+   "Was sagen Ihnen die Fans, wenn Sie sie in der Stadt treffen?",
+   "Was sind Sie den Fans in dieser Saison schuldig?",
+   "Hören Sie während des Spiels, was von den Rängen gerufen wird?"
+  ],
+  "kabine": [
+   "Wie ist die Stimmung in Ihrer Kabine im Moment?",
+   "Wer macht in der Kabine den Mund auf, wenn es schwierig wird?",
+   "Wie eng ist Ihre Truppe wirklich zusammen?",
+   "Wie kommen Sie mit Ihren Spielern in der Kabine aus?"
+  ],
+  "philosophie": [
+   "Wie soll eine Mannschaft von Ihnen spielen? Beschreiben Sie es jemandem, der sie nie gesehen hat.",
+   "Gewinnen Sie lieber 1:0 oder 4:3?",
+   "Was ist Ihnen wichtiger: der Plan oder die Spieler?",
+   "Was muss ein Spieler als Erstes verstehen, wenn er mit Ihnen arbeitet?"
+  ],
+  "werdegang": [
+   "Wie sind Sie der Trainer geworden, der Sie heute sind?",
+   "Was hat Sie als Trainer am meisten geprägt?",
+   "Erzählen Sie von Ihrem Weg: Wie sind Sie hier gelandet?",
+   "Wenn Sie zurückblicken: Was hat Ihre Laufbahn Ihnen beigebracht?"
+  ],
+  "druck": [
+   "Wie schlafen Sie in der Nacht nach einer Niederlage?",
+   "Wie schalten Sie vom Fußball ab?",
+   "Wie gehen Sie mit Druck um?",
+   "Wie viel vom Beruf nehmen Sie mit nach Hause?"
   ]
  },
  "antworten": {
@@ -253,8 +349,8 @@
   "kontern": "Diese Frage ist eine Unterstellung."
  },
  "zusage_antwort": {
-  "zusage_ziel": "Ja. Das schaffen wir, darauf gebe ich mein Wort.",
-  "zusage_spieler": "Ja. {spieler} wird nicht verkauft."
+  "zusage_ziel": "Platz {ziel} liefern wir, darauf gebe ich mein Wort.",
+  "zusage_spieler": "{spieler} wird nicht verkauft, darauf gebe ich mein Wort."
  },
  "proteste": {
   "stadion": "Stadionprotest",
@@ -323,7 +419,7 @@
    ],
    "ausweichend": [
     "Zur Taktik gegen {gegner} sage ich vor dem Spiel nichts.",
-    "Fragen Sie mich das morgen nach dem Abpfiff noch einmal.",
+    "Fragen Sie mich das nach dem Abpfiff noch einmal.",
     "Lassen Sie uns das Spiel abwarten."
    ]
   },
@@ -542,13 +638,254 @@
    ],
    "kontern": [
     "Garantien gibt es nur auf Kühlschränke.",
-    "Fragen Sie {spieler} selbst, er wird Ihnen dasselbe sagen.",
+    "Fragen Sie {spieler} selbst, er kann das besser beantworten als ich.",
     "Fragen Sie mich das in zwei Jahren noch einmal."
    ],
    "ausweichend": [
     "Zu Vertragsfragen äußere ich mich nicht öffentlich.",
     "Darüber reden wir intern.",
     "Personalien kommentiere ich nicht."
+   ]
+  },
+  "tabelle": {
+   "ehrlich": [
+    "Die Tabelle lügt nicht. {punkte} Punkte haben wir uns verdient.",
+    "Platz {platz} ist gerecht. In manchen Spielen waren wir gut, in anderen nicht."
+   ],
+   "kaempferisch": [
+    "Die Saison ist lang, und wir sind noch nicht fertig.",
+    "Wir wollen mehr Punkte, egal gegen wen."
+   ],
+   "diplomatisch": [
+    "Ich schaue zuerst auf unsere Leistung und dann auf die Tabelle.",
+    "Das Ziel ist mit dem Verein besprochen. Wir arbeiten jeden Tag daran."
+   ]
+  },
+  "letztes_spiel": {
+   "ehrlich": [
+    "Vieles von unserem Plan gegen {gegner} hat geklappt, manches nicht.",
+    "Ein, zwei Dinge würde ich ändern. Hinterher ist man immer schlauer."
+   ],
+   "lob": [
+    "Mir hat gefallen, wie die Jungs gegen {gegner} füreinander gearbeitet haben.",
+    "Der Einsatz hat von der ersten bis zur letzten Minute gestimmt."
+   ],
+   "kritik": [
+    "Wir haben den Ball zu leicht hergegeben, das habe ich der Mannschaft auch gesagt.",
+    "Es gab Phasen gegen {gegner}, die ich nicht noch einmal sehen will."
+   ]
+  },
+  "naechstes_spiel": {
+   "ehrlich": [
+    "{naechster} hat klare Stärken. Wir brauchen einen guten Tag.",
+    "Das wird ein enges Spiel, Kleinigkeiten werden entscheiden."
+   ],
+   "kaempferisch": [
+    "Wir wollen gegen {naechster} gewinnen, sonst nichts.",
+    "Die sollen sich über uns Gedanken machen."
+   ],
+   "ausweichend": [
+    "Das sage ich lieber zuerst meinen Spielern.",
+    "{naechster} hört auch zu, das behalte ich also für mich."
+   ]
+  },
+  "transferfenster": {
+   "ehrlich": [
+    "Wenn der richtige Spieler zum richtigen Preis zu haben ist, machen wir es.",
+    "Auf ein, zwei Positionen hätte ich gern mehr Auswahl."
+   ],
+   "diplomatisch": [
+    "Das entscheiden wir im Verein gemeinsam, Schritt für Schritt.",
+    "Ich arbeite mit den Spielern, die ich habe, und das gern."
+   ],
+   "ausweichend": [
+    "Namen nenne ich nicht, auch hier nicht.",
+    "Fragen Sie mich noch einmal, wenn das Fenster zu ist."
+   ]
+  },
+  "trainervertrag": {
+   "ehrlich": [
+    "Ich fühle mich hier wohl und kann mir vorstellen zu bleiben.",
+    "Beide Seiten müssen es wollen. Wir setzen uns rechtzeitig zusammen."
+   ],
+   "diplomatisch": [
+    "Die Mannschaft ist wichtiger als mein Vertrag.",
+    "Das bespreche ich zuerst mit dem Verein und dann mit der Öffentlichkeit."
+   ],
+   "ausweichend": [
+    "Mein Vertrag ist heute kein Thema.",
+    "Wenn es etwas zu sagen gibt, erfahren Sie es."
+   ]
+  },
+  "pokal": {
+   "ehrlich": [
+    "Ein schlechter Tag, und du bist raus. Darum nehmen wir jede Runde ernst.",
+    "Die Liga geht vor, aber einen Pokal schenkt niemand her."
+   ],
+   "kaempferisch": [
+    "Wer dabei ist, will ihn auch gewinnen.",
+    "Wir wollen bis ganz zum Schluss dabei sein."
+   ],
+   "diplomatisch": [
+    "Wir denken von Runde zu Runde.",
+    "Dort bekommt jeder aus dem Kader seine Minuten."
+   ]
+  },
+  "europa": {
+   "ehrlich": [
+    "Das Niveau ist sehr hoch, und wir lernen in jedem Spiel etwas.",
+    "Die Reisen kosten Kraft. Wir müssen klug wechseln."
+   ],
+   "kaempferisch": [
+    "Wir reisen nicht wegen der Sehenswürdigkeiten durch Europa.",
+    "An einem guten Tag können wir jeden schlagen."
+   ],
+   "diplomatisch": [
+    "Wir respektieren jeden Gegner und genießen jedes dieser Spiele.",
+    "Erst einmal wollen wir die nächsten Spiele gut überstehen."
+   ]
+  },
+  "jugend": {
+   "ehrlich": [
+    "{spieler} wird Fehler machen. Das darf er auch.",
+    "Talent hat er, aber der schwere Teil beginnt jetzt."
+   ],
+   "lob": [
+    "{spieler} trainiert wie ein alter Hase. Das beeindruckt mich.",
+    "Jede Minute, die er gespielt hat, hat er sich verdient."
+   ],
+   "diplomatisch": [
+    "Wir geben {spieler} Zeit und machen ihn nicht größer, als er ist.",
+    "Das Alter zählt für mich nicht, nur die Leistung."
+   ]
+  },
+  "topform": {
+   "ehrlich": [
+    "{spieler} spielt mit Selbstvertrauen. Solche Phasen hat jeder Spieler.",
+    "Er macht die einfachen Dinge richtig, das ist das Geheimnis."
+   ],
+   "lob": [
+    "{spieler} hat hart dafür gearbeitet. Ich freue mich für ihn.",
+    "Er macht im Moment alle um sich herum besser."
+   ],
+   "diplomatisch": [
+    "{spieler} ist gut, weil auch die Mannschaft für ihn arbeitet.",
+    "Ich hebe ungern einen Einzelnen heraus."
+   ]
+  },
+  "formkrise": {
+   "ehrlich": [
+    "{spieler} weiß, dass er es besser kann. Wir arbeiten daran.",
+    "Das macht jeder Spieler durch. Da hilft nur Geduld."
+   ],
+   "lob": [
+    "Ich weiß, was {spieler} kann, und stehe zu ihm.",
+    "Er arbeitet im Training härter als alle anderen. Das kommt wieder."
+   ],
+   "kritik": [
+    "Ich brauche mehr von {spieler}, und das weiß er.",
+    "Bei mir hat niemand einen Stammplatz sicher."
+   ]
+  },
+  "neuzugang_tor": {
+   "ehrlich": [
+    "Ein Tor hilft jedem Neuen. Es bleibt aber noch Arbeit.",
+    "Das nimmt {spieler} Druck, und mir auch."
+   ],
+   "lob": [
+    "{spieler} hat sich das Tor verdient, er arbeitet seit dem ersten Tag hart.",
+    "Man hat gesehen, wie sehr sich die ganze Mannschaft mit ihm gefreut hat."
+   ],
+   "diplomatisch": [
+    "Schön für {spieler}, aber die Punkte sind mir wichtiger.",
+    "Wer die Tore schießt, ist mir egal."
+   ]
+  },
+  "fans": {
+   "ehrlich": [
+    "Die sind ehrlich. Wenn wir schlecht spielen, sagen sie mir das.",
+    "Sie zahlen viel Geld für ihre Karte. Dafür dürfen sie etwas erwarten."
+   ],
+   "kaempferisch": [
+    "Mit diesen Fans im Rücken fürchten wir niemanden.",
+    "Sie sollen eine Mannschaft sehen, die nie aufgibt."
+   ],
+   "lob": [
+    "Sie tragen uns, zu Hause und auswärts. Ich kann nur danke sagen.",
+    "Unsere Fans sind etwas Besonderes. Das spürt die Mannschaft."
+   ]
+  },
+  "kabine": {
+   "ehrlich": [
+    "Es wird gelacht, und manchmal fallen harte Worte. Beides gehört dazu.",
+    "Ich bin nicht jedermanns Freund. Ich muss jede Woche Spieler draußen lassen."
+   ],
+   "lob": [
+    "Die Truppe hält zusammen. Das macht mir die Arbeit leicht.",
+    "Ich habe Jungs, die Verantwortung übernehmen, ohne dass man sie bittet."
+   ],
+   "kritik": [
+    "Manchmal ist es mir zu still. Ich will, dass mehr Spieler den Mund aufmachen.",
+    "Der eine oder andere muss noch lernen, dass die Mannschaft zuerst kommt."
+   ]
+  },
+  "philosophie": {
+   "ehrlich": [
+    "Ich richte mich nach meinen Spielern. Ein Plan, den keiner spielen kann, ist nichts wert.",
+    "Ich will gewinnen. Wenn es auch noch gut aussieht, umso besser."
+   ],
+   "kaempferisch": [
+    "Mut. Ich verliere lieber beim Angreifen, als mich zu verstecken.",
+    "Wer bei mir spielt, der läuft. Über alles andere können wir reden."
+   ],
+   "diplomatisch": [
+    "Es gibt viele Wege zu gutem Fußball. Wir suchen unseren.",
+    "Die Balance ist das Wichtigste, vorne wie hinten."
+   ]
+  },
+  "werdegang": {
+   "ehrlich": [
+    "Früher dachte ich, ich müsste alles wissen. Heute frage ich mehr.",
+    "Einen großen Plan hatte ich nie. Ich wollte einfach jeden Tag auf dem Platz stehen."
+   ],
+   "diplomatisch": [
+    "Ich hatte Glück, zur richtigen Zeit Menschen zu treffen, die mir geholfen haben.",
+    "Jede Aufgabe hat mir etwas beigebracht. Missen möchte ich nichts davon."
+   ],
+   "kontern": [
+    "Wollen Sie mich jetzt schon in Rente schicken?",
+    "Das würde den ganzen Abend füllen. Haben Sie so viel Zeit?"
+   ]
+  },
+  "druck": {
+   "ehrlich": [
+    "Nach einer Niederlage gehe ich nachts um drei immer noch das Spiel durch.",
+    "Das Abschalten lerne ich noch. Mein Handy ist viel zu oft an."
+   ],
+   "kaempferisch": [
+    "Druck gehört zum Beruf. Ohne ihn wäre mir langweilig.",
+    "Kritik macht mich stur, und das hilft mir."
+   ],
+   "ausweichend": [
+    "Das bleibt bei mir zu Hause.",
+    "Ich rede lieber über Fußball als über mich."
+   ]
+  },
+  "nachfrage": {
+   "ehrlich": [
+    "Ich meine es so, wie ich es gesagt habe.",
+    "Gute Frage. Eine fertige Antwort darauf habe ich noch nicht.",
+    "Dazu stehe ich, und morgen würde ich es wieder sagen."
+   ],
+   "diplomatisch": [
+    "Über die Einzelheiten sprechen wir im Verein.",
+    "Ich glaube, jeder hat verstanden, was ich meine.",
+    "Es gibt immer zwei Seiten."
+   ],
+   "kontern": [
+    "Sie lassen nicht locker, was? Nächste Frage, bitte.",
+    "Sie können noch dreimal fragen, die Antwort bleibt gleich.",
+    "Sie wären ein guter Verteidiger, Sie wird man schwer los."
    ]
   }
  },
@@ -600,7 +937,7 @@
    "Ein Punkt, {ergebnis}.",
    "Unentschieden gegen {gegner}.",
    "Nach dem {ergebnis} heute.",
-   "Wieder ein Remis, {ergebnis}.",
+   "{remisserie} Remis in Folge, zuletzt {ergebnis}.",
    "Nach dem {ergebnis} bleiben Sie auf Platz {platz}.",
    "{gegner} hat das {ergebnis} über die Zeit gebracht.",
    "Ein Punkt, der drei hätten sein können:",
@@ -631,12 +968,12 @@
   "star": [
    "{spieler} war heute überall.",
    "Was für ein Spiel von {spieler}.",
-   "Schon wieder {spieler}.",
+   "Reden wir über {spieler}.",
    "Das Publikum hat {spieler} gefeiert.",
    "Spieler des Spiels {spieler}:",
    "Ohne {spieler} heute.",
    "Die Zeitungen feiern {spieler}.",
-   "Wieder war es {spieler}."
+   "Ein Wort zu {spieler}:"
   ],
   "vorstand": [
    "Im Vorstand wird geredet.",
@@ -656,7 +993,7 @@
    "Der Berater von {spieler} wurde im Stadion gesehen.",
    "Scouts saßen auf der Tribüne, um {spieler} zu sehen.",
    "Die Gerüchte um {spieler} reißen nicht ab.",
-   "Ein großer Klub soll sich nach {spieler} erkundigt haben.",
+   "{interessent} soll sich nach {spieler} erkundigt haben.",
    "Im Netz kursiert ein Foto von {spieler} mit einem fremden Trikot."
   ],
   "ausfall": [
@@ -688,10 +1025,101 @@
   ],
   "zusage_spieler": [
    "{spieler} ist in aller Munde.",
-   "Die Vereine stehen bei {spieler} Schlange.",
+   "Die Vereine stehen bei {spieler} Schlange, darunter {interessent} und {interessent2}.",
    "Die Zukunft von {spieler} ist die Frage der Woche.",
    "Die Fans haben ein Banner für {spieler} gemalt.",
-   "Der Vertrag von {spieler} ist Thema in der Stadt."
+   "Der Vertrag von {spieler} ist Thema in der Stadt.",
+   "{interessent} hat ein Angebot für {spieler} abgegeben."
   ]
+ },
+ "nachfrage": {
+  "ehrlich": [
+   "Sie sagten: „{zitat}“ Was folgt daraus?",
+   "Das war sehr ehrlich. Weiß das auch Ihre Mannschaft?"
+  ],
+  "kaempferisch": [
+   "„{zitat}“ Große Worte. Kann Ihre Mannschaft das einlösen?",
+   "Sie klingen entschlossen. Woher nehmen Sie die Zuversicht?"
+  ],
+  "ausweichend": [
+   "„{zitat}“ Das war noch keine richtige Antwort. Versuchen wir es noch einmal?",
+   "Sie weichen der Frage aus. Warum?"
+  ],
+  "lob": [
+   "So viel Lob. Gibt es nichts, was Sie ärgert?",
+   "„{zitat}“ Sagen Sie das auch persönlich?"
+  ],
+  "kritik": [
+   "„{zitat}“ Das ist hart. Warum sagen Sie das öffentlich?",
+   "Wie wird diese Kritik in der Kabine ankommen?"
+  ],
+  "diplomatisch": [
+   "Das klingt sehr vorsichtig. Was denken Sie wirklich?",
+   "„{zitat}“ Und wenn ich Sie um ein klares Ja oder Nein bitte?"
+  ],
+  "kontern": [
+   "Eins zu null für Sie. Aber die Frage bleibt doch, oder?",
+   "„{zitat}“ Nerven Sie solche Fragen?"
+  ]
+ },
+ "einleitung_medium": {
+  "tv": [
+   "Dazu haben uns viele Zuschauer geschrieben.",
+   "Schauen wir uns das hier im Studio gemeinsam an.",
+   "Das will auch das Publikum im Studio wissen.",
+   "Für das nächste Thema haben wir ein paar Minuten."
+  ],
+  "podcast": [
+   "Lassen Sie sich Zeit, hier stoppt niemand die Uhr.",
+   "Wir gehen hier gern etwas tiefer.",
+   "Unsere Hörer lieben Geschichten, also erzählen Sie.",
+   "Das wollte ich Sie schon länger fragen."
+  ],
+  "radio": [
+   "Kurze Frage:",
+   "Live auf Sendung:",
+   "Bitte in einem Satz.",
+   "Vor dem nächsten Lied:"
+  ],
+  "zeitung": [
+   "Für unsere Leser:",
+   "Bleiben wir bei den Fakten.",
+   "Fürs Protokoll:",
+   "Zu einem anderen Thema:"
+  ]
+ },
+ "fragen_medium": {
+  "tv": {
+   "letztes_spiel": [
+    "Wir haben hier die Bilder vom {ergebnis} gegen {gegner}. Welche Szene würden Sie Ihrer Mannschaft zeigen?"
+   ],
+   "tabelle": [
+    "Hier ist die Tabelle auf unserer großen Leinwand, {verein} auf Platz {platz}. Schauen Sie da gern hin?"
+   ]
+  },
+  "podcast": {
+   "letztes_spiel": [
+    "Nehmen Sie uns mit: Was geht Ihnen nach einem {ergebnis} gegen {gegner} auf dem Heimweg durch den Kopf?"
+   ],
+   "kabine": [
+    "Wenn ich einen Tag in Ihrer Kabine säße, was würde mich überraschen?"
+   ]
+  },
+  "radio": {
+   "letztes_spiel": [
+    "{ergebnis} gegen {gegner}: ein Wort dazu?"
+   ],
+   "naechstes_spiel": [
+    "Als Nächstes {naechster}: Gewinnen Sie?"
+   ]
+  },
+  "zeitung": {
+   "tabelle": [
+    "{punkte} Punkte, Platz {platz}, Ziel {ziel}: Wie bewerten Sie die bisherige Saison?"
+   ],
+   "transferfenster": [
+    "Welche Positionen haben Sie in diesem Transferfenster im Blick?"
+   ]
+  }
  }
 }

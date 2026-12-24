@@ -39,19 +39,21 @@ pub fn liste() -> Vec<(String, String, f32)> {
 }
 
 impl Career {
-    /// The current count of a milestone kind: wins, matches, longest unbeaten run, clean sheets (own matches), titles,
+    /// The current count of a milestone kind (competitive matches only, meilensteine.toml testspiele_zaehlen): wins, matches, longest unbeaten run, clean sheets (own matches), titles,
     /// seasons as a coach, own players up to 19 with a first-team match, licence level (0 c … 3 pro).
     pub fn meilenstein_stand(&self, zaehlt: &str) -> f32 {
-        let sp = &self.spiele;
+        let test = crate::regeln::wert("meilensteine", "testspiele_zaehlen").as_bool() == Some(true);
+        let sp: Vec<_> = self.spiele.iter().filter(|x| test || !x.freundschaft).collect();
         match zaehlt {
             "siege" => sp.iter().filter(|x| x.tore > x.gegentore).count() as f32,
             "spiele" => sp.len() as f32,
-            "serie" => { let (mut n, mut best) = (0, 0); for x in sp { if x.tore >= x.gegentore { n += 1; best = best.max(n); } else { n = 0; } } best as f32 }
+            "serie" => { let (mut n, mut best) = (0, 0); for x in &sp { if x.tore >= x.gegentore { n += 1; best = best.max(n); } else { n = 0; } } best as f32 }
             "zu_null" => sp.iter().filter(|x| x.gegentore == 0).count() as f32,
-            "titel" => self.world.titles.iter().filter(|x| x.club == self.own).count() as f32,
-            "saisons" => (self.abs().saturating_sub(self.mgr_since) / crate::date::SEASON_DAYS) as f32 + self.history.len() as f32,
-            "talente" => self.squad().iter().filter(|&&p| self.world.players[p].age <= 19 && self.world.players[p].apps > 0).count() as f32,
-            "lizenz" => crate::mensch::LIZENZEN.iter().position(|s| *s == self.lizenz()).unwrap_or(0) as f32,
+            "titel" => (self.vereinstitel() - self.ms_start().1).max(0) as f32,
+            // finished seasons with a match of ours; `history` also holds honours, dismissals and stadium news
+            "saisons" => { let mut s: Vec<u32> = sp.iter().filter(|x| x.season < self.world.season && !x.freundschaft).map(|x| x.season).collect(); s.dedup(); s.len() as f32 },
+            "talente" => self.squad().iter().filter(|&&p| self.world.players[p].age <= 19 && self.einsatz_bei_uns(p).1 as f32 >= crate::regeln::f("meilensteine", "talent_minuten")).count() as f32,
+            "lizenz" => { let l = crate::mensch::lizenz_stufe(self.lizenz()); if l > self.ms_start().0 { l as f32 } else { 0.0 } },
             "kantersiege" => sp.iter().filter(|x| x.tore >= x.gegentore + 4).count() as f32,
             "derbysiege" => sp.iter().filter(|x| x.derby && x.tore > x.gegentore).count() as f32,
             "europa" => sp.iter().filter(|x| self.world.cups.iter().any(|c| (1..=3).contains(&c.kind) && c.name == x.wettbewerb)).count() as f32,
@@ -61,9 +63,36 @@ impl Career {
         }
     }
 
+    fn vereinstitel(&self) -> i32 { self.world.titles.iter().filter(|x| x.club == self.own).count() as i32 }
+    /// What the start brought along and is no own achievement: the licence level and the club's titles. A professional
+    /// coach chose the top licence with his background, also when his reputation only reaches it after some matches.
+    /// Old saves without it: today's licence counts as the start, their titles as won.
+    pub fn ms_start(&self) -> (u8, i32) {
+        self.ms_start.unwrap_or_else(|| {
+            let p = &self.trainerprofil;
+            let stufe = if p.vorwissen >= 4 { crate::mensch::LIZENZEN.len() as u8 - 1 } else { crate::mensch::lizenz_stufe(p.start_lizenz()).max(crate::mensch::lizenz_stufe(self.lizenz())) };
+            (stufe, if self.spieler_ms.is_none() { self.vereinstitel() } else { 0 })
+        })
+    }
+    /// Keeps the start values, before the first own match or at the end of the first day.
+    pub fn ms_start_merken(&mut self) {
+        if self.ms_start.is_some() { return; }
+        let s = self.ms_start();
+        self.ms_start = Some(s);
+        self.titel_gefeiert = self.titel_gefeiert.max(s.1 as usize);
+    }
+    /// A new club: its older titles and its squad's debuts are not ours, the own titles come along (`titel`: so many).
+    pub fn ms_vereinswechsel(&mut self, titel: i32) {
+        let da = self.vereinstitel();
+        self.ms_start = Some((self.ms_start().0, da - titel));
+        self.titel_gefeiert = da as usize;
+        self.spieler_ms = None;
+    }
+
     /// After every day: newly reached milestones are kept with their day, announced in the inbox and celebrated;
     /// a new own title is celebrated too.
     pub fn meilensteine_pruefen(&mut self) {
+        self.ms_start_merken();
         let abs = self.abs();
         for (id, zaehlt, ziel) in liste() {
             if self.meilensteine.iter().any(|m| m.0 == id) { continue; }
@@ -74,6 +103,7 @@ impl Career {
             let co = self.co_name.clone();
             self.msg(0, &co, &crate::tf!("ui.meilenstein.erreicht", titel), &text, Action::None);
             self.meldung_art(crate::pages::Art::Meilenstein, vec![]);
+            self.inbox[0].spieltag = self.ms_spieltag(&zaehlt);
             let own = self.own;
             self.feiern.push(Feier { art: crate::id("meilenstein").into(), titel, text, spieler: None, club: Some(own), stimmen: vec![], ..Default::default() });
         }
@@ -104,12 +134,108 @@ impl Career {
             for x in self.world.titles.iter().filter(|x| x.club == self.own).skip(self.titel_gefeiert).cloned().collect::<Vec<_>>() {
                 if self.meilensteine.iter().any(|m| m.0 == format!("sieg:{}:{}", x.season, x.comp)) { continue; } // roh
                 let own = self.own;
-                self.feiern.push(Feier { art: crate::id("titel").into(), titel: x.comp.clone(), text: crate::tf!("ui.feier.titel_text", self.club().name, x.comp, crate::date::season_label(x.season)), spieler: None, club: Some(own), stimmen: vec![], ..Default::default() });
+                self.feiern.push(Feier { art: crate::id("titel").into(), titel: crate::world::liga_anzeige(&x.comp), text: crate::tf!("ui.feier.titel_text", self.club().name, crate::world::liga_anzeige(&x.comp), crate::date::season_label(x.season)), spieler: None, club: Some(own), stimmen: vec![], ..Default::default() });
             }
             self.titel_gefeiert = titel_jetzt;
         }
     }
 
+    /// A player's competitive matches, minutes and goals for our first team this season (no friendlies, no other club).
+    fn einsatz_bei_uns(&self, p: usize) -> (u32, u32, u32) {
+        let (s, id) = (self.world.season, self.world.players[p].id);
+        self.spieler_saison.iter().filter(|x| x.pid == id && !self.spiele.iter().any(|z| z.season == s && z.freundschaft && z.wettbewerb == x.wettbewerb))
+            .fold((0, 0, 0), |a, x| (a.0 + x.spiele as u32, a.1 + x.minuten as u32, a.2 + x.tore as u32))
+    }
+    /// His matches and goals for us this season. `apps` and `goals` also hold what he did elsewhere (a transfer, a loan,
+    /// the second team); they only count for who was here when we took over, whose matches before that nobody else has.
+    pub fn saison_bei_uns(&self, p: usize) -> (u32, u32) {
+        let (own, ab) = (self.own as i32, abs_day(self.world.season, 0));
+        // a move of today is not booked yet: the club of yesterday tells
+        let kam = self.world.team_stand.get(p).is_some_and(|&t| t != own) || self.world.wechsel.iter().any(|w| w.p == p && w.nach == own && w.abs >= ab);
+        if kam || self.mgr_since < ab { let e = self.einsatz_bei_uns(p); return (e.0, e.2); }
+        (self.world.players[p].apps as u32, self.world.players[p].goals as u32)
+    }
+    /// The day of the match behind a milestone found this morning: yesterday, when we (for caps: the national teams) played.
+    fn ms_spieltag(&self, zaehlt: &str) -> Option<u32> {
+        let gestern = self.abs().checked_sub(1)?;
+        match zaehlt {
+            "lizenz" | "saisons" => None,
+            "laenderspiele" => Some(gestern),
+            _ => self.spiele.iter().rev().any(|x| x.abs == gestern).then_some(gestern),
+        }
+    }
+    /// Saves from before 23.12.: a newcomer's matches and goals at his old club counted for the player milestones. Such a
+    /// mark of this season goes, with its message, so the real one is celebrated later. Only where two records agree on
+    /// what he did for us (the season's figures and the reports of every match since he came); any doubt leaves it.
+    pub fn falsche_meilensteine_zuruecknehmen(&mut self) {
+        let (own, ab, abs) = (self.own as i32, abs_day(self.world.season, 0), self.abs());
+        let marken: Vec<(String, String, u32)> = crate::mensch::arr("meilensteine", "spieler").iter().filter_map(|m| Some((m["id"].as_str()?.to_string(), m["zaehlt"].as_str()?.to_string(), m["ziel"].as_u64()? as u32))).collect();
+        for (id, ms, tag) in self.spieler_ms.clone().unwrap_or_default() {
+            let Some((_, zaehlt, ziel)) = marken.iter().find(|x| x.0 == ms && (x.1 == "spiele" || x.1 == "tore")) else { continue }; // roh
+            let Some(p) = self.world.players.iter().position(|x| x.id == id && x.team == own) else { continue };
+            // one move to us this season, before the mark, under this coach; never here before
+            let hier: Vec<_> = self.world.wechsel.iter().filter(|w| w.p == p && (w.nach == own || w.von == own)).collect();
+            let [w] = hier[..] else { continue };
+            if w.nach != own || w.abs < ab.max(self.mgr_since) || w.abs >= tag || tag > abs || self.war_schon_hier(p) { continue; }
+            if self.spieler_stand(p, zaehlt) >= *ziel || self.einsatz_laut_berichten(p, w.abs) != Some(self.saison_bei_uns(p)) { continue; }
+            self.spieler_ms.as_mut().unwrap().retain(|x| !(x.0 == id && x.1 == ms));
+            self.ms_meldung_entfernen(p, &ms, tag);
+        }
+    }
+    fn war_schon_hier(&self, p: usize) -> bool {
+        let (pl, club) = (&self.world.players[p], &self.club().name);
+        let norm = crate::trainerbank::norm(club);
+        pl.profil.laufbahn.iter().any(|x| &x.1 == club) || crate::realdaten::spieler(pl.id).is_some_and(|s| s.stationen.iter().any(|x| crate::trainerbank::norm(&x.verein) == norm))
+    }
+    /// His competitive matches and goals for us from day `ab` on by the match reports; None when a report is missing or
+    /// does not explain every goal of ours.
+    fn einsatz_laut_berichten(&self, p: usize, ab: u32) -> Option<(u32, u32)> {
+        let (mut spiele, mut tore) = (0, 0);
+        for s in self.spiele.iter().filter(|s| s.abs >= ab && !s.freundschaft) {
+            let (h, a) = if s.heim { (self.own, s.gegner) } else { (s.gegner, self.own) };
+            let b = self.world.berichte.iter().rev().find(|b| abs_day(b.season, b.day) == s.abs && (b.h, b.a) == (h, a) && !b.echt && !b.simuliert)?;
+            let unsere: Vec<_> = b.ev.iter().filter(|e| e.kind <= 1 && e.side == !s.heim as u8).collect();
+            if unsere.len() != s.tore as usize { return None; }
+            spiele += b.noten.iter().any(|x| x.0 == p) as u32;
+            tore += unsere.iter().filter(|e| e.kind == 0 && e.pid == p).count() as u32;
+        }
+        Some((spiele, tore))
+    }
+    /// The message of a mark goes; from a message about several players only his part.
+    fn ms_meldung_entfernen(&mut self, p: usize, ms: &str, tag: u32) {
+        let Some(i) = self.inbox.iter().position(|m| abs_day(m.season, m.day) == tag && m.sammel.as_ref().is_some_and(|s| s.art == ms && s.spieler().contains(&p))) else { return };
+        let m = &mut self.inbox[i];
+        let s = m.sammel.as_mut().unwrap();
+        s.teile.retain(|t| t.pid != Some(p));
+        match &s.teile[..] {
+            [] => { self.inbox.remove(i); return; }
+            [t] => { m.title = crate::tf!(&format!("ui.sms.{ms}.titel"), t.name.clone()); if let Some(pid) = t.pid { m.action = Action::Report { pid }; } s.key.clear(); }
+            _ => m.title = s.titel(),
+        }
+        m.body = s.text();
+        m.spieler = s.spieler();
+    }
+    /// His matches and goals of the running season for the club he is at: ours only what he did for us.
+    pub fn saison_im_verein(&self, p: usize) -> (u32, u32) {
+        let pl = &self.world.players[p];
+        if pl.team == self.own as i32 { self.saison_bei_uns(p) } else { (pl.apps as u32, pl.goals as u32) }
+    }
+    /// The season just played as career stations: one of ours has only his matches for us under our name, those before a
+    /// move of this season stand at the club he left (else they count as ours from the next season on).
+    pub fn saison_stationen(&self, p: usize) -> Vec<(u32, String, u16, u16, f32)> {
+        let (pl, season, own) = (&self.world.players[p], self.world.season, self.own as i32);
+        if pl.team < 0 { return vec![]; }
+        let (spiele, tore) = self.saison_im_verein(p);
+        let mut v = vec![(pl.team, spiele as u16, tore as u16)];
+        if pl.team == own {
+            let ab = abs_day(season, 0);
+            let von = self.world.team_stand.get(p).copied().into_iter().chain(self.world.wechsel.iter().rev().filter(|w| w.p == p && w.abs >= ab).map(|w| w.von)).find(|&t| t >= 0 && t != own);
+            // our friendlies are in `apps` too, they belong to nobody
+            let (s, t) = self.spieler_saison.iter().filter(|x| x.pid == pl.id).fold((0, 0), |a, x| (a.0 + x.spiele, a.1 + x.tore));
+            if let Some(von) = von { v.insert(0, (von, pl.apps.saturating_sub(s), pl.goals.saturating_sub(t))); }
+        }
+        v.into_iter().filter(|x| x.1 > 0).map(|(c, s, t)| (season, self.world.clubs[c as usize].name.clone(), s, t, pl.avg_rating())).collect()
+    }
     /// A player's count for a player milestone at the club: games and goals for the club (finished seasons in his
     /// career list plus this season), caps, a hat-trick this week.
     pub fn spieler_stand(&self, p: usize, zaehlt: &str) -> u32 {
@@ -117,8 +243,8 @@ impl Career {
         let club = &self.club().name;
         let frueher = |i: usize| pl.profil.laufbahn.iter().filter(|x| &x.1 == club).map(|x| if i == 0 { x.2 as u32 } else { x.3 as u32 }).sum::<u32>();
         match zaehlt {
-            "spiele" => frueher(0) + pl.apps as u32,
-            "tore" => frueher(1) + pl.goals as u32,
+            "spiele" => frueher(0) + self.saison_bei_uns(p).0,
+            "tore" => frueher(1) + self.saison_bei_uns(p).1,
             "laenderspiele" => pl.profil.laenderspiele as u32,
             "hattrick" => self.world.noten_woche.iter().any(|x| x.0 == p && x.2 >= 3) as u32,
             _ => 0,
@@ -171,6 +297,7 @@ impl Career {
                 let co = self.co_name.clone();
                 self.msg(0, &co, &titel, &text, Action::Report { pid: p });
                 self.meldung_art(crate::pages::Art::Meilenstein, vec![p]);
+                self.inbox[0].spieltag = self.ms_spieltag(zaehlt);
                 self.msg_sammeln(ms, Some(p), &name);
                 // a milestone of the Skill Tree list gives a point at once (skilltree.toml punkte.meilenstein_sp)
                 if crate::regeln::wert("skilltree", "punkte.meilenstein_sp").as_array().into_iter().flatten().any(|x| x.as_str() == Some(ms.as_str())) { self.st_punkt(p, &titel); }
@@ -448,5 +575,270 @@ mod tests {
         let n = zahl(&c);
         c.spieler_meilensteine();
         assert_eq!(zahl(&c), n + 1, "a new week, a new hat-trick");
+    }
+    /// Fabian 23.12.: "a talent plays" came for a youngster who only stood in the line-up: his matches elsewhere counted.
+    #[test]
+    fn talent_braucht_minuten_bei_uns() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let sq = c.squad();
+        for &p in &sq { c.world.players[p].age = 25; }
+        let (p, q) = (sq[3], sq[4]);
+        c.world.players[p].age = 18;
+        c.world.players[p].apps = 9; // matches before he came to us
+        c.xi = vec![p];
+        let da = |c: &mut Career| { c.meilensteine_pruefen(); c.meilensteine.iter().filter(|m| m.0 == "talent").count() };
+        assert_eq!(da(&mut c), 0, "only lined up");
+        let res = |min: Vec<(usize, u8)>| crate::world::MatchResult { h: 0, a: 1, minutes: min, ..Default::default() };
+        c.statistik_buchen(&res(vec![(q, 90)]), "Liga", false, false);
+        assert_eq!(da(&mut c), 0, "on the bench all match");
+        c.statistik_buchen(&res(vec![(p, 90)]), "Test", false, true);
+        assert_eq!(da(&mut c), 0, "a friendly");
+        c.world.players[p].ps.jugend_spiele = 5;
+        assert_eq!(da(&mut c), 0, "youth matches");
+        c.statistik_buchen(&res(vec![(q, 70), (p, 20)]), "Liga", false, false);
+        assert_eq!(da(&mut c), 1, "came on");
+        c.statistik_buchen(&res(vec![(p, 90)]), "Liga", false, false);
+        assert_eq!(da(&mut c), 1, "once");
+    }
+    /// A newcomer's matches and goals at his old club this season are no debut and no first goal for us.
+    #[test]
+    fn debuet_erst_mit_einsatz_bei_uns() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.world.wechsel_pruefen();
+        c.spieler_meilensteine();
+        let p = c.world.clubs[1].squad[0];
+        c.world.clubs[1].squad.retain(|&x| x != p);
+        c.world.clubs[0].squad.push(p);
+        let pl = &mut c.world.players[p];
+        (pl.team, pl.youth, pl.apps, pl.goals) = (0, 0, 12, 4);
+        pl.profil.laufbahn.clear();
+        let id = pl.id;
+        let hat = |c: &Career, ms: &str| c.spieler_ms.iter().flatten().filter(|x| x.0 == id && x.1 == ms).count();
+        for _ in 0..2 { // before and after the move is booked
+            c.spieler_meilensteine();
+            assert_eq!((hat(&c, "debuet"), hat(&c, "erstes_tor")), (0, 0));
+            c.world.wechsel_pruefen();
+        }
+        c.statistik_buchen(&crate::world::MatchResult { h: 0, a: 1, minutes: vec![(p, 15)], ..Default::default() }, "Liga", false, false);
+        c.world.players[p].apps += 1;
+        c.spieler_meilensteine();
+        c.spieler_meilensteine();
+        assert_eq!((hat(&c, "debuet"), hat(&c, "erstes_tor")), (1, 0));
+    }
+    /// Fabian 23.12.: a winter signing with goals at his old club plays a 0:0: a debut, but no first goal and no mark, not
+    /// that evening and not after the season's end, when the season goes into his career stations.
+    #[test]
+    fn wintertransfer_kein_erstes_tor_nach_0_0() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.world.wechsel_pruefen();
+        c.spieler_meilensteine();
+        let p = c.world.clubs[1].squad[0];
+        c.world.clubs[1].squad.retain(|&x| x != p);
+        c.world.clubs[0].squad.push(p);
+        let pl = &mut c.world.players[p];
+        (pl.team, pl.youth, pl.age, pl.contract_end, pl.apps, pl.goals) = (0, 0, 24, 4, 60, 26);
+        pl.profil.laufbahn.clear();
+        let id = pl.id;
+        let hat = |c: &Career| ["debuet", "erstes_tor", "tore25", "spiele50"].map(|ms| c.spieler_ms.iter().flatten().filter(|x| x.0 == id && x.1 == ms).count());
+        // bought on the match day: the move is not booked yet
+        c.statistik_buchen(&crate::world::MatchResult { h: 0, a: 1, minutes: vec![(p, 90)], ..Default::default() }, "Liga", false, false); // roh
+        c.world.players[p].apps += 1;
+        c.spieler_meilensteine();
+        assert_eq!(hat(&c), [1, 0, 0, 0], "after the 0:0");
+        assert_eq!(c.vereinstore(p, &c.club().name.clone()), 0, "the club record counts goals for us");
+        c.world.wechsel_pruefen();
+        c.world.day = crate::date::SEASON_DAYS - 1;
+        c.end_day().unwrap();
+        assert_eq!((c.world.season, c.world.players[p].team), (1, 0));
+        c.spieler_meilensteine();
+        assert_eq!(hat(&c), [1, 0, 0, 0], "in the new season");
+        let st: Vec<_> = c.world.players[p].profil.laufbahn.iter().map(|x| (x.1.clone(), x.2, x.3)).collect();
+        assert_eq!(st, [(c.world.clubs[1].name.clone(), 60, 26), (c.world.clubs[0].name.clone(), 1, 0)]);
+    }
+    /// A save of the old count: a signing with six goals elsewhere, a 0:0 or a goal for us, the false marks and their message.
+    fn alter_stand_mit_zugang(tore: u8) -> (Career, usize, usize) {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.world.wechsel_pruefen();
+        c.spieler_meilensteine();
+        let neu: Vec<usize> = c.world.clubs[1].squad.iter().copied().filter(|&p| c.world.players[p].youth == 0).take(2).collect();
+        c.world.day += 1;
+        for (&p, goals) in neu.iter().zip([6, 0]) {
+            c.world.clubs[1].squad.retain(|&x| x != p);
+            c.world.clubs[0].squad.push(p);
+            let pl = &mut c.world.players[p];
+            (pl.team, pl.apps, pl.goals, pl.id) = (0, 20, goals, pl.id + 10_000_000); // ids without real careers
+            pl.profil.laufbahn.clear();
+        }
+        c.world.wechsel_pruefen();
+        c.world.day += 1;
+        let ev: Vec<_> = (0..tore).map(|k| crate::world::MatchEvent { min: 10 + k, side: 0, kind: 0, pid: neu[0], pid2: None }).collect();
+        let res = crate::world::MatchResult { h: 0, a: 1, hg: tore, minutes: neu.iter().map(|&p| (p, 90)).collect(), ratings: neu.iter().map(|&p| (p, 6.5)).collect(), events: ev.clone(), ..Default::default() };
+        c.statistik_buchen(&res, "Liga", false, false); // roh
+        c.world.berichte.push(crate::world::Spielbericht { season: 0, day: c.world.day, h: 0, a: 1, hg: tore, ev, noten: res.ratings.clone(), ..Default::default() });
+        for &p in &neu { c.world.players[p].apps += 1; }
+        c.world.players[neu[0]].goals += tore as u16;
+        c.world.day += 1;
+        c.spieler_meilensteine();
+        if tore == 0 {
+            // what the old count added
+            let (id, name, abs) = (c.world.players[neu[0]].id, c.world.players[neu[0]].name.clone(), c.abs());
+            c.spieler_ms.as_mut().unwrap().push((id, "erstes_tor".into(), abs));
+            c.msg(0, "Co", &crate::tf!("ui.sms.erstes_tor.titel", name.clone()), &name, Action::Report { pid: neu[0] });
+            c.meldung_art(crate::pages::Art::Meilenstein, vec![neu[0]]);
+            c.msg_sammeln("erstes_tor", Some(neu[0]), &name);
+        }
+        (c, neu[0], neu[1])
+    }
+    fn hat_ms(c: &Career, p: usize, ms: &str) -> (usize, usize) {
+        let id = c.world.players[p].id;
+        (c.spieler_ms.iter().flatten().filter(|x| x.0 == id && x.1 == ms).count(), c.inbox.iter().filter(|m| m.sammel.as_ref().is_some_and(|s| s.art == ms && s.spieler().contains(&p))).count())
+    }
+    /// Through a file, as a save is loaded.
+    fn neu_geladen(c: &Career) -> Career {
+        let f = std::env::temp_dir().join(format!("calciom-ms-{}-{:?}.json", std::process::id(), std::thread::current().id())); // roh
+        std::fs::write(&f, serde_json::to_string(c).unwrap()).unwrap();
+        let c = crate::game::load(&f).unwrap();
+        std::fs::remove_file(&f).unwrap();
+        c
+    }
+    #[test]
+    fn falsches_erstes_tor_geht_beim_laden() {
+        let (c, p, q) = alter_stand_mit_zugang(0);
+        assert_eq!(hat_ms(&c, p, "erstes_tor"), (1, 1));
+        let mut c = neu_geladen(&c);
+        assert_eq!((hat_ms(&c, p, "erstes_tor"), hat_ms(&c, p, "debuet"), hat_ms(&c, q, "debuet")), ((0, 0), (1, 1), (1, 1)));
+        let (n, ms) = (c.inbox.len(), c.spieler_ms.clone());
+        c = neu_geladen(&c);
+        assert_eq!((c.inbox.len(), &c.spieler_ms), (n, &ms), "a second load changes nothing");
+        c.spieler_meilensteine();
+        assert_eq!(hat_ms(&c, p, "erstes_tor"), (0, 0));
+        // his real first goal, once; the card shows the match day, the message comes the morning after
+        let ev = vec![crate::world::MatchEvent { min: 50, side: 0, kind: 0, pid: p, pid2: None }];
+        let spieltag = c.abs();
+        c.statistik_buchen(&crate::world::MatchResult { h: 0, a: 2, hg: 1, minutes: vec![(p, 90)], events: ev, ..Default::default() }, "Liga", false, false); // roh
+        c.world.day += 1;
+        for _ in 0..2 { c.spieler_meilensteine(); }
+        assert_eq!(hat_ms(&c, p, "erstes_tor"), (1, 1));
+        let m = c.inbox.iter().find(|m| m.sammel.as_ref().is_some_and(|s| s.art == "erstes_tor")).unwrap();
+        assert_eq!((m.spieltag, abs_day(m.season, m.day)), (Some(spieltag), spieltag + 1));
+        c.falsche_meilensteine_zuruecknehmen();
+        assert_eq!(hat_ms(&c, p, "erstes_tor").0, 1);
+    }
+    #[test]
+    fn echtes_und_unklares_erstes_tor_bleibt() {
+        let (mut c, p, _) = alter_stand_mit_zugang(1);
+        c.falsche_meilensteine_zuruecknehmen();
+        assert_eq!(hat_ms(&c, p, "erstes_tor"), (1, 1), "a real goal");
+        let unklar: [(&str, fn(&mut Career, usize)); 6] = [
+            ("no report", |c, _| c.world.berichte.clear()),
+            ("a goal nobody is known for", |c, _| c.spiele.last_mut().unwrap().tore = 1),
+            ("no figures", |c, _| c.spieler_saison.clear()),
+            ("a finished season", |c, _| { c.world.season += 1; }),
+            ("no move known", |c, _| c.world.wechsel.clear()),
+            ("a coach who came later", |c, _| c.mgr_since = c.abs()),
+        ];
+        for (was, stoeren) in unklar {
+            let (mut c, p, _) = alter_stand_mit_zugang(0);
+            stoeren(&mut c, p);
+            c.falsche_meilensteine_zuruecknehmen();
+            assert_eq!(hat_ms(&c, p, "erstes_tor"), (1, 1), "{was}");
+        }
+    }
+    /// The card's date: the match day where a match is behind it, the day of the message otherwise (and in old saves).
+    #[test]
+    fn karte_zeigt_den_spieltag() {
+        let (mut c, _, _) = alter_stand_mit_zugang(1);
+        let gestern = c.abs() - 1;
+        assert_eq!(["spiele", "tore", "siege", "laenderspiele", "lizenz", "saisons"].map(|z| c.ms_spieltag(z)), [Some(gestern), Some(gestern), Some(gestern), Some(gestern), None, None]);
+        let datum = |c: &Career, m: &Msg| format!("{:?}", crate::pages::bausteine(c, m));
+        let mut m = c.inbox.iter().find(|m| m.sammel.as_ref().is_some_and(|s| s.art == "erstes_tor")).unwrap().clone();
+        assert!(datum(&c, &m).contains(&crate::date::long(0, gestern)));
+        m.spieltag = None;
+        assert!(datum(&c, &m).contains(&crate::date::long(0, gestern + 1)));
+        c.world.day += 1;
+        assert_eq!(c.ms_spieltag("spiele"), None, "no match yesterday");
+    }
+    /// Fabian 23.12.: what the start brings along (licence of the chosen background, titles of the club) is no milestone.
+    #[test]
+    fn startwerte_sind_keine_meilensteine() {
+        let w = crate::world::testwelt(7);
+        let stark = (0..w.clubs.len()).max_by(|&a, &b| w.clubs[a].rep.total_cmp(&w.clubs[b].rep)).unwrap();
+        for vorwissen in 0..5 {
+            let mut c = Career::new(w.clone(), stark, "Test"); // roh
+            c.trainer_uebernehmen(crate::trainerprofil::Trainerprofil { vorwissen, karriere: 4, ..Default::default() });
+            c.world.titles.push(crate::cups::Title { season: 0, comp: "Supercup".into(), club: stark });
+            let titel = c.world.titles.len();
+            c.end_day().unwrap();
+            assert!(!c.meilensteine.iter().any(|m| liste().iter().any(|l| l.0 == m.0)), "{vorwissen}: {:?}", c.meilensteine);
+            assert_eq!(c.world.titles.len(), titel);
+            assert!(!c.feiern.iter().any(|f| f.art == "titel" || f.art == "lizenz"));
+            // more reputation later: a professional coach had the top licence from the start, the others earn it
+            c.mensch.titel = 4;
+            c.history = vec![String::new(); 3];
+            c.lizenz_pruefen();
+            c.meilensteine_pruefen();
+            c.meilensteine_pruefen();
+            assert_eq!(c.lizenz(), "pro");
+            assert_eq!(c.meilensteine.iter().filter(|m| m.0 == "profi_lizenz").count(), (vorwissen < 4) as usize, "{vorwissen}");
+            assert!(!c.meilensteine.iter().any(|m| m.0 == "erste_saison"), "a line in the history is no season");
+        }
+    }
+    /// A new club's older titles and its squad's matches are not ours; the own titles come along.
+    #[test]
+    fn vereinswechsel_bringt_keine_fremden_titel() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.meilensteine_pruefen();
+        let t = |club| crate::cups::Title { season: 0, comp: "Pokal".into(), club };
+        for _ in 0..3 { c.world.titles.push(t(1)); }
+        for p in c.world.clubs[1].squad.clone() { c.world.players[p].apps = 5; }
+        c.switch_club(1, 1000.0);
+        c.feiern.clear();
+        c.meilensteine_pruefen();
+        assert!(!c.meilensteine.iter().any(|m| m.0.contains("titel")));
+        assert!(!c.feiern.iter().any(|f| f.art == "titel"));
+        assert!(!c.spieler_ms.iter().flatten().any(|x| x.1 == "debuet" && c.inbox.iter().any(|m| m.title == crate::tf!("ui.sms.debuet.titel", c.world.players.iter().find(|p| p.id == x.0).unwrap().name))));
+        c.world.titles.push(t(1));
+        c.meilensteine_pruefen();
+        assert_eq!(c.meilensteine.iter().filter(|m| m.0 == "erster_titel").count(), 1);
+        assert_eq!(c.feiern.iter().filter(|f| f.art == "titel").count(), 1);
+        c.switch_club(2, 1000.0);
+        assert_eq!(c.meilenstein_stand("titel"), 1.0, "his title stays his");
+    }
+    /// Fabian 23.12.: a friendly won in pre-season is no "first win"; the first competitive one is, once.
+    #[test]
+    fn testspiele_zaehlen_nicht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.meilensteine_pruefen();
+        let p = c.squad()[0];
+        let sieg = crate::world::MatchResult { h: 0, a: 1, hg: 5, ag: 0, minutes: vec![(p, 90)], ..Default::default() };
+        let erster = |c: &mut Career| { c.meilensteine_pruefen(); c.meilensteine.iter().filter(|m| m.0 == "erster_sieg").count() };
+        let kinds = ["siege", "spiele", "serie", "zu_null", "kantersiege", "derbysiege", "tore"];
+        c.statistik_buchen(&sieg, "Testspiele", true, true);
+        assert_eq!(erster(&mut c), 0);
+        for z in kinds { assert_eq!(c.meilenstein_stand(z), 0.0, "{z}"); }
+        c.statistik_buchen(&sieg, "Liga", true, false);
+        assert_eq!((erster(&mut c), erster(&mut c)), (1, 1));
+        for z in kinds { assert_eq!(c.meilenstein_stand(z), if z == "tore" { 5.0 } else { 1.0 }, "{z}"); }
+        // given before friendlies stopped counting: it stays and does not come again
+        c.spiele.retain(|x| x.freundschaft);
+        assert_eq!(erster(&mut c), 1);
+        c.statistik_buchen(&sieg, "Liga", false, false);
+        assert_eq!(erster(&mut c), 1);
+    }
+    /// A save from before the start values were kept: its titles stay won, today's licence sets off no milestone.
+    #[test]
+    fn alter_stand_ohne_startwerte() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.spieler_ms = Some(vec![]);
+        c.world.titles.push(crate::cups::Title { season: 0, comp: "Pokal".into(), club: 0 });
+        (c.trainerprofil.vorwissen, c.trainerprofil.karriere, c.mensch.titel) = (3, 4, 4);
+        c.history = vec![String::new(); 3];
+        let mut v = serde_json::to_value(&c).unwrap();
+        v.as_object_mut().unwrap().remove("ms_start");
+        let mut c: Career = serde_json::from_value(v).unwrap();
+        assert_eq!((c.lizenz(), c.ms_start), ("pro", None));
+        c.meilensteine_pruefen();
+        assert!(!c.meilensteine.iter().any(|m| m.0 == "profi_lizenz"));
+        assert!(c.meilensteine.iter().any(|m| m.0 == "erster_titel"));
     }
 }

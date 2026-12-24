@@ -63,7 +63,7 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
         draw_rectangle(cx - 3.0, cy + 14.0, 6.0, 10.0, Theme::gold());
         draw_rectangle(cx - 12.0, cy + 23.0, 24.0, 5.0, Theme::gold());
         if saisons.len() > 1 { ui.text_semi(&format!("{}×", saisons.len()), cx + 22.0, cy - 14.0, 14.0, Theme::text()); }
-        ui.text_center(&ui.fit(comp, 12.0, 104.0), cx, cy + 44.0, 12.0, Theme::text());
+        ui.text_center(&ui.fit(&crate::world::liga_anzeige(comp), 12.0, 104.0), cx, cy + 44.0, 12.0, Theme::text());
         let jahre: Vec<String> = saisons.iter().rev().map(|s| date::season_label(*s)).collect();
         ui.text_center(&ui.fit(&jahre.join(", "), 11.0, 104.0), cx, cy + 58.0, 11.0, Theme::gedaempft());
     }
@@ -105,7 +105,7 @@ pub(super) fn geschichte(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let club = c.club().name.clone();
     let mut ruhm: Vec<(usize, u32, u32)> = c.world.players.iter().enumerate().filter_map(|(i, pl)| {
         let (mut a, mut g) = pl.profil.laufbahn.iter().filter(|x| x.1 == club).fold((0u32, 0u32), |s, x| (s.0 + x.2 as u32, s.1 + x.3 as u32));
-        if pl.team == c.own as i32 { a += pl.apps as u32; g += pl.goals as u32; }
+        if pl.team == c.own as i32 { let s = c.saison_bei_uns(i); a += s.0; g += s.1; }
         (a > 0).then_some((i, a, g))
     }).collect();
     ruhm.sort_by_key(|x| (std::cmp::Reverse(x.1), std::cmp::Reverse(x.2)));
@@ -140,7 +140,7 @@ pub(super) fn klima_seite(ui: &mut Ui, _v: &mut View, c: &mut Career) {
     // the same reason on several days in a row is one line with its sum and how often it came (no list of repeats)
     let mut z: Vec<(String, f32, u32)> = vec![];
     for g in c.mensch.gruende.iter().rev().filter(|g| ["Fans", "Medien", "Präsidium"].contains(&g.bezug.as_str())) { // roh
-        let t = format!("{}: {}", g.was, g.grund);
+        let t = format!("{}: {}", crate::inhalt::anzeige(&g.was), g.grund);
         match z.iter_mut().find(|x| x.0 == t) { Some(x) => { x.1 += g.wert; x.2 += 1; } None => { if z.len() >= 18 { break; } z.push((t, g.wert, 1)); } }
     }
     let z: Vec<(String, String)> = z.into_iter().map(|(t, w, n)| (if n > 1 { format!("{t} (×{n})") } else { t }, format!("{w:+.0}"))).collect();
@@ -211,6 +211,6 @@ fn direktvergleich_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text_center(&format!("{}:{}", x.tore, x.gegentore), r.x + 36.0, y, 13.0, crate::ui::on(col));
         ui.text(&date::short(x.abs / date::SEASON_DAYS, x.abs % date::SEASON_DAYS), r.x + 72.0, y, 14.0, Theme::text2());
         ui.text(t(if x.heim { "ui.vk.heim" } else { "ui.vk.auswaerts" }), r.x + 180.0, y, 14.0, Theme::text2());
-        ui.text_right(&ui.fit(&x.wettbewerb, 14.0, r.w * 0.5), r.x + r.w - 18.0, y, 14.0, Theme::text());
+        ui.text_right(&ui.fit(&crate::world::liga_anzeige(&x.wettbewerb), 14.0, r.w * 0.5), r.x + r.w - 18.0, y, 14.0, Theme::text());
     }
 }

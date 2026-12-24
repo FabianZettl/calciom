@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEXTE, KERN = ROOT / "assets/texte", ROOT / "assets/inhalt/pesm/core/texts"
 NACHTRAG = ROOT / "assets/inhalt/texts/en/nachtrag.json"
-EIGEN = ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte"]
+EIGEN = ["mensch", "presse", "spielerprofil", "farm", "handbuch", "handbuch_texte", "geschichten", "storys"]
 MODELL = "claude-haiku-5-5"
 PREIS_EIN, PREIS_AUS = 0.10, 0.50  # $ per million tokens (prompt under 100k tokens)
 SPRACHE = {"it": "Italian (Italy)", "es": "Spanish (Spain)", "fr": "French (France)", "el": "Greek (Greece)", "pt": "Brazilian Portuguese (Brazil)"}

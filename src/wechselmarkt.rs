@@ -377,7 +377,7 @@ impl Career {
         let c = pl.team as usize;
         let k = &self.world.clubs[c];
         let will = k.balance >= l.option && pl.ovr >= k.level - r("zieht_staerke_unter") && pl.value >= l.option * r("zieht_wert") as f64 && pl.apps as f32 >= r("zieht_spiele");
-        if !(l.pflicht || will && !self.ki_sperre(p, l.von) && self.feature("kaufoption")) { return false; } // roh
+        if !(l.pflicht || will && !self.ki_sperre(p, l.von) && (l.von == self.own || self.ki_budget(c) >= l.option && self.niveau_verstoss(p, c, l.option, false).is_none()) && self.feature("kaufoption")) { return false; } // roh
         self.leihe_endet(p);
         self.weiterverkauf_abrechnen(p, l.von, l.option);
         self.world.clubs[c].balance -= l.option;

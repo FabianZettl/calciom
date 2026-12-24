@@ -11,7 +11,7 @@
  ],
  "fragen": {
   "standard": [
-   "Demain, c'est {gegner}. Qu'attendez-vous ?",
+   "Prochain adversaire : {gegner}. Qu'attendez-vous ?",
    "{platz}e avant d'affronter {gegner} : quelle est l'ambiance ?",
    "{gegner} a la réputation d'un adversaire pénible. Votre tactique ?",
    "Dans quel état physique est votre effectif avant le match contre {gegner} ?",
@@ -139,8 +139,6 @@
    "{spieler} est-il le meilleur joueur du championnat en ce moment ?",
    "Quelle importance a {spieler} dans votre jeu ?",
    "Qu'avez-vous dit à {spieler} après le match ?",
-   "Combien de temps pourrez-vous garder {spieler} ?",
-   "Pouvez-vous garder {spieler} au club ?",
    "{spieler} est-il le meilleur joueur du championnat ?",
    "Quelle importance a {spieler} dans le vestiaire ?",
    "Que fait {spieler} mieux que les autres ?",
@@ -181,7 +179,9 @@
    "Laisseriez-vous partir {spieler} s'il veut s'en aller ?",
    "Y a-t-il un prix auquel {spieler} part ?",
    "Le vestiaire parle-t-il des rumeurs autour de {spieler} ?",
-   "{spieler} a-t-il encore la tête ici ?"
+   "{spieler} a-t-il encore la tête ici ?",
+   "Combien de temps pourrez-vous garder {spieler} ?",
+   "Pouvez-vous garder {spieler} au club ?"
   ],
   "ausfall": [
    "{spieler} est absent. Comment allez-vous faire sans lui ?",
@@ -236,11 +236,107 @@
    "Comptez-vous sur {spieler} à long terme ?",
    "Pouvez-vous promettre que {spieler} reste ?",
    "{spieler} sera-t-il là la saison prochaine ?",
-   "Lieriez-vous votre avenir à celui de {spieler} ?",
-   "{spieler} est-il un joueur autour duquel bâtir l'équipe ?",
-   "Que dites-vous aux clubs qui demandent {spieler} ?",
-   "{spieler} aura-t-il un nouveau contrat ?",
-   "{spieler} vous a-t-il dit qu'il voulait rester ?"
+   "Les supporters peuvent-ils compter sur le maintien de {spieler} au club ?",
+   "Refuseriez-vous une offre record pour {spieler} ?",
+   "{interessent} veut {spieler}. Excluez-vous une vente ?",
+   "{spieler} reste-t-il, quelle que soit l'offre de {interessent} ?",
+   "L'avenir de {spieler} à {verein} est-il réglé ?"
+  ],
+  "tabelle": [
+   "Vous êtes en position {platz}, l'objectif est {ziel}. Comment lisez-vous le classement ?",
+   "{punkte} points pour l'instant. Est-ce ce que vous aviez prévu ?",
+   "La position {platz} reflète-t-elle vraiment la valeur de {verein} ?",
+   "Que doit-il se passer pour que {verein} termine à la position {ziel} ?"
+  ],
+  "letztes_spiel": [
+   "Revenons sur le {ergebnis} contre {gegner}. Qu'est-ce qui vous reste de ce match ?",
+   "Vous avez revu le {ergebnis} contre {gegner}. Qu'avez-vous vu ?",
+   "Referiez-vous le même dispositif contre {gegner} ?",
+   "Qu'avez-vous dit à vos joueurs après le {ergebnis} contre {gegner} ?"
+  ],
+  "naechstes_spiel": [
+   "Le prochain adversaire est {naechster}. À quel type de match vous attendez-vous ?",
+   "Où peut-on faire mal à {naechster} ?",
+   "Comment préparez-vous votre équipe pour {naechster} ?",
+   "Vous contenteriez-vous d'un point contre {naechster} ?"
+  ],
+  "transferfenster": [
+   "Le mercato est ouvert. Va-t-il encore se passer quelque chose à {verein} ?",
+   "À quels postes votre effectif a-t-il encore besoin de renfort ?",
+   "Quel poids avez-vous dans les recrutements à {verein} ?",
+   "Êtes-vous satisfait de l'effectif tel qu'il est aujourd'hui ?"
+  ],
+  "trainervertrag": [
+   "Votre propre contrat arrive bientôt à échéance. Voulez-vous rester à {verein} ?",
+   "Avez-vous déjà discuté de votre contrat avec le club ?",
+   "Que devrait vous proposer {verein} pour que vous acceptiez de prolonger ?",
+   "Votre contrat qui arrive à échéance vous pèse-t-il dans votre travail quotidien ?"
+  ],
+  "pokal": [
+   "Vous êtes toujours en lice en {pokal}. Jusqu'où peut-on aller ?",
+   "Quelle importance revêt la {pokal} pour vous cette saison ?",
+   "Ferez-vous tourner des joueurs en {pokal} ?",
+   "La {pokal} est-elle le moyen le plus court de décrocher un trophée avec {verein} ?"
+  ],
+  "europa": [
+   "{pokal} : que représentent ces soirées pour vous ?",
+   "{verein} peut-il rivaliser avec les meilleurs en {pokal} ?",
+   "Comment gérez-vous les matchs supplémentaires en {pokal} ?",
+   "Quel objectif vous êtes-vous fixé en {pokal} ?"
+  ],
+  "jugend": [
+   "{spieler} est encore très jeune. Comment vous en occupez-vous ?",
+   "Jusqu'où peut aller {spieler} ?",
+   "Quel courage faut-il pour titulariser {spieler} ?",
+   "Qu'est-ce que {spieler} doit encore apprendre ?"
+  ],
+  "topform": [
+   "{spieler} est en pleine forme. Qu'est-ce qui a changé ?",
+   "Imaginez-vous votre équipe sans {spieler} en ce moment ?",
+   "Comment faites-vous pour que {spieler} reste à ce niveau ?",
+   "Est-ce le meilleur {spieler} que vous ayez vu ?"
+  ],
+  "formkrise": [
+   "{spieler} traverse une mauvaise passe. Qu'est-ce qui ne va pas ?",
+   "Combien de temps allez-vous faire confiance à {spieler} ?",
+   "Que dites-vous à {spieler} dans ces moments-là ?",
+   "{spieler} a-t-il besoin de souffler ?"
+  ],
+  "neuzugang_tor": [
+   "{spieler} a marqué pour son nouveau club. A-t-il trouvé ses marques ?",
+   "Qu'est-ce que ce but change pour {spieler} ?",
+   "Vous attendiez-vous à ce que {spieler} marque aussi vite ?",
+   "{spieler} figure parmi les buteurs. C'est pour ça que vous l'avez recruté ?"
+  ],
+  "fans": [
+   "Comment ressentez-vous le soutien des supporters de {verein} ?",
+   "Que vous disent les supporters quand vous les croisez en ville ?",
+   "Que devez-vous aux supporters cette saison ?",
+   "Entendez-vous ce que crient les tribunes pendant un match ?"
+  ],
+  "kabine": [
+   "Quelle est l'ambiance dans votre vestiaire en ce moment ?",
+   "Qui prend la parole dans le vestiaire quand ça se complique ?",
+   "Votre groupe est-il vraiment soudé ?",
+   "Comment vous entendez-vous avec vos joueurs dans le vestiaire ?"
+  ],
+  "philosophie": [
+   "Comment doit jouer une équipe que vous entraînez ? Décrivez-la à quelqu'un qui ne l'a jamais vue jouer.",
+   "Vous préférez gagner 1-0 ou 4-3 ?",
+   "Qu'est-ce qui compte le plus pour vous : le plan ou les joueurs ?",
+   "Quelle est la première chose qu'un joueur doit comprendre quand il travaille avec vous ?"
+  ],
+  "werdegang": [
+   "Comment êtes-vous devenu l'entraîneur que vous êtes aujourd'hui ?",
+   "Qu'est-ce qui vous a le plus marqué en tant qu'entraîneur ?",
+   "Parlez-nous de votre parcours : comment êtes-vous arrivé ici ?",
+   "Avec le recul, que vous a appris votre carrière ?"
+  ],
+  "druck": [
+   "Comment dormez-vous la nuit qui suit une défaite ?",
+   "Comment vous déconnectez-vous du football ?",
+   "Comment gérez-vous la pression ?",
+   "Quelle part du métier ramenez-vous à la maison ?"
   ]
  },
  "antworten": {
@@ -253,8 +349,8 @@
   "kontern": "Cette question est une insinuation."
  },
  "zusage_antwort": {
-  "zusage_ziel": "Oui. Nous y arriverons, vous avez ma parole.",
-  "zusage_spieler": "Oui. {spieler} ne sera pas vendu."
+  "zusage_ziel": "Nous irons chercher la {ziel}e place, vous avez ma parole.",
+  "zusage_spieler": "{spieler} ne sera pas vendu, vous avez ma parole."
  },
  "proteste": {
   "stadion": "Protestation au stade",
@@ -323,7 +419,7 @@
    ],
    "ausweichend": [
     "Je ne dirai rien de notre tactique contre {gegner} avant le match.",
-    "Reposez-moi la question demain après le coup de sifflet final.",
+    "Reposez-moi la question après le coup de sifflet final.",
     "Attendons le match."
    ]
   },
@@ -542,13 +638,254 @@
    ],
    "kontern": [
     "Les seules garanties, ce sont celles des frigos.",
-    "Demandez à {spieler} lui-même, il vous dira la même chose.",
+    "Demandez à {spieler} lui-même, il peut y répondre mieux que moi.",
     "Reposez-moi la question dans deux ans."
    ],
    "ausweichend": [
     "Je ne commente pas les questions contractuelles en public.",
     "Nous en parlons en interne.",
     "Je ne commente pas les questions de personnel."
+   ]
+  },
+  "tabelle": {
+   "ehrlich": [
+    "Le classement ne ment pas. {punkte} points, c'est ce que nous avons mérité.",
+    "La {platz}e place est juste. Dans certains matchs nous avons été bons, dans d'autres non."
+   ],
+   "kaempferisch": [
+    "La saison est longue, et nous n'avons pas encore fini.",
+    "Nous voulons plus de points, peu importe l'adversaire."
+   ],
+   "diplomatisch": [
+    "Je regarde d'abord nos prestations, le classement ensuite.",
+    "L'objectif a été fixé avec le club. Nous y travaillons chaque jour."
+   ]
+  },
+  "letztes_spiel": {
+   "ehrlich": [
+    "Une grande partie de ce que nous avions prévu contre {gegner} a fonctionné, une partie non.",
+    "Je changerais une ou deux choses. On est toujours plus malin après coup."
+   ],
+   "lob": [
+    "J'ai aimé la façon dont les gars se sont battus les uns pour les autres contre {gegner}.",
+    "L'engagement était là de la première à la dernière minute."
+   ],
+   "kritik": [
+    "On a perdu le ballon trop facilement, et je l'ai dit aux joueurs.",
+    "Il y a eu des phases contre {gegner} que je ne veux plus revoir."
+   ]
+  },
+  "naechstes_spiel": {
+   "ehrlich": [
+    "{naechster} possède de vraies qualités. Il nous faudra un bon jour.",
+    "Ce sera un match serré, ce sont les petits détails qui feront la différence."
+   ],
+   "kaempferisch": [
+    "Nous voulons gagner contre {naechster}, rien d'autre.",
+    "Ils devraient s'inquiéter de nous."
+   ],
+   "ausweichend": [
+    "Je préfère d'abord en parler à mes joueurs.",
+    "Les gens de {naechster} écoutent aussi, donc je garde ça pour moi."
+   ]
+  },
+  "transferfenster": {
+   "ehrlich": [
+    "Si le bon joueur est disponible au bon prix, on le fera.",
+    "Il y a un ou deux postes où j'aimerais avoir plus de choix."
+   ],
+   "diplomatisch": [
+    "On décide de ça ensemble au club, étape par étape.",
+    "Je travaille avec les joueurs que j'ai, et j'aime ça."
+   ],
+   "ausweichend": [
+    "Je ne donne pas de noms, même ici.",
+    "Redemandez-moi quand le mercato sera fermé."
+   ]
+  },
+  "trainervertrag": {
+   "ehrlich": [
+    "Je me sens bien ici, et je peux imaginer rester.",
+    "Il faut que les deux parties le veuillent. On se réunira à temps."
+   ],
+   "diplomatisch": [
+    "L'équipe passe avant mon contrat.",
+    "Je discute de ça d'abord avec le club, puis avec le public."
+   ],
+   "ausweichend": [
+    "Mon contrat n'est pas un sujet pour aujourd'hui.",
+    "Quand il y aura quelque chose à dire, vous l'entendrez."
+   ]
+  },
+  "pokal": {
+   "ehrlich": [
+    "Un mauvais jour et vous êtes éliminés. C'est pour ça qu'on prend chaque tour au sérieux.",
+    "Le championnat passe en premier, mais personne ne brade une coupe."
+   ],
+   "kaempferisch": [
+    "Quand on est engagé, on veut la gagner.",
+    "On veut aller jusqu'au bout."
+   ],
+   "diplomatisch": [
+    "On réfléchit tour après tour.",
+    "Tout le groupe aura du temps de jeu là-bas."
+   ]
+  },
+  "europa": {
+   "ehrlich": [
+    "Le niveau est très élevé, et on apprend quelque chose à chaque match.",
+    "Les déplacements coûtent de l'énergie. Il faut faire tourner intelligemment."
+   ],
+   "kaempferisch": [
+    "On ne traverse pas l'Europe pour faire du tourisme.",
+    "Un bon jour, on peut battre n'importe qui."
+   ],
+   "diplomatisch": [
+    "On respecte chaque adversaire et on savoure chacun de ces matchs.",
+    "On veut d'abord bien passer les prochains matchs."
+   ]
+  },
+  "jugend": {
+   "ehrlich": [
+    "{spieler} va faire des erreurs. Il en a le droit.",
+    "Il a du talent, mais la partie difficile commence maintenant."
+   ],
+   "lob": [
+    "{spieler} s'entraîne comme un vétéran. Ça m'impressionne.",
+    "Il a mérité chaque minute de jeu qu'il a eue."
+   ],
+   "diplomatisch": [
+    "On laisse du temps à {spieler} et on ne le surestime pas.",
+    "L'âge n'est pas un critère pour moi, seule la performance compte."
+   ]
+  },
+  "topform": {
+   "ehrlich": [
+    "{spieler} joue avec confiance. Chaque joueur traverse des périodes comme ça.",
+    "Il fait bien les choses simples, c'est ça le secret."
+   ],
+   "lob": [
+    "{spieler} a bossé dur pour ça. Je suis content pour lui.",
+    "En ce moment, il rend tous ceux qui l'entourent meilleurs."
+   ],
+   "diplomatisch": [
+    "{spieler} est bon parce que l'équipe travaille aussi pour lui.",
+    "Je n'aime pas mettre quelqu'un en avant."
+   ]
+  },
+  "formkrise": {
+   "ehrlich": [
+    "{spieler} sait qu'il peut faire mieux. On travaille là-dessus.",
+    "Chaque joueur passe par là. Il faut de la patience."
+   ],
+   "lob": [
+    "Je sais ce que {spieler} peut faire, et je le soutiens.",
+    "Il travaille plus dur que personne à l'entraînement. Ça reviendra."
+   ],
+   "kritik": [
+    "J'attends davantage de {spieler}, et il le sait.",
+    "Personne n'a une place acquise avec moi."
+   ]
+  },
+  "neuzugang_tor": {
+   "ehrlich": [
+    "Un but aide tout nouveau joueur. Il reste du travail à faire.",
+    "Ça enlève la pression à {spieler}, et à moi aussi."
+   ],
+   "lob": [
+    "{spieler} méritait ce but, il bosse dur depuis le premier jour.",
+    "On a bien vu à quel point toute l'équipe a apprécié ça avec lui."
+   ],
+   "diplomatisch": [
+    "C'est bien pour {spieler}, mais les points comptent plus pour moi.",
+    "Qui marque, ça ne m'importe pas."
+   ]
+  },
+  "fans": {
+   "ehrlich": [
+    "Ils sont francs. Si on joue mal, ils me le disent.",
+    "Ils paient cher leur billet. Ils sont en droit d'attendre quelque chose en retour."
+   ],
+   "kaempferisch": [
+    "Avec ce public derrière nous, on ne craint personne.",
+    "Ils doivent voir une équipe qui ne lâche jamais."
+   ],
+   "lob": [
+    "Ils nous portent, à domicile comme à l'extérieur. Je ne peux que les remercier.",
+    "Nos supporters sont quelque chose de spécial. L'équipe le sent."
+   ]
+  },
+  "kabine": {
+   "ehrlich": [
+    "Il y a des rires, et parfois des mots durs. Les deux ont leur place.",
+    "Je ne suis pas l'ami de tout le monde. Je dois laisser des joueurs sur le banc chaque semaine."
+   ],
+   "lob": [
+    "Le groupe reste soudé. Ça me facilite la tâche.",
+    "J'ai des gars qui prennent leurs responsabilités sans qu'on le leur demande."
+   ],
+   "kritik": [
+    "Parfois c'est trop calme à mon goût. Je veux que davantage de joueurs prennent la parole.",
+    "Un ou deux doivent encore apprendre que l'équipe passe avant tout."
+   ]
+  },
+  "philosophie": {
+   "ehrlich": [
+    "Je m'adapte à mes joueurs. Un plan que personne ne peut jouer ne vaut rien.",
+    "Je veux gagner. Si c'est beau en plus, tant mieux."
+   ],
+   "kaempferisch": [
+    "Du courage. Je préfère perdre en prenant des risques que me cacher.",
+    "Quiconque joue pour moi court. On pourra parler du reste après."
+   ],
+   "diplomatisch": [
+    "Il existe plein de façons de bien jouer au football. On cherche la nôtre.",
+    "L'équilibre est le plus important, dans les deux phases de jeu."
+   ]
+  },
+  "werdegang": {
+   "ehrlich": [
+    "Je pensais autrefois qu'il fallait tout savoir. Aujourd'hui, je pose davantage de questions.",
+    "Je n'ai jamais eu de grand plan. Je voulais juste être sur le terrain chaque jour."
+   ],
+   "diplomatisch": [
+    "J'ai eu de la chance de rencontrer des gens qui m'ont aidé au bon moment.",
+    "Chaque poste m'a appris quelque chose. Je ne voudrais rien manquer de tout ça."
+   ],
+   "kontern": [
+    "Vous essayez déjà de me mettre à la retraite ?",
+    "Il y en aurait pour toute la soirée. Vous avez autant de temps ?"
+   ]
+  },
+  "druck": {
+   "ehrlich": [
+    "Après une défaite, à trois heures du matin, je repense encore au match.",
+    "J'apprends encore à décrocher. Mon téléphone reste allumé bien trop souvent."
+   ],
+   "kaempferisch": [
+    "La pression fait partie du métier. Sans elle, je m'ennuierais.",
+    "Les critiques me rendent têtu, et ça m'aide."
+   ],
+   "ausweichend": [
+    "Ça reste à la maison, avec moi.",
+    "Je préfère parler de football que de moi."
+   ]
+  },
+  "nachfrage": {
+   "ehrlich": [
+    "Je le pense exactement comme je l'ai dit.",
+    "Bonne question. Je n'ai pas encore de réponse toute faite.",
+    "Je maintiens ce que j'ai dit, et je le redirais demain."
+   ],
+   "diplomatisch": [
+    "Nous parlons des détails en interne, au club.",
+    "Je pense que tout le monde a compris ce que je voulais dire.",
+    "Il y a toujours deux façons de voir les choses."
+   ],
+   "kontern": [
+    "Vous ne lâchez pas, hein ? Question suivante, s'il vous plaît.",
+    "Vous pouvez demander encore trois fois, la réponse ne changera pas.",
+    "Vous feriez un bon défenseur, on ne vous décroche pas facilement."
    ]
   }
  },
@@ -600,7 +937,7 @@
    "Un point, {ergebnis}.",
    "Match nul contre {gegner}.",
    "Après le {ergebnis} d'aujourd'hui.",
-   "Encore un nul, {ergebnis}.",
+   "{remisserie} nuls d'affilée, le dernier {ergebnis}.",
    "Vous restez {platz}e après le {ergebnis}.",
    "{gegner} a tenu le {ergebnis}.",
    "Un point qui aurait pu en valoir trois :",
@@ -631,12 +968,12 @@
   "star": [
    "{spieler} était partout aujourd'hui.",
    "Quel match de {spieler}.",
-   "Encore {spieler}.",
+   "Parlons de {spieler}.",
    "Le public a scandé le nom de {spieler}.",
    "Homme du match {spieler} :",
    "Sans {spieler} aujourd'hui.",
    "Les journaux encensent {spieler}.",
-   "Encore une fois, c'était {spieler}."
+   "Un mot sur {spieler} :"
   ],
   "vorstand": [
    "Ça parle en coulisses.",
@@ -656,7 +993,7 @@
    "L'agent de {spieler} a été aperçu au stade.",
    "Des recruteurs étaient en tribune pour voir {spieler}.",
    "Les rumeurs sur {spieler} ne s'éteignent pas.",
-   "Un grand club aurait pris des renseignements sur {spieler}.",
+   "{interessent} aurait pris des renseignements sur {spieler}.",
    "Une photo de {spieler} avec le maillot d'un autre club circule en ligne."
   ],
   "ausfall": [
@@ -688,10 +1025,101 @@
   ],
   "zusage_spieler": [
    "{spieler} est sur toutes les lèvres.",
-   "Les clubs font la queue pour {spieler}.",
+   "Les clubs font la queue pour {spieler}, dont {interessent} et {interessent2}.",
    "L'avenir de {spieler} est la question de la semaine.",
    "Les supporters ont peint une banderole pour {spieler}.",
-   "Le contrat de {spieler} fait parler toute la ville."
+   "Le contrat de {spieler} fait parler toute la ville.",
+   "{interessent} a fait une offre pour {spieler}."
   ]
+ },
+ "nachfrage": {
+  "ehrlich": [
+   "Vous avez dit : « {zitat} » Qu'est-ce que cela implique ?",
+   "C'est très franc. Votre équipe le sait aussi ?"
+  ],
+  "kaempferisch": [
+   "« {zitat} » Ce sont de grands mots. Votre équipe peut-elle être à la hauteur ?",
+   "Vous semblez déterminé. D'où vient cette confiance ?"
+  ],
+  "ausweichend": [
+   "« {zitat} » Ce n'était pas vraiment une réponse. On reprend ?",
+   "Vous esquivez la question. Pourquoi ?"
+  ],
+  "lob": [
+   "Que de louanges. Il n'y a vraiment rien qui vous agace ?",
+   "« {zitat} » Vous leur dites aussi cela en face ?"
+  ],
+  "kritik": [
+   "« {zitat} » C'est dur. Pourquoi le dire publiquement ?",
+   "Comment le vestiaire va-t-il encaisser ces critiques ?"
+  ],
+  "diplomatisch": [
+   "Vous êtes très prudent. Que pensez-vous vraiment ?",
+   "« {zitat} » Et si je vous demande un oui ou un non clair ?"
+  ],
+  "kontern": [
+   "D'accord. Mais la question reste entière, non ?",
+   "« {zitat} » Ce genre de questions vous agace ?"
+  ]
+ },
+ "einleitung_medium": {
+  "tv": [
+   "Beaucoup de téléspectateurs nous ont écrit à ce sujet.",
+   "Regardons cela ensemble, ici, sur le plateau.",
+   "Le public du plateau veut lui aussi le savoir.",
+   "Il nous reste quelques minutes pour le sujet suivant."
+  ],
+  "podcast": [
+   "Prenez votre temps, personne ne chronomètre ici.",
+   "Ici, on aime aller un peu plus en profondeur.",
+   "Nos auditeurs adorent les histoires, alors racontez-nous.",
+   "Je voulais vous poser cette question depuis un moment."
+  ],
+  "radio": [
+   "Petite question :",
+   "En direct à l'antenne :",
+   "En une phrase, s'il vous plaît.",
+   "Avant le prochain morceau :"
+  ],
+  "zeitung": [
+   "Pour nos lecteurs :",
+   "Restons-en aux faits.",
+   "Pour le compte rendu :",
+   "Sur un autre sujet :"
+  ]
+ },
+ "fragen_medium": {
+  "tv": {
+   "letztes_spiel": [
+    "Nous avons les images du {ergebnis} contre {gegner} ici. Quelle scène montreriez-vous à votre équipe ?"
+   ],
+   "tabelle": [
+    "Voici le classement sur notre grand écran : {verein} à la {platz}e place. Vous aimez le regarder ?"
+   ]
+  },
+  "podcast": {
+   "letztes_spiel": [
+    "Emmenez-nous avec vous : à quoi pensez-vous sur le chemin du retour après ce {ergebnis} contre {gegner} ?"
+   ],
+   "kabine": [
+    "Si je passais une journée dans votre vestiaire, qu'est-ce qui m'étonnerait le plus ?"
+   ]
+  },
+  "radio": {
+   "letztes_spiel": [
+    "{ergebnis} contre {gegner} : un seul mot pour résumer ?"
+   ],
+   "naechstes_spiel": [
+    "{naechster} au programme : vous allez gagner ?"
+   ]
+  },
+  "zeitung": {
+   "tabelle": [
+    "{punkte} points, {platz}e place, objectif {ziel} : comment jugez-vous la saison jusqu'ici ?"
+   ],
+   "transferfenster": [
+    "Sur quels postes travaillez-vous pendant ce mercato ?"
+   ]
+  }
  }
 }

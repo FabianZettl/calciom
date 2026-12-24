@@ -54,24 +54,24 @@ pub fn installieren() {
             std::fs::create_dir_all(&o).map_err(|e| e.to_string())?;
             let laden = |url: &str, ziel: &Path| -> Result<(), String> {
                 let ok = crate::fl27::still(std::process::Command::new("curl").args(["-fsSL", "--retry", "3", "-C", "-", "-o"]).arg(ziel).arg(url)).status().map_err(|e| format!("curl: {e}"))?; // roh
-                if ok.success() { Ok(()) } else { Err(format!("Download fehlgeschlagen: {url}")) } // roh
+                if ok.success() { Ok(()) } else { Err(crate::tf!("ui.kifoto.download", url)) } // roh
             };
             if !o.join(crate::id("sd-cli")).is_file() && !o.join(crate::id("sd-cli.exe")).is_file() {
                 let zip = o.join(crate::id("programm.zip"));
                 let _ = std::fs::remove_file(&zip);
                 laden(PROGRAMM.0, &zip)?;
-                if crate::fl27::sha_file(&zip)? != PROGRAMM.1 { let _ = std::fs::remove_file(&zip); return Err("Prüfsumme des Programms stimmt nicht".into()); } // roh
+                if crate::fl27::sha_file(&zip)? != PROGRAMM.1 { let _ = std::fs::remove_file(&zip); return Err(crate::tf!("ui.kifoto.summe", zip.display())); } // roh
                 // shortcut: unzip / bsdtar (Linux) and tar (Windows 10+) unpack the zip; a zip crate if a system lacks both
                 let aus = if cfg!(windows) { crate::fl27::still(std::process::Command::new("tar").arg("-xf").arg(&zip).arg("-C").arg(&o)).status() } // roh
                     else { std::process::Command::new("unzip").args(["-o", "-q"]).arg(&zip).arg("-d").arg(&o).status().or_else(|_| std::process::Command::new("bsdtar").arg("-xf").arg(&zip).arg("-C").arg(&o).status()) }; // roh
-                if !aus.map_or(false, |s| s.success()) { return Err("Programm konnte nicht entpackt werden".into()); } // roh
+                if !aus.map_or(false, |s| s.success()) { return Err(crate::inhalt::t("ui.kifoto.entpacken").into()); } // roh
                 let _ = std::fs::remove_file(&zip);
             }
             let ziel = o.join(MODELL_DATEI);
             if !ziel.is_file() {
                 let teil = o.join(format!("{MODELL_DATEI}.part"));
                 laden(MODELL_URL, &teil)?;
-                if sha_datei(&teil)? != MODELL_SHA { let _ = std::fs::remove_file(&teil); return Err("Prüfsumme des Modells stimmt nicht".into()); } // roh
+                if sha_datei(&teil)? != MODELL_SHA { let _ = std::fs::remove_file(&teil); return Err(crate::tf!("ui.kifoto.summe", teil.display())); } // roh
                 std::fs::rename(&teil, &ziel).map_err(|e| e.to_string())?;
             }
             Ok(())
@@ -92,15 +92,18 @@ fn sha_datei(p: &Path) -> Result<String, String> {
 /// Program and model off the computer again.
 pub fn entfernen() { let _ = std::fs::remove_dir_all(ordner()); }
 
-pub fn karriere_datei(c: &Career, id: u32) -> PathBuf { c.karriere_dir().join(crate::id("passfotos")).join(format!("{id}.dds")) }
-fn spiel_datei(cpk: &str, id: u32) -> PathBuf { crate::fl27::sider().join(crate::id("livecpk")).join(cpk).join(crate::id("common/render/symbol/player")).join(format!("{id}.dds")) }
+pub fn karriere_datei(c: &Career, id: u32) -> PathBuf { passfoto_datei(&c.karriere_dir(), id) }
+pub fn passfoto_datei(karriere: &Path, id: u32) -> PathBuf { karriere.join(crate::id("passfotos")).join(format!("{id}.dds")) }
+pub fn spiel_datei(cpk: &str, id: u32) -> PathBuf { crate::fl27::sider().join(crate::id("livecpk")).join(cpk).join(crate::id("common/render/symbol/player")).join(format!("{id}.dds")) }
 /// Does this player have an AI photo of his own?
 pub fn hat_foto(c: &Career, id: u32) -> bool { karriere_datei(c, id).is_file() }
 
-/// The photos kept in a career's folder: player id and file (passfotos/<id>.dds; the credits next to them are no photos).
+/// The photos kept in a career's folder: player id and file (passfotos/<id>.dds; the credits next to them are no photos),
+/// the person's own photo (eigenfoto.rs) instead of any other.
 pub fn fotos(karriere: &Path) -> Vec<(u32, PathBuf)> {
-    std::fs::read_dir(karriere.join(crate::id("passfotos"))).into_iter().flatten().flatten().map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "dds")).filter_map(|p| Some((p.file_stem()?.to_str()?.parse().ok()?, p))).collect() // roh
+    let m: std::collections::BTreeMap<u32, PathBuf> = [crate::id("passfotos"), crate::id("eigene_fotos")].iter().flat_map(|o| std::fs::read_dir(karriere.join(o))).flatten().flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "dds")).filter_map(|p| Some((p.file_stem()?.to_str()?.parse().ok()?, p))).collect(); // roh
+    m.into_iter().collect()
 }
 /// The career's photos into its livecpk folder (missing or changed ones), when the career is loaded into the game.
 pub fn ins_spiel(karriere: &Path, cpk: &str) {
@@ -146,12 +149,13 @@ pub fn takt(c: &mut Career) -> Option<(u32, PathBuf)> {
                 let k = karriere_datei(c, id);
                 std::fs::create_dir_all(k.parent().unwrap()).map_err(|e| e.to_string())?;
                 crate::fl27::atomic_write(&k, &dds)?;
+                if crate::eigenfoto::hat(c, id) { return Ok(None); } // the person's own photo stays in front
                 let s = spiel_datei(&c.fl27_cpk(), id);
                 std::fs::create_dir_all(s.parent().unwrap()).map_err(|e| e.to_string())?;
                 crate::fl27::atomic_write(&s, &dds)?;
-                Ok(s)
+                Ok(Some(s))
             }) {
-                Ok(s) => { crate::fl27::log(&format!("KI-Passfoto fertig: {id}")); Some((id, s)) } // roh
+                Ok(s) => { crate::fl27::log(&format!("KI-Passfoto fertig: {id}")); s.map(|s| (id, s)) } // roh
                 Err(e) => { crate::fl27::log(&format!("KI-Passfoto {id} fehlgeschlagen: {e}")); None } // roh
             };
         }
@@ -159,8 +163,7 @@ pub fn takt(c: &mut Career) -> Option<(u32, PathBuf)> {
         let (sd, modell) = werkzeug()?;
         let Some(p) = c.world.players.iter().position(|p| p.id == id) else { c.ki_fotos.remove(0); return None };
         let pl = &c.world.players[p];
-        let club = if pl.team >= 0 { pl.team as usize } else { c.own };
-        let (k1, k2) = crate::pages::club_color(c, club);
+        let (k1, k2) = crate::pages::spieler_farben(c, p);
         let vorlage = crate::passfoto::vorlage(id, k1, k2, GRUND)?; // rendered next frame when not ready
         // shortcut: the nation in the UI language (German names mostly work for the model), English names would fit it better
         // two years older than he is: the model paints teenagers too young (Fabian 26.11.: 16-year-olds looked 12)

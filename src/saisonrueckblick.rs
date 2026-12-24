@@ -94,7 +94,7 @@ impl Career {
             let elf = self.world.saison_elf(wo);
             let own = self.own;
             let dabei = match wo { Wo::Liga(l) => l == self.league(), Wo::Pokal(ci) => self.world.cups[ci].teams.contains(&own) };
-            self.saison_elf_melden(dabei, &name, &elf);
+            self.saison_elf_melden(dabei, &crate::world::liga_anzeige(&name), &elf);
             let wo = match wo { Wo::Liga(l) => (false, l), Wo::Pokal(ci) => (true, ci) };
             self.rueckblick.elfen.push(SaisonElf { season: s, wettbewerb: name, wo, dabei, spieler: elf });
         }
@@ -174,7 +174,7 @@ impl Career {
         let n = f("rueckblick.zeilen") as usize;
         if let Some((i, r)) = tab.iter().enumerate().find(|(_, r)| r.club == own && r.p > 0) {
             let (platz, ziel) = (i + 1, self.club().goal_pos);
-            let lage = if self.world.meister(l) == Some(own) { "meister" } else if platz < ziel { "ueber" } else if platz == ziel { "plan" } else { "unter" }; // roh
+            let lage = if self.world.ist_meister(l, own) { "meister" } else if platz < ziel { "ueber" } else if platz == ziel { "plan" } else { "unter" }; // roh
             let ln = self.world.leagues[l].anzeige();
             let t = self.rb_satz(&format!("ui.rb.sport.{lage}"), &[&cn, &ln, &platz, &r.pts, &ziel]);
             k.saetze.push(t);
@@ -188,7 +188,7 @@ impl Career {
         let pokale: Vec<Zeile> = self.world.cups.iter().filter(|c| c.kind <= 3).filter_map(|c| {
             let x = c.fx.iter().filter(|x| x.f.hg >= 0 && (x.f.h == own || x.f.a == own)).max_by_key(|x| x.f.day)?;
             let paare = c.fx.iter().filter(|y| y.stage == x.stage && y.leg <= 1).count();
-            let wert = if c.winner == Some(own) { mit("ui.rb.sieger", &[]) } else if x.stage < 10 { mit("ui.rb.ligaphase", &[]) } else { roh(crate::cups::runden_name(x.stage, c.kind, paare)) };
+            let wert = if c.winner == Some(own) { mit("ui.rb.sieger", &[]) } else if x.stage < 10 { mit("ui.rb.ligaphase", &[]) } else { roh(crate::cups::runden_name(c, x.stage, paare)) };
             Some(Zeile { text: roh(&c.name), wert, ..Default::default() })
         }).collect();
         k.karte("ui.rb.karte.pokale", pokale);
@@ -236,7 +236,7 @@ impl Career {
         let (s, own) = (self.world.season, self.own);
         let elfen: Vec<SaisonElf> = self.rueckblick.elfen.iter().filter(|e| e.season == s && !e.spieler.is_empty()).cloned().collect();
         if elfen.is_empty() { return k; }
-        let meine: Vec<(usize, String)> = elfen.iter().flat_map(|e| e.spieler.iter().filter(|x| x.1 == own).map(move |x| (x.0, e.wettbewerb.clone()))).collect();
+        let meine: Vec<(usize, String)> = elfen.iter().flat_map(|e| e.spieler.iter().filter(|x| x.1 == own).map(move |x| (x.0, crate::world::liga_anzeige(&e.wettbewerb)))).collect();
         let t = if meine.is_empty() { self.rb_satz("ui.rb.elf.keiner", &[]) } else {
             let mut namen: Vec<String> = vec![];
             for (p, _) in &meine { let n = self.world.players[*p].name.clone(); if !namen.contains(&n) { namen.push(n); } }

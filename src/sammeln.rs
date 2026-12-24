@@ -22,14 +22,14 @@ impl Sammel {
     }
     pub fn mehrere(&self) -> bool { self.teile.len() > 1 }
     pub fn spieler(&self) -> Vec<usize> { self.teile.iter().filter_map(|x| x.pid).collect() }
-    fn titel(&self) -> String {
+    pub fn titel(&self) -> String {
         let namen: Vec<&str> = self.teile.iter().map(|x| x.name.as_str()).collect();
         let mut werte = vec![aufzaehlung(&namen)];
         werte.extend(self.args.iter().cloned());
         crate::inhalt::tf(&self.key, &werte)
     }
     /// Every player's own text under the other, nobody left out.
-    fn text(&self) -> String {
+    pub fn text(&self) -> String {
         let trenner = if self.teile.iter().any(|x| x.text.contains('\n')) { crate::id("\n\n") } else { crate::id("\n") };
         self.teile.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(trenner)
     }
@@ -308,7 +308,7 @@ mod tests {
         let mut c = karriere();
         let v = c.squad()[..2].to_vec();
         c.feed.clear();
-        c.laenderspiel_folgen(&v.iter().map(|&p| (p, true, true, false, 0, 0)).collect::<Vec<_>>());
+        c.laenderspiel_folgen(&v.iter().map(|&p| (p, true, true, false)).collect::<Vec<_>>());
         assert_eq!(c.feed.iter().filter(|n| n.sammel.as_ref().is_some_and(|s| s.art == "n_nominiert" && s.teile.len() == 2)).count(), 1);
         for &p in &v { assert!(c.feed[0].head.contains(&c.world.players[p].name), "{}", c.feed[0].head); }
         let j = c.squad()[2];

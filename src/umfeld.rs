@@ -42,6 +42,15 @@ fn antritt_ziel(anspruch: usize, rang: usize, punkte: &[i32], eigene: i32, rest:
 }
 
 impl Career {
+    /// The goal a club can still reach this season: its own, moved with the table as at a start in mid-season.
+    pub fn vereinsziel(&self, c: usize) -> usize {
+        let (w, l) = (&self.world, self.world.clubs[c].league);
+        let (tab, ziel) = (w.table(l), w.clubs[c].goal_pos);
+        let Some(rang) = tab.iter().position(|r| r.club == c).filter(|&i| tab[i].p as f32 >= crate::regeln::f("klima", "saisonziel.tabelle_ab_spielen")) else { return ziel };
+        let rest = w.leagues[l].fixtures.iter().filter(|f| f.hg < 0 && (f.h == c || f.a == c)).count() as f32;
+        let punkte: Vec<i32> = tab.iter().map(|r| r.pts).collect();
+        antritt_ziel(ziel, rang + 1, &punkte, tab[rang].pts, rest, crate::mensch::letzter_sicherer(w, l), (tab.len() / 10).max(1)).0
+    }
     fn gespielt(&self) -> usize { self.world.table(self.league()).iter().find(|r| r.club == self.own).map_or(0, |r| r.p as usize) }
     /// The season goal was fixed for this season at this club: it no longer follows the table.
     pub fn ziel_fest(&self) -> bool { self.feature("vorstandsziele") && self.krise.umfeld.verein == self.club().id && self.krise.umfeld.saison == self.world.season } // roh
@@ -368,7 +377,7 @@ mod tests {
         let (own, t) = (c.own, c.world.cups[ci].teams.iter().copied().find(|&x| x != c.own).unwrap());
         let mut fx = vec![];
         let anderer = c.world.cups[ci].teams.iter().copied().filter(|&x| x != own && x != t).take(2).collect::<Vec<_>>();
-        for (h, a) in [(own, t), (anderer[0], anderer[1])] { fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: 200, h, a, hg: 1, ag: 0, zeit: 0 }, stage: 24, leg: 0, neutral: false, pens: None, et: false }); }
+        for (h, a) in [(own, t), (anderer[0], anderer[1])] { fx.push(crate::cups::CupFx { f: crate::world::Fixture { day: 200, h, a, hg: 1, ag: 0, zeit: 0 }, stage: 24, leg: 0, neutral: false, pens: None, et: false, remis: 0 }); }
         c.world.cups[ci].fx = fx;
         c.world.cups[ci].winner = None;
         assert_eq!(c.pokalrunde(false), 4, "two ties = the last four");

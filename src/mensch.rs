@@ -47,6 +47,9 @@ pub struct Psyche {
     pub wo_stand: (f32, u32),
     #[serde(default)]
     pub wo_wert: f32,
+    /// FL27's number then (wertung::woche_roh), 0 = none kept yet.
+    #[serde(default)]
+    pub wo_fl27: f32,
     pub dyn_gruende: Vec<(u32, String, f32)>,
     /// Days in a row the swing stayed clearly up (positive) or down (negative), and the base change it made this season
     /// (Fabian 25.11.: a form confirmed for long becomes the new standard).
@@ -132,6 +135,8 @@ pub struct Bez { pub a: u32, pub b: u32, pub w: f32 }
 pub struct Konflikt { pub a: u32, pub b: u32, pub seit: u32, pub schwere: u8 }
 
 pub const LIZENZEN: [&str; 4] = [crate::id("c"), crate::id("b"), crate::id("a"), crate::id("pro")];
+/// 0 (C) … 3 (professional).
+pub fn lizenz_stufe(s: &str) -> u8 { LIZENZEN.iter().position(|x| *x == s).unwrap_or(0) as u8 }
 
 /// State of the people side of a career (kept in the save).
 #[derive(Serialize, Deserialize, Clone)]
@@ -560,7 +565,7 @@ impl Career {
         self.psyche_an();
         self.world.teamgeist_eigen = Some((self.own, self.mensch.teamgeist));
         if self.world.day % 7 == 0 { self.hierarchie(); }
-        self.nummern_vergeben();
+        for c in 0..self.world.clubs.len() { self.nummern_ordnen(c); }
         self.beziehungen_an();
         self.kabine_tag();
         let sq = self.squad();
@@ -635,12 +640,15 @@ impl Career {
         let (gf, ga) = if home { (res.hg, res.ag) } else { (res.ag, res.hg) };
         let sv = |k: &str| f("entwicklung", &format!("selbstvertrauen.{k}"));
         let played: Vec<(usize, u8)> = res.minutes.iter().copied().filter(|m| self.world.players[m.0].team == self.own as i32).collect();
+        self.co_wort_nach_spiel(&played);
         let w = f("entwicklung", "moral.spielzeit_fenster") as usize;
         for p in self.squad() {
             let min = played.iter().find(|m| m.0 == p).map(|m| m.1).unwrap_or(0);
             let tore = res.events.iter().filter(|e| e.kind == 0 && e.pid == p).count() as f32;
             let note = res.ratings.iter().find(|r| r.0 == p).map(|r| r.1).unwrap_or(sv("note_neutral"));
             let pl = &mut self.world.players[p];
+            // a match he missed injured says nothing about the coach's choice
+            if min == 0 && pl.inj > 0 { continue; }
             pl.ps.einsatz.push((min as f32 / 90.0).min(1.0));
             if min > 0 { pl.ps.last += f("entwicklung", "belastung.spiel"); }
             // own decision: pressing costs 2 more load per match, holding back saves 2 (Paket 4 instructions)
@@ -728,6 +736,7 @@ impl Career {
     pub fn spielfrei(&self) -> bool { self.world.day > crate::world::LEAGUE_END || self.world.day < crate::world::LEAGUE_START }
     pub fn anliegen(&mut self, p: usize, thema: &str, wichtig: bool) {
         if thema == "spielzeit" && self.spielfrei() { return; }
+        if matches!(thema, "spielzeit" | "rolle") && self.world.players[p].inj > 0 { return; } // roh
         let abs = self.abs();
         if self.world.players[p].ps.sperre.iter().any(|s| s.0 == thema && abs < s.1) { return; }
         self.mensch.anliegen.retain(|&d| abs < d + 7);
@@ -743,11 +752,14 @@ impl Career {
             if self.pool_starten(p, &tid) { return; }
         }
         let opts = self.optionen_fuer(thema, &format!("{}:{abs}", self.world.players[p].id));
-        // how he comes to you depends on his mood and his character (Fabian 24.11.): same topic, another tone
-        let ton = self.haltung_ton(p);
-        let vk = self.vkey(&format!("ui.ton.auftakt.{ton}"), &format!("{}{abs}", self.world.players[p].id));
-        let text = format!("{}\n\n{}", crate::tf!(&vk, n.clone()), t(&format!("anlass.{thema}")));
-        let (title, from) = if thema == "lob" || thema == crate::id("kritik") { (crate::tf!("ui.mensch.gespraech_mit", n), self.co_name.clone()) } else { (crate::tf!(&format!("ui.ton.titel.{ton}"), n), n.clone()) };
+        let anlass = t(&format!("anlass.{thema}"));
+        // praise and criticism are the assistant's idea: the player does not come himself
+        let (title, from, text) = if thema == "lob" || thema == crate::id("kritik") { (crate::tf!("ui.mensch.gespraech_mit", n), self.co_name.clone(), anlass.to_string()) } else {
+            // how he comes to you depends on his mood and his character (Fabian 24.11.): same topic, another tone
+            let ton = self.haltung_ton(p);
+            let vk = self.vkey(&format!("ui.ton.auftakt.{ton}"), &format!("{}{abs}", self.world.players[p].id));
+            (crate::tf!(&format!("ui.ton.titel.{ton}"), n), n.clone(), format!("{}\n\n{anlass}", crate::tf!(&vk, n.clone())))
+        };
         self.msg(1, &from, &title, &text, Action::Wahl { art: format!("gespraech:{thema}"), bezug: vec![p], optionen: opts });
     }
     /// The tone a player takes with the coach: furious (low mood, hot temper), demanding (big ego or status), hurt (low
@@ -1018,6 +1030,9 @@ impl Career {
         let (kind, sub) = art.split_once(':').unwrap_or((art, ""));
         match kind {
             "koop" => return self.koop_antwort(sub.parse().unwrap_or(0), key, None),
+            "koopoben" => return self.koop_oben_antwort(sub.parse().unwrap_or(self.own), key),
+            "leihgabe" => return self.leihgabe_antwort(sub, bezug, key),
+            "abwerbung" => return self.abwerbung_antwort(sub.parse().unwrap_or(usize::MAX), bezug[0], key),
             "testanfrage" => return self.testanfrage_antwort(sub, key),
             "tour" => return self.tour_antwort(sub, key),
             "lager" => return self.lager_antwort(sub, key),
@@ -1076,7 +1091,7 @@ impl Career {
             "klauselfall" => self.klauselfall_antwort(bezug[0], key),
             "leihkauf" => self.leihkauf_antwort(bezug[0], key),
             "vfrist" => self.vfrist_antwort(bezug[0], key),
-            "dl" => self.dl_antwort(sub.parse().unwrap_or(usize::MAX), bezug[0], key),
+            "dl" => self.dl_antwort(sub, bezug[0], key),
             "leihstand" => self.leihstand_antwort(bezug[0], key),
             "leihe" => self.leihe_antwort(sub, bezug[0], key),
             "abschluss" => self.abschluss_antwort(bezug[0], key),
@@ -1089,7 +1104,7 @@ impl Career {
             "sd" => self.sd_antwort(sub, bezug[0], key),
             "behandlung" => self.behandlung_antwort(bezug[0], key),
             "sdeinwand" => self.sd_einwand_antwort(bezug[0], key),
-            "bewerbung" => self.bewerbung_antwort(key),
+            "bewerbung" => self.bewerbung_antwort(sub, key),
             "jobverh" => self.job_antwort(key),
             "mv" => self.versammlung_antwort(sub, key),
             "krise" => self.krise_antwort(key),
@@ -1244,12 +1259,14 @@ impl Career {
         let a = arr("laufbahn", &format!("lizenz.{n}"));
         Some((n, (a[0].as_f64().unwrap_or(0.0) as f32 - self.trainerruf()).max(0.0).round(), (a[1].as_f64().unwrap_or(0.0) as f32 - self.erfahrung_monate()).max(0.0).round()))
     }
-    /// Weekly: a new licence level is announced in the inbox once (a milestone with reason).
+    /// Weekly: a new licence level is announced in the inbox once (a milestone with reason). `mensch.lizenz` keeps the
+    /// highest level so far; what the coach brought along at the start is no news.
     pub fn lizenz_pruefen(&mut self) {
+        self.ms_start_merken();
         let neu = self.lizenz();
-        if self.mensch.lizenz == neu { return; }
+        if !self.mensch.lizenz.is_empty() && lizenz_stufe(neu) <= lizenz_stufe(&self.mensch.lizenz) { return; }
         let alt = std::mem::replace(&mut self.mensch.lizenz, neu.to_string());
-        if alt.is_empty() || LIZENZEN.iter().position(|s| *s == alt) >= LIZENZEN.iter().position(|s| *s == neu) { return; }
+        if alt.is_empty() || lizenz_stufe(neu) <= self.ms_start().0 { return; }
         let n = crate::inhalt::t(&format!("lb.lizenz.{neu}"));
         let g = crate::tf!("lb.lizenz.reicht", format!("{:.0}", self.lizenz_grenze() * 100.0));
         let co = self.co_name.clone();
@@ -1270,7 +1287,40 @@ impl Career {
         let v = (g(crate::id("basis")) + g("je_ruf2") * ruf * ruf) * (a + (b - a) * self.mgr_rep as f64 / 100.0);
         (v / g(crate::id("runden"))).round() * g(crate::id("runden"))
     }
-    /// Weekly job offers (laufbahn.toml [interesse] [motor]).
+    /// Own competitive matches since he took over this club, and the points per match of the latest of them.
+    pub fn eigene_bilanz(&self) -> (usize, Option<f32>) {
+        let v: Vec<f32> = self.spiele.iter().filter(|z| !z.freundschaft && z.abs >= self.mgr_since).map(|z| if z.tore > z.gegentore { 3.0 } else if z.tore == z.gegentore { 1.0 } else { 0.0 }).collect();
+        let letzte = &v[v.len().saturating_sub(f("laufbahn", "anfrage.erfolg_spiele") as usize)..];
+        (v.len(), (!letzte.is_empty()).then(|| letzte.iter().sum::<f32>() / letzte.len() as f32))
+    }
+    /// Results clearly above the board's goal: a fresh success (lockruf), or more points per match under him than the
+    /// club on the goal's place takes.
+    pub fn ueber_erwartung(&self) -> bool {
+        if self.abs() < self.lockruf_bis { return true; }
+        self.zielpunkte().zip(self.eigene_bilanz().1).is_some_and(|(z, ppg)| ppg >= z + f("laufbahn", "anfrage.erfolg_punkte_ueber"))
+    }
+    /// Points per match of the club on the board's goal place, once enough matches are played.
+    pub fn zielpunkte(&self) -> Option<f32> {
+        let table = self.world.table(self.league());
+        let r = table.iter().filter(|r| r.club != self.own).nth(self.club().goal_pos.saturating_sub(1))?;
+        (r.p as f32 >= f("laufbahn", "interesse.zufrieden_ab_spielen")).then(|| r.pts as f32 / r.p as f32)
+    }
+    /// May other clubs ask for him at all (laufbahn.toml [anfrage])? Without a club always; in a job after some time and
+    /// matches of his own, and not while he has committed himself to his club.
+    pub fn anfragen_moeglich(&self) -> bool {
+        self.fired || self.abs() >= self.bleibt_bis.max(self.mgr_since + f("laufbahn", "anfrage.mindest_tage") as u32) && self.eigene_bilanz().0 >= f("laufbahn", "anfrage.mindest_spiele") as usize
+    }
+    /// Does this club have a reason to ask: his success, or a name that fits the club's size.
+    pub fn anfrage_passt(&self, club: usize, erfolg: bool) -> bool {
+        self.fired || erfolg || self.mgr_rep >= f("laufbahn", "anfrage.ruf_ab") && (self.world.clubs[club].rep - self.mgr_rep).abs() <= f("laufbahn", "anfrage.ruf_spanne")
+    }
+    /// "I'm staying": until the end of this season (1) or the next (2); 0 takes it back.
+    pub fn bleiben_zusagen(&mut self, saisons: u32) { self.bleibt_bis = if saisons == 0 { 0 } else { abs_day(self.world.season + saisons, 0) }; }
+    /// The running commitment in seasons, as in bleiben_zusagen (0: none, or run out).
+    pub fn bleibt_saisons(&self) -> u32 { self.bleibt_bis.saturating_sub(self.abs()).div_ceil(crate::date::SEASON_DAYS) }
+    /// The last day of the commitment, written out.
+    pub fn bleibt_datum(&self) -> String { let t = self.bleibt_bis.saturating_sub(1); crate::date::long(t / crate::date::SEASON_DAYS, t % crate::date::SEASON_DAYS) }
+    /// Weekly job offers (laufbahn.toml [interesse] [motor] [anfrage]).
     pub fn jobangebote_woche(&mut self) {
         let i = |k: &str| f("laufbahn", &format!("interesse.{k}"));
         let abs = self.abs();
@@ -1281,13 +1331,14 @@ impl Career {
         let (_, monat, tag) = crate::date::ymd(self.world.season, self.world.day);
         if monat == 12 && (10..17).contains(&tag) && self.world.rank_of(self.own) <= 3 && self.mensch.vorstand >= i("lockruf_dezember_vorstand") && self.lockruf_bis < abs { self.lockruf_bis = abs + i("lockruf_tage") as u32; }
         let lockruf = abs < self.lockruf_bis;
-        if !self.fired && abs < self.mgr_since + 120 { return; }
+        if !self.anfragen_moeglich() { return; }
         let offen = self.inbox.iter().filter(|m| !m.done && matches!(m.action, Action::JobOffer { .. })).count();
         if offen as f32 >= f("laufbahn", "motor.offene_hoechstens") { return; }
         self.mensch.job_sperre.retain(|x| abs < x.1);
         let grenze = self.lizenz_grenze();
         let rt = self.mgr_rep / 100.0;
-        let erfolg = self.vereins_ppg().unwrap_or(1.3) / 3.0;
+        let erfolg = self.eigene_bilanz().1.unwrap_or(1.3) / 3.0;
+        let ueber = self.ueber_erwartung();
         let vertrag_ende = (self.mensch.vertrag_bis.saturating_sub(abs) as f32 / 30.4) <= i("vertrag_ende_monate");
         let own_rep = self.club().rep;
         // Discord 04.12.: Real Madrid and Barcelona at the top of their leagues called a coach in 17th place. A club
@@ -1305,6 +1356,7 @@ impl Career {
         let zufrieden = |c: usize| lage.get(&c).is_some_and(|&(r, e, p)| p >= min_spiele && r <= e);
         let mut kand: Vec<(usize, f32)> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.angebot_erlaubt(c) && !self.mensch.job_sperre.iter().any(|x| x.0 == c))
             .filter(|&c| self.world.clubs[c].manager == "Interimstrainer" || !zufrieden(c)) // roh
+            .filter(|&c| self.anfrage_passt(c, ueber))
             .filter(|&c| self.fired || lockruf || !unten || self.world.clubs[c].rep <= own_rep).map(|c| {
             let cl = &self.world.clubs[c];
             let rc = cl.rep / 100.0;
@@ -1391,6 +1443,111 @@ mod tests {
         c.history = vec!["a".into(); 3];
         c.lizenz_pruefen();
         if c.lizenz() != "c" { assert_eq!(c.inbox.len(), vorher + 1); c.lizenz_pruefen(); assert_eq!(c.inbox.len(), vorher + 1); }
+    }
+
+    /// A coach every other club could call: all posts free, the highest licence, clubs of every size in reach.
+    fn umworben() -> Career {
+        let mut c = karriere();
+        c.history = vec!["a".into(); 3];
+        c.mensch.titel = 4;
+        c.trainerprofil = crate::trainerprofil::Trainerprofil { vorwissen: 4, karriere: 4, ..Default::default() };
+        for k in 0..c.world.clubs.len() { if k != c.own { c.world.clubs[k].manager = "Interimstrainer".into(); } }
+        // every rival stands at 1.3 points per match
+        let (l, own) = (c.league(), c.own);
+        c.world.leagues[l].basis = c.world.leagues[l].teams.iter().filter(|&&t| t != own).map(|&t| (t, [20, 7, 5, 8, 20, 20, 26])).collect();
+        c
+    }
+    fn gespielt(c: &mut Career, n: usize, tore: u8, gegentore: u8) {
+        let abs = c.abs();
+        for _ in 0..n { c.spiele.push(crate::spielgefuehl::SpielZeile { abs, tore, gegentore, ..Default::default() }); }
+    }
+    /// The clubs that ask within `wochen` weeks on the same season day (another week number each time).
+    fn anfragen(c: &mut Career, wochen: u32) -> Vec<usize> {
+        let mut v = vec![];
+        for _ in 0..wochen {
+            c.inbox.clear();
+            c.mensch.job_sperre.clear();
+            c.jobangebote_woche();
+            v.extend(c.inbox.iter().filter_map(|m| if let Action::JobOffer { club, .. } = m.action { Some(club) } else { None }));
+            c.world.day += 1;
+        }
+        v
+    }
+
+    /// Fabian 23.12.: job offers after one week in office. They need time and matches of his own, and a reason.
+    #[test]
+    fn anfragen_erst_nach_zeit_spielen_und_erfolg() {
+        let start = umworben();
+        // a run of wins, but too early: the last days before the limit
+        let mut c = start.clone();
+        gespielt(&mut c, 12, 2, 0);
+        c.world.day = 99;
+        assert!(anfragen(&mut c, 21).is_empty(), "nobody asks before day 120");
+        assert!(!anfragen(&mut c, 21).is_empty(), "after it a successful coach is wanted");
+        // long enough in office, but only eleven matches of his own (friendlies do not count)
+        let mut c = start.clone();
+        gespielt(&mut c, 11, 2, 0);
+        c.spiele.push(crate::spielgefuehl::SpielZeile { tore: 5, freundschaft: true, ..Default::default() });
+        c.world.day = 150;
+        assert!(anfragen(&mut c, 21).is_empty());
+        // matches of the time before he took over do not count either
+        let mut c = start.clone();
+        gespielt(&mut c, 30, 2, 0);
+        c.mgr_since = 1;
+        c.world.day = 150;
+        assert_eq!(c.eigene_bilanz(), (0, None));
+        assert!(anfragen(&mut c, 21).is_empty());
+        // poor results and no name: nobody asks
+        let mut c = start.clone();
+        gespielt(&mut c, 20, 0, 2);
+        c.mgr_rep = 40.0;
+        c.world.day = 150;
+        assert!(!c.ueber_erwartung() && anfragen(&mut c, 40).is_empty());
+        // poor results but a name: only clubs that name fits
+        c.mgr_rep = c.club().rep.max(50.0);
+        let wer = anfragen(&mut c, 40);
+        assert!(!wer.is_empty() && wer.iter().all(|&k| (c.world.clubs[k].rep - c.mgr_rep).abs() <= 10.0));
+    }
+    #[test]
+    fn zusage_haelt_anfragen_ab_bis_sie_ablaeuft() {
+        let mut c = umworben();
+        gespielt(&mut c, 20, 2, 0);
+        c.world.day = 200;
+        c.msg(5, "x", "x", "x", Action::JobOffer { club: (c.own + 1) % c.world.clubs.len(), wage: 1.0 });
+        let i = c.inbox.iter().position(|m| matches!(m.action, Action::JobOffer { .. })).unwrap();
+        let id = c.inbox[i].id;
+        assert_eq!(crate::pages::antworten(&c, &c.inbox[i]).iter().filter(|a| !a.2 && a.1 > 0).count(), 2, "two commitments to choose from");
+        let mut lang = c.clone();
+        c.answer(i, false, 1);
+        let m = &c.inbox[c.msg_platz(id, 0)];
+        assert!(m.done && m.body.contains(&crate::date::long(0, 364)), "{}", m.body);
+        assert_eq!(c.bleibt_saisons(), 1);
+        assert!(anfragen(&mut c, 40).is_empty());
+        c.world.day = 364;
+        assert!(!c.anfragen_moeglich(), "the last day counts");
+        (c.world.season, c.world.day) = (1, 0);
+        assert!(c.anfragen_moeglich() && c.bleibt_saisons() == 0, "it runs out by itself");
+        c.world.day = 200;
+        assert!(!anfragen(&mut c, 21).is_empty());
+        // until the end of the next season; taken back at once
+        lang.answer(i, false, 2);
+        assert_eq!(lang.bleibt_saisons(), 2);
+        (lang.world.season, lang.world.day) = (1, 364);
+        assert!(!lang.anfragen_moeglich() && lang.bleibt_saisons() == 1);
+        lang.bleiben_zusagen(0);
+        assert!(lang.anfragen_moeglich());
+    }
+    #[test]
+    fn entlassung_hebt_die_zusage_auf() {
+        let mut c = umworben();
+        c.world.day = 20;
+        c.bleiben_zusagen(2);
+        c.fire("x");
+        assert!(c.fired && c.bleibt_bis == 0 && c.anfragen_moeglich());
+        assert!(!anfragen(&mut c, 21).is_empty(), "without a club the offers come at once");
+        c.msg(5, "x", "x", "x", Action::JobOffer { club: 0, wage: 1.0 });
+        let m = c.inbox.iter().find(|m| m.title == "x").unwrap();
+        assert_eq!(crate::pages::antworten(&c, m).len(), 3, "no club, nothing to stay at");
     }
 
     #[test]

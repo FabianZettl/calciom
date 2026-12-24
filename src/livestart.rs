@@ -54,7 +54,7 @@ pub struct Nummer { pub verein: u32, pub pid: Option<u32>, pub name: String, pub
 #[serde(default)]
 pub struct Kuenftig { pub nach: u32, pub name: String, pub alter: u8, pub nat: Vec<String>, pub pos: String, pub von: String, pub ablose: f64, pub winter: bool }
 /// One league: its matches (club numbers of the world), deductions (points taken), and where only a table is known,
-/// that table (club, [p, w, d, l, gf, ga, pts]). `voll`: the list holds the whole season, future matches included.
+/// that table (club, [p, w, d, l, gf, ga, pts]); with matches too, the table holds only what they leave out. `voll`: the list holds the whole season, future matches included.
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LigaStand { pub land: String, pub stufe: u8, pub quelle: String, pub spiele: Vec<Spiel>, pub abzug: Vec<(u32, i32)>, pub tabelle: Vec<(u32, [i32; 7])>, pub voll: bool }
@@ -137,6 +137,9 @@ const FUELL: [&str; 42] = ["enschede", "fc", "cf", "afc", "sc", "ac", "as", "ss"
 /// English city names of the sources and the local ones of the world.
 /// (applied to both sides, so the German names of OpenLigaDB's European cups meet the world's too)
 const STADT: [(&str, &str); 40] = [("munich", "munchen"), ("cologne", "koln"), ("nuremberg", "nurnberg"), ("rome", "roma"), ("rom", "roma"), ("turin", "torino"), ("lisbon", "lisboa"), ("lissabon", "lisboa"), ("vienna", "wien"), ("prague", "praha"), ("prag", "praha"), ("seville", "sevilla"), ("mailand", "milan"), ("milano", "milan"), ("brugge", "brugge"), ("piraus", "piraeus"), ("pireus", "piraeus"), ("nikosia", "nicosia"), ("kopenhagen", "kobenhavn"), ("copenhagen", "kobenhavn"), ("belgrad", "beograd"), ("belgrade", "beograd"), ("athen", "athens"), ("tiflis", "tbilisi"), ("st", "saint"), ("neapel", "napoli"), ("naples", "napoli"), ("florenz", "fiorentina"), ("roter", "crvena"), ("stern", "zvezda"), ("agf", "aarhus"), ("gf", "aarhus"), ("kuopion", "kuopio"), ("kups", "kuopio"), ("palloseura", "kuopio"), ("paphos", "pafos"), ("zska", "cska"), ("kairat", "qairat"), ("universitatea", "u"), ("pilsen", "plzen")]; // roh
+/// Names of the sources (OpenLigaDB, Wikipedia, ESPN) whose words do not lead to the world's name of the club. A club
+/// missing here costs every other club of its league a match or two (Reddit 23.12.: Ligue 1 without Lyon, Rennes, Brest).
+const NAMEN: [(&str, &str); 50] = [("Real Sociedad II", "Sociedad B"), ("Lille OSC", "LOSC Lille"), ("Besiktas Istanbul", "Beşiktaş JK"), ("Ferencváros Budapest", "Ferencváros TC"), ("Hapoel Beer Scheva", "Hapoel Be'er-Sheva"), ("OFI Kreta", "OFI Crete"), ("FC Nordsjaelland", "FC Nordsjælland"), ("Lyon", "Olympique Lyonnais"), ("Rennes", "Stade Rennais FC"), ("Brest", "Stade Brestois"), ("Laval", "Stade Lavallois"), ("Stade Laval", "Stade Lavallois"), ("Rodez Aveyron", "Rodez AF"), ("Union SG", "Union Saint Gilloise"), ("OH Leuven", "Oud-Heverlee Leuven"), ("Racing Genk", "KRC Genk"), ("Royal Charleroi SC", "RSC Charleroi"), ("Sint-Truidense", "Sint-Truiden VV"), ("Waasland-Beveren", "SK Beveren"), ("Amedspor", "Amed SK"), ("Amed SFK", "Amed SK"), ("Erzurum BB", "Erzurumspor FK"), ("Genclerbirligi", "Gençlerbirliği SK"), ("Vitória de Guimarães", "Vitória Sport Clube"), ("Vitória de Guimaraes", "Vitória Sport Clube"), ("C.D. Nacional", "CD Nacional"), ("Celta B", "RC Celta Fortuna"), ("Deportivo", "Deportivo La Coruña"), ("Internazionale", "Inter Milan"), ("Hamburg SV", "Hamburger SV"), ("Hertha Berlin", "Hertha BSC"), ("Red Bull Salzburg", "RB Salzburg"), ("Rapid Wien", "Sportklub Rapid"), ("Rapid Vienna", "Sportklub Rapid"), ("SC Rheindorf Altach", "SCR Altach"), ("SV Josko Ried", "Sportvereinigung Ried"), ("Olympiacos", "Olympiakos Piraeus"), ("Asteras Tripoli", "Asteras Tripolis"), ("Volos NFC", "Volos NPS"), ("Athletico-PR", "Athletico Paranaense"), ("Atlético-MG", "Atlético Mineiro"), ("Belgrano (Córdoba)", "Club Atlético Belgrano"), ("Central Córdoba (Santiago del Estero)", "Central Córdoba SDE"), ("Sarmiento (Junín)", "CA Sarmiento"), ("Talleres (Córdoba)", "Club Atlético Talleres"), ("Unión (Santa Fe)", "Club Atlético Unión"), ("D.C. United", "DC United"), ("LA Galaxy", "Los Angeles Galaxy"), ("LAFC", "Los Angeles FC"), ("Red Bull New York", "New York RB")]; // roh
 fn kern(s: &str) -> HashSet<String> { woerter(s).into_iter().filter(|w| !FUELL.contains(&w.as_str())).map(|w| STADT.iter().find(|x| x.0 == w).map_or(w, |x| x.1.to_string())).collect() }
 
 /// The world's club number for a source's club name, always checked against the world that is loaded: the pack's list
@@ -149,9 +152,13 @@ pub fn verein_nr(w: &World, q: &Quellen, land: &str, stufe: u8, name: &str) -> O
 fn verein_nr_mit(w: &World, q: &Quellen, land: &str, stufe: u8, name: &str, auch: &dyn Fn(usize) -> bool) -> Option<u32> {
     let k = kern(name);
     let europa = land == crate::id("Europa");
+    if let Some(x) = NAMEN.iter().find(|x| x.0 == name) {
+        // (Europe without the condition: Israel plays in UEFA, its nation number lies outside Europe's)
+        if let Some(n) = verein_nr_mit(w, q, land, stufe, x.1, if europa { &|_| true } else { auch }) { return Some(n); }
+    }
     // in the European cups no second team ("Benfica B", "Juventus Next Gen")
     let zweite = |c: usize| { let n = &w.clubs[c].name; w.zweite.iter().any(|x| x.0 == c) || n.ends_with(crate::id(" B")) || n.contains(crate::id(" II")) || n.contains(crate::id("U2")) || n.contains(crate::id("Next Gen")) };
-    let plausibel = |c: usize| { let l = &w.leagues[w.clubs[c].league]; !l.beobachten && auch(c) && (if europa { !zweite(c) } else { l.land == land && (stufe == 0 || l.stufe.abs_diff(stufe) <= 1) }) };
+    let plausibel = |c: usize| { let l = &w.leagues[w.clubs[c].league]; !l.ohne_spiele() && auch(c) && (if europa { !zweite(c) } else { l.land == land && (stufe == 0 || l.stufe.abs_diff(stufe) <= 1) }) };
     if let Some(&n) = q.vereine.get(&format!("{land}|{name}")) { // roh
         if let Some(c) = w.clubs.iter().position(|c| c.id == n) {
             // the name must fit as in the search below (one shared word is not enough: Eintracht Braunschweig is not
@@ -290,7 +297,12 @@ fn oldb_spiele(st: &mut Saisonstand, kuerzel: &str, live: Result<Vec<u8>, String
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct PaketDatei { saison: i32, stand: Option<String>, quelle: String, ligen: Vec<PaketLiga>, pokale: Vec<PaketPokal> }
+struct PaketDatei { saison: i32, stand: Option<String>, quelle: String, ligen: Vec<PaketLiga>, tabellen: Vec<PaketTabelle>, pokale: Vec<PaketPokal> }
+/// A league's whole table of the pack (club, played, won, drawn, lost, goals, against, points without deductions): kept
+/// up where the single results are not (since 1.3.0; an older pack has none, an older CalcioM does not read it).
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PaketTabelle { land: String, stufe: u8, artikel: String, vereine: Vec<(String, i32, i32, i32, i32, i32, i32, i32)>, abzug: Vec<(String, i32)> }
 /// A national cup of the pack: its rounds with (home, away, -, -, goals, goals, date, penalties, penalties, scorers).
 #[derive(Deserialize, Default)]
 #[serde(default)]
@@ -306,20 +318,85 @@ struct PaketLiga { land: String, stufe: u8, artikel: String, spiele: Vec<(String
 /// The share of a league's clubs that must be placed in the world before it is taken over (else CalcioM plays it).
 const SICHER: f32 = 0.8;
 
+fn namen_liste(mut n: Vec<&String>) -> String { n.sort(); n.iter().map(|x| x.as_str()).collect::<Vec<_>>().join(", ") } // roh
+
+/// The matches a source knows: its results and those behind its table.
+fn spielzahl(s: &LigaStand) -> usize { s.spiele.iter().filter(|x| x.tore.is_some()).count() + s.tabelle.iter().map(|x| x.1[0] as usize).sum::<usize>() / 2 }
+/// Takes the known results out of the whole table, so both together give it again. Where they contradict each other
+/// (a wrong result, or one the table does not have yet) the table alone counts for that club.
+fn tabelle_ohne_spiele(s: &mut LigaStand) {
+    let mut rest: HashMap<u32, [i32; 7]> = s.tabelle.iter().copied().collect();
+    for x in &s.spiele {
+        let Some((hg, ag)) = x.tore else { continue };
+        for (v, f, g) in [(x.h, hg as i32, ag as i32), (x.a, ag as i32, hg as i32)] {
+            let Some(z) = rest.get_mut(&v) else { continue };
+            for (z, n) in z.iter_mut().zip([1, (f > g) as i32, (f == g) as i32, (f < g) as i32, f, g, if f > g { 3 } else { (f == g) as i32 }]) { *z -= n; }
+        }
+    }
+    let falsch = |v: u32| rest.get(&v).is_some_and(|z| z.iter().any(|&n| n < 0));
+    if rest.keys().any(|&v| falsch(v)) { s.spiele.retain(|x| x.tore.is_none() || !falsch(x.h) && !falsch(x.a)); return tabelle_ohne_spiele(s); }
+    for x in &mut s.tabelle { x.1 = rest[&x.0]; }
+}
+/// Which of the open matches lie behind a table that names none (`fehlt`: how many per club): the earliest ones, so
+/// that each club keeps exactly its number of matches to the season's end. None when no choice fits.
+fn hinter_der_tabelle(fx: &[crate::world::Fixture], mut fehlt: HashMap<usize, i32>) -> Option<HashSet<usize>> {
+    let mut weg: HashSet<usize> = HashSet::new();
+    let mut reihe: Vec<usize> = (0..fx.len()).filter(|&i| fx[i].hg < 0).collect();
+    reihe.sort_by_key(|&i| fx[i].day);
+    let n = |m: &HashMap<usize, i32>, k: usize| m.get(&k).copied().unwrap_or(0);
+    for &i in &reihe {
+        let (h, a) = (fx[i].h, fx[i].a);
+        if n(&fehlt, h) > 0 && n(&fehlt, a) > 0 { weg.insert(i); *fehlt.get_mut(&h)? -= 1; *fehlt.get_mut(&a)? -= 1; }
+    }
+    // a club still short: exchange along a chain (take a match out, put one of the opponent's back in, and so on) up to
+    // another club that is short
+    while let Some(start) = fehlt.iter().filter(|x| *x.1 > 0).map(|x| *x.0).min() {
+        *fehlt.get_mut(&start)? -= 1;
+        let mut wege = std::collections::VecDeque::from([(start, vec![])]);
+        let mut gesehen: HashSet<(usize, bool)> = HashSet::from([(start, true)]);
+        let kette = 'suche: loop {
+            let (k, weg_bis): (usize, Vec<usize>) = wege.pop_front()?;
+            let raus = weg_bis.len() % 2 == 0;
+            for &i in reihe.iter().filter(|&&i| (fx[i].h == k || fx[i].a == k) && weg.contains(&i) != raus && !weg_bis.contains(&i)) {
+                let g = if fx[i].h == k { fx[i].a } else { fx[i].h };
+                let kette: Vec<usize> = weg_bis.iter().copied().chain([i]).collect();
+                if raus && n(&fehlt, g) > 0 { *fehlt.get_mut(&g)? -= 1; break 'suche kette; }
+                if gesehen.insert((g, !raus)) { wege.push_back((g, kette)); }
+            }
+        };
+        for i in kette { if !weg.remove(&i) { weg.insert(i); } }
+    }
+    Some(weg)
+}
+
+/// A results-only source with far fewer matches than were due by the season day `tag` (an article not kept up): CalcioM
+/// plays the league, else the missing matches would all be moved after the start.
+fn zu_wenig(w: &World, s: &LigaStand, tag: u32) -> bool {
+    let faellig = w.leagues.iter().find(|x| x.land == s.land && x.stufe == s.stufe && !x.ohne_spiele()).map_or(0, |l| l.fixtures.iter().filter(|f| f.day < tag).count());
+    !s.voll && s.tabelle.is_empty() && (s.spiele.iter().filter(|x| x.tore.is_some()).count() as f32) < 0.7 * faellig as f32
+}
+/// The source of the club's own league, or why there is none (no source, or too few results).
+fn eigene_liga<'a>(w: &World, st: &'a Saisonstand, id: u32) -> Result<&'a LigaStand, String> {
+    match st.ligen.iter().find(|l| l.spiele.iter().any(|s| s.h == id || s.a == id) || l.tabelle.iter().any(|t| t.0 == id)) {
+        Some(l) if zu_wenig(w, l, st.stand + 1) => Err(crate::tf!("live.zu_wenig", format!("{} {}", crate::nationen::anzeige(&l.land), l.stufe), &l.quelle)), // roh
+        Some(l) => Ok(l),
+        None => Err(crate::inhalt::t("live.vorschau.liga_fehlt").into()),
+    }
+}
+
 /// The pack echte-saison-live: results of the leagues the live read did not give, scorers and assists of all.
 /// Returns the pack's last day.
 fn paket(w: &World, q: &Quellen, saison: u32, st: &mut Saisonstand, text: &str) -> Option<u32> {
     let d: PaketDatei = serde_json::from_str(text).ok()?;
     if d.saison - crate::date::START_YEAR != saison as i32 { return None; }
     for l in d.ligen {
-        if !w.leagues.iter().any(|x| x.land == l.land && x.stufe == l.stufe && !x.beobachten) { continue; }
+        if !w.leagues.iter().any(|x| x.land == l.land && x.stufe == l.stufe && !x.ohne_spiele()) { continue; }
         let namen: HashSet<&String> = l.spiele.iter().flat_map(|s| [&s.0, &s.1]).collect();
         let nr: HashMap<&String, u32> = namen.iter().filter_map(|n| Some((*n, verein_nr(w, q, &l.land, l.stufe, n)?))).collect();
         let quelle = format!("{} · {}", d.quelle, l.artikel); // roh
+        let fehlt: Vec<&String> = namen.iter().copied().filter(|n| !nr.contains_key(n)).collect();
         if (nr.len() as f32) < SICHER * namen.len() as f32 {
-            let mut f: Vec<String> = namen.iter().filter(|n| !nr.contains_key(*n)).map(|n| n.to_string()).collect();
-            f.sort();
-            st.offen.push(crate::tf!("live.liga_ohne", quelle, f.join(", ")));
+            st.offen.push(crate::tf!("live.liga_ohne", quelle, namen_liste(fehlt)));
             continue;
         }
         let nr_von = |n: &String| nr.get(n).copied().or_else(|| verein_nr(w, q, &l.land, l.stufe, n));
@@ -327,8 +404,24 @@ fn paket(w: &World, q: &Quellen, saison: u32, st: &mut Saisonstand, text: &str) 
         for (v, name, n) in &l.vorlagen { if let Some(v) = nr_von(v) { zahl_dazu(st, v, name, |z| z.vorlagen = Some(z.vorlagen.unwrap_or(0).max(*n))); } }
         if st.ligen.iter().any(|x| x.land == l.land && x.stufe == l.stufe) { continue; }
         let spiele: Vec<Spiel> = l.spiele.iter().filter_map(|s| Some(Spiel { tag: s.4, h: *nr.get(&s.0)?, a: *nr.get(&s.1)?, tore: Some((s.2, s.3)), ..Default::default() })).collect();
+        if !fehlt.is_empty() { st.offen.push(crate::tf!("live.vereine_ohne", &quelle, namen_liste(fehlt))); }
         st.quellen.push(crate::tf!("live.quelle", quelle, spiele.len()));
         st.ligen.push(LigaStand { land: l.land.clone(), stufe: l.stufe, quelle: d.quelle.clone(), spiele, abzug: l.abzug.iter().filter_map(|(n, p)| Some((nr_von(n)?, *p))).collect(), tabelle: vec![], voll: false });
+    }
+    for t in d.tabellen {
+        if !w.leagues.iter().any(|x| x.land == t.land && x.stufe == t.stufe && !x.ohne_spiele()) { continue; }
+        let mut neu = LigaStand { land: t.land.clone(), stufe: t.stufe, quelle: d.quelle.clone(), ..Default::default() };
+        neu.tabelle = t.vereine.iter().filter_map(|z| Some((verein_nr(w, q, &t.land, t.stufe, &z.0)?, [z.1, z.2, z.3, z.4, z.5, z.6, z.7]))).collect();
+        neu.abzug = t.abzug.iter().filter_map(|(n, p)| Some((verein_nr(w, q, &t.land, t.stufe, n)?, *p))).collect();
+        // a club missing or found twice: no true table
+        if neu.tabelle.iter().map(|x| x.0).collect::<HashSet<_>>().len() != t.vereine.len() { continue; }
+        let i = st.ligen.iter().position(|x| x.land == t.land && x.stufe == t.stufe);
+        if i.is_some_and(|i| st.ligen[i].voll || spielzahl(&st.ligen[i]) >= spielzahl(&neu)) { continue; }
+        st.quellen.push(crate::tf!("live.quelle_tabelle", format!("{} · {}", d.quelle, t.artikel), neu.tabelle.len())); // roh
+        match i {
+            Some(i) => { neu.spiele = std::mem::take(&mut st.ligen[i].spiele); tabelle_ohne_spiele(&mut neu); st.ligen[i] = neu; }
+            None => st.ligen.push(neu),
+        }
     }
     // the national cups: the matches of clubs the world has (amateur clubs it lacks are many; anwenden names the rest)
     for p in d.pokale {
@@ -388,6 +481,7 @@ pub fn holen_mit(w: &World, eigen: usize, erweitert: bool, wechsel: bool, melden
         tm.join().unwrap_or_default()
     });
     st.fehlend.extend(tm.fehlend);
+    st.fehlend = ausfaelle_einmal(w, std::mem::take(&mut st.fehlend));
     st.offen.extend(tm.offen);
     st.quellen.extend(tm.quellen);
     // the day after the last finished match, never after tomorrow
@@ -425,6 +519,8 @@ pub trait Erweitert {
     fn name(&self) -> &str;
     fn ergaenzen(&self, w: &World, q: &Quellen, eigen: usize, st: &mut Saisonstand, melden: &dyn Fn(String)) -> Result<(), String>;
 }
+/// Days out where Sofascore gives no return date.
+const OHNE_DATUM: u16 = 14;
 /// Sofascore: few requests, a pause between them, answers kept six hours in the data folder (never in a pack or the repo).
 pub struct Sofascore;
 fn cache_ordner() -> std::path::PathBuf { crate::fl27::datenordner().join(crate::id("live-cache")) }
@@ -465,7 +561,7 @@ fn hoeflich(url: &str) -> Result<serde_json::Value, String> { serde_json::from_s
 fn verletzte(w: &World, q: &Quellen, saison: u32, st: &mut Saisonstand, melden: &dyn Fn(String)) {
     let heute = heute(saison).unwrap_or(st.stand);
     for lg in &q.transfermarkt.ligen {
-        if !w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.beobachten) { continue; }
+        if !w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.ohne_spiele()) { continue; }
         let name = format!("Transfermarkt · {} {}", lg.land, lg.stufe); // roh
         melden(crate::tf!("live.lade", &name));
         let url = format!("{}/x/verletztespieler/wettbewerb/{}", q.transfermarkt.adresse, lg.kuerzel); // roh
@@ -480,6 +576,40 @@ fn verletzte(w: &World, q: &Quellen, saison: u32, st: &mut Saisonstand, melden: 
             st.fehlend.push(Ausfall { verein: v, name: spieler.clone(), tage, grund: art.clone(), sperre: false, geschaetzt });
         }
         st.quellen.push(crate::tf!("live.quelle_verletzt", name, zeilen.len(), drin));
+    }
+}
+/// Each player once among the injured (Fabian 23.12.: Kane twice, from the extended source and from Transfermarkt).
+/// The sources give no day of their report, so a return date wins over an estimate, else the later return. A ban stays
+/// beside an injury.
+fn ausfaelle_einmal(w: &World, liste: Vec<Ausfall>) -> Vec<Ausfall> {
+    let mut aus: Vec<(Option<usize>, Ausfall)> = vec![];
+    for a in liste {
+        let p = w.clubs.iter().position(|c| c.id == a.verein).and_then(|k| spieler_finden(w, k, &a.name));
+        match aus.iter_mut().find(|(q, b)| b.verein == a.verein && b.sperre == a.sperre && if p.is_some() { *q == p } else { b.name == a.name }) {
+            Some((_, b)) => if (!a.geschaetzt, a.tage) > (!b.geschaetzt, b.tage) { *b = a; },
+            None => aus.push((p, a)),
+        }
+    }
+    aus.into_iter().map(|x| x.1).collect()
+}
+/// Saves from live starts before 23.12.: an own player both sources named stands twice in the history on the day of
+/// the start, and the extended source's flat 14 days could have replaced the real return.
+pub fn doppelte_ausfaelle_bereinigen(c: &mut Career) {
+    if c.live_stand == 0 { return; }
+    let tag = (c.live_stand + 1).min(crate::date::SEASON_DAYS - 1);
+    let her = c.abs().saturating_sub(tag); // a live start is always in season 0
+    for p in c.squad() {
+        let pl = &mut c.world.players[p];
+        let v = &mut pl.profil.verletzungen;
+        // only the sources' own words: an injury CalcioM drew on that day stays
+        let live: Vec<usize> = (0..v.len()).filter(|&i| (v[i].0, v[i].1) == (0, tag) && !crate::inhalt::SPRACHEN.iter().any(|&s| v[i].2 == crate::inhalt::t_in(s, "ui.au.verletzung")) && !crate::world::injury_names(v[i].3).contains(&v[i].2.as_str())).collect();
+        let &[a, b] = live.as_slice() else { continue };
+        let weg = if v[a].3 == OHNE_DATUM || (v[b].3 != OHNE_DATUM && v[a].3 < v[b].3) { a } else { b };
+        let bleibt = v[a + b - weg].clone();
+        v.remove(weg);
+        // still out as one of the two said (no other injury, no treatment since): the kept one's days and name
+        let rest = |tage: u16| (tage as u32).saturating_sub(her) as u16;
+        if pl.inj > 0 && (pl.inj == rest(OHNE_DATUM) || pl.inj == rest(bleibt.3)) { pl.inj = rest(bleibt.3).max(1); pl.inj_name = bleibt.2; }
     }
 }
 /// The rows of the injured players' table: (player, club, injury, return as dd/mm/yyyy).
@@ -517,7 +647,7 @@ fn kuenftige_seiten(w: &World, q: &Quellen, saison: u32, stand: u32) -> Vec<(boo
     let jahr = crate::date::START_YEAR + saison as i32;
     let winter_noch = heute(saison).unwrap_or(stand) < crate::termine::AB_TAG;
     let mut aus = vec![];
-    for lg in q.transfermarkt.ligen.iter().filter(|lg| w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.beobachten)) {
+    for lg in q.transfermarkt.ligen.iter().filter(|lg| w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.ohne_spiele())) {
         if winter_noch { aus.push((true, format!("{}/x/transfers/wettbewerb/{}/saison_id/{jahr}/s_w/w", q.transfermarkt.adresse, lg.kuerzel), lg.land.clone(), lg.stufe)); } // roh
         aus.push((false, format!("{}/x/transfers/wettbewerb/{}/saison_id/{}", q.transfermarkt.adresse, lg.kuerzel, jahr + 1), lg.land.clone(), lg.stufe)); // roh
     }
@@ -713,7 +843,7 @@ fn kader_espn(w: &World, q: &Quellen, eigen: usize, st: &mut Saisonstand, melden
         for x in if n.len() > 1 { &n[1..] } else { &n[..] } { if x.chars().count() >= 3 { nachnamen.entry(x.clone()).or_default().push(p); } }
     }
     for lg in q.espn.ligen.iter().filter(|l| q.espn.kader.contains(&l.kuerzel) || (l.land.clone(), l.stufe) == eigene) {
-        if !w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.beobachten) { continue; }
+        if !w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.ohne_spiele()) { continue; }
         let name = format!("ESPN · {} · Kader", lg.kuerzel); // roh
         melden(crate::tf!("live.lade", &name));
         let Ok(t) = hoeflich_roh(&format!("{}/{}/teams", q.espn.adresse, lg.kuerzel), 24, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { st.quellen.push(crate::tf!("live.quelle_fehlt", name)); continue }; // roh
@@ -813,10 +943,6 @@ fn nummern_vergeben(c: &mut Career, k: usize, st: &Saisonstand, px: &HashMap<u32
         belegt.push(n);
     }
 }
-/// The world's nationality number of an English country name (0 unknown).
-fn nat_nr(w: &World, land: &str) -> u16 {
-    (1..=400u16).find(|&x| { let d = crate::nationen::name(w, x); !d.is_empty() && crate::trainerbank::norm(&crate::nationen::englisch(&d)) == crate::trainerbank::norm(land) }).unwrap_or(0)
-}
 /// Transfermarkt's quick search for a player's name (read after the start for new players without an age).
 fn tm_suche_url(q: &Quellen, name: &str) -> String {
     let enc: String = name.bytes().map(|b| if b.is_ascii_alphanumeric() || b == b'-' { (b as char).to_string() } else if b == b' ' { "+".into() } else { format!("%{b:02X}") }).collect(); // roh
@@ -851,7 +977,8 @@ fn tm_treffer<'a>(w: &World, p: usize, k: usize, zeilen: &'a [(String, String, O
 const FREI: u32 = u32::MAX;
 /// In the background list: Transfermarkt's search for the new players without an age.
 const ALTER: &str = "transfermarkt-alter"; // roh
-fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu) {
+/// `laender`: nationen::nummern of the world, made once for all of them.
+fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu, laender: &HashMap<String, u16>) {
     let pos = espn_pos(&n.pos);
     let (attrs, pp, ovr, pot, geschaetzt) = match &n.werte {
         Some((_, a, _, pot)) => {
@@ -872,7 +999,7 @@ fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu) {
     };
     // no birth date anywhere: ESPN lists academy players so (Fabian 22.12.: Podar-Stiube, 16, came as 24)
     // (a world without attributes, as the built-in one: the player plays in CalcioM only)
-    let nat = nat_nr(&c.world, &n.land);
+    let nat = laender.get(&crate::trainerbank::norm(&n.land)).copied().unwrap_or(0);
     let season = c.world.season;
     let idx = c.world.players.len();
     let mut p = c.world.players[0].clone();
@@ -944,18 +1071,19 @@ impl Erweitert for EspnQuelle {
         let eigene_liga = (w.leagues[w.clubs[eigen].league].land.clone(), w.leagues[w.clubs[eigen].league].stufe);
         let mut gelesen = 0;
         for lg in &q.espn.ligen {
-            if !w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.beobachten) { continue; }
+            if !w.leagues.iter().any(|l| l.land == lg.land && l.stufe == lg.stufe && !l.ohne_spiele()) { continue; }
             let quelle = format!("ESPN · {}", lg.kuerzel); // roh
             melden(crate::tf!("live.lade", &quelle));
-            let (aus, namen, teams) = espn_liga(w, q, lg, &monate, st.saison);
+            let (aus, namen, teams, alle) = espn_liga(w, q, lg, &monate, st.saison);
+            // a season with a month missing would give a wrong table
+            if !alle { st.quellen.push(crate::tf!("live.quelle_fehlt", quelle)); continue; }
             let fehlt: Vec<&String> = namen.iter().filter(|x| x.1.is_none()).map(|x| x.0).collect();
             if aus.spiele.is_empty() { continue; }
             if (fehlt.len() as f32) > (1.0 - SICHER) * namen.len() as f32 {
-                let mut f: Vec<String> = fehlt.iter().map(|n| n.to_string()).collect();
-                f.sort();
-                st.offen.push(crate::tf!("live.liga_ohne", quelle, f.join(", ")));
+                st.offen.push(crate::tf!("live.liga_ohne", quelle, namen_liste(fehlt)));
                 continue;
             }
+            if !fehlt.is_empty() { st.offen.push(crate::tf!("live.vereine_ohne", &quelle, namen_liste(fehlt))); }
             gelesen += 1;
             let n = aus.spiele.iter().filter(|s| s.tore.is_some()).count();
             st.quellen.push(crate::tf!("live.quelle", &quelle, n));
@@ -982,7 +1110,7 @@ impl Erweitert for EspnQuelle {
             }
             // ESPN has scorers and cards: it takes the place of a source of the same league with no more results
             match st.ligen.iter().position(|x| x.land == aus.land && x.stufe == aus.stufe) {
-                Some(i) if st.ligen[i].spiele.iter().filter(|s| s.tore.is_some()).count() > n => {}
+                Some(i) if spielzahl(&st.ligen[i]) > n => {}
                 Some(i) => st.ligen[i] = aus,
                 None => st.ligen.push(aus),
             }
@@ -992,9 +1120,9 @@ impl Erweitert for EspnQuelle {
             let Some(pi) = st.pokale.iter().position(|p| p.land == pk.land && p.art == pk.art && p.nr == pk.nr) else { continue };
             melden(crate::tf!("live.lade", format!("ESPN · {}", pk.kuerzel))); // roh
             let mut n = 0;
-            for &(y, m, alt) in &monate {
+            for &(y, m, stunden) in &monate {
                 let url = format!("{}/{}/scoreboard?dates={y}{m:02}&limit=500", q.espn.adresse, pk.kuerzel); // roh
-                let Ok(v) = hoeflich_roh(&url, if alt { 24 * 30 } else { 3 }, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { continue };
+                let Ok(v) = hoeflich_roh(&url, stunden, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { continue };
                 for e in v[crate::id("events")].as_array().into_iter().flatten() {
                     let k = &e[crate::id("competitions")][0];
                     if e[crate::id("status")][crate::id("type")][crate::id("completed")].as_bool() != Some(true) { continue; }
@@ -1015,8 +1143,9 @@ impl Erweitert for EspnQuelle {
         Ok(())
     }
 }
-/// The months of a season from July to the one of `bis` (season day): (year, month, over by then).
-fn monate_bis(saison: u32, bis: u32) -> Vec<(i32, u32, bool)> {
+/// The months of a season from July to the one of `bis` (season day): (year, month, hours its cached answer counts). A
+/// month gone counts for a month, but only when it was read after its end: read on the 22nd it lacks the last days.
+fn monate_bis(saison: u32, bis: u32) -> Vec<(i32, u32, u64)> {
     let jahr = crate::date::START_YEAR + saison as i32;
     let tag1 = |y: i32, m: u32| crate::mlimport::saisontag(saison, (y, m, 1)).unwrap_or(0);
     let mut monate = vec![];
@@ -1024,20 +1153,22 @@ fn monate_bis(saison: u32, bis: u32) -> Vec<(i32, u32, bool)> {
         let (y, m) = (if i < 6 { jahr } else { jahr + 1 }, (6 + i) % 12 + 1);
         if i > 0 && tag1(y, m) > bis { break; }
         let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
-        monate.push((y, m, tag1(ny, nm) <= bis));
+        monate.push((y, m, (bis.saturating_sub(tag1(ny, nm)) as u64 * 24).clamp(3, 24 * 30)));
     }
     monate
 }
 /// One ESPN league's season from its monthly scoreboards: the matches of clubs of the world (scorers, cards, ESPN's
-/// match number), the names it read (with their club or none) and ESPN's team numbers of the world's clubs.
+/// match number), the names it read (with their club or none), ESPN's team numbers of the world's clubs, and whether
+/// every month came.
 #[allow(clippy::type_complexity)]
-fn espn_liga(w: &World, q: &Quellen, lg: &OldbLiga, monate: &[(i32, u32, bool)], saison: u32) -> (LigaStand, HashMap<String, Option<u32>>, HashMap<String, u32>) {
+fn espn_liga(w: &World, q: &Quellen, lg: &OldbLiga, monate: &[(i32, u32, u64)], saison: u32) -> (LigaStand, HashMap<String, Option<u32>>, HashMap<String, u32>, bool) {
     let mut aus = LigaStand { land: lg.land.clone(), stufe: lg.stufe, quelle: crate::id("ESPN").into(), ..Default::default() };
     let mut namen: HashMap<String, Option<u32>> = HashMap::new();
     let mut teams: HashMap<String, u32> = HashMap::new();
-    for &(y, m, alt) in monate {
+    let mut alle = true;
+    for &(y, m, stunden) in monate {
         let url = format!("{}/{}/scoreboard?dates={y}{m:02}&limit=500", q.espn.adresse, lg.kuerzel); // roh
-        let Ok(v) = hoeflich_roh(&url, if alt { 24 * 30 } else { 3 }, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { continue };
+        let Ok(v) = hoeflich_roh(&url, stunden, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { alle = false; continue };
         for e in v[crate::id("events")].as_array().into_iter().flatten() {
             let k = &e[crate::id("competitions")][0];
             let seite = |wo: &str| k[crate::id("competitors")].as_array().and_then(|c| c.iter().find(|x| x[crate::id("homeAway")] == wo).cloned()).unwrap_or_default();
@@ -1057,7 +1188,7 @@ fn espn_liga(w: &World, q: &Quellen, lg: &OldbLiga, monate: &[(i32, u32, bool)],
             aus.spiele.push(Spiel { tag: e[crate::id("date")].as_str().and_then(|d| tag_aus(saison, d)), h, a, tore, schuetzen, karten, espn, ..Default::default() });
         }
     }
-    (aus, namen, teams)
+    (aus, namen, teams, alle)
 }
 /// ESPN's match report of each played match (a played match does not change: kept a year): who started, who came on
 /// and went off when, each player's figures, who set up each goal. A report that does not come is left out.
@@ -1223,9 +1354,9 @@ pub fn nachladen_tick(c: &mut Career) {
         std::thread::spawn(move || {
             let Some(q) = quellen() else { return };
             for k in neu {
-                for (y, m, alt) in monate_bis(saison, stand) {
+                for (y, m, stunden) in monate_bis(saison, stand) {
                     let url = format!("{}/{k}/scoreboard?dates={y}{m:02}&limit=500", q.espn.adresse); // roh
-                    let Ok(v) = hoeflich_roh(&url, if alt { 24 * 30 } else { 3 }, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { continue };
+                    let Ok(v) = hoeflich_roh(&url, stunden, 600).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| e.to_string())) else { continue };
                     for e in v[crate::id("events")].as_array().into_iter().flatten() {
                         if e[crate::id("status")][crate::id("type")][crate::id("completed")].as_bool() != Some(true) { continue; }
                         let Some(id) = e[crate::id("id")].as_str() else { continue };
@@ -1243,6 +1374,7 @@ pub fn nachladen_tick(c: &mut Career) {
         c.live_nachladen.retain(|x| *x != k);
         if k == ALTER {
             // from the cache: age and nationality of each new player the search names for certain
+            let laender = crate::nationen::nummern(&c.world);
             for p in 0..c.world.players.len() {
                 if !c.world.players[p].profil.live_alter_offen || c.world.players[p].team < 0 { continue; }
                 c.world.players[p].profil.live_alter_offen = false;
@@ -1250,7 +1382,7 @@ pub fn nachladen_tick(c: &mut Career) {
                 let zeilen = tm_suche(&String::from_utf8_lossy(&html));
                 let Some((_, _, Some(alter), nat)) = tm_treffer(&c.world, p, c.world.players[p].team as usize, &zeilen).cloned() else { continue };
                 c.world.players[p].age = alter;
-                if let Some(n) = nat.first().map(|l| nat_nr(&c.world, l)).filter(|&n| n > 0) { c.world.players[p].nat = n; }
+                if let Some(n) = nat.first().and_then(|l| laender.get(&crate::trainerbank::norm(l)).copied()) { c.world.players[p].nat = n; }
             }
         } else if k == KUENFTIG {
             // from the cache now: the moves as pre-contracts, and a message naming them
@@ -1262,7 +1394,7 @@ pub fn nachladen_tick(c: &mut Career) {
             if !text.is_empty() { c.msg(5, crate::inhalt::t("live.absender"), crate::inhalt::t("live.kuenftig.kopf"), &text, crate::game::Action::None); }
         } else if let Some(lg) = q.espn.ligen.iter().find(|l| l.kuerzel == k) {
             // from the cache: the season up to the start day, nothing played since
-            let (mut aus, _, _) = espn_liga(&c.world, &q, lg, &monate_bis(c.world.season, c.live_stand), c.world.season);
+            let (mut aus, _, _, _) = espn_liga(&c.world, &q, lg, &monate_bis(c.world.season, c.live_stand), c.world.season);
             aus.spiele.retain(|x| x.tag.is_some_and(|t| t <= c.live_stand));
             espn_berichte(&q, &k, &mut aus.spiele, &|_| {});
             let ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
@@ -1293,9 +1425,11 @@ impl Erweitert for Sofascore {
     fn ergaenzen(&self, w: &World, q: &Quellen, eigen: usize, st: &mut Saisonstand, melden: &dyn Fn(String)) -> Result<(), String> {
         let basis = &q.sofascore.adresse;
         let own_l = &w.leagues[w.clubs[eigen].league];
-        // the own league always; other leagues only when no free source has them (a table is enough there)
+        // the own league always; other leagues only when no other source has enough of them (a table is enough there)
+        let tag = heute(st.saison).unwrap_or(st.stand);
+        let fehlt = |st: &Saisonstand, l: &SofaLiga| st.ligen.iter().find(|x| x.land == l.land && x.stufe == l.stufe).is_none_or(|x| zu_wenig(w, x, tag));
         let ligen: Vec<&SofaLiga> = q.sofascore.ligen.iter().filter(|l| (l.land == own_l.land && l.stufe == own_l.stufe)
-            || (w.leagues.iter().any(|x| x.land == l.land && x.stufe == l.stufe && !x.beobachten) && !st.ligen.iter().any(|x| x.land == l.land && x.stufe == l.stufe))).collect();
+            || (w.leagues.iter().any(|x| x.land == l.land && x.stufe == l.stufe && !x.ohne_spiele()) && fehlt(st, l))).collect();
         for lg in ligen {
             melden(crate::tf!("live.lade", format!("{} · {} {}", self.name(), crate::nationen::anzeige(&lg.land), lg.stufe))); // roh
             let saisons = hoeflich(&format!("{basis}/unique-tournament/{}/seasons", lg.id))?; // roh
@@ -1311,7 +1445,8 @@ impl Erweitert for Sofascore {
                 tabelle.push((nr, [z(crate::id("matches")), z(crate::id("wins")), z(crate::id("draws")), z(crate::id("losses")), z(crate::id("scoresFor")), z(crate::id("scoresAgainst")), z(crate::id("points"))]));
             }
             let eigene = lg.land == own_l.land && lg.stufe == own_l.stufe;
-            if !st.ligen.iter().any(|x| x.land == lg.land && x.stufe == lg.stufe) && !tabelle.is_empty() {
+            if fehlt(st, lg) && !tabelle.is_empty() {
+                st.ligen.retain(|x| x.land != lg.land || x.stufe != lg.stufe);
                 st.quellen.push(crate::tf!("live.quelle_tabelle", format!("{} · {} {}", self.name(), crate::nationen::anzeige(&lg.land), lg.stufe), tabelle.len())); // roh
                 st.ligen.push(LigaStand { land: lg.land.clone(), stufe: lg.stufe, quelle: self.name().into(), tabelle, ..Default::default() });
             }
@@ -1364,9 +1499,9 @@ impl Erweitert for Sofascore {
                         let Some(n) = m[crate::id("player")][crate::id("name")].as_str() else { continue };
                         let sperre = m[crate::id("type")] == crate::id("suspended") || m[crate::id("reason")] == 3;
                         let grund = m[crate::id("description")].as_str().unwrap_or(if sperre { crate::inhalt::t("live.gesperrt") } else { crate::inhalt::t("live.verletzt") }).to_string();
-                        // the return day where given, else about two weeks
-                        let tage = m[crate::id("expectedEndDateTimestamp")].as_i64().map(|t| ((t - bis) / 86_400).clamp(1, 300) as u16).unwrap_or(14);
-                        st.fehlend.push(Ausfall { verein: w.clubs[eigen].id, name: n.into(), tage, grund, sperre, geschaetzt: false });
+                        // the return day where given, else about two weeks (an estimate)
+                        let ende = m[crate::id("expectedEndDateTimestamp")].as_i64().map(|t| ((t - bis) / 86_400).clamp(1, 300) as u16);
+                        st.fehlend.push(Ausfall { verein: w.clubs[eigen].id, name: n.into(), tage: ende.unwrap_or(OHNE_DATUM), grund, sperre, geschaetzt: ende.is_none() });
                     }
                 }
             }
@@ -1388,10 +1523,7 @@ pub fn vorschau(w: &World, st: &Saisonstand, eigen: usize) -> String {
     let name = |nr: u32| if nr == FREI { crate::inhalt::t("ui.vgl.vereinslos").to_string() } else { w.clubs.iter().find(|c| c.id == nr).map(|c| c.name.clone()).unwrap_or_default() };
     let mut z = vec![crate::tf!("live.vorschau.stand", crate::date::long(st.saison, st.stand + 1))];
     z.extend(st.quellen.iter().cloned());
-    let Some(l) = st.ligen.iter().find(|l| l.spiele.iter().any(|s| s.h == id || s.a == id) || l.tabelle.iter().any(|t| t.0 == id)) else {
-        z.push(crate::inhalt::t("live.vorschau.liga_fehlt").into());
-        return z.join(crate::id("\n"));
-    };
+    let l = match eigene_liga(w, st, id) { Ok(l) => l, Err(e) => { z.push(e); return z.join(crate::id("\n")); } };
     // the table: given, or from the results (points, goal difference, goals), deductions included
     let mut tab: HashMap<u32, (i32, i32, i32, i32)> = l.tabelle.iter().map(|(k, x)| (*k, (x[6], x[4] - x[5], x[4], x[0]))).collect();
     for s in &l.spiele {
@@ -1460,9 +1592,9 @@ pub struct Lage {
     pub form_top: Vec<(String, f32)>,
     pub form_flop: Vec<(String, f32)>,
 }
-pub fn lage(w: &World, st: &Saisonstand, eigen: usize) -> Option<Lage> {
+pub fn lage(w: &World, st: &Saisonstand, eigen: usize) -> Result<Lage, String> {
     let id = w.clubs[eigen].id;
-    let l = st.ligen.iter().find(|l| l.spiele.iter().any(|s| s.h == id || s.a == id) || l.tabelle.iter().any(|t| t.0 == id))?;
+    let l = eigene_liga(w, st, id)?;
     let mut tab: HashMap<u32, (i32, i32, i32, i32)> = l.tabelle.iter().map(|(k, x)| (*k, (x[6], x[4] - x[5], x[4], x[0]))).collect();
     for s in &l.spiele {
         let Some((hg, ag)) = s.tore else { continue };
@@ -1476,7 +1608,7 @@ pub fn lage(w: &World, st: &Saisonstand, eigen: usize) -> Option<Lage> {
     for (k, p) in &l.abzug { tab.entry(*k).or_default().0 += p; }
     let mut tabelle: Vec<(u32, i32, i32, i32, i32)> = tab.into_iter().map(|(k, x)| (k, x.0, x.1, x.2, x.3)).collect();
     tabelle.sort_by(|a, b| (b.1, b.2, b.3).cmp(&(a.1, a.2, a.3)).then(a.0.cmp(&b.0)));
-    let platz = tabelle.iter().position(|x| x.0 == id)?;
+    let platz = tabelle.iter().position(|x| x.0 == id).ok_or_else(|| crate::inhalt::t("live.vorschau.liga_fehlt").to_string())?;
     let mut eigene: Vec<&Spiel> = l.spiele.iter().filter(|s| s.h == id || s.a == id).collect();
     eigene.sort_by_key(|s| s.tag.unwrap_or(0));
     let mut letzte: Vec<(u32, u8, u8, bool)> = eigene.iter().filter_map(|s| { let (hg, ag) = s.tore?; Some(if s.h == id { (s.a, hg, ag, true) } else { (s.h, ag, hg, false) }) }).collect();
@@ -1503,7 +1635,7 @@ pub fn lage(w: &World, st: &Saisonstand, eigen: usize) -> Option<Lage> {
     form.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let form_top = form.iter().filter(|x| x.1 > 0.0).take(3).cloned().collect();
     let form_flop = form.iter().rev().filter(|x| x.1 < 0.0).take(3).cloned().collect();
-    Some(Lage { tabelle, platz, letzte, naechster, torjaeger, fehlend: st.fehlend.iter().filter(|a| a.verein == id).cloned().collect(), form_top, form_flop })
+    Ok(Lage { tabelle, platz, letzte, naechster, torjaeger, fehlend: st.fehlend.iter().filter(|a| a.verein == id).cloned().collect(), form_top, form_flop })
 }
 
 // ---------------------------------------------------------------- the career on the day
@@ -1544,7 +1676,7 @@ fn pokale_anwenden(c: &mut Career, st: &Saisonstand, ix: &HashMap<u32, usize>, t
                     let (Some(&h), Some(&a)) = (ix.get(&x.h), ix.get(&x.a)) else { continue };
                     let stage = x.spieltag - 1;
                     let day = tage.get(&stage).copied().or(x.tag).unwrap_or(0);
-                    cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day, h, a, hg: -1, ag: -1, zeit: 0 }, stage, leg: 0, neutral: false, pens: None, et: false });
+                    cup.fx.push(crate::cups::CupFx { f: crate::world::Fixture { day, h, a, hg: -1, ag: -1, zeit: 0 }, stage, leg: 0, neutral: false, pens: None, et: false, remis: 0 });
                 }
                 cup.fx.sort_by_key(|x| (x.f.day, x.stage));
                 let mut teams = drin.clone();
@@ -1552,6 +1684,8 @@ fn pokale_anwenden(c: &mut Career, st: &Saisonstand, ix: &HashMap<u32, usize>, t
                 cup.teams = teams.clone();
                 cup.alive = teams;
                 let fehlt = 36usize.saturating_sub(drin.len());
+                // drawn in reality before the start: no ceremony
+                c.auslosung_gesehen.push((name.clone(), w.season, 0));
                 offen.push(crate::tf!("live.pokal_auslosung", &name, drin.len(), fehlt));
             }
         }
@@ -1622,7 +1756,7 @@ fn pokal_echt_aufbauen(c: &mut Career, ci: usize, p: &PokalStand, ix: &HashMap<u
             let naechster = tage.iter().copied().find(|&d| d > tag).unwrap_or(tag + 7);
             let day = match x.tore { Some(_) => x.tag.unwrap_or(tage.get(i).copied().unwrap_or(0)).min(tag.saturating_sub(1)), None => x.tag.unwrap_or(naechster).max(tag + 1) };
             let (hg, ag) = x.tore.map_or((-1, -1), |t| (t.0 as i8, t.1 as i8));
-            fx.push(crate::cups::CupFx { f: crate::world::Fixture { day, h, a, hg, ag, zeit: 0 }, stage, leg, neutral: finale, pens: x.tore.and(x.elfer), et: false });
+            fx.push(crate::cups::CupFx { f: crate::world::Fixture { day, h, a, hg, ag, zeit: 0 }, stage, leg, neutral: finale, pens: x.tore.and(x.elfer), et: false, remis: 0 });
             for t in [h, a] { if !teams.contains(&t) { teams.push(t); } }
             quelle.push(x);
         }
@@ -1690,6 +1824,8 @@ fn pokal_echt_aufbauen(c: &mut Career, ci: usize, p: &PokalStand, ix: &HashMap<u
     let name = w.cups[ci].name.clone();
     let gespielt = w.cups[ci].fx.iter().filter(|x| x.f.hg >= 0).count();
     let offen_spiele = w.cups[ci].fx.len() - gespielt;
+    // drawn in reality before the start: no ceremony
+    c.auslosung_gesehen.push((name.clone(), w.season, stage));
     offen.push(crate::tf!("live.pokal_echt", name, gespielt, offen_spiele, w.amateure.len() - ama_vor));
     true
 }
@@ -1710,7 +1846,7 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     // which league each source belongs to, and who plays in it now (promoted and relegated clubs move)
     let mut quelle_von: Vec<Option<usize>> = vec![None; c.world.leagues.len()];
     for (si, s) in st.ligen.iter().enumerate() {
-        if let Some(l) = c.world.leagues.iter().position(|x| x.land == s.land && x.stufe == s.stufe && !x.beobachten) { quelle_von[l] = Some(si); }
+        if let Some(l) = c.world.leagues.iter().position(|x| x.land == s.land && x.stufe == s.stufe && !x.ohne_spiele()) { quelle_von[l] = Some(si); }
     }
     let mut ziel: HashMap<usize, usize> = HashMap::new();
     for (l, q) in quelle_von.iter().enumerate() {
@@ -1735,12 +1871,9 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     // fixtures and results of the leagues with a source
     let mut nachholen = vec![];
     for l in 0..c.world.leagues.len() {
-        let Some(si) = quelle_von[l] else { if !c.world.leagues[l].beobachten { nachholen.push(l); } continue };
+        let Some(si) = quelle_von[l] else { if !c.world.leagues[l].ohne_spiele() { nachholen.push(l); } continue };
         let s = &st.ligen[si];
-        // a results-only source with far fewer matches than were due (an article not kept up): CalcioM plays the league,
-        // else the missing ones would all be moved after the start
-        let faellig = c.world.leagues[l].fixtures.iter().filter(|f| f.day < tag).count();
-        if !s.voll && s.tabelle.is_empty() && (s.spiele.iter().filter(|x| x.tore.is_some()).count() as f32) < 0.7 * faellig as f32 {
+        if zu_wenig(&c.world, s, tag) {
             offen.push(crate::tf!("live.zu_wenig", format!("{} {}", s.land, s.stufe), s.quelle.clone())); // roh
             nachholen.push(l);
             continue;
@@ -1748,14 +1881,8 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
         let alt = c.world.leagues[l].fixtures.clone();
         let zeit = |h: usize, a: usize| alt.iter().find(|f| f.h == h && f.a == a).map(|f| f.zeit).unwrap_or(0);
         let paar = |x: &Spiel| Some((*ix.get(&x.h)?, *ix.get(&x.a)?));
-        c.world.leagues[l].basis = vec![];
         c.world.leagues[l].deduct = s.abzug.iter().filter_map(|(nr, p)| Some((*ix.get(nr)?, -p))).filter(|x| x.1 != 0).collect();
-        if !s.tabelle.is_empty() {
-            // only a table: the matches still to come stay, the table so far is the base
-            c.world.leagues[l].fixtures.retain(|f| f.day >= tag);
-            c.world.leagues[l].basis = s.tabelle.iter().filter_map(|(nr, z)| Some((*ix.get(nr)?, *z))).collect();
-            continue;
-        }
+        c.world.leagues[l].basis = s.tabelle.iter().filter(|x| x.1 != [0; 7]).filter_map(|(nr, z)| Some((*ix.get(nr)?, *z))).collect();
         let mut fx: Vec<crate::world::Fixture> = if s.voll {
             s.spiele.iter().filter_map(|x| { let (h, a) = paar(x)?; let day = x.tag?; Some(crate::world::Fixture { day, h, a, hg: -1, ag: -1, zeit: zeit(h, a) }) }).collect()
         } else { alt.clone() };
@@ -1768,6 +1895,12 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
                 Some(f) => { f.day = day; f.hg = hg as i8; f.ag = ag as i8; }
                 None => fx.push(crate::world::Fixture { day, h, a, hg: hg as i8, ag: ag as i8, zeit: zeit(h, a) }),
             }
+        }
+        // the matches behind the table: out of the list, or (no choice fits, a season of another rhythm) all of the past
+        if !s.tabelle.is_empty() {
+            let weg = hinter_der_tabelle(&fx, c.world.leagues[l].basis.iter().map(|x| (x.0, x.1[0])).collect());
+            let mut i = 0;
+            fx.retain(|f| { i += 1; f.hg >= 0 || weg.as_ref().map_or(f.day >= tag, |w| !w.contains(&(i - 1))) });
         }
         // a match not played by now (postponed) gets a new day after the start
         for i in 0..fx.len() {
@@ -1823,7 +1956,8 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     // the real moves agreed for later: pre-contracts carried out on their day
     let kuenftig = kuenftige_anwenden(c, st, &ix, &mut offen);
     if let Some(t) = kuenftig_text(c, &kuenftig) { offen.insert(0, t); }
-    for n in &st.neu { if let Some(&k) = ix.get(&n.verein) { spieler_anlegen(c, k, n); } }
+    let laender = crate::nationen::nummern(&c.world);
+    for n in &st.neu { if let Some(&k) = ix.get(&n.verein) { spieler_anlegen(c, k, n, &laender); } }
     let alter_offen = st.neu.iter().any(|n| n.alter.is_none());
     // the shirt numbers of every squad that got players or real numbers
     let mut vereine: Vec<usize> = st.nummern.iter().map(|x| x.verein).chain(st.neu.iter().map(|x| x.verein)).chain(st.wechsel.iter().map(|x| x.2)).filter_map(|v| ix.get(&v).copied()).collect();
@@ -1834,9 +1968,10 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     pokale_anwenden(c, st, &ix, tag, &mut offen);
     // the rest of the world, the cups and Europe: played by CalcioM up to the day
     crate::mlimport::nachspielen(c, tag, &nachholen);
+    c.mgr_since = c.abs(); // he takes over today: the days and results before were his predecessor's
     // the real matches' reports: the score and the scorers the source names, nothing made up (Fabian 21.12.: invented
     // scorers and grades on a real Arsenal – Manchester United)
-    for l in st.ligen.iter().filter(|l| l.tabelle.is_empty()) {
+    for l in &st.ligen {
         for x in l.spiele.iter().filter(|x| x.tore.is_some()) {
             let (Some(&h), Some(&a)) = (ix.get(&x.h), ix.get(&x.a)) else { continue };
             let Some(f) = c.world.leagues[c.world.clubs[h].league].fixtures.iter().find(|f| f.h == h && f.a == a && f.hg >= 0).copied() else { continue };
@@ -1924,7 +2059,8 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     }
     if !c.live_nachladen.is_empty() { c.msg(5, crate::inhalt::t("live.absender"), crate::inhalt::t("live.nachladen.titel"), &text, crate::game::Action::None); }
     // who is out: the extended source for every club, the person's own list for the own squad (it wins)
-    for a in &st.fehlend {
+    // once more: after the real moves a name can belong to a player the reading did not find
+    for a in &ausfaelle_einmal(&c.world, st.fehlend.clone()) {
         let Some(&k) = ix.get(&a.verein) else { continue };
         let Some(p) = spieler_finden(&c.world, k, &a.name) else { offen.push(format!("{} ({})", a.name, c.world.clubs[k].name)); continue }; // roh
         if a.sperre { c.world.players[p].profil.sperre_dazu(crate::id("liga"), 1); }
@@ -1993,6 +2129,7 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     let mut text = crate::tf!("live.nachricht", crate::date::long(c.world.season, tag), st.quellen.join(crate::id("\n")), platz, ziel_t);
     if !offen.is_empty() { text.push_str(&crate::tf!("live.nicht_uebernommen", offen.len(), offen.iter().take(40).cloned().collect::<Vec<_>>().join(", "))); }
     c.msg(5, crate::inhalt::t("meldung.absender.praesident"), crate::inhalt::t("live.betreff"), &text, crate::game::Action::None);
+    c.world.schluss_nachtragen(); // the real fixture lists still have the last round on open or different times
     offen
 }
 
@@ -2079,6 +2216,40 @@ mod tests {
         assert!(c.world.leagues[andere].fixtures.iter().filter(|f| f.day < c.world.day).all(|f| f.hg >= 0));
     }
 
+    /// Fabian 23.12.: five days after a live start in December the first club called, then one every week.
+    #[test]
+    fn keine_trainerjob_anfrage_in_der_ersten_woche() {
+        use crate::game::Action;
+        let mut c = Career::new(crate::world::testwelt(7), 0, "T"); // roh
+        let l = c.league();
+        let st = stand_mit(&c, l, 0, 143);
+        anwenden(&mut c, &st, &[], false);
+        assert_eq!((c.world.day, c.mgr_since, c.eigene_bilanz().0), (144, 144, 0), "in office from today, nothing played yet");
+        // every post is free, the coach has a name, even matches enough: only the days are missing
+        for k in 0..c.world.clubs.len() { if k != c.own { c.world.clubs[k].manager = "Interimstrainer".into(); } } // roh
+        c.trainerprofil = crate::trainerprofil::Trainerprofil { vorwissen: 4, karriere: 4, ..Default::default() };
+        c.mgr_rep = 90.0;
+        c.lockruf_bis = 365;
+        for _ in 0..12 { let abs = c.abs(); c.spiele.push(crate::spielgefuehl::SpielZeile { abs, tore: 2, ..Default::default() }); }
+        let ruft = |c: &Career| c.inbox.iter().any(|m| matches!(m.action, Action::JobOffer { .. }));
+        for _ in 0..21 { c.world.day += 1; c.jobangebote_woche(); }
+        assert!(!ruft(&c));
+        // a save from before the fix: no commitment field, in office "since the first day"
+        c.mgr_since = 0;
+        let ordner = std::env::temp_dir().join(format!("calciom-jobangebote-{}", std::process::id())); // roh
+        std::fs::create_dir_all(&ordner).unwrap();
+        let datei = ordner.join("alt.json"); // roh
+        let mut j = serde_json::to_value(&c).unwrap();
+        j.as_object_mut().unwrap().remove("bleibt_bis").unwrap(); // roh
+        std::fs::write(&datei, serde_json::to_vec(&j).unwrap()).unwrap();
+        let alt = crate::game::load(&datei);
+        let _ = std::fs::remove_dir_all(&ordner);
+        let mut alt = alt.unwrap();
+        assert_eq!((alt.bleibt_bis, alt.mgr_since), (0, 144));
+        alt.jobangebote_woche();
+        assert!(!ruft(&alt));
+    }
+
     #[test]
     fn nur_ergebnisse_ohne_termine() {
         // a results-only source (Wikipedia): played pairs take their score, a match left over moves after the start
@@ -2117,6 +2288,11 @@ mod tests {
         println!("{}", vorschau(&w, &st, own));
         let mut c = Career::new(w, own, "T"); // roh
         let offen = anwenden(&mut c, &st, &[], true);
+        for &p in &c.club().squad {
+            let p = &c.world.players[p];
+            if p.inj > 0 { println!("{} {} {} {:?}", p.name, p.inj, p.inj_name, p.profil.verletzungen); } // roh
+        }
+        assert!(c.world.players.iter().all(|p| p.profil.verletzungen.iter().filter(|v| v.1 == c.world.day && st.fehlend.iter().any(|a| a.grund == v.2)).count() < 2), "nobody out twice");
         let l = c.league();
         for (i, r) in c.world.table(l).iter().enumerate() { println!("{:2}. {:28} {:2} {:3}:{:<3} {:3}", i + 1, c.world.clubs[r.club].name, r.p, r.gf, r.ga, r.pts); } // roh
         let mut beste: Vec<usize> = (0..c.world.players.len()).filter(|&p| c.world.players[p].team >= 0 && c.world.clubs[c.world.players[p].team as usize].league == l).collect();
@@ -2124,6 +2300,126 @@ mod tests {
         for &p in beste.iter().take(5) { println!("{} {}", c.world.players[p].name, c.world.players[p].goals); } // roh
         println!("Tag {} · nicht übernommen {}: {:?}", crate::date::long(c.world.season, c.world.day), offen.len(), offen.iter().take(30).collect::<Vec<_>>()); // roh
         assert!(c.world.day > 100);
+    }
+
+    /// The names of the sources that are no words of the world's name lead to their club.
+    #[test]
+    fn namen_der_quellen_finden_ihren_verein() {
+        let w = crate::world::testwelt(7);
+        for (land, name, ziel) in [("Frankreich", "Lyon", "Olympique Lyonnais"), ("Frankreich", "Rennes", "Stade Rennais FC"), ("Frankreich", "Brest", "Stade Brestois"), ("Belgien", "Union SG", "Union Saint Gilloise"), ("Türkei", "Amedspor", "Amed SK"), ("Portugal", "Vitória de Guimarães", "Vitória Sport Clube"), ("Spanien", "Deportivo", "Deportivo La Coruña"), ("Italien", "Internazionale", "Inter Milan")] { // roh
+            let n = verein_nr(&w, &Quellen::default(), land, 1, name);
+            assert_eq!(n.and_then(|n| w.clubs.iter().find(|c| c.id == n)).map(|c| c.name.as_str()), Some(ziel), "{name}");
+            assert_eq!(verein_nr(&w, &Quellen::default(), "Norwegen", 1, name), None, "never a club of another country"); // roh
+        }
+        // (the second team is not the first: it pulled Real Sociedad down into the second tier)
+        let n = verein_nr(&w, &Quellen::default(), "Spanien", 2, "Real Sociedad II"); // roh
+        assert_eq!(n.and_then(|n| w.clubs.iter().find(|c| c.id == n)).map(|c| c.name.as_str()), Some("Sociedad B")); // roh
+    }
+    /// A league with far too few results shows no half table in the preview: it says that CalcioM plays the league.
+    #[test]
+    fn halbe_liga_ohne_falsche_tabelle() {
+        let w = crate::world::testwelt(7);
+        let c = Career::new(w.clone(), 0, "T"); // roh
+        let l = w.leagues.iter().position(|l| l.land == "Türkei" && l.stufe == 1).unwrap(); // roh
+        let tag = 140;
+        let faellig = w.leagues[l].fixtures.iter().filter(|f| f.day <= tag).count();
+        for (n, geht) in [(faellig / 3, false), (faellig, true)] {
+            let mut st = stand_mit(&c, l, n, tag);
+            st.ligen[0].voll = false;
+            assert_eq!(lage(&w, &st, w.leagues[l].teams[0]).is_ok(), geht);
+            assert_eq!(vorschau(&w, &st, w.leagues[l].teams[0]).contains(&eigene_liga(&w, &st, w.clubs[w.leagues[l].teams[0]].id).err().unwrap_or("\0".into())), !geht);
+        }
+    }
+    /// The pack's table where its single results are incomplete: the career has exactly that table, no pairing twice,
+    /// and every club plays its full number of matches. A pack without tables reads as before.
+    #[test]
+    fn tabelle_des_pakets_fuellt_luecken() {
+        let w = crate::world::testwelt(7);
+        for (land, ergebnisse) in [("Türkei", true), ("Schottland", false)] { // roh
+            let l = w.leagues.iter().position(|l| l.land == land && l.stufe == 1).unwrap();
+            // the first 15 rounds played 2:1 at home, every third result known (the first one wrong), one club with a match in hand
+            let t = w.leagues[l].teams.clone();
+            let mut fx = w.leagues[l].fixtures.clone();
+            fx.sort_by_key(|f| f.day);
+            fx.truncate(15 * t.len() / 2 - 1);
+            let tag = w.leagues[l].fixtures.iter().map(|f| f.day).nth(17 * t.len() / 2).unwrap(); // CalcioM's list is two rounds ahead
+            let mut z: HashMap<usize, [i32; 7]> = t.iter().map(|&k| (k, [0; 7])).collect();
+            for f in &fx { for (k, x) in [(f.h, [1, 1, 0, 0, 2, 1, 3]), (f.a, [1, 0, 0, 1, 1, 2, 0])] { for i in 0..7 { z.get_mut(&k).unwrap()[i] += x[i]; } } }
+            let name = |k: usize| w.clubs[k].name.clone();
+            let spiele: Vec<_> = fx.iter().step_by(3).filter(|_| ergebnisse).enumerate().map(|(i, f)| serde_json::json!([name(f.h), name(f.a), if i == 0 { 1 } else { 2 }, 1, null])).collect();
+            let vereine: Vec<_> = t.iter().map(|k| { let z = z[k]; serde_json::json!([name(*k), z[0], z[1], z[2], z[3], z[4], z[5], z[6]]) }).collect();
+            let abzug = serde_json::json!([[name(t[0]), -3]]);
+            let mut d = serde_json::json!({"saison": 2026, "quelle": "W", "ligen": [{"land": land, "stufe": 1, "artikel": "x", "spiele": spiele, "abzug": abzug}], "tabellen": [{"land": land, "stufe": 1, "artikel": "x", "vereine": vereine, "abzug": abzug}]}); // roh
+            let mut st = Saisonstand { stand: tag - 1, ..Default::default() };
+            paket(&w, &Quellen::default(), 0, &mut st, &d.to_string());
+            assert_eq!(st.ligen.len(), 1);
+            assert_eq!(spielzahl(&st.ligen[0]), fx.len());
+            assert_eq!(st.ligen[0].spiele.len() > spiele.len() / 2, ergebnisse, "one wrong result does not cost the others");
+            let platz: HashMap<u32, i32> = lage(&w, &st, t[1]).unwrap().tabelle.iter().map(|x| (x.0, x.1)).collect();
+            let mut c = Career::new(w.clone(), t[1], "T"); // roh
+            anwenden(&mut c, &st, &[], false);
+            let lg = &c.world.leagues[l];
+            for r in c.world.table(l) {
+                let (z, minus) = (z[&r.club], if r.club == t[0] { 3 } else { 0 });
+                assert_eq!([r.p as i32, r.w as i32, r.d as i32, r.l as i32, r.gf, r.ga, r.pts], [z[0], z[1], z[2], z[3], z[4], z[5], z[6] - minus]);
+                assert_eq!(platz[&c.world.clubs[r.club].id], z[6] - minus, "the preview shows the same");
+                let ganz = |fx: &[crate::world::Fixture], offen: bool| fx.iter().filter(|f| (!offen || f.hg < 0) && (f.h == r.club || f.a == r.club)).count();
+                assert_eq!(r.p as usize + ganz(&lg.fixtures, true), ganz(&w.leagues[l].fixtures, false), "{land}: {}", c.world.clubs[r.club].name);
+            }
+            assert!(lg.fixtures.iter().all(|f| f.hg >= 0 || f.day >= tag));
+            for f in &lg.fixtures { let n = |x: &[crate::world::Fixture]| x.iter().filter(|g| g.h == f.h && g.a == f.a).count(); assert!(n(&lg.fixtures) <= n(&w.leagues[l].fixtures), "a pairing twice"); }
+            // an older pack
+            d.as_object_mut().unwrap().remove("tabellen"); // roh
+            let mut st = Saisonstand::default();
+            paket(&w, &Quellen::default(), 0, &mut st, &d.to_string());
+            assert!(st.ligen.iter().all(|l| l.tabelle.is_empty()));
+        }
+    }
+    /// A month read before its end is read again after it (its last matches are missing in the cached answer).
+    #[test]
+    fn monat_vor_seinem_ende_gelesen_gilt_nicht() {
+        let tag = |m, d| crate::mlimport::saisontag(0, (if m > 6 { 2026 } else { 2027 }, m, d)).unwrap();
+        assert_eq!(monate_bis(0, tag(12, 22)).last(), Some(&(2026, 12, 3)), "running: three hours");
+        let m = monate_bis(0, tag(1, 5));
+        assert_eq!(m[5], (2026, 12, 4 * 24), "only read since 1 January");
+        assert_eq!(m[0], (2026, 7, 24 * 30));
+    }
+
+    /// How complete each league of a live start is, with the packs and the network (CALCIOM_ERWEITERT: ESPN and
+    /// Sofascore too): source, results, matches per club, taken over or played by CalcioM, matches moved past the start.
+    /// `CALCIOM_KARRIEREN=$(mktemp -d) CALCIOM_MODS=<mods> cargo test --release tabellen_pruefen -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn tabellen_pruefen() {
+        let w = match std::env::var("CALCIOM_WELT") { Ok(d) => World::from_pesdb(std::path::Path::new(&d), 7).unwrap(), Err(_) => crate::world::testwelt(7) }; // roh
+        let own = w.clubs.iter().position(|c| c.name.contains("Manchester United")).unwrap_or(0); // roh
+        let st = holen(&w, own, std::env::var("CALCIOM_ERWEITERT").is_ok(), &|_| {}).expect("reading"); // roh
+        let faellig: HashMap<(String, u8), usize> = w.leagues.iter().filter(|l| !l.ohne_spiele()).map(|l| ((l.land.clone(), l.stufe), l.fixtures.iter().filter(|f| f.day <= st.stand).count())).collect();
+        let mut c = Career::new(w, own, "T"); // roh
+        anwenden(&mut c, &st, &[], false);
+        let spanne = |n: &HashMap<usize, u32>| format!("{}-{}", n.values().min().unwrap_or(&0), n.values().max().unwrap_or(&0)); // roh
+        for q in st.quellen.iter().chain(&st.offen) { println!("  {q}"); } // roh
+        for l in &c.world.leagues {
+            let Some(s) = st.ligen.iter().find(|s| s.land == l.land && s.stufe == l.stufe && !l.ohne_spiele()) else { continue };
+            let nr = |k: usize| c.world.clubs[k].id;
+            let (mut echt, mut danach) = (HashMap::new(), HashMap::new());
+            for x in s.spiele.iter().filter(|x| x.tore.is_some()) { for v in [x.h, x.a] { *echt.entry(v as usize).or_default() += 1; } }
+            for f in l.fixtures.iter().filter(|f| f.hg >= 0) { for v in [f.h, f.a] { *danach.entry(v).or_default() += 1; } }
+            let n = s.spiele.iter().filter(|x| x.tore.is_some()).count();
+            let drin = l.fixtures.iter().filter(|f| f.hg >= 0 && s.spiele.iter().any(|x| x.h == nr(f.h) && x.a == nr(f.a) && x.tore == Some((f.hg as u8, f.ag as u8)))).count();
+            let gespielt = l.fixtures.iter().filter(|f| f.hg >= 0).count();
+            println!("TABELLE {} {} | {} | echt {n}, je Verein {} ({} von {}) | {} | nach dem Start gespielt {gespielt}, je Verein {}, davon echt {drin}, verlegt {}", l.land, l.stufe, s.quelle, spanne(&echt), echt.len(), l.teams.len(),
+                if !s.tabelle.is_empty() { "nur Tabelle" } else if drin == gespielt { "übernommen" } else { "simuliert" }, spanne(&danach), if s.tabelle.is_empty() { faellig[&(l.land.clone(), l.stufe)].saturating_sub(gespielt) } else { 0 }); // roh
+            // the career's table and each club's matches to the season's end (before a split)
+            let ganz: Vec<u32> = c.world.table(c.world.leagues.iter().position(|x| std::ptr::eq(x, l)).unwrap()).iter().map(|r| {
+                if !s.tabelle.is_empty() { println!("    STAND {} {}|{}|{}|{}|{}|{}|{}|{}|{}", l.land, l.stufe, c.world.clubs[r.club].name, r.p, r.w, r.d, r.l, r.gf, r.ga, r.pts); } // roh
+                r.p + l.fixtures.iter().filter(|f| f.hg < 0 && (f.h == r.club || f.a == r.club)).count() as u32
+            }).collect();
+            println!("    Spiele bis Saisonende je Verein {}-{}, ohne Termin in der Zukunft {}", ganz.iter().min().unwrap(), ganz.iter().max().unwrap(), l.fixtures.iter().filter(|f| f.hg < 0 && f.day <= st.stand).count()); // roh
+            // clubs of the world's league the source did not name: a name that is not matched
+            let ohne: Vec<&str> = l.teams.iter().filter(|&&k| s.tabelle.is_empty() && !echt.contains_key(&(nr(k) as usize))).map(|&k| c.world.clubs[k].name.as_str()).collect();
+            if !ohne.is_empty() { println!("    ohne echtes Spiel: {}", ohne.join(", ")); } // roh
+        }
     }
 
     /// Which club each live league takes over, in the world given (read only) or the built-in one, with the network:
@@ -2144,7 +2440,7 @@ mod tests {
         for l in &st.ligen {
             let mut v: Vec<usize> = l.spiele.iter().flat_map(|s| [s.h, s.a]).filter_map(|n| ix.get(&n).copied()).collect::<HashSet<_>>().into_iter().collect();
             v.sort();
-            let welt = w.leagues.iter().find(|x| x.land == l.land && x.stufe == l.stufe && !x.beobachten).map_or(0, |x| x.teams.len());
+            let welt = w.leagues.iter().find(|x| x.land == l.land && x.stufe == l.stufe && !x.ohne_spiele()).map_or(0, |x| x.teams.len());
             println!("{} {} ({} Vereine, Welt {}): {}", l.land, l.stufe, v.len(), welt, v.iter().map(|&c| w.clubs[c].name.as_str()).collect::<Vec<_>>().join(", ")); // roh
             for &c in &v {
                 let lg = &w.leagues[w.clubs[c].league];
@@ -2281,7 +2577,8 @@ mod tests {
         for &p in &erste[..3] { c.world.players[p].no = 7; }
         // a keeper of the real squad without a birth date anywhere (Podar-Stiube, 16): an academy age, not 24
         let neu_spieler = Neu { verein: c.world.clubs[k].id, name: "David Podar-Stiube".into(), pos: "G".into(), ..Default::default() }; // roh
-        spieler_anlegen(&mut c, k, &neu_spieler);
+        let laender = crate::nationen::nummern(&c.world);
+        spieler_anlegen(&mut c, k, &neu_spieler, &laender);
         let neu = c.world.players.len() - 1;
         assert_eq!(c.world.players[neu].age, 18);
         c.world.players[neu].no = 7;
@@ -2317,7 +2614,8 @@ mod tests {
             let (Some(&p), Some(&n)) = (px.get(&pid), ix.get(&nach)) else { continue };
             if von == FREI { c.world.players[p].team = n as i32; c.world.clubs[n].squad.push(p); } else if let Some(&v) = ix.get(&von) { c.world.umziehen(p, v, n); }
         }
-        for n in &st.neu { if let Some(&k) = ix.get(&n.verein) { spieler_anlegen(&mut c, k, n); } }
+        let laender = crate::nationen::nummern(&c.world);
+        for n in &st.neu { if let Some(&k) = ix.get(&n.verein) { spieler_anlegen(&mut c, k, n, &laender); } }
         for name in klubs {
             let k = c.world.clubs.iter().position(|x| x.name == name).or_else(|| c.world.clubs.iter().position(|x| x.name.contains(name))).unwrap();
             let name = c.world.clubs[k].name.clone();
@@ -2459,10 +2757,89 @@ mod tests {
         assert_eq!((naechstes.f.h, naechstes.f.a), (vt[0], ama));
         assert!(naechstes.f.day > tag && cup.fx.iter().filter(|x| x.f.hg >= 0).all(|x| x.f.day < tag));
         assert!(!cup.fx.iter().any(|x| x.f.hg < 0 && [vt[1], vt[2]].contains(&x.f.h)), "the losers are out");
+        c.own = vt[0];
+        c.auslosungen_pruefen();
+        assert!(!c.auslosungen.iter().any(|x| x.0 == ci), "a round drawn in reality is not drawn again");
         let tore: u16 = c.world.players[c.world.clubs[vt[0]].squad[0]].profil.ligen.iter().filter(|x| x.l as usize == 1000 + ci).map(|x| x.goals).sum();
         assert_eq!(tore, 2);
         crate::mlimport::nachspielen(&mut c, crate::date::SEASON_DAYS - 1, &[]);
         assert!(c.world.cups[ci].winner.is_some(), "CalcioM plays the cup on to a winner");
+    }
+
+    /// Fabian 23.12.: a live start on 24 December showed the draw of the Champions League's league phase again. The real
+    /// pairings and results stand, no draw is shown for them; what CalcioM draws itself keeps its ceremony.
+    #[test]
+    fn keine_neue_auslosung_der_ligaphase() {
+        for kind in 1..=3u8 {
+            // (a) mid-season, the results in; (b) drawn, not a match played yet; (c) the source has no league phase yet
+            for (stand, echt) in [(144, true), (30, true), (30, false)] {
+                let mut c = Career::new(crate::world::testwelt(3), 0, "Test".into()); // roh
+                let ci = c.world.cups.iter().position(|x| x.kind == kind).expect("a European cup");
+                if !c.world.cups[ci].fx.iter().any(|x| x.stage < 10) { continue; }
+                c.own = c.world.cups[ci].teams[0];
+                // another draw than the world's: every club takes the place of the next one in the list
+                let teams = c.world.cups[ci].teams.clone();
+                let id = |t: usize| c.world.clubs[teams[(teams.iter().position(|&x| x == t).unwrap() + 1) % teams.len()]].id;
+                let spiele: Vec<PokalSpiel> = c.world.cups[ci].fx.iter().filter(|x| x.stage < 10).map(|x| PokalSpiel { tag: Some(x.f.day), h: id(x.f.h), a: id(x.f.a), tore: (x.f.day <= stand).then_some((3, 1)), spieltag: x.stage + 1, ..Default::default() }).collect();
+                let st = Saisonstand { stand, pokale: if echt { vec![PokalStand { art: kind, quelle: "Test".into(), spiele: spiele.clone(), ..Default::default() }] } else { vec![] }, ..Default::default() }; // roh
+                anwenden(&mut c, &st, &[], false);
+                if echt {
+                    let nr = |t: usize| c.world.clubs[t].id;
+                    let phase: Vec<_> = c.world.cups[ci].fx.iter().filter(|x| x.stage < 10).collect();
+                    assert_eq!(phase.len(), spiele.len());
+                    for x in &spiele {
+                        let f = phase.iter().find(|y| nr(y.f.h) == x.h && nr(y.f.a) == x.a).expect("the real pairing");
+                        assert_eq!((f.stage + 1, f.f.hg, f.f.ag), (x.spieltag, x.tore.map_or(-1, |t| t.0 as i8), x.tore.map_or(-1, |t| t.1 as i8)));
+                    }
+                }
+                c.auslosungen_pruefen();
+                assert_eq!(c.auslosungen.contains(&(ci, 0)), !echt, "kind {kind}, day {stand}, real draw {echt}");
+                if !echt || stand < 100 { continue; }
+                // the next season draws as always
+                c.auslosungen.clear();
+                c.world.season += 1;
+                c.world.setup_cups(None);
+                let ci = c.world.cups.iter().position(|x| x.kind == kind).unwrap();
+                if !c.world.cups[ci].fx.iter().any(|x| x.stage < 10) { continue; }
+                c.own = c.world.cups[ci].teams[0];
+                c.auslosungen_pruefen();
+                assert!(c.auslosungen.contains(&(ci, 0)), "kind {kind}: the next season's draw is shown");
+            }
+        }
+    }
+    /// The same with the real sources, over the first day (Fabian 23.12.: Bayern, 24 December: the league phase and the
+    /// quarter-final of the DFB-Pokal), run like zuordnung_pruefen.
+    #[test]
+    #[ignore]
+    fn erster_tag_ohne_neue_auslosung() {
+        let w = match std::env::var("CALCIOM_WELT") { Ok(d) => World::from_pesdb(std::path::Path::new(&d), 7).unwrap(), Err(_) => crate::world::testwelt(7) }; // roh
+        let own = w.clubs.iter().position(|c| c.name == "Bayern München").unwrap(); // roh
+        let st = holen(&w, own, false, &|_| {}).expect("reading");
+        let mut c = Career::new(w, own, "Test".into()); // roh
+        anwenden(&mut c, &st, &[], false);
+        let von_quelle = c.auslosung_gesehen.clone();
+        println!("{} · {von_quelle:?}", crate::date::long(c.world.season, c.world.day)); // roh
+        // without the note a drawn round not yet played would open: the check below looks at a real case
+        let mut ohne = c.clone();
+        ohne.auslosung_gesehen.clear();
+        ohne.auslosungen_pruefen();
+        println!("without the note: {:?}", ohne.auslosungen.iter().map(|x| (&c.world.cups[x.0].name, x.1)).collect::<Vec<_>>()); // roh
+        c.end_day().unwrap();
+        assert!(c.auslosungen.iter().all(|x| { let k = &c.world.cups[x.0]; !(1..=3).contains(&k.kind) && k.country != "Deutschland" }), "{:?}", c.auslosungen); // roh
+        println!("first day: {:?}", c.auslosungen); // roh
+    }
+    /// OpenLigaDB's names of six clubs of the European cups 2026/27 the search did not find (their matches were left out,
+    /// Bayern's against Lille too).
+    #[test]
+    fn europapokal_vereine_mit_deutschem_namen() {
+        let mut w = crate::world::testwelt(2);
+        // (the big worlds have these two under these names, the built-in one lacks them)
+        w.clubs[0].name = "Ferencváros TC".into(); // roh
+        w.clubs[1].name = "Hapoel Be'er-Sheva".into(); // roh
+        for (quelle, welt) in [("Lille OSC", "LOSC Lille"), ("Besiktas Istanbul", "Beşiktaş JK"), ("OFI Kreta", "OFI Crete"), ("FC Nordsjaelland", "FC Nordsjælland"), ("Ferencváros Budapest", "Ferencváros TC"), ("Hapoel Beer Scheva", "Hapoel Be'er-Sheva")] { // roh
+            let n = verein_nr_mit(&w, &Quellen::default(), crate::id("Europa"), 0, quelle, &|_| false);
+            assert_eq!(n.and_then(|n| w.clubs.iter().find(|c| c.id == n)).map(|c| c.name.as_str()), Some(welt), "{quelle}");
+        }
     }
 
     /// The pack's club numbers come from the built-in world; in another world (megapack) they belong to other clubs.
@@ -2501,6 +2878,67 @@ mod tests {
         // the new one: at his club, estimated (no converter in the test) and marked
         let n = c.world.players.iter().position(|p| p.name == "Niemand Neu").expect("created");
         assert!(c.world.clubs[nach].squad.contains(&n) && c.world.players[n].profil.live_geschaetzt && c.world.players[n].pos == "CF", "{offen:?}");
+    }
+    /// Both sources name the same injured player (Fabian 23.12.): once in the list, the history and the squad.
+    #[test]
+    fn ausfall_aus_zwei_quellen_nur_einmal() {
+        let w = crate::world::testwelt(7);
+        let own = w.clubs.iter().position(|c| c.name == "Borussia Mönchengladbach").unwrap(); // roh
+        let mut c = Career::new(w, own, "T"); // roh
+        let ki = c.world.leagues[c.league()].teams.iter().copied().find(|&k| k != own).unwrap();
+        let eindeutig = |c: &Career, k: usize| c.world.clubs[k].squad.iter().copied().filter(|&p| spieler_finden(&c.world, k, &c.world.players[p].name) == Some(p)).take(4).collect::<Vec<_>>();
+        let (e, g) = (eindeutig(&c, own), eindeutig(&c, ki)[0]);
+        let aus = |c: &Career, p: usize, tage, grund: &str, geschaetzt| Ausfall { verein: c.world.clubs[c.world.players[p].team as usize].id, name: c.world.players[p].name.clone(), tage, grund: grund.into(), geschaetzt, ..Default::default() };
+        let mut st = stand_mit(&c, c.league(), 9, 0);
+        st.stand = 20;
+        let mut sperre = aus(&c, e[0], 1, "Red", false);
+        sperre.sperre = true;
+        st.fehlend = vec![
+            aus(&c, e[0], 14, "Ankle Injury", true), sperre, aus(&c, e[1], 14, "Foot Injury", true), aus(&c, e[2], 14, "Knee Injury", true), aus(&c, g, 30, "Knee", false),
+            aus(&c, e[0], 35, "Syndesmotic", false), aus(&c, e[1], 6, "Foot", false), aus(&c, g, 40, "Cruciate", false),
+        ];
+        let einmal = ausfaelle_einmal(&c.world, st.fehlend.clone());
+        let kurz: Vec<(&str, u16)> = einmal.iter().map(|a| (a.grund.as_str(), a.tage)).collect();
+        assert_eq!(kurz, [("Syndesmotic", 35), ("Red", 1), ("Foot", 6), ("Knee Injury", 14), ("Cruciate", 40)], "a date beats the estimate, else the later one; the ban stays"); // roh
+        // read a second time on top: nothing more
+        assert_eq!(ausfaelle_einmal(&c.world, einmal.iter().cloned().chain(st.fehlend.clone()).collect()).len(), 5);
+        // the start page's list, one player set to fit by a click
+        let eigene: Vec<(usize, u16)> = vec![(e[0], 35), (e[1], 0), (e[2], 14)];
+        anwenden(&mut c, &st, &eigene, true);
+        let pl = |p: usize| &c.world.players[p];
+        let tag = c.world.day;
+        for p in [e[0], e[1], e[2], g] { assert_eq!(pl(p).profil.verletzungen.iter().filter(|v| v.1 == tag).count(), 1); }
+        assert_eq!((pl(e[0]).inj, pl(e[0]).inj_name.as_str()), (35, "Syndesmotic"));
+        assert_eq!(pl(e[1]).inj, 0, "the click counts");
+        assert_eq!(pl(e[2]).inj_name, crate::tf!("live.verletzt_geschaetzt", "Knee Injury"));
+        assert_eq!(pl(g).inj, 40);
+    }
+    /// A save from before: the double entries go on loading, the real return counts, what CalcioM drew stays.
+    #[test]
+    fn alte_karriere_doppelte_ausfaelle_bereinigt() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "T"); // roh
+        let s = c.club().squad.clone();
+        let eigen = crate::world::injury_names(14)[0];
+        (c.live_stand, c.world.day) = (20, 26); // five days after the start
+        let mut setze = |p: usize, inj: u16, v: &[(u32, &str, u16)]| {
+            let pl = &mut c.world.players[p];
+            (pl.inj, pl.inj_name) = (inj, "alt".into());
+            pl.profil.verletzungen = v.iter().map(|x| (0, x.0, x.1.to_string(), x.2)).collect();
+        };
+        setze(s[0], 9, &[(21, "Syndesmotic", 35), (21, "Ankle Injury", 14)]); // the flat 14 days won
+        setze(s[1], 16, &[(21, "Ankle Injury", 14), (21, "Ankle", 21)]); // the name got lost
+        setze(s[2], 55, &[(21, "Foot", 14), (21, "Foot Injury", 14), (26, "Neu", 55)]); // a new injury since
+        setze(s[3], 9, &[(21, "Knee", 30), (21, eigen, 14)]); // the second one drawn by CalcioM
+        setze(s[4], 0, &[(21, "Knee", 4), (21, "Knee Injury", 14)]); // fit again
+        c.save_name = "ausfaelle-doppelt".into();
+        c.save().unwrap();
+        let mut c = crate::game::load(&c.save_path()).unwrap();
+        for _ in 0..2 {
+            let x: Vec<(u16, &str, usize)> = s[..5].iter().map(|&p| { let p = &c.world.players[p]; (p.inj, p.inj_name.as_str(), p.profil.verletzungen.len()) }).collect();
+            assert_eq!(x, [(30, "Syndesmotic", 1), (16, "Ankle", 1), (55, "alt", 2), (9, "alt", 2), (0, "alt", 1)]);
+            doppelte_ausfaelle_bereinigen(&mut c); // a second time changes nothing
+        }
+        let _ = std::fs::remove_file(c.save_path());
     }
     #[test]
     fn lage_aus_dem_stand() {

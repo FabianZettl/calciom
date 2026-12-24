@@ -66,8 +66,43 @@ impl Career {
         }
         (zu, leihen)
     }
+    /// What AI club `c` can spend on one fee: half its cash and a share of its revenue, twice that on a shopping spree.
+    pub fn ki_budget(&self, c: usize) -> f64 {
+        (self.world.clubs[c].balance * f("geld.anteil_kasse") as f64 + self.world.revenue(c) * f("geld.reserve_umsatz") as f64).max(0.0) * if self.wg_shopping(c) { 2.0 } else { 1.0 }
+    }
+    /// Can AI club `nach` pay `p`: within its wage quota and the league's cap, and not far above its best-paid player?
+    pub(crate) fn gehalt_passt(&self, p: usize, nach: usize, leihe: bool) -> bool {
+        if leihe { return self.leih_lohn_traegt(p, nach) >= crate::transfer::LEIH_ANTEIL; }
+        let w = &self.world;
+        let lohn = crate::world::fair_wage(&w.players[p], w.leagues[w.clubs[nach].league].level);
+        let spitze = w.clubs[nach].squad.iter().map(|&q| w.players[q].wage).fold(0.0, f64::max) * crate::regeln::f("transfers", "leihe.lohn_spitze") as f64; // roh
+        // a second team has no quota of its own, its wages count for the first (farm.rs)
+        (spitze <= 0.0 || lohn <= spitze) && (w.erste_von(nach).is_some() || w.wage_bill(nach) + lohn <= w.revenue(nach) * self.gehaltsquote_ki(nach)) && self.deckel_haelt(nach, lohn, 0.0)
+    }
+    /// Steps down between leagues (Kai 23.12.: from the first to the sixth tier although better clubs would want him),
+    /// measured by the leagues' strength, not their tier: nobody joins a club or league he is far too good for, and
+    /// clubs of a clearly better league that he fits come first. Older players and those without a club may drop further.
+    pub fn niveau_verstoss(&self, p: usize, nach: usize, fee: f64, leihe: bool) -> Option<&'static str> {
+        let w = &self.world;
+        let (pl, n) = (&w.players[p], |x: &str| f(&format!("niveau.{x}"))); // roh
+        let liga = w.leagues[w.clubs[nach].league].level;
+        let heimat = pl.leihe.as_ref().map_or(pl.team, |l| l.von as i32); // a purchase option after a loan
+        let von = (heimat >= 0).then(|| w.clubs[heimat as usize].league);
+        if von.is_some_and(|l| w.leagues[l].level - liga <= n("liga_abstand")) { return None; } // roh
+        let alt = pl.age as f32 >= n("alt_ab"); // roh
+        if pl.ovr > w.clubs[nach].level + n(if alt { "ueber_verein_alt" } else { "ueber_verein" }) || pl.ovr > liga + n("ueber_liga") { return Some("niveau"); } // roh
+        let von = von.filter(|_| !alt)?;
+        let (a, b) = (crate::transferki::land(w, von), crate::transferki::land(w, w.clubs[nach].league));
+        let besser = (0..w.leagues.len()).filter(|&l| w.leagues[l].level - liga > n("liga_abstand") && !w.leagues[l].beobachten && { let x = crate::transferki::land(w, l); x == a || x == b }) // roh
+            .flat_map(|l| &w.leagues[l].teams)
+            .any(|&k| k != self.own && k as i32 != heimat && (-n("abnehmer_ueber")..=n("abnehmer_unter")).contains(&(pl.ovr - w.clubs[k].level)) && w.erste_von(k).is_none() && self.zugang_kader_geld(p, k, fee, leihe).is_none()); // roh
+        besser.then_some("bessere_vereine") // roh
+    }
     /// Can AI club `nach` take `p` (purchase or loan) for `fee`? None: yes; else the reason code.
     pub fn zugang_verstoss(&self, p: usize, nach: usize, fee: f64, leihe: bool) -> Option<&'static str> {
+        self.zugang_kader_geld(p, nach, fee, leihe).or_else(|| if nach == self.own { None } else { self.niveau_verstoss(p, nach, fee, leihe) })
+    }
+    fn zugang_kader_geld(&self, p: usize, nach: usize, fee: f64, leihe: bool) -> Option<&'static str> {
         if nach == self.own { return None; }
         let pl = &self.world.players[p];
         if self.profis(nach) >= f("kader.max") as usize { return Some("kader_max"); } // roh
@@ -75,12 +110,8 @@ impl Career {
         let in_gruppe: Vec<f32> = self.world.clubs[nach].squad.iter().filter(|&&q| self.world.players[q].youth == 0 && gruppe(&self.world.players[q].pos) == g).map(|&q| self.world.players[q].ovr).collect();
         if in_gruppe.len() >= gr("max", g) { return Some("position_voll"); } // roh
         if !leihe && fee > pl.value * f("preis.max_anteil") as f64 { return Some("zu_teuer"); } // roh
-        let umsatz = self.world.revenue(nach);
-        if fee > self.world.clubs[nach].balance.max(0.0) + umsatz * f("geld.reserve_umsatz") as f64 { return Some("budget"); } // roh
-        // wages: over the quota only when the bill does not grow (the second team's count for the first, farm.rs)
-        let lv = self.world.leagues[self.world.clubs[nach].league].level;
-        let lohn = crate::world::fair_wage(pl, lv) * if leihe { 0.3 } else { 1.0 };
-        if self.world.erste_von(nach).is_none() && self.world.wage_bill(nach) + lohn > umsatz * self.gehaltsquote_ki(nach) || !self.deckel_haelt(nach, lohn, 0.0) { return Some("gehalt"); } // roh
+        if fee > self.ki_budget(nach) { return Some("budget"); } // roh
+        if !self.gehalt_passt(p, nach, leihe) { return Some("gehalt"); } // roh
         // a full group only takes a player who is better than its weakest regular, or a young one
         let mut sortiert = in_gruppe.clone();
         sortiert.sort_by(|a, b| b.partial_cmp(a).unwrap());
@@ -169,12 +200,13 @@ impl Career {
         let mut frei: Vec<usize> = (0..self.world.players.len()).filter(|&i| self.world.players[i].team == -1).collect();
         // the strongest first, so a club gets the best still free
         frei.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
-        for c in 0..self.world.clubs.len() {
-            if c == self.own { continue; }
+        // and the strongest clubs choose first
+        let mut reihe: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own).collect();
+        reihe.sort_by(|a, b| self.world.clubs[*b].level.total_cmp(&self.world.clubs[*a].level));
+        for c in reihe {
             let lv = self.world.leagues[self.world.clubs[c].league].level;
-            let niveau = self.world.clubs[c].level;
             let mut holen = |me: &mut Career, frei: &mut Vec<usize>, g: Option<usize>| -> bool {
-                let i = frei.iter().position(|&q| { let pl = &me.world.players[q]; g.map_or(true, |g| gruppe(&pl.pos) == g) && pl.ovr <= niveau + 4.0 });
+                let i = frei.iter().position(|&q| { g.map_or(true, |g| gruppe(&me.world.players[q].pos) == g) && me.niveau_verstoss(q, c, 0.0, false).is_none() && me.gehalt_passt(q, c, false) });
                 let Some(i) = i else { return false };
                 let q = frei.remove(i);
                 let pl = &mut me.world.players[q];
@@ -296,7 +328,8 @@ mod tests {
             if c.end_day().is_err() { break; }
             let abgemacht = beginn.clone();
             beginn.retain(|p, _| c.anbahnung.iter().any(|a| a.p == *p));
-            for a in &c.anbahnung { beginn.entry(a.p).or_insert(vorher[a.p].3); }
+            // the snapshot is from the morning: a signing the same day may have made him the twelfth man before the talks
+            for a in &c.anbahnung { beginn.entry(a.p).or_insert_with(|| vorher[a.p].3 && c.rang_im_kader(a.von, a.p).is_some_and(|r| r < 11)); }
             for (p, &(von, gelistet, leihe, elf, stamm)) in vorher.iter().enumerate() {
                 let pl = &c.world.players[p];
                 if von < 0 || pl.team < 0 || von == c.own as i32 || pl.team == c.own as i32 { continue; }
@@ -360,5 +393,138 @@ mod tests {
         assert_eq!(serde_json::from_value::<Career>(alt.clone()).unwrap().ki_transfers, 2);
         alt.as_object_mut().unwrap().remove("ki_transfers").unwrap();
         assert_eq!(serde_json::from_value::<Career>(alt).unwrap().ki_transfers, 0);
+    }
+
+    /// Kai 23.12.: a player of the first league went to the sixth tier. Clubs of the leagues between come first, nobody
+    /// joins a club or league he is far too good for; older players and those without a club may drop further, and the
+    /// leagues' strength counts, not their tier.
+    #[test]
+    fn bessere_vereine_zuerst() {
+        let mut c = karriere();
+        let l = |c: &Career, n: &str| c.world.leagues.iter().position(|x| x.name == n).unwrap();
+        let (l1, l2, l3) = (l(&c, "England 1"), l(&c, "England 2"), l(&c, "England 3")); // roh
+        // three steps of one country, clearly apart
+        for (x, s) in [(l1, 78.0), (l2, 71.0), (l3, 64.0)] { c.world.leagues[x].level = s; for k in c.world.leagues[x].teams.clone() { c.world.clubs[k].level = s; c.world.clubs[k].balance = 1e8; c.world.clubs[k].comm = 1e9; } }
+        let von = *c.world.leagues[l1].teams.iter().find(|&&k| k != c.own).unwrap();
+        let p = *c.world.clubs[von].squad.iter().find(|&&q| gruppe(&c.world.players[q].pos) == 3).unwrap();
+        let (oben, unten) = (c.world.leagues[l2].teams.clone(), c.world.leagues[l3].teams[0]);
+        for &k in &oben { while c.gruppen(k)[3].len() > 4 { let q = c.gruppen(k)[3][0]; c.world.clubs[k].squad.retain(|&x| x != q); } }
+        let setzen = |c: &mut Career, ovr: f32, age: u8| { let pl = &mut c.world.players[p]; pl.ovr = ovr; pl.age = age; pl.leihe = None; };
+        setzen(&mut c, 71.0, 25);
+        assert_eq!(c.niveau_verstoss(p, unten, 0.0, false), Some("niveau"), "far too good for the third tier");
+        for &k in &oben { c.world.clubs[k].level = 68.0; }
+        setzen(&mut c, 66.5, 25);
+        assert_eq!(c.niveau_verstoss(p, unten, 0.0, false), Some("bessere_vereine"), "the second tier takes him first");
+        assert_eq!(c.niveau_verstoss(p, oben[0], 0.0, false), None);
+        let mut voll = c.clone();
+        for &k in &oben { voll.world.clubs[k].balance = -1e12; }
+        assert_eq!(voll.niveau_verstoss(p, unten, 1e6, false), None, "nobody above can pay for him: the third tier's turn");
+        setzen(&mut c, 66.5, 33);
+        assert_eq!(c.niveau_verstoss(p, unten, 0.0, false), None, "an old player may drop");
+        setzen(&mut c, 66.5, 25);
+        c.world.clubs[von].squad.retain(|&x| x != p);
+        c.world.players[p].team = -1;
+        assert_eq!(c.niveau_verstoss(p, unten, 0.0, false), None, "without a club he takes what comes");
+        setzen(&mut c, 74.0, 33);
+        assert_eq!(c.niveau_verstoss(p, unten, 0.0, false), Some("niveau"));
+        // a second tier stronger than a first one is no step down
+        c.world.players[p].team = c.world.leagues[l(&c, "Island 1")].teams[0] as i32; // roh
+        assert_eq!(c.niveau_verstoss(p, oben[0], 0.0, false), None);
+    }
+    /// Kai's case of 23.12.: a right-back of 21 from the Hungarian second tier (league 59, inside about 57 where his page
+    /// shows 67) went to a club of the sixth tier (league 48) for 50,000. Fee and wage were no obstacle, his level is.
+    #[test]
+    fn rechtsverteidiger_nicht_in_die_sechste_liga() {
+        let mut c = karriere();
+        c.world.day = 18;
+        let l = |c: &Career, n: &str| c.world.leagues.iter().position(|x| x.name == n).unwrap();
+        let (zwei, sechs) = (l(&c, "England 2"), l(&c, "England 4")); // roh
+        let von = *c.world.leagues[zwei].teams.iter().find(|&&k| k != c.own).unwrap();
+        let nach = *c.world.leagues[sechs].teams.iter().find(|&&k| c.profis(k) < 30 && c.gruppen(k)[2].len() < super::gr("max", 2) && c.gesund_in(von, 2, usize::MAX) > 3).unwrap(); // roh
+        for (li, s) in [(zwei, 58.6), (sechs, 47.8)] { c.world.leagues[li].level = s; for k in c.world.leagues[li].teams.clone() { c.world.clubs[k].level = s; } }
+        let p = c.gruppen(von)[2].pop().unwrap();
+        { let (season, pl) = (c.world.season, &mut c.world.players[p]); pl.pos = "RB".into(); pl.age = 21; pl.ovr = 57.0; pl.pot = 58.0; pl.value = 60_000.0; pl.wage = 30_000.0; pl.contract_end = season + 3; pl.apps = 0; pl.listed = true; pl.inj = 0; }
+        for q in c.world.clubs[nach].squad.clone() { let pl = &mut c.world.players[q]; pl.ovr = 47.8; pl.wage = 45_000.0; }
+        c.world.clubs[nach].balance = 500_000.0;
+        c.world.clubs[nach].comm = 2e6;
+        assert_eq!(c.zugang_kader_geld(p, nach, 50_000.0, false), None, "the club could pay him and had room for him");
+        assert_eq!(c.ki_kauf_verstoss(p, von, nach, 50_000.0), Some("niveau"));
+        // at the level of the sixth tier the same player may go there
+        c.world.players[p].ovr = 48.0;
+        assert_eq!(c.niveau_verstoss(p, nach, 50_000.0, false).filter(|x| *x == "niveau"), None);
+    }
+    /// Money of the buyers: a fee from half the cash and a share of the revenue, no wage far above the best-paid player.
+    #[test]
+    fn ablose_und_gehalt_begrenzt() {
+        let mut c = karriere();
+        let k = (0..c.world.clubs.len()).find(|&k| k != c.own && c.profis(k) < 30 && (0..6).all(|g| c.gruppen(k)[g].len() < super::gr("max", g))).unwrap(); // roh
+        let p = (0..c.world.players.len()).find(|&q| c.world.players[q].team >= 0 && c.world.players[q].team as usize != k && c.world.players[q].youth == 0 && c.world.players[q].leihe.is_none() && c.world.players[q].value > 1e6).unwrap();
+        c.world.clubs[k].comm = 1e9;
+        c.world.clubs[k].balance = 10.0 * c.world.players[p].value;
+        assert!(c.world.players[p].value < c.ki_budget(k) && c.zugang_verstoss(p, k, c.world.players[p].value, false) != Some("budget"));
+        c.world.clubs[k].comm = 0.0; c.world.clubs[k].tv = 0.0; c.world.clubs[k].gate = 0.0;
+        c.world.clubs[k].balance = c.world.players[p].value * 1.5;
+        assert_eq!(c.zugang_verstoss(p, k, c.world.players[p].value, false), Some("budget"), "not three quarters of the cash for one player");
+        c.world.clubs[k].comm = 1e9;
+        for q in c.world.clubs[k].squad.clone() { c.world.players[q].wage = 30_000.0; }
+        assert_eq!(c.zugang_verstoss(p, k, 0.0, false), Some("gehalt"), "far above every wage of the squad");
+    }
+    /// Measures the AI moves of one season by way, tier step, strength and money, one CSV line per move (columns below).
+    /// `CALCIOM_WELT=<pesdb folder with deep leagues> CALCIOM_CSV=<file> cargo test --release ligastufen_messen -- --ignored --nocapture`;
+    /// without a world folder the demo world. Same `CALCIOM_SAMEN`, same start.
+    #[test]
+    #[ignore]
+    fn ligastufen_messen() {
+        use std::io::Write;
+        let env = |k: &str| std::env::var(k).ok();
+        let samen = env("CALCIOM_SAMEN").and_then(|x| x.parse().ok()).unwrap_or(7);
+        let w = match env("CALCIOM_WELT") { Some(d) => crate::world::World::from_pesdb(std::path::Path::new(&d), samen).unwrap(), None => crate::world::testwelt(samen) };
+        for l in &w.leagues { eprintln!("league {} tier {} {} level {:.1}, {} clubs", l.name, l.stufe, l.land, l.level, l.teams.len()); }
+        let own = w.clubs.iter().position(|c| c.name.contains("Chelsea")).unwrap_or(3);
+        let mut c = Career::new(w, own, "Test");
+        let bis = env("CALCIOM_TAGE").and_then(|x| x.parse().ok()).unwrap_or(crate::date::SEASON_DAYS + 31);
+        let mut aus = std::fs::File::create(env("CALCIOM_CSV").unwrap_or("/dev/null".into())).unwrap();
+        writeln!(aus, "day,way,tier_from,tier_to,country_same,league_from,league_to,league_level_from,league_level_to,name,age,ovr,shown,listed,rank,rep_from,rep_to,club_from,club_to,level_from,level_to,fee,value,wage,fair_wage,balance,revenue,wage_bill").unwrap();
+        // the last club of a player, also while he is without one
+        let mut letzter: Vec<i32> = c.world.players.iter().map(|p| p.team).collect();
+        let frei = |c: &Career| c.world.players.iter().filter(|p| p.team == -1).count();
+        eprintln!("free agents at the start: {}", frei(&c));
+        for tag in 0..bis {
+            let team: Vec<i32> = c.world.players.iter().map(|p| p.team).collect();
+            let leihe: Vec<bool> = c.world.players.iter().map(|p| p.leihe.is_some()).collect();
+            let klausel: Vec<bool> = c.world.players.iter().map(|p| p.profil.klauseln.ausstieg > 0.0).collect();
+            let gelistet: Vec<bool> = c.world.players.iter().map(|p| p.listed).collect();
+            let ovr: Vec<f32> = c.world.players.iter().map(|p| p.ovr).collect();
+            let geld: Vec<(f64, f64, f64, f32)> = (0..c.world.clubs.len()).map(|k| (c.world.clubs[k].balance, c.world.revenue(k), c.world.clubs[k].squad.iter().map(|&p| c.world.players[p].wage).sum(), c.world.clubs[k].level)).collect();
+            let stufe: Vec<(usize, u8, f32)> = c.world.clubs.iter().map(|k| { let l = &c.world.leagues[k.league]; (k.league, l.stufe, l.level) }).collect();
+            let saison = c.world.season;
+            if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+            c.ultimatum = None; c.fired = false; c.press = None;
+            if c.end_day().is_err() { break; }
+            let wechsel_saison = c.world.season != saison;
+            for p in 0..team.len() {
+                let pl = &c.world.players[p];
+                if pl.team < 0 || pl.team == team[p] || pl.team == c.own as i32 || team[p] == c.own as i32 { continue; }
+                let n = pl.team as usize;
+                let von = if team[p] >= 0 { team[p] } else { letzter[p] };
+                if von == n as i32 || leihe[p] || von >= 0 && (c.world.erste_von(von as usize) == Some(n) || c.world.erste_von(n) == Some(von as usize)) { continue; }
+                let weg = if pl.leihe.is_some() { "loan" } else if wechsel_saison { "refill" } else if team[p] < 0 { "free" } else if c.strom_log.iter().any(|x| x.0 == p) { "flow" } // roh
+                    else if c.welt_tag.iter().any(|x| x.0 == p && x.2 == n) { "daily" } else if klausel[p] && pl.profil.klauseln.ausstieg == 0.0 { "clause" } else { "round" }; // roh
+                let (lv, sv, ls) = if von >= 0 { stufe[von as usize] } else { (usize::MAX, 0, 0.0) };
+                let (ln, sn, lns) = stufe[n];
+                let name = |l: usize| c.world.leagues.get(l).map_or(String::new(), |l| l.name.replace(',', " "));
+                let gleich = lv != usize::MAX && c.world.leagues[lv].land == c.world.leagues[ln].land;
+                let kn = |k: i32| if k >= 0 { c.world.clubs[k as usize].name.replace(',', " ") } else { String::new() };
+                let rang = if von >= 0 { c.world.clubs[von as usize].squad.iter().filter(|&&q| c.world.players[q].ovr > pl.ovr).count() } else { 99 };
+                writeln!(aus, "{tag},{weg},{sv},{sn},{},{},{},{ls:.1},{lns:.1},{},{},{:.1},{:.0},{},{rang},{:.0},{:.0},{},{},{:.1},{:.1},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}", gleich as u8, name(lv), name(ln), pl.name.replace(',', " "), pl.age, ovr[p], crate::wertung::fl27_basis(pl, &pl.pos).unwrap_or(pl.ovr), gelistet[p] as u8,
+                    if von >= 0 { c.world.clubs[von as usize].rep } else { 0.0 }, c.world.clubs[n].rep, kn(von), kn(n as i32), if von >= 0 { geld[von as usize].3 } else { 0.0 }, geld[n].3, c.world.abloese.get(&p).copied().unwrap_or(0.0), pl.value, pl.wage, crate::world::fair_wage(pl, lns), geld[n].0, geld[n].1, geld[n].2).unwrap();
+            }
+            letzter.resize(c.world.players.len(), -1);
+            for (p, pl) in c.world.players.iter().enumerate() { if pl.team >= 0 { letzter[p] = pl.team; } }
+            if tag % 30 == 0 || [31, 184].contains(&tag) || wechsel_saison {
+                let g: Vec<usize> = (0..c.world.clubs.len()).filter(|&k| k != c.own && c.world.erste_von(k).is_none()).map(|k| c.profis(k)).collect();
+                eprintln!("day {tag}: free agents {} (from 60 on {}), pros per club {:.1}, fewest {}", frei(&c), c.world.players.iter().filter(|p| p.team == -1 && p.ovr >= 60.0 && p.age < 33).count(), g.iter().sum::<usize>() as f32 / g.len() as f32, g.iter().min().unwrap());
+            }
+        }
     }
 }

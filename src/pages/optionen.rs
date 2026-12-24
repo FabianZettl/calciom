@@ -83,6 +83,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 492.0, breite, 38.0), &sprachen, crate::inhalt::sprache() as usize) {
         let s = crate::inhalt::SPRACHEN[t];
         crate::inhalt::sprache_setzen(s);
+        c.world.pokale_benennen();
         let _ = std::fs::create_dir_all(save_dir());
         let _ = std::fs::write(sprache_file(), s.code());
     }
@@ -148,6 +149,18 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the radar of the abilities (user wish 22.12.): the same switch as Settings › Features
     ui.text_semi(t("ui.radar.titel"), r.x + 640.0, r.y + 300.0, 17.0, Theme::text());
     if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 316.0, 330.0, 38.0), &["CalcioM", t("ui.radar.klassisch")], c.feature("spinne_fl27") as usize) { c.set_feature("spinne_fl27", k == 1); } // roh
+    // the overall shown (wertung::Skala); the CalcioM formula belongs to the player comparison (Fabian 04.12.) and is only
+    // offered while that feature is on
+    {
+        use crate::wertung::Skala;
+        let mut skalen = vec![(Skala::Fl27, t("ui.einst.gesamtwert.fl27")), (Skala::Untere, t("ui.einst.gesamtwert.untere"))];
+        if c.feature("spielervergleich") { skalen.insert(1, (Skala::CalcioM, t("ui.einst.gesamtwert.calciom"))); } // roh
+        let namen: Vec<&str> = skalen.iter().map(|x| x.1).collect();
+        ui.text_semi(t("ui.einst.gesamtwert"), r.x + 16.0, r.y + 674.0, 17.0, Theme::text());
+        if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 692.0, 580.0, 38.0), &namen, skalen.iter().position(|x| x.0 == crate::wertung::gewaehlt()).unwrap_or(0)) { crate::wertung::speichern(skalen[k].0); }
+        let hinweis = if crate::wertung::untere() { "ui.einst.gesamtwert.hinweis_untere" } else { "ui.einst.gesamtwert.hinweis" };
+        ui.paragraph(t(hinweis), r.x + 640.0, r.y + 684.0, 13.0, (r.w - 656.0).min(620.0), Theme::text2());
+    }
     // money (TicTac 15.12.): wages per week instead of a year, and another currency at a fixed rate; display only, the game counts in euros
     let mut g = crate::world::geldanzeige();
     let alt = g;
@@ -295,11 +308,29 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let r = Rect::new(r.x, r.y - sr, r.w, r.h);
             let y = ui.paragraph(t("ui.features.hinweis"), r.x + 16.0, r.y + 56.0, 13.0, r.w - 32.0, Theme::text2());
             let y = schalter(ui, v, c, r, y);
+            // "I'm staying" (Fabian 23.12.): no job offers until then; also an answer to an offer in the inbox
+            let mut y = y;
+            if !c.fired {
+                y += 8.0;
+                let jetzt = c.bleibt_saisons();
+                ui.text_semi(t("ui.bleiben.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
+                let info = if jetzt == 0 { t("ui.bleiben.info").to_string() } else { crate::tf!("ui.bleiben.aktiv", c.bleibt_datum()) };
+                ui.text(&info, r.x + 16.0, y + 32.0, 12.0, Theme::text2());
+                if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 640.0, 34.0), &[t("ui.bleiben.0"), t("ui.bleiben.1"), t("ui.bleiben.2")], jetzt.min(2) as usize) { c.bleiben_zusagen(k as u32); }
+                y += 84.0;
+            }
             // how much drama (Fabian 29.11.): Realistisch is the new default
             let y = y + 8.0;
             ui.text_semi(t("ui.drama.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.text(t("ui.drama.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
             if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &[t("ui.drama.0"), t("ui.drama.1"), t("ui.drama.2")], c.drama.min(2) as usize) { c.drama = k as u8; }
+            // injury frequency (Discord 22.12.), for every club of the world; the line explains the chosen level
+            let y = y + 92.0;
+            let stufen = crate::verletzungen::VERLETZUNG_STUFEN;
+            let jetzt = stufen.iter().position(|&s| s == c.world.verletzungen).unwrap_or(1);
+            ui.text_semi(t("ui.verlh.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
+            ui.text(t(&format!("ui.verlh.info.{}", stufen[jetzt])), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
+            if let Some(k) = ui.segment(Rect::new(r.x + 16.0, y + 44.0, 520.0, 34.0), &stufen.map(|s| t(&format!("ui.verlh.{s}"))), jetzt) { c.world.verletzungen = stufen[k]; }
             let y = y + 92.0;
             ui.text_semi(t("ui.enttempo.titel"), r.x + 16.0, y + 14.0, 16.0, Theme::text());
             ui.text(t("ui.enttempo.info"), r.x + 16.0, y + 32.0, 12.0, Theme::text2());
@@ -360,22 +391,29 @@ fn schalter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, y: f32) -> f32 {
     let mut y = y;
     // the presets as cards, the one the career matches marked
     let aktiv = c.preset_aktiv();
-    let kb = (r.w - 32.0 - 3.0 * 12.0) / 4.0;
-    let info = |i: usize| t(&format!("ui.preset.{}.info", s::PRESETS[i].0)); // roh
-    let kh = 48.0 + (0..s::PRESETS.len()).map(|i| ui.wrap(info(i), 13.0, kb - 28.0).len()).max().unwrap_or(1) as f32 * 18.0;
-    for (i, (name, _)) in s::PRESETS.iter().enumerate() {
+    let eigenes_an = |v: &View, c: &Career| v.eigenes_preset.as_ref().is_some_and(|e| c.eigenes_aktiv(e));
+    let karten = s::PRESETS.len() + v.eigenes_preset.is_some() as usize;
+    let kb = (r.w - 32.0 - (karten - 1) as f32 * 12.0) / karten as f32;
+    let info = |i: usize| t(&format!("ui.preset.{}.info", s::preset_name(i))); // roh
+    let kh = 48.0 + (0..karten).map(|i| ui.wrap(info(i), 13.0, kb - 28.0).len()).max().unwrap_or(1) as f32 * 18.0;
+    for i in 0..karten {
         let k = Rect::new(r.x + 16.0 + i as f32 * (kb + 12.0), y, kb, kh);
-        let an = aktiv == Some(i);
+        let an = if i == s::EIGENES { eigenes_an(v, c) } else { aktiv == Some(i) };
         rrect(k.x, k.y, k.w, k.h, 10.0, if an { Theme::wahl() } else { Theme::linie() });
         rrect(k.x + 2.0, k.y + 2.0, k.w - 4.0, k.h - 4.0, 9.0, if an { Theme::wahl_grund() } else if ui.hover(k) { Theme::erhoehung() } else { Theme::flaeche() });
-        ui.text_semi(t(&format!("ui.preset.{name}")), k.x + 14.0, k.y + 26.0, 17.0, Theme::text());
+        ui.text_semi(t(&format!("ui.preset.{}", s::preset_name(i))), k.x + 14.0, k.y + 26.0, 17.0, Theme::text());
         ui.paragraph(info(i), k.x + 14.0, k.y + 48.0, 13.0, kb - 28.0, Theme::text2());
-        if ui.hit(k) && !an { v.preset_vorher = Some(c.preset_anwenden(i)); ui.play(crate::id("klick")); }
+        if ui.hit(k) && !an { v.preset_vorher = Some(match &v.eigenes_preset { Some(e) if i == s::EIGENES => c.eigenes_anwenden(e), _ => c.preset_anwenden(i) }); ui.play(crate::id("klick")); }
     }
     y += kh + 12.0;
-    let stand = match c.preset_aktiv() { Some(i) => crate::tf!("ui.preset.aktiv", t(&format!("ui.preset.{}", s::PRESETS[i].0))), None => t("ui.preset.eigene").to_string() }; // roh
+    let meins = eigenes_an(v, c);
+    let stand = match if meins { Some(s::EIGENES) } else { c.preset_aktiv() } { Some(i) => crate::tf!("ui.preset.aktiv", t(&format!("ui.preset.{}", s::preset_name(i)))), None => t("ui.preset.eigene").to_string() }; // roh
     ui.text_semi(&stand, r.x + 16.0, y + 22.0, 16.0, Theme::text());
     if v.preset_vorher.is_some() && ui.button(Rect::new(r.x + 356.0, y, 180.0, 34.0), t("ui.preset.zurueck"), false) { if let Some(x) = v.preset_vorher.take() { c.preset_zurueck(&x); } }
+    if !meins && ui.button(Rect::new(r.x + r.w - 548.0, y, 220.0, 34.0), t("ui.preset.speichern"), false) {
+        let e = c.eigenes_preset();
+        match e.speichern(&s::Eigenes::datei()) { Ok(()) => { v.eigenes_preset = Some(e); v.toast(t("ui.preset.gespeichert"), true); } Err(f) => v.toast(&f, false) }
+    }
     // the search over the switches; the space bar belongs to the field while it has the focus (v.market_focus)
     let sf = Rect::new(r.x + r.w - 16.0 - 300.0, y, 300.0, 34.0);
     if ui.hit(sf) { v.market_focus = true; } else if ui.clicked { v.market_focus = false; }
@@ -396,10 +434,7 @@ fn schalter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, y: f32) -> f32 {
         let zeigen: Vec<&s::Schalter> = alle.iter().filter(|x| x.passt(&v.schalter_suche)).collect();
         if zeigen.is_empty() { continue; }
         treffer += zeigen.len();
-        // an opt-in switch (sandbox) stays out of the group switch: switched on only on its own
-        let gs: Vec<&s::Schalter> = alle.iter().filter(|x| !x.opt_in()).collect();
-        let staende: Vec<usize> = gs.iter().map(|x| c.schalter_stand(x)).collect();
-        let n = staende.iter().filter(|x| **x == 0).count();
+        let (n, stand) = c.gruppe_stand(alle);
         let offen = suche || v.features_offen & (1 << g) != 0;
         let kopf = Rect::new(r.x + 16.0, y, r.w - 32.0, 44.0);
         rrect(kopf.x, kopf.y, kopf.w, kopf.h, 8.0, if ui.hover(kopf) { Theme::erhoehung() } else { Theme::flaeche() });
@@ -407,15 +442,16 @@ fn schalter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, y: f32) -> f32 {
         if offen { draw_triangle(vec2(ax - 6.0, ay - 3.0), vec2(ax + 6.0, ay - 3.0), vec2(ax, ay + 4.0), Theme::text2()); }
         else { draw_triangle(vec2(ax - 3.0, ay - 6.0), vec2(ax - 3.0, ay + 6.0), vec2(ax + 4.0, ay), Theme::text2()); }
         ui.text_semi(t(&format!("ui.schalter.gruppe.{name}")), kopf.x + 36.0, kopf.y + 28.0, 17.0, Theme::text());
-        ui.text(&crate::tf!("ui.features.zaehler", n, gs.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
-        let stand = if n == gs.len() { 0 } else if staende.iter().all(|x| *x == 2) { 2 } else { 1 };
+        ui.text(&crate::tf!("ui.features.zaehler", n, alle.len()), kopf.x + 340.0, kopf.y + 28.0, 13.0, Theme::text2());
         // not while searching: it would also switch the rows the search hides
         if !suche { if let Some(k) = ui.segment(Rect::new(kopf.x + kopf.w - 300.0, kopf.y + 5.0, 290.0, 34.0), &[t("ui.features.an"), t("ui.features.teils"), t("ui.features.aus")], stand) {
-            if k != 1 { for x in &gs { c.schalter_setzen(x, k == 0); } }
+            if k != 1 { c.gruppe_setzen(alle, k == 0); }
+            if k == 0 && c.gruppe_stand(alle).1 != 0 { v.toast(t("ui.schalter.einzeln"), true); }
         } }
         if ui.hit(kopf) && !suche { v.features_offen ^= 1 << g; }
         y += 52.0;
         if !offen { continue; }
+        if alle.iter().any(|x| x.opt_in()) { y = ui.paragraph(t("ui.schalter.einzeln"), r.x + 40.0, y + 12.0, 12.0, r.w - 72.0, Theme::text2()) + 8.0; }
         for x in zeigen {
             let stand = c.schalter_stand(x);
             // as wide as the group's switch: three labels fit in every language ("Desativado")
@@ -433,65 +469,74 @@ fn schalter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, y: f32) -> f32 {
                 unten = ui.paragraph(&crate::tf!("ui.schalter.teile_aus", aus.join(", ")), tx, unten, 12.0, tw, Theme::achtung());
             }
             y = (y + 56.0).max(unten + 8.0);
-            // the overall shown (Fabian 04.12.) belongs to the player comparison: FL27 by default, or CalcioM's formula
-            if x.id == crate::id("spielervergleich") && stand == 0 {
-                ui.text_semi(t("ui.einst.gesamtwert"), tx, y + 14.0, 15.0, Theme::text());
-                if let Some(k) = ui.segment(Rect::new(tx, y + 24.0, 330.0, 34.0), &[t("ui.einst.gesamtwert.fl27"), t("ui.einst.gesamtwert.calciom")], crate::wertung::gewaehlt() as usize) { crate::wertung::speichern(k == 1); }
-                ui.paragraph(t("ui.einst.gesamtwert.hinweis"), tx + 344.0, y + 22.0, 12.0, (r.w - 710.0).max(200.0), Theme::gedaempft());
-                y += 70.0;
-            }
         }
         y += 4.0;
     }
     if treffer == 0 { ui.text(t("ui.preset.nichts"), r.x + 16.0, y + 18.0, 14.0, Theme::text2()); y += 34.0; }
     y
 }
-/// Einstellungen › Pakete: the mod store (src/pakete.rs). The first visit asks which packs to load.
+/// Einstellungen › Pakete: the packs of the setup in their four groups, with every single pack under "Details", then the
+/// packs of other sources and the sources (src/pakete.rs).
 fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
     use crate::pakete as p;
     let t = crate::inhalt::t;
     if !p::STORE.lock().unwrap().geladen { p::katalog_laden(); }
-    let (angebote, fehler, laedt, gerade) = { let s = p::STORE.lock().unwrap(); (s.angebote.clone(), s.fehler.clone(), s.laedt, s.installiert_gerade.clone()) };
+    let (angebote, fehler, laedt, gerade, defekt, fort) = { let s = p::STORE.lock().unwrap(); (s.angebote.clone(), s.fehler.clone(), s.laedt, s.gerade.clone(), s.defekt.clone(), s.fort.clone()) };
     let inst = p::installiert();
-    let haken = |ui: &mut Ui, x: f32, y: f32, an: bool| -> bool {
-        let b = Rect::new(x, y, 24.0, 24.0);
-        rrect_line(b.x, b.y, b.w, b.h, 5.0, Theme::text2());
-        if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
-        ui.hit(b)
-    };
-    if erstfrage(ui, v, x0()) { return; }
+    let neuer = p::updates(&angebote, &inst);
+    // nothing to click while packs are loading: one download at a time
+    let frei = gerade.is_none();
     ui.card_titled(r, t("ui.einst.reiter.pakete"), Theme::akzent());
-    let mut y = ui.paragraph(t("ui.pakete.einleitung"), r.x + 16.0, r.y + 64.0, 13.0, r.w - 32.0, Theme::text2()) - 10.0;
-    // installed: on/off and remove
-    ui.text_semi(t("ui.pakete.installiert"), r.x + 16.0, y + 20.0, 17.0, Theme::text());
-    y += 32.0;
-    if inst.is_empty() { ui.text(t("ui.pakete.keine"), r.x + 16.0, y + 18.0, 14.0, Theme::text2()); y += 30.0; }
-    for i in &inst {
-        let an = p::an(&i.id);
-        if haken(ui, r.x + 16.0, y, an) { p::setzen(&i.id, !an); v.toast(t("ui.pakete.neustart"), true); }
-        ui.text(&format!("{}  {}", i.name, i.version), r.x + 52.0, y + 18.0, 15.0, Theme::text());
-        let neuer = angebote.iter().find(|a| a.id == i.id && crate::update::neuer(&a.version, &i.version));
-        if let Some(a) = neuer { if ui.button(Rect::new(r.x + r.w - 340.0, y - 4.0, 150.0, 30.0), t("ui.pakete.aktualisieren"), true) { p::installieren(vec![a.clone()]); } }
-        // the local data repo (tests, development) is never removed from here
-        if i.ordner.starts_with(crate::fl27::datenordner()) && ui.button(Rect::new(r.x + r.w - 176.0, y - 4.0, 160.0, 30.0), t("ui.pakete.entfernen"), false) { p::entfernen(&i.id); v.toast(t("ui.pakete.neustart"), true); }
-        y += 36.0;
-    }
-    // the store: offered packs not installed yet
-    y += 16.0;
-    ui.text_semi(t("ui.pakete.store"), r.x + 16.0, y + 20.0, 17.0, Theme::text());
-    if ui.button(Rect::new(r.x + r.w - 176.0, y, 160.0, 30.0), t("ui.pakete.neu_laden"), false) && !laedt { p::STORE.lock().unwrap().fehler.clear(); p::katalog_laden(); }
-    y += 32.0;
-    let status = if let Some(g) = &gerade { crate::tf!("ui.pakete.installiert_gerade", g) } else if laedt { t("ui.pakete.laedt").to_string() } else { String::new() };
+    let ra = innen(r);
+    let sr = bereich(ui, v, ra);
+    let mut y = ui.paragraph(t("ui.pakete.einleitung"), r.x + 16.0, ra.y - sr + 28.0, 13.0, r.w - 200.0, Theme::text2()) - 4.0;
+    if ui.button(Rect::new(r.x + r.w - 176.0, ra.y - sr + 10.0, 160.0, 30.0), t("ui.pakete.neu_laden"), false) && !laedt { p::STORE.lock().unwrap().fehler.clear(); p::katalog_laden(); }
+    let status = if let Some(g) = &gerade {
+        let (f, g_) = (fort.iter().map(|x| x.fertig).sum(), fort.iter().map(|x| x.gesamt).sum());
+        format!("{}  {}", crate::tf!("ui.pakete.installiert_gerade", g), crate::tf!("ui.pakete.einr.gesamt", groesse(f), groesse(g_))) // roh
+    } else if laedt { t("ui.pakete.laedt").to_string() } else { String::new() };
     if !status.is_empty() { ui.text(&status, r.x + 16.0, y + 16.0, 14.0, Theme::akzent()); y += 26.0; }
-    for a in angebote.iter().filter(|a| !inst.iter().any(|i| i.id == a.id)) {
-        ui.text(&format!("{}  {}  ·  {}  ·  {}", a.name, a.version, groesse(a.groesse), a.quelle_name), r.x + 16.0, y + 18.0, 15.0, Theme::text());
-        ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), r.x + 16.0, y + 38.0, 12.0, r.w - 220.0, 1, Theme::text2());
-        if ui.button(Rect::new(r.x + r.w - 176.0, y, 160.0, 30.0), t("ui.pakete.laden"), true) && gerade.is_none() { p::installieren(vec![a.clone()]); }
-        y += 52.0;
-    }
     for e in &fehler { y = ui.paragraph(e, r.x + 16.0, y + 16.0, 13.0, r.w - 32.0, Theme::achtung()) - 12.0; }
+    y += 8.0;
+    for (g, (name, ids)) in p::GRUPPEN.iter().enumerate() {
+        // the group's packs: what the official catalogue offers in it, before that the built-in list
+        let mut alle: Vec<String> = angebote.iter().filter(|a| a.gruppe() == Some(g)).map(|a| a.id.clone()).collect();
+        if alle.is_empty() { alle = ids.iter().map(|x| x.to_string()).collect(); }
+        alle.extend(inst.iter().filter(|i| p::gruppe_von(&i.id) == Some(g) && !alle.contains(&i.id)).map(|i| i.id.clone()).collect::<Vec<_>>());
+        let fehlt = alle.iter().filter(|x| !inst.iter().any(|i| &i.id == *x)).count();
+        let kaputt = alle.iter().filter(|x| defekt.contains(x)).count();
+        let alt = alle.iter().filter(|x| neuer.iter().any(|a| &a.id == *x)).count();
+        let aus = alle.iter().filter(|x| inst.iter().any(|i| &i.id == *x) && !p::an(x)).count();
+        let zeile = Rect::new(r.x + 16.0, y, r.w - 32.0, 72.0);
+        rrect(zeile.x, zeile.y, zeile.w, zeile.h, 8.0, Theme::erhoehung());
+        rrect(zeile.x, zeile.y, 5.0, zeile.h, 2.0, gruppen_farbe(g));
+        let tb = zeile.w - 350.0;
+        let titel = t(&format!("ui.pakete.gruppe.{name}"));
+        ui.text_semi(titel, zeile.x + 20.0, y + 27.0, 18.0, Theme::text());
+        let (zustand, farbe) = if fehlt > 0 { (crate::tf!("ui.pakete.zustand.fehlt", fehlt, alle.len()), Theme::achtung()) } else if kaputt > 0 { (t("ui.pakete.zustand.defekt").to_string(), Theme::problem()) }
+            else if alt > 0 { (t("ui.pakete.zustand.update").to_string(), Theme::achtung()) } else { (t("ui.pakete.installiert").to_string(), Theme::gut()) };
+        let zx = zeile.x + 34.0 + ui.measure_semi(titel, 18.0);
+        ui.text(&zustand, zx, y + 27.0, 14.0, farbe);
+        if aus > 0 { ui.text(&crate::tf!("ui.pakete.zustand.aus", aus), zx + ui.measure(&zustand, 14.0) + 14.0, y + 27.0, 14.0, Theme::text2()); }
+        ui.text_passend(t(&format!("ui.pakete.gruppe.{name}.text")), zeile.x + 20.0, y + 47.0, 13.0, tb, 2, Theme::text2());
+        // one button for the group: what is missing or damaged first, then the updates
+        let liste: Vec<p::Angebot> = alle.iter().filter(|x| !inst.iter().any(|i| &i.id == *x) || defekt.contains(x) || neuer.iter().any(|a| &a.id == *x)).filter_map(|x| p::angebot(&angebote, x)).filter(|a| a.braucht_neuer().is_none()).cloned().collect();
+        let knopf = if fehlt > 0 { "ui.pakete.laden" } else if kaputt > 0 { "ui.pakete.reparieren" } else { "ui.pakete.aktualisieren" };
+        if !liste.is_empty() && frei && ui.button(Rect::new(zeile.x + zeile.w - 316.0, y + 18.0, 150.0, 36.0), t(knopf), true) { p::installieren(liste); }
+        let offen = OFFEN.load(std::sync::atomic::Ordering::Relaxed) & (1 << g) != 0;
+        if ui.button(Rect::new(zeile.x + zeile.w - 156.0, y + 18.0, 140.0, 36.0), t(if offen { "ui.pakete.details_zu" } else { "ui.pakete.details" }), false) { OFFEN.fetch_xor(1 << g, std::sync::atomic::Ordering::Relaxed); }
+        y += 80.0;
+        if offen { for id in &alle { y = paket_zeile(ui, v, Rect::new(r.x + 36.0, y, r.w - 52.0, 0.0), id, &angebote, &inst, defekt.contains(id), frei); } y += 8.0; }
+    }
+    // packs of other sources: never part of the setup
+    let eigen: Vec<String> = { let mut e: Vec<String> = inst.iter().map(|i| i.id.clone()).chain(angebote.iter().map(|a| a.id.clone())).filter(|x| p::gruppe_von(x).is_none() && p::angebot(&angebote, x).is_none_or(|a| a.gruppe().is_none())).collect(); e.sort(); e.dedup(); e };
+    if !eigen.is_empty() {
+        ui.text_semi(t("ui.pakete.weitere"), r.x + 16.0, y + 24.0, 17.0, Theme::text());
+        y += 38.0;
+        for id in &eigen { y = paket_zeile(ui, v, Rect::new(r.x + 16.0, y, r.w - 32.0, 0.0), id, &angebote, &inst, defekt.contains(id), frei); }
+    }
     // sources: the official one and own ones; a foreign source needs a confirmed warning (MODSTORE.md 2)
-    y += 20.0;
+    y += 12.0;
     ui.text_semi(t("ui.pakete.quellen"), r.x + 16.0, y + 20.0, 17.0, Theme::text());
     y += 32.0;
     for q in p::quellen() {
@@ -504,13 +549,135 @@ fn pakete(ui: &mut Ui, v: &mut View, r: Rect) {
         y = ui.paragraph(&crate::tf!("ui.pakete.fremd_warnung", url), r.x + 16.0, y + 16.0, 14.0, r.w - 32.0, Theme::achtung()) - 12.0;
         if ui.button(Rect::new(r.x + 16.0, y + 24.0, 220.0, 34.0), t("ui.pakete.fremd_ja"), true) { if !p::quelle_dazu(&url) { v.toast(t("ui.pakete.keine_quelle"), false); } *neu = None; p::STORE.lock().unwrap().geladen = false; }
         if ui.button(Rect::new(r.x + 250.0, y + 24.0, 160.0, 34.0), t("ui.pakete.abbrechen"), false) { *neu = None; }
+        y += 20.0;
     } else {
         if ui.button(Rect::new(r.x + 16.0, y + 4.0, 360.0, 34.0), t("ui.pakete.quelle_einfuegen"), false) {
             let url = macroquad::miniquad::window::clipboard_get().unwrap_or_default().trim().to_string();
             if url.starts_with(crate::id("http")) || url.starts_with(crate::id("file://")) { *neu = Some(url); } else { v.toast(t("ui.pakete.keine_quelle"), false); }
         }
-        if !p::quellen().iter().any(|q| q == p::OFFIZIELL) && ui.button(Rect::new(r.x + 390.0, y + 4.0, 300.0, 34.0), t("ui.pakete.offiziell"), false) { p::quelle_dazu(p::OFFIZIELL); p::STORE.lock().unwrap().geladen = false; }
+        if !p::quellen().iter().any(|q| *q == p::offiziell()) && ui.button(Rect::new(r.x + 390.0, y + 4.0, 300.0, 34.0), t("ui.pakete.offiziell"), false) { p::quelle_dazu(&p::offiziell()); p::STORE.lock().unwrap().geladen = false; }
     }
+    bereich_ende(ra, sr, y + 46.0);
+}
+/// One pack with everything known about it: on/off, version, size, text, licence, note, source, and its buttons. Returns
+/// the y below it.
+fn paket_zeile(ui: &mut Ui, v: &mut View, r: Rect, id: &str, angebote: &[crate::pakete::Angebot], inst: &[crate::pakete::Paket], defekt: bool, frei: bool) -> f32 {
+    use crate::pakete as p;
+    let t = crate::inhalt::t;
+    let (i, a) = (inst.iter().find(|i| i.id == id), p::angebot(angebote, id));
+    let y = r.y;
+    let x = r.x + 36.0;
+    let breit = r.w - 380.0;
+    if let Some(i) = i {
+        let an = p::an(id);
+        let b = Rect::new(r.x, y + 2.0, 24.0, 24.0);
+        rrect_line(b.x, b.y, b.w, b.h, 5.0, Theme::text2());
+        if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
+        if ui.hit(b) { p::setzen(id, !an); v.toast(t("ui.pakete.neustart"), true); }
+        // the local data repo (tests, development) is never removed from here
+        if i.ordner.starts_with(crate::fl27::datenordner()) && frei && ui.button(Rect::new(r.x + r.w - 156.0, y, 140.0, 30.0), t("ui.pakete.entfernen"), false) { p::entfernen(id); v.toast(t("ui.pakete.neustart"), true); }
+    }
+    // the installed pack's own words, else the catalogue's
+    let (name, version, lizenz, text, hinweis) = match (i, a) {
+        (Some(i), _) => (&i.name, &i.version, &i.lizenz, &i.beschreibung, &i.hinweis),
+        (None, Some(a)) => (&a.name, &a.version, &a.lizenz, &a.beschreibung, &a.hinweis),
+        // not installed and the catalogue not read: only the id is known
+        _ => { ui.text(id, x, y + 20.0, 15.0, Theme::gedaempft()); return y + 34.0; }
+    };
+    let update = i.zip(a).is_some_and(|(i, a)| crate::update::neuer(&a.version, &i.version));
+    let mut kopf = format!("{name}  {version}"); // roh
+    if update { kopf += &format!(" → {}", a.unwrap().version); }
+    if let Some(a) = a { kopf += &format!("  ·  {}", groesse(a.groesse)); } // roh
+    ui.text_passend(&kopf, x, y + 20.0, 15.0, breit, 1, Theme::text());
+    if let Some(a) = a {
+        if let Some(min) = a.braucht_neuer().filter(|_| i.is_none() || update) { ui.text_passend(&crate::tf!("ui.pakete.fehler.version", min), r.x + r.w - 330.0, y + 48.0, 12.0, 314.0, 1, Theme::achtung()); }
+        else if (i.is_none() || defekt || update) && frei {
+            let k = if i.is_none() { "ui.pakete.laden" } else if defekt { "ui.pakete.reparieren" } else { "ui.pakete.aktualisieren" };
+            if ui.button(Rect::new(r.x + r.w - 316.0, y, 150.0, 30.0), t(k), true) { p::installieren(vec![a.clone()]); }
+        }
+    }
+    let mut yy = ui.paragraph(text, x, y + 40.0, 13.0, breit, Theme::text2());
+    yy = ui.paragraph(&crate::tf!("ui.pakete.lizenz", lizenz), x, yy, 12.0, breit, Theme::text2());
+    if !hinweis.is_empty() { yy = ui.paragraph(hinweis, x, yy, 12.0, breit, Theme::gedaempft()); }
+    if let Some(a) = a { yy = ui.paragraph(&crate::tf!("ui.pakete.quelle", format!("{} · {}", a.quelle_name, a.quelle)), x, yy, 12.0, breit, Theme::gedaempft()); } // roh
+    yy + 8.0
+}
+fn gruppen_farbe(g: usize) -> Color { [Theme::akzent(), Theme::gold(), crate::ui::hex(0x4a8fd6), Theme::problem()][g % 4] }
+/// The setup on the start page in place of the new career (Fabian 23.12.: the packs belong to CalcioM, no "not now"): the
+/// four groups with their size, one button, the progress, and what to do when it failed. Also the updates at the start.
+pub fn einrichtung(ui: &mut Ui, r: Rect) {
+    use crate::pakete as p;
+    use p::{Art, Phase};
+    let t = crate::inhalt::t;
+    let fehlt = p::pflicht_fehlt();
+    let (phase, art, fort, fehler, gerade, angebote) = { let s = p::STORE.lock().unwrap(); (s.phase, s.art, s.fort.clone(), s.fehler.clone(), s.gerade.clone(), s.angebote.clone()) };
+    // looking for updates with packs missing: the setup can begin at once
+    let phase = if phase == Phase::Pruefen && !fehlt.is_empty() { Phase::Ruhe } else { phase };
+    let update = art == Art::Update && phase == Phase::Laden || phase == Phase::Pruefen;
+    let (x, w) = (r.x + 24.0, r.w - 48.0);
+    ui.card_titled(r, t(if update { "ui.pakete.einr.update" } else if phase == Phase::Fertig { "ui.pakete.einr.fertig" } else { "ui.pakete.einr.titel" }), Theme::gold());
+    if phase == Phase::Pruefen { ui.text(t("ui.pakete.einr.pruefen"), x, r.y + 74.0, 17.0, Theme::text2()); return; }
+    let kopf = if update { "ui.pakete.einr.update_text" } else if phase == Phase::Fertig { "ui.pakete.einr.fertig_text" } else { "ui.pakete.einr.text" };
+    let y = ui.paragraph(t(kopf), x, r.y + 72.0, 17.0, w, Theme::text2()) + 4.0;
+    // the four groups
+    let (kw, kh) = ((w - 16.0) / 2.0, 142.0);
+    for (g, (name, _)) in p::GRUPPEN.iter().enumerate() {
+        let k = Rect::new(x + (g % 2) as f32 * (kw + 16.0), y + (g / 2) as f32 * (kh + 14.0), kw, kh);
+        rrect(k.x, k.y, k.w, k.h, 8.0, Theme::erhoehung());
+        rrect(k.x, k.y, 5.0, k.h, 2.0, gruppen_farbe(g));
+        ui.title(t(&format!("ui.pakete.gruppe.{name}")), k.x + 20.0, k.y + 32.0, 24.0, Theme::text());
+        ui.text_passend(t(&format!("ui.pakete.gruppe.{name}.text")), k.x + 20.0, k.y + 56.0, 14.0, k.w - 36.0, 2, Theme::text2());
+        let teile: Vec<&p::Fort> = fort.iter().filter(|f| f.gruppe == Some(g)).collect();
+        let (da, soll): (u64, u64) = (teile.iter().map(|f| f.fertig).sum(), teile.iter().map(|f| f.gesamt).sum());
+        let offen: Vec<&String> = fehlt.iter().filter(|id| p::angebot(&angebote, id).and_then(|a| a.gruppe()).or_else(|| p::gruppe_von(id)) == Some(g)).collect();
+        let fuss = k.y + k.h - 16.0;
+        if phase == Phase::Laden && soll > 0 && da < soll {
+            ui.bar(k.x + 20.0, k.y + 92.0, k.w - 40.0, 10.0, da as f32 / soll as f32, Theme::akzent());
+            ui.text(&crate::tf!("ui.pakete.einr.gesamt", groesse(da), groesse(soll)), k.x + 20.0, fuss, 14.0, Theme::text2());
+        } else if offen.is_empty() || (phase == Phase::Laden && soll > 0) {
+            ui.text_semi(t("ui.pakete.installiert"), k.x + 20.0, fuss, 15.0, Theme::gut());
+        } else {
+            let b: u64 = offen.iter().filter_map(|id| p::angebot(&angebote, id)).map(|a| a.groesse).sum();
+            if b > 0 { ui.text_semi(&groesse(b), k.x + 20.0, fuss, 15.0, Theme::text()); }
+        }
+    }
+    let mut y = y + 2.0 * kh + 14.0 + 22.0;
+    let knopf = |y: f32| Rect::new(x, y, 380.0_f32.min(w * 0.5), 52.0);
+    match phase {
+        Phase::Laden => {
+            let (da, soll): (u64, u64) = (fort.iter().map(|f| f.fertig).sum(), fort.iter().map(|f| f.gesamt).sum());
+            ui.bar(x, y, w, 16.0, da as f32 / soll.max(1) as f32, Theme::akzent());
+            let links = match &gerade { Some(g) => crate::tf!("ui.pakete.installiert_gerade", g), None => t("ui.pakete.laedt").to_string() };
+            if soll > 0 { ui.text_right(&crate::tf!("ui.pakete.einr.gesamt", groesse(da), groesse(soll)), x + w, y + 40.0, 16.0, Theme::text()); }
+            ui.text_passend(&links, x, y + 40.0, 16.0, w - 190.0, 1, Theme::text());
+            y = ui.paragraph(t(if update { "ui.pakete.einr.update_warten" } else { "ui.pakete.einr.warten" }), x, y + 66.0, 14.0, w, Theme::text2());
+            if update && ui.button(Rect::new(x, y, 320.0, 38.0), t("ui.pakete.einr.update_ohne"), false) { p::abbrechen(); }
+            if update { y += 38.0; }
+        }
+        Phase::Fehler => {
+            y = ui.paragraph(&format!("{} {}", t("ui.pakete.einr.fehler"), fehler.join(" · ")), x, y + 8.0, 15.0, w, Theme::problem()); // roh
+            let k = knopf(y);
+            if ui.button_gold(k, t("ui.pakete.einr.nochmal")) { p::einrichten(); }
+            if ui.button(Rect::new(k.x + k.w + 16.0, y + 6.0, 260.0, 40.0), t("ui.pakete.einr.trotzdem"), false) { p::trotzdem_weiter(); }
+            y = ui.paragraph(t("ui.pakete.einr.trotzdem_text"), x, y + 76.0, 14.0, w, Theme::text2()) - 6.0;
+        }
+        Phase::Fertig => {
+            if p::neustart_noetig() {
+                y = ui.paragraph(t("ui.pakete.einr.neustart"), x, y + 8.0, 16.0, w, Theme::achtung());
+                if ui.button_gold(knopf(y), t("ui.pakete.einr.neustart_knopf")) {
+                    if let Ok(exe) = std::env::current_exe() { if std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn().is_ok() { std::process::exit(0); } }
+                }
+            } else if ui.button_gold(knopf(y), t("ui.pakete.einr.los")) { p::fertig_gesehen(); }
+            y += 52.0;
+        }
+        _ => {
+            let b: u64 = fehlt.iter().filter_map(|id| p::angebot(&angebote, id)).map(|a| a.groesse).sum();
+            let text = if b > 0 { crate::tf!("ui.pakete.einr.knopf", groesse(b)) } else { t("ui.pakete.einr.knopf0").to_string() };
+            if ui.button_gold(knopf(y), &text) { p::einrichten(); }
+            y += 52.0;
+        }
+    }
+    ui.paragraph(t("ui.pakete.einr.herkunft"), x, y + 26.0, 13.0, w, Theme::gedaempft());
 }
 /// Einstellungen › Supporters (supporter.rs): what the support is for, the button to the page, the names.
 fn supporter(ui: &mut Ui, v: &mut View, r: Rect) {
@@ -547,82 +714,9 @@ fn supporter(ui: &mut Ui, v: &mut View, r: Rect) {
     bereich_ende(ra, sr, y + 8.0);
 }
 fn groesse(b: u64) -> String { if b < 100_000 { format!("{} KB", b.div_ceil(1000)) } else { format!("{:.1} MB", b as f64 / 1e6) } }
-/// Ticked packs in the first-time window, and a source waiting for the warning to be confirmed.
-/// The window that offers the packs (Fabian 21.12.): at the first start every pack, later once each pack that came
-/// new to the catalogue. "Load all" is the main button; choosing one by one, or none for now, are the others. Drawn
-/// over the page right of `links`; true while it is open.
-pub fn erstfrage(ui: &mut Ui, v: &mut View, links: f32) -> bool {
-    use crate::pakete as p;
-    let t = crate::inhalt::t;
-    if !p::STORE.lock().unwrap().geladen { p::katalog_laden(); }
-    let erst = !p::gefragt();
-    let (alle_angebote, fehler, laedt) = { let s = p::STORE.lock().unwrap(); (s.angebote.clone(), s.fehler.clone(), s.laedt) };
-    // after the first start: only packs neither installed nor offered before, and only once the catalogue is read
-    let angebote: Vec<p::Angebot> = if erst { alle_angebote } else { p::neue(&alle_angebote) };
-    if !erst && angebote.is_empty() { return false; }
-    let haken = |ui: &mut Ui, x: f32, y: f32, an: bool| -> bool {
-        let b = Rect::new(x, y, 24.0, 24.0);
-        rrect_line(b.x, b.y, b.w, b.h, 5.0, Theme::text2());
-        if an { rrect(b.x + 5.0, b.y + 5.0, 14.0, 14.0, 3.0, Theme::akzent()); }
-        ui.hit(b)
-    };
-    // the first-time window: every pack with its licence and note, nothing ticked (Fabian 28.11.: users choose actively).
-    // Two columns and a "tick all" button (Reddit 07.12.: with 11 packs the lower ones fell under the buttons and out of
-    // the window, and "Load selected" with nothing ticked did nothing at all)
-    let (w, h) = (breite(), hoehe());
-    ui.fokus_oben();
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
-    let zeilen = angebote.len().div_ceil(2).max(1) as f32;
-    let hoch = (250.0 + 96.0 * zeilen).min(h - 40.0);
-    // centred right of the sidebar, which is drawn on top of the page
-    let breit = (w - links - 40.0).min(1240.0);
-    let f = Rect::new(links + (w - links - breit) / 2.0, h / 2.0 - hoch / 2.0, breit, hoch);
-    ui.tafel(f); // over the page, never flat
-    ui.card_titled(f, t(if erst { "ui.pakete.frage_titel" } else { "ui.pakete.neu_titel" }), Theme::akzent());
-    let y = ui.paragraph(t(if erst { "ui.pakete.frage_text" } else { "ui.pakete.neu_text" }), f.x + 20.0, f.y + 64.0, 14.0, f.w - 40.0, Theme::text2()) - 8.0;
-    if laedt { ui.text(t("ui.pakete.laedt"), f.x + 20.0, y + 20.0, 15.0, Theme::text2()); }
-    if !laedt && angebote.is_empty() { ui.paragraph(&crate::tf!("ui.pakete.offline", fehler.join(" · ")), f.x + 20.0, y + 20.0, 14.0, f.w - 40.0, Theme::achtung()); }
-    let mut wahl = WAHL.lock().unwrap();
-    let spalte = (f.w - 40.0) / 2.0;
-    // rows share the room left above the buttons, so every pack stays visible on a low window too
-    let zeile = ((f.y + f.h - 80.0 - y) / zeilen).min(96.0);
-    for (n, a) in angebote.iter().enumerate() {
-        let (x, yy) = (f.x + 20.0 + (n % 2) as f32 * spalte, y + (n / 2) as f32 * zeile);
-        let an = wahl.contains(&a.id);
-        if SELBST.load(std::sync::atomic::Ordering::Relaxed) && (haken(ui, x, yy + 8.0, an) || ui.hit(Rect::new(x + 30.0, yy + 8.0, spalte - 50.0, 24.0))) { if an { wahl.retain(|x| x != &a.id); } else { wahl.push(a.id.clone()); } }
-        ui.text_passend(&format!("{}  ·  {}", a.name, groesse(a.groesse)), x + 38.0, yy + 26.0, 16.0, spalte - 50.0, 1, Theme::text());
-        ui.text_passend(&a.beschreibung, x + 38.0, yy + 46.0, 13.0, spalte - 50.0, 1, Theme::text2());
-        if zeile >= 80.0 { ui.text_passend(&crate::tf!("ui.pakete.lizenz", a.lizenz), x + 38.0, yy + 64.0, 12.0, spalte - 50.0, 1, Theme::text2()); }
-        if zeile >= 96.0 { ui.text_passend(&a.hinweis, x + 38.0, yy + 82.0, 12.0, spalte - 50.0, 1, Theme::gedaempft()); }
-    }
-    let k = f.y + f.h - 60.0;
-    // the main way: everything (Fabian 21.12.); choosing pack by pack only when asked for
-    if !SELBST.load(std::sync::atomic::Ordering::Relaxed) {
-        if ui.button_gold(Rect::new(f.x + 20.0, k, 380.0, 44.0), t("ui.pakete.alle_laden")) && !angebote.is_empty() {
-            p::installieren(angebote.clone());
-            p::gefragt_setzen();
-            p::bekannt_setzen();
-        }
-        if ui.button(Rect::new(f.x + 420.0, k + 4.0, 240.0, 36.0), t("ui.pakete.selbst"), false) { SELBST.store(true, std::sync::atomic::Ordering::Relaxed); *wahl = vec![]; }
-        if ui.button(Rect::new(f.x + 680.0, k + 4.0, 240.0, 36.0), t("ui.pakete.nicht_jetzt"), false) { p::gefragt_setzen(); p::bekannt_setzen(); }
-        return true;
-    }
-    if ui.button_gold(Rect::new(f.x + 20.0, k, 320.0, 44.0), t("ui.pakete.auswahl_laden")) {
-        if wahl.is_empty() { v.toast(t("ui.pakete.nichts_gewaehlt"), false); } else {
-            p::installieren(angebote.iter().filter(|a| wahl.contains(&a.id)).cloned().collect());
-            p::gefragt_setzen();
-            p::bekannt_setzen();
-        }
-    }
-    let alle = !angebote.is_empty() && angebote.iter().all(|a| wahl.contains(&a.id));
-    if !angebote.is_empty() && ui.button(Rect::new(f.x + 360.0, k + 4.0, 240.0, 36.0), t(if alle { "ui.pakete.keins" } else { "ui.pakete.alle" }), false) {
-        *wahl = if alle { vec![] } else { angebote.iter().map(|a| a.id.clone()).collect() };
-    }
-    if ui.button(Rect::new(f.x + 620.0, k + 4.0, 320.0, 36.0), t("ui.pakete.ohne"), false) { p::gefragt_setzen(); p::bekannt_setzen(); }
-    true
-}
-static SELBST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static WAHL: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+/// The groups of Einstellungen › Pakete whose details are open, one bit each.
+static OFFEN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+/// A source waiting for the warning to be confirmed.
 static NEUE_QUELLE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The career copy running in the background (Einstellungen › Spielstand).
 static KOPIE: std::sync::Mutex<Option<std::sync::mpsc::Receiver<Result<usize, String>>>> = std::sync::Mutex::new(None);
@@ -684,6 +778,6 @@ pub(super) fn profi(ui: &mut Ui, _v: &mut View, c: &mut Career) {
         (crate::inhalt::t("ui.seiten.gruende_im_tagebuch").into(), c.mensch.gruende.len().to_string()), (crate::inhalt::t("reiter.beziehungen").into(), c.mensch.beziehungen.len().to_string()), (crate::inhalt::t("ui.seiten.angepasste_regeldateien").into(), crate::regeln::dateien().iter().filter(|x| x.1).count().to_string())];
     zeilen(ui, l, &z, 64.0);
     ui.card_titled(r, crate::id("FL27"), Theme::gold()); // roh: product name
-    let z = vec![(crate::inhalt::t("ticker.kat.welt").to_string(), if c.fl27_welt.is_empty() { crate::inhalt::t("ui.main.eingebaute_probewelt_2").into() } else { c.fl27_welt.clone() }), (crate::inhalt::t("ui.seiten.spiel_starten_erlaubt").into(), if c.fl27_erlaubt { crate::id("ja").into() } else { crate::id("nein").into() }), (crate::inhalt::t("ui.seiten.karriere_ordner_im_spiel").into(), c.fl27_cpk.clone()), (crate::inhalt::t("ui.seiten.in_fl27_gespielte_spiele").into(), c.fl27_spiele.len().to_string())];
+    let z = vec![(crate::inhalt::t("ticker.kat.welt").to_string(), if c.fl27_welt.is_empty() { crate::inhalt::t("ui.main.eingebaute_probewelt_2").into() } else { c.fl27_welt.clone() }), (crate::inhalt::t("ui.seiten.spiel_starten_erlaubt").into(), if c.fl27_erlaubt { crate::inhalt::t("ui.wort.ja").into() } else { crate::inhalt::t("ui.wort.nein").into() }), (crate::inhalt::t("ui.seiten.karriere_ordner_im_spiel").into(), c.fl27_cpk.clone()), (crate::inhalt::t("ui.seiten.in_fl27_gespielte_spiele").into(), c.fl27_spiele.len().to_string())];
     zeilen(ui, r, &z, 64.0);
 }

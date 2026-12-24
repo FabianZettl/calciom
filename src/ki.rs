@@ -24,7 +24,7 @@ impl Career {
                 let c = r.club;
                 if c == self.own { continue; }
                 if self.world.clubs[c].manager == "Interimstrainer" { // roh
-                    if abs >= self.world.clubs[c].ki_bis {
+                    if abs >= self.world.clubs[c].ki_bis && !self.bewerbung_haelt(c) { // an application of ours is open (bewerbung.rs)
                         // a free coach from the bank pool (service.py _kandidat), otherwise an invented one (_erfinden)
                         let season = self.world.season;
                         let neu = match self.world.trainer_kandidat(c, abs, |k| zufall(&["2026", k])) {

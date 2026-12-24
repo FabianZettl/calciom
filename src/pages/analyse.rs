@@ -3,6 +3,9 @@ use super::*;
 /// Verlauf (Teil 3, „Verlauf statt Zahl“): four curves of the season, each with one sentence on what it says.
 fn verlauf_seite(ui: &mut Ui, c: &Career) {
     let v = c.verlauf_saison();
+    // the kept strengths (the simulation's) moved to today's eleven as shown
+    let (heute, elf) = (c.team_strength(), c.elf_anzeige());
+    let je = crate::wertung::je_punkt(elf);
     let (bw, bh) = ((cbreite() - 12.0) / 2.0, (hoehe() - seite_oben() - 28.0) / 2.0);
     let felder = [Rect::new(x0() + 4.0, seite_oben(), bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben(), bw, bh), Rect::new(x0() + 4.0, seite_oben() + bh + 12.0, bw, bh), Rect::new(x0() + 16.0 + bw, seite_oben() + bh + 12.0, bw, bh)];
     let titel = ["ui.verlauf.platz", "ui.verlauf.staerke", "ui.verlauf.stimmung", "ui.verlauf.kasse"];
@@ -14,7 +17,7 @@ fn verlauf_seite(ui: &mut Ui, c: &Career) {
         let satz = match k {
             0 => { let d = a.platz as i32 - b.platz as i32; if d > 0 { crate::tf!("ui.verlauf.platz.besser", d, wochen) } else if d < 0 { crate::tf!("ui.verlauf.platz.schlechter", -d, wochen) } else { crate::tf!("ui.verlauf.platz.gleich", wochen) } }
             1 => {
-                let d = b.staerke - a.staerke;
+                let d = (b.staerke - a.staerke) * je;
                 let z = format!("{:.1}", d.abs());
                 let z = if crate::inhalt::sprache() == crate::inhalt::Sprache::De { z.replace('.', ",") } else { z };
                 crate::tf!(if d >= 0.0 { "ui.verlauf.staerke.besser" } else { "ui.verlauf.staerke.schlechter" }, z, wochen)
@@ -26,7 +29,7 @@ fn verlauf_seite(ui: &mut Ui, c: &Career) {
         let kr = Rect::new(r.x + 12.0, r.y + 72.0, r.w - 24.0, r.h - 84.0);
         match k {
             0 => ui.kurve(kr, &v.iter().map(|p| p.platz as f32).collect::<Vec<_>>(), Theme::akzent(), true, &|x| format!("{x:.0}.")),
-            1 => ui.kurve(kr, &v.iter().map(|p| p.staerke).collect::<Vec<_>>(), Theme::gold(), false, &|x| format!("{x:.0}")),
+            1 => ui.kurve(kr, &v.iter().map(|p| elf + (p.staerke - heute) * je).collect::<Vec<_>>(), Theme::gold(), false, &|x| format!("{x:.0}")),
             2 => ui.kurve(kr, &v.iter().map(|p| p.teamgeist).collect::<Vec<_>>(), hex(0xa78bfa), false, &|x| format!("{x:.0}")),
             _ => ui.kurve(kr, &v.iter().map(|p| p.kasse as f32).collect::<Vec<_>>(), Theme::gut(), false, &|x| money(x as f64)),
         }

@@ -47,6 +47,8 @@ schwer_verlust = 2
 verlust = 1
 alter_zuschlag_ab = 30
 alter_zuschlag_je_jahr = 0.02
+# Während der Verletzung: kein Training, nur die mentalen Fähigkeiten wachsen mit diesem Anteil weiter (geschätzt)
+kopf_wachstum = 0.25
 
 [hauptfaehigkeiten]
 tor = ["fangen", "klaeren", "reflexe", "reichweite", "torwartgefuehl"]

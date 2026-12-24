@@ -30,13 +30,16 @@ pub struct Suchprofil {
 }
 
 impl Career {
-    /// Does player `p` fit `k`? `geschaetzt`: rating and potential as the market sees them (our knowledge), else the truth (a scout on site).
+    /// Does player `p` fit `k`? `geschaetzt`: rating and potential as the market sees them (our knowledge), else the truth (a scout on site); both on
+    /// the scale shown, because the person typed the limits from it.
     pub fn profil_passt(&self, p: usize, k: &Suchprofil, geschaetzt: bool) -> bool {
         let pl = &self.world.players[p];
         if !k.pos.is_empty() && !k.pos.iter().any(|x| *x == pl.pos) { return false; }
-        if pl.attrs.len() == 25 { for &(i, m) in &k.attr { if pl.attrs[ATTRIBUTE[i as usize % ATTRIBUTE.len()]] < m as f32 { return false; } } } else if !k.attr.is_empty() { return false; }
+        // on the market an ability we do not know does not reach the minimum
+        let kennt = if geschaetzt && !k.attr.is_empty() { crate::pages::bekannte_werte(self, p) } else { vec![true; 25] };
+        if pl.attrs.len() == 25 { for &(i, m) in &k.attr { if !kennt[ATTRIBUTE[i as usize % ATTRIBUTE.len()]] || pl.attrs[ATTRIBUTE[i as usize % ATTRIBUTE.len()]] < m as f32 { return false; } } } else if !k.attr.is_empty() { return false; }
         if (k.alter_min > 0 && pl.age < k.alter_min) || (k.alter_max > 0 && pl.age > k.alter_max) { return false; }
-        let (st, pot) = if geschaetzt { let (a, b) = self.ovr_range(p); let (x, y) = self.pot_range(p); ((a + b) / 2.0, (x + y) as f32 / 2.0) } else { (pl.ovr, pl.pot) };
+        let (st, pot) = if geschaetzt { let (a, b) = self.anzeige_range(p); let (x, y) = self.anzeige_pot_range(p); ((a + b) / 2.0, (x + y) / 2.0) } else { (crate::wertung::anzeige(pl), crate::wertung::potenzial(pl)) };
         if k.staerke_min > 0 && st < k.staerke_min as f32 { return false; }
         if k.pot_min > 0 && pot < k.pot_min as f32 { return false; }
         if k.fuss > 0 && pl.profil.koerper[2] != k.fuss - 1 && pl.profil.koerper[0] > 0 { return false; }
@@ -55,7 +58,7 @@ impl Career {
         ];
         // the weakest position by its best player (only positions the squad fills at all)
         let sq = self.squad();
-        if let Some((pos, best)) = POSITIONEN.iter().filter_map(|&ps| sq.iter().filter(|&&p| self.world.players[p].pos == ps).map(|&p| self.world.players[p].ovr).fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.max(x)))).map(|b| (ps, b))).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) {
+        if let Some((pos, best)) = POSITIONEN.iter().filter_map(|&ps| sq.iter().filter(|&&p| self.world.players[p].pos == ps).map(|&p| crate::wertung::anzeige(&self.world.players[p])).fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.max(x)))).map(|b| (ps, b))).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) {
             v.push(Suchprofil { name: crate::tf!("sup.ersatz", pos_de(pos)), pos: vec![pos.into()], staerke_min: (best + 2.0).round() as u8, ..Default::default() });
         }
         v
@@ -63,7 +66,7 @@ impl Career {
     /// Hits of a profile on the market (not own players, not youth), best first by estimated rating.
     pub fn profil_treffer(&self, k: &Suchprofil, max: usize) -> Vec<usize> {
         let mut l: Vec<usize> = (0..self.world.players.len()).filter(|&p| { let pl = &self.world.players[p]; pl.team != self.own as i32 && pl.team != -2 && pl.youth == 0 && (pl.team >= 0 || pl.team == -1) && self.profil_passt(p, k, true) }).collect();
-        l.sort_by(|a, b| { let (x, y) = (self.ovr_range(*a), self.ovr_range(*b)); (y.0 + y.1).partial_cmp(&(x.0 + x.1)).unwrap() });
+        l.sort_by(|a, b| { let (x, y) = (self.anzeige_range(*a), self.anzeige_range(*b)); (y.0 + y.1).partial_cmp(&(x.0 + x.1)).unwrap() });
         l.truncate(max);
         l
     }

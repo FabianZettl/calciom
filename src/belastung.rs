@@ -35,7 +35,7 @@ impl World {
     pub fn rueckfall_im_spiel(&mut self, p: usize) -> Option<u16> {
         if !self.schont(p) { return None; }
         let (heute, s) = (self.heute(), self.players[p].profil.schon.clone());
-        let r = b("rueckfall.je_start") * (s.bis - heute) as f32 / (s.bis - s.von).max(1) as f32;
+        let r = self.verletzung_faktor(crate::id("spiel")).min(1.0) * b("rueckfall.je_start") * (s.bis - heute) as f32 / (s.bis - s.von).max(1) as f32;
         self.rng.chance(r).then(|| (s.tage as f32 * b("rueckfall.ausfall_anteil")).max(b("rueckfall.ausfall_mindestens")).round() as u16)
     }
     /// The factor on the injury risk in a match for tired legs.

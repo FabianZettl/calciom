@@ -23,6 +23,12 @@ zuwachs = 3.0                  # je Monat bei Jugendleiter-Wert 100 (mindestens 
 sicht_ab = 20
 hoechstens = 6
 
+# Andere Vereine holen Talente, die wir anwerben dürften (ab netz.anwerben_ab); geschätzt
+[abwerben]
+schonfrist_tage = 12           # ab dem ersten Tag der Liste (sie gilt 30 Tage)
+je_tag = 0.02                  # Chance je Talent und Tag danach, also etwa 30 % bis zum Listenwechsel
+abstand = 20                   # so weit höchstens liegt er unter der Stärke des Vereins, der ihn holt
+
 [beobachtung]
 je_tag = 2.5                   # Wissenszuwachs je Tag bei voller Netzstärke und Leiter 100
 anwerben_wissen = 40
