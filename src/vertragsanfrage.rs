@@ -44,7 +44,9 @@ impl Career {
             return format!("{satz}\n{}", crate::tf!("gs.anfrage.antwort.ablehnen", n));
         }
         let mehr = u >= akz;
-        let b = Bedingung { pid: p, art, ziel, spiele, start_spiele: self.results.len(), tore0: pl.goals, apps0: pl.apps, rsum0: pl.rsum, rn0: pl.rn, frist: self.abs() + spiele * a("frist_tage_je_spiel") as u32, mehr_gehalt: mehr };
+        // friendlies do not count: before the season the time runs from the first match that does
+        let los = self.own_fixtures().into_iter().find(|x| x.1.hg < 0 && !matches!(x.0, Wo::Pokal(k) if self.world.cups[k].kind == 6)).map_or(0, |x| abs_day(self.world.season, x.1.day)).max(self.abs());
+        let b = Bedingung { pid: p, art, ziel, spiele, start_spiele: self.results.len(), tore0: pl.goals, apps0: pl.apps, rsum0: pl.rsum, rn0: pl.rn, frist: los + spiele * a("frist_tage_je_spiel") as u32, mehr_gehalt: mehr };
         self.bedingungen.retain(|x| x.pid != p);
         self.bedingungen.push(b);
         let antwort = if mehr { crate::tf!("gs.anfrage.antwort.gegen", n, t("gs.anfrage.forderung.gehalt")) } else { crate::tf!("gs.anfrage.antwort.annehmen", n) };
@@ -68,7 +70,7 @@ impl Career {
             let (tore, apps) = (pl.goals.saturating_sub(b.tore0) as f32, pl.apps.saturating_sub(b.apps0) as f32);
             let rn = pl.rn.saturating_sub(b.rn0);
             let note = if rn > 0 { (pl.rsum - b.rsum0) / rn as f32 } else { 0.0 };
-            let gespielt = self.results.len().saturating_sub(b.start_spiele) as u32;
+            let gespielt = self.spiele_seit(b.start_spiele, false).len() as u32;
             let erfuellt = match b.art { 0 => tore >= b.ziel, 1 => apps >= b.ziel, _ => rn as f32 >= a("note_min_spiele") && note >= b.ziel && gespielt >= b.spiele };
             let vorbei = gespielt >= b.spiele || abs > b.frist;
             let n = pl.name.clone();
@@ -103,5 +105,27 @@ mod tests {
             c.bedingungen_pruefen();
             assert!(c.bedingungen.is_empty() && matches!(c.inbox[0].action, Action::Expiring { .. }), "met: the talks are ready {i}");
         }
+    }
+    /// Goals in friendlies never counted for the condition, but the friendlies used up its matches.
+    #[test]
+    fn testspiele_verbrauchen_die_spiele_nicht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let heute = c.abs();
+        // one who agrees
+        let p = c.squad().into_iter().find(|&p| { c.bedingung_stellen(p); c.bedingungen.iter().any(|b| b.pid == p) }).expect("somebody agrees");
+        c.bedingungen.retain(|b| b.pid == p);
+        c.bedingungen[0].ziel = 99.0;
+        let (n, frist) = (c.bedingungen[0].spiele, c.bedingungen[0].frist);
+        let erstes = c.next_match().unwrap().day;
+        assert!(erstes > c.world.day + 7 && frist == heute + (erstes - c.world.day) + n * a("frist_tage_je_spiel") as u32, "before the season the time runs from the first competitive match");
+        for _ in 0..n { gewertet(&mut c, 'T', 1, 0); }
+        c.bedingungen_pruefen();
+        assert_eq!(c.bedingungen.len(), 1, "friendlies are no matches of the condition");
+        for i in 0..n {
+            assert_eq!(c.bedingungen.len(), 1, "after {i}");
+            gewertet(&mut c, 'L', 1, 0);
+            c.bedingungen_pruefen();
+        }
+        assert!(c.bedingungen.is_empty(), "the last competitive match closes it");
     }
 }

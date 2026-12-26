@@ -1,11 +1,16 @@
 // Read-only memory helper for CalcioM (FL27-Anbindung §1.1). The person gives it the read right once
 // (capability cap_sys_ptrace, see the settings page of CalcioM for the exact command).
 // It answers JSON lines on stdin/stdout and can only search statistics blocks, read bytes and ask FL27 for one substitution
-// (fl27::wechsel, checked against FL27's own line-up); it writes nothing else.
+// (fl27::wechsel, checked against FL27's own line-up) or change tactic values or enter a sub for the opponent's side
+// (fl27taktik.rs, checked and read back); it writes nothing else. Any program of the person can start it, so
+// it answers for FL27 only (fl27::helfer_darf).
 /// An identifier in the code (see src/main.rs).
 pub const fn id(s: &'static str) -> &'static str { s }
 #[path = "../fl27.rs"]
 mod fl27;
+#[path = "../fl27taktik.rs"]
+#[allow(dead_code)]
+mod fl27taktik;
 #[path = "../cpk.rs"]
 mod cpk;
 #[path = "../inhalt.rs"]
@@ -33,10 +38,10 @@ fn main() {
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         let q: serde_json::Value = serde_json::from_str(&line).unwrap_or_default();
-        let pid = q["pid"].as_u64().unwrap_or(0) as u32;
-        if mem.as_ref().map(|m| m.pid != pid).unwrap_or(true) {
-            mem = fl27::ProcMem::open(pid).ok();
-        }
+        let pid = q["pid"].as_u64().and_then(|p| u32::try_from(p).ok()).unwrap_or(0);
+        // asked before every command and again after opening: the number may belong to another program by now
+        if !fl27::helfer_darf(pid) { mem = None; }
+        else if mem.as_ref().map(|m| m.pid != pid).unwrap_or(true) { mem = fl27::ProcMem::open(pid).ok().filter(|_| fl27::helfer_darf(pid)); }
         use fl27::Mem;
         let r = match (q["op"].as_str(), mem.as_mut()) {
             (_, None) => serde_json::json!({"ok": false, "fehler": inhalt::t("ui.speicher.prozess_nicht_lesbar")}),
@@ -56,6 +61,17 @@ fn main() {
                 Ok(()) => serde_json::json!({"ok": true}),
                 Err(e) => serde_json::json!({"ok": false, "fehler": e}),
             },
+            (Some("taktik"), Some(m)) => {
+                let felder = fl27taktik::felder();
+                let werte: Option<Vec<_>> = serde_json::from_value::<Vec<(usize, u32, u32)>>(q["werte"].clone()).ok().and_then(|v| v.into_iter().map(|(ab, alt, neu)| Some((*felder.iter().find(|f| f.ab == ab)?, alt, neu))).collect());
+                let kader: Vec<u32> = serde_json::from_value(q["kader"].clone()).unwrap_or_default();
+                let wechsel: Option<(u32, u32)> = serde_json::from_value(q["wechsel"].clone()).unwrap_or_default();
+                let seite = q["seite"].as_u64().unwrap_or(9) as usize;
+                match werte.ok_or_else(|| crate::id("unbekannt").to_string()).and_then(|w| match wechsel { Some((raus, rein)) => fl27taktik::wechsel_eintragen(m, seite, &kader, raus, rein), None => fl27taktik::schreiben(m, seite, &kader, &w) }) {
+                    Ok(()) => serde_json::json!({"ok": true}),
+                    Err(e) => serde_json::json!({"ok": false, "fehler": e}),
+                }
+            }
             _ => serde_json::json!({"ok": false, "fehler": crate::id("unbekannt")}),
         };
         if writeln!(out, "{r}").is_err() || out.flush().is_err() { break; }

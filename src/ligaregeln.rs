@@ -86,6 +86,8 @@ pub struct Liga {
     pub absteiger_direkt: Option<usize>,
     pub sicher: Option<bool>,
     #[serde(flatten)] pub wechsel: WechselDatei,
+    /// Bans for yellow cards (sperren.rs).
+    pub gelb: Option<crate::sperren::Gelb>,
     #[serde(flatten)] pub finanz: FinanzDatei,
     /// Squad rules (kaderliste.rs) and the registration deadlines [summer, winter] as month-day.
     pub kader: Option<Kader>,
@@ -104,6 +106,8 @@ pub struct Liga {
     #[serde(default)] pub derbys: Vec<[String; 2]>,
     #[serde(default)] pub jahresmeister: bool,
     #[serde(default)] pub abstieg: String,
+    /// Italy's Serie A: level on points for the title or the last safe place, a decider is played.
+    #[serde(default)] pub entscheidungsspiel: bool,
     /// Groups whose champions don't all go up the same way (Regionalliga): "direkt", or "reihum" when `direktaufstieg_reihum`
     /// ("2026/27" = "Nordost") names the group for the season; the other champions play for the places left.
     #[serde(default)] pub staffel: Vec<Staffel>,
@@ -137,7 +141,9 @@ pub struct Playoffs { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default
     /// The rounds one by one; empty: `format` says it (ko_runde).
     #[serde(default)] pub runden: Vec<PoRunde>,
     /// The club on the relegation place above plays in the bracket itself, as the best placed one (Scotland, Eredivisie).
-    #[serde(default)] pub mit_oberem: bool }
+    #[serde(default)] pub mit_oberem: bool,
+    /// More points than this between the first two places: no play-off, the first goes straight up (Serie B: 14).
+    pub abstand_max: Option<i32> }
 /// One round of a play-off. The lowest placed clubs start, `neu` more (always the lowest left) come in with every round;
 /// the best meets the worst, an odd number gives the best a bye.
 #[derive(serde::Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
@@ -147,15 +153,16 @@ pub struct PoRunde {
     /// "hin_rueck" (the better placed at home second), "heim" (one match at the better placed), "neutral" (one match)
     pub spiel: String,
     /// level: "" extra time and penalties, "besser" the better placed goes through at once, "vl_besser" after extra time,
-    /// "elfmeter" penalties without extra time
+    /// "elfmeter" penalties without extra time, "punkte" as "besser" unless both ended the league level on points
     pub remis: String,
 }
 impl PoRunde {
     /// Days the round takes ("gruppen": two groups of four, home and away).
     pub fn tage(&self) -> usize { match self.spiel.as_str() { "hin_rueck" => 2, "gruppen" => 6, _ => 1 } } // roh
     /// CupFx::remis of its ties.
-    pub fn remis_code(&self) -> u8 { match self.remis.as_str() { "besser" => 1, "vl_besser" => 2, "elfmeter" => 3, _ => 0 } } // roh
+    pub fn remis_code(&self) -> u8 { remis_code(&self.remis) }
 }
+fn remis_code(s: &str) -> u8 { match s { "besser" | "punkte" => 1, "vl_besser" => 2, "elfmeter" => 3, _ => 0 } } // roh
 /// How a tie is played (duell_mit): two legs, or one match at the better placed club or on neutral ground, with the
 /// round it belongs to (cup stage, None: by the number of the round) and who goes through when it ends level.
 #[derive(Clone, Copy, Default)]
@@ -167,16 +174,26 @@ impl Relegation {
     pub fn plaetze(&self) -> std::ops::Range<usize> { self.platz..self.platz + self.anzahl.unwrap_or(1).max(1) }
 }
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Playout { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default)] pub absteiger: usize, #[serde(default)] pub format: String }
+pub struct Playout { #[serde(default)] pub plaetze: Vec<usize>, #[serde(default)] pub absteiger: usize, #[serde(default)] pub format: String,
+    /// More points than this between the two: no tie, the lower one goes down (Serie B 4, Serie C 8). `remis` as in PoRunde.
+    pub abstand_max: Option<i32>, #[serde(default)] pub remis: String }
 #[derive(Deserialize, Default, Clone, Debug)]
 pub struct Split {
     pub nach_spieltagen: usize, #[serde(default)] pub gruppen: Vec<Gruppe>, #[serde(default)] pub punkte: String,
     /// Round robins each group plays after the split (default 2; Scotland 1: five more matches, ewankirky 22.12.).
     #[serde(default)] pub durchgaenge: Option<usize>,
 }
-impl Split { fn danach(&self, n: usize) -> usize { self.durchgaenge.unwrap_or(2) * runden_je_durchgang(n) } }
+impl Split {
+    fn durchgaenge_in(&self, g: &Gruppe) -> usize { g.durchgaenge.or(self.durchgaenge).unwrap_or(2) }
+    fn danach(&self, g: &Gruppe, n: usize) -> usize { self.durchgaenge_in(g) * runden_je_durchgang(n) }
+}
 #[derive(Deserialize, Default, Clone, Debug)]
-pub struct Gruppe { #[serde(default)] pub name: String, pub plaetze: [usize; 2] }
+pub struct Gruppe { #[serde(default)] pub name: String, pub plaetze: [usize; 2],
+    /// A knock-out over two legs instead of league rounds (Czechia, places 7 to 10).
+    #[serde(default)] pub ko: bool,
+    /// Round robins and points of this group where they differ from the split's (Israel's lower group plays one; the
+    /// Greek places 5 to 8 carry half their points).
+    #[serde(default)] pub durchgaenge: Option<usize>, #[serde(default)] pub punkte: String }
 
 /// The rules of one league, with the standard filled in.
 #[derive(Clone, Debug, Default)]
@@ -293,7 +310,7 @@ impl World {
     }
     /// Sorts rows level on everything before `krit`. Head-to-head counts between the clubs level when its first
     /// criterion comes up (`direkt`), and only once all their matches against each other are played.
-    /// shortcut: deciding matches (Italy's title and relegation), away goals and fair play are not built.
+    /// shortcut: away goals and fair play are not built.
     fn gleichstand_ordnen(&self, rows: &mut [Row], krit: &[String], fx: &[(usize, usize, i32, i32)], direkt: Option<Vec<usize>>) {
         if rows.len() < 2 { return; }
         let Some(k) = krit.first() else { rows.sort_by_key(|r| self.clubs[r.club].id); return };
@@ -342,6 +359,9 @@ impl World {
             self.leagues.get(l).and_then(|_| self.regel_liga(l)).map(|g| g.wechsel.clone()).unwrap_or_default()
         };
         let w = |a: Option<u8>, b: Option<u8>, sonst: u8| a.or(b).unwrap_or(sonst);
+        // a national cup with a bench of its own
+        let mut e = e;
+        if let Some(b) = cup.filter(|_| kind == Some(0)).and_then(|ci| crate::pokalregeln::regel_von(&self.cups[ci])).and_then(|r| r.bank) { e.bank = Some(b); }
         WechselRegel { max: w(e.wechsel, std.wechsel, 5), verlaengerung: w(e.wechsel_verlaengerung, std.wechsel_verlaengerung, 1),
             fenster: w(e.wechselfenster, std.wechselfenster, 3), bank: w(e.bank, std.bank, 9) }
     }
@@ -397,7 +417,7 @@ impl World {
         let n = self.leagues[l].teams.len();
         let r = self.regel(l);
         match &self.split_fuer(l) {
-            Some(s) => (s.nach_spieltagen, s.gruppen.iter().map(|g| s.danach((g.plaetze[1] + 1).saturating_sub(g.plaetze[0]))).max().unwrap_or(0)),
+            Some(s) => (s.nach_spieltagen, s.gruppen.iter().map(|g| s.danach(g, (g.plaetze[1] + 1).saturating_sub(g.plaetze[0]))).max().unwrap_or(0)),
             None => (r.runden * runden_je_durchgang(n), 0),
         }
     }
@@ -504,11 +524,12 @@ impl World {
         let table = self.table(l);
         let gruppen = split_gruppen(&table, &s);
         for (club, alt, neu) in split_punkte(&table, &s) { if alt != neu { self.leagues[l].deduct.push((club, alt - neu)); } }
-        for g in &gruppen {
-            let mut plan = rundenplan(g, s.danach(g.len()));
-            if s.durchgaenge.is_some_and(|k| k % 2 == 1) { heim_ausgleichen(&self.leagues[l].fixtures, &mut plan); }
+        for (g, def) in gruppen.iter().zip(&s.gruppen).filter(|x| !x.1.ko) {
+            let mut plan = rundenplan(g, s.danach(def, g.len()));
+            if s.durchgaenge_in(def) % 2 == 1 { heim_ausgleichen(&self.leagues[l].fixtures, &mut plan); }
             for (rd, h, a) in plan { if let Some(&d) = rest.get(rd) { self.leagues[l].fixtures.push(Fixture { day: d, h, a, hg: -1, ag: -1, zeit: 0 }); } }
         }
+        if self.regel_liga(l).and_then(|r| r.gelb.as_ref()).is_some_and(|g| g.split_loescht) { let t = self.leagues[l].teams.clone(); self.gelbe_loeschen(crate::id("liga"), Some(&t)); }
         self.leagues[l].gruppen = gruppen; // before the kick-offs: the last day may differ per group
         self.anstoss_verteilen(l);
         true
@@ -632,7 +653,7 @@ impl World {
         if !self.cups[ci].fx.iter().any(paar) {
             // two legs after the league season, the better placed `a` at home second
             let mut busy = self.busy_days();
-            let t = self.day.max(crate::world::LEAGUE_END) + 4;
+            let t = if art == crate::id("platz") { self.day + 7 } else { self.day.max(crate::world::LEAGUE_END) + 4 };
             self.cups[ci].teams.extend([a, b]);
             if let Some(neutral) = einzel { self.add_fx(ci, &mut busy, a, b, t, stufe, 0, neutral); self.cups[ci].fx.last_mut().unwrap().remis = spiel.remis; return OFFEN; }
             self.add_fx(ci, &mut busy, b, a, t, stufe, 1, false);
@@ -648,12 +669,54 @@ impl World {
     /// Every day once all leagues are played: the play-offs, playouts and relegation ties the season end needs become
     /// real matches (calendar, statistics, playable in FL27), round by round; the season end then takes their winners.
     pub fn entscheidungen_planen(&mut self) {
+        self.platzierung_planen();
         if self.leagues.iter().any(|l| l.fixtures.iter().any(|f| f.hg < 0)) { return; }
         let tables: Vec<Vec<Row>> = (0..self.leagues.len()).map(|l| self.table(l)).collect();
         self.planen = Some((0, ""));
+        for l in 0..self.leagues.len() {
+            if self.leagues[l].meister.is_some() || self.leagues[l].ohne_spiele() { continue; }
+            // one match at the better placed, penalties without extra time (FIGC C.U. 244/A 2026)
+            if let Some((a, b)) = self.punktgleich_um(l, &tables[l], 1) {
+                self.art(l, crate::id("titel"));
+                let m = self.duell_mit(a, b, Spielart { einzel: Some(false), stufe: Some(34), remis: 3 });
+                if m != OFFEN { self.leagues[l].meister = Some(m); }
+            }
+        }
         let _ = self.wechsel_rechnen(&tables);
         self.europa_spiele(&tables);
         self.planen = None;
+    }
+    /// The clubs on place `k` and the next one when their league plays a decider and both are level on points. None with
+    /// a finalist of a European cup among them (then the table decides).
+    fn punktgleich_um(&self, l: usize, t: &[Row], k: usize) -> Option<(usize, usize)> {
+        if !self.regel_liga(l)?.entscheidungsspiel { return None; }
+        let (a, b) = (t.get(k.checked_sub(1)?)?, t.get(k)?);
+        let finalist = |c: usize| self.cups.iter().filter(|x| (1..=3).contains(&x.kind)).flat_map(|x| &x.fx).any(|x| x.stage == 34 && (x.f.h == c || x.f.a == c));
+        (a.pts > 0 && a.pts == b.pts && !finalist(a.club) && !finalist(b.club)).then_some((a.club, b.club))
+    }
+    /// A split group that plays a knock-out (`ko`): its ties over two legs from a week after the split on.
+    fn platzierung_planen(&mut self) {
+        for l in 0..self.leagues.len() {
+            if self.leagues[l].gruppen.is_empty() || !self.regel_liga(l).and_then(|g| g.split.as_ref()).is_some_and(|s| s.gruppen.iter().any(|g| g.ko)) { continue; }
+            let Some(s) = self.split_fuer(l) else { continue };
+            for (i, _) in s.gruppen.iter().enumerate().filter(|g| g.1.ko) {
+                let Some(teil) = self.leagues[l].gruppen.get(i).cloned().filter(|t| t.len() > 1) else { continue };
+                // a season split before this rule: the group already plays league rounds
+                let paar = |f: &&Fixture| [(teil[0], teil[1]), (teil[1], teil[0])].contains(&(f.h, f.a));
+                if self.leagues[l].fixtures.iter().filter(paar).count() > self.regel(l).runden { continue; }
+                let runden = vec![PoRunde { spiel: "hin_rueck".into(), ..Default::default() }; teil.len().next_power_of_two().trailing_zeros() as usize]; // roh
+                self.planen = Some((l, crate::id("platz")));
+                self.ko_nach_runden(&teil, &runden);
+                self.planen = None;
+            }
+        }
+    }
+    /// How a level tie ends (CupFx::remis): "punkte" asks the league table of the two.
+    fn remis_fuer(&self, remis: &str, a: usize, b: usize) -> u8 {
+        if remis != "punkte" || a == OFFEN || b == OFFEN { return remis_code(remis); } // roh
+        let t = self.table(self.clubs[a].league);
+        let pts = |c: usize| t.iter().find(|r| r.club == c).map(|r| r.pts);
+        (pts(a) != pts(b)) as u8
     }
     /// The play-offs for a country's last Conference League place (`ziel = "uecl"`): the club that would get it by the
     /// table and the next ones without a European place of their own (Eredivisie 5th to 8th, or 6th to 9th when the
@@ -707,6 +770,8 @@ impl World {
             if v.len() % 2 == 1 { next.push(v.remove(0)); } // odd: the best has a bye
             let einzel = if v.len() + next.len() > 8 { Some(false) } else { (v.len() == 2 && next.is_empty() && einzel_finale).then_some(true) };
             for i in 0..v.len() / 2 { let (a, b) = (v[i], v[v.len() - 1 - i]); next.push(self.duell_mit(a, b, Spielart { einzel, ..Default::default() })); }
+            // no tie of the next round before every one of this round is decided
+            if next.contains(&OFFEN) { v = vec![OFFEN; sieger.max(1)]; break; }
             next.sort_by_key(|c| teil.iter().position(|x| x == c));
             v = next;
             self.ko_runde_nr += 1;
@@ -730,8 +795,11 @@ impl World {
             let einzel = match r.spiel.as_str() { "heim" => Some(false), "neutral" => Some(true), _ => None }; // roh
             // stages: 34 the last round, 29 or 33 two semi-finals before it, else 20 or 30 on (cups.rs runden_name)
             let stufe = if i + 1 == runden.len() { 34 } else if i + 2 == runden.len() && v.len() == 4 && next.is_empty() { if einzel.is_some() { 29 } else { 33 } } else { (if einzel.is_some() { 20 } else { 30 }) + i as u8 };
-            let art = Spielart { einzel, stufe: Some(stufe), remis: r.remis_code() };
-            for j in 0..v.len() / 2 { next.push(self.duell_mit(v[j], v[v.len() - 1 - j], art)); }
+            for j in 0..v.len() / 2 {
+                let (a, b) = (v[j], v[v.len() - 1 - j]);
+                next.push(self.duell_mit(a, b, Spielart { einzel, stufe: Some(stufe), remis: self.remis_fuer(&r.remis, a, b) }));
+            }
+            if next.contains(&OFFEN) { return vec![OFFEN]; }
             next.sort_by_key(|c| teil.iter().position(|x| x == c));
             v = next;
         }
@@ -795,6 +863,7 @@ impl World {
         let Some(oben) = self.ueber_index(l) else { return (0, po) };
         let gruppen: Vec<usize> = self.unter(oben).filter(|&u| !self.leagues[u].ohne_spiele()).collect();
         if gruppen.len() < 2 { return (r.auf, po); }
+        if gruppen.len() == 2 && r.playoffs.as_ref().is_some_and(|p| p.format == crate::id("finale_und_reducido")) { po.insert(0, 1); return (0, po); }
         let ro = self.regel(oben);
         let mut frei = ro.ab + ro.playout.as_ref().map_or(0, |p| p.absteiger.max(1).min(p.plaetze.len() / 2));
         for k in 0..r.auf {
@@ -826,12 +895,19 @@ impl World {
             let ro = self.regel(oben);
             let to: Vec<usize> = tables[oben].iter().map(|r| r.club).collect();
             let mut ab: Vec<(usize, &'static str)> = self.absteiger(oben, &tables[oben], ro.ab).into_iter().map(|c| (c, crate::id("direkt"))).collect();
+            let punkte = |c: usize| tables.iter().flatten().find(|r| r.club == c).map_or(0, |r| r.pts);
+            // level on points around the last safe place: two legs, penalties without extra time, the loser goes down
+            if let Some((a, b)) = self.punktgleich_um(oben, &tables[oben], to.len().saturating_sub(ab.len())).filter(|x| ab.iter().any(|d| d.0 == x.1)) {
+                self.art(oben, crate::id("playout"));
+                if self.duell_mit(a, b, Spielart { remis: 3, ..Default::default() }) == b { for d in ab.iter_mut().filter(|d| d.0 == b) { *d = (a, "Playout"); } } // roh
+            }
             if let Some(po) = &ro.playout {
                 let p: Vec<usize> = po.plaetze.iter().filter_map(|&x| to.get(x.wrapping_sub(1)).copied()).filter(|c| !ab.iter().any(|d| d.0 == *c)).collect();
                 self.art(oben, crate::id("playout"));
                 for i in 0..(p.len() / 2).min(po.absteiger.max(1)) {
                     let (a, b) = (p[i], p[p.len() - 1 - i]);
-                    let sieger = self.duell(a, b);
+                    if po.abstand_max.is_some_and(|m| punkte(a) - punkte(b) > m) { ab.push((b, crate::id("direkt"))); continue; }
+                    let sieger = self.duell_mit(a, b, Spielart { remis: self.remis_fuer(&po.remis, a, b), ..Default::default() });
                     ab.push((if sieger == a { b } else { a }, "Playout")); // roh
                 }
             }
@@ -850,7 +926,27 @@ impl World {
                 if k == 0 { v.sort_by_key(|c| !order.iter().zip(&vorn).any(|(o, d)| *d && o.first() == Some(c))); }
                 v
             };
-            for k in 0..regeln.iter().map(|r| r.auf).max().unwrap_or(0) {
+            // Argentina's second tier: the two zone winners play one neutral match for the first place, its loser joins the
+            // seven winners of the first round (2nd to 8th, across the zones) for the second (AFA Boletín 6823, 2026)
+            let reducido = regeln[0].playoffs.clone().filter(|p| unten.len() == 2 && p.format == crate::id("finale_und_reducido") && order.iter().all(|o| o.len() > 7));
+            if let Some(po) = &reducido {
+                self.art(oben, crate::id("aufstieg"));
+                let m = platz(0, &|_| true);
+                let s = self.duell_mit(m[0], m[1], Spielart { einzel: Some(true), stufe: Some(34), remis: 0 });
+                self.art(oben, crate::id("playoff"));
+                let mut v = vec![];
+                for (g, k) in [(0, 1), (1, 1), (0, 2), (1, 2), (0, 3), (1, 3), (0, 4)] {
+                    let mut p = vec![order[g][k], order[1 - g][8 - k]];
+                    if k == 4 { p = sortiert(p); }
+                    v.push(self.duell_mit(p[0], p[1], Spielart { einzel: Some(false), stufe: Some(20), remis: 1 }));
+                }
+                let z = if s == OFFEN || v.contains(&OFFEN) { OFFEN } else {
+                    let teil: Vec<usize> = m.iter().copied().filter(|&c| c != s).chain((1..8).flat_map(|k| platz(k, &|_| true)).filter(|c| v.contains(c))).collect();
+                    self.ko_runde(&teil, po).first().copied().unwrap_or(OFFEN)
+                };
+                auf.extend([s, z].map(|c| (c, gruppe(c).unwrap_or(unten[0]), crate::id("Play-off"))));
+            }
+            for k in 0..if reducido.is_some() { 0 } else { regeln.iter().map(|r| r.auf).max().unwrap_or(0) } {
                 let v = platz(k, &|g| k < regeln[g].auf);
                 let frei = ab.len() - auf.len().min(ab.len());
                 if v.len() <= frei || unten.len() == 1 { auf.extend(v.into_iter().filter_map(|c| Some((c, gruppe(c)?, direkt)))); continue; }
@@ -867,11 +963,12 @@ impl World {
             let mut gesamt: Vec<(usize, usize, usize)> = vec![];
             let mut mit_oberem = None;
             for g in 0..unten.len() {
-                let Some(po) = regeln[g].playoffs.as_ref().filter(|p| p.ziel.is_none()) else { continue };
+                let Some(po) = regeln[g].playoffs.as_ref().filter(|p| p.ziel.is_none() && reducido.is_none()) else { continue };
                 let teil: Vec<usize> = order[g][weiter[g]..].iter().take(po.plaetze.len()).copied().collect();
                 weiter[g] += teil.len();
                 if teil.len() < 2 || unten.len() > 1 && ro.relegation.is_none() && auf.len() >= ab.len() { continue; }
                 if po.format.ends_with(crate::id("ueber_alle_staffeln")) && unten.len() > 1 { gesamt.extend(teil.iter().enumerate().map(|(i, &c)| (i, g, c))); continue; }
+                if po.abstand_max.is_some_and(|m| punkte(teil[0]) - punkte(teil[1]) > m) { auf.push((teil[0], unten[g], direkt)); continue; }
                 self.art(unten[g], crate::id("playoff"));
                 // the club above defends its place in the bracket: it stays, or the winner takes it
                 if let Some(&c) = ro.relegation.as_ref().filter(|_| po.mit_oberem && unten.len() == 1).and_then(|r| to.get(r.platz.wrapping_sub(1))) {
@@ -1007,9 +1104,9 @@ fn paket_fuer(p: &[Platz], ligapokal: bool) -> Vec<Platz> {
 
 /// The points of each club at the split: (club, before, after).
 pub fn split_punkte(table: &[Row], s: &Split) -> Vec<(usize, i32, i32)> {
-    let in_gruppe = |i: usize| s.gruppen.iter().any(|g| i + 1 >= g.plaetze[0] && i + 1 <= g.plaetze[1]);
+    let punkte = |i: usize| s.gruppen.iter().find(|g| i + 1 >= g.plaetze[0] && i + 1 <= g.plaetze[1]).map(|g| if g.punkte.is_empty() { s.punkte.as_str() } else { g.punkte.as_str() });
     table.iter().enumerate().map(|(i, r)| {
-        let neu = if !in_gruppe(i) { r.pts } else { match s.punkte.as_str() { "halbiert_aufgerundet" => (r.pts + 1).div_euclid(2), "halbiert_abgerundet" => r.pts.div_euclid(2), "neu" => 0, _ => r.pts } };
+        let neu = match punkte(i).unwrap_or("") { "halbiert_aufgerundet" => (r.pts + 1).div_euclid(2), "halbiert_abgerundet" => r.pts.div_euclid(2), "neu" => 0, _ => r.pts };
         (r.club, r.pts, neu)
     }).collect()
 }
@@ -1560,6 +1657,92 @@ runden = 3
         for (_, t) in &g { assert!(auf.contains(&t[0]), "every group winner goes up"); }
         assert_eq!(auf.iter().filter(|c| g.iter().any(|(_, t)| t[1..10].contains(c))).count(), 1, "one more from places 2 to 10");
     }
+    /// Argentina's second tier (AFA 2026): the zone winners' final for the first place, its loser joins the Reducido.
+    #[test]
+    fn primera_nacional_finale_und_reducido() {
+        let mut w = welt();
+        let b = liga(&w, "ITALY_D2_LEAGUE");
+        als(&mut w, b, "Argentinien", 1, None);
+        w.leagues[b].turniere.clear();
+        ordnen(&mut w, b);
+        let g = staffeln(&mut w, "Argentinien", 2, b, &[("FL_060_LEAGUE", "Primera Nacional Zona A"), ("FL_061_LEAGUE", "Primera Nacional Zona B")]);
+        assert_eq!(w.aufstieg_plaetze(g[0].0), (0, (1..=8).collect()));
+        entscheiden(&mut w);
+        let fx: Vec<_> = w.cups.iter().filter(|c| c.kind == 5 && c.key == w.leagues[b].key).flat_map(|c| c.fx.clone()).filter(|x| g.iter().any(|(_, t)| t.contains(&x.f.h))).collect();
+        let finale = fx.iter().find(|x| x.neutral).expect("the final of the zone winners");
+        let paar = [g[0].1[0], g[1].1[0]];
+        assert!(paar.contains(&finale.f.h) && paar.contains(&finale.f.a));
+        let erste: Vec<_> = fx.iter().filter(|x| x.stage == 20).collect();
+        assert_eq!(erste.len(), 7);
+        for x in &erste {
+            let p = |c: usize| g.iter().enumerate().find_map(|(z, (_, t))| Some((z, t.iter().position(|&y| y == c)? + 1))).unwrap();
+            let (h, a) = (p(x.f.h), p(x.f.a));
+            assert!(h.0 != a.0 && h.1 + a.1 == 10 && h.1 <= a.1, "2A-8B to 5A-5B at the better placed: {h:?} {a:?}");
+        }
+        assert_eq!(fx.len(), 1 + 7 + 8 + 4 + 2, "quarter-finals, semi-finals and final over two legs: {:?}", fx.iter().map(|x| (x.f.day, x.stage, x.leg, x.f.h, x.f.a)).collect::<Vec<_>>());
+        let auf = hoch(&mut w, b, &g);
+        assert_eq!(auf.len(), 2);
+        assert_eq!(auf.iter().filter(|c| paar.contains(c)).count().max(1), if auf.iter().all(|c| paar.contains(c)) { 2 } else { 1 });
+    }
+    /// Italy (FIGC 2026/27): deciders in Serie A, the points gaps that cancel Serie B's play-off and play-out.
+    #[test]
+    fn italien_entscheidungsspiele_und_abstaende() {
+        let mut w = welt();
+        let (a, b) = (liga(&w, "ITALY_D1_LEAGUE"), liga(&w, "ITALY_D2_LEAGUE"));
+        als(&mut w, a, "Italien", 1, None);
+        als(&mut w, b, "Italien", 2, Some(a));
+        w.cups.clear();
+        ordnen(&mut w, a);
+        ordnen(&mut w, b);
+        // the table: 1st and 2nd level, 17th and 18th level; in Serie B 3rd 20 points clear of the 4th, 17th 6 behind the 16th
+        for (l, p) in [(a, [90, 90, 70, 69, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 45, 40, 40, 30, 20]), (b, [90, 85, 80, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 46, 40, 39, 30, 20])] {
+            let t = w.leagues[l].teams.clone();
+            assert_eq!(t.len(), 20);
+            w.leagues[l].deduct = t.iter().zip(p).map(|(&c, p)| (c, -p)).collect();
+        }
+        let (ta, tb): (Vec<usize>, Vec<usize>) = (w.table(a).iter().map(|r| r.club).collect(), w.table(b).iter().map(|r| r.club).collect());
+        entscheiden(&mut w);
+        let fx: Vec<_> = w.cups.iter().filter(|c| c.kind == 5).flat_map(|c| c.fx.clone()).collect();
+        let titel: Vec<_> = fx.iter().filter(|x| x.f.h == ta[0]).collect();
+        assert!(titel.len() == 1 && titel[0].f.a == ta[1] && titel[0].remis == 3, "one match at the better placed");
+        assert!(w.leagues[a].meister.is_some_and(|m| ta[..2].contains(&m)));
+        assert_eq!(fx.iter().filter(|x| ta[16..18].contains(&x.f.h) && ta[16..18].contains(&x.f.a)).count(), 2);
+        assert!(!fx.iter().any(|x| tb.contains(&x.f.h)), "no play-off, no play-out in Serie B");
+        let t = tabellen(&w);
+        let wechsel = w.saisonwechsel(&t);
+        let auf: Vec<usize> = wechsel.iter().filter(|x| x.oben == a).map(|x| x.auf).collect();
+        assert_eq!(auf, tb[..3]);
+        let ab: Vec<usize> = wechsel.iter().filter(|x| x.oben == a).map(|x| x.ab).collect();
+        assert!(ab.contains(&ta[18]) && ab.contains(&ta[19]) && ta[16..18].iter().filter(|c| ab.contains(c)).count() == 1);
+    }
+    /// Czechia: after the split places 7 to 10 play a knock-out over two legs, no league rounds.
+    #[test]
+    fn tschechien_plaetze_7_bis_10_ko() {
+        let mut w = welt();
+        let l = liga(&w, "BELGIUM_D1_LEAGUE");
+        als(&mut w, l, "Tschechien", 1, None);
+        (w.leagues[l].name, w.leagues[l].land_nr) = ("Chance Liga".into(), 0);
+        w.leagues[l].teams.truncate(16);
+        w.cups.clear();
+        w.day = 0;
+        w.make_fixtures(l);
+        for f in &mut w.leagues[l].fixtures { (f.hg, f.ag) = ((f.h % 3) as i8, (f.a % 2) as i8); }
+        w.day = w.leagues[l].fixtures.iter().map(|f| f.day).max().unwrap();
+        assert!(w.split_liga(l));
+        let g = w.leagues[l].gruppen[1].clone();
+        assert!(g.len() == 4 && !w.leagues[l].fixtures.iter().any(|f| f.hg < 0 && g.contains(&f.h)));
+        for d in w.day..crate::date::SEASON_DAYS { w.day = d; w.entscheidungen_planen(); w.cup_day(d, OFFEN); }
+        let c: Vec<_> = w.cups.iter().filter(|c| c.kind == 5 && c.key == w.leagues[l].key).flat_map(|c| c.fx.clone()).collect();
+        assert_eq!(c.len(), 6, "two semi-finals and a final over two legs");
+        assert!(c.iter().all(|x| x.f.hg >= 0) && (c[0].f.h, c[0].f.a) == (g[3], g[0]), "the first leg at the lower placed club");
+        // a season split before the rule plays its league rounds on
+        w.cups.clear();
+        w.entscheid.clear();
+        let f = Fixture { day: 300, h: g[0], a: g[1], hg: -1, ag: -1, zeit: 0 };
+        w.leagues[l].fixtures.push(f);
+        w.entscheidungen_planen();
+        assert!(w.cups.is_empty());
+    }
     /// Regionalliga 2026/27: West, Südwest and Nordost straight up, Nord and Bayern play for the fourth place.
     #[test]
     fn regionalliga_vier_aufsteiger_aus_fuenf_staffeln() {
@@ -1627,7 +1810,9 @@ runden = 3
             let auf: Vec<usize> = wechsel.iter().filter(|x| x.oben == o).map(|x| x.auf).collect();
             println!("{}: {} up from {} groups: {:?}", w.leagues[o].name, auf.len(), g.len(), wechsel.iter().filter(|x| x.oben == o).map(|x| (&w.clubs[x.auf].name, x.grund)).collect::<Vec<_>>());
             let meister: Vec<usize> = g.iter().filter_map(|&u| t[u].iter().map(|r| r.club).find(|&c| w.darf_aufsteigen(c, o) || auf.contains(&c))).collect();
-            assert!(meister.iter().filter(|c| auf.contains(c)).count() >= auf.len().min(g.len()), "{}: champions first", w.leagues[o].name);
+            // Argentina: of the two zone winners one is up, the other plays for the second place
+            let sicher = if w.regel(g[0]).playoffs.is_some_and(|p| p.format == crate::id("finale_und_reducido")) { 1 } else { auf.len().min(g.len()) };
+            assert!(meister.iter().filter(|c| auf.contains(c)).count() >= sicher, "{}: champions first", w.leagues[o].name);
         }
     }
     /// Série B from 2026: two straight up, 3rd v 6th and 4th v 5th over two legs, both winners up, four down.
@@ -1676,8 +1861,8 @@ runden = 3
             let Some(po) = l.playoffs.as_ref().filter(|p| !p.runden.is_empty()) else { continue };
             n += 1;
             let je: usize = po.runden.iter().map(|r| r.neu).sum();
-            assert_eq!(if po.runden[0].neu == 0 { po.plaetze.len() } else { je }, po.plaetze.len() + po.mit_oberem as usize, "{} {}", land.name, l.stufe);
-            for r in &po.runden { assert!(["heim", "neutral", "hin_rueck"].contains(&r.spiel.as_str()) && ["", "besser", "vl_besser", "elfmeter"].contains(&r.remis.as_str()), "{} {}", land.name, l.stufe); }
+            assert_eq!(if po.runden[0].neu == 0 { po.plaetze.len() } else { je }, po.plaetze.len() + (po.mit_oberem || po.format == crate::id("finale_und_reducido")) as usize, "{} {}", land.name, l.stufe);
+            for r in &po.runden { assert!(["heim", "neutral", "hin_rueck"].contains(&r.spiel.as_str()) && ["", "besser", "vl_besser", "elfmeter", "punkte"].contains(&r.remis.as_str()), "{} {}", land.name, l.stufe); }
         }
         assert!(n >= 28, "{n}");
     }
@@ -1757,7 +1942,7 @@ runden = 3
     fn datei_laedt() {
         let d = eingebaut();
         assert_eq!(d.land.len(), 195);
-        assert_eq!(d.land.iter().map(|l| l.liga.iter().filter(|g| g.welt_name.is_empty()).count()).sum::<usize>(), 306);
+        assert_eq!(d.land.iter().map(|l| l.liga.iter().filter(|g| g.welt_name.is_empty()).count()).sum::<usize>(), 308);
     }
     #[test]
     fn bundesliga_relegation_und_absteiger() {
@@ -1815,7 +2000,7 @@ runden = 3
     /// The splits of 2026/27: matches of each group after it, and what happens to the points.
     #[test]
     fn splits_2026_27() {
-        for (land, name, n, vorher, danach) in [("Österreich", "Bundesliga", 12, 22, vec![(6, 10), (6, 10)]), ("Tschechien", "Chance Liga", 16, 30, vec![(6, 5), (4, 3), (6, 5)]), ("Wales", "Cymru Premier", 16, 30, vec![(6, 5), (4, 3), (6, 5)])] { // roh
+        for (land, name, n, vorher, danach) in [("Österreich", "Bundesliga", 12, 22, vec![(6, 10), (6, 10)]), ("Tschechien", "Chance Liga", 16, 30, vec![(6, 5), (4, 0), (6, 5)]), ("Wales", "Cymru Premier", 16, 30, vec![(6, 5), (4, 3), (6, 5)])] { // roh
             let mut w = welt();
             let l = liga(&w, "BELGIUM_D1_LEAGUE");
             als(&mut w, l, land, 1, None);
@@ -1832,10 +2017,34 @@ runden = 3
             let ist: Vec<(usize, usize)> = lg.gruppen.iter().map(|g| (g.len(), lg.fixtures.iter().filter(|f| f.hg < 0 && (f.h == g[0] || f.a == g[0])).count())).collect();
             assert_eq!(ist, danach, "{land}");
             // each group's last round at one time
-            for g in &lg.gruppen {
+            for g in lg.gruppen.iter().zip(&danach).filter(|x| x.1.1 > 0).map(|x| x.0) {
                 let d = lg.fixtures.iter().filter(|f| g.contains(&f.h)).map(|f| (f.day, f.zeit)).max().unwrap();
                 assert_eq!(lg.fixtures.iter().filter(|f| g.contains(&f.h) && (f.day, f.zeit) == d).count(), g.len() / 2, "{land}");
             }
+        }
+    }
+    /// Package 5: groups with round robins of their own (matches after the split of the first club), and Greece's points.
+    #[test]
+    fn splits_je_gruppe() {
+        for (land, stufe, name, n, vorher, danach) in [("Griechenland", 1, "Super League", 14, 26, vec![6, 6, 10]), ("Israel", 1, "Ligat ha'Al", 14, 26, vec![10, 7]), ("Israel", 2, "Liga Leumit", 16, 30, vec![7, 7]),
+            ("Serbien", 1, "SuperLiga Srbije", 14, 26, vec![5, 7]), ("Serbien", 2, "Prva liga Srbije", 16, 30, vec![5, 9]), ("Bulgarien", 1, "Parva Liga", 14, 26, vec![6, 6, 5]), ("Finnland", 1, "Veikkausliiga", 12, 22, vec![10, 5]),
+            ("Island", 1, "Besta deild karla", 12, 22, vec![5, 5]), ("Zypern", 1, "Cypriot First Division", 14, 26, vec![10, 7]), ("Zypern", 2, "Cypriot Second Division", 16, 15, vec![14, 14]),
+            ("Ecuador", 1, "LigaPro Serie A", 16, 30, vec![10, 6, 10]), ("Ecuador", 2, "LigaPro Serie B", 12, 22, vec![10, 10])] {
+            let mut w = welt();
+            let l = liga(&w, "BELGIUM_D1_LEAGUE");
+            als(&mut w, l, land, stufe, None);
+            (w.leagues[l].name, w.leagues[l].land_nr) = (name.into(), 0);
+            w.leagues[l].teams.truncate(n);
+            w.day = 0;
+            w.make_fixtures(l);
+            assert_eq!(w.leagues[l].fixtures.len(), vorher * n / 2, "{land} {stufe}");
+            for i in 0..w.leagues[l].fixtures.len() { let g = w.rng.next(); let f = &mut w.leagues[l].fixtures[i]; (f.hg, f.ag) = ((g % 4) as i8, (g / 7 % 3) as i8); }
+            let alt = w.table(l);
+            assert_eq!(w.split_pruefen(), vec![l], "{land} {stufe}");
+            let lg = &w.leagues[l];
+            assert_eq!(lg.gruppen.iter().map(|g| lg.fixtures.iter().filter(|f| f.hg < 0 && (f.h == g[0] || f.a == g[0])).count()).collect::<Vec<_>>(), danach, "{land} {stufe}");
+            let neu = w.table(l);
+            for (i, r) in alt.iter().enumerate() { let halb = land == "Griechenland" && (4..8).contains(&i); assert_eq!(neu.iter().find(|x| x.club == r.club).unwrap().pts, if halb { (r.pts + 1) / 2 } else { r.pts }, "{land} {stufe}: place {}", i + 1); }
         }
     }
     /// Romania's groups on a league of 16 clubs: the split after 30 rounds, points halved and rounded up.
@@ -1863,7 +2072,7 @@ runden = 3
         assert_eq!(g[1], vorher[6..].iter().map(|r| r.club).collect::<Vec<_>>(), "Plätze 7–16");
         let nachher = w.table(b);
         for r in &vorher { assert_eq!(nachher.iter().find(|x| x.club == r.club).unwrap().pts, (r.pts + 1) / 2, "halbiert, aufgerundet"); }
-        assert_eq!(w.leagues[b].fixtures.len(), 240 + 30 + 90, "Doppelrunde in jeder Gruppe");
+        assert_eq!(w.leagues[b].fixtures.len(), 240 + 30 + 45, "the top six twice, places 7 to 16 once against each other");
         assert!(w.leagues[b].fixtures[240..].iter().all(|f| g.iter().any(|x| x.contains(&f.h) && x.contains(&f.a))), "nur innerhalb der Gruppen");
         assert_eq!(nachher[..6].iter().map(|r| r.club).collect::<std::collections::HashSet<_>>(), g[0].iter().copied().collect(), "die Meisterrunde steht oben");
     }

@@ -232,7 +232,7 @@ impl Career {
             let pl = &self.world.players[p];
             let (rolle, bereich) = if pl.profil.danach == JUGENDTRAINER { (4u8, 4u8) } else if pl.pos == crate::id("GK") { (0, 0) } else { (1, 4) };
             let fz = self.ehemaliger_wert(p, crate::id("stab"));
-            crate::personal::Stab { rolle, name: pl.name.clone(), f: fz, bereich, gehalt: crate::personal::gehalt(rolle, fz), bis: 0 }
+            crate::personal::Stab { rolle, name: pl.name.clone(), f: fz, bereich, gehalt: crate::personal::gehalt(rolle, fz), bis: 0, leben: Default::default() }
         }).collect()
     }
     /// Former players among the scout applicants; his speciality follows his position.
@@ -242,7 +242,7 @@ impl Career {
             let b = self.ehemaliger_wert(p, crate::id("scout"));
             let fs = [b, (b - 4.0).max(20.0), (b + 3.0).min(95.0), (b - 8.0).max(20.0)];
             let spezial = crate::world::part_of(&pl.pos).min(3) as u8;
-            (pl.name.clone(), crate::scouting::Person { f: fs, spezial, typ: 2, gehalt: crate::scouting::gehalt(&fs), bis: 0, vertrauen: crate::regeln::f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
+            (pl.name.clone(), crate::scouting::Person { f: fs, spezial, typ: 2, gehalt: self.scout_gehalt(&fs), bis: 0, vertrauen: crate::regeln::f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
         }).collect()
     }
     /// A former player among applicants or staff: the note shown after his name.

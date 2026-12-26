@@ -307,6 +307,9 @@ pub struct Profil {
     pub profivertrag: bool,
     #[serde(default)]
     pub comeback_frage: u32,
+    /// On loan or back from one: his own club and the day he joined it (`joined` is the loan's day then).
+    #[serde(default)]
+    pub daheim: Option<(usize, u32)>,
     /// SoFIFA id of the player (0: not found, sofifa.rs) and his market value as a factor on the model's value (0: none).
     #[serde(default)]
     pub sofifa: u32,
@@ -395,6 +398,8 @@ pub struct Club {
     pub gate: f64,
     pub comm: f64,
     pub opex: f64,
+    /// Wage level for `fair_wage` (vereinsgeld.rs); 0: a save from before, the league's strength counts.
+    #[serde(default)] pub lohn: f32,
     pub balance: f64,
     pub goal_kind: String,
     pub goal_pos: usize,
@@ -569,6 +574,12 @@ pub struct MatchResult {
     pub fl27: Option<Box<crate::fl27werte::SpielWerte>>,
     #[serde(default)]
     pub et: bool,
+    /// Goals from set pieces (standards.rs): minute, side, scorer, kind of chance as in Schuss.art.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub standard_tore: Vec<(u8, u8, usize, u8)>,
+    /// The penalty shoot-out in its order: side, taker, scored. Empty when only its score is known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub elfer: Vec<(u8, usize, bool)>,
     /// A real result taken over as its score only (livestart.rs): no report, grades or player figures are made up.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub echt: bool,
@@ -626,6 +637,9 @@ pub struct World {
     /// The own tactic's factors for the next play() of that club: (club, own goals, opponent goals) (taktikwirkung.rs).
     #[serde(skip)]
     pub taktik_faktor: Option<(usize, f32, f32)>,
+    /// The own club and its chosen takers: penalties, free kicks, corners (player ids; standards.rs).
+    #[serde(skip)]
+    pub standards_eigen: Option<(usize, [Option<u32>; 3])>,
     /// Grades of league matches since the last team of the week / player of the month: (player, grade, goals) (ehrungen.rs).
     #[serde(default)]
     pub noten_woche: Vec<(usize, f32, u8)>,
@@ -642,6 +656,12 @@ pub struct World {
     /// Referees on (schiri.rs): the cards of a detailed match follow the strictness of its referee. Set by the career.
     #[serde(default)]
     pub schiri_an: bool,
+    /// Parts of the team, duels, abilities and AI tactics in the simulation switched off (spieltiefe.rs).
+    #[serde(default)]
+    pub spieltiefe_aus: bool,
+    /// Weather in the simulated matches (wetter.rs): own club and the weather picked for FL27. Set by the career; None = off.
+    #[serde(default)]
+    pub wetter: Option<(usize, u8)>,
     /// Realistic stamina on (ausdauer.rs): own club and its staff's share on recovery. Set by the career; None = the old model.
     #[serde(default)]
     pub ausdauer: Option<crate::ausdauer::Ausdauer>,
@@ -762,6 +782,9 @@ pub struct World {
     /// Outfield players' strengths no longer carry their goalkeeping values (torwartwerte_nachtragen); false: a save from before.
     #[serde(default)]
     pub torwartwerte_neu: bool,
+    /// The national squads are picked by strength in points (nationalteams.rs `kader_nachtragen`, once per save).
+    #[serde(default)]
+    pub nat_kader_neu: bool,
     /// Bans are kept per competition (sperren.rs); false: a save from before.
     #[serde(default)]
     pub sperren_an: bool,
@@ -779,9 +802,28 @@ pub struct World {
     /// Feature "gleichstand" off: clubs level on points by goal difference and goals in every league.
     #[serde(default)]
     pub gleichstand_einfach: bool,
+    /// Who has played with whom, and the cohesion per formation (eingespielt.rs).
+    #[serde(default)]
+    pub eingespielt: crate::eingespielt::Eingespielt,
     /// Players their (AI) club could not register for the league: player → club (kaderliste.rs).
     #[serde(default)]
     pub nicht_gemeldet: std::collections::BTreeMap<usize, usize>,
+    /// The money rules this save follows (vereinsgeld.rs STAND) and the relegated clubs with parachute money: seasons paid.
+    #[serde(default)]
+    pub geld: u8,
+    /// Contracts from before the change-over that amateur clubs could not pay today: player → (club, contract end, € a year too much).
+    #[serde(default)]
+    pub altvertrag: std::collections::HashMap<usize, (usize, u32, f64)>,
+    /// The market values this save follows (WERT_STAND).
+    #[serde(default)]
+    pub werte: u8,
+    /// Strength of the world's best (30th to 300th) when the career began, and how far they have risen (wert_drift_messen).
+    #[serde(default)]
+    pub wert_bezug: f32,
+    #[serde(default)]
+    pub wert_drift: f32,
+    #[serde(default)]
+    pub fallschirm: std::collections::BTreeMap<usize, u8>,
     /// The match being played is a cup match: the league's registration does not count.
     #[serde(skip)]
     pub ohne_meldung: bool,
@@ -804,8 +846,15 @@ fn interp(pts: &[(f32, f32)], x: f32) -> f32 {
     }
     pts[pts.len() - 1].1
 }
-const VALUE_CURVE: [(f32, f32); 10] = [(50., 4.331), (55., 4.572), (60., 5.341), (65., 6.11), (70., 6.694), (75., 7.211), (80., 7.619), (85., 7.774), (90., 8.135), (95., 8.282)];
-const VALUE_AGE: [(f32, f32); 9] = [(17., 0.637), (20., 0.696), (23., 1.147), (26., 1.0), (29., 0.83), (31., 0.717), (33., 0.647), (35., 0.605), (40., 0.426)];
+// Market values (Fabian 25.12.2026): log10 of the value by strength in a league of average money, times age. Fitted to the
+// order of magnitude of today's market: a handful of players above 200 million, about forty above 100, values fall clearly
+// from 30 on.
+const VALUE_CURVE: [(f32, f32); 15] = [(45., 4.45), (50., 4.70), (55., 5.08), (60., 5.47), (65., 5.84), (70., 6.23), (74., 6.69), (77., 7.08), (80., 7.48), (82., 7.74), (84., 7.91), (86., 8.04), (88., 8.15), (90., 8.25), (93., 8.28)];
+const VALUE_AGE: [(f32, f32); 13] = [(16., 0.9), (18., 1.2), (19., 1.33), (20., 1.3), (22., 1.17), (24., 1.07), (26., 1.0), (28., 0.88), (30., 0.68), (32., 0.42), (34., 0.24), (36., 0.13), (40., 0.05)];
+/// How much of the way to his potential a player's price already counts, by age.
+const VALUE_POT: [(f32, f32); 4] = [(19., 0.3), (21., 0.25), (23., 0.15), (25., 0.0)];
+/// The market values this save follows (0: before 25.12.2026).
+pub const WERT_STAND: u8 = 1;
 const WAGE_CURVE: [(f32, f32); 10] = [(50., 4.943), (55., 4.851), (60., 5.352), (65., 5.661), (70., 5.863), (75., 6.146), (80., 6.427), (85., 6.628), (90., 7.342), (95., 7.505)];
 const WAGE_AGE: [(f32, f32); 9] = [(17., 0.452), (20., 0.648), (23., 0.917), (26., 1.0), (29., 1.094), (31., 1.096), (33., 1.101), (35., 1.151), (40., 1.19)];
 // entwicklung.json
@@ -818,7 +867,7 @@ pub fn yearly_change(age: f32) -> f32 {
     if age <= 26.0 { interp(&GROWTH, age) } else { interp(&DECLINE, age) }
 }
 
-fn eff_value_strength(p: &Player) -> f32 {
+fn eff_wage_strength(p: &Player) -> f32 {
     let mut e = p.ovr;
     if p.pot > e && p.age <= 24 {
         e += (p.pot - e) * if p.age <= 21 { 0.2 } else { 0.1 };
@@ -826,28 +875,43 @@ fn eff_value_strength(p: &Player) -> f32 {
     e
 }
 pub fn round_money(v: f64) -> f64 {
-    let g = if v >= 1e6 { 50000.0 } else if v >= 1e5 { 10000.0 } else { 5000.0 };
+    let g = if v >= 1e6 { 50000.0 } else if v >= 1e5 { 10000.0 } else if v.abs() >= 1e4 { 5000.0 } else { 100.0 };
     (v / g).round() * g
 }
+/// A wage in talks: steps of 5,000, finer for the small amounts of amateur clubs.
+pub fn round_lohn(v: f64) -> f64 { let g = if v.abs() >= 1e4 { 5000.0 } else { 100.0 }; (v / g).round() * g }
 pub fn league_factor(level: f32, scale: f32, lo: f32, hi: f32) -> f32 {
     ((level - 68.0) / scale).exp().clamp(lo, hi)
 }
 /// Market-value era (setting, ideas of other FL tools): values × this percent (100 the game's own scale).
 pub static WERT_AERA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
-pub fn market_value(p: &Player, season: u32, league_level: f32) -> f64 {
-    let mut v = 10f64.powf(interp(&VALUE_CURVE, eff_value_strength(p)) as f64) * interp(&VALUE_AGE, p.age as f32) as f64;
+/// What the market pays: the league's factor, and how much stronger the world's players have become since the career began.
+#[derive(Clone, Copy)]
+pub struct Preisniveau { pub liga: f64, pub drift: f32 }
+/// Market value at a price level (World::wert_liga).
+pub fn market_value(p: &Player, season: u32, markt: Preisniveau) -> f64 {
+    // prices are relative: when everybody gets stronger, the same strength is worth less (the very best stay the very best)
+    let ovr = p.ovr - markt.drift * interp(&[(80., 1.0), (88., 0.5)], p.ovr);
+    let staerke = ovr + (p.pot - p.ovr).max(0.0) * interp(&VALUE_POT, p.age as f32);
+    let mut v = 10f64.powf(interp(&VALUE_CURVE, staerke) as f64) * interp(&VALUE_AGE, p.age as f32) as f64;
     let years = (p.contract_end as i64 - season as i64 + 1).clamp(1, 3);
     v *= [0.72, 0.9, 1.0][years as usize - 1];
-    v *= league_factor(league_level, 60.0, 0.7, 1.3) as f64;
+    v *= markt.liga;
     v *= WERT_AERA.load(std::sync::atomic::Ordering::Relaxed) as f64 / 100.0;
     if p.profil.wert_faktor > 0.0 { v *= p.profil.wert_faktor as f64; }
     round_money(v)
 }
-pub fn fair_wage(p: &Player, league_level: f32) -> f64 {
-    let mut v = 10f64.powf(interp(&WAGE_CURVE, eff_value_strength(p)) as f64) * interp(&WAGE_AGE, p.age as f32) as f64;
-    v *= league_factor(league_level, 18.0, 0.5, 1.3) as f64;
-    let g = if v >= 1e6 { 5000.0 } else { 1000.0 };
-    ((v / g).round() * g).max(30000.0)
+/// A usual yearly wage; `niveau` is the club's wage level (World::lohnniveau).
+pub fn fair_wage(p: &Player, niveau: f32) -> f64 {
+    let mut v = 10f64.powf(interp(&WAGE_CURVE, eff_wage_strength(p)) as f64) * interp(&WAGE_AGE, p.age as f32) as f64;
+    v *= league_factor(niveau, 18.0, 0.002, 40.0) as f64;
+    let g = if v >= 1e6 { 5000.0 } else if v >= 1e4 { 1000.0 } else { 100.0 };
+    ((v / g).round() * g).max(300.0) // amateurs: expenses
+}
+/// A release clause moves with the value when the value was put on another level (never down).
+pub fn klausel_nachziehen(p: &mut Player, alt: f64) {
+    let k = &mut p.profil.klauseln.ausstieg;
+    if *k > 0.0 && alt > 0.0 && p.value > alt { *k = round_money(*k * p.value / alt); }
 }
 pub fn contract_years(age: u8) -> u32 {
     if age <= 23 { 4 } else if age <= 28 { 3 } else if age <= 31 { 2 } else { 1 }
@@ -1016,6 +1080,9 @@ pub fn geld(sprache: crate::inhalt::Sprache, v: f64, zeichen: &str) -> String {
     } else if a >= 1e6 || tsd >= 1000 {
         let (g, z) = (zehntel_mio / 10, zehntel_mio % 10);
         if en { format!("{vor}{g}.{z}m") } else { format!("{g},{z} Mio. {zeichen}") } // roh: number format of each language
+    } else if (1e3..1e4).contains(&a) && (a / 100.0).round() % 10.0 != 0.0 {
+        let z = (a / 100.0).round() as i64;
+        if en { format!("{vor}{}.{}k", z / 10, z % 10) } else { format!("{},{} Tsd. {zeichen}", z / 10, z % 10) } // roh: number format of each language
     } else if a >= 1e3 {
         if en { format!("{vor}{tsd}k") } else { format!("{tsd} Tsd. {zeichen}") } // roh: number format of each language
     } else {
@@ -1133,6 +1200,7 @@ impl World {
         let leagues = raw.leagues.into_iter().map(|l| (l.name, l.key, l.teams)).collect();
         let mut w = World::build(leagues, teams, vec![], colors, seed, crate::inhalt::t("ui.world.eingebaute_welt_fl_world").into(), false);
         w.farm_einrichten();
+        w.geld_start(); // again, now that countries, tiers and second teams are known
         w.setup_cups(None);
         w
     }
@@ -1163,6 +1231,7 @@ impl World {
         w.cids = d.cids;
         w.db_euro = Some(euro);
         w.farm_einrichten();
+        w.geld_start(); // again, now that countries, tiers and second teams are known
         w.setup_cups(None);
         Ok(w)
     }
@@ -1198,7 +1267,7 @@ impl World {
             for p in t.squad { squad.push(players.len()); let pl = mk(p, ci as i32, &mut rng); players.push(pl); }
             clubs.push(Club {
                 id: t.id, name: t.name.clone(), short: short_name(&t.name), league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
-                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, fremd: false,
+                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, fremd: false,
                 manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None,
             });
         }
@@ -1209,7 +1278,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
+        let mut w = World { geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1261,7 +1330,7 @@ impl World {
         if wer.is_empty() { return 0; }
         self.refresh_levels();
         for &i in wer.iter().filter(|&&i| self.players[i].value > 0.0).collect::<Vec<_>>() {
-            let lv = self.league_level_of(&self.players[i]);
+            let lv = self.wert_faktor_liga(&self.players[i]);
             self.players[i].value = market_value(&self.players[i], self.season, lv);
         }
         wer.len()
@@ -1306,16 +1375,53 @@ impl World {
         }
     }
 
-    pub fn league_level_of(&self, p: &Player) -> f32 {
-        if p.team >= 0 { self.leagues[self.clubs[p.team as usize].league].level } else { 62.0 }
+    /// What a league's money does to the prices of its players: richer leagues pay and ask more.
+    pub fn wert_liga(&self, l: usize) -> Preisniveau { Preisniveau { liga: (self.liga_geld(l).umsatz / 150e6).powf(0.22).clamp(0.35, 1.3), drift: self.wert_drift } }
+    fn wert_vereinslos(&self) -> Preisniveau { Preisniveau { liga: 0.6, drift: self.wert_drift } }
+    fn wert_faktor_liga(&self, p: &Player) -> Preisniveau { if p.team >= 0 { self.wert_liga(self.clubs[p.team as usize].league) } else { self.wert_vereinslos() } }
+    /// Season start: how far the world's best (30th to 300th, where the money is) are above those the career began with.
+    pub fn wert_drift_messen(&mut self) {
+        let mut o: Vec<f32> = self.players.iter().map(|p| p.ovr).collect();
+        if o.len() < 2000 { return; }
+        o.sort_unstable_by(|a, b| b.total_cmp(a));
+        let x = o[29..300].iter().sum::<f32>() / 271.0;
+        if self.wert_bezug == 0.0 { self.wert_bezug = x; }
+        self.wert_drift = (x - self.wert_bezug).clamp(0.0, 8.0);
     }
 
     pub fn update_values(&mut self) {
+        let ligen: Vec<Preisniveau> = (0..self.leagues.len()).map(|l| self.wert_liga(l)).collect();
         for i in 0..self.players.len() {
-            let lv = self.league_level_of(&self.players[i]);
-            let v = market_value(&self.players[i], self.season, lv);
-            self.players[i].value = v;
+            let t = self.players[i].team;
+            let z = if t >= 0 { ligen[self.clubs[t as usize].league] } else { self.wert_vereinslos() };
+            self.players[i].value = market_value(&self.players[i], self.season, z);
         }
+    }
+    /// Values from elsewhere (an export, or an old save's) on the model's level: only how a player stands against others of
+    /// his age and strength counts, and half of it. So no squad mixes two price levels.
+    pub fn werte_angleichen(&mut self, fremd: &[(usize, f64)]) {
+        for p in &mut self.players { p.profil.wert_faktor = 0.0; }
+        self.update_values();
+        let fach = |p: &Player| ((p.ovr / 5.0) as i32, if p.age < 23 { 0 } else if p.age < 30 { 1 } else { 2 });
+        let mut gruppen: std::collections::HashMap<(i32, i32), Vec<f64>> = Default::default();
+        let paare: Vec<(usize, f64)> = fremd.iter().filter(|(p, w)| *w > 0.0 && self.players[*p].value > 0.0).map(|&(p, w)| (p, w / self.players[p].value)).collect();
+        for &(p, r) in &paare { gruppen.entry(fach(&self.players[p])).or_default().push(r); }
+        for v in gruppen.values_mut() { v.sort_by(f64::total_cmp); }
+        for (p, r) in paare {
+            let v = &gruppen[&fach(&self.players[p])];
+            self.players[p].profil.wert_faktor = (r / v[v.len() / 2]).sqrt().clamp(0.6, 1.6) as f32;
+        }
+        self.update_values();
+    }
+    /// A save from before the new market values, on loading, once. A release clause of a computer club's player keeps its
+    /// distance to his value, or half the world's stars would be bargains; ours stay as agreed.
+    pub fn werte_umstellen(&mut self, own: usize) {
+        if std::mem::replace(&mut self.werte, WERT_STAND) >= WERT_STAND { return; }
+        let alt: Vec<f64> = self.players.iter().map(|p| p.value).collect();
+        let fremd: Vec<(usize, f64)> = (0..alt.len()).filter(|&p| self.players[p].profil.wert_faktor > 0.0).map(|p| (p, alt[p])).collect();
+        self.wert_drift_messen(); // from here on
+        self.werte_angleichen(&fremd);
+        for (p, a) in self.players.iter_mut().zip(alt) { if p.team != own as i32 { klausel_nachziehen(p, a); } }
     }
 
     /// transfers.py new_world + ruf.py anchors: contracts, wages, finances, reputation, season goals.
@@ -1329,30 +1435,20 @@ impl World {
         }
         let names = PLATZHALTER_TRAINER;
         for c in 0..n {
-            let lg_level = self.leagues[self.clubs[c].league].level;
             let mut sq = self.clubs[c].squad.clone();
             sq.sort_by(|a, b| self.players[*b].ovr.partial_cmp(&self.players[*a].ovr).unwrap());
-            let mut bill = 0.0;
             for (rank, &pi) in sq.iter().enumerate() {
                 let age = self.players[pi].age;
                 let mode = if age <= 24 { 4.0 } else if age <= 29 { 3.0 } else { 1.5 };
                 let yl = (self.rng.tri(1.0, 5.0, mode).round() as u32 + if rank < 3 && age <= 31 { 1 } else { 0 }).clamp(1, 5);
                 let p = &mut self.players[pi];
                 p.contract_end = yl - 1;
-                p.wage = fair_wage(p, lg_level);
-                bill += p.wage;
             }
-            let ratio = self.rng.tri(0.5, 0.95, 0.6) as f64;
-            let r = bill / ratio;
             let cl = &mut self.clubs[c];
-            cl.tv = r * 0.38;
-            cl.gate = r * 0.30;
-            cl.comm = r * 0.32;
-            cl.opex = r * 0.25;
-            cl.balance = r * self.rng.range(0.05, 0.5) as f64;
             cl.manager = names[(hash(&cl.name) % names.len() as u64) as usize].to_string();
             cl.style = ((hash(&cl.name) >> 5) % 3) as i8 - 1;
         }
+        self.geld_start();
         self.update_values();
         self.set_goals();
         for l in 0..self.leagues.len() { self.make_fixtures(l); }
@@ -1553,6 +1649,15 @@ impl World {
         self.tabelle_ordnen(l, &mut rows, &gespielt);
         if !lg.gruppen.is_empty() { rows.sort_by_key(|r| lg.gruppen.iter().position(|g| g.contains(&r.club)).unwrap_or(lg.gruppen.len())); }
         rows
+    }
+    /// Was the match of this report a friendly?
+    pub fn ist_testspiel(&self, b: &Spielbericht) -> bool { self.cups.iter().any(|c| c.kind == 6 && c.fx.iter().any(|x| (x.f.day, x.f.h, x.f.a) == (b.day, b.h, b.a))) }
+    /// The place of a club once it has played a league match this season; before that the table only has an order.
+    pub fn platz_gespielt(&self, c: usize) -> Option<usize> { self.table(self.clubs[c].league).iter().position(|r| r.club == c && r.p > 0).map(|i| i + 1) }
+    /// The same for two clubs of one table; None in a cup or in Europe against a club of another league.
+    pub fn plaetze(&self, a: usize, b: usize) -> Option<(usize, usize)> {
+        if self.clubs[a].league != self.clubs[b].league { return None; }
+        Some((self.platz_gespielt(a)?, self.platz_gespielt(b)?))
     }
     pub fn rank_of(&self, c: usize) -> usize {
         self.table(self.clubs[c].league).iter().position(|r| r.club == c).map(|i| i + 1).unwrap_or(0)
@@ -1766,8 +1871,8 @@ impl World {
             let (x1, b1) = pick(self, h);
             let (x2, b2) = pick(self, a);
             self.ohne_meldung = false;
-            sh = x1.iter().map(|x| x.2).sum::<f32>() / x1.len().max(1) as f32 + self.fam_bonus(h);
-            sa = x2.iter().map(|x| x.2).sum::<f32>() / x2.len().max(1) as f32 + self.fam_bonus(a);
+            sh = x1.iter().map(|x| x.2).sum::<f32>() / x1.len().max(1) as f32 + self.fam_bonus(h) - self.duo_elf(h, &x1);
+            sa = x2.iter().map(|x| x.2).sum::<f32>() / x2.len().max(1) as f32 + self.fam_bonus(a) - self.duo_elf(a, &x2);
             xi_h = x1; xi_a = x2; bench_h = b1; bench_a = b2;
         }
         if let Some((oc, _, _, s)) = &own {
@@ -1778,9 +1883,18 @@ impl World {
         let (ph, pa, remis_k) = self.liga_profil(h);
         lh *= ph / HOME_GOALS;
         la *= pa / AWAY_GOALS;
+        let ki = own.is_none() && self.taktik_faktor.is_none();
         if let Some((c, fe, fg)) = self.taktik_faktor.take() { if c == h { lh *= fe; la *= fg; } else if c == a { la *= fe; lh *= fg; } }
         if std::mem::take(&mut self.neutral) { let m = (ph + pa) / 2.0; lh *= m / ph; la *= m / pa; } // neutral ground: both the mean
-        (lh, la) = (Self::torerwartung(lh), Self::torerwartung(la));
+        if level < 2 {
+            let [eh, ea] = [&xi_h, &xi_a].map(|x| x.iter().map(|x| x.1).collect::<Vec<usize>>());
+            lh *= self.standard_faktor(h, &eh, &ea);
+            la *= self.standard_faktor(a, &ea, &eh);
+            let t = self.tiefe_faktor([h, a], [&crate::spieltiefe::elf(&xi_h), &crate::spieltiefe::elf(&xi_a)], ki);
+            lh *= t[0]; la *= t[1];
+        }
+        let nass = self.wetter_faktor(h, a, crate::wetter::Wirkung::Tore);
+        (lh, la) = (Self::torerwartung(lh * nass), Self::torerwartung(la * nass));
         let (hg, ag) = match forced { Some(x) => x, None => self.draw_score(lh, la, remis_k) };
         res.hg = hg; res.ag = ag; res.sh = sh; res.sa = sa; res.lh = lh; res.la = la;
         if level < 2 {
@@ -1788,26 +1902,8 @@ impl World {
             res.xi_a = xi_a.iter().map(|x| (x.0.clone(), x.1)).collect();
             for (side, xi, bench, goals) in [(0u8, &xi_h, &bench_h, hg), (1u8, &xi_a, &bench_a, ag)] {
                 let opp = if side == 0 { &xi_a } else { &xi_h };
-                for _ in 0..goals {
-                    let og = self.rng.chance(OWN_GOAL);
-                    let min = self.rng.int(1, 90) as u8;
-                    if og {
-                        let i = self.rng.int(0, opp.len() as i32 - 1) as usize;
-                        res.events.push(MatchEvent { min, side, kind: 1, pid: opp[i].1, pid2: None });
-                    } else {
-                        // nobody takes the lion's share of his team's goals: above 35 % of them his weight falls off steeply
-                        let club = if side == 0 { h } else { a };
-                        let team_tore: f32 = self.clubs[club].squad.iter().map(|&q| self.players[q].goals as f32).sum::<f32>().max(8.0);
-                        let w: Vec<f32> = xi.iter().map(|x| { let pl = &self.players[x.1]; let anteil = pl.goals as f32 / team_tore; scorer_weight(&pl.pos) * (pl.ovr / 75.0).powi(3) * if anteil > 0.35 { (0.35 / anteil).powi(4) } else { 1.0 } }).collect();
-                        let sc = xi[self.rng.weighted(&w)].1;
-                        // assist: estimated 70 % of goals, weighted towards creative positions
-                        let assist = if self.rng.chance(0.7) {
-                            let w2: Vec<f32> = xi.iter().map(|x| if x.1 == sc { 0.0 } else { match self.players[x.1].pos.as_str() { "AMF" | "LWF" | "RWF" => 3.0, "CMF" | "LMF" | "RMF" | "SS" => 2.2, "CF" => 1.6, "LB" | "RB" => 1.2, "GK" => 0.05, _ => 0.6 } }).collect();
-                            Some(xi[self.rng.weighted(&w2)].1)
-                        } else { None };
-                        res.events.push(MatchEvent { min, side, kind: 0, pid: sc, pid2: assist });
-                    }
-                }
+                let [elf, gegner] = [xi, opp].map(|x| x.iter().map(|x| x.1).collect::<Vec<usize>>());
+                for _ in 0..goals { let min = self.rng.int(1, 90) as u8; self.tor_ziehen(&mut res, min, side, &elf, &gegner); }
                 // cards in every match with line-ups, not only in the own league (Discord 04.12.: clubs of other leagues
                 // and every European and cup match of others went without a single card)
                 let ps: Vec<usize> = xi.iter().map(|x| x.1).collect();
@@ -1893,16 +1989,19 @@ impl World {
         let ab = ab.min(89);
         let rest = (90 - ab) as f32 / 90.0;
         res.events.retain(|e| e.min <= ab);
+        res.standard_tore.retain(|x| x.0 <= ab);
         let club = if side == 0 { res.h } else { res.a };
         let neu = xi.iter().map(|&p| self.eff(p, &self.players[p].pos.clone())).sum::<f32>() / 11.0 + self.fam_bonus(club);
         // the kick-off eleven measured the same way (each on his own position), so an unchanged eleven changes nothing:
         // against the slot strength of the kick-off (res.sh) every redraw raised the side's goals a little
         let start: Vec<usize> = (if side == 0 { &res.xi_h } else { &res.xi_a }).iter().map(|x| x.1).collect();
         let alt = if start.is_empty() { if side == 0 { res.sh } else { res.sa } } else { start.iter().map(|&p| self.eff(p, &self.players[p].pos.clone())).sum::<f32>() / 11.0 + self.fam_bonus(club) };
-        let d = neu - alt;
+        // the substitutes' neighbours against the kick-off eleven's
+        let d = neu - alt - self.duo_schnitt(club, &crate::szene::elf_um(res, side, ab as f32)) + self.duo_schnitt(club, &crate::szene::elf_um(res, side, 0.0));
         let (l_eigen, l_gegner) = if side == 0 { (res.lh, res.la) } else { (res.la, res.lh) };
-        let le = Self::torerwartung(Self::torerwartung_roh(l_eigen) * (0.06 * d).exp() * f_eigen) * rest;
-        let lg = Self::torerwartung(Self::torerwartung_roh(l_gegner) * (-0.06 * d).exp() * f_gegner) * rest;
+        let ti = self.tiefe_jetzt(res, ab as f32);
+        let le = Self::torerwartung(Self::torerwartung_roh(l_eigen) * (0.06 * d).exp() * f_eigen * ti[side as usize]) * rest;
+        let lg = Self::torerwartung(Self::torerwartung_roh(l_gegner) * (-0.06 * d).exp() * f_gegner * ti[1 - side as usize]) * rest;
         // the opponents on the pitch: their eleven minus those sent off or taken off
         let weg: Vec<usize> = res.events.iter().filter(|e| e.kind == 3 || e.kind == 5).map(|e| e.pid).collect();
         let rein: Vec<usize> = res.events.iter().filter(|e| e.kind == 5 && e.side != side).filter_map(|e| e.pid2).collect();
@@ -1913,18 +2012,7 @@ impl World {
             let schon = res.events.iter().filter(|e| e.side == s && e.kind <= 1).count();
             for _ in 0..self.rng.poisson(lam).min(MAX_GOALS.saturating_sub(schon) as u32) {
                 let min = self.rng.int(ab as i32 + 1, 90) as u8;
-                if self.rng.chance(OWN_GOAL) && !opp.is_empty() {
-                    let i = self.rng.int(0, opp.len() as i32 - 1) as usize;
-                    res.events.push(MatchEvent { min, side: s, kind: 1, pid: opp[i], pid2: None });
-                    continue;
-                }
-                let w: Vec<f32> = elf.iter().map(|&p| scorer_weight(&self.players[p].pos) * (self.players[p].ovr / 75.0).powi(3)).collect();
-                let sc = elf[self.rng.weighted(&w)];
-                let assist = if self.rng.chance(0.7) && elf.len() > 1 {
-                    let w2: Vec<f32> = elf.iter().map(|&p| if p == sc { 0.0 } else { match self.players[p].pos.as_str() { "AMF" | "LWF" | "RWF" => 3.0, "CMF" | "LMF" | "RMF" | "SS" => 2.2, "CF" => 1.6, "LB" | "RB" => 1.2, "GK" => 0.05, _ => 0.6 } }).collect();
-                    Some(elf[self.rng.weighted(&w2)])
-                } else { None };
-                res.events.push(MatchEvent { min, side: s, kind: 0, pid: sc, pid2: assist });
+                self.tor_ziehen(res, min, s, &elf, opp);
             }
             for _ in 0..self.rng.poisson(YELLOW_PER_TEAM * rest) {
                 let p = elf[self.rng.int(0, elf.len() as i32 - 1) as usize];
@@ -1938,7 +2026,7 @@ impl World {
     /// Draws whether `p` got hurt in the match (a relapse, or the risk for the share `anteil` of 90 minutes) and notes it in `res`.
     pub fn verletzung_im_spiel(&mut self, res: &mut MatchResult, p: usize, anteil: f32) -> bool {
         let rueck = self.rueckfall_im_spiel(p);
-        let risiko = crate::regeln::f("verletzungen", "spiel.je_spieler") * self.muede_beine_risiko(p) * anteil * self.verletzung_faktor("spiel"); // roh
+        let risiko = crate::regeln::f("verletzungen", "spiel.je_spieler") * self.muede_beine_risiko(p) * anteil * self.verletzung_faktor("spiel") * self.wetter_faktor(res.h, res.a, crate::wetter::Wirkung::Verletzungen); // roh
         if rueck.is_none() && !self.rng.chance(risiko) { return false; }
         let days = match rueck { Some(d) => { res.rueckfall.push(p); d } None => self.verletzung_tage("spiel") }; // roh
         res.injuries.push((p, days));
@@ -2158,7 +2246,7 @@ impl World {
             let p = &mut self.players[e.pid];
             match e.kind {
                 0 => { p.goals += 1; p.morale = (p.morale + 1.0).min(95.0); }
-                2 => { p.yellow += 1; p.profil.gelbe_dazu(wb); }
+                2 => { p.yellow += 1; let n = p.profil.gelbe_dazu(wb); let k = self.gelb_spiele(e.pid, wb, n, self.day); self.players[e.pid].profil.sperre_dazu(wb, k); }
                 3 => p.profil.sperre_dazu(wb, 1), // welt.py line 299: a red card is a one-match ban
                 _ => {}
             }
@@ -2652,6 +2740,7 @@ mod t {
         assert_eq!(super::geld(De, 1_200_000.0, "€"), "1,2 Mio. €");
         assert_eq!(super::geld(De, 850_000.0, "€"), "850 Tsd. €");
         assert_eq!(super::geld(De, 500.0, "€"), "500 €");
+        assert_eq!((super::geld(De, 1_600.0, "€"), super::geld(En, 1_600.0, "€"), super::geld(En, 9_970.0, "€")), ("1,6 Tsd. €".into(), "€1.6k".into(), "€10k".into()));
         assert_eq!(super::geld(De, -2_350_000.0, "€"), "−2,4 Mio. €");
         assert_eq!(super::geld(De, 999_960.0, "€"), "1,0 Mio. €", "no „1000 Tsd.“");
         assert_eq!(super::geld(En, 1_200_000.0, "€"), "€1.2m");
@@ -2685,13 +2774,54 @@ mod t {
         assert!(d > 0.22 && d < 0.3, "{d}");
         assert!(a > 0.24 && a < 0.34, "{a}");
         let mut v = Player { nat: 0, id: 1, name: "x".into(), pos: "CF".into(), age: 26, ovr: 77.0, pot: 77.0, talent: 1.0, no: 9, team: 0, youth: 0, form: 0.0, fit: 100.0, gf: 0.0, morale: 50.0, inj: 0, inj_name: String::new(), susp: 0, wage: 0.0, contract_end: 3, value: 0.0, apps: 0, goals: 0, assists: 0, rsum: 0.0, rn: 0, yellow: 0, last: vec![], know: 0.0, listed: false, persona: 0, unhappy_days: 0, benched: 0, promise: 0, program: 0, joined: 0, talk_day: 0, ps: Default::default(), leihe: None, ent: Default::default(), st: Default::default(), attrs: vec![], pp: vec![], style: 0, skills: 0, db: false, profil: Default::default() };
-        let m = market_value(&v, 0, 68.0);
-        assert!(m > 15e6 && m < 35e6, "{m}"); // MARKTWERT-EICHUNG: OVR 77 at 26 ≈ 24 Mio.
+        let m = market_value(&v, 0, Preisniveau { liga: 1.0, drift: 0.0 });
+        assert!(m > 8e6 && m < 35e6, "{m}"); // rating 77 at 26 in a league of average money: about 12 Mio.
         v.ovr = 92.0; v.age = 25;
-        let m = market_value(&v, 0, 68.0);
+        let m = market_value(&v, 0, Preisniveau { liga: 1.0, drift: 0.0 });
         assert!(m > 100e6 && m < 250e6, "{m}");
         assert_eq!(World::match_days(34, true).len(), 34);
         assert_eq!(World::match_days(46, false).len(), 46);
+    }
+}
+
+#[cfg(test)]
+mod marktwerte {
+    use super::*;
+    const EINS: Preisniveau = Preisniveau { liga: 1.0, drift: 0.0 };
+    fn w(p: &Player, age: u8, ovr: f32, pot: f32) -> f64 { let mut p = p.clone(); (p.age, p.ovr, p.pot, p.contract_end, p.profil.wert_faktor) = (age, ovr, pot, 3, 0.0); market_value(&p, 0, EINS) }
+    /// 25.12.2026: a great teenager is worth more than a grown man of his strength, the curve has no dent, and the price
+    /// falls clearly from 32 on.
+    #[test]
+    fn jugend_teuer_alter_billig() {
+        let p = crate::world::testwelt(7).players[0].clone();
+        assert!(w(&p, 19, 90.0, 90.0) > 1.2 * w(&p, 26, 90.0, 90.0));
+        assert!(w(&p, 19, 80.0, 90.0) > 1.4 * w(&p, 19, 80.0, 80.0), "potential counts");
+        assert!(w(&p, 32, 85.0, 85.0) < 0.5 * w(&p, 26, 85.0, 85.0) && w(&p, 35, 85.0, 85.0) < 0.25 * w(&p, 26, 85.0, 85.0));
+        for x in 45..95 { assert!(w(&p, 26, x as f32 + 1.0, 99.0) >= w(&p, 26, x as f32, 99.0)); }
+    }
+    /// An old save: new values once, a foreign value only moves its player against others like him, clauses keep their distance.
+    #[test]
+    fn alter_spielstand_neue_werte() {
+        let mut x = crate::world::testwelt(7);
+        let p = x.clubs[1].squad[0];
+        let q = x.clubs[0].squad[0];
+        x.werte = 0;
+        for i in [p, q] { let pl = &mut x.players[i]; pl.value *= 0.5; pl.profil.klauseln.ausstieg = pl.value * 2.0; }
+        let (kp, kq) = (x.players[p].profil.klauseln.ausstieg, x.players[q].profil.klauseln.ausstieg);
+        x.werte_umstellen(0);
+        assert!(x.players[p].profil.klauseln.ausstieg > 1.9 * kp && x.players[q].profil.klauseln.ausstieg == kq, "ours stays as agreed");
+        let nach: Vec<f64> = x.players.iter().map(|p| p.value).collect();
+        x.werte_umstellen(0);
+        assert!(x.players.iter().map(|p| p.value).eq(nach), "once");
+        // a world where everybody has grown by three points has not become three times as dear
+        x.wert_drift_messen();
+        let summe = |w: &World| w.players.iter().map(|p| p.value).sum::<f64>();
+        x.update_values();
+        let vor = summe(&x);
+        for p in x.players.iter_mut() { p.ovr += 3.0; p.pot += 3.0; }
+        x.wert_drift_messen();
+        x.update_values();
+        assert!((0.95..1.25).contains(&(summe(&x) / vor)), "{}", summe(&x) / vor);
     }
 }
 

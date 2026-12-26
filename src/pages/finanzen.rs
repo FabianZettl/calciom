@@ -52,7 +52,7 @@ fn fairplay_seite(ui: &mut Ui, c: &mut Career) {
         z.push((t("ui.ffp.verlust"), money(verlust.max(0.0)), grenze(vg.map(money)), vg.is_none_or(|g| verlust <= g)));
         z.push((t("ui.ffp.ergebnis"), money(c.ffp_ergebnis()), String::new(), c.ffp_ergebnis() >= 0.0));
     }
-    let q = c.gehaelter() / c.umsatz_prognose().max(1.0);
+    let q = c.gehaelter_netto() / c.umsatz_prognose().max(1.0);
     z.push((t("ui.ffp.gehalt"), pz(q), grenze(Some(pz(c.gehaltsquote()))), q <= c.gehaltsquote()));
     if let Some((g, _)) = c.gehaltsdeckel(c.own) { z.push((t("ui.ffp.liga_deckel"), money(g), String::new(), true)); }
     if c.feature("tv_platz") { z.push((t("ui.ffp.tv"), format!("{} : 1", crate::kredit::prozent(c.tv_spreizung())), String::new(), true)); } // roh

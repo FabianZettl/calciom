@@ -714,7 +714,7 @@ fn kuenftige_anwenden(c: &mut Career, st: &Saisonstand, ix: &HashMap<u32, usize>
         let [p] = treffer[..] else { offen.push(crate::tf!("live.kuenftig_offen", &k.name, &k.von, c.world.clubs[nach].name.clone())); continue };
         let von = c.world.players[p].team;
         if von < 0 || von as usize == nach || c.vorvertraege.iter().any(|v| v.pid == p) { continue; }
-        let lv = c.world.leagues[c.world.clubs[nach].league].level;
+        let lv = c.world.lohnniveau(nach);
         let (wage, years) = (crate::world::fair_wage(&c.world.players[p], lv), crate::world::contract_years(c.world.players[p].age));
         let ab = if k.winter { crate::game::abs_day(c.world.season, crate::termine::AB_TAG) } else { 0 };
         c.vorvertraege.push(crate::termine::Vorvertrag { pid: p, von: von as usize, nach, wage, years, tag: c.abs(), ab, ablose: k.ablose });
@@ -1009,7 +1009,7 @@ fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu, laender: &HashMap<String, 
     if let Some(h) = n.groesse { p.profil.koerper[0] = h; }
     if let Some(g) = n.gewicht { p.profil.koerper[1] = g; }
     p.team = k as i32; p.youth = 0; p.contract_end = season + 2; p.know = 0.5; p.inj = 0; p.susp = 0; p.last.clear(); p.listed = false; p.program = 0; p.leihe = None;
-    p.wage = crate::world::fair_wage(&p, c.world.leagues[c.world.clubs[k].league].level);
+    p.wage = crate::world::fair_wage(&p, c.world.lohnniveau(k));
     c.world.players.push(p);
     c.world.clubs[k].squad.push(idx);
 }
@@ -1813,8 +1813,8 @@ fn pokal_echt_aufbauen(c: &mut Career, ci: usize, p: &PokalStand, ix: &HashMap<u
             let pl = &mut w.players[p];
             let zuletzt = letztes.get(&k) == Some(&f.f.day);
             if *rot { if zuletzt { pl.profil.sperre_dazu(&wb, 1); } continue; }
-            let g = match pl.profil.gelbe.iter_mut().find(|g| g.0 == wb) { Some(g) => { g.1 += 1; g.1 } None => { pl.profil.gelbe.push((wb.clone(), 1)); 1 } };
-            if zuletzt && crate::sperren::gelbsperre(&wb, g) { pl.profil.sperre_dazu(&wb, 1); }
+            let g = pl.profil.gelbe_dazu(&wb);
+            if zuletzt { let n = w.gelb_spiele(p, &wb, g, f.f.day); w.players[p].profil.sperre_dazu(&wb, n); }
         }
         ev.sort_by_key(|e| e.min);
         let res = crate::world::MatchResult { h, a, hg: f.f.hg as u8, ag: f.f.ag as u8, events: ev.clone(), echt: true, ..Default::default() };
@@ -1944,7 +1944,7 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
         c.world.umziehen(p, v, n);
         }
         bewegt.insert(p);
-        let lv = c.world.leagues[c.world.clubs[n].league].level;
+        let lv = c.world.lohnniveau(n);
         let season = c.world.season;
         let pl = &mut c.world.players[p];
         pl.joined = abs;
@@ -1953,6 +1953,7 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
         pl.wage = crate::world::fair_wage(pl, lv);
     }
     if let Some(rows) = &sofi { sofifa_wechsel(c, rows, &bewegt, &mut offen); }
+    c.world.eingespielt.vorher = abs;
     // the real moves agreed for later: pre-contracts carried out on their day
     let kuenftig = kuenftige_anwenden(c, st, &ix, &mut offen);
     if let Some(t) = kuenftig_text(c, &kuenftig) { offen.insert(0, t); }
@@ -2006,8 +2007,8 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
                 let pl = &mut c.world.players[p];
                 if *rot { pl.profil.sperre_dazu(liga, 1); continue; }
                 pl.yellow += 1;
-                let g = match pl.profil.gelbe.iter_mut().find(|g| g.0 == liga) { Some(g) => { g.1 += 1; g.1 } None => { pl.profil.gelbe.push((liga.into(), 1)); 1 } };
-                if letztes.get(v) == Some(&i) && crate::sperren::gelbsperre(liga, g) { pl.profil.sperre_dazu(liga, 1); }
+                let g = pl.profil.gelbe_dazu(liga);
+                if letztes.get(v) == Some(&i) { let n = c.world.gelb_spiele(p, liga, g, x.tag.unwrap_or(0)); c.world.players[p].profil.sperre_dazu(liga, n); }
             }
         }
     }
@@ -2130,6 +2131,7 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     if !offen.is_empty() { text.push_str(&crate::tf!("live.nicht_uebernommen", offen.len(), offen.iter().take(40).cloned().collect::<Vec<_>>().join(", "))); }
     c.msg(5, crate::inhalt::t("meldung.absender.praesident"), crate::inhalt::t("live.betreff"), &text, crate::game::Action::None);
     c.world.schluss_nachtragen(); // the real fixture lists still have the last round on open or different times
+    c.world.kader_neu(); // the national coaches know the season so far
     offen
 }
 

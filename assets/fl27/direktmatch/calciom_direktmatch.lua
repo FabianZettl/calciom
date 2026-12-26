@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.37" }
+local m = { version = "1.38" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -245,6 +245,13 @@ local function regel_code(mit_sk)
     c = c .. "\xc6\x80" .. d(0x35960 + 0x15) .. b1((REGELN.la or 0) % 100)
           .. "\xc6\x80" .. d(0x35960 + 0x16) .. b1((REGELN.lh or 0) % 100)
           .. "\xc6\x80" .. d(0x35960 + 0x2d) .. b1(0) .. "\xc6\x80" .. d(0x35960 + 0x2e) .. b1(0)
+    -- 1.38 (Fabian 25.12.): Formpfeile beider Teams auf Normal, CalcioMs Form steckt schon in den Faehigkeiten.
+    -- S+0x130 Heim, +0x134 Gast (u32): 0-4 = alle Spieler diese Stufe, 2 Normal, 5 Zufall. Der Spieltag-Bildschirm
+    -- wuerfelt beim Aufbau danach (0x140aa8850), darum zaehlt die fruehe Stelle.
+    c = c .. "\xc7\x80" .. d(0x35960 + 0x130) .. d(2) .. "\xc7\x80" .. d(0x35960 + 0x134) .. d(2)
+    -- Der Bildschirm laedt vorher FL27s gemerkte Spieleinstellungen (0x130a4, Pfeile +3/+4, u8) nach S (0x140aa7e20,
+    -- wie die Spieldauer): ohne diese zwei Bytes gaelte beim Auswuerfeln wieder die alte Einstellung.
+    c = c .. "\xc6\x80" .. d(0x130a4 + 3) .. b1(2) .. "\xc6\x80" .. d(0x130a4 + 4) .. b1(2)
     -- Schwierigkeit der CPU (S+0x18, u32; 0 Anfaenger ... 6 Legende), CalcioM 26.11.
     if mit_sk and REGELN.sk then c = c .. "\xc7\x80" .. d(0x35960 + 0x18) .. d(REGELN.sk) end
     return c

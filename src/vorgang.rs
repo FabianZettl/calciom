@@ -122,7 +122,7 @@ impl Career {
             Action::Complaint { .. } => { self.answer(i, true, 1); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             Action::Graduate { .. } => { self.answer(i, true, 0); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             // nobody promises, releases or buys in the coach's name (wechselmarkt.rs): put off, or the matter stays open
-            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf" | "koopoben" | "leihgabe" | "abwerbung" | "leihe" | "dl")) => { // roh
+            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf" | "koopoben" | "leihgabe" | "abwerbung" | "leihe" | "dl" | "stab")) => { // roh
                 let k = optionen.iter().position(|o| o.0 == "spaeter" || o.0 == "lassen").or_else(|| (art == "berater:klient").then_some(1)); // roh
                 if let Some(k) = k { self.answer(i, true, k as u8); }
                 let k = self.msg_platz(id, i);
@@ -148,7 +148,7 @@ impl Career {
         let abs = self.abs();
         let heilt = f("assistent", "beziehung.heilt_tage");
         let s: f32 = self.mensch.co_eintraege.iter().map(|(d, w)| w * (1.0 - (abs.saturating_sub(*d)) as f32 / heilt).max(0.0)).sum();
-        let res: f32 = self.results.iter().rev().take(5).map(|r| if r.starts_with('S') { f("assistent", "beziehung.sieg") } else if r.starts_with('N') { f("assistent", "beziehung.niederlage") } else { 0.0 }).sum();
+        let res: f32 = self.ergebnisse().into_iter().rev().take(5).map(|x| if x == 'S' { f("assistent", "beziehung.sieg") } else if x == 'N' { f("assistent", "beziehung.niederlage") } else { 0.0 }).sum();
         (f("assistent", "beziehung.start") + s + res).clamp(0.0, 100.0)
     }
     /// Weekly recommendations (from 3 own matches): form, play time, talents, unhappy players, long injuries, gaps.
@@ -247,7 +247,7 @@ impl Career {
     }
     // ------------------------------------------------------------ the assistant keeps his word (edwinsyah 23.12.: "bring
     // him in", agreed, and on matchday the same assistant wanted somebody else). Kept in `co_sperre` with its days.
-    fn wort_key(&self, p: usize, rein: bool) -> String { format!("{}|{}", if rein { "wort_rein" } else { "wort_raus" }, self.world.players[p].id) } // roh
+    pub(crate) fn wort_key(&self, p: usize, rein: bool) -> String { format!("{}|{}", if rein { "wort_rein" } else { "wort_raus" }, self.world.players[p].id) } // roh
     /// Did coach and assistant agree that `p` starts next (`rein`), or that he sits out?
     pub fn co_wort(&self, p: usize, rein: bool) -> bool {
         if self.mensch.co_sperre.is_empty() { return false; }
@@ -276,7 +276,11 @@ impl Career {
     /// `platz_stufe` costs more). None for one who may not play.
     pub fn co_zuschlag(&self, p: usize) -> Option<f32> {
         if self.liga_gesperrt(p) { return None; }
-        Some(if self.co_wort(p, true) { 30.0 } else if self.co_wort(p, false) { -30.0 } else { 0.0 })
+        // the line-up is handed over: he keeps the play time the coach has promised
+        let zugesagt = self.co_lineup && self.mensch.versprechen.iter().any(|v| v.pid == p && v.stand == 0 && matches!(v.art.as_str(), "spielzeit" | "rolle") && !self.versprechen_erfuellt(v)); // roh
+        // a rest the coach has set for this match day (belastungsplan.rs)
+        if self.pause_am(p, self.abs()) { return Some(-30.0); }
+        Some(if self.co_wort(p, true) { 30.0 } else if self.co_wort(p, false) { -30.0 } else if zugesagt { 30.0 } else { 0.0 })
     }
     /// Would he pick `p` himself, while the coach does not? Only then he says "bring him in".
     fn co_wuerde_bringen(&self, elf: &[(String, usize, f32)], p: usize) -> bool { elf.iter().any(|x| x.1 == p) && !self.current_xi().iter().any(|x| x.1 == p) }
@@ -289,7 +293,7 @@ impl Career {
         if let Some(k) = k { self.xi[k] = p; }
     }
     /// `p` out of the eleven: only his slot is filled anew. The list is read by slot, so it must not get shorter.
-    fn co_nimmt_raus(&mut self, p: usize) {
+    pub(crate) fn co_nimmt_raus(&mut self, p: usize) {
         let Some(k) = self.xi.iter().position(|&x| x == p) else { return };
         let mut wahl = self.xi.clone();
         wahl[k] = usize::MAX;

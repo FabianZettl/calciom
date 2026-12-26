@@ -28,6 +28,8 @@ pub fn skala() -> Skala { SKALEN[mit_jetzt(|j| j.load(Ordering::Relaxed)) as usi
 pub fn an() -> bool { skala() == Skala::CalcioM }
 /// The scale for realistic lower leagues is shown.
 pub fn untere() -> bool { skala() == Skala::Untere }
+/// Runs `f` with the scale `x` shown, then the scale is as before.
+pub fn mit_skala<R>(x: Skala, f: impl FnOnce() -> R) -> R { let alt = skala(); setzen(x); let r = f(); setzen(alt); r }
 pub fn setzen(x: Skala) { mit_jetzt(|j| j.store(x as u8, Ordering::Relaxed)) }
 /// The scale as chosen; the CalcioM formula is shown only while the career has the feature spielervergleich on (Fabian
 /// 04.12.: it belongs to that feature), the frame sets `skala` from both.
@@ -83,7 +85,7 @@ pub fn rollenwert_platz(p: &Player, slot: &str, s: u8) -> f32 { (stilwert(p, s) 
 /// team spirit), not what FL27 shows: FL27 only gets the form bonus, written into the abilities (see `fl27`).
 pub fn heute(w: &World, p: usize, slot: &str) -> f32 { let pl = &w.players[p]; w.eff(p, slot) - (pl.ovr - crate::world::pos_penalty(&pl.pos, slot)) }
 /// FL27's calculation for him on this slot with the abilities `attrs`, without its floor of 40; none without abilities.
-fn fl27_mit(p: &Player, attrs: &[f32], slot: &str) -> Option<f32> {
+pub fn fl27_mit(p: &Player, attrs: &[f32], slot: &str) -> Option<f32> {
     let i = crate::pesdb::pos_index;
     (attrs.len() == 25).then(|| crate::pesdb::fl27_ungekappt(attrs, p.profil.koerper[4].saturating_sub(1), i(&p.pos), &p.pp, i(slot)).min(99) as f32)
 }
@@ -133,6 +135,8 @@ pub fn karte(w: &World, p: usize, slot: &str) -> f32 {
     let pl = &w.players[p];
     if an() && pl.attrs.len() == 25 { (rollenwert_platz(pl, slot, stil_auf(pl, slot)) + heute(w, p, slot)).clamp(1.0, 99.0) } else { fl27(pl, slot).unwrap_or_else(|| w.eff(p, slot)) }
 }
+/// Such a number with the points off for neighbours he does not know yet (eingespielt.rs).
+pub fn mit_abzug(wert: f32, ab: f32) -> f32 { (wert - ab * je_punkt(wert)).max(1.0) }
 /// The same number without today's form.
 pub fn karte_basis(p: &Player, slot: &str) -> f32 {
     if an() && p.attrs.len() == 25 { rollenwert_platz(p, slot, stil_auf(p, slot)) } else { fl27_basis(p, slot).unwrap_or(p.ovr - crate::world::pos_penalty(&p.pos, slot)) }

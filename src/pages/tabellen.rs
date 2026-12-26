@@ -341,12 +341,12 @@ fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) -
     let mut lk = wo_look(c, Wo::Pokal(ci));
     seite_an(&mut lk);
     let nach_name = wettbewerb_banner(ui, Rect::new(x, seite_oben() - 44.0, tw, 46.0), &lk, c.world.cids.get(&cup.key).copied(), &cup.name);
-    let status = match cup.winner { Some(w) => crate::tf!("ui.pages.sieger", c.world.club(w).name), None => crate::tf!("ui.pages.laeuft", if cup.stage < 10 && cup.plan().is_none() { crate::inhalt::t("ui.pages.ligaphase").to_string() } else if cup.plan().is_some() { cup.runde_jetzt() } else { crate::cups::stage_name(cup.stage, cup.kind) }) };
+    let status = match cup.winner { Some(w) => crate::tf!("ui.pages.sieger", c.world.club(w).name), None => crate::tf!("ui.pages.laeuft", if cup.stage < 10 && cup.plan().is_none() { crate::inhalt::t("ui.pages.ligaphase").to_string() } else if cup.plan().is_some() { cup.runde_jetzt() } else { crate::cups::runden_name(cup, cup.stage, cup.fx.iter().filter(|x| x.stage == cup.stage && x.leg <= 1).count()) }) };
     // more about the competition (Fabian 23.11.): title holder, clubs in it, where the final is played
     let mut info = vec![status];
     if let Some(&t) = c.world.titelverteidiger.get(&cup.name) { info.push(crate::tf!("ui.cup.titelverteidiger", c.world.club(t).name.clone())); }
     info.push(crate::tf!("ui.cup.teilnehmer", cup.teams.len()));
-    if let Some(o) = crate::regeln::wert("pokalnamen", "finale").get(&cup.name).and_then(|x| x.as_str()) { info.push(crate::tf!("ui.cup.finalort", o)); } // roh
+    if let Some(o) = crate::regeln::wert("pokalnamen", "finale").get(&cup.name).and_then(|x| x.as_str()) { info.push(crate::tf!("ui.cup.finalort", crate::inhalt::anzeige(o))); } // roh
     let status = info.join(" · ");
     ui.text(&ui.fit(&status, 15.0, (x + tw - 500.0 - nach_name - 16.0).max(60.0)), nach_name + 16.0, seite_oben() - 14.0, 15.0, lk.text);
     // league phase and knock-out rounds in two tabs (Fabian 23.11.), the matches box always on the right

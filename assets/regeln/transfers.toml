@@ -34,6 +34,9 @@ spielzeit_bonus = 0.04       # Spielzeitklausel (100 %) hebt den Wert des Angebo
 kaufoption_gewicht = 0.05    # Kaufoption: Anteil des Optionspreises, der als Wert zählt
 kaufpflicht_gewicht = 0.3    # Kaufpflicht: sicherer Verkauf, zählt deutlich mehr
 
+[ki_preis]
+teuer_ab = 15_000_000      # Computervereine: ab diesem Marktwert geht niemand unter seinem Wert (Fabian 25.12.2026)
+
 [gehalt]
 quote = 0.12               # Jahresgehalt als Anteil am Marktwert (vor Alterszuschlag)
 untergrenze = 20_000
@@ -168,6 +171,7 @@ leihe_chance = 0.2
 [realismus]
 spitze_ab = 70          # zwei Spitzenvereine (Ruf) derselben Liga verkaufen einander keine Spieler, außer von der Transferliste
 abstieg_ruf = 15        # ein Stammspieler unter 30 geht nicht zu einem Verein mit so viel weniger Ruf
+frisch_tage = 500       # ein Stammspieler zieht frühestens so viele Tage nach seinem Wechsel weiter (ohne Transferliste)
 stamm_chance = 0.15     # je Woche: so selten wird ein Stammspieler überhaupt abgegeben (ohne Transferliste)
 platzt = 0.12           # Anteil der angebahnten Wechsel, die noch platzen
 
@@ -221,7 +225,7 @@ klausel_rotation = 0.2       # … für die Rotation
 klausel_ab_spielen = 10      # die Klausel zählt erst ab so vielen Ligaspielen seit Beginn der Leihe
 rueckruf_aufschlag = 0.25    # Rückruf ohne gebrochene Klausel: ungenutzter Teil der Gebühr + so viel davon als Entschädigung
 # Kai 20.12.: was ein Leihverein von unserem Spieler zahlen kann und ob der Spieler überhaupt hingeht
-anteil_min = 0.25            # weniger Gehaltsanteil kann ein Verein nicht bieten: dann fragt er gar nicht erst
+anteil_min = 0.05            # weniger Gehaltsanteil kann ein Verein nicht bieten: dann fragt er gar nicht erst (25.12.2026: 0,05 statt 0,25, die Ligen zahlen jetzt sehr verschieden)
 lohn_spitze = 1.2            # höchstens so viel mal das Gehalt seines bestbezahlten Spielers übernimmt ein Verein
 ueber_elf = 5                # Leihe unter Vereinen: höchstens so weit über der besten Elf dort,
 ueber_liga = 8               # höchstens so weit über der Stärke der Liga dort,

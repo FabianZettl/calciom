@@ -52,7 +52,7 @@ impl Career {
             // bigger, in a higher league, and he could become one of its squad
             let zu: Vec<usize> = (0..self.world.clubs.len()).filter(|&h| {
                 let (c, s) = (&self.world.clubs[h], self.world.stufe_von(self.world.clubs[h].league));
-                h != self.own && s > 0 && s < st && self.world.leagues[c.league].land == land && self.world.erste_von(h).is_none() && c.squad.len() < k("absolventen.kader_hoechstens") as usize
+                h != self.own && s > 0 && s < st && self.world.leagues[c.league].land == land && self.world.erste_von(h).is_none() && self.world.profis(h) < k("absolventen.kader_hoechstens") as usize
                     && c.level >= lv + k("abwerbung.groesser_um") && pl.pot >= c.level - k("abwerbung.pot_abstand") && pl.ovr >= c.level - k("abwerbung.abstand")
             }).collect();
             if zu.is_empty() { continue; }
@@ -76,8 +76,9 @@ impl Career {
         let season = self.world.season;
         match key {
             "mitziehen" => {
+                let lv = self.world.lohnniveau(self.own);
                 let pl = &mut self.world.players[p];
-                pl.wage = k("abwerbung.gehalt") as f64;
+                pl.wage = (k("abwerbung.gehalt") as f64).min(crate::world::fair_wage(pl, lv));
                 pl.contract_end = season + k("jahrgang.jahre") as u32;
                 self.moral_wirkung(p, 4.0, 0, t("ui.jugend.abwerbung.grund"));
                 crate::tf!("ui.jugend.abwerbung.bleibt", n, crate::date::season_label(self.world.players[p].contract_end))
@@ -86,7 +87,7 @@ impl Career {
             _ => {
                 let geld = self.entschaedigung(p, h);
                 self.release(p);
-                let (abs, lv) = (self.abs(), self.world.leagues[self.world.clubs[h].league].level);
+                let (abs, lv) = (self.abs(), self.world.lohnniveau(h));
                 let pl = &mut self.world.players[p];
                 pl.team = h as i32; pl.joined = abs; pl.contract_end = season + 3; pl.ps.gast = false; pl.ps.mentor = None;
                 pl.wage = crate::world::fair_wage(pl, lv);

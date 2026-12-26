@@ -33,11 +33,10 @@ fn prio(r: &Value) -> usize { match r["prioritaet"].as_str() { Some("rot") => 0,
 
 impl Career {
     /// A value the rules ask for (story/werte.json), for a player or the club.
-    fn story_wert(&self, name: &str, p: Option<usize>) -> Value {
+    pub(crate) fn story_wert(&self, name: &str, p: Option<usize>) -> Value {
         let l = self.league();
         let table = self.world.table(l);
         let pos = table.iter().position(|r| r.club == self.own).unwrap_or(0);
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
         let num = |x: f64| Value::from(x);
         if let Some(p) = p {
             let pl = &self.world.players[p];
@@ -63,9 +62,9 @@ impl Career {
             "abstand_zum_ziel" => num((pos + 1) as f64 - self.club().goal_pos as f64),
             "abstiegsrang" => num((pos + 1 + crate::regeln::f("klima", "liga.abstiegsplaetze") as usize > table.len()) as u8 as f64),
             "aufstiegsrang" => num(0.0),
-            "niederlagen_in_folge" => num(res.iter().rev().take_while(|&&x| x == 'N').count() as f64),
-            "siege_in_folge" => num(res.iter().rev().take_while(|&&x| x == 'S').count() as f64),
-            "spiele_ohne_sieg" => num(res.iter().rev().take_while(|&&x| x != 'S').count() as f64),
+            "niederlagen_in_folge" => num(self.serie(|x| x == 'N') as f64),
+            "siege_in_folge" => num(self.serie(|x| x == 'S') as f64),
+            "spiele_ohne_sieg" => num(self.serie(|x| x != 'S') as f64),
             "saisonziel_fehlt" => num((!self.mensch.ziel_angenommen) as u8 as f64),
             "spiele_offen" => num(self.world.leagues[l].fixtures.iter().filter(|x| x.hg < 0 && (x.h == self.own || x.a == self.own)).count() as f64),
             "tabellenplatz" => num((pos + 1) as f64),
@@ -263,7 +262,8 @@ mod tests {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
         c.psyche_an();
         c.world.clubs[c.own].goal_pos = 9;
-        c.results = ["N 0:1", "S 1:0", "N 0:1", "N 0:1", "N 0:1", "N 0:1"].map(String::from).to_vec();
+        // a friendly neither adds to the run nor ends it
+        for (art, g) in [('L', 0), ('L', 2), ('L', 0), ('L', 0), ('T', 0), ('L', 0), ('L', 0), ('T', 2)] { crate::game::gewertet(&mut c, art, g, 1); }
         let r = regel("vorstand_nach_niederlagen").unwrap();
         assert!(c.story_erfuellt(r, None));
         c.story_senden(r, None);
@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(c.inbox[i].title, "4 Niederlagen in Folge");
         assert!(c.inbox[i].body.contains('4') && !c.inbox[i].body.contains('9'), "{}", c.inbox[i].body);
         // answered after the next win: the reason names the subject as it was sent
-        c.results.push("S 2:0".into());
+        crate::game::gewertet(&mut c, 'L', 2, 0);
         c.answer(i, true, 0);
         assert!(c.mensch.gruende.iter().any(|g| g.grund.contains("4 Niederlagen in Folge")), "{:?}", c.mensch.gruende.iter().map(|g| &g.grund).collect::<Vec<_>>());
         // the season's objective keeps its position

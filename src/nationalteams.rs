@@ -203,12 +203,13 @@ impl World {
         }
         m
     }
-    /// Teil 3.2: the nomination value 0–100 of a player for his nation's coach.
-    pub fn nominierungswert(&self, p: usize, pool: &[usize], ph: &Philosophie, team: Option<&Nationalteam>) -> f32 {
+    /// Teil 3.2: the nomination value 0–100 of a player for his nation's coach. `grenze`: the strength of the last one in the
+    /// squad if strength alone decided. Points, not ranks: in a pool of 3,000 the first 200 would all count as the best.
+    fn nominierungswert(&self, p: usize, grenze: f32, ph: &Philosophie, team: Option<&Nationalteam>) -> f32 {
         let pl = &self.players[p];
-        let rang = pool.iter().filter(|&&q| self.players[q].ovr > pl.ovr).count() as f32;
-        let staerke = 100.0 * (1.0 - rang / pool.len().max(1) as f32);
-        let form = if pl.last.is_empty() { 50.0 } else { ((pl.last.iter().sum::<f32>() / pl.last.len() as f32 - 6.25) / 2.0 * 100.0).clamp(0.0, 100.0) };
+        let staerke = 50.0 + 8.0 * (pl.ovr - grenze);
+        // no grades (a league without match reports) counts like average ones, not like good form
+        let form = if pl.last.is_empty() { 10.0 } else { ((pl.last.iter().sum::<f32>() / pl.last.len() as f32 - 6.25) / 2.0 * 100.0).clamp(0.0, 100.0) };
         let spiele = self.leagues.get(self.clubs[pl.team as usize].league).map_or(0, |l| l.fixtures.iter().filter(|f| f.hg >= 0 && (f.h == pl.team as usize || f.a == pl.team as usize)).count());
         let spielzeit = if spiele < 3 { 50.0 } else { (pl.apps as f32 / spiele as f32 * 100.0).min(100.0) };
         let treue = team.map_or(0.0, |t| {
@@ -227,11 +228,14 @@ impl World {
     /// each in the larger squads of a tournament).
     fn kader_waehlen(&self, pool: &[usize], ph: &Philosophie, team: Option<&Nationalteam>, groesse: usize) -> Vec<usize> {
         let mehr = groesse.saturating_sub(23);
-        let mut wert: Vec<(usize, f32)> = pool.iter().map(|&p| (p, self.nominierungswert(p, pool, ph, team))).collect();
-        wert.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         let mut kader = vec![];
         for (teil, n) in [(0usize, 3usize), (1, 8 + mehr.div_ceil(3)), (2, 7 + (mehr + 1) / 3), (3, 5 + mehr / 3)] {
-            kader.extend(wert.iter().filter(|x| part_of(&self.players[x.0].pos) == teil).take(n).map(|x| x.0));
+            let mut wahl: Vec<usize> = pool.iter().copied().filter(|&p| part_of(&self.players[p].pos) == teil).collect();
+            wahl.sort_by(|a, b| self.players[*b].ovr.total_cmp(&self.players[*a].ovr));
+            let Some(grenze) = wahl.get(n - 1).or(wahl.last()).map(|&p| self.players[p].ovr) else { continue };
+            let mut wert: Vec<(usize, f32)> = wahl.into_iter().map(|p| (p, self.nominierungswert(p, grenze, ph, team))).collect();
+            wert.sort_by(|a, b| b.1.total_cmp(&a.1));
+            kader.extend(wert.iter().take(n).map(|x| x.0));
         }
         kader
     }
@@ -260,6 +264,7 @@ impl World {
     /// at once, and the Nations League is drawn; no matches, no caps.
     pub fn kader_zum_start(&mut self) {
         if !self.nationalteams.is_empty() { return; }
+        self.nat_kader_neu = true;
         let nats = self.nominieren(&mut vec![], false, None);
         // the FIFA points of a data pack (by country name); without one they come from the squads' strength
         if let Some(punkte) = crate::regeln::wert_oder("nationalwettbewerbe", crate::id("fifa_punkte")).filter(|_| self.season == 0) {
@@ -267,6 +272,22 @@ impl World {
             self.fifa_echt = true;
         }
         if self.nl.is_empty() { self.nl_auslosen(&nats); }
+    }
+    /// Every squad picked afresh, without loyalty to the old one: after a live start, whose games and grades the career start
+    /// did not know yet, and once for saves from before 25.12. (`nat_kader_neu`), whose squads left the best at home.
+    pub fn kader_neu(&mut self) {
+        self.nat_kader_neu = true;
+        let alt: Vec<Vec<usize>> = self.nationalteams.iter_mut().map(|t| std::mem::take(&mut t.kader)).collect();
+        for t in &mut self.nationalteams { t.frueher.clear(); }
+        self.nominieren(&mut vec![], false, None);
+        for t in &mut self.nationalteams { t.frueher.clear(); }
+        // a nation with too few players by now keeps its squad
+        for (t, k) in self.nationalteams.iter_mut().zip(alt) { if t.kader.is_empty() { t.kader = k; } }
+    }
+    /// The one correction of an older save, not while players are away: then a later load does it.
+    pub fn kader_nachtragen(&mut self) {
+        if self.nat_kader_neu || !self.nat_weg.is_empty() || self.pausen().iter().any(|(a, b)| (*a..=*b).contains(&self.day)) { return; }
+        self.kader_neu();
     }
     /// A save from before the pack's FIFA points (or the pack came later): every nation takes the pack's points and keeps
     /// what it won or lost in the career (its points against what its squad's strength alone would give).
@@ -436,6 +457,42 @@ mod tests {
         let c = crate::game::Career::new(w, 3, "Test");
         assert!(!c.world.nationalteams.is_empty() && c.world.nationalteams.iter().all(|t| !t.kader.is_empty()), "squads from the start");
         assert!(c.world.players.iter().all(|p| p.profil.laenderspiele == 0), "no caps yet");
+    }
+    /// Fabian 25.12.: Germany without Musiala, Wirtz and Kimmich. In a nation with thousands of players the best are called up,
+    /// not the young ones; an older save gets its squads once, but not during a break.
+    #[test]
+    fn die_besten_im_grossen_pool() {
+        let mut w = crate::world::testwelt(4);
+        for p in w.players.iter_mut() { p.nat = 210; p.inj = 0; if p.age <= 23 { p.pot = p.pot.max(p.ovr + 12.0); } }
+        w.kader_zum_start();
+        let pruefen = |w: &World, wann: &str| {
+            let k = &w.nationalteams[0].kader;
+            assert_eq!(k.len(), 23);
+            for (teil, n) in [(0, 3), (1, 8), (2, 7), (3, 5)] {
+                let mut v: Vec<usize> = (0..w.players.len()).filter(|&p| w.players[p].team >= 0 && w.players[p].youth == 0 && part_of(&w.players[p].pos) == teil).collect();
+                v.sort_by(|a, b| w.players[*b].ovr.total_cmp(&w.players[*a].ovr));
+                let letzter = w.players[v[n - 1]].ovr;
+                for &p in &v { if w.players[p].ovr >= letzter + 5.0 { assert!(k.contains(&p), "{wann}: {} ({}) stays at home", w.players[p].name, w.players[p].ovr); } }
+                for &p in k.iter().filter(|&&p| part_of(&w.players[p].pos) == teil) { assert!(w.players[p].ovr >= letzter - 5.0, "{wann}: {} ({}) called up, {letzter} would do", w.players[p].name, w.players[p].ovr); }
+            }
+        };
+        pruefen(&w, "start"); // roh
+        // the weakest 23 in an older save
+        let mut schwach: Vec<usize> = (0..w.players.len()).filter(|&p| w.players[p].team >= 0 && w.players[p].youth == 0).collect();
+        schwach.sort_by(|a, b| w.players[*a].ovr.total_cmp(&w.players[*b].ovr));
+        schwach.truncate(23);
+        w.nationalteams[0].kader = schwach.clone();
+        w.nat_kader_neu = false;
+        w.day = w.pausen()[1].0;
+        w.kader_nachtragen();
+        assert_eq!(w.nationalteams[0].kader, schwach, "not during a break");
+        w.day = w.pausen()[1].1 + 1;
+        w.kader_nachtragen();
+        pruefen(&w, "older save"); // roh
+        assert!(w.nationalteams[0].frueher.is_empty());
+        w.nationalteams[0].kader = schwach.clone();
+        w.kader_nachtragen();
+        assert_eq!(w.nationalteams[0].kader, schwach, "only once");
     }
     /// World Cup 2030: places by confederation (UEFA 16, CAF 9, AFC 8, CONMEBOL and CONCACAF 6, OFC 1, two from the
     /// play-offs) and all six hosts, however weak they are.

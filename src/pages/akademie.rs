@@ -42,7 +42,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if ui.button(Rect::new(r.x + r.w - 338.0, r.y + 8.0, 120.0, 30.0), crate::inhalt::t(if pl.ps.gast { "ui.jugend.gast.beenden" } else { "ui.jugend.gast.knopf" }), pl.ps.gast) {
             match c.gast_setzen(p, !pl.ps.gast) { Ok(t) => v.toast(&t, true), Err(e) => v.toast(&e, false) }
         }
-        if ui.button(Rect::new(r.x + r.w - 212.0, r.y + 8.0, 120.0, 30.0), crate::inhalt::t("ui.pages.zu_den_profis"), false) { c.promote(p); v.toast(&crate::tf!("ui.game.rueckt_zu_den_profis_auf", pl.name), true); }
+        if ui.button(Rect::new(r.x + r.w - 212.0, r.y + 8.0, 120.0, 30.0), crate::inhalt::t("ui.pages.zu_den_profis"), false) { hochziehen(v, c, p); }
         if ui.button(Rect::new(r.x + r.w - 86.0, r.y + 8.0, 86.0, 30.0), crate::inhalt::t("ui.pages.abgeben"), false) { v.modal = Modal::Entlassen(p); }
     }
     let rt = Rect::new(x0() + lw + 18.0, seite_oben(), cbreite() - lw - 14.0, hoehe() - seite_oben() - 16.0);
@@ -100,6 +100,12 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     ui.text_semi(crate::inhalt::t("spielbericht.letztes"), rt.x + 14.0, y + 20.0, 15.0, Theme::text2());
     ui.paragraph(if yl.last.is_empty() { crate::inhalt::t("ui.pages.noch_nicht_gespielt_sonntags") } else { &yl.last }, rt.x + 14.0, y + 42.0, 15.0, rt.w - 28.0, Theme::text());
+}
+
+/// "To the first team": the same on every page with the button.
+pub(super) fn hochziehen(v: &mut View, c: &mut Career, p: usize) {
+    c.promote(p);
+    v.toast(&crate::tf!("ui.game.rueckt_zu_den_profis_auf", c.world.players[p].name), true);
 }
 
 /// Akademie overview: youth strength with its four parts, youth reputation, the training guests and who is ready.

@@ -376,7 +376,7 @@ impl Career {
         if pl.leihe.is_some() { return Err(crate::inhalt::t("ui.farm.er_ist_schon_verliehen").into()); }
         if self.kaderrolle(p) == 0 { return Err(crate::tf!("ui.transfer.ist_bei_seinem_verein_stammspieler", pl.name)); }
         let fee = round_money(pl.value * LEIH_GEBUEHR);
-        if fee > self.transfer_budget { return Err(crate::inhalt::t("ui.transfer.die_leihgebuehr_sprengt_das_transferbudg").into()); }
+        if let Some(g) = self.kauf_grund(None, fee, 0.0, 0.0) { return Err(g); }
         let von = pl.team as usize;
         let option = round_money(pl.value);
         let (name, vn) = (pl.name.clone(), self.world.clubs[von].name.clone());
@@ -389,6 +389,7 @@ impl Career {
         let pl = &mut self.world.players[p];
         pl.team = self.own as i32;
         pl.leihe = Some(Leihe { von, bis: season, anteil: LEIH_ANTEIL, option, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
+        pl.profil.daheim = Some((von, pl.joined));
         pl.know = 1.0;
         pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
@@ -429,7 +430,7 @@ impl Career {
         let von = pl.team as usize;
         let jahre = monate as f32 / 12.0;
         let (fee, preis) = self.leih_kosten(p, monate, kauf);
-        if fee > self.transfer_budget { return Err(crate::inhalt::t("ui.transfer.die_leihgebuehr_sprengt_das_transferbudg").into()); }
+        if let Some(g) = self.kauf_grund(None, fee, 0.0, if kauf == 2 { preis } else { 0.0 }) { return Err(g); }
         // Octoh 14.12.: a club lends a young player with a future at the club only without a buy clause, and nobody it
         // has no replacement for
         if kauf > 0 && self.leih_talent(p, von) { return Err(crate::tf!("ui.leihe.anfrage_talent", self.world.clubs[von].name.clone(), self.world.players[p].name.clone())); }
@@ -450,6 +451,7 @@ impl Career {
         n.ph = Some(ph);
         n.leihe = Some((monate, kauf, preis));
         n.text = format!("{} {lohnzeile}", crate::tf!("ui.leihe.neg.verein", vn, name, monate, money(fee), kaufzeile));
+        self.live_beginn(i);
         Ok(i)
     }
     /// A young player the club `von` builds on (Octoh 14.12.): young, with room to grow and the potential to become a
@@ -490,7 +492,7 @@ impl Career {
         // agreed in the window, gone after it
         if self.negs_pruefen() && self.negs[i].stage >= 2 { return; }
         let grund = if self.in_window().is_none() { Some(crate::inhalt::t("ui.farm.das_transferfenster_ist_geschlossen").to_string()) }
-            else if n.fee > self.transfer_budget { Some(crate::inhalt::t("ui.transfer.die_leihgebuehr_sprengt_das_transferbudg").to_string()) }
+            else if let Some(g) = self.neg_kauf_grund(i, n.fee) { Some(g) }
             else if let Some(g) = self.kaderregel_verstoss(self.own, p) { Some(g) }
             else if self.leihe_lust(p, versprochen) < crate::regeln::f("transfers", "leihe.spieler_ja_ab") {
                 if !versprochen { let k = self.vkey("ui.leihe.neg.will_spielen", &name); self.negs[i].text = crate::tf!(&k, name); self.neg_verlauf_pflegen(i); return; } // roh
@@ -521,6 +523,7 @@ impl Career {
         let pl = &mut self.world.players[p];
         pl.team = self.own as i32;
         pl.leihe = Some(Leihe { von, bis: season + 2, anteil: LEIH_ANTEIL, option: preis, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: abs + (monate as f32 * 30.4) as u32, pflicht: kauf == 2, gebuehr: 0.0, beginn: 0 });
+        pl.profil.daheim = Some((von, pl.joined));
         pl.know = 1.0;
         pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
@@ -782,7 +785,7 @@ impl Career {
     pub fn kaufoption(&mut self, p: usize) -> Result<(), String> {
         let Some(l) = self.world.players[p].leihe.clone() else { return Err(crate::inhalt::t("ui.transfer.er_ist_nicht_ausgeliehen").into()) };
         if l.von == self.own || l.option <= 0.0 { return Err(crate::inhalt::t("ui.transfer.es_gibt_keine_kaufoption").into()); }
-        if l.option > self.transfer_budget { return Err(crate::inhalt::t("ui.transfer.die_kaufoption_sprengt_das_transferbudge").into()); }
+        if let Some(g) = self.kauf_grund(None, l.option, 0.0, 0.0) { return Err(g); }
         self.world.clubs[l.von].balance += l.option;
         self.book(crate::inhalt::t("ui.game.abloesen_kauf"), -l.option);
         self.transfer_budget -= l.option;
@@ -1012,6 +1015,7 @@ mod tests {
         c.leihe_holen(p).unwrap();
         assert_eq!(c.world.players[p].team, 0);
         assert!(c.leih_entlastung() > 0.0);
+        assert_eq!(c.open_neg(p).err().as_deref(), Some(crate::inhalt::t("ui.abf.leihe")), "no new contract for a borrowed player");
         c.leihen_ende();
         assert_eq!(c.world.players[p].team, other as i32, "back at the end of the season");
         assert!(c.world.players[p].leihe.is_none());

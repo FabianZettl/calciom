@@ -36,7 +36,7 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let mut chips: Vec<(&str, Color)> = vec![];
                 if pl.ps.an && pl.ps.rolle <= 2 { chips.push((crate::inhalt::t(&format!("ui.kabine.rolle.{}", pl.ps.rolle)), Theme::gold())); }
                 if pl.benched >= 3 { chips.push((crate::inhalt::t("hierarchie.teil.spielzeit"), Theme::problem())); } else if pl.apps > 0 { chips.push((crate::inhalt::t("ui.kabine.spielt"), Theme::gut())); }
-                let fair = fair_wage(&pl, c.world.leagues[c.league()].level);
+                let fair = fair_wage(&pl, c.world.lohnniveau(c.own));
                 if pl.wage < fair * 0.8 { chips.push((crate::inhalt::t("profil.gehalt"), Theme::achtung())); }
                 if pl.ovr >= level + 3.0 { chips.push((crate::inhalt::t("ui.pages.leistungstraeger"), hex(0xa78bfa))); } else if pl.ovr < level - 6.0 { chips.push((crate::inhalt::t("pille.ergaenzung"), Theme::gedaempft())); }
                 let mut cx = r.x + 70.0;

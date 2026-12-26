@@ -8,8 +8,10 @@ use crate::mensch::zufall;
 use serde::{Deserialize, Serialize};
 
 const KRISE_UNTER: f32 = 32.0;
-const PLAN_SPIELE: usize = 4;
+pub(crate) const PLAN_SPIELE: usize = 4;
 const PLAN_PUNKTE: i32 = 7;
+/// Board confidence for the plan kept (+) or missed (−).
+pub(crate) const PLAN_WIRKUNG: f32 = 6.0;
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
@@ -20,12 +22,11 @@ impl Career {
     pub fn krise_pruefen(&mut self) {
         if self.fired { return; }
         let season = self.world.season;
-        if let Some((start, ziel)) = self.krise.plan {
-            if self.results.len() >= start + PLAN_SPIELE {
-                let punkte: i32 = self.results[start..].iter().take(PLAN_SPIELE).map(|r| if r.starts_with('S') { 3 } else if r.starts_with('U') { 1 } else { 0 }).sum();
+        if let Some((_, ziel)) = self.krise.plan {
+            if let Some((punkte, _, 0)) = self.krisenplan() {
                 self.krise.plan = None;
                 let ok = punkte >= ziel;
-                self.klima(0.0, 0.0, if ok { 6.0 } else { -6.0 }, t("kr2.plan"));
+                self.klima(0.0, 0.0, if ok { PLAN_WIRKUNG } else { -PLAN_WIRKUNG }, t("kr2.plan"));
                 self.msg(5, t("meldung.absender.praesident"), t(if ok { "kr2.plan_ok_titel" } else { "kr2.plan_nein_titel" }), &crate::tf!(if ok { "kr2.plan_ok" } else { "kr2.plan_nein" }, punkte, ziel), Action::None);
             }
         }
@@ -37,6 +38,12 @@ impl Career {
         self.msg(5, t("meldung.absender.praesident"), t("kr2.titel"), &crate::tf!("kr2.text", rang, ziel), Action::Wahl { art: crate::id("krise").into(), bezug: vec![], optionen: opts });
         let cn = self.club().name.clone();
         self.news(&crate::tf!("kr2.news", cn), t("kr2.news_text"));
+    }
+    /// The running plan of the crisis meeting: points so far, points promised, matches left.
+    pub fn krisenplan(&self) -> Option<(i32, i32, usize)> {
+        let (start, ziel) = self.krise.plan?;
+        let seit = self.spiele_seit(start, true);
+        Some((punkte(&seit[..seit.len().min(PLAN_SPIELE)]), ziel, PLAN_SPIELE.saturating_sub(seit.len())))
     }
     pub fn krise_antwort(&mut self, key: &str) -> String {
         match key {
@@ -90,7 +97,12 @@ mod tests {
         let i = c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art == "krise")).expect("crisis meeting");
         c.answer(i, true, 0);
         assert!(c.krise.plan.is_some());
-        for _ in 0..4 { c.results.push("S x".into()); }
+        // only league matches count, as the plan says: no friendly, no cup match, nothing from before
+        for _ in 0..3 { gewertet(&mut c, 'T', 0, 2); }
+        gewertet(&mut c, 'P', 0, 2);
+        c.krise_pruefen();
+        assert_eq!(c.krisenplan(), Some((0, PLAN_PUNKTE, PLAN_SPIELE)));
+        for k in 0..PLAN_SPIELE { c.krise_pruefen(); assert_eq!(c.krisenplan().unwrap().2, PLAN_SPIELE - k); gewertet(&mut c, 'L', 1, 0); }
         let v = c.mensch.vorstand;
         c.krise_pruefen();
         assert!(c.krise.plan.is_none() && c.mensch.vorstand > v, "plan met");

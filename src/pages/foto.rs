@@ -3,7 +3,7 @@ use super::*;
 use crate::eigenfoto::{einpassen, laden, Lage, Vorlage};
 
 /// A picked picture: for which career and player, where it sits, and the portrait drawn from it.
-struct Wahl { karriere: String, id: u32, v: Vorlage, lage: Lage, bild: Option<(Lage, image::RgbaImage, Option<(Texture2D, f32)>)>, maus: Option<Vec2> }
+struct Wahl { karriere: String, id: u32, v: Vorlage, lage: Lage, bild: Option<(Lage, image::RgbaImage, Option<crate::ui::Foto>)>, maus: Option<Vec2> }
 type Antwort = Option<Result<Vorlage, &'static str>>;
 thread_local! {
     static WAHL: std::cell::RefCell<Option<Wahl>> = const { std::cell::RefCell::new(None) };
@@ -73,9 +73,9 @@ pub fn foto_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
     ui.text_semi("FL27", feld.x, r.y + 70.0, 15.0, Theme::text()); // roh
     ui.text_semi("CalcioM", feld.x + 280.0, r.y + 70.0, 15.0, Theme::text()); // roh
     rrect(feld.x, feld.y, feld.w, feld.h, 6.0, Theme::knopf());
-    if let Some((_, _, Some((tex, oben)))) = &w.bild {
-        draw_texture_ex(tex, feld.x, feld.y, WHITE, DrawTextureParams { dest_size: Some(vec2(feld.w, feld.h)), ..Default::default() });
-        crate::ui::foto_im_kreis(tex, *oben, feld.x + 372.0, feld.y + 92.0, 90.0);
+    if let Some((_, _, Some(f))) = &w.bild {
+        draw_texture_ex(&f.0, feld.x, feld.y, WHITE, DrawTextureParams { dest_size: Some(vec2(feld.w, feld.h)), ..Default::default() });
+        crate::ui::foto_zeichnen(f, crate::ui::FotoArt::Kreis(feld.x + 372.0, feld.y + 92.0, 90.0));
     }
     let mut y = r.y + 366.0;
     if w.v.deckend { y = ui.paragraph(t("ui.eigenfoto.ohne_alpha"), r.x + 24.0, y, 14.0, r.w - 48.0, Theme::achtung()) + 2.0; }

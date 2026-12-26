@@ -312,7 +312,7 @@ impl Career {
             let geg = if wir == 0 { b.a } else { b.h };
             d.sieg_zuletzt = gf > ga;
             d.blamage = gf < ga && crate::mensch::kaderstaerke(&self.world, geg) + 3.0 < crate::mensch::kaderstaerke(&self.world, own);
-            let derby = self.spiele.last().is_some_and(|z| z.derby && z.gegner == geg);
+            let derby = self.spiele.iter().rev().find(|z| !z.freundschaft).is_some_and(|z| z.derby && z.gegner == geg);
             d.derby_s = derby && gf > ga;
             d.derby_n = derby && gf < ga;
             d.auswaerts_n = wir == 1 && gf < ga;
@@ -336,9 +336,8 @@ impl Career {
             d.tw_reserve = pl.ovr + 3.0 >= stamm;
         }
         // the team's run of wins or defeats, newest first
-        let serie = |c: &str| self.results.iter().rev().take_while(|r| r.starts_with(c)).count() as u32;
-        d.serie_s = serie(crate::id("S"));
-        d.serie_n = serie(crate::id("N"));
+        d.serie_s = self.serie(|x| x == 'S') as u32;
+        d.serie_n = self.serie(|x| x == 'N') as u32;
         d
     }
 }
@@ -539,6 +538,7 @@ impl Career {
         if platz == 0 { return; }
         let nicht: Vec<String> = arr("posteingang", "vorgang.gremien").iter().chain(arr("posteingang", "vorgang.nicht_von_selbst")).chain(arr("posteingang", "vorgang.ohne_grund")).filter_map(|x| x.as_str().map(String::from)).collect();
         // the first matches have to be played before anybody has something to say about them; strikes and contracts can wait for nothing
+        // (friendlies count here: people talk during the preparation too)
         let frueh = self.results.len() < crate::regeln::f("gespraeche", "lage.messbar_ab") as usize;
         let mut kand: Vec<(i64, f32, String, usize)> = vec![];
         for p in self.squad() {
@@ -865,7 +865,8 @@ mod tests {
         assert_eq!((sd.joker, sd.joker_tore, sd.starts), (3, 2, 0), "{sd:?}");
         assert!(passt(&themen()["joker_will_starten"]["wenn"], &c.pool_kontext(p).0));
         c.world.players[kap].ps.rolle = 0;
-        c.results = vec!["N 0:1".into(); 3];
+        for _ in 0..3 { crate::game::gewertet(&mut c, 'L', 0, 1); }
+        crate::game::gewertet(&mut c, 'T', 3, 0); // a friendly ends no run
         assert!(passt(&themen()["kapitaen_niederlagenserie"]["wenn"], &c.pool_kontext(kap).0));
         assert!(!passt(&themen()["kapitaen_niederlagenserie"]["wenn"], &c.pool_kontext(raus).0), "only the captain");
         assert!(c.pool_starten(p, "joker_will_starten"), "the talk opens with its texts");

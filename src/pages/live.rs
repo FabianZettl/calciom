@@ -57,12 +57,15 @@ pub fn live_kraft(res: &MatchResult, side: u8, p: usize, minute: f32, fit: f32) 
 /// MatchEvent kind of a final whistle elsewhere (Nebenher::meldungen); never stored in a result.
 pub const ENDE: u8 = 250;
 pub struct Nebenher<'a> { pub eigen: (usize, usize, i32, i32), pub andere: Vec<(usize, usize, &'a MatchResult)>, pub minute: f32 }
+/// News from another ground: home, away, score after it, event, when it fell (minutes after midnight, half-time included).
+pub type Meldung = (usize, usize, (i32, i32), MatchEvent, f32);
+/// Minute `min` of a match kicked off at `zeit` as minutes after midnight. Half-time is 15 minutes; 0 = 15:30, see zeit_text.
+fn uhr_von(zeit: u16, min: f32) -> f32 { (if zeit == 0 { 930.0 } else { zeit as f32 }) + if min <= 45.0 { min } else { min + 15.0 } }
 /// The minute of a match kicked off at `zeit` when ours (kicked off at `eigen`, minutes after midnight) is in `minute`:
 /// None = not yet, 90 = over. Half-time is 15 minutes.
 pub fn andere_minute(eigen: u16, zeit: u16, minute: f32) -> Option<f32> {
-    let uhr = |z: u16| if z == 0 { 930.0 } else { z as f32 }; // 0 = 15:30, see zeit_text
-    let t = uhr(eigen) - uhr(zeit) + if minute <= 45.0 { minute } else { minute + 15.0 };
-    if t < 0.0 || (t == 0.0 && uhr(zeit) > uhr(eigen)) { None } else if t <= 45.0 { Some(t) } else { Some((t - 15.0).clamp(45.0, 90.0)) }
+    let t = uhr_von(eigen, minute) - uhr_von(zeit, 0.0);
+    if t < 0.0 || (t == 0.0 && uhr_von(zeit, 0.0) > uhr_von(eigen, 0.0)) { None } else if t <= 45.0 { Some(t) } else { Some((t - 15.0).clamp(45.0, 90.0)) }
 }
 /// The goals of a match so far, per side; an own goal carries the side it counts for.
 fn tore_bis(res: &MatchResult, m: f32) -> (i32, i32) {
@@ -104,26 +107,34 @@ impl<'a> Nebenher<'a> {
     pub fn live(&self, c: &Career) -> Vec<(usize, usize, i32, i32)> {
         self.andere.iter().map(|&(h, a, res)| match self.minute_von(c, h, a) { Some(m) => { let (x, y) = tore_bis(res, m); (h, a, x, y) } None => (h, a, -1, -1) }).chain(std::iter::once(self.eigen)).collect()
     }
-    /// The goals on the other grounds so far: (home, away, score after it, event), in the order they fell on the clock.
-    pub fn tore(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), MatchEvent)> { self.meldungen(c).into_iter().filter(|x| x.3.kind <= 1).collect() }
+    /// The time of day in our match's minute, on the clock of `Meldung`.
+    pub fn uhr(&self, c: &Career) -> f32 { uhr_von(Self::zeit(c, self.eigen.0, self.eigen.1), self.minute) }
+    /// The matches that kicked off before ours: home, away, score now, their minute (None: over).
+    pub fn frueher_begonnen(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), Option<u32>)> {
+        let an = |h, a| uhr_von(Self::zeit(c, h, a), 0.0);
+        let eigen = an(self.eigen.0, self.eigen.1);
+        self.andere.iter().filter(|x| an(x.0, x.1) < eigen).filter_map(|&(h, a, res)| self.minute_von(c, h, a).map(|m| (h, a, tore_bis(res, m), (m < 90.0).then_some(m as u32)))).collect()
+    }
+    /// The goals on the other grounds so far, in the order they fell on the clock.
+    pub fn tore(&self, c: &Career) -> Vec<Meldung> { self.meldungen(c).into_iter().filter(|x| x.3.kind <= 1).collect() }
     /// Goals, red cards and final whistles (kind ENDE, the final score) on the other grounds so far, in clock order.
-    pub fn meldungen(&self, c: &Career) -> Vec<(usize, usize, (i32, i32), MatchEvent)> {
+    pub fn meldungen(&self, c: &Career) -> Vec<Meldung> {
         let mut v = vec![];
         for &(h, a, res) in &self.andere {
             let Some(m) = self.minute_von(c, h, a) else { continue };
-            let zeit = Self::zeit(c, h, a) as i32;
-            let uhr = |min: i32| 2 * (zeit + if min > 45 { min + 15 } else { min });
+            let zeit = Self::zeit(c, h, a);
             let mut st = (0, 0);
             let mut ev: Vec<&MatchEvent> = res.events.iter().filter(|e| (e.kind <= 1 || e.kind == 3) && e.min as f32 <= m).collect();
             ev.sort_by_key(|e| e.min);
             for e in ev {
                 if e.kind <= 1 { if e.side == 0 { st.0 += 1; } else { st.1 += 1; } }
-                v.push((uhr(e.min as i32), (h, a, st, e.clone())));
+                v.push((h, a, st, e.clone(), uhr_von(zeit, e.min as f32)));
             }
-            if m >= 90.0 { v.push((uhr(90) + 1, (h, a, tore_bis(res, 90.0), MatchEvent { min: 90, side: 0, kind: ENDE, pid: 0, pid2: None }))); }
+            if m >= 90.0 { v.push((h, a, tore_bis(res, 90.0), MatchEvent { min: 90, side: 0, kind: ENDE, pid: 0, pid2: None }, uhr_von(zeit, 90.0))); }
         }
-        v.sort_by_key(|x| x.0);
-        v.into_iter().map(|x| x.1).collect()
+        // in the same minute the final whistle comes last
+        v.sort_by(|a, b| a.4.total_cmp(&b.4).then((a.3.kind == ENDE).cmp(&(b.3.kind == ENDE))));
+        v
     }
 }
 /// The live table of our league: the real table with today's matches at the score of this minute (Fabian 24.11.).
@@ -169,28 +180,40 @@ pub(crate) fn parallel_liste(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
         ui.text_center(&ui.fit(&unten, 11.0, r.w - 20.0), r.x + r.w / 2.0, y + 41.0, 11.0, Theme::text2());
     }
 }
-thread_local! { static MELDUNG: std::cell::RefCell<(u32, usize, f64, String, usize)> = const { std::cell::RefCell::new((u32::MAX, 0, 0.0, String::new(), 0)) }; }
+/// Day, time of day looked at last, the goal shown (since, text, club) and since when the overview shows.
+#[derive(Default)]
+struct Melder { tag: Option<u32>, uhr: f32, seit: f64, text: String, club: usize, uebersicht: f64 }
+impl Melder {
+    /// True at the first look at a match (also when it starts again): what fell before stays quiet.
+    fn neu(&mut self, tag: u32, uhr: f32) -> bool {
+        let neu = self.tag != Some(tag) || uhr + 10.0 < self.uhr;
+        if neu { *self = Melder { tag: Some(tag), uhr, ..Default::default() }; }
+        neu
+    }
+}
+thread_local! { static MELDUNG: std::cell::RefCell<Melder> = Default::default(); }
 /// Preview: the latest goal of the other grounds shows at once.
-pub fn tormeldung_vorschau(c: &Career) { MELDUNG.with(|m| *m.borrow_mut() = (c.abs(), 0, 0.0, String::new(), 0)); }
-/// A goal on another ground, shown for a few seconds at the lower right of `r` (feature "tormeldungen"). Goals from
-/// before the view opened stay quiet.
+pub fn tormeldung_vorschau(c: &Career) { MELDUNG.with(|m| *m.borrow_mut() = Melder { tag: Some(c.abs()), ..Default::default() }); }
+/// A goal on another ground, shown for a few seconds at the lower right of `r` (feature "tormeldungen"). At the first look
+/// the scores of the matches that began before ours, once; their goals from before stay quiet.
 pub(crate) fn tormeldung(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
     if !c.feature("tormeldungen") { return; } // roh
     let tore = n.tore(c);
     let jetzt = crate::ui::jetzt();
-    let (text, club) = MELDUNG.with(|m| {
-        let mut m = m.borrow_mut();
-        if m.0 != c.abs() { *m = (c.abs(), tore.len(), 0.0, String::new(), 0); }
-        if tore.len() > m.1 {
-            if let Some((h, a, st, e)) = tore.last() {
-                m.2 = jetzt;
-                m.4 = if e.side == 0 { *h } else { *a };
-                m.3 = crate::tf!("ui.neben.tor", c.world.clubs[*h].name, st.0, st.1, c.world.clubs[*a].name, e.min, format!("{} · {}", c.world.players[e.pid].name, c.world.clubs[m.4].short));
-            }
+    let (text, club, liste) = MELDUNG.with(|m| {
+        let m = &mut *m.borrow_mut();
+        let uhr = n.uhr(c);
+        if m.neu(c.abs(), uhr) { m.uebersicht = jetzt; }
+        if let Some((h, a, st, e, _)) = tore.last().filter(|t| t.4 > m.uhr) {
+                m.seit = jetzt;
+                m.club = if e.side == 0 { *h } else { *a };
+                m.text = crate::tf!("ui.neben.tor", c.world.clubs[*h].name, st.0, st.1, c.world.clubs[*a].name, e.min, format!("{} · {}", c.world.players[e.pid].name, c.world.clubs[m.club].short));
         }
-        m.1 = tore.len();
-        if m.2 > 0.0 && jetzt - m.2 < 5.0 { (m.3.clone(), m.4) } else { (String::new(), 0) }
+        m.uhr = m.uhr.max(uhr);
+        let liste = m.uebersicht > 0.0 && jetzt - m.uebersicht < crate::regeln::f("live_spiel", "tv_uebersicht_sekunden") as f64; // roh
+        if m.seit > 0.0 && jetzt - m.seit < 5.0 { (m.text.clone(), m.club, liste) } else { (String::new(), 0, liste) }
     });
+    if liste { uebersicht(ui, c, &crate::tv::uebersicht(c, n), r); }
     if text.is_empty() { return; }
     let w = 460.0_f32.min(r.w - 20.0);
     let k = Rect::new(r.x + r.w - w - 10.0, r.y + r.h - 62.0, w, 52.0);
@@ -201,6 +224,25 @@ pub(crate) fn tormeldung(ui: &mut Ui, c: &Career, n: &Nebenher, r: Rect) {
     ui.club_crest(k.x + 30.0, k.y + 26.0, 14.0, c.world.clubs[club].id, col, &c.world.clubs[club].short);
     ui.text_semi(crate::inhalt::t("ui.neben.titel"), k.x + 54.0, k.y + 20.0, 12.0, Theme::akzent());
     ui.text(&ui.fit(&text, 14.0, k.w - 64.0), k.x + 54.0, k.y + 40.0, 14.0, Theme::text());
+}
+
+/// The scores of the matches that began before ours, above the place of the goal note.
+fn uebersicht(ui: &mut Ui, c: &Career, l: &[(usize, usize, (i32, i32), Option<u32>)], r: Rect) {
+    if l.is_empty() { return; }
+    let (w, h) = (460.0_f32.min(r.w - 20.0), 34.0 + 26.0 * l.len() as f32);
+    let k = Rect::new(r.x + r.w - w - 10.0, r.y + r.h - 70.0 - h, w, h);
+    ui.rahmen(k);
+    rrect(k.x, k.y, k.w, k.h, 10.0, Theme::flaeche());
+    ui.text_semi(crate::inhalt::t("ui.tv.anderswo"), k.x + 14.0, k.y + 20.0, 12.0, Theme::akzent());
+    let (mitte, platz) = (k.x + (w - 50.0) / 2.0, (w - 50.0) / 2.0 - 66.0);
+    for (i, (h, a, st, min)) in l.iter().enumerate() {
+        let y = k.y + 46.0 + i as f32 * 26.0;
+        for (x, t) in [(k.x + 22.0, *h), (k.x + w - 72.0, *a)] { ui.club_crest(x, y - 5.0, 9.0, c.world.clubs[t].id, club_color(c, t).0, &c.world.clubs[t].short); }
+        ui.text(&ui.fit(&c.world.clubs[*h].name, 13.0, platz), k.x + 38.0, y, 13.0, Theme::text());
+        ui.text_center(&format!("{}:{}", st.0, st.1), mitte, y, 15.0, Theme::text());
+        ui.text_right(&ui.fit(&c.world.clubs[*a].name, 13.0, platz), k.x + w - 88.0, y, 13.0, Theme::text());
+        ui.text_right(&min.map_or_else(|| crate::inhalt::t("ui.tv.endstand").to_string(), |m| format!("{m}'")), k.x + w - 12.0, y, 12.0, Theme::text2()); // roh
+    }
 }
 
 /// The tactics during the match: a style or single sliders, at work at once, and what works at the moment.
@@ -493,6 +535,20 @@ mod tests {
 #[cfg(test)]
 mod neben_tests {
     use super::*;
+    /// Kai 25.12.: two players praised before kick-off stood in the talk after the match, without their buttons.
+    #[test]
+    fn ansprache_nach_dem_spiel_beginnt_neu() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let res = crate::world::testwelt(7).play(0, 1, 0, None, None);
+        let mut mv = MatchView { res: res.clone(), minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: (0, 0), manual_open: false, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: 2, eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: Some(c.offen_start(&res)) };
+        // the last word before kick-off: praise for two with an average grade, "morale +2" each
+        for p in c.squad().into_iter().take(2) { let w = c.spieler_ansprechen(p, true, 6.75); assert!(w.contains("+2"), "{w}"); mv.wirkung.push(w); mv.angesprochen.push(p); }
+        mv.phase = 1;
+        zum_abpfiff(&mut c, &mut mv);
+        assert_eq!((mv.angesprochen.len(), mv.wirkung.len()), (2, 2), "still those from before the match");
+        mv.neue_ansprache();
+        assert!(mv.angesprochen.is_empty() && mv.wirkung.is_empty(), "everybody can be spoken to after the match");
+    }
     #[test]
     fn andere_anstosszeiten() {
         let u = |h: u16, m: u16| h * 60 + m;
@@ -531,5 +587,40 @@ mod neben_tests {
         let t = c.world.table_live(l, &live);
         let z = |k: usize| t.iter().find(|r| r.club == k).map(|r| (r.p, r.pts)).unwrap();
         assert_eq!((z(a.h), z(b.h), z(eig.h)), ((1, 3), (0, 0), (1, 1)));
+    }
+    /// Fabian 25.12.: matches over, running, at our time and later, seen from our kick-off at 18:30 to our full time.
+    #[test]
+    fn frueher_gleichzeitig_spaeter() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let (l, own) = (c.league(), c.own);
+        let eig = *c.world.leagues[l].fixtures.iter().find(|f| f.h == own || f.a == own).unwrap();
+        c.world.day = eig.day;
+        // four others on our day, whatever the plan of the test league says
+        let mut sp: Vec<Fixture> = vec![];
+        for f in c.world.leagues[l].fixtures.iter_mut().filter(|f| f.h != own && f.a != own) { if sp.len() < 4 && sp.iter().all(|s| s.h != f.h) { f.day = eig.day; sp.push(*f); } }
+        let zeiten = [930u16, 1080, 1110, 1230];
+        for f in c.world.leagues[l].fixtures.iter_mut().filter(|f| f.day == eig.day) { f.zeit = sp.iter().position(|s| (s.h, s.a) == (f.h, f.a)).map_or(1110, |i| zeiten[i]); }
+        let e = |min, side| MatchEvent { min, side, kind: 0, pid: 0, pid2: None };
+        let res: Vec<MatchResult> = sp.iter().map(|f| MatchResult { h: f.h, a: f.a, hg: 2, ag: 1, events: vec![e(10, 0), e(40, 1), e(70, 0)], ..Default::default() }).collect();
+        let n = |minute: f32| Nebenher { eigen: (eig.h, eig.a, 0, 0), andere: res.iter().map(|r| (r.h, r.a, r)).collect(), minute };
+        // our kick-off: the first is over, the second in minute 30; ours and the later one are no scores yet
+        assert_eq!(n(0.0).frueher_begonnen(&c), [(sp[0].h, sp[0].a, (2, 1), None), (sp[1].h, sp[1].a, (1, 0), Some(30))]);
+        assert_eq!(crate::tv::uebersicht(&c, &n(0.0)).len(), 2);
+        assert_eq!(n(0.0).live(&c)[3].2, -1);
+        // from then on: minute by minute only what falls now, each once and in its own match's minute
+        let mut m = Melder::default();
+        assert!(m.neu(1, n(0.0).uhr(&c)));
+        let mut kam = vec![];
+        for minute in 0..=90 {
+            let x = n(minute as f32);
+            for t in x.meldungen(&c).iter().filter(|t| t.4 > m.uhr) { kam.push((minute, sp.iter().position(|s| s.h == t.0).unwrap(), t.3.min, t.3.kind)); }
+            assert!(!m.neu(1, x.uhr(&c)));
+            m.uhr = x.uhr(&c);
+        }
+        // the second plays its second half from our minute 30 on (their break), its 70th is our 46th after our own break
+        assert_eq!(kam, [(10, 1, 40, 0), (10, 2, 10, 0), (40, 2, 40, 0), (46, 1, 70, 0), (60, 1, 90, ENDE), (70, 2, 70, 0), (90, 2, 90, ENDE)]);
+        assert!(m.neu(1, n(0.0).uhr(&c)), "the match starts again");
+        // no other matches: no overview
+        assert!(Nebenher { eigen: (eig.h, eig.a, 0, 0), andere: vec![], minute: 0.0 }.frueher_begonnen(&c).is_empty());
     }
 }

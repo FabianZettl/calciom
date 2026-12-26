@@ -504,6 +504,7 @@ static GEWAEHLTE: Mutex<Vec<PathBuf>> = Mutex::new(vec![]);
 static WAHL_OFFEN: AtomicBool = AtomicBool::new(false);
 /// `rel` ("a/b") below a chosen folder; None for "..", absolute paths and links that lead out of it.
 fn unterhalb(wurzel: &Path, rel: &str) -> Option<PathBuf> {
+    if rel.is_empty() { return Some(wurzel.to_path_buf()); } // the choice itself: a folder or a single file
     let rel = Path::new(rel);
     if !rel.components().all(|k| matches!(k, std::path::Component::Normal(_))) { return None; }
     wurzel.join(rel).canonicalize().ok().filter(|p| p.starts_with(wurzel))
@@ -512,11 +513,14 @@ fn gewaehlter(q: &HashMap<String, String>) -> Option<PathBuf> {
     let wurzel = sperre(&GEWAEHLTE).get(param(q, "nr").parse::<usize>().ok()?).cloned()?; // roh
     unterhalb(&wurzel, &param(q, "pfad")) // roh
 }
-/// Opens the system's folder window: {"nr", "name"}, {"offen": true} while one is open, {} when cancelled.
-async fn ordner_waehlen() -> Response {
+/// Opens the system's folder window (`datei`: its file window, only that file can be read then): {"nr", "name"},
+/// {"offen": true} while one is open, {} when cancelled, {"fehler": path} when the chosen path cannot be opened.
+async fn ordner_waehlen(Query(q): Query<HashMap<String, String>>) -> Response {
+    let datei = q.contains_key("datei"); // roh
     if WAHL_OFFEN.swap(true, Relaxed) { return Json(json!({"offen": true})).into_response(); } // roh
-    let p = tokio::task::spawn_blocking(|| { let p = fl27::ordner_dialog().recv().ok().flatten(); WAHL_OFFEN.store(false, Relaxed); p }).await.ok().flatten();
-    let Some((p, wurzel)) = p.and_then(|p| p.canonicalize().ok().map(|w| (p, w))) else { return Json(json!({})).into_response() };
+    let p = tokio::task::spawn_blocking(move || { let p = if datei { fl27::datei_dialog(false) } else { fl27::ordner_dialog(crate::id("CalcioM")) }.recv().ok().flatten(); WAHL_OFFEN.store(false, Relaxed); p }).await.ok().flatten();
+    let Some(p) = p else { return Json(json!({})).into_response() };
+    let Ok(wurzel) = p.canonicalize() else { return Json(json!({"fehler": p.display().to_string()})).into_response() }; // roh
     let name = p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().to_string());
     let mut g = sperre(&GEWAEHLTE);
     g.push(wurzel);
@@ -538,7 +542,7 @@ async fn ordner_liste(Query(q): Query<HashMap<String, String>>) -> Response {
     match r { Ok(Some(j)) => ([(header::CACHE_CONTROL, "no-store")], Json(j)).into_response(), _ => StatusCode::NOT_FOUND.into_response() } // roh
 }
 async fn ordner_datei(Query(q): Query<HashMap<String, String>>) -> Response {
-    let r = tokio::task::spawn_blocking(move || gewaehlter(&q).filter(|p| p.metadata().map_or(false, |m| m.is_file() && m.len() <= 64 << 20)).and_then(|p| std::fs::read(p).ok())).await;
+    let r = tokio::task::spawn_blocking(move || gewaehlter(&q).filter(|p| p.metadata().map_or(false, |m| m.is_file() && m.len() <= 96 << 20)).and_then(|p| std::fs::read(p).ok())).await;
     match r { Ok(Some(b)) => ([(header::CONTENT_TYPE, "application/octet-stream"), (header::CACHE_CONTROL, "no-store")], b).into_response(), _ => StatusCode::NOT_FOUND.into_response() } // roh
 }
 
@@ -1192,6 +1196,8 @@ mod tests {
         let w = d.join("kits").canonicalize().unwrap();
         assert_eq!(unterhalb(&w, ""), Some(w.clone()));
         assert!(unterhalb(&w, "Klub/p1/u0101p1.png").is_some_and(|p| p.is_file()));
+        assert_eq!(unterhalb(&w.join("Klub/p1/u0101p1.png"), ""), Some(w.join("Klub/p1/u0101p1.png")));
+        assert_eq!(unterhalb(&w.join("Klub/p1/u0101p1.png"), "../u0101p1.png"), None);
         for r in ["..", "../geheim.txt", "Klub/../../geheim.txt", "/etc", "fehlt"] { assert_eq!(unterhalb(&w, r), None, "{r}"); }
         #[cfg(unix)]
         { std::os::unix::fs::symlink(&d, w.join("raus")).unwrap(); assert_eq!(unterhalb(&w, "raus/geheim.txt"), None); }

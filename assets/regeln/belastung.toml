@@ -26,3 +26,13 @@ grund = 4.0
 je_1000km = 1.2
 hoechstens = 18.0
 hinweis_ab = 8.0           # ab dieser Kondition Verlust nennt der Physio den Spieler
+
+# Belastungsplan (belastungsplan.rs): die nächsten Spiele und wer eine Pause braucht
+[plan]
+spiele = 5                 # so viele Spiele voraus
+pause_unter = 75.0         # unter dieser geschätzten Fitness schlägt der Co-Trainer eine Pause vor …
+pause_unter_wichtig = 60.0 # … in einem wichtigen Spiel erst unter dieser
+wichtig_ziel = 82.0        # wer ein wichtiges Spiel darunter begänne, pausiert schon im Spiel davor …
+davor_tage = 5             # … wenn es höchstens so viele Tage vorher ist
+je_spiel = 4               # höchstens so viele Pausen je Spiel
+gegner_unter = 2.0         # Gegner höchstens so viel schwächer als wir: von selbst ein wichtiges Spiel (auch Derbys)

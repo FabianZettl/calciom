@@ -11,20 +11,22 @@ const ADDON: &str = "calciom-tv.addon64"; // roh
 /// Pictures are drawn at twice their size and averaged down (smooth corners and text).
 const S: f32 = 2.0;
 
-/// Tor(k): news from another ground (goal, red card, final score); EigenesTor(seq): a goal of our match with its card.
+/// Tor(home club): the latest news from another ground (goal, red card, final score); Uebersicht: the scores of the matches
+/// that began before ours, once at the start; EigenesTor(seq): a goal of our match with its card.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Art { Tor(usize), Tabelle, Zahlen, Herausragend(usize), Zuschauer, Angriff, Serie, Momentum, Laufweg, EigenesTor(u32) }
+pub enum Art { Tor(usize), Tabelle, Zahlen, Herausragend(usize), Zuschauer, Angriff, Serie, Momentum, Laufweg, EigenesTor(u32), Uebersicht }
 impl Art {
     /// Big pictures cover part of the play (Fabian 3.12.): they wait for a break in the match.
-    fn gross(self) -> bool { !matches!(self, Art::Tor(_) | Art::EigenesTor(_)) }
+    fn gross(self) -> bool { !matches!(self, Art::Tor(_) | Art::EigenesTor(_) | Art::Uebersicht) }
 }
 /// The state of play as the reader sees it: a break (dead ball, goal, half-time, full time) and whether the ball runs.
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
 pub struct Lage { pub pause: bool, pub laeuft: bool }
-/// What was shown in this match: the match, its last minute, news elsewhere already announced, waiting pictures with the
+/// What was shown in this match: the match, its last minute, the time of day looked at last (news elsewhere from before
+/// it is old and never shown), waiting pictures with the
 /// time they became due, free from.
 #[derive(Default)]
-pub struct Stand { spiel: Option<(u32, usize, usize)>, minute: u32, tore: usize, warten: std::collections::VecDeque<(Art, f64)>, frei: f64,
+pub struct Stand { spiel: Option<(u32, usize, usize)>, minute: u32, uhr: f32, warten: std::collections::VecDeque<(Art, f64)>, frei: f64,
     /// Standout cards: last minute looked at, who was above a threshold then, cards shown, no live card before this minute.
     h_min: Option<u32>, drueber: Vec<usize>, gezeigt: Vec<usize>, live_ab: u32,
     /// The full-time round was due by the minute; else the cards of the read-back result wait here (`abpfiff`).
@@ -34,8 +36,11 @@ pub struct Stand { spiel: Option<(u32, usize, usize)>, minute: u32, tore: usize,
     /// The clubs in the order the live table showed them last in this match (its rows slide from there).
     tab: Vec<usize> }
 impl Stand {
-    fn neues_spiel(&mut self, spiel: (u32, usize, usize), minute: u32, tore: usize) {
-        if self.spiel != Some(spiel) { *self = Stand { spiel: Some(spiel), minute, tore, ..Default::default() }; }
+    /// True at the first look at this match, also when it was broken off and starts again.
+    fn neues_spiel(&mut self, spiel: (u32, usize, usize), minute: u32, uhr: f32) -> bool {
+        let neu = self.spiel != Some(spiel) || minute + 10 < self.minute;
+        if neu { *self = Stand { spiel: Some(spiel), minute, uhr, ..Default::default() }; }
+        neu
     }
     fn wartet(&self, a: Art) -> bool { self.warten.iter().any(|x| x.0 == a) }
     /// Reads the match's flow: touches standing still for a few seconds (clock stopped, replay, half-time, full time) or a
@@ -55,20 +60,25 @@ impl Stand {
     }
     /// The picture due now, if any. Whatever happened before the first look at this match stays quiet. `faellig`: each
     /// big picture with its minutes. Big pictures only in a break and dropped when they waited too long; a goal card of
-    /// our match only once the ball runs again after the replay; news from elsewhere at once.
-    fn naechstes(&mut self, spiel: (u32, usize, usize), minute: u32, tore: usize, faellig: &[(Art, &[u32])], lage: Lage, jetzt: f64) -> Option<Art> {
-        self.neues_spiel(spiel, minute, tore);
+    /// our match only once the ball runs again after the replay; news from elsewhere at once, one per match (its latest),
+    /// dropped when it waited too long. `tore`: home club and time of day of all news so far, `uhr`: the time of day now.
+    #[allow(clippy::too_many_arguments)]
+    fn naechstes(&mut self, spiel: (u32, usize, usize), minute: u32, uhr: f32, tore: &[(usize, f32)], faellig: &[(Art, &[u32])], lage: Lage, jetzt: f64) -> Option<Art> {
+        self.neues_spiel(spiel, minute, uhr);
         // news elsewhere first, in their order; of the rest one of each is enough
-        let vorn = self.warten.iter().take_while(|a| matches!(a.0, Art::Tor(_))).count();
-        for (i, k) in (self.tore..tore).enumerate() { self.warten.insert(vorn + i, (Art::Tor(k), jetzt)); }
+        for &(k, _) in tore.iter().filter(|t| t.1 > self.uhr) {
+            self.warten.retain(|a| a.0 != Art::Tor(k));
+            let vorn = self.warten.iter().take_while(|a| matches!(a.0, Art::Tor(_) | Art::Uebersicht)).count();
+            self.warten.insert(vorn, (Art::Tor(k), jetzt));
+        }
         for (art, l) in faellig { if l.iter().any(|&m| m > self.minute && m <= minute) && !self.wartet(*art) { self.warten.push_back((*art, jetzt)); } }
         self.minute = self.minute.max(minute);
-        self.tore = tore;
-        let verfall = r("tv_verfall") as f64;
-        self.warten.retain(|(a, t)| !a.gross() || jetzt - t <= verfall);
+        self.uhr = self.uhr.max(uhr);
+        let (verfall, tor_verfall) = (r("tv_verfall") as f64, r("tv_tor_verfall") as f64);
+        self.warten.retain(|(a, t)| match a { Art::Tor(_) => jetzt - t <= tor_verfall, a => !a.gross() || jetzt - t <= verfall });
         if jetzt < self.frei { return None; }
         let ruhe = self.ruhe_seit;
-        let ok = |a: &(Art, f64)| match a.0 { Art::EigenesTor(_) => lage.laeuft && ruhe - a.1 >= r("tv_ruhe_sekunden") as f64, x if x.gross() => lage.pause, _ => true };
+        let ok = |a: &(Art, f64)| match a.0 { Art::EigenesTor(_) => lage.laeuft && ruhe - a.1 >= r("tv_ruhe_sekunden") as f64, Art::Uebersicht => lage.laeuft, x if x.gross() => lage.pause, _ => true };
         let i = self.warten.iter().position(ok)?;
         self.warten.remove(i).map(|x| x.0)
     }
@@ -188,13 +198,18 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
     }); }
     if v.fl27.is_none() && probe.is_none() { return; }
     let (Some(m), Some(t)) = (&v.fl27_ansicht, c.today_match()) else { return };
-    if probe.is_some() { c.parallel_ziehen(); }
+    // the other matches are there before the first look: drawn only after it, their goals all counted as new
+    if probe.is_some() || c.feature("parallel") && c.vorab.as_ref().is_none_or(|x| x.0 != c.abs()) { c.parallel_ziehen(); } // roh
     let c = &*c;
     let f = c.fixture(t);
     // matches run beside ours in the league and in the European cups
     let liga = match t.0 { Wo::Liga(_) => true, Wo::Pokal(k) => (1..=3).contains(&c.world.cups[k].kind) } && c.feature("parallel"); // roh
     let n = Nebenher::aus_fl27(c, f.h, f.a, m.score, m.minute as f32);
-    let tore = if liga && c.feature("tormeldungen") { wichtige_tore(c, &n) } else { vec![] }; // roh
+    let melden = liga && c.feature("tormeldungen"); // roh
+    let tore = if melden { wichtige_tore(c, &n) } else { vec![] };
+    let mut frueher = if melden { uebersicht(c, &n) } else { vec![] };
+    // the preview may have no earlier match: those of the same time
+    if probe.is_some() && frueher.is_empty() { frueher = n.live(c).into_iter().filter(|x| x.2 >= 0 && x.0 != f.h).take(6).map(|x| (x.0, x.1, (x.2, x.3), Some(m.minute))).collect(); }
     let karten = if c.feature("herausragend") { crate::herausragend::alle(&crate::herausragend::aus_live(c, m, f.h, f.a)) } else { vec![] }; // roh
     let angriff = v.fl27_extra.angriff.filter(|_| c.feature("tv_angriff")); // roh
     let serie = if c.feature("tv_serien") { serie(c) } else { None }; // roh
@@ -213,14 +228,15 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
         let art = match &probe {
             // the world's logos and crests load in the first frame
             Some(p) if ui.bilder.emblem.is_empty() || p.exists() => None,
-            Some(_) => match std::env::var("CALCIOM_TV_ART").as_deref() { Ok("tabelle") => Some(Art::Tabelle), Ok("tor") => tore.len().checked_sub(1).map(Art::Tor), // roh
-                Ok("rot") => tore.iter().rposition(|t| t.3.kind == 3).map(Art::Tor), Ok("ende") => tore.iter().rposition(|t| t.3.kind == crate::pages::ENDE).map(Art::Tor), // roh
+            Some(_) => match std::env::var("CALCIOM_TV_ART").as_deref() { Ok("tabelle") => Some(Art::Tabelle), Ok("tor") => tore.last().map(|t| Art::Tor(t.0)), Ok("uebersicht") => Some(Art::Uebersicht), // roh
+                Ok("rot") => tore.iter().rfind(|t| t.3.kind == 3).map(|t| Art::Tor(t.0)), Ok("ende") => tore.iter().rfind(|t| t.3.kind == crate::pages::ENDE).map(|t| Art::Tor(t.0)), // roh
                 Ok("herausragend") => karten.first().map(|k| Art::Herausragend(k.p)), Ok("zuschauer") => Some(Art::Zuschauer), // roh
                 Ok("momentum") => Some(Art::Momentum), Ok("laufweg") => Some(Art::Laufweg), // roh
                 Ok("angriff") => Some(Art::Angriff), Ok("serie") => Some(Art::Serie), Ok("torkarte") => m.events.iter().rev().find(|e| e.kind == K::Goal).map(|e| Art::EigenesTor(e.seq)), _ => Some(Art::Zahlen) }, // roh
             None => {
                 let spiel = (c.abs(), f.h, f.a);
-                s.neues_spiel(spiel, m.minute, tore.len());
+                let uhr = n.uhr(c);
+                if s.neues_spiel(spiel, m.minute, uhr) && !frueher.is_empty() { s.warten.push_back((Art::Uebersicht, jetzt)); }
                 lage = s.beobachten(umfang, &ev, jetzt);
                 let hr = |k: &str| crate::regeln::f("herausragend", k); // roh
                 let live = crate::regeln::wert("herausragend", "tv.live").as_bool().unwrap_or(false).then(|| hr("tv.abstand") as u32); // roh
@@ -229,11 +245,12 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
                 let wenn = |an: bool, k: &str| if an { minuten(k) } else { leer.clone() };
                 let (ta, za, zu, an, se) = (minuten("tv_tabelle"), minuten("tv_zahlen"), wenn(c.feature("zuschauer"), "tv_zuschauer"), wenn(angriff.is_some(), "tv_angriff"), wenn(serie.is_some(), "tv_serie")); // roh
                 let (mo, la) = (wenn(kurve.len() > 1, "tv_momentum"), wenn(!laeufer.is_empty(), "tv_laufweg")); // roh
-                s.naechstes(spiel, m.minute, tore.len(), &[(Art::Tabelle, &ta), (Art::Zahlen, &za), (Art::Zuschauer, &zu), (Art::Angriff, &an), (Art::Serie, &se), (Art::Momentum, &mo), (Art::Laufweg, &la)], lage, jetzt)
+                s.naechstes(spiel, m.minute, uhr, &tore.iter().map(|t| (t.0, t.4)).collect::<Vec<_>>(), &[(Art::Tabelle, &ta), (Art::Zahlen, &za), (Art::Zuschauer, &zu), (Art::Angriff, &an), (Art::Serie, &se), (Art::Momentum, &mo), (Art::Laufweg, &la)], lage, jetzt)
             }
         };
         let Some(art) = art else { return };
         if art == Art::Tabelle && (!liga || n.rang(c).is_none()) { return; }
+        if art == Art::Uebersicht && frueher.is_empty() { return; }
         let karte_von = |p: usize| karten.iter().find(|k| k.p == p);
         if let Art::Herausragend(p) = art { if karte_von(p).is_none() { return; } }
         if art == Art::Angriff && angriff.is_none() || art == Art::Serie && serie.is_none() || art == Art::Momentum && kurve.len() < 2 || art == Art::Laufweg && laeufer.is_empty() { return; }
@@ -247,6 +264,7 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
         // Fabian 7.12.: everything but the table small at the bottom right, news and figures as squares
         let (w, h, platz, sek) = match art { Art::Tabelle => (640.0, 292.0, 1, r("tv_tabelle_sekunden")), Art::Zahlen => (380.0, KOPF + 52.0 + 30.0 * reihen, 2, r("tv_sekunden")), Art::Tor(_) => (Q, Q, 2, r("tv_tor_sekunden")), // roh
             Art::Herausragend(_) => (Q, Q, 2, crate::regeln::f("herausragend", "tv.sekunden")), Art::Zuschauer | Art::Serie | Art::Angriff | Art::Momentum | Art::Laufweg => (Q, Q, 2, r("tv_sekunden")), // roh
+            Art::Uebersicht => (480.0, KOPF + 34.0 * frueher.len() as f32, 2, r("tv_uebersicht_sekunden")), // roh
             Art::EigenesTor(_) => (Q, Q, 2, r("tv_torkarte_sekunden")) }; // roh
         // a short break (dead ball while the touches still move) gets the shorter time
         let sek = if art.gross() && lage.laeuft { sek.min(r("tv_pause_sekunden")) } else { sek };
@@ -267,7 +285,8 @@ pub fn takt(ui: &Ui, v: &View, c: &mut Career) {
         let bild = malen(w, h, || match art {
             Art::Tabelle => {}
             Art::Zahlen => b.zahlen(m, besitz, f.h, f.a, &c.comp_name(t)),
-            Art::Tor(k) => if let Some(t) = tore.get(k) { b.tor(t) },
+            Art::Tor(k) => if let Some(t) = tore.iter().rfind(|t| t.0 == k) { b.tor(t) },
+            Art::Uebersicht => b.uebersicht(&frueher),
             Art::Herausragend(p) => if let Some(k) = karte_von(p) { karte_quadrat(ui, c, &lk, b.cid, [f.h, f.a][k.seite as usize], k) },
             Art::Zuschauer => if let Some(z) = zus { b.zuschauer(z, crate::game::is_derby(&c.world.clubs[f.h].name, &c.world.clubs[f.a].name).is_some(), m.minute, &c.comp_name(t)) },
             Art::Angriff => if let Some(x) = angriff { b.angriff(x, f.h, f.a, m.minute, &c.comp_name(t)) },
@@ -381,13 +400,26 @@ fn wichtig(c: &Career, heim: usize, gast: usize, vorher: &[crate::world::Row], g
         || [heim, gast].iter().any(|&k| gross.contains(&k) || crate::game::is_derby(&c.world.clubs[k].name, &c.club().name).is_some() || (gespielt && nachbar(k)))
         || (gespielt && oben(heim) && oben(gast))
 }
-/// The news elsewhere worth a picture: goals, red cards, final scores.
-fn wichtige_tore(c: &Career, n: &Nebenher) -> Vec<(usize, usize, (i32, i32), crate::world::MatchEvent)> {
+/// The table before the day and the biggest clubs of the competition, for `wichtig`.
+fn vor_dem_tag(c: &Career, n: &Nebenher) -> (Vec<crate::world::Row>, Vec<usize>) {
     let vorher = n.rang_vorher(c);
     let mut gross: Vec<usize> = if vorher.is_empty() { n.andere.iter().flat_map(|x| [x.0, x.1]).collect() } else { vorher.iter().map(|z| z.club).collect() };
     gross.sort_by(|a, b| c.world.clubs[*b].rep.total_cmp(&c.world.clubs[*a].rep));
     gross.truncate(r("tv_gross") as usize);
+    (vorher, gross)
+}
+/// The news elsewhere worth a picture: goals, red cards, final scores.
+fn wichtige_tore(c: &Career, n: &Nebenher) -> Vec<crate::pages::Meldung> {
+    let (vorher, gross) = vor_dem_tag(c, n);
     n.meldungen(c).into_iter().filter(|t| wichtig(c, t.0, t.1, &vorher, &gross)).collect()
+}
+/// The matches that began before ours, for the overview at the start: those that matter to us first, at most `tv_uebersicht_max`.
+pub(crate) fn uebersicht(c: &Career, n: &Nebenher) -> Vec<(usize, usize, (i32, i32), Option<u32>)> {
+    let (vorher, gross) = vor_dem_tag(c, n);
+    let mut v = n.frueher_begonnen(c);
+    v.sort_by_key(|x| !wichtig(c, x.0, x.1, &vorher, &gross));
+    v.truncate(r("tv_uebersicht_max") as usize);
+    v
 }
 
 /// The file the add-on reads (struct Head there): magic, number, width, height, milliseconds, place, then RGBA. Several
@@ -590,9 +622,9 @@ impl Bild<'_> {
         if derby { ui.text_center(t("ui.zuschauer.derby"), w / 2.0, KOPF + 190.0, 16.0, f); }
     }
     /// News from another ground: both clubs one under the other with their goals, below the scorer, a red card or full time.
-    fn tor(&self, t: &(usize, usize, (i32, i32), crate::world::MatchEvent)) {
+    fn tor(&self, t: &crate::pages::Meldung) {
         let (ui, c, w) = (self.ui, self.c, self.w);
-        let (heim, gast, st, e) = t;
+        let (heim, gast, st, e, _) = t;
         let ende = e.kind == crate::pages::ENDE;
         self.kopf(crate::inhalt::t("ui.tv.anderswo"), &if ende { crate::inhalt::t("ui.tv.endstand").to_string() } else { format!("{}'", e.min) }); // roh
         let bg = self.grund();
@@ -611,6 +643,26 @@ impl Bild<'_> {
         ui.text_center(&zeile, w / 2.0, KOPF + 184.0, g, f);
         // a red card: the card in front of the name
         if e.kind == 3 { draw_rectangle(w / 2.0 - ui.measure_semi(&zeile, g) / 2.0 - 16.0, KOPF + 170.0, 10.0, 14.0, hex(0xe5152f)); }
+    }
+    /// The scores of the matches that began before ours: one row each, over or with its minute.
+    fn uebersicht(&self, l: &[(usize, usize, (i32, i32), Option<u32>)]) {
+        let (ui, c, w) = (self.ui, self.c, self.w);
+        self.kopf(crate::inhalt::t("ui.tv.anderswo"), "");
+        let mitte = (w - 56.0) / 2.0;
+        for (i, (h, a, st, min)) in l.iter().enumerate() {
+            let (y, bg) = (KOPF + 34.0 * i as f32, self.se.zeile(i, false));
+            let f = on(bg);
+            draw_rectangle(0.0, y, w, 34.0, bg);
+            let (hn, an, platz) = (&c.world.clubs[*h], &c.world.clubs[*a], mitte - 72.0);
+            seite_wappen(ui, 20.0, y + 17.0, 11.0, hn, bg);
+            ui.text_semi(&hn.name, 38.0, y + 22.0, klein(ui, &hn.name, 15.0, platz, false), f);
+            // the same boxes on both row colours
+            self.stand(st.0, st.1, mitte, y + 17.0, 17.0, self.se.zeilen[1]);
+            let g = klein(ui, &an.name, 15.0, platz, false);
+            ui.text_semi(&an.name, 2.0 * mitte - 38.0 - ui.measure_semi(&an.name, g), y + 22.0, g, f);
+            seite_wappen(ui, 2.0 * mitte - 20.0, y + 17.0, 11.0, an, bg);
+            self.titel_rechts(&min.map_or_else(|| crate::inhalt::t("ui.tv.endstand").to_string(), |m| format!("{m}'")), w - 10.0, y + 23.0, 16.0, 50.0, f); // roh
+        }
     }
     /// Where each team attacked: share of its actions in the last third down the left, through the centre, down the
     /// right (from its own direction of play).
@@ -677,6 +729,8 @@ impl Bild<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The first `n` of the news in the tests: Tor(k) of match k, in this minute of the day.
+    fn bis(n: usize) -> Vec<(usize, f32)> { [5.0, 25.0, 40.0, 61.0, 62.0, 63.0, 64.0].iter().copied().enumerate().take(n).collect() }
     const IMMER: Lage = Lage { pause: true, laeuft: true };
     #[test]
     fn reihenfolge_der_einblendungen() {
@@ -685,34 +739,74 @@ mod tests {
         let mut s = Stand::default();
         let a = (1, 2, 3);
         // joined in minute 30 with two goals elsewhere: nothing of what was before
-        assert_eq!(s.naechstes(a, 30, 2, &f, IMMER, 0.0), None);
+        assert_eq!(s.naechstes(a, 30, 30.0, &bis(2), &f, IMMER, 0.0), None);
         // minute 40 and a goal at once: the goal first, then the figures, one at a time, each once
-        assert_eq!(s.naechstes(a, 40, 3, &f, IMMER, 1.0), Some(Art::Tor(2)));
+        assert_eq!(s.naechstes(a, 40, 40.0, &bis(3), &f, IMMER, 1.0), Some(Art::Tor(2)));
         s.frei = 7.0;
-        assert_eq!(s.naechstes(a, 41, 3, &f, IMMER, 2.0), None);
-        assert_eq!(s.naechstes(a, 41, 3, &f, IMMER, 8.0), Some(Art::Zahlen));
-        assert_eq!(s.naechstes(a, 42, 3, &f, IMMER, 9.0), None);
+        assert_eq!(s.naechstes(a, 41, 41.0, &bis(3), &f, IMMER, 2.0), None);
+        assert_eq!(s.naechstes(a, 41, 41.0, &bis(3), &f, IMMER, 8.0), Some(Art::Zahlen));
+        assert_eq!(s.naechstes(a, 42, 42.0, &bis(3), &f, IMMER, 9.0), None);
         // two goals in one beat keep their order; the minute jumped over 60
-        assert_eq!(s.naechstes(a, 62, 5, &f, IMMER, 10.0), Some(Art::Tor(3)));
-        assert_eq!(s.naechstes(a, 62, 5, &f, IMMER, 11.0), Some(Art::Tor(4)));
-        assert_eq!(s.naechstes(a, 62, 5, &f, IMMER, 12.0), Some(Art::Tabelle));
+        assert_eq!(s.naechstes(a, 62, 62.0, &bis(5), &f, IMMER, 10.0), Some(Art::Tor(3)));
+        assert_eq!(s.naechstes(a, 62, 62.0, &bis(5), &f, IMMER, 11.0), Some(Art::Tor(4)));
+        assert_eq!(s.naechstes(a, 62, 62.0, &bis(5), &f, IMMER, 12.0), Some(Art::Tabelle));
         // goals that come while others wait keep the order they fell in
         s.frei = 99.0;
-        assert_eq!(s.naechstes(a, 63, 6, &f, IMMER, 13.0), None);
-        assert_eq!(s.naechstes(a, 63, 7, &f, IMMER, 14.0), None);
+        assert_eq!(s.naechstes(a, 63, 63.0, &bis(6), &f, IMMER, 13.0), None);
+        assert_eq!(s.naechstes(a, 64, 64.0, &bis(7), &f, IMMER, 14.0), None);
         s.frei = 0.0;
-        assert_eq!(s.naechstes(a, 63, 7, &f, IMMER, 15.0), Some(Art::Tor(5)));
-        assert_eq!(s.naechstes(a, 63, 7, &f, IMMER, 16.0), Some(Art::Tor(6)));
+        assert_eq!(s.naechstes(a, 64, 64.0, &bis(7), &f, IMMER, 15.0), Some(Art::Tor(5)));
+        assert_eq!(s.naechstes(a, 64, 64.0, &bis(7), &f, IMMER, 16.0), Some(Art::Tor(6)));
         // another match starts from nothing
-        assert_eq!(s.naechstes((2, 2, 3), 0, 0, &f, IMMER, 13.0), None);
-        assert_eq!(s.naechstes((2, 2, 3), 20, 0, &f, IMMER, 14.0), Some(Art::Tabelle));
+        assert_eq!(s.naechstes((2, 2, 3), 0, 0.0, &bis(0), &f, IMMER, 13.0), None);
+        assert_eq!(s.naechstes((2, 2, 3), 20, 20.0, &bis(0), &f, IMMER, 14.0), Some(Art::Tabelle));
         // the crowd once, at its minute, after the figures due at the same time
         let mut s = Stand::default();
         let g = [(Art::Zahlen, &[80][..]), (Art::Zuschauer, &[80][..])];
-        assert_eq!(s.naechstes(a, 1, 0, &g, IMMER, 0.0), None);
-        assert_eq!(s.naechstes(a, 80, 0, &g, IMMER, 1.0), Some(Art::Zahlen));
-        assert_eq!(s.naechstes(a, 81, 0, &g, IMMER, 2.0), Some(Art::Zuschauer));
-        assert_eq!(s.naechstes(a, 85, 0, &g, IMMER, 3.0), None);
+        assert_eq!(s.naechstes(a, 1, 1.0, &bis(0), &g, IMMER, 0.0), None);
+        assert_eq!(s.naechstes(a, 80, 80.0, &bis(0), &g, IMMER, 1.0), Some(Art::Zahlen));
+        assert_eq!(s.naechstes(a, 81, 81.0, &bis(0), &g, IMMER, 2.0), Some(Art::Zuschauer));
+        assert_eq!(s.naechstes(a, 85, 85.0, &bis(0), &g, IMMER, 3.0), None);
+    }
+    /// Fabian 25.12.: only live news from elsewhere. Whatever fell before the last look never comes, however late it turns
+    /// up in the list; several goals of one match are one card, and news that waited too long is dropped.
+    #[test]
+    fn nur_live_von_anderen_plaetzen() {
+        let (a, f) = ((1, 2, 3), [(Art::Tabelle, &[46][..])]);
+        let mut s = Stand::default();
+        assert!(s.neues_spiel(a, 1, 1111.0));
+        assert_eq!(s.naechstes(a, 1, 1111.0, &[], &f, IMMER, 0.0), None);
+        // the results of the afternoon turn up only now (drawn late, switched on late): quiet
+        let alt = [(7, 940.0), (7, 1000.0), (8, 1035.0), (8, 1111.0)];
+        assert_eq!(s.naechstes(a, 2, 1112.0, &alt, &f, IMMER, 1.0), None);
+        // three goals in one beat, two of them in one match: two cards, not three
+        let neu = [(7, 940.0), (7, 1113.0), (8, 1114.0), (7, 1115.0)];
+        s.frei = 5.0;
+        assert_eq!(s.naechstes(a, 5, 1115.0, &neu, &f, IMMER, 2.0), None);
+        assert_eq!(s.naechstes(a, 5, 1115.0, &neu, &f, IMMER, 6.0), Some(Art::Tor(8)));
+        // the other one waits behind a long picture until it is old: dropped
+        s.frei = 40.0;
+        assert_eq!(s.naechstes(a, 6, 1116.0, &neu, &f, IMMER, 7.0), None);
+        assert_eq!(s.naechstes(a, 9, 1119.0, &neu, &f, IMMER, 2.0 + r("tv_tor_verfall") as f64 + 10.0), None);
+        // a pause of the game, then the same again: nothing twice
+        assert_eq!(s.naechstes(a, 9, 1119.0, &neu, &f, IMMER, 500.0), None);
+        // our match starts again from the first minute: a new first look
+        assert!(!s.neues_spiel(a, 9, 1119.0));
+        s.minute = 30;
+        assert!(s.neues_spiel(a, 1, 1111.0));
+        assert_eq!(s.naechstes(a, 3, 1113.0, &neu[..2], &f, IMMER, 600.0), Some(Art::Tor(7)));
+    }
+    /// The overview waits for the ball, comes before the news and only once.
+    #[test]
+    fn uebersicht_einmal_zum_anpfiff() {
+        let (a, mut s) = ((1, 2, 3), Stand::default());
+        assert!(s.neues_spiel(a, 1, 1111.0));
+        s.warten.push_back((Art::Uebersicht, 0.0));
+        assert_eq!(s.naechstes(a, 1, 1111.0, &[], &[], Lage { pause: true, laeuft: false }, 100.0), None, "teams walk in");
+        assert_eq!(s.naechstes(a, 2, 1112.0, &[(7, 1112.0)], &[], IMMER, 101.0), Some(Art::Uebersicht));
+        assert_eq!(s.naechstes(a, 2, 1112.0, &[(7, 1112.0)], &[], IMMER, 110.0), Some(Art::Tor(7)));
+        assert!(!s.neues_spiel(a, 2, 1112.0));
+        assert_eq!(s.naechstes(a, 3, 1113.0, &[(7, 1112.0)], &[], IMMER, 120.0), None);
     }
     /// Fabian 3.12.: big pictures never over running play; they wait for a break and drop when too old, news from
     /// elsewhere comes at once, the goal card of our match once the ball runs again after the replay.
@@ -720,42 +814,42 @@ mod tests {
     fn grosse_bilder_nur_in_pausen() {
         let (a, f) = ((1, 2, 3), [(Art::Tabelle, &[20][..]), (Art::Angriff, &[30][..])]);
         let mut s = Stand::default();
-        s.neues_spiel(a, 10, 0);
+        s.neues_spiel(a, 10, 10.0);
         let ev = |v: &[(u32, bool, bool)]| v.to_vec();
         // first look: the events so far stay quiet, play runs
         let l = s.beobachten(100, &ev(&[(1, true, true)]), 0.0);
         assert_eq!(l, Lage { pause: false, laeuft: true });
-        assert_eq!(s.naechstes(a, 10, 0, &f, l, 0.0), None);
+        assert_eq!(s.naechstes(a, 10, 10.0, &bis(0), &f, l, 0.0), None);
         // minute 20 in open play: the table waits, a goal elsewhere does not
         let l = s.beobachten(110, &ev(&[(1, true, true)]), 2.0);
-        assert_eq!(s.naechstes(a, 20, 1, &f, l, 2.0), Some(Art::Tor(0)));
-        assert_eq!(s.naechstes(a, 21, 1, &f, l, 3.0), None);
+        assert_eq!(s.naechstes(a, 20, 20.0, &[(0, 20.0)], &f, l, 2.0), Some(Art::Tor(0)));
+        assert_eq!(s.naechstes(a, 21, 21.0, &[(0, 20.0)], &f, l, 3.0), None);
         // a corner: a break for a few seconds, the table now
         let l = s.beobachten(120, &ev(&[(1, true, true), (2, true, false)]), 4.0);
         assert!(l.pause && l.laeuft);
-        assert_eq!(s.naechstes(a, 22, 1, &f, l, 4.0), Some(Art::Tabelle));
+        assert_eq!(s.naechstes(a, 22, 22.0, &[(0, 20.0)], &f, l, 4.0), Some(Art::Tabelle));
         // minute 30 due, no break for longer than the rule allows: dropped
         let mut t = 20.0;
         let mut u = 130;
         let mut l = s.beobachten(u, &ev(&[(2, true, false)]), t);
-        assert_eq!(s.naechstes(a, 30, 1, &f, l, t), None);
-        while t < 20.0 + r("tv_verfall") as f64 + 5.0 { t += 2.0; u += 5; l = s.beobachten(u, &ev(&[(2, true, false)]), t); assert_eq!(s.naechstes(a, 31, 1, &f, l, t), None); }
+        assert_eq!(s.naechstes(a, 30, 30.0, &[(0, 20.0)], &f, l, t), None);
+        while t < 20.0 + r("tv_verfall") as f64 + 5.0 { t += 2.0; u += 5; l = s.beobachten(u, &ev(&[(2, true, false)]), t); assert_eq!(s.naechstes(a, 31, 31.0, &[(0, 20.0)], &f, l, t), None); }
         let l = s.beobachten(u, &ev(&[(2, true, false)]), t + 10.0);
         assert!(l.pause && !l.laeuft, "touches standing still: a break");
-        assert_eq!(s.naechstes(a, 32, 1, &f, l, t + 10.0), None, "the old picture was dropped");
+        assert_eq!(s.naechstes(a, 32, 32.0, &[(0, 20.0)], &f, l, t + 10.0), None, "the old picture was dropped");
         // our goal: its card not during the celebration and replay, but once play restarts
         let t = t + 20.0;
         let l = s.beobachten(u + 1, &ev(&[(2, true, false), (3, true, true)]), t);
-        assert_eq!(s.naechstes(a, 33, 1, &f, l, t), None);
+        assert_eq!(s.naechstes(a, 33, 33.0, &[(0, 20.0)], &f, l, t), None);
         let l = s.beobachten(u + 1, &[], t + 30.0);
-        assert_eq!(s.naechstes(a, 34, 1, &f, l, t + 30.0), None, "replay: the clock stands");
+        assert_eq!(s.naechstes(a, 34, 34.0, &[(0, 20.0)], &f, l, t + 30.0), None, "replay: the clock stands");
         let l = s.beobachten(u + 9, &[], t + 32.0);
-        assert_eq!(s.naechstes(a, 34, 1, &f, l, t + 32.0), Some(Art::EigenesTor(3)));
+        assert_eq!(s.naechstes(a, 34, 34.0, &[(0, 20.0)], &f, l, t + 32.0), Some(Art::EigenesTor(3)));
     }
     #[test]
     fn herausragend_zur_halbzeit_und_live() {
         let (mut s, a, z) = (Stand::default(), (1, 2, 3), [45, 90]);
-        let mut schritt = |s: &mut Stand, min: u32, alle: &[usize]| { s.herausragend(a, min, alle, &z, 3, Some(10), 1.0); s.frei = 0.0; s.naechstes(a, min, 0, &[], IMMER, 1.0) };
+        let mut schritt = |s: &mut Stand, min: u32, alle: &[usize]| { s.herausragend(a, min, alle, &z, 3, Some(10), 1.0); s.frei = 0.0; s.naechstes(a, min, min as f32, &bis(0), &[], IMMER, 1.0) };
         assert_eq!(schritt(&mut s, 10, &[5]), None, "a new match starts quiet");
         assert_eq!(schritt(&mut s, 12, &[5]), None, "who was above at the first look stays quiet");
         assert_eq!(schritt(&mut s, 20, &[5, 6]), Some(Art::Herausragend(6)), "newly above: his card");

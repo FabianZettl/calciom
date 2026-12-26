@@ -64,7 +64,7 @@ impl Career {
         if self.ansprache_vor.is_some_and(|v| v.tag == abs) { return Err(t("pm.schon_gesprochen").into()); }
         let e = self.spiel_erwartung().ok_or_else(|| t("ui.pages.heute_ist_kein_spiel").to_string())?;
         let staerke = Self::staerke_von(e.einordnung);
-        let serie: Vec<char> = self.results.iter().rev().take(k("serie_laenge") as usize).filter_map(|r| r.chars().next()).collect();
+        let serie: Vec<char> = self.ergebnisse().into_iter().rev().take(k("serie_laenge") as usize).collect();
         let lang = serie.len() >= k("serie_laenge") as usize;
         let s = if lang && serie.iter().all(|&c| c == 'S') { 1 } else if lang && serie.iter().all(|&c| c == 'N') { -1 } else { 0 };
         let sq = if self.xi.is_empty() { self.squad().into_iter().take(11).collect() } else { self.xi.clone() };
@@ -121,6 +121,93 @@ mod tests {
         c.teamgespraech_auswertung(2, 0);
         assert!(c.ansprache_vor.is_none());
     }
+    /// Community report 26.12.: "<opponent> are in position 7 and have shown courage lately" before the first league match.
+    /// Places only between clubs of one table with matches in it: not before the first one, not after friendlies, not
+    /// against a club of another league; after the first league match they come again.
+    #[test]
+    fn plaetze_erst_nach_dem_ersten_ligaspiel() {
+        use crate::inhalt::{t_in, variante_key, varianten, SPRACHEN};
+        use crate::rest3::MIND_TABELLE;
+        // every text with a place in it is on the list
+        for (basis, liste) in [("ui.mind.text.favorit", MIND_TABELLE), ("ui.mind.text.offen", MIND_TABELLE), ("ui.mind.text.aussenseiter", MIND_TABELLE), ("ui.duell.presse", DUELL_TABELLE)] {
+            let platz = if liste == DUELL_TABELLE { ["%3", "%4"] } else { ["%4", "%5"] };
+            for k in (0..varianten(basis)).map(|i| variante_key(basis, i)).filter(|k| !liste.contains(&k.as_str())) {
+                for sp in SPRACHEN { assert!(!platz.iter().any(|w| t_in(sp, &k).contains(w)), "{k}: {}", t_in(sp, &k)); }
+            }
+        }
+        // what comes out of the bags before the match: which variants were drawn
+        let gezogen = |c: &mut Career| -> Vec<String> {
+            c.me.zuletzt.clear();
+            let f = c.next_match().unwrap();
+            for _ in 0..12 { c.mensch.co_sperre.clear(); c.mind_games_frage(); c.duell_stimmen(f.h, f.a, 80.0, 80.0, c.world.clubs[f.h].squad[0], c.world.clubs[f.a].squad[0]); }
+            c.me.zuletzt.iter().filter_map(|x| Some((x.0.strip_prefix("v:")?, x.1))).filter(|x| x.0.starts_with("ui.mind.") || x.0 == "ui.duell.presse").map(|x| variante_key(x.0, x.1)).collect()
+        };
+        let tabelle = |v: &[String]| v.iter().any(|k| MIND_TABELLE.contains(&k.as_str())) || v.iter().any(|k| DUELL_TABELLE.contains(&k.as_str()));
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.cups.clear();
+        let platz = |c: &Career| c.platzhalter_werte("standard", None).into_iter().find(|x| x.0 == "{platz}").unwrap().1;
+        let bericht = |c: &Career| c.gegnerbericht().unwrap().1.iter().any(|z| z.starts_with(crate::inhalt::t("ui.taktik.form_platz").split("%1").next().unwrap()));
+        let v = gezogen(&mut c);
+        assert!(!v.is_empty() && !tabelle(&v) && platz(&c).is_empty() && !bericht(&c), "{v:?}");
+        // a friendly changes nothing
+        crate::game::gewertet(&mut c, 'T', 2, 0);
+        assert!(!tabelle(&gezogen(&mut c)) && platz(&c).is_empty() && !bericht(&c));
+        // after the first league matches of both the places are back
+        crate::game::gewertet(&mut c, 'L', 2, 0);
+        let (l, own) = (c.league(), c.own);
+        let f = c.next_match().unwrap();
+        let g = if f.h == own { f.a } else { f.h };
+        if c.world.platz_gespielt(g).is_none() {
+            assert!(!tabelle(&gezogen(&mut c)), "the opponent has not played yet");
+            let x = c.world.leagues[l].fixtures.iter_mut().find(|x| x.hg < 0 && (x.h == g || x.a == g) && x.h != own && x.a != own).unwrap();
+            (x.hg, x.ag) = (1, 1);
+        }
+        assert!(tabelle(&gezogen(&mut c)) && !platz(&c).is_empty() && bericht(&c));
+        // a club of another league: two places that say nothing about each other
+        let fremd = (0..c.world.clubs.len()).find(|&k| c.world.clubs[k].league != l).unwrap();
+        assert!(c.world.plaetze(own, g).is_some() && c.world.plaetze(own, fremd).is_none());
+    }
+    /// Community report 25.12.: after a cup match "Three points are three points". Points and the table only after a
+    /// league match, in every language.
+    #[test]
+    fn stimmen_nach_pokalspiel_ohne_punkte() {
+        use crate::inhalt::{t_in, variante_key, varianten, Sprache};
+        let sprachen: [(Sprache, &[&str]); 7] = [
+            (Sprache::De, &["Punkt", "Tabelle"]), (Sprache::En, &[" point", "Point", " table"]), (Sprache::Es, &["punto", "la tabla"]), (Sprache::Fr, &["point", "classement"]),
+            (Sprache::It, &[" punto", " punti", "classifica"]), (Sprache::Pt, &["ponto", "classificação"]), (Sprache::El, &["βαθμ"]),
+        ];
+        for wer in ["tv", "presse", "fans"] { for art in ["hoch", "sieg", "remis", "niederlage", "debakel"] {
+            let basis = format!("ui.nach.{wer}.{art}");
+            for k in (0..varianten(&basis)).map(|i| variante_key(&basis, i)).filter(|k| !NACH_PUNKTE.contains(&k.as_str())) {
+                for (sp, worte) in sprachen { let t = t_in(sp, &k); assert!(!worte.iter().any(|w| t.contains(w)), "{k}: {t}"); }
+            }
+        } }
+        // drawn from the bag: with the points after a league match, never without
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let ohne: Vec<String> = (0..12).map(|i| c.vkey_ohne("ui.nach.fans.sieg", NACH_PUNKTE, &i.to_string())).collect();
+        assert!(ohne.iter().all(|k| !NACH_PUNKTE.contains(&k.as_str())), "{ohne:?}");
+        assert!((0..12).any(|i| NACH_PUNKTE.contains(&c.vkey("ui.nach.fans.sieg", &i.to_string()).as_str())));
+        // a whole cup match day
+        for _ in 0..200 {
+            let pokal = matches!(c.today_match(), Some((Wo::Pokal(_), _)));
+            if c.today_match().is_some() {
+                let r = c.prepare_match(None);
+                c.apply_own_match(r);
+                if pokal {
+                    let mut r = c.last_result.clone().unwrap();
+                    (r.hg, r.ag) = if r.h == c.own { (1, 0) } else { (0, 1) };
+                    for _ in 0..4 { c.nach_stimmen(&r); }
+                    let i = c.me.zuletzt.iter().filter(|x| x.0 == "v:ui.nach.tv.sieg").map(|x| x.1).collect::<Vec<_>>();
+                    assert!(!i.is_empty() && !i.contains(&0), "{i:?}");
+                    return;
+                }
+            }
+            c.ultimatum = None;
+            c.press = None;
+            c.end_day().unwrap();
+        }
+        panic!("no cup match in 200 days");
+    }
 }
 
 impl Career {
@@ -133,8 +220,9 @@ impl Career {
         let tv = if d.abs() >= 6.0 { "ui.duell.tv.fav" } else { "ui.duell.tv.offen" }; // roh
         let k = self.vkey(tv, &hn);
         let tv = crate::tf!(&k, fav.clone(), anderer.clone(), self.world.players[key].name.clone());
-        let (rh, ra) = (self.world.rank_of(h), self.world.rank_of(a));
-        let k = self.vkey("ui.duell.presse", &an);
+        let plaetze = self.world.plaetze(h, a);
+        let k = self.vkey_ohne("ui.duell.presse", if plaetze.is_some() { &[] } else { DUELL_TABELLE }, &an);
+        let (rh, ra) = plaetze.unwrap_or_default();
         let presse = crate::tf!(&k, hn.clone(), an.clone(), rh, ra);
         let mut v = vec![tv, presse];
         for (p, gegner) in [(key_h, an.clone()), (key_a, hn.clone())] {
@@ -146,6 +234,11 @@ impl Career {
     }
 }
 
+/// Press voices before the match about the table or points: only when both clubs are in one table and have played in it.
+const DUELL_TABELLE: &[&str] = &["ui.duell.presse", "ui.duell.presse.1", "ui.duell.presse.2", "ui.duell.presse.3", "ui.duell.presse.4", "ui.duell.presse.9"];
+/// Voices after the match about points or the table: not after a cup match (community report 25.12.).
+const NACH_PUNKTE: &[&str] = &["ui.nach.tv.sieg", "ui.nach.tv.remis.2", "ui.nach.presse.sieg.1", "ui.nach.presse.remis.1", "ui.nach.fans.sieg", "ui.nach.fans.remis.1"];
+
 impl Career {
     /// Voices on our result after the match (Fabian 24.11.): pundit, press and the fans, by win/draw/defeat and margin.
     pub fn nach_stimmen(&mut self, res: &crate::world::MatchResult) -> Vec<String> {
@@ -154,9 +247,10 @@ impl Career {
         let geg = self.world.clubs[if heim { res.a } else { res.h }].name.clone();
         let ich = self.world.clubs[self.own].name.clone();
         let art = if g > gg + 2 { "hoch" } else if g > gg { "sieg" } else if g == gg { "remis" } else if gg > g + 2 { "debakel" } else { "niederlage" }; // roh
+        let pokal = self.um_pokal(art);
         let mut v = vec![];
         for wer in ["tv", "presse", "fans"] { // roh
-            let k = self.vkey(&format!("ui.nach.{wer}.{art}"), &geg);
+            let k = if pokal { self.vkey_ohne(&format!("ui.nach.{wer}.{art}"), NACH_PUNKTE, &geg) } else { self.vkey(&format!("ui.nach.{wer}.{art}"), &geg) };
             v.push(crate::tf!(&k, ich.clone(), geg.clone(), format!("{g}:{gg}")));
         }
         v

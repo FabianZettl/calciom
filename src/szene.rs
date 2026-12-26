@@ -185,6 +185,7 @@ pub fn moment(res: &MatchResult, e: &MatchEvent, seiten: &[Seite; 2], saat: u64)
             let x = r.w(78.0, 84.0);
             r.an(s, sch, x, 34.0 + dy * 1.8); r.t += 1.8; r.an(s, sch, x + 0.8, 34.0 + dy * 1.7);
         }
+        "elfmeter" => { r.an(s, sch, 94.0, 34.0); r.t += 1.8; r.an(s, sch, 94.0, 34.0); } // roh
         "fs_flanke" => { // roh
             let y = if quer < 0.5 { 10.0 } else { B - 10.0 };
             r.an(s, vor, 76.0, y); r.t += 1.6; r.an(s, vor, 76.0, y);
@@ -229,7 +230,7 @@ pub fn moment(res: &MatchResult, e: &MatchEvent, seiten: &[Seite; 2], saat: u64)
     let (zx, zy) = spiegeln(s, z.0, z.1);
     let halt = if matches!(art, "kopf" | "ecke" | "fs_flanke" | "abpraller" | "eigentor") { 0.12 } else { 0.45 }; // roh
     let ende = (l.t + halt + (l.x - zx).hypot(l.y - zy) / 24.0, zx, zy);
-    let standard = matches!(art, "ecke" | "freistoss" | "fs_flanke"); // roh
+    let standard = matches!(art, "ecke" | "freistoss" | "fs_flanke" | "elfmeter"); // roh
     let v = std::mem::take(&mut r.v);
     Szene::neu(art, Some(e.clone()), Some(aus), v, ende, 1.8, s, standard, seiten)
 }
@@ -314,6 +315,8 @@ impl Szene {
                 const VORN: [(f32, f32); 11] = [(8.0, 34.0), (56.0, 44.0), (92.0, 30.0), (91.0, 38.0), (56.0, 24.0), (80.0, 34.0), (84.0, 43.0), (84.0, 25.0), (93.0, 42.0), (96.0, 35.0), (93.0, 26.0)];
                 const HINTEN: [(f32, f32); 11] = [(1.2, 34.0), (6.0, 29.5), (8.0, 32.5), (8.0, 36.5), (6.0, 40.0), (11.0, 30.0), (11.0, 38.0), (14.0, 26.0), (17.0, 34.0), (14.0, 43.0), (34.0, 34.0)];
                 for i in 0..11 { ziel[s][i] = spiegeln(s, VORN[i].0, VORN[i].1); ziel[1 - s][i] = spiegeln(1 - s, HINTEN[i].0, HINTEN[i].1); }
+                // a penalty: only the taker and the keeper in the box
+                if self.art == crate::id("elfmeter") { for i in 1..11 { ziel[s][i] = spiegeln(s, VORN[i].0.min(84.0 - (i % 3) as f32), VORN[i].1 * 1.6 - 20.0); ziel[1 - s][i] = spiegeln(1 - s, HINTEN[i].0.max(21.5 + (i % 3) as f32), HINTEN[i].1 * 1.8 - 26.0); } }
                 // the wall in front of a direct free kick
                 if self.art == crate::id("freistoss") { let b = self.beruehrungen[0]; let (x, y) = spiegeln(s, b.x, b.y); let d = (L - x).hypot(34.0 - y); for (q, i) in [5usize, 6, 7, 9].into_iter().enumerate() { ziel[1 - s][i] = spiegeln(s, x + (L - x) / d * 9.15, y + (34.0 - y) / d * 9.15 + (q as f32 - 1.5) * 1.5); } }
             } else {
@@ -487,7 +490,7 @@ mod tests {
                 for b in &z.bilder { for s in 0..2 { for p in b[s] { assert!((-4.0..=L + 4.0).contains(&p.x) && (-3.0..=B + 3.0).contains(&p.y), "{} {p:?}", z.art); } } } // roh
                 for x in z.beruehrungen.iter() { let p = z.wo(x.t, (x.s, x.i)); let w = (p.x - x.x).hypot(p.y - x.y); if w > 6.0 { fern += 1; if x.t == l.t { *schuss_fern.entry(z.art).or_insert(0) += 1; } } }
                 // passes of the attacking side in open play: the receiver was not offside when it was played
-                if !matches!(z.art, "ecke" | "fs_flanke" | "freistoss") { for x in z.strecken.iter().filter(|x| !x.halten) { if let Some(b) = x.b.filter(|b| b.0 == x.a.0) { // roh
+                if !matches!(z.art, "ecke" | "fs_flanke" | "freistoss" | "elfmeter") { for x in z.strecken.iter().filter(|x| !x.halten) { if let Some(b) = x.b.filter(|b| b.0 == x.a.0) { // roh
                     let lim = z.abseits(z.bild(x.von), b.0, z.ball(x.von).0, &se);
                     if spiegeln(b.0, z.wo(x.von, b).x, 0.0).0 > lim + 1.0 { abseits += 1; }
                 } } }

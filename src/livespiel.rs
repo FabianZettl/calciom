@@ -374,7 +374,7 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     verlauf(ui, c, &m, &e, h, a, Rect::new(rr.x, uy, sw, unten));
     zahlen(ui, c, &m, &e, h, a, Rect::new(rr.x + sw + 10.0, uy, mw, unten));
     ideen(ui, c, &idx, &m, h, Rect::new(rr.x + sw + mw + 20.0, uy, sw, unten), v.fl27.as_ref());
-    // the opponent's bench at half-time (feature gegner_pause_fl27): his new plan, applied by the LivePatch module itself in the break
+    // the opponent's bench at half-time (Career::halbzeitplan_an): his new plan, applied by the LivePatch module itself in the break
     let (pv, pb) = (crate::regeln::f("gegner", "plan_b.pause_von") as u32, crate::regeln::f("gegner", "plan_b.pause_bis") as u32); // roh
     if !v.fl27_vorschau && (pv..=pb).contains(&m.minute) && v.gegner_pause.as_ref().map_or(true, |x| x.0 != c.abs()) {
         let gs = if h == c.own { 1 } else { 0 };

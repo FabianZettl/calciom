@@ -80,7 +80,7 @@ impl Career {
             let cands: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.erste_von(c).is_none() && (self.world.clubs[c].level - ovr).abs() <= 5.0).collect();
             if cands.is_empty() { continue; }
             let nach = cands[(zufall(&[crate::id("vorvertrag_verein"), &pl.id.to_string(), &woche]) * cands.len() as f32) as usize % cands.len()];
-            let lv = self.world.leagues[self.world.clubs[nach].league].level;
+            let lv = self.world.lohnniveau(nach);
             let wage = fair_wage(&self.world.players[p], lv);
             self.vorvertraege.push(Vorvertrag { pid: p, von: self.own, nach, wage, years: contract_years(self.world.players[p].age), tag: self.abs(), ab: 0, ablose: 0.0 });
             let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[nach].name.clone());
@@ -206,7 +206,7 @@ mod tests {
         assert!(!c.vorvertrag_moeglich(p), "not before 1 January");
         c.world.day = AB_TAG;
         assert!(c.vorvertrag_moeglich(p));
-        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, mit_offen: false, gebot: 0.0, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, liegt_stunde: 0, leihe: None, verlauf: vec![], verein: i32::MIN };
+        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, mit_offen: false, gebot: 0.0, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, liegt_stunde: 0, leihe: None, verlauf: vec![], live: Default::default(), verein: i32::MIN };
         c.vorvertrag_abschliessen(&n);
         assert_eq!(c.world.players[p].team, andere as i32, "he stays until the summer");
         c.vorvertraege_vollziehen();

@@ -157,6 +157,11 @@ fn profil_von(w: &World, p: usize) -> [f32; NF] {
     for x in prof.iter_mut() { *x *= (rng.gauss(c.spielweise) - c.spielweise * c.spielweise / 2.0).exp(); }
     prof
 }
+/// How likely a player gets to the ball in the box after a corner.
+pub fn kopf_gewicht(w: &World, p: usize) -> f32 {
+    if w.players[p].pos == "GK" { return 0.0; }
+    profil_von(w, p)[F_KOPF] * (familienwerte(w, p)[F_KOPF] / 70.0).powf(cfg().exp)
+}
 /// A lognormal xG around `mittel` (mean kept), clamped.
 fn xg_ziehen(rng: &mut Rng, mittel: f32) -> f32 {
     let c = cfg();
@@ -209,6 +214,7 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
     let poss = [res.possession.clamp(20, 80) as f32 / 50.0, (100 - res.possession.clamp(20, 80)) as f32 / 50.0];
     let stil = [w.clubs[res.h].style, w.clubs[res.a].style];
     let tech = [(mw[0][F_PAESSE] / c.tech_basis).min(1.1), (mw[1][F_PAESSE] / c.tech_basis).min(1.1)];
+    let fehl = w.wetter_faktor(res.h, res.a, crate::wetter::Wirkung::Fehlpaesse);
     let erfolg = |f: usize, v: f32, gegen: f32| -> f32 { let (b, a, bb) = c.erfolg[f].unwrap(); (b + a * (v - 70.0) / 10.0 + bb * (v - gegen) / 10.0).clamp(0.05, 0.97) };
     // mass actions, once per match: each player Poisson(team rate × his share)
     for side in 0..2u8 {
@@ -230,8 +236,8 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
                 if n == 0 { continue; }
                 let v = x.wert[f];
                 match f {
-                    F_PAESSE => { st[i][PAESSE] += n; st[i][PAESSE_OK] += binomial(rng, n, erfolg(F_PAESSE, v, mw[o][F_TACKL])); }
-                    F_PROGP => { st[i][PROG_PAESSE] += n; st[i][PAESSE] += n; st[i][PAESSE_OK] += binomial(rng, n, erfolg(F_PROGP, v, mw[o][F_ABGEF])); }
+                    F_PAESSE => { st[i][PAESSE] += n; st[i][PAESSE_OK] += binomial(rng, n, 1.0 - (1.0 - erfolg(F_PAESSE, v, mw[o][F_TACKL])) * fehl); }
+                    F_PROGP => { st[i][PROG_PAESSE] += n; st[i][PAESSE] += n; st[i][PAESSE_OK] += binomial(rng, n, 1.0 - (1.0 - erfolg(F_PROGP, v, mw[o][F_ABGEF])) * fehl); }
                     F_PROGL => st[i][PROG_LAEUFE] += n,
                     F_DRIBB => { st[i][DRIBB] += n; st[i][DRIBB_OK] += binomial(rng, n, erfolg(F_DRIBB, v, mw[o][F_TACKL])); }
                     F_FLANK => { st[i][FLANKEN] += n; st[i][FLANKEN_OK] += binomial(rng, n, erfolg(F_FLANK, v, mw[o][F_KLAER])); }
@@ -292,12 +298,14 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
         for e in res.events.iter().filter(|e| e.side == side && e.kind == 0 && e.min > ab) {
             let Some(i) = sp.iter().position(|x| x.p == e.pid) else { continue };
             // the kind of chance by its share, its xG and how well it suits the scorer
-            let wa: Vec<f32> = c.arten.iter().map(|a| a.anteil * a.xg * sp[i].prof[a.schuetze].max(0.05)).enumerate().map(|(i, w)| w * lauf.misch[s].get(i).copied().unwrap_or(1.0)).collect();
-            let ai = rng.weighted(&wa);
+            let wa: Vec<f32> = c.arten.iter().map(|a| a.anteil * a.xg * sp[i].prof[a.schuetze].max(0.05)).enumerate().map(|(i, w)| if crate::standards::schuetzen_art(i).is_some() { 0.0 } else { w * lauf.misch[s].get(i).copied().unwrap_or(1.0) }).collect();
+            // a set piece the match drew (standards.rs), else a move from open play
+            let standard = res.standard_tore.iter().find(|x| (x.0, x.1, x.2) == (e.min, side, e.pid)).map(|x| x.3 as usize - 1);
+            let ai = standard.unwrap_or_else(|| rng.weighted(&wa));
             let art = &c.arten[ai];
             // a goal tends to come from a better chance: of three draws the one picked by its size
             let k: Vec<f32> = (0..3).map(|_| xg_ziehen(rng, art.xg)).collect();
-            let xg = k[rng.weighted(&k)];
+            let xg = if crate::standards::ist_elfmeter(ai) { art.xg } else { k[rng.weighted(&k)] };
             xg_summe += xg;
             st[i][SCHUESSE] += 1; st[i][AUFS_TOR] += 1; st[i][TORE] += 1; st[i][XG] += (xg * 1000.0) as u32;
             schuesse.push(Schuss { min: e.min, side, pid: e.pid, xg: (xg * 1000.0) as u16, aus: TOR, art: ai as u8 + 1, vor: e.pid2 });
@@ -309,21 +317,31 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
         let mindest = rng.poisson(c.weitere_min);
         // a match under way: the shots of a whole match are drawn, those of the minutes played fall away
         xg_summe += res.schuesse.iter().filter(|x| x.side == side && x.min <= ab && x.aus == TOR).map(|x| x.xg as f32 / 1000.0).sum::<f32>();
-        let wa: Vec<f32> = c.arten.iter().enumerate().map(|(i, a)| a.anteil * lauf.misch[s].get(i).copied().unwrap_or(1.0)).collect();
+        // the penalties here are the missed ones, twice as many as an average taker misses (he keeps half of them below)
+        let wa: Vec<f32> = c.arten.iter().enumerate().map(|(i, a)| a.anteil * lauf.misch[s].get(i).copied().unwrap_or(1.0) * if crate::standards::ist_elfmeter(i) { 2.0 * (1.0 - a.xg) * crate::standards::vergeben() } else { 1.0 }).collect();
+        let club = if side == 0 { res.h } else { res.a };
+        let elf = |side: u8, min: u8| crate::szene::elf_um(res, side, min as f32).into_iter().flatten().collect::<Vec<usize>>();
         let mut n = 0;
         while (xg_summe < ziel || n < mindest) && n < 40 {
             n += 1;
             let ai = rng.weighted(&wa);
             let art = &c.arten[ai];
-            let Some(i) = wahl(rng, art.schuetze, None) else { break };
-            let (ein, aus) = fenster(sp[i].p);
-            let xg = xg_ziehen(rng, art.xg);
+            // a set piece belongs to its taker while he is on the pitch
+            let wann = rng.int(1, 90) as u8;
+            let nr = crate::standards::schuetzen_art(ai).and_then(|a| w.standard_schuetze(club, &elf(side, wann), a)).and_then(|p| sp.iter().position(|x| x.p == p));
+            let elfer = crate::standards::ist_elfmeter(ai);
+            let (i, min) = match nr.filter(|_| crate::standards::schiesst_selbst(ai)) {
+                Some(i) => (i, wann),
+                None => { let Some(i) = wahl(rng, art.schuetze, nr) else { break }; let (ein, aus) = fenster(sp[i].p); (i, rng.int(ein as i32, aus as i32) as u8) }
+            };
+            // the better the taker, the fewer penalties he misses
+            if elfer && !rng.chance((1.0 - w.elfmeter_quote(sp[i].p, &elf(o as u8, wann))) / (1.0 - art.xg) / 2.0) { continue; }
+            let xg = if elfer { art.xg } else { xg_ziehen(rng, art.xg) };
             xg_summe += xg;
-            let min = rng.int(ein as i32, aus as i32) as u8;
             if min <= ab { continue; }
             st[i][SCHUESSE] += 1; st[i][XG] += (xg * 1000.0) as u32;
             schuesse.push(Schuss { min, side, pid: sp[i].p, xg: (xg * 1000.0) as u16, aus: DANEBEN, art: ai as u8 + 1, vor: None });
-            if let Some(vf) = art.vorbereiter { if rng.chance(c.vorlage_quote) { if let Some(j) = wahl(rng, vf, Some(i)) { st[j][SCHLUESSEL] += 1; st[j][XA] += (xg * 1000.0) as u32; schuesse.last_mut().unwrap().vor = Some(sp[j].p); } } }
+            if let Some(vf) = art.vorbereiter { if rng.chance(c.vorlage_quote) { if let Some(j) = nr.filter(|j| *j != i).or_else(|| wahl(rng, vf, Some(i))) { st[j][SCHLUESSEL] += 1; st[j][XA] += (xg * 1000.0) as u32; schuesse.last_mut().unwrap().vor = Some(sp[j].p); } } }
             if rng.chance(art.block) {
                 st[i][GEBLOCKT] += 1;
                 let wb: Vec<f32> = sp.iter().map(|x| if x.side as usize == o && !x.gk { x.prof[F_BLOCKS] * x.min / 90.0 } else { 0.0 }).collect();
@@ -805,7 +823,7 @@ mod tests {
     fn stimmigkeit_und_liga_xg() {
         let mut w = crate::world::testwelt(11);
         let (mut tore, mut xg, mut schuesse, mut spiele) = (0u32, 0u32, 0u32, 0u32);
-        for k in 0..400 {
+        for k in 0..1600 { // 400 matches scatter by 0.035, too much for the limit of 0.1 below
             let (h, a) = (k % 18, (k * 7 + 3) % 18);
             if h == a { continue; }
             let res = w.play(h, a, 0, None, None);
@@ -948,7 +966,10 @@ mod tests {
     /// no longer at 95–100 everywhere against the top leagues (the world group with every weak league did that).
     #[test]
     fn top_ligen_vergleich() {
-        let mut w = crate::world::testwelt(5);
+        // one season scatters by 7 percentiles: the mean of five
+        let mut top5 = [vec![], vec![]];
+        for saat in 1..=5 {
+        let mut w = crate::world::testwelt(saat);
         let t10 = top_ligen(&w, 10);
         assert_eq!(t10.len(), 10);
         assert!(t10.windows(2).all(|x| liga_staerke(&w, x[0]) >= liga_staerke(&w, x[1])), "strongest first");
@@ -986,11 +1007,13 @@ mod tests {
         };
         let namen: Vec<String> = t10.iter().map(|&l| w.leagues[l].name.clone()).collect();
         eprintln!("top 10: {namen:?}");
-        for n in ["Moisés Caicedo", "Cole Palmer"] {
+        for (i, n) in ["Moisés Caicedo", "Cole Palmer"].into_iter().enumerate() {
             let (a, b, c) = (median_pz(n, &[]), median_pz(n, &t10[..5]), median_pz(n, &t10));
             eprintln!("{n}: league {a:?} top5 {b:?} top10 {c:?}");
-            if let Some(b) = b { assert!(b < 90.0, "{n} median percentile against the top 5: {b}"); }
+            top5[i].extend(b);
         }
+        }
+        for v in top5.iter().filter(|v| !v.is_empty()) { let m = v.iter().sum::<f32>() / v.len() as f32; assert!(m < 90.0, "median percentile against the top 5: {m} {v:?}"); }
     }
     #[test]
     fn kurz_bereich_wird_neu_gerankt() {

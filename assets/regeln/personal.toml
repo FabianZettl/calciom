@@ -45,3 +45,27 @@ vorsichtig = { rueckfall = 0.9, ausfalldauer = 1.1, streuung = 0.9 }       # lä
 risikofreudig = { rueckfall = 1.15, ausfalldauer = 0.9, streuung = 1.1 }   # bringt Spieler früher zurück
 gewissenhaft = { rueckfall = 1.0, ausfalldauer = 1.0, streuung = 0.8 }     # genauere Prognosen
 pragmatisch = { rueckfall = 1.0, ausfalldauer = 1.0, streuung = 1.0 }
+
+# Das Personal lebt (stableben.rs)
+[leben]
+# Luft nach oben beim ersten Blick (Punkte), je Jahr dieser Anteil davon, höchstens so viele Punkte im Jahr
+luft_von = 2.0
+luft_bis = 14.0
+wachstum_jahr = 0.18
+wachstum_hoechstens = 2.0
+# Verlängern: ab so vielen Tagen vor dem Ende, um so viele Jahre; Warnung bei diesen Resttagen
+verlaengern_ab_tage = 400
+jahre = 2
+warnung_tage = [120, 30]
+antwort_tage = 10
+# Abwerbung: ab dieser Fähigkeit, Chance je Monat und je Punkt darüber, nur von Vereinen mit so viel mehr Ruf
+abwerbung_ab = 58.0
+abwerbung_monat = 0.03
+abwerbung_je_punkt = 0.003
+abwerbung_ruf = 4.0
+abwerbung_pause_tage = 150
+abwerbung_ruhe_tage = 180
+# Halten kostet so viel mehr Gehalt; Entschädigung: Anteil des Restgehalts; wer trotz Anfrage bleiben musste, will danach mehr
+abwerbung_aufschlag = 0.25
+abwerbung_entschaedigung = 1.0
+bestanden_aufschlag = 0.15

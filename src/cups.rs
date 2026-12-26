@@ -167,7 +167,9 @@ fn supercupname(key: &str, land: &str) -> String {
 pub fn runden_name(cup: &Cup, st: u8, paare: usize) -> String {
     let kind = cup.kind;
     if kind == 4 || cup.plan().is_some() { return cup.stufe_text(st); }
-    if cup.kommen_noch(st) { return stage_name(st, kind); }
+    if let Some(n) = cup.runde_im_feld(st) { return n; }
+    // byes after a group stage are play-offs (Greece: places 5 to 12)
+    if cup.kommen_noch(st) { return stage_name(if st >= 20 && cup.hat_gruppen() && !cup.vor_gruppen(st) { 30 } else { st }, kind); }
     match (kind, paare) {
         (5, 2) if st == 29 => crate::inhalt::t("wb.runde.halbfinale").into(),
         (5, _) if (20..33).contains(&st) => crate::inhalt::t("wb.runde.vorrunde").into(),
@@ -363,13 +365,14 @@ impl World {
         for (c, _, base) in by_country {
             let key = if let Some(k) = base.strip_prefix('=') { k.to_string() } else if base.is_empty() { String::new() } else { format!("{base}_D1_CUP") };
             let regel = crate::pokalregeln::pokale().iter().find(|p| p.land == c && p.art.is_empty());
+            if regel.is_some_and(|r| r.kein) { continue; }
             self.pokal_anlegen(&c, pokalname(&key, &c), key, regel, &in_europa, &mut busy);
             for r in crate::pokalregeln::pokale().iter().filter(|p| p.land == c && !p.art.is_empty()) {
                 self.pokal_anlegen(&c, r.name.clone(), liga_key(r), Some(r), &in_europa, &mut busy);
             }
         }
-        // a league cup in a country without a national cup in the database (Hong Kong, Jordan, Kuwait)
-        for r in crate::pokalregeln::pokale().iter().filter(|p| !p.art.is_empty()) {
+        // a cup of the rules in a country without one in the database: a league cup (Hong Kong, Jordan, Kuwait), the Copa do Brasil
+        for r in crate::pokalregeln::pokale().iter().filter(|p| !p.art.is_empty() || !p.ablauf.is_empty()) {
             if self.cups.iter().any(|c| c.kind == 0 && c.country == r.land) || !self.leagues.iter().any(|l| l.land == r.land && !l.beobachten) { continue; }
             self.pokal_anlegen(&r.land, r.name.clone(), liga_key(r), Some(r), &in_europa, &mut busy);
         }
@@ -776,7 +779,7 @@ impl World {
         self.cup_progress();
     }
     /// The decision of a knock-out match (match.py play knockout, uefa.py _extra_time/_pens): a level single match
-    /// or a level second leg on aggregate gets extra time (rates × 0.33), then penalties (5 each, 0.76, sudden death).
+    /// or a level second leg on aggregate gets extra time (rates × 0.33), then penalties shot by shot (standards.rs).
     pub fn finish_cup_match(&mut self, ci: usize, fi: usize, res: &mut MatchResult) {
         let x = self.cups[ci].fx[fi].clone();
         let ko_single = x.leg == 0 && x.stage >= 20 && (x.stage < 30 || x.stage == 34) || self.bonus_elfmeter(ci, x.stage);
@@ -804,11 +807,14 @@ impl World {
                 et = true;
             }
             if level(res.hg, res.ag, et) && matches!(x.remis, 0 | 3..) {
-                let p_h = (0.5 + PENS_STRENGTH * (res.sh - res.sa)).clamp(0.35, 0.65);
-                let (mut ph, mut pa) = (0u8, 0u8);
-                for _ in 0..5 { ph += self.rng.chance(0.76) as u8; pa += self.rng.chance(0.76) as u8; }
-                while ph == pa { ph += self.rng.chance(0.76 + (p_h - 0.5) * 0.1) as u8; pa += self.rng.chance(0.76 - (p_h - 0.5) * 0.1) as u8; }
-                pens = Some((ph, pa));
+                pens = Some(self.elfmeterschiessen(res).unwrap_or_else(|| {
+                    // no elevens (summary level): five each, then sudden death
+                    let p_h = (0.5 + PENS_STRENGTH * (res.sh - res.sa)).clamp(0.35, 0.65);
+                    let (mut ph, mut pa) = (0u8, 0u8);
+                    for _ in 0..5 { ph += self.rng.chance(0.76) as u8; pa += self.rng.chance(0.76) as u8; }
+                    while ph == pa { ph += self.rng.chance(0.76 + (p_h - 0.5) * 0.1) as u8; pa += self.rng.chance(0.76 - (p_h - 0.5) * 0.1) as u8; }
+                    (ph, pa)
+                }));
             }
         }
         res.pens = pens;
@@ -948,8 +954,9 @@ impl World {
                     for (a, b) in pairs { v.push(self.winner_of(ci, st, a, b)); }
                     v
                 };
-                if st == 34 || weiter.len() == 1 { self.cup_won(ci, weiter[0]); continue; }
                 let k = self.cups[ci].lauf.as_ref().unwrap().runde + 1;
+                let feld = self.cups[ci].lauf.as_ref().unwrap().runden.get(k).is_some_and(|r| !r.feld.is_empty());
+                if st == 34 || weiter.len() == 1 && !feld { self.cup_won(ci, weiter[0]); continue; }
                 self.runde_ansetzen(ci, k, weiter, busy);
                 continue;
             }
@@ -1209,7 +1216,8 @@ mod t {
         let w = crate::world::testwelt(3);
         let mut c = crate::game::Career::new(w, 1, "Test");
         for _ in 0..330 { if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.ultimatum = None; if c.end_day().is_err() { break; } }
-        for (ci, cup) in c.world.cups.iter().enumerate() {
+        // not Russia: a loser of one path plays on in the other
+        for (ci, cup) in c.world.cups.iter().enumerate().filter(|x| x.1.lauf.as_ref().is_none_or(|l| l.runden.iter().all(|r| r.feld.is_empty()))) {
             let mut stages: Vec<u8> = cup.fx.iter().map(|f| f.stage).filter(|s| *s >= 20).collect();
             stages.sort(); stages.dedup();
             let mut vorher: Option<Vec<usize>> = None;
@@ -1434,7 +1442,7 @@ mod t {
     fn answer_decides_level_knockout() {
         let mut w = crate::world::testwelt(4);
         // a cup whose first two ties are between clubs of the world (amateur ties never come to the match day)
-        let ci = w.cups.iter().position(|c| c.kind == 0 && c.fx.len() > 1 && c.fx[..2].iter().all(|x| !w.ist_amateur(x.f.h) && !w.ist_amateur(x.f.a))).unwrap();
+        let ci = w.cups.iter().position(|c| c.kind == 0 && c.fx.len() > 1 && c.fx[..2].iter().all(|x| x.stage >= 20 && x.leg == 0 && !w.ist_amateur(x.f.h) && !w.ist_amateur(x.f.a))).unwrap();
         let (h, a) = (w.cups[ci].fx[0].f.h, w.cups[ci].fx[0].f.a);
         assert!(w.ko_offen(ci, 0, 1, 1) && !w.ko_offen(ci, 0, 2, 1));
         let mut res = w.play(h, a, 1, None, Some((1, 1)));
@@ -1460,8 +1468,9 @@ mod t {
         let dom: Vec<&Cup> = w.cups.iter().filter(|c| c.kind == 0).collect();
         assert!(dom.iter().any(|c| c.key == "ENGLAND_D1_CUP" && (!paket || c.name.ends_with("FA Cup"))), "{:?}", dom.iter().map(|c| (&c.key, &c.name)).collect::<Vec<_>>());
         let sa = dom.iter().filter(|c| KONTINENTAL.iter().any(|x| x.0 == c.name)).count();
-        let extra = crate::pokalregeln::pokale().iter().filter(|r| !r.art.is_empty() && dom.iter().any(|c| c.name == r.name)).count();
-        assert_eq!(dom.len(), w.db_cups.iter().filter(|c| !c.0.ends_with("_LCUP")).count() + extra + sa, "the database's cups, the league cups, the EFL Trophy and the continental cups outside Europe");
+        let extra = crate::pokalregeln::pokale().iter().filter(|r| dom.iter().any(|c| c.name == r.name && (!r.art.is_empty() || c.key.is_empty()))).count();
+        let kein = crate::pokalregeln::pokale().iter().filter(|r| r.kein).count(); // the database has a Mexican cup
+        assert_eq!(dom.len(), w.db_cups.iter().filter(|c| !c.0.ends_with("_LCUP")).count() + extra + sa - kein, "the database's cups, the league cups, the EFL Trophy and the continental cups outside Europe");
         let db = w.db_euro.clone().unwrap();
         let cl = &w.cups.iter().find(|c| c.kind == 1).unwrap().teams;
         assert_eq!(cl.len(), 36);

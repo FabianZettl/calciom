@@ -13,7 +13,7 @@ const VORNAMEN: [&str; 14] = ["Uwe", "Carla", "Dimitri", "Sanne", "Hakan", "Brun
 const NACHNAMEN: [&str; 14] = ["Lorenz", "Bakker", "Ilić", "Engel", "Demir", "Rossi", "Kowalski", "Strand", "Pohl", "Marín", "Adler", "Fontaine", "Wolff", "Kaya"]; // roh
 
 #[derive(Serialize, Deserialize, Clone)]
-pub struct Stab { pub rolle: u8, pub name: String, pub f: f32, pub bereich: u8, pub gehalt: f64, pub bis: u32 }
+pub struct Stab { pub rolle: u8, pub name: String, pub f: f32, pub bereich: u8, pub gehalt: f64, pub bis: u32, #[serde(default)] pub leben: crate::stableben::Leben }
 
 pub fn gehalt(rolle: u8, faehigkeit: f32) -> f64 {
     let basis = crate::regeln::f_oder("personal", &format!("gehalt.basis.{}", ROLLEN[rolle as usize]), 60000.0) as f64;
@@ -23,6 +23,8 @@ pub fn gehalt(rolle: u8, faehigkeit: f32) -> f64 {
 pub fn einheit_last(u: u8) -> f32 { [0.0, -1.0, 2.0, 4.0, 3.0, 8.0][u.min(5) as usize] }
 
 impl Career {
+    /// A staff salary at our club: small clubs pay half, rich ones up to double.
+    pub fn stab_gehalt(&self, rolle: u8, faehigkeit: f32) -> f64 { round_money(gehalt(rolle, faehigkeit) * if self.world.geld > 0 { self.skala().clamp(0.5 * self.world.klein(self.own), 2.0) } else { 1.0 }) }
     pub fn stab_an(&mut self) {
         if !self.stab.is_empty() { return; }
         let k = self.kraft() as f32;
@@ -33,7 +35,7 @@ impl Career {
         for (i, (rolle, bereich)) in [(0u8, 4u8), (0, 4), (1, 4), (2, 4), (3, 4), (4, 4)].into_iter().enumerate() {
             let name = if rolle == 1 { co.clone() } else { self.echter_stab(i).unwrap_or_else(|| self.stab_name(&format!("start{i}"))) };
             let fz = (s0 + (zufall(&["2026", crate::id("stab"), &self.club().id.to_string(), &i.to_string()]) - 0.5) * 10.0).clamp(20.0, 95.0).round();
-            self.stab.push(Stab { rolle, name, f: fz, bereich, gehalt: gehalt(rolle, fz), bis: abs + 2 * crate::date::SEASON_DAYS });
+            self.stab.push(Stab { rolle, name, f: fz, bereich, gehalt: self.stab_gehalt(rolle, fz), bis: abs + 2 * crate::date::SEASON_DAYS, leben: Default::default() });
         }
         self.echte_namen_einsetzen();
     }
@@ -81,7 +83,7 @@ impl Career {
                 let k = format!("{monat}|{rolle}|{i}");
                 let fz = (30.0 + rep * 0.4 + zufall(&["2026", crate::id("stabbewerber"), &k]) * 30.0).clamp(20.0, 95.0).round();
                 let bereich = if r == 0 { (zufall(&["2026", crate::id("stabbereich"), &k]) * 5.0) as u8 % 5 } else { 4 };
-                v.push(Stab { rolle: r as u8, name: self.stab_name(&k), f: fz, bereich, gehalt: gehalt(r as u8, fz), bis: 0 });
+                v.push(Stab { rolle: r as u8, name: self.stab_name(&k), f: fz, bereich, gehalt: self.stab_gehalt(r as u8, fz), bis: 0, leben: Default::default() });
             }
         }
         // former players who want to stay in football (ruhestand.rs)
@@ -101,10 +103,10 @@ impl Career {
         Ok(())
     }
     pub fn stab_entlassen(&mut self, i: usize) {
-        let s = self.stab.remove(i);
+        let s = self.stab[i].clone();
+        self.stab_weg(&s.name);
         let rest = s.bis.saturating_sub(self.abs()) as f64 / crate::date::SEASON_DAYS as f64;
         self.book(crate::inhalt::t("ui.personal.abfindungen"), -(s.gehalt * rest * f("personal", "markt.abfindung_anteil") as f64));
-        if s.rolle == 1 { if let Some(n) = self.stab.iter().filter(|x| x.rolle == 1).max_by(|a, b| a.f.partial_cmp(&b.f).unwrap()).map(|x| x.name.clone()) { self.co_name = n; } }
         self.grund(&s.name, rollen_de_t()[s.rolle as usize], 0.0, crate::inhalt::t("aka.entlassen.ja"));
     }
     /// Training quality 0…100: trainers of an area weigh 1.0, general trainers 0.6, assistants 0.4 (personal.toml [wirkung]).
@@ -131,8 +133,8 @@ impl Career {
         if g > 0.0 { self.book(crate::inhalt::t("ui.main.trainerteam"), -g / 12.0); }
         let abs = self.abs();
         let aus: Vec<String> = self.stab.iter().filter(|s| s.bis > 0 && abs >= s.bis).map(|s| s.name.clone()).collect();
-        self.stab.retain(|s| s.bis == 0 || abs < s.bis);
-        for n in aus { self.msg(1, &n, &crate::tf!("ui.personal.verlaesst_das_trainerteam", n), crate::inhalt::t("ui.game.sein_vertrag_ist_ausgelaufen"), Action::None); self.msg_sammeln("stab_weg", None, &n); }
+        for n in aus { self.stab_weg(&n); self.msg(1, &n, &crate::tf!("ui.personal.verlaesst_das_trainerteam", n), crate::inhalt::t("ui.game.sein_vertrag_ist_ausgelaufen"), Action::None); self.msg_sammeln("stab_weg", None, &n); }
+        self.stab_leben_monat();
         if let Some(c) = self.stab.iter().filter(|x| x.rolle == 1).map(|x| x.f).reduce(f32::max) { self.mensch.co_staerke = c; }
     }
 

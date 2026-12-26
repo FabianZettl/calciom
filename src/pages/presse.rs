@@ -82,7 +82,7 @@ fn artikel_karte(ui: &mut Ui, r: Rect, n: &News, medium: &str, gross: bool) {
     let max_z = if gross { 3 } else { 2 };
     // a story about a coach shows his photo beside the text (game files; without one the card stays as it was)
     let fr = if gross { 40.0 } else { 28.0 };
-    let foto = ui.trainer_im_text(&n.head).is_some_and(|id| ui.trainer_foto(r.x + r.w - 14.0 - fr, y + fr + 4.0, fr, id));
+    let foto = ui.trainer_im_text(&n.head).is_some_and(|id| ui.trainer_foto(crate::ui::FotoArt::Kreis(r.x + r.w - 14.0 - fr, y + fr + 4.0, fr), id));
     let bw = if foto { r.w - 40.0 - 2.0 * fr } else { r.w - 28.0 };
     for l in ui.wrap(&kopfzeile, hs, bw).into_iter().take(max_z) {
         if typ == "boulevard" { draw_rectangle(r.x + 12.0, y + hs + 2.0, ui.measure_title(&l, hs) + 6.0, 3.0, akzent); }

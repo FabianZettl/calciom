@@ -120,6 +120,9 @@ pub fn faktor(w: &World, p: usize, kaeufer: usize) -> f32 {
     if g < k("gewicht.mindestens") { 0.0 } else { g.min(1.5) }
 }
 
+/// The fee of a quiet move: a little under the value, a dear player's in full.
+fn strom_preis(wert: f64) -> f64 { if wert >= crate::regeln::f("transfers", "ki_preis.teuer_ab") as f64 { wert } else { wert * 0.9 } }
+
 impl Career {
     /// Flow draws for the summary leagues (the detailed ones search themselves): each window day a share of the league's
     /// planned moves, buyer at random, a player from a corridor league in the buyer's strength band.
@@ -148,7 +151,7 @@ impl Career {
                     let pl = &self.world.players[p];
                     if pl.team < 0 || pl.team as usize == kaeufer || pl.youth > 0 || pl.leihe.is_some() || (pl.ovr - niveau).abs() > 5.0 { continue; }
                     if self.world.players[p].team == self.own as i32 || self.verkauf_gesperrt(p).is_some() { continue; }
-                    if self.ki_kauf_verstoss(p, pl.team as usize, kaeufer, pl.value * 0.9).is_some() { continue; }
+                    if self.ki_kauf_verstoss(p, pl.team as usize, kaeufer, strom_preis(pl.value)).is_some() { continue; }
                     let g = faktor(&self.world, p, kaeufer);
                     if g <= 0.0 { continue; }
                     let wert = g * (1.0 - (pl.ovr - niveau).abs() / 10.0);
@@ -156,7 +159,7 @@ impl Career {
                 }
                 let Some((_, p)) = best else { continue };
                 let von = self.world.players[p].team as usize;
-                let fee = crate::world::round_money(self.world.players[p].value * 0.9);
+                let fee = crate::world::round_money(strom_preis(self.world.players[p].value));
                 self.strom_wechsel(p, von, kaeufer, fee);
             }
         }
@@ -169,7 +172,7 @@ impl Career {
         self.world.clubs[nach].squad.push(p);
         self.world.clubs[von].balance += fee;
         self.world.clubs[nach].balance -= fee;
-        let (season, lv) = (self.world.season, self.world.leagues[self.world.clubs[nach].league].level);
+        let (season, lv) = (self.world.season, self.world.lohnniveau(nach));
         let pl = &mut self.world.players[p];
         pl.team = nach as i32;
         pl.joined = abs;

@@ -206,6 +206,22 @@ pub fn vereine_von(c: &Career, m: &Msg) -> Vec<usize> {
     v
 }
 
+/// The player whose picture stands for the message: the only one it is about, or the one who writes. None for a message
+/// about several players: a crest stands for them (`bild_verein`).
+fn bild_spieler(c: &Career, m: &Msg) -> Option<usize> {
+    let wer = beteiligte(c, m);
+    let &p = wer.first()?;
+    // a report on the squad may have a tile for one player only and name others in its text
+    let mehrere = wer.iter().any(|&q| q != p) || (m.karte == crate::id("entwicklung") && namen_von(c, &m.body).0.len() > 1);
+    (!mehrere || spricht_selbst(c, m, p)).then_some(p)
+}
+/// The club whose crest stands for the message: the one it is about, our own when its players are at different clubs.
+fn bild_verein(c: &Career, m: &Msg) -> Option<usize> {
+    let vs = vereine_von(c, m);
+    let &k = vs.first()?;
+    Some(if beteiligte(c, m).is_empty() || vs.iter().all(|&x| x == k) { k } else { c.own })
+}
+
 /// Players and clubs a layout shows (photos, transfers, quotes; crests, score boards, results), for the context column.
 fn b_bezug(bs: &[B], sp: &mut Vec<usize>, ve: &mut Vec<usize>) {
     for b in bs {
@@ -419,7 +435,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                     }
                 }
                 // costs and who else is after him (Konzept 4.1 Block 8, 4.6), and how often this scout was right
-                let gehalt = crate::verhandlung::wunschgehalt(pl, c.world.leagues[c.league()].level, 2);
+                let gehalt = crate::verhandlung::wunschgehalt(pl, c.world.lohn_basis(p, c.own), c.world.lohnniveau(c.own), 2);
                 let machbar = c.machbar(p, false).map(|k| crate::inhalt::t(k).to_string()).unwrap_or_else(|| t("machbar"));
                 v.push(B::Reihe(vec![B::Zahl { titel: t("wunschgehalt"), wert: crate::world::lohn(gehalt) }, B::Zahl { titel: t("machbarkeit"), wert: machbar }]));
                 let konkurrenz = if c.anbahnung.iter().any(|a| a.p == p) { t("konkurrenz.angebot") } else if c.grundwissen(p) >= 0.40 { t("konkurrenz.bekannt") } else { t("konkurrenz.niemand") };
@@ -476,7 +492,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
                 }
                 Action::Expiring { pid } => {
                     let pl = &c.world.players[*pid];
-                    let wunsch = crate::verhandlung::wunschgehalt(pl, c.world.leagues[c.league()].level, pl.ps.rolle);
+                    let wunsch = crate::verhandlung::wunschgehalt(pl, c.world.lohn_basis(*pid, c.own), c.world.lohnniveau(c.own), pl.ps.rolle);
                     v.push(B::Reihe(vec![B::Foto { pid: *pid, r: 36.0 }, B::Titel(pl.name.clone())]));
                     v.push(B::Reihe(vec![B::Zahl { titel: t("gehalt"), wert: crate::world::lohn(pl.wage) }, B::Zahl { titel: t("wunsch"), wert: crate::world::lohn(wunsch) }, B::Zahl { titel: t("laufzeit"), wert: crate::tf!("ui.post.jahre", crate::verhandlung::wunschlaufzeit(pl.age)) }]));
                     v.push(B::Balken { titel: t("wunsch_gegen_gehalt"), anteil: (pl.wage / wunsch.max(1.0)).min(1.0) as f32, text: format!("{:.0} %", pl.wage / wunsch.max(1.0) * 100.0), farbe: 3 });
@@ -565,7 +581,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
             let st = crate::mensch::kaderstaerke(&c.world, g) - crate::mensch::kaderstaerke(&c.world, c.own);
             let spiel = berichts_spiel(c, m, g);
             // the club in numbers, today's
-            let mut eins = vec![B::Wappen { club: g }, zahl("ui.post.platz", zeile.map(|i| (i + 1).to_string()).unwrap_or_default())];
+            let mut eins = vec![B::Wappen { club: g }, zahl("ui.post.platz", zeile.filter(|&i| tab[i].p > 0).map_or_else(|| "–".into(), |i| (i + 1).to_string()))];
             if let Some(r) = zeile.map(|i| &tab[i]) { eins.push(zahl("ui.post.punkte", r.pts.to_string())); eins.push(zahl("ui.saison.tore", format!("{}:{}", r.gf, r.ga))); } // roh
             if let Some(f) = &spiel {
                 // their record at home when they are at home against us, else away
@@ -1139,7 +1155,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 let ganz = Rect::new(x - 32.0, y - 18.0, 64.0, 70.0);
                 ui.pad.link(ganz);
                 if ganz.contains(ui.mouse) {
-                    UNTER.with(|u| *u.borrow_mut() = Some(Unter { p: *p, slot: slot.clone(), wert, anker: ganz, gegen: None, bank: false }));
+                    UNTER.with(|u| *u.borrow_mut() = Some(Unter { p: *p, slot: slot.clone(), wert, anker: ganz, gegen: None, bank: false, duo: None }));
                     if ui.clicked { KLICK.with(|k| k.set(Some(Ziel::Spieler(*p)))); }
                 }
             }
@@ -1417,7 +1433,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     let wer = beteiligte(c, &m);
     let band = Rect::new(rd.x, rd.y, rd.w, (rd.h * 0.24).clamp(150.0, 206.0));
     let e = band.h / 206.0;
-    crate::ui::buehne(band, Theme::verein());
+    let boden = crate::ui::buehne(band, Theme::verein());
     ui.rahmen(band);
     // a sender that is an office (board, press, agents, fans) shows its person: name, face and role
     let person = crate::pool::absender_echt(c.club().id, &c.club().name, &m.from);
@@ -1428,15 +1444,15 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         None => ui.personal_kopf(x, y, r, &c.club().name, &gesicht, crate::ui::Rolle::aus_name(&gesicht)),
     };
     let bx = band.x + 24.0;
-    let mut tx = if let Some(&p) = wer.first() {
-        let r = 78.0 * e;
-        gesicht_mit_trikot(ui, c, p, bx + r, my, r, false);
-        bx + r * 3.08 + 22.0
+    let kasten = Rect::new(bx, band.y + 10.0 * e, 190.0 * e, boden - band.y - 10.0 * e);
+    let mut tx = if let Some(p) = bild_spieler(c, &m) {
+        gesicht_mit_trikot(ui, c, p, kasten, false) + 22.0
+    } else if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(crate::ui::FotoArt::Frei(kasten), id)) {
+        bx + 190.0 * e + 22.0
     } else {
         let r = 56.0 * e;
         draw_poly(bx + r, my, 72, r + 4.0, 0.0, alpha(WHITE, 0.92));
-        if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(bx + r, my, r, id)) {}
-        else if let Some(&k) = vereine_von(c, &m).first() { ui.club_crest(bx + r, my, r * 0.74, c.world.clubs[k].id, club_color(c, k).0, &c.world.clubs[k].short); }
+        if let Some(k) = bild_verein(c, &m) { ui.club_crest(bx + r, my, r * 0.74, c.world.clubs[k].id, club_color(c, k).0, &c.world.clubs[k].short); }
         else { absender(ui, bx + r, my, r); }
         bx + r * 2.0 + 26.0
     };
@@ -1657,9 +1673,9 @@ fn meldung_zeile(ui: &mut Ui, c: &Career, r: Rect, m: &Msg, sel: bool) {
     if sel || ui.hover(r) { rrect(r.x, r.y, r.w, r.h, 6.0, if sel { alpha(Theme::akzent(), 0.14) } else { Theme::erhoehung() }); }
     draw_rectangle(r.x + 8.0, r.y + r.h + 1.0, r.w - 16.0, 1.0, Theme::linie());
     let bild_x = r.x + 34.0;
-    if let Some(p) = beteiligte(c, m).first() { ui.player_photo(bild_x, r.y + r.h / 2.0, 22.0, c.world.players[*p].id, &c.world.players[*p].name); }
-    else if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(bild_x, r.y + r.h / 2.0, 22.0, id)) {}
-    else if let Some(&k) = vereine_von(c, m).first() { let (c1, _) = club_color(c, k); ui.club_crest(bild_x, r.y + r.h / 2.0, 20.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
+    if let Some(p) = bild_spieler(c, m) { ui.player_photo(bild_x, r.y + r.h / 2.0, 22.0, c.world.players[p].id, &c.world.players[p].name); }
+    else if ui.trainer_im_text(&m.title).is_some_and(|id| ui.trainer_foto(crate::ui::FotoArt::Kreis(bild_x, r.y + r.h / 2.0, 22.0), id)) {}
+    else if let Some(k) = bild_verein(c, m) { let (c1, _) = club_color(c, k); ui.club_crest(bild_x, r.y + r.h / 2.0, 20.0, c.world.clubs[k].id, c1, &c.world.clubs[k].short); }
     else { let wer = sprecher(c, &m.from); ui.personal_kopf(bild_x, r.y + r.h / 2.0, 20.0, &c.club().name, &wer, crate::ui::Rolle::aus_name(&wer)); }
     // the kind as a small sign at the picture
     draw_poly(bild_x - 17.0, r.y + r.h / 2.0 + 14.0, 40, 11.0, 0.0, art.farbe());
@@ -1793,6 +1809,30 @@ mod post_t {
         let antw = antworten(&c, &c.inbox[i]);
         assert!((3..=6).contains(&antw.len()));
         assert!(antw.iter().any(|a| !folgen(&c, i, a.1, a.2).is_empty()), "mindestens eine Antwort hat eine sichtbare Folge");
+    }
+    /// The weekly development showed the shirt of its first player: several players get the club's crest, one his picture,
+    /// also when the message comes from a save, and all of them stay under Involved (the links).
+    #[test]
+    fn mehrere_spieler_zeigen_das_wappen() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let sq = c.squad();
+        let mut woche = |v: &[usize], text: &str| {
+            c.msg(1, crate::inhalt::t("en3.absender"), crate::inhalt::t("ui.ent.woche.titel"), text, Action::None);
+            c.meldung_karte(Art::Talent, crate::id("entwicklung"), v.iter().map(|&p| (p, 1.0)).collect());
+            serde_json::from_str::<Msg>(&serde_json::to_string(&c.inbox[0]).unwrap()).unwrap()
+        };
+        let (viele, einer) = (woche(&sq[..3], "x"), woche(&sq[..1], "y"));
+        assert_eq!((bild_spieler(&c, &viele), bild_verein(&c, &viele)), (None, Some(c.own)));
+        assert_eq!(beteiligte(&c, &viele), sq[..3].to_vec());
+        assert_eq!(bild_spieler(&c, &einer), Some(sq[0]));
+        // the opponent report names his key players: his crest
+        c.gegnerbericht_senden();
+        let m = c.inbox.iter().find(|m| art_von(m) == Art::Gegner).expect("a report").clone();
+        assert_eq!((bild_spieler(&c, &m), bild_verein(&c, &m)), (None, m.vereine.first().copied()));
+        // players of several clubs (team of the week): our own
+        let fremd = c.world.clubs[m.vereine[0]].squad[0];
+        let elf = Msg { spieler: vec![fremd, sq[0]], vereine: vec![], karte: String::new(), ..m };
+        assert_eq!((bild_spieler(&c, &elf), bild_verein(&c, &elf)), (None, Some(c.own)));
     }
     /// The heading of a list item: up to the first ": ", never a quote, a time or a second sentence.
     #[test]

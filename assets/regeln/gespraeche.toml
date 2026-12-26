@@ -152,6 +152,11 @@ beziehung_verweigert = -6        # abgelehnte Freigabe gegen ein Versprechen
 moral_gehalten = 4               # Startwert, nicht kalibriert: Moral (E) bei gehaltener Zusage
 moral_gebrochen = -10            # Startwert, nicht kalibriert: ein gebrochenes Versprechen wiegt deutlich mehr als eine abgelehnte Bitte (Absage: -6)
 
+# Seite „Meine Zusagen“ (zusagen.rs)
+[uebersicht]
+erinnerung_tage = 7              # so viele Tage vor der Frist erinnert der Co-Trainer an eine offene Zusage (0 = nie)
+entschieden_tage = 60            # so lange bleibt eine gehaltene oder gebrochene Zusage an einen Spieler in der Liste
+
 # Zusagen des Trainers an die Öffentlichkeit (Pressekonferenz): Wirkung beim Einhalten und beim Bruch (Startwerte, nicht kalibriert). Ziele: Größen des Vereins (0 bis 100) und Moral des Spielers.
 [zusage_verein]
 frist_tage = { nicht_verkaufen = 120, saisonziel = 300 }

@@ -50,19 +50,24 @@ pub fn bericht_text(absturz: Option<&str>) -> String {
 pub fn zeigen() { *OFFEN.lock().unwrap() = Some((bericht_text(None), false, 0.0)); }
 pub fn offen() -> bool { OFFEN.lock().unwrap().is_some() }
 
+/// What absturz.txt holds. Version and time (UTC, as in calciom.log) are those of the crash: the report is shown at the next
+/// start, maybe after an update, and its head names the version running then (a 2.1.0 crash looked like one of 2.1.1, 25.12.).
+fn absturz_text(info: &str, faden: &str, spur: &str) -> String {
+    format!("crashed: CalcioM {}, {}\n{info}\nthread: {faden}\n{spur}", crate::update::VERSION, crate::fl27::zeit()) // roh
+}
 /// At start: a panic writes absturz.txt (the default message still goes to the console).
 pub fn absturz_haken() {
     let vorher = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let faden = std::thread::current().name().unwrap_or("?").to_string();
-        let _ = std::fs::write(absturz_datei(), format!("{info}\nthread: {faden}\n{}", std::backtrace::Backtrace::force_capture())); // roh
+        let _ = std::fs::write(absturz_datei(), absturz_text(&info.to_string(), &faden, &std::backtrace::Backtrace::force_capture().to_string()));
         vorher(info);
     }));
 }
 /// At start: a crash last time asks "send a report?"; the file goes either way, so it asks once.
 pub fn absturz_pruefen() {
     let Ok(a) = std::fs::read_to_string(absturz_datei()) else { return };
-    let _ = std::fs::remove_file(absturz_datei());
+    if let Err(e) = std::fs::remove_file(absturz_datei()) { crate::fl27::log(&format!("absturz.txt bleibt liegen: {e}")); } // roh
     *OFFEN.lock().unwrap() = Some((bericht_text(Some(&a)), true, 0.0));
 }
 
@@ -147,6 +152,18 @@ mod tests {
         let u = super::issue_url("CalcioM v1\nSystem: linux\n&?#");
         assert!(u.starts_with("https://github.com/FabianZettl/calciom/issues/new?title=Bug%3A%20CalcioM%20v1&body=") && u.matches('&').count() == 1, "{u}");
         assert!(super::issue_url(&"x".repeat(20000)).len() < 16000);
+    }
+    /// The report of an old crash names the version and time of the crash, not only those of the start that shows it.
+    #[test]
+    fn absturz_nennt_version_und_zeit() {
+        let a = super::absturz_text("panicked at x.rs:1:1:\nboom", "main", "0: a");
+        let kopf = a.lines().next().unwrap();
+        let zeit = kopf.strip_prefix(&format!("crashed: CalcioM {}, ", crate::update::VERSION)).unwrap();
+        assert!(zeit.len() == 15 && zeit.as_bytes()[8] == b'_', "{kopf}");
+        // a report left by an older version keeps that version next to the running one
+        let alt = super::bericht_text(Some(&a.replace(crate::update::VERSION, "v0.0.1")));
+        assert!(alt.starts_with(&format!("CalcioM {}\n", crate::update::VERSION)) && alt.contains("--- crash ---\ncrashed: CalcioM v0.0.1, "), "{alt}");
+        assert!(alt.contains("boom\nthread: main\n0: a"), "{alt}");
     }
     #[test]
     fn statistik_nur_das_genannte() {

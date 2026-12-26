@@ -45,9 +45,10 @@ impl World {
     pub(crate) fn ermueden_nach_spiel(&mut self, res: &MatchResult) {
         // on the pitch at the end: neither substituted nor sent off
         let am_ende = |p: usize| !res.events.iter().any(|e| (e.kind == 5 || e.kind == 3) && e.pid == p);
+        let wetter = self.wetter_faktor(res.h, res.a, crate::wetter::Wirkung::Kraft);
         for &(p, m) in &res.minutes {
             let vorher = self.players[p].fit;
-            let ab = self.ermuedung(p, m as f32, res.et && am_ende(p));
+            let ab = self.ermuedung(p, m as f32, res.et && am_ende(p)) * wetter;
             let pl = &mut self.players[p];
             pl.fit = (pl.fit - ab).max(20.0);
             if (m as f32) < a("ueberlastung.ab_minuten") || pl.inj > 0 { continue; }

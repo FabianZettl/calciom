@@ -500,7 +500,7 @@ body.tv #busy{position:fixed;top:56px;right:16px;z-index:45;visibility:visible}
   <button id="btnTv" class="btn" hidden>◀ KIT</button>
   <button id="btnOpen" class="btn">Open kit…</button>
   <button id="btnOpenDir" class="btn" title="Open a whole Sider kit folder (e.g. p1): texture, numbers, font and 3D preview are loaded from it">Open kit folder…</button>
-  <input type="file" id="fileKit" accept="image/*" hidden>
+  <input type="file" id="fileKit" accept="image/*,.ftex,.dds" hidden>
   <button id="btnSave" class="btn" disabled>Save PNG</button>
   <button id="btnSider" class="btn primary" disabled title="Build a Sider kit-server folder (e.g. p1_2627) with all template files">Save for Sider…</button>
   <button id="btnP3d" class="btn" title="Live kit preview">Preview</button>
@@ -568,7 +568,7 @@ body.tv #busy{position:fixed;top:56px;right:16px;z-index:45;visibility:visible}
     </div>
     <button id="p3dTab" class="btn small" hidden title="Open preview">Preview</button>
     <div id="empty">
-      <div class="big">Drop a PES 2D kit (PNG/WebP) here</div>
+      <div class="big">Drop a PES 2D kit (PNG/WebP/FTEX/DDS) here</div>
       <div class="small">or click “Open kit…” – 2048×2048 kits from PES 2021</div>
       <button class="btn primary" id="btnOpen2">Open kit…</button>
       <button class="btn" id="btnOpenDir2">Open kit folder…</button>
@@ -5636,6 +5636,8 @@ const KR = { rep: null, ver: 0, idx: null, idxVer: -1, refs: {} };          // b
 window.__KR = KR;
 const baseOf = n => n.replace(/\.[^.]+$/, '');
 const MAINRX = /^u\d{3,5}[a-z]\d{1,2}\.(png|dds|ftex)$/i, EXTRANK = { png: 0, dds: 1, ftex: 2 };
+/* a texture that is not the shirt itself: back / name / leg parts, numbers, fonts (u0101p1_back, epl_whi_name_ex, eflnamewhi) */
+const PARTRX = /^(number|font|num|names?)|^efl(back|name)|(^|[_ .-])(back|names?|leg|chest|srm|nrm|numbers?|num|font|ex)(?=$|[_ .-])/i;
 const extOf = n => n.split('.').pop().toLowerCase();
 /* iz popisa datoteka jedne mape odaberi glavne teksture dresa (items: {name, get()}) */
 async function pickKits(items) {
@@ -5645,7 +5647,7 @@ async function pickKits(items) {
     const cfg = items.find(i => /^config\.txt$/i.test(i.name));
     if (cfg) { try { const m = /KitFile\s*=\s*([^\s\r\n]+)/i.exec(await (await cfg.get()).text()); if (m) { const k = baseOf(m[1]).toLowerCase(), c = cand.filter(i => baseOf(i.name).toLowerCase() === k); if (c.length) pick = c; } } catch (_) { /* ignorira */ } }
   }
-  if (!pick.length && !items.some(i => /\.ftex$/i.test(i.name))) pick = cand.filter(i => !/^(number|font|num|names?)/i.test(i.name) && !/_/.test(i.name));   // obična mapa s PNG-ovima
+  if (!pick.length) pick = cand.filter(i => !PARTRX.test(baseOf(i.name)));                // kits with names of their own (home_kit.ftex, MyShirt.png)
   const by = new Map();
   for (const i of pick) { const b = baseOf(i.name).toLowerCase(), o = by.get(b); if (!o || EXTRANK[extOf(i.name)] < EXTRANK[extOf(o.name)]) by.set(b, i); }
   return [...by.values()];
@@ -5655,16 +5657,27 @@ const mkEntry = (dir, it, sib) => {
   return { id: 0, rel, get: it.get, ext: extOf(it.name), kit: parts[n - 2] || '', team: parts[n - 3] || '', league: parts[n - 4] || '', base: baseOf(it.name), sib: sib || [], w: 0, h: 0, thumb: null, sig: null, err: null, done: false, sc: {} };
 };
 const cmpName = (a, b) => a.localeCompare(b, 'hr', { numeric: true });
+/* what the search came across, for the message when no kit was found */
+function seeFiles(seen, files) { seen.files += files.length; for (const f of files) if (/\.(png|dds|ftex)$/i.test(f.name)) { seen.tex++; if (seen.names.length < 3) seen.names.push(f.name); } }
+function noKitText() {
+  const s = K.seen, hidden = K.hidden;
+  if (hidden) return `${hidden} kit${hidden === 1 ? '' : 's'} found, but the path filter “${K.pf}” hides ${hidden === 1 ? 'it' : 'all of them'} – clear the filter and click Rescan.`;
+  if (!s.files) return 'That folder and its sub-folders contain no files.';
+  if (!s.tex) return `${s.files} file${s.files === 1 ? '' : 's'} found, but no .ftex, .dds or .png texture – choose the folder with the kit textures (e.g. p1 with u0101p1.ftex).`;
+  return `${s.tex} texture${s.tex === 1 ? '' : 's'} found (${s.names.join(', ')}${s.tex > s.names.length ? ', …' : ''}), but only numbers, names or other parts – the shirt itself (e.g. u0101p1.ftex or home_kit.png) is missing.`;
+}
 /* brzi način: Chrome/Edge „showDirectoryPicker” – mape se prolaze po potrebi, bez popisa svih datoteka unaprijed */
 async function* walkHandle(dir, path) {
-  const files = [], dirs = [];
+  const files = [], dirs = [], seen = K.seen;
   for await (const [name, h] of dir.entries()) { if (h.kind === 'file') files.push({ name, h, get: () => h.getFile() }); else dirs.push([name, h]); }
+  seeFiles(seen, files);
   if (files.length) for (const it of await pickKits(files)) yield mkEntry(path, it, files);
   dirs.sort((a, b) => cmpName(a[0], b[0]));
   for (const [n, h] of dirs) yield* walkHandle(h, path ? path + '/' + n : n);
 }
 /* rezervni način: <input webkitdirectory> (preglednik unaprijed popiše sve datoteke) */
 async function* walkFiles(files) {
+  seeFiles(K.seen, files);
   const byDir = new Map();
   for (const f of files) { const rp = f.webkitRelativePath || f.name, i = rp.lastIndexOf('/'), d = i < 0 ? '' : rp.slice(0, i); let a = byDir.get(d); if (!a) byDir.set(d, a = []); a.push(f); }
   for (const d of [...byDir.keys()].sort(cmpName)) { const items = byDir.get(d).map(f => ({ name: f.name, get: async () => f })); for (const it of await pickKits(items)) yield mkEntry(d, it, items); }
@@ -5682,7 +5695,7 @@ async function nextEntry(run, gen) {
     if (!gen || run !== K.run) return null;
     const r = await gen.next(); if (run !== K.run) return null;
     if (r.done) { K.exhausted = true; return null; }
-    const e = r.value; if (K.pf && !e.rel.toLowerCase().includes(K.pf)) continue;
+    const e = r.value; if (K.pf && !e.rel.toLowerCase().includes(K.pf)) { K.hidden++; continue; }
     e.id = K.entries.length; K.entries.push(e);
   }
 }
@@ -5708,17 +5721,17 @@ async function loadMore(want = K.step) {
   $('#kProg').textContent = `Scanned ${nd} kits${bad ? ` (${bad} failed)` : ''}${K.exhausted && !K.entries.some(e => !e.done && qMatch(e)) ? ' – end of folder.' : '.'}`;
   if (bad && bad === nd) toast('The kit could not be decoded: ' + (K.entries.find(e => e.err) || {}).err, 'err');
   renderKitList();
+  if (!K.entries.length && K.exhausted) toast(noKitText(), 'warn');
   if (K.autoLoad) {
     K.autoLoad = false; const ok = K.entries.filter(e => e.done && !e.err);
     if (ok.length === 1 && K.exhausted) { K.sel = ok[0]; await kLoadSel(); }
     else if (ok.length >= 2) { const sh = p3dGroupSet(ok); toast(`${ok.length}${K.exhausted ? '' : '+'} kits found – ${sh < ok.length || !K.exhausted ? 'the first ' + sh : 'all ' + sh} shown side by side in Preview. Click a model to edit it.`, 'ok'); }
     else if (ok.length) toast(`${ok.length}${K.exhausted ? '' : '+'} kits found in that folder – pick one and click “Load selected kit”.`, 'ok');
-    else toast('No kit textures (.ftex / .dds / .png) found in that folder.', 'warn');
   }
 }
 function startSource(src) {
   K.run = (K.run || 0) + 1; K.loading = false; K.cancel = false;
-  K.src = src; K.pf = $('#kPathFilter').value.trim().toLowerCase(); K.entries = []; K.sel = null; K.exhausted = false;
+  K.src = src; K.pf = $('#kPathFilter').value.trim().toLowerCase(); K.entries = []; K.sel = null; K.exhausted = false; K.seen = { files: 0, tex: 0, names: [] }; K.hidden = 0;
   $('#kLoad').disabled = true; $('#kSelName').textContent = ''; $('#kStop').hidden = true; $('#kBar').hidden = true;
   K.gen = src.type === 'handle' ? walkHandle(src.h, src.h.name) : walkFiles(src.files);
   K.autoLoad = K.autoNext; K.autoNext = false; if (typeof p3dGroupReset === 'function') p3dGroupReset();
@@ -5750,7 +5763,8 @@ function renderKitList() {
   box.scrollTop = keep;
   const more = K.src && (!K.exhausted || K.entries.some(e => !e.done && qMatch(e)));
   $('#kMore').hidden = !K.src; $('#kMore').disabled = K.loading || !more; $('#kMore').textContent = more ? `Load ${K.step} more` : 'End of folder';
-  if (K.src && !view.length && !K.loading && done) $('#kInfo').textContent = K.mode === 'all' ? 'No results.' : 'No matching kits found yet – click “Load more” or choose “All”.';
+  if (K.src && !K.entries.length && !K.loading && K.exhausted) $('#kInfo').textContent = noKitText();
+  else if (K.src && !view.length && !K.loading && done) $('#kInfo').textContent = K.mode === 'all' ? 'No results.' : 'No matching kits found yet – click “Load more” or choose “All”.';
   else $('#kInfo').textContent = K.mode === 'all' ? '' : `Showing every kit of the clubs listed under “${K.mode === UNKNOWN ? 'UNKNOWN' : K.mode}” in KIT_LOGO_REPORT.xml. “Load more” keeps searching the folder.`;
 }
 $('#kMore').addEventListener('click', () => loadMore());
@@ -5766,16 +5780,37 @@ function cmDir(nr, path, name) {
     async *entries() { const j = await (await get('liste', name, path)).json(); for (const n of j.dateien) yield [n, file(n)]; for (const n of j.ordner) yield [n, cmDir(nr, sub(n), n)]; },
   };
 }
+/* CalcioM's folder or file window: its answer {nr, name}, or null (the message is shown; `inp`: the browser's list as the last way) */
+async function cmWindow(what, inp) {
+  const act = ['Try the browser’s file list', () => inp.click()];
+  toast(`Choose the ${what} in the window that opens…`);
+  try {
+    const r = await fetch('/api/ordner' + (what === 'file' ? '?datei=1' : ''), { method: 'POST' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (j.offen) toast('A file or folder window is already open – look behind the other windows.', 'warn');
+    else if (j.fehler) toast(`CalcioM cannot open “${j.fehler}”.`, 'err', act);
+    else if (j.nr == null) toast(`No ${what} chosen.`, 'warn', act);
+    else return j;
+  } catch (e) { toast(`CalcioM’s ${what} window failed (${(e && e.message) || e}).`, 'err', act); }
+  return null;
+}
 /* CalcioM's folder window (the studio sits inside CalcioM's window, where the browser's own dialogs may stay away); inp: the browser's file list as the last way */
 async function cmPick(done, inp) {
-  toast('Choose the folder in the window that opens…');
+  const j = await cmWindow('folder', inp); if (!j) { K.autoNext = false; return; }
+  toast(`Folder “${j.name}” chosen.`, 'ok'); done(cmDir(j.nr, '', j.name));
+}
+/* “Open kit…”: one kit file. Inside CalcioM through its file window (the browser's own may stay invisible there) */
+async function openKitFile(f) {
+  if (!/\.(ftex|dds)$/i.test(f.name)) return openKit(f);
+  K.sel = mkEntry('', { name: f.name, get: async () => f }); return kLoadSel();                    // game textures go the way of the kits list
+}
+async function openKitPick() {
+  const inp = $('#fileKit'); if (!('__CALCIOM' in window)) { inp.click(); return; }
+  const j = await cmWindow('file', inp); if (!j) return;
   try {
-    const r = await fetch('/api/ordner', { method: 'POST' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    if (j.offen) { toast('A folder window is already open – look behind the other windows.', 'warn'); return; }
-    if (j.nr == null) { K.autoNext = false; toast('No folder chosen.', 'warn', ['Try the browser’s file list', () => inp.click()]); return; }
-    toast(`Folder “${j.name}” chosen.`, 'ok'); done(cmDir(j.nr, '', j.name));
-  } catch (e) { toast('CalcioM’s folder window failed (' + ((e && e.message) || e) + ').', 'err', ['Try the browser’s file list', () => inp.click()]); }
+    const r = await fetch(`/api/ordner/datei?nr=${j.nr}`, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    await openKitFile(new File([await r.blob()], j.name));
+  } catch (e) { toast(`${j.name}: ${(e && e.message) || e}`, 'err'); }
 }
 /* the browser's quick picker (reading only); where it is refused or no window shows up, a button opens CalcioM's */
 async function chooseDir(done, inp) {
@@ -6120,9 +6155,9 @@ $('#kGrid3d').addEventListener('click', () => {
 
 
 /* ---------------------------------------------------------------- toolbar / keyboard */
-$('#btnOpen').addEventListener('click', () => $('#fileKit').click());
-$('#btnOpen2').addEventListener('click', () => $('#fileKit').click());
-$('#fileKit').addEventListener('change', e => { if (e.target.files[0]) openKit(e.target.files[0]); e.target.value = ''; });
+$('#btnOpen').addEventListener('click', openKitPick);
+$('#btnOpen2').addEventListener('click', openKitPick);
+$('#fileKit').addEventListener('change', e => { if (e.target.files[0]) openKitFile(e.target.files[0]); e.target.value = ''; });
 $('#btnSave').addEventListener('click', savePNG);
 $('#btnUndo').addEventListener('click', doUndo); $('#btnRedo').addEventListener('click', doRedo);
 $('#zIn').addEventListener('click', () => setZoom(S.zoom * 1.25)); $('#zOut').addEventListener('click', () => setZoom(S.zoom / 1.25));
@@ -6171,6 +6206,7 @@ window.addEventListener('dragover', e => { e.preventDefault(); document.body.cla
 window.addEventListener('dragleave', e => { if (e.relatedTarget === null) document.body.classList.remove('dragover'); });
 window.addEventListener('drop', async e => {
   e.preventDefault(); document.body.classList.remove('dragover');
+  const kit = [...e.dataTransfer.files].find(f => /\.(ftex|dds)$/i.test(f.name)); if (kit) { openKitFile(kit); return; }
   const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|svg|bmp|tga)$/i.test(f.name)); if (!files.length) return;
   if (!S.loaded) openKit(files[0]); else { await importFiles(files, 'sponsor'); showPane('paneLogos'); }
 });
@@ -6332,60 +6368,73 @@ const typeRename = (name, type) => { const m = /^(u\d{3,5})([pg]\d{1,2})(.*)$/i.
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
 const setBusyMsg = t => { const m = $('#busyMsg'); if (m) m.textContent = t; };
 
-async function buildSiderFiles(type, inclNums) {
-  const k = S.kit, out = [];
-  const c = await composeFinal(), g = c.getContext('2d', { willReadFrequently: true });
-  if (!k) { const blob = await new Promise(r => c.toBlob(r, 'image/png')); return [{ name: `${S.name}.png`, data: new Uint8Array(await blob.arrayBuffer()) }]; }
-  const mainBase = baseOf(k.mainName); let mainName, mainData;
-  if (k.kind === 'ftex' && k.hdr && k.fmt) {
-    const id = g.getImageData(0, 0, c.width, c.height);
-    if (k.alpha && k.alpha.length === c.width * c.height) for (let i = 0; i < k.alpha.length; i++) id.data[i * 4 + 3] = k.alpha[i];      // izvorna alfa ostaje kakva je bila
-    setBusyMsg('Encoding main texture… 0%');
-    mainData = await TEXENC.writeFtex({ hdr: k.hdr, fmt: k.fmt, w: c.width, h: c.height, mips: k.mips, rgba: id.data, prog: p => setBusyMsg(`Encoding main texture… ${Math.round(p * 100)}%`) });
-    mainName = typeRename(k.mainName, type);
-  } else {
-    const blob = await new Promise(r => c.toBlob(r, 'image/png')); mainData = new Uint8Array(await blob.arrayBuffer()); mainName = typeRename(mainBase + '.png', type);
+/* FL27's kits.lua reads a kit folder only through its config.txt (KitFile=…) and only .ftex textures. What the open kit
+   lacks is added: a kit without config.txt (one picture, p1.ftex from an online editor, the game's own textures) takes
+   it, with the numbers and the name font, from the club's current kit of that type – else a short one names the textures
+   there are. The shirt gets the game's name (u0101p1), any other source than .ftex is encoded to .ftex. */
+const CFG_PARTS = { BackNumbersFile: /back|^num/i, ChestNumbersFile: /chest/i, LegNumbersFile: /leg/i, NameFontFile: /(name|font)(?!.*_ex$)/i };
+const cfgGet = (t, k) => ((new RegExp('^[ \\t]*' + k + '[ \\t]*=[ \\t]*"?([^";\\r\\n]*)', 'im').exec(t) || [])[1] || '').trim();
+const cfgSet = (t, k, v) => { const x = new RegExp('^([ \\t]*' + k + '[ \\t]*=)[^;\\r\\n]*', 'im'); return x.test(t) ? t.replace(x, (m, a) => a + v + ' ') : t.replace(/\s*$/, m => (t.trim() ? '\r\n' : '')) + k + '=' + v + '\r\n'; };
+const isCfg = f => /^config\.txt$/i.test(f.name), readText = async f => (await f.get()).text();
+async function siderBase(type, k, team, entries) {
+  const main = baseOf(k.mainName), own = k.sib.filter(s => baseOf(s.name).toLowerCase() !== main.toLowerCase()), cfg = own.find(isCfg);
+  if (cfg) {
+    const t = (await readText(cfg)).replace(/(u\d{3,5})([pg]\d{1,2})(?![0-9a-z])/gi, (m, a) => a + type);
+    return { name: typeRename(main, type), rest: own.filter(s => s !== cfg), from: [], cfg: t, how: 'own' };
   }
-  out.push({ name: mainName, data: mainData });
-  let cfg = null;
-  for (const s of k.sib) {
-    const nm = s.name;
-    if (baseOf(nm).toLowerCase() === mainBase.toLowerCase()) continue;               // glavna tekstura (i njezini duplikati u drugom formatu)
-    if (/^config\.txt$/i.test(nm)) { cfg = s; continue; }
-    const res = inclNums ? N.results.get(nm) : null; let data;
+  const name = /^u\d{3,5}[pg]\d{1,2}$/i.test(main) || !team ? typeRename(main, type) : `u${String(team).padStart(4, '0')}${type}`;
+  const rest = own.filter(s => /\.ftex$/i.test(s.name) && PARTRX.test(baseOf(s.name)));                  // other kits and files of that folder stay out
+  const rank = e => (e.tv.haupt === type ? 0 : 2) + (e.tv.variante ? 1 : 0);
+  const tpl = entries.filter(e => e.tv && e.tv.quelle === 'kitserver' && e.tv.haupt[0] === type[0] && e.sib.some(isCfg)).sort((a, b) => rank(a) - rank(b))[0];
+  let t = tpl ? await readText(tpl.sib.find(isCfg)) : ''; const from = [];
+  t = cfgSet(t, 'KitFile', name); if (cfgGet(t, 'KitFile_srm')) t = cfgSet(t, 'KitFile_srm', '');
+  for (const [key, rx] of Object.entries(CFG_PARTS)) {
+    const mine = rest.find(s => rx.test(baseOf(s.name)));
+    if (mine) { t = cfgSet(t, key, baseOf(typeRename(mine.name, type))); continue; }
+    const v = cfgGet(t, key).toLowerCase(); if (!v || !tpl) continue;
+    for (const s of tpl.sib) { const b = baseOf(s.name).toLowerCase(); if (/\.ftex$/i.test(s.name) && (b === v || (key === 'NameFontFile' && b === v + '_ex')) && !from.includes(s)) from.push(s); }
+  }
+  return { name, rest, from, cfg: t, how: tpl ? tpl.tv.ordner : 'short' };
+}
+const sdKit = () => S.kit || { mainName: S.name + '.png', kind: 'png', sib: [] };
+const sdBase = type => siderBase(type, sdKit(), TV.lage && TV.lage.team, TV.entries);
+/* header of a new .ftex (BC7, all mipmaps), as in the game's kits */
+function ftexHeader(w, h) {
+  const d = new Uint8Array(0x40), v = new DataView(d.buffer); d.set([0x46, 0x54, 0x45, 0x58, 0x85, 0xeb, 0x01, 0x40]);
+  v.setUint16(8, 11, true); v.setUint16(10, w, true); v.setUint16(12, h, true); d[14] = 1; d[17] = 2; d[18] = 0x11; d[28] = 3; return d;
+}
+async function buildSiderFiles(type, inclNums) {
+  const k = sdKit(), b = await sdBase(type), out = [], c = await composeFinal(), w = c.width, h = c.height, g = c.getContext('2d', { willReadFrequently: true });
+  if (w % 4 || h % 4) throw new Error(`The picture is ${w}×${h} – FL27 needs a size that can be divided by 4 (kits are 2048×2048). Nothing was written.`);
+  const id = g.getImageData(0, 0, w, h), enc = k.kind === 'ftex' && k.hdr && k.fmt;
+  if (enc && k.alpha && k.alpha.length === w * h) for (let i = 0; i < k.alpha.length; i++) id.data[i * 4 + 3] = k.alpha[i];      // izvorna alfa ostaje kakva je bila
+  setBusyMsg('Encoding main texture… 0%');
+  out.push({ name: b.name + '.ftex', data: await TEXENC.writeFtex({ ...(enc ? { hdr: k.hdr, fmt: k.fmt, mips: k.mips } : { hdr: ftexHeader(w, h), fmt: 'bc7', mips: Math.floor(Math.log2(Math.max(w, h))) + 1 }), w, h, rgba: id.data, prog: p => setBusyMsg(`Encoding main texture… ${Math.round(p * 100)}%`) }) });
+  for (const s of b.rest) {
+    const nm = s.name, res = inclNums ? N.results.get(nm) : null; let data;
     if (res) { setBusyMsg('Encoding ' + nm + '…'); data = await TEXENC.writeFtex({ hdr: res.hdr, fmt: res.fmt, w: res.w, h: res.h, mips: res.mips, rgba: res.rgba }); }
     else data = new Uint8Array(await (await s.get()).arrayBuffer());
     out.push({ name: typeRename(nm, type), data });
   }
-  if (cfg) {
-    let t = await (await cfg.get()).text();
-    t = t.replace(/(u\d{3,5})([pg]\d{1,2})(?![0-9a-z])/gi, (m, a) => a + type);
-    if (mainName.toLowerCase().endsWith('.png') && k.kind !== 'png') t = t.replace(new RegExp(baseOf(mainName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.' + k.kind, 'gi'), mainName);
-    out.push({ name: cfg.name, data: new TextEncoder().encode(t) });
-  }
+  for (const s of b.from) out.push({ name: s.name, data: new Uint8Array(await (await s.get()).arrayBuffer()) });
+  out.push({ name: 'config.txt', data: new TextEncoder().encode(b.cfg) });
   return out;
 }
 /* what “Save for Sider…” will do with every file (no encoding here – only the plan shown in the dialog) */
-function siderPlan(type, inclNums) {
-  const k = S.kit, P = [];
-  if (!k) return [{ name: `${S.name}.png`, how: 'new – PNG from the editor', cls: 'new' }];
-  const mainBase = baseOf(k.mainName), enc = k.kind === 'ftex' && k.hdr && k.fmt;
-  P.push({ name: enc ? typeRename(k.mainName, type) : typeRename(mainBase + '.png', type), how: enc ? 'NEW – main texture encoded from the editor' : 'NEW – PNG from the editor', cls: 'new' });
-  for (const s of k.sib) {
-    if (baseOf(s.name).toLowerCase() === mainBase.toLowerCase()) continue;
-    if (/^config\.txt$/i.test(s.name)) { P.push({ name: s.name, how: 'new text file – copy with adapted names', cls: 'new' }); continue; }
-    P.push(inclNums && N.results.has(s.name) ? { name: typeRename(s.name, type), how: 'NEW – edited, re-encoded', cls: 'new' } : { name: typeRename(s.name, type), how: 'copy of the original, unchanged', cls: '' });
-  }
+function siderPlan(type, inclNums, b) {
+  const P = [{ name: b.name + '.ftex', how: 'NEW – main texture encoded from the editor', cls: 'new' }];
+  for (const s of b.rest) P.push(inclNums && N.results.has(s.name) ? { name: typeRename(s.name, type), how: 'NEW – edited, re-encoded', cls: 'new' } : { name: typeRename(s.name, type), how: 'copy of the original, unchanged', cls: '' });
+  for (const s of b.from) P.push({ name: s.name, how: `copy from the club's ${b.how}`, cls: '' });
+  P.push({ name: 'config.txt', how: b.how === 'own' ? 'new text file – copy with adapted names' : b.how === 'short' ? 'NEW – names the textures only' : `NEW – from the club's ${b.how}`, cls: 'new' });
   return P;
 }
 function openSider() {
   if (!S.loaded) return;
-  const k = S.kit, kt = k && /^[pg]\d{1,2}$/i.test(k.entry.kit) ? k.entry.kit.toLowerCase() : 'p1', type0 = KIT_TYPES.includes(kt) ? kt : 'p1', season0 = lsGet('pks_season') || SEASONS[0][1];
-  const extra = k ? k.sib.filter(f => baseOf(f.name).toLowerCase() !== baseOf(k.mainName).toLowerCase()).length : 0, nres = N.results.size;
-  const info = k ? `Template: <b>${k.entry.team || ''} / ${k.entry.kit || ''}</b> · main texture <b>${k.mainName}</b> (${k.kind === 'ftex' ? 'ftex · ' + (k.fmt || '?').toUpperCase() : k.kind.toUpperCase()}) · ${extra} more files from the folder are copied.`
-    : '<span class="warn">The kit was not loaded from a kit-server, so there are no files to copy – only the main texture (PNG) is saved.</span>';
+  const k = S.kit, kt = k && /^[pg]\d{1,2}$/i.test(k.entry.kit) ? k.entry.kit.toLowerCase() : ((/^(?:u\d+)?([pg]\d{1,2})$/i.exec(baseOf(k ? k.mainName : S.name)) || [])[1] || 'p1').toLowerCase(), type0 = KIT_TYPES.includes(kt) ? kt : 'p1', season0 = lsGet('pks_season') || SEASONS[0][1];
+  const nres = N.results.size;
+  const info = k ? `Template: <b>${[k.entry.team, k.entry.kit].filter(Boolean).map(tvEsc).join(' / ') || tvEsc(k.mainName)}</b> · main texture <b>${tvEsc(k.mainName)}</b> (${k.kind === 'ftex' ? 'ftex · ' + (k.fmt || '?').toUpperCase() : k.kind.toUpperCase()}).` : `Picture: <b>${tvEsc(S.name)}</b>.`;
   const cm = !!(TV && TV.lage), dst = () => cm && (($$('input[name=sdDst]').find(x => x.checked) || {}).value || 'cm') === 'cm';
-  const md = openModal(`<h3>Save for Sider</h3><p class="tiny">${info}</p>
+  const md = openModal(`<h3>Save for Sider</h3><p class="tiny">${info} <span id="sdBaseT"></span></p>
     <div class="sdgrid"><span>Kit type</span><select id="sdType">${KIT_TYPES.map(t => `<option ${t === type0 ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <span>Season</span><select id="sdSeason">${SEASONS.map(([l, c]) => `<option value="${c}" ${c === season0 ? 'selected' : ''}>${l}</option>`).join('')}</select>
     ${cm ? `<span id="sdSetL">Set folder</span><div id="sdSetBox"><input id="sdSet" type="text" list="sdSets" spellcheck="false" style="width:100%;font-weight:700"><datalist id="sdSets"></datalist>
@@ -6436,7 +6485,9 @@ function openSider() {
     } else if (X.handle) { try { await X.handle.getDirectoryHandle(nm); w = `Folder ${nm} already exists in the chosen folder – files with the same name will be overwritten.`; } catch (_) { } }
     if (!cmOn) $('#sdName').textContent = nm;
     $('#sdWarn').textContent = w; $('#sdWarn').className = 'tiny' + (w ? ' warn' : '');
-    const pl = siderPlan($('#sdType').value, !$('#sdNums') || $('#sdNums').checked), pe = $('#sdPlan'); pe.textContent = '';
+    const b = await sdBase(type); if (!$('#sdPlan') || $('#sdType').value !== type) return;
+    $('#sdBaseT').textContent = b.how === 'own' ? '' : b.how === 'short' ? 'It has no config.txt and the club has no kit folder to take one from: FL27 decides about cut, collar, numbers and name font.' : `It has no config.txt: cut, collar, numbers, name font and menu colours come from the club's current ${b.how}.`;
+    const pl = siderPlan(type, !$('#sdNums') || $('#sdNums').checked, b), pe = $('#sdPlan'); pe.textContent = '';
     for (const it of pl) { const r = document.createElement('div'), n = document.createElement('span'), h = document.createElement('span'); n.className = 'nm'; n.textContent = it.name; h.className = 'how ' + it.cls; h.textContent = it.how; r.append(n, h); pe.append(r); }
   };
   $$('input[name=sdDst]').forEach(x => x.addEventListener('change', upd)); $('#sdType').addEventListener('change', upd); $('#sdSeason').addEventListener('change', () => { if (cm && /^\d{4}_fantasy\d+$/.test($('#sdSet').value)) $('#sdSet').dataset.auto = '1'; upd(); }); if ($('#sdNums')) $('#sdNums').addEventListener('change', upd); upd();

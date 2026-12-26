@@ -152,3 +152,25 @@ pokal_frueher = 10          # im Pokal macht er so viele Minuten früher auf
 rot_nach = 3                # so viele Minuten nach einer Roten Karte stellt er um
 pause_von = 45              # FL27: in diesen Minuten wird die Pausen-Umstellung vorbereitet
 pause_bis = 50
+
+[plan_live]                  # Live-Steuerung in FL27 (livetaktik.rs), alles geschätzt; Minuten auf der Spieluhr
+pause_bis = 50               # bis hier gilt eine Umstellung noch als Pausen-Umstellung
+abstand = 8                  # so viele Minuten mindestens zwischen zwei Umstellungen (Rote Karte: sofort)
+hoechstens = 5               # so viele Umstellungen höchstens je Spiel (Rote Karte zählt, geht aber immer)
+wechsel_abstand = 6          # so viele Minuten mindestens zwischen zwei Wechseln, FL27s eigene mitgezählt
+wechsel_ab = 50              # vorher wechselt CalcioM für ihn nicht
+wechsel_hoechstens = 3       # so viele Wechsel macht CalcioM höchstens für ihn; dazu gilt immer FL27s Kontingent
+wechsel_kraft = 45           # Kondition in FL27: darunter ist einer ein Kandidat zum Rausgehen
+wechsel_passend = 8          # so viel Abzug auf der Position darf der Neue höchstens haben (world::pos_penalty)
+formation_aufmachen = 0      # 0 4-3-3, 1 4-4-2, 2 4-2-3-1, 3 3-5-2, 4 5-3-2, -1 = Formation bleibt
+formation_schluss = 3        # Rückstand in der Schlussphase
+formation_verwalten = 4      # Führung über die Zeit bringen
+formation_hoechstens = 3     # so viele Umstellungen der Formation je Spiel, die zurück mitgezählt
+stark_ab = 4                 # ab so viel mehr Kaderstärke ist er klarer Favorit …
+stark_frueher = 8            # … und macht bei Rückstand so viele Minuten früher auf
+heim_frueher = 3             # zu Hause ebenso
+ueberzahl_ab = 60            # in Überzahl und nicht vorn: ab dieser Minute macht er auf
+schluss_ab = 82              # Rückstand in der Schlussphase: noch eine Stufe mehr
+kraft_unter = 55             # mittlere Kondition seiner Elf in FL27: darunter weniger Pressing
+anweisung_aufmachen = 13     # Einzelanweisung auf den freien zweiten Abwehrplatz (Nummern wie in taktik9.rs; 0 = keine)
+anweisung_verwalten = 12

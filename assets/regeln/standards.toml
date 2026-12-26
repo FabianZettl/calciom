@@ -1,0 +1,32 @@
+# Set-piece takers in CalcioM's own match simulation (standards.rs, approved 25.12.2026). How often set pieces bring goals
+# stands in statistik.toml [chancen] arten. Every edge is measured against the other side, so the league average stays.
+# `versatz`: how much better the takers of an average match are than what they face (measured with standards_messen).
+
+[elfmeter]
+quote = 0.76              # an average taker against an average keeper
+je_10 = 0.05              # + per 10 points the taker (finishing, kicking power) is better than the keeper
+versatz = 0.6
+vergeben = 1.27           # misses drawn per share in statistik.toml, so scored and missed ones give `quote`
+von = 0.55
+bis = 0.92
+
+[freistoss]               # direct: free kicks and kicking power against the keeper
+je_10 = 0.25              # goals from them, + 25 % per 10 points
+versatz = -2.2
+
+[ecke]                    # corners and free kicks into the box: free kicks and curl against the strength of the other eleven
+je_10 = 0.12
+versatz = 1.9
+
+[grenzen]
+von = 0.5
+bis = 1.6
+
+[schiessen]               # penalty shoot-out: also nerves (50 is neutral)
+nerven_je_10 = 0.012
+versatz = -4.5            # the five best and those after them
+
+# A goal of an open move has a man who set it up more often than all goals together (0.7): penalties and direct free
+# kicks have none, corners and free kicks into the box always the taker.
+[vorlage]
+offen = 0.755

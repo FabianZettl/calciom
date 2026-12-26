@@ -258,7 +258,8 @@ impl Career {
         let own = crate::mensch::kaderstaerke(&self.world, self.own);
         let unter = l.teams.iter().filter(|&&c| crate::mensch::kaderstaerke(&self.world, c) < own).count();
         let rang = unter as f64 / (l.teams.len().max(2) - 1) as f64;
-        lo + (hi - lo) * rang * rang
+        // a village ground
+        (lo + (hi - lo) * rang * rang) * self.world.klein(self.own).sqrt()
     }
     /// Places of the model while it counts.
     pub fn stadion_plaetze(&self) -> Option<f64> { self.stadion_aktiv().then(|| self.stadion.plaetze_summe()) }
@@ -288,7 +289,7 @@ impl Career {
             BLOCK => s.einheiten(teil) * je * v("block_je_platz"),
             _ => v(ARTEN[art as usize]),
         };
-        round_money(k * self.skala().sqrt())
+        round_money(k * self.skala().sqrt() * self.world.klein(self.own).sqrt())
     }
     pub fn stadion_dauer(art: u8) -> u32 { v(&format!("dauer.{}", ARTEN[art as usize])) as u32 } // roh
     /// What a work changes: (places, atmosphere points, roofed share in points).

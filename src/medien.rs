@@ -117,7 +117,7 @@ impl Career {
     }
     /// Protest value (medien.toml [proteste]): effective fans − 4 per loss in a row from the second − 8 if the board barely trusts the coach.
     pub fn protest_wert(&self) -> f32 {
-        let n = self.results.iter().rev().take_while(|r| r.starts_with('N')).count() as f32;
+        let n = self.serie(|x| x == 'N') as f32;
         self.fans_eff() - f("medien", "proteste.abzug_je_niederlage") * (n - 1.0).max(0.0) - if self.mensch.vorstand < 30.0 { f("medien", "proteste.abzug_vertrauen") } else { 0.0 }
     }
     /// 0 calm, 1 murmurs, 2 whistles, 3 banners, 4 stadium protest.
@@ -213,10 +213,17 @@ impl Career {
         self.own_fixtures().iter().rev().map(|x| x.1).find(|f| f.hg >= 0 && f.day <= self.world.day).map(|f| aus(f.h, f.a, f.hg as i32, f.ag as i32, abs_day(self.world.season, f.day)))
             .or_else(|| self.last_result.as_ref().filter(|r| r.h == self.own || r.a == self.own).map(|r| aus(r.h, r.a, r.hg as i32, r.ag as i32, 0)))
     }
-    /// S, U or N of the own matches, oldest first; without a match in CalcioM yet from the fixtures played.
+    /// Is the match a topic is about a cup match: the next one before a match ("standard"), else the last one?
+    pub fn um_pokal(&self, thema: &str) -> bool {
+        let v = self.own_fixtures();
+        let spiel = if thema == crate::id("standard") { v.iter().find(|x| x.1.hg < 0) } else { v.iter().rev().find(|x| x.1.hg >= 0 && x.1.day <= self.world.day) };
+        spiel.is_some_and(|x| matches!(x.0, Wo::Pokal(_)))
+    }
+    /// S, U or N of the own competitive matches, oldest first; without one in CalcioM yet from the fixtures played.
     fn verlauf(&self) -> Vec<char> {
-        if !self.results.is_empty() { return self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect(); }
-        self.own_fixtures().iter().map(|x| x.1).filter(|f| f.hg >= 0).map(|f| { let (g, k) = if f.h == self.own { (f.hg, f.ag) } else { (f.ag, f.hg) }; if g > k { 'S' } else if g < k { 'N' } else { 'U' } }).collect()
+        let eigene = self.ergebnisse();
+        if !eigene.is_empty() { return eigene; }
+        self.own_fixtures().iter().filter(|x| !matches!(x.0, Wo::Pokal(k) if self.world.cups[k].kind == 6)).map(|x| x.1).filter(|f| f.hg >= 0).map(|f| { let (g, k) = if f.h == self.own { (f.hg, f.ag) } else { (f.ag, f.hg) }; if g > k { 'S' } else if g < k { 'N' } else { 'U' } }).collect()
     }
     /// May the topic come (again)? Not within its pause (konferenz.pause_tage), unless something new has happened since
     /// (`anlass`, abs day); two players of the same topic keep a distance (konferenz.abstand_tage).
@@ -341,10 +348,17 @@ impl Career {
     }
     /// The key of the next variant of `basis` (basis, basis.1, basis.2 …) out of its own shuffle bag.
     pub fn vkey(&mut self, basis: &str, salz: &str) -> String { let i = self.variante(&format!("v:{basis}"), crate::inhalt::varianten(basis), salz); crate::inhalt::variante_key(basis, i) } // roh
+    /// The same without the variants `ohne`.
+    pub fn vkey_ohne(&mut self, basis: &str, ohne: &[&str], salz: &str) -> String {
+        let wahl: Vec<usize> = (0..crate::inhalt::varianten(basis)).filter(|&i| !ohne.contains(&crate::inhalt::variante_key(basis, i).as_str())).collect();
+        let i = self.variante_aus(&format!("v:{basis}"), &wahl, salz); // roh
+        crate::inhalt::variante_key(basis, i)
+    }
     /// One text of `liste` from its bag, filled in; None when none of them fits what has happened so far.
     fn text_aus(&mut self, bag: &str, liste: &[serde_json::Value], thema: &str, p: Option<usize>, salz: &str) -> Option<String> {
         let werte = self.platzhalter_werte(thema, p);
-        let wahl: Vec<usize> = (0..liste.len()).filter(|&i| liste[i].as_str().is_some_and(|s| fuellen(s, &werte).is_some())).collect();
+        let liga = NUR_LIGA.iter().find(|x| x.0 == bag && self.um_pokal(thema)).map_or(&[][..], |x| x.1);
+        let wahl: Vec<usize> = (0..liste.len()).filter(|&i| !liga.contains(&i) && liste[i].as_str().is_some_and(|s| fuellen(s, &werte).is_some())).collect();
         if wahl.is_empty() { return None; }
         let i = self.variante_aus(bag, &wahl, salz);
         fuellen(liste[i].as_str()?, &werte)
@@ -367,7 +381,7 @@ impl Career {
     }
     /// What {gegner}, {spieler}, {platz}, {ziel} … stand for in a question or an answer; empty: not known now.
     /// {gegner} is the opponent of the last match, before a match ("standard") the next one.
-    fn platzhalter_werte(&self, thema: &str, p: Option<usize>) -> Vec<(&'static str, String)> {
+    pub(crate) fn platzhalter_werte(&self, thema: &str, p: Option<usize>) -> Vec<(&'static str, String)> {
         let name = |k: usize| self.world.clubs[k].name.clone();
         let naechster = self.next_match().map(|f| name(if f.h == self.own { f.a } else { f.h })).unwrap_or_default();
         let letztes = self.letztes_spiel();
@@ -380,7 +394,7 @@ impl Career {
             ("{gegner}", if thema == crate::id("standard") { naechster.clone() } else { letztes.map(|x| name(x.0)).unwrap_or_default() }),
             ("{naechster}", naechster), ("{ergebnis}", letztes.map(|x| format!("{}:{}", x.1, x.2)).unwrap_or_default()),
             ("{spieler}", p.map(|p| self.world.players[p].name.clone()).unwrap_or_default()), ("{verein}", self.club().name.clone()),
-            ("{platz}", self.world.rank_of(self.own).to_string()), ("{ziel}", self.club().goal_pos.to_string()),
+            ("{platz}", self.world.platz_gespielt(self.own).map(|p| p.to_string()).unwrap_or_default()), ("{ziel}", self.club().goal_pos.to_string()),
             ("{serie}", serie(&|x| x == 'S')), ("{sieglos}", serie(&|x| x != 'S')), ("{remisserie}", serie(&|x| x == 'U')),
             ("{punkte}", self.world.table(self.league()).iter().find(|x| x.club == self.own).map_or(0, |x| x.pts).to_string()),
             ("{pokal}", self.pokal_name(thema == crate::id("europa")).unwrap_or_default()),
@@ -560,17 +574,21 @@ impl Career {
         let own = self.club().name.clone();
         let mut zeilen: Vec<String> = vec![];
         for (tag, ton, quote, n) in self.me.aussagen.iter().rev().filter(|a| abs < a.0 + z("aussagen_tage")) {
-            let seit: Vec<&String> = self.results.iter().skip(*n).collect();
-            let (s, u, nl) = (seit.iter().filter(|r| r.starts_with('S')).count(), seit.iter().filter(|r| r.starts_with('U')).count(), seit.iter().filter(|r| r.starts_with('N')).count());
+            // the own matches since then, without friendlies; only the league answers for a league target
+            let liga = liga_aussage(quote);
+            let mut seit = self.spiele_seit(*n, liga);
+            seit.retain(|x| x.0 >= *tag);
+            let zahl = |c: char| seit.iter().filter(|x| x.1 == c).count();
+            let (s, u, nl) = (zahl('S'), zahl('U'), zahl('N'));
             let bilanz = [crate::tf!("ui.zeitung.siege", s), crate::tf!("ui.zeitung.remis", u), crate::tf!("ui.zeitung.niederlagen", nl)].join(", ");
             let kurz = kurz(quote, 60);
-            let tage = crate::tf!("ui.zeitung.tage", abs.saturating_sub(*tag));
-            let art = if seit.is_empty() { crate::id("offen") } else if nl > s { crate::id("verpufft") } else { crate::id("gehalten") };
+            let tage = match abs.saturating_sub(*tag) { 0 => crate::inhalt::t("ui.zeitung.heute").to_string(), n => crate::tf!("ui.zeitung.tage", n) };
+            let art = if seit.is_empty() { if liga { "liga_offen" } else { crate::id("offen") } } else if nl > s { crate::id("verpufft") } else { crate::id("gehalten") };
             let _ = ton;
             zeilen.push(format!("{art}\t{kurz}\t{tage}\t{bilanz}")); // roh
             if zeilen.len() >= 2 { break; }
         }
-        let mut zeilen: Vec<String> = zeilen.into_iter().map(|z| { let v: Vec<&str> = z.splitn(4, '\t').collect(); let k = self.vkey(&format!("ui.zeitung.bezug.{}", v[0]), v[1]); crate::tf!(&k, zitat_in(crate::inhalt::t(&k), v[1]), v[2], v[3]) }).collect();
+        let mut zeilen: Vec<String> = zeilen.into_iter().map(|z| { let v: Vec<&str> = z.splitn(4, '\t').collect(); let k = self.vkey(&format!("ui.zeitung.bezug.{}", v[0]), v[1]); gross(&crate::tf!(&k, zitat_in(crate::inhalt::t(&k), v[1]), v[2], v[3])) }).collect();
         let max = z(crate::id("schlagzeilen")) as usize;
         for nw in self.feed.iter().filter(|n| crate::game::abs_day(n.season, n.day) + 7 > abs && n.betrifft(self.own, &own)) {
             if zeilen.len() >= max { break; }
@@ -673,7 +691,7 @@ impl Career {
         if !self.feature("medien") { return; } // roh
         if self.me.sendung_angebot.is_some() || self.me.sendung.is_some() { return; }
         let abs = self.abs();
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
+        let res = self.ergebnisse();
         let gespielt = self.world.table(self.league()).iter().find(|r| r.club == self.own).map_or(0, |r| r.p);
         let erfolg = (gespielt >= 5 && self.world.rank_of(self.own) <= 3) || res.iter().rev().take_while(|&&x| x == 'S').count() >= 3;
         let krise = res.len() >= 4 && res.iter().rev().take(4).all(|&x| x != 'S');
@@ -871,7 +889,7 @@ mod tests {
         assert_eq!(zitat_in("He said: “%1”. Well.", "That's normal."), "That's normal");
         assert_eq!(zitat_in("« %1 », a-t-il dit", "C'est normal."), "C'est normal");
         assert_eq!(zitat_in("He said: “%1”", "That's normal."), "That's normal.");
-        for (s, sieg, tag) in [(crate::inhalt::Sprache::En, "1 win", "1 day"), (crate::inhalt::Sprache::De, "1 Sieg", "1 Tag")] {
+        for (s, sieg, tag) in [(crate::inhalt::Sprache::En, "1 win", "yesterday"), (crate::inhalt::Sprache::De, "1 Sieg", "gestern")] {
             assert_eq!((crate::inhalt::tf_in(s, "ui.zeitung.siege", &["1".into()]), crate::inhalt::tf_in(s, "ui.zeitung.tage", &["1".into()])), (sieg.to_string(), tag.to_string()));
         }
         let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
@@ -886,6 +904,74 @@ mod tests {
         let text = &c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.zeitung.wochenschau")).expect("a weekly paper").body;
         assert!(text.lines().count() >= 2 && text.lines().all(|l| l.starts_with("• ") && !l[3..].contains(" • ")), "{text}");
         assert!(!text.contains(".“.") && !text.contains(".\".") && !text.contains(".”."), "{text}");
+    }
+    /// The line of the weekly paper about the quote `zitat`, said `vor` days before, `n` results known then.
+    fn wochenschau_zeile(c: &mut crate::game::Career, zitat: &str, vor: u32, n: usize) -> String {
+        c.inbox.clear();
+        c.me.aussagen = vec![(c.abs() - vor, "ehrlich".into(), zitat.into(), n)];
+        c.zeitung_woche();
+        c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.zeitung.wochenschau")).expect("a weekly paper").body.lines().next().unwrap().to_string()
+    }
+    fn am_zeitungstag(c: &mut crate::game::Career) {
+        let tag = crate::regeln::f("posteingang", "zeitung.wochentag") as u32;
+        while (crate::date::weekday(c.world.day) as u32 + 6) % 7 != tag { c.world.day += 1; }
+    }
+    /// "0 days ago the coach said": today, yesterday, then days, in every text and language, a capital at the start.
+    #[test]
+    fn wochenschau_heute_gestern_vor_tagen() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day = 10;
+        am_zeitungstag(&mut c);
+        for (vor, wort) in [(0, crate::inhalt::t("ui.zeitung.heute").to_string()), (1, crate::inhalt::t("ui.zeitung.tage_eins").to_string()), (3, crate::tf!("ui.zeitung.tage", 3))] {
+            for _ in 0..crate::inhalt::varianten("ui.zeitung.bezug.offen") {
+                let z = wochenschau_zeile(&mut c, "Ask me again.", vor, 0);
+                assert!(z.contains(&wort) || z.contains(&gross(&wort)), "{vor}: {z}");
+                assert!(!z.contains(&format!("• {wort}")) && !z.contains("0 ") && !z.contains("1 "), "{vor}: {z}");
+            }
+        }
+        for s in crate::inhalt::SPRACHEN {
+            for art in ["offen", "liga_offen", "gehalten", "verpufft"] {
+                let basis = format!("ui.zeitung.bezug.{art}");
+                for i in 0..crate::inhalt::varianten(&basis) {
+                    let t = crate::inhalt::t_in(s, &crate::inhalt::variante_key(&basis, i));
+                    // the day brings its own "ago"
+                    for w in ["%2 ago", "vor %2", "hace %2", "il y a %2", "%2 fa", "há %2", "πριν από %2"] { assert!(!t.to_lowercase().contains(w), "{t}"); }
+                }
+            }
+        }
+    }
+    /// A won friendly answered "Position 6 is achievable": only the league does, a cup match only for other quotes, and
+    /// only matches after the quote.
+    #[test]
+    fn wochenschau_testspiel_ist_keine_antwort() {
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        let ziel = c.antworten("zusage_ziel", None, "x").into_iter().map(|a| a.0).collect::<Vec<_>>();
+        assert!(ziel.iter().all(|z| liga_aussage(z)) && !liga_aussage("Ask me again after the final whistle."));
+        gespielt(&mut c, &[(2, 0), (3, 0)]);
+        c.results = vec!["S".into(); 2];
+        am_zeitungstag(&mut c);
+        // the match of the day before: a friendly, a cup match
+        let (own, ci) = (c.own, c.world.cups.iter().position(|x| x.kind == 0 && !x.fx.is_empty()).expect("a national cup"));
+        let gegner = c.letztes_spiel().unwrap().0;
+        let f = &mut c.world.cups[ci].fx[0].f;
+        (f.h, f.a, f.day, f.hg, f.ag) = (own, gegner, c.world.day - 1, 1, 0);
+        c.results.push("S".into());
+        let siege = |n: usize| crate::tf!("ui.zeitung.siege", n);
+        for (kind, zitat, zaehlt) in [(6, ziel[0].as_str(), false), (6, "We go on.", false), (0, ziel[0].as_str(), false), (0, "We go on.", true)] {
+            c.world.cups[ci].kind = kind;
+            let z = wochenschau_zeile(&mut c, zitat, 2, 2);
+            assert_eq!(z.contains(&siege(1)), zaehlt, "{kind}: {z}");
+            assert!(zaehlt || !z.contains(&siege(0)), "no record without a match: {z}");
+        }
+        // the league match answers, the two before the quote do not
+        c.world.cups[ci].kind = 6;
+        let (l, tag) = (c.league(), c.world.day);
+        let i = c.world.leagues[l].fixtures.iter().position(|f| f.hg < 0 && (f.h == own || f.a == own)).unwrap();
+        let f = &mut c.world.leagues[l].fixtures[i];
+        (f.day, f.hg, f.ag) = (tag, 1, 1);
+        c.results.push("U".into());
+        let z = wochenschau_zeile(&mut c, &ziel[0], 2, 2);
+        assert!(z.contains(&siege(0)) && z.contains(&crate::tf!("ui.zeitung.remis", 1)), "{z}");
     }
     #[test]
     fn neuzugang_nicht_nach_jedem_spiel() {
@@ -1184,6 +1270,58 @@ mod tests {
         v["me"]["sendung_aktiv"] = serde_json::Value::Null;
         assert!(laden(&v).press.is_none());
     }
+    /// Community report 25.12.: "The win lifts you to 4." and "Three points against Newcastle United" after a cup
+    /// semi-final. Around a cup match nobody talks about points, the table or the league, in every language.
+    #[test]
+    fn pokalspiel_ohne_punkte_und_tabelle() {
+        // the words of points, table and league per language; idioms that only look like it are taken out first
+        let sprachen: [(&str, &[&str]); 7] = [
+            ("", &["Punkt", "Tabelle", "Liga"]), (".en", &["point", " table", "league"]), (".es", &["punto", "clasificación", "la tabla", "la liga"]),
+            (".fr", &["point", "classement", "championnat"]), (".it", &["punto", "punti", "classifica", "campionato"]),
+            (".pt", &["ponto", "classificação", "campeonato"]), (".el", &["βαθμ", "πρωτάθλημα"]),
+        ];
+        for (sp, worte) in sprachen {
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/presse{sp}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+            for thema in ["sieg", "niederlage", "remis", "standard"] {
+                let mut beutel = vec![(format!("frage:{thema}"), &v["fragen"][thema]), (format!("einleitung:{thema}"), &v["einleitung"][thema])];
+                for (ton, x) in v["antworten_thema"][thema].as_object().unwrap() { beutel.push((format!("antwort:{thema}:{ton}"), x)); }
+                for (bag, texte) in beutel {
+                    let liga = NUR_LIGA.iter().find(|x| x.0 == bag).map_or(&[][..], |x| x.1);
+                    let frei: Vec<&str> = texte.as_array().unwrap().iter().enumerate().filter(|(i, _)| !liga.contains(i)).map(|x| x.1.as_str().unwrap()).collect();
+                    assert!(!frei.is_empty(), "presse{sp} {bag}: nothing left for a cup match");
+                    for t in frei {
+                        let rein = t.replace("turning point", "").replace("punto de inflexión", "");
+                        assert!(!worte.iter().chain(&["{platz}", "{punkte}"]).any(|w| rein.contains(w)), "presse{sp} {bag}: {t}");
+                    }
+                }
+            }
+        }
+        // the same career after a league win and after a cup win: only the first one hears about points and the table
+        let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
+        gespielt(&mut c, &[(1, 0)]);
+        let gezogen = |c: &mut crate::game::Career, thema: &str, bag: &str, liste: &serde_json::Value| -> std::collections::HashSet<usize> {
+            let l = liste.as_array().unwrap().clone();
+            for k in 0..l.len() { c.text_aus(bag, &l, thema, None, &k.to_string()); }
+            c.me.zuletzt.iter().filter(|x| x.0 == bag).map(|x| x.1).collect()
+        };
+        assert!(!c.um_pokal("sieg") && gezogen(&mut c, "sieg", "einleitung:sieg", &presse()["einleitung"]["sieg"]).contains(&10));
+        // the league opponent as cup opponent: a match against an amateur club is no own match day
+        let (own, tag, gegner) = (c.own, c.world.day, c.letztes_spiel().unwrap().0);
+        let ci = c.world.cups.iter().position(|x| x.kind == 0 && !x.fx.is_empty()).expect("a national cup");
+        let f = &mut c.world.cups[ci].fx[0].f;
+        (f.h, f.a, f.hg, f.ag, f.day) = (own, gegner, 1, 0, tag);
+        assert!(c.um_pokal("sieg"));
+        c.me.zuletzt.clear();
+        for (bag, liste) in [("einleitung:sieg", &presse()["einleitung"]["sieg"]), ("frage:sieg", &presse()["fragen"]["sieg"]), ("antwort:sieg:kritik", &presse()["antworten_thema"]["sieg"]["kritik"])] {
+            let g = gezogen(&mut c, "sieg", bag, liste);
+            let liga = NUR_LIGA.iter().find(|x| x.0 == bag).unwrap().1;
+            assert!(!g.is_empty() && g.iter().all(|i| !liga.contains(i)), "{bag}: {g:?}");
+        }
+        // before a match the next one counts
+        let f = &mut c.world.cups[ci].fx[0].f;
+        (f.hg, f.ag) = (-1, -1);
+        assert!(c.um_pokal("standard") && !c.um_pokal("sieg"));
+    }
     /// Every question, lead-in and answer in every language, before the first match and after a draw, two draws, wins and
     /// defeats: filled in completely, or not asked at all.
     #[test]
@@ -1348,6 +1486,14 @@ pub fn probe_sendung(c: &Career, art: usize) -> String {
 }
 /// The key of the memory `Medien::themen`.
 fn thema_key(thema: &str, p: Option<usize>) -> String { p.map_or(thema.to_string(), |p| format!("{thema}:{p}")) }
+/// Press texts about points, the table or the league, by bag: not around a cup match (community report 25.12.: "The win
+/// lifts you to 4." after a League Cup semi-final). The lists of all languages have the same order.
+const NUR_LIGA: &[(&str, &[usize])] = &[
+    ("frage:sieg", &[4, 17, 18]), ("frage:remis", &[0, 1, 2, 6, 11]), ("frage:standard", &[1, 14, 19]), // roh
+    ("einleitung:sieg", &[2, 4, 5, 10]), ("einleitung:niederlage", &[2, 4, 8]), ("einleitung:remis", &[1, 5, 7, 8, 9]), ("einleitung:standard", &[2, 3, 7]), ("einleitung:serie_gut", &[3]), // roh
+    ("antwort:sieg:kritik", &[1]), ("antwort:remis:ehrlich", &[0, 2]), ("antwort:remis:kaempferisch", &[0, 1, 2]), ("antwort:remis:kritik", &[0]), // roh
+    ("antwort:standard:ehrlich", &[1]), ("antwort:standard:kaempferisch", &[0]), ("antwort:standard:diplomatisch", &[2]), ("antwort:neuzugang_tor:diplomatisch", &[0]), // roh
+];
 /// `s` with its placeholders filled; None when one of them has no value now or is unknown.
 fn fuellen(s: &str, werte: &[(&'static str, String)]) -> Option<String> {
     if werte.iter().any(|(k, w)| w.is_empty() && s.contains(k)) { return None; }
@@ -1359,6 +1505,18 @@ fn nachname(n: &str) -> &str {
     let Some(i) = n.rfind(' ') else { return n };
     if ["Jr", "Jr.", "Junior", "Júnior", "Neto", "Filho", "II", "III"].contains(&&n[i + 1..]) { return n; } // roh
     n.match_indices(' ').map(|x| x.0).find(|&k| n[k + 1..].starts_with(|c: char| c.is_lowercase())).map_or(&n[i + 1..], |k| &n[k + 1..])
+}
+/// A sentence can start with a day ("yesterday the coach said …").
+fn gross(s: &str) -> String { let mut z = s.chars(); z.next().map(|c| c.to_uppercase().collect::<String>() + z.as_str()).unwrap_or_default() }
+/// Is the quote about the league: an answer on the season target or the table? Known by its text, so also in older saves.
+fn liga_aussage(zitat: &str) -> bool {
+    let p = presse();
+    let antworten = ["zusage_ziel", crate::id("tabelle")].into_iter().filter_map(|t| p["antworten_thema"][t].as_object()).flat_map(|o| o.values()).filter_map(|v| v.as_array()).flatten();
+    antworten.chain([&p["zusage_antwort"]["zusage_ziel"]]).filter_map(|v| v.as_str()).any(|s| {
+        // the text around the placeholders, piece by piece
+        let mut rest = zitat;
+        s.split('{').map(|t| t.split_once('}').map_or(t, |x| x.1)).all(|t| rest.find(t).map(|i| rest = &rest[i + t.len()..]).is_some())
+    })
 }
 /// A quote of at most `max` characters, cut after a whole word.
 fn kurz(s: &str, max: usize) -> String {

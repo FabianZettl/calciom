@@ -20,6 +20,13 @@
 #                      quali = nur Amateure, wird nebenbei berechnet; hin_rueck; elfmeter = ohne Verlängerung; tiefste = Neueinsteiger
 #                      gegen die tiefsten Vereine; gruppen/spiele = Gruppenphase (weiter = so viele je Gruppe, beste = die besten Nächsten bis zur Zweierpotenz dazu, bonus = Elfmeterschießen nach Remis um einen Bonuspunkt); toepfe = obere Hälfte gegen untere Hälfte gelost. Ungerade Zahl: der Stärkste hat ein Freilos; nach dem
 #                      letzten Einstieg Freilose bis zur Zweierpotenz.
+#                      "fuell:N:S" = das Feld dieser Runde bis N Vereine auffüllen: Amateure ab Stufe S, dann Vereine unterer Ligen der Welt.
+#                      topf_ab = Vereine ab dieser Stufe gegen die darüber (zwei Töpfe);
+#                      heim je Runde (sonst heimrecht): auslosung, unterklassig, amateur (ab Stufe 3 gegen Stufe 1 und 2), zwei_tiefer, gesetzt, neutral, besser / schlechter (Nummer der setzliste),
+#                      unterklassig_hin (Hinspiel beim unterklassigen); setzliste = Bester gegen Schlechtesten, fester Baum; bleiben = so viele
+#                      Vereine sind nach der Runde noch dabei (die übrigen haben ein Freilos); direkt = Plätze, die eine Runde überspringen (Anzeige);
+#                      feld = Paarungen aus Gruppenplätzen und Siegern/Verlierern früherer Runden (Russland).
+#   ohne             = Vereine der Ligen, die nicht mitspielen; kein = es gibt keinen Pokal
 #   welt             = was die FL-Welt (_FL26-27-Def, Megapack und MyWorld gleich) an Vereinen hat
 #   vorschlag        = wie CalcioM das Feld füllt, solange Vereine fehlen
 
@@ -37,6 +44,7 @@ hinweis = "Ohne eigenen Eintrag: alle Erstteams des Landes, Einzelspiele mit Ver
 [[pokal]]
 land = "England"
 name = "FA Cup"
+gelb = { schwelle = [2], je = 2, ende = 4 } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 # termin: the Saturday of the round (thefa.com round dates 2026-27), ligafrei: tiers without league matches that weekend
 ablauf = [
   { name = "Extra-Vorrunde", quali = true, neu = ["stufe:9", "stufe:8:127"], termin = "08-08" },
@@ -76,6 +84,7 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_FA_Cup", "https://www.
 [[pokal]]
 land = "England"
 name = "Carabao Cup"
+gelb = { schwelle = [2, 4], ende = 4 } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 ablauf = [
   { name = "Vorrunde", elfmeter = true, neu = ["stufe:4:-4"] },
   { name = "1. Runde", elfmeter = true, neu = ["stufe:2", "stufe:3", "stufe:4:rest"] },
@@ -111,11 +120,13 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_EFL_Cup", "https://www
 [[pokal]]
 land = "England"
 name = "EFL Trophy"
+gelb = { schwelle = [2, 4], spiele = [1, 2], ende = 4 } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 ablauf = [
-  { name = "Gruppenphase", neu = ["stufe:3", "stufe:4"], gruppen = 16, spiele = 3, bonus = true },
+  { name = "Gruppenphase", neu = ["stufe:3", "stufe:4", "stufe:21"], gruppen = 16, spiele = 3, bonus = true },
   { name = "2. Runde", elfmeter = true }, { name = "3. Runde", elfmeter = true },
-  { name = "Viertelfinale", elfmeter = true }, { name = "Halbfinale", elfmeter = true }, { name = "Finale", elfmeter = true },
+  { name = "Viertelfinale", elfmeter = true }, { name = "Halbfinale", elfmeter = true }, { name = "Finale", elfmeter = true, termin = "04-10" },
 ]
+runden_bis = "04-03"
 art = "trophy"
 teilnehmer_echt = 64
 zweite_mannschaften = false
@@ -123,28 +134,28 @@ unentschieden = "elfmeter"
 heimrecht = "auslosung"
 halbfinale = "einzelspiel"
 finale = "Wembley-Stadion, London"
-gruppenphase = { teams = 48, gruppen = 16, je_gruppe = 3, spiele = 2, hinweis = "echt 16 Gruppen à 4 mit je einer U21-Akademiemannschaft; CalcioM ohne Akademien: 16 Gruppen à 3, jeder Verein 2 Spiele." }
-runden = ["Gruppenphase (48 ohne Akademien)", "2. Runde (32)", "3. Runde (16)", "Viertelfinale", "Halbfinale", "Finale"]
-einstieg = [{ stufe = 3, runde = 1, hinweis = "League One und League Two (48); die 16 U21-Akademien spielen in CalcioM nicht mit" }]
+gruppenphase = { teams = 64, gruppen = 16, je_gruppe = 4, spiele = 3, hinweis = "je Gruppe drei Ligavereine und eine U21, die immer auswärts spielt; Sieg 3, Remis je 1, der Sieger des Elfmeterschießens einen mehr. Vereinfacht: Gruppen nach Stärke statt Nord und Süd, alle Runden frei gelost." }
+runden = ["Gruppenphase (64)", "2. Runde (32)", "3. Runde (16)", "Viertelfinale", "Halbfinale", "Finale"]
+einstieg = [{ stufe = 3, runde = 1, hinweis = "League One und League Two (48) und 16 U21-Teams der Akademien 2026/27 (amateure.toml, Stufe 21; Stärke geschätzt)" }]
 europa = "kein Europapokalplatz, kein Supercup"
 welt = { stufe_1 = 20, stufe_2 = 24, stufe_3 = 24, datenbank_pokal = 0 }
 fehlt = "League Two (24) fehlt in der Welt: kommen als Amateurvereine aus amateure.toml."
 sicher = false
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_EFL_Trophy"]
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_EFL_Trophy"]
 
 # ============================================================ 3. DFB-Pokal
 [[pokal]]
 land = "Deutschland"
 name = "DFB-Pokal"
 ablauf = [
-  { name = "1. Runde", toepfe = true, neu = ["stufe:1", "stufe:2", "stufe:3:4", "landespokal:24:0.25"] },
-  { name = "2. Runde" }, { name = "Achtelfinale" }, { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
+  { name = "1. Runde", toepfe = true, heim = "schlechter", neu = ["stufe:1", "stufe:2", "stufe:3:4", "landespokal:24:0.25"] },
+  { name = "2. Runde", topf_ab = 3 }, { name = "Achtelfinale" }, { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
 ]
 teilnehmer_echt = 64
 zweite_mannschaften = false
 unentschieden = "verlaengerung_elfmeter"
-heimrecht = "unterklassig"
-heimrecht_hinweis = "Amateurverein (ab 4. Liga) hat bis einschließlich Viertelfinale Heimrecht gegen Profis; in Runde 1 hat immer der Verein aus Topf 2 (Amateure und schwächste Profis) Heimrecht."
+heimrecht = "amateur"
+heimrecht_hinweis = "Runde 1: der Verein aus Topf 2 zu Hause. Danach bis zum Halbfinale der Verein ab der 3. Liga gegen einen Bundes- oder Zweitligisten, sonst das Los (DFB-Spielordnung 1.7.2026, 2.1.1)."
 halbfinale = "einzelspiel"
 finale = "Olympiastadion, Berlin"
 runden = ["1. Runde (64)", "2. Runde (32)", "Achtelfinale", "Viertelfinale", "Halbfinale", "Finale"]
@@ -155,18 +166,19 @@ einstieg = [
   { stufe = 3, runde = 1, anzahl = 4, hinweis = "3. Liga Platz 1–4 der Vorsaison (Aufsteiger zählen mit)" },
 ]
 amateure = { anzahl = 24, herkunft = "Landespokalsieger der 21 Landesverbände; Bayern, Niedersachsen und Westfalen stellen je 2 (der zweite über Liga-Platzierung bzw. Entscheidungsspiel)", stufen = "3. Liga (Platz 5+) bis Kreisliga, meist Regionalliga und Oberliga" }
-auslosung = "Zwei Töpfe: Topf 1 = 18 Bundesliga + 14 beste der 2. Liga; Topf 2 = 4 schwächste der 2. Liga + 4 aus der 3. Liga + 24 Amateure. Ab Runde 2 freie Auslosung."
+auslosung = "Zwei Töpfe: Topf 1 = 18 Bundesliga + 14 beste der 2. Liga; Topf 2 = 4 schwächste der 2. Liga + 4 aus der 3. Liga + 24 Amateure. Runde 2: noch einmal zwei Töpfe, Bundesliga und 2. Bundesliga gegen alle anderen; ist einer leer, der Rest untereinander. Ab dem Achtelfinale ein Topf."
 europa = "Sieger: Europa League, Ligaphase"
 welt = { stufe_1 = 18, stufe_2 = 18, stufe_3 = 18, datenbank_pokal = 18 }
 fehlt = "Die Datenbank-Liste enthält nur die 18 Bundesligisten. Es gibt keine Regionalliga oder Amateurvereine in der Welt."
 vorschlag = "Feld wie echt: 18 + 18 + 4 (3. Liga 1–4). Für die 24 Landespokal-Plätze zuerst die übrigen 14 Drittligisten als 'Landespokalsieger' (das ist auch echt oft so), dazu 10 generierte Regionalliga-/Oberliga-Vereine. Ohne Generierung: 54 Vereine mit 10 Freilosen (unrealistisch, mit Hinweis)."
 sicher = true
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_DFB-Pokal", "https://www.bundesliga.com/de/bundesliga/news/dfb-pokal-2025-26-auslosung-1-runde-pairungen-termine-spiele-32629"]
+quellen = ["https://assets.dfb.de/uploads/000/336/416/original_Heft_04_Spielordnung_Schiedsrichterordnung_20260701.pdf", "https://en.wikipedia.org/wiki/2025%E2%80%9326_DFB-Pokal", "https://www.bundesliga.com/de/bundesliga/news/dfb-pokal-2025-26-auslosung-1-runde-pairungen-termine-spiele-32629"]
 
 # ============================================================ 4. Copa del Rey
 [[pokal]]
 land = "Spanien"
 name = "Copa del Rey"
+gelb = { schwelle = [3], je = 3, loeschen = [4] } # https://rfef.es/sites/default/files/2026-07/5._Torneos_Federacion.pdf Art. 47
 ablauf = [
   { name = "1. Runde", neu = ["stufe:1:rest", "stufe:2", "stufe:3", "stufe:4", "stufe:5", "stufe:6:9"] },
   { name = "2. Runde" },
@@ -197,6 +209,7 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Copa_del_Rey", "https:
 [[pokal]]
 land = "Italien"
 name = "Coppa Italia"
+gelb = { schwelle = [2], je = 2, loeschen = [16] } # goal.com 17.01.2022 (jede zweite); FIGC C.U. 103/A (Löschung nach dem Sechzehntelfinale 2025/26 und 2026/27)
 ablauf = [
   { name = "Vorrunde", elfmeter = true, neu = ["stufe:3:4", "stufe:2:-4"] },
   { name = "1. Runde", elfmeter = true, neu = ["stufe:2:rest", "stufe:1:-12"] },
@@ -232,16 +245,18 @@ quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Coppa_Italia", "https:
 land = "Frankreich"
 name = "Coupe de France"
 ablauf = [
-  { name = "Zweiunddreißigstelfinale", elfmeter = true, neu = ["stufe:1", "stufe:2", "stufe:3", "ab:4:10"] },
+  { name = "8. Runde", elfmeter = true, bleiben = 64, neu = ["stufe:2", "stufe:3", "stufe:4", "fuell:92:5"] },
+  { name = "Zweiunddreißigstelfinale", elfmeter = true, neu = ["stufe:1"] },
   { name = "Sechzehntelfinale", elfmeter = true }, { name = "Achtelfinale", elfmeter = true }, { name = "Viertelfinale", elfmeter = true },
   { name = "Halbfinale", elfmeter = true }, { name = "Finale" },
 ]
 teilnehmer_echt = 7000
 zweite_mannschaften = false
 unentschieden = "elfmeter"
-unentschieden_hinweis = "Keine Verlängerung, bei Gleichstand sofort Elfmeterschießen (Finale: Verlängerung). Nicht Satz für Satz geprüft."
-heimrecht = "unterklassig"
-heimrecht_hinweis = "Liegen zwei oder mehr Ligen zwischen den Vereinen, spielt der tiefere zu Hause (bis Achtelfinale)."
+unentschieden_hinweis = "Keine Verlängerung, bei Gleichstand sofort Elfmeterschießen; im Finale 30 Minuten Verlängerung."
+heimrecht = "zwei_tiefer"
+heimrecht_hinweis = "Der zuerst Gezogene zu Hause; liegen zwei oder mehr Ligen dazwischen, der tiefere Verein."
+hinweis = "Vereinfacht: CalcioM beginnt mit der 8. Runde (92 Vereine, 46 weiter). Echt steigt die Ligue 2 in der 7. Runde ein und die Ligue 3 in der 5. (unsicher); dafür fehlen Vereine. Die Auslosung ist nicht nach Regionen getrennt, die Runden liegen nicht an den echten Tagen."
 halbfinale = "einzelspiel"
 finale = "Stade de France, Saint-Denis"
 runden = ["6 Regionalrunden", "7. Runde (Ligue 2 steigt ein)", "8. Runde", "Zweiunddreißigstelfinale (64, Ligue 1 steigt ein)", "Sechzehntelfinale", "Achtelfinale", "Viertelfinale", "Halbfinale", "Finale"]
@@ -256,16 +271,17 @@ welt = { stufe_1 = 18, stufe_2 = 18, stufe_3 = 18, datenbank_pokal = 36 }
 fehlt = "Alle Amateurvereine; National (18) fehlt in der Datenbank-Liste."
 vorschlag = "Zweiunddreißigstelfinale mit 64: 18 Ligue 1 + 18 Ligue 2 + 18 National + 10 generierte Amateurvereine. Amateure mit Heimrecht."
 sicher = false
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Coupe_de_France", "https://ligue1.com/en/articles/l1_article_3769-"]
+quellen = ["https://fr.wikipedia.org/wiki/Coupe_de_France_de_football_2026-2027", "https://news.footeo.com/2026/12/19/tirage-coupe-de-france-la-date-et-les-modalites-du-tirage-des-16es-de-finale-20587", "https://en.wikipedia.org/wiki/2025%E2%80%9326_Coupe_de_France", "https://ligue1.com/en/articles/l1_article_3769-"]
 
 # ============================================================ 7. KNVB Beker
 [[pokal]]
 land = "Niederlande"
 name = "KNVB-Beker"
+gelb = { schwelle = [2, 4], je = 1, loeschen = [4] } # https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal-seizoen-2025-26versie-januari-2026 Art. 30
 ablauf = [
   { name = "1. Vorrunde", quali = true, neu = ["stufe:5"] },
   { name = "2. Vorrunde", quali = true, neu = ["stufe:4"] },
-  { name = "1. Runde", neu = ["stufe:1:ohne_europa", "stufe:2"] },
+  { name = "1. Runde", heim = "amateur", neu = ["stufe:1:ohne_europa", "stufe:2"] },
   { name = "2. Runde", neu = ["stufe:1:europa"] },
   { name = "Achtelfinale" }, { name = "Viertelfinale" }, { name = "Halbfinale" }, { name = "Finale" },
 ]
@@ -273,7 +289,7 @@ teilnehmer_echt = 88
 zweite_mannschaften = false
 zweite_hinweis = "Jong-Teams (Jong Ajax, Jong PSV …) sind ausgeschlossen."
 unentschieden = "verlaengerung_elfmeter"
-heimrecht = "unterklassig"
+heimrecht = "auslosung"
 halbfinale = "einzelspiel"
 finale = "De Kuip, Rotterdam"
 runden = ["2 Qualifikationsrunden (Amateure)", "1. Runde (64)", "2. Runde (32)", "Achtelfinale", "Viertelfinale", "Halbfinale", "Finale"]
@@ -288,7 +304,7 @@ welt = { stufe_1 = 18, stufe_2 = 16, datenbank_pokal = 18 }
 fehlt = "Die Datenbank-Liste hat nur die Eredivisie; Eerste Divisie fehlt darin. Keine Amateure in der Welt."
 vorschlag = "1. Runde mit 58 (64 minus 6 Europapokal-Teams): 12 Eredivisie + 16 Eerste Divisie + 30 generierte Amateure; oder ohne Generierung 34 Vereine mit Freilosen."
 sicher = true
-quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_KNVB_Cup", "https://www.vi.nl/nieuws/dit-zijn-de-deelnemers-aan-de-knvb-beker-2025-26"]
+quellen = ["https://www.knvb.nl/downloads/bestand/30192/reglement-eurojackpot-knvb-beker-2026-27", "https://en.wikipedia.org/wiki/2025%E2%80%9326_KNVB_Cup", "https://www.vi.nl/nieuws/dit-zijn-de-deelnemers-aan-de-knvb-beker-2025-26"]
 
 # ============================================================ 8. Taça de Portugal
 [[pokal]]
@@ -386,6 +402,7 @@ quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Turkish_Cup", "https:/
 [[pokal]]
 land = "Schottland"
 name = "Scottish Cup"
+gelb = { schwelle = [2], je = 2, ende = 4 } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 ablauf = [
   { name = "1. Runde", quali = true, neu = ["stufe:5:60"] },
   { name = "2. Runde", quali = true, neu = ["stufe:4"] },
@@ -421,6 +438,7 @@ quellen = ["https://en.wikipedia.org/wiki/2025%E2%80%9326_Scottish_Cup", "https:
 [[pokal]]
 land = "Schottland"
 name = "Scottish League Cup"
+gelb = { schwelle = [2], je = 2, ende = 4 } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 ablauf = [
   { name = "Gruppenphase", neu = ["stufe:1:ohne_europa", "stufe:2", "stufe:3", "stufe:4", "ab:5:3"], gruppen = 8, spiele = 5, weiter = 1, beste = true, bonus = true },
   { name = "Achtelfinale", neu = ["stufe:1:europa"] },
@@ -633,94 +651,291 @@ sicher = false
 quellen = ["https://en.wikipedia.org/wiki/2025–26_Kuwait_Crown_Prince_Cup"]
 
 # ============================================================ weitere (aus Wissen, sicher = false, änderbar)
-[[pokal]]
-land = "Österreich"
-name = "ÖFB-Cup"
-teilnehmer_echt = 64
-heimrecht = "unterklassig"
-finale = "Wörthersee-Stadion, Klagenfurt"
-hinweis = "Bundesliga + 2. Liga + Regionalliga-/Landespokalvertreter, 64 Vereine, Einzelspiele."
-welt = { stufe_1 = 12, stufe_2 = 12, datenbank_pokal = 24 }
-vorschlag = "Feld 64: 24 + 40 generierte, oder 32 (24 + 8 generierte)."
-sicher = false
 
-[[pokal]]
-land = "Schweiz"
-name = "Schweizer Cup"
-teilnehmer_echt = 64
-heimrecht = "unterklassig"
-finale = "Wankdorf, Bern"
-hinweis = "Super League + Challenge League + 44 Amateure in Runde 1 (64)."
-welt = { stufe_1 = 12, stufe_2 = 8, datenbank_pokal = 20 }
-vorschlag = "Feld 64: 20 + 44 generierte, oder 32 (20 + 12)."
-sicher = false
-
-[[pokal]]
-land = "Kroatien"
-name = "Kroatischer Pokal"
-heimrecht = "unterklassig"
-hinweis = "Halbfinale Einzelspiel, Finale beim Gewinner der Auslosung oder neutral."
-welt = { stufe_1 = 10, stufe_2 = 14, datenbank_pokal = 24 }
-sicher = false
-
+# ============================================================ Paket 5 (24.12.2026): eigene Abläufe je Land
 [[pokal]]
 land = "Griechenland"
 name = "Griechischer Pokal"
-hinweis = "Seit 2024/25 mit Ligaphase der Erstligisten; Halbfinale Hin- und Rückspiel; Finale neutral."
-halbfinale = "hin_rueck"
-welt = { stufe_1 = 14, datenbank_pokal = 14 }
-sicher = false
+gelb = { schwelle = [3], je = 3 } # EPO-Disziplinarordnung 2026/27 Art. 7
+bank = 12 # Ausschreibung 2026/27
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:2", "ab:3:1"], elfmeter = true, bleiben = 27 },
+  { name = "2. Runde", neu = ["stufe:1:ohne_europa"], elfmeter = true, bleiben = 16 },
+  { name = "Ligaphase", neu = ["stufe:1:europa"], gruppen = 1, spiele = 4, weiter = 12, direkt = 4 },
+  { name = "Play-offs", elfmeter = true, setzliste = true, heim = "besser", bleiben = 8 },
+  { name = "Viertelfinale", elfmeter = true, setzliste = true, heim = "besser" },
+  { name = "Halbfinale", hin_rueck = true, setzliste = true, heim = "besser" },
+  { name = "Finale", termin = "05-22" },
+]
+teilnehmer_echt = 28
+sicher = true
+hinweis = "Ausschreibung EPO 2026/27, Art. 14-17: Ligaphase mit 16 Vereinen, 4 Spiele; Platz 1-4 im Viertelfinale, 5-12 in den Play-offs (5-12, 6-11, 7-10, 8-9), fester Baum. Bis zum Viertelfinale sofort Elfmeterschießen. Vereinfacht: Gegner der Ligaphase nach Stärke statt je einer aus vier Töpfen. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://www.epo.gr/sites/default/files/advanced-content-card/2026-07/%CE%A0%CE%A1%CE%9F%CE%9A%CE%97%CE%A1%CE%A5%CE%9E%CE%97%20%CE%9A%CE%A5%CE%A0%CE%95%CE%9B%CE%9B%CE%9F%CE%A5%20%CE%95%CE%9B%CE%9B%CE%91%CE%94%CE%91%CE%A3%202026%20-2027%20.pdf", "https://en.wikipedia.org/wiki/2026%E2%80%9327_Greek_Football_Cup"]
 
 [[pokal]]
 land = "Dänemark"
 name = "DBU Pokalen"
-halbfinale = "hin_rueck"
-finale = "Parken, Kopenhagen"
-hinweis = "Seit 2024/25 mit Gruppenphase für die Superliga-Vereine (änderbar)."
-welt = { stufe_1 = 12, datenbank_pokal = 12 }
-sicher = false
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:4", "stufe:3", "stufe:2:-10", "stufe:1:-2", "fuell:92:3"] },
+  { name = "2. Runde", neu = ["stufe:2:rest", "stufe:1:-4"] },
+  { name = "3. Runde", neu = ["stufe:1:rest"] },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale", hin_rueck = true, heim = "unterklassig_hin" },
+  { name = "Halbfinale", hin_rueck = true, heim = "unterklassig_hin" },
+  { name = "Finale" },
+]
+teilnehmer_echt = 104
+heimrecht = "unterklassig"
+sicher = true
+hinweis = "Turneringsregler Herre-LP 2026-27 § 5: 104 Vereine, unterklassiger Verein zu Hause, Viertel- und Halbfinale mit Hin- und Rückspiel (Verein unterhalb der Superliga zuerst zu Hause). Vereinfacht: Superliga-Vereine können sich schon in Runde 2 und 3 treffen; Einstieg nach Stärke statt nach dem Vorjahresplatz. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://cms.divisionsforeningen.dk/assets/aa25f177-6235-4273-a96a-7fd3e4d86323", "https://da.wikipedia.org/wiki/DBU_Pokalen_2026-27"]
 
 [[pokal]]
 land = "Schweden"
 name = "Svenska Cupen"
-hinweis = "Gruppenphase mit 32 Vereinen (8 Gruppen à 4) im Frühjahr, dann K.-o.; Finale beim Gruppen-/Losbesten."
-welt = { stufe_1 = 16, stufe_2 = 16, datenbank_pokal = 32 }
-sicher = false
+gelb = { schwelle = [3], je = 3, ende = 4 } # https://www.svenskfotboll.se/49a2a2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2025/foreskrifter-svenska-cupen-2025-2026.pdf (2025/26)
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:3", "fuell:64:3"] },
+  { name = "2. Runde", neu = ["stufe:1", "stufe:2"], toepfe = true },
+  { name = "Gruppenphase", gruppen = 8, spiele = 3, weiter = 1 },
+  { name = "Viertelfinale", setzliste = true, heim = "besser" },
+  { name = "Halbfinale", heim = "auslosung" },
+  { name = "Finale", heim = "auslosung" },
+]
+teilnehmer_echt = 96
+heimrecht = "unterklassig"
+sicher = true
+hinweis = "96 Vereine: 64 aus den Distrikten, ab Runde 2 die 32 der oberen zwei Ligen; 8 Gruppen à 4, nur der Sieger weiter; die vier besten Gruppensieger im Viertelfinale zu Hause; Halbfinale und Finale beim zuerst gelosten Verein. Verlängerung und Elfmeterschießen nur aus Ergebnissen und Presse. Vereinfacht: Viertelfinale 1 gegen 8 statt Los. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://www.svenskfotboll.se/serier-cuper/svenska-cupen/tavlingsinformation/", "https://sv.wikipedia.org/wiki/Svenska_cupen_i_fotboll_2026/2027"]
 
 [[pokal]]
 land = "Norwegen"
 name = "NM Cupen"
-finale = "Ullevaal-Stadion, Oslo"
+gelb = { schwelle = [2], je = 1, loeschen = [32], ende = 4 } # https://www.fotball.no/globalassets/regler-og-retningslinjer/turneringsbestemmelser/turneringsbestemmelser-nmm-2026.pdf
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:1", "stufe:2", "stufe:3", "fuell:128:3"], toepfe = true },
+  { name = "2. Runde" },
+  { name = "3. Runde", heim = "amateur" },
+  { name = "Achtelfinale", heim = "amateur" },
+  { name = "Viertelfinale", heim = "amateur" },
+  { name = "Halbfinale", heim = "amateur" },
+  { name = "Finale" },
+]
+teilnehmer_echt = 128
 heimrecht = "unterklassig"
-welt = { stufe_1 = 16, stufe_2 = 16, datenbank_pokal = 32 }
+sicher = true
+hinweis = "128 Vereine, alle ab Runde 1; unterklassiger Verein zu Hause, ab Runde 3 nur noch Vereine unter der OBOS-ligaen (sonst Los), Finale im Ullevaal Stadion. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://www.fotball.no/turneringer/nm-menn/2026/nm-2026-disse-er-kvalifisert-til-1.-runde", "https://www.fotball.no/turneringer/nm-menn/2027/nm-menn-slik-spilles-3.-runde", "https://en.wikipedia.org/wiki/2026%E2%80%9327_Norwegian_Football_Cup"]
+
+[[pokal]]
+land = "Schweiz"
+name = "Schweizer Cup"
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:1", "stufe:2", "stufe:3:7", "fuell:64:3"], toepfe = true },
+  { name = "2. Runde" },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+teilnehmer_echt = 64
+heimrecht = "unterklassig"
+ohne = ["FC Vaduz"]
 sicher = false
+hinweis = "64 Vereine ab Runde 1, unterklassiger Verein bis zum Halbfinale zu Hause, Finale im Wankdorf (voraussichtlich). FC Vaduz spielt den Liechtensteiner Cup. Nur Wikipedia gelesen, das Reglement war nicht abrufbar. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Swiss_Cup", "https://de.wikipedia.org/wiki/Schweizer_Cup_(Fussball,_M%C3%A4nner)_2026/27"]
+
+[[pokal]]
+land = "Österreich"
+name = "ÖFB-Cup"
+gelb = { schwelle = [3], je = 2, loeschen = [4] } # https://oefb.at/oefb/OeFB-Cup-Durchfuehrungsbestimmungen-ab-01-07-2024.pdf
+bank = 7 # ebenda; im Finale 12, nicht gebaut
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:1", "stufe:2", "fuell:64:3"], toepfe = true },
+  { name = "2. Runde", toepfe = true },
+  { name = "Achtelfinale", toepfe = true },
+  { name = "Viertelfinale", heim = "auslosung" },
+  { name = "Halbfinale", heim = "auslosung" },
+  { name = "Finale", termin = "05-01" },
+]
+teilnehmer_echt = 64
+heimrecht = "unterklassig"
+runden_bis = "04-30"
+sicher = true
+hinweis = "64 Vereine: Bundesliga, 2. Liga ohne zweite Mannschaften, Landesverbände. Bis zum Achtelfinale Lostöpfe und Heimrecht des unterklassigen Vereins, danach Los. Heimrecht und Töpfe aus der Fassung 2024/25. Vereinfacht: zwei Töpfe statt drei. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://oefb.at/oefb/OeFB-Cup-Durchfuehrungsbestimmungen-ab-01-07-2024.pdf", "https://de.wikipedia.org/wiki/%C3%96sterreichischer_Fu%C3%9Fball-Cup_2026/27"]
+
+[[pokal]]
+land = "Kroatien"
+name = "Kroatischer Pokal"
+gelb = { schwelle = [3], je = 3 } # https://hns-cff.hr/files/documents/27750/Disciplinski%20pravilnik%20.pdf (Fassung 2023)
+ablauf = [
+  { name = "Vorrunde", neu = ["stufe:2:-5", "fuell:32:3"] },
+  { name = "Sechzehntelfinale", neu = ["stufe:1", "stufe:2:6"], setzliste = true, heim = "schlechter" },
+  { name = "Achtelfinale", setzliste = true, heim = "schlechter" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+teilnehmer_echt = 48
+sicher = true
+hinweis = "Propozicije 14.07.2026: 48 Vereine, 16 davon nach Pokalkoeffizient ab der zweiten Runde; dort 1 gegen 32 usw., im Achtelfinale 1 gegen 16; Einzelspiele. Heimrecht des schwächeren Vereins nur aus den Paarungen, Halbfinale und Finalort unbekannt (Los, neutral). Vereinfacht: Stärke statt Koeffizient. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://hns.family/files/documents/33166/Propozicije%20natjecanja%20SuperSport%20HNK.pdf", "https://en.wikipedia.org/wiki/2026%E2%80%9327_Croatian_Football_Cup"]
+
+[[pokal]]
+land = "Polen"
+name = "Puchar Polski"
+ablauf = [
+  { name = "Vorrunde", neu = ["stufe:2:-4", "stufe:3"] },
+  { name = "1. Runde", neu = ["stufe:1:ohne_europa", "stufe:2:rest", "landespokal:16:0"], toepfe = true },
+  { name = "Sechzehntelfinale", neu = ["stufe:1:europa"] },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale", termin = "05-01" },
+]
+teilnehmer_echt = 70
+heimrecht = "unterklassig"
+runden_bis = "04-30"
+sicher = true
+hinweis = "70 Vereine, Einzelspiele mit Verlängerung; unterklassiger Verein zu Hause (im Halbfinale weniger sicher), Finale im Nationalstadion Warschau. Vereinfacht: die Vorrunde wird gelost statt nach festem Schlüssel, zwei gleich große Töpfe in Runde 1. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://pl.wikipedia.org/wiki/Puchar_Polski_w_pi%C5%82ce_no%C5%BCnej_(2026/2027)", "https://en.wikipedia.org/wiki/2026%E2%80%9327_Polish_Cup", "https://xyz.pl/puchar-polski-do-zmiany-wiecej-pieniedzy-dla-slabszych-i-nowy-system-losowania/"]
+
+[[pokal]]
+land = "Tschechien"
+name = "MOL Cup"
+ablauf = [
+  { name = "Vorrunde", neu = ["stufe:3:12", "ab:4:104"], quali = true },
+  { name = "1. Runde", neu = ["stufe:2", "stufe:3:12"], elfmeter = true },
+  { name = "2. Runde", neu = ["stufe:1:ohne_europa"], elfmeter = true },
+  { name = "3. Runde", neu = ["stufe:1:europa"] },
+  { name = "Achtelfinale", heim = "auslosung" },
+  { name = "Viertelfinale", heim = "auslosung" },
+  { name = "Halbfinale", heim = "auslosung" },
+  { name = "Finale", heim = "auslosung" },
+]
+teilnehmer_echt = 158
+heimrecht = "unterklassig"
+sicher = true
+hinweis = "158 Vereine; bis Runde 2 sofort Elfmeterschießen (aus den Ergebnissen), ab Runde 3 Verlängerung; unterklassiger Verein bis Runde 3 zu Hause; Finale beim Finalisten mit dem schlechteren Pokalkoeffizienten (hier: Los). Die Setzliste der 3. Runde ist für 2026/27 nicht belegt und nicht gebaut. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_Czech_Cup", "https://cs.wikipedia.org/wiki/Poh%C3%A1r_FA%C4%8CR"]
 
 [[pokal]]
 land = "Russland"
 name = "Russischer Pokal"
-hinweis = "Seit 2022/23 Zwei-Wege-System: Weg der Premjer-Liga mit Gruppen, Weg der Regionen; Finale der Sieger beider Wege."
-welt = { stufe_1 = 16, datenbank_pokal = 16 }
-sicher = false
+ablauf = [
+  { name = "Regionen 1", neu = ["ab:5:16", "ab:4:8"], quali = true },
+  { name = "Regionen 2", neu = ["ab:3:44"], quali = true },
+  { name = "Regionen 3", quali = true },
+  { name = "ui.cup.weg_region R4", neu = ["stufe:2"], elfmeter = true },
+  { name = "ui.cup.weg_region R5", elfmeter = true },
+  { name = "ui.cup.weg_region R6", elfmeter = true },
+  { name = "Gruppenphase", neu = ["stufe:1"], gruppen = 4, spiele = 6, weiter = 3, direkt = 2, bonus = true, feld = ["neu"] },
+  { name = "ui.cup.weg_liga 1/8", elfmeter = true, hin_rueck = true, feld = ["6:1D", "6:2A", "6:1B", "6:2C", "6:1A", "6:2D", "6:1C", "6:2B"] },
+  { name = "ui.cup.weg_region 1/8 (1)", elfmeter = true, feld = ["5:s0", "6:3D", "5:s1", "6:3B", "5:s2", "6:3A", "5:s3", "6:3C"] },
+  { name = "ui.cup.weg_liga 1/4", elfmeter = true, hin_rueck = true, feld = ["7:s0", "7:s1", "7:s2", "7:s3"] },
+  { name = "ui.cup.weg_region 1/8 (2)", elfmeter = true, heim = "unterklassig", feld = ["7:v0", "8:s0", "7:v2", "8:s1", "7:v1", "8:s2", "7:v3", "8:s3"] },
+  { name = "ui.cup.weg_region 1/4 (1)", elfmeter = true, feld = ["10:s0", "10:s1", "10:s2", "10:s3"] },
+  { name = "ui.cup.weg_liga 1/2", elfmeter = true, hin_rueck = true, feld = ["9:s0", "9:s1"] },
+  { name = "ui.cup.weg_region 1/4 (2)", elfmeter = true, feld = ["9:v0", "11:s0", "9:v1", "11:s1"] },
+  { name = "ui.cup.weg_region 1/2", elfmeter = true, feld = ["13:s0", "13:s1"] },
+  { name = "wb.runde.finale", elfmeter = true, feld = ["12:s0", "14:s0"] },
+]
+teilnehmer_echt = 102
+sicher = true
+hinweis = "Zwei Wege: die 16 der Premjer-Liga in vier Gruppen (Remis: Elfmeterschießen um einen Bonuspunkt), Erste und Zweite weiter mit Hin- und Rückspiel, Dritte und die Verlierer der ersten zwei Runden in den Weg der Regionen; Finale der beiden Wegsieger. Elfmeterschießen ohne Verlängerung nur aus den Ergebnissen, 3 Punkte je Sieg und das Heimrecht ab 1/4 im Weg der Regionen nicht belegt. Vereinfacht: die Gruppen beginnen nach den sechs Runden der Regionen statt gleichzeitig. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://ru.wikipedia.org/wiki/%D0%9A%D1%83%D0%B1%D0%BE%D0%BA_%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D0%B8_%D0%BF%D0%BE_%D1%84%D1%83%D1%82%D0%B1%D0%BE%D0%BB%D1%83_2026/2027", "https://en.wikipedia.org/wiki/2026%E2%80%9327_Russian_Cup", "https://www.sport-express.ru/football/rus_cup/news/rfs-obyavil-ob-izmeneniyah-reglamenta-kubka-pley-off-s-1-8-finala-reshayuschiy-match-final-vmesto-superfinala-2431845/"]
 
 [[pokal]]
-land = "USA"
-name = "U.S. Open Cup"
-hinweis = "Profis aus MLS, USL und Amateure; 2025 nur ein Teil der MLS-Vereine. Kein Europa-, aber ein CONCACAF-Platz."
-welt = { stufe_1 = 20, datenbank_pokal = 20 }
-sicher = false
+land = "Brasilien"
+name = "Copa do Brasil"
+ablauf = [
+  { name = "1. Phase", neu = ["ab:5:28"], quali = true },
+  { name = "2. Phase", neu = ["stufe:2", "stufe:3:11", "stufe:4:31", "fuell:74:3"], elfmeter = true },
+  { name = "3. Phase", neu = ["stufe:3:4"], elfmeter = true },
+  { name = "4. Phase", elfmeter = true },
+  { name = "5. Phase", neu = ["stufe:1"], elfmeter = true, hin_rueck = true, toepfe = true },
+  { name = "Achtelfinale", elfmeter = true, hin_rueck = true },
+  { name = "Viertelfinale", elfmeter = true, hin_rueck = true },
+  { name = "Halbfinale", elfmeter = true, hin_rueck = true },
+  { name = "Finale", elfmeter = true },
+]
+teilnehmer_echt = 126
+sicher = true
+hinweis = "REC der CBF 2026: 126 Vereine in 9 Phasen, die Série A ab Phase 5; Phase 1-4 ein Spiel, 5-8 Hin- und Rückspiel, nie Verlängerung, Finale neutral. Vereinfacht: statt der 102 Plätze der Staatsverbände (17 Vereine der Série B) die ganze Série B und die Vereine aus dem Feld 2026; die vier Titelträger der 3. Phase sind Vereine der dritten Stufe. Ab 2027 sind es 128 Vereine, die Phasen dafür sind nicht veröffentlicht. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2026_66989a5426.pdf", "https://en.wikipedia.org/wiki/2026_Copa_do_Brasil"]
 
 [[pokal]]
 land = "Argentinien"
 name = "Copa Argentina"
-hinweis = "64 Vereine aus allen Ligen, alle Spiele auf neutralem Platz, bei Gleichstand sofort Elfmeterschießen."
-unentschieden = "elfmeter"
+ablauf = [
+  { name = "1. Runde", neu = ["stufe:1", "stufe:2:15", "fuell:64:3"], elfmeter = true, toepfe = true },
+  { name = "2. Runde", elfmeter = true },
+  { name = "Achtelfinale", elfmeter = true },
+  { name = "Viertelfinale", elfmeter = true },
+  { name = "Halbfinale", elfmeter = true },
+  { name = "Finale", elfmeter = true },
+]
+teilnehmer_echt = 64
 heimrecht = "neutral"
-welt = { stufe_1 = 30, datenbank_pokal = 30 }
-sicher = false
+sicher = true
+hinweis = "Reglement AFA 2026: 64 Vereine, jede Runde ein Spiel auf neutralem Platz, nach 90 Minuten sofort Elfmeterschießen. Vereinfacht: jede Runde wird neu gelost statt fester Baum. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://assets1.afa.com.ar/2025/Boletin-Especial-6811---Reglamento-de-la-Copa-Argentina-2026.pdf", "https://en.wikipedia.org/wiki/2026_Copa_Argentina"]
+
+[[pokal]]
+land = "USA"
+name = "U.S. Open Cup"
+ablauf = [
+  { name = "1. Runde", neu = ["ab:4:32", "stufe:2:rest", "fuell:64:3"], toepfe = true, heim = "auslosung" },
+  { name = "2. Runde", neu = ["stufe:1", "stufe:2:5"], toepfe = true, heim = "gesetzt" },
+  { name = "Sechzehntelfinale", heim = "unterklassig" },
+  { name = "Achtelfinale", heim = "auslosung" },
+  { name = "Viertelfinale", heim = "auslosung" },
+  { name = "Halbfinale", heim = "auslosung" },
+  { name = "Finale", heim = "auslosung" },
+]
+teilnehmer_echt = 96
+ohne = ["Toronto FC", "Vancouver Whitecaps FC", "CF Montréal"]
+sicher = true
+hinweis = "Format 2027: 96 Vereine, in Runde 1 Profis gegen 32 Amateurvereine, ab Runde 2 alle MLS-Vereine der USA (ohne die drei kanadischen) und fünf gesetzte der USL Championship mit Heimrecht; Finale bei einem Finalisten. Das Heimrecht in Runde 1 und ab dem Achtelfinale ist nicht belegt (Los), Verlängerung nur aus den Ergebnissen. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://ussoccer.com/stories/2026/09/usoc/format-finalized-2027-lamar-hunt-us-open-cup-all-27-us-based-mls-teams", "https://en.wikipedia.org/wiki/2026_U.S._Open_Cup"]
 
 [[pokal]]
 land = "Japan"
 name = "Emperor's Cup"
-hinweis = "J1, J2, J3 und 47 Präfektur-Sieger (Amateure, Universitäten); Finale im Nationalstadion Tokio."
-welt = { stufe_1 = 17, datenbank_pokal = 17 }
+ablauf = [
+  { name = "1. Runde", neu = ["landespokal:48:0.33", "fuell:48:3"] },
+  { name = "2. Runde", neu = ["stufe:1", "stufe:2"], toepfe = true, heim = "gesetzt" },
+  { name = "3. Runde" },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+teilnehmer_echt = 88
+sicher = true
+hinweis = "88 Vereine: 47 Präfektursieger und ein gesetzter Amateurverein, ab Runde 2 J1 und J2; J3-Vereine nur als Präfektursieger; Finale im Nationalstadion Tokio. Verlängerung und das Heimrecht des höheren Vereins in Runde 2 nur aus den Ergebnissen. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://jfa.jp/match/emperorscup_2026/about.html", "https://www.jfa.jp/match/emperorscup_2026/regulations.pdf", "https://en.wikipedia.org/wiki/2026%E2%80%9327_Emperor%27s_Cup"]
+
+[[pokal]]
+land = "Saudi-Arabien"
+name = "King's Cup"
+ablauf = [
+  { name = "Sechzehntelfinale", neu = ["stufe:1", "stufe:2:14"], toepfe = true, heim = "unterklassig" },
+  { name = "Achtelfinale" },
+  { name = "Viertelfinale" },
+  { name = "Halbfinale" },
+  { name = "Finale" },
+]
+teilnehmer_echt = 32
 sicher = false
+hinweis = "32 Vereine: die 18 der Pro League und 14 der First Division, die in der ersten Runde zu Hause spielen (aus den Paarungen). Ein Spiel im Viertel- und Halbfinale, Heimrecht danach und Finalort sind nicht belegt. Die Runden liegen gleichmäßig über die Saison verteilt, nicht an den echten Tagen."
+quellen = ["https://en.wikipedia.org/wiki/2026%E2%80%9327_King%27s_Cup_(Saudi_Arabia)", "https://www.ysscores.com/en/news/14091860/new-dates-revealed-for-kings-cup-matches"]
+
+[[pokal]]
+land = "Mexiko"
+name = "Copa MX"
+kein = true
+sicher = false
+hinweis = "Seit 2020 nicht mehr ausgetragen; neue Pokale sind ab 2027 angekündigt, ohne Datum und Modus. Ein Satz des Verbands, dass 2026/27 keiner gespielt wird, wurde nicht gefunden."
+quellen = ["https://en.wikipedia.org/wiki/Copa_MX", "https://www.publimetro.com.mx/deportes/2026/08/20/futbol-mexicano-cambia-de-raiz-liga-mx-entierra-el-ascenso-y-revive-la-copa"]

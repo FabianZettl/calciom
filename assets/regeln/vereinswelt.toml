@@ -25,8 +25,8 @@ merch_je_fanshopstufe = 0.25
 tv_basis = 1_100_000
 tv_je_ruf = 21_000_000
 tv_platzbonus = 0.2                # Anteil bei Tabellenplatz 1
-praemie_sieg = 50_000
-praemie_sieg_je_ruf = 400_000
+praemie_sieg = 20_000               # 25.12.2026: kleiner, der Umsatz selbst ist jetzt echt (vereinsgeld.toml)
+praemie_sieg_je_ruf = 150_000
 
 [ausgaben]
 betrieb_monat = 60_000

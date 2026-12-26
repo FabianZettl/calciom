@@ -34,7 +34,7 @@ pub(super) fn verhandlungen(ui: &mut Ui, v: &mut View, c: &mut Career) {
 pub enum Regler { Abloese, Gehalt, Laufzeit, Tor, Einsatz, Meilenstein, Titel, Klassenerhalt, Steigerung, Weiterverkauf, Bonus }
 /// A choice field of the offer (opens a list).
 #[derive(Clone, Copy, PartialEq)]
-enum Wahlfeld { Ausstieg, Rueckkauf, Raten, Ton, Auftreten, Argument, Tausch, Richtung }
+enum Wahlfeld { Ausstieg, Rueckkauf, Raten, Ton, Auftreten, Argument, Tausch, Richtung, Handel }
 #[derive(Clone, Copy, PartialEq)]
 enum Zelle { R(Regler), W(Wahlfeld), Leer }
 /// One row of the offer: a section head (title, colour), one cell over the full width, two cells, or buttons.
@@ -48,7 +48,7 @@ fn kl_n(k: &str) -> i32 { crate::mensch::arr("klauseln", k).len() as i32 }
 fn farbe(k: u8) -> Color { match k { 1 => Theme::gold(), 2 => Theme::akzent(), _ => Theme::gut() } }
 
 /// The rows of negotiation n.
-fn zeilen(n: &Neg) -> Vec<Zeile> {
+fn zeilen(n: &Neg, live: bool) -> Vec<Zeile> {
     use {Regler as R, Wahlfeld as W, Zelle as Z};
     let mut z = vec![];
     // a loan: the fee with the club, then the talk with the player about his playing time
@@ -69,7 +69,7 @@ fn zeilen(n: &Neg) -> Vec<Zeile> {
         if n.stage == 0 && !n.verkauf { z.push(Zeile::Paar(Z::W(W::Tausch), Z::Leer)); }
     }
     z.extend([Zeile::Kopf("ui.vh.abschnitt.tisch", 2), Zeile::Paar(Z::W(W::Ton), Z::W(W::Auftreten))]);
-    if n.stage == 1 && !n.verkauf { z.push(Zeile::Paar(Z::W(W::Argument), Z::Leer)); }
+    if n.stage == 1 && !n.verkauf { z.push(Zeile::Paar(Z::W(W::Argument), if live { Z::W(W::Handel) } else { Z::Leer })); }
     z.push(Zeile::Knoepfe(0));
     if n.stage == 1 && !n.verkauf { z.push(Zeile::Knoepfe(1)); }
     z
@@ -113,7 +113,7 @@ fn regler_setzen(n: &mut Neg, r: Regler, v: i32) {
         Regler::Abloese if n.gegentausch() => n.fee = round_money(n.gebot * v as f64 / 50.0),
         Regler::Abloese if n.leihe.is_some() => n.fee = round_money(n.ask * v as f64 / 50.0),
         Regler::Abloese => n.fee = (n.ask.max(1.0) * v as f64 / 50.0 / 50000.0).round() * 50000.0,
-        Regler::Gehalt => n.wage = (n.need.max(1.0) * v as f64 / 50.0 / 5000.0).round() * 5000.0,
+        Regler::Gehalt => n.wage = crate::world::round_lohn(n.need.max(1.0) * v as f64 / 50.0),
         Regler::Laufzeit => n.years = v.clamp(1, 5) as u32,
         Regler::Steigerung => n.kl.steigerung = u, Regler::Tor => n.kl.tor = u, Regler::Einsatz => n.kl.einsatz = u,
         Regler::Meilenstein => n.kl.meilenstein = u, Regler::Titel => n.kl.titel = u, Regler::Klassenerhalt => n.kl.klassenerhalt = u,
@@ -142,6 +142,13 @@ fn wahl_lage(c: &Career, n: &Neg, w: Wahlfeld) -> (&'static str, Vec<String>, us
         Wahlfeld::Auftreten => (t("gb.trainer.auftreten_titel"), crate::verhandlung::handlungen_t().iter().map(|x| x.1.to_string()).collect(), n.handlung as usize),
         Wahlfeld::Argument => (t("ui.argument.titel"), (0..7).map(|k| t(&format!("ui.argument.{k}")).to_string()).collect(), n.argument as usize),
         Wahlfeld::Richtung => (t("tf.gt.richtung"), vec![t("tf.gt.r.wir").into(), t("tf.gt.r.sie").into()], (n.fee < 0.0) as usize),
+        // our own trade: what we give him, the wage goes down by its worth (handel.rs)
+        Wahlfeld::Handel => {
+            use crate::handel as H;
+            let name = |a: u8| t(match a { H::AUSSTIEG => "ui.klausel.ausstieg", H::TITEL => "ui.klausel.titelpraemie", H::TOR => "ui.klausel.tor", H::EINSATZ => "ui.klausel.einsatz", H::STEIGERUNG => "ui.klausel.steigerung", H::LAUFZEIT => "gs.folge.label.laufzeit", _ if n.live.spielzeit => "ui.handel.zuruecknehmen", _ => "ui.handel.spielzeit" }).to_string();
+            let leer = if n.live.spielzeit { "ui.handel.feld_zugesagt" } else { "ui.handel.feld_leer" };
+            (t("ui.handel.feld"), std::iter::once(t(leer).to_string()).chain(c.handel_auswahl(n).into_iter().map(name)).collect(), 0)
+        }
         Wahlfeld::Tausch => {
             let l = tauschkandidaten(c, n);
             let items = std::iter::once(t("ui.klausel.keine").to_string()).chain(l.iter().map(|&q| { let p = &c.world.players[q]; format!("{} · {} · {}", p.name, crate::world::pos_de(&p.pos), money(p.value)) })).collect();
@@ -164,7 +171,7 @@ fn wahl_setzen(c: &Career, n: &mut Neg, w: Wahlfeld, k: usize) {
         return;
     }
     let k = k as u8;
-    match w { Wahlfeld::Ausstieg => n.kl.ausstieg = k, Wahlfeld::Rueckkauf => n.kl.rueckkauf = k, Wahlfeld::Raten => n.kl.raten = k, Wahlfeld::Ton => n.ton = k, Wahlfeld::Auftreten => n.handlung = k, Wahlfeld::Argument => n.argument = k, Wahlfeld::Tausch | Wahlfeld::Richtung => {} }
+    match w { Wahlfeld::Ausstieg => n.kl.ausstieg = k, Wahlfeld::Rueckkauf => n.kl.rueckkauf = k, Wahlfeld::Raten => n.kl.raten = k, Wahlfeld::Ton => n.ton = k, Wahlfeld::Auftreten => n.handlung = k, Wahlfeld::Argument => n.argument = k, Wahlfeld::Tausch | Wahlfeld::Richtung | Wahlfeld::Handel => {} }
 }
 
 /// A slider with its name, value and steps; returns the new position while it is dragged (aktiv only).
@@ -255,6 +262,7 @@ pub fn neg_modal(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
 fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     let t = crate::inhalt::t;
     // the talk as a chat on the left (Fabian 23.11.), the offer on the right
+    c.neg_weiter(i);
     c.neg_verlauf_pflegen(i);
     let tippte = v.betrag.is_some();
     betrag_vorher(ui, v, c, i, c.negs[i].state == NegState::Counter && c.negs[i].stage < 2);
@@ -278,11 +286,28 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     ui.text(&crate::tf!("ui.pages.gegenseite_runde_von", art, gw, n.ph.as_ref().map(|p| p.runde).unwrap_or(0), crate::verhandlung::MAX_RUNDEN), r.x + 24.0, r.y + 98.0, 16.0, Theme::text2());
     // patience as a small coloured bar next to the line
     ui.bar(r.x + r.w - 144.0, r.y + 90.0, 120.0, 8.0, geduld / 100.0, if geduld >= 60.0 { Theme::gut() } else if geduld >= 25.0 { Theme::achtung() } else { Theme::problem() });
-    let bubble = Rect::new(r.x + 24.0, r.y + 112.0, r.w - 48.0, 66.0);
+    // two lines of theirs as a rule, more with a trade in it
+    let bubble = Rect::new(r.x + 24.0, r.y + 112.0, r.w - 48.0, (ui.wrap(&n.text, 16.0, r.w - 76.0).len() as f32 * 21.0 + 20.0).max(66.0));
     rrect(bubble.x, bubble.y, bubble.w, bubble.h, 10.0, Theme::erhoehung());
     ui.paragraph(&n.text, bubble.x + 14.0, bubble.y + 26.0, 16.0, bubble.w - 28.0, Theme::text());
-    let editable = n.state == NegState::Counter && n.stage < 2;
-    let mut top = r.y + 188.0;
+    let live = c.live_an();
+    let editable = n.state == NegState::Counter && n.stage < 2 && !(live && n.liegt_bis > 0);
+    let mut top = bubble.y + bubble.h + 10.0;
+    // a trade of theirs on the table (handel.rs): take it, turn it down or change it
+    if let Some(k) = n.live.paket.as_ref().filter(|_| live && editable && get_time() - v.neg_tipp >= NEG_TIPP_S) {
+        let kb = Rect::new(r.x + 24.0, top - 2.0, r.w - 48.0, 66.0);
+        rrect(kb.x, kb.y, kb.w, kb.h, 10.0, alpha(Theme::gold(), 0.16));
+        rrect(kb.x, kb.y, 6.0, kb.h, 3.0, Theme::gold());
+        let s = crate::tf!("ui.handel.karte", money(k.geld), c.handel_was(&n, k));
+        ui.text_semi(&ui.fit(&s, 16.0, kb.w - 32.0), kb.x + 18.0, kb.y + 22.0, 16.0, Theme::text());
+        if ui.info(Rect::new(kb.x, kb.y, kb.w, 30.0)) { *ui.tooltip.borrow_mut() = Some(s); }
+        let frei = v.auswahl.is_none();
+        let kn = |x: f32| Rect::new(kb.x + 18.0 + x, kb.y + 32.0, 186.0, 28.0);
+        if ui.button(kn(0.0), t("ui.handel.ja"), true) && frei { c.handel_ja(i); v.neg_tipp = get_time(); }
+        if ui.button(kn(196.0), t("ui.handel.nein"), false) && frei { c.handel_nein(i); v.neg_tipp = get_time(); }
+        if ui.button(kn(392.0), t("ui.handel.gegen"), false) && frei { c.handel_gegen(i); }
+        top += 72.0;
+    }
     // the player's side: who sits at the table and, with people skills or a scout, what matters to him (berater.rs)
     if n.stage >= 1 && !n.verkauf {
         ui.text(&ui.fit(&c.berater_zeile(n.pid), 14.0, r.w - 48.0), r.x + 24.0, top + 8.0, 14.0, Theme::text2());
@@ -301,7 +326,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
         top += 72.0;
     }
     // the offer as rows of sliders and choice fields; it scrolls when it does not fit (Fabian 29.11.)
-    let rows = zeilen(&n);
+    let rows = zeilen(&n, live);
     let area = Rect::new(r.x + 12.0, top, r.w - 24.0, r.y + r.h - 146.0 - top);
     let vis = ((area.h / ZEILE_H) as usize).max(1);
     let rad = ui.wheel;
@@ -326,7 +351,7 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     };
     let (felder, wf) = felder_bauen(c, &c.negs[i]);
     let war_offen = v.auswahl.is_some(); // Esc closes the open list first, then the window
-    if editable { if let Some((f, k)) = auswahl_vorher(ui, v, &felder) { let mut n = c.negs[i].clone(); wahl_setzen(c, &mut n, wf[f], k); c.negs[i] = n; } }
+    if editable { if let Some((f, k)) = auswahl_vorher(ui, v, &felder) { if wf[f] == Wahlfeld::Handel { if let Some(&a) = k.checked_sub(1).and_then(|k| c.handel_auswahl(&c.negs[i]).get(k).copied()).as_ref() { c.handel_vorschlagen(i, a); } } else { let mut n = c.negs[i].clone(); wahl_setzen(c, &mut n, wf[f], k); c.negs[i] = n; } } }
     let offen = v.auswahl.is_some();
     let n = c.negs[i].clone();
     for &(k, z) in &sicht {
@@ -391,10 +416,15 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     let (ch, grund) = (ch.map(|x| x.0.min(CHANCE_MAX)), ch.and_then(|x| x.1));
     // the odds can be hidden (feature chancen): no figure, no word and no colour that gives them away
     let zeigen = c.feature(crate::id("chancen"));
+    let regel = if editable { c.neg_regel(&n) } else { None };
     let ccol = match ch { Some(_) if !zeigen => Theme::text2(), Some(x) => [Theme::problem(), Theme::achtung(), Theme::gut()][crate::verhandlung::stufe(x) as usize], None => Theme::akzent() };
     rrect(pk.x, pk.y, pk.w, pk.h, 12.0, alpha(ccol, 0.14));
     rrect(pk.x, pk.y, 8.0, pk.h, 4.0, ccol);
-    if ch.is_some() && !zeigen {
+    if let Some(g) = &regel {
+        // a rule forbids it: the reason, whether the odds are shown or not
+        ui.text_semi(&ui.fit(g, 17.0, pk.w - 32.0), pk.x + 20.0, pk.y + 24.0, 17.0, Theme::problem());
+        if ui.info(pk) { *ui.tooltip.borrow_mut() = Some(g.clone()); }
+    } else if ch.is_some() && !zeigen {
         ui.text_semi(t("ui.pages.aussicht_verborgen"), pk.x + 20.0, pk.y + 24.0, 17.0, ccol);
     } else if let Some(x) = ch {
         let wort = if x >= 0.85 { t("vhd.wort.sehr_gut") } else if x >= 0.6 { t("ui.wort.gut") } else if x >= 0.3 { t("ui.wort.offen") } else if x > 0.0 { t("ui.wort.gering") } else { t("ui.wort.keine") };
@@ -406,16 +436,33 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
         let frei = c.gehalt_frei() + if n.renew { pl.wage } else { c.tausch_lohn(&n) };
         (format!("{} · {}", crate::tf!(crate::world::lohn_key("ui.vh.paket", "ui.lohn.paket"), crate::world::lohn(n.wage), crate::world::lohn(round_money(pr)), crate::world::lohn(round_money(n.wage + pr))), crate::tf!("ui.vh.etat_frei", crate::world::lohn(frei))), n.wage + pr <= frei)
     } else if n.gegentausch() && n.stage == 0 { (crate::tf!("tf.gt.zeile", crate::tauschangebot::ausgleich(n.fee), money(c.transfer_budget)), n.fee <= c.transfer_budget.max(0.0)) }
-    else if n.verkauf { (crate::tf!("ui.vh.verkauf_zeile", money(n.fee)), true) } else { (crate::tf!("ui.vh.budget_frei", money(n.fee), money(c.transfer_budget)), n.fee <= c.transfer_budget) };
+    else if n.verkauf { (crate::tf!("ui.vh.verkauf_zeile", money(n.fee)), true) } else { (crate::tf!("ui.vh.budget_frei", money(crate::klauseln::sofort(n.fee, &n.kl)), money(c.kauf_budget())), !c.kauf_zu_teuer(&n, n.fee)) };
+    // no money, no offer: the button is locked and the line says why
+    let stopp = c.neg_kauf_grund(i, n.fee);
+    let (zeile, ok) = match &stopp { Some(g) => (g.clone(), false), None => (zeile, ok) };
+    if ui.info(Rect::new(pk.x, pk.y + 32.0, pk.w, 24.0)) { *ui.tooltip.borrow_mut() = Some(zeile.clone()); }
     ui.text(&ui.fit(&zeile, 14.0, pk.w - 32.0), pk.x + 20.0, pk.y + 48.0, 14.0, if ok { Theme::text2() } else { Theme::problem() });
     let by = r.y + r.h - 64.0;
     let tippt = get_time() - v.neg_tipp < NEG_TIPP_S;
-    if editable && !tippt && !(n.leihe.is_some() && n.stage == 1) && ui.button_gold(Rect::new(r.x + 24.0, by, 280.0, 44.0), t("ui.pages.angebot_abschicken")) { c.submit_neg(i); v.neg_tipp = get_time(); ui.play(crate::id("bestaetigt")); }
-    if n.stage < 2 && ui.button(Rect::new(r.x + 316.0, by, 150.0, 44.0), t("fenster.pk.unterbrechen"), false) { c.negs[i].stage = 2; c.negs[i].state = NegState::Rejected; c.negs[i].text = t("ui.pages.du_hast_die_gespraeche_beendet").into(); }
+    let senden = Rect::new(r.x + 24.0, by, if live { 214.0 } else { 280.0 }, 44.0);
+    // the controller's frame waits here for the answer instead of moving on to "Pause talk"
+    if editable && tippt { ui.fokus_orte.push(senden); }
+    if editable && !tippt && !(n.leihe.is_some() && n.stage == 1) && if stopp.is_some() { knopf_zu(ui, senden, t("ui.pages.angebot_abschicken")) } else { ui.button_gold(senden, t("ui.pages.angebot_abschicken")) } { c.submit_neg(i); v.neg_tipp = get_time(); ui.play(crate::id("bestaetigt")); }
+    if live && n.stage < 2 {
+        if n.im_gespraech() && ui.button(Rect::new(r.x + 246.0, by, 122.0, 44.0), t("ui.live.pause"), false) { c.neg_pause(i); v.modal = Modal::None; }
+        if ui.button(Rect::new(r.x + 376.0, by, 116.0, 44.0), t("ui.live.beenden"), false) { c.neg_beenden(i); }
+    } else if n.stage < 2 && ui.button(Rect::new(r.x + 316.0, by, 150.0, 44.0), t("fenster.pk.unterbrechen"), false) { c.neg_beenden(i); }
     if ui.button(Rect::new(r.x + r.w - 160.0, by, 136.0, 44.0), t("aktion.schliessen"), false) || (is_key_pressed(KeyCode::Escape) && !war_offen && !tippte) { v.modal = Modal::None; }
     // the choice fields last: an open list lies over everything
     let (felder, _) = felder_bauen(c, &c.negs[i]);
     auswahl_zeichnen(ui, v, &felder);
+}
+
+/// A locked button: greyed out, never clicked.
+fn knopf_zu(ui: &mut Ui, r: Rect, label: &str) -> bool {
+    rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung());
+    ui.text_center(&ui.fit(label, 16.0, r.w - 16.0), r.x + r.w / 2.0, r.y + r.h / 2.0 + 6.0, 16.0, Theme::text2());
+    false
 }
 
 /// Their players for a swap in answer to their bid (sale talks `i`): who he is by what we know, how the club sees it, and
@@ -484,31 +531,54 @@ fn neg_chat(ui: &mut Ui, v: &mut View, c: &Career, i: usize, r: Rect) {
     let pl = &c.world.players[n.pid];
     let gegen = if n.verkauf { c.world.clubs[n.kaeufer].name.clone() } else if n.stage == 0 && pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { c.berater_name(n.pid) };
     ui.text_passend(&gegen, r.x + 16.0, r.y + 150.0, 18.0, r.w - 32.0, 1, Theme::text());
-    let tippt = get_time() - v.neg_tipp < NEG_TIPP_S;
-    ui.text(if tippt { crate::inhalt::t("ui.chat.tippt") } else { crate::inhalt::t("ui.chat.online") }, r.x + 16.0, r.y + 169.0, 13.0, if tippt { Theme::akzent() } else { Theme::gut() });
+    // an offer that waits for its day is not being answered now
+    let tippt = get_time() - v.neg_tipp < NEG_TIPP_S && !(c.live_an() && n.liegt_bis > 0);
+    let da = !c.live_an() || n.stage >= 2 || n.im_gespraech() && n.liegt_bis == 0;
+    let status = if n.stage >= 2 && c.live_an() { "chat.abschluss.titel" } else if tippt { "ui.chat.tippt" } else if da { "ui.chat.online" } else if n.liegt_bis > 0 { "ui.live.status.bedenkt" } else { "ui.live.status.vorher" };
+    ui.text(crate::inhalt::t(status), r.x + 16.0, r.y + 169.0, 13.0, if tippt { Theme::akzent() } else if da { Theme::gut() } else { Theme::text2() });
     draw_rectangle(r.x + 10.0, r.y + 180.0, r.w - 20.0, 1.0, Theme::linie());
     // lay out from the bottom: the newest above the input line
     let mut zeilen: Vec<(u8, String)> = n.verlauf.clone();
     if tippt { if let Some(pos) = zeilen.iter().rposition(|x| x.0 == 1) { if pos + 1 == zeilen.len() { zeilen.pop(); } } }
     let bw = r.w * 0.78;
-    let mut y = r.y + r.h - 16.0;
-    if tippt {
-        let br = Rect::new(r.x + 14.0, y - 40.0, 70.0, 34.0);
-        rrect(br.x, br.y, br.w, br.h, 14.0, Theme::erhoehung());
-        for k in 0..3 { let hop = ((get_time() * 6.0 - k as f64).sin().max(0.0) * 4.0) as f32; draw_circle(br.x + 20.0 + k as f32 * 15.0, br.y + 18.0 - hop, 4.0, Theme::text2()); }
-        y -= 48.0;
+    let blasen: Vec<(u8, Vec<String>)> = zeilen.iter().map(|(wer, txt)| (*wer, ui.wrap(txt, 15.0, bw - 24.0))).collect();
+    let hoch = |z: &[String]| 16.0 + z.len() as f32 * 20.0;
+    let gesamt = blasen.iter().map(|b| hoch(&b.1) + 10.0).sum::<f32>() + if tippt { 48.0 } else { 0.0 };
+    // the whole talk scrolls (wheel, bar, controller); something new brings the newest line back into view
+    let mut feld = Rect::new(r.x, r.y + 182.0, r.w, r.h - 192.0);
+    // how they feel about us right now, and why (not about a loan once the club has agreed: only his word counts then)
+    if c.live_an() && n.stage < 2 && !(n.leihe.is_some() && n.stage == 1) {
+        let l = c.laune(n);
+        let col = [Theme::problem(), Theme::achtung(), Theme::text2(), Theme::gut(), Theme::gut()][l];
+        let zb = Rect::new(r.x + 10.0, r.y + 184.0, r.w - 20.0, 26.0);
+        rrect(zb.x, zb.y, zb.w, zb.h, 8.0, alpha(col, 0.14));
+        draw_circle(zb.x + 14.0, zb.y + 13.0, 5.0, col);
+        let z = c.laune_zeile(n);
+        ui.text(&ui.fit(&z, 14.0, zb.w - 36.0), zb.x + 26.0, zb.y + 18.0, 14.0, Theme::text());
+        if ui.info(zb) { *ui.tooltip.borrow_mut() = Some(z); }
+        (feld.y, feld.h) = (feld.y + 32.0, feld.h - 32.0);
     }
-    for (wer, txt) in zeilen.iter().rev() {
-        let z = ui.wrap(txt, 15.0, bw - 24.0);
-        let h = 16.0 + z.len() as f32 * 20.0;
-        if y - h < r.y + 186.0 { break; }
+    let neu = (i, zeilen.len(), tippt);
+    if v.neg_gelesen != neu { v.neg_gelesen = neu; v.scrolls.insert((feld.x as i32, feld.y as i32), f32::MAX); }
+    let s = scroll_schritt(ui, v, feld, (gesamt / 10.0).ceil() as usize, (feld.h / 10.0) as usize, 6.0) as f32 * 10.0;
+    crate::ui::clip_setzen(Some(feld));
+    let mut y = feld.y + (feld.h - gesamt).max(0.0) - s;
+    for (wer, z) in &blasen {
+        let h = hoch(z);
         let x = if *wer == 0 { r.x + r.w - 14.0 - bw } else { r.x + 14.0 };
         let (bg, fg) = match wer { 0 => (Theme::verein(), Theme::verein_auf()), 1 => (Theme::erhoehung(), Theme::text()), _ => (alpha(Theme::gold(), 0.2), Theme::text()) };
-        rrect(x, y - h, bw, h, 14.0, bg);
-        let mut ty = y - h + 22.0;
-        for l in &z { ui.text(l, x + 12.0, ty, 15.0, fg); ty += 20.0; }
-        y -= h + 10.0;
+        if y + h > feld.y && y < feld.y + feld.h {
+            rrect(x, y, bw, h, 14.0, bg);
+            for (k, l) in z.iter().enumerate() { ui.text(l, x + 12.0, y + 22.0 + k as f32 * 20.0, 15.0, fg); }
+        }
+        y += h + 10.0;
     }
+    if tippt {
+        let br = Rect::new(r.x + 14.0, y, 70.0, 34.0);
+        rrect(br.x, br.y, br.w, br.h, 14.0, Theme::erhoehung());
+        for k in 0..3 { let hop = ((get_time() * 6.0 - k as f64).sin().max(0.0) * 4.0) as f32; draw_circle(br.x + 20.0 + k as f32 * 15.0, br.y + 18.0 - hop, 4.0, Theme::text2()); }
+    }
+    crate::ui::clip_setzen(None);
 }
 
 // ================================================================ Verträge
@@ -550,7 +620,7 @@ mod tests {
     #[test]
     fn getippter_betrag_gilt_genau() {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
-        c.transfer_budget = 1e9;
+        (c.transfer_budget, c.world.clubs[0].balance) = (1e9, 1e9); // the cash has to be there too (kaufsperre.rs)
         c.verhandlungstempo = 0;
         let other = (1..c.world.clubs.len()).find(|&k| c.world.clubs[k].squad.len() > 22).unwrap();
         let (mut gegen, mut krumm) = (0, 0);

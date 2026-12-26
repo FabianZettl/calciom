@@ -5,20 +5,39 @@
 use crate::game::{Career, Wo};
 use crate::world::{Profil, World};
 
-/// Does the `n`-th yellow of the season in competition `wb` ban? League and cups every fifth; UEFA the fourth, then
-/// every second (6th, 8th …), new in 2026/27 (uefa.com, 9.12.2026); friendlies never.
-/// shortcut: the qualifying rounds count the same way (really still 3, 5, 7), a stage argument when that matters.
-pub fn gelbsperre(wb: &str, n: u8) -> bool {
-    match wb { "test" => false, "uefa" => n >= 4 && n % 2 == 0, _ => n > 0 && n % 5 == 0 } // roh
+/// Yellow cards and bans of a league (ligaregeln.toml `gelb`) or a cup (pokalregeln.toml `gelb`); without an entry every
+/// fifth bans for one match.
+#[derive(serde::Deserialize, Clone, Debug)]
+pub struct Gelb {
+    /// the yellows that ban, the matches of each ban (1 without an entry), and the club's league match up to which each counts
+    pub schwelle: Vec<u8>,
+    #[serde(default)] pub spiele: Vec<u8>,
+    #[serde(default)] pub bis: Vec<usize>,
+    /// after the last one every `je`-th bans for one match, 0: no more
+    #[serde(default)] pub je: u8,
+    /// the yellows (not the bans) expire: at the split, with the end of each tournament of a season, in a cup when a round
+    /// with so many clubs is drawn; `ende`: from a round with so many clubs on a yellow bans no more
+    #[serde(default)] pub split_loescht: bool,
+    #[serde(default)] pub turnier_loescht: bool,
+    #[serde(default)] pub loeschen: Vec<usize>,
+    #[serde(default)] pub ende: usize,
+}
+impl Gelb {
+    /// Matches the `n`-th yellow bans for, in the club's `spiel`-th match.
+    pub fn sperre(&self, n: u8, spiel: usize) -> u8 {
+        if let Some(i) = self.schwelle.iter().position(|&x| x == n) { return if self.bis.get(i).is_some_and(|&b| spiel > b) { 0 } else { self.spiele.get(i).copied().unwrap_or(1) }; }
+        let l = self.schwelle.last().copied().unwrap_or(0);
+        (self.je > 0 && n > l && (n - l) % self.je == 0) as u8
+    }
 }
 
 impl Profil {
-    /// A yellow card in competition `wb`: counted there, and a ban there at the threshold.
-    pub fn gelbe_dazu(&mut self, wb: &str) {
-        let n = match self.gelbe.iter_mut().find(|g| g.0 == wb) { Some(g) => { g.1 += 1; g.1 } None => { self.gelbe.push((wb.to_string(), 1)); 1 } };
-        if gelbsperre(wb, n) { self.sperre_dazu(wb, 1); }
+    /// A yellow card in competition `wb`: counted there, how many he has now.
+    pub fn gelbe_dazu(&mut self, wb: &str) -> u8 {
+        match self.gelbe.iter_mut().find(|g| g.0 == wb) { Some(g) => { g.1 += 1; g.1 } None => { self.gelbe.push((wb.to_string(), 1)); 1 } }
     }
     pub fn sperre_dazu(&mut self, wb: &str, n: u8) {
+        if n == 0 { return; }
         match self.sperren.iter_mut().find(|s| s.0 == wb) { Some(s) => s.1 += n, None => self.sperren.push((wb.to_string(), n)) }
     }
     /// One match of competition `wb` is over: one match of that ban is served.
@@ -29,10 +48,34 @@ impl Profil {
 }
 
 impl World {
-    /// The UEFA yellows expire before the league phase and after the quarter-finals; a ban already given stays.
-    pub fn uefa_gelbe_verfallen(&mut self, clubs: Option<&[usize]>) {
-        for p in self.players.iter_mut().filter(|p| clubs.map_or(true, |c| p.team >= 0 && c.contains(&(p.team as usize)))) { p.profil.gelbe.retain(|g| g.0 != crate::id("uefa")); }
+    /// Matches the player's `n`-th yellow in competition `wb` bans for, shown on day `tag`. UEFA: the fourth, then every
+    /// second (6th, 8th …), new in 2026/27 (uefa.com, 9.12.2026), in the qualifying rounds still the 3rd, 5th, 7th;
+    /// friendlies never; leagues and cups by their rules (`Gelb`).
+    pub fn gelb_spiele(&self, p: usize, wb: &str, n: u8, tag: u32) -> u8 {
+        let Some(c) = self.players.get(p).filter(|x| x.team >= 0).map(|x| x.team as usize) else { return 0 };
+        let runde = |x: &crate::cups::Cup| x.fx.iter().find(|f| f.f.day == tag && (f.f.h == c || f.f.a == c)).map(|f| f.stage);
+        let fuenf = Gelb { schwelle: vec![5], spiele: vec![], bis: vec![], je: 5, split_loescht: false, turnier_loescht: false, loeschen: vec![], ende: 0 };
+        if wb == "test" { return 0; } // roh
+        if wb == "uefa" { // roh
+            let quali = self.cups.iter().any(|x| (1..=3).contains(&x.kind) && runde(x).is_some_and(|s| (10..20).contains(&s)));
+            return if quali { n >= 3 && n % 2 == 1 } else { n >= 4 && n % 2 == 0 } as u8;
+        }
+        if let Some(key) = wb.strip_prefix("pokal:") { // roh
+            let Some(x) = self.cups.iter().find(|x| x.kind == 0 && (x.key == key || x.key.is_empty() && x.name == key)) else { return fuenf.sperre(n, 0) };
+            let Some(g) = crate::pokalregeln::regel_von(x).and_then(|r| r.gelb.as_ref()) else { return fuenf.sperre(n, 0) };
+            let spaet = g.ende > 0 && runde(x).is_some_and(|s| s >= 20 && !x.kommen_noch(s) && x.fx.iter().filter(|f| f.stage == s && f.leg <= 1).count() * 2 <= g.ende);
+            return if spaet { 0 } else { g.sperre(n, 0) };
+        }
+        let l = self.clubs[c].league;
+        let Some(g) = self.leagues.get(l).and_then(|_| self.regel_liga(l)).and_then(|r| r.gelb.as_ref()) else { return fuenf.sperre(n, 0) };
+        g.sperre(n, if g.bis.is_empty() { 0 } else { self.leagues[l].fixtures.iter().filter(|f| f.hg >= 0 && f.day <= tag && (f.h == c || f.a == c)).count() })
     }
+    /// The yellows of competition `wb` expire for these clubs (None: for all); a ban already given stays.
+    pub fn gelbe_loeschen(&mut self, wb: &str, clubs: Option<&[usize]>) {
+        for p in self.players.iter_mut().filter(|p| clubs.is_none_or(|c| p.team >= 0 && c.contains(&(p.team as usize)))) { p.profil.gelbe.retain(|g| g.0 != wb); }
+    }
+    /// The UEFA yellows expire before the league phase and after the quarter-finals; a ban already given stays.
+    pub fn uefa_gelbe_verfallen(&mut self, clubs: Option<&[usize]>) { self.gelbe_loeschen(crate::id("uefa"), clubs); }
     pub fn sperr_key(&self, wo: Wo) -> String {
         let Wo::Pokal(ci) = wo else { return crate::id("liga").into() };
         let c = &self.cups[ci];
@@ -170,9 +213,44 @@ mod tests {
         assert_eq!(c.world.players[p].profil.sperren, vec![("liga".to_string(), 1)], "the fifth league yellow");
         c.world.day = 13;
         assert!(!c.world.gesperrt(p), "the cup is free");
-        let uefa: Vec<u8> = (1..=9).filter(|&n| crate::sperren::gelbsperre("uefa", n)).collect(); // roh
-        assert_eq!(uefa, vec![4, 6, 8]);
-        assert!(!crate::sperren::gelbsperre("test", 5));
+        let uefa = |c: &Career| (1..=9).filter(|&n| c.world.gelb_spiele(p, "uefa", n, 13) > 0).collect::<Vec<u8>>(); // roh
+        assert_eq!(uefa(&c), vec![4, 6, 8]);
+        assert_eq!(c.world.gelb_spiele(p, "test", 5, 13), 0);
+        // a UEFA qualifying round: still 3, 5, 7
+        (c.world.cups[0].kind, c.world.cups[0].fx[0].stage) = (1, 11);
+        assert_eq!(uefa(&c), vec![3, 5, 7, 9]);
+    }
+    /// Package 5: the rules of the leagues and cups by country (ligaregeln.toml, pokalregeln.toml `gelb`).
+    #[test]
+    fn gelbsperren_je_land() {
+        let (mut c, l, p) = welt();
+        let sperren = |c: &Career, wb: &str, tag: u32| (1..=16).filter_map(|n| Some((n, c.world.gelb_spiele(p, wb, n, tag))).filter(|x| x.1 > 0)).collect::<Vec<(u8, u8)>>();
+        c.world.leagues[l].key = String::new(); // the entry by country and tier
+        for (land, stufe, soll) in [("Deutschland", 1, vec![(5, 1), (10, 1), (15, 1)]), ("England", 1, vec![(5, 1), (10, 2), (15, 3)]), ("Türkei", 1, vec![(4, 1), (8, 1), (12, 1), (16, 1)]),
+            ("Österreich", 1, vec![(5, 1), (9, 1), (13, 1)]), ("Niederlande", 1, vec![(5, 1), (10, 1), (11, 1), (12, 1), (13, 1), (14, 1), (15, 1), (16, 1)]), ("USA", 1, vec![(5, 1), (8, 1), (11, 1), (13, 1), (15, 1)]),
+            ("Portugal", 1, vec![(5, 1), (9, 1), (12, 1), (14, 1)]), ("Schweden", 2, vec![(3, 1), (6, 1), (9, 1), (12, 1), (15, 1)])] {
+            (c.world.leagues[l].land, c.world.leagues[l].stufe, c.world.leagues[l].land_nr) = (land.into(), stufe, 0);
+            assert_eq!(sperren(&c, "liga", 10), soll, "{land}");
+        }
+        // England: the fifth counts up to the club's 19th match, the tenth up to the 32nd, in the Championship up to the 37th
+        for (stufe, spiele, soll) in [(1, 20, vec![(10, 2), (15, 3)]), (1, 33, vec![(15, 3)]), (2, 33, vec![(10, 2), (15, 3)])] {
+            (c.world.leagues[l].land, c.world.leagues[l].stufe) = ("England".into(), stufe);
+            c.world.leagues[l].fixtures = (0..spiele).map(|d| Fixture { day: d, h: 2, a: 1, hg: 0, ag: 0, zeit: 0 }).collect();
+            assert_eq!(sperren(&c, "liga", 100), soll, "tier {stufe}, match {spiele}");
+        }
+        // the FA Cup: every second, none from the semi-finals on
+        c.world.cups[0].country = "England".into();
+        c.world.cups[0].lauf = Some(Default::default());
+        c.world.cups[0].teams = (0..8).collect(); // up to four clubs are a supercup
+        let k = c.world.sperr_key(Wo::Pokal(0));
+        assert!(sperren(&c, &k, 13).is_empty(), "a yellow in the final bans no more");
+        for i in 0..3 { let mut x = c.world.cups[0].fx[0].clone(); (x.f.h, x.f.a, x.stage) = (10 + i, 20 + i, 34); c.world.cups[0].fx.push(x); }
+        assert_eq!(sperren(&c, &k, 13)[..2], [(2, 1), (4, 1)]);
+        // yellows expire, a ban stays
+        c.world.players[p].profil.gelbe = vec![(k.clone(), 1), ("liga".into(), 3)];
+        c.world.players[p].profil.sperren = vec![(k.clone(), 1)];
+        c.world.gelbe_loeschen(&k, None);
+        assert_eq!((c.world.players[p].profil.gelbe.len(), c.world.players[p].profil.sperren.len()), (1, 1));
     }
     /// A save without the new fields loads; its ban goes to the competition of the last match, once.
     #[test]

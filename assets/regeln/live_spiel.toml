@@ -23,6 +23,11 @@ tv_tabelle_sekunden = 3
 # seconds without any picture between two pictures
 tv_abstand = 12
 tv_tor_sekunden = 5
+# news from another ground still waiting after this many seconds is old: dropped, the live table has it anyway
+tv_tor_verfall = 30
+# the scores of the matches that began before ours, once at the start of ours: seconds on screen, matches at most
+tv_uebersicht_sekunden = 8
+tv_uebersicht_max = 8
 # goals elsewhere only when they matter: places up and down from ours, top match (both in the first n), the n biggest
 # clubs of the competition, table counts from this many own matches; derbies always
 tv_nachbar = 2

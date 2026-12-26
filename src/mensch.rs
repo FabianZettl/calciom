@@ -641,6 +641,7 @@ impl Career {
         let sv = |k: &str| f("entwicklung", &format!("selbstvertrauen.{k}"));
         let played: Vec<(usize, u8)> = res.minutes.iter().copied().filter(|m| self.world.players[m.0].team == self.own as i32).collect();
         self.co_wort_nach_spiel(&played);
+        self.belastungsplan_zurueck();
         let w = f("entwicklung", "moral.spielzeit_fenster") as usize;
         for p in self.squad() {
             let min = played.iter().find(|m| m.0 == p).map(|m| m.1).unwrap_or(0);
@@ -663,7 +664,6 @@ impl Career {
         let ids: Vec<u32> = played.iter().map(|m| self.world.players[m.0].id).collect();
         let k = if gf > ga { f("entwicklung", "kabine.beziehung_spiel_sieg") } else { f("entwicklung", "kabine.beziehung_spiel_sonst") };
         for b in self.mensch.beziehungen.iter_mut() { if ids.contains(&b.a) && ids.contains(&b.b) { b.w = (b.w + k).min(100.0); } }
-        self.klima_nach_spiel();
     }
 
     // ------------------------------------------------------------ dressing room: team spirit, conflicts (§6)
@@ -890,7 +890,13 @@ impl Career {
     }
     pub fn versprechen_geben(&mut self, p: usize, art: &str) {
         let abs = self.abs();
-        let frist = f("gespraeche", &format!("versprechen.frist_tage.{art}")) as u32;
+        let mut frist = f("gespraeche", &format!("versprechen.frist_tage.{art}")) as u32;
+        // playing time can only be given once competitive matches are on: in the break the days count from the next one
+        if art == crate::id("spielzeit") || art == crate::id("rolle") {
+            let s = self.world.season;
+            let los = self.next_match().map_or_else(|| crate::game::abs_day(s + 1, crate::world::LEAGUE_START), |m| crate::game::abs_day(s, m.day));
+            frist += los.saturating_sub(abs);
+        }
         let gewicht = f("gespraeche", &format!("versprechen.gewicht.{art}"));
         let basis = if art == crate::id("vertrag") { self.world.players[p].contract_end as f64 } else { self.world.players[p].wage };
         self.mensch.versprechen.push(Versprechen { pid: p, art: art.into(), seit: abs, frist: abs + frist, gewicht, stand: 0, basis, entschieden: 0 });
@@ -922,22 +928,26 @@ impl Career {
             self.msg(1, &n, &crate::tf!(&crate::inhalt::variante_key("ui.mensch.fuehlt_sich_getaeuscht", vt), n.clone()), &crate::tf!(&crate::inhalt::variante_key("ui.mensch.du_hattest_etwas_versprochen_er", vb), n, art), Action::None);
         }
     }
+    /// His share of the minutes over the last matches, 0…1.
+    pub fn zusage_spielzeit(&self, p: usize) -> f32 { let e = &self.world.players[p].ps.einsatz; if e.is_empty() { 0.0 } else { e.iter().sum::<f32>() / e.len() as f32 } }
+    /// The promise is met as things stand today.
+    pub fn versprechen_erfuellt(&self, v: &Versprechen) -> bool {
+        let pl = &self.world.players[v.pid];
+        match v.art.as_str() {
+            "spielzeit" => !pl.ps.einsatz.is_empty() && self.zusage_spielzeit(v.pid) >= f("gespraeche", "versprechen.spielzeit_anteil"),
+            "rolle" => pl.ps.rolle <= 3,
+            "vertrag" => pl.contract_end as f64 > v.basis,
+            "gehalt" => pl.wage >= v.basis * f("gespraeche", "versprechen.gehalt_anstieg") as f64,
+            _ => pl.team != self.own as i32 || pl.listed,
+        }
+    }
     fn versprechen_tag(&mut self) {
         let abs = self.abs();
-        let anteil = f("gespraeche", "versprechen.spielzeit_anteil");
-        let anstieg = f("gespraeche", "versprechen.gehalt_anstieg") as f64;
         for i in 0..self.mensch.versprechen.len() {
             let v = self.mensch.versprechen[i].clone();
             if v.stand != 0 { continue; }
-            let pl = &self.world.players[v.pid];
-            let weg = pl.team != self.own as i32;
-            let erfuellt = match v.art.as_str() {
-                "spielzeit" => !pl.ps.einsatz.is_empty() && pl.ps.einsatz.iter().sum::<f32>() / pl.ps.einsatz.len() as f32 >= anteil,
-                "rolle" => pl.ps.rolle <= 3,
-                "vertrag" => pl.contract_end as f64 > v.basis,
-                "gehalt" => pl.wage >= v.basis * anstieg,
-                _ => weg || pl.listed,
-            };
+            let weg = self.world.players[v.pid].team != self.own as i32;
+            let erfuellt = self.versprechen_erfuellt(&v);
             if erfuellt && (v.art != "spielzeit" || abs >= v.frist) { self.versprechen_entscheiden(i, true); }
             else if abs >= v.frist {
                 // a player who left before the deadline: the promise lapses (stand 3), unless it was the release itself
@@ -1094,6 +1104,7 @@ impl Career {
             "dl" => self.dl_antwort(sub, bezug[0], key),
             "leihstand" => self.leihstand_antwort(bezug[0], key),
             "leihe" => self.leihe_antwort(sub, bezug[0], key),
+            "stab" => return self.stab_antwort(sub, key), // roh
             "abschluss" => self.abschluss_antwort(bezug[0], key),
             "sichtung" => self.sichtung_antwort(key),
             "halbzeit" => self.halbzeit_antwort(sub, key),
@@ -1114,13 +1125,14 @@ impl Career {
     }
 
     // ------------------------------------------------------------ club climate (§11)
-    fn klima_nach_spiel(&mut self) {
+    /// After each own competitive match: runs, form and the place in the table move fans, media and board.
+    pub fn klima_nach_spiel(&mut self) {
         let l = self.league();
         let table = self.world.table(l);
         let Some(pos) = table.iter().position(|r| r.club == self.own) else { return };
         let spiele = table[pos].p as usize;
         let n = table.len();
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
+        let res: Vec<char> = self.ergebnisse();
         let serie = |c: char| res.iter().rev().take_while(|&&x| x == c).count();
         let ohne_sieg = res.iter().rev().take_while(|&&x| x != 'S').count();
         let pkt5: usize = res.iter().rev().take(5).map(|&x| match x { 'S' => 3, 'U' => 1, _ => 0 }).sum();
@@ -1632,7 +1644,11 @@ mod tests {
         let v0 = c.vertrauen(p);
         c.gespraech(p, "spielzeit", "zusage");
         assert_eq!(c.mensch.versprechen.len(), 1);
-        for _ in 0..30 { c.psyche_tag(); c.world.day += 1; }
+        // given in the summer: the days count from the first competitive match
+        let frist = c.mensch.versprechen[0].frist;
+        assert!(frist > c.abs() + 28);
+        while c.abs() < frist { assert_eq!(c.mensch.versprechen[0].stand, 0); c.psyche_tag(); c.world.day += 1; }
+        for _ in 0..2 { c.psyche_tag(); c.world.day += 1; }
         assert_eq!(c.mensch.versprechen[0].stand, 2, "he did not play: broken at the deadline");
         assert!(c.vertrauen(p) < v0 - 10.0, "trust falls: {} → {}", v0, c.vertrauen(p));
         assert!(c.mensch.gruende.iter().any(|g| g.grund.contains("Zusage gebrochen")));

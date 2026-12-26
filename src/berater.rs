@@ -90,7 +90,9 @@ impl Career {
     /// The fee of the adviser on a signing (share of the transfer fee, at least a small sum for a free player).
     pub fn berater_honorar(&self, p: usize, abloese: f64) -> f64 {
         let s = f(&format!("wirkung.{}.honorar", TYPEN[typ(&self.world.players[p])])) as f64;
-        if s <= 0.0 { 0.0 } else { crate::world::round_money((abloese * s).max(self.world.players[p].wage * 0.5 * s * 10.0)) }
+        let pl = &self.world.players[p];
+        let lohn = if self.world.amateur(self.own) { crate::world::fair_wage(pl, self.world.lohnniveau(self.own)) } else { pl.wage };
+        if s <= 0.0 { 0.0 } else { crate::world::round_money((abloese * s).max(lohn * 0.5 * s * 10.0)) }
     }
     /// A rough hint at his two strongest priorities, only with people skills (Menschenführung) or a good scout report.
     pub fn prioritaet_hinweis(&self, p: usize) -> Option<String> {

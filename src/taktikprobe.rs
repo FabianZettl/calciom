@@ -69,7 +69,7 @@ pub fn formation_kopieren(pesdb: &Path, team: u32, von: u32) -> Result<String, S
 pub fn kommando(args: &[String]) -> Option<Result<String, String>> {
     let a = |i: usize| args.get(i).cloned().unwrap_or_default();
     let n = |i: usize| a(i).parse::<u32>().unwrap_or(u32::MAX);
-    let i = args.iter().position(|x| x.starts_with("--taktik-") || x == "--formation-kopieren")?; // roh
+    let i = args.iter().position(|x| x.starts_with("--taktik-") && *x != "--taktik-lesen" || x == "--formation-kopieren")?; // roh
     let p = Path::new(&args[i + 1]).to_path_buf();
     Some(match args[i].as_str() {
         "--taktik-zeigen" => zeigen(&p, n(i + 2)), // roh

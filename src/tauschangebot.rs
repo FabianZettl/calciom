@@ -80,8 +80,14 @@ impl Career {
         n.text = n.text.replace(&alt, &neu);
         Ok(j)
     }
-    /// The swap `n` costs more than the transfer budget holds.
-    pub fn tausch_zu_teuer(&self, n: &Neg, fee: f64) -> bool { n.gegentausch() && fee > self.transfer_budget.max(0.0) }
+    /// The transfer budget that is left once the moves agreed for the next window are paid.
+    pub fn kauf_budget(&self) -> f64 { (self.transfer_budget - self.geplant.iter().map(|n| crate::klauseln::sofort(n.fee, &n.kl).max(0.0)).sum::<f64>()).max(0.0) }
+    /// What a purchase or a swap costs on the day (the first instalment) is more than the transfer budget holds. A loan's
+    /// fee is checked with the player's yes (transfer.rs).
+    pub fn kauf_zu_teuer(&self, n: &Neg, fee: f64) -> bool {
+        let sofort = crate::klauseln::sofort(fee, &n.kl);
+        !n.renew && !n.verkauf && !n.vorvertrag && n.leihe.is_none() && sofort > 0.0 && sofort > self.kauf_budget()
+    }
     /// Our player's wage goes with him: room for the newcomer's.
     pub fn tausch_lohn(&self, n: &Neg) -> f64 { n.mit.filter(|_| n.gegentausch()).map_or(0.0, |p| self.world.players[p].wage) }
     /// The swap can't be done any more: both stay, nothing is paid.
@@ -94,13 +100,12 @@ impl Career {
         let name = self.world.players[p].name.clone();
         self.neg_msg(p, &crate::tf!("ui.game.verhandlung_mit_gescheitert", name), &text);
     }
-    /// Before anything is agreed in a swap: both sides must still be able to go through with it. True when they are not.
-    pub(crate) fn tausch_haelt_nicht(&mut self, i: usize, fee: f64) -> bool {
+    /// Before anything is agreed: a swap both sides can still go through with, a price the budget holds. True when not.
+    pub(crate) fn kauf_haelt_nicht(&mut self, i: usize, fee: f64) -> bool {
         let n = &self.negs[i];
-        let Some(p) = n.mit.filter(|_| n.gegentausch()) else { return false };
-        if let Some(g) = self.tausch_sperre(p, n.verein.max(0) as usize) { self.tausch_aus(i, &g); return true; }
-        if !self.tausch_zu_teuer(n, fee) { return false; }
-        let text = crate::tf!("tf.gt.budget", money(fee), money(self.transfer_budget.max(0.0)));
+        if let Some(g) = n.mit.filter(|_| n.gegentausch()).and_then(|p| self.tausch_sperre(p, n.verein.max(0) as usize)) { self.tausch_aus(i, &g); return true; }
+        if !self.kauf_zu_teuer(n, fee) { return false; }
+        let text = crate::tf!(if n.gegentausch() { "tf.gt.budget" } else { "ui.kauf.budget" }, money(crate::klauseln::sofort(fee, &n.kl)), money(self.kauf_budget()));
         let n = &mut self.negs[i];
         (n.state, n.text) = (NegState::Counter, text);
         true

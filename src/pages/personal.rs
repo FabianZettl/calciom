@@ -16,6 +16,18 @@ pub(super) fn trainerteam(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let s = c.stab[i].clone();
         ui.personal_kopf(sx + 24.0, yy + 5.0, 24.0, &c.club().name, &s.name, crate::ui::Rolle::Stab);
         ui.text_semi(&s.name, sx + 62.0, yy, 19.0, Theme::text());
+        // his contract's last day, and how much he got better since he is with us
+        let rest = s.bis.saturating_sub(c.abs());
+        let nx = sx + 62.0 + ui.measure_semi(&s.name, 19.0) + 12.0;
+        let plus = (s.f.round() - s.leben.start.round()) as i32;
+        let mut info = crate::tf!("ui.stab.bis", crate::date::short(s.bis / crate::date::SEASON_DAYS, s.bis % crate::date::SEASON_DAYS));
+        if s.leben.start > 0.0 && plus > 0 { info = format!("{info} · {}", crate::tf!("ui.stab.plus", plus)); }
+        ui.text(&ui.fit(&info, 14.0, sx + spalte - 24.0 - 240.0 - nx), nx, yy, 14.0, if rest <= 120 { Theme::achtung() } else { Theme::text2() });
+        if c.stab_verlaengerbar(&s.name) && ui.button(Rect::new(sx + spalte - 244.0, yy - 14.0, 106.0, 28.0), crate::inhalt::t("ui.pages.verlaengern"), false) {
+            let lohn = c.stab_wunsch(&s.name);
+            c.stab_verlaengern(&s.name, lohn);
+            v.toast(&crate::tf!("ui.stab.verlaengert_toast", s.name.clone(), crate::world::lohn(lohn)), true);
+        }
         draw_rectangle(sx, yy + 40.0, spalte - 24.0, 1.0, Theme::linie());
         let sx = sx + 62.0;
         let spalte = spalte - 62.0;
@@ -163,7 +175,7 @@ pub(super) fn trainermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text(&ui.fit(&c.world.leagues[k_.league].anzeige(), 14.0, 170.0), r.x + 320.0, y + 26.0, 14.0, Theme::text2());
         ui.text(&c.world.rank_of(cl).to_string(), r.x + 500.0, y + 26.0, 14.0, Theme::text());
         ui.text(t(&format!("tm.persona.{}", c.persona_von(cl))), r.x + 555.0, y + 26.0, 14.0, Theme::text2()); // roh
-        ui.text(&money(round_money(c.world.revenue(cl) * 0.22)), r.x + 665.0, y + 26.0, 14.0, Theme::text());
+        ui.text(&money(c.world.job_budget(cl)), r.x + 665.0, y + 26.0, 14.0, Theme::text());
         ui.text(&crate::tf!("jv.platz", k_.goal_pos), r.x + 765.0, y + 26.0, 14.0, Theme::text2());
         let bx = Rect::new(r.x + r.w - 190.0, y + 5.0, 176.0, 30.0);
         // no coach's name here: invented pressure never stands next to a real person

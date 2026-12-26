@@ -1,0 +1,31 @@
+# Jobs handed over for good (zustaendig.rs). Buying, selling and releasing always stay with the person.
+[grenzen]
+# start values of the limits on the page: years of a new contract, share of his wage the borrower pays (%), friendlies per break
+jahre = 2
+leih_anteil = 50
+testspiele = 3
+# salary steps of the − and + buttons
+gehalt_schritt = 0.1
+
+[vertraege]
+# extends the backups from so many months before the end of the contract on, up to this much below the squad level
+monate = 9.0
+staerke_unter = 8.0
+# a young player with this much room to grow is kept too, whatever he can do now
+luecke = 6.0
+jung_bis = 23
+# no new contract from this age on without asking
+alter_ab = 34
+# he does not pay more than this times the current wage
+aufschlag = 1.4
+
+[jugend]
+# final decision: professional from this much below the weakest starter (like the promotion proposals), else a loan if his
+# potential reaches the weakest starter minus this; everybody else is for the person to decide
+potenzial_unter = 2.0
+
+[testspiele]
+# days to the next friendly or trip
+abstand = 4
+# said no when more than this share of the squad is away with national teams
+weg_anteil = 0.33

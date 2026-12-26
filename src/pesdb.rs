@@ -289,8 +289,10 @@ pub fn supercups(dir: &Path) -> HashMap<String, String> {
     ligen.into_iter().filter_map(|l| Some((l.key, l.supercup?))).collect()
 }
 
+/// The smallest league that is played: real first divisions have 8 clubs (Canada, Turkmenistan, Singapore, Moldova).
+const MIN_VEREINE: usize = 8;
 /// Reads clubs of the leagues with squads, and the pool of players without a league club (welt.py import_pesdb):
-/// a league ends in _LEAGUE, does not start with UEFA_/AFC_, has at least 10 teams with at least 11 players each;
+/// a league ends in _LEAGUE, does not start with UEFA_/AFC_, has at least MIN_VEREINE teams with at least 11 players each;
 /// every player belongs to one league club only (the first one in league order).
 pub fn read_world(dir: &Path) -> Result<DbWorld, String> { read_world_nur(dir, &HashSet::new()) }
 /// The world with only the leagues of `nur` (league keys; empty = all): the other clubs and their players stay out
@@ -330,10 +332,10 @@ pub fn read_world_nur(dir: &Path, nur: &HashSet<String>) -> Result<DbWorld, Stri
     let mut team_idx: HashMap<u32, usize> = HashMap::new();
     for (cid, key) in &comps {
         let ts = comp_teams.get(cid).cloned().unwrap_or_default();
-        if !key.ends_with("_LEAGUE") || key.starts_with("UEFA_") || key.starts_with("AFC_") || ts.len() < 10 || !ts.iter().all(|t| squad_ok(*t)) || !nur.is_empty() && !nur.contains(key) { continue; }
-        // a club in two leagues stays in the first; a league left with fewer than 10 clubs is not a league
+        if !key.ends_with("_LEAGUE") || key.starts_with("UEFA_") || key.starts_with("AFC_") || ts.len() < MIN_VEREINE || !ts.iter().all(|t| squad_ok(*t)) || !nur.is_empty() && !nur.contains(key) { continue; }
+        // a club in two leagues stays in the first; a league left with fewer than MIN_VEREINE clubs is not a league
         let ts: Vec<u32> = ts.into_iter().filter(|t| !team_idx.contains_key(t)).collect();
-        if ts.len() < 10 { continue; }
+        if ts.len() < MIN_VEREINE { continue; }
         let mut lt = vec![];
         for t in ts {
             let mut sq: Vec<DbPlayer> = squads[&t].iter().filter(|(p, _)| taken.insert(*p)).map(|(p, no)| mk(*p, *no)).collect();
@@ -644,7 +646,7 @@ mod t {
         let p = w.join("common/etc/pesdb");
         let d = read_world(&p).unwrap();
         let mut seen = HashSet::new();
-        for l in &d.leagues { assert!(l.teams.len() >= 10, "{} has {} clubs", l.key, l.teams.len()); for &t in &l.teams { assert!(seen.insert(t), "club in two leagues"); } }
+        for l in &d.leagues { assert!(l.teams.len() >= MIN_VEREINE, "{} has {} clubs", l.key, l.teams.len()); for &t in &l.teams { assert!(seen.insert(t), "club in two leagues"); } }
         assert!(d.leagues.iter().any(|l| l.id > 255), "leagues with 16-bit ids are read");
         let w = crate::world::World::from_pesdb(&p, 3).unwrap();
         let own = w.leagues[0].teams[0];
@@ -687,6 +689,40 @@ mod t {
             assert_eq!(c.ovr_range(q).0, c.ovr_range(q).1, "exact strength");
         }
         assert!(!c.gehoert_uns(fremd));
+    }
+    /// Leagues of eight clubs (Canada, Turkmenistan) are read and run through two seasons: everyone meets four times,
+    /// on different days, nobody goes down, and the next season has the same clubs and a full plan again.
+    #[test]
+    fn ligen_mit_acht_vereinen() {
+        let w = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        if !fl27::echte_welt(&w) { eprintln!("SKIPPED: no world with small leagues"); return; }
+        let p = w.join("common/etc/pesdb");
+        let klein: Vec<(String, u32, usize)> = read_world(&p).unwrap().leagues.iter().filter(|l| l.teams.len() < 10).map(|l| (l.key.clone(), l.land_nr, l.teams.len())).collect();
+        for nr in [110, 42] { assert!(klein.iter().any(|k| k.1 == nr && k.2 == 8), "country {nr} missing: {klein:?}"); }
+        let keys: HashSet<String> = klein.iter().map(|k| k.0.clone()).collect();
+        for nr in [110, 42] {
+            let w = crate::world::World::from_pesdb_nur(&p, 3, &keys).unwrap();
+            let l = w.leagues.iter().position(|l| l.land_nr == nr).unwrap();
+            let own = w.leagues[l].teams[0];
+            let mut c = crate::game::Career::new(w, own, "Test");
+            c.mensch.vertrag_bis = u32::MAX;
+            let vereine: HashSet<usize> = c.world.leagues[l].teams.iter().copied().collect();
+            for saison in 0..2 {
+                assert_eq!(c.world.leagues[l].teams.iter().copied().collect::<HashSet<_>>(), vereine, "no relegation");
+                for &t in &c.world.leagues[l].teams {
+                    let tage: Vec<u32> = c.world.leagues[l].fixtures.iter().filter(|f| f.h == t || f.a == t).map(|f| f.day).collect();
+                    assert_eq!((tage.len(), tage.iter().collect::<HashSet<_>>().len()), (28, 28), "{}: four round robins", c.world.clubs[t].name);
+                }
+                let mut gespielt = 0;
+                while c.world.season == saison {
+                    if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+                    (c.ultimatum, c.press, c.fired) = (None, None, false);
+                    gespielt = gespielt.max(c.world.table(l).iter().map(|r| r.p as usize).min().unwrap_or(0));
+                    c.end_day().unwrap();
+                }
+                assert!(gespielt >= 28, "country {nr}, season {saison}: only {gespielt} matches played");
+            }
+        }
     }
     #[test]
     fn ligennamen_aus_der_welt() {

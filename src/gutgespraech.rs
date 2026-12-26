@@ -17,8 +17,7 @@ impl Career {
         let frei = |c: &Career, art: &str, p: usize| !c.mensch.story_erzaehlt.iter().any(|x| x.0 == art && x.2 == c.world.players[p].id && (x.1 / crate::date::SEASON_DAYS == season || abs < x.1 + k("sperre_tage") as u32));
         let sq: Vec<usize> = self.squad().into_iter().filter(|&p| self.world.players[p].youth == 0).collect();
         let xi = self.xi.clone();
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
-        let ungeschlagen = res.iter().rev().take_while(|&&x| x != 'N').count();
+        let ungeschlagen = self.serie(|x| x != 'N');
         let mut kandidat: Option<(&'static str, usize)> = None;
         for &p in &sq {
             let pl = &self.world.players[p];

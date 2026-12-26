@@ -117,7 +117,7 @@ impl World {
             self.leagues[l].level = ts.iter().map(|&t| self.clubs[t].level).sum::<f32>() / ts.len().max(1) as f32;
         }
         for &l in &neue {
-            let lv = self.leagues[l].level;
+            let lv = self.wert_liga(l);
             for c in self.leagues[l].teams.clone() { for p in self.clubs[c].squad.clone() { self.players[p].value = crate::world::market_value(&self.players[p], self.season, lv); } }
             self.make_fixtures(l);
             self.nachholen(l);

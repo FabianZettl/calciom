@@ -300,8 +300,9 @@ impl Career {
     }
     /// The figures behind a sacking, for the letter: place, goal, the last five matches, the terraces.
     pub fn entlassung_begruendung(&self) -> String {
-        let l5: Vec<char> = self.results.iter().rev().take(5).filter_map(|r| r.chars().next()).collect();
-        let pkt: usize = l5.iter().map(|&x| match x { 'S' => 3, 'U' => 1, _ => 0 }).sum();
+        let alle = self.spiele_seit(0, false);
+        let l5 = &alle[alle.len().saturating_sub(5)..];
+        let pkt = punkte(l5);
         let e = self.fans_eff();
         crate::tf!("uf.entlassung.zahlen", self.world.rank_of(self.own), self.club().goal_pos, pkt, l5.len(), t(if e >= u("beliebt_ab") { "uf.entlassung.fans_gut" } else if e < u("unbeliebt_unter") { "uf.entlassung.fans_schlecht" } else { "uf.entlassung.fans_geteilt" }))
     }

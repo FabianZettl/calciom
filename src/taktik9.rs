@@ -256,28 +256,50 @@ mod tests {
     }
 }
 
+/// Is a target man in the eleven (a striker strong in the air)?
+pub fn zielspieler(w: &crate::world::World, elf: &[usize]) -> bool {
+    elf.iter().any(|&p| { let pl = &w.players[p]; pl.pos == "CF" && pl.attrs.get(7).copied().unwrap_or(0.0) >= 80.0 }) // roh
+}
+/// What a style needs from the squad (spielideen.toml `braucht`).
+pub fn braucht(i: usize) -> Option<&'static serde_json::Map<String, serde_json::Value>> { crate::regeln::wert_oder("spielideen", &format!("ideen.{}.braucht", IDEEN[i.min(FREI)])).and_then(|v| v.as_object()) }
+
 impl crate::game::Career {
     /// Is a target man up front (a striker strong in the air)? Then a medium passing slider plays long.
-    pub fn zielspieler_in_elf(&self) -> bool {
-        self.xi.iter().any(|&p| { let pl = &self.world.players[p]; pl.pos == "CF" && pl.attrs.get(7).copied().unwrap_or(0.0) >= 80.0 }) // roh
-    }
+    pub fn zielspieler_in_elf(&self) -> bool { zielspieler(&self.world, &self.xi) }
     /// What the squad lacks for a style (spielideen.toml [ideen.<k>.braucht] against the squad's key figures and the
     /// stamina of the eleven), as text keys; empty: the style suits the squad (thumbs up).
     /// None when the abilities it would be judged by are unknown (a world without Player.bin values).
-    pub fn stil_luecken(&self, i: usize) -> Option<Vec<String>> { self.stil_luecken_bei(self.own, &self.xi, i) }
+    pub fn stil_luecken(&self, i: usize) -> Option<Vec<String>> { self.world.stil_luecken_bei(self.own, &self.xi, i) }
+}
+impl crate::world::World {
     /// The same for any club and the eleven it would play.
     pub fn stil_luecken_bei(&self, club: usize, elf: &[usize], i: usize) -> Option<Vec<String>> {
-        if elf.iter().any(|&p| self.world.players[p].attrs.len() != 25) { return None; }
-        let Some(b) = crate::regeln::wert_oder("spielideen", &format!("ideen.{}.braucht", IDEEN[i.min(FREI)])).and_then(|v| v.as_object()) else { return Some(vec![]) };
-        let m = crate::taktik::merkmale(&self.world, club);
+        if elf.iter().any(|&p| self.players[p].attrs.len() != 25) { return None; }
+        let Some(b) = braucht(i) else { return Some(vec![]) };
+        let m = crate::taktik::merkmale(self, club);
         // measured against the eleven's own level, so the thumb means something in every league
-        let niveau = elf.iter().map(|&p| self.world.players[p].ovr).sum::<f32>() / elf.len().max(1) as f32;
-        let ausdauer: Vec<f32> = elf.iter().filter_map(|&p| self.world.players[p].attrs.get(16).copied()).collect(); // stamina
+        let niveau = elf.iter().map(|&p| self.players[p].ovr).sum::<f32>() / elf.len().max(1) as f32;
+        let ausdauer: Vec<f32> = elf.iter().filter_map(|&p| self.players[p].attrs.get(16).copied()).collect(); // stamina
         b.iter().filter(|(k, s)| {
             let ist = if k.as_str() == "ausdauer" { (!ausdauer.is_empty()).then(|| ausdauer.iter().sum::<f32>() / ausdauer.len() as f32) } else { m.iter().find(|x| x.0 == k.as_str()).and_then(|x| x.1) }; // roh
             ist.map_or(false, |v| v < (niveau + s.as_f64().unwrap_or(0.0) as f32).min(crate::regeln::f("spielideen", "passung.stark_ab")))
         }).map(|(k, _)| format!("ui.stil.braucht.{k}")).collect::<Vec<_>>().into() // roh
     }
+    /// The style a club's coach plays (Fabian 29.11.): from his bank profile (idea and pressing), else from the club's
+    /// attacking or defensive bent.
+    pub fn trainer_stil(&self, club: usize) -> usize {
+        let cl = &self.clubs[club];
+        let (idee, press) = cl.trainer.as_ref().map(|t| (t.idee.as_str(), t.pressing.as_str())).unwrap_or(("", ""));
+        match (idee, press) {
+            ("ballbesitz", "hoch") => 7, ("ballbesitz", _) => 1, // roh
+            ("konter", "tief") => 3, ("konter", _) => 2, // roh
+            ("pragmatisch", "hoch") => 8, ("pragmatisch", "tief") => 5, ("pragmatisch", _) => 6, // roh
+            (_, "hoch") => 0, (_, "tief") => 3, // roh
+            _ => match cl.style { s if s < 0 => 2, s if s > 0 => 9, _ => 6 },
+        }
+    }
+}
+impl crate::game::Career {
     /// The role of slot k with the ball ("stil:<n>", the player's playing style, the slot's first when his is not
     /// allowed there) or without it (the stored one while it fits the slot, else the one he plays best).
     pub fn rolle_platz(&self, k: usize, ohne: bool) -> Option<String> {
@@ -290,19 +312,8 @@ impl crate::game::Career {
         if let Some(r) = self.std.rollen_ohne.iter().find(|x| x.0 == k).map(|x| x.1.clone()).filter(|r| moeglich.contains(&r.as_str())) { return Some(r); }
         moeglich.into_iter().max_by(|a, b| rollen_sterne(pl, slot, a).partial_cmp(&rollen_sterne(pl, slot, b)).unwrap()).map(str::to_string)
     }
-    /// The style a club's coach plays (Fabian 29.11.): from his bank profile (idea and pressing), else from the club's
-    /// attacking or defensive bent.
-    pub fn trainer_stil(&self, club: usize) -> usize {
-        let cl = &self.world.clubs[club];
-        let (idee, press) = cl.trainer.as_ref().map(|t| (t.idee.as_str(), t.pressing.as_str())).unwrap_or(("", ""));
-        match (idee, press) {
-            ("ballbesitz", "hoch") => 7, ("ballbesitz", _) => 1, // roh
-            ("konter", "tief") => 3, ("konter", _) => 2, // roh
-            ("pragmatisch", "hoch") => 8, ("pragmatisch", "tief") => 5, ("pragmatisch", _) => 6, // roh
-            (_, "hoch") => 0, (_, "tief") => 3, // roh
-            _ => match cl.style { s if s < 0 => 2, s if s > 0 => 9, _ => 6 },
-        }
-    }
+    /// The style a club's coach plays (World::trainer_stil).
+    pub fn trainer_stil(&self, club: usize) -> usize { self.world.trainer_stil(club) }
     /// The opponent's plan for a match against us: his coach's style, and (feature "gegnertaktik") adapted to the gap
     /// in strength and to how we play: a clearly weaker side sits deeper and more careful, a stronger one pushes on;
     /// against our high press they go long, against our possession they press or stay compact, against our wing play

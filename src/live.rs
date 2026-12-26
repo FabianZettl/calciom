@@ -36,6 +36,8 @@ impl Career {
         // the game plan (LivePatch 1.2): a changed switch or slider is a change for the running game too
         let t = &self.tactic;
         (t.angriff, t.aufbau, t.breite, t.stellung, t.abwehr, t.kontrolle, t.pressing, t.linie, t.kompakt, &self.t9.regler).hash(&mut h);
+        // who is written weaker for today's match: also gone again when the match is over
+        for (slot, p, ab) in self.fl27_abzuege() { (slot, p, ab.to_bits()).hash(&mut h); }
         h.finish()
     }
     /// Notice a change since the last look (called about once a second and after every day).
@@ -149,6 +151,7 @@ mod tests {
     fn live_mitschreiben() {
         let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let tmp = std::env::temp_dir().join(format!("calciom-live-{}", std::process::id()));
+        let ordner = std::env::var_os("CALCIOM_KARRIEREN"); // put back: later tests would use the person's own folder
         let Some((mut c, welt)) = karriere(&tmp) else { return };
         let original = sha(&welt.join("common/etc/pesdb/Player.bin"));
         let pesdb = fl27::karriere_pesdb(&c.karriere_dir());
@@ -186,6 +189,6 @@ mod tests {
         assert!(c.db_tick(t0 + Duration::from_secs(43)).is_none());
         assert_eq!(sha(&welt.join("common/etc/pesdb/Player.bin")), original, "the original stays untouched");
         let _ = std::fs::remove_dir_all(&tmp);
-        std::env::remove_var("CALCIOM_KARRIEREN");
+        match ordner { Some(v) => std::env::set_var("CALCIOM_KARRIEREN", v), None => std::env::remove_var("CALCIOM_KARRIEREN") }
     }
 }

@@ -121,7 +121,7 @@ impl Career {
                 (x as f32 >= n(crate::id("eigengewaechse")), crate::tf!("ui.pr.ziel.eigengewaechse", x, n(crate::id("eigengewaechse"))))
             }
             "gehaltsquote" => {
-                let q = (self.gehaelter() / self.umsatz_prognose().max(1.0)) as f32;
+                let q = (self.gehaelter_netto() / self.umsatz_prognose().max(1.0)) as f32;
                 (q <= n(crate::id("gehaltsquote")), crate::tf!("ui.pr.ziel.gehaltsquote", format!("{:.0}", q * 100.0), format!("{:.0}", n(crate::id("gehaltsquote")) * 100.0)))
             }
             "tore" => {

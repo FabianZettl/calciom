@@ -66,6 +66,7 @@ u19_ab = 53                     # etwa Regionalliga, Frankreich 4
 [amateure]
 start = 12                     # so viele Spieler hat die Gruppe am Anfang einer Karriere
 jahrgang = 4                   # neue je Sommer höchstens
+torhueter = 1                  # so viele Torhüter hat die Gruppe mindestens
 spielanteil = 0.3              # Entwicklung: nur Freundschaftsspiele
 
 # Amateur-Talente haben keinen Vertrag: nach der Geduldszeit fragen größere Vereine (Kai 23.12.); Werte geschätzt
@@ -92,6 +93,7 @@ pot = [58.0, 2.0, 7.0, 50.0, 90.0]   # Mittel, je Jugendstärke, Streuung, Grenz
 juwel = [0.02, 0.008]          # Chance je Spieler: Grund + je Jugendstärke
 juwel_pot = [84.0, 3.0, 94.0]  # Mittel, Streuung, höchstens
 torhueter = [1, 2]
+torhueter_je_team = 2          # so viele haben U17 und U19 mindestens
 spaetzuender = 0.12
 fruehentwickler = 0.12
 gehalt = 6000                  # Fördervertrag im Jahr
@@ -116,6 +118,7 @@ ego_bis = 75                   # darüber Diva oder Egoist: kein Mentor
 schuetzlinge = 2
 vorschlaege = 2
 passung_ab = 0.35
+sprache_tage = 365             # so lange nach der Ankunft aus einem anderen Sprachraum hilft ein Mentor mit seiner Sprache
 ja_basis = 0.6
 ja_fuehrung = 0.4
 moral_nein = 35

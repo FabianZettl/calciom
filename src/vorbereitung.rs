@@ -98,6 +98,7 @@ impl Career {
     /// A friendly against `gegner`: the own eleven plays; it counts for nothing (no table, no scorers), it costs
     /// fitness, gives familiarity and a little morale to those who play. Returns (own goals, goals against).
     fn testspiel_spielen(&mut self, gegner: usize, heim: bool) -> (u8, u8) {
+        self.eingespielt_vor_spiel();
         let own = Some((self.own, self.formation, self.xi.clone(), self.tactic.style()));
         let (h, a) = if heim { (self.own, gegner) } else { (gegner, self.own) };
         let res = self.world.play(h, a, 0, own, None);
@@ -107,6 +108,8 @@ impl Career {
         zweite.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
         zweite.truncate(11);
         let mut einsatz: Vec<(usize, f32)> = res.minutes.iter().filter(|(p, _)| self.world.players[*p].team == self.own as i32).map(|&(p, m)| (p, (m as f32).min(45.0))).collect();
+        self.eingespielt_test(&einsatz.iter().take(11).map(|x| x.0).collect::<Vec<_>>(), 45.0);
+        self.eingespielt_test(&zweite, 45.0);
         einsatz.extend(zweite.into_iter().map(|p| (p, 45.0)));
         for (p, m) in einsatz {
             self.gf_dazu(p, f("grundfitness.testspiel_je_90") * m / 90.0);
@@ -181,7 +184,7 @@ impl Career {
         self.schalter_tag();
     }
     /// The breaks of the season in which other clubs ask for friendlies: (first day, last day, international break).
-    fn pausen(&self) -> Vec<(u32, u32, bool)> {
+    pub(crate) fn pausen(&self) -> Vec<(u32, u32, bool)> {
         let mut v = vec![(1, crate::world::LEAGUE_START - 1, false), (crate::world::WINTER_BREAK.0, crate::world::WINTER_BREAK.1, false)];
         v.extend(self.world.pausen().iter().map(|&(a, b)| (a, b, true)));
         v
@@ -473,6 +476,7 @@ impl Career {
     pub fn testspiel_eintragen(&mut self, i: usize, g: u8, ga: u8) {
         let Some(tm) = self.termine.get(i).cloned() else { return };
         if tm.ergebnis.is_some() { return; }
+        self.eingespielt_test(&self.xi.clone(), 90.0);
         for p in self.squad().into_iter().filter(|p| self.xi.contains(p)) { self.world.players[p].fit = (self.world.players[p].fit - f("testspiel.belastung")).max(20.0); }
         self.world.clubs[self.own].fam = (self.world.clubs[self.own].fam + f("testspiel.eingespielt")).min(100.0);
         let n = self.world.clubs[tm.gegner].name.clone();
@@ -535,6 +539,7 @@ impl Career {
             let neu = if c == self.own { alt * 0.6 } else { alt * 0.6 + 14.0 + 12.0 * zufall(&[crate::id("ki_vorbereitung"), &self.world.clubs[c].id.to_string(), &s]) };
             self.world.clubs[c].fam = neu.clamp(20.0, 95.0);
         }
+        self.formationen_verblassen(Some(0.6));
         let s = self.world.season.to_string();
         for p in self.squad() {
             let prof = cw(&self.world.players[p], PROF) / 100.0;

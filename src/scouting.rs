@@ -58,12 +58,15 @@ pub fn spanne_text((a, b): (f32, f32)) -> String { if a.round() == b.round() { f
 pub fn sterne_text(s: f32) -> String { let g = s.floor() as usize; let h = if s - g as f32 >= 0.5 { "½" } else { "" }; let n = if g == 0 && !h.is_empty() { h.to_string() } else { format!("{g}{h}") }; format!("{n} {}", if g == 1 && h.is_empty() { crate::inhalt::t("ui.scouting.stern") } else { crate::inhalt::t("ui.scouting.sterne") }) }
 
 impl Career {
+    /// A scout's salary at our club: amateur clubs pay by their size.
+    pub fn scout_gehalt(&self, fs: &[f32; 4]) -> f64 { let k = self.world.klein(self.own); if k < 1.0 { crate::world::round_money(gehalt(fs) * k) } else { gehalt(fs) } }
     pub fn person(&mut self, s: usize) -> &mut Person {
         if self.scouts[s].p.is_none() {
             let q = self.scouts[s].q as f32;
             let fs = [40.0 + q * 4.0, 38.0 + q * 4.0, 45.0 + q * 2.0, 40.0 + q * 3.0];
             let abs = self.abs();
-            self.scouts[s].p = Some(Person { f: fs, spezial: (s % 5) as u8, typ: 2, gehalt: gehalt(&fs), bis: abs + 2 * crate::date::SEASON_DAYS, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 });
+            let lohn = self.scout_gehalt(&fs);
+            self.scouts[s].p = Some(Person { f: fs, spezial: (s % 5) as u8, typ: 2, gehalt: lohn, bis: abs + 2 * crate::date::SEASON_DAYS, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 });
         }
         self.scouts[s].p.as_mut().unwrap()
     }
@@ -80,7 +83,7 @@ impl Career {
             let basis = 35.0 + rep * 0.35;
             let fs = [0, 1, 2, 3].map(|k| (basis + z(&format!("f{k}")) * 30.0).clamp(20.0, 95.0).round());
             let name = format!("{} {}", vn[(z(crate::id("v")) * vn.len() as f32) as usize % vn.len()], nn[(z(crate::id("n")) * nn.len() as f32) as usize % nn.len()]);
-            (name, Person { f: fs, spezial: (z(crate::id("s")) * 5.0) as u8 % 5, typ: (z(crate::id("t")) * 4.0) as u8 % 4, gehalt: gehalt(&fs), bis: 0, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
+            (name, Person { f: fs, spezial: (z(crate::id("s")) * 5.0) as u8 % 5, typ: (z(crate::id("t")) * 4.0) as u8 % 4, gehalt: self.scout_gehalt(&fs), bis: 0, vertrauen: f("scouting", "vertrauen.start"), auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 })
         }).chain(self.ehemalige_scouts()).collect()
     }
     pub fn scout_einstellen(&mut self, i: usize) -> Result<(), String> {
@@ -193,7 +196,7 @@ impl Career {
     /// May a scout recommend him: the talks could begin, the budget pays the price and he is not out for long. Not
     /// machbar: its guess at wage and reputation leaves a small club hardly anyone of its own league.
     fn zu_haben(&mut self, p: usize) -> bool {
-        self.neg_grund(p).is_none() && self.ask_price(p) <= self.transfer_frei() && (self.world.players[p].inj as f32) < f("scouting", "auftrag.verletzt_ab")
+        self.neg_grund(p).is_none() && self.ask_price(p) <= self.kauf_mittel() && (self.world.players[p].inj as f32) < f("scouting", "auftrag.verletzt_ab")
     }
     pub fn auftraege_max(&self) -> usize { crate::mensch::arr("scouting", "reichweite.auftraege_max")[self.scout_stufe()].as_u64().unwrap() as usize }
     /// Foreign countries a club of this level may scout (regionen_max), the world scout from level 3.
@@ -262,6 +265,8 @@ impl Career {
         let k = 0.91 + 0.16 * zufall(&["2026", crate::id("geld"), art, &self.world.players[p].id.to_string()]) as f64;
         (x * k * 0.9, x * k * 1.15)
     }
+    /// The one number to filter by such an amount: the middle of what is shown, never the true one.
+    pub fn geld_schluessel(&self, p: usize, x: f64, art: &str) -> f64 { let (a, b) = self.geld_range(p, x, art); (a + b) / 2.0 }
     /// The one text for such an amount on every page; a former player has neither.
     pub(crate) fn geld_text(&self, p: usize, x: f64, art: &str) -> String {
         if self.world.players[p].team == -2 { return "–".into(); }
@@ -327,7 +332,7 @@ impl Career {
             let l = match league { Some(l) => l, None if self.gebiet_erlaubt(s, None) => (zufall(&["2026", "weltscout", &s.to_string(), &(abs / 7).to_string()]) * self.world.leagues.len() as f32) as usize % self.world.leagues.len(), None => continue };
             let aktiv = pe.auftrag_bis > abs;
             let ferne = if l == own_league { 0 } else { 1 };
-            if aktiv { let sp = crate::mensch::arr("scouting", "einsatz.spesen_woche")[ferne].as_f64().unwrap(); self.book(crate::inhalt::t("profil.teil.8"), -sp); }
+            if aktiv { let sp = crate::mensch::arr("scouting", "einsatz.spesen_woche")[ferne].as_f64().unwrap() * self.world.klein(self.own); self.book(crate::inhalt::t("profil.teil.8"), -sp); }
             let heimat = if l == own_league { f("scouting", "wissen.heimat_faktor") } else { crate::mensch::arr("scouting", "reichweite.ausland")[self.scout_stufe()].as_f64().unwrap() as f32 };
             let mut cands: Vec<usize> = vec![];
             for &t in &self.world.leagues[l].teams {

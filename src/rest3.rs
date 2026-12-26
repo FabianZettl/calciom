@@ -47,6 +47,9 @@ pub struct Manager {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Talent { pub key: String, pub name: String, pub land: String, pub alter: u8, pub ovr: f32, pub pot: f32, pub pos: String, pub wert: f64 }
 
+/// Mind games about the table or the last matches: only when both clubs are in one table and have played in it.
+pub(crate) const MIND_TABELLE: &[&str] = &["ui.mind.text.favorit", "ui.mind.text.favorit.4", "ui.mind.text.offen", "ui.mind.text.aussenseiter", "ui.mind.opt.respekt.3", "ui.mind.opt.sticheln.3"];
+
 impl Career {
     fn m(k: &str) -> f32 { f("manager", k) }
     pub fn manager_an(&mut self) {
@@ -192,14 +195,17 @@ impl Career {
         // their best player, both places; title, question and the three answers each from their own bag
         let trainer = { let m = crate::inhalt::anzeige(&self.world.clubs[g].manager).to_string(); if m.is_empty() { gn.clone() } else { m } };
         let star = self.world.clubs[g].squad.iter().copied().max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap()).map(|p| self.world.players[p].name.clone()).unwrap_or_else(|| gn.clone());
-        let (rg, ro) = (self.world.rank_of(g).to_string(), self.world.rank_of(self.own).to_string());
+        // without a common table with matches in it nobody speaks of places or of what they showed lately
+        let plaetze = self.world.plaetze(g, self.own);
+        let ohne = if plaetze.is_some() { &[][..] } else { MIND_TABELLE };
+        let (rg, ro) = plaetze.unwrap_or_default();
         let kt = self.vkey("ui.mind.titel", &gn);
         let titel = crate::tf!(&kt, gn.clone());
-        let kx = self.vkey(&format!("ui.mind.text.{lage}"), &gn);
+        let kx = self.vkey_ohne(&format!("ui.mind.text.{lage}"), ohne, &gn);
         let text = crate::tf!(&kx, gn.clone(), trainer.clone(), star.clone(), rg, ro);
         let mut opts = vec![];
         for key in [crate::id("respekt"), crate::id("selbstbewusst"), crate::id("sticheln")] {
-            let k = self.vkey(&format!("ui.mind.opt.{key}"), &gn);
+            let k = self.vkey_ohne(&format!("ui.mind.opt.{key}"), ohne, &gn);
             opts.push((key.to_string(), crate::tf!(&k, gn.clone(), trainer.clone(), star.clone())));
         }
         self.msg(4, crate::inhalt::t("ui.medien.pressestelle"), &titel, &text, Action::Wahl { art: format!("mind:{lage}"), bezug: vec![], optionen: opts });
@@ -301,7 +307,7 @@ impl Career {
             // a club of the country he fits: he is behind its first team, but not hopelessly
             let w = &self.world;
             let zu: Vec<usize> = (0..w.clubs.len()).filter(|&c| c != self.own && w.erste_von(c).is_none() && w.leagues[w.clubs[c].league].land == t.land && !w.clubs[c].squad.is_empty()
-                && w.clubs[c].squad.len() < crate::regeln::f("jugendakademie", "absolventen.kader_hoechstens") as usize && (0.0..=Self::j("abwerben.abstand")).contains(&(w.clubs[c].level - t.ovr))).collect();
+                && w.profis(c) < crate::regeln::f("jugendakademie", "absolventen.kader_hoechstens") as usize && (0.0..=Self::j("abwerben.abstand")).contains(&(w.clubs[c].level - t.ovr))).collect();
             if zu.is_empty() { continue; }
             let c = zu[(zufall(&["2026", crate::id("abwerben_wer"), &t.key]) * zu.len() as f32) as usize % zu.len()];
             let nat = self.world.land_nat(self.world.clubs[c].league);

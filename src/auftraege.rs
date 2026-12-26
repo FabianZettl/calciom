@@ -64,23 +64,20 @@ fn a(k: &str) -> f32 { f("scouting", &format!("auftrag.{k}")) }
 impl Career {
     /// The club's yearly wage limit: the target wage share of the expected turnover plus what the board added or was moved.
     pub fn gehalt_grenze(&self) -> f64 {
-        self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) * self.szenario_gehalt_faktor() + self.gehalt_plus
+        self.umsatz_prognose() * (a(crate::id("gehaltsquote")) as f64).min(self.gehaltsquote()) * self.szenario_gehalt_faktor() + self.gehalt_plus + self.world.zuschuss(self.own)
     }
     /// The club's wage room: the wage limit minus the current wage bill.
     pub fn gehalt_frei(&self) -> f64 { (self.gehalt_grenze() - self.gehaelter()).max(0.0) }
-    /// Free transfer budget: the budget minus the fees agreed or on offer in our running purchases. A finished deal is
-    /// paid from the budget already, a failed one costs nothing and a sale brings money in (Fabian 1.12.: "over budget" everywhere).
-    pub fn transfer_frei(&self) -> f64 {
-        (self.transfer_budget - self.negs.iter().filter(|n| !n.verkauf && !n.renew && (n.stage == 1 || n.stage == 0 && (n.liegt_bis > 0 || n.state == NegState::Waiting))).map(|n| n.fee.max(0.0)).sum::<f64>()).max(0.0)
-    }
     /// Konzept 3.3: can we do it? None if yes, else the reason's text key. `knapp`: up to 15 % over budget counts.
     pub fn machbar(&self, p: usize, knapp: bool) -> Option<&'static str> {
         let pl = &self.world.players[p];
         // the lock of open_neg comes first: before the next window no money and no reputation helps
         if self.gesperrt_bis(p).is_some() { return Some(if pl.leihe.is_some() { "ui.auftrag.grund.leihe" } else { "ui.auftrag.grund.frisch" }); }
+        // no work permit (arbeitserlaubnis.rs): neither the scouts nor the search suggest him
+        if self.erlaubnis_verstoss(self.own, p).is_some() { return Some("ui.auftrag.grund.erlaubnis"); }
         let rand = if knapp { 1.0 + a("knapp_drueber") as f64 } else { 1.0 };
-        if pl.team >= 0 && self.ask_price(p) > self.transfer_frei() * rand { return Some("ui.auftrag.grund.budget"); }
-        let wunsch = crate::verhandlung::wunschgehalt(pl, self.world.leagues[self.league()].level, 2);
+        if pl.team >= 0 && self.ask_price(p) > self.kauf_mittel() * rand { return Some("ui.auftrag.grund.budget"); }
+        let wunsch = crate::verhandlung::wunschgehalt(pl, self.world.lohn_basis(p, self.own), self.world.lohnniveau(self.own), 2);
         if wunsch > self.gehalt_frei() * rand { return Some("ui.auftrag.grund.gehalt"); }
         // would he come? our reputation against his (players' reputation like the base knowledge)
         let ruf = pl.ovr * f("scouting", "grundwissen.ruf_ovr") + if pl.team >= 0 { self.world.clubs[pl.team as usize].rep * (1.0 - f("scouting", "grundwissen.ruf_ovr")) } else { 0.0 };
@@ -158,7 +155,7 @@ impl Career {
             // a week of expenses, by distance
             if (abs - x.start) % 7 == 0 && abs > x.start {
                 let fern = if self.auftrag_ligen(&x).iter().any(|&l| l != self.league()) { 1 } else { 0 };
-                let sp = crate::mensch::arr("scouting", "einsatz.spesen_woche")[fern].as_f64().unwrap();
+                let sp = crate::mensch::arr("scouting", "einsatz.spesen_woche")[fern].as_f64().unwrap() * self.world.klein(self.own);
                 self.book(crate::inhalt::t("profil.teil.8"), -sp);
             }
             let heim = self.scouts[s].league.map_or(false, |l| self.auftrag_ligen(&x).contains(&l));
@@ -380,6 +377,10 @@ impl Career {
     /// 2 red (empty or clearly weaker than the league's regulars).
     pub fn kaderluecke(&self, gr: &str) -> u8 {
         let sq: Vec<usize> = self.squad().into_iter().filter(|&p| crate::scoutbericht::gruppe(&self.world.players[p].pos) == gr).collect();
+        self.luecke_in(gr, &sq, 0, &|p| self.world.players[p].contract_end)
+    }
+    /// The same for the players `sq` of the group in `spaeter` seasons, with the end of their contracts by `ende`.
+    pub fn luecke_in(&self, gr: &str, sq: &[usize], spaeter: u8, ende: &dyn Fn(usize) -> u32) -> u8 {
         let Some(&beste) = sq.iter().max_by(|a, b| self.rollen_staerke(**a, gr).partial_cmp(&self.rollen_staerke(**b, gr)).unwrap()) else { return 2 };
         let mass = self.massstab(gr);
         let liga = if mass.len() == 25 { (0..25).map(|i| mass[i] * if crate::scoutbericht::wichtig(gr, i) >= 2 { 1.0 } else { 0.0 }).sum::<f32>() / (0..25).filter(|&i| crate::scoutbericht::wichtig(gr, i) >= 2).count().max(1) as f32 } else { 70.0 };
@@ -387,7 +388,7 @@ impl Career {
         if st < liga - a("luecke_rot") { return 2; }
         let bl = &self.world.players[beste];
         let braucht = match gr { "iv" | "av" | "zm" | "fl" => 3, _ => 2 };
-        if sq.len() < braucht || bl.age >= 31 || bl.contract_end <= self.world.season { 1 } else { 0 }
+        if sq.len() < braucht || bl.age + spaeter >= 31 || ende(beste) <= self.world.season + spaeter as u32 { 1 } else { 0 }
     }
     /// Konzept 5.4: once a week the shortlist's state — transfer list, contract ending, other clubs after him.
     pub fn merkliste_woche(&mut self) {
@@ -463,6 +464,7 @@ mod tests {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
         let p = (0..c.world.players.len()).find(|&p| c.world.players[p].team > 0 && c.world.players[p].youth == 0 && c.can_open(p).is_ok()).unwrap();
         c.transfer_budget = c.ask_price(p) * 1.05;
+        c.world.clubs[0].balance = 1e12;
         let i = c.neg_anlegen(p);
         let budget = c.transfer_budget;
         let mut frei = |stage: u8, state: NegState, verkauf: bool| { let n = &mut c.negs[i]; n.fee = 5e5; n.stage = stage; n.state = state; n.verkauf = verkauf; budget - c.transfer_frei() };
@@ -481,6 +483,7 @@ mod tests {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
         (c.transfer_budget, c.gehalt_plus) = (1e12, 1e12);
         let own = c.own;
+        c.world.clubs[own].balance = 1e12;
         c.world.clubs[own].rep = 99.0;
         c.world.day = 40;
         c

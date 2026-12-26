@@ -1,0 +1,47 @@
+# Arbeitserlaubnis in England (arbeitserlaubnis.rs), vereinfacht nach dem Punktesystem der FA für 2026/27:
+# https://www.thefa.com/-/media/files/thefaportal/governance-docs/registrations/gbe-2026-27/fa-mens-players-gbe-criteria-202627.ashx
+# Tabellen 1 bis 6 und die Plätze für Talente (ESC) wie dort. Nicht gebaut: Ausnahmekommission, Debütpunkte für Jugendspieler,
+# die Minuten einheimischer Spieler hinter den Talentplätzen. Geschätzt: [annahme], weil die Welt keine zwei Jahre Vorgeschichte hat.
+punkte_noetig = 15
+frei = [204, 214, 225, 232, 241]   # England, Irland, Nordirland, Schottland, Wales
+aufenthalt_jahre = 5               # so lange bei seinem englischen Verein: dauerhaftes Aufenthaltsrecht
+einsatz_reicht = 30                # Prozent der Ligaminuten bei einem englischen Verein genügen für einen neuen Antrag
+land = 204
+talent_bis = 23                    # ab Jahrgang 2003
+talent_plaetze = [4, 4, 2, 2]      # Premier League, Championship, League One, League Two
+talent_einsatz = 10                # Prozent Ligaminuten oder ein Platz im Nationalteam
+
+# Tabelle 1: Anteil der Länderspiele (Zeile = ab so viel Prozent) nach Platz der Nation; 99 = sofort erlaubt
+[laenderspiele]
+raenge = [10, 20, 30, 50, 999]
+ab = [90, 80, 70, 60, 50, 40, 30, 20, 10, 1]
+punkte = [[99, 99, 99, 99, 2], [99, 99, 99, 99, 1], [99, 99, 99, 99, 0], [99, 99, 99, 10, 0], [99, 99, 10, 8, 0], [99, 99, 9, 7, 0], [99, 10, 8, 6, 0], [10, 9, 7, 0, 0], [9, 8, 0, 0, 0], [8, 7, 0, 0, 0]]
+
+# Tabellen 2 bis 6 nach Stufe der Liga (1 bis 6)
+[liga]
+ab = [90, 80, 70, 60, 50, 40, 30]
+minuten = [[12, 10, 8, 6, 4, 2], [11, 9, 7, 5, 3, 1], [10, 8, 6, 4, 2, 0], [9, 7, 5, 3, 1, 0], [8, 6, 4, 2, 0, 0], [7, 5, 3, 1, 0, 0], [6, 4, 2, 0, 0, 0]]
+guete = [12, 10, 8, 6, 4, 2]
+# Meister, Gruppenphase und Qualifikation Champions League / Libertadores, dasselbe für Europa / Conference League und Sudamericana, Mittelfeld, Aufsteiger
+platz = [[6, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1, 0], [4, 3, 2, 1, 0, 0], [3, 2, 1, 0, 0, 0], [2, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 1, 1, 1, 1, 1]]
+
+[europa]
+# Champions League, dann Europa und Conference League
+minuten = [[10, 5], [9, 4], [8, 3], [7, 2], [6, 1], [5, 0], [4, 0]]
+# Finale, Halbfinale, Viertelfinale, Achtelfinale, Zwischenrunde, Ligaphase
+runde = [[10, 7], [9, 6], [8, 5], [7, 4], [6, 3], [5, 2]]
+
+# Stufen der Ligen: "Landesnummer-Ligastufe"; alles andere ist Stufe 6
+[stufen]
+s1 = ["204-1", "210-1", "236-1", "215-1", "208-1"]
+s2 = ["228-1", "224-1", "197-1", "146-1", "204-2"]
+s3 = ["135-1", "144-1", "124-1", "190-1", "232-1"]
+s4 = ["202-1", "200-1", "238-1", "236-2", "210-2", "239-1", "211-1", "148-1", "194-1", "203-1", "230-1", "13-1", "208-2"]
+s5 = ["303-1", "227-1", "147-1", "152-1", "237-1", "226-1", "215-2", "212-1", "16-1", "162-1", "204-3"]
+
+# Geschätzt: Platz unter den Spielern seines Landes oder Vereins (bis …) = Anteil in Prozent
+[annahme]
+land_bis = [11, 16, 23, 30]
+land_anteil = [75, 45, 20, 5]
+verein_bis = [11, 16, 22, 99]
+verein_anteil = [80, 50, 30, 10]

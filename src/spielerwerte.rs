@@ -9,7 +9,7 @@ use crate::world::World;
 use std::collections::{HashMap, HashSet};
 
 /// The pack's file.
-const FM_DATEI: &str = "werte/fminside.csv"; // roh
+pub const FM_DATEI: &str = "werte/fminside.csv"; // roh
 /// Columns of the FMInside list that are no ratings.
 const FM_META: [&str; 13] = ["UID", "Name", "Full name", "Nationality", "Club", "Positions", "Ability (0-99)", "Potential (0-99)", "Age", "Date of birth", "Height", "Footedness", "Weak foot"]; // roh
 /// Fewer players in both: no model (the source is not used).
@@ -19,7 +19,7 @@ const GRUPPE_TOL: f32 = 2.0;
 
 /// A player of a source: names, nation (English), club, age, height, main line, ability/potential (0-99), ratings.
 #[derive(Clone, Default, Debug)]
-pub struct Quellspieler { pub name: String, pub voll: String, pub nat: String, pub verein: String, pub alter: Option<u8>, pub groesse: Option<u16>, pub tw: Option<bool>, pub linien: Vec<f32>, pub ovr: f32, pub pot: f32, pub werte: Vec<f32> }
+pub struct Quellspieler { /** the source's own number, 0 none */ pub uid: u32, pub name: String, pub voll: String, pub nat: String, pub verein: String, pub alter: Option<u8>, pub groesse: Option<u16>, pub tw: Option<bool>, pub linien: Vec<f32>, pub ovr: f32, pub pot: f32, pub werte: Vec<f32> }
 
 /// The FMInside list: one row per player, the ratings 1-20 in the order of `spalten` (0 = not given).
 pub fn fm_lesen(text: &str) -> (Vec<String>, Vec<Quellspieler>) {
@@ -28,14 +28,14 @@ pub fn fm_lesen(text: &str) -> (Vec<String>, Vec<Quellspieler>) {
     let sp = |n: &str| kopf.iter().position(|k| k == n);
     let spalten: Vec<String> = kopf.iter().filter(|k| !FM_META.contains(&k.as_str())).cloned().collect();
     let wi: Vec<usize> = spalten.iter().filter_map(|n| sp(n)).collect();
-    let [n, v, nat, cl, pos, ca, pa, alter, gr] = ["Name", "Full name", "Nationality", "Club", "Positions", "Ability (0-99)", "Potential (0-99)", "Age", "Height"].map(sp); // roh
+    let [uid, n, v, nat, cl, pos, ca, pa, alter, gr] = ["UID", "Name", "Full name", "Nationality", "Club", "Positions", "Ability (0-99)", "Potential (0-99)", "Age", "Height"].map(sp); // roh
     let zahl = |s: &str| s.split(|c: char| !c.is_ascii_digit()).find(|x| !x.is_empty()).and_then(|x| x.parse::<u16>().ok());
     let liste = zeilen.map(|l| {
         let f = crate::sofifa::felder(l);
         let g = |i: Option<usize>| i.and_then(|i| f.get(i)).map(|x| x.trim()).unwrap_or("");
         let p = g(pos);
         Quellspieler {
-            name: g(n).into(), voll: g(v).into(), nat: g(nat).into(), verein: g(cl).into(),
+            uid: g(uid).parse().unwrap_or(0), name: g(n).into(), voll: g(v).into(), nat: g(nat).into(), verein: g(cl).into(),
             alter: zahl(g(alter)).map(|x| x as u8), groesse: zahl(g(gr)).filter(|h| (100..=250).contains(h)),
             tw: (!p.is_empty()).then(|| p.starts_with(crate::id("GK"))),
             linien: p.split(|c: char| !c.is_ascii_uppercase()).filter_map(fm_linie).collect(),
@@ -60,7 +60,7 @@ pub fn ea_spieler(rows: &[crate::sofifa::Zeile]) -> Vec<Quellspieler> {
 
 /// Club words that say nothing about the club.
 const FUELL: [&str; 22] = ["fc", "cf", "afc", "sc", "ac", "as", "club", "fk", "sk", "sv", "vfb", "vfl", "cd", "ud", "sd", "rc", "us", "de", "the", "calcio", "football", "real"]; // roh
-fn vereinswoerter(s: &str) -> HashSet<String> { crate::trainerbank::norm(s).split_whitespace().filter(|w| w.len() > 1 && !FUELL.contains(w)).map(String::from).collect() }
+pub(crate) fn vereinswoerter(s: &str) -> HashSet<String> { crate::trainerbank::norm(s).split_whitespace().filter(|w| w.len() > 1 && !FUELL.contains(w)).map(String::from).collect() }
 
 /// A source with its players found by name.
 pub struct Quelle { pub name: &'static str, spieler: Vec<Quellspieler>, nach_name: HashMap<String, Vec<usize>>, modell: Option<Modell> }
@@ -73,8 +73,9 @@ impl Quelle {
         Quelle { name, spieler, nach_name, modell: None }
     }
     /// The source's player for a name: club (a shared word) +2, age 0/1/2/more years apart +2/+1/-1/-3, height
-    /// within 2/5/more cm +2/0/-2, nation +2 / another -2; the best with `min` points and a point ahead of the next.
-    pub fn finden(&self, name: &str, verein: &str, alter: Option<u8>, groesse: Option<u16>, nat: &str, pos: Option<usize>) -> Option<usize> {
+    /// within 2/5/more cm +2/0/-2, nation +2 / another -2; the best with 2 points (`finden_ab`: `min`) and a point ahead of the next.
+    pub fn finden(&self, name: &str, verein: &str, alter: Option<u8>, groesse: Option<u16>, nat: &str, pos: Option<usize>) -> Option<usize> { self.finden_ab(2, name, verein, alter, groesse, nat, pos) }
+    fn finden_ab(&self, min: i32, name: &str, verein: &str, alter: Option<u8>, groesse: Option<u16>, nat: &str, pos: Option<usize>) -> Option<usize> {
         let kv = vereinswoerter(verein);
         let nn = crate::trainerbank::norm(nat);
         let mut sc: Vec<(i32, usize)> = self.nach_name.get(&crate::trainerbank::norm(name))?.iter().filter(|&&i| pos.is_none_or(|p| passt(&self.spieler[i], p))).map(|&i| {
@@ -86,7 +87,6 @@ impl Quelle {
             (v, i)
         }).collect();
         sc.sort_by_key(|x| -x.0);
-        let min = 2;
         match sc[..] { [] => None, [(a, i)] | [(a, i), ..] if a >= min && sc.get(1).is_none_or(|b| a - b.0 >= 1) => Some(i), _ => None }
     }
 }
@@ -216,6 +216,14 @@ impl Quelle {
         let median = |a: usize| { let mut v: Vec<f32> = proben.iter().filter(|p| p.0 != 0).map(|p| p.2[a]).collect(); v.sort_by(f32::total_cmp); v.get(v.len() / 2).copied().unwrap_or(40.0) };
         self.modell = Some(Modell { rang: Rang::lernen(&proben), feld, tw: twm, feld_tw: (20..25).map(median).collect() });
         true
+    }
+    /// The source's own number of a player, only where it is certain (a wrong photo is worse than none, fotoordner.rs):
+    /// 5 of the 8 points, and at another club only with a full name that nobody else in the source has.
+    pub fn uid(&self, name: &str, verein: &str, alter: u8, groesse: Option<u16>, nat: &str, pos: usize) -> Option<u32> {
+        let q = &self.spieler[self.finden_ab(5, name, verein, Some(alter), groesse, nat, Some(pos))?];
+        let n = crate::trainerbank::norm(name);
+        let sicher = !vereinswoerter(verein).is_disjoint(&vereinswoerter(&q.verein)) || (n.contains(' ') && self.nach_name[&n].len() == 1);
+        (sicher && q.uid > 0).then_some(q.uid)
     }
     /// The game's values (25) of a source player for a position of the game, and his ability and potential.
     /// The source's age of its player `i`, where it has one.

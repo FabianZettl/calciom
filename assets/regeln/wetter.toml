@@ -1,0 +1,27 @@
+# Wetter in simulierten Spielen (wetter.rs). Eigene Festlegung, leicht gehalten. Die Zahlen gelten zueinander: sie werden
+# durch ihr Mittel über die Saison geteilt, damit Tore, Fehlpässe, Kraft und Verletzungen über das Jahr gleich bleiben.
+[sunny]
+tore = 1.0
+fehlpaesse = 1.0
+kraft = 1.0
+verletzungen = 1.0
+[cloudy]
+tore = 1.0
+fehlpaesse = 1.0
+kraft = 0.98
+verletzungen = 1.0
+[rainy]
+tore = 0.95
+fehlpaesse = 1.10
+kraft = 1.04
+verletzungen = 1.08
+[snowy]
+tore = 0.90
+fehlpaesse = 1.20
+kraft = 1.08
+verletzungen = 1.15
+[hitze]
+tore = 0.97
+fehlpaesse = 1.04
+kraft = 1.10
+verletzungen = 1.05

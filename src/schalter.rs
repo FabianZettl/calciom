@@ -44,6 +44,8 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("co_impulse", &["laufarbeit", "spielvorbereitung", "rekordjagd"], p(0, 1, 1, 1)), // roh
         s("touren", &["touren"], p(0, 1, 1, 1)), // roh
         s("ausdauer_real", &["ausdauer_real"], p(0, 0, 1, 1)), // roh
+        s("wetter_sim", &["wetter_sim"], p(0, 0, 1, 1)), // roh
+        s("spieltiefe", &["spieltiefe"], p(0, 0, 1, 1)), // roh
         s("verletzungen", &["behandlung", "bl_rueckfall", "bl_reise", "bl_dichte"], p(0, 0, 1, 1)), // roh
     ]),
     ("kader", &[ // roh
@@ -51,13 +53,17 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("jugend", &["nachwuchs", "leihen"], p(0, 1, 1, 1)), // roh
         s("skilltree", &["skilltree"], p(0, 1, 0, 1)), // roh
         s("eingewoehnung", &["eingewoehnung"], p(0, 0, 1, 1)), // roh
+        s("eingespielt", &["eingespielt"], p(0, 0, 1, 1)), // roh
+        s("stab_lebt", &["stab_lebt"], p(0, 1, 1, 1)), // roh
         s("spieler_details", &["spieler_details"], None), // roh
     ]),
     ("transfers", &[ // roh
         s("beraterwunsch", &["berater", "wechselwunsch"], p(0, 0, 1, 1)), // roh
         s("chancen", &["chancen", "interesse"], p(1, 1, 0, 1)), // roh
         s("finanzregeln", &["ffp", "gehaltsgrenzen"], p(0, 0, 1, 1)), // roh
+        s("arbeitserlaubnis", &["arbeitserlaubnis"], p(0, 0, 1, 0)), // roh
         s("sponsoren", &["sponsoren"], p(0, 1, 1, 1)), // roh
+        s("live_verhandlung", &["live_verhandlung"], None), // roh
     ]),
     ("verein", &[ // roh
         s("erwartungen", &["vorstandsziele", "fanerwartung", "sd_einwand"], p(0, 1, 1, 1)), // roh
@@ -85,7 +91,8 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("sandbox", &["sandbox"], None), // roh
         s("live_wechsel", &["live_wechsel"], None), // roh
         s("spieltitel", &["spieltitel"], None), // roh
-        s("gegner_fl27", &["gegner_pause_fl27", "gegner_satz2"], None), // roh
+        s("gegner_fl27", &["gegner_fl27"], None), // roh
+        s("fl27_ovr", &["fl27_ovr"], None), // roh
     ]),
 ];
 /// Features without a switch: always on in a new career. A save that had one off keeps it off, with a line to switch it on.
@@ -195,7 +202,7 @@ mod tests {
             assert_eq!(alle().filter(|x| x.id == s.id).count(), 1, "{}", s.id);
             assert!(s.opt_in() || s.teile.iter().all(|t| !OPT_IN.contains(t)), "{}: a new career would show a mixed switch", s.id);
         }
-        assert_eq!(alle().count(), 35);
+        assert_eq!(alle().count(), 42);
     }
     /// A new career is exactly "Immersive", with today's defaults: nothing changes without a click.
     #[test]
@@ -281,7 +288,7 @@ mod tests {
     fn gruppen_zaehlen_alle_schalter() {
         let mut c = karriere();
         let stand = |c: &Career| FEATURE_GRUPPEN.iter().map(|g| { let (n, s) = c.gruppe_stand(g.1); (n, g.1.len(), s) }).collect::<Vec<_>>();
-        assert_eq!(stand(&c), [(6, 6, 0), (5, 5, 0), (4, 4, 0), (4, 4, 0), (3, 3, 0), (2, 2, 0), (3, 11, 1)], "a new career");
+        assert_eq!(stand(&c), [(8, 8, 0), (7, 7, 0), (5, 6, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (4, 12, 1)], "a new career");
         for (_, g) in &FEATURE_GRUPPEN {
             let opt = g.iter().filter(|s| s.opt_in()).count();
             c.gruppe_setzen(g, false);
@@ -294,7 +301,7 @@ mod tests {
             assert_eq!(c.gruppe_stand(g), (g.len(), 0), "On keeps a test that is on");
         }
         c.set_feature("tv_serien", false);
-        assert_eq!(c.gruppe_stand(FEATURE_GRUPPEN[6].1), (10, 1), "a mixed switch is not on");
+        assert_eq!(c.gruppe_stand(FEATURE_GRUPPEN[6].1), (11, 1), "a mixed switch is not on");
     }
     /// My preset: saved, loaded, applied to another career and at a career's start; new features take their default.
     #[test]

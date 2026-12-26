@@ -1,0 +1,39 @@
+# Playing together (Fabian 25.12., src/eingespielt.rs). All numbers are estimates and can be changed (änderbar).
+
+[paar]
+# full matches together until two neighbours know each other; the points off fall evenly to 0 by then
+spiele = 6.0
+# points off each of the two when they have never played together
+iv = 3.0        # centre-backs next to each other
+tw_iv = 1.5     # keeper and centre-back
+iv_av = 1.5     # centre-back and the full-back (or wing-back) beside him
+zm = 1.5        # central midfielders
+fluegel = 1.0   # full-back and winger of one side
+sturm = 1.5     # two strikers
+sechser_iv = 1.0     # holding midfielder and the centre-backs behind him
+zehner_sturm = 1.0   # attacking midfielder and striker
+zm_zehner = 0.75     # central and attacking midfielder
+fluegel_sturm = 0.75 # winger and striker
+# the most one player loses, however many new neighbours he has
+hoechstens = 3.0
+# up to this many matches together the line is red, then orange until they know each other
+rot_bis = 1.5
+# central midfielders further apart than this (pitch 0..1) do not work as a pair
+zm_abstand = 0.45
+# a friendly counts this share of a competitive match
+testspiel = 0.5
+# time together before the counting began, and the other clubs: one match together per so many days of the season
+tage_je_spiel = 7.0
+# only a new signing or one up from the academy has to get used to the others; after so many days at the club (a season)
+# he is settled even without a match
+tage_im_verein = 365.0
+# at most so many lines at one player on the board, the most important first; his tooltip names them all
+linien_je_spieler = 3
+
+[formation]
+# a formation never trained starts with this share of the current cohesion
+neu_anteil = 0.5
+# neither the start nor the fading goes below this
+unten = 20.0
+# a formation not in use loses this much a week
+woche = 0.5

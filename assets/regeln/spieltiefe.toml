@@ -1,0 +1,84 @@
+# The depth of CalcioM's own match simulation (spieltiefe.rs, Fabian 26.12.2026): parts of the team, duels, special
+# abilities and, between AI clubs, the coaches' styles move the expected goals of both sides a little.
+# Everything is measured against what an eleven of the same strength has on the same places ([erwartung]), so the strength
+# of a team is not counted twice and a league keeps its goals. Starting values, changeable.
+
+[deckel]
+gesamt = 0.15             # all together at most +- 15 % on a side's expected goals
+faehigkeiten = 0.03       # special abilities and playing styles alone
+duell = 0.03              # one duel alone
+satz_ab = 0.02            # from this effect on the match report names the reason
+
+# Effect on the expected goals per point a part is better than expected (weighted mean of the men who carry it)
+[je_punkt]
+angriff = 0.015           # our attack: attacking awareness, finishing, dribbling, pace
+aufbau = 0.012            # our build-up: low and lofted passes, ball control
+abwehr = 0.015            # the opponent's defence takes away: defensive awareness, ball winning, physical contact
+tor = 0.008               # the opponent's keeper: his five values
+duell_tempo = 0.0015      # winger against full-back, each side: pace
+duell_luft = 0.0015       # centre-forward against the centre-backs: heading, jump
+faehigkeit = 0.020        # per special ability more than expected in the attack (or fewer in the other defence)
+
+# Who carries a part: GK, CB, LB, RB, DMF, CMF, LMF, RMF, AMF, LWF, RWF, SS, CF
+[gewicht]
+angriff = [0, 0, 0.3, 0.3, 0.2, 0.6, 1, 1, 1.5, 2, 2, 2.2, 2.5]
+aufbau = [0, 0.8, 1, 1, 2, 2.2, 1.2, 1.2, 2, 0.8, 0.8, 1, 0.4]
+abwehr = [0, 3, 1.8, 1.8, 2, 1, 0.5, 0.5, 0.2, 0.2, 0.2, 0.1, 0.1]
+
+# Special abilities and playing styles (names as in pesdb.rs) and how much each counts in the attack or in the defence.
+# Set pieces are standards.rs: penalty specialist and free kicks are not here.
+[faehigkeiten.angriff]
+"Through Passing" = 1
+"Pinpoint Crossing" = 1
+"First-time Shot" = 1
+"One-touch Pass" = 1
+"Weighted Pass" = 1
+"Acrobatic Finishing" = 0.5
+"Double Touch" = 0.5
+"Heading" = 0.5
+"Long Range Shooting" = 0.5
+"Goal Poacher" = 1
+"Fox in the Box" = 1
+"Target Man" = 1
+"Prolific Winger" = 1
+"Hole Player" = 1
+"Creative Playmaker" = 1
+"Cross Specialist" = 1
+"Orchestrator" = 1
+[faehigkeiten.abwehr]
+"Interception" = 1
+"Man Marking" = 1
+"Track Back" = 0.5
+"Acrobatic Clear" = 0.5
+"The Destroyer" = 1
+"Anchor Man" = 1
+"Defensive Full-back" = 1
+
+# AI clubs against each other: the rules of the own tactics (taktikwirkung.toml, spielideen.toml) with the coach's style.
+# Attacking or careful is in the club's style already (world.rs rates), so the style's mentality stays out here.
+[ki]
+gegenspiel = 0.02         # a move of one plan that suits or hurts the other (offen.rs)
+passt = 0.02              # the squad has what the style needs
+fehlt = 0.02              # per thing it lacks
+versatz = 0.0295          # mean of all that over the leagues (measured), taken off again
+
+# Who scores in open play: the rating shifted towards finishing, heading and attacking awareness; who sets it up: passes.
+[tor]
+anteil = 0.4
+versatz = [-21.4, -9.6, -8.8, -8.8, -7.4, -4.0, -4.0, -3.6, -2.7, -3.4, -3.5, -0.2, 3.6]
+[vorlage]
+anteil = 0.5
+hoch = 2
+versatz = [-12.8, -3.9, -1.3, -1.8, -0.7, 1.8, 1.6, 1.2, 3.2, 0.3, 0.2, 1.4, -2.2]
+
+# What an eleven of strength s has on each place on average: a + b * s (measured with erwartung_messen on the real
+# database, places as in [gewicht]), and by how much the first of a duel is better than the second.
+[erwartung]
+angriff = [[39.24, 0.1971], [22.63, 0.5497], [21.11, 0.6533], [23.38, 0.6215], [23.61, 0.6033], [26.22, 0.6142], [23.06, 0.6886], [21.97, 0.6969], [26.72, 0.6355], [22.53, 0.7041], [20.82, 0.7316], [28.01, 0.6278], [29.30, 0.6201]]
+aufbau = [[21.72, 0.5618], [25.56, 0.5885], [26.45, 0.6094], [31.44, 0.5336], [30.63, 0.5814], [33.02, 0.5757], [29.15, 0.5995], [27.23, 0.6218], [35.07, 0.5630], [26.06, 0.6328], [20.11, 0.7187], [29.53, 0.5942], [24.00, 0.6254]]
+abwehr = [[44.04, 0.2751], [27.43, 0.6798], [24.38, 0.6119], [24.08, 0.6238], [25.88, 0.6432], [23.30, 0.6044], [31.66, 0.4188], [33.90, 0.4031], [12.58, 0.6890], [32.16, 0.3597], [32.58, 0.3588], [24.34, 0.5094], [36.09, 0.3298]]
+tor = [[30.46, 0.6927], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000], [40.00, 0.0000]]
+faeh_angriff = [[0.00, 0.0000], [-2.55, 0.0430], [-4.17, 0.0711], [-4.36, 0.0705], [-7.94, 0.1295], [-10.17, 0.1727], [-4.53, 0.0880], [-6.95, 0.1207], [-6.26, 0.1296], [-4.18, 0.0851], [-6.01, 0.1132], [-4.16, 0.0979], [-2.07, 0.0663]]
+faeh_abwehr = [[0.00, 0.0000], [-6.02, 0.1074], [-1.21, 0.0264], [-3.28, 0.0573], [-1.22, 0.0387], [-0.32, 0.0104], [-0.48, 0.0101], [-0.14, 0.0067], [-0.63, 0.0103], [-0.37, 0.0064], [-0.08, 0.0020], [-0.17, 0.0036], [0.29, -0.0030]]
+duell_tempo = 1.74
+duell_luft = -1.90

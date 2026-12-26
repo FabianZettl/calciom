@@ -226,11 +226,11 @@ impl Career {
         };
         Some((z.round() as u32, kap.round() as u32, z >= kap * v("spielart.ausverkauft_ab")))
     }
-    /// Points of the last five matches, scaled to five matches; without matches the neutral 7.5.
+    /// Points of the last five competitive matches, scaled to five matches; without matches the neutral 7.5.
     pub fn form_punkte(&self) -> f64 {
-        let l: Vec<&String> = self.results.iter().rev().take(5).collect();
+        let l: Vec<char> = self.ergebnisse().into_iter().rev().take(5).collect();
         if l.is_empty() { return NEUTRAL.form; }
-        l.iter().map(|r| if r.starts_with(crate::id("S")) { 3.0 } else if r.starts_with(crate::id("U")) { 1.0 } else { 0.0 }).sum::<f64>() * 5.0 / l.len() as f64
+        l.iter().map(|&x| if x == 'S' { 3.0 } else if x == 'U' { 1.0 } else { 0.0 }).sum::<f64>() * 5.0 / l.len() as f64
     }
     /// Books a home match: every income and cost as its own line; remembers the crowd.
     pub fn heimspiel_buchen(&mut self) {

@@ -196,7 +196,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (fx, fy, fr) = (x0() + 104.0, sy + 126.0 * k, 90.0 * k);
     let (hemd, nr) = trikot_von(c, p);
     let (vor, nach) = namen_teilen(&pl.name);
-    let hat_foto = ui.portraet(fx, fy, fr, pl.id);
+    let hat_foto = ui.portraet(Rect::new(fx - 96.0, sy + 8.0 * k, 192.0, 206.0 * k), pl.id);
     let tr = if hat_foto { Rect::new(x0() + 206.0, sy + 124.0 * k, 88.0, 90.0 * k) } else { Rect::new(x0() + 14.0, sy + 26.0 * k, 190.0, 190.0 * k) };
     crate::ui::trikot_buehne(ui, tr, &hemd, nr, c.trikot_eigen(pl.id).unwrap_or(&nach));
     // shirt name, number and boots for FL27 (spielerdetails.rs)
@@ -270,7 +270,8 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // buttons (own: talk, watch, transfer list, club; foreign: club, watch, scout, offer, three ways to sound out; former
     // players: a comeback), as wide as their text; a second row when they do not fit. What there is to say stands behind
     let breit: f32 = [tx("spp.k.gespraech"), tx("spp.k.beobachten"), tx("spp.k.liste_angebote"), tx("spp.k.liste_mindest"), tx("spp.k.zum_verein"), crate::inhalt::t("ui.spp.mehr_aktionen")].iter().map(|t| ui.measure_semi(t, 17.6) + 40.0).sum();
-    let eng = pl.team != c.own as i32 && pl.team >= 0 || k < 0.9;
+    let jung = im_kader && pl.youth > 0; // one button more: small ones, room for two rows
+    let eng = pl.team != c.own as i32 && pl.team >= 0 || k < 0.9 || jung;
     // one row for own players: a little smaller when a language needs it
     let (kh, mut kx, mut ky) = (if eng { 32.0 } else { (44.0 * (platz - 48.0) / (breit - 40.0)).clamp(32.0, 44.0) }, tx0, sy + if eng { 172.0 } else { 184.0 } * k);
     let rechts = tx0 + platz;
@@ -289,6 +290,7 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
         c.anliegen(p, thema, true);
         if c.inbox.len() > n { v.sel_msg = Some(c.inbox[0].id); v.go(Page::Posteingang); return; } else { v.toast(crate::inhalt::t("ui.seiten.ihr_habt_ueber_dieses_thema"), false); }
     }
+    if jung && knopf(ui, crate::inhalt::t("ui.pages.zu_den_profis"), true) { akademie::hochziehen(v, c, p); }
     let gemerkt = c.merkliste.contains(&p);
     if knopf(ui, tx(if gemerkt { "spp.k.beobachtet" } else { "spp.k.beobachten" }), gemerkt) { if gemerkt { c.merkliste.retain(|&x| x != p); } else { c.merkliste.push(p); v.toast(crate::inhalt::t("ui.seiten.auf_die_merkliste_gesetzt"), true); } }
     if own {

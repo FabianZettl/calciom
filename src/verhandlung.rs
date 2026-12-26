@@ -66,6 +66,15 @@ impl Phase {
         Phase { ziel, schmerz: schmerz_aus(ziel, ch, beziehung, lage), skala: ziel.max(1.0), charakter: ch.into(), beziehung, lage, runde: 0,
             geduld: charakter(ch).2 + 4.0 * beziehung, gegen: None, letztes_wort: None, bedenk: None, zeit: 0 }
     }
+    /// The mood moves during a live talk (amtisch.rs): chance, patience and how far they give way follow the same rules as
+    /// for a phase that starts with that relation. What they have named already stands.
+    pub fn laune(&mut self, d: f32) {
+        let neu = (self.beziehung + d).clamp(-3.0, 3.0);
+        let raum = |b: f32| (1.0 + 0.1 * b - 0.2 * self.lage).max(0.1);
+        self.schmerz = self.ziel - (self.ziel - self.schmerz) * (raum(neu) / raum(self.beziehung)) as f64;
+        self.geduld = (self.geduld + 4.0 * (neu - self.beziehung)).max(1.0);
+        self.beziehung = neu;
+    }
     /// The counterpart's current target: it comes closer each round.
     pub fn ziel_akt(&self, runde: u8) -> f64 { self.ziel + (self.schmerz - self.ziel) * (charakter(&self.charakter).1 as f64 * runde as f64).min(1.0) }
     fn anteil(&self, wert: f64, r: f64) -> f32 { let d = r - self.schmerz; if d == 0.0 { 1.0 } else { ((wert - self.schmerz) / d).clamp(0.0, 1.0) as f32 } }
@@ -155,9 +164,13 @@ pub fn forderung(basis: f64, ego: f32, moral: f32, loyal: f32, beziehung: f32, v
 /// Wish wage. Fabian 23.11.: the old value · 0.12 (werte.py:93) was half of what stars already earn, so the wish now
 /// comes from the same wage curve as all wages (fair_wage in the target league) times the role, and never sinks far
 /// below the current wage: who earns 16 M does not ask for 8 M.
-pub fn wunschgehalt(pl: &crate::world::Player, liga: f32, rolle: u8) -> f64 {
+/// `jetzt`: the wage he compares with (World::lohn_basis).
+pub fn wunschgehalt(pl: &crate::world::Player, jetzt: f64, liga: f32, rolle: u8) -> f64 {
     let r = match rolle { 0..=2 => 1.15, 3 => 1.0, 4 => 0.9, _ => 0.8 };
-    (crate::world::fair_wage(pl, liga) * r).max(pl.wage * aufschlag(pl.age)).max(20000.0)
+    let dort = crate::world::fair_wage(pl, liga) * r;
+    // a richer club: he asks for half of the way to what it usually pays, from what he earns now, at most double
+    let wunsch = if jetzt > 0.0 && dort > jetzt { ((dort + jetzt) / 2.0).min(jetzt.max(50_000.0) * 2.0) } else { dort };
+    wunsch.max(jetzt * aufschlag(pl.age)).max(300.0)
 }
 /// What a player wants over his current wage: young ones more, from 30 a little less, from 33 clearly less.
 pub fn aufschlag(alter: u8) -> f64 { if alter <= 25 { 1.15 } else if alter <= 29 { 1.08 } else if alter <= 32 { 0.95 } else { 0.8 } }

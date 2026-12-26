@@ -263,7 +263,7 @@ impl Career {
             let Some(i) = frei.iter().position(|&p| { let pl = &self.world.players[p]; gruppe(&pl.pos) == gr && pl.ovr <= lv + 3.0 && pl.ovr >= lv - 8.0 && crate::transferki::faktor(&self.world, p, c) > 0.1
                 && self.liste_ab.iter().all(|a| a.p != p || a.grund != "aufgeloest") && self.zugang_verstoss(p, c, 0.0, false).is_none() }) else { continue };
             let p = frei.remove(i);
-            let lohn = crate::world::fair_wage(&self.world.players[p], self.world.leagues[self.world.clubs[c].league].level);
+            let lohn = crate::world::fair_wage(&self.world.players[p], self.world.lohnniveau(c));
             self.world.clubs[c].squad.push(p);
             let pl = &mut self.world.players[p];
             pl.team = c as i32; pl.joined = abs; pl.listed = false; pl.contract_end = season; pl.wage = lohn;

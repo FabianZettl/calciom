@@ -4,7 +4,9 @@ use super::*;
 /// position group with a traffic light, the timeline of contracts and age, and suggestions with their reasons.
 pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
-    const GR: [&str; 9] = ["tw", "iv", "av", "dm", "zm", "om", "fl", "hs", "st"]; // roh
+    tabs(ui, v, &[t("ui.kp.jetzt"), t("ui.kp.naechste")]);
+    if v.tab == 1 { naechste_saison(ui, v, c); return; }
+    use crate::kaderplan::GRUPPEN as GR;
     let sq: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].youth == 0).collect();
     let season = c.world.season;
     let w3 = (cbreite() - 24.0) / 3.0;
@@ -95,6 +97,82 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     bereich_ende(ra, sr, y);
     if let Some(p) = klick { v.modal = Modal::Player(p); }
 }
+/// The coming season (kaderplan.rs): every position now and then, who leaves and who comes, each with the reason.
+fn naechste_saison(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    let t = crate::inhalt::t;
+    let k = c.kaderplan();
+    let w3 = (cbreite() - 24.0) / 3.0;
+    let h = hoehe() - seite_oben() - 16.0;
+    let karte = |i: f32| Rect::new(x0() + 4.0 + i * (w3 + 12.0), seite_oben(), w3, h);
+    let (l, m, r) = (karte(0.0), karte(1.0), karte(2.0));
+    let farbe = |a: u8| [Theme::gut(), Theme::achtung(), Theme::problem()][a.min(2) as usize];
+    ui.card_titled(l, t("ui.kp.n.positionen"), Theme::akzent());
+    let la = innen(l);
+    let sl = bereich(ui, v, la);
+    let mut y = l.y + 58.0 - sl;
+    let mut suche = None;
+    // a group nobody plays in the own formation is no gap (no second striker in a 4-3-3)
+    let slots: Vec<&str> = c.eigene_slots().iter().map(|s| crate::scoutbericht::gruppe(s)).collect();
+    for &(gr, a, b, jetzt, dann) in &k.gruppen {
+        let spielt = slots.contains(&gr);
+        if a + b == 0 && !spielt { continue; }
+        ui.text_semi(t(&format!("ui.auftrag.gruppe.{gr}")), l.x + 14.0, y, 17.0, Theme::text());
+        for (x, n, ampel) in [(90.0, a, jetzt), (170.0, b, dann)] {
+            draw_circle(l.x + x, y - 5.0, 6.0, if spielt { farbe(ampel) } else { Theme::gedaempft() });
+            ui.text(&n.to_string(), l.x + x + 14.0, y, 17.0, Theme::text());
+        }
+        ui.text("→", l.x + 138.0, y, 15.0, Theme::text2()); // roh
+        if spielt && dann > 0 && ui.button(Rect::new(l.x + l.w - 104.0, y - 20.0, 90.0, 28.0), t("ui.kp.suchen"), false) { suche = Some(gr); }
+        y += 38.0;
+    }
+    y += 8.0;
+    let grenze = c.gehalt_grenze();
+    for (titel, a, b, warn) in [
+        (t("ui.kp.n.kader"), k.kader.0.to_string(), k.kader.1.to_string(), false),
+        (t("ui.kp.n.alter"), format!("{:.1}", k.alter.0), format!("{:.1}", k.alter.1), false),
+        (t("ui.kp.n.gehaelter"), crate::world::lohn(k.lohn.0), crate::world::lohn(k.lohn.1), k.lohn.1 > grenze),
+    ] {
+        ui.text(titel, l.x + 14.0, y, 15.0, Theme::text2());
+        ui.text_right(&format!("{a} → {b}"), l.x + l.w - 14.0, y, 16.0, if warn { Theme::problem() } else { Theme::text() });
+        y += 28.0;
+    }
+    ui.text(&crate::tf!("ui.kp.n.grenze", crate::world::lohn(grenze)), l.x + 14.0, y, 13.0, Theme::text2());
+    bereich_ende(la, sl, y + 12.0);
+    let mut klick = None;
+    let mut liste = |ui: &mut Ui, v: &mut View, r: Rect, titel: &str, teile: &[(Option<&str>, &Vec<(usize, String)>)]| {
+        ui.card_titled(r, titel, Theme::akzent());
+        let ra = innen(r);
+        let s = bereich(ui, v, ra);
+        let mut y = r.y + 58.0 - s;
+        for (kopf, zeilen) in teile {
+            if let Some(k) = kopf { y += 8.0; ui.text_semi(&k.to_uppercase(), r.x + 14.0, y, 13.0, lesbar(Theme::akzent(), Theme::grund(), 4.5)); y += 27.0; }
+            if zeilen.is_empty() { ui.text(t("ui.kp.niemand"), r.x + 14.0, y, 14.0, Theme::text2()); y += 28.0; }
+            for (p, warum) in zeilen.iter() {
+                let pl = &c.world.players[*p];
+                let rr = Rect::new(r.x, y - 20.0, r.w - 6.0, 42.0);
+                zeilen_grund(ui, rr, &pl.pos, false);
+                ui.player_photo(r.x + 24.0, y + 1.0, 15.0, pl.id, &pl.name);
+                ui.pos_tag(r.x + 46.0, y - 3.5, pos_de(&pl.pos));
+                let zahl = format!("{} · {}", pl.age, c.staerke_text(*p));
+                ui.text(&ui.fit(&pl.name, 16.0, r.w - 104.0 - ui.measure(&zahl, 15.0) - 12.0), r.x + 88.0, y, 16.0, Theme::text());
+                ui.text_right(&zahl, r.x + r.w - 16.0, y, 15.0, Theme::text2());
+                ui.text(&ui.fit(warum, 13.0, r.w - 104.0), r.x + 88.0, y + 16.0, 13.0, Theme::text2());
+                if ui.hit(rr) { klick = Some(*p); }
+                y += 44.0;
+            }
+        }
+        bereich_ende(ra, s, y);
+    };
+    liste(ui, v, m, &crate::tf!("ui.kp.titel_anzahl", t("ui.kp.n.geht"), k.geht.len()), &[(None, &k.geht)]);
+    liste(ui, v, r, &crate::tf!("ui.kp.titel_anzahl", t("ui.kp.n.kommt"), k.kommt.len()), &[(None, &k.kommt), (Some(t("ui.kp.n.offen")), &k.offen)]);
+    if let Some(p) = klick { v.modal = Modal::Player(p); }
+    if let Some(gr) = suche {
+        // the search profiles with the positions of the group
+        v.go(Page::Merkliste);
+        v.tab = 1;
+        v.sp_edit = crate::suchprofil::Suchprofil { pos: crate::suchprofil::POSITIONEN.iter().filter(|p| crate::scoutbericht::gruppe(p) == gr).map(|p| p.to_string()).collect(), ..Default::default() };
+    }
+}
 /// Player comparison (Fabian 23.11.): up to three players side by side, each chosen by a search over all players; photo,
 /// club, age, height, weight, foot, values, contract, season numbers, skills and all 25 abilities with the best marked.
 pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
@@ -124,8 +202,9 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let fr = if plaetze == 2 { 84.0 } else { 58.0 } * e;
         let rand = if plaetze == 2 { 30.0 } else { 18.0 };
         let fx = if links { r.x + bw - rand - fr } else { r.x + rand + fr };
-        gesicht_mit_trikot(ui, c, p, fx, r.y + r.h / 2.0, fr, links);
-        crate::ui::ring(fx, r.y + r.h / 2.0, fr + 5.0, 5.0, 1.0, farben[k]);
+        // he stands on the colour his values have below
+        gesicht_mit_trikot(ui, c, p, Rect::new(fx - fr, r.y + r.h - 5.0 - fr * 2.3, fr * 2.0, fr * 2.3), links);
+        draw_rectangle(r.x, r.y + r.h - 5.0, bw, 5.0, farben[k]);
         // strength towards the middle, the name between it and the shirt
         let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, rand + fr * 3.2 + 12.0);
         let zg = if plaetze == 2 { 96.0 } else { 58.0 } * e;

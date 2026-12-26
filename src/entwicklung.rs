@@ -636,9 +636,8 @@ impl Career {
         }
         l.rate *= pl.ent.nw.wachstum();
         l.rate *= tempo_faktor(self.tempo, l.alter as f32, l.quote.unwrap_or(0.0), l.pot, l.gw);
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
-        l.serie_siege = res.iter().rev().take_while(|&&x| x == 'S').count() as u32;
-        l.serie_niederlagen = res.iter().rev().take_while(|&&x| x == 'N').count() as u32;
+        l.serie_siege = self.serie(|x| x == 'S') as u32;
+        l.serie_niederlagen = self.serie(|x| x == 'N') as u32;
         l.moral = pl.morale;
         l.moral_vorher = if pl.ent.an { pl.ent.moral_vorher } else { pl.morale };
         l.rolle = ROLLEN[pl.ps.rolle.min(6) as usize].into();

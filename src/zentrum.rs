@@ -145,7 +145,8 @@ mod t {
         assert!(c.wi.stufen_frei > 0);
         let b = c.betrieb_monat();
         let s = c.wi.stufen[4]; // the medical level is the size's
-        (c.wi.stufen[2], c.wi.stufen[3], c.wi.stufen_frei) = (s, s, 0);
+        // the starting levels are part of the club's running costs; what is lower was free before
+        (c.wi.stufen_frei, c.wi.stufen[2], c.wi.stufen[3]) = (c.wi.stufen_frei - (10 - 2 * s as i32) as u8, s, s);
         assert!((c.betrieb_monat() - b).abs() < 1.0);
     }
     /// An old save (without the new fields) keeps its own levels; the other clubs get their values.

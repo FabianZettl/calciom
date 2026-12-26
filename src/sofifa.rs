@@ -205,10 +205,11 @@ pub fn letzte_saison(y: i32, m: u32) -> u32 { (y - crate::date::START_YEAR - if 
 pub struct Bericht { pub quelle: String, pub gefunden: usize, pub spieler: usize, pub leihen: usize }
 
 impl World {
-    /// Takes the SoFIFA values over into the world (once, at the start of a career). Club incomes follow the new wage bill.
+    /// Takes the SoFIFA values over into the world (once, at the start of a career). The wages keep the order SoFIFA gives
+    /// them inside a club, but the club's wage bill stays what its revenue carries (vereinsgeld.rs).
     pub fn sofifa_uebernehmen(&mut self, quelle: &str, rows: &[Zeile]) -> Bericht {
         let zu = zuordnen(self, rows, &fest(), false);
-        let lohn_vor: Vec<f64> = (0..self.clubs.len()).map(|c| self.clubs[c].squad.iter().map(|&p| self.players[p].wage).sum()).collect();
+        let lohn_vor: Vec<f64> = self.players.iter().map(|p| p.wage).collect();
         let vt: Vec<Vec<String>> = self.clubs.iter().map(|c| teile(&c.name)).collect();
         let mut leihen = 0;
         for (&p, &i) in &zu {
@@ -231,20 +232,15 @@ impl World {
             pl.leihe = Some(crate::transfer::Leihe { von, bis: letzte_saison(y, m), anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: if ende_juni { 0 } else { abs_tag(y, m, d) }, pflicht: false, gebuehr: 0.0, beginn: 0 });
             leihen += 1;
         }
-        // market value: the model keeps moving it (form, age, contract), SoFIFA sets its level per player
-        for p in 0..self.players.len() { self.players[p].profil.wert_faktor = 0.0; }
-        self.update_values();
-        for (&p, &i) in &zu {
-            let v = self.players[p].value;
-            if rows[i].wert > 0.0 && v > 0.0 { self.players[p].profil.wert_faktor = (rows[i].wert / v).clamp(0.2, 5.0) as f32; }
-        }
-        self.update_values();
-        for (c, vor) in lohn_vor.into_iter().enumerate() {
-            let nach: f64 = self.clubs[c].squad.iter().map(|&p| self.players[p].wage).sum();
-            if vor <= 0.0 || nach <= 0.0 { continue; }
-            let f = nach / vor;
-            let cl = &mut self.clubs[c];
-            for x in [&mut cl.tv, &mut cl.gate, &mut cl.comm, &mut cl.opex, &mut cl.balance] { *x *= f; }
+        // market value: the model sets the level and keeps moving it (form, age, contract), SoFIFA says who is worth more or
+        // less than others like him; release clauses keep their distance to the value
+        let fremd: Vec<(usize, f64)> = zu.iter().map(|(&p, &i)| (p, rows[i].wert)).collect();
+        self.werte_angleichen(&fremd);
+        for (p, w) in fremd { crate::world::klausel_nachziehen(&mut self.players[p], w); }
+        for c in 0..self.clubs.len() {
+            let neu: Vec<usize> = self.clubs[c].squad.iter().copied().filter(|&p| self.players[p].wage != lohn_vor[p]).collect();
+            let (vor, nach) = neu.iter().fold((0.0, 0.0), |a, &p| (a.0 + lohn_vor[p], a.1 + self.players[p].wage));
+            if nach > 0.0 { for p in neu { let w = &mut self.players[p].wage; let x = *w * vor / nach; *w = if x >= 1e4 { (x / 1000.0).round() * 1000.0 } else { crate::world::round_lohn(x).max(300.0) }; } }
         }
         Bericht { quelle: quelle.into(), gefunden: zu.len(), spieler: self.players.iter().filter(|p| p.db && p.youth == 0 && p.team != -2).count(), leihen }
     }

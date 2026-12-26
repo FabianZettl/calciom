@@ -18,6 +18,8 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("jugendakademie"), include_str!("../assets/regeln/jugendakademie.toml")),
     (crate::id("trainingszentren"), include_str!("../assets/regeln/trainingszentren.toml")),
     (crate::id("positionsrollen"), include_str!("../assets/regeln/positionsrollen.toml")),
+    ("standards", include_str!("../assets/regeln/standards.toml")), // roh
+    ("spieltiefe", include_str!("../assets/regeln/spieltiefe.toml")), // roh
     (crate::id("statistik"), include_str!("../assets/regeln/statistik.toml")),
     ("herausragend", include_str!("../assets/regeln/herausragend.toml")), // roh
     (crate::id("nationaltrainer"), include_str!("../assets/regeln/nationaltrainer.toml")),
@@ -29,9 +31,11 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("einheiten"), include_str!("../assets/regeln/einheiten.toml")),
     (crate::id("kabine"), include_str!("../assets/regeln/kabine.toml")),
     (crate::id("konflikte"), include_str!("../assets/regeln/konflikte.toml")),
+    ("zustaendig", include_str!("../assets/regeln/zustaendig.toml")), // roh
     (crate::id("personal"), include_str!("../assets/regeln/personal.toml")),
     (crate::id("gegner"), include_str!("../assets/regeln/gegner.toml")),
     ("budget_start", include_str!("../assets/regeln/budget_start.toml")),
+    (crate::id("vereinsgeld"), include_str!("../assets/regeln/vereinsgeld.toml")),
     ("pokalnamen", include_str!("../assets/regeln/pokalnamen.toml")), // roh
     ("spielstile", include_str!("../assets/regeln/spielstile.toml")), // roh
     ("gutgespraech", include_str!("../assets/regeln/gutgespraech.toml")), // roh
@@ -47,10 +51,13 @@ const DATEIEN: &[(&str, &str)] = &[
     ("kalender", include_str!("../assets/regeln/kalender.toml")), // roh
     (crate::id("farm"), include_str!("../assets/regeln/farm.toml")),
     (crate::id("belastung"), include_str!("../assets/regeln/belastung.toml")),
+    ("eingespielt", include_str!("../assets/regeln/eingespielt.toml")), // roh
     ("ausdauer", include_str!("../assets/regeln/ausdauer.toml")), // roh
     ("verletzungen", include_str!("../assets/regeln/verletzungen.toml")), // roh
     (crate::id("medizin"), include_str!("../assets/regeln/medizin.toml")),
     (crate::id("praemien"), include_str!("../assets/regeln/praemien.toml")),
+    (crate::id("arbeitserlaubnis"), include_str!("../assets/regeln/arbeitserlaubnis.toml")),
+    (crate::id("wetter"), include_str!("../assets/regeln/wetter.toml")),
     (crate::id("spieltag"), include_str!("../assets/regeln/spieltag.toml")),
     (crate::id("ligaprofile"), include_str!("../assets/regeln/ligaprofile.toml")),
     (crate::id("namen"), include_str!("../assets/regeln/namen.toml")),
@@ -73,6 +80,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("touren"), include_str!("../assets/regeln/touren.toml")),
     (crate::id("turniere"), include_str!("../assets/regeln/turniere.toml")),
     (crate::id("berater"), include_str!("../assets/regeln/berater.toml")),
+    ("amtisch", include_str!("../assets/regeln/amtisch.toml")), // roh
     (crate::id("trainingslager"), include_str!("../assets/regeln/trainingslager.toml")),
     (crate::id("wettbewerbslook"), include_str!("../assets/regeln/wettbewerbslook.toml")),
     (crate::id("sponsoren"), include_str!("../assets/regeln/sponsoren.toml")),

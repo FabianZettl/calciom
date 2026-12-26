@@ -78,9 +78,11 @@ impl Career {
         p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.yellow = 0; p.leihe = None; p.ps = Default::default(); p.ent = Default::default(); p.profil = crate::world::Profil { koerper: crate::world::koerper_erzeugen(p.id, pos), ..Default::default() };
         p.unhappy_days = 0; p.benched = 0; p.promise = 0; p.joined = 0; p.talk_day = 0; p.value = 0.0;
         p.contract_end = self.world.season + if youth > 0 { k("jahrgang.jahre") as u32 } else { 3 };
-        p.wage = if youth > 0 { k("jahrgang.gehalt") as f64 } else { fair_wage(&p, self.world.leagues[self.world.clubs[club].league].level) };
+        p.wage = fair_wage(&p, self.world.lohnniveau(club));
+        if youth > 0 { p.wage = p.wage.min(k("jahrgang.gehalt") as f64); }
         p.persona = (zufall(&["persona", &p.id.to_string()]) * 5.0) as u8 % 5; // roh
         let i = self.world.players.len();
+        if youth == 0 && self.abs() > 0 { self.world.eingespielt.ab.insert(p.id, self.abs()); }
         self.world.players.push(p);
         self.world.clubs[club].squad.push(i);
         i
@@ -152,6 +154,43 @@ impl Career {
         })
     }
 
+    /// How many goalkeepers the youth team `gruppe` (17, 19) lacks: two each, one for the small group of amateur trainees.
+    pub(crate) fn tor_fehlt(&self, gruppe: u8) -> usize {
+        let amateure = !self.jugend_ligen().1;
+        let da = self.world.clubs[self.own].squad.iter().map(|&p| &self.world.players[p]).filter(|p| p.pos == crate::id("GK") && (p.youth == gruppe || amateure && p.youth > 0)).count();
+        (k(if amateure { "amateure.torhueter" } else { "jahrgang.torhueter_je_team" }) as usize).saturating_sub(da)
+    }
+    /// Saves from before 25.12.: the missing goalkeepers of the youth teams join once, a message says so.
+    pub fn jugend_tor_nachtragen(&mut self) {
+        if self.jugend_tor || self.fired { return; }
+        self.jugend_tor = true;
+        let js = self.jugendstaerke(self.own).wert;
+        let (gw, pt) = (reihe("jahrgang.gw"), reihe("jahrgang.pot"));
+        let ab = self.jugend_abzug(self.own, 15.5, gw[0] + gw[1] * js);
+        let amateure = !self.jugend_ligen().1;
+        let mut neu = vec![];
+        for g in [17u8, 19] {
+            // an empty group is no team (with a second team the older ones play there)
+            if self.youth_squad(g).is_empty() { continue; }
+            for i in 0..self.tor_fehlt(g) {
+                let sk = format!("jugendtor:{}:{}:{g}:{i}", self.club().id, self.world.season); // roh
+                let alter = if g == 17 { 16 } else { 17 };
+                let ovr = (normal(&format!("{sk}:gw"), gw[0] + gw[1] * js, gw[2]) + (alter as f32 - 15.5) * 3.0).clamp(gw[3], gw[4] + 6.0) + ab;
+                let pot = (normal(&format!("{sk}:pot"), pt[0] + pt[1] * js, pt[2]).clamp(pt[3], pt[4]) + ab).max(ovr + 2.0);
+                let nat = self.jugend_nat(self.own, &sk);
+                let name = self.name_aus(&self.namen_von(nat), &sk);
+                let p = self.nachwuchs_anlegen(self.own, name, crate::id("GK"), alter, ovr, pot, nat, g);
+                let abs = self.abs();
+                let pl = &mut self.world.players[p];
+                pl.joined = abs;
+                if amateure { pl.wage = 0.0; }
+                neu.push(format!("{} ({})", pl.name, pl.age));
+                self.world.eigen.insert(self.world.players[p].id, self.club().id);
+            }
+        }
+        if !neu.is_empty() { self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), crate::inhalt::t("ui.jugend.torhueter.titel"), &crate::tf!("ui.jugend.torhueter.text", neu.join(", ")), Action::None); }
+    }
+
     /// The Talenttag (Konzept 3.1): the new U17 year group in July, size and quality from the youth strength, now and then a
     /// jewel; one message with every card, a jewel gets its own from the academy head.
     pub fn talenttag(&mut self) -> Vec<usize> {
@@ -171,6 +210,7 @@ impl Career {
         let ab = self.jugend_abzug(self.own, 15.5, gw[0] + gw[1] * js);
         let tw = reihe("jahrgang.torhueter");
         let torhueter = (tw[0] + (zufall(&[&s, "tw"]) * (tw[1] - tw[0] + 1.0)).floor()) as usize; // roh
+        let torhueter = torhueter.max(self.tor_fehlt(17));
         let felder = [[crate::id("CB"), crate::id("LB"), crate::id("RB"), crate::id("CB")], [crate::id("DMF"), crate::id("CMF"), crate::id("AMF"), crate::id("CMF")], [crate::id("CF"), crate::id("LWF"), crate::id("RWF"), crate::id("SS")]];
         let mut neu = vec![];
         let mut zeilen = vec![];
@@ -215,6 +255,7 @@ impl Career {
 
     /// Graduates of the AI clubs once a year (Konzept 6.3): number and quality from the youth strength; first the club's own
     /// real young players, then unattached young players of its country, only the rest is generated. Each is marked home-grown.
+    /// Youngsters our coach left at a former club come before all of them.
     pub fn absolventen_jahr(&mut self) {
         let alter_bis = k("absolventen.alter_bis") as u8;
         let (gw, pt, lb) = (reihe("absolventen.gw"), reihe("absolventen.pot"), reihe("absolventen.liga_bonus"));
@@ -228,9 +269,24 @@ impl Career {
             let cid = self.world.clubs[c].id;
             let s = format!("absolventen:{cid}:{season}");
             let mut n = (zufall(&[&s, "n"]) + js / k("absolventen.anzahl_teiler")).round() as usize; // roh
-            n = n.min((k("absolventen.kader_hoechstens") as usize).saturating_sub(self.world.clubs[c].squad.len()));
+            // left behind by our coach: whoever finishes the youth is a graduate, the best
+            // first and even in a full squad (a great talent is not sent away), the others look for a club
+            let jung: Vec<usize> = self.world.clubs[c].squad.iter().copied().filter(|&p| self.world.players[p].youth > 0).collect();
+            for &p in &jung { let pl = &mut self.world.players[p]; if pl.age >= 17 { pl.youth = 19; } }
+            let mut fertig: Vec<usize> = jung.into_iter().filter(|&p| self.world.players[p].age >= k("hochziehen.abschluss_alter") as u8).collect();
+            fertig.sort_by(|&a, &b| { let w = |p: usize| self.world.players[p].ovr + self.world.players[p].pot; w(b).total_cmp(&w(a)) });
+            for p in fertig {
+                if n == 0 { self.release(p); continue; }
+                n -= 1;
+                let (lv, abs) = (self.world.leagues[self.world.clubs[c].league].level, self.abs());
+                let pl = &mut self.world.players[p];
+                pl.youth = 0; pl.contract_end = season + 3; pl.wage = fair_wage(pl, lv);
+                self.world.eingespielt.ab.insert(pl.id, abs);
+                self.world.eigen.insert(self.world.players[p].id, cid);
+            }
+            n = n.min((k("absolventen.kader_hoechstens") as usize).saturating_sub(self.world.profis(c)));
             // the club's own real young players come up first
-            let eigene: Vec<usize> = self.world.clubs[c].squad.iter().copied().filter(|&p| { let pl = &self.world.players[p]; pl.db && pl.age <= alter_bis && !self.world.eigen.contains_key(&pl.id) }).take(n).collect();
+            let eigene: Vec<usize> = self.world.clubs[c].squad.iter().copied().filter(|&p| { let pl = &self.world.players[p]; pl.db && pl.youth == 0 && pl.age <= alter_bis && !self.world.eigen.contains_key(&pl.id) }).take(n).collect();
             for &p in &eigene { self.world.eigen.insert(self.world.players[p].id, cid); }
             let mut rest = n.saturating_sub(eigene.len());
             let l = self.world.clubs[c].league;
@@ -238,7 +294,7 @@ impl Career {
             while rest > 0 {
                 let Some(p) = frei.get_mut(&nat).and_then(|v| v.pop()) else { break };
                 if self.world.players[p].team != -1 { continue; }
-                let lv = self.world.leagues[l].level;
+                let lv = self.world.lohnniveau(c);
                 let pl = &mut self.world.players[p];
                 pl.team = c as i32; pl.contract_end = season + 3; pl.wage = fair_wage(pl, lv);
                 self.world.clubs[c].squad.push(p);
@@ -309,8 +365,9 @@ impl Career {
         let Ok(p) = key.parse::<usize>() else { return crate::inhalt::t("ui.akademie.notiert").into() };
         if p >= self.world.players.len() || self.world.players[p].team != -1 { return crate::inhalt::t("ui.jugend.sichtung.weg").into(); }
         let (amateure, abs) = (self.amateurjugend(), self.abs());
+        let lv = self.world.lohnniveau(self.own);
         let pl = &mut self.world.players[p];
-        pl.team = self.own as i32; pl.youth = 17; pl.know = 1.0; pl.contract_end = self.world.season + k("jahrgang.jahre") as u32; pl.wage = if amateure { 0.0 } else { k("jahrgang.gehalt") as f64 }; pl.joined = abs;
+        pl.team = self.own as i32; pl.youth = 17; pl.know = 1.0; pl.contract_end = self.world.season + k("jahrgang.jahre") as u32; pl.wage = if amateure { 0.0 } else { fair_wage(pl, lv).min(k("jahrgang.gehalt") as f64) }; pl.joined = abs;
         self.world.clubs[self.own].squad.push(p);
         self.world.eigen.insert(self.world.players[p].id, self.club().id);
         crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.aufgenommen" } else { "ui.jugend.sichtung.aufgenommen" }, self.world.players[p].name.clone())
@@ -385,12 +442,26 @@ impl Career {
         let pl = &self.world.players[s];
         pl.age as f32 <= k("mentor.schuetzling_bis") && pl.ps.mentor.is_none() && (pl.youth != 17 || pl.ps.gast)
     }
-    /// Fit of a pair (0–1) and its reasons: 0,35·position + 0,20·country + 0,25·personality + 0,20·what he can learn.
+    /// Do two nationalities share a language (korridore.toml [land])? Unknown languages only match within a nationality.
+    fn gleiche_sprache(&self, a: u16, b: u16) -> bool {
+        let s = |n: u16| crate::transferki::land_info(&crate::nationen::name(&self.world, n)).1;
+        a > 0 && b > 0 && (a == b || { let x = s(a); x != "?" && x == s(b) }) // roh
+    }
+    /// New in the country and without its language: only he gains from a mentor who speaks his own (Kai 25.12.).
+    fn sprache_fehlt(&self, p: usize) -> bool {
+        let pl = &self.world.players[p];
+        pl.nat > 0 && pl.joined > 0 && self.abs() < pl.joined + k("mentor.sprache_tage") as u32 && {
+            let land = self.world.land_nat(self.league());
+            land > 0 && !self.gleiche_sprache(pl.nat, land)
+        }
+    }
+    /// Fit of a pair (0–1) and its reasons: 0,35·position + 0,25·personality + 0,20·what he can learn, and 0,20·language for
+    /// a pupil who does not speak the country's yet; for all others the three weights count for the whole.
     pub fn mentor_paar(&self, m: usize, s: usize) -> (f32, Vec<&'static str>) {
         let (mp, sp) = (&self.world.players[m], &self.world.players[s]);
         let mut gruende = vec![];
         let pos = if mp.pos == sp.pos { gruende.push("ui.jugend.grund.position"); 1.0 } else if crate::entwicklung::bereich(crate::pesdb::pos_index(&mp.pos) as usize) == crate::entwicklung::bereich(crate::pesdb::pos_index(&sp.pos) as usize) { 0.6 } else { 0.2 };
-        let land = if mp.nat == sp.nat { gruende.push("ui.jugend.grund.land"); 1.0 } else { 0.3 };
+        let sprache = self.sprache_fehlt(s).then(|| if self.gleiche_sprache(mp.nat, sp.nat) { gruende.push("ui.jugend.grund.land"); 1.0 } else { 0.3 });
         let (tm, ts) = (cw(mp, TEMPERAMENT), cw(sp, TEMPERAMENT));
         let mut pers = (cw(mp, PROF) / 100.0 + (1.0 - (cw(mp, EGO) / 100.0))) / 2.0;
         if tm < 40.0 && ts > 65.0 { pers *= 1.2; gruende.push("ui.jugend.grund.ruhig"); }
@@ -401,7 +472,8 @@ impl Career {
             haupt.iter().filter(|&&i| mp.attrs[i] - sp.attrs[i] >= 8.0).count() as f32 / haupt.len().max(1) as f32
         } else { 0.5 };
         if lernen >= 0.5 { gruende.push("ui.jugend.grund.lernen"); }
-        ((0.35 * pos + 0.20 * land + 0.25 * pers.min(1.0) + 0.20 * lernen).clamp(0.0, 1.0), gruende)
+        let rest = 0.35 * pos + 0.25 * pers.min(1.0) + 0.20 * lernen;
+        (sprache.map_or(rest / 0.8, |x| rest + 0.20 * x).clamp(0.0, 1.0), gruende)
     }
     /// The co-trainer's proposals: at most two new pairs, best fit first (monthly, or on the mentor page).
     pub fn mentor_vorschlaege(&mut self) -> usize {
@@ -678,6 +750,33 @@ mod tests {
         // the academy factor stays in a sensible band
         for &p in &neu { let f = c.akademie_faktor(p); assert!((0.6..=1.5).contains(&f), "{f}"); }
     }
+    /// Kai 25.12.: "they speak the same language" among Hungarians in Hungary. It counts only for a newcomer without the
+    /// country's language.
+    #[test]
+    fn mentor_sprache_nur_wenn_sie_hilft() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.world.day += 30;
+        let nr = |n: &str| (1..=400u16).find(|&x| crate::nationen::name(&c.world, x) == n).unwrap();
+        let (de, at, br, pt) = (nr("Deutschland"), nr("Österreich"), nr("Brasilien"), nr("Portugal"));
+        for t in c.world.leagues[c.league()].teams.clone() { for p in c.world.clubs[t].squad.clone() { c.world.players[p].nat = de; } }
+        let (m, s, abs) = (c.squad()[0], c.squad()[1], c.abs());
+        let mut paar = |mn: u16, sn: u16, seit: u32| { c.world.players[m].nat = mn; c.world.players[s].nat = sn; c.world.players[s].joined = seit; let (p, g) = c.mentor_paar(m, s); (p, g.contains(&"ui.jugend.grund.land")) };
+        let daheim = paar(de, de, abs);
+        assert!(!daheim.1, "both from the country, even a new one");
+        assert_eq!(paar(br, br, 0), daheim, "a foreigner who has been here from the start");
+        assert_eq!(paar(de, at, abs), daheim, "an Austrian knows the language in Germany");
+        assert_eq!(paar(de, 0, abs), daheim, "unknown nationality");
+        let (hilft, fremd) = (paar(br, br, abs), paar(de, br, abs));
+        assert!(hilft.1 && !fremd.1 && hilft.0 > fremd.0, "{hilft:?} {fremd:?}");
+        assert_eq!(paar(pt, br, abs), hilft, "another country, the same language");
+        // a year on he has learned it
+        let jahr = k("mentor.sprache_tage") as u32;
+        c.world.season += 1;
+        c.world.players[s].joined = c.abs() - jahr;
+        assert!(!c.sprache_fehlt(s));
+        c.world.players[s].joined += 1;
+        assert!(c.sprache_fehlt(s));
+    }
     /// A career in the first club, its league on `stufe` and with every player of the world `minus` weaker.
     fn kleiner_verein(stufe: u8, minus: f32) -> Career {
         let mut w = crate::world::testwelt(7);
@@ -755,5 +854,80 @@ mod tests {
         let n = c.world.players.len();
         for x in 1..60.min(c.world.clubs.len()) { c.regen_pos(x, "CB"); }
         assert!((-13.0..-5.0).contains(&mitte(&c, n)), "refill {}", mitte(&c, n));
+    }
+    fn jugend_von(c: &Career, club: usize) -> Vec<usize> { c.world.clubs[club].squad.iter().copied().filter(|&p| c.world.players[p].youth > 0).collect() }
+    fn torhueter(c: &Career, g: u8) -> usize { c.youth_squad(g).iter().filter(|&&p| c.world.players[p].pos == "GK").count() }
+    /// Fabian 25.12.: leaving a club made its whole academy professionals. They stay youngsters, come up year by year
+    /// (the best as graduates, the others without a club), nobody vanishes, and back at the club they are still there.
+    #[test]
+    fn vereinswechsel_laesst_die_jugend_jugend_sein() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let jung = jugend_von(&c, 0);
+        let profis = c.world.clubs[0].squad.len() - jung.len();
+        // one with a professional contract sent down is a first-team player again
+        let unten = *c.squad().iter().min_by_key(|&&p| c.world.players[p].age).unwrap();
+        c.world.players[unten].age = 18;
+        c.zur_u19(unten).unwrap();
+        c.switch_club(1, 1000.0);
+        assert_eq!(jugend_von(&c, 0), jung, "the academy stays");
+        assert_eq!(c.world.clubs[0].squad.len() - jung.len(), profis);
+        assert_eq!(jugend_von(&c, 1).len(), 30);
+        // back at once: the same youngsters, not a second academy
+        c.switch_club(0, 1000.0);
+        assert_eq!(jugend_von(&c, 0), jung);
+        c.switch_club(1, 1000.0);
+        for _ in 0..5 {
+            let vorher = jugend_von(&c, 0);
+            for p in c.world.players.iter_mut() { p.age += 1; }
+            c.absolventen_jahr();
+            let hoch = vorher.iter().filter(|&&p| c.world.players[p].team == 0 && c.world.players[p].youth == 0).count();
+            assert!(hoch <= 4, "{hoch} graduates in one summer");
+            for &p in &vorher { let pl = &c.world.players[p]; assert!(pl.team == 0 && c.world.clubs[0].squad.contains(&p) || pl.team == -1 && !c.world.clubs[0].squad.contains(&p)); assert!(pl.youth == 0 || pl.age < 19); }
+            c.world.season += 1;
+        }
+        assert!(jugend_von(&c, 0).is_empty());
+        assert!(jung.iter().any(|&p| c.world.players[p].team == 0), "the best ones came up");
+    }
+    /// Fabian 25.12.: every youth team has two goalkeepers from the start, the small amateur group one.
+    #[test]
+    fn jugend_hat_torhueter() {
+        for seed in 1..=8 {
+            let c = Career::new(crate::world::testwelt(seed), seed as usize, "Test");
+            for g in [17, 19] { assert!(torhueter(&c, g) >= 2, "U{g} of seed {seed}: {}", torhueter(&c, g)); }
+        }
+        let c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let c = kleiner_verein(5, c.world.clubs[0].level - 40.0);
+        assert!(c.amateurjugend() && torhueter(&c, 17) + torhueter(&c, 19) >= 1);
+        // the talent day brings what the U17 lacks
+        for seed in 1..=8 {
+            let mut c = Career::new(crate::world::testwelt(seed), 0, "Test");
+            for p in c.youth_squad(17) { c.release(p); }
+            c.talenttag();
+            assert!(torhueter(&c, 17) >= 2, "talent day of seed {seed}");
+        }
+    }
+    /// A running career without youth goalkeepers gets them once with the first load, never again.
+    #[test]
+    fn torhueter_nachgetragen() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        for g in [17, 19] { for p in c.youth_squad(g) { if c.world.players[p].pos == "GK" { c.release(p); } } }
+        let dir = std::env::temp_dir().join(format!("calciom-jugendtor-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let datei = dir.join("alt.json");
+        let mut alt = serde_json::to_value(&c).unwrap();
+        alt.as_object_mut().unwrap().remove("jugend_tor");
+        std::fs::write(&datei, serde_json::to_vec(&alt).unwrap()).unwrap();
+        let laden = || crate::game::load(&datei).unwrap();
+        let (a, mut b) = (laden(), laden());
+        for g in [17, 19] { assert_eq!((torhueter(&a, g), torhueter(&b, g)), (2, 2), "U{g}"); }
+        assert_eq!(a.world.players.len(), c.world.players.len() + 4);
+        assert_eq!(a.inbox.len(), c.inbox.len() + 1, "one message says so");
+        // released later: the next load adds nobody
+        let n = b.world.players.len();
+        for p in b.youth_squad(19) { if b.world.players[p].pos == "GK" { b.release(p); } }
+        std::fs::write(&datei, serde_json::to_vec(&b).unwrap()).unwrap();
+        let d = laden();
+        assert_eq!((d.world.players.len(), torhueter(&d, 19), torhueter(&d, 17)), (n, 0, 2));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

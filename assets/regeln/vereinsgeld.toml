@@ -1,0 +1,309 @@
+# Vereinsgeld (vereinsgeld.rs): ein Umsatz je Verein für Computer und Mensch, aus Liga, Platz und Größe. Beträge in Mio. € je Saison.
+# umsatz = Durchschnitt je Verein ohne Transfererlöse; tv = nationales Fernsehgeld des Ersten und des Letzten (form > 1:
+# die Mitte liegt näher am Letzten);
+# gehalt = Spielergehälter als Anteil am Umsatz; marge = was nach Gehältern und Betrieb für Transfers bleibt; budget = Transferbudget
+# als Anteil am Umsatz. geschaetzt = keine Quelle, nur Größenordnung. Alles änderbar. Recherche Geld-Check 25.12.2026 (Saison 2024/25).
+
+[[liga]]
+land = "England"
+stufe = 1
+umsatz = 400
+tv = [239, 136]
+gehalt = 0.53
+marge = 0.14
+budget = 0.25
+[[liga]]
+land = "England"
+stufe = 2
+umsatz = 45
+tv = [13.7, 11.7]
+gehalt = 0.60
+marge = 0.03
+[[liga]]
+land = "England"
+stufe = 3
+umsatz = 14
+tv = [2.7, 2.3]
+gehalt = 0.46
+marge = 0.03
+[[liga]]
+land = "England"
+stufe = 4
+umsatz = 8
+tv = [1.9, 1.7]
+gehalt = 0.46
+marge = 0.03
+[[liga]]
+land = "Deutschland"
+stufe = 1
+umsatz = 235
+tv = [92, 31]
+gehalt = 0.41
+marge = 0.06
+[[liga]]
+land = "Deutschland"
+stufe = 2
+umsatz = 58
+tv = [24, 7]
+gehalt = 0.30
+marge = 0.05
+[[liga]]
+land = "Deutschland"
+stufe = 3
+umsatz = 18
+tv = [1.6, 1.4]
+gehalt = 0.42
+marge = 0.03
+[[liga]]
+land = "Spanien"
+stufe = 1
+umsatz = 205
+tv = [167, 42]
+form = 3.2         # die meisten liegen nahe am unteren Ende
+gehalt = 0.50
+marge = 0.06
+[[liga]]
+land = "Italien"
+stufe = 1
+umsatz = 150
+tv = [80, 28]
+form = 1.4
+gehalt = 0.50
+marge = 0.06
+[[liga]]
+land = "Frankreich"
+stufe = 1
+umsatz = 120
+tv = [12, 4]
+gehalt = 0.58
+marge = 0.03
+[[liga]]
+land = "Schottland"
+stufe = 1
+umsatz = 30
+tv = [4, 2]
+gehalt = 0.50
+marge = 0.04
+[[liga]]
+land = "Portugal"
+stufe = 1
+umsatz = 55
+tv = [40, 5]
+form = 4.0
+gehalt = 0.50
+marge = 0.03
+geschaetzt = true
+[[liga]]
+land = "Niederlande"
+stufe = 1
+umsatz = 45
+tv = [13, 3]
+gehalt = 0.48
+marge = 0.03
+geschaetzt = true
+[[liga]]
+land = "Belgien"
+stufe = 1
+umsatz = 32
+tv = [8, 3]
+gehalt = 0.52
+marge = 0.03
+geschaetzt = true
+[[liga]]
+land = "Türkei"
+stufe = 1
+umsatz = 50
+tv = [10, 4]
+gehalt = 0.55
+marge = 0.05
+geschaetzt = true
+[[liga]]
+land = "Saudi-Arabien"
+stufe = 1
+umsatz = 70
+tv = [6.6, 3.4]
+gehalt = 0.55
+marge = 0.15
+geschaetzt = true
+[[liga]]
+land = "Brasilien"
+stufe = 1
+umsatz = 75
+tv = [32, 12]
+gehalt = 0.50
+marge = 0.04
+geschaetzt = true
+[[liga]]
+land = "USA"
+stufe = 1
+umsatz = 65
+tv = [6, 6]
+gehalt = 0.35
+marge = 0.04
+geschaetzt = true
+[[liga]]
+land = "Mexiko"
+stufe = 1
+umsatz = 35
+tv = [13.4, 6.6]
+gehalt = 0.50
+marge = 0.03
+geschaetzt = true
+[[liga]]
+land = "Japan"
+stufe = 1
+umsatz = 32
+tv = [3.6, 2.4]
+gehalt = 0.45
+marge = 0.03
+geschaetzt = true
+[[liga]]
+land = "Russland"
+stufe = 1
+umsatz = 40
+tv = [3.6, 2.4]
+gehalt = 0.50
+marge = 0.03
+geschaetzt = true
+[[liga]]
+land = "Argentinien"
+stufe = 1
+umsatz = 20
+tv = [3.6, 2.4]
+gehalt = 0.50
+marge = 0.02
+geschaetzt = true
+
+# Alle übrigen Ligen (geschätzt): umsatz = basis · e^((Ligastärke - bezug) / teiler), mindestens `boden`, eine tiefere Liga
+# höchstens `unter` vom Durchschnitt der Liga darüber.
+[[liga]]
+land = "Niederlande"
+stufe = 2
+umsatz = 8
+tv = [1.2, 0.6]
+gehalt = 0.52
+marge = 0.02
+budget = 0.15
+geschaetzt = true
+
+[[liga]]
+land = "Türkei"
+stufe = 2
+umsatz = 10
+tv = [2.0, 1.0]
+gehalt = 0.52
+marge = 0.02
+budget = 0.15
+geschaetzt = true
+
+[andere]
+basis = 4.5
+bezug = 66.0
+teiler = 5.0
+boden = 2.0
+unter = 0.4
+haelfte = 0.5    # unter der ersten Liga: was unter `boden` läge, bekommt diesen Anteil der Liga darüber (Amateure)
+tv = 0.15        # Anteil am Umsatz
+spreizung = 2.0
+gehalt = 0.50
+marge = 0.03
+budget = 0.22
+
+[amateur]
+# Ligen mit einem Schnitt bis `bis` (Mio. €) sind Amateurligen: kein Fernsehgeld, kein Transferbudget. Dazwischen und `andere.boden` steigt beides.
+bis = 0.5
+gehalt = 0.08          # so viel kleiner ist der Anteil der Spielergehälter am Umsatz
+marge = 0.38           # so viel mehr bleibt übrig: davon leben Stab (bei den kleinsten rund ein Viertel des Umsatzes) und kleine Ausbauten
+reserve = 0.15         # so viel mehr Kasse zum Start (Anteil am Umsatz)
+grenzen = [0.65, 1.8]    # Aufteilung in der Liga (statt verein.grenzen): die kleinsten Dorfvereine kommen über die Runden
+lohn_unten = 0.1       # Gehaltsniveau eines Vereins gegenüber seiner Liga: untere Grenze (statt verein.lohn_grenzen), ein Dorfverein zahlt, was er hat
+klein_ab = 1.0         # Mio. € Umsatz: darunter kosten Stab und Scouts entsprechend weniger, Stadion und Ausbau mit der Wurzel
+alter_vertrag = 1.1    # Umstellung: ein Gehalt über diesem Vielfachen des Üblichen trägt der Vorstand mit, bis der Vertrag endet
+
+[verein]
+# Aufteilung in der Liga: e^((Vereinsstärke - Ligaschnitt) / teiler) in diesen Grenzen; Vereine unter [echt] haben ihren eigenen Umsatz.
+teiler = 4.5
+grenzen = [0.45, 3.0]
+europa_abzug = 0.07    # so viel vom echten Umsatz ist Europapokal-Prämie; die zahlt das Spiel selbst
+tiefer = 0.45          # ein Verein aus [echt], der im Spiel tiefer als in der ersten Liga startet
+uebriges_boden = 0.25  # Umsatz neben dem Fernsehen: mindestens dieser Anteil am Gesamtumsatz
+spieltag = 0.25        # davon Spieltag; der Rest Werbung, Fanartikel und Übriges
+groesse_gehalt = -0.1  # große Vereine zahlen einen kleineren Anteil: Quote · (Umsatz / Schnitt)^x
+lohn_grenzen = [0.5, 2.0]  # Gehaltsniveau eines Vereins gegenüber seiner Liga
+zweite = 0.15          # zweite Mannschaft: Anteil am Ligaschnitt
+
+[kasse]
+# Kontostand am 1. August: das Transferbudget ist gedeckt, dazu Reserve (erste Fernsehrate und Dauerkarten sind da). Echte Stände zum
+# 30. Juni liegen tiefer (Bundesliga 24, 2. Bundesliga 9 je Verein).
+ueber_budget = 1.15
+reserve = 0.05
+budget_kasse = 0.3     # wer viel Geld hat, darf auch diesen Anteil der Kasse ausgeben
+hoechstens = 0.95      # Budget nie über diesem Anteil der Kasse
+
+[reich]
+# Computervereine, die mehr Geld haben, als sie brauchen (Fabian 25.12.2026): Kasse / Umsatz ab … beginnt der Überschuss, bei … ist er voll
+ab = 0.15
+voll = 0.45
+posten = 3             # so viele offene Wünsche mehr im Sommer
+kennt_ab = 15_000_000  # Spieler ab diesem Marktwert kennt jeder Verein mit Überschuss, überall
+stark_statt_billig = 0.2   # so viel Gewicht wandert vom Preis zur Stärke
+stamm_chance = 0.2     # so viel öfter gibt ein Verein einen Stammspieler her, wenn der Käufer das Geld hat
+liga_hoch = 2.5        # Stammspieler gehen seltener in eine ärmere Liga: Chance × (Umsatz dort / hier)^x
+aufschlag = 1.5        # was er für den Besten einer Position zahlt (Marktwert ×)
+unverkaeuflich = 1.5   # … und für einen, der nicht zu verkaufen ist, wenn der Käufer der größere Verein ist
+gehalt = 0.1           # Gehälter: bei vollem Überschuss so viel mehr
+kasse_hoechstens = 0.35    # zum Saisonstart: was über diesem Anteil am Umsatz liegt …
+abfluss = 0.8          # … geht zu diesem Teil in Stadion, Schulden und an die Eigentümer
+
+[wandel]
+erfolg = 0.15          # Umsatz neben dem Fernsehen: Veränderung je Saison nach (erwarteter − echter Platz) / Vereine …
+grenze = 0.06          # … höchstens so viel
+ligawechsel = 0.5      # Auf- und Abstieg: (Ligaschnitt neu / alt)^x …
+ligawechsel_grenzen = [0.6, 1.9]
+aufsteiger_boden = 0.3 # … und mindestens dieser Anteil vom Schnitt der neuen Liga
+abstieg_gehalt = 0.7   # Abstiegsklausel: Gehälter nach einem großen Abstieg
+betrieb = 0.33         # so schnell gehen die Betriebskosten zum Üblichen der Liga
+
+# Fallschirmzahlungen nach dem Abstieg aus der ersten Liga, je Jahr
+[fallschirm]
+England = [57.5, 47.5, 22.5]
+
+# Der eigene Verein: woraus der Umsatz neben dem Fernsehen besteht; was fehlt, ist „Vermarktung und Übriges“.
+[eigen]
+sponsoren = 0.45
+fanartikel = 0.12
+mass_bezug = 100       # Preise und Kosten: Maßstab = (Umsatz / Bezug)^hoch
+mass_hoch = 0.6
+
+# Echter Umsatz großer Vereine (mit Europapokal, ohne Transfers), je Land; der Name muss im Vereinsnamen vorkommen.
+[echt.Spanien]
+"Real Madrid" = 1161
+"Barcelona" = 975
+"Atlético" = 455
+[echt.Deutschland]
+"Bayern" = 861
+"Dortmund" = 531
+"Stuttgart" = 296
+"Leipzig" = 330            # geschätzt
+"Leverkusen" = 300         # geschätzt
+"Frankfurt" = 280          # geschätzt
+[echt.Frankreich]
+"Paris Saint-Germain" = 837
+[echt.England]
+"Liverpool" = 836
+"Manchester City" = 829
+"Arsenal" = 822
+"Manchester United" = 793
+"Tottenham" = 673
+"Chelsea" = 584
+"Aston Villa" = 450
+"Newcastle" = 398
+"West Ham" = 276
+[echt.Italien]
+"Inter" = 538
+"Milan" = 410
+"Juventus" = 402
+[echt.Portugal]
+"Benfica" = 283
+[echt.Schottland]
+"Celtic" = 130

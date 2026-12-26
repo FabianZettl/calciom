@@ -344,10 +344,12 @@ pub struct Ui {
     pub bilder: crate::fl27::Bilder,
     pub bilder_fuer: (Option<std::path::PathBuf>, Option<std::path::PathBuf>),
     pub logos: std::cell::RefCell<std::collections::HashMap<u16, Option<(Texture2D, bool)>>>,
-    /// Player photos with the top of their content (0…1 of the height, see foto_aus).
-    pub fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<(Texture2D, f32)>>>,
+    /// Player photos with what they show (see foto_inhalt).
+    pub fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<Foto>>>,
+    /// Photos of the person's own folder (fotoordner.rs).
+    pub ordner_fotos: crate::fotoordner::Fotos,
     /// Coach photos by coach id, and which coach a text names (by text), both kept per world.
-    pub trainer_fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<(Texture2D, f32)>>>,
+    pub trainer_fotos: std::cell::RefCell<std::collections::HashMap<u32, Option<Foto>>>,
     pub trainer_treffer: std::cell::RefCell<std::collections::HashMap<String, Option<u32>>>,
     pub stadien: std::cell::RefCell<std::collections::HashMap<u32, Option<Texture2D>>>,
     /// Kit textures of the kitserver (trikots.rs), over the shirt colour, by file.
@@ -429,6 +431,7 @@ pub fn text_groesse() -> f32 { f32::from_bits(TEXT.load(std::sync::atomic::Order
 pub fn text_groesse_setzen(s: f32) { TEXT.store(s.clamp(1.0, 1.3).to_bits(), std::sync::atomic::Ordering::Relaxed); }
 /// How far player and coach photos are zoomed in (Joacoo 21.12.: minifaces looked small in their frames): 1.0 shows
 /// the whole picture as before, more cuts away the empty space and the shoulders. Settings › Display, fotozoom.txt.
+pub const FOTOZOOM_NORMAL: f32 = 1.2;
 static FOTOZOOM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F99_999A); // 1.2
 pub fn foto_zoom() -> f32 { f32::from_bits(FOTOZOOM.load(std::sync::atomic::Ordering::Relaxed)) }
 pub fn foto_zoom_setzen(z: f32) { FOTOZOOM.store(z.clamp(1.0, 1.6).to_bits(), std::sync::atomic::Ordering::Relaxed); }
@@ -452,6 +455,7 @@ impl Ui {
     pub fn begin(&mut self) {
         crate::controller::neu();
         self.foto_budget.set(6);
+        self.ordner_fotos.abholen();
         clip_setzen(None);
         let _ = seite_setzen(None);
         self.rahmen.borrow_mut().clear();
@@ -1080,7 +1084,9 @@ impl Ui {
     pub fn foto_neu(&mut self, id: u32, datei: std::path::PathBuf) { self.bilder.spieler.insert(id, crate::fl27::Quelle::Datei(datei)); self.fotos.borrow_mut().remove(&id); }
     /// Reads the picture lists again at the next frame ("Reset photo": the photo from the game or a pack comes back).
     pub fn bilder_neu(&mut self) { self.bilder_fuer = Default::default(); }
-    fn foto_tex(&self, id: u32) -> Option<(Texture2D, f32)> {
+    fn foto_tex(&self, id: u32) -> Option<Foto> {
+        // the person's own upload, then the person's photo folder, then everything else
+        if !self.bilder.spieler.get(&id).is_some_and(crate::eigenfoto::ist_eigenes) { if let Some(t) = self.ordner_fotos.foto(id) { return t; } }
         if let Some(t) = self.fotos.borrow().get(&id) { return t.clone(); }
         if self.foto_budget.get() == 0 { return None; }
         self.foto_budget.set(self.foto_budget.get() - 1);
@@ -1132,8 +1138,8 @@ impl Ui {
     }
     pub fn player_photo(&self, cx: f32, cy: f32, r: f32, id: u32, name: &str) {
         self.foto_orte.borrow_mut().push((id, vec2(cx, cy), r));
-        let Some((t, oben)) = self.foto_tex(id) else { self.figur_mit(cx, cy, r, name, Rolle::Spieler, crate::gesichter::aussehen_von(id)); return };
-        foto_im_kreis(&t, oben, cx, cy, r);
+        let Some(f) = self.foto_tex(id) else { self.figur_mit(cx, cy, r, name, Rolle::Spieler, crate::gesichter::aussehen_von(id)); return };
+        foto_zeichnen(&f, FotoArt::Kreis(cx, cy, r));
     }
     /// The coach with a photo of this name (any case, accents ignored), from the game's coach list.
     pub fn trainer_id(&self, name: &str) -> Option<u32> { let n = crate::trainerbank::ohne_akzente(name.trim()); self.bilder.trainer_namen.iter().find(|x| x.0 == n).map(|x| x.1) }
@@ -1145,9 +1151,9 @@ impl Ui {
             self.bilder.trainer_namen.iter().filter(|x| t.contains(x.0.as_str())).max_by_key(|x| x.0.len()).map(|x| x.1)
         })
     }
-    /// A coach's photo in a circle (game files, read at run time and kept); false draws nothing (no photo, or not
+    /// A coach's photo (game files, read at run time and kept); false draws nothing (no photo, or not
     /// loaded yet in this frame), so the caller keeps its old look.
-    pub fn trainer_foto(&self, cx: f32, cy: f32, r: f32, id: u32) -> bool {
+    pub fn trainer_foto(&self, art: FotoArt, id: u32) -> bool {
         let gemerkt = self.trainer_fotos.borrow().get(&id).cloned();
         let t = match gemerkt {
             Some(t) => t,
@@ -1159,8 +1165,8 @@ impl Ui {
                 t
             }
         };
-        let Some((t, oben)) = t else { return false };
-        foto_im_kreis(&t, oben, cx, cy, r);
+        let Some(f) = t else { return false };
+        foto_zeichnen(&f, art);
         true
     }
     /// The player a right click points at: of the photos drawn in this frame, the nearest one in the mouse's row
@@ -1189,23 +1195,21 @@ impl Ui {
         draw_circle(bx, by, br, ring);
         self.text_center(&no.to_string(), bx, by + br * 0.45, br * 1.15, on(ring));
     }
-    /// The face large on a stage: dark disc, photo, white rim. Photos are 128 pixels small, so at most 92 units radius
-    /// (114 for the big GOAL). False draws nothing (no photo): the caller shows the shirt alone.
-    pub fn portraet(&self, cx: f32, cy: f32, r: f32, id: u32) -> bool {
-        let Some((t, oben)) = self.foto_tex(id) else { return false };
-        self.foto_orte.borrow_mut().push((id, vec2(cx, cy), r));
-        draw_circle(cx, cy, r, Color::new(0.0, 0.0, 0.0, 0.34));
-        foto_scheibe(&t, oben, cx, cy, r);
-        ring(cx, cy, r + 2.0, 4.0, 1.0, WHITE);
+    /// The face large on a stage: cut out, on the lower edge of `kasten`. Photos are 128 pixels small, so at most about 200
+    /// units high. False draws nothing (no photo): the caller shows the shirt alone.
+    pub fn portraet(&self, kasten: Rect, id: u32) -> bool {
+        let Some(f) = self.foto_tex(id) else { return false };
+        self.foto_orte.borrow_mut().push((id, kasten.center(), kasten.w.min(kasten.h) / 2.0));
+        foto_zeichnen(&f, FotoArt::Frei(kasten));
         true
     }
-    /// The player's photo in a box (profile head); false draws nothing.
-    pub fn spieler_foto(&self, x: f32, y: f32, w: f32, h: f32, id: u32) -> bool {
-        let Some((t, oben)) = self.foto_tex(id) else { return false };
-        let q = foto_ausschnitt(&t, oben);
-        let k = (w / q.w).min(h / q.h);
-        draw_texture_ex(&t, x + (w - q.w * k) / 2.0, y + h - q.h * k, WHITE, DrawTextureParams { dest_size: Some(vec2(q.w * k, q.h * k)), source: Some(q), ..Default::default() });
-        true
+    /// The same where no shirt can stand in: without a photo the drawn figure in a white rim.
+    pub fn portraet_oder_figur(&self, kasten: Rect, id: u32, name: &str) {
+        if self.portraet(kasten, id) { return; }
+        let r = kasten.w.min(kasten.h) / 2.0 - 10.0;
+        let (cx, cy) = (kasten.x + kasten.w / 2.0, kasten.y + kasten.h - r - 12.0);
+        draw_poly(cx, cy, 72, r + 4.0, 0.0, alpha(WHITE, 0.9));
+        self.player_photo(cx, cy, r, id, name);
     }
     /// The logo of a competition (emb_<id>_l.png of the world), when the world has one; false draws nothing.
     pub fn wettbewerb_logo(&self, cx: f32, cy: f32, r: f32, cid: Option<u16>) -> bool { self.wettbewerb_logo_auf(cx, cy, r, cid, None) }
@@ -1291,7 +1295,7 @@ impl Ui {
         // the club belongs to the key: a namesake elsewhere has no photo
         let foto = self.bild_gemerkt((crate::netzbilder::Art::Person, format!("{club}\n{name}")), || crate::vereinsfuehrung::foto(club, name).map_or(crate::netzbilder::Stand::Fehlt, crate::netzbilder::Stand::Da)); // roh
         let Some((t, nachweis)) = foto else { self.figur(cx, cy, r, name, rolle); return };
-        foto_im_kreis(&t, 0.0, cx, cy, r);
+        foto_zeichnen(&(t, GANZ), FotoArt::Kreis(cx, cy, r));
         if self.info(Rect::new(cx - r, cy - r, 2.0 * r, 2.0 * r)) { *self.tooltip.borrow_mut() = Some(nachweis); }
     }
     /// A journalist: the free photo (head part) in a circle when there is one, else the drawn press figure.
@@ -1434,21 +1438,45 @@ pub fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
         }
     }
 }
-/// A picture from a world folder; a broken file gives None (then the next source) instead of a crash.
-/// A portrait filling its circle (Joacoo 21.12.: before only the square inside it, so the face looked small):
-/// the zoomed part of the photo (foto_ausschnitt) on a round fan of triangles, head at the top.
-pub fn foto_im_kreis(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
-    draw_circle(cx, cy, r, Theme::knopf());
-    foto_scheibe(t, oben, cx, cy, r);
-}
-fn foto_scheibe(t: &Texture2D, oben: f32, cx: f32, cy: f32, r: f32) {
-    let q = foto_ausschnitt(t, oben);
+/// What a photo shows, worked out once when it is read: the box of its visible pixels as parts of width and height, and
+/// whether it is a cut-out (`frei`: nothing beside the head), not a picture with a background.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Inhalt { pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub frei: bool }
+pub type Foto = (Texture2D, Inhalt);
+/// A picture with a background, shown from its top.
+pub const GANZ: Inhalt = Inhalt { x: 0.0, y: 0.0, w: 1.0, h: 1.0, frei: false };
+/// How a photo is drawn: small and in rows in a circle (centre, radius); large and alone as a cut-out standing on the
+/// lower edge of its box (Fabian 25.12.).
+#[derive(Clone, Copy)]
+pub enum FotoArt { Kreis(f32, f32, f32), Frei(Rect) }
+/// The one drawing of every photo. In the circle the zoomed part of it (Joacoo 21.12.: the face looked small). Freed, all
+/// that is visible in it, whole at the usual zoom; more zoom makes it larger where the box has room and cuts it at the
+/// lower edge. A picture with a background gets rounded corners instead.
+pub fn foto_zeichnen((t, i): &Foto, art: FotoArt) {
     let (tw, th) = (t.width(), t.height());
-    let punkt = |dx: f32, dy: f32| macroquad::models::Vertex { position: vec3(cx + dx * r, cy + dy * r, 0.0), uv: vec2((q.x + (dx * 0.5 + 0.5) * q.w) / tw, (q.y + (dy * 0.5 + 0.5) * q.h) / th), color: [255, 255, 255, 255], normal: Vec4::ZERO };
-    let n = 48u16;
-    let mut v = vec![punkt(0.0, 0.0)];
-    for i in 0..=n { let a = i as f32 / n as f32 * std::f32::consts::TAU; v.push(punkt(a.cos(), a.sin())); }
-    let indices: Vec<u16> = (1..=n).flat_map(|i| [0, i, i + 1]).collect();
+    match art {
+        FotoArt::Kreis(cx, cy, r) => { draw_circle(cx, cy, r, Theme::knopf()); foto_form(t, foto_ausschnitt(t, i.y), Rect::new(cx - r, cy - r, r * 2.0, r * 2.0), r); }
+        FotoArt::Frei(k) if i.frei => {
+            let (bw, bh) = (i.w * tw, i.h * th);
+            // measured by the whole picture, so that heads beside each other are alike, however broad the shoulders are
+            let s = ((k.w / tw).min(k.h / bh) * foto_zoom() / FOTOZOOM_NORMAL).min(k.w / bw);
+            let h = (bh * s).min(k.h);
+            foto_form(t, Rect::new(i.x * tw, i.y * th, bw, h / s), Rect::new(k.x + (k.w - bw * s) / 2.0, k.y + k.h - h, bw * s, h), 0.0);
+        }
+        FotoArt::Frei(k) => { let g = k.w.min(k.h) - 16.0; foto_form(t, foto_ausschnitt(t, i.y), Rect::new(k.x + (k.w - g) / 2.0, k.y + k.h - g - 10.0, g, g), g * 0.09); }
+    }
+}
+/// The part `q` of a texture in `r` with corners of the radius `eck` (half the width: a circle).
+fn foto_form(t: &Texture2D, q: Rect, r: Rect, eck: f32) {
+    let (tw, th) = (t.width(), t.height());
+    let punkt = |x: f32, y: f32| macroquad::models::Vertex { position: vec3(x, y, 0.0), uv: vec2((q.x + (x - r.x) / r.w * q.w) / tw, (q.y + (y - r.y) / r.h * q.h) / th), color: [255, 255, 255, 255], normal: Vec4::ZERO };
+    let mut v = vec![punkt(r.x + r.w / 2.0, r.y + r.h / 2.0)];
+    let (l, o, re, u) = (r.x + eck, r.y + eck, r.x + r.w - eck, r.y + r.h - eck);
+    for (k, (x, y)) in [(re, u), (l, u), (l, o), (re, o)].into_iter().enumerate() {
+        for i in 0..=12 { let a = (k as f32 + i as f32 / 12.0) * std::f32::consts::FRAC_PI_2; v.push(punkt(x + a.cos() * eck, y + a.sin() * eck)); }
+    }
+    let n = v.len() as u16 - 1;
+    let indices: Vec<u16> = (1..=n).flat_map(|i| [0, i, i % n + 1]).collect();
     draw_mesh(&macroquad::models::Mesh { vertices: v, indices, texture: Some(t.clone()) });
 }
 /// The part of a photo that is shown: a square of the picture's width divided by the zoom, in the middle, starting
@@ -1460,31 +1488,41 @@ fn foto_ausschnitt(t: &Texture2D, oben: f32) -> Rect {
     let y = (oben * h - s * 0.06).clamp(0.0, (h - s).max(0.0));
     Rect::new((w - s) / 2.0, y, s, s)
 }
-/// A photo texture and the top of its content: the first row with a visible pixel, as part of the height (0 for a
-/// picture without transparency, like the AI photos).
-pub fn foto_aus(b: &[u8]) -> Option<(Texture2D, f32)> {
+/// A photo texture and what it shows.
+pub fn foto_aus(b: &[u8]) -> Option<Foto> {
     let i = Image::from_file_with_format(b, None).ok()?;
-    let oben = oberkante(i.width as usize, i.height as usize, &i.bytes);
+    let inhalt = foto_inhalt(i.width as usize, i.height as usize, &i.bytes);
     let t = Texture2D::from_image(&i);
     t.set_filter(FilterMode::Linear);
-    Some((t, oben))
+    Some((t, inhalt))
 }
-fn oberkante(w: usize, h: usize, rgba: &[u8]) -> f32 {
-    let y = (0..h).find(|&y| rgba.get(y * w * 4..(y + 1) * w * 4).map_or(false, |z| z.chunks_exact(4).any(|p| p[3] > 40))).unwrap_or(0);
-    y as f32 / h.max(1) as f32
+pub fn foto_inhalt(w: usize, h: usize, rgba: &[u8]) -> Inhalt {
+    let da = |x: usize, y: usize| rgba.get((y * w + x) * 4 + 3).is_some_and(|a| *a > 40);
+    let (mut l, mut o, mut r, mut u) = (w, h, 0, 0);
+    for y in 0..h { for x in 0..w { if da(x, y) { l = l.min(x); r = r.max(x + 1); o = o.min(y); u = y + 1; } } }
+    if u == 0 { return GANZ; }
+    // beside a head, in the upper half of what is visible, the outer eighths are mostly empty; a round picture is not
+    let (rand, halb) = ((w / 8).max(1), ((u - o) / 2).max(1));
+    let leer = |s: usize| (o..o + halb).map(|y| (s..s + rand).filter(|&x| !da(x, y)).count()).sum::<usize>() as f32 >= 0.6 * (rand * halb) as f32;
+    let teil = |a: usize, g: usize| a as f32 / g as f32;
+    Inhalt { x: teil(l, w), y: teil(o, h), w: teil(r - l, w), h: teil(u - o, h), frei: leer(0) && leer(w - rand) }
 }
 #[cfg(test)]
 mod foto_tests {
-    /// The top of a miniface's content: transparent rows above the head are skipped, an opaque or empty picture starts at 0.
+    use super::foto_inhalt;
+    /// The visible box of a miniface, and what counts as a cut-out: not an opaque, a round or an empty picture.
     #[test]
-    fn oberkante_aus_alpha() {
-        let mut px = vec![0u8; 8 * 8 * 4];
-        for y in 3..8 { for x in 2..6 { px[(y * 8 + x) * 4 + 3] = 255; } }
-        assert_eq!(super::oberkante(8, 8, &px), 3.0 / 8.0);
-        assert_eq!(super::oberkante(4, 4, &[255u8; 64]), 0.0);
-        assert_eq!(super::oberkante(4, 4, &[0u8; 64]), 0.0);
+    fn inhalt_aus_alpha() {
+        let bild = |da: &dyn Fn(i32, i32) -> bool| { let mut px = vec![0u8; 32 * 32 * 4]; for y in 0..32 { for x in 0..32 { if da(x, y) { px[((y * 32 + x) * 4 + 3) as usize] = 255; } } } foto_inhalt(32, 32, &px) };
+        // a head with shoulders over the whole width, four empty rows above it
+        let kopf = bild(&|x, y| y >= 24 || (y >= 4 && (10..22).contains(&x)));
+        assert_eq!((kopf.x, kopf.y, kopf.w, kopf.h, kopf.frei), (0.0, 0.125, 1.0, 0.875, true));
+        assert!(!bild(&|_, _| true).frei);
+        assert!(!bild(&|x, y| (x - 16).pow(2) + (y - 16).pow(2) < 256).frei, "a round picture");
+        assert_eq!(bild(&|_, _| false), super::GANZ);
     }
 }
+/// A picture from a world folder; a broken file gives None (then the next source) instead of a crash.
 fn png_tex(b: &[u8]) -> Option<Texture2D> { let i = Image::from_file_with_format(b, None).ok()?; let t = Texture2D::from_image(&i); t.set_filter(FilterMode::Linear); Some(t) }
 /// The crest files shipped with the game: the original crests (assets/wappen, not in the public version), then our own
 /// drawn ones (assets/wappen_eigen, 800 clubs), each next to the working folder or the program.
@@ -1578,13 +1616,14 @@ pub fn hat_ton(c: Color) -> bool { let k = |x: f32| (x * 255.0).round() as u8; f
 /// A club's colour as a stage: dark enough for white text.
 pub fn buehnen_farbe(c: Color) -> Color { if zu_hell(c) || schwarz(c) { hex(0x26272b) } else { lesbar(c, WHITE, 4.5) } }
 /// A stage in the club colour `farbe`: a glow from the top right running to dark (dark theme), flat (light), black with a
-/// coloured edge (OLED). White text reads on all three.
-pub fn buehne(r: Rect, farbe: Color) {
+/// coloured edge (OLED). White text reads on all three. Returns the upper side of its
+/// lower edge, where a cut-out photo stands.
+pub fn buehne(r: Rect, farbe: Color) -> f32 {
     let f = buehnen_farbe(farbe);
     // the edge of a light colour, white for black
-    let kante = |h: f32| if zu_hell(farbe) || schwarz(farbe) { draw_rectangle(r.x, r.y + r.h - h, r.w, h, if schwarz(farbe) { hex(0xe4e4e4) } else { farbe }) };
-    if Theme::oled() { draw_rectangle(r.x, r.y, r.w, r.h, BLACK); draw_rectangle(r.x, r.y + r.h - 3.0, r.w, 3.0, lesbar(farbe, BLACK, 2.0)); return; }
-    if !Theme::dark() { draw_rectangle(r.x, r.y, r.w, r.h, f); kante(5.0); return; }
+    let kante = |h: f32| if zu_hell(farbe) || schwarz(farbe) { draw_rectangle(r.x, r.y + r.h - h, r.w, h, if schwarz(farbe) { hex(0xe4e4e4) } else { farbe }); r.y + r.h - h } else { r.y + r.h };
+    if Theme::oled() { draw_rectangle(r.x, r.y, r.w, r.h, BLACK); draw_rectangle(r.x, r.y + r.h - 3.0, r.w, 3.0, lesbar(farbe, BLACK, 2.0)); return r.y + r.h - 3.0; }
+    if !Theme::dark() { draw_rectangle(r.x, r.y, r.w, r.h, f); return kante(5.0); }
     let ton = |k: f32| Color::new(f.r * k, f.g * k, f.b * k, 1.0);
     let (a, b, c) = (ton(1.0), ton(0.67), ton(0.26));
     let misch = |a: Color, b: Color, t: f32| Color::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1.0);
@@ -1599,7 +1638,7 @@ pub fn buehne(r: Rect, farbe: Color) {
     let z = nx + 1;
     let indices = (0..ny).flat_map(|j| (0..nx).flat_map(move |i| { let p = j * z + i; [p, p + 1, p + z, p + 1, p + z + 1, p + z] })).collect();
     draw_mesh(&macroquad::models::Mesh { vertices: ecken, indices, texture: None });
-    kante(5.0);
+    kante(5.0)
 }
 /// Button ground on a stage.
 pub fn buehnen_knopf() -> Color { if Theme::oled() { hex(0x1c1c1c) } else if Theme::dark() { Color::new(0.0, 0.0, 0.0, 0.42) } else { Color::new(0.1, 0.0, 0.05, 0.5) } }

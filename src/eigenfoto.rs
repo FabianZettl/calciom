@@ -65,7 +65,21 @@ pub fn einpassen(v: &Vorlage, l: Lage) -> RgbaImage {
     let mut q = Bild16::new(seite, seite);
     image::imageops::replace(&mut q, &v.bild, ((n / 2.0 + l.x as f32) / s - w / 2.0).round() as i64, ((oben + l.y as f32) / s).round() as i64);
     let q = image::imageops::resize(&q, PORTRAET, PORTRAET, image::imageops::FilterType::CatmullRom);
-    let mut z = RgbaImage::from_fn(PORTRAET, PORTRAET, |x, y| {
+    abschliessen(&q)
+}
+/// The whole visible part, at most `kante` long, with a little air above a cut-out head (fotoordner.rs).
+pub fn ganz(v: &Vorlage, kante: u32) -> RgbaImage {
+    let (w, h) = v.bild.dimensions();
+    let luft = if v.deckend { 0 } else { w / 16 };
+    let mut q = Bild16::new(w, h + luft);
+    image::imageops::replace(&mut q, &v.bild, 0, luft as i64);
+    let k = kante as f32 / w.max(h + luft) as f32;
+    if k < 1.0 { q = image::imageops::resize(&q, ((w as f32 * k) as u32).max(1), (((h + luft) as f32 * k) as u32).max(1), image::imageops::FilterType::Triangle); }
+    abschliessen(&q)
+}
+/// Back to plain colours of 8 bits, with clean edges.
+fn abschliessen(q: &Bild16) -> RgbaImage {
+    let mut z = RgbaImage::from_fn(q.width(), q.height(), |x, y| {
         let p = q.get_pixel(x, y).0;
         let a = p[3] as u32;
         if a < 257 * 4 { return Rgba([0; 4]); }
@@ -94,6 +108,8 @@ fn farbe_ausdehnen(b: &mut RgbaImage) {
 }
 
 pub fn datei(karriere: &Path, id: u32) -> PathBuf { karriere.join(crate::id("eigene_fotos")).join(format!("{id}.dds")) }
+/// Is this picture an uploaded one (a file in eigene_fotos)?
+pub fn ist_eigenes(q: &crate::fl27::Quelle) -> bool { matches!(q, crate::fl27::Quelle::Datei(d) if d.parent().is_some_and(|o| o.ends_with(crate::id("eigene_fotos")))) }
 /// Has the person given this player a photo?
 pub fn hat(c: &Career, id: u32) -> bool { datei(&c.karriere_dir(), id).is_file() }
 /// The player's portrait in the career's livecpk folder; None without a game folder.

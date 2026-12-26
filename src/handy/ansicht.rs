@@ -92,7 +92,9 @@ fn kader(c: &Career) -> Value {
 
 fn taktik(c: &Career) -> Value {
     let slots = crate::world::formation_slots(c.formation);
-    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::jetzt_auf(pl, slots.get(k).copied().unwrap_or(&pl.pos)).round(), "fitness": pl.fit.round()}) }).collect();
+    let (xi, mut ab) = (c.current_xi(), std::collections::HashMap::new());
+    for (x, a) in xi.iter().zip(c.duos(&xi).1) { ab.insert(x.1, a); }
+    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; let x = crate::wertung::jetzt_auf(pl, slots.get(k).copied().unwrap_or(&pl.pos)); json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": (x - ab.get(&p).copied().unwrap_or(0.0) * crate::wertung::je_punkt(x)).round(), "fitness": pl.fit.round()}) }).collect();
     let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": crate::wertung::jetzt(pl).round(), "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
     json!({"formation": c.formation, "formationen": FORMATIONS, "elf": elf, "bank": bank})
 }
@@ -170,7 +172,7 @@ pub fn befehl(c: &mut Career, b: &Value) -> Value {
             c.answer_press(b["wahl"].as_u64().map(|x| x as usize));
             ok(t("ui.handy.geantwortet"))
         }
-        "formation" => { let f = b["nr"].as_u64().unwrap_or(0) as usize; if f < FORMATIONS.len() { c.formation = f; ok(FORMATIONS[f]) } else { fehler("") } }
+        "formation" => { let f = b["nr"].as_u64().unwrap_or(0) as usize; if f < FORMATIONS.len() { c.formation_wechseln(f, 0.0); ok(FORMATIONS[f]) } else { fehler("") } }
         "co_aufstellen" => { c.auto_lineup(); ok(t("ui.handy.co_aufgestellt")) }
         // Stufe 2: a player search with a free scout in the own league, or a scout sent to one player
         "auftrag" | "scouten" => {

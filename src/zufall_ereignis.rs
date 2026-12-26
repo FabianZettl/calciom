@@ -29,8 +29,7 @@ impl Career {
             }
         }
         // a boycott: the mood of the fans very low and no win in the last matches
-        let res: Vec<char> = self.results.iter().map(|r| r.chars().next().unwrap_or('U')).collect();
-        let sieglos = res.iter().rev().take_while(|&&x| x != 'S').count();
+        let sieglos = self.serie(|x| x != 'S');
         if self.boykott_bis <= abs && self.fans < k("boykott_fans_unter") && sieglos as f32 >= k("boykott_sieglos") {
             self.boykott_bis = abs + k("boykott_tage") as u32;
             let opts = vec![("treffen".to_string(), crate::inhalt::t("ui.ze.treffen").to_string()), ("nein".to_string(), crate::inhalt::t("ui.ze.nicht_treffen").to_string())]; // roh
@@ -58,7 +57,11 @@ mod tests {
         let w = crate::world::testwelt(5);
         let mut c = Career::new(w, 1, "Test");
         let d = 10.0 - c.fans; c.klima(d, 0.0, 0.0, "Test");
-        c.results = vec!["N 0:1".into(); 6];
+        for _ in 0..6 { crate::game::gewertet(&mut c, 'T', 0, 1); }
+        c.zufall_ereignisse_monat();
+        assert_eq!(c.boykott_faktor(), 1.0, "nobody stays away over friendlies");
+        for _ in 0..6 { crate::game::gewertet(&mut c, 'L', 0, 1); }
+        crate::game::gewertet(&mut c, 'T', 1, 0);
         c.zufall_ereignisse_monat();
         assert!(c.boykott_faktor() < 1.0, "boycott after a bad run with angry fans");
         let i = c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("boykott"))).unwrap();

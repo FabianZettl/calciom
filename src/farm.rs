@@ -171,6 +171,8 @@ impl World {
         self.koops = k;
         self.farm_an = true;
     }
+    /// The first-team players of a club: a former club of our coach still has its academy.
+    pub fn profis(&self, c: usize) -> usize { self.clubs[c].squad.iter().filter(|&&p| self.players[p].youth == 0).count() }
     /// Move a player between two clubs of one organisation (no fee, no talks): squads, club and line-ups follow.
     pub fn umziehen(&mut self, p: usize, von: usize, nach: usize) {
         self.clubs[von].squad.retain(|&x| x != p);
@@ -186,11 +188,11 @@ impl World {
             let jung = fz("zweite.ki_alter_hoechstens") as u8;
             let mut erste: Vec<usize> = self.clubs[e].squad.iter().copied().filter(|&p| self.players[p].youth == 0 && self.players[p].leihe.is_none()).collect();
             erste.sort_by(|a, b| self.players[*b].ovr.partial_cmp(&self.players[*a].ovr).unwrap());
-            for &p in erste.iter().skip(ziel) { if self.players[p].age <= jung && self.clubs[z].squad.len() < fz("zweite.zweite_max") as usize { self.umziehen(p, e, z); } }
+            for &p in erste.iter().skip(ziel) { if self.players[p].age <= jung && self.profis(z) < fz("zweite.zweite_max") as usize { self.umziehen(p, e, z); } }
             // the best young player below who beats the weakest regular goes up
             let schwach = erste.iter().take(18).map(|&p| self.players[p].ovr).fold(f32::MAX, f32::min);
             let best = self.clubs[z].squad.iter().copied().filter(|&p| self.players[p].age <= jung && self.players[p].leihe.is_none()).max_by(|a, b| self.players[*a].ovr.partial_cmp(&self.players[*b].ovr).unwrap());
-            if let Some(b) = best { if self.players[b].ovr > schwach && self.clubs[e].squad.len() < fz("zweite.erste_max") as usize { self.umziehen(b, z, e); } }
+            if let Some(b) = best { if self.players[b].ovr > schwach && self.profis(e) < fz("zweite.erste_max") as usize { self.umziehen(b, z, e); } }
         }
     }
     /// The loan reason in football words.
@@ -205,6 +207,7 @@ impl World {
         let grund = self.leihgrund(p, partner);
         let season = self.season;
         self.umziehen(p, haupt, partner);
+        self.players[p].profil.daheim = Some((haupt, self.players[p].joined));
         self.players[p].joined = crate::game::abs_day(season, self.day);
         self.players[p].leihe = Some(crate::transfer::Leihe { von: haupt, bis: season, anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit, grund, start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
     }
@@ -246,7 +249,7 @@ impl Career {
         let lvl = self.world.clubs[z].level;
         let mut frei: Vec<usize> = (0..self.world.players.len()).filter(|&p| { let pl = &self.world.players[p]; pl.team == -1 && pl.age <= ueber && pl.ovr <= lvl + 4.0 && pl.ovr >= lvl - 10.0 }).collect();
         frei.sort_by(|a, b| { let k = |p: usize| self.world.players[p].ovr + (self.world.players[p].pot - self.world.players[p].ovr) * 0.5; k(*b).partial_cmp(&k(*a)).unwrap() });
-        let (abs, season, liga) = (self.abs(), self.world.season, self.world.leagues[self.world.clubs[z].league].level);
+        let (abs, season, liga) = (self.abs(), self.world.season, self.world.lohnniveau(z));
         let mut neu = vec![];
         for p in frei.into_iter().take(soll - profis) {
             let pl = &mut self.world.players[p];

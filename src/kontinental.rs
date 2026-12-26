@@ -83,11 +83,13 @@ pub(crate) type Felder = Vec<(usize, Vec<Vec<Teil>>)>;
 fn text(name: &str) -> String {
     match name.split_once(' ') { Some((k, n)) => crate::tf!(k, n), None => crate::inhalt::t(name).to_string() }
 }
+fn gruppenname(i: usize) -> String { crate::tf!("ui.cup.gruppe", ((b'A' + i as u8) as char).to_string()) }
 impl Cup {
     pub fn plan(&self) -> Option<&Plan> { self.lauf.as_ref()?.plan.as_deref() }
     /// The name of a stage in this cup: the plan's own round name, else by the kind of cup (cups.rs stage_name).
     pub fn stufe_text(&self, st: u8) -> String {
         if self.kind == 4 { return crate::cups::stage_name(self.endrunden_stufe(st), 4); }
+        if let Some(n) = self.runde_im_feld(st) { return n; }
         match self.plan() {
             Some(p) if st >= 10 => p.stufen.iter().find(|s| s.0 == st).map_or_else(|| crate::cups::stage_name(st, self.kind), |s| text(&s.1)),
             Some(p) if !p.runden.iter().any(|r| r.art == crate::id("liga")) => crate::tf!("ui.cups.gruppe_spieltag", st + 1),
@@ -96,22 +98,41 @@ impl Cup {
     }
     /// A round before the group stage or league phase: a qualifier, no part of the final bracket.
     pub fn vor_gruppen(&self, st: u8) -> bool {
-        let Some(p) = self.plan() else { return false };
+        let Some(p) = self.plan() else {
+            // a national cup: a knock-out round played before its group stage
+            let tag = |ok: &dyn Fn(u8) -> bool| self.fx.iter().filter(|x| ok(x.stage)).map(|x| x.f.day).min();
+            return st >= 20 && self.hat_gruppen() && tag(&|s| s < 10).is_none_or(|g| tag(&|s| s == st).is_some_and(|d| d < g));
+        };
         let Some(g) = p.runden.iter().position(|r| r.art != crate::id("ko")) else { return false };
         p.stufen.iter().any(|s| s.0 == st && p.runden[..g].iter().any(|r| r.name == s.1))
     }
     /// The round played or to come of a planned competition.
     pub fn runde_jetzt(&self) -> String { self.plan().and_then(|p| p.runden.get(p.runde)).map_or(String::new(), |r| text(&r.name)) }
-    /// Tables of a continental cup's group stage or league phase: title, clubs, places going on (straight, in between).
+    /// The name of a stage in a cup whose rules name the ties (Russia's two paths).
+    pub fn runde_im_feld(&self, st: u8) -> Option<String> {
+        let l = self.lauf.as_ref().filter(|l| l.plan.is_none() && l.runden.iter().any(|r| !r.feld.is_empty()))?;
+        let k = l.paare.iter().position(|p| st >= 20 && p.0 == st)?;
+        Some(text(&l.runden[k].name))
+    }
+    pub fn hat_gruppen(&self) -> bool { self.lauf.as_ref().is_some_and(|l| l.runden.iter().any(|r| r.gruppen > 0)) }
+    /// Tables of a cup's group stage or league phase: title, clubs, places going on (straight, in between).
     pub fn gruppen_tabellen(&self) -> Vec<(String, Vec<usize>, usize, usize)> {
-        let (Some(l), Some(p)) = (&self.lauf, self.plan()) else { return vec![] };
+        let Some(l) = &self.lauf else { return vec![] };
+        let Some(p) = self.plan() else {
+            // national and league cups (daten/pokalregeln.toml), as pokalregeln.rs gruppen_weiter lets them through
+            let Some(r) = l.runden.iter().find(|r| r.gruppen > 0) else { return vec![] };
+            let (mut a, n) = (if r.weiter > 0 { r.weiter } else { 2 }, l.gruppen.len());
+            let mut b = (r.beste || r.weiter == 0 && !(2 * n).is_power_of_two()) as usize;
+            if r.direkt > 0 { (a, b) = (r.direkt, a.saturating_sub(r.direkt)); }
+            return l.gruppen.iter().enumerate().map(|(i, g)| (if n == 1 { crate::inhalt::t("ui.pages.ligaphase").to_string() } else { gruppenname(i) }, g.clone(), a, b)).collect();
+        };
         let Some(r) = p.runden.iter().find(|r| r.art != crate::id("ko")) else { return vec![] };
         let (a, b) = if r.art == crate::id("liga") { (r.plaetze, 0) } else {
             let gleich = r.weiter.iter().take_while(|w| Some(*w) == r.weiter.first()).count();
             (gleich, r.weiter.len() - gleich + (r.beste > 0) as usize)
         };
         l.gruppen.iter().enumerate().map(|(i, g)| {
-            let name = if r.art == crate::id("liga") { p.regionen.get(i).map_or(crate::inhalt::t("ui.pages.ligaphase").to_string(), |n| crate::inhalt::t(&format!("ui.region.{n}")).to_string()) } else { crate::tf!("ui.cup.gruppe", ((b'A' + i as u8) as char).to_string()) };
+            let name = if r.art == crate::id("liga") { p.regionen.get(i).map_or(crate::inhalt::t("ui.pages.ligaphase").to_string(), |n| crate::inhalt::t(&format!("ui.region.{n}")).to_string()) } else { gruppenname(i) };
             (name, g.clone(), a, b)
         }).collect()
     }

@@ -58,7 +58,7 @@ impl Career {
     fn preisgeld(&self) -> f64 { ["ui.game.siegpraemien", "ui.game.praemien_europapokal", "vw.art.praemie_wettbewerb"].iter().map(|k| self.buch(k)).sum() } // roh
     pub fn ffp_umsatz(&self) -> f64 { (self.umsatz_prognose() + self.preisgeld().max(self.wi.ffp.praemien)).max(1.0) }
     /// Squad cost as a share of the revenue.
-    pub fn ffp_quote(&self) -> f64 { (self.gehaelter() + self.ffp_abschreibung()) / self.ffp_umsatz() }
+    pub fn ffp_quote(&self) -> f64 { (self.gehaelter_netto() + self.ffp_abschreibung()) / self.ffp_umsatz() }
     /// The season's result for fair play: fees spread over the contracts; buildings and loans do not count.
     /// shortcut: a sale counts in full, the rest value of the sold player is not taken off.
     pub fn ffp_ergebnis(&self) -> f64 {
@@ -114,7 +114,8 @@ impl Career {
     // ------------------------------------------------------------ wage limits
     /// Highest share of the income for wages: the club's own frame, or the league's rule where it is stricter.
     pub fn gehaltsquote(&self) -> f64 {
-        let eigen = f("vereinswelt", "budget.gehaltsquote") as f64;
+        // what the club can put into wages without a loss (vereinsgeld.rs); a save from before keeps the old share
+        let eigen = if self.world.geld > 0 { self.world.lohn_grenze(self.own) } else { f("vereinswelt", "budget.gehaltsquote") as f64 };
         if !self.feature("gehaltsgrenzen") { return eigen; } // roh
         self.world.finanz(self.league()).gehaltsquote.map_or(eigen, |g| g.min(eigen))
     }
@@ -143,7 +144,7 @@ impl Career {
     }
     /// AI clubs: the league's wage share, but never below what the league's clubs pay on average (a world with other money must not freeze).
     pub fn gehaltsquote_ki(&self, c: usize) -> f64 {
-        let std = f("kaderschutz", "geld.gehalt_quote") as f64;
+        let std = if self.world.geld > 0 { self.world.lohn_grenze(c) } else { f("kaderschutz", "geld.gehalt_quote") as f64 };
         let l = self.world.clubs[c].league;
         let Some(g) = self.world.finanz(l).gehaltsquote.filter(|_| self.feature("gehaltsgrenzen")) else { return std }; // roh
         let (w, u) = self.world.leagues[l].teams.iter().fold((0.0, 0.0), |a, &x| (a.0 + self.world.wage_bill(x), a.1 + self.world.revenue(x)));
@@ -158,30 +159,45 @@ impl Career {
     }
 
     // ------------------------------------------------------------ TV money
+    /// The club's yearly TV money at an average place: the league's average (vereinsgeld.rs) and parachute money.
+    pub fn tv_grund(&self) -> f64 {
+        let l = self.league();
+        let jahr = self.world.fallschirm.get(&self.own).copied().unwrap_or(0) as usize;
+        let schirm = if jahr == 0 { 0.0 } else { self.world.fallschirm_tabelle(l).and_then(|a| a.get(jahr - 1)).and_then(|v| v.as_f64()).unwrap_or(0.0) * 1e6 };
+        self.world.liga_geld(l).tv_mittel(self.world.leagues[l].teams.len()) + schirm
+    }
+    /// How far the TV money of a place lies from `tv_grund` (0 = average).
+    pub fn tv_abweichung(&self, platz: usize) -> f64 {
+        let l = self.league();
+        let n = self.world.leagues[l].teams.len();
+        if self.world.geld == 0 { return tv_gewicht(platz, n, self.tv_spreizung()) - 1.0; }
+        let lg = self.world.liga_geld(l);
+        (lg.tv_platz(platz, n) - lg.tv_mittel(n)) / self.tv_grund().max(1.0)
+    }
     /// Deviation of the TV money by the current place (0 = average); counts from the fifth match on.
     pub fn tv_platz_anteil(&self) -> f64 {
         let table = self.world.table(self.league());
         let n = table.len();
         match table.iter().position(|r| r.club == self.own) {
-            Some(i) if table[i].p >= 5 => (tv_gewicht(i + 1, n, self.tv_spreizung()) - 1.0) * (1.0 - f("praemien", "liga_tv.zuschlag_faktor") as f64),
+            Some(i) if table[i].p >= 5 => self.tv_abweichung(i + 1) * (1.0 - f("praemien", "liga_tv.zuschlag_faktor") as f64),
+            // before that the place the club's strength stands for (the world's TV money of the season)
+            Some(_) if self.world.geld > 0 => { let m = self.tv_grund(); if m > 0.0 { (self.club().tv - m) / m } else { 0.0 } }
             _ => 0.0,
         }
     }
     /// Season end: the other clubs' TV money moves with their place, against the place their TV income stands for. Nothing is added or lost.
     pub fn tv_platz_ki(&mut self) {
         if !self.feature("tv_platz") { return; } // roh
-        let anteil = f("praemien", "liga_tv.zuschlag_faktor") as f64;
         for l in 0..self.world.leagues.len() {
             let tab: Vec<usize> = self.world.table(l).iter().map(|r| r.club).filter(|&c| c != self.own && self.world.erste_von(c).is_none()).collect();
             let n = tab.len();
             if n < 2 || self.world.leagues[l].fixtures.iter().all(|f| f.hg < 0) { continue; }
-            let s = self.world.finanz(l).tv_spreizung.unwrap_or(f("praemien", "liga_tv.standard.spreizung") as f64);
-            let mittel = tab.iter().map(|&c| self.world.clubs[c].tv).sum::<f64>() / n as f64;
+            let lg = self.world.liga_geld(l);
             let mut nach_tv = tab.clone();
             nach_tv.sort_by(|a, b| self.world.clubs[*b].tv.total_cmp(&self.world.clubs[*a].tv));
             for (i, &c) in tab.iter().enumerate() {
                 let j = nach_tv.iter().position(|&x| x == c).unwrap_or(i);
-                self.world.clubs[c].balance += (tv_gewicht(i + 1, n, s) - tv_gewicht(j + 1, n, s)) * mittel * anteil;
+                self.world.clubs[c].balance += lg.tv_platz(i + 1, n) - lg.tv_platz(j + 1, n);
             }
         }
     }

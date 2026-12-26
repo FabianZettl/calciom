@@ -3,18 +3,7 @@ use super::*;
 /// Their probable eleven for the next match: the formation's name and per player his slot and spot (x 0 left … 1 right,
 /// y 0 own goal … 1 theirs). The coach's formation as FL27 gets it, else the world's own, else the simulation's 4-3-3.
 pub(super) fn gegner_elf(c: &Career, g: usize) -> (String, Vec<(String, usize, (f32, f32))>) {
-    // a club whose coach has no formation plays the world's own, which FL27 keeps (read once per world and club)
-    thread_local! { static WELT_FORMATION: std::cell::RefCell<((std::path::PathBuf, u32), Option<Vec<(u8, u8, u8)>>)> = Default::default(); }
-    let wahl = c.world.formation_wahl(g, c.own, c.abs()).filter(|f| f.len() == 11).or_else(|| WELT_FORMATION.with(|m| {
-        if c.fl27_welt.is_empty() { return None; }
-        let k = (c.welt(), c.world.clubs[g].id);
-        let mut m = m.borrow_mut();
-        if m.0 != k { m.1 = crate::fl27::formation_satz(&k.0.join("common/etc/pesdb"), k.1, 0); m.0 = k; } // roh
-        m.1.clone()
-    }));
-    let mut slots = crate::world::formation_slots(0);
-    let mut lagen = crate::world::formation_spots(0);
-    if let Some(f) = &wahl { for (i, x) in f.iter().enumerate() { slots[i] = crate::pesdb::POS[(x.0 as usize).min(12)]; lagen[i] = (x.2 as f32 / 104.0, x.1 as f32 / 47.0); } }
+    let (slots, lagen) = c.gegner_lage(g);
     // a thin squad leaves slots empty: every player goes to the next spot of his own slot
     let mut i = 0;
     let elf = c.world.lineup_slots(g, slots, &[]).0.into_iter().filter_map(|(slot, p, _)| {
@@ -22,7 +11,7 @@ pub(super) fn gegner_elf(c: &Career, g: usize) -> (String, Vec<(String, usize, (
         i += 1;
         lagen.get(i - 1).map(|&l| (slot, p, l))
     }).collect();
-    (wahl.map_or_else(|| FORMATIONS[0].to_string(), |f| crate::fl27::formation_name(&f)), elf)
+    (c.gegner_plaetze(g).map_or_else(|| FORMATIONS[0].to_string(), |f| crate::fl27::formation_name(&f)), elf)
 }
 /// The opponent report (Fabian 24.11.: "stats, stats, stats; how they line up, how they play, what the assistant
 /// would do, and do it at once"): their probable eleven, both sides' season numbers, the report, the suggestions.

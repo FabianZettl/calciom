@@ -24,6 +24,9 @@ punkte_remis = 1
 # (Unterbrechungen, Halbzeit zählt nicht), bank (Plätze). Nationale Pokale folgen der höchsten Liga des Landes.
 # Quelle: IFAB Regel 3 2025/26 (bis 5, drei Fenster, +1 in der Verlängerung), FA-Cup-Regeln 2025/26 §127 (5, 9 auf der Bank, +1).
 # Bank ohne eigenen Eintrag: 9 (geschätzt); Wechselzahl je Liga nicht einzeln geprüft.
+# gelb je Liga (sperren.rs; auch am Pokal in pokalregeln.toml): schwelle = diese Gelben sperren, spiele = so viele Spiele (sonst 1), bis = nur bis
+# zu diesem Ligaspiel des Vereins, je = danach jede so vielte, split_loescht / turnier_loescht = Karten verfallen. Ohne Eintrag: jede fünfte,
+# auch wo nur unsichere Quellen eine andere Zahl nennen (Schweiz, Polen, Tschechien, Norwegen: 4; Serie A nach der zehnten) oder keine (Japan).
 wechsel = 5
 wechsel_verlaengerung = 1
 wechselfenster = 3
@@ -43,7 +46,7 @@ meldeschluss = ["09-01", "02-02"]
 # Geld, je Liga und unter [uefa] änderbar (ffp.rs): verlustgrenze (erlaubter Verlust über drei Saisons, Anteil eines Jahresumsatzes),
 # kaderkosten (Gehälter plus auf den Vertrag verteilte Ablösen, Anteil am Umsatz), kaderkosten_sperre (darüber keine neuen Verträge),
 # gehaltsquote (Gehälter, Anteil am Umsatz), gehaltsdeckel (so viel mal der Schnitt der Liga), deckel_ausnahmen (bestbezahlte Spieler
-# außerhalb), tv_spreizung (Fernsehgeld: Erster zu Letztem). verlustgrenze hier: geschätzt, gilt als Lizenzregel für alle Ligen.
+# außerhalb), tv_spreizung (Fernsehgeld: Erster zu Letztem; ohne Angabe gelten die Beträge aus assets/regeln/vereinsgeld.toml). verlustgrenze hier: geschätzt, gilt als Lizenzregel für alle Ligen.
 verlustgrenze = 0.30
 kontinental_meister = true
 kontinental_pokalsieger = true
@@ -126,10 +129,10 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Premier League"
+gelb = { schwelle = [5, 10, 15], spiele = [1, 2, 3], bis = [19, 32] } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 kader = { liste = 25, frei_bis = 21, fremde_max = 17, eigen_nationen = [204, 241], sicher = true } # premierleague.com/en/news/4097471; England und Wales zählen als heimisch (FA/FAW)
 schluessel = "ENGLAND_D1_LEAGUE"
 kaderkosten = 0.85 # ab 2026/27, https://www.premierleague.com/en/news/4467022/
-tv_spreizung = 1.6
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -138,6 +141,7 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Premier_League"
 [[land.liga]]
 stufe = 2
 name = "EFL Championship"
+gelb = { schwelle = [5, 10, 15], spiele = [1, 2, 3], bis = [19, 37] } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 kader = { liste = 25, frei_bis = 21, fremde_max = 17, eigen_nationen = [204, 241], sicher = true } # FourFourTwo, EFL-Regeln 2024/25, dazu Vereinsmeldungen 2025/26: 25, davon 8 Eigengewächse
 schluessel = "ENGLAND_D2_LEAGUE"
 kaderkosten = 0.85 # ab 2026/27 Kaderkosten-Regel beschlossen (EFL 15.05.2026), Höhe geschätzt
@@ -154,6 +158,7 @@ format = "vorrunde_5_bis_8_einzel_halbfinale_hin_rueck_finale_wembley"
 [[land.liga]]
 stufe = 3
 name = "EFL League One"
+gelb = { schwelle = [5, 10, 15], spiele = [1, 2, 3], bis = [19, 37] } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 kader = { liste = 22, frei_bis = 21, fremde_max = 14, eigen_nationen = [204, 241] } # FourFourTwo, EFL-Regeln 2024/25: 22, davon 8 Eigengewächse; für 2026/27 nicht bestätigt
 gehaltsquote = 0.50 # EFL 15.05.2026: von 60 auf 50 % (Absteiger 65 %, nicht gebaut)
 vereine = 24
@@ -168,6 +173,7 @@ format = "halbfinale_hin_rueck_finale_wembley"
 [[land.liga]]
 stufe = 4
 name = "EFL League Two"
+gelb = { schwelle = [5, 10, 15], spiele = [1, 2, 3], bis = [19, 37] } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 kader = { liste = 22, frei_bis = 21, fremde_max = 14, eigen_nationen = [204, 241] } # wie League One
 gehaltsquote = 0.50 # Quellen nennen 50 oder 55 %
 vereine = 24
@@ -182,6 +188,7 @@ format = "halbfinale_hin_rueck_finale_wembley"
 [[land.liga]]
 stufe = 5
 name = "National League"
+gelb = { schwelle = [5, 10, 15], spiele = [1, 2, 3], bis = [19, 37] } # https://www.thefa.com/-/media/files/thefaportal/governance-docs/player-essentials/2026-27/essential-information-for-players-2026-27---english-version.ashx
 vereine = 24
 aufsteiger_direkt = 1
 absteiger_direkt = 4
@@ -235,12 +242,12 @@ bank = 15 # nur eine Sekundärquelle (footballpark.com), änderbar
 schluessel = "ITALY_D1_LEAGUE"
 kaderkosten = 0.70 # FIGC 24.11.2025: 0,8 auf 0,7 (U23-Ausnahme nicht gebaut)
 kaderkosten_sperre = true
-tv_spreizung = 2.3 # Analyse um 2019/20
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 3
 sicher = true
-hinweis = "Bei Punktgleichheit auf Platz 17/18 entscheidet ein Entscheidungsspiel (Spareggio)."
+entscheidungsspiel = true # https://files.figc.it/version/c:ZmUzYzk0MzUtMzU0Zi00:YTk3YzZiZGEtYmExYi00/244%20-%20Deroga%20art.%2051%20NOIF%20-%20Determinazione%20classifica%20Campionato%20Serie%20A%20ss%202026%20-%202027.pdf
+hinweis = "Punktgleich um den Titel: ein Spiel beim besser Platzierten; auf Platz 17/18: Hin- und Rückspiel. Beide ohne Verlängerung, mit Elfmeterschießen; steht einer im Europapokalfinale, entscheidet die Tabelle."
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Serie_A"
 [[land.liga]]
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
@@ -256,13 +263,16 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Serie_B"
 plaetze = [3, 4, 5, 6, 7, 8]
 aufsteiger = 1
 format = "vorrunde_5_bis_8_einzel_halbfinale_hin_rueck_finale_hin_rueck"
-runden = [{ neu = 4, spiel = "heim", remis = "vl_besser" }, { neu = 2, spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }]
-hinweis = "Kein Play-off, wenn der 3. mindestens 15 Punkte vor dem 4. liegt (nicht gebaut); im Finale geht nur bei Punktgleichheit in der Tabelle etwas in die Verlängerung (nicht gebaut)."
+runden = [{ neu = 4, spiel = "heim", remis = "vl_besser" }, { neu = 2, spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "punkte" }]
+abstand_max = 14
+hinweis = "Kein Play-off, wenn der 3. mehr als 14 Punkte vor dem 4. liegt; im Finale gibt es Verlängerung nur bei Punktgleichheit in der Tabelle."
 quelle = "https://files.figc.it/version/c:M2I0MGFhZDctYTM0NC00:NDEyMzFhYTUtOTM4OC00/25%20-%20Deroga%20Art.%2051%20NOIF%20-%20Classifica%20finale%2C%20play%20off%20e%20play%20out%20Campionato%20Serie%20B%20ss%202026-2027.pdf"
 [land.liga.playout]
 plaetze = [16, 17]
 absteiger = 1
 format = "hin_rueck"
+abstand_max = 4
+remis = "punkte"
 hinweis = "Kein Playout bei mehr als 4 Punkten Abstand; dann steigt der 17. direkt ab."
 [[land.liga]]
 stufe = 3
@@ -283,6 +293,9 @@ hinweis = "Gesamt 4 Aufsteiger: 3 Staffelsieger + 1 Play-off-Sieger aus allen dr
 plaetze = [16, 17, 18, 19]
 absteiger = 2
 format = "16_gegen_19_und_17_gegen_18_hin_rueck"
+abstand_max = 8
+remis = "besser"
+quelle = "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"
 
 [[land]]
 code = "ESP"
@@ -305,12 +318,12 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "LaLiga"
+gelb = { schwelle = [5], je = 5 } # https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_y_Segunda_Division.pdf
 kader = { liste = 25, frei_bis = 22, nicht_eu_max = 3, nicht_eu_auch = [204, 232, 241], akp = true, einbuergerung = 2, sicher = true } # trivela.com.br, topmercato.com (2026/27): 25 Lizenzen, 3 Nicht-EU, Briten zählen dazu, Cotonou-Staaten nicht, Südamerikaner nach zwei Jahren Spanier; frei_bis (Lizenz der zweiten Mannschaft) geschätzt
 bank = 12 # nur eine Sekundärquelle (footballpark.com), änderbar
 schluessel = "SPAIN_D1_LEAGUE"
 kaderkosten = 0.70 # geschätzt, LaLiga setzt die Grenze je Verein
 kaderkosten_sperre = true
-tv_spreizung = 3.95 # 2024/25, salarysport.com
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 3
@@ -320,6 +333,8 @@ quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_La_Liga"
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "LaLiga 2 (Segunda División)"
+gelb = { schwelle = [5], je = 5 } # https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_y_Segunda_Division.pdf
+bank = 12 # https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_y_Segunda_Division.pdf
 schluessel = "SPAIN_D2_LEAGUE"
 vereine = 22
 aufsteiger_direkt = 2
@@ -369,9 +384,10 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Bundesliga"
+gelb = { schwelle = [5], je = 5 } # https://media.dfl.de/sites/2/2026/06/Spielordnung-SpOL-2026-06-11-Stand.pdf
+wechsel_verlaengerung = 0 # https://media.dfl.de/sites/2/2026/06/Spielordnung-SpOL-2026-06-11-Stand.pdf
 kader = { eigen_min = 8, sicher = true } # bundesliga.com: 8 lokal ausgebildete Spieler; nur Anzeige, keine Sperre
 schluessel = "GERMANY_D1_LEAGUE"
-tv_spreizung = 2.7 # 83,4 zu 31,4 Mio. (Nutzerrecherche 27.10.)
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -384,6 +400,8 @@ format = "hin_rueck_ende_unten"
 [[land.liga]]
 stufe = 2
 name = "2. Bundesliga"
+gelb = { schwelle = [5], je = 5 } # https://media.dfl.de/sites/2/2026/06/Spielordnung-SpOL-2026-06-11-Stand.pdf
+wechsel_verlaengerung = 0 # https://media.dfl.de/sites/2/2026/06/Spielordnung-SpOL-2026-06-11-Stand.pdf
 kader = { eigen_min = 8, sicher = true } # bundesliga.com: wie Bundesliga
 vereine = 18
 aufsteiger_direkt = 2
@@ -397,6 +415,8 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 3
 name = "3. Liga"
+gelb = { schwelle = [5], je = 5 } # https://assets.dfb.de/uploads/000/342/133/original_Heft_05_Durchfuehrungsbestimmungen_20261130.pdf
+wechsel_verlaengerung = 0 # https://assets.dfb.de/uploads/000/342/133/original_Heft_05_Durchfuehrungsbestimmungen_20261130.pdf
 vereine = 20
 aufsteiger_direkt = 2
 absteiger_direkt = 4
@@ -421,6 +441,9 @@ staffel = [
   { name = "Regionalliga Südwest", vereine = 18, aufstieg = "direkt", absteiger_direkt = 4, gebiet = "Baden-Württemberg, Hessen, Rheinland-Pfalz, Saarland", unten = "Oberliga Baden-Württemberg, Hessenliga, Oberliga Rheinland-Pfalz/Saar" },
   { name = "Regionalliga Bayern", vereine = 18, aufstieg = "reihum", absteiger_direkt = 2, relegation = "15. und 16. gegen die Zweiten der Bayernliga Nord und Süd (Hin- und Rückspiel)", gebiet = "Bayern", unten = "Bayernliga Nord und Süd" },
 ]
+# Der DFB-Bundestag hat am 18.12.2026 vier Staffeln zu je 20 Vereinen ab 2028/29 beschlossen, alle vier Meister steigen auf
+# (dfb.de/news/kompassmodell-kommt-dfb-bundestag-beschliesst-regionalliga-reform). Nicht gebaut: Die Zuteilung steht
+# nicht fest, und aus fünf Staffeln mit 90 Vereinen würden 80.
 aufstiegsspiel = { teilnehmer = "die zwei Meister ohne Direktaufstieg", format = "hin_rueck", aufsteiger = 1 }
 
 [[land]]
@@ -459,6 +482,7 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 2
 name = "Ligue 2"
+bank = 7 # https://www.lfp.fr/assets/25_26_Reglement_Competitions_29_07_2024_5055b664e4.pdf (2025/26)
 kader = { nicht_eu_max = 2, akp = true } # foot01.com: 2 Nicht-EU; Stand der Quelle unklar
 schluessel = "FRANCE_D2_LEAGUE"
 vereine = 18
@@ -524,6 +548,8 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Eredivisie"
+gelb = { schwelle = [5, 10], je = 1 } # https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal-seizoen-2025-26versie-januari-2026 Art. 29
+bank = 12 # https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal-seizoen-2025-26versie-januari-2026
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -543,6 +569,8 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 2
 name = "Eerste Divisie"
+gelb = { schwelle = [5, 10], je = 1 } # https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal-seizoen-2025-26versie-januari-2026 Art. 29
+bank = 12 # https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal-seizoen-2025-26versie-januari-2026
 vereine = 20
 aufsteiger_direkt = 2
 absteiger_direkt = 0
@@ -588,6 +616,8 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "siege", "tore"]
 stufe = 1
 name = "Liga Portugal"
+gelb = { schwelle = [5, 9, 12, 14] } # https://www.abola.pt/opinioes/noticias/amarelos-que-se-apagam-2025050416350693537 (2024/25; nach der 14. nicht belegt)
+bank = 12 # https://www.abola.pt/noticias/liga-arranca-sob-o-lema-mais-jogo-melhor-futebol-2026080617551921836
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -645,14 +675,14 @@ name = "Jupiler Pro League"
 vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
-sicher = false
+sicher = true
 hinweis = "Seit 2026/27 18 Vereine, Hin- und Rückrunde ohne Play-offs und ohne Punkteteilung; die letzten zwei steigen direkt ab."
 quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Belgian_Pro_League"
 [[land.liga]]
 gleichstand = ["siege", "diff", "tore"]
 stufe = 2
 name = "Challenger Pro League"
-vereine = 16
+vereine = 15
 aufsteiger_direkt = 1
 absteiger_direkt = 2
 sicher = false
@@ -664,13 +694,15 @@ format = "halbfinale_finale"
 runden = [{ neu = 4, spiel = "hin_rueck" }, { spiel = "hin_rueck" }]
 quelle = "https://en.wikipedia.org/wiki/2026–27_Challenger_Pro_League"
 [[land.liga]]
+gleichstand = ["siege", "diff", "tore"]
 stufe = 3
 name = "Nationale 1 (VV / ACFF)"
 vereine = 16
 staffeln = 2
 aufsteiger_direkt = 1
-absteiger_direkt = 3
+absteiger_direkt = 2
 sicher = false
+hinweis = "Die frankophone Staffel hat 2026/27 zwölf Vereine und teilt sich nach 22 Runden (1 bis 6, 7 bis 12, Punkte halbiert); nicht gebaut, beide Staffeln spielen hier eine Doppelrunde."
 
 [[land]]
 code = "TUR"
@@ -693,6 +725,8 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Süper Lig"
+gelb = { schwelle = [4], je = 4 } # https://www.milligazete.com.tr/ligde-gorulen-kart-kupada-gecerli-mi-sari-kart-ve-kirmizi-kart-cezasi-nasil-uygulaniyor (Art. 93)
+bank = 10 # https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-super-lig-musabakalari-statusu.pdf
 kader = { auslaender_max = 14, auslaender_aeltere = 10, aeltere_ab = 24, sicher = true } # TFF 21.05.2026 (10+4): 14 Ausländer, 4 davon ab Jahrgang 2003
 vereine = 18
 aufsteiger_direkt = 0
@@ -752,7 +786,7 @@ teilnehmer_2025_26_tatsaechlich = { cl = 2, el = 3, uecl = 3 }
 [land.zweite_mannschaften]
 erlaubt = true
 hoechste_stufe = 2
-hinweis = "B-Teams (z. B. Sparta B, Slavia B) dürfen bis zur 2. Liga (ČNFL), nicht in die Chance Liga."
+hinweis = "B-Teams (z. B. Slavia B) dürfen bis zur 2. Liga (ČNFL), nicht in die Chance Liga."
 sicher = true
 [land.europa]
 plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "ligaphase" }, { wettbewerb = "cl", plaetze = [2], phase = "quali_2" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "playoff" }, { wettbewerb = "el", plaetze = [3], phase = "quali_2" }, { wettbewerb = "uecl", plaetze = [4], phase = "quali_2" }, { wettbewerb = "uecl", plaetze = [5], phase = "quali_2" }]
@@ -775,10 +809,11 @@ anzahl = 2
 hinweis = "Plätze 14 und 15 spielen Relegation gegen 2. und 3. der ČNFL."
 [land.liga.split]
 nach_spieltagen = 30
-durchgaenge = 1 # fünf Runden; die Mittelrunde ist real ein K.-o. mit Hin- und Rückspiel, hier drei Spiele
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Mittelrunde", plaetze = [7, 10] }, { name = "Abstiegsrunde", plaetze = [11, 16] }]
+durchgaenge = 1 # fünf Runden; Plätze 7 bis 10 ein K.-o. mit Hin- und Rückspiel (rsssf.org/tablest/tsje2026.html, für 2025/26; laut ceskenoviny.cz/zpravy/2793742 bis 2029 unverändert)
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Mittelrunde", plaetze = [7, 10], ko = true }, { name = "Abstiegsrunde", plaetze = [11, 16] }]
 punkte = "behalten"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 2
 name = "Czech National Football League (ČNFL)"
 vereine = 16
@@ -806,6 +841,7 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Scottish Premiership"
+gelb = { schwelle = [6, 12, 18], spiele = [1, 2, 3], bis = [19] } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
@@ -823,6 +859,7 @@ punkte = "behalten"
 [[land.liga]]
 stufe = 2
 name = "Scottish Championship"
+gelb = { schwelle = [6, 12, 18], spiele = [1, 2, 3], bis = [18] } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 vereine = 10
 runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
@@ -842,6 +879,7 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 3
 name = "Scottish League One"
+gelb = { schwelle = [6, 12, 18], spiele = [1, 2, 3], bis = [18] } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 vereine = 10
 runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
@@ -861,6 +899,7 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 4
 name = "Scottish League Two"
+gelb = { schwelle = [6, 12, 18], spiele = [1, 2, 3], bis = [18] } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 vereine = 10
 runden = 4 # 36 Spieltage, je viermal gegeneinander (Ligasatzung SPFL/SFL)
 aufsteiger_direkt = 1
@@ -949,6 +988,7 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore", "siege"]
 stufe = 1
 name = "Bundesliga"
+gelb = { schwelle = [5], je = 4 } # https://oefb.at/oefb/OeFB-Rechtspflegeordnung-gueltig-ab-1-7-2024.pdf § 17/20, bundesliga.at 2025/26
 vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
@@ -1061,24 +1101,27 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
 name = "Super League"
+gelb = { schwelle = [3], je = 3, split_loescht = true } # EPO-Disziplinarordnung 2026/27 Art. 7 (epo.gr); die Wahl des Sperrspiels durch den Verein ist nicht gebaut
 vereine = 14
 aufsteiger_direkt = 0
 absteiger_direkt = 2
-sicher = false
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Super_League_Greece"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Super_League_Greece"
 [land.liga.split]
 nach_spieltagen = 26
-gruppen = [{ name = "Meister-Play-offs", plaetze = [1, 4] }, { name = "Platzierungsrunde", plaetze = [5, 8] }, { name = "Abstiegsrunde", plaetze = [9, 14] }]
+gruppen = [{ name = "Meister-Play-offs", plaetze = [1, 4] }, { name = "Platzierungsrunde", plaetze = [5, 8], punkte = "halbiert_aufgerundet" }, { name = "Abstiegsrunde", plaetze = [9, 14] }]
 punkte = "behalten"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "Super League 2"
+gelb = { schwelle = [3], je = 3, split_loescht = true } # EPO-Disziplinarordnung 2026/27 Art. 7 (epo.gr); die Wahl des Sperrspiels durch den Verein ist nicht gebaut
 vereine = 16
-staffeln = 2
 aufsteiger_direkt = 2
 absteiger_direkt = 4
-sicher = false
-hinweis = "Zwei Staffeln, Staffelsieger steigen auf."
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Super_League_Greece_2"
+hinweis = "Seit 2026/27 eine Staffel, die ersten beiden steigen auf."
 
 [[land]]
 code = "DEN"
@@ -1100,6 +1143,7 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Superliga"
+gelb = { schwelle = [5], je = 4 } # Näherung: echt Strafpunkte (3, 4 oder 6 je Gelbe, Sperre bei 19, 36, 52 …), hier 4 je Karte; https://www.dbu.dk/media/pescokdh/de-disciplinaere-bestemmelser-2026.pdf
 vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -1165,18 +1209,25 @@ vereine = 14
 aufsteiger_direkt = 0
 absteiger_direkt = 2
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Israeli_Premier_League"
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Israeli_Premier_League"
 [land.liga.split]
 nach_spieltagen = 26
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 14] }]
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 14], durchgaenge = 1 }]
 punkte = "behalten"
 [[land.liga]]
+gleichstand = ["diff", "siege", "tore", "direkt_punkte"]
 stufe = 2
 name = "Liga Leumit"
 vereine = 16
 aufsteiger_direkt = 2
 absteiger_direkt = 2
-sicher = false
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Liga_Leumit"
+[land.liga.split]
+nach_spieltagen = 30
+durchgaenge = 1
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 8] }, { name = "Abstiegsrunde", plaetze = [9, 16] }]
+punkte = "behalten"
 
 [[land]]
 code = "UKR"
@@ -1199,6 +1250,8 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Premier Liha"
+gelb = { schwelle = [4], je = 4 } # https://upl.ua/uploads/2609/bmqI8z4WgKZqrm2af_TDKVSgStY_DepR.pdf Art. 13, 35
+bank = 12 # ebenda
 vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -1239,25 +1292,31 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "SuperLiga Srbije"
-vereine = 16
+vereine = 14
 aufsteiger_direkt = 0
 absteiger_direkt = 2
-sicher = false
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Serbian_SuperLiga"
+sicher = true
+hinweis = "2026/27 steigen echt vier Vereine ab, weil die Liga auf zwölf schrumpft; hier bleiben es zwei, damit die Vereinszahl gleich bleibt."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serbian_SuperLiga"
 [land.liga.split]
-nach_spieltagen = 30
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 8] }, { name = "Abstiegsrunde", plaetze = [9, 16] }]
+nach_spieltagen = 26
+durchgaenge = 1
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 14] }]
 punkte = "behalten"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "Prva liga Srbije"
 vereine = 16
 aufsteiger_direkt = 2
 absteiger_direkt = 4
-sicher = false
+sicher = true
+hinweis = "2026/27 steigen echt sechs Vereine ab; hier vier, so viele wie aus den vier Staffeln aufsteigen."
+quelle = "https://www.prvaliga.rs/wp-content/uploads/2026/06/Propozicije-PLS-26-27.pdf"
 [land.liga.split]
 nach_spieltagen = 30
-gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 8] }, { name = "Abstiegsrunde", plaetze = [9, 16] }]
+durchgaenge = 1
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 16] }]
 punkte = "behalten"
 [[land.liga]]
 stufe = 3
@@ -1279,7 +1338,7 @@ teilnehmer_2025_26_tatsaechlich = { cl = 1, el = 2, uecl = 3 }
 [land.zweite_mannschaften]
 erlaubt = true
 hoechste_stufe = 2
-hinweis = "Zweite Mannschaften (z. B. Hajduk II) dürfen bis zur Prva NL."
+hinweis = "Zweite Mannschaften (z. B. Dinamo Zagreb II) dürfen bis zur Prva NL."
 sicher = false
 [land.europa]
 plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_2" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "quali_1" }, { wettbewerb = "uecl", plaetze = [2], phase = "quali_2" }, { wettbewerb = "uecl", plaetze = [3], phase = "quali_2" }]
@@ -1289,6 +1348,7 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "SuperSport HNL"
+gelb = { schwelle = [3], je = 3 } # https://hns-cff.hr/files/documents/27750/Disciplinski%20pravilnik%20.pdf (Fassung 2023)
 vereine = 10
 runden = 4
 aufsteiger_direkt = 0
@@ -1300,12 +1360,15 @@ platz = 9
 gegen = "2. der Prva NL"
 format = "hin_rueck"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 2
 name = "Prva NL"
 vereine = 16
 aufsteiger_direkt = 1
-absteiger_direkt = 2
+absteiger_direkt = 1
 sicher = false
+hinweis = "Der 15. spielt Relegation (nur aus den Tabellenfarben bei Wikipedia, Gegner nicht belegt), nicht gebaut."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_First_Football_League_(Croatia)"
 [[land.liga]]
 stufe = 3
 name = "Druga NL"
@@ -1395,6 +1458,8 @@ sicher = false
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "siege", "diff", "tore"]
 stufe = 1
 name = "Premier Liga"
+gelb = { schwelle = [4], je = 4 } # https://premierliga.ru/resources/53/52/Reglament_Al_fa_Bank_Rossiyskoy_Prem_er_Ligi_sezona_2026_2027.pdf 20.3
+bank = 12 # ebenda 8.7
 kader = { auslaender_max = 12, sicher = true } # news.mail.ru 71468340, 360.ru: ab 2026/27 12 gemeldet (7 auf dem Platz ist nicht gebaut)
 vereine = 16
 aufsteiger_direkt = 0
@@ -1439,18 +1504,24 @@ vereine = 14
 aufsteiger_direkt = 0
 absteiger_direkt = 3
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Cypriot_First_Division"
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cypriot_First_Division"
 [land.liga.split]
 nach_spieltagen = 26
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 14] }]
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 14], durchgaenge = 1 }]
 punkte = "behalten"
 [[land.liga]]
 stufe = 2
 name = "Cypriot Second Division"
 vereine = 16
+runden = 1
 aufsteiger_direkt = 3
 absteiger_direkt = 3
-sicher = false
+sicher = false # Format 2025/26, für 2026/27 nicht bestätigt
+quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Cypriot_Second_Division"
+[land.liga.split]
+nach_spieltagen = 15
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 8] }, { name = "Abstiegsrunde", plaetze = [9, 16] }]
+punkte = "behalten"
 
 [[land]]
 code = "HUN"
@@ -1515,6 +1586,7 @@ sicher = true
 [[land.liga]]
 stufe = 1
 name = "Allsvenskan"
+gelb = { schwelle = [3], je = 3 } # https://www.svenskfotboll.se/49e87f/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2026/tb-2026-v2-202603242.pdf (die Streichung der ersten Gelben nach zehn Spielen fehlt)
 vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -1527,6 +1599,7 @@ format = "hin_rueck"
 [[land.liga]]
 stufe = 2
 name = "Superettan"
+gelb = { schwelle = [3], je = 3 } # https://www.svenskfotboll.se/49e87f/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2026/tb-2026-v2-202603242.pdf (die Streichung der ersten Gelben nach zehn Spielen fehlt)
 vereine = 16
 aufsteiger_direkt = 2
 absteiger_direkt = 2
@@ -1569,7 +1642,7 @@ vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Liga_I"
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Liga_I"
 [land.liga.playoffs]
 plaetze = [3, 7, 8]
 aufsteiger = 0
@@ -1585,15 +1658,23 @@ anzahl = 2
 hinweis = "Plätze 13 und 14 der Abstiegsrunde spielen Relegation."
 [land.liga.split]
 nach_spieltagen = 30
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 16] }]
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 16], durchgaenge = 1 }]
 punkte = "halbiert_aufgerundet"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "Liga 2"
 vereine = 22
+runden = 1
 aufsteiger_direkt = 2
-absteiger_direkt = 4
+absteiger_direkt = 5
 sicher = false
+hinweis = "Vereinfacht: Die Plätze 7 bis 22 bilden zwei Achtergruppen nach Rang (echt über Kreuz: 7, 10, 11, 14 … und 8, 9, 12, 13 …); der fünfte Absteiger wird echt zwischen den beiden Gruppensechsten ausgespielt."
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Liga_II"
+[land.liga.split]
+nach_spieltagen = 21
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 6] }, { name = "Platzierungsrunde", plaetze = [7, 14], durchgaenge = 1 }, { name = "Abstiegsrunde", plaetze = [15, 22], durchgaenge = 1 }]
+punkte = "behalten"
 
 [[land]]
 code = "BUL"
@@ -1616,35 +1697,37 @@ sicher = true
 gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Parva Liga"
-vereine = 16
+vereine = 14
 aufsteiger_direkt = 0
 absteiger_direkt = 1
-sicher = false
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_First_Professional_Football_League_(Bulgaria)"
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_First_Professional_Football_League_(Bulgaria)"
 [land.liga.playoffs]
-plaetze = [4, 5]
+plaetze = [3, 5]
 aufsteiger = 0
 ziel = "uecl"
 runden = [{ spiel = "heim" }]
 hinweis = "Der letzte Conference-League-Platz der Tabelle gegen den besten Verein der zweiten Gruppe."
 quelle = "https://en.wikipedia.org/wiki/2025–26_First_Professional_Football_League_(Bulgaria)"
 [land.liga.relegation]
-platz = 14
+platz = 12
 gegen = "2./3. der Vtora Liga"
-format = "hin_rueck"
+format = "einzel_neutral"
 anzahl = 2
-hinweis = "Plätze 14 und 15 spielen Relegation."
+hinweis = "Plätze 12 und 13 spielen je ein Spiel (so 2025/26; für 2026/27 ist die Zahl der Spiele nicht belegt)."
 [land.liga.split]
-nach_spieltagen = 30
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 4] }, { name = "Conference-Runde", plaetze = [5, 8] }, { name = "Abstiegsrunde", plaetze = [9, 16] }]
+nach_spieltagen = 26
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 4] }, { name = "Conference-Runde", plaetze = [5, 8] }, { name = "Abstiegsrunde", plaetze = [9, 14], durchgaenge = 1 }]
 punkte = "behalten"
 [[land.liga]]
 stufe = 2
 name = "Vtora Liga"
 vereine = 18
-aufsteiger_direkt = 2
-absteiger_direkt = 4
-sicher = false
+aufsteiger_direkt = 1
+absteiger_direkt = 5
+sicher = true
+hinweis = "Der 2. und 3. spielen gegen den 13. und 12. der Parva Liga; die Relegation des 13. gegen die dritte Liga fehlt."
+quelle = "https://bg.wikipedia.org/wiki/Втора_професионална_футболна_лига_2026/27"
 
 [[land]]
 code = "AZE"
@@ -1701,7 +1784,7 @@ vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_Slovak_First_Football_League"
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Slovak_First_Football_League"
 [land.liga.relegation]
 platz = 11
 gegen = "2. der 2. liga"
@@ -1715,8 +1798,9 @@ stufe = 2
 name = "2. liga"
 vereine = 16
 aufsteiger_direkt = 1
-absteiger_direkt = 2
-sicher = false
+absteiger_direkt = 3
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_2._Liga_(Slovakia)"
 
 [[land]]
 code = "SVN"
@@ -1865,8 +1949,8 @@ teilnehmer_2025_26_tatsaechlich = { cl = 1, el = 2, uecl = 5 }
 # teilnehmer_…: echte Zahl 2025/26 inkl. Nachrücker; CalcioM nutzt [land.europa] (Grundschema).
 [land.zweite_mannschaften]
 erlaubt = true
-hoechste_stufe = 3
-hinweis = "Zweite Mannschaften bis Kakkonen."
+hoechste_stufe = 2
+hinweis = "Zweite Mannschaften bis zur Ykkösliiga (2026: SJK Akatemia)."
 sicher = false
 [land.europa]
 plaetze = [{ wettbewerb = "cl", plaetze = [1], phase = "quali_1" }, { wettbewerb = "el", plaetze = ["pokal"], phase = "quali_1" }, { wettbewerb = "uecl", plaetze = [2], phase = "quali_2" }, { wettbewerb = "uecl", plaetze = [3], phase = "quali_1" }]
@@ -1879,14 +1963,40 @@ vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025_Veikkausliiga"
+quelle = "https://en.wikipedia.org/wiki/2026_Veikkausliiga"
 [land.liga.relegation]
 platz = 11
 gegen = "2. der Ykkösliiga"
 format = "hin_rueck"
 [land.liga.split]
 nach_spieltagen = 22
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12], durchgaenge = 1 }]
+punkte = "behalten"
+[[land.liga]]
+stufe = 2
+name = "Ykkösliiga"
+vereine = 10
+runden = 3
+aufsteiger_direkt = 1
+absteiger_direkt = 1
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026_Ykk%C3%B6sliiga"
+[land.liga.relegation]
+platz = 9
+gegen = "2. der Ykkönen"
+format = "hin_rueck"
+[[land.liga]]
+stufe = 3
+name = "Ykkönen"
+vereine = 12
+aufsteiger_direkt = 1
+absteiger_direkt = 2
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026_Ykk%C3%B6nen"
+[land.liga.split]
+nach_spieltagen = 22
+durchgaenge = 1
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
 punkte = "behalten"
 
 [[land]]
@@ -2103,6 +2213,7 @@ sicher = true
 quelle = "https://en.wikipedia.org/wiki/2025_Besta_deild_karla"
 [land.liga.split]
 nach_spieltagen = 22
+durchgaenge = 1
 gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
 punkte = "behalten"
 [[land.liga]]
@@ -2500,8 +2611,12 @@ vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
 sicher = false
-hinweis = "Plätze 3–7 (je nach Pokalsieger) spielen Play-offs um einen Conference-League-Platz. Real spielt der 14. noch Relegation gegen den Sieger der beiden Zweiten aus North und South (nicht gebaut)."
+hinweis = "Plätze 3–7 (je nach Pokalsieger) spielen Play-offs um einen Conference-League-Platz. Der 14. spielt Relegation gegen den Sieger der beiden Zweiten aus North und South (faw.cymru/cymru-leagues/?p=20614)."
 quelle = "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+[land.liga.relegation]
+platz = 14
+gegen = "Sieger der Zweiten aus Cymru North und Cymru South"
+format = "hin_rueck" # unsicher: Zahl der Spiele, Heimrecht und Remisregel nicht gefunden
 [land.liga.split]
 nach_spieltagen = 30
 durchgaenge = 1 # einmal gegeneinander: 35 Spiele, die Mittelgruppe 33 (FAW, seit 2026/27)
@@ -2619,6 +2734,7 @@ sicher = false
 gleichstand = ["siege", "diff", "tore", "direkt_punkte", "direkt_diff"]
 stufe = 1
 name = "Brasileirão Série A"
+gelb = { schwelle = [3], je = 3 } # https://valorfinal.com.br/guia/cartoes-amarelos-suspensao-brasileirao (Handbuch der CBF 2.5.1)
 vereine = 20
 aufsteiger_direkt = 0
 absteiger_direkt = 4
@@ -2674,6 +2790,8 @@ jahresmeister = true # Campeón de Liga: Erster der Jahrestabelle
 abstieg = "schnitt_tabelle" # Letzter des Promedio (3 Jahre) und Letzter der Jahrestabelle
 derbys = [["Tigre", "Vélez Sarsfield"], ["Atlético Tucumán", "Central Córdoba"], ["Gimnasia de Mendoza", "Independiente Rivadavia"], ["Newell's Old Boys", "Rosario Central"], ["Lanús", "Banfield"], ["Gimnasia La Plata", "Estudiantes de la Plata"], ["Belgrano", "Talleres"], ["Boca Juniors", "River Plate"], ["San Lorenzo", "Huracán"], ["Racing Club", "Independiente"], ["Barracas Central", "Deportivo Riestra"], ["Argentinos Juniors", "Platense"], ["Sarmiento", "Defensa y Justicia"], ["Instituto", "Unión"]]
 name = "Liga Profesional"
+gelb = { schwelle = [5], je = 5, turnier_loescht = true } # https://www.ligaprofesional.ar/wp-content/uploads/2026/01/Reglamento-Torneos-LPF-Primera-2026.pdf Art. 38/39; echt schon nach der Zonenphase gelöscht
+bank = 12 # ebenda
 vereine = 30
 aufsteiger_direkt = 0
 absteiger_direkt = 2
@@ -2706,13 +2824,15 @@ name = "Primera Nacional"
 vereine = 36
 staffeln = 2
 aufsteiger_direkt = 1
-absteiger_direkt = 4
-sicher = false
-hinweis = "Zwei Zonen à 18; Finale der Zonensieger = 1. Aufsteiger, 2. Aufsteiger über das Reducido."
+absteiger_direkt = 2 # je Zone; ab 2027 zusätzlich eine Promoción des Drittletzten (nur Presse, Ablauf unbekannt, nicht gebaut)
+sicher = true
+quelle = "https://assets1.afa.com.ar/2026/Lau/Boletin-Especial-6823---Reglamento-del-Campeonato-de-Primera-Nacional-2026.pdf"
+hinweis = "Zwei Zonen à 18; Finale der Zonensieger auf neutralem Platz = 1. Aufsteiger, der Verlierer kommt ab Runde 2 als Nummer 1 ins Reducido um den 2. Aufstieg."
 [land.liga.playoffs]
 plaetze = [2, 3, 4, 5, 6, 7, 8]
 aufsteiger = 1
-format = "reducido_k_o"
+format = "finale_und_reducido"
+runden = [{ neu = 8, spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck", remis = "elfmeter" }]
 [[land.liga]]
 stufe = 3
 name = "Primera B Metropolitana"
@@ -2886,25 +3006,29 @@ hinweis = ""
 sicher = false
 [[land.liga]]
 stufe = 1
+abstieg = "schnitt_2" # nach Punkteschnitt über zwei Jahre
 name = "Liga AUF Uruguaya"
 vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 3
 sicher = false
-hinweis = "Apertura, Intermedio, Clausura; Jahrestabelle. Abstieg nach Punkteschnitt (2 Jahre)."
+hinweis = "Apertura, Intermedio, Clausura; Jahrestabelle. Abstieg nach Punkteschnitt (2 Jahre). Hier eine Doppelrunde; echt 37 Spiele, das Intermedio nach dem Stand der Apertura und die Endspiele mit dem Ersten der Jahrestabelle fehlen."
 [[land.liga]]
 stufe = 2
+abstieg = "schnitt_2"
 name = "Segunda División"
 vereine = 14
 aufsteiger_direkt = 2
-absteiger_direkt = 0
+absteiger_direkt = 2
 sicher = false
+hinweis = "Der Torneo Competencia vor der Liga und sein Play-off-Platz fehlen."
 [land.liga.playoffs]
 plaetze = [3, 4, 5, 6]
 aufsteiger = 1
 format = "k_o"
 runden = [{ neu = 4, spiel = "hin_rueck", remis = "besser" }, { spiel = "hin_rueck" }]
 quelle = "https://en.wikipedia.org/wiki/2026_Uruguayan_Segunda_División_season"
+
 [[land]]
 code = "PAR"
 name = "Paraguay"
@@ -2920,7 +3044,9 @@ plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, 
 hinweis = ""
 sicher = false
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 1
+abstieg = "schnitt"
 name = "Primera División"
 vereine = 12
 runden = 4
@@ -2929,18 +3055,21 @@ absteiger_direkt = 2
 sicher = false
 hinweis = "Apertura und Clausura (je Doppelrunde). Abstieg nach Punkteschnitt (3 Jahre)."
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
+abstieg = "schnitt"
 name = "División Intermedia"
 vereine = 16
 aufsteiger_direkt = 2
-absteiger_direkt = 2
+absteiger_direkt = 3
 sicher = false
 [[land.liga]]
 stufe = 3
+abstieg = "schnitt"
 name = "Primera B"
 vereine = 17
 aufsteiger_direkt = 2
-absteiger_direkt = 0
+absteiger_direkt = 2
 sicher = false
 
 [[land]]
@@ -2949,9 +3078,9 @@ name = "Ecuador"
 pes_land = 149
 verband = "CONMEBOL"
 [land.zweite_mannschaften]
-erlaubt = false
-hoechste_stufe = 0
-hinweis = "Keine zweiten Mannschaften im Ligasystem."
+erlaubt = true
+hoechste_stufe = 2
+hinweis = "Zweite Mannschaften bis zur Serie B, ohne Aufstiegsrecht."
 sicher = false
 [land.kontinental]
 plaetze = [{ wettbewerb = "libertadores", plaetze = [1, 2], phase = "gruppe" }, { wettbewerb = "libertadores", plaetze = [3], phase = "quali_2" }, { wettbewerb = "libertadores", plaetze = [4], phase = "quali_1" }, { wettbewerb = "sudamericana", plaetze = [5, 6, 7, 8], phase = "runde_1" }]
@@ -2963,15 +3092,25 @@ name = "LigaPro Serie A"
 vereine = 16
 aufsteiger_direkt = 0
 absteiger_direkt = 2
-sicher = false
+sicher = true
+quelle = "https://en.wikipedia.org/wiki/2026_LigaPro_Serie_A"
 hinweis = "Grundrunde (30 Spiele), danach Meister- und Abstiegsrunde."
+[land.liga.split]
+nach_spieltagen = 30
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Platzierungsrunde", plaetze = [7, 10] }, { name = "Abstiegsrunde", plaetze = [11, 16] }]
+punkte = "behalten"
 [[land.liga]]
 stufe = 2
 name = "LigaPro Serie B"
-vereine = 10
+vereine = 12
 aufsteiger_direkt = 2
 absteiger_direkt = 2
-sicher = false
+sicher = true
+quelle = "https://es.wikipedia.org/wiki/Serie_B_de_Ecuador_2026"
+[land.liga.split]
+nach_spieltagen = 22
+gruppen = [{ name = "Aufstiegsrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 12] }]
+punkte = "behalten"
 
 [[land]]
 code = "PER"
@@ -3087,6 +3226,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Major League Soccer"
+gelb = { schwelle = [5, 8, 11, 13], je = 2 } # https://www.mlssoccer.com/news/2026-mls-competition-guidelines (das Streichen nach fünf Spielen ohne Karte fehlt)
 kader = { liste = 30, auslaender_max = 8, sicher = true } # mlssoccer.com 2025: 30 im Kader, 241 Ausländerplätze auf 30 Vereine (handelbar, hier 8 fest)
 gehaltsdeckel = 1.25 # echt: 6,425 Mio. $ (2026), im Spielgeld ein Vielfaches des Ligaschnitts (geschätzt)
 deckel_ausnahmen = 3 # Designated Players, mlssoccer.com Roster Rules 2026
@@ -3216,6 +3356,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Liga MX"
+gelb = { schwelle = [5], je = 5, turnier_loescht = true } # https://www.tvazteca.com/aztecadeportes/jugadores-pierden-jornada-15-apertura-2026/ (Presse)
 kader = { auslaender_max = 9, sicher = true } # espndeportes.com, clarosports.com 2026: 9 im Kader (7 auf dem Platz ist nicht gebaut)
 vereine = 18
 runden = 1
@@ -4009,17 +4150,21 @@ plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, 2, "pokal"
 hinweis = ""
 sicher = false
 [[land.liga]]
+gleichstand = ["tore", "diff", "siege", "direkt_punkte"]
 stufe = 1
 name = "K League 1"
+gelb = { schwelle = [5, 8], je = 2 } # https://www.kleague.com/about/competition.do Art. 39
 vereine = 12
 aufsteiger_direkt = 0
 absteiger_direkt = 1
 sicher = true
-quelle = "https://en.wikipedia.org/wiki/2025_K_League_1"
+quelle = "https://en.wikipedia.org/wiki/2026_K_League_1"
+hinweis = "Ab 2027 spielen 14 Vereine drei Durchgänge ohne Teilung (39 Spiele), die K League 2 mit 15; solange die Welt zwölf hat, gilt das Format 2022 bis 2026. Der Auf- und Abstieg am Ende von 2027 ist noch nicht beschlossen."
 [land.liga.relegation]
 platz = 10
 gegen = "Sieger K-League-2-Play-off"
 format = "hin_rueck"
+anzahl = 2
 hinweis = "11. spielt gegen den 2. der K League 2, 10. gegen den Play-off-Sieger (3.–5.)."
 [land.liga.split]
 nach_spieltagen = 33
@@ -4027,12 +4172,14 @@ durchgaenge = 1 # danach je fünf Spiele, einmal gegeneinander (38 insgesamt)
 gruppen = [{ name = "Final A", plaetze = [1, 6] }, { name = "Final B", plaetze = [7, 12] }]
 punkte = "behalten"
 [[land.liga]]
+gleichstand = ["tore", "diff", "siege", "direkt_punkte"]
 stufe = 2
 name = "K League 2"
 vereine = 17
 aufsteiger_direkt = 1
 absteiger_direkt = 0
 sicher = false
+quelle = "https://en.wikipedia.org/wiki/2026_K_League_2 ; https://ko.wikipedia.org/wiki/K리그_승강_플레이오프"
 [land.liga.playoffs]
 plaetze = [2, 3, 4, 5]
 aufsteiger = 0
@@ -4085,6 +4232,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Saudi Pro League"
+gelb = { schwelle = [4], je = 4 } # https://images.spl.com.sa/image/private/fl_attachment/prd/yn2olap5ftvbexvoarxu.pdf 120.1.1
 kader = { auslaender_max = 10 } # spl.com.sa 486986 (Regel 2024/25); 2026/27 nicht bestätigt
 vereine = 18
 aufsteiger_direkt = 0
@@ -4192,16 +4340,19 @@ plaetze = [{ wettbewerb = "afc_champions_league_elite", plaetze = [1, "pokal"], 
 hinweis = ""
 sicher = false
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 1
 name = "Persian Gulf Pro League"
-vereine = 16
+vereine = 18
 aufsteiger_direkt = 0
 absteiger_direkt = 2
 sicher = false
+hinweis = "2026/27 steigen echt vier Vereine ab, weil die Liga auf 16 schrumpft; hier zwei, damit die Vereinszahl gleich bleibt."
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "direkt_tore", "diff", "tore"]
 stufe = 2
 name = "Azadegan League"
-vereine = 18
+vereine = 16
 aufsteiger_direkt = 2
 absteiger_direkt = 3
 sicher = false
@@ -4223,6 +4374,7 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "A-League Men"
+gelb = { schwelle = [5, 8], je = 3, bis = [20] } # https://footballaustralia.com.au/sites/default/files/2026-10/A-Leagues%20Disciplinary%20Regulations%20-%20Season%202026-27.pdf Anhang 2
 kader = { auslaender_max = 5 } # Wikipedia A-League 2026/27: 5 Visa-Plätze; Erhöhung auf 6 im Gespräch
 gehaltsdeckel = 1.25 # Grenze echt, Höhe im Spielgeld geschätzt
 deckel_ausnahmen = 2 # Marquee-Spieler, Regel 2025/26
@@ -5102,16 +5254,19 @@ sicher = false
 [[land.liga]]
 stufe = 1
 name = "Egyptian Premier League"
-vereine = 21
+vereine = 20
+runden = 1
 aufsteiger_direkt = 0
 absteiger_direkt = 4
 sicher = false
-hinweis = "2025/26: erste Phase einfache Runde, danach Meister- und Abstiegsgruppe. FL-Welt nutzt 20 Vereine."
+hinweis = "Einfache Runde, danach Meister- und Abstiegsgruppe je einmal gegeneinander (die eine Runde nach der Teilung aus 2025/26)."
 [land.liga.split]
-nach_spieltagen = 20
-gruppen = [{ name = "Meisterrunde", plaetze = [1, 7] }, { name = "Abstiegsrunde", plaetze = [8, 21] }]
+nach_spieltagen = 19
+durchgaenge = 1
+gruppen = [{ name = "Meisterrunde", plaetze = [1, 6] }, { name = "Abstiegsrunde", plaetze = [7, 20] }]
 punkte = "behalten"
 [[land.liga]]
+gleichstand = ["direkt_punkte", "direkt_diff", "diff", "tore"]
 stufe = 2
 name = "Egyptian Second Division A"
 vereine = 20

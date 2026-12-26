@@ -724,7 +724,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     for (id, s) in &st.spieler {
         let Some(&i) = spieler_ix.get(id) else { continue };
         let lg = c.world.players[i].team.max(0) as usize;
-        let lvl = c.world.leagues[c.world.clubs[lg].league].level;
+        let lvl = c.world.wert_liga(c.world.clubs[lg].league);
         let p = &mut c.world.players[i];
         if (15..=55).contains(&s.alter) { p.age = s.alter; }
         if s.pos <= 12 { p.pos = crate::pesdb::POS[s.pos as usize].to_string(); }

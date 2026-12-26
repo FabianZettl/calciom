@@ -1,0 +1,44 @@
+# Live-Verhandlungen (Fabian 25.12., amtisch.rs). Alle Zahlen sind Startwerte von CalcioM („geschätzt“, änderbar).
+
+# Stimmung der Gegenseite im Gespräch, −3 bis +3. Ein Punkt: 3 % Chance, 4 Geduld, 10 % mehr oder weniger Spielraum beim
+# Nachgeben (dieselben Rechnungen wie bisher für die Beziehung, verhandlung.rs Phase).
+[stimmung]
+start = { pragmatiker = 0.5, fair = 0.0, hardliner = -0.5 }
+# Vertrauen eigener Spieler (gehaltene und gebrochene Zusagen): je so viele Punkte Abweichung vom Startwert ein Punkt, höchstens …
+vertrauen_je = 20.0
+vertrauen_max = 1.5
+# ab diesem Anteil der Lücke zwischen uns und ihnen gilt ein Schritt als fair, darunter als Stillstand
+schritt_ab = 0.2
+# ein erstes Angebot, das höchstens so weit unter ihrer Vorstellung liegt, gilt als fair
+erstes_ab = 0.1
+fair = 0.6
+stillstand = -0.4
+rueckzug = -1.0
+zuwenig = -0.3
+unernst = -1.2
+druck = -0.6
+geplatzt = -1.5
+argument_gut = 0.5
+argument_schlecht = -0.5
+# so stark trifft Schlechtes je nach Charakter
+aerger = { pragmatiker = 0.7, fair = 1.0, hardliner = 1.3 }
+# erfüllt, was sie wollten · ihren Vorschlag abgelehnt
+zusage = 0.8
+verweigert = -0.7
+
+# Forderungen und Tauschpakete (handel.rs): „weniger Gehalt, dafür …“
+[handel]
+# Was der Spieler sich nach seinen Prioritäten wünscht, ist ihm Gewicht / 100 × so viel seiner Forderung wert, zusätzlich zum
+# Geldwert der Klausel; Spielzeit hat keinen Geldwert und zählt deshalb stärker. Zusammen höchstens wunsch_max.
+wunsch = 0.15
+wunsch_spielzeit = 0.30
+wunsch_max = 0.12
+# ab diesem Gewicht stellt er dazu eine Forderung (sechs Prioritäten, zusammen 100)
+gewicht_ab = 14.0
+# nach einem Nein legt die Gegenseite einmal so viel drauf (Anteil ihrer Forderung), nach dem zweiten lässt sie es fallen
+nachlass = 0.02
+geduld = 5.0
+# unser eigener Vorschlag „Spielzeit gegen Gehalt“: so viel weniger Gehalt steht zuerst im Angebot
+spielzeit_angebot = 0.05
+# Vereine: junge Spieler eher mit Rückkaufoption, ältere mit Weiterverkaufsbeteiligung
+rueckkauf_bis = 23

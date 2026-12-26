@@ -2,7 +2,8 @@ use super::*;
 
 // ================================================================ Medizin
 pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("gl.kz.verletzte"), crate::inhalt::t("vorschau.belastung")]);
+    tabs(ui, v, &[crate::inhalt::t("gl.kz.verletzte"), crate::inhalt::t("vorschau.belastung"), crate::inhalt::t("ui.bp.reiter")]);
+    if v.tab == 2 { belastungsplan(ui, v, c); return; }
     let mut sq = c.squad();
     let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     ui.card(area);
@@ -70,6 +71,64 @@ pub(super) fn medizin(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let fc = [Theme::gut(), Theme::achtung(), Theme::problem()][farbe as usize];
             draw_circle(area.x + 1010.0, y + 14.0, 8.0, fc);
             ui.text(&format!("{} · {}", crate::inhalt::t(&format!("med.ampel.{}", ["gruen", "gelb", "rot"][farbe as usize])), crate::inhalt::t(&format!("med.ampel.{}", treiber[0].0))), area.x + 1026.0, y + 20.0, 16.0, Theme::text2()); // roh
+        }
+    }
+}
+
+/// The load plan (belastungsplan.rs): the estimated fitness on the next match days; a click on a number sets a rest.
+fn belastungsplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    let t = crate::inhalt::t;
+    let area = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
+    let spiele = c.plan_spiele();
+    if spiele.is_empty() { ui.paragraph(t("ui.bp.keine"), area.x + 14.0, area.y + 30.0, 16.0, area.w - 28.0, Theme::text2()); return; }
+    ui.text(&ui.fit(t("ui.bp.hinweis"), 14.0, area.w - 420.0), area.x + 10.0, area.y + 22.0, 14.0, Theme::text2());
+    if ui.button(Rect::new(area.x + area.w - 224.0, area.y, 214.0, 34.0), t("ui.bp.uebernehmen"), true) {
+        let n = c.pausen_uebernehmen();
+        v.toast(&if n == 0 { t("ui.bp.niemand").to_string() } else { crate::tf!("ui.bp.gesetzt", n) }, true);
+    }
+    if !c.belastungsplan.pause.is_empty() && ui.button(Rect::new(area.x + area.w - 400.0, area.y, 164.0, 34.0), t("ui.bp.leeren"), false) { c.belastungsplan.pause.clear(); }
+    let links = 300.0;
+    let bw = (area.w - links - 14.0) / spiele.len() as f32;
+    let kopf = area.y + 48.0;
+    for (k, s) in spiele.iter().enumerate() {
+        let (x, g) = (area.x + links + k as f32 * bw, &c.world.clubs[s.gegner]);
+        let tag = crate::date::short(s.abs / crate::date::SEASON_DAYS, s.abs % crate::date::SEASON_DAYS);
+        ui.text_center(&tag, x + bw / 2.0, kopf + 14.0, 13.0, Theme::text2());
+        ui.text_center(&ui.fit(&crate::tf!(if s.heim { "ui.bp.heim" } else { "ui.bp.aus" }, g.name.clone()), 16.0, bw - 10.0), x + bw / 2.0, kopf + 34.0, 16.0, Theme::text());
+        if ui.button(Rect::new(x + 8.0, kopf + 42.0, bw - 16.0, 26.0), t(if s.wichtig { "ui.bp.wichtig" } else { "ui.bp.normal" }), s.wichtig) { c.spiel_wichtig_setzen(s.abs, !s.wichtig); }
+    }
+    let elf: Vec<usize> = c.current_xi().iter().map(|x| x.1).collect();
+    // who is out today for his rest still belongs to the eleven
+    let elf: Vec<usize> = c.belastungsplan.stamm.as_ref().map_or(elf, |s| s.1.clone());
+    let mut sq = elf.clone();
+    let mut bank: Vec<usize> = c.squad().into_iter().filter(|p| !elf.contains(p) && c.world.players[*p].youth == 0).collect();
+    bank.sort_by(|a, b| crate::wertung::beste_zuerst(&c.world.players[*a], &c.world.players[*b]));
+    sq.extend(bank);
+    let liste = Rect::new(area.x, kopf + 76.0, area.w, area.h - 124.0);
+    let vis = (liste.h / 36.0) as usize;
+    let start = scroll_rows(ui, v, liste, sq.len(), vis);
+    let grenze = crate::regeln::f("belastung", "plan.pause_unter");
+    for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
+        let stamm = elf.contains(&p);
+        let r = Rect::new(liste.x, liste.y + k as f32 * 36.0, liste.w - 14.0, 36.0);
+        let pl = &c.world.players[p];
+        zeilen_grund(ui, r, &pl.pos, false);
+        ui.player_photo(r.x + 24.0, r.y + 18.0, 14.0, pl.id, &pl.name);
+        ui.pos_tag(r.x + 46.0, r.y + 18.0, pos_de(&pl.pos));
+        let name = ui.fit(&pl.name, 16.0, links - 100.0);
+        ui.text(&name, r.x + 92.0, r.y + 23.0, 16.0, if stamm { Theme::text() } else { Theme::text2() });
+        if ui.hit(Rect::new(r.x, r.y, links - 8.0, r.h)) { v.modal = Modal::Player(p); }
+        let fit = c.plan_fitness(p, &spiele, stamm);
+        for (i, s) in spiele.iter().enumerate() {
+            let z = Rect::new(area.x + links + i as f32 * bw + 8.0, r.y + 4.0, bw - 16.0, 28.0);
+            let Some(f) = fit[i] else { ui.text_center(t("ui.bp.verletzt"), z.x + z.w / 2.0, z.y + 19.0, 14.0, Theme::problem()); continue };
+            let col = if f >= 80.0 { Theme::gut() } else if f >= grenze { Theme::achtung() } else { Theme::problem() };
+            let pause = c.pause_am(p, s.abs);
+            if stamm && ui.hover(z) { rrect(z.x, z.y, z.w, z.h, 5.0, Theme::ueberlagerung()); }
+            if pause { rrect_line(z.x, z.y, z.w, z.h, 5.0, Theme::akzent()); }
+            let text = if pause { crate::tf!("ui.bp.pause", format!("{f:.0}")) } else { format!("{f:.0} %") };
+            ui.text_center(&text, z.x + z.w / 2.0, z.y + 19.0, 15.0, col);
+            if stamm && ui.hit(z) { c.pause_setzen(p, s.abs, !pause); }
         }
     }
 }

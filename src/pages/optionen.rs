@@ -1,5 +1,30 @@
 use super::*;
 
+thread_local! { static FOTO_DIALOG: std::cell::RefCell<Option<std::sync::mpsc::Receiver<Option<std::path::PathBuf>>>> = const { std::cell::RefCell::new(None) }; }
+/// "Own photo folder" (fotoordner.rs): pick, remove, and how many photos were found and matched.
+fn foto_ordner(ui: &mut Ui, v: &mut View, x: f32, y: f32, w: f32) {
+    use crate::fotoordner::{ordner, setzen, stand, Stand};
+    let t = crate::inhalt::t;
+    let da = ordner();
+    ui.text_semi(t("ui.fotoordner.titel"), x, y, 17.0, Theme::text());
+    if ui.button(Rect::new(x, y + 10.0, 162.0, 32.0), t("ui.fotoordner.waehlen"), false) && FOTO_DIALOG.with(|d| d.borrow().is_none()) { FOTO_DIALOG.with(|d| *d.borrow_mut() = Some(crate::fl27::ordner_dialog("CalcioM"))); }
+    if da.is_some() && ui.button(Rect::new(x + 168.0, y + 10.0, 162.0, 32.0), t("ui.fotoordner.entfernen"), false) { setzen(None); }
+    let antwort = FOTO_DIALOG.with(|d| d.borrow().as_ref().and_then(|rx| match rx.try_recv() { Ok(a) => Some(a), Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(None), _ => None }));
+    if let Some(a) = antwort {
+        FOTO_DIALOG.with(|d| *d.borrow_mut() = None);
+        match a { Some(p) if p.is_dir() => setzen(Some(p)), Some(_) => v.toast(t("ui.fotoordner.fehlt"), false), None => {} }
+    }
+    let (zeile, farbe) = match stand() {
+        Stand::Aus => (t("ui.fotoordner.hinweis").to_string(), Theme::text2()),
+        Stand::Liest => (t("ui.fotoordner.liest").to_string(), Theme::text2()),
+        Stand::OrdnerFehlt => (t("ui.fotoordner.fehlt").to_string(), Theme::achtung()),
+        Stand::PaketFehlt => (t("ui.fotoordner.ohne_paket").to_string(), Theme::achtung()),
+        Stand::Da { fotos: 0, .. } => (t("ui.fotoordner.leer").to_string(), Theme::achtung()),
+        Stand::Da { fotos, spieler } => (crate::tf!("ui.fotoordner.stand", fotos, spieler), Theme::text2()),
+    };
+    ui.paragraph(&zeile, x, y + 58.0, 13.0, w, farbe);
+}
+
 // ================================================================ Optionen
 pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // Fabian 23.11.: one area per topic instead of everything on one card
@@ -17,7 +42,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.card_titled(r, t("ui.einst.reiter.spielstand"), Theme::akzent());
     ui.text(&crate::tf!("ui.pages.gespeichert_wird_in", c.save_path().display()), r.x + 16.0, r.y + 64.0, 16.0, Theme::text2());
     ui.text(crate::inhalt::t("ui.pages.autosave"), r.x + 16.0, r.y + 100.0, 16.0, Theme::text2());
-    if let Some(a) = ui.segment(Rect::new(r.x + 16.0, r.y + 112.0, 300.0, 36.0), &[crate::inhalt::t("ui.pages.autosave.montags"), crate::inhalt::t("ui.pages.autosave.taeglich"), crate::inhalt::t("ui.pages.autosave.monatlich")], c.autosave as usize) { c.autosave = a as u8; let _ = c.save(); }
+    if let Some(a) = ui.segment(Rect::new(r.x + 16.0, r.y + 112.0, 300.0, 36.0), &[crate::inhalt::t("ui.pages.autosave.montags"), crate::inhalt::t("ui.pages.autosave.taeglich"), crate::inhalt::t("ui.pages.autosave.monatlich")], c.autosave as usize) { c.autosave = a as u8; c.save_gemeldet(); }
     if ui.button_gold(Rect::new(r.x + 16.0, r.y + 164.0, 240.0, 44.0), crate::inhalt::t("ui.pages.jetzt_sichern")) { match c.save() { Ok(_) => v.toast(crate::inhalt::t("ui.pages.gesichert"), true), Err(e) => v.toast(&crate::tf!("ui.pages.fehler_beim_sichern", e), false) } }
             // rename, second copy, back to the start screen (also to load another career)
             ui.text_semi(t("ui.spielstand.name"), r.x + 16.0, r.y + 250.0, 17.0, Theme::text());
@@ -146,9 +171,10 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::write(fotozoom_file(), format!("{}", stufen[k]));
     }
     ui.paragraph(t("ui.fotozoom.hinweis"), r.x + 640.0, r.y + 226.0, 13.0, 330.0, Theme::text2());
+    foto_ordner(ui, v, r.x + 640.0, r.y + 270.0, (r.w - 656.0).min(620.0));
     // the radar of the abilities (user wish 22.12.): the same switch as Settings › Features
-    ui.text_semi(t("ui.radar.titel"), r.x + 640.0, r.y + 300.0, 17.0, Theme::text());
-    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 316.0, 330.0, 38.0), &["CalcioM", t("ui.radar.klassisch")], c.feature("spinne_fl27") as usize) { c.set_feature("spinne_fl27", k == 1); } // roh
+    ui.text_semi(t("ui.radar.titel"), r.x + 16.0, r.y + 756.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 770.0, 580.0, 38.0), &["CalcioM", t("ui.radar.klassisch")], c.feature("spinne_fl27") as usize) { c.set_feature("spinne_fl27", k == 1); } // roh
     // the overall shown (wertung::Skala); the CalcioM formula belongs to the player comparison (Fabian 04.12.) and is only
     // offered while that feature is on
     {
@@ -279,13 +305,15 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ini = std::fs::read_to_string(s.join("sider.ini")).unwrap_or_default();
     let zeile = !c.fl27_cpk.is_empty() && ini.lines().any(|l| l.trim_start().starts_with("cpk.root") && l.contains(&format!("\\{}\"", c.fl27_cpk)));
     let module = crate::fl27::MODULE.iter().filter(|(rel, _)| std::fs::read_to_string(s.join(rel)).map(|t| crate::fl27::von_uns(&t)).unwrap_or(false)).count(); // roh
-    let lines = [
+    let mut lines = vec![
         crate::tf!("ui.pages.spielordner_und_welt_datenbank", ok(welt)),
         crate::tf!("ui.pages.karriere_zeile_in_sider_ini", if zeile { crate::inhalt::t("ui.wort.aktiv") } else { crate::inhalt::t("ui.pages.noch_nicht_eingerichtet") }, module),
         if cfg!(windows) { crate::tf!("ui.pages.speicher_direkt", crate::fl27::freischalten_hinweis()) } else { crate::tf!("ui.pages.speicher_helfer", if crate::fl27::helfer_pfad().exists() { crate::inhalt::t("ui.wort.gebaut") } else { crate::inhalt::t("ui.wort.fehlt") }, crate::fl27::freischalten_hinweis()) },
         crate::tf!("ui.pages.original_sicherung", if c.karriere_dir().join("original/inhalt.json").exists() { crate::inhalt::t("ui.wort.vorhanden") } else { crate::inhalt::t("ui.pages.wird_beim_ersten_start_angelegt") }),
         if c.db_zuletzt.is_empty() { crate::inhalt::t("ui.pages.zuletzt_geschrieben_noch_nicht").to_string() } else { c.db_zuletzt.clone() },
     ];
+    // a quiet line only: without it the matches run as before
+    if c.feature("gegner_fl27") && !crate::livetaktik::bereit() { lines.insert(3, crate::inhalt::t(if cfg!(windows) { "ui.fl27.gegner_live.windows" } else { "ui.fl27.gegner_live.helfer" }).to_string()); } // roh
     let mut y = r2.y + 152.0;
     for l in lines { y = ui.paragraph(&l, r2.x + 16.0, y, 15.0, r2.w - 300.0, Theme::text2()) + 2.0; }
     if cfg!(unix) {

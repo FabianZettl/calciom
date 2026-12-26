@@ -51,6 +51,7 @@ impl Career {
     pub fn kaderregel_verstoss(&self, c: usize, p: usize) -> Option<String> {
         let n = self.world.players[p].nat;
         if n == 0 { return None; }
+        if let Some(g) = self.erlaubnis_verstoss(c, p) { return Some(g); }
         let r = self.kader_regel(c)?;
         if r.nicht_eu_max.is_none() && r.nicht_eu_neu.is_none() && r.auslaender_max.is_none() { return None; }
         let land = || crate::nationen::anzeige(&self.world.leagues[self.world.clubs[c].league].land);

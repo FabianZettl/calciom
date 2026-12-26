@@ -8,7 +8,8 @@ use crate::regeln::f;
 use crate::world::*;
 
 fn v(k: &str) -> f64 { f("vereinswelt", k) as f64 }
-fn runden(x: f64, auf: f64) -> f64 { (x / auf).round() * auf }
+// a small club's sums are far below the step: a hundredth of it, else they would round to nothing
+fn runden(x: f64, auf: f64) -> f64 { let auf = if x.abs() < 2.0 * auf { auf / 100.0 } else { auf }; (x / auf).round() * auf }
 /// Roll in 0…100, fixed per key.
 fn wurf(key: &str) -> f64 { zufall(&[crate::id("wv"), key]) as f64 * 100.0 }
 /// A chance as a word (never the number).
@@ -125,7 +126,7 @@ impl Career {
     /// Chance in percent that the sponsor goes along with `aufschlag` percent more (vorgaenge.py sponsor_chance).
     pub fn sponsor_chance(&self, i: usize, aufschlag: u32) -> f64 {
         let Some(s) = self.wi.angebote.get(i) else { return 0.0 };
-        let markt = v(&format!("sponsor.{}", crate::wirtschaft::SPONSOR_ARTEN[s.art as usize])) * (1.0 + v("sponsor.je_ruf") * self.kraft()) * self.skala(); // roh
+        let markt = v(&format!("sponsor.{}", crate::wirtschaft::SPONSOR_ARTEN[s.art as usize])) * (1.0 + v("sponsor.je_ruf") * self.kraft()) * self.skala() * self.werbung(); // roh
         let verh = s.jahr * (1.0 + aufschlag as f64 / 100.0) / markt.max(1.0);
         let cv = stueck(verh, &[(0.9, 92.0), (1.1, 65.0), (1.3, 30.0), (1.6, 6.0), (2.0, 0.0)]) + (self.media as f64 - 50.0) * 0.2 + (self.fans_eff() as f64 - 50.0) * 0.1;
         cv.clamp(0.0, 100.0).round()
@@ -160,7 +161,7 @@ impl Career {
     pub fn sponsor_wunsch_chance(&self, i: usize) -> f64 {
         let Some(s) = self.wi.angebote.get(i) else { return 0.0 };
         let (p, jahre, b) = self.sponsor_wunsch(i);
-        let markt = v(&format!("sponsor.{}", crate::wirtschaft::SPONSOR_ARTEN[s.art as usize])) * (1.0 + v("sponsor.je_ruf") * self.kraft()) * self.skala(); // roh
+        let markt = v(&format!("sponsor.{}", crate::wirtschaft::SPONSOR_ARTEN[s.art as usize])) * (1.0 + v("sponsor.je_ruf") * self.kraft()) * self.skala() * self.werbung(); // roh
         let alt = s.jahr + 0.5 * s.bonus;
         let neu = s.jahr * (1.0 + p as f64 / 100.0) * (1.0 + 0.5 * b as f64 / 100.0);
         let angeboten = (s.bis + 1).saturating_sub(self.world.season) as f64;

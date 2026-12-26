@@ -26,10 +26,22 @@ const AUSDAUER: usize = 16;
 pub struct Standards { pub elfer: Option<u32>, pub freistoss: Option<u32>, pub ecken: Option<u32>, pub kapitaen: Option<u32>,
     /// Vice-captain chosen by the coach: wears the armband when the captain is not in the starting eleven.
     pub vize: Option<u32>, pub vorlagen: Vec<(String, usize, crate::game::Tactic)>,
+    /// The eleven of each saved tactic, same index; None or missing for one saved before 25.12.2026.
+    pub vorlagen_elf: Vec<Option<VorlageElf>>,
     /// Role per slot of the starting eleven (rollen.json ids) and instruction per player (anweisungen_t()).
     pub rollen: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)>,
     /// Role per slot without the ball (spielideen.toml [ohne_ball]); `rollen` is the one with the ball.
     pub rollen_ohne: Vec<(usize, String)> }
+
+/// What a saved tactic keeps beside formation and style: the men (by id) and everything set for their places.
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct VorlageElf { pub elf: Vec<u32>,
+    /// The role with the ball of each of them (Player.style).
+    pub stile: Vec<u8>, pub bank: Vec<u32>, pub frei: [Vec<(f32, f32)>; 3], pub ball: Option<usize>, pub gegen: Option<usize>, pub t9: crate::taktik9::Taktik9,
+    pub vorgaben: [u8; 4], pub rollen: Vec<(usize, String)>, pub rollen_ohne: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)>,
+    /// Penalties, free kicks, corners.
+    pub schuetzen: [Option<u32>; 3] }
 
 pub fn anweisungen_t() -> [&'static str; 4] { [crate::inhalt::t("programm.intensitaet.normal"), crate::inhalt::t("ui.taktik.nach_vorn"), crate::inhalt::t("taktik.spielweise.schalter.7.1"), crate::inhalt::t("ui.taktik.pressen")] }
 /// The roles of a position (config/taktik/rollen.json positionen), with German names.
@@ -55,6 +67,12 @@ pub fn rollen_luecken(p: &Player, rolle: &str) -> Vec<(&'static str, f32, f32)> 
 }
 
 fn faehig(p: &Player, idx: &[usize]) -> Option<f32> { if p.attrs.len() != 25 { return None; } Some(idx.iter().map(|&i| p.attrs[i]).sum::<f32>() / idx.len() as f32) }
+/// How good a player is at penalties (0), free kicks (1) or corners (2). Without abilities (the built-in world) attackers
+/// and creators go first, or the strongest man would take everything, a holding midfielder too.
+pub fn schuetzen_wert(p: &Player, art: u8) -> f32 {
+    faehig(p, match art { 0 => &[ABSCHLUSS, SCHUSSKRAFT], 1 => &[STANDARDS, SCHUSSKRAFT], _ => &[STANDARDS, EFFET] })
+        .unwrap_or_else(|| p.ovr - match p.pos.as_str() { "AMF" | "LWF" | "RWF" | "SS" => 0.0, "CF" => if art == 0 { 0.0 } else { 8.0 }, "CMF" | "LMF" | "RMF" => 5.0, _ => 15.0 }) // roh
+}
 fn mittel(v: Vec<Option<f32>>) -> Option<f32> { let w: Vec<f32> = v.into_iter().flatten().collect(); if w.is_empty() { None } else { Some(w.iter().sum::<f32>() / w.len() as f32) } }
 
 /// Key figures of a squad from the abilities (bericht.py merkmale): pace of the wide players and centre-backs,
@@ -112,7 +130,7 @@ impl Career {
         let st = crate::mensch::kaderstaerke(&self.world, g) - crate::mensch::kaderstaerke(&self.world, self.own);
         zeilen.push(crate::tf!("scouting.staerke", if st >= 3.0 { crate::inhalt::t("ui.taktik.klar_staerker_als_wir") } else if st >= 1.0 { crate::inhalt::t("ui.taktik.etwas_staerker") } else if st <= -3.0 { crate::inhalt::t("ui.taktik.klar_schwaecher_als_wir") } else if st <= -1.0 { crate::inhalt::t("ui.taktik.etwas_schwaecher") } else { crate::inhalt::t("ui.world.auf_augenhoehe") }));
         let table = self.world.table(self.world.clubs[g].league);
-        if let Some(r) = table.iter().find(|r| r.club == g) { zeilen.push(crate::tf!("ui.taktik.form_platz", r.form.iter().map(|ch| crate::inhalt::t(&format!("ui.form.{ch}"))).collect::<String>(), table.iter().position(|x| x.club == g).unwrap() + 1)); }
+        if let Some(r) = table.iter().find(|r| r.club == g && r.p > 0) { zeilen.push(crate::tf!("ui.taktik.form_platz", r.form.iter().map(|ch| crate::inhalt::t(&format!("ui.form.{ch}"))).collect::<String>(), table.iter().position(|x| x.club == g).unwrap() + 1)); }
         let stil = match self.world.clubs[g].style { -1 => crate::inhalt::t("ui.taktik.steht_tief_und_kontert"), 1 => crate::inhalt::t("ui.taktik.spielt_offensiv_nach_vorn"), _ => crate::inhalt::t("ui.taktik.spielt_ausgewogen") };
         zeilen.push(crate::tf!("ui.taktik.spielweise", gn, stil));
         // the danger men: field players (a goalkeeper with "0 goals so far" was named first)
@@ -152,7 +170,7 @@ impl Career {
     /// The day before a match the assistant sends the report.
     pub fn gegnerbericht_senden(&mut self) {
         if let Some((gn, mut z)) = self.gegnerbericht() {
-            if let Some(f) = self.next_match() { let g = if f.h == self.own { f.a } else { f.h }; z.extend(self.vorbereitung_zeile(g)); z.extend(self.schiri_zeile(&f)); }
+            if let Some(f) = self.next_match() { let g = if f.h == self.own { f.a } else { f.h }; z.extend(self.vorbereitung_zeile(g)); z.extend(self.schiri_zeile(&f)); z.extend(self.wetter_zeile(&f).map(String::from)); }
             let co = self.co_name.clone();
             self.msg(0, &co, &crate::tf!("ui.pages.gegnerbericht", gn), &z.join(" · "), Action::None);
             self.meldung_art(crate::pages::Art::Gegner, self.schluesselspieler());
@@ -204,8 +222,7 @@ impl Career {
             if let Some(p) = self.std.vize.and_then(|id| self.pid(id)).filter(|&p| im_team(p)) { return Some(p); }
             return self.xi.iter().copied().min_by_key(|&p| self.world.players[p].ps.rolle).or_else(|| self.kapitaen());
         }
-        let idx: &[usize] = match art { 0 => &[ABSCHLUSS, SCHUSSKRAFT], 1 => &[STANDARDS, SCHUSSKRAFT], _ => &[STANDARDS, EFFET] };
-        self.xi.iter().copied().max_by(|&a, &b| faehig(&self.world.players[a], idx).unwrap_or(self.world.players[a].ovr).partial_cmp(&faehig(&self.world.players[b], idx).unwrap_or(self.world.players[b].ovr)).unwrap())
+        self.xi.iter().copied().max_by(|&a, &b| schuetzen_wert(&self.world.players[a], art).total_cmp(&schuetzen_wert(&self.world.players[b], art)))
     }
     pub fn schuetze_waehlen(&mut self, art: u8) {
         // cycles through the starting eleven
@@ -236,10 +253,52 @@ impl Career {
     pub fn vorlage_speichern(&mut self) -> Result<(), String> {
         if self.std.vorlagen.len() >= 5 { return Err(crate::inhalt::t("ui.taktik.hoechstens_fuenf_vorlagen_loesche_erst").into()); }
         let n = crate::tf!("ui.taktik.vorlage", self.std.vorlagen.len() + 1, crate::world::formation_slots(self.formation).iter().filter(|s| **s != crate::id("GK")).count());
+        let elf: Vec<usize> = self.current_xi().iter().map(|x| x.1).collect();
+        let id = |v: &[usize]| v.iter().map(|&p| self.world.players[p].id).collect::<Vec<u32>>();
+        let neu = VorlageElf { elf: id(&elf), stile: elf.iter().map(|&p| self.world.players[p].style).collect(), bank: id(&self.bank), frei: [self.frei.clone(), self.frei_ball.clone(), self.frei_gegen.clone()], ball: self.formation_ball, gegen: self.formation_gegen,
+            t9: self.t9.clone(), vorgaben: self.anweisungen, rollen: self.std.rollen.clone(), rollen_ohne: self.std.rollen_ohne.clone(), anweisungen: self.std.anweisungen.clone(), schuetzen: [self.std.elfer, self.std.freistoss, self.std.ecken] };
+        self.std.vorlagen_elf.resize(self.std.vorlagen.len(), None);
+        self.std.vorlagen_elf.push(Some(neu));
         self.std.vorlagen.push((n, self.formation, self.tactic.clone()));
         Ok(())
     }
-    pub fn vorlage_laden(&mut self, i: usize) { if let Some((_, f_, t)) = self.std.vorlagen.get(i).cloned() { self.formation = f_; self.frei.clear(); self.tactic = t; self.auto_lineup(); } }
+    pub fn vorlage_loeschen(&mut self, i: usize) {
+        self.std.vorlagen.remove(i);
+        if i < self.std.vorlagen_elf.len() { self.std.vorlagen_elf.remove(i); }
+    }
+    /// Loads a saved tactic with its eleven. Whoever cannot play is replaced on his place only; the text for the coach
+    /// names him, why, and who comes in. The assistant stops picking the team, or he would undo it before kick-off.
+    pub fn vorlage_laden(&mut self, i: usize) -> String {
+        let mut text = vec![crate::inhalt::t("ui.pages.taktik_geladen").to_string()];
+        let Some((_, f_, t)) = self.std.vorlagen.get(i).cloned() else { return String::new() };
+        self.formation_wechseln(f_, 0.0);
+        self.frei.clear();
+        self.tactic = t;
+        // saved before the eleven was kept, or by the coach's former club: the best eleven as before
+        let Some(m) = self.std.vorlagen_elf.get(i).cloned().flatten().filter(|m| m.elf.len() == 11 && m.elf.iter().any(|&x| self.pid(x).is_some())) else { self.auto_lineup(); return text.remove(0) };
+        [self.frei, self.frei_ball, self.frei_gegen] = m.frei;
+        (self.formation_ball, self.formation_gegen, self.t9, self.anweisungen) = (m.ball, m.gegen, m.t9, m.vorgaben);
+        (self.std.rollen, self.std.rollen_ohne, self.std.anweisungen) = (m.rollen, m.rollen_ohne, m.anweisungen);
+        [self.std.elfer, self.std.freistoss, self.std.ecken] = m.schuetzen;
+        self.bank = m.bank.iter().filter_map(|&x| self.pid(x)).collect();
+        let fehlt: Vec<Option<&str>> = m.elf.iter().map(|&x| self.fehlgrund(x)).collect();
+        let wahl: Vec<usize> = m.elf.iter().zip(&fehlt).map(|(&x, g)| self.pid(x).filter(|_| g.is_none()).unwrap_or(usize::MAX)).collect();
+        let (elf, _) = self.world.lineup_slots_mit(self.own, self.eigene_slots(), &wahl, &|p| self.co_zuschlag(p));
+        if elf.len() != 11 { self.auto_lineup(); return text.remove(0); }
+        self.xi = elf.iter().map(|x| x.1).collect();
+        for (k, &p) in wahl.iter().enumerate() { if let (Some(pl), Some(&s)) = (self.world.players.get_mut(p), m.stile.get(k)) { pl.style = s; } }
+        let name = |id: u32| self.world.players.iter().find(|p| p.id == id).map_or("?", |p| p.name.as_str());
+        text.extend((0..11).filter_map(|k| Some(crate::tf!("ui.vorl.ersetzt", name(m.elf[k]), fehlt[k]?, self.world.players[self.xi[k]].name))));
+        if std::mem::take(&mut self.co_lineup) { text.push(crate::inhalt::t("ui.vorl.co_aus").into()); }
+        text.join("\n") // roh
+    }
+    /// Why the player with this id cannot start in the next match, None if he can.
+    fn fehlgrund(&self, id: u32) -> Option<&'static str> {
+        let Some(p) = self.pid(id) else { return Some(crate::inhalt::t("ui.vorl.weg")) };
+        let w = &self.world;
+        Some(crate::inhalt::t(if w.players[p].inj > 0 { "ui.merk.verletzt" } else if w.gesperrt(p) { "ui.wort.gesperrt" } else if w.abgestellt_bis(p).is_some() { "ui.vorl.nationalteam" }
+            else if self.liga_gesperrt(p) || w.nicht_gemeldet.get(&p) == Some(&self.own) || !w.spielberechtigt(p, self.own) { "ui.vorl.gemeldet" } else if w.players[p].youth != 0 { "ui.vorl.weg" } else { return None }))
+    }
     /// Change a shirt number (1…99, unique in the squad); FL27 gets it with the squad (PlayerAssignment).
     /// Only in a transfer window: during the season the numbers stay as registered.
     pub fn rueckennummer(&mut self, p: usize, d: i32) -> Result<(), String> {
@@ -394,6 +453,65 @@ mod tests {
         c.vorlage_laden(0);
         assert_ne!(c.tactic.pressing, 2);
         assert!(c.schuetze(0).is_some());
+    }
+    /// A saved tactic brings back its own eleven, bench, spots and takers; only who cannot play is replaced, and the
+    /// assistant does not undo it before kick-off.
+    #[test]
+    fn vorlage_mit_elf() {
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test");
+        let (a, b) = (c.xi[9], c.xi[10]);
+        c.xi.swap(9, 10);
+        let ersatz = c.bank_fuer(&c.xi).into_iter().find(|&p| c.world.players[p].pos != "GK").unwrap(); // roh
+        c.xi[5] = ersatz;
+        let raus = c.squad().into_iter().filter(|p| !c.xi.contains(p)).last().unwrap();
+        c.bank = vec![raus];
+        let mut spots = c.eigene_spots().to_vec();
+        spots[6].0 += 0.03;
+        c.frei = spots.clone();
+        c.formation_gegen = Some(1);
+        c.std.freistoss = Some(c.world.players[a].id);
+        c.std.rollen_ohne = vec![(3, "x".into())]; // roh
+        let elf = c.xi.clone();
+        c.vorlage_speichern().unwrap();
+        let verstellen = |c: &mut Career| { c.formation = 1; c.frei.clear(); c.formation_gegen = None; c.std.freistoss = None; c.std.rollen_ohne.clear(); c.bank.clear(); c.auto_lineup(); c.co_lineup = true; };
+        // the change goes through formation_wechseln: the template's formation gets its own cohesion back
+        let own = c.own;
+        c.world.clubs[own].fam = 80.0;
+        c.formation_wechseln(1, 0.0);
+        let neu = c.world.clubs[own].fam;
+        assert!(neu < 80.0);
+        c.vorlage_laden(0);
+        assert_eq!(c.world.clubs[own].fam, 80.0);
+        c.formation_wechseln(1, 0.0);
+        assert_eq!(c.world.clubs[own].fam, neu, "and the other one keeps its own");
+        verstellen(&mut c);
+        let text = c.vorlage_laden(0);
+        assert_eq!((c.xi.clone(), c.bank.clone(), c.frei.clone(), c.formation, c.formation_gegen), (elf.clone(), vec![raus], spots, 0, Some(1)));
+        assert_eq!((c.std.freistoss, c.std.rollen_ohne.len(), c.co_lineup), (Some(c.world.players[a].id), 1, false));
+        assert_eq!(text.lines().count(), 2, "loaded, and the assistant steps back: {text}");
+        // one injured, one sold, one suspended: their places only
+        let (verkauft, own) = (elf[2], c.own);
+        c.world.players[b].inj = 20;
+        c.world.players[elf[7]].susp = 1;
+        c.world.clubs[own].squad.retain(|&p| p != verkauft);
+        verstellen(&mut c);
+        c.co_lineup = false;
+        let text = c.vorlage_laden(0);
+        for k in 0..11 { assert_eq!(c.xi[k] == elf[k], ![9, 2, 7].contains(&k), "place {k}"); }
+        assert_eq!(text.lines().count(), 4, "{text}");
+        for p in [b, verkauft, elf[7]] { assert!(text.contains(&c.world.players[p].name)); }
+        assert_eq!(c.current_xi().iter().map(|x| x.1).collect::<Vec<_>>(), c.xi, "the match plays the same eleven");
+        // saves from before: no eleven kept, and deleting keeps both lists in step
+        let mut j = serde_json::to_value(&c.std).unwrap();
+        j.as_object_mut().unwrap().remove("vorlagen_elf"); // roh
+        c.std = serde_json::from_value(j).unwrap();
+        c.auto_lineup();
+        let beste = c.xi.clone();
+        c.vorlage_laden(0);
+        assert_eq!((c.xi.len(), c.frei.len()), (beste.len(), 0));
+        c.vorlage_speichern().unwrap();
+        c.vorlage_loeschen(0);
+        assert!(c.std.vorlagen.len() == 1 && c.std.vorlagen_elf.len() == 1 && c.std.vorlagen_elf[0].is_some());
     }
 }
 

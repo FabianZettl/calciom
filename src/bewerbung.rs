@@ -181,7 +181,7 @@ impl Career {
     fn stil_fehlt(&self, c: usize, stil: usize) -> Option<Vec<String>> {
         if stil == FREI { return None; }
         let elf: Vec<usize> = (0..FORMATIONS.len()).map(|k| self.world.lineup(c, k, &[]).0).max_by(|a, b| { let s = |v: &Vec<(String, usize, f32)>| v.iter().map(|x| x.2).sum::<f32>(); s(a).total_cmp(&s(b)) })?.iter().map(|x| x.1).collect();
-        if elf.is_empty() { None } else { self.stil_luecken_bei(c, &elf, stil) }
+        if elf.is_empty() { None } else { self.world.stil_luecken_bei(c, &elf, stil) }
     }
     /// The goal against what the club can still reach this season: (fit 0…1, −1 unrealistic / 1 too modest / 0 fine).
     fn ziel_passung(&self, x: &Bewerbung) -> (f32, i8) {

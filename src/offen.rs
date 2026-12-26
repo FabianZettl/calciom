@@ -6,7 +6,7 @@
 use crate::game::{Career, Tactic};
 use crate::szene::elf_um;
 use crate::taktik9::Taktik9;
-use crate::world::{MatchEvent, MatchResult, World, OWN_GOAL, RED_PER_TEAM, YELLOW_PER_TEAM};
+use crate::world::{MatchEvent, MatchResult, World, RED_PER_TEAM, YELLOW_PER_TEAM};
 
 fn r(k: &str) -> f32 { crate::regeln::f("taktikwirkung", &format!("offen.{k}")) }
 fn paar(k: &str) -> (f32, f32) { let v = crate::regeln::wert("taktikwirkung", &format!("offen.{k}")); let x = |i: usize| v[i].as_f64().unwrap_or(1.0) as f32; (x(0), x(1)) }
@@ -58,7 +58,7 @@ fn mischung(k: &Taktik9, g: &Taktik9, fluegel: bool) -> Vec<f32> {
 }
 
 /// Moves of one plan against the other: (our goals, theirs) in steps, with the text key of each.
-fn gegenspiel(k: &Taktik9, g: &Taktik9) -> Vec<(i8, i8, &'static str)> {
+pub(crate) fn gegenspiel(k: &Taktik9, g: &Taktik9) -> Vec<(i8, i8, &'static str)> {
     let mut v = vec![];
     let (w, o) = (|n: &str| k.r(n), |n: &str| g.r(n));
     if w("tempo") >= 4 && o("linie") >= 4 { v.push((1, 0, "ui.offen.raum_dahinter")); } // roh
@@ -84,13 +84,14 @@ impl World {
         xi.iter().zip(elf).filter_map(|((slot, _), p)| p.map(|p| {
             let fit = self.players[p].fit;
             self.eff(p, slot) - r("kraft_je_punkt") * verbrauch * (fit - crate::pages::live_kraft(res, side, p, m, fit))
-        })).sum::<f32>() / 11.0
+        })).sum::<f32>() / 11.0 - self.duo_schnitt(if side == 0 { res.h } else { res.a }, &elf)
     }
     /// Draw everything after minute `ab` from the state of play: cards, goals, chances and the shots with their figures.
     pub fn rest_offen(&mut self, res: &mut MatchResult, ab: u8, l: &Lage) {
         let ab = ab.min(89);
         let rest = (90 - ab) as f32 / 90.0;
         res.events.retain(|e| e.min <= ab || matches!(e.kind, 4 | 5));
+        res.standard_tore.retain(|x| x.0 <= ab);
         // whoever went off before cannot come on, go off or get hurt later
         for s in 0..2u8 { loop {
             let i = res.events.iter().position(|e| e.side == s && e.min > ab && matches!(e.kind, 4 | 5) && {
@@ -114,21 +115,11 @@ impl World {
         let w: Vec<f32> = z.iter().map(|x| if h0 + x.0 > crate::world::MAX_GOALS.max(h0) || a0 + x.1 > crate::world::MAX_GOALS.max(a0) { 0.0 } else if h0 + x.0 == a0 + x.1 { x.2 * remis } else { x.2 }).collect();
         let (hn, an, _) = z[self.rng.weighted(&w)];
         for (s, n) in [(0u8, hn), (1u8, an)] {
-            let club = if s == 0 { res.h } else { res.a };
-            let team_tore = self.clubs[club].squad.iter().map(|&q| self.players[q].goals as f32).sum::<f32>().max(8.0);
             for _ in 0..n {
                 let min = self.rng.int(ab as i32 + 1, 90) as u8;
                 let elf: Vec<usize> = elf_um(res, s, min as f32).into_iter().flatten().collect();
                 let opp: Vec<usize> = elf_um(res, 1 - s, min as f32).into_iter().flatten().collect();
-                if self.rng.chance(OWN_GOAL) && !opp.is_empty() { let i = self.rng.int(0, opp.len() as i32 - 1) as usize; res.events.push(MatchEvent { min, side: s, kind: 1, pid: opp[i], pid2: None }); continue; }
-                if elf.is_empty() { continue; }
-                let w: Vec<f32> = elf.iter().map(|&p| { let pl = &self.players[p]; let q = pl.goals as f32 / team_tore; crate::world::scorer_weight(&pl.pos) * (pl.ovr / 75.0).powi(3) * if q > 0.35 { (0.35 / q).powi(4) } else { 1.0 } }).collect();
-                let sc = elf[self.rng.weighted(&w)];
-                let vor = (self.rng.chance(0.7) && elf.len() > 1).then(|| {
-                    let w: Vec<f32> = elf.iter().map(|&p| if p == sc { 0.0 } else { match self.players[p].pos.as_str() { "AMF" | "LWF" | "RWF" => 3.0, "CMF" | "LMF" | "RMF" | "SS" => 2.2, "CF" => 1.6, "LB" | "RB" => 1.2, "GK" => 0.05, _ => 0.6 } }).collect(); // roh
-                    elf[self.rng.weighted(&w)]
-                });
-                res.events.push(MatchEvent { min, side: s, kind: 0, pid: sc, pid2: vor });
+                self.tor_ziehen(res, min, s, &elf, &opp);
             }
         }
         res.events.sort_by_key(|e| e.min);
@@ -149,6 +140,8 @@ impl Career {
     /// After the final whistle: the plan from before the match is back.
     pub fn offen_ende(&mut self, o: &Offen, res: &mut MatchResult) {
         if o.geaendert.is_some() { self.t9 = o.start.clone(); self.tactic = o.taktik_start.clone(); }
+        let tiefe = self.tiefe_satz(res);
+        if let Some(s) = tiefe { res.reason = format!("{} {s}", res.reason); }
         if !o.saetze.is_empty() { res.reason = format!("{} {}", res.reason, o.saetze.join(" ")); }
     }
     /// The state of play at minute `m`, with what works at the moment for the panel.
@@ -189,7 +182,9 @@ impl Career {
         let haerte = |t: &Taktik9| 1.0 + r("karten_haerte") * (t.r("haerte") as f32 - 3.0); // roh
         let mut karten = [haerte(&g); 2]; karten[s] = haerte(&k) * if o.zuruf.is_some_and(|z| z.0 == 4 && m < z.1) { 1.2 } else { 1.0 };
         let mut misch = [mischung(&g, &k, false), mischung(&g, &k, false)]; misch[s] = mischung(&k, &g, fluegel);
-        Lage { rate: [(res.lh, f[0]), (res.la, f[1])].map(|(l, f)| World::torerwartung(World::torerwartung_roh(l) * f)), karten, misch }
+        // the men on the pitch by their parts of the team and duels (spieltiefe.rs)
+        let ti = self.world.tiefe_jetzt(res, m);
+        Lage { rate: [(res.lh, f[0] * ti[0]), (res.la, f[1] * ti[1])].map(|(l, f)| World::torerwartung(World::torerwartung_roh(l) * f)), karten, misch }
     }
     /// The opponent's bench at minute `m`: behind he opens up, ahead late he closes, and he adapts to a new plan of ours.
     fn offen_gegner(&self, res: &MatchResult, m: f32, o: &mut Offen) {
@@ -225,6 +220,7 @@ impl Career {
                 o.saetze.push(crate::tf!("ui.planb.bericht", pb.minute, crate::inhalt::t(&format!("ui.live.ment.{}", pb.mentalitaet + 1))));
             }
         }
+        self.standards_setzen();
         let l = self.offen_lage(res, m, o, *ment);
         self.world.rest_offen(res, m as u8, &l);
     }
@@ -322,9 +318,9 @@ mod tests {
             (hoch as f32 / n as f32, tore as f32 / n as f32, siege as f32 / n as f32)
         };
         let (still, off) = (z(false), z(true));
-        // without the brake (torerwartung) 71 % and 87 % of these matches, with it 6 % and 7 %
+        // without the brake (torerwartung) 71 % and 87 % of these matches, with it 6 % and 7 %; at the brake attacking may bring no more goals (Fabian 26.12.: limit loosened)
         assert!(off.0 < 0.10 && still.0 < 0.10, "seven or more: {still:?} {off:?}");
-        assert!(still.1 > 2.4 && off.1 > still.1 && still.2 > 0.7, "the strong side still wins, attacking still brings goals: {still:?} {off:?}");
+        assert!(still.1 > 2.4 && off.1 > still.1 - 0.1 && still.2 > 0.7, "the strong side still wins, attacking still brings goals: {still:?} {off:?}");
         for x in [0.3f32, 1.9, 2.0, 2.4, 3.5, 5.0] { let y = World::torerwartung(x); assert!(y <= x && y < 3.5 && (World::torerwartung_roh(y) - x).abs() < 0.01 && World::torerwartung(x + 0.1) > y, "{x} {y}"); }
     }
     #[test]

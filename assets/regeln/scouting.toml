@@ -152,6 +152,10 @@ konkurrenz = ["berater", "journalist"]
 verletzung = ["trainer", "mitspieler"]
 form = ["trainer", "mitspieler"]
 
+[merkliste]
+# the reminder "when his contract runs out" comes with so many months left
+vertrag_monate = 6.0
+
 [tags]
 hoch = 70
 niedrig = 30
@@ -221,6 +225,7 @@ analyst_min = 600               # Minuten mindestens
 analyst_mittel = 0.12           # Einfluss/90, auf den bei wenig Minuten geschrumpft wird
 analyst_preisgewicht = 0.08     # je Zehnerpotenz Marktwert über 1 Mio. weniger
 analyst_wissen = 15             # ein Treffer hebt das Wissen auf „Gehört“
+plan_karriereende_ab = 0.25     # Kaderplan: ab dieser Chance steht „hört vielleicht auf“ bei den offenen Fällen
 luecke_rot = 4.0                # Kaderlücke rot: bester Spieler der Gruppe so weit unter dem Liga-Stammspieler-Schnitt
 
 # Datenpakete (Statistik 8.1): erweiterte Zahlen einer Liga für eine Saison; Preis = basis × (Ligastärke/70)³ × Geldskala. Änderbar.

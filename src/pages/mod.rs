@@ -57,7 +57,10 @@ mod verhandlungen;
 mod vorbereitung;
 mod welt;
 mod zentrale;
+mod zusagen;
 mod vergleichswerte;
+mod zustaendig;
+use zustaendig::*;
 pub use vergleichswerte::rechnung_zeichnen;
 use akademie::*;
 use analyse::*;
@@ -127,6 +130,8 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Posteingang => posteingang(ui, v, c),
         Page::Kalender => kalender(ui, v, c),
         Page::Kader => kader(ui, v, c),
+        // FL27 shows CalcioM's ratings in its game plan: this page shows the same numbers
+        Page::Aufstellung if c.feature(crate::ovrspielplan::FEATURE) => crate::wertung::mit_skala(crate::wertung::Skala::CalcioM, || aufstellung(ui, v, c)),
         Page::Aufstellung => aufstellung(ui, v, c),
         Page::Kabine => kabine(ui, v, c),
         Page::Training => training(ui, v, c),
@@ -143,10 +148,12 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Spieltag => spieltag(ui, v, c),
         Page::Optionen => optionen(ui, v, c),
         Page::Ziele => ziele(ui, v, c),
+        Page::Zusagen => zusagen::zusagen(ui, v, c),
         Page::Manager => manager_seite(ui, v, c),
         Page::TrainerBaum => trainerbaum(ui, v, c),
         Page::Stadion => stadionplan::stadion_seite(ui, v, c),
         Page::Personalmarkt => personalmarkt(ui, v, c),
+        Page::Zustaendig => zustaendigkeiten(ui, v, c),
         Page::Geschichte => geschichte(ui, v, c),
         Page::Saisonrueckblick => rueckblick_seite(ui, v, c),
         Page::Galerie => galerie::galerie_seite(ui, v, c),
@@ -252,6 +259,8 @@ mod scroll_t {
             let ende = r.len() - r.iter().rev().zip([1, 2, 4, 8]).take_while(|(x, n)| x.0 == *n).count();
             for (i, (p, n)) in r.iter().enumerate() {
                 if i >= ende { assert_eq!(*n, crate::inhalt::t(kos.iter().find(|k| k.0 == *p).unwrap().1), "{}", c.name); }
+                // Greece: play-offs behind the league phase; Russia's two paths have names of their own
+                else if l.runden.iter().any(|r| r.gruppen > 0) && n == "Play-offs" || l.runden.iter().any(|r| !r.feld.is_empty()) {} // roh
                 else { assert_eq!(*n, crate::tf!("wb.runde.nummer", i + 1), "{} round {i}", c.name); }
             }
             gesehen.push((c.country.clone(), l.ligapokal, r));
@@ -298,7 +307,7 @@ mod scroll_t {
             assert!(!crate::inhalt::t(name).is_empty() && hs.len() <= 5, "{name}");
             for h in hs.iter() { assert!(!crate::inhalt::t(h.0).is_empty(), "{}", h.0); for (p, l) in h.1 { assert!(!crate::inhalt::t(l).is_empty() && !gesehen.contains(p), "{l}"); gesehen.push(*p); } }
         }
-        assert_eq!(gesehen.len(), 62);
+        assert_eq!(gesehen.len(), 64);
     }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.

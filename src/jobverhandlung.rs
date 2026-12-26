@@ -39,7 +39,7 @@ impl Career {
     /// Open the talks about a job offer: the offer as the club makes it, its limits from its interest in us.
     pub fn job_verhandeln(&mut self, club: usize, wage: f64) {
         let interesse = (0.5 + (self.mgr_rep as f64 - self.world.clubs[club].rep as f64) / 100.0).clamp(0.1, 1.0);
-        let budget = round_money(self.world.revenue(club) * 0.22);
+        let budget = self.world.job_budget(club);
         let ziel = self.world.clubs[club].goal_pos as f64;
         let (g0, g1) = arr2("gehalt_max_faktor");
         let (b0, b1) = arr2("budget_max_faktor");

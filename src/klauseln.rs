@@ -53,6 +53,9 @@ pub fn zahlweise_anteil(w: &Wahl) -> f64 {
     -a + b * crate::regeln::f("klauseln", "bonus.erwartung") as f64
 }
 
+/// What is paid on the day of the move, the rest comes in equal instalments.
+pub fn sofort(fee: f64, w: &Wahl) -> f64 { let teile = w.raten as f64 + 1.0; fee - round_money(fee / teile) * (teile - 1.0) }
+
 /// The marks of the milestone bonus.
 pub fn marken() -> Vec<u32> { crate::mensch::arr("klauseln", "praemie.meilensteine").iter().filter_map(|m| m.as_i64()).map(|m| m as u32).collect() }
 /// The marks as shown in the negotiation and the contract: "10/15/20".
@@ -100,7 +103,7 @@ impl Career {
     pub fn klausel_kv(&self, n: &Neg) -> f64 {
         // instalments and add-ons on the fee (Fabian 24.11.): for a purchase they change what the seller gets; for a sale
         // (our demand against the buyer) the buyer saves what we give up
-        if n.verkauf { -self.klausel_kosten_kaeufer(n.pid, &n.kl, n.fee) - n.fee * zahlweise_anteil(&n.kl) } else if n.stage == 1 { self.klausel_wert_spieler(n.pid, &n.kl, n.wage, n.years) } else { n.fee * zahlweise_anteil(&n.kl) + self.tauschwert(n) }
+        if n.verkauf { -self.klausel_kosten_kaeufer(n.pid, &n.kl, n.fee) - n.fee * zahlweise_anteil(&n.kl) } else if n.stage == 1 { self.klausel_wert_spieler(n.pid, &n.kl, n.wage, n.years) + self.wunsch_wert(n) } else { n.fee * zahlweise_anteil(&n.kl) + self.tauschwert(n) }
     }
     /// The signed contract takes the clauses (purchase or renewal; for a sale the buyer's club holds them for us).
     pub fn klauseln_unterschrift(&mut self, n: &Neg) {
@@ -248,7 +251,7 @@ impl Career {
             self.world.clubs[k].squad.push(p);
             self.world.clubs[k].balance -= a;
             let season = self.world.season;
-            let lk = self.world.leagues[self.world.clubs[k].league].level;
+            let lk = self.world.lohnniveau(k);
             let abs = self.abs();
             let pl = &mut self.world.players[p];
             pl.team = k as i32;
@@ -280,13 +283,14 @@ impl Career {
         let Some((club, fee, bis)) = self.world.players[p].profil.klauseln.rueckkauf else { return Err(crate::inhalt::t("ui.klausel.keine_option").into()) };
         if club != self.own || self.world.season > bis { return Err(crate::inhalt::t("ui.klausel.keine_option").into()); }
         if self.world.players[p].team < 0 || self.world.players[p].team == self.own as i32 { return Err(crate::inhalt::t("ui.klausel.keine_option").into()); }
-        if self.club().balance < fee { return Err(crate::tf!("ui.klausel.zu_teuer", money(fee))); }
+        if let Some(g) = self.kauf_grund(None, fee, 0.0, 0.0) { return Err(g); }
         let von = self.world.players[p].team as usize;
         self.world.clubs[von].squad.retain(|&x| x != p);
         self.world.clubs[von].balance += fee;
         self.world.clubs[self.own].squad.push(p);
         self.book(crate::inhalt::t("ui.klausel.buchung_rueckkauf"), -fee);
-        let lv = self.world.leagues[self.club().league].level;
+        self.transfer_budget -= fee;
+        let lv = self.world.lohnniveau(self.own);
         let season = self.world.season;
         let pl = &mut self.world.players[p];
         pl.team = self.own as i32;
@@ -544,7 +548,7 @@ impl Career {
             let (kaeufer, verkaeufer) = if an_uns { (anderer, self.own) } else { (self.own, anderer) };
             self.boni.push(Bonus { pid: p, kaeufer, verkaeufer, betrag: crate::world::round_money(fee * b), noetig: f("bonus.einsaetze") as u16, gespielt: 0, taeglich: true });
         }
-        fee - rate * (teile - 1) as f64
+        sofort(fee, &w)
     }
     /// Daily: instalments that fall due are booked, each with a line in the inbox.
     pub fn raten_tag(&mut self) {
@@ -554,6 +558,8 @@ impl Career {
         for r in faellig {
             let titel = if r.betrag >= 0.0 { crate::inhalt::t("ui.game.abloesen_verkauf") } else { crate::inhalt::t("ui.game.abloesen_kauf") };
             self.book(titel, r.betrag);
+            // like the first instalment: paid from the budget, half of a sale goes there
+            self.transfer_budget += if r.betrag < 0.0 { r.betrag } else { r.betrag * 0.5 };
             if r.verein < self.world.clubs.len() { self.world.clubs[r.verein].balance -= r.betrag; }
             let vn = self.world.clubs.get(r.verein).map(|c| c.name.clone()).unwrap_or_default();
             self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), &crate::tf!("ui.rate.titel", r.spieler.clone()), &crate::tf!(if r.betrag >= 0.0 { "ui.rate.ein" } else { "ui.rate.aus" }, money(r.betrag.abs()), r.spieler.clone(), vn), crate::game::Action::None);
@@ -563,9 +569,8 @@ impl Career {
     /// The competitive matches between other clubs from day `ab` on that the player played for `club`: the match pages'
     /// reports, which also know the line-ups of leagues without player figures.
     fn einsaetze_fuer(&self, p: usize, club: usize, ab: u32) -> u16 {
-        let test = |b: &crate::world::Spielbericht| self.world.cups.iter().any(|c| c.kind == 6 && c.fx.iter().any(|x| (x.f.day, x.f.h, x.f.a) == (b.day, b.h, b.a)));
         self.world.berichte.iter().filter(|b| crate::game::abs_day(b.season, b.day) >= ab && (b.h == club || b.a == club) && b.h != self.own && b.a != self.own
-            && b.noten.iter().any(|x| x.0 == p) && !test(b)).count() as u16
+            && b.noten.iter().any(|x| x.0 == p) && !self.world.ist_testspiel(b)).count() as u16
     }
     /// Daily after the matches: add-ons on players we sold count today's matches of the buyer (those against us: `praemien_nach_spiel`).
     pub fn boni_tag(&mut self) {

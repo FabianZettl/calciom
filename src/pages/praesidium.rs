@@ -126,4 +126,5 @@ pub(super) fn ziele(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let z: Vec<(String, String)> = c.me.zusagen.iter().map(|z| (if z.0 == crate::id("saisonziel") { crate::inhalt::t("ui.seiten.saisonziel_erreichen").to_string() } else { crate::tf!("ui.seiten.bleibt", z.1.map(|p| c.world.players[p].name.clone()).unwrap_or_default()) }, crate::inhalt::t(&format!("ui.zusage.stand.{}", [crate::id("offen"), crate::id("gehalten"), crate::id("gebrochen")][z.4.min(2) as usize])).to_string())).collect();
     if z.is_empty() { ui.text(crate::inhalt::t("ui.seiten.keine_zusagen_gegeben_in_der"), r.x + 14.0, r.y + 60.0, 16.0, Theme::text2()); }
     zeilen_hoch(ui, r, &z, 60.0, 34.0);
+    if ui.hit(r) { v.go(Page::Zusagen); }
 }

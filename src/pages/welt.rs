@@ -215,7 +215,7 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let seit = match tr.seit.strip_prefix('S') { Some(s) => date::season_label(s.parse().unwrap_or(0)), None => tr.seit.clone() };
         // the coach's photo from the game files, when there is one; the text moves beside it
         let y0 = y;
-        let foto = ui.trainer_id(&tr.name).is_some_and(|id| ui.trainer_foto(links.x + 28.0, y + 30.0, 28.0, id));
+        let foto = ui.trainer_id(&tr.name).is_some_and(|id| ui.trainer_foto(crate::ui::FotoArt::Kreis(links.x + 28.0, y + 30.0, 28.0), id));
         let (tx, tw) = if foto { (links.x + 68.0, links.w - 68.0) } else { (links.x, links.w) };
         ui.text_semi(&ui.fit(&crate::tf!("ui.trainer.zeile", tr.name, tr.nat, crate::tf!("tb.seit", seit)), 15.0, tw), tx, y + 12.0, 15.0, Theme::text());
         let tags: Vec<&str> = tr.tags.iter().take(5).map(|x| crate::inhalt::t(&format!("tb.tag.{x}"))).filter(|s| !s.is_empty()).collect();

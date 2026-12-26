@@ -146,10 +146,10 @@ impl Career {
     }
 
     // ------------------------------------------------------------ part 2: league stories
-    /// The last results of club `c` this season, newest first: 'S' win, 'U' draw, 'N' loss.
+    /// The last competitive results of club `c` this season, newest first: 'S' win, 'U' draw, 'N' loss.
     fn wg_form(&self, c: usize) -> Vec<char> {
         let s = self.world.season;
-        self.world.berichte.iter().rev().filter(|b| b.season == s && (b.h == c || b.a == c)).map(|b| { let (e, g) = if b.h == c { (b.hg, b.ag) } else { (b.ag, b.hg) }; if e > g { 'S' } else if e == g { 'U' } else { 'N' } }).collect()
+        self.world.berichte.iter().rev().filter(|b| b.season == s && (b.h == c || b.a == c) && !self.world.ist_testspiel(b)).map(|b| { let (e, g) = if b.h == c { (b.hg, b.ag) } else { (b.ag, b.hg) }; if e > g { 'S' } else if e == g { 'U' } else { 'N' } }).collect()
     }
     /// Twice a week (news days in weltgeschehen.toml): up to a few stories from the own league, the most telling first.
     pub fn wg_ligatag(&mut self) {
@@ -212,8 +212,11 @@ impl Career {
         for (h, a, d) in derbys {
             if !self.wg_neu(format!("derby|{h}|{a}|{s}|{heute}")) { continue; } // roh
             let (hn, an) = (self.world.clubs[h].name.clone(), self.world.clubs[a].name.clone());
-            let (rh, ra) = (self.world.rank_of(h).to_string(), self.world.rank_of(a).to_string());
-            geschichte(self, &mut erzaehlt, "ui.wg.derby", &d.clone(), vec![hn.clone(), an.clone(), d.clone()], "ui.wg.derby_text", vec![hn, an, d, rh, ra]);
+            // before their first league match nobody has a place
+            let plaetze = self.world.plaetze(h, a);
+            let text = if plaetze.is_some() { "ui.wg.derby_text" } else { "ui.wg.derby_start" };
+            let (rh, ra) = plaetze.unwrap_or_default();
+            geschichte(self, &mut erzaehlt, "ui.wg.derby", &d.clone(), vec![hn.clone(), an.clone(), d.clone()], text, vec![hn, an, d, rh.to_string(), ra.to_string()]);
         }
     }
 }
@@ -271,5 +274,18 @@ mod tests {
         for g in &c.wg.gemeldet { *arten.entry(g.0.split('|').next().unwrap_or("")).or_default() += 1; }
         eprintln!("Arten: {arten:?}, Abgaben {}, Einkaufstouren {}", c.wg.abgabe.len(), c.wg.shopping.len());
         assert!(gesamt >= 20, "a season has stories ({gesamt})");
+    }
+    /// The runs of the other clubs in the papers: a friendly against us is none of their matches.
+    #[test]
+    fn testspiel_ist_kein_lauf() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        for (art, g) in [('L', 0), ('T', 3), ('L', 0)] { crate::game::gewertet(&mut c, art, g, 1); }
+        let (l, own) = (c.league(), c.own);
+        let mut spiele: Vec<_> = c.world.leagues[l].fixtures.iter().filter(|f| f.hg >= 0).copied().collect();
+        spiele.push(c.world.cups.last().unwrap().fx[0].f);
+        spiele.sort_by_key(|f| f.day);
+        let g = spiele[1].a;
+        for f in spiele { c.world.berichte.push(crate::world::Spielbericht { season: c.world.season, day: f.day, h: own, a: g, hg: if f.hg == 3 { 3 } else { 0 }, ag: 1, ..Default::default() }); }
+        assert_eq!(c.wg_form(g), vec!['S', 'S']);
     }
 }

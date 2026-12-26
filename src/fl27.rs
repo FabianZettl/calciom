@@ -60,6 +60,9 @@ pub fn spielordner_setzen(p: &Path) {
 pub fn spielordner_aus(p: &Path) -> Option<PathBuf> {
     p.ancestors().find(|a| a.join("SiderAddons").join("livecpk").is_dir()).map(Path::to_path_buf) // roh
 }
+/// Start of the dialog scripts: PowerShell answers in the console's code page unless told otherwise, which breaks paths with ü or č.
+#[cfg(windows)]
+const DIALOG_KOPF: &str = "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; Add-Type -AssemblyName System.Windows.Forms;"; // roh
 /// The system's file dialog for a PNG picture in the background (manager photo); None when cancelled.
 pub fn bild_dialog() -> std::sync::mpsc::Receiver<Option<PathBuf>> { datei_dialog(true) }
 /// The system's file dialog in the background: a PNG picture, or (`png` false) any file such as a Master League save.
@@ -68,7 +71,7 @@ pub fn datei_dialog(png: bool) -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     std::thread::spawn(move || {
         let (win, zen, kde) = if png { ("PNG|*.png", "--file-filter=*.png", "*.png") } else { ("*|*.*", "--file-filter=*", "*") }; // roh
         #[cfg(windows)]
-        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", &format!("Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.OpenFileDialog; $f.Filter = '{win}'; if ($f.ShowDialog() -eq 'OK') {{ $f.FileName }}")])).output(); // roh
+        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", &format!("{DIALOG_KOPF} $f = New-Object System.Windows.Forms.OpenFileDialog; $f.Filter = '{win}'; if ($f.ShowDialog((New-Object System.Windows.Forms.Form -Property @{{TopMost=$true}})) -eq 'OK') {{ $f.FileName }}")])).output(); // roh
         #[cfg(not(windows))]
         let aus = { let _ = win; std::process::Command::new("zenity").args(["--file-selection", zen]).output().or_else(|_| std::process::Command::new("kdialog").args(["--getopenfilename", ".", kde]).output()) }; // roh
         let _ = tx.send(aus.ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty()).map(PathBuf::from));
@@ -76,13 +79,13 @@ pub fn datei_dialog(png: bool) -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     rx
 }
 /// The system's folder dialog in the background (Windows: PowerShell, in front of every window; Linux: zenity or kdialog); None when cancelled.
-pub fn ordner_dialog() -> std::sync::mpsc::Receiver<Option<PathBuf>> {
+pub fn ordner_dialog(titel: &'static str) -> std::sync::mpsc::Receiver<Option<PathBuf>> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         #[cfg(windows)]
-        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'SP Football Life 2027'; if ($f.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true})) -eq 'OK') { $f.SelectedPath }"])).output(); // roh
+        let aus = still(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", &format!("{DIALOG_KOPF} $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = '{titel}'; if ($f.ShowDialog((New-Object System.Windows.Forms.Form -Property @{{TopMost=$true}})) -eq 'OK') {{ $f.SelectedPath }}")])).output(); // roh
         #[cfg(not(windows))]
-        let aus = std::process::Command::new("zenity").args(["--file-selection", "--directory"]).output().or_else(|_| std::process::Command::new("kdialog").arg("--getexistingdirectory").output()); // roh
+        let aus = { let _ = titel; std::process::Command::new("zenity") }.args(["--file-selection", "--directory"]).output().or_else(|_| std::process::Command::new("kdialog").arg("--getexistingdirectory").output()); // roh
         let p = aus.ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty()).map(PathBuf::from);
         let _ = tx.send(p);
     });
@@ -386,7 +389,7 @@ fn copy_dir(from: &Path, to: &Path, files: &mut Vec<PathBuf>, rel: &Path) -> Res
 }
 
 /// YYYYmmdd_HHMMSS (UTC) for backup names.
-fn zeit() -> String { zeit_aus(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64) }
+pub fn zeit() -> String { zeit_aus(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64) }
 fn zeit_aus(t: i64) -> String {
     let (d, r) = (t.div_euclid(86400), t.rem_euclid(86400));
     let z = d + 719468; let era = z.div_euclid(146097); let doe = z - era * 146097;
@@ -755,12 +758,16 @@ pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, spiel: Option<u16>
     set("wetter.txt", (!wz.is_empty()).then_some(wz))?;
     set("stadion.txt", stadion.filter(|x| !x.is_empty()).map(|x| format!("{x}\r\n")))?;
     set("spielregeln.txt", regeln)?; // roh
+    set(OVR_DATEI, None)?; // written anew for each match while the switch is on
     Ok(())
 }
 
+/// The ratings for FL27's game plan and the module that shows them (ovrspielplan.rs; here, because calciom-speicher has this file too).
+pub const OVR_DATEI: &str = "ovr.txt"; // roh
+pub const OVR_MODUL: &str = "calciom_ovrspielplan.lua"; // roh
 /// The three preset files of a match start (CommonLib.lua pesm_wettbewerb, stadiums.lua pesm_stadion, weather.lua): without
 /// the file every module falls back to the game's normal choice by teams and home side.
-pub const VORGABEN: [&str; 4] = ["wettbewerb.txt", "stadion.txt", "wetter.txt", "spielregeln.txt"]; // roh
+pub const VORGABEN: [&str; 5] = ["wettbewerb.txt", "stadion.txt", "wetter.txt", "spielregeln.txt", OVR_DATEI]; // roh
 /// The presets now in S/flw with their SHA-256: what CalcioM wrote, so only that is undone later.
 pub fn vorgaben_merken(s: &Path) -> Vec<(String, String)> {
     VORGABEN.iter().filter_map(|n| std::fs::read(s.join("flw").join(n)).ok().map(|b| (n.to_string(), sha256_hex(&b)))).collect()
@@ -903,7 +910,7 @@ pub fn sider_ini_ohne_calciom(text: &str, cpk: &str) -> String {
         let t = l.trim_start();
         if t.starts_with(';') || t.starts_with('#') { return false; }
         root_line(l, cpk) == Some(true) || root_line(l, DIRECT_ROOT) == Some(true)
-            || (t.starts_with("lua.module") && (t.contains("calciom_direktmatch.lua") || t.contains("pesm-livepatch.lua"))) // roh
+            || (t.starts_with("lua.module") && (t.contains("calciom_direktmatch.lua") || t.contains("pesm-livepatch.lua") || t.contains(OVR_MODUL))) // roh
     };
     text.split(eol).map(|l| if unser(l) { format!("{};{}", indent_of(l), l.trim_start()) } else { l.to_string() }).collect::<Vec<_>>().join(eol)
 }
@@ -1229,7 +1236,7 @@ fn satz_ort(t: &[u8], team: u32, satz: usize) -> Result<usize, String> {
     let orte = plan_orte(t, team);
     orte.iter().copied().find(|&o| (le32(t, o + 8) >> 24 & 1) as usize == satz).or_else(|| orte.get(satz).copied()).ok_or_else(|| crate::tf!("fl.tactics", team)) // roh
 }
-/// The sliders into set `satz` (1: the second set, the opponent's Plan B, feature gegner_satz2, unconfirmed in the game).
+/// The sliders into set `satz` (1: the second set, the opponent's Plan B, feature gegner_fl27, unconfirmed in the game).
 pub fn regler_schreiben_satz(pesdb: &Path, team: u32, satz: usize, kompakt: Option<u8>, unterstuetzung: Option<u8>, linie: Option<u8>) -> Result<bool, String> {
     let p = pesdb.join("Tactics.bin");
     let (kopf, mut t) = unpack(&std::fs::read(&p).map_err(|e| format!("Tactics.bin: {e}"))?)?;
@@ -1267,7 +1274,7 @@ pub fn schalter_schreiben_satz(pesdb: &Path, team: u32, satz: usize, w: [u8; 7])
 }
 /// A team's game plan (sliders and switches, Tactics.bin Plan A record) back to the one in `original`.
 pub fn plan_zurueck(pesdb: &Path, original: &Path, team: u32) -> Result<bool, String> { plan_zurueck_satz(pesdb, original, team, 0) }
-/// The same for set `satz` (1: the second set, after the feature gegner_satz2 is switched off).
+/// The same for set `satz` (1: the second set, after the feature gegner_fl27 is switched off).
 pub fn plan_zurueck_satz(pesdb: &Path, original: &Path, team: u32, satz: usize) -> Result<bool, String> {
     let lesen = |d: &Path| -> Result<(Vec<u8>, usize, Vec<u8>), String> {
         let (kopf, d) = unpack(&pesdb_roh(d, "Tactics.bin").or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { pesdb_aus_cpk(&spielordner(), "Tactics.bin").ok_or(e) } else { Err(e) }).map_err(|e| format!("Tactics.bin: {e}"))?)?;
@@ -1748,16 +1755,49 @@ pub fn laeuft_gemerkt() -> bool {
     });
     L.load(Ordering::Relaxed)
 }
+/// Is this process (/proc/<pid>/cmdline and comm) FL27 itself, however it was started? Its program is FL_2027.exe, at most
+/// behind Wine's own loader; arguments may follow. A launcher or script that only names FL_2027.exe as an argument is not
+/// the game: it starts earlier and may outlive it. Wine gives the process the program's name (comm), which helps where the
+/// command line has another form (a short 8.3 name). A dead process has no command line.
+#[cfg(unix)]
+fn ist_fl27(cmd: &[u8], comm: &str) -> bool {
+    let cmd = String::from_utf8_lossy(cmd);
+    let programm = cmd.split('\0').map(|a| a.rsplit(['/', '\\']).next().unwrap_or(a)).find(|n| !n.starts_with("wine")); // roh
+    !cmd.is_empty() && (programm.is_some_and(|n| n.eq_ignore_ascii_case(EXE)) || comm.trim_end().eq_ignore_ascii_case(EXE))
+}
+/// The same for a process number below `proc` (/proc, in tests a folder built like it).
+#[cfg(unix)]
+fn ist_fl27_pid(proc: &Path, pid: u32) -> bool {
+    let d = proc.join(pid.to_string());
+    std::fs::read(d.join("cmdline")).is_ok_and(|c| ist_fl27(&c, &String::from_utf8_lossy(&std::fs::read(d.join("comm")).unwrap_or_default()))) // roh
+}
+/// May the memory helper touch this process? It holds a right CalcioM does not have, so any program of the person could
+/// ask it: only FL27 is allowed, and only one that runs entirely as the person (`status`: /proc/<pid>/status), never a
+/// program with more rights that was merely started under that name.
+#[cfg(unix)]
+fn helfer_erlaubt(fl27: bool, status: &str, eigener: &str) -> bool {
+    let uid = |s: &str| s.lines().find(|l| l.starts_with("Uid:")).map(|l| l.split_whitespace().skip(1).map(String::from).collect::<Vec<_>>()).filter(|v| v.len() == 4 && v.iter().all(|x| *x == v[0]));
+    fl27 && uid(status).is_some() && uid(status) == uid(eigener)
+}
+/// The same for a running process (calciom-speicher asks before every command).
+#[cfg(unix)]
+pub fn helfer_darf(pid: u32) -> bool {
+    let status = |p: &str| std::fs::read_to_string(format!("/proc/{p}/status")).unwrap_or_default();
+    helfer_erlaubt(ist_fl27_pid(Path::new("/proc"), pid), &status(&pid.to_string()), &status("self"))
+}
 #[cfg(unix)]
 pub fn fl27_pid() -> Option<u32> {
     if testmodus() { return ersatz_pid(); }
+    fl27_suchen(Path::new("/proc"))
+}
+/// FL27 among all processes; with several, the one with the most memory.
+#[cfg(unix)]
+fn fl27_suchen(proc: &Path) -> Option<u32> {
     let mut best: Option<(u64, u32)> = None;
-    for e in std::fs::read_dir("/proc").ok()?.flatten() {
+    for e in std::fs::read_dir(proc).ok()?.flatten() {
         let Some(pid) = e.file_name().to_str().and_then(|s| s.parse::<u32>().ok()) else { continue };
-        let Ok(cmd) = std::fs::read(format!("/proc/{pid}/cmdline")) else { continue };
-        let cmd = String::from_utf8_lossy(&cmd);
-        if !cmd.trim_end_matches('\0').ends_with(EXE) { continue; }
-        let mem = std::fs::read_to_string(format!("/proc/{pid}/statm")).ok().and_then(|s| s.split_whitespace().nth(1).and_then(|x| x.parse().ok())).unwrap_or(0);
+        if !ist_fl27_pid(proc, pid) { continue; }
+        let mem = std::fs::read_to_string(e.path().join("statm")).ok().and_then(|s| s.split_whitespace().nth(1).and_then(|x| x.parse().ok())).unwrap_or(0);
         if best.map(|b| mem > b.0).unwrap_or(true) { best = Some((mem, pid)); }
     }
     best.map(|b| b.1)
@@ -1766,51 +1806,48 @@ pub fn fl27_pid() -> Option<u32> {
 /// Test mode: only the substitute process named in CALCIOM_FL27_ERSATZ_PID; a real FL_2027.exe there aborts.
 fn ersatz_pid() -> Option<u32> {
     let pid: u32 = std::env::var("CALCIOM_FL27_ERSATZ_PID").ok()?.parse().ok()?;
-    let cmd = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
-    if String::from_utf8_lossy(&cmd).trim_end_matches('\0').ends_with(EXE) { panic!("Testmodus: PID {pid} ist das echte FL27"); }
+    if ist_fl27_pid(Path::new("/proc"), pid) { panic!("Testmodus: PID {pid} ist das echte FL27"); }
     lebt(pid).then_some(pid)
 }
 /// Running and not a zombie.
 #[cfg(unix)]
 fn lebt(pid: u32) -> bool { std::fs::read_to_string(format!("/proc/{pid}/stat")).map_or(false, |s| !s.contains(") Z ")) }
-/// The Lutris game of FL27: Wine prefix and Wine version from its game configuration.
-#[derive(Debug, PartialEq)]
-pub struct LutrisSpiel { pub prefix: PathBuf, pub wine: String }
-/// Reads `prefix`, `working_dir`, `exe` (section game) and `version` (section wine) of a Lutris game .yml.
-pub fn lutris_yml(text: &str) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
-    let (mut teil, mut out) = (String::new(), (None, None, None, None));
+/// Is the process being read still FL27? Wine's starter can carry the game's name for a moment and then become another program.
+#[cfg(unix)]
+fn noch_fl27(pid: u32) -> bool { if testmodus() { lebt(pid) } else { ist_fl27_pid(Path::new("/proc"), pid) } }
+#[cfg(windows)]
+fn noch_fl27(pid: u32) -> bool { lebt(pid) }
+/// Reads `prefix`, `working_dir` and `exe` (section game) of a Lutris game .yml.
+pub fn lutris_yml(text: &str) -> (Option<String>, Option<String>, Option<String>) {
+    let (mut teil, mut out) = (String::new(), (None, None, None));
+    // Lutris breaks values longer than 80 characters at a space: the rest stands on the next line, indented further
+    let text = text.replace("\n    ", "\u{1}");
     for z in text.lines() {
         if !z.starts_with(' ') && z.trim_end().ends_with(':') { teil = z.trim_end().trim_end_matches(':').to_string(); continue; }
-        let Some(r) = z.strip_prefix("  ").filter(|r| !r.starts_with(' ')) else { continue };
-        let Some((k, v)) = r.split_once(':') else { continue };
-        let v = Some(v.trim().trim_matches('\'').trim_matches('"').to_string());
-        match (teil.as_str(), k.trim()) { ("game", "prefix") => out.0 = v, ("game", "working_dir") => out.1 = v, ("game", "exe") => out.2 = v, ("wine", "version") => out.3 = v, _ => {} }
+        let Some((k, v)) = z.strip_prefix("  ").and_then(|r| r.split_once(':')) else { continue };
+        let v = Some(v.replace('\u{1}', " ").trim().trim_matches('\'').trim_matches('"').to_string());
+        match (teil.as_str(), k.trim()) { ("game", "prefix") => out.0 = v, ("game", "working_dir") => out.1 = v, ("game", "exe") => out.2 = v, _ => {} } // roh
     }
     out
 }
-/// The Lutris configuration of FL27, the game whose folder is the game folder.
-/// shortcut: found by the game folder among ~/.local/share/lutris/games/*.yml, not through pga.db (no SQLite reader); read pga.db once one exists.
-pub fn lutris_spiel() -> Result<LutrisSpiel, String> {
-    let home = std::env::var("HOME").unwrap_or_default();
-    let dir = PathBuf::from(home).join(".local/share/lutris/games");
-    let spiel = spielordner();
-    for e in std::fs::read_dir(&dir).map_err(|e| format!("Lutris-Spiele: {e}"))?.flatten() {
-        let Ok(t) = std::fs::read_to_string(e.path()) else { continue };
-        let (prefix, wd, exe, wine) = lutris_yml(&t);
-        let passt = wd.as_deref().map(|w| Path::new(w) == spiel).unwrap_or(false) || exe.as_deref().map(|x| Path::new(x).starts_with(&spiel)).unwrap_or(false);
-        if let (true, Some(p)) = (passt, prefix) { return Ok(LutrisSpiel { prefix: p.into(), wine: wine.unwrap_or_else(|| "system".into()) }); }
-    }
-    Err(crate::inhalt::t("fl.lutris_fehlt").into())
+/// Does `p` lie in `ordner`? Links are followed: on image-based systems /home is a link to /var/home, and launchers write either.
+fn liegt_in(p: &Path, ordner: &Path) -> bool {
+    let echt = |x: &Path| x.canonicalize().unwrap_or_else(|_| x.to_path_buf());
+    p.starts_with(ordner) || echt(p).starts_with(echt(ordner))
 }
-/// Does a process environment (/proc/<pid>/environ) run in this Wine prefix?
-pub fn im_prefix(environ: &[u8], prefix: &Path) -> bool {
-    environ.split(|b| *b == 0).filter_map(|e| std::str::from_utf8(e).ok()).filter_map(|e| e.strip_prefix("WINEPREFIX=")).any(|p| {
-        let (a, b) = (Path::new(p.trim_end_matches('/')), prefix);
-        a == b || a.canonicalize().ok().zip(b.canonicalize().ok()).map_or(false, |(x, y)| x == y)
-    })
+/// The Wine prefix in a process environment (/proc/<pid>/environ).
+#[cfg(unix)]
+fn wineprefix(environ: &[u8]) -> Option<String> {
+    environ.split(|b| *b == 0).find_map(|e| e.strip_prefix(b"WINEPREFIX=")).map(|p| String::from_utf8_lossy(p).trim_end_matches('/').to_string()).filter(|p| !p.is_empty()) // roh
 }
-/// End FL27: only FL_2027.exe (command line) in the game's prefix. SIGTERM, up to 10 s; else SIGKILL and
-/// `wineserver -k` in that prefix so no Wine remains hang. Lutris and other programs stay open; nothing is written.
+/// The wineserver processes of this Wine prefix.
+#[cfg(unix)]
+fn wineserver(proc: &Path, prefix: &str) -> Vec<String> {
+    let ist = |d: &Path| std::fs::read_to_string(d.join("comm")).is_ok_and(|c| c.starts_with("wineserver")) && std::fs::read(d.join("environ")).ok().and_then(|e| wineprefix(&e)).as_deref() == Some(prefix); // roh
+    std::fs::read_dir(proc).into_iter().flatten().flatten().filter(|e| ist(&e.path())).map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.parse::<u32>().is_ok()).collect()
+}
+/// End FL27, whatever started it: only FL_2027.exe itself. SIGTERM, up to 10 s; else SIGKILL, and the wineserver of its
+/// prefix gets SIGINT (what `wineserver -k` sends) so no Wine remains hang. The launcher and other programs stay open.
 #[cfg(windows)]
 pub fn fl27_beenden() -> Result<String, String> {
     let pid = fl27_pid().ok_or(crate::inhalt::t("fl.nicht"))?;
@@ -1822,26 +1859,17 @@ pub fn fl27_beenden() -> Result<String, String> {
 }
 #[cfg(unix)]
 pub fn fl27_beenden() -> Result<String, String> {
-    // test mode: only the substitute process, no prefix and no wineserver
-    let lu = if testmodus() { None } else { Some(lutris_spiel()?) };
     let pid = fl27_pid().ok_or(crate::inhalt::t("fl.nicht"))?;
-    if let Some(lu) = &lu {
-        let env = std::fs::read(format!("/proc/{pid}/environ")).map_err(|e| format!("Prozess {pid}: {e}"))?;
-        if !im_prefix(&env, &lu.prefix) { return Err(crate::tf!("fl.prefix", lu.prefix.display())); }
-    }
-    let lebt = || lebt(pid);
-    let signal = |s: &str| std::process::Command::new("kill").args([s, &pid.to_string()]).status().map(|_| ()).map_err(|e| e.to_string());
-    signal("-TERM")?;
-    for _ in 0..40 { if !lebt() { return Ok(if lu.is_none() { "Ersatzprozess beendet (Testmodus)." } else { crate::inhalt::t("fl.beendet") }.into()); } std::thread::sleep(std::time::Duration::from_millis(250)); }
-    signal("-KILL")?;
+    // test mode: only the substitute process, no wineserver
+    let prefix = if testmodus() { None } else { std::fs::read(format!("/proc/{pid}/environ")).ok().and_then(|e| wineprefix(&e)) };
+    let signal = |s: &str, pid: &str| std::process::Command::new("kill").args([s, pid]).status().map(|_| ()).map_err(|e| e.to_string());
+    let fertig = |t: &'static str| Ok(if testmodus() { "Ersatzprozess beendet (Testmodus)." } else { crate::inhalt::t(t) }.into()); // roh
+    signal("-TERM", &pid.to_string())?;
+    for _ in 0..40 { if !lebt(pid) { return fertig("fl.beendet"); } std::thread::sleep(std::time::Duration::from_millis(250)); }
+    signal("-KILL", &pid.to_string())?;
     std::thread::sleep(std::time::Duration::from_secs(1));
-    let Some(lu) = lu else { return Ok("Ersatzprozess beendet (Testmodus).".into()) };
-    let ws = if lu.wine == "system" { PathBuf::from("wineserver") } else {
-        let p = PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".local/share/lutris/runners/wine").join(&lu.wine).join("bin/wineserver");
-        if p.exists() { p } else { PathBuf::from("wineserver") }
-    };
-    let _ = std::process::Command::new(ws).arg("-k").env("WINEPREFIX", &lu.prefix).status();
-    Ok(crate::inhalt::t("fl.beendet_hart").into())
+    for w in prefix.map(|p| wineserver(Path::new("/proc"), &p)).unwrap_or_default() { let _ = signal("-INT", &w); }
+    fertig("fl.beendet_hart")
 }
 /// Starts FL27 with sider: on Windows the pack's launcher, on Linux through Lutris.
 pub fn spiel_starten() -> Result<String, String> {
@@ -1888,7 +1916,7 @@ pub fn spiel_starten() -> Result<String, String> {
             if wahl != 0 && wahl != weg { continue; }
             let r = match *name {
                 "steam" => steam_verknuepfung().map(|id| steam_starten(id).map(|_| crate::tf!("fl.startet", "Steam"))), // roh
-                "lutris" => lutris_slug().map(|s| lutris_starten(&s).map(|_| crate::tf!("fl.startet", "Lutris"))), // roh
+                "lutris" => lutris_slug().map(|(s, flatpak)| lutris_starten(&s, flatpak).map(|_| crate::tf!("fl.startet", "Lutris"))), // roh
                 _ => heroic_spiel().map(|id| heroic_starten(&id).map(|_| crate::tf!("fl.startet", "Heroic"))),
             };
             match r { Some(Ok(t)) => return Ok(t), Some(Err(e)) => log(&e), None if wahl == weg => log(&format!("FL27 in {name} nicht gefunden")), None => {} }
@@ -1909,7 +1937,7 @@ fn heroic_spiel() -> Option<String> {
 }
 fn heroic_id(json: &str, spiel: &Path) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(json).ok()?;
-    v["games"].as_array()?.iter().find(|g| g["install"]["executable"].as_str().is_some_and(|e| Path::new(e).starts_with(spiel)))
+    v["games"].as_array()?.iter().find(|g| g["install"]["executable"].as_str().is_some_and(|e| liegt_in(Path::new(e), spiel)))
         .and_then(|g| g["app_name"].as_str()).filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))).map(String::from) // roh
 }
 fn heroic_starten(id: &str) -> Result<(), String> {
@@ -1921,7 +1949,7 @@ fn heroic_starten(id: &str) -> Result<(), String> {
 /// Lutris game in the target or launch options. Read from every userdata/*/config/shortcuts.vdf.
 pub fn steam_verknuepfung() -> Option<u32> {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-    let slug = lutris_slug();
+    let slug = lutris_slug().map(|l| l.0);
     for basis in [".local/share/Steam/userdata", ".steam/steam/userdata"] {
         for u in std::fs::read_dir(home.join(basis)).into_iter().flatten().flatten() {
             let Ok(d) = std::fs::read(u.path().join("config/shortcuts.vdf")) else { continue };
@@ -1956,15 +1984,20 @@ fn ist_fl27_verknuepfung(e: &(u32, String, String, String), slug: Option<&str>) 
     e.0 != 0 && ((n.contains("football life") && (n.contains("27") || n.contains("2027"))) || ziel.contains(&EXE.to_ascii_lowercase())
         || slug.map_or(false, |s| ziel.split("rungame/").skip(1).any(|r| r.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).next() == Some(s))))
 }
-/// FL27's Lutris slug: the file name of its games/*.yml without the trailing "-<number>".
-fn lutris_slug() -> Option<String> {
-    let dir = PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".local/share/lutris/games");
-    let spiel = spielordner();
-    std::fs::read_dir(dir).ok()?.flatten().find_map(|e| {
-        let (_, wd, exe, _) = lutris_yml(&std::fs::read_to_string(e.path()).ok()?);
-        let passt = wd.as_deref().map_or(false, |w| Path::new(w) == spiel) || exe.as_deref().map_or(false, |x| Path::new(x).starts_with(&spiel));
-        passt.then(|| { let n = e.path().file_stem()?.to_string_lossy().into_owned(); Some(n.rsplit_once('-').filter(|(_, z)| z.chars().all(|c| c.is_ascii_digit())).map_or(n.clone(), |(a, _)| a.to_string())) }).flatten()
-    })
+/// FL27's Lutris slug, the file name of its games/*.yml without the trailing "-<number>", and whether that Lutris is the Flatpak.
+fn lutris_slug() -> Option<(String, bool)> { lutris_suchen(&PathBuf::from(std::env::var("HOME").unwrap_or_default()), &spielordner()) }
+/// Lutris keeps its games in ~/.config/lutris where that folder exists (installs from before 2023), else in ~/.local/share.
+/// shortcut: found by the game folder among the games/*.yml, not through pga.db (no SQLite reader); read pga.db once one exists.
+fn lutris_suchen(home: &Path, spiel: &Path) -> Option<(String, bool)> {
+    let orte = [(".config", false), (".local/share", false), (".var/app/net.lutris.Lutris/config", true), (".var/app/net.lutris.Lutris/data", true)]; // roh
+    orte.iter().find_map(|(ort, flatpak)| std::fs::read_dir(home.join(ort).join("lutris/games")).ok()?.flatten().find_map(|e| {
+        let (prefix, wd, exe) = lutris_yml(&std::fs::read_to_string(e.path()).ok()?);
+        // a program without a full path counts from the prefix
+        let exe = exe.map(|x| Path::new(&prefix.unwrap_or_default()).join(x));
+        if !wd.is_some_and(|w| liegt_in(Path::new(&w), spiel)) && !exe.is_some_and(|x| liegt_in(&x, spiel)) { return None; }
+        let n = e.path().file_stem()?.to_string_lossy().into_owned();
+        Some((n.rsplit_once('-').filter(|(_, z)| z.chars().all(|c| c.is_ascii_digit())).map_or(n.clone(), |(a, _)| a.to_string()), *flatpak))
+    }))
 }
 /// Starts a Steam shortcut: steam://rungameid/ with the 64-bit id (appid << 32 | 0x02000000).
 fn steam_starten(appid: u32) -> Result<(), String> {
@@ -1974,9 +2007,10 @@ fn steam_starten(appid: u32) -> Result<(), String> {
         .spawn().map(|_| ()).map_err(|e| crate::tf!("fl.kein_start", "Steam", e))
 }
 /// Starts a game of this person's Lutris by its own name there.
-fn lutris_starten(slug: &str) -> Result<(), String> {
+fn lutris_starten(slug: &str, flatpak: bool) -> Result<(), String> {
     if testmodus() { return Err("Testmodus: FL27 wird nicht gestartet.".into()); }
-    std::process::Command::new("setsid").args(["lutris", &format!("lutris:rungame/{slug}")]).current_dir(spielordner())
+    let programm: &[&str] = if flatpak { &["flatpak", "run", "net.lutris.Lutris"] } else { &["lutris"] }; // roh
+    std::process::Command::new("setsid").args(programm).arg(format!("lutris:rungame/{slug}")).current_dir(spielordner())
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
         .spawn().map(|_| ()).map_err(|e| crate::tf!("fl.kein_start", "Lutris", e))
 }
@@ -2058,10 +2092,12 @@ pub trait Mem: Send {
     fn alive(&mut self) -> bool;
     /// The helper searches itself (one round trip instead of gigabytes over the pipe).
     fn bloecke(&mut self) -> Option<Vec<u64>> { None }
-    /// Writes bytes into the game; only `wechsel` uses it. False where writing is not possible.
+    /// Writes bytes into the game; only `wechsel` and fl27taktik.rs use it. False where writing is not possible.
     fn schreiben(&mut self, _adr: u64, _b: &[u8]) -> bool { false }
     /// The helper makes the substitution itself (it holds the right to the game's memory).
     fn wechsel_dienst(&mut self, _side: usize, _rein: u32, _raus: u32) -> Option<Result<(), String>> { None }
+    /// The helper writes itself: tactic values (offset in the copy, value now, new value) or a sub (going off, coming on).
+    fn taktik_dienst(&mut self, _side: usize, _kader: &[u32], _werte: &[(usize, u32, u32)], _wechsel: Option<(u32, u32)>) -> Option<Result<(), String>> { None }
 }
 #[cfg(unix)]
 pub struct ProcMem { pub pid: u32, file: std::fs::File }
@@ -2084,7 +2120,7 @@ impl Mem for ProcMem {
         let mut b = vec![0u8; n];
         self.file.read_exact_at(&mut b, adr).ok().map(|_| b)
     }
-    fn alive(&mut self) -> bool { Path::new(&format!("/proc/{}", self.pid)).exists() }
+    fn alive(&mut self) -> bool { noch_fl27(self.pid) }
     fn schreiben(&mut self, adr: u64, b: &[u8]) -> bool {
         use std::os::unix::fs::FileExt;
         std::fs::OpenOptions::new().write(true).open(format!("/proc/{}/mem", self.pid)).and_then(|f| f.write_all_at(b, adr)).is_ok()
@@ -2117,6 +2153,19 @@ fn aufstellung_finden(m: &mut dyn Mem) -> Option<u64> {
     if let Some(l) = g.filter(|g| *g > 0x10000).map(|g| g + AUFSTELLUNG_AB) { if cz::lineup::verify(&cm, l) { return Some(l); } }
     let v = cz::lineup::find(&cm);
     (v.len() == 1).then(|| v[0])
+}
+/// Where the home list really is in that object in a running match (25.12.; AUFSTELLUNG_AB there holds the start formations).
+const LIVE_ELF_AB: u64 = 0x1f8;
+/// Per side: FL27's list of squad places (the first eleven are on the pitch) and its queue (coming on, going off, status).
+pub struct LiveElf { pub liste: [Vec<u8>; 2], pub schlange: [Vec<(u32, u32, u32)>; 2] }
+/// The line-ups through the fixed pointer only, no search.
+pub fn live_elf(m: &mut dyn Mem) -> Result<LiveElf, String> {
+    let g = m.read(AUFSTELLUNG_ZEIGER, 8).map(|b| u64::from_le_bytes(b[..8].try_into().unwrap())).filter(|g| *g > 0x10000).ok_or("keine Aufstellung im Speicher")?; // roh
+    let l = g + LIVE_ELF_AB;
+    let cm = CzMem(std::cell::RefCell::new(&mut *m));
+    let lu = if cz::lineup::verify(&cm, l) { cz::lineup::read(&cm, l) } else { None }.ok_or("Aufstellung passt nicht")?; // roh
+    let mut liste = |s: u64| m.read(l + s * cz::lineup::AWAY, 40).ok_or("Aufstellung nicht lesbar"); // roh
+    Ok(LiveElf { liste: [liste(0)?, liste(1)?], schlange: lu.queue.map(|q| q.iter().map(|e| (e.in_slot, e.out_slot, e.status)).collect()) })
 }
 /// Asks FL27 for a substitution the way its own queue holds them: entry (in, out, requested) and the queue head pointing at
 /// the player going off; FL27 makes it at the next stoppage. Seen working twice (21.11., both times slot 10) and failing
@@ -2721,7 +2770,7 @@ impl DienstMem {
         let out = BufReader::new(child.stdout.take().unwrap());
         let mut d = DienstMem { pid, child, inp, out };
         let r = d.frage(serde_json::json!({"op": "offen", "pid": pid}))?;
-        if r["ok"] != true { return Err(r["fehler"].as_str().unwrap_or(crate::inhalt::t("fl.speicher_zu")).to_string()); }
+        if r["ok"] != true { return Err(r["fehler"].as_str().unwrap_or(crate::inhalt::t("ui.speicher.leserecht_fehlt")).to_string()); }
         Ok(d)
     }
     fn frage(&mut self, q: serde_json::Value) -> Result<serde_json::Value, String> {
@@ -2739,13 +2788,17 @@ impl Mem for DienstMem {
         let h = r["daten"].as_str()?;
         (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).ok()).collect()
     }
-    fn alive(&mut self) -> bool { Path::new(&format!("/proc/{}", self.pid)).exists() }
+    fn alive(&mut self) -> bool { noch_fl27(self.pid) }
     fn bloecke(&mut self) -> Option<Vec<u64>> {
         let r = self.frage(serde_json::json!({"op": "bloecke", "pid": self.pid})).ok()?;
         r["bloecke"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64()).collect())
     }
     fn wechsel_dienst(&mut self, side: usize, rein: u32, raus: u32) -> Option<Result<(), String>> {
         Some(self.frage(serde_json::json!({"op": "wechsel", "pid": self.pid, "seite": side, "rein": rein, "raus": raus}))
+            .and_then(|r| if r["ok"] == true { Ok(()) } else { Err(r["fehler"].as_str().unwrap_or_default().to_string()) }))
+    }
+    fn taktik_dienst(&mut self, side: usize, kader: &[u32], werte: &[(usize, u32, u32)], wechsel: Option<(u32, u32)>) -> Option<Result<(), String>> {
+        Some(self.frage(serde_json::json!({"op": "taktik", "pid": self.pid, "seite": side, "kader": kader, "werte": werte, "wechsel": wechsel}))
             .and_then(|r| if r["ok"] == true { Ok(()) } else { Err(r["fehler"].as_str().unwrap_or_default().to_string()) }))
     }
 }
@@ -2988,14 +3041,65 @@ mod t {
         if let Some(id) = steam_verknuepfung() { assert_ne!(id, 0, "this machine: {id:#x}"); }
     }
     #[test]
-    fn fl27_beenden_nur_im_prefix() {
-        let yml = "game:\n  exe: /g/FL_2027.bat\n  prefix: /mnt/GAMES/sp-football-life-2027\n  working_dir: /g\nsystem:\n  env:\n    X: '1'\nwine:\n  version: system\n";
-        assert_eq!(lutris_yml(yml), (Some("/mnt/GAMES/sp-football-life-2027".into()), Some("/g".into()), Some("/g/FL_2027.bat".into()), Some("system".into())));
-        let p = Path::new("/mnt/GAMES/sp-football-life-2027");
-        assert!(im_prefix(b"A=1\0WINEPREFIX=/mnt/GAMES/sp-football-life-2027\0B=2\0", p));
-        assert!(!im_prefix(b"WINEPREFIX=/mnt/GAMES/Crimson Desert\0", p), "other Wine games are left alone");
-        assert!(!im_prefix(b"HOME=/x\0", p), "without WINEPREFIX nothing is ended");
-        if let Ok(l) = lutris_spiel() { assert_eq!(l.prefix, PathBuf::from("/mnt/GAMES/sp-football-life-2027"), "read from the Lutris game configuration"); }
+    fn lutris_findet_fl27() {
+        let t = std::env::temp_dir().join(format!("calciom-lutris-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let spiel = t.join("var/home/x/SP Football Life 2027");
+        std::fs::create_dir_all(&spiel).unwrap();
+        for n in [EXE, "start.bat"] { std::fs::write(spiel.join(n), b"x").unwrap(); }
+        // image-based systems: /home is a link to /var/home, Lutris wrote the one, the person picked the other
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(t.join("var/home"), t.join("home")).unwrap();
+        let home = t.join(if cfg!(windows) { "var/home/x" } else { "home/x" });
+        let (alt, neu, flat) = (home.join(".config/lutris/games"), home.join(".local/share/lutris/games"), home.join(".var/app/net.lutris.Lutris/data/lutris/games"));
+        let exe = home.join("SP Football Life 2027/FL_2027.exe").display().to_string().replace("Football Life", "Football\n    Life");
+        let schreiben = |d: &Path, name: &str, yml: String| { std::fs::create_dir_all(d).unwrap(); std::fs::write(d.join(name), yml).unwrap(); };
+        schreiben(&neu, "anderes-1.yml", "game:\n  exe: /spiele/anderes/x.exe\n  prefix: /p\n".into());
+        assert_eq!(lutris_suchen(&home, &spiel), None, "another game is never taken");
+        schreiben(&flat, "fl-27-1700000000.yml", format!("game:\n  exe: {exe}\n  prefix: /p\n"));
+        assert_eq!(lutris_suchen(&home, &spiel), Some(("fl-27".into(), true)), "Flatpak, long path on two lines");
+        schreiben(&neu, "football-life-2.yml", format!("game:\n  exe: SP Football Life 2027/start.bat\n  prefix: {}\nsystem:\n  env:\n    X: '1'\nwine:\n  version: system\n", home.display()));
+        assert_eq!(lutris_suchen(&home, &spiel), Some(("football-life".into(), false)), "program relative to the prefix");
+        schreiben(&alt, "fl-alt-3.yml", format!("game:\n  working_dir: {}\n", home.join("SP Football Life 2027").display()));
+        assert_eq!(lutris_suchen(&home, &spiel), Some(("fl-alt".into(), false)), "older installs keep the games in .config");
+        let _ = std::fs::remove_dir_all(&t);
+    }
+    /// The same game started in different ways, as /proc shows it: always the game itself, never what started it.
+    #[cfg(unix)]
+    #[test]
+    fn fl27_gefunden_egal_wie_gestartet() {
+        let t = std::env::temp_dir().join(format!("calciom-proc-{}", std::process::id()));
+        // (pid, comm, command line, memory pages)
+        let suchen = |l: &[(u32, &str, &str, u32)]| {
+            let _ = std::fs::remove_dir_all(&t);
+            std::fs::create_dir_all(t.join("self")).unwrap();
+            for (pid, comm, cmd, mem) in l {
+                let d = t.join(pid.to_string());
+                std::fs::create_dir_all(&d).unwrap();
+                for (n, x) in [("comm", format!("{comm}\n")), ("cmdline", cmd.to_string()), ("statm", format!("9999999 {mem} 1 1 0 1 0\n"))] { std::fs::write(d.join(n), x).unwrap(); }
+            }
+            fl27_suchen(&t)
+        };
+        let spiel = "Z:\\home\\x\\SP Football Life 2027\\FL_2027.exe\0";
+        for (was, comm, cmd) in [("Wine", "FL_2027.exe", spiel), ("with an argument", "FL_2027.exe", "C:\\Games\\FL_2027.exe\0-windowed\0"), ("Unix path", "FL_2027.exe", "/spiele/FL_2027.exe\0"),
+            ("lower case", "fl_2027.exe", "Z:\\fl27\\fl_2027.exe\0"), ("main thread renamed", "MainThread", spiel), ("short name", "FL_2027.exe", "C:\\GAMES\\FL_202~1.EXE\0"),
+            ("Wine's loader still in front", "wine64-preloade", "/opt/wine/bin/wine64-preloader\0/opt/wine/bin/wine64\0/spiele/FL_2027.exe\0")] {
+            assert_eq!(suchen(&[(50, comm, cmd, 9000)]), Some(50), "{was}");
+        }
+        // launchers and containers name the game too, start before it and stay after it, some with more memory at first
+        let starter = [(10, "python3", "python3\0/opt/proton/proton\0waitforexitandrun\0/spiele/FL_2027.exe\0", 90000), (11, "bwrap", "bwrap\0--bind\0/\0/\0--\0wine\0/spiele/FL_2027.exe\0", 500),
+            (12, "steam.exe", "c:\\windows\\system32\\steam.exe\0/spiele/FL_2027.exe\0", 3000), (13, "start.exe", "C:\\windows\\system32\\start.exe\0/exec\0/spiele/FL_2027.exe\0", 3000), (14, "sider.exe", "Z:\\spiele\\SiderAddons\\sider.exe\0", 3000)];
+        assert_eq!(suchen(&starter), None, "only the launcher runs");
+        assert_eq!(suchen(&[&starter[..], &[(50, "FL_2027.exe", spiel, 800)]].concat()), Some(50));
+        assert_eq!(suchen(&[(50, "FL_2027.exe", "", 0)]), None, "ended, not yet cleared away");
+        assert_eq!(suchen(&[(50, "FL_2027.exe", spiel, 10), (51, "FL_2027.exe", spiel, 9000)]), Some(51));
+        // ending: the prefix is the game's own, other Wine games are left alone
+        assert_eq!(wineprefix(b"A=1\0WINEPREFIX=/p/fl27/\0B=2\0").as_deref(), Some("/p/fl27"));
+        assert_eq!(wineprefix(b"HOME=/x\0XWINEPREFIX=/y\0"), None);
+        suchen(&[(60, "wineserver", "wineserver\0", 1), (61, "wineserver", "wineserver\0", 1), (62, "explorer.exe", "explorer.exe\0", 1)]);
+        for (pid, p) in [(60, "/p/fl27"), (61, "/p/anderes"), (62, "/p/fl27")] { std::fs::write(t.join(format!("{pid}/environ")), format!("WINEPREFIX={p}\0")).unwrap(); }
+        assert_eq!(wineserver(&t, "/p/fl27"), vec!["60".to_string()]);
+        let _ = std::fs::remove_dir_all(&t);
     }
     #[test]
     fn wappen_namen_mit_varianten_und_dds() {
@@ -3046,6 +3150,19 @@ mod t {
     }
 
     use super::*;
+    /// Code audit 25.12.: the memory helper only takes FL27 itself, run by the same person.
+    #[cfg(unix)]
+    #[test]
+    fn helfer_nur_fuer_fl27() {
+        let ich = "Name:\tcalciom\nUid:\t1000\t1000\t1000\t1000\n";
+        assert!(helfer_erlaubt(true, ich, ich));
+        assert!(!helfer_erlaubt(false, ich, ich), "another program");
+        for cmd in [&b"/usr/bin/keepassxc\0"[..], b"/usr/bin/keepassxc\0/x/FL_2027.exe\0", b"su\0FL_2027.exe\0", b""] { assert!(!ist_fl27(cmd, "keepassxc\n"), "the game's name as an argument is not enough"); }
+        assert!(!helfer_erlaubt(true, "Uid:\t1000\t0\t0\t0\n", ich), "a program with more rights under that name");
+        assert!(!helfer_erlaubt(true, "Uid:\t1001\t1001\t1001\t1001\n", ich), "another person's game");
+        assert!(!helfer_erlaubt(true, "", ""));
+        assert!(!helfer_darf(std::process::id()));
+    }
     /// The diagnostics archive is made without the user name in it.
     #[test]
     fn diagnose_ohne_nutzernamen() {
@@ -3512,6 +3629,29 @@ mod t {
         assert!(!aktiv.iter().any(|l| l.contains("PESMBayernMunchen01")), "andere Karriere aus: {neu}");
         assert_eq!(sider_ini_einrichten(&neu, "PESMSunderlandAFC01", "_FL26Megapack", &[], true).unwrap(), neu, "bleibt gleich");
     }
+    /// Form arrows on Normal: the bytes the direct start writes for both teams.
+    #[test]
+    fn formpfeile_auf_normal_im_direktstart() {
+        if std::process::Command::new("luajit").arg("-v").output().is_err() { return; }
+        let lua = r#"
+local wurzel = arg[1]
+local function u32(x) return string.char(x % 256, math.floor(x / 256) % 256, math.floor(x / 65536) % 256, math.floor(x / 16777216) % 256) end
+local function lies(p) local f = assert(io.open(p, "rb")) local t = f:read("*a") f:close() return (t:gsub("\r\n", "\n")) end
+local d = lies(wurzel .. "/direktmatch/calciom_direktmatch.lua")
+local von = d:find("local function regel_code", 1, true)
+local bis = select(2, d:find("\nend\n", von, true))
+memory = { pack = function(_, x) return u32(x) end }
+REGELN = {}
+local code = assert(loadstring(d:sub(von, bis) .. " return regel_code(true)"))()
+for _, o in ipairs({ 0x130, 0x134 }) do assert(code:find("\xc7\x80" .. u32(0x35960 + o) .. u32(2), 1, true), "direct start") end
+for _, o in ipairs({ 0x130a7, 0x130a8 }) do assert(code:find("\xc6\x80" .. u32(o) .. "\2", 1, true), "remembered settings") end
+"#;
+        let d = std::env::temp_dir().join(format!("calciom-formpfeile-{}.lua", std::process::id()));
+        std::fs::write(&d, lua).unwrap();
+        let o = std::process::Command::new("luajit").arg(&d).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/fl27")).output().unwrap();
+        let _ = std::fs::remove_file(&d);
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    }
     #[test]
     fn luajit_ext_wird_eingeschaltet() {
         // Discord 18.12.: luajit.ext.enabled = 0 - no ffi in the Lua modules, empty local match screen, crash at kick-off
@@ -3752,7 +3892,7 @@ mod t {
         assert!(dir.join("flw/stadion.txt").exists() && dir.join("flw/fremd.txt").exists() && !dir.join("flw/wetter.txt").exists());
         let ini = "[cpk]\r\ncpk.root = \".\\livecpk\\PESM_Bayern\"\r\ncpk.root = \".\\livecpk\\_FL26Megapack\"\r\n";
         // after the match: as without CalcioM (career, direct start, our modules off; other mods untouched), twice the same
-        let mit = "[sider]\r\n\tcpk.root = \".\\livecpk\\CalcioM_DirectMatch\"\r\n\tcpk.root = \".\\livecpk\\PESMBayern01\"\r\n\tcpk.root = \".\\livecpk\\_FL26Megapack\"\r\n\tlua.module = \"calciom_direktmatch.lua\"\r\n\tlua.module = \"pesm-livepatch.lua\"\r\n\tlua.module = \"fl26match.lua\"\r\n";
+        let mit = "[sider]\r\n\tcpk.root = \".\\livecpk\\CalcioM_DirectMatch\"\r\n\tcpk.root = \".\\livecpk\\PESMBayern01\"\r\n\tcpk.root = \".\\livecpk\\_FL26Megapack\"\r\n\tlua.module = \"calciom_direktmatch.lua\"\r\n\tlua.module = \"pesm-livepatch.lua\"\r\n\tlua.module = \"calciom_ovrspielplan.lua\"\r\n\tlua.module = \"fl26match.lua\"\r\n";
         let ohne = sider_ini_ohne_calciom(mit, "PESMBayern01");
         assert_eq!(ohne, mit.replace("\tcpk.root = \".\\livecpk\\CalcioM", "\t;cpk.root = \".\\livecpk\\CalcioM").replace("\tcpk.root = \".\\livecpk\\PESMB", "\t;cpk.root = \".\\livecpk\\PESMB").replace("\tlua.module = \"calciom", "\t;lua.module = \"calciom").replace("\tlua.module = \"pesm-", "\t;lua.module = \"pesm-"));
         assert_eq!(sider_ini_ohne_calciom(&ohne, "PESMBayern01"), ohne);

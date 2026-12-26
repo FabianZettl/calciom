@@ -1,13 +1,47 @@
 //! Taktik-Konzept Teil 3.3/3.4 (konzepte/taktiksystem.md): what the own settings do to the expected goals of both sides
 //! in the simulation, with the explainable counter rules (fast forwards behind a high line, pressing against a weak
 //! build-up, tired legs) and their sentences for the match report. All together at most ±15 % (taktik.cap).
-use crate::game::Career;
+use crate::game::{Career, Tactic};
+use crate::taktik9::Taktik9;
+use crate::world::World;
 
 fn k(p: &str) -> f32 { crate::regeln::f("taktikwirkung", p) }
 /// The mean of one ability (entwicklung.rs NAMEN index) over some players; 0 without values.
-fn mittel(c: &Career, ps: &[usize], i: usize) -> f32 {
-    let v: Vec<f32> = ps.iter().filter_map(|&p| c.world.players[p].attrs.get(i).copied()).collect();
+fn mittel(w: &World, ps: &[usize], i: usize) -> f32 {
+    let v: Vec<f32> = ps.iter().filter_map(|&p| w.players[p].attrs.get(i).copied()).collect();
     if v.is_empty() { 0.0 } else { v.iter().sum::<f32>() / v.len() as f32 }
+}
+
+fn presst(t: &Tactic) -> bool { t.pressing == 0 && t.abwehr == 0 }
+/// The line in steps above the middle.
+fn stufe(t: &Tactic) -> f32 { (t.linie as f32 - 5.5) / 2.25 }
+/// What a tactic does by itself, whoever plays it (own and AI clubs, spieltiefe.rs): possession, long balls, pressing, the
+/// line, risk, hardness and freedom, on the own goals and the opponent's.
+pub fn grundwirkung(w: &World, elf: &[usize], t: &Tactic, k9: &Taktik9, fe: &mut f32, fg: &mut f32) {
+    let ballbesitz = t.angriff == 1;
+    if ballbesitz { *fe *= 1.0 - k("ballbesitz.eigen"); *fg *= 1.0 - k("ballbesitz.gegner"); }
+    // long balls: more attacks, a little worse; with a real target man better
+    if t.aufbau == 0 {
+        let ziel = elf.iter().filter(|&&p| w.players[p].pos == "CF").map(|&p| w.players[p].attrs.get(7).copied().unwrap_or(0.0)).fold(0.0, f32::max); // roh
+        *fe *= 1.0 + if ziel >= k("lang.zielspieler_ab") { k("lang.mit_zielspieler") } else { k("lang.ohne") };
+        *fg *= 1.0 + k("lang.gegner");
+    }
+    if presst(t) { *fe *= 1.0 + k("pressing.eigen"); *fg *= 1.0 + k("pressing.konter"); }
+    *fg *= 1.0 + k("linie.je_stufe") * stufe(t);
+    // the CalcioM sliders the game has no field for (taktik9.rs, spielideen.toml [wirkung])
+    let wi = |x: &str| crate::regeln::f("spielideen", &format!("wirkung.{x}"));
+    let st = |n: &str| k9.r(n) as f32 - 3.0;
+    *fe *= 1.0 + wi("risiko_eigen") * st("risiko"); // roh
+    *fg *= 1.0 + wi("risiko_gegner") * st("risiko") + wi("haerte_gegner") * st("haerte"); // roh
+    let technik = mittel(w, elf, 2);
+    let frei = st("freiheit"); // roh
+    if frei > 0.0 { *fe *= 1.0 + wi("freiheit_eigen") * frei * if technik >= wi("freiheit_technik_ab") { 1.0 } else { -1.0 }; }
+}
+/// Offside trap and rest defence.
+pub fn schalterwirkung(k9: &Taktik9, fe: &mut f32, fg: &mut f32) {
+    let w = |x: &str| crate::regeln::f("spielideen", &format!("wirkung.{x}"));
+    if k9.s("abseitsfalle") { *fg *= 1.0 + w("abseitsfalle_gegner"); } // roh
+    if k9.s("absichern") { *fg *= 1.0 + w("absichern_gegner"); *fe *= 1.0 + w("absichern_eigen"); } // roh
 }
 
 impl Career {
@@ -57,27 +91,10 @@ impl Career {
         let pos = |p: usize| self.world.players[p].pos.clone();
         let (geg_elf, _) = self.world.lineup(gegner, 0, &[]);
         let geg: Vec<usize> = geg_elf.iter().map(|x| x.1).collect();
-        let ballbesitz = t.angriff == 1;
-        if ballbesitz { fe *= 1.0 - k("ballbesitz.eigen"); fg *= 1.0 - k("ballbesitz.gegner"); }
-        // long balls: more attacks, a little worse; with a real target man better
-        if t.aufbau == 0 {
-            let ziel = elf.iter().filter(|&&p| pos(p) == "CF").map(|&p| self.world.players[p].attrs.get(7).copied().unwrap_or(0.0)).fold(0.0, f32::max); // roh
-            fe *= 1.0 + if ziel >= k("lang.zielspieler_ab") { k("lang.mit_zielspieler") } else { k("lang.ohne") };
-            fg *= 1.0 + k("lang.gegner");
-        }
-        let pressing = t.pressing == 0 && t.abwehr == 0;
-        if pressing { fe *= 1.0 + k("pressing.eigen"); fg *= 1.0 + k("pressing.konter"); }
-        let stufe = (t.linie as f32 - 5.5) / 2.25;
-        fg *= 1.0 + k("linie.je_stufe") * stufe;
-        // the CalcioM sliders and switches that the game has no field for (taktik9.rs, spielideen.toml [wirkung])
+        grundwirkung(&self.world, elf, t, &self.t9, &mut fe, &mut fg);
+        let (pressing, stufe) = (presst(t), stufe(t));
         {
             let w = |x: &str| crate::regeln::f("spielideen", &format!("wirkung.{x}"));
-            let st = |n: &str| self.t9.r(n) as f32 - 3.0;
-            fe *= 1.0 + w("risiko_eigen") * st("risiko"); // roh
-            fg *= 1.0 + w("risiko_gegner") * st("risiko") + w("haerte_gegner") * st("haerte"); // roh
-            let technik = mittel(self, elf, 2);
-            let frei = st("freiheit"); // roh
-            if frei > 0.0 { fe *= 1.0 + w("freiheit_eigen") * frei * if technik >= w("freiheit_technik_ab") { 1.0 } else { -1.0 }; }
             // mentality in seven steps: each step above balanced more own chances and more against (Fabian 29.11.)
             let m = self.t9.mentalitaet.clamp(1, 7) as f32 - 4.0;
             fe *= 1.0 + w("mentalitaet_eigen") * m; fg *= 1.0 + w("mentalitaet_gegner") * m;
@@ -92,8 +109,7 @@ impl Career {
             }
             // rest defence: too few players behind the ball in our attack invite counters
             fg *= 1.0 + w("absicherung_je_fehlend") * (w("absicherung_soll") - self.absicherung_mit_ball() as f32).max(0.0);
-            if self.t9.s("abseitsfalle") { fg *= 1.0 + w("abseitsfalle_gegner"); } // roh
-            if self.t9.s("absichern") { fg *= 1.0 + w("absichern_gegner"); fe *= 1.0 + w("absichern_eigen"); } // roh
+            schalterwirkung(&self.t9, &mut fe, &mut fg);
             // advanced instructions and the formations with and without the ball (Fabian 24.11.)
             for &id in &self.anweisungen {
                 let k = crate::taktik9::anweisung_key(id);
@@ -120,8 +136,8 @@ impl Career {
         let mitte = |v: &[usize]| v.iter().copied().filter(|&p| matches!(self.world.players[p].pos.as_str(), "DMF" | "CMF")).collect::<Vec<_>>();
         let (eig_m, geg_m) = (mitte(elf), mitte(&geg));
         if pressing && !geg_m.is_empty() && !eig_m.is_empty() {
-            let druck = (mittel(self, &eig_m, 18) + mittel(self, &eig_m, 16)) / 2.0;
-            let aufbau = mittel(self, &geg_m, 4);
+            let druck = (mittel(&self.world, &eig_m, 18) + mittel(&self.world, &eig_m, 16)) / 2.0;
+            let aufbau = mittel(&self.world, &geg_m, 4);
             if aufbau > 0.0 && aufbau < druck - k("regel.aufbau_abstand") { fe *= 1.0 + k("regel.pressing_gegen_schwach"); saetze.push(crate::inhalt::t("ui.tw.pressing_zerreisst").to_string()); }
             else if aufbau > druck + k("regel.aufbau_abstand") { fg *= 1.0 + k("regel.pressing_gegen_stark"); saetze.push(crate::inhalt::t("ui.tw.aus_pressing_befreit").to_string()); }
         }

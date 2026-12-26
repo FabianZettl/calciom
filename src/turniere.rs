@@ -407,13 +407,17 @@ impl World {
         let letzter = lg.turniere.iter().all(|t| t.meister.is_some());
         if mehrere { self.titles.push(crate::cups::Title { season: self.season, comp: name, club: m }); }
         if letzter && !self.jahresmeister(l) { self.leagues[l].meister = Some(m); }
+        // Argentina, Mexico: each tournament counts its own yellows
+        if self.regel_liga(l).and_then(|r| r.gelb.as_ref()).is_some_and(|g| g.turnier_loescht) { let t = self.leagues[l].teams.clone(); self.gelbe_loeschen(crate::id("liga"), Some(&t)); }
     }
     /// Is the annual table a title of its own (Campeón de Liga)?
     pub(crate) fn jahresmeister(&self, l: usize) -> bool { self.regel_liga(l).is_some_and(|g| g.jahresmeister) }
-    /// Points per match over this season and the two before in the same league (promedio); a career starts with its own.
+    /// Points per match over this season and the two before (`abstieg` "schnitt_2": the one before) in the same league
+    /// (promedio); a career starts with its own.
     pub fn punkteschnitt(&self, l: usize, r: &Row) -> f32 {
+        let jahre = if self.regel_liga(l).is_some_and(|g| g.abstieg == crate::id("schnitt_2")) { 2 } else { 3 };
         let (mut pts, mut p) = (r.pts, r.p);
-        for a in self.archiv.iter().filter(|a| a.liga == l && a.season < self.season && a.season + 3 > self.season) { if let Some(x) = a.tabelle.iter().find(|x| x.club == r.club) { pts += x.pts; p += x.p; } }
+        for a in self.archiv.iter().filter(|a| a.liga == l && a.season < self.season && a.season + jahre > self.season) { if let Some(x) = a.tabelle.iter().find(|x| x.club == r.club) { pts += x.pts; p += x.p; } }
         pts as f32 / p.max(1) as f32
     }
     /// The clubs going down, the first to go first: the bottom of the table, or by `abstieg` in the file the lowest
@@ -422,7 +426,7 @@ impl World {
         let art = self.regel_liga(l).map(|g| g.abstieg.as_str()).unwrap_or("");
         let mut schnitt: Vec<(f32, usize)> = tabelle.iter().rev().map(|r| (self.punkteschnitt(l, r), r.club)).collect();
         schnitt.sort_by(|a, b| a.0.total_cmp(&b.0)); // stable: level averages, the lower place goes
-        let mut out: Vec<usize> = schnitt.iter().map(|x| x.1).take(if art == crate::id("schnitt") { n } else if art == crate::id("schnitt_tabelle") { n.min(1) } else { 0 }).collect();
+        let mut out: Vec<usize> = schnitt.iter().map(|x| x.1).take(if art == crate::id("schnitt") || art == crate::id("schnitt_2") { n } else if art == crate::id("schnitt_tabelle") { n.min(1) } else { 0 }).collect();
         for r in tabelle.iter().rev() { if out.len() < n && !out.contains(&r.club) { out.push(r.club); } }
         out
     }

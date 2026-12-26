@@ -217,7 +217,7 @@ impl Career {
         let abs = self.abs();
         if !self.feature("berater") || (self.wm.anruf > 0 && abs < self.wm.anruf + r("anruf_abstand") as u32) { return; } // roh
         let woche = (abs / 7).to_string();
-        let lv = self.world.leagues[self.league()].level;
+        let lv = self.world.lohnniveau(self.own);
         let verdient = |c: &Career, p: usize| { let pl = &c.world.players[p]; pl.wage / fair_wage(pl, lv).max(1.0) };
         let p = self.squad().into_iter().filter(|&p| {
             let pl = &self.world.players[p];
@@ -383,7 +383,7 @@ impl Career {
         self.world.clubs[c].balance -= l.option;
         self.world.abloese.insert(p, l.option);
         let (n, cn, vn) = (pl_name(self, p), self.world.clubs[c].name.clone(), self.world.clubs[l.von].name.clone());
-        let lv = self.world.leagues[self.world.clubs[c].league].level;
+        let lv = self.world.lohnniveau(c);
         let season = self.world.season;
         let abs = self.abs();
         let pl = &mut self.world.players[p];

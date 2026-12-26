@@ -41,7 +41,7 @@ impl Career {
         if neu < alt {
             let b = p("aufstieg.anteil") * self.praemie_referenz();
             self.praemie_buchen(crate::id("aufstieg"), crate::id("aufstieg"), b, String::new());
-        } else if neu > alt {
+        } else if neu > alt && self.world.fallschirm.get(&self.own).is_none() {
             let b = p("abstieg.fallschirm_anteil") * self.praemie_referenz() / p("abstieg.jahre").max(1.0);
             self.praemie_buchen(crate::id("abstieg"), crate::id("abstieg"), b, String::new());
         }
@@ -49,6 +49,7 @@ impl Career {
     /// How unevenly the league shares its TV money (first to last).
     pub fn tv_spreizung(&self) -> f64 {
         if let Some(s) = self.world.finanz(self.league()).tv_spreizung { return s; }
+        if self.world.geld > 0 { let t = self.world.liga_geld(self.league()).tv; return if t.1 > 0.0 { t.0 / t.1 } else { 1.0 }; }
         let land = self.world.leagues[self.league()].land.to_lowercase();
         let tab = crate::regeln::wert("praemien", "liga_tv.liga");
         tab.as_object().and_then(|o| o.iter().find(|(n, _)| land.contains(n.as_str())).and_then(|(_, v)| v["spreizung"].as_f64())).unwrap_or(p("liga_tv.standard.spreizung"))
@@ -59,9 +60,7 @@ impl Career {
         let n = self.world.leagues[l].teams.len();
         if n < 2 || platz == 0 { return; }
         let s = self.tv_spreizung();
-        let gewicht = crate::ffp::tv_gewicht(platz, n, s);
-        let basis = (f("vereinswelt", "einnahmen.tv_basis") as f64 + f("vereinswelt", "einnahmen.tv_je_ruf") as f64 * self.kraft()) * self.skala();
-        let z = ((gewicht - 1.0) * basis * p("liga_tv.zuschlag_faktor")).max(0.0);
+        let z = (self.tv_abweichung(platz) * self.tv_grund_monat() * 12.0 * p("liga_tv.zuschlag_faktor")).max(0.0);
         if z >= 1000.0 {
             self.book(t("vw.art.tv"), (z / 1000.0).round() * 1000.0);
             let wort = t(if s <= 1.3 { "vw.tv.gleich" } else if s <= 1.9 { "vw.tv.maessig" } else { "vw.tv.stark" });

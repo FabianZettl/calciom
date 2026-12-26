@@ -14,8 +14,10 @@ pub fn anfrage_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, leihe:
     let pl = c.world.players[p].clone();
     if pl.team < 0 { v.modal = Modal::None; return; }
     // what would refuse the click stands here at once (Kai), the button is off
-    let grund = if leihe { c.in_window().is_none().then(|| t("ui.farm.das_transferfenster_ist_geschlossen").to_string()) } else { c.neg_grund(p) };
-    let r = Rect::new(breite() / 2.0 - 300.0, 220.0, 600.0, if !leihe { 396.0 } else if grund.is_some() { 498.0 } else { 474.0 });
+    let grund = if leihe { c.in_window().is_none().then(|| t("ui.farm.das_transferfenster_ist_geschlossen").to_string()).or_else(|| c.kaderregel_verstoss(c.own, p)) } else { c.neg_grund(p) };
+    // the work permit (England): the verdict and its points, before any offer
+    let erlaubnis = c.erlaubnis_zeilen(p);
+    let r = Rect::new(breite() / 2.0 - 300.0, 220.0, 600.0, if !leihe { 396.0 } else if grund.is_some() { 498.0 } else { 474.0 } + if erlaubnis.is_some() { 52.0 } else { 0.0 });
     rrect(r.x, r.y, r.w, r.h, 6.0, Theme::flaeche());
     let (x, w) = (r.x + 24.0, r.w - 48.0);
     fenster_buehne(ui, c, p, Rect::new(r.x, r.y, r.w, 132.0), &crate::tf!("ui.pages.jahre_verein", pl.age, c.world.clubs[pl.team as usize].name.clone()));
@@ -31,8 +33,14 @@ pub fn anfrage_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, leihe:
     }
     let by = r.y + r.h - 64.0;
     let (knopf, wort) = (Rect::new(x, by, 260.0, 44.0), t(if leihe { "ui.leihe.anfragen" } else { "ui.wort.gross_verhandeln" }));
+    if let Some((urteil, teile, ok)) = &erlaubnis {
+        let y = if leihe { r.y + 412.0 } else { r.y + 286.0 };
+        ui.text_passend(urteil, x, y, 16.0, w, 1, if *ok { Theme::gut() } else { Theme::problem() });
+        ui.text_passend(teile, x, y + 23.0, 14.0, w, 1, Theme::text2());
+    }
     if let Some(g) = &grund {
-        ui.paragraph(g, x, if leihe { by - 18.0 } else { r.y + 288.0 }, 15.0, w, Theme::problem());
+        // the red line above says it already
+        if c.erlaubnis_verstoss(c.own, p).as_ref() != Some(g) { ui.paragraph(g, x, if leihe { by - 18.0 } else { by - 44.0 }, 15.0, w, Theme::problem()); }
         rrect(knopf.x, knopf.y, knopf.w, knopf.h, 6.0, Theme::ueberlagerung());
         ui.text_center(wort, knopf.x + knopf.w / 2.0, knopf.y + 28.0, 17.0, Theme::gedaempft());
     } else if ui.button_gold(knopf, wort) {
@@ -140,6 +148,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         }
         // first or extended squad
         if ui.button(Rect::new(r.x + 24.0, by - 94.0, 260.0, 34.0), crate::inhalt::t(if pl.ps.erweitert { "ui.kader.in_erste" } else { "ui.kader.in_erweitert" }), pl.ps.erweitert) { c.world.players[p].ps.erweitert = !pl.ps.erweitert; }
+        if pl.youth > 0 && ui.button(Rect::new(r.x + 296.0, by - 94.0, 220.0, 34.0), crate::inhalt::t("ui.pages.zu_den_profis"), false) { akademie::hochziehen(v, c, p); v.modal = Modal::None; return; }
         // a young first-team player back to the U19 (t2-ecom, Discord 26.11.)
         if pl.age <= 19 && pl.youth == 0 && ui.button(Rect::new(r.x + 296.0, by - 94.0, 220.0, 34.0), crate::inhalt::t(if c.amateurjugend() { "ui.jugend.amateure.u19_knopf" } else { "ui.u19.knopf" }), false) { match c.zur_u19(p) { Ok(t) => { v.toast(&t, true); v.modal = Modal::None; return; } Err(e) => v.toast(&e, false) } }
         if let Some((pos, bis)) = &pl.ps.umschulung {

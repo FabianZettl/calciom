@@ -11,7 +11,7 @@ impl Career {
     fn gesund_in(&self, c: usize, g: usize, ohne: usize) -> usize {
         self.world.clubs[c].squad.iter().filter(|&&q| q != ohne && { let pl = &self.world.players[q]; pl.youth == 0 && gruppe(&pl.pos) == g && pl.inj < 60 }).count()
     }
-    fn profis(&self, c: usize) -> usize { self.world.clubs[c].squad.iter().filter(|&&q| self.world.players[q].youth == 0).count() }
+    fn profis(&self, c: usize) -> usize { self.world.profis(c) }
 
     /// Can AI club `von` let `p` go (sale or loan) for `fee`? None: yes; else the reason code. Our own club is never checked.
     pub fn abgabe_verstoss(&self, p: usize, von: usize, fee: f64, leihe: bool) -> Option<&'static str> {
@@ -68,13 +68,14 @@ impl Career {
     }
     /// What AI club `c` can spend on one fee: half its cash and a share of its revenue, twice that on a shopping spree.
     pub fn ki_budget(&self, c: usize) -> f64 {
+        if self.world.amateur(c) { return 0.0; }
         (self.world.clubs[c].balance * f("geld.anteil_kasse") as f64 + self.world.revenue(c) * f("geld.reserve_umsatz") as f64).max(0.0) * if self.wg_shopping(c) { 2.0 } else { 1.0 }
     }
     /// Can AI club `nach` pay `p`: within its wage quota and the league's cap, and not far above its best-paid player?
     pub(crate) fn gehalt_passt(&self, p: usize, nach: usize, leihe: bool) -> bool {
         if leihe { return self.leih_lohn_traegt(p, nach) >= crate::transfer::LEIH_ANTEIL; }
         let w = &self.world;
-        let lohn = crate::world::fair_wage(&w.players[p], w.leagues[w.clubs[nach].league].level);
+        let lohn = crate::world::fair_wage(&w.players[p], w.lohnniveau(nach));
         let spitze = w.clubs[nach].squad.iter().map(|&q| w.players[q].wage).fold(0.0, f64::max) * crate::regeln::f("transfers", "leihe.lohn_spitze") as f64; // roh
         // a second team has no quota of its own, its wages count for the first (farm.rs)
         (spitze <= 0.0 || lohn <= spitze) && (w.erste_von(nach).is_some() || w.wage_bill(nach) + lohn <= w.revenue(nach) * self.gehaltsquote_ki(nach)) && self.deckel_haelt(nach, lohn, 0.0)
@@ -170,8 +171,10 @@ impl Career {
         if crate::game::is_derby(&cv.name, &cn.name).is_some() { return Some("derby"); } // roh
         if cv.league == cn.league && cv.rep >= r("spitze_ab") && cn.rep >= r("spitze_ab") { return Some("spitze"); } // roh
         if !rang.is_some_and(|r| r < 11) { return None; }
+        // a regular who has only just come does not move on the next summer (Fabian 25.12.)
+        if pl.joined > 0 && self.abs() < pl.joined + r("frisch_tage") as u32 { return Some("frisch"); } // roh
         if pl.age < 30 && cv.rep > cn.rep + r("abstieg_ruf") { return Some("abstieg"); } // roh
-        if crate::mensch::zufall(&["stammwechsel", &pl.id.to_string(), &(self.abs() / 7).to_string()]) > r("stamm_chance") { return Some("stamm"); } // roh
+        if crate::mensch::zufall(&["stammwechsel", &pl.id.to_string(), &(self.abs() / 7).to_string()]) > (r("stamm_chance") + self.world.ueberschuss(nach) * crate::regeln::f("vereinsgeld", "reich.stamm_chance")) * self.world.liga_lockt(cv.league, cn.league) { return Some("stamm"); } // roh
         None
     }
 
@@ -204,9 +207,9 @@ impl Career {
         let mut reihe: Vec<usize> = (0..self.world.clubs.len()).filter(|&c| c != self.own).collect();
         reihe.sort_by(|a, b| self.world.clubs[*b].level.total_cmp(&self.world.clubs[*a].level));
         for c in reihe {
-            let lv = self.world.leagues[self.world.clubs[c].league].level;
+            let lv = self.world.lohnniveau(c);
             let mut holen = |me: &mut Career, frei: &mut Vec<usize>, g: Option<usize>| -> bool {
-                let i = frei.iter().position(|&q| { g.map_or(true, |g| gruppe(&me.world.players[q].pos) == g) && me.niveau_verstoss(q, c, 0.0, false).is_none() && me.gehalt_passt(q, c, false) });
+                let i = frei.iter().position(|&q| { g.map_or(true, |g| gruppe(&me.world.players[q].pos) == g) && me.kaderregel_verstoss(c, q).is_none() && me.niveau_verstoss(q, c, 0.0, false).is_none() && me.gehalt_passt(q, c, false) });
                 let Some(i) = i else { return false };
                 let q = frei.remove(i);
                 let pl = &mut me.world.players[q];

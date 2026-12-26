@@ -36,7 +36,7 @@ impl Art {
     fn key(self) -> &'static str { match self { Art::Aufmachen => "aufmachen", Art::Verwalten => "verwalten", Art::Rot => "rot", Art::Pause => "pause" } } // roh
 }
 
-fn add(k: &mut Taktik9, n: &str, um: i8) { if let Some(i) = REGLER.iter().position(|x| *x == n) { k.regler[i] = (k.regler[i] as i8 + um).clamp(1, 5) as u8; } }
+pub(crate) fn add(k: &mut Taktik9, n: &str, um: i8) { if let Some(i) = REGLER.iter().position(|x| *x == n) { k.regler[i] = (k.regler[i] as i8 + um).clamp(1, 5) as u8; } }
 /// The plan after a reaction: open up (higher, faster, pressing, one step more attacking), hold a lead (deeper,
 /// tighter, less pressing), ten men (tighter, deeper).
 pub fn plan_nach(k: &Taktik9, art: Art) -> Taktik9 {
@@ -285,6 +285,11 @@ impl Career {
         let war: Vec<usize> = res.events.iter().filter(|e| e.side == side && e.kind == 5).flat_map(|e| [Some(e.pid), e.pid2]).flatten().collect();
         let (_, mut bank) = self.world.lineup(club, 0, &[]);
         bank.truncate(regel.bank as usize); // the bench World::play used
+        self.wechsel_waehlen(&bank, elf, &war, art, rot_pos)
+    }
+    /// The sub that fits a reaction, (off, on): the best man of the right line from the bench for the weakest of the other;
+    /// `war`: everyone already subbed on or off.
+    pub(crate) fn wechsel_waehlen(&self, bank: &[usize], elf: &[usize], war: &[usize], art: Art, rot_pos: Option<&str>) -> Option<(usize, usize)> {
         fn vorne(p: &str) -> bool { matches!(p, "CF" | "SS" | "LWF" | "RWF" | "AMF") } // roh
         fn hinten(p: &str) -> bool { matches!(p, "CB" | "DMF") } // roh
         fn mitte(p: &str) -> bool { matches!(p, "DMF" | "CMF" | "CB") } // roh
@@ -364,9 +369,14 @@ impl Career {
         }
         s
     }
+    /// The live control writes the opponent's changes into FL27: switched on, and possible on this computer.
+    pub fn gegner_live_an(&self) -> bool { self.feature("gegner_fl27") && crate::livetaktik::bereit() } // roh
     /// The half-time plan is on: also what the LivePatch module is told before FL27 starts (fl27::halbzeitplan_schreiben).
-    pub fn halbzeitplan_an(&self) -> bool { self.feature("gegner_pause_fl27") && self.feature("gegnertaktik") } // roh
-    /// FL27 at half-time (feature gegner_pause_fl27): when his bench reacts to the score, his new plan into the career's
+    /// Never confirmed in the game, so nobody gets it by default: only a save that had switched on that earlier test
+    /// ("+gegner_pause_fl27") keeps it where the live control cannot write. One writer for the opponent's plan, never two.
+    pub fn halbzeitplan_an(&self) -> bool { self.halbzeitplan_wenn(crate::livetaktik::bereit()) }
+    fn halbzeitplan_wenn(&self, live: bool) -> bool { !live && self.feature("gegner_fl27") && self.feature("gegnertaktik") && self.aus.iter().any(|a| a == "+gegner_pause_fl27") } // roh
+    /// FL27 at half-time (`halbzeitplan_an`): when his bench reacts to the score, his new plan into the career's
     /// database and halbzeit.txt, which the LivePatch module applies by itself in the break (no F7). Returns the hint for the live view, None when he
     /// stays as he is.
     pub fn gegner_pause_fl27(&self, club: usize, diff: i32, rot: bool) -> Option<String> {
@@ -419,12 +429,12 @@ mod tests {
     fn halbzeitplan_schalter() {
         let mut c = karriere();
         let s = std::env::temp_dir().join(format!("calciom-halbzeitplan-{}", std::process::id()));
-        let datei = |c: &Career| { crate::fl27::halbzeitplan_schreiben(&s, c.halbzeitplan_an()).unwrap(); std::fs::read_to_string(s.join("flw/halbzeitplan.txt")).unwrap() };
-        assert_eq!(datei(&c), "an=0\r\n", "off by default");
-        c.set_feature("gegner_pause_fl27", true);
-        assert_eq!(datei(&c), "an=1\r\n");
-        c.set_feature("gegnertaktik", false);
-        assert_eq!(datei(&c), "an=0\r\n", "opponents don't adapt: no plan");
+        let datei = |an: bool| { crate::fl27::halbzeitplan_schreiben(&s, an).unwrap(); std::fs::read_to_string(s.join("flw/halbzeitplan.txt")).unwrap() };
+        assert_eq!((datei(false), datei(true)), ("an=0\r\n".into(), "an=1\r\n".into()));
+        assert!(!c.halbzeitplan_wenn(false), "nobody gets the unconfirmed plan by default");
+        c.aus.push("+gegner_pause_fl27".into()); // roh
+        assert!(c.halbzeitplan_wenn(false) && !c.halbzeitplan_wenn(true), "the earlier test stays, but only without the live control");
+        for f in ["gegner_fl27", "gegnertaktik"] { c.set_feature(f, false); assert!(!c.halbzeitplan_wenn(false), "{f}"); c.set_feature(f, true); }
         let _ = std::fs::remove_dir_all(&s);
     }
     #[test]

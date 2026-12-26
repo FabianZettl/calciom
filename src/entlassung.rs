@@ -32,7 +32,7 @@ impl Career {
         let wichtig = pl.apps as f32 >= r("stamm_ab") || pl.ps.an && pl.ps.rolle <= 2;
         if wichtig && !bank && !unzufrieden && !pl.listed && !pl.ps.leihliste && pl.morale >= r("zufrieden_ab") { return a; }
         // what clubs of this league would pay him now, and how many still look at him at his age
-        let stufe = self.world.leagues[self.world.clubs[pl.team.max(0) as usize].league].level;
+        let stufe = self.world.lohnniveau(pl.team.max(0) as usize);
         let alter = 1.0 - (1.0 - r("alt_rest")) * ((pl.age as f32 - r("alt_ab")) / (r("alt_bis") - r("alt_ab"))).clamp(0.0, 1.0);
         let markt = (fair_wage(pl, stufe) / pl.wage.max(1.0)).min(1.0) as f32 * alter;
         let jahre = tage as f32 / jahr as f32;
@@ -145,7 +145,7 @@ mod tests {
         let mut a = a;
         a.release(p);
         for c in [&mut a, &mut b] { c.wirtschaft_monat(); c.wirtschaft_monat(); c.wirtschaft_monat(); }
-        assert_eq!(a.wi.ein_stand, b.wi.ein_stand);
+        assert_eq!(a.wi.sonstiges, b.wi.sonstiges);
         assert_eq!(a.wi.massstab, b.wi.massstab);
         assert_eq!(a.umsatz_prognose(), b.umsatz_prognose());
     }
