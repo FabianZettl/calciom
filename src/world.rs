@@ -799,6 +799,12 @@ pub struct World {
     /// Coach bank (trainerbank.rs): set up once; coaches without a club.
     #[serde(default)]
     pub trainer_an: bool,
+    /// The real coaches of FL27's database are in office (trainerbank.rs echte_trainer_setzen, mysteini 26.12.), and the
+    /// real coaches without a club there, for vacant posts before an invented name.
+    #[serde(default)]
+    pub echte_trainer: bool,
+    #[serde(default)]
+    pub trainer_frei: Vec<String>,
     /// Feature "gleichstand" off: clubs level on points by goal difference and goals in every league.
     #[serde(default)]
     pub gleichstand_einfach: bool,
@@ -924,6 +930,17 @@ pub fn echter_name(key: &str) -> Option<String> {
     static N: std::sync::OnceLock<std::collections::HashMap<String, String>> = std::sync::OnceLock::new();
     let n = N.get_or_init(|| serde_json::from_str(&crate::pakete::oder("wettbewerbsnamen.json", include_str!("../assets/wettbewerbsnamen.json"))).unwrap_or_default());
     n.get(key).filter(|v| v.to_lowercase() != key.replace('_', " ").to_lowercase()).cloned()
+}
+impl World {
+    /// Saves built before the pack of real names (mysteini 26.12.: "Bundesliga heißt noch Deutschland 1"): a league of a
+    /// fixed key that still has the neutral name gets its real one; FL_ keys differ between worlds and stay.
+    pub fn liga_namen_echt(&mut self) {
+        for l in self.leagues.iter_mut() {
+            let neutral = land_stufe(&l.key).map(|(land, t)| format!("{land} {t}"));
+            if l.key.starts_with("FL_") || (neutral.as_deref() != Some(l.name.as_str()) && l.name != league_name(&l.key)) { continue; }
+            if let Some(n) = echter_name(&l.key) { l.name = n; }
+        }
+    }
 }
 /// Country of a fixed key (ENGLAND_D1_LEAGUE → England); FL_ keys have none.
 pub fn fest_land(key: &str) -> Option<String> {
@@ -1169,6 +1186,14 @@ fn kuerzel_kandidaten(name: &str) -> Vec<String> {
 }
 
 impl World {
+    /// The game's short names (Team.bin) for the clubs by id, then unique per country as below; for saves built before
+    /// CalcioM read them (mysteini 02.12.). True when something changed.
+    pub fn kuerzel_aus_spiel(&mut self, kuerzel: &std::collections::HashMap<u32, String>) -> bool {
+        let vorher: Vec<String> = self.clubs.iter().map(|c| c.short.clone()).collect();
+        for c in self.clubs.iter_mut() { if let Some(k) = kuerzel.get(&c.id) { c.short = k.clone(); } }
+        self.kuerzel_eindeutig();
+        self.clubs.iter().map(|c| &c.short).ne(vorher.iter())
+    }
     /// Short names unique within each country (Bayern and Leverkusen both „BAY“ before): fixed ones from
     /// assets/regeln/kuerzel.toml, then the stronger club keeps its short name, the others take the next free candidate.
     pub fn kuerzel_eindeutig(&mut self) {
@@ -1176,7 +1201,8 @@ impl World {
             .and_then(|v| v.get("verein").and_then(|x| x.as_table()).map(|t| t.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect())).unwrap_or_default();
         let mut gruppen: std::collections::HashMap<String, Vec<usize>> = Default::default();
         for (k, c) in self.clubs.iter().enumerate() { let l = &self.leagues[c.league]; gruppen.entry(if l.land.is_empty() { l.key.clone() } else { l.land.clone() }).or_default().push(k); }
-        for c in self.clubs.iter_mut() { if let Some(f) = fest.get(&c.name) { c.short = f.clone(); } }
+        // the fixed list only for clubs whose short name is still the one made from the name (the game's own wins)
+        for c in self.clubs.iter_mut() { if let Some(f) = fest.get(&c.name) { if c.short == short_name(&c.name) { c.short = f.clone(); } } }
         for (_, mut g) in gruppen {
             g.sort_by(|a, b| (fest.contains_key(&self.clubs[*b].name), self.clubs[*b].level).partial_cmp(&(fest.contains_key(&self.clubs[*a].name), self.clubs[*a].level)).unwrap());
             let mut belegt: std::collections::HashSet<String> = Default::default();
@@ -1195,7 +1221,7 @@ impl World {
         let mut colors = vec![];
         let teams = raw.teams.into_iter().map(|t| {
             colors.push(t.color);
-            crate::pesdb::DbTeam { id: t.id, name: t.name, squad: t.squad.into_iter().map(|(id, name, pos, age, ovr, no)| crate::pesdb::DbPlayer { id, name, pos, age, ovr, no, nat: 0, attrs: vec![], pp: vec![], style: 0, skills: 0, koerper: [0; 5] }).collect() }
+            crate::pesdb::DbTeam { id: t.id, name: t.name, squad: t.squad.into_iter().map(|(id, name, pos, age, ovr, no)| crate::pesdb::DbPlayer { id, name, pos, age, ovr, no, nat: 0, attrs: vec![], pp: vec![], style: 0, skills: 0, koerper: [0; 5] }).collect(), kuerzel: String::new() }
         }).collect();
         let leagues = raw.leagues.into_iter().map(|l| (l.name, l.key, l.teams)).collect();
         let mut w = World::build(leagues, teams, vec![], colors, seed, crate::inhalt::t("ui.world.eingebaute_welt_fl_world").into(), false);
@@ -1231,6 +1257,7 @@ impl World {
         w.cids = d.cids;
         w.db_euro = Some(euro);
         w.farm_einrichten();
+        if let Ok((namen, frei)) = crate::pesdb::trainer_der_teams(dir) { w.echte_trainer_setzen(&namen, frei, None); } // the real coaches (mysteini 26.12.)
         w.geld_start(); // again, now that countries, tiers and second teams are known
         w.setup_cups(None);
         Ok(w)
@@ -1266,7 +1293,7 @@ impl World {
             let mut squad = vec![];
             for p in t.squad { squad.push(players.len()); let pl = mk(p, ci as i32, &mut rng); players.push(pl); }
             clubs.push(Club {
-                id: t.id, name: t.name.clone(), short: short_name(&t.name), league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
+                id: t.id, name: t.name.clone(), short: if t.kuerzel.is_empty() { short_name(&t.name) } else { t.kuerzel.clone() }, league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
                 tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, fremd: false,
                 manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None,
             });
@@ -1278,7 +1305,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
+        let mut w = World { geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, echte_trainer: false, trainer_frei: vec![], gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1513,6 +1540,12 @@ impl World {
     pub fn neuer_trainername(&self, c: usize, salz: &str) -> String {
         let pools = self.namenspools();
         let vergeben: std::collections::HashSet<String> = self.clubs.iter().map(|cl| cl.manager.clone()).chain(self.players.iter().map(|p| p.name.clone())).collect();
+        // a real coach without a club first (FL27's Coach.bin), picked by club and `salz`
+        if !self.trainer_frei.is_empty() {
+            let n = self.trainer_frei.len();
+            let h = hash(&format!("{}|{salz}", self.clubs[c].name)) as usize;
+            if let Some(x) = (0..n).map(|k| &self.trainer_frei[(h + k) % n]).find(|x| !vergeben.contains(*x)) { return x.clone(); }
+        }
         self.trainername_aus(&pools, c, salz, &vergeben)
     }
 

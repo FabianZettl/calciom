@@ -180,6 +180,49 @@ pub fn zuordnen(namen: &[(usize, String)]) -> HashMap<usize, usize> {
 }
 
 impl World {
+    /// The real coaches of FL27's database for every club without a bank coach (mysteini 26.12.: the invented names
+    /// go): {team id: name}, `frei` the real coaches without a club. A coach already in office elsewhere stays out (the
+    /// stronger club keeps him), vacant posts ("Interimstrainer") stay vacant, `ausser` (the own club) keeps its coach.
+    /// Returns the number of renamed coaches.
+    pub fn echte_trainer_setzen(&mut self, namen: &HashMap<u32, String>, frei: Vec<String>, ausser: Option<usize>) -> usize {
+        let mut im_amt: HashSet<String> = self.clubs.iter().map(|c| ohne_akzente(&c.manager)).collect();
+        let mut order: Vec<usize> = (0..self.clubs.len()).collect();
+        order.sort_by(|a, b| self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap_or(std::cmp::Ordering::Equal));
+        let mut n = 0;
+        for c in order {
+            let cl = &self.clubs[c];
+            if Some(c) == ausser || cl.trainer.is_some() || cl.fremd || cl.manager == "Interimstrainer" { continue; } // roh
+            let Some(neu) = namen.get(&cl.id) else { continue };
+            let k = ohne_akzente(neu);
+            if k == ohne_akzente(&cl.manager) || im_amt.contains(&k) { continue; }
+            im_amt.insert(k);
+            self.clubs[c].manager = neu.clone();
+            n += 1;
+        }
+        self.trainer_frei = frei.into_iter().filter(|x| !im_amt.contains(&ohne_akzente(x))).collect();
+        self.echte_trainer = true;
+        self.pool_abgleichen();
+        n
+    }
+    /// A coach of the bank pool who is in office at a club by FL27's database takes his bank profile there (the pool
+    /// must not offer a coach who has a club).
+    pub fn pool_abgleichen(&mut self) {
+        let mut i = 0;
+        while i < self.trainer_pool.len() {
+            let k = ohne_akzente(&self.trainer_pool[i].name);
+            match (0..self.clubs.len()).find(|&c| self.clubs[c].trainer.is_none() && ohne_akzente(&self.clubs[c].manager) == k) {
+                Some(c) => {
+                    let t = self.trainer_pool.remove(i);
+                    let cl = &mut self.clubs[c];
+                    cl.manager = t.name.clone();
+                    cl.style = t.stil_wert();
+                    cl.trainer = Some(t);
+                }
+                None => i += 1,
+            }
+        }
+    }
+
     /// Once per world (service.py erstausstattung): coaches from the bank for the clubs found, the rest of the bank
     /// (not "Trainer gesucht") into the pool. Clubs without a match keep their coach. `ausser` keeps the own club out.
     pub fn trainer_ausstatten(&mut self, ausser: Option<usize>) {
@@ -198,6 +241,18 @@ impl World {
             cl.trainer = Some(t.clone());
         }
         self.trainer_pool = b.trainer.iter().enumerate().filter(|(i, (_, _, g))| !vergeben.contains(i) && !*g).map(|(_, (_, t, _))| t.clone()).collect();
+        if self.echte_trainer { self.pool_abgleichen(); }
+    }
+
+    /// Saves made while the bank was still empty (coach bank on, but not one real coach at a club or in the pool) get
+    /// the bank's coaches once when it has some now (mysteini 07.12.); coaches already in the pool (former players) stay.
+    pub fn trainer_nachtragen(&mut self, ausser: Option<usize>) {
+        if !self.trainer_an || bank().trainer.is_empty() { return; }
+        if self.clubs.iter().filter_map(|c| c.trainer.as_ref()).chain(self.trainer_pool.iter()).any(|t| t.echt) { return; }
+        let alt = std::mem::take(&mut self.trainer_pool);
+        self.trainer_an = false;
+        self.trainer_ausstatten(ausser);
+        self.trainer_pool.extend(alt);
     }
 
     /// A fired AI coach leaves his club; a bank coach goes to the pool and is free again after SPERRE_TAGE.
@@ -374,5 +429,26 @@ mod tests {
         assert!(w.trainer_pool.iter().any(|t| t.name == name && t.frei_ab == 100 + SPERRE_TAGE));
         let i = w.trainer_pool.iter().position(|t| t.name == name).unwrap();
         assert_ne!(w.trainer_kandidat(c, 100, |_| 0.0), Some(i), "gesperrt");
+    }
+}
+
+impl crate::game::Career {
+    /// The untouched FL27 world of this career (its "original" copy), else the world in use; None without a game world.
+    pub fn pesdb_original(&self) -> Option<std::path::PathBuf> {
+        if self.fl27_welt.is_empty() { return None; }
+        let welt = self.welt();
+        let o = self.karriere_dir().join("original").join(crate::fl27::welt_name(&welt)).join("common/etc/pesdb"); // roh
+        if o.join("Team.bin").is_file() { return Some(o); } // roh
+        let p = welt.join("common/etc/pesdb"); // roh
+        p.join("Team.bin").is_file().then_some(p) // roh
+    }
+    /// Saves from before the real coaches (mysteini 26.12.): once, the coaches of the career's untouched FL27 world.
+    pub fn echte_trainer(&mut self) {
+        if self.world.echte_trainer { return; }
+        let Some(p) = self.pesdb_original() else { return };
+        match crate::pesdb::trainer_der_teams(&p) {
+            Ok((namen, frei)) => { let own = self.own; let n = self.world.echte_trainer_setzen(&namen, frei, Some(own)); crate::fl27::log(&format!("Echte Trainer: {n} Namen aus {}", p.display())); } // roh
+            Err(e) => crate::fl27::log(&format!("Echte Trainer nicht gelesen: {e}")), // roh
+        }
     }
 }
