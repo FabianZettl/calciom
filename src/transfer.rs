@@ -59,8 +59,11 @@ impl Career {
     }
     /// A player who cannot be sold right now (Fabian 24.11.): on loan, or signed since the last transfer window opened;
     /// he can be sold again from the next window. The reason in words, for buttons, offers and the AI.
+    /// An own player marked "not for sale" (mysteini 26.12.).
+    pub fn ist_unverkaeuflich(&self, p: usize) -> bool { self.world.players[p].team == self.own as i32 && self.unverkaeuflich.contains(&self.world.players[p].id) }
     pub fn verkauf_gesperrt(&self, p: usize) -> Option<String> {
         let pl = &self.world.players[p];
+        if self.ist_unverkaeuflich(p) { return Some(crate::tf!("ui.transfer.gesperrt.unverkaeuflich", pl.name.clone())); }
         if pl.team == self.own as i32 { if let Some(g) = self.szenario_sperre(false) { return Some(g); } }
         let naechster = self.gesperrt_bis(p)?;
         if pl.leihe.is_some() { return Some(crate::tf!("ui.transfer.gesperrt.leihe", pl.name.clone())); }

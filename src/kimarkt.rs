@@ -363,7 +363,7 @@ impl Career {
         }
         // a loan request at the last minute for a player who hardly plays
         if zufall(&[&s, crate::id("leihe")]) < k("leihe_chance") {
-            let kand: Vec<usize> = self.squad().into_iter().filter(|&p| !self.xi.contains(&p) && self.world.players[p].leihe.is_none() && self.world.players[p].age <= 26).collect();
+            let kand: Vec<usize> = self.squad().into_iter().filter(|&p| !self.xi.contains(&p) && self.world.players[p].leihe.is_none() && self.world.players[p].age <= 26 && !self.ist_unverkaeuflich(p)).collect();
             if !kand.is_empty() {
                 let p = kand[(zufall(&[&s, crate::id("lwer")]) * kand.len() as f32) as usize % kand.len()];
                 let lv = self.world.clubs[self.own].level;

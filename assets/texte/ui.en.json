@@ -4830,6 +4830,7 @@
  "ui.nach.fans.debakel.2": "The fans demand a meeting with the team.",
  "ui.transfer.gesperrt.neu": "%1 has only just joined. He can be sold again from the next transfer window (%2).",
  "ui.transfer.gesperrt.leihe": "%1 is on loan and can't be sold.",
+ "ui.transfer.gesperrt.unverkaeuflich": "%1 is not for sale: no offers come for him.",
  "ui.frist.tage": "in %1 days",
  "ui.frist.heute": "by tonight",
  "ui.frist.mehr_zeit_fenster": "The transfer window allows no more time: answer %1.",
