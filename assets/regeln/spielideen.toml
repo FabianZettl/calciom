@@ -217,6 +217,11 @@ lage_ab = 4.0              # Gegner so viel stärker/schwächer: die defensivere
 lage_bonus = 1.5
 zufall = 0.6               # etwas Laune, damit knappe Fälle nicht immer gleich ausgehen
 
+[trainertaktik]
+# Eigene Taktik jedes Trainers (trainertaktik.rs, mysteini 26.12.): FL27-Spielplan des Vereins als Basis, angeglichen an
+# seine letzte FIFA-Teamtaktik (FIFA 20–23); Gewicht der FIFA-Werte gegen FL27 (0 = nur FL27, 1 = nur FIFA)
+fifa_gewicht = 0.6
+
 [kiplan]
 # Hintergrund-Simulation KI gegen KI (ab 2.2.0 in der Spieltiefe, spieltiefe.rs): jeder Trainer weicht nach dem Abstand
 # ([gegnerplan] schwaecher_ab, deutlich_ab, staerker_ab, hoechstens) von seinem Spielprinzip ab; aus = bloßes Prinzip

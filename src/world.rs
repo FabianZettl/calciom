@@ -426,6 +426,10 @@ pub struct Club {
     /// theirs in `trainer`.
     #[serde(default)]
     pub formationen: Option<(String, Vec<(u8, u8, u8)>, Vec<(u8, u8, u8)>)>,
+    /// The own tactic of a coach without a bank profile (trainertaktik.rs): (manager, tactic, source); a bank coach
+    /// keeps his in `trainer`.
+    #[serde(default)]
+    pub taktik_eigen: Option<(String, crate::taktik9::Taktik9, u8)>,
     /// Taken over from another world (nachtragen.rs): not in FL27's database, never written there, never played there.
     #[serde(default)]
     pub fremd: bool,
@@ -1303,7 +1307,7 @@ impl World {
             for p in t.squad { squad.push(players.len()); let pl = mk(p, ci as i32, &mut rng); players.push(pl); }
             clubs.push(Club {
                 id: t.id, name: t.name.clone(), short: if t.kuerzel.is_empty() { short_name(&t.name) } else { t.kuerzel.clone() }, league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
-                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, prinzip: None, formationen: None, fremd: false,
+                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, prinzip: None, formationen: None, taktik_eigen: None, fremd: false,
                 manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None,
             });
         }

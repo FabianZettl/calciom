@@ -79,7 +79,9 @@ impl Career {
             idee = (idee + 1 + (crate::mensch::zufall(&["gp", "idee", &salz]) * (FREI - 1) as f32) as usize % (FREI - 1)) % FREI; // roh
             gruende.push(crate::tf!(&self.vk("gp.g.ueberraschung", &salz), crate::inhalt::t(&format!("ui.t9.idee.{}", IDEEN[idee])))); // roh
         }
-        let mut k = Taktik9::aus_idee(idee);
+        // his own tactic (trainertaktik.rs, mysteini 26.12.); a surprise idea starts from that idea alone
+        let profil = idee == self.trainer_stil(club) && self.world.trainer_taktik_von(club).is_some_and(|x| x.1 > 0);
+        let mut k = if idee == self.trainer_stil(club) { self.world.trainer_taktik(club) } else { Taktik9::aus_idee(idee) };
         // his tags colour the idea: his own football, not an adaptation to us
         let mut faktor = 1.0f32;
         if typ_an {
@@ -87,6 +89,8 @@ impl Career {
             for tag in &tags {
                 let Some(m) = crate::regeln::wert_oder("gegner", &format!("plan.tags.{tag}")).and_then(|v| v.as_object()) else { continue };
                 for (n, v) in m {
+                    // with a profile from the data or the admin page the tags only change how much he adapts
+                    if profil && n != "anpassung" { continue; } // roh
                     match (n.as_str(), v) {
                         ("anpassung", v) => faktor *= v.as_f64().unwrap_or(1.0) as f32, // roh
                         ("mentalitaet", v) => k.mentalitaet = (k.mentalitaet as i64 + v.as_i64().unwrap_or(0)).clamp(1, 7) as u8, // roh

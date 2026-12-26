@@ -1733,6 +1733,7 @@ impl Career {
         // (invented coaches too, mysteini 07.12.: no longer only with the coach bank)
         if !self.fl27_welt.is_empty() { let p = self.welt().join("common/etc/pesdb"); self.world.trainer_formationen(&p); }
         self.world.prinzipien_vergeben(); // a coach hired yesterday brings his own principle (mysteini 07.12.)
+        self.trainertaktik_vergeben(); // and his own tactic (mysteini 26.12.)
         // yesterday's moves into the transfer log (the window view of every club)
         self.world.wechsel_pruefen();
         self.transferrekord_merken();
@@ -4783,6 +4784,7 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
     if n > 0 { crate::fl27::log(&format!("Platzhalter vom Markt: {n}")); } // roh
     c.erlaubnis_setzen();
     c.world.prinzipien_vergeben(); // every coach his base playing principle (mysteini 07.12.)
+    c.trainertaktik_vergeben(); // every coach his own tactic (mysteini 26.12.)
     Ok(c)
 }
 

@@ -194,7 +194,9 @@ impl crate::world::World {
         let s = cl.prinzip.as_ref().filter(|x| x.0 == cl.manager).map(|x| x.1 as usize)
             .or_else(|| cl.trainer.as_ref().and_then(stil_aus_profil))
             .unwrap_or(match cl.style { 1 => 9, -1 => 2, _ => 6 });
-        let mut k = Taktik9::aus_idee(s);
+        let _ = s;
+        // the coach's own tactic (trainertaktik.rs; the plain idea while he has none), adapted to the gap
+        let mut k = self.trainer_taktik(c);
         let basis = k.regler;
         let i = |n: &str| REGLER.iter().position(|x| *x == n).unwrap();
         let mut delta = [0i32; 9];
@@ -395,6 +397,8 @@ impl crate::world::World {
     /// The base playing principle of a club's coach (Fabian 29.11., mysteini 07.12.): from his bank profile (idea and
     /// pressing, else his tags), else the one chosen for him from his squad (prinzipien_vergeben), else from the squad now.
     pub fn trainer_stil(&self, club: usize) -> usize {
+        // an idea set by hand on the admin page (trainertaktik.rs, mysteini 26.12.)
+        if let Some((k, 3)) = self.trainer_taktik_von(club) { return (k.idee as usize).min(IDEEN.len() - 1); }
         let cl = &self.clubs[club];
         if let Some(s) = cl.trainer.as_ref().and_then(stil_aus_profil) { return s; }
         match &cl.prinzip { Some((m, s)) if *m == cl.manager => *s as usize, _ => prinzip_aus_kader(self, club, &liga_mitte(self, cl.league)) }

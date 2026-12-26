@@ -42,6 +42,9 @@ pub struct Trainer {
     /// A former player of the world who became a coach after his career (ruhestand.rs): his player id, 0 otherwise.
     #[serde(default)]
     pub spieler: u32,
+    /// His own tactic and its source (trainertaktik.rs, mysteini 26.12.): he takes it along to a new club.
+    #[serde(default)]
+    pub taktik: Option<(crate::taktik9::Taktik9, u8)>,
 }
 
 impl Trainer {
@@ -67,7 +70,7 @@ fn bank() -> &'static Bank {
                 name: s(&e["name"]), nat: s(&e["nat"]), land: s(&e["land"]), stil: s(&e["style"]), persona: s(&e["persona"]),
                 tags: e["tags_id"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(),
                 idee: s(&e["profil"]["idee"]), pressing: s(&e["profil"]["pressing"]), fame: e["fame"].as_u64().unwrap_or(1).clamp(1, 5) as u8,
-                seit: s(&e["since"]), echt: true, frei_ab: 0, formation: vec![], ausweich: vec![], spieler: 0,
+                seit: s(&e["since"]), echt: true, frei_ab: 0, formation: vec![], ausweich: vec![], spieler: 0, taktik: None,
             };
             (s(&e["club"]), t, e["status"].as_str() == Some(crate::id("gesucht")))
         }).collect()).unwrap_or_default();
@@ -183,7 +186,8 @@ impl World {
     /// The real coaches of FL27's database for every club without a bank coach (mysteini 26.12.: the invented names
     /// go): {team id: name}, `frei` the real coaches without a club. A coach already in office elsewhere stays out (the
     /// stronger club keeps him), vacant posts ("Interimstrainer") stay vacant, `ausser` (the own club) keeps its coach.
-    /// The new coach keeps the club's principle and formations. Returns the number of renamed coaches.
+    /// The new coach keeps the club's principle and formations; a tactic set by hand (admin) goes along, any other is
+    /// computed anew (with his FIFA data). Returns the number of renamed coaches.
     pub fn echte_trainer_setzen(&mut self, namen: &HashMap<u32, String>, frei: Vec<String>, ausser: Option<usize>) -> usize {
         let mut im_amt: HashSet<String> = self.clubs.iter().map(|c| ohne_akzente(&c.manager)).collect();
         let mut order: Vec<usize> = (0..self.clubs.len()).collect();
@@ -200,6 +204,7 @@ impl World {
             let alt = std::mem::replace(&mut cl.manager, neu.clone());
             if let Some(p) = cl.prinzip.as_mut().filter(|p| p.0 == alt) { p.0 = neu.clone(); }
             if let Some(f) = cl.formationen.as_mut().filter(|f| f.0 == alt) { f.0 = neu.clone(); }
+            match cl.taktik_eigen.as_mut() { Some(t) if t.0 == alt && t.2 == 3 => t.0 = neu.clone(), _ => cl.taktik_eigen = None }
             n += 1;
         }
         self.trainer_frei = frei.into_iter().filter(|x| !im_amt.contains(&ohne_akzente(x))).collect();
@@ -220,6 +225,7 @@ impl World {
                     let alt = std::mem::replace(&mut cl.manager, t.name.clone());
                     if let Some(p) = cl.prinzip.as_mut().filter(|p| p.0 == alt) { p.0 = t.name.clone(); }
                     cl.style = t.stil_wert();
+                    cl.taktik_eigen = None;
                     cl.trainer = Some(t);
                 }
                 None => i += 1,
@@ -433,8 +439,10 @@ impl World {
 pub fn ki_probe(pfad: &str) -> Result<String, String> {
     let mut c = crate::game::load(std::path::Path::new(pfad))?;
     if !c.fl27_welt.is_empty() { let p = c.welt().join("common/etc/pesdb"); c.world.trainer_formationen(&p); }
+    let fifa = (0..c.world.clubs.len()).filter(|&k| c.world.trainer_taktik_von(k).is_some_and(|x| x.1 == 2)).count();
+    let fl = (0..c.world.clubs.len()).filter(|&k| c.world.trainer_taktik_von(k).is_some_and(|x| x.1 >= 1)).count();
     let w = &c.world;
-    let mut out = vec![];
+    let mut out = vec![format!("Trainerprofile: {fl} mit FL27-Spielplan, davon {fifa} mit FIFA-Abgleich (Original-DB: {})", c.pesdb_original().map_or("keine".into(), |p| p.display().to_string()))]; // roh
     let echt = w.clubs.iter().filter(|x| x.trainer.as_ref().is_some_and(|t| t.echt)).count();
     let mit = (0..w.clubs.len()).filter(|&x| w.trainer_zwei_formationen(x).is_some()).count();
     out.push(format!("Vereine {} · echte Trainer {echt} · mit zwei Formationen {mit} · Pool {}", w.clubs.len(), w.trainer_pool.len()));
@@ -450,6 +458,7 @@ pub fn ki_probe(pfad: &str) -> Result<String, String> {
         let gew = w.ki_aufstellung(k, c.own).map(|x| fname(&x.0)).unwrap_or_else(|| "–".into());
         let plan = w.ki_plan(k, d);
         out.push(format!("{:26} {:24} {:18} {:>8} / {:8} gegen uns: {:8} (Abstand {:+.1}, Ment. {}, Passweg {}, Linie {})", cl.name, cl.manager, prinzip, h, z, gew, d, plan.mentalitaet, plan.r("passweg"), plan.r("linie"))); // roh
+        if let Some((t, q)) = w.trainer_taktik_von(k) { out.push(format!("    Profil {:9} Regler {:?} Ment. {} nach Gewinn {} Flanken {} Schalter {:?}{}", crate::trainertaktik::QUELLEN[q as usize], t.regler, t.mentalitaet, t.nach_gewinn, t.flanken, t.schalter, crate::trainertaktik::fifa_von(cl.trainer.as_ref().map_or(&cl.manager, |x| &x.name)).map_or(String::new(), |f| format!(" · FIFA {} {}", f.fifa, f.verein)))); } // roh
     }
     // AI against AI in the own league: how far the plans move the expected goals
     let t: Vec<usize> = w.leagues[l].teams.iter().copied().filter(|&x| x != c.own).collect();

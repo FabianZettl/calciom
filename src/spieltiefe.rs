@@ -126,8 +126,8 @@ impl World {
         let spieler = elf.map(|e| e.iter().map(|x| x.1).collect::<Vec<usize>>());
         let angepasst = crate::regeln::wert_oder("spielideen", "kiplan.an").and_then(|v| v.as_bool()).unwrap_or(false); // roh
         let eigen: [Option<(Taktik9, crate::game::Tactic)>; 2] = std::array::from_fn(|s| {
-            if !angepasst { return None; }
-            let k = self.ki_plan(klub[s], if s == 0 { d } else { -d });
+            // the coach's own tactic (trainertaktik.rs), adapted to the gap when kiplan.an
+            let k = if angepasst { self.ki_plan(klub[s], if s == 0 { d } else { -d }) } else { self.trainer_taktik(klub[s]) };
             let basis = Taktik9::aus_idee(stil[s]);
             if k.regler == basis.regler && k.mentalitaet == basis.mentalitaet && k.nach_gewinn == basis.nach_gewinn { return None; }
             let mut t = crate::game::Tactic::default();
