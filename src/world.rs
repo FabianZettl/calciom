@@ -625,6 +625,9 @@ pub struct World {
     /// The result profile per league, corrected for its spread of strength (liga_profil; filled on first use, never saved).
     #[serde(skip)]
     pub profil_cache: Vec<Option<(f32, f32, f32)>>,
+    /// The own club and the injury factor of its medical side (Career::medizin_welt; never saved, mysteini 26.12.).
+    #[serde(skip)]
+    pub med_eigen: Option<(usize, f32)>,
     /// Home-grown players: player id → club id whose youth he came from (jugend.rs, Akademie-Konzept 6.3).
     #[serde(default)]
     pub eigen: std::collections::BTreeMap<u32, u32>,
@@ -1278,7 +1281,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
+        let mut w = World { geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], med_eigen: None, titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: 0, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -2026,7 +2029,7 @@ impl World {
     /// Draws whether `p` got hurt in the match (a relapse, or the risk for the share `anteil` of 90 minutes) and notes it in `res`.
     pub fn verletzung_im_spiel(&mut self, res: &mut MatchResult, p: usize, anteil: f32) -> bool {
         let rueck = self.rueckfall_im_spiel(p);
-        let risiko = crate::regeln::f("verletzungen", "spiel.je_spieler") * self.muede_beine_risiko(p) * anteil * self.verletzung_faktor("spiel") * self.wetter_faktor(res.h, res.a, crate::wetter::Wirkung::Verletzungen); // roh
+        let risiko = crate::regeln::f("verletzungen", "spiel.je_spieler") * self.muede_beine_risiko(p) * self.anfaelligkeit(p) * self.medizin_risiko_von(p) * anteil * self.verletzung_faktor("spiel") * self.wetter_faktor(res.h, res.a, crate::wetter::Wirkung::Verletzungen); // roh
         if rueck.is_none() && !self.rng.chance(risiko) { return false; }
         let days = match rueck { Some(d) => { res.rueckfall.push(p); d } None => self.verletzung_tage("spiel") }; // roh
         res.injuries.push((p, days));

@@ -11,6 +11,13 @@ je_woche = 0.0015                      # own club: risk per player and week of n
 tage = [3, 7, 14, 28, 60]
 gewichte = [0.45, 0.3, 0.15, 0.07, 0.03]
 
+[medizin]
+# Medical side of every club on match and training injuries (mysteini 26.12.): factor 1 - je_stufe × (level - mitte).
+# Own club: medical department level, plus doctor/physio (entwicklung.toml stab.medizin_hebel) and the coach's medical
+# value; other clubs: a former club's level, else their training centre as stand-in. Level 1 = +16 %, 5 = -16 %.
+mitte = 3
+je_stufe = 0.08
+
 [lager]
 durchziehen = 0.15                     # training camp: the aching player trains on
 tage = 5
