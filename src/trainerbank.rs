@@ -183,7 +183,7 @@ impl World {
     /// The real coaches of FL27's database for every club without a bank coach (mysteini 26.12.: the invented names
     /// go): {team id: name}, `frei` the real coaches without a club. A coach already in office elsewhere stays out (the
     /// stronger club keeps him), vacant posts ("Interimstrainer") stay vacant, `ausser` (the own club) keeps its coach.
-    /// Returns the number of renamed coaches.
+    /// The new coach keeps the club's principle and formations. Returns the number of renamed coaches.
     pub fn echte_trainer_setzen(&mut self, namen: &HashMap<u32, String>, frei: Vec<String>, ausser: Option<usize>) -> usize {
         let mut im_amt: HashSet<String> = self.clubs.iter().map(|c| ohne_akzente(&c.manager)).collect();
         let mut order: Vec<usize> = (0..self.clubs.len()).collect();
@@ -196,7 +196,10 @@ impl World {
             let k = ohne_akzente(neu);
             if k == ohne_akzente(&cl.manager) || im_amt.contains(&k) { continue; }
             im_amt.insert(k);
-            self.clubs[c].manager = neu.clone();
+            let cl = &mut self.clubs[c];
+            let alt = std::mem::replace(&mut cl.manager, neu.clone());
+            if let Some(p) = cl.prinzip.as_mut().filter(|p| p.0 == alt) { p.0 = neu.clone(); }
+            if let Some(f) = cl.formationen.as_mut().filter(|f| f.0 == alt) { f.0 = neu.clone(); }
             n += 1;
         }
         self.trainer_frei = frei.into_iter().filter(|x| !im_amt.contains(&ohne_akzente(x))).collect();
@@ -214,7 +217,8 @@ impl World {
                 Some(c) => {
                     let t = self.trainer_pool.remove(i);
                     let cl = &mut self.clubs[c];
-                    cl.manager = t.name.clone();
+                    let alt = std::mem::replace(&mut cl.manager, t.name.clone());
+                    if let Some(p) = cl.prinzip.as_mut().filter(|p| p.0 == alt) { p.0 = t.name.clone(); }
                     cl.style = t.stil_wert();
                     cl.trainer = Some(t);
                 }
@@ -300,10 +304,17 @@ impl World {
     /// club's real formations), a coach in the pool a formation of his playing idea from the world's formations; when both
     /// records are the same, the fallback is the formation of another club whose coach has the same idea.
     pub fn trainer_formationen(&mut self, pesdb: &std::path::Path) {
-        if !self.clubs.iter().filter_map(|c| c.trainer.as_ref()).chain(self.trainer_pool.iter()).any(|t| t.formation.is_empty()) { return; }
+        let bank_offen = self.clubs.iter().filter_map(|c| c.trainer.as_ref()).chain(self.trainer_pool.iter()).any(|t| t.formation.is_empty());
+        // coaches without a bank profile: their two formations belong to the manager in office (a new one brings his own)
+        let erf_offen = |w: &World, c: usize| w.clubs[c].trainer.is_none() && !w.clubs[c].fremd && !matches!(&w.clubs[c].formationen, Some((m, _, _)) if *m == w.clubs[c].manager);
+        if !bank_offen && !(0..self.clubs.len()).any(|c| erf_offen(self, c)) { return; }
         let alle = crate::fl27::alle_formationen(pesdb);
         if alle.is_empty() { return; }
-        let idee_von = |c: usize, w: &World| w.clubs[c].trainer.as_ref().map(|t| t.idee.clone()).unwrap_or_default();
+        // the playing idea of a coach: from his bank profile, else from his base principle (taktik9.rs IDEEN)
+        let idee_von = |c: usize, w: &World| match w.clubs[c].trainer.as_ref() {
+            Some(t) => t.idee.clone(),
+            None => match w.clubs[c].prinzip.as_ref().map(|x| x.1) { Some(0 | 1 | 7) => crate::id("ballbesitz").to_string(), Some(2 | 3 | 5 | 9) => crate::id("konter").to_string(), Some(_) => crate::id("pragmatisch").to_string(), None => String::new() },
+        };
         // formations by playing idea: (idea, formation) of every club with a coach
         let mut nach_idee: Vec<(String, Vec<(u8, u8, u8)>)> = vec![];
         for c in 0..self.clubs.len() { if let Some(f) = alle.get(&self.clubs[c].id).and_then(|v| v.first()) { nach_idee.push((idee_von(c, self), f.clone())); } }
@@ -314,18 +325,26 @@ impl World {
             if k.is_empty() { return nicht.to_vec(); }
             k[(crate::mensch::zufall(&[crate::id("formation"), samen]) * k.len() as f32) as usize % k.len()].clone()
         };
+        let zwei = |v: &[Vec<(u8, u8, u8)>], idee: &str, name: &str| -> (Vec<(u8, u8, u8)>, Vec<(u8, u8, u8)>) {
+            // a club without a record in the world: a formation of his idea, so nobody stays without one
+            let fav = v.first().cloned().unwrap_or_else(|| wahl(idee, &[], &format!("{name}|1")));
+            let aus = v.get(1).filter(|f| crate::fl27::formation_name(f) != crate::fl27::formation_name(&fav)).cloned().unwrap_or_else(|| wahl(idee, &fav, name));
+            (fav, aus)
+        };
         for c in 0..self.clubs.len() {
             let id = self.clubs[c].id;
-            let Some(t) = self.clubs[c].trainer.as_ref() else { continue };
-            if !t.formation.is_empty() { continue; }
-            let (name, idee) = (t.name.clone(), t.idee.clone());
             let v = alle.get(&id).cloned().unwrap_or_default();
-            // a club without a record in the world: a formation of his idea, so nobody stays without one
-            let fav = v.first().cloned().unwrap_or_else(|| wahl(&idee, &[], &format!("{name}|1")));
-            let aus = v.get(1).filter(|f| crate::fl27::formation_name(f) != crate::fl27::formation_name(&fav)).cloned().unwrap_or_else(|| wahl(&idee, &fav, &name));
-            let t = self.clubs[c].trainer.as_mut().unwrap();
-            t.formation = fav;
-            t.ausweich = aus;
+            if let Some(t) = self.clubs[c].trainer.as_ref() {
+                if !t.formation.is_empty() { continue; }
+                let (fav, aus) = zwei(&v, &t.idee.clone(), &t.name.clone());
+                let t = self.clubs[c].trainer.as_mut().unwrap();
+                t.formation = fav;
+                t.ausweich = aus;
+            } else if erf_offen(self, c) {
+                let (m, idee) = (self.clubs[c].manager.clone(), idee_von(c, self));
+                let (fav, aus) = zwei(&v, &idee, &m);
+                self.clubs[c].formationen = Some((m, fav, aus));
+            }
         }
         for i in 0..self.trainer_pool.len() {
             if !self.trainer_pool[i].formation.is_empty() { continue; }
@@ -336,19 +355,117 @@ impl World {
             self.trainer_pool[i].ausweich = aus;
         }
     }
-    /// The formation a club's coach chooses for a match: his favourite, against a clearly stronger opponent often the
-    /// more defensive fallback, otherwise now and then the fallback too. None without a coach or formations.
-    pub fn formation_wahl(&self, c: usize, gegner: usize, tag: u32) -> Option<Vec<(u8, u8, u8)>> {
-        let t = self.clubs[c].trainer.as_ref()?;
-        if t.formation.len() != 11 { return None; }
-        if t.ausweich.len() != 11 { return Some(t.formation.clone()); }
-        let abwehr = |f: &[(u8, u8, u8)]| f.iter().filter(|x| (1..=3).contains(&x.0)).count() as f32 + f.iter().filter(|x| x.0 != 0).map(|x| 47.0 - x.1 as f32).sum::<f32>() / 400.0;
-        let defensiver = abwehr(&t.ausweich) > abwehr(&t.formation);
-        let unterschied = crate::mensch::kaderstaerke(self, gegner) - crate::mensch::kaderstaerke(self, c);
-        let chance = if defensiver && unterschied > 4.0 { 0.6 } else if !defensiver && unterschied < -4.0 { 0.4 } else { 0.15 };
-        let z = crate::mensch::zufall(&[crate::id("formationswahl"), &self.clubs[c].id.to_string(), &tag.to_string()]);
-        Some(if z < chance { t.ausweich.clone() } else { t.formation.clone() })
+    /// The two formations of a club's coach (main, second), each 11 places: from his bank profile or, for an invented
+    /// coach, the ones given to the manager in office. None before they are known (no world database yet).
+    pub fn trainer_zwei_formationen(&self, c: usize) -> Option<(&[(u8, u8, u8)], &[(u8, u8, u8)])> {
+        let cl = &self.clubs[c];
+        let (h, z) = match (&cl.trainer, &cl.formationen) {
+            (Some(t), _) => (&t.formation, &t.ausweich),
+            (None, Some((m, h, z))) if *m == cl.manager => (h, z),
+            _ => return None,
+        };
+        if h.len() != 11 { return None; }
+        Some((h.as_slice(), if z.len() == 11 { z.as_slice() } else { h.as_slice() }))
     }
+    /// How much stronger `gegner` is than club `c` (squad strength, plus the table in the same league from
+    /// gegnerplan.tabelle_ab matches on): the save as it is today (mysteini 07.12.).
+    pub fn lage_abstand(&self, c: usize, gegner: usize) -> f32 {
+        let g = |n: &str| crate::regeln::f("spielideen", &format!("gegnerplan.{n}")); // roh
+        let mut d = crate::mensch::kaderstaerke(self, gegner) - crate::mensch::kaderstaerke(self, c);
+        let liga = self.clubs[c].league;
+        if liga == self.clubs[gegner].league && self.leagues.get(liga).is_some_and(|l| l.detail <= 1) {
+            let tab = self.table(liga);
+            let platz = |x: usize| tab.iter().position(|r| r.club == x);
+            if let (Some(er), Some(wir)) = (platz(gegner), platz(c)) {
+                if tab[wir].p as f32 >= g("tabelle_ab") && tab.len() > 1 { d += (wir as f32 - er as f32) / (tab.len() - 1) as f32 * g("tabelle_punkte"); }
+            }
+        }
+        d
+    }
+    /// The AI coach's line-up from his two formations (mysteini 07.12.): for each the best eleven of today's squad
+    /// (fitness, form, morale, injuries and bans as in `lineup`), then the main formation preferred, the more defensive
+    /// one against a clearly stronger opponent, the more attacking one against a clearly weaker. Returns the places in the
+    /// game's order, the eleven on them and the bench. None without the coach's formations.
+    pub fn ki_aufstellung(&self, c: usize, gegner: usize) -> Option<(Vec<(u8, u8, u8)>, Vec<(String, usize, f32)>, Vec<usize>)> {
+        self.trainer_zwei_formationen(c)?;
+        self.ki_aufstellung_d(c, self.lage_abstand(c, gegner))
+    }
+    /// ki_aufstellung with the gap (lage_abstand) already known.
+    pub fn ki_aufstellung_d(&self, c: usize, d: f32) -> Option<(Vec<(u8, u8, u8)>, Vec<(String, usize, f32)>, Vec<usize>)> {
+        let (h, z) = self.trainer_zwei_formationen(c)?;
+        let a = |n: &str| crate::regeln::f("spielideen", &format!("aufstellung.{n}")); // roh
+        let abwehr = |f: &[(u8, u8, u8)]| f.iter().filter(|x| (1..=3).contains(&x.0)).count() as f32 + f.iter().filter(|x| x.0 != 0).map(|x| 47.0 - x.1 as f32).sum::<f32>() / 400.0;
+        let lage = a("lage_ab");
+        let mut best: Option<(f32, Vec<(u8, u8, u8)>, Vec<(String, usize, f32)>, Vec<usize>)> = None;
+        for (i, f) in [h, z].into_iter().enumerate() {
+            if i == 1 && crate::fl27::formation_name(f) == crate::fl27::formation_name(h) { continue; }
+            let mut p: Vec<(u8, u8, u8, ())> = f.iter().map(|x| (x.0, x.1, x.2, ())).collect();
+            crate::fl27::formation_ordnen(&mut p);
+            let plaetze: Vec<(u8, u8, u8)> = p.iter().map(|x| (x.0, x.1, x.2)).collect();
+            let slots: [&'static str; 11] = std::array::from_fn(|k| crate::pesdb::POS[(plaetze[k].0 as usize).min(crate::pesdb::POS.len() - 1)]);
+            let (xi, bank) = self.lineup_slots(c, slots, &[]);
+            if xi.len() < 11 { continue; }
+            let mut wert = xi.iter().map(|x| x.2).sum::<f32>() / 11.0;
+            if i == 0 { wert += a("haupt_bonus"); }
+            let anders = if i == 0 { z } else { h };
+            let defensiver = abwehr(f) > abwehr(anders);
+            if d > lage && defensiver || d < -lage && !defensiver && abwehr(f) < abwehr(anders) { wert += a("lage_bonus"); }
+            wert += a(crate::id("zufall")) * (crate::mensch::zufall(&[crate::id("aufstellung"), &self.clubs[c].id.to_string(), &self.season.to_string(), &self.day.to_string(), &i.to_string()]) - 0.5);
+            if best.as_ref().map_or(true, |b| wert > b.0) { best = Some((wert, plaetze, xi, bank)); }
+        }
+        best.map(|b| (b.1, b.2, b.3))
+    }
+    /// The eleven and bench of an AI club for a match against `gegner`: from its coach's formations, else as before.
+    pub fn ki_lineup(&self, c: usize, gegner: usize) -> (Vec<(String, usize, f32)>, Vec<usize>) {
+        match self.ki_aufstellung(c, gegner) { Some((_, xi, bank)) => (xi, bank), None => self.lineup(c, 0, &[]) }
+    }
+    /// ki_lineup with the gap already known (the match simulation computes it once).
+    pub fn ki_lineup_d(&self, c: usize, d: f32) -> (Vec<(String, usize, f32)>, Vec<usize>) {
+        match self.ki_aufstellung_d(c, d) { Some((_, xi, bank)) => (xi, bank), None => self.lineup(c, 0, &[]) }
+    }
+    /// The formation a club's coach chooses for a match against `gegner` (mysteini 07.12.): the one of his two whose best
+    /// eleven today comes out on top (ki_aufstellung), bank and invented coaches alike. None without formations.
+    pub fn formation_wahl(&self, c: usize, gegner: usize, _tag: u32) -> Option<Vec<(u8, u8, u8)>> { self.ki_aufstellung(c, gegner).map(|x| x.0) }
+}
+
+/// calciom --ki-probe <save.json>: what the AI coaches of the own league do (formations, line-up choice, plans) and
+/// how the plans move the expected goals of AI matches; reads only, writes nothing (mysteini 07.12.).
+pub fn ki_probe(pfad: &str) -> Result<String, String> {
+    let mut c = crate::game::load(std::path::Path::new(pfad))?;
+    if !c.fl27_welt.is_empty() { let p = c.welt().join("common/etc/pesdb"); c.world.trainer_formationen(&p); }
+    let w = &c.world;
+    let mut out = vec![];
+    let echt = w.clubs.iter().filter(|x| x.trainer.as_ref().is_some_and(|t| t.echt)).count();
+    let mit = (0..w.clubs.len()).filter(|&x| w.trainer_zwei_formationen(x).is_some()).count();
+    out.push(format!("Vereine {} · echte Trainer {echt} · mit zwei Formationen {mit} · Pool {}", w.clubs.len(), w.trainer_pool.len()));
+    out.push(format!("Echte FL27-Trainer übernommen: {} · freie echte Trainer {}", w.echte_trainer, w.trainer_frei.len()));
+    let l = w.clubs[c.own].league;
+    let fname = |f: &[(u8, u8, u8)]| crate::fl27::formation_name(f);
+    for &k in &w.leagues[l].teams {
+        if k == c.own { continue; }
+        let cl = &w.clubs[k];
+        let prinzip = cl.prinzip.as_ref().map(|x| crate::taktik9::IDEEN[x.1 as usize].to_string()).unwrap_or_default();
+        let (h, z) = w.trainer_zwei_formationen(k).map(|(h, z)| (fname(h), fname(z))).unwrap_or_default();
+        let d = w.lage_abstand(k, c.own);
+        let gew = w.ki_aufstellung(k, c.own).map(|x| fname(&x.0)).unwrap_or_else(|| "–".into());
+        let plan = w.ki_plan(k, d);
+        out.push(format!("{:26} {:24} {:18} {:>8} / {:8} gegen uns: {:8} (Abstand {:+.1}, Ment. {}, Passweg {}, Linie {})", cl.name, cl.manager, prinzip, h, z, gew, d, plan.mentalitaet, plan.r("passweg"), plan.r("linie"))); // roh
+    }
+    // AI against AI in the own league: how far the plans move the expected goals
+    let t: Vec<usize> = w.leagues[l].teams.iter().copied().filter(|&x| x != c.own).collect();
+    let (mut n, mut summe, mut max, mut zweit) = (0, 0.0f32, 0.0f32, 0);
+    for &a in &t { for &b in &t { if a == b { continue; }
+        let d = w.lage_abstand(a, b);
+        // the coaches' plans in the match depth (spieltiefe.rs), adapted to the gap, against the same elevens without them
+        let (xa, xb) = (w.ki_lineup_d(a, d).0, w.ki_lineup_d(b, -d).0);
+        let (ea, eb) = (crate::spieltiefe::elf(&xa), crate::spieltiefe::elf(&xb));
+        let (mit, ohne) = (w.tiefe_faktor_d([a, b], [&ea, &eb], true, d), w.tiefe_faktor_d([a, b], [&ea, &eb], false, d));
+        let (fh, fa) = (mit[0] / ohne[0], mit[1] / ohne[1]);
+        n += 2; summe += (fh - 1.0).abs() + (fa - 1.0).abs(); max = max.max((fh - 1.0).abs()).max((fa - 1.0).abs());
+        if let (Some(x), Some((hf, _))) = (w.ki_aufstellung(a, b), w.trainer_zwei_formationen(a)) { if fname(&x.0) != fname(hf) { zweit += 1; } }
+    } }
+    out.push(format!("KI gegen KI ({} Paarungen): Trainerpläne verschieben die Tor-Erwartung im Schnitt ±{:.1} %, höchstens ±{:.1} %; Zweitformation in {zweit} von {} Spielen", n / 2, summe / n.max(1) as f32 * 100.0, max * 100.0, n / 2));
+    Ok(out.join("\n")) // roh
 }
 
 #[cfg(test)]

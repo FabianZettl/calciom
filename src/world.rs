@@ -417,6 +417,15 @@ pub struct Club {
     /// The coach from the coach bank (trainerbank.rs); None: generated name or interim.
     #[serde(default)]
     pub trainer: Option<crate::trainerbank::Trainer>,
+    /// The base playing principle of the coach in office (taktik9.rs IDEEN index) and the manager it belongs to
+    /// (mysteini 07.12.): from his bank profile, else chosen once from the squad; a new coach gets his own.
+    #[serde(default)]
+    pub prinzip: Option<(String, u8)>,
+    /// Main and second formation of a coach without a bank profile (invented names), with the manager they belong to
+    /// (mysteini 07.12.): the club's own system from the world first, the second one of his principle; bank coaches carry
+    /// theirs in `trainer`.
+    #[serde(default)]
+    pub formationen: Option<(String, Vec<(u8, u8, u8)>, Vec<(u8, u8, u8)>)>,
     /// Taken over from another world (nachtragen.rs): not in FL27's database, never written there, never played there.
     #[serde(default)]
     pub fremd: bool,
@@ -1294,7 +1303,7 @@ impl World {
             for p in t.squad { squad.push(players.len()); let pl = mk(p, ci as i32, &mut rng); players.push(pl); }
             clubs.push(Club {
                 id: t.id, name: t.name.clone(), short: if t.kuerzel.is_empty() { short_name(&t.name) } else { t.kuerzel.clone() }, league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
-                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, fremd: false,
+                tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, prinzip: None, formationen: None, fremd: false,
                 manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None,
             });
         }
@@ -1887,22 +1896,25 @@ impl World {
         let wr = self.wechsel_regel(cup, h);
         let (sh, sa, xi_h, xi_a, bench_h, bench_a);
         let (mut sty_h, mut sty_a) = (self.clubs[h].style, self.clubs[a].style);
+        // how much stronger the away side is than the home side today (squad, table): for line-ups and plans (mysteini 07.12.)
+        let abstand = if level == 2 { 0.0 } else { self.lage_abstand(h, a) };
         if level == 2 {
             sh = self.clubs[h].static_str;
             sa = self.clubs[a].static_str;
             xi_h = vec![]; xi_a = vec![]; bench_h = vec![]; bench_a = vec![];
         } else {
-            let pick = |w: &World, c: usize| -> (Vec<(String, usize, f32)>, Vec<usize>) {
+            // AI clubs line up from their coach's two formations, by today's squad and the gap (mysteini 07.12.)
+            let pick = |w: &World, c: usize, d: f32| -> (Vec<(String, usize, f32)>, Vec<usize>) {
                 match &own {
                     // the own side gives its bench behind the eleven: only those come on
                     Some((oc, f, pref, _)) if *oc == c && pref.len() > 11 => { let (x, b) = w.lineup(c, *f, pref); (x, pref[11..].iter().copied().filter(|p| b.contains(p)).collect()) }
                     Some((oc, f, pref, _)) if *oc == c => w.lineup(c, *f, pref),
-                    _ => w.lineup(c, 0, &[]),
+                    _ => w.ki_lineup_d(c, d),
                 }
             };
             self.ohne_meldung = cup.is_some();
-            let (x1, b1) = pick(self, h);
-            let (x2, b2) = pick(self, a);
+            let (x1, b1) = pick(self, h, abstand);
+            let (x2, b2) = pick(self, a, -abstand);
             self.ohne_meldung = false;
             sh = x1.iter().map(|x| x.2).sum::<f32>() / x1.len().max(1) as f32 + self.fam_bonus(h) - self.duo_elf(h, &x1);
             sa = x2.iter().map(|x| x.2).sum::<f32>() / x2.len().max(1) as f32 + self.fam_bonus(a) - self.duo_elf(a, &x2);
@@ -1923,7 +1935,7 @@ impl World {
             let [eh, ea] = [&xi_h, &xi_a].map(|x| x.iter().map(|x| x.1).collect::<Vec<usize>>());
             lh *= self.standard_faktor(h, &eh, &ea);
             la *= self.standard_faktor(a, &ea, &eh);
-            let t = self.tiefe_faktor([h, a], [&crate::spieltiefe::elf(&xi_h), &crate::spieltiefe::elf(&xi_a)], ki);
+            let t = self.tiefe_faktor_d([h, a], [&crate::spieltiefe::elf(&xi_h), &crate::spieltiefe::elf(&xi_a)], ki, abstand);
             lh *= t[0]; la *= t[1];
         }
         let nass = self.wetter_faktor(h, a, crate::wetter::Wirkung::Tore);
