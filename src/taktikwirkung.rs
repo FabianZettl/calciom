@@ -89,7 +89,7 @@ impl Career {
         let mut saetze = vec![];
         let elf = &self.xi;
         let pos = |p: usize| self.world.players[p].pos.clone();
-        let (geg_elf, _) = self.world.lineup(gegner, 0, &[]);
+        let geg_elf = self.gegner_elf(gegner); // his eleven from his coach's formation (mysteini 07.12.)
         let geg: Vec<usize> = geg_elf.iter().map(|x| x.1).collect();
         grundwirkung(&self.world, elf, t, &self.t9, &mut fe, &mut fg);
         let (pressing, stufe) = (presst(t), stufe(t));

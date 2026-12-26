@@ -196,6 +196,32 @@ gewichte = { flachpass = 4, steilpass = 3, ballkontrolle = 3, enge_ballfuehrung 
 [spielstil.21]
 gewichte = { schnelligkeit = 3, ausdauer = 3, offensivgeist = 2, abschluss = 2, dribbling = 2, antritt = 2, defensivgeist = 2, balleroberung = 1, steilpass = 1 }
 
+# Gegnerplan (mysteini 07.12.): das Spielprinzip des Trainers ist der Plan; er weicht nur ab, wo es Sinn ergibt
+# (taktik9.rs gegner_taktik). Abstand = Kaderstärke (Punkte), verschoben durch Tabelle und Heim/Auswärts; Merkmale
+# (taktik::merkmale) gelten ab „abstand“ Punkten Unterschied als unsere Schwäche.
+[gegnerplan]
+tabelle_ab = 5             # ab so vielen Ligaspielen zählt die Tabelle
+tabelle_punkte = 4.0       # Tabellenerster gegen Letzten: so viele Punkte Abstand zusätzlich
+heim = 1.0                 # zuhause mutiger, auswärts vorsichtiger (Punkte)
+schwaecher_ab = 3.0        # so viel schwächer: defensiver, Konter, lange Bälle (darunter gilt er als gleich stark)
+deutlich_ab = 6.0          # so viel schwächer: noch tiefer, weniger Pressing
+staerker_ab = 4.0          # so viel stärker: eine Stufe offensiver
+abstand = 3.0              # Merkmal so viel besser als bei uns = unsere Schwäche, auf die er zielt
+schnitt_neu = 0.25         # Anteil des letzten Spiels an unserem Taktikschnitt
+hoechstens = 2             # so viele Stufen darf ein Regler vom Spielprinzip abweichen
+
+[aufstellung]
+# KI-Trainer bauen ihre Elf aus Haupt- und Zweitformation (Form, Fitness, Ausfälle des Spielstands)
+haupt_bonus = 1.0          # Vorzug der Hauptformation (Stärkepunkte der Elf im Schnitt)
+lage_ab = 4.0              # Gegner so viel stärker/schwächer: die defensivere/offensivere Formation bekommt den Lagebonus
+lage_bonus = 1.5
+zufall = 0.6               # etwas Laune, damit knappe Fälle nicht immer gleich ausgehen
+
+[kiplan]
+# Hintergrund-Simulation KI gegen KI (ab 2.2.0 in der Spieltiefe, spieltiefe.rs): jeder Trainer weicht nach dem Abstand
+# ([gegnerplan] schwaecher_ab, deutlich_ab, staerker_ab, hoechstens) von seinem Spielprinzip ab; aus = bloßes Prinzip
+an = true
+
 [wirkung]
 # zusätzliche Wirkung in der Simulation je Stufe über/unter der Mitte (Startwerte): eigene Torgefahr, Gegentore
 risiko_eigen = 0.03

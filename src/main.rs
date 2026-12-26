@@ -2611,6 +2611,10 @@ async fn main() {
         match nachtragen::anstoss_kommando(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
     // pesm --kalibrieren <seasons> [<league>]: the calibration report (Statistik Teil 9)
+    // calciom --ki-probe <save> (mysteini 07.12.): read-only probe on a copy
+    if let Some(i) = args.iter().position(|a| a == "--ki-probe") { // roh
+        match trainerbank::ki_probe(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
     if let Some(i) = args.iter().position(|a| a == "--kalibrieren") { // roh
         let n = args.get(i + 1).and_then(|x| x.parse().ok()).unwrap_or(1);
         println!("{}", kalibrieren::lauf(n, args.get(i + 2).map(|s| s.as_str())));
