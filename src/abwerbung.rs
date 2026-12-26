@@ -47,7 +47,7 @@ impl Career {
         let (land, st, lv) = { let l = &self.world.leagues[self.league()]; (l.land.clone(), self.world.stufe_von(self.league()), self.club().level) };
         for p in self.world.clubs[self.own].squad.clone() {
             let (id, tag) = (self.world.players[p].id.to_string(), abs.to_string());
-            if !self.ohne_vertrag(p) || abs < self.geduld_bis(p) || zufall(&[crate::id("abwerbung"), &id, &tag]) >= k("abwerbung.je_tag") { continue; }
+            if !self.ohne_vertrag(p) || abs < self.geduld_bis(p) || self.ist_unverkaeuflich(p) || zufall(&[crate::id("abwerbung"), &id, &tag]) >= k("abwerbung.je_tag") { continue; }
             let pl = &self.world.players[p];
             // bigger, in a higher league, and he could become one of its squad
             let zu: Vec<usize> = (0..self.world.clubs.len()).filter(|&h| {

@@ -269,7 +269,9 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     // buttons (own: talk, watch, transfer list, club; foreign: club, watch, scout, offer, three ways to sound out; former
     // players: a comeback), as wide as their text; a second row when they do not fit. What there is to say stands behind
-    let breit: f32 = [tx("spp.k.gespraech"), tx("spp.k.beobachten"), tx("spp.k.liste_angebote"), tx("spp.k.liste_mindest"), tx("spp.k.zum_verein"), crate::inhalt::t("ui.spp.mehr_aktionen")].iter().map(|t| ui.measure_semi(t, 17.6) + 40.0).sum();
+    let breit: f32 = [tx("spp.k.gespraech"), tx("spp.k.beobachten"), tx("spp.k.liste_angebote"), tx("spp.k.liste_mindest"), tx("spp.k.zum_verein"), crate::inhalt::t("ui.spp.mehr_aktionen")].iter().map(|t| ui.measure_semi(t, 17.6) + 40.0).sum::<f32>()
+        // the "not for sale" button below takes room too (mysteini 26.12.: the German row broke into two)
+        + if own && im_kader && pl.leihe.is_none() { ui.measure_semi(tx("spp.k.unverkaeuflich"), 17.6) + 40.0 } else { 0.0 };
     let jung = im_kader && pl.youth > 0; // one button more: small ones, room for two rows
     let eng = pl.team != c.own as i32 && pl.team >= 0 || k < 0.9 || jung;
     // one row for own players: a little smaller when a language needs it
@@ -293,6 +295,13 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     if jung && knopf(ui, crate::inhalt::t("ui.pages.zu_den_profis"), true) { akademie::hochziehen(v, c, p); }
     let gemerkt = c.merkliste.contains(&p);
     if knopf(ui, tx(if gemerkt { "spp.k.beobachtet" } else { "spp.k.beobachten" }), gemerkt) { if gemerkt { c.merkliste.retain(|&x| x != p); } else { c.merkliste.push(p); v.toast(crate::inhalt::t("ui.seiten.auf_die_merkliste_gesetzt"), true); } }
+    if own && im_kader && pl.leihe.is_none() {
+        // not for sale (mysteini 26.12.): no club makes an offer for him
+        let u = c.unverkaeuflich.contains(&pl.id);
+        if knopf(ui, tx(if u { "spp.k.verkaeuflich" } else { "spp.k.unverkaeuflich" }), u) {
+            if u { c.unverkaeuflich.retain(|&x| x != pl.id); } else { c.unverkaeuflich.push(pl.id); c.world.players[p].listed = false; c.world.players[p].profil.mindestpreis = 0.0; v.toast(&crate::tf!("ui.transfer.gesperrt.unverkaeuflich", pl.name.clone()), true); }
+        }
+    }
     if own {
         if !im_kader {
             if let Some(le) = &pl.leihe { hinweis = crate::tf!("ui.seiten.verliehen_bis", le.rueckkehr()); }

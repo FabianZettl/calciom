@@ -4830,6 +4830,7 @@
  "ui.nach.fans.debakel.2": "Die Fans fordern eine Aussprache mit der Mannschaft.",
  "ui.transfer.gesperrt.neu": "%1 ist gerade erst gekommen. Verkaufen geht erst wieder ab dem nächsten Transferfenster (%2).",
  "ui.transfer.gesperrt.leihe": "%1 ist ausgeliehen und kann nicht verkauft werden.",
+ "ui.transfer.gesperrt.unverkaeuflich": "%1 ist unverkäuflich: Es kommen keine Angebote für ihn.",
  "ui.frist.tage": "in %1 Tagen",
  "ui.frist.heute": "bis heute Abend",
  "ui.frist.mehr_zeit_fenster": "Mehr Zeit gibt das Transferfenster nicht her: Antwort %1.",

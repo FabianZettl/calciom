@@ -72,6 +72,7 @@ impl Career {
         }
         if self.ohne_ki_vorvertraege { return; }
         for p in self.squad() {
+            if self.ist_unverkaeuflich(p) { continue; } // not for sale: no pre-contract either (mysteini 26.12.)
             let pl = &self.world.players[p];
             if pl.contract_end > season || pl.youth > 0 || pl.leihe.is_some() || self.vorvertraege.iter().any(|v| v.pid == p) || self.negs.iter().any(|n| n.pid == p && n.stage < 2) { continue; }
             let chance = 0.04 + 0.12 * ((pl.ovr - self.club().level + 8.0) / 16.0).clamp(0.0, 1.0) + if pl.ps.wunsch { 0.1 } else { 0.0 };
