@@ -39,6 +39,9 @@ impl World {
         self.rng.chance(r).then(|| (s.tage as f32 * b("rueckfall.ausfall_anteil")).max(b("rueckfall.ausfall_mindestens")).round() as u16)
     }
     /// The factor on the injury risk in a match for tired legs.
+    /// Proneness around 1 (0.6 robust … 1.5 prone) from the robustness of the profile, as the medical light uses it
+    /// (mysteini 07.12.): on every injury risk of a match and of training.
+    pub fn anfaelligkeit(&self, p: usize) -> f32 { crate::pages::robustheit(&self.players[p]).map(|r| 1.5 - 0.9 * r / 100.0).unwrap_or(1.0) }
     pub fn muede_beine_risiko(&self, p: usize) -> f32 { if self.belastung_an(DICHTE) { 1.0 + b("dichte.verletzung_je") * ueber(self.players[p].profil.beine) } else { 1.0 } }
     /// The last day of an international break: the trip back costs fitness, by distance. Returns (player, points).
     pub fn reise_rueckkehr(&mut self, day: u32) -> Vec<(usize, f32)> {
@@ -187,4 +190,43 @@ mod tests {
         w.belastung_aus = REISE;
         assert!(w.reise_rueckkehr(tag).is_empty());
     }
+}
+
+/// `calciom --verletzungs-probe <save.json> [days]` (mysteini 07.12.): plays the days on a loaded copy without the FL27
+/// world (nothing is written, the save stays as it is) and counts the new injuries and how many are out at a time.
+pub fn verletzungs_probe(pfad: &str, tage: u32) -> Result<String, String> {
+    let mut c = crate::game::load(std::path::Path::new(pfad))?;
+    c.fl27_welt = Default::default();
+    let vorher: Vec<usize> = c.world.players.iter().map(|p| p.profil.verletzungen.len()).collect();
+    let ids: Vec<u32> = c.world.players.iter().map(|p| p.id).collect();
+    let own_l = c.world.clubs[c.own].league;
+    let ligen: Vec<usize> = (0..c.world.leagues.len()).filter(|&l| c.world.leagues[l].detail <= 1).collect();
+    let mut aus = vec![0f64; c.world.leagues.len()];
+    let mut aus_eigen = 0f64;
+    let mut gespielt = 0u32;
+    for _ in 0..tage {
+        if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+        c.ultimatum = None;
+        c.fired = false;
+        if c.end_day().is_err() { break; }
+        gespielt += 1;
+        for &l in &ligen { aus[l] += c.world.leagues[l].teams.iter().map(|&k| c.world.clubs[k].squad.iter().filter(|&&p| c.world.players[p].inj > 0).count()).sum::<usize>() as f64; }
+        aus_eigen += c.world.clubs[c.own].squad.iter().filter(|&&p| c.world.players[p].inj > 0).count() as f64;
+    }
+    let neu = |p: usize| if c.world.players[p].id == ids.get(p).copied().unwrap_or(u32::MAX) { c.world.players[p].profil.verletzungen.len().saturating_sub(vorher[p]) } else { 0 };
+    let mut out = vec![format!("{gespielt} Tage simuliert (ohne FL27, nichts gespeichert)")];
+    let mut zeile = |l: usize| {
+        let lg = &c.world.leagues[l];
+        let n: usize = lg.teams.iter().flat_map(|&k| c.world.clubs[k].squad.iter()).map(|&p| neu(p)).sum();
+        let t = lg.teams.len().max(1) as f64;
+        let st: Vec<u8> = lg.teams.iter().map(|&k| c.world.medizin_stufe(k)).collect();
+        let (lo, hi) = (st.iter().min().copied().unwrap_or(0), st.iter().max().copied().unwrap_or(0));
+        format!("{:<28} neue Verletzungen je Team {:>5.1} · im Schnitt gleichzeitig verletzt je Team {:>4.2} · Medizin Stufe {lo}–{hi}, Schnitt {:.1}", lg.key, n as f64 / t, aus[l] / t / gespielt.max(1) as f64, st.iter().map(|&x| x as f64).sum::<f64>() / t)
+    };
+    out.push(zeile(own_l));
+    for &l in ligen.iter().filter(|&&l| l != own_l).take(8) { out.push(zeile(l)); }
+    let eigen: Vec<String> = c.world.clubs[c.own].squad.iter().filter(|&&p| neu(p) > 0).map(|&p| { let pl = &c.world.players[p]; format!("{} ({})", pl.name, pl.profil.verletzungen.iter().rev().take(neu(p)).map(|v| format!("{} {} T.", v.2, v.3)).collect::<Vec<_>>().join(", ")) }).collect();
+    out.push(format!("Eigener Verein: {} neue, im Schnitt gleichzeitig verletzt {:.2} · Medizin-Faktor {:.2} (Stufe {})", eigen.len(), aus_eigen / gespielt.max(1) as f64, c.world.med_eigen.map_or(1.0, |x| x.1), if c.wi.an { c.wi.stufen[4] } else { c.world.medizin_stufe(c.own) }));
+    for e in eigen { out.push(format!("  {e}")); }
+    Ok(out.join("\n"))
 }

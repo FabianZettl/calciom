@@ -1705,7 +1705,17 @@ impl Career {
     }
 
     // ------------------------------------------------------------ the day step
+    /// The own club's medical side for the world's injury draws (verletzungen.rs medizin_risiko; mysteini 26.12.):
+    /// department level (the estimate while the economy is off), doctor and physio, the coach's medical value.
+    pub fn medizin_welt(&mut self) {
+        let stufe = if self.wi.an { self.wi.stufen[4].max(1) } else { self.world.medizin_stufe(self.own) };
+        let v = |k: &str| crate::regeln::f("verletzungen", k);
+        let bau = 1.0 - v("medizin.je_stufe") * (stufe as f32 - v("medizin.mitte")); // roh
+        let stab = 1.0 - crate::regeln::f("entwicklung", "stab.medizin_hebel") * (self.medizinqualitaet() - 50.0) / 50.0;
+        self.world.med_eigen = Some((self.own, (bau * stab * (2.0 - self.mgr_faktor(5))).max(0.3)));
+    }
     pub fn end_day(&mut self) -> Result<(), String> {
+        self.medizin_welt();
         if self.fired { return Err(crate::inhalt::t("ui.game.du_bist_ohne_verein_nimm").into()); }
         if self.today_match().is_some() { return Err(crate::inhalt::t("ui.game.heute_ist_spieltag_erst_das").into()); }
         // sandbox picks not played today are simulated below like every other match
@@ -1938,7 +1948,7 @@ impl Career {
             let gf_faktor = if pl.gf > 0.0 && pl.gf < unter { 1.0 + (unter - pl.gf) / 100.0 } else { 1.0 };
             // the week's rate (verletzungen.toml), scaled by the unit and the program
             let pinj = risiko * match pl.program { 1 => 1.1, 2 => 1.3, _ => 1.0 } * med * gf_faktor;
-            if r < pinj { hurt.push(p); }
+            if r < pinj * self.world.anfaelligkeit(p) { hurt.push(p); } // with his proneness (mysteini 07.12.)
         }
         self.tr_verletzt += hurt.len() as u32;
         for p in hurt {
@@ -4233,6 +4243,7 @@ impl Career {
         let elfer = self.fl27_elfer(&mut d);
         let mut res = self.fl27_ergebnis(&d, f)?;
         // FL27 reports no injuries: drawn as in a simulated match, by the minutes played (Discord 18.12.)
+        self.medizin_welt();
         for (p, m) in res.minutes.clone() { self.world.verletzung_im_spiel(&mut res, p, m as f32 / 90.0); }
         // the shoot-out FL27 played decides, with its score
         let vorgabe = elfer.map(|p| { res.pens = Some(p); (p.0 > p.1, true) }).or(vorgabe);
@@ -4760,6 +4771,7 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
     c.meilensteinpraemien_nachtragen(); // saves from before the paid marks of the milestone bonus were kept (23.12.)
     c.spielaufgaben_verfallen(); // saves with tasks of a match that is long played (22.12.)
     c.spielplan_monat_nachtragen();
+    c.medizin_welt(); // the own medical side for the injury draws (mysteini 26.12.)
     // careers from before 23.12.: FL27's placeholder legends and coaches off the market
     let n = c.platzhalter_ausblenden();
     if n > 0 { crate::fl27::log(&format!("Platzhalter vom Markt: {n}")); } // roh

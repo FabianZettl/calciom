@@ -24,6 +24,20 @@ impl World {
         v("training.je_woche") / 6.0 * if f > 1.0 { inj + (f - 1.0) * inj.min(1.0) } else { inj * f }
     }
     /// AI clubs train without injuries on Normal; a level above gives them the extra risk of the own club (no draw otherwise).
+    /// Medical level 1…5 of a club other than the own one (mysteini 26.12.): what a former club of the coach was left
+    /// with, else its training centre (zentrum.rs: real values or the estimate from reputation and region) as stand-in.
+    pub fn medizin_stufe(&self, club: usize) -> u8 {
+        let c = self.erste_von(club).unwrap_or(club);
+        match self.anlagen.get(&self.clubs[c].id) { Some(a) => a[4].max(1), None => crate::zentrum::stufe(self.zentrum_schaetzung(c).0) }
+    }
+    /// The injury factor of a club's medical side, 1 at the middle level (verletzungen.toml [medizin]); the own club
+    /// by its facility, doctor, physio and the coach's medical value (Career::medizin_welt).
+    pub fn medizin_risiko(&self, club: usize) -> f32 {
+        if let Some((o, f)) = self.med_eigen { if self.erste_von(club).unwrap_or(club) == o { return f; } }
+        (1.0 - v("medizin.je_stufe") * (self.medizin_stufe(club) as f32 - v("medizin.mitte"))).max(0.3) // roh
+    }
+    /// The same for a player, by his club (1 without one).
+    pub fn medizin_risiko_von(&self, p: usize) -> f32 { let t = self.players[p].team; if t >= 0 && (t as usize) < self.clubs.len() { self.medizin_risiko(t as usize) } else { 1.0 } }
     pub fn ki_trainingsverletzungen(&mut self, own: usize) {
         let r = v("training.je_woche") / 6.0 * (self.verletzung_faktor("training") - 1.0) * v("stufen.ki_einheit"); // roh
         if r <= 0.0 { return; }
@@ -31,8 +45,9 @@ impl World {
             let l = &self.leagues[self.clubs[c].league];
             // summary leagues have no match injuries either
             if c == own || l.detail > 1 || l.beobachten { continue; }
+            let m = self.medizin_risiko(c);
             for p in self.clubs[c].squad.clone() {
-                if self.players[p].inj > 0 || self.players[p].youth != 0 || !self.rng.chance(r) { continue; }
+                if self.players[p].inj > 0 || self.players[p].youth != 0 || !self.rng.chance(r * 1.5 * m) || !self.rng.chance(self.anfaelligkeit(p) / 1.5) { continue; }
                 let d = self.verletzung_tage("training"); // roh
                 let e = (self.season, self.day, crate::world::injury_names(d)[0].to_string(), d);
                 let pl = &mut self.players[p];

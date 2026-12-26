@@ -2616,6 +2616,11 @@ async fn main() {
         println!("{}", kalibrieren::lauf(n, args.get(i + 2).map(|s| s.as_str())));
         std::process::exit(0);
     }
+    // calciom --verletzungs-probe <save> [days] (mysteini 07.12.): read-only probe on a copy
+    if let Some(i) = args.iter().position(|a| a == "--verletzungs-probe") { // roh
+        let tage = args.get(i + 2).and_then(|x| x.parse().ok()).unwrap_or(56);
+        match belastung::verletzungs_probe(&args.get(i + 1).cloned().unwrap_or_default(), tage) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
     // pesm --taktik-zeigen / --taktik-setzen / --formation-kopieren: probe tool for the in-game test (taktikprobe.rs)
     if let Some(r) = taktikprobe::kommando(&args) { match r { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } } }
     // pesm --import-alt <json> <alte-karriere> <welt>: a career of the Python version as a new career (altimport.rs)
