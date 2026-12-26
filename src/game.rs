@@ -4699,6 +4699,15 @@ pub fn load(path: &std::path::Path) -> Result<Career, String> {
     if !c.world.farm_an { c.world.farm_einrichten(); } // saves from before second teams and farm teams
     if !c.world.trainer_an { let own = c.own; c.world.trainer_ausstatten(Some(own)); } // saves from before the coach bank
     c.world.trainernamen_vergeben(); // saves with the 20 fixed coach names (mysteini 02.12.): each club its own name
+    { let own = c.own; c.world.trainer_nachtragen(Some(own)); } // saves made while the coach bank was still empty (mysteini 07.12.)
+    c.echte_trainer(); // the real coaches of FL27's database instead of invented names (mysteini 26.12.)
+    c.world.liga_namen_echt(); // real league names for saves from before the pack (mysteini 26.12.)
+    // the game's short names (Team.bin of the career's database, else the world's) instead of ones made from the name
+    if !c.fl27_welt.is_empty() {
+        let k = crate::pesdb::team_kuerzel(&crate::fl27::karriere_pesdb(&c.karriere_dir()));
+        let k = if k.is_empty() { crate::pesdb::team_kuerzel(&c.welt().join("common/etc/pesdb")) } else { k };
+        if !k.is_empty() { c.world.kuerzel_aus_spiel(&k); }
+    }
     // saves from before the nationality: read it once from the world's Player.bin (only reading)
     if !c.fl27_welt.is_empty() && c.world.players.iter().all(|p| p.nat == 0) {
         if let Ok(pb) = crate::pesdb::PlayerBin::load(&c.welt().join("common/etc/pesdb/Player.bin")) {
