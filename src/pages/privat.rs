@@ -5,8 +5,9 @@ use super::*;
 pub(super) fn privat_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     use crate::inhalt::t;
     if !c.feature("privat") { ui.text(t("ui.features.ist_aus"), x0() + 20.0, seite_oben() + 40.0, 16.0, Theme::text2()); return; } // roh
-    tabs(ui, v, &[t("ui.privat.reiter.alltag"), t("ui.privat.reiter.mehr")]);
+    tabs(ui, v, &[t("ui.privat.reiter.alltag"), t("ui.privat.reiter.mehr"), t("pj.titel")]);
     if v.tab == 1 { return mehr_seite(ui, v, c); }
+    if v.tab == 2 { let w = (cbreite() * 0.5).max(520.0).min(cbreite() - 8.0); return jobfilter(ui, v, c, Rect::new(x0() + 4.0, seite_oben(), w, hoehe() - seite_oben() - 16.0)); }
     let w3 = (cbreite() - 24.0) / 3.0;
     let h = hoehe() - seite_oben() - 16.0;
     let spalte = |k: usize| x0() + 4.0 + k as f32 * (w3 + 12.0);
@@ -157,4 +158,55 @@ fn mehr_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     } else if !c.privat.sprachen.contains(&verein) && verein != "?" && ui.button(Rect::new(r.x + 16.0, y + 44.0, r.w - 32.0, 36.0), &crate::tf!("ui.privat.kurs_knopf", t(&format!("ui.sprache.{verein}"))), false) {
         match c.sprachkurs() { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) }
     }
+}
+
+/// Trainer › Private › Job offers: decline them at once unless from listed clubs or leagues and paying enough.
+fn jobfilter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
+    use crate::inhalt::t;
+    thread_local! { static WAHL: std::cell::Cell<(Option<usize>, usize)> = const { std::cell::Cell::new((None, 0)) }; }
+    ui.card_titled(r, t("pj.titel"), Theme::akzent());
+    let (x, w) = (r.x + 16.0, r.w - 32.0);
+    let mut y = r.y + 60.0;
+    if ui.button(Rect::new(x, y, w, 36.0), t("pj.auto"), c.privat.job_auto) { c.privat.job_auto = !c.privat.job_auto; }
+    y = ui.paragraph(t("pj.hinweis"), x, y + 56.0, 13.0, w, Theme::text2()) + 8.0;
+    // minimum wage a year
+    ui.text(t("pj.gehalt"), x, y + 22.0, 14.0, Theme::text2());
+    let wert = if c.privat.job_gehalt_min <= 0.0 { t("pj.egal").to_string() } else { money(c.privat.job_gehalt_min) };
+    let schritt = if c.privat.job_gehalt_min >= 2_000_000.0 { 500_000.0 } else { 100_000.0 };
+    if let Some(d) = stufe(ui, Rect::new(x + w * 0.45, y, w * 0.55, 34.0), &wert, c.privat.job_gehalt_min > 0.0, true) { c.privat.job_gehalt_min = (c.privat.job_gehalt_min + d as f64 * schritt).max(0.0); }
+    y += 46.0;
+    // the league and club to add: the country and league fields, then the clubs of that league
+    let (liga_w, club_w) = WAHL.with(|x| x.get());
+    let gruppen: Vec<(String, Vec<usize>)> = crate::pages::ligen_gruppen(c, |_| true);
+    let liga = liga_w.unwrap_or(c.league());
+    let mut felder = crate::pages::wettbewerb_felder(c, &gruppen, liga, Rect::new(x, y, w, 34.0));
+    let ts = c.world.leagues[liga].teams.clone();
+    felder.push(Auswahl { r: Rect::new(x, y + 42.0, w, 34.0), titel: t("pj.verein").into(), items: ts.iter().map(|&k| c.world.clubs[k].name.clone()).collect(), sel: club_w.min(ts.len().saturating_sub(1)) });
+    if let Some((f, i)) = crate::pages::auswahl_vorher(ui, v, &felder) {
+        if f == 2 { WAHL.with(|x| x.set((Some(liga), i))); } else { WAHL.with(|x| x.set((Some(crate::pages::wahl_umsetzen(&gruppen, liga, f, i)), 0))); }
+    }
+    y += 84.0;
+    let hb = (w - 8.0) / 2.0;
+    if ui.button(Rect::new(x, y, hb, 34.0), t("pj.liga_dazu"), false) && !c.privat.job_ligen.contains(&liga) { c.privat.job_ligen.push(liga); }
+    if let Some(&k) = ts.get(club_w) { let id = c.world.clubs[k].id; if ui.button(Rect::new(x + hb + 8.0, y, hb, 34.0), t("pj.verein_dazu"), false) && !c.privat.job_vereine.contains(&id) { c.privat.job_vereine.push(id); } }
+    y += 46.0;
+    // the exceptions as chips; a click removes one
+    ui.text_semi(&t("pj.ausnahmen").to_uppercase(), x, y + 12.0, 13.0, Theme::akzent());
+    y += 22.0;
+    let mut chips: Vec<(String, bool, usize)> = c.privat.job_ligen.iter().map(|&l| (c.world.leagues.get(l).map(|x| x.anzeige()).unwrap_or_default(), true, l)).collect();
+    for &id in &c.privat.job_vereine { if let Some(k) = c.world.clubs.iter().position(|x| x.id == id) { chips.push((c.world.clubs[k].name.clone(), false, id as usize)); } }
+    if chips.is_empty() { ui.text(t("pj.keine"), x, y + 14.0, 13.0, Theme::text2()); }
+    let (mut cx, mut cy) = (x, y);
+    for (name, liga, wert) in chips {
+        let s = format!("{name} ×");
+        let cw = ui.measure(&s, 13.0) + 18.0;
+        if cx + cw > x + w { cx = x; cy += 30.0; }
+        if cy > r.y + r.h - 30.0 { break; }
+        let b = Rect::new(cx, cy, cw, 24.0);
+        rrect(b.x, b.y, b.w, b.h, 12.0, if ui.hover(b) { alpha(Theme::problem(), 0.3) } else { Theme::erhoehung() });
+        ui.text(&s, b.x + 9.0, b.y + 17.0, 13.0, Theme::text());
+        if ui.hit(b) { if liga { c.privat.job_ligen.retain(|&x| x != wert); } else { c.privat.job_vereine.retain(|&x| x as usize != wert); } }
+        cx += cw + 6.0;
+    }
+    crate::pages::auswahl_zeichnen(ui, v, &felder);
 }

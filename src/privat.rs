@@ -12,6 +12,12 @@ fn liste(k: &str) -> Vec<f32> { crate::regeln::wert("privat", k).as_array().map(
 #[serde(default)]
 pub struct Privat {
     pub an: bool,
+    /// Job offers (mysteini 26.12.): declined at once while in a job, unless from a listed club or league and paying at
+    /// least `job_gehalt_min` a year (0 = any); with empty lists only the wage counts.
+    pub job_auto: bool,
+    pub job_ligen: Vec<usize>,
+    pub job_vereine: Vec<u32>,
+    pub job_gehalt_min: f64,
     pub stress: f32,
     /// (abs day, text key, change) newest last.
     pub gruende: Vec<(u32, String, f32)>,
@@ -51,6 +57,15 @@ pub struct Auszug { pub abs: u32, pub gehalt: f64, pub steuer: f64, pub wohnen: 
 pub const ARTEN: [&str; 3] = ["familie", "sport", "freunde"]; // roh
 
 impl Career {
+    /// Whether a job offer from club `c` with `wage` reaches the coach (Privat job_auto and its exceptions); always
+    /// while out of work (mysteini 26.12.).
+    pub fn job_durch_filter(&self, c: usize, wage: f64) -> bool {
+        let p = &self.privat;
+        if !p.job_auto || self.fired { return true; }
+        let cl = &self.world.clubs[c];
+        let ort = (p.job_ligen.is_empty() && p.job_vereine.is_empty()) || p.job_ligen.contains(&cl.league) || p.job_vereine.contains(&cl.id);
+        ort && (p.job_gehalt_min <= 0.0 || wage >= p.job_gehalt_min)
+    }
     fn privat_an(&mut self) {
         if self.privat.an { return; }
         let id = self.club().id.to_string();

@@ -1385,6 +1385,8 @@ impl Career {
         for (c, v) in kand.into_iter().take(30) {
             if zufall(&["2026", crate::id("jobangebot"), &c.to_string(), &woche]) >= f("laufbahn", "motor.angebot_wahrscheinlichkeit") * v * v { continue; }
             let wage = self.trainergehalt(c);
+            // declined at once by the coach's own rule (Privat job_auto): nobody hears of it (mysteini 26.12.)
+            if !self.job_durch_filter(c, wage) { continue; }
             let n = self.world.clubs[c].name.clone();
             let own = self.club().name.clone();
             let sperre = f("laufbahn", "motor.erneut_sperre_tage") as u32;

@@ -3240,7 +3240,7 @@ impl Career {
             self.ki_entlassung(c);
             if self.angebot_erlaubt(c) && self.world.clubs[c].rep <= self.mgr_rep + 10.0 && self.world.clubs[c].rep / 100.0 <= self.lizenz_grenze() && self.world.rng.chance(0.4) && self.anfragen_moeglich() && self.anfrage_passt(c, self.ueber_erwartung()) {
                 let wage = (self.world.revenue(c) * 0.004).max(120000.0);
-                self.msg(5, &cn, &crate::tf!("ui.game.fragt_an", cn), &crate::tf!("ui.game.sucht_einen_neuen_trainer_und", cn, money(wage)), Action::JobOffer { club: c, wage });
+                if self.job_durch_filter(c, wage) { self.msg(5, &cn, &crate::tf!("ui.game.fragt_an", cn), &crate::tf!("ui.game.sucht_einen_neuen_trainer_und", cn, money(wage)), Action::JobOffer { club: c, wage }); }
             }
         }
         // own club: story rules vertrauen_sinkt (≤ 38) / vertrauen_steigt (≥ 62) of the board (§12)
