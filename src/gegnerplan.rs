@@ -79,7 +79,9 @@ impl Career {
             idee = (idee + 1 + (crate::mensch::zufall(&["gp", "idee", &salz]) * (FREI - 1) as f32) as usize % (FREI - 1)) % FREI; // roh
             gruende.push(crate::tf!(&self.vk("gp.g.ueberraschung", &salz), crate::inhalt::t(&format!("ui.t9.idee.{}", IDEEN[idee])))); // roh
         }
-        let mut k = Taktik9::aus_idee(idee);
+        // his own tactic (trainertaktik.rs, mysteini 26.12.); a surprise idea starts from that idea alone
+        let profil = idee == self.trainer_stil(club) && self.world.trainer_taktik_von(club).is_some_and(|x| x.1 > 0);
+        let mut k = if idee == self.trainer_stil(club) { self.world.trainer_taktik(club) } else { Taktik9::aus_idee(idee) };
         // his tags colour the idea: his own football, not an adaptation to us
         let mut faktor = 1.0f32;
         if typ_an {
@@ -87,6 +89,8 @@ impl Career {
             for tag in &tags {
                 let Some(m) = crate::regeln::wert_oder("gegner", &format!("plan.tags.{tag}")).and_then(|v| v.as_object()) else { continue };
                 for (n, v) in m {
+                    // with a profile from the data or the admin page the tags only change how much he adapts
+                    if profil && n != "anpassung" { continue; } // roh
                     match (n.as_str(), v) {
                         ("anpassung", v) => faktor *= v.as_f64().unwrap_or(1.0) as f32, // roh
                         ("mentalitaet", v) => k.mentalitaet = (k.mentalitaet as i64 + v.as_i64().unwrap_or(0)).clamp(1, 7) as u8, // roh
@@ -98,12 +102,30 @@ impl Career {
         }
         let mut w = Wunsch::default();
         // the gap in strength and how we play (as before: a clearly weaker side sits deeper, a stronger one pushes on)
-        let d = crate::mensch::kaderstaerke(&self.world, self.own) - crate::mensch::kaderstaerke(&self.world, club);
+        // (mysteini 07.12.: plus the table when both play in the same league, World::lage_abstand)
+        let d = self.world.lage_abstand(club, self.own);
+        // our weak spots: his key figures against ours (None where the abilities are unknown; mysteini 07.12.)
+        let (er, unsere) = (crate::taktik::merkmale(&self.world, club), crate::taktik::merkmale(&self.world, self.own));
+        let mk = |v: &[(&str, Option<f32>)], n: &str| v.iter().find(|x| x.0 == n).and_then(|x| x.1);
+        let gp = |n: &str| crate::regeln::f("spielideen", &format!("gegnerplan.{n}")); // roh
+        let besser = |a: &str, b: &str| mk(&er, a).zip(mk(&unsere, b)).is_some_and(|(a, b)| a - b >= gp(crate::id("abstand")));
+        let (technik, luft, hinter) = (besser("technik_zentrum", "technik_zentrum"), besser("luft_angriff", "luftduelle"), besser("tempo_aussen", "tempo_abwehr")); // roh
+        let schwaecher = d > gp("schwaecher_ab");
         if d > 6.0 { w.ment -= 2.0; w.regler("linie", -1.0); w.regler("kompakt", 1.0); w.regler("pressing", -1.0); w.grund(3.0, self.vk("gp.g.wir_staerker", &salz)); } // roh
         else if d > 2.0 { w.ment -= 1.0; w.regler("linie", -1.0); w.grund(2.0, self.vk("gp.g.wir_staerker", &salz)); } // roh
         else if d < -4.0 { w.ment += 1.0; w.regler("pressing", 1.0); w.regler("linie", 1.0); w.grund(2.0, self.vk("gp.g.er_staerker", &salz)); } // roh
         let wir = &self.t9;
-        if wir.r("pressing") >= 4 || wir.s("gegenpressing") { w.regler("passweg", 1.0); w.grund(1.0, self.vk("gp.g.unser_pressing", &salz)); } // roh
+        // against our press he goes long, unless he is the better side on the ball (mysteini 07.12.: it pushed every side long)
+        if (wir.r("pressing") >= 4 || wir.s("gegenpressing")) && !technik { w.regler("passweg", 1.0); w.grund(1.0, self.vk("gp.g.unser_pressing", &salz)); } // roh
+        // the weaker side waits for the counter and goes long early, unless he is the better side on the ball
+        let mut konter = false;
+        if schwaecher { konter = true; if !technik { w.regler("passweg", 1.0); } w.grund(2.2, "gp.g.konter_lang".into()); } // roh
+        // aimed at our weak spots, whatever the gap: pace behind our usual high line, the air, our build-up
+        let schnitt = self.t9_schnitt.unwrap_or(self.t9.regler.map(|x| x as f32));
+        let unser = |n: &str| crate::taktik9::REGLER.iter().position(|x| *x == n).map_or(3.0, |i| schnitt[i]);
+        if hinter && unser("linie") >= 3.5 { w.regler("tempo", 1.0); konter = true; w.grund(1.6, "gp.g.hinter_kette".into()); } // roh
+        if luft { if !schwaecher { w.regler("passweg", 1.0); } w.grund(1.4, "gp.g.luft".into()); } // roh
+        if technik && !schwaecher { w.regler("pressing", 1.0); w.grund(1.3, "gp.g.technik".into()); } // roh
         if wir.r("tempo") <= 2 { if d > 6.0 { w.regler("kompakt", 1.0); } else { w.regler("pressing", 1.0); } w.grund(1.0, self.vk("gp.g.unser_aufbau", &salz)); } // roh
         if wir.r("seite") >= 4 { w.regler("kompakt", -1.0); w.grund(1.0, self.vk("gp.g.unsere_fluegel", &salz)); } // roh
         let mut muede = false;
@@ -134,6 +156,8 @@ impl Career {
             k.mentalitaet = (k.mentalitaet as f32 + g("plan.muede_mentalitaet")).round().clamp(1.0, 7.0) as u8;
             k.schalter[0] = false;
         }
+        if konter { k.nach_gewinn = 1; }
+        if luft { k.flanken = k.flanken.max(4); }
         k.angepasst = true;
         w.gruende.sort_by(|a, b| b.0.total_cmp(&a.0));
         if typ_an { gruende.insert(0, crate::tf!(&self.vk(&format!("gp.typ.{}", crate::ki::TYPEN[typ]), &salz), crate::inhalt::anzeige(&cl.manager))); } // roh
@@ -204,7 +228,7 @@ impl Career {
             w.grund(1.5, crate::tf!(&self.vk("gp.g.respekt", salz), self.club().name.clone()));
         }
         // tired legs: an English week or a squad low on fitness
-        let (xi, _) = self.world.lineup(club, 0, &[]);
+        let xi = self.gegner_elf(club);
         let fit = xi.iter().map(|x| self.world.players[x.1].fit).sum::<f32>() / xi.len().max(1) as f32;
         let muede = !xi.is_empty() && fit < g("plan.muede_unter");
         if muede { w.grund(1.5, self.vk("gp.g.muede", salz)); }

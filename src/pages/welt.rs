@@ -210,19 +210,15 @@ pub(super) fn vereine(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ueberschrift = |ui: &Ui, t: &str, y: f32| { ui.text_semi(&t.to_uppercase(), links.x, y + 12.0, 13.0, farbe_lesbar(farbe)); draw_rectangle(links.x, y + 18.0, links.w, 2.0, alpha(farbe_lesbar(farbe), 0.5)); y + 30.0 };
     ui.zentrum(links.x, y, links.w, c.zentrum(t), t != c.own);
     y += 54.0;
-    if let Some(tr) = cl.trainer.clone() {
+    // the coach of every club (mysteini 26.12.): head, formations and his playing style; the link opens his profile
+    if !cl.manager.is_empty() || cl.trainer.is_some() {
         y = ueberschrift(ui, crate::inhalt::t("ui.verein.trainer"), y);
-        let seit = match tr.seit.strip_prefix('S') { Some(s) => date::season_label(s.parse().unwrap_or(0)), None => tr.seit.clone() };
-        // the coach's photo from the game files, when there is one; the text moves beside it
-        let y0 = y;
-        let foto = ui.trainer_id(&tr.name).is_some_and(|id| ui.trainer_foto(crate::ui::FotoArt::Kreis(links.x + 28.0, y + 30.0, 28.0), id));
-        let (tx, tw) = if foto { (links.x + 68.0, links.w - 68.0) } else { (links.x, links.w) };
-        ui.text_semi(&ui.fit(&crate::tf!("ui.trainer.zeile", tr.name, tr.nat, crate::tf!("tb.seit", seit)), 15.0, tw), tx, y + 12.0, 15.0, Theme::text());
-        let tags: Vec<&str> = tr.tags.iter().take(5).map(|x| crate::inhalt::t(&format!("tb.tag.{x}"))).filter(|s| !s.is_empty()).collect();
-        let zeile = if tr.formation.len() == 11 { format!("{} · {}", tags.join(" · "), crate::tf!("ui.trainer.formation", crate::fl27::formation_name(&tr.formation), crate::fl27::formation_name(&tr.ausweich))) } else { tags.join(" · ") };
-        ui.text(&ui.fit(&zeile, 13.0, tw), tx, y + 32.0, 13.0, farbe_lesbar(farbe));
-        y = if tr.stil.is_empty() { y + 44.0 } else { ui.paragraph(&tr.stil, tx, y + 52.0, 13.0, tw, Theme::text2()) + 8.0 };
-        if foto { y = y.max(y0 + 66.0); }
+        let lr = Rect::new(links.x + links.w - 150.0, y - 34.0, 150.0, 22.0);
+        let lf = if ui.hover(lr) { Theme::akzent() } else { farbe_lesbar(farbe) };
+        ui.text_right(crate::inhalt::t("tt.profil_oeffnen"), lr.x + lr.w, lr.y + 16.0, 13.0, lf);
+        if ui.hit(lr) { v.sel_club = Some(t); v.vereine_liga = Some(cl.league); v.go(Page::Trainerwelt); }
+        y = crate::pages::trainerprofile::trainer_kopf(ui, c, t, links.x, y, links.w, farbe, 220);
+        y = crate::pages::trainerprofile::spielweise(ui, c, t, links.x, y, links.w, farbe, true) + 6.0;
     }
     if let Some(rd) = rd {
         y = ueberschrift(ui, crate::inhalt::t("ui.real.titel"), y);

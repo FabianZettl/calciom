@@ -59,6 +59,7 @@ mod sperren;
 mod vorbereitung;
 mod touren;
 mod trainerbank;
+mod trainertaktik;
 mod ruhestand;
 mod realdaten;
 mod meilensteine;
@@ -295,6 +296,8 @@ fn stage_text(v: &View) -> (&'static str, &'static str, &'static str) {
         Page::U21Teams => (crate::inhalt::t("ui.pages.national"), crate::inhalt::t("ui.nt.u21_seite"), crate::inhalt::t("ui.nt.u21_unter")),
         Page::U21Wettbewerbe => (crate::inhalt::t("ui.pages.national"), crate::inhalt::t("ui.nt.u21_wb_seite"), crate::inhalt::t("ui.nt.wb_unter")),
         Page::Vereine => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("menu.vereine_und_spieler.titel"), crate::inhalt::t("ui.main.wer_spielt_wo")),
+        Page::Trainerwelt => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("tt.seite"), crate::inhalt::t("tt.unter")),
+        Page::TrainerAdmin => (crate::inhalt::t("bereich.system"), crate::inhalt::t("tt.admin.seite"), crate::inhalt::t("tt.admin.unter")),
         Page::Vereinswelt => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("ui.main.vereinswelt"), crate::inhalt::t("ui.main.was_passiert_in_der_welt")),
         Page::Portal => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("md.pool.typ.portal"), crate::inhalt::t("ui.main.die_fl_welt_im_ueberblick")),
         Page::Handbuch => (crate::inhalt::t("menu.bereich.system"), crate::inhalt::t("ui.main.handbuch"), crate::inhalt::t("menu.handbuch.titel")),
@@ -2611,6 +2614,10 @@ async fn main() {
         match nachtragen::anstoss_kommando(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
     // pesm --kalibrieren <seasons> [<league>]: the calibration report (Statistik Teil 9)
+    // calciom --ki-probe <save> (mysteini 07.12.): read-only probe on a copy
+    if let Some(i) = args.iter().position(|a| a == "--ki-probe") { // roh
+        match trainerbank::ki_probe(&args.get(i + 1).cloned().unwrap_or_default()) { Ok(t) => { println!("{t}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
     if let Some(i) = args.iter().position(|a| a == "--kalibrieren") { // roh
         let n = args.get(i + 1).and_then(|x| x.parse().ok()).unwrap_or(1);
         println!("{}", kalibrieren::lauf(n, args.get(i + 2).map(|s| s.as_str())));
@@ -2770,8 +2777,12 @@ async fn main() {
         if std::env::var("CALCIOM_SAISONENDE").is_ok() { let c = app.career.as_mut().unwrap(); c.world.day = crate::date::SEASON_DAYS - 1; let _ = c.end_day(); }
         if std::env::var("CALCIOM_BIS_SPIELTAG").is_ok() { let c = app.career.as_mut().unwrap(); for _ in 0..14 { if c.today_match().is_some() { break; } let _ = c.end_day(); } }
         app.career.as_mut().unwrap().rueckblick.oeffnen = false;
-        let p = match pg.as_str() { "rueckblick" => Page::Saisonrueckblick, "zustaendig" => Page::Zustaendig, "kit" => Page::Kits, "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, "zusagen" => Page::Zusagen, "galerie" => Page::Galerie, _ => Page::Zentrale };
+        let p = match pg.as_str() { "rueckblick" => Page::Saisonrueckblick, "zustaendig" => Page::Zustaendig, "kit" => Page::Kits, "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "trainerwelt" => Page::Trainerwelt, "traineradmin" => Page::TrainerAdmin, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, "zusagen" => Page::Zusagen, "galerie" => Page::Galerie, _ => Page::Zentrale };
         app.v.go(p);
+        // CALCIOM_TAB=<n>: that inner tab of the page; CALCIOM_AUSWAHL=<club name>: that club chosen on the club and
+        // coach pages (mysteini 26.12.)
+        if let Some(t) = std::env::var("CALCIOM_TAB").ok().and_then(|x| x.parse().ok()) { app.v.tab = t; }
+        if let (Ok(n), Some(c)) = (std::env::var("CALCIOM_AUSWAHL"), app.career.as_ref()) { if let Some(k) = c.world.clubs.iter().position(|x| x.name == n) { app.v.sel_club = Some(k); app.v.vereine_liga = Some(c.world.clubs[k].league); } }
         // CALCIOM_ZUSAGEN=1: a few promises for the page "My promises"
         if std::env::var_os("CALCIOM_ZUSAGEN").is_some() {
             let c = app.career.as_mut().unwrap();

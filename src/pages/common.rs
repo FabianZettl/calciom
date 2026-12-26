@@ -15,7 +15,7 @@ thread_local! { static SCHALTER: std::cell::Cell<bool> = const { std::cell::Cell
 pub fn seite_oben() -> f32 { OBEN.with(|o| o.get()) }
 pub(super) fn oben_setzen(p: Page, c: &Career) {
     use Page::*;
-    let ohne = matches!(p, Zentrale | Aufstellung | Spielerprofil | Vergleich | Vorbereitung | Jugendnetz | Ziele | Zusagen | Klima | Fans | Marken | Trainerteam | Personalmarkt | Vereine | Vereinswelt | Nationalteams | NtWettbewerbe | U21Teams | U21Wettbewerbe | Zeitung | Manager | TrainerBaum | Bilanz | Tagebuch | Handbuch | Regeln | Profi | Portal);
+    let ohne = matches!(p, Zentrale | Aufstellung | Spielerprofil | Vergleich | Vorbereitung | Jugendnetz | Ziele | Zusagen | Klima | Fans | Marken | Trainerteam | Personalmarkt | Vereine | Vereinswelt | Trainerwelt | TrainerAdmin | Nationalteams | NtWettbewerbe | U21Teams | U21Wettbewerbe | Zeitung | Manager | TrainerBaum | Bilanz | Tagebuch | Handbuch | Regeln | Profi | Portal);
     SCHALTER.with(|s| s.set(!umschalter(p, c).is_empty()));
     OBEN.with(|o| o.set(KOPF_H + 16.0 + if ohne { 0.0 } else { 44.0 } + if umschalter(p, c).is_empty() { 0.0 } else { 44.0 }));
 }
@@ -24,7 +24,7 @@ pub(super) fn oben_setzen(p: Page, c: &Career) {
 pub enum Page {
     Posteingang, Kalender, Kits, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer, Saisonrueckblick,
     Transfermarkt, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
-    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Zusagen, Manager, Stadion, Personalmarkt, Zustaendig, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz, Galerie,
+    Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Zusagen, Manager, Stadion, Personalmarkt, Zustaendig, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz, Galerie, Trainerwelt, TrainerAdmin,
 }
 
 /// The side menu (Fabian 01.12.: ten fixed entries): entry → tabs in the page head → the pages of a tab (a switch on the
@@ -62,7 +62,7 @@ pub const MENU: [(&str, &[Haupt]); 10] = [
         ("ux.abschnitt.rankings", &[(Page::Ranglisten, "ux.abschnitt.rankings"), (Page::Vereinsstatistik, "ui.vstat.seite")]),
         ("ui.menu.preise", &[(Page::Awards, "ui.preis.ballon_seite"), (Page::TheBest, "ui.preis.best_seite"), (Page::LigaPreise, "ui.preis.liga_seite")]),
         ("ui.uefa.seite", &[(Page::Uefa, "ui.uefa.seite")])]),
-    ("ui.menu.welt", &[("ui.menu.vereine", &[(Page::Vereine, "suche.ueberschrift"), (Page::Vereinswelt, "ui.main.vereinswelt")]),
+    ("ui.menu.welt", &[("ui.menu.vereine", &[(Page::Vereine, "suche.ueberschrift"), (Page::Vereinswelt, "ui.main.vereinswelt"), (Page::Trainerwelt, "tt.seite")]),
         ("ui.nt.seite", &[(Page::Nationalteams, "ui.nt.reiter.teams"), (Page::NtWettbewerbe, "zentrale.wettbewerbe"), (Page::U21Teams, "ui.menu.u21"), (Page::U21Wettbewerbe, "ui.menu.u21_wettbewerbe")]),
         ("zentrale.k.medien", &[(Page::Presse, "feed.art.journalist"), (Page::Zeitung, "md.pool.typ.zeitung")])]),
     ("ui.menu.trainer", &[("ui.menu.profil", &[(Page::Trainer, "aktion.trainerprofil"), (Page::Manager, "gm.mg.hero")]),
@@ -71,7 +71,7 @@ pub const MENU: [(&str, &[Haupt]); 10] = [
         ("ui.bilanz.seite", &[(Page::Bilanz, "ui.bilanz.seite"), (Page::Tagebuch, "gm.tb.hero")])]),
 ];
 /// Settings (bottom left, no menu entry) with their tabs.
-pub const EINSTELLUNGEN: (&str, &[Haupt]) = ("bereich.system", &[("menu.optionen.titel", &[(Page::Optionen, "menu.optionen.titel")]), ("ui.main.handbuch", &[(Page::Handbuch, "ui.main.handbuch")]), ("ui.menu.erweitert", &[(Page::Regeln, "menu.regeln_und_anpassung.titel"), (Page::Profi, "menu.profi_details.titel"), (Page::Portal, "md.pool.typ.portal")])]);
+pub const EINSTELLUNGEN: (&str, &[Haupt]) = ("bereich.system", &[("menu.optionen.titel", &[(Page::Optionen, "menu.optionen.titel")]), ("ui.main.handbuch", &[(Page::Handbuch, "ui.main.handbuch")]), ("ui.menu.erweitert", &[(Page::Regeln, "menu.regeln_und_anpassung.titel"), (Page::Profi, "menu.profi_details.titel"), (Page::Portal, "md.pool.typ.portal"), (Page::TrainerAdmin, "tt.admin.seite")])]);
 /// The menu entry (MENU.len() for the settings) and the tab a page belongs to.
 pub fn haupt_von(p: Page) -> Option<(usize, Haupt)> {
     MENU.iter().chain([&EINSTELLUNGEN]).enumerate().find_map(|(g, (_, hs))| hs.iter().find(|h| h.1.iter().any(|x| x.0 == p)).map(|h| (g, *h)))

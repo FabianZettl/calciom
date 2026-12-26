@@ -231,11 +231,40 @@ pub fn container(raw: &[u8], head: [u8; 8], data: &[u8]) -> Vec<u8> {
 
 // ---------------------------------------------------------------- the world from a pesdb folder
 pub struct DbPlayer { pub id: u32, pub nat: u16, pub name: String, pub pos: String, pub age: u8, pub ovr: f32, pub no: u8, pub attrs: Vec<f32>, pub pp: Vec<u8>, pub style: u8, pub skills: u64, pub koerper: [u8; 5] }
-pub struct DbTeam { pub id: u32, pub name: String, pub squad: Vec<DbPlayer> }
+pub struct DbTeam { pub id: u32, pub name: String, pub squad: Vec<DbPlayer>, pub kuerzel: String }
 pub struct DbLeague { pub id: u16, pub key: String, pub teams: Vec<usize>, pub name: String, pub land: String, pub stufe: u8, pub ueber: Option<String>, pub auf: u8, pub ab: u8, pub pokal: Option<String>, pub supercup: Option<String>, pub land_nr: u32 }
 pub struct DbWorld { pub cids: HashMap<String, u16>, pub leagues: Vec<DbLeague>, pub teams: Vec<DbTeam>, pub pool: Vec<DbPlayer>, pub cups: Vec<(String, Vec<usize>)>, pub euro: [Vec<usize>; 3] }
 
 fn rd(dir: &Path, name: &str) -> Result<Vec<u8>, String> { fl27::pesdb_datei(dir, name) }
+/// The clubs' short names as the game has them (Team.bin, bytes 882 on, e.g. "RWE"; mysteini 02.12.: the world's own
+/// abbreviations, edited in the GigaPack, did not reach CalcioM, which made its own from the name).
+fn team_kuerzel_aus(team: &[u8]) -> HashMap<u32, String> {
+    team.chunks_exact(1532).filter_map(|r| {
+        let k = txt(&r[882..892]);
+        (!k.is_empty() && k.chars().count() <= 5).then(|| (u32::from_le_bytes(r[8..12].try_into().unwrap()), k))
+    }).collect()
+}
+/// The real coaches of the world (mysteini 26.12.): Team.bin holds the coach id at byte 0, Coach.bin (100-byte records)
+/// the id at 0 and the name at 8..54. Returns {team id: name} and the names of Coach.bin that no team has (free coaches).
+pub fn trainer_der_teams(dir: &Path) -> Result<(HashMap<u32, String>, Vec<String>), String> {
+    let (team, coach) = (rd(dir, "Team.bin")?, rd(dir, "Coach.bin")?);
+    let namen: HashMap<u32, String> = coach.chunks_exact(100).filter_map(|r| {
+        let n = txt(&r[8..54]);
+        (n.chars().count() >= 3 && n.chars().any(|c| c.is_alphabetic())).then(|| (u32::from_le_bytes(r[..4].try_into().unwrap()), n))
+    }).collect();
+    let mut belegt = HashSet::new();
+    let mut aus = HashMap::new();
+    for r in team.chunks_exact(1532) {
+        let k = u32::from_le_bytes(r[..4].try_into().unwrap());
+        if let Some(n) = namen.get(&k) { belegt.insert(k); aus.insert(u32::from_le_bytes(r[8..12].try_into().unwrap()), n.clone()); }
+    }
+    let mut frei: Vec<String> = namen.iter().filter(|(k, _)| !belegt.contains(*k)).map(|(_, n)| n.clone()).collect();
+    frei.sort();
+    frei.dedup();
+    Ok((aus, frei))
+}
+/// The short names of a pesdb folder (for saves built before CalcioM read them).
+pub fn team_kuerzel(dir: &Path) -> HashMap<u32, String> { rd(dir, "Team.bin").map(|t| team_kuerzel_aus(&t)).unwrap_or_default() }
 fn txt(b: &[u8]) -> String { String::from_utf8_lossy(b.split(|x| *x == 0).next().unwrap_or(&[])).trim().to_string() }
 
 /// Names, countries and the pyramid of the leagues: <Welt>/fl26world.txt for FL leagues (country groups by its
@@ -300,6 +329,7 @@ pub fn read_world(dir: &Path) -> Result<DbWorld, String> { read_world_nur(dir, &
 pub fn read_world_nur(dir: &Path, nur: &HashSet<String>) -> Result<DbWorld, String> {
     let team = rd(dir, "Team.bin")?;
     let mut names: HashMap<u32, String> = HashMap::new();
+    let kuerzel = team_kuerzel_aus(&team);
     for r in team.chunks_exact(1532) {
         let id = u32::from_le_bytes(r[8..12].try_into().unwrap());
         let n = txt(&r[368..438]);
@@ -342,7 +372,7 @@ pub fn read_world_nur(dir: &Path, nur: &HashSet<String>) -> Result<DbWorld, Stri
             sq.sort_by(|a, b| b.ovr.partial_cmp(&a.ovr).unwrap());
             team_idx.insert(t, out.teams.len());
             lt.push(out.teams.len());
-            out.teams.push(DbTeam { id: t, name: names[&t].clone(), squad: sq });
+            out.teams.push(DbTeam { id: t, name: names[&t].clone(), squad: sq, kuerzel: kuerzel.get(&t).cloned().unwrap_or_default() });
         }
         out.leagues.push(DbLeague { id: *cid, key: key.clone(), teams: lt, name: String::new(), land: String::new(), stufe: 0, ueber: None, auf: 3, ab: 3, pokal: None, supercup: None, land_nr: 0 });
     }

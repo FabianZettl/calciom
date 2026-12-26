@@ -56,11 +56,13 @@ mod verein;
 mod verhandlungen;
 mod vorbereitung;
 mod welt;
+mod trainerprofile;
 mod zentrale;
 mod zusagen;
 mod vergleichswerte;
 mod zustaendig;
 use zustaendig::*;
+use trainerprofile::*;
 pub use vergleichswerte::rechnung_zeichnen;
 use akademie::*;
 use analyse::*;
@@ -180,6 +182,8 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::NtWettbewerbe => nt_wettbewerbe(ui, v, c, false),
         Page::U21Wettbewerbe => nt_wettbewerbe(ui, v, c, true),
         Page::Vereine => vereine(ui, v, c),
+        Page::Trainerwelt => trainerwelt(ui, v, c),
+        Page::TrainerAdmin => trainer_admin(ui, v, c),
         Page::Vereinswelt => vereinswelt(ui, v, c),
         Page::Portal => portal(ui, v, c),
         Page::Handbuch => handbuch(ui, v, c),

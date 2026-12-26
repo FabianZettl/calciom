@@ -40,7 +40,7 @@ pub(super) fn gegner_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     draw_circle_lines(feld.x + feld.w / 2.0, feld.y + feld.h / 2.0, feld.h * 0.12, 1.5, lc);
     // their coach's formation for this match as FL27 gets it (Fabian 29.11.: it always showed 4-3-3), the players on
     // its spots; without a coach formation (no game world) the simulation's 4-3-3
-    if !c.fl27_welt.is_empty() && c.world.trainer_an { let p = c.welt().join("common/etc/pesdb"); c.world.trainer_formationen(&p); } // once; returns at once later // roh
+    if !c.fl27_welt.is_empty() { let p = c.welt().join("common/etc/pesdb"); c.world.trainer_formationen(&p); } // once; returns at once later // roh
     let (name, elf) = gegner_elf(c, g);
     // and the plan he will play against us (his coach's style, adapted to us when the feature is on)
     let plan = match c.gegner_taktik(g) { Some((gk, _)) => format!("{name} · {} · {}", t(&format!("ui.t9.idee.{}", crate::taktik9::IDEEN[(gk.idee as usize).min(crate::taktik9::FREI)])), t(&format!("ui.t9.ment.{}", gk.mentalitaet.clamp(1, 7)))), None => name.clone() };

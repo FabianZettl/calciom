@@ -116,11 +116,25 @@ impl World {
         Some((l, gruende))
     }
     /// Two AI clubs: what their coaches' styles do to both sides' expected goals (as logarithms), by the rules of the own tactics.
-    fn ki_plaene(&self, klub: [usize; 2], elf: [&Elf; 2]) -> [f32; 2] {
+    fn ki_plaene(&self, klub: [usize; 2], elf: [&Elf; 2]) -> [f32; 2] { self.ki_plaene_d(klub, elf, 0.0) }
+    /// ki_plaene with the gap `d` (how much stronger the away side is, World::lage_abstand): each coach leaves his
+    /// principle where the gap asks for it (taktik9 ki_plan: clearly weaker deeper, compact, on the counter and longer;
+    /// clearly stronger bolder), switch spielideen.toml kiplan.an (mysteini 07.12.).
+    fn ki_plaene_d(&self, klub: [usize; 2], elf: [&Elf; 2], d: f32) -> [f32; 2] {
         let z = z();
         let stil = klub.map(|c| self.trainer_stil(c));
         let spieler = elf.map(|e| e.iter().map(|x| x.1).collect::<Vec<usize>>());
-        let plan: [&(Taktik9, crate::game::Tactic); 2] = std::array::from_fn(|s| &z.plaene[stil[s]][crate::taktik9::zielspieler(self, &spieler[s]) as usize]);
+        let angepasst = crate::regeln::wert_oder("spielideen", "kiplan.an").and_then(|v| v.as_bool()).unwrap_or(false); // roh
+        let eigen: [Option<(Taktik9, crate::game::Tactic)>; 2] = std::array::from_fn(|s| {
+            // the coach's own tactic (trainertaktik.rs), adapted to the gap when kiplan.an
+            let k = if angepasst { self.ki_plan(klub[s], if s == 0 { d } else { -d }) } else { self.trainer_taktik(klub[s]) };
+            let basis = Taktik9::aus_idee(stil[s]);
+            if k.regler == basis.regler && k.mentalitaet == basis.mentalitaet && k.nach_gewinn == basis.nach_gewinn { return None; }
+            let mut t = crate::game::Tactic::default();
+            crate::taktik9::uebersetzen(&k, &mut t, crate::taktik9::zielspieler(self, &spieler[s]));
+            Some((k, t))
+        });
+        let plan: [&(Taktik9, crate::game::Tactic); 2] = std::array::from_fn(|s| eigen[s].as_ref().unwrap_or(&z.plaene[stil[s]][crate::taktik9::zielspieler(self, &spieler[s]) as usize]));
         let mut l = [-z.ki[3]; 2];
         for s in 0..2 {
             let (mut fe, mut fg) = (1.0f32, 1.0f32);
@@ -135,9 +149,11 @@ impl World {
     }
     /// The factors on both sides' expected goals at kick-off; `ki`: two AI clubs, their coaches' styles count too. The own
     /// match has its tactics from taktikwirkung.rs.
-    pub fn tiefe_faktor(&self, klub: [usize; 2], elf: [&Elf; 2], ki: bool) -> [f32; 2] {
+    pub fn tiefe_faktor(&self, klub: [usize; 2], elf: [&Elf; 2], ki: bool) -> [f32; 2] { self.tiefe_faktor_d(klub, elf, ki, 0.0) }
+    /// tiefe_faktor with the gap between the two AI clubs (their coaches adapt their plans to it, mysteini 07.12.).
+    pub fn tiefe_faktor_d(&self, klub: [usize; 2], elf: [&Elf; 2], ki: bool, d: f32) -> [f32; 2] {
         let Some((l, _)) = self.kader_wirkung(elf) else { return [1.0; 2] };
-        let k = if ki { self.ki_plaene(klub, elf) } else { [0.0; 2] };
+        let k = if ki { self.ki_plaene_d(klub, elf, d) } else { [0.0; 2] };
         let d = z().deckel;
         std::array::from_fn(|s| (l[s] + k[s]).exp().clamp(1.0 - d, 1.0 + d))
     }

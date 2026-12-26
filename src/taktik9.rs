@@ -105,6 +105,115 @@ pub fn unterstuetzung(k: &Taktik9) -> u8 { (2 * (6 - k.r("tempo") as i32) - (k.r
 
 /// A number of a style in spielideen.toml (intensitaet, komplex 1–3, mentalitaet 1–7); 0 when the style has none.
 pub fn stil_zahl(i: usize, feld: &str) -> u8 { crate::regeln::wert_oder("spielideen", &format!("ideen.{}.{feld}", IDEEN[i.min(FREI)])).and_then(|v| v.as_u64()).unwrap_or(0) as u8 }
+// ---------------------------------------------------------------- the coaches' base playing principles (mysteini 07.12.)
+
+/// A bank coach's style: his profile (idea and pressing), else his tags; None when the bank knows neither.
+pub fn stil_aus_profil(t: &crate::trainerbank::Trainer) -> Option<usize> {
+    let s = match (t.idee.as_str(), t.pressing.as_str()) {
+        ("ballbesitz", "hoch") => 7, ("ballbesitz", _) => 1, // roh
+        ("konter", "tief") => 3, ("konter", _) => 2, // roh
+        ("pragmatisch", "hoch") => 8, ("pragmatisch", "tief") => 5, ("pragmatisch", _) => 6, // roh
+        (_, "hoch") => 0, (_, "tief") => 3, // roh
+        _ => {
+            let hat = |x: &str| t.tags.iter().any(|g| g == x);
+            if hat("Gegenpressing") { 0 } else if hat("Positionsspiel") { 7 } else if hat("Ballbesitz") { 1 } // roh
+            else if hat("Konter") || hat("Umschalten") { 2 } else if hat("Defensivorientiert") { 3 } else if hat("Direkt") { 5 } // roh
+            else if hat("Vertikal") || hat("Offensiv") { 9 } else if hat("Pressing") || hat("Intensiv") || hat("Kompakt") { 8 } // roh
+            else if hat("Pragmatisch") { 6 } else { return None } // roh
+        }
+    };
+    Some(s)
+}
+/// A league's middle for the principle: squad strength and the key figures technique, wide pace and aerial strength up
+/// front (medians of its clubs; NaN where unknown).
+pub fn liga_mitte(w: &crate::world::World, l: usize) -> [f32; 4] {
+    let mut spalten: [Vec<f32>; 4] = Default::default();
+    for &c in &w.leagues[l].teams {
+        let m = crate::taktik::merkmale(w, c);
+        let f = |n: &str| m.iter().find(|x| x.0 == n).and_then(|x| x.1); // roh
+        spalten[0].push(crate::mensch::kaderstaerke(w, c));
+        for (i, n) in ["technik_zentrum", "tempo_aussen", "luft_angriff"].iter().enumerate() { if let Some(v) = f(n) { spalten[i + 1].push(v); } } // roh
+    }
+    spalten.map(|mut v| { v.sort_by(|a, b| a.total_cmp(b)); if v.is_empty() { f32::NAN } else { v[v.len() / 2] } })
+}
+/// The principle of a coach the bank does not know, as other football games give every coach a profile: what his
+/// squad is good at against the league's middle (`mitte` from liga_mitte), the club's attacking or defensive bent, and
+/// a little of his own taste (fixed per coach and club), so a league has every kind of side.
+pub fn prinzip_aus_kader(w: &crate::world::World, c: usize, mitte: &[f32; 4]) -> usize {
+    let cl = &w.clubs[c];
+    let m = crate::taktik::merkmale(w, c);
+    let f = |n: &str, i: usize| m.iter().find(|x| x.0 == n).and_then(|x| x.1).map(|v| v - mitte[i]).filter(|v| v.is_finite()).unwrap_or(0.0); // roh
+    let (s, t, p, l) = ((crate::mensch::kaderstaerke(w, c) - mitte[0]).clamp(-8.0, 8.0), f("technik_zentrum", 1), f("tempo_aussen", 2), f("luft_angriff", 3)); // roh
+    let b = cl.style as f32;
+    // per style in IDEEN order: how well the squad and the club's bent suit it
+    let passung = [
+        0.5 * s + 0.3 * p + 0.6 * b,          // gegenpressing
+        0.6 * t + 0.3 * s + 0.4 * b,          // ballbesitz
+        0.6 * p - 0.4 * s - 0.6 * b,          // konter
+        -0.6 * s - 1.5 - 0.8 * b,             // mauern
+        0.6 * p + 0.3 * l - 0.2 * t,          // fluegel
+        0.6 * l - 0.4 * t,                    // direkt
+        0.8,                                  // kontrolliert
+        0.8 * t + 0.4 * s - 1.5 + 0.3 * b,    // tikitaka
+        0.4 - 0.2 * b.abs(),                  // mittelfeldpressing
+        0.4 * p + 0.2 * t + 0.5 * b,          // vertikal
+    ];
+    let geschmack = |i: usize| {
+        let mut h: u64 = 1469598103934665603;
+        for x in format!("{}|{}|{i}", cl.manager, cl.id).bytes() { h = (h ^ x as u64).wrapping_mul(1099511628211); }
+        (h % 1000) as f32 / 1000.0 * 3.0 - 1.5
+    };
+    (0..passung.len()).max_by(|&a, &b| (passung[a] + geschmack(a)).total_cmp(&(passung[b] + geschmack(b)))).unwrap_or(6)
+}
+impl crate::world::World {
+    /// Every club's coach gets his base principle once (mysteini 07.12.): bank coaches from their profile, the others
+    /// from their squad; a new coach (another manager name) gets his own. Cheap when nothing changed.
+    pub fn prinzipien_vergeben(&mut self) {
+        let offen: Vec<usize> = (0..self.clubs.len()).filter(|&c| !matches!(&self.clubs[c].prinzip, Some((m, _)) if *m == self.clubs[c].manager)).collect();
+        if offen.is_empty() { return; }
+        let mut mitte: std::collections::HashMap<usize, [f32; 4]> = Default::default();
+        let mut neu = vec![];
+        for c in offen {
+            let s = match self.clubs[c].trainer.as_ref().and_then(stil_aus_profil) {
+                Some(s) => s,
+                None => { let l = self.clubs[c].league; let m = *mitte.entry(l).or_insert_with(|| liga_mitte(self, l)); prinzip_aus_kader(self, c, &m) }
+            };
+            neu.push((c, s));
+        }
+        for (c, s) in neu { self.clubs[c].prinzip = Some((self.clubs[c].manager.clone(), s as u8)); }
+    }
+}
+impl crate::world::World {
+    /// An AI coach's plan for a match of the background simulation (mysteini 07.12.): his base principle, left only when
+    /// it makes sense, the same rules as gegner_taktik without the look at our weak spots: clearly weaker deeper, more
+    /// compact, on the counter with longer balls; clearly stronger one step more attacking. `d`: how much stronger the
+    /// opponent is (World::lage_abstand).
+    pub fn ki_plan(&self, c: usize, d: f32) -> Taktik9 {
+        let g = |n: &str| crate::regeln::f("spielideen", &format!("gegnerplan.{n}")); // roh
+        let cl = &self.clubs[c];
+        let s = cl.prinzip.as_ref().filter(|x| x.0 == cl.manager).map(|x| x.1 as usize)
+            .or_else(|| cl.trainer.as_ref().and_then(stil_aus_profil))
+            .unwrap_or(match cl.style { 1 => 9, -1 => 2, _ => 6 });
+        let _ = s;
+        // the coach's own tactic (trainertaktik.rs; the plain idea while he has none), adapted to the gap
+        let mut k = self.trainer_taktik(c);
+        let basis = k.regler;
+        let i = |n: &str| REGLER.iter().position(|x| *x == n).unwrap();
+        let mut delta = [0i32; 9];
+        let mut m = k.mentalitaet as i32;
+        if d > g("schwaecher_ab") {
+            let deutlich = d > g("deutlich_ab");
+            m -= if deutlich { 2 } else { 1 };
+            delta[i("linie")] -= 1; delta[i("kompakt")] += 1; delta[i("passweg")] += 1; // roh
+            k.nach_gewinn = 1;
+            if deutlich { delta[i("pressing")] -= 1; delta[i("linie")] -= 1; } // roh
+        } else if d < -g("staerker_ab") { m += 1; }
+        let h = g(crate::id("hoechstens")) as i32;
+        for j in 0..9 { k.regler[j] = (basis[j] as i32 + delta[j].clamp(-h, h)).clamp(1, 5) as u8; }
+        k.mentalitaet = m.clamp(1, 7) as u8;
+        k
+    }
+}
 /// The three formations a style suggests with the ball ("ip") or without it ("oop"), as FORMATIONS indices.
 pub fn stil_formationen(i: usize, feld: &str) -> Vec<usize> {
     crate::regeln::wert_oder("spielideen", &format!("ideen.{}.{feld}", IDEEN[i.min(FREI)])).and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_u64().map(|f| f as usize)).filter(|&f| f < crate::world::FORMATIONS.len()).collect()).unwrap_or_default()
@@ -285,18 +394,14 @@ impl crate::world::World {
             ist.map_or(false, |v| v < (niveau + s.as_f64().unwrap_or(0.0) as f32).min(crate::regeln::f("spielideen", "passung.stark_ab")))
         }).map(|(k, _)| format!("ui.stil.braucht.{k}")).collect::<Vec<_>>().into() // roh
     }
-    /// The style a club's coach plays (Fabian 29.11.): from his bank profile (idea and pressing), else from the club's
-    /// attacking or defensive bent.
+    /// The base playing principle of a club's coach (Fabian 29.11., mysteini 07.12.): from his bank profile (idea and
+    /// pressing, else his tags), else the one chosen for him from his squad (prinzipien_vergeben), else from the squad now.
     pub fn trainer_stil(&self, club: usize) -> usize {
+        // an idea set by hand on the admin page (trainertaktik.rs, mysteini 26.12.)
+        if let Some((k, 3)) = self.trainer_taktik_von(club) { return (k.idee as usize).min(IDEEN.len() - 1); }
         let cl = &self.clubs[club];
-        let (idee, press) = cl.trainer.as_ref().map(|t| (t.idee.as_str(), t.pressing.as_str())).unwrap_or(("", ""));
-        match (idee, press) {
-            ("ballbesitz", "hoch") => 7, ("ballbesitz", _) => 1, // roh
-            ("konter", "tief") => 3, ("konter", _) => 2, // roh
-            ("pragmatisch", "hoch") => 8, ("pragmatisch", "tief") => 5, ("pragmatisch", _) => 6, // roh
-            (_, "hoch") => 0, (_, "tief") => 3, // roh
-            _ => match cl.style { s if s < 0 => 2, s if s > 0 => 9, _ => 6 },
-        }
+        if let Some(s) = cl.trainer.as_ref().and_then(stil_aus_profil) { return s; }
+        match &cl.prinzip { Some((m, s)) if *m == cl.manager => *s as usize, _ => prinzip_aus_kader(self, club, &liga_mitte(self, cl.league)) }
     }
 }
 impl crate::game::Career {
