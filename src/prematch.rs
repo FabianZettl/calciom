@@ -135,17 +135,17 @@ mod tests {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
         let ci = c.world.cups.iter().position(|x| x.kind == 0 && x.teams.contains(&c.own)).unwrap();
         let g = *c.world.leagues[c.league()].teams.iter().find(|&&t| t != c.own).unwrap();
-        for l in &mut c.world.leagues { l.fixtures.retain(|f| f.day != 40); }
-        for x in &mut c.world.cups { x.fx.retain(|x| x.f.day != 40); }
-        c.world.day = 40;
+        for l in &mut c.world.leagues { l.fixtures.retain(|f| f.day != 71); }
+        for x in &mut c.world.cups { x.fx.retain(|x| x.f.day != 71); }
+        c.world.day = 71;
         let mut f = c.world.leagues[c.league()].fixtures[0];
-        (f.h, f.a, f.day, f.hg, f.ag) = (c.own, g, 40, -1, -1);
+        (f.h, f.a, f.day, f.hg, f.ag) = (c.own, g, 71, -1, -1);
         let stark = c.world.clubs[c.own].level;
         // (stage, leg, their level against ours) -> goal; None: a league match
         for (spiel, d, soll) in [(None, 1.5, 1), (None, 12.0, 1), (Some((3, 0)), 12.0, 1), (Some((20, 0)), 12.0, 2), (Some((20, 0)), 1.5, 0), (Some((33, 1)), 1.5, 2), (Some((20, 0)), -12.0, 0)] {
             let l = c.league();
-            c.world.leagues[l].fixtures.retain(|f| f.day != 40);
-            c.world.cups[ci].fx.retain(|x| x.f.day != 40);
+            c.world.leagues[l].fixtures.retain(|f| f.day != 71);
+            c.world.cups[ci].fx.retain(|x| x.f.day != 71);
             match spiel {
                 None => c.world.leagues[l].fixtures.push(f),
                 Some((stage, leg)) => c.world.cups[ci].fx.push(crate::cups::CupFx { f, stage, leg, neutral: false, pens: None, et: false, remis: 0 }),

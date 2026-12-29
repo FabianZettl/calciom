@@ -111,6 +111,8 @@ pub struct Lauf {
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub paare: Vec<(u8, Vec<(usize, usize)>)>,
     /// a continental competition by daten/kontinental.toml (kontinental.rs)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub plan: Option<Box<crate::kontinental::Plan>>,
+    /// a tournament over 30 June: its matches of the season before, with that season's days (Cup::spiele)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub vorher: Vec<crate::cups::CupFx>,
 }
 
 pub fn pokale() -> &'static [Pokal] {
@@ -130,8 +132,7 @@ fn amateur_liste() -> &'static Amateure {
 /// The Saturday (season day) nearest to a round's "MM-DD", None without a date.
 pub fn wochenende(termin: &str) -> Option<u32> {
     let d = crate::ligaregeln::tag_lesen(termin)?;
-    // day 0 (1 August) is a Saturday: the Saturdays are the multiples of 7
-    let sa = (d + 3) / 7 * 7;
+    let sa = crate::date::samstag(d);
     Some(if sa >= crate::date::SEASON_DAYS { sa - 7 } else { sa })
 }
 /// The weekends a league of `land` and tier `stufe` keeps free for its national cups (their days, Saturday to Sunday).
@@ -214,7 +215,10 @@ impl World {
         // the country's first teams by tier
         let mut stufen: BTreeMap<u8, Vec<usize>> = BTreeMap::new();
         let ohne: Vec<String> = regel.iter().flat_map(|r| r.ohne.iter()).map(|n| crate::farm::kern(n)).collect();
-        for l in self.leagues.iter().filter(|l| l.land == land && !l.beobachten) { stufen.entry(l.stufe.max(1)).or_default().extend(l.teams.iter().copied().filter(|&t| !self.zweite_im_pokal(t) && !ohne.contains(&crate::farm::kern(&self.clubs[t].name)))); }
+        // a country that is watched only has no cup; else its watched tiers take part too (Kai 28.12.: without them the
+        // first two divisions stood in round 1 of the Magyar Kupa)
+        if !self.leagues.iter().any(|l| l.land == land && !l.beobachten) { return None; }
+        for l in self.leagues.iter().filter(|l| l.land == land) { stufen.entry(l.stufe.max(1)).or_default().extend(l.teams.iter().copied().filter(|&t| !self.zweite_im_pokal(t) && !ohne.contains(&crate::farm::kern(&self.clubs[t].name)))); }
         let alle: Vec<usize> = stufen.values().flatten().copied().collect();
         if alle.len() < 8 { return None; }
         for v in stufen.values_mut() { v.sort_by(|a, b| self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap()); }
@@ -314,10 +318,10 @@ impl World {
         let mut slot = vec![];
         let mut n = 0;
         for r in &runden { slot.push(n); n += if r.gruppen > 0 { r.spiele.max(1) } else if r.hin_rueck && !r.feld.is_empty() { 2 } else { 1 }; }
-        // comp.py cup_days: Tuesdays between day 24 and 296 outside the breaks, spread, the final on the last one
+        // comp.py cup_days: Tuesdays between 25 August and 24 May outside the breaks, spread, the final on the last one
         let pausen = self.pausen();
-        let bis = regel.and_then(|r| crate::ligaregeln::tag_lesen(&r.runden_bis)).unwrap_or(296);
-        let tue: Vec<u32> = (24..=bis).filter(|d| d % 7 == 3 && !pausen.iter().any(|(a, b)| d >= a && d <= b)).collect();
+        let bis = regel.and_then(|r| crate::ligaregeln::tag_lesen(&r.runden_bis)).unwrap_or(327);
+        let tue: Vec<u32> = (55..=bis).filter(|d| crate::date::weekday(*d) == 1 && !pausen.iter().any(|(a, b)| d >= a && d <= b)).collect();
         let n = n.max((teams.len() as f32).log2().ceil() as usize) + 1; // one spare day for a play-in round
         let mut days: Vec<u32> = if n > 1 { (0..n - 1).map(|i| tue[i * (tue.len() - 2) / (n - 1).max(1)]).collect() } else { vec![] };
         days.push(*tue.last().unwrap());
@@ -623,13 +627,13 @@ mod tests {
     #[test]
     fn fa_cup_wochenenden() {
         // the third round on Saturday 9 January, its weekend free for the Premier League and the Championship, not League One
-        assert_eq!(wochenende("01-09"), Some(161));
-        assert_eq!(crate::date::weekday(161), 5);
+        assert_eq!(wochenende("01-09"), Some(192));
+        assert_eq!(crate::date::weekday(192), 5);
         assert_eq!(wochenende(""), None);
         let fa = pokale().iter().find(|p| p.land == "England" && p.art.is_empty()).unwrap();
         assert!(fa.ablauf.iter().all(|r| wochenende(&r.termin).is_some_and(|d| crate::date::weekday(d) == 5)), "every FA Cup round on a Saturday");
-        assert!(pokal_wochenenden("England", 1).contains(&(161, 162)) && pokal_wochenenden("England", 2).contains(&(161, 162)));
-        assert!(!pokal_wochenenden("England", 3).contains(&(161, 162)));
+        assert!(pokal_wochenenden("England", 1).contains(&(192, 193)) && pokal_wochenenden("England", 2).contains(&(192, 193)));
+        assert!(!pokal_wochenenden("England", 3).contains(&(192, 193)));
         assert!(pokal_wochenenden("Deutschland", 1).is_empty());
         // the Premier League plays around them: no league day on a cup weekend, still 38 rounds
         let w = crate::world::testwelt(3);
@@ -856,19 +860,19 @@ mod tests {
         let (carabao, fa, cl) = (cup(&w, 0, true), cup(&w, 0, false), cup(&w, 1, false));
         for c in w.cups.iter_mut() { c.fx.clear(); }
         let f = |day: u32, h: usize, a: usize, hg: i8| Fixture { day, h, a, hg, ag: hg, zeit: 1200 };
-        w.leagues[l].fixtures = vec![f(211, t[0], t[6], 1), f(212, t[0], t[7], 1), f(214, t[0], t[1], -1), f(301, t[0], t[8], -1)];
+        w.leagues[l].fixtures = vec![f(242, t[0], t[6], 1), f(243, t[0], t[7], 1), f(245, t[0], t[1], -1), f(332, t[0], t[8], -1)];
         let x = |f: Fixture, stage: u8, leg: u8, neutral: bool| crate::cups::CupFx { f, stage, leg, neutral, pens: None, et: false, remis: 0 };
-        w.cups[carabao].fx = vec![x(f(213, t[0], t[2], -1), 33, 1, false), x(f(221, t[2], t[0], -1), 33, 2, false)];
-        w.cups[fa].fx = vec![x(f(215, t[0], t[3], -1), 24, 0, false), x(f(300, t[0], t[9], -1), 34, 0, true)];
-        w.cups[cl].fx = vec![x(f(220, t[0], t[4], -1), 30, 1, false)];
-        w.day = 200;
-        assert!(w.ruhetage_schaffen(202, None) > 0);
-        let tage: Vec<u32> = { let mut v: Vec<u32> = w.leagues[l].fixtures.iter().chain(w.cups.iter().flat_map(|c| c.fx.iter().map(|x| &x.f))).filter(|f| f.hg < 0 && f.day < 300).map(|f| f.day).collect(); v.sort(); v };
-        assert!(tage.len() == 5 && !tage.iter().any(|d| (210..=213).contains(d)) && tage.windows(2).all(|p| p[1] > p[0] + 1), "{tage:?}");
+        w.cups[carabao].fx = vec![x(f(244, t[0], t[2], -1), 33, 1, false), x(f(252, t[2], t[0], -1), 33, 2, false)];
+        w.cups[fa].fx = vec![x(f(246, t[0], t[3], -1), 24, 0, false), x(f(331, t[0], t[9], -1), 34, 0, true)];
+        w.cups[cl].fx = vec![x(f(251, t[0], t[4], -1), 30, 1, false)];
+        w.day = 231;
+        assert!(w.ruhetage_schaffen(233, None) > 0);
+        let tage: Vec<u32> = { let mut v: Vec<u32> = w.leagues[l].fixtures.iter().chain(w.cups.iter().flat_map(|c| c.fx.iter().map(|x| &x.f))).filter(|f| f.hg < 0 && f.day < 331).map(|f| f.day).collect(); v.sort(); v };
+        assert!(tage.len() == 5 && !tage.iter().any(|d| (241..=244).contains(d)) && tage.windows(2).all(|p| p[1] > p[0] + 1), "{tage:?}");
         assert!(w.cups[carabao].fx[0].f.day < w.cups[carabao].fx[1].f.day, "the first leg first");
-        assert_eq!((w.leagues[l].fixtures[0].day, w.leagues[l].fixtures[1].day), (211, 212), "played matches stay");
-        assert_eq!((w.leagues[l].fixtures[3].day, w.cups[fa].fx[1].f.day), (301, 300), "the last day and the final stay");
-        assert_eq!(w.ruhetage_schaffen(202, None), 0, "a second run changes nothing");
+        assert_eq!((w.leagues[l].fixtures[0].day, w.leagues[l].fixtures[1].day), (242, 243), "played matches stay");
+        assert_eq!((w.leagues[l].fixtures[3].day, w.cups[fa].fx[1].f.day), (332, 331), "the last day and the final stay");
+        assert_eq!(w.ruhetage_schaffen(233, None), 0, "a second run changes nothing");
     }
     /// 27.12.: a Champions League semi-final put off from day to day was played the day before the final. In a running save
     /// it comes back before the final with days of rest, and however often the days are cleared it never slips past it.
@@ -881,13 +885,13 @@ mod tests {
         for c in w.cups.iter_mut() { c.fx.clear(); }
         let f = |day: u32, h: usize, a: usize, hg: i8| Fixture { day, h, a, hg, ag: hg, zeit: 1200 };
         let x = |f: Fixture, leg: u8| crate::cups::CupFx { f, stage: 33, leg, neutral: false, pens: None, et: false, remis: 0 };
-        w.leagues[l].fixtures = vec![f(290, t[0], t[6], -1), f(301, t[0], t[8], -1)];
-        w.cups[cl].fx = vec![x(f(277, t[4], t[0], 1), 1), x(f(304, t[0], t[4], -1), 2)];
-        w.day = 280;
+        w.leagues[l].fixtures = vec![f(321, t[0], t[6], -1), f(332, t[0], t[8], -1)];
+        w.cups[cl].fx = vec![x(f(308, t[4], t[0], 1), 1), x(f(335, t[0], t[4], -1), 2)];
+        w.day = 311;
         for _ in 0..4 {
-            w.ruhetage_schaffen(282, None);
+            w.ruhetage_schaffen(313, None);
             let d = w.cups[cl].fx[1].f.day;
-            assert!((282..=296).contains(&d), "the second leg on day {d}, the final on 298");
+            assert!((313..=327).contains(&d), "the second leg on day {d}, the final on 329");
             let liga = w.leagues[l].fixtures[0].day;
             assert!(d.abs_diff(liga) > 1, "days {d} and {liga}");
             // the next draw puts a match next to it again
@@ -991,7 +995,7 @@ mod tests {
             println!("{land}: {:?}", st.iter().map(|&s| (c.stufe_text(s), c.fx.iter().filter(|x| x.stage == s && x.leg <= 1).count(), c.fx.iter().filter(|x| x.stage == s).map(|x| x.f.day).max().unwrap())).collect::<Vec<_>>());
             let f: Vec<_> = c.fx.iter().filter(|x| x.stage == 34).collect();
             assert!(f.len() == 1 && c.winner.is_some_and(|s| s == f[0].f.h || s == f[0].f.a), "{land}: one final and its winner");
-            assert!(f[0].f.day <= 296, "{land}: the final on day {}", f[0].f.day);
+            assert!(f[0].f.day <= 327, "{land}: the final on day {}", f[0].f.day);
             assert_eq!(f[0].neutral, !["Schweden", "Tschechien", "USA"].contains(&land), "{land}: where the final is");
         }
         let anzahl = |land: &str, st: u8| w.cups[pokal(&w, land)].fx.iter().filter(|x| x.stage == st).count();
@@ -1053,7 +1057,7 @@ mod tests {
         assert!(gruppe.iter().all(|x| (x.f.hg == x.f.ag) == x.pens.is_some() && !x.et));
         assert_eq!(w.cup_table(sco).iter().map(|r| r.pts as usize).sum::<usize>(), 3 * gruppe.len());
         assert_eq!(c.fx.iter().filter(|x| x.stage == 20).count(), 8);
-        assert!(c.fx.iter().all(|x| x.f.day <= 160), "over before the new year");
+        assert!(c.fx.iter().all(|x| x.f.day <= 191), "over before the new year");
         // the winner of a league cup gets no European place of its own, only England's does
         for land in ["Schottland", "Portugal", "Nordirland", "Israel"] {
             let ci = liga(&w, land).unwrap();
@@ -1162,6 +1166,17 @@ mod tests {
             if zugang[0] >= 36 { assert_eq!((erste, c.fx.iter().filter(|f| f.stage == erste).count()), (*stufen.iter().rev().nth(5).unwrap(), 32), "{x}"); }
             assert!(c.winner.is_some());
         }
+    }
+    /// Kai 28.12.: with the lower tiers watched only, the first two divisions stood in round 1.
+    #[test]
+    fn magyar_kupa_mit_zuschau_ligen() {
+        let p = std::path::PathBuf::from("/mnt/GAMES/sp-football-life-2027/drive_c/Games/SP Football Life 2027/SiderAddons/livecpk/_FL26Megapack");
+        if !crate::fl27::echte_welt(&p) { eprintln!("ÜBERSPRUNGEN: GigaPack fehlt"); return; } // roh
+        let mut w = World::from_pesdb(&p.join("common/etc/pesdb"), 7).unwrap();
+        let b: Vec<usize> = (0..w.leagues.len()).filter(|&l| w.leagues[l].land == "Ungarn" && w.leagues[l].stufe >= 3).collect();
+        w.beobachten_setzen(&b);
+        let c = w.cups.iter().find(|c| c.country == "Ungarn" && c.kind == 0).unwrap();
+        assert!(!c.fx.is_empty() && c.fx.iter().all(|f| w.pokal_stufe(f.f.h) > 2 && w.pokal_stufe(f.f.a) > 2), "round 1 is for the clubs below");
     }
     /// 23.12.: with the fourth tier in the world (Megapack) the DFB-Pokal found no regional cup winners and had 47 clubs.
     #[test]

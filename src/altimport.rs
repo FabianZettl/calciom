@@ -17,7 +17,7 @@ pub fn importieren(json: &Value, alt: &Path, welt: &Path) -> Result<Career, Stri
     let own = w.clubs.iter().position(|c| c.id == own_id).ok_or("eigener Verein nicht in der Welt")?; // roh
     let coach = json["coach"].as_str().unwrap_or("Trainer"); // roh
     let mut c = Career::new(w, own, coach);
-    let tag = json["day"].as_u64().ok_or("day fehlt")? as u32; // roh
+    let tag = json["day"].as_u64().ok_or("day fehlt")? as u32 + crate::date::KARRIERE_START; // the old game counts from 1 August // roh
     let club_ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
     let spieler_ix: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
     let n = |v: &Value| v.as_f64().unwrap_or(0.0);
@@ -52,7 +52,7 @@ pub fn importieren(json: &Value, alt: &Path, welt: &Path) -> Result<Career, Stri
         }
     }
     let fx_von = |f: &Value| -> Option<Fixture> {
-        Some(Fixture { day: f["day"].as_u64()? as u32, h: *club_ix.get(&(f["h"].as_u64()? as u32))?, a: *club_ix.get(&(f["a"].as_u64()? as u32))?, hg: f["hg"].as_i64()? as i8, ag: f["ag"].as_i64()? as i8, zeit: 0 })
+        Some(Fixture { day: f["day"].as_u64()? as u32 + crate::date::KARRIERE_START, h: *club_ix.get(&(f["h"].as_u64()? as u32))?, a: *club_ix.get(&(f["a"].as_u64()? as u32))?, hg: f["hg"].as_i64()? as i8, ag: f["ag"].as_i64()? as i8, zeit: 0 })
     };
     // leagues with an old schedule: its fixtures and the imported base table; the others are played up to the day
     let mut nachholen: Vec<usize> = vec![];
@@ -91,7 +91,7 @@ pub fn importieren(json: &Value, alt: &Path, welt: &Path) -> Result<Career, Stri
         if fx.is_empty() { continue; }
         let stage = fx.iter().map(|x| x.stage).max().unwrap_or(20);
         // days of the coming rounds: the old ones where known, else one round a week after the import day
-        let mut days: Vec<u32> = (1..=14u64).map(|r| alt_fx.iter().find(|f| f["rnd"].as_u64() == Some(r)).and_then(|f| f["day"].as_u64()).map(|d| d as u32).unwrap_or(0)).collect();
+        let mut days: Vec<u32> = (1..=14u64).map(|r| alt_fx.iter().find(|f| f["rnd"].as_u64() == Some(r)).and_then(|f| f["day"].as_u64()).map(|d| d as u32 + crate::date::KARRIERE_START).unwrap_or(0)).collect();
         let mut naechster = tag + 4;
         for d in days.iter_mut() { if *d == 0 { *d = naechster.min(crate::date::SEASON_DAYS - 2); naechster += 7; } }
         let cup = &mut c.world.cups[ci];

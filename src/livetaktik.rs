@@ -445,7 +445,7 @@ pub fn nach_ansicht(c: &Career, h: usize, a: usize, m: &MatchView, e: &Extra, st
 /// the simulation), else for the sub ideas of the live view (booked, poor, out of form) or the most tired man, always
 /// someone who knows the position. FL27's own subs count for the limit and the distance.
 fn gegner_wechsel(c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, e: &Extra, gs: usize, art: Option<Art>, mk: &mut Merker) -> Option<(u32, u32, String)> {
-    let limit = if m.subs.from_memory && m.subs.limit[gs] > 0 { m.subs.limit[gs] as usize } else { c.wechsel_regel().max as usize };
+    let limit = c.fl27_wechselgrenze(&m.subs, gs);
     let gemacht: Vec<u32> = m.events.iter().filter(|e| e.kind == EventKind::Sub && e.side == gs).map(|e| e.minute).collect();
     let zuletzt = gemacht.iter().copied().chain(mk.wechsel).max();
     // FL27 may leave one out: only who really came on counts

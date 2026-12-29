@@ -218,10 +218,14 @@ impl Career {
             if !k.is_empty() { self.preis_kand.push((kat.to_string(), k)); }
         }
     }
+    /// How much of the season is played (0.1 to 1), counted from August.
+    pub fn saisonanteil(&self) -> f32 {
+        let start = crate::date::KARRIERE_START;
+        (self.world.day.saturating_sub(start) as f32 / (crate::world::LEAGUE_END - start) as f32).clamp(0.1, 1.0)
+    }
     /// The Best's merit over the calendar year: half the season before, half the running autumn.
     pub fn best_rennen(&self, kat: &str) -> Vec<(usize, f32)> {
-        let anteil = (self.world.day as f32 / crate::world::LEAGUE_END as f32).clamp(0.1, 1.0);
-        let jetzt = self.rennen(kat, anteil);
+        let jetzt = self.rennen(kat, self.saisonanteil());
         let vorher_kat = match kat { "best_spieler" => "ballon", "best_torwart" => "yashin", "best_trainer" => "cruyff", _ => "" }; // roh
         if vorher_kat.is_empty() { return jetzt; }
         let vorher: std::collections::HashMap<usize, f32> = self.preis_kand.iter().find(|x| x.0 == vorher_kat).map(|x| x.1.iter().copied().collect()).unwrap_or_else(|| self.start_rennen(kat).into_iter().take(200).collect());
@@ -245,8 +249,7 @@ impl Career {
             if self.preis_kand_saison == self.world.season { if let Some(k) = self.preis_kand.iter().find(|x| x.0 == kat) { return k.1.clone(); } }
             if self.world.season == 0 || self.preis_kand_saison < self.world.season { return self.start_rennen(kat); }
         }
-        let anteil = (d as f32 / crate::world::LEAGUE_END as f32).clamp(0.1, 1.0);
-        self.rennen(kat, anteil)
+        self.rennen(kat, self.saisonanteil())
     }
     /// Every league's own awards (ligapreise.toml), given at the season's end; ours as a message, a win of ours as a moment.
     pub fn liga_preise(&mut self, season: u32) {

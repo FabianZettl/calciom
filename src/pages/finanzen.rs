@@ -174,8 +174,8 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let w2 = cbreite() * 0.5 - 6.0;
         let r = Rect::new(x0() + 4.0, y, w2, hoehe() - y - 16.0);
         ui.card_titled(r, crate::inhalt::t("vw.wi.preise.titel"), Theme::gold());
-        let rh = ((r.h - 56.0) / 4.0).min(118.0);
-        for (k, p) in [sb::P_SITZ, sb::P_STEH, sb::P_DAUER, sb::P_GAST].into_iter().enumerate() { stellschraube(ui, v, c, p, Rect::new(r.x + 14.0, r.y + 52.0 + k as f32 * rh, r.w - 28.0, rh)); }
+        let rh = ((r.h - 56.0) / 5.0).min(118.0);
+        for (k, p) in [sb::P_SITZ, sb::P_STEH, sb::P_DAUER, sb::P_GAST, sb::P_GEGNER].into_iter().enumerate() { stellschraube(ui, v, c, p, Rect::new(r.x + 14.0, r.y + 52.0 + k as f32 * rh, r.w - 28.0, rh)); }
         let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, y, w2, hoehe() - y - 16.0);
         ui.card_titled(r2, crate::inhalt::t("vw.wi.betrieb.titel"), Theme::gold());
         for (k, p) in [sb::CATERING, sb::MERCH, sb::SICHERHEIT, sb::WERBUNG].into_iter().enumerate() { stellschraube(ui, v, c, p, Rect::new(r2.x + 14.0, r2.y + 52.0 + k as f32 * rh, r2.w - 28.0, rh)); }
@@ -184,43 +184,59 @@ pub(super) fn finanzen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         // the pyramid (Fabian 24.11.): an investor above all, then main sponsor, kit, stadium name, two secondary
         // sponsors and four boards; open places say so
         ui.card_titled(r, crate::inhalt::t("ui.sponsor.pyramide"), Theme::gold());
-        // every row has room for the condition of the bonus: on a low window the card scrolls (Kai 27.12.)
-        let zeile = ((r.h - 70.0) / (11.0 + c.wi.investor.is_some() as u8 as f32)).max(42.0);
+        // built like the squad hierarchy (Fabian 29.12.): the investor on top, every level wider than the one above;
+        // on a low window the card scrolls, so every card keeps room for the condition of its bonus (Kai 27.12.)
+        let hoch = ((r.h - 52.0) / 5.0).clamp(108.0, 124.0);
         let la = innen(r);
         let sl = bereich(ui, v, la);
-        let mut yy = r.y + 58.0 - sl;
-        if let Some(inv) = &c.wi.investor {
-            rrect(r.x + 10.0, yy - 18.0, r.w - 20.0, zeile - 4.0, 6.0, alpha(Theme::gold(), 0.18));
-            ui.text_semi(&format!("{}: {}", crate::inhalt::t("ui.sponsor.investor"), inv.name), r.x + 18.0, yy, 16.0, Theme::text());
-            ui.text_right(&format!("{} · {} %", money(inv.summe), inv.anteil), r.x + r.w - 18.0, yy, 14.0, Theme::text2());
-            yy += zeile;
-        }
-        for art in 0..crate::wirtschaft::SPONSOR_ARTEN.len() as u8 {
-            let laufend: Vec<crate::wirtschaft::Sponsor> = c.wi.vertraege.iter().filter(|s| s.art == art).cloned().collect();
-            for k in 0..crate::wirtschaft::plaetze(art) {
-                let einzug = [0.0, 0.0, 0.0, 24.0, 48.0][art as usize];
-                let art_t = crate::wirtschaft::sponsor_de_t()[art as usize];
-                match laufend.get(k) {
-                    Some(sp) => {
-                        draw_rectangle(r.x + 14.0, yy - 20.0, r.w - 28.0, 1.0, Theme::linie());
-                        ui.text_semi(&ui.fit(&format!("{art_t}: {}", sp.name), 16.0, r.w * 0.48 - einzug), r.x + 18.0 + einzug, yy, 16.0, Theme::text());
-                        ui.text_right(&crate::tf!("ui.sponsor.zeile", money(sp.jahr), date::season_label(sp.bis), money(sp.bonus)), r.x + r.w - 18.0, yy, 13.0, Theme::text2());
-                        // the condition, and where its bonus goes (a click: account → transfers → wages → infrastructure)
-                        if sp.bonus > 0.0 {
-                            ui.text(&ui.fit(&crate::wirtschaft::bedingung_text(sp.bedingung), 12.0, r.w - 190.0 - einzug), r.x + 18.0 + einzug, yy + 17.0, 12.0, Theme::gedaempft());
-                            if ui.button(Rect::new(r.x + r.w - 168.0, yy + 4.0, 150.0, 20.0), &format!("→ {}", crate::wirtschaft::ziel_t(sp.ziel)), false) {
-                                if let Some(x) = c.wi.vertraege.iter_mut().find(|x| x.name == sp.name && x.art == sp.art) { x.ziel = (x.ziel + 1) % 4; }
-                            }
-                        }
-                    }
-                    None => {
-                        ui.text(&format!("{art_t}: {}", crate::inhalt::t("ui.sponsor.frei")), r.x + 18.0 + einzug, yy, 15.0, Theme::gedaempft());
+        let mut yy = r.y + 46.0 - sl;
+        let voll = r.w - 28.0;
+        // (share of the width, the kinds of this level)
+        for (anteil, arten) in [(0.44, &[][..]), (0.56, &[0u8][..]), (0.76, &[1, 2]), (0.86, &[3]), (1.0, &[4])] {
+            let felder: Vec<(u8, Option<crate::wirtschaft::Sponsor>)> = arten.iter().flat_map(|&art| {
+                let laufend: Vec<crate::wirtschaft::Sponsor> = c.wi.vertraege.iter().filter(|s| s.art == art).cloned().collect();
+                (0..crate::wirtschaft::plaetze(art)).map(move |k| (art, laufend.get(k).cloned()))
+            }).collect();
+            let n = felder.len().max(1) as f32;
+            let w = (voll * anteil - 8.0 * (n - 1.0)) / n;
+            let x0r = r.x + 14.0 + voll * (1.0 - anteil) / 2.0;
+            let karte = |ui: &mut Ui, x: f32, art_t: &str, farbe: Color| {
+                rrect(x, yy, w, hoch - 8.0, 10.0, farbe);
+                ui.text_center(&ui.fit(art_t, 11.0, w - 10.0), x + w / 2.0, yy + 16.0, 11.0, Theme::gedaempft());
+            };
+            if arten.is_empty() {
+                let t_inv = crate::inhalt::t("ui.sponsor.investor");
+                karte(ui, x0r, t_inv, alpha(Theme::gold(), if c.wi.investor.is_some() { 0.24 } else { 0.07 }));
+                let mitte = x0r + w / 2.0;
+                if let Some(inv) = &c.wi.investor {
+                    ui.text_center(&ui.fit(&inv.name, 18.0, w - 12.0), mitte, yy + 46.0, 18.0, Theme::text());
+                    ui.text_center(&format!("{} · {} %", money(inv.summe), inv.anteil), mitte, yy + 70.0, 14.0, Theme::text2());
+                } else {
+                    ui.text_center(&ui.fit(crate::inhalt::t("ui.sponsor.kein_investor"), 15.0, w - 12.0), mitte, yy + 52.0, 15.0, Theme::gedaempft());
+                }
+            }
+            for (k, (art, sp)) in felder.iter().enumerate() {
+                let x = x0r + k as f32 * (w + 8.0);
+                let mitte = x + w / 2.0;
+                let art_t = crate::wirtschaft::sponsor_de_t()[*art as usize];
+                karte(ui, x, art_t, alpha(Theme::verein(), if sp.is_some() { 0.16 } else { 0.05 }));
+                let Some(sp) = sp else { ui.text_center(&ui.fit(crate::inhalt::t("ui.sponsor.offen_kurz"), 12.0, w - 10.0), mitte, yy + 48.0, 12.0, Theme::gedaempft()); continue };
+                ui.text_center(&ui.fit(&sp.name, 15.0, w - 10.0), mitte, yy + 36.0, 15.0, Theme::text());
+                let zeile = crate::tf!("ui.sponsor.zeile", money(sp.jahr), date::season_label(sp.bis), money(sp.bonus));
+                ui.text_center(&ui.fit(&format!("{} · {}", money(sp.jahr), date::season_label(sp.bis)), 13.0, w - 10.0), mitte, yy + 55.0, 13.0, Theme::text2());
+                if ui.info(Rect::new(x, yy, w, hoch - 34.0)) { *ui.tooltip.borrow_mut() = Some(format!("{}\n{zeile}\n{}", sp.name, crate::wirtschaft::bedingung_text(sp.bedingung))); }
+                // the condition, and where its bonus goes (a click: account → transfers → wages → infrastructure)
+                if sp.bonus > 0.0 {
+                    ui.text_center(&ui.fit(&crate::wirtschaft::bedingung_text(sp.bedingung), 11.0, w - 10.0), mitte, yy + 71.0, 11.0, Theme::gedaempft());
+                    let knopf = Rect::new(x + 6.0, yy + hoch - 32.0, w - 12.0, 20.0);
+                    if ui.button(knopf, &ui.fit(&format!("→ {}", crate::wirtschaft::ziel_t(sp.ziel)), 14.0, w - 20.0), false) {
+                        if let Some(x) = c.wi.vertraege.iter_mut().find(|x| x.name == sp.name && x.art == sp.art) { x.ziel = (x.ziel + 1) % 4; }
                     }
                 }
-                yy += zeile;
             }
+            yy += hoch;
         }
-        bereich_ende(la, sl, yy - 20.0);
+        bereich_ende(la, sl, yy);
         let r2 = Rect::new(x0() + cbreite() * 0.5 + 10.0, y, cbreite() * 0.5 - 6.0, hoehe() - y - 16.0);
         ui.card_titled(r2, crate::inhalt::t("as.reiter.angebote"), Theme::akzent());
         let mut yy = r2.y + 60.0;
@@ -380,7 +396,7 @@ fn stellschraube(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect) {
     let cw = (seg.w - gap * (n - 1) as f32) / n as f32;
     let (mx, my) = (ui.mouse.x, ui.mouse.y);
     let hov = (0..n).find(|&k| { let x0 = seg.x + k as f32 * (cw + gap); mx >= x0 && mx <= x0 + cw && my >= seg.y && my <= seg.y + seg.h });
-    match hov.filter(|&k| k != e[p] as usize) {
+    match hov.filter(|&k| k != e[p] as usize && p != sb::P_GEGNER) {
         Some(k) => {
             let (d, a, b) = c.vergleich(p, k as u8);
             let mut t = crate::tf!("sb.wirkung", format!("{}{}", if d >= 0.0 { "+" } else { "" }, money(d)), format!("{:.0}", b.zuschauer - a.zuschauer), format!("{:+.1}", b.stimmung_ziel - a.stimmung_ziel), format!("{:+.0}", b.atmosphaere - a.atmosphaere));

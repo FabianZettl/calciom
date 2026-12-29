@@ -59,7 +59,7 @@ fn dritter(von: &str) -> bool { von.starts_with('3') && von.len() > 2 }
 fn datum(s: &str) -> Option<(u32, u32)> { let (m, t) = s.split_once('-')?; Some((m.parse().ok()?, t.parse().ok()?)) }
 /// season * 365 + day of a date.
 pub fn abs_tag(jahr: i32, m: u32, t: u32) -> u32 {
-    let saison = (jahr - crate::date::START_YEAR - (m < 8) as i32).max(0) as u32;
+    let saison = (jahr - crate::date::START_YEAR - (m < 7) as i32).max(0) as u32;
     let d = (0..crate::date::SEASON_DAYS).find(|&d| { let (_, a, b) = crate::date::ymd(saison, d); (a, b) == (m, t.min(28)) }).unwrap_or(0) + t.saturating_sub(28);
     crate::game::abs_day(saison, d)
 }
@@ -399,7 +399,7 @@ impl World {
             // the tournament boost (Teil 5.5): market value by how far the nation got, everyone becomes known
             let stufe = if gewonnen { 5 } else { match runde { 0 => 0, 1 => 4, 2 => 3, 4 => 2, _ => 1 } };
             let f = schub.get(stufe).and_then(|x| x.as_f64()).unwrap_or(1.0);
-            let winter = heute % crate::date::SEASON_DAYS < LEAGUE_END;
+            let winter = (crate::date::KARRIERE_START..LEAGUE_END).contains(&(heute % crate::date::SEASON_DAYS));
             let frei = heute + if winter { 1 } else { crate::regeln::f("nationalwettbewerbe", "abstellung.urlaub_nach_turnier_tage") as u32 };
             for p in t.kader.iter().filter(|k| k.0 == nat).flat_map(|k| k.1.clone()).collect::<Vec<_>>() {
                 let pl = &mut self.players[p];
@@ -572,7 +572,8 @@ pub mod tests {
         w.verletzungen = 0;
         let mut fertig: Vec<NatTurnier> = vec![];
         let mut gezogen = vec![];
-        for s in 0..4u32 { for d in 0..crate::date::SEASON_DAYS {
+        // the World Cup's final is on 21 July, in the season after
+        for s in 0..5u32 { for d in 0..if s < 4 { crate::date::SEASON_DAYS } else { 31 } {
             (w.season, w.day) = (s, d);
             for p in w.players.iter_mut() { p.inj = p.inj.saturating_sub(1); }
             w.laenderspielfenster(d);
@@ -584,7 +585,7 @@ pub mod tests {
             } }
             let heute = crate::game::abs_day(s, d);
             for t in w.nat_turniere.iter().filter(|t| !t.fertig) { for (n, k) in &t.kader { if !t.raus.contains(n) && t.spiele[0].tag <= heute { assert!(k.iter().all(|p| w.abgestellt_bis(*p).is_some()), "{} away", t.name); } } }
-            if d == 20 { assert!(w.nat_weg.is_empty(), "season {s}: all back"); }
+            if d == 51 { assert!(w.nat_weg.is_empty(), "season {s}: all back"); }
         } }
         let namen: Vec<(String, i32, usize)> = fertig.iter().map(|t| (t.kz.clone(), t.jahr, t.spiele.len())).collect();
         println!("{namen:?}");
@@ -616,18 +617,18 @@ pub mod tests {
     #[test]
     fn alter_spielstand_nationalteams() {
         let mut w = laenderwelt(5);
-        (w.season, w.day) = (1, 200);
+        (w.season, w.day) = (1, 231);
         let g = w.turnier_losen("em", 2028).unwrap();
         w.turnier_lose.push(("UEFA-Europameisterschaft".into(), 2028, g.clone())); // roh
         let mut v = serde_json::to_value(&w).unwrap();
         for k in ["nat_turniere", "nat_weg"] { v.as_object_mut().unwrap().remove(k); }
         let mut w: World = serde_json::from_value(v).unwrap();
-        for d in 200..crate::date::SEASON_DAYS { w.day = d; w.nat_turniere_tag(); }
+        for d in 365 + 231..2 * 365 + 31 { (w.season, w.day) = (d / 365, d % 365); w.nat_turniere_tag(); } // the final is in July
         let t = w.nat_turniere.iter().find(|t| t.kz == "em").unwrap();
         assert!(t.fertig && t.gruppen == g);
         // a career that begins in the middle of a tournament plays what it missed
         let mut w = laenderwelt(6);
-        (w.season, w.day) = (1, 330);
+        (w.season, w.day) = (1, 361);
         w.nat_turniere_tag();
         let t = w.nat_turniere.iter().find(|t| t.kz == "em").unwrap();
         assert!(!t.fertig && t.spiele.iter().filter(|x| x.hg >= 0).count() > 35 && t.raus.len() >= 8);

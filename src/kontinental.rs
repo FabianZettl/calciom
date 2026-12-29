@@ -83,6 +83,8 @@ pub(crate) type Felder = Vec<(usize, Vec<Vec<Teil>>)>;
 fn text(name: &str) -> String {
     match name.split_once(' ') { Some((k, n)) => crate::tf!(k, n), None => crate::inhalt::t(name).to_string() }
 }
+/// A day of the season, a July day after matches late in the season as one of the season to come.
+fn nach_juni(vorher: u32, tag: u32) -> u32 { if tag < crate::date::KARRIERE_START && vorher > 300 { tag + crate::date::SEASON_DAYS } else { tag } }
 fn gruppenname(i: usize) -> String { crate::tf!("ui.cup.gruppe", ((b'A' + i as u8) as char).to_string()) }
 impl Cup {
     pub fn plan(&self) -> Option<&Plan> { self.lauf.as_ref()?.plan.as_deref() }
@@ -355,7 +357,8 @@ impl World {
         let folge = if r.weiter.is_empty() { p.runden.get(k + 1).map(|r| r.phase.clone()) } else { r.weiter.first().cloned() }.unwrap_or_default();
         self.plan_mut(ci).laeuft = true;
         let frueh = self.cups[ci].fx.iter().map(|x| x.f.day + 3).max().unwrap_or(0).max(self.day % crate::date::SEASON_DAYS * self.cups[ci].fx.len().min(1) as u32 + 1);
-        let tag = |j: usize| r.tage.get(j).or(r.tage.last()).and_then(|t| tag_lesen(t)).unwrap_or(0).max(frueh + 3 * j as u32);
+        // a round of July after one of June: its days go on after 30 June (cups.rs ueber_wechsel)
+        let tag = |j: usize| r.tage.get(j).or(r.tage.last()).and_then(|t| tag_lesen(t)).map_or(0, |t| nach_juni(frueh, t)).max(frueh + 3 * j as u32);
         let mut busy = self.busy_days();
         let teile: Vec<Vec<Teil>> = if r.region { (0..regionen).map(|g| feld.iter().copied().filter(|t| t.region as usize == g).collect()).collect() } else { vec![feld.clone()] };
         let neutral = r.ort == crate::id("neutral");
@@ -539,7 +542,8 @@ mod tests {
             }
             let direkt: usize = w.runde.iter().map(|r| r.je_region.values().sum::<usize>().max(r.direkt * if r.region { w.regionen.len() } else { 1 })).sum();
             assert!(w.runde.iter().any(|r| r.direkt == 0 && r.ziel > 0) || direkt >= w.mindestens, "{}: {direkt} places, {} needed", w.kuerzel, w.mindestens);
-            assert!(w.runde.windows(2).all(|p| tag_lesen(p[0].tage.last().unwrap()) < tag_lesen(&p[1].tage[0])), "{}: rounds in order", w.kuerzel);
+            let mut zuletzt = 0;
+            for t in w.runde.iter().flat_map(|r| &r.tage) { let t = nach_juni(zuletzt, tag_lesen(t).unwrap()); assert!(t > zuletzt || zuletzt == 0, "{}: rounds in order", w.kuerzel); zuletzt = t; }
         }
         // every place of a country leads to a round of its competition
         for land in &crate::ligaregeln::eingebaut().land { for p in land.kontinental.iter().flat_map(|k| &k.plaetze) { if let Some(w) = daten().iter().find(|w| w.kuerzel == p.wettbewerb) {
@@ -629,7 +633,7 @@ mod tests {
             for c in w.cups.iter().filter(|c| c.plan().is_some()) {
                 let p = c.plan().unwrap();
                 eprintln!("S{saison} {}: {} clubs, days {:?} to {:?}, winner {}", c.name, c.teams.len(), c.fx.iter().map(|x| x.f.day).min().unwrap(), c.fx.iter().map(|x| x.f.day).max().unwrap(), w.clubs[c.winner.expect(&c.name)].name); // roh
-                assert!(c.fx.iter().all(|x| x.f.hg >= 0 && x.f.day < crate::date::SEASON_DAYS - 20), "{}", c.name);
+                assert!(c.fx.iter().all(|x| x.f.hg >= 0 && x.f.day < crate::date::SEASON_DAYS - 2), "{}", c.name);
                 let mut tage = HashSet::new();
                 for x in &c.fx { assert!(tage.insert((x.f.h, x.f.day)) && tage.insert((x.f.a, x.f.day)), "{}: twice on day {}", c.name, x.f.day); }
                 for (name, clubs, ..) in c.gruppen_tabellen() {
@@ -645,6 +649,7 @@ mod tests {
             assert_eq!(sud.teams.iter().filter(|t| lib.teams.contains(t)).count(), 4 + 8);
             w.saison_archivieren();
             w.season += 1;
+            w.day = 0; // as the game does before the cups are set up
             let (euro, sieger) = (w.euro_qualify(), (lib_sieger(&w), cup(&w, "sudamericana").unwrap().winner));
             for l in 0..w.leagues.len() { w.make_fixtures(l); }
             w.setup_cups(Some(euro));
@@ -654,15 +659,40 @@ mod tests {
         }
         // the Club World Cup in summer 2029
         w.saison_archivieren();
-        w.season = 2;
+        (w.season, w.day) = (2, 0);
         w.setup_cups(None);
         let c = cup(&w, "fifa_club_world_cup").expect("2028/29 ends with it");
         assert_eq!((c.teams.len(), c.fx.len()), (32, 48));
         for (_, g, ..) in c.gruppen_tabellen() { let mut v: Vec<String> = g.iter().map(|&c| w.regel_land(w.clubs[c].league).unwrap().verband.clone()).filter(|v| v != "UEFA").collect(); let n = v.len(); v.sort(); v.dedup(); assert_eq!(v.len(), n, "one club of a confederation in a group"); } // roh
         for day in 0..crate::date::SEASON_DAYS { tag_spielen(&mut w, day); }
+        // the quarter-finals are drawn, on 4 July: it goes on over the season's change
         let c = cup(&w, "fifa_club_world_cup").unwrap();
-        assert_eq!((c.fx.len(), c.winner.is_some()), (48 + 8 + 4 + 2 + 1, true));
-        assert!(c.fx.iter().all(|x| x.neutral && x.f.day > 310));
+        assert_eq!((c.fx.len(), c.winner), (48 + 8 + 4, None));
+        assert!(c.fx.iter().all(|x| x.neutral && x.f.day > 341));
+        let sechzehn: Vec<(usize, usize, i8, i8)> = c.fx.iter().filter(|x| x.f.day < crate::date::SEASON_DAYS).map(|x| (x.f.h, x.f.a, x.f.hg, x.f.ag)).collect();
+        let tabelle: Vec<(usize, i32)> = w.cup_table(w.cups.iter().position(|x| x.name == c.name).unwrap()).iter().map(|r| (r.club, r.pts)).collect();
+        w.saison_archivieren();
+        w.season += 1;
+        w.day = 0;
+        let euro = w.euro_qualify();
+        for l in 0..w.leagues.len() { w.make_fixtures(l); }
+        w.setup_cups(Some(euro));
+        let ci = w.cups.iter().position(|c| c.plan().is_some_and(|p| p.kuerzel == "fifa_club_world_cup")).unwrap();
+        let c = &w.cups[ci];
+        assert_eq!((c.fx.len(), c.spiele().count()), (4, 60));
+        assert!(c.fx.iter().all(|x| x.f.hg < 0 && crate::date::ymd(w.season, x.f.day).1 == 7), "the quarter-finals in July");
+        assert_eq!(c.spiele().filter(|x| x.f.hg >= 0).map(|x| (x.f.h, x.f.a, x.f.hg, x.f.ag)).collect::<Vec<_>>(), sechzehn);
+        assert_eq!(w.cup_table(ci).iter().map(|r| (r.club, r.pts)).collect::<Vec<_>>(), tabelle);
+        for day in 0..crate::date::KARRIERE_START { tag_spielen(&mut w, day); }
+        let c = &w.cups[ci];
+        assert_eq!((c.spiele().count(), c.fx.last().map(|x| crate::date::ymd(w.season, x.f.day))), (63, Some((2029, 7, 13))));
+        assert!(c.winner.is_some_and(|s| w.titles.iter().any(|t| t.comp == c.name && t.club == s && t.season == w.season)));
+        w.saison_archivieren();
+        w.season += 1;
+        w.day = 0;
+        let euro = w.euro_qualify();
+        w.setup_cups(Some(euro));
+        assert!(cup(&w, "fifa_club_world_cup").is_none(), "over with its winner");
     }
     fn lib_sieger(w: &World) -> Option<usize> { cup(w, "libertadores").unwrap().winner }
 }

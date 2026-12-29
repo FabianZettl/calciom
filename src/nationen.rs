@@ -67,7 +67,14 @@ pub const FEST: [(&str, &str); 16] = [(crate::id("CHILE"), "ui.world.chile"), (c
 /// The German name, the key of all country lists (saves from before kept the fixed countries in the interface language).
 pub fn schluessel(land: &str) -> &str {
     use crate::inhalt::{t_in, Sprache::*};
-    FEST.iter().find(|(_, k)| [En, Es, Fr, It].into_iter().any(|s| t_in(s, k) == land)).map_or(land, |(_, k)| t_in(De, k))
+    // asked millions of times on a transfer day
+    static T: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static str>> = std::sync::OnceLock::new();
+    let t = T.get_or_init(|| {
+        let mut m = std::collections::HashMap::new();
+        for (_, k) in FEST { for s in [En, Es, Fr, It] { m.entry(t_in(s, k)).or_insert(t_in(De, k)); } }
+        m
+    });
+    t.get(land).copied().unwrap_or(land)
 }
 /// The English name of a country (for picture searches, whatever the interface language).
 pub fn englisch(de: &str) -> String {

@@ -24,8 +24,8 @@ impl Career {
             if pl.inj > 0 { continue; } // nobody asks for a place he could not take
             let form = crate::pages::form5_pub(pl).unwrap_or(6.5);
             if self.spielzeit_messbar(p) && form >= k("bereit_note") && !xi.contains(&p) && frei(self, "gut_bereit", p) { kandidat = Some(("gut_bereit", p)); break; }
-            if pl.age <= 21 && pl.pot >= pl.ovr + k("talent_luecke") && frei(self, "gut_talent", p) && self.world.day > 40 { kandidat = Some(("gut_talent", p)); break; }
-            if pl.age <= 22 && pl.apps < 3 && self.world.day > 80 && self.bank_serie(p) >= 5 && frei(self, "gut_minuten", p) { kandidat = Some(("gut_minuten", p)); break; }
+            if pl.age <= 21 && pl.pot >= pl.ovr + k("talent_luecke") && frei(self, "gut_talent", p) && self.world.day > 71 { kandidat = Some(("gut_talent", p)); break; }
+            if pl.age <= 22 && pl.apps < 3 && self.world.day > 111 && self.bank_serie(p) >= 5 && frei(self, "gut_minuten", p) { kandidat = Some(("gut_minuten", p)); break; }
         }
         if kandidat.is_none() && ungeschlagen as f32 >= k("serie_kapitaen") {
             if let Some(&kap) = sq.iter().find(|&&p| self.world.players[p].ps.rolle == 0) { if frei(self, "gut_kapitaen", kap) { kandidat = Some(("gut_kapitaen", kap)); } }
@@ -59,8 +59,8 @@ impl Career {
         // the first thing that fits, in this order: an expiring regular, a young one without minutes, an expensive
         // bench player, a thin position
         let ende = sq.iter().copied().filter(|&p| self.world.players[p].contract_end <= season && self.world.players[p].ovr >= self.team_strength() - 2.0).max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap());
-        let jung = sq.iter().copied().find(|&p| { let pl = &self.world.players[p]; pl.inj == 0 && pl.age <= 21 && pl.apps < 2 && pl.leihe.is_none() && !pl.ps.leihliste && self.world.day > 60 && self.verleih_ratsam(p) });
-        let teuer = sq.iter().copied().find(|&p| { let pl = &self.world.players[p]; pl.inj == 0 && pl.age >= 29 && pl.apps < 3 && pl.wage > lohn * 1.4 && !pl.listed && self.world.day > 60 });
+        let jung = sq.iter().copied().find(|&p| { let pl = &self.world.players[p]; pl.inj == 0 && pl.age <= 21 && pl.apps < 2 && pl.leihe.is_none() && !pl.ps.leihliste && self.world.day > 91 && self.verleih_ratsam(p) });
+        let teuer = sq.iter().copied().find(|&p| { let pl = &self.world.players[p]; pl.inj == 0 && pl.age >= 29 && pl.apps < 3 && pl.wage > lohn * 1.4 && !pl.listed && self.world.day > 91 });
         let (art, p, text) = if let Some(p) = ende { (crate::id("verlaengern"), p, crate::tf!("ui.sd.verlaengern", self.world.players[p].name.clone())) }
             else if let Some(p) = jung { (crate::id("leihen"), p, crate::tf!("ui.sd.leihen", self.world.players[p].name.clone())) }
             else if let Some(p) = teuer { (crate::id("liste"), p, crate::tf!("ui.sd.liste", self.world.players[p].name.clone(), money(self.world.players[p].wage))) }
@@ -104,7 +104,7 @@ mod tests {
     /// A squad of `n` seniors with `tw` keepers where only one player is young and without minutes: a keeper or not.
     fn kader(tw: usize, n: usize, torwart: bool) -> (Career, usize) {
         let mut c = Career::new(crate::world::testwelt(5), 1, "Test");
-        c.world.day = 100;
+        c.world.day = 131;
         let sq: Vec<usize> = c.squad().into_iter().take(n).collect();
         assert_eq!(sq.len(), n);
         for (i, &q) in sq.iter().enumerate() {

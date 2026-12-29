@@ -11,27 +11,27 @@
   {
    "name": "league start day",
    "group": "calendar",
-   "value": 14,
-   "source": "pesm/fl/sim/config/sim.json calendar.league_start_day",
+   "value": 45,
+   "source": "pesm/fl/sim/config/sim.json calendar.league_start_day (14 there, counted from 1 August)",
    "unit": "day"
   },
   {
    "name": "league end day",
    "group": "calendar",
-   "value": 301,
-   "source": "pesm/fl/sim/config/sim.json calendar.league_end_day",
+   "value": 332,
+   "source": "pesm/fl/sim/config/sim.json calendar.league_end_day (301 there, counted from 1 August)",
    "unit": "day"
   },
   {
    "name": "transfer window summer",
    "group": "calendar",
-   "value": "days 0-31",
+   "value": "days 0-61",
    "source": "pesm/fl/sim/config/sim.json transfer_windows"
   },
   {
    "name": "transfer window winter",
    "group": "calendar",
-   "value": "days 153-183",
+   "value": "days 184-214",
    "source": "pesm/fl/sim/config/sim.json transfer_windows"
   },
   {

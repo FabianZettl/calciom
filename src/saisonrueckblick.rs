@@ -26,7 +26,9 @@ pub struct Karte { pub titel: String, pub zeilen: Vec<Zeile> }
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Kapitel { pub id: String, pub saetze: Vec<Satz>, pub zahlen: Vec<(String, Satz)>, pub karten: Vec<Karte> }
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
-pub struct Rueckblick { pub season: u32, pub club: usize, pub kapitel: Vec<Kapitel> }
+pub struct Rueckblick { pub season: u32, pub club: usize, pub kapitel: Vec<Kapitel>,
+    /// Our league and its clubs as the season ended, for who went up and down.
+    #[serde(default)] pub liga: (usize, Vec<usize>) }
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Rueckblicke {
     pub saisons: Vec<Rueckblick>,
@@ -65,16 +67,16 @@ impl World {
         v.sort_by(|a, b| b.2.total_cmp(&a.2).then(b.3.cmp(&a.3)).then(a.0.cmp(&b.0)));
         let aussen = |p: usize| matches!(self.players[p].pos.as_str(), "LB" | "RB"); // roh
         let mut elf: Vec<(usize, usize, f32, u16)> = vec![];
-        for (teil, breit, n) in [(0, None, 1), (1, Some(false), 2), (1, Some(true), 2), (2, None, 3), (3, None, 3)] {
-            let ab = elf.len();
-            for x in &v {
-                if elf.len() == ab + n { break; }
-                if part_of(&self.players[x.0].pos) != teil || breit.is_some_and(|b| aussen(x.0) != b) { continue; }
-                if elf.iter().filter(|e| e.1 == x.1).count() >= f("elf.verein_max") as usize { continue; }
-                elf.push(*x);
-            }
-            if elf.len() < ab + n { return vec![]; }
+        // the best first, over all lines at once: the club limit then never costs the best man his place
+        let gruppe = |p: usize| match part_of(&self.players[p].pos) { 0 => 0, 1 => 1 + aussen(p) as usize, t => t + 1 };
+        let mut frei = [1, 2, 2, 3, 3];
+        for x in &v {
+            let g = gruppe(x.0);
+            if frei[g] == 0 || elf.iter().filter(|e| e.1 == x.1).count() >= f("elf.verein_max") as usize { continue; }
+            frei[g] -= 1;
+            elf.push(*x);
         }
+        if elf.len() < 11 { return vec![]; }
         let seite = |p: usize| match self.players[p].pos.as_bytes()[0] { b'L' => 0, b'R' => 2, _ => 1 };
         elf.sort_by_key(|x| (part_of(&self.players[x.0].pos), seite(x.0)));
         elf
@@ -94,16 +96,16 @@ impl Career {
             let elf = self.world.saison_elf(wo);
             let own = self.own;
             let dabei = match wo { Wo::Liga(l) => l == self.league(), Wo::Pokal(ci) => self.world.cups[ci].teams.contains(&own) };
-            self.saison_elf_melden(dabei, &crate::world::liga_anzeige(&name), &elf);
+            self.saison_elf_melden(dabei, matches!(wo, Wo::Pokal(_)), &crate::world::liga_anzeige(&name), &elf);
             let wo = match wo { Wo::Liga(l) => (false, l), Wo::Pokal(ci) => (true, ci) };
             self.rueckblick.elfen.push(SaisonElf { season: s, wettbewerb: name, wo, dabei, spieler: elf });
         }
         self.rueckblick.elfen.retain(|e| e.season + f("elf.saisons") as u32 > s);
     }
     /// Our competitions as a picture card in the inbox, the others in the papers; what it brings our players.
-    fn saison_elf_melden(&mut self, dabei: bool, name: &str, elf: &[(usize, usize, f32, u16)]) {
+    fn saison_elf_melden(&mut self, dabei: bool, pokal: bool, name: &str, elf: &[(usize, usize, f32, u16)]) {
         let Some(bester) = elf.iter().copied().max_by(|a, b| a.2.total_cmp(&b.2)) else { return };
-        let (titel, own) = (crate::tf!("ui.rb.elf.titel", name), self.own);
+        let (titel, own) = (if pokal { crate::tf!("ui.rb.elf.titel_pokal", name) } else { crate::tf!("ui.rb.elf.titel", name) }, self.own);
                 let meine: Vec<usize> = elf.iter().filter(|x| x.1 == own).map(|x| x.0).collect();
         let (n, cn) = (self.world.players[bester.0].name.clone(), self.world.clubs[bester.1].name.clone());
         let k = self.vkey("ui.rb.elf.text", name);
@@ -141,7 +143,8 @@ impl Career {
     /// the season and the football world.
     pub fn rueckblick_anfang(&mut self) -> Option<Rueckblick> {
         if !self.feature(crate::id("saisonrueckblick")) { return None; }
-        let mut r = Rueckblick { season: self.world.season, club: self.own, kapitel: vec![] };
+        let l = self.league();
+        let mut r = Rueckblick { season: self.world.season, club: self.own, kapitel: vec![], liga: (l, self.world.leagues[l].teams.clone()) };
         for k in [self.rb_sport(), self.rb_kader(), self.rb_elf(), self.rb_welt()] { if !(k.saetze.is_empty() && k.karten.is_empty()) { r.kapitel.push(k); } }
         Some(r)
     }
@@ -217,6 +220,10 @@ impl Career {
         let min = sp.first().map_or(0, |x| x.1.div_ceil(2));
         let mut noten: Vec<(usize, f32)> = sp.iter().filter(|x| x.1 >= min && x.4 > 0.0).map(|x| (x.0, x.4)).collect();
         noten.sort_by(|a, b| b.1.total_cmp(&a.1));
+        // our player of the year: the best grades among the regulars
+        if let Some(&(p, note)) = noten.first() {
+            if let Some(&(_, spiele, tore, ..)) = sp.iter().find(|x| x.0 == p) { let nm = self.world.players[p].name.clone(); let t = self.rb_satz("ui.rb.jahr", &[&nm, &spiele, &tore, &format!("{note:.2}")]); k.saetze.insert(0, t); }
+        }
         k.karte("ui.rb.karte.entwicklung", auf.iter().map(|&(p, a, b)| self.rb_zeile(p, roh(format!("{a:.0} → {b:.0}")))).collect());
         k.karte("ui.rb.karte.einsaetze", sp.iter().take(n).map(|x| self.rb_zeile(x.0, roh(x.1))).collect());
         k.karte("ui.rb.karte.noten", noten.iter().take(n).map(|&(p, x)| self.rb_zeile(p, roh(format!("{x:.2}")))).collect());
@@ -311,6 +318,13 @@ impl Career {
             v.push(zeile("ui.rb.n.budget", roh(money(self.transfer_budget))));
             if let Some(k) = r.kapitel.iter_mut().find(|x| x.id == "vorstand") { k.karte("ui.rb.karte.naechste", v); }
         }
+        // who left our division, up or down (Kai 28.12.); clubs are only moved now that the new season stands
+        let (l, alte) = std::mem::take(&mut r.liga);
+        let weg: Vec<Zeile> = self.world.leagues.get(l).into_iter().flat_map(|lg| alte.iter().filter(|t| !lg.teams.contains(t)).map(|&t| {
+            let auf = self.world.leagues[self.world.clubs[t].league].stufe < lg.stufe;
+            Zeile { club: Some(t), text: mit(if auf { "ui.rb.auf" } else { "ui.rb.ab" }, &[]), wert: roh(&self.world.clubs[t].name), ..Default::default() }
+        })).collect();
+        if let Some(k) = r.kapitel.iter_mut().find(|x| x.id == "sport") { k.karte("ui.rb.karte.auf_ab", weg); }
         let label = crate::date::season_label(r.season);
         let k = self.vkey("ui.rb.post", "");
         let text = crate::tf!(&k, label, self.world.clubs[r.club].name);

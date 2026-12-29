@@ -16,7 +16,7 @@
 #   beste    the first of `weiter` is filled up to this number with the best next placed
 #   verlierer  where the beaten clubs go on
 # titel: the last winner of a competition enters here, "competition>phase". mindestens: fewer clubs in the world, no such format.
-# A calendar-year competition (CONMEBOL) is played inside one CalcioM season, August to July.
+# A calendar-year competition (CONMEBOL) is played inside one CalcioM season, July to June.
 
 [[wettbewerb]]
 kuerzel = "libertadores"

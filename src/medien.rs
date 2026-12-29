@@ -269,7 +269,7 @@ impl Career {
         }
         t.extend(self.thema_spieler(crate::id("ausfall"), |pl| (pl.inj >= 14 && pl.ps.rolle <= 3).then_some(0)));
         t.extend(self.thema_spieler(crate::id("neuzugang"), |pl| (pl.joined > 0 && abs < pl.joined + 30).then_some(pl.joined)));
-        if !self.me.zusagen.iter().any(|z| z.0 == crate::id("saisonziel") && z.4 == 0) && self.world.day < 120 && self.thema_frei("zusage_ziel", None, 0) { t.push(("zusage_ziel".into(), None)); }
+        if !self.me.zusagen.iter().any(|z| z.0 == crate::id("saisonziel") && z.4 == 0) && self.world.day < 151 && self.thema_frei("zusage_ziel", None, 0) { t.push(("zusage_ziel".into(), None)); }
         t
     }
     /// May the press ask whether our player `p` leaves? Not on loan (not ours to sell), not soon after he came.
@@ -374,9 +374,9 @@ impl Career {
         let (bag, ein, anteil) = match medium { Some(m) => (m, liste(&presse()["einleitung_medium"][m]), 0.4), None => (thema, liste(&presse()["einleitung"][thema]), 0.9) };
         if zufall(&["einleitung", thema, salz, &self.abs().to_string()]) >= anteil { return Some(q); } // roh
         Some(match self.text_aus(&format!("einleitung:{bag}"), &ein, thema, p, salz) { Some(e) => {
-            // the full name once is enough: after the lead-in only the surname
-            let name = p.map(|p| self.world.players[p].name.clone()).filter(|n| e.contains(n.as_str()));
-            format!("{e} {}", name.map_or(q.clone(), |n| q.replace(&n, nachname(&n))))
+            // the full name once is enough: after the lead-in only the short one
+            let pl = p.map(|p| &self.world.players[p]).filter(|x| e.contains(x.name.as_str()));
+            format!("{e} {}", pl.map_or(q.clone(), |x| q.replace(&x.name, x.kurz())))
         } None => q })
     }
     /// What {gegner}, {spieler}, {platz}, {ziel} … stand for in a question or an answer; empty: not known now.
@@ -718,7 +718,7 @@ impl Career {
         let krise = res.len() >= 4 && res.iter().rev().take(4).all(|&x| x != 'S');
         let g = |k: &str| f("medien", &format!("sendung.{k}"));
         let chance = if erfolg { g("chance_erfolg") } else if krise { g("chance_krise") } else { g("chance_grund") } * (0.4 + 0.6 * self.club().rep / 100.0);
-        if zufall(&["sendung", &self.club().id.to_string(), &(abs / 7).to_string()]) >= chance { return; } // roh
+        if zufall(&["sendung", &self.club().id.to_string(), &(crate::date::seit_start(abs) / 7).to_string()]) >= chance { return; } // roh
         let land = land_kuerzel(&self.world.leagues[self.league()].land);
         let kandidaten = |art: usize| -> Vec<&(String, String, String, String)> { pool_eintraege().iter().filter(|e| e.1 == land && medienart(e) == Some(art)).collect() };
         let frei = |art: usize| { let z = self.me.sendung_zuletzt.get(art).copied().unwrap_or(0); (z == 0 || abs >= z + 28) && !kandidaten(art).is_empty() };
@@ -1072,7 +1072,7 @@ mod tests {
     #[test]
     fn neuzugang_wird_nicht_umworben() {
         let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
-        c.world.day = 200;
+        c.world.day = 231;
         let p = c.squad()[3];
         let abs = c.abs();
         c.me.geruechte.push((p, abs - 12, true, false)); // presse_nachfrage: our own offer
@@ -1094,7 +1094,7 @@ mod tests {
     #[test]
     fn schlange_nur_bei_mehreren_vereinen() {
         let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
-        c.world.day = 200;
+        c.world.day = 231;
         let p = c.squad()[3];
         let (a, b) = (c.world.clubs[1].name.clone(), c.world.clubs[2].name.clone());
         for sp in ["", ".en", ".es", ".fr", ".it", ".el", ".pt"] {
@@ -1119,7 +1119,7 @@ mod tests {
     /// The full name stands once in a question: in the lead-in, then the surname.
     #[test]
     fn voller_name_nur_einmal() {
-        for (n, kurz) in [("Kai Havertz", "Havertz"), ("Virgil van Dijk", "van Dijk"), ("Vinícius Júnior", "Vinícius Júnior"), ("Neymar", "Neymar")] { assert_eq!(nachname(n), kurz); }
+        for (n, kurz) in [("Kai Havertz", "Havertz"), ("Virgil van Dijk", "van Dijk"), ("Vinícius Júnior", "Vinícius Júnior"), ("Neymar", "Neymar")] { assert_eq!(crate::spielername::kurz(n, 0), kurz); }
         let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
         let p = c.squad()[3];
         c.world.players[p].name = "Kai Havertz".into();
@@ -1345,8 +1345,8 @@ mod tests {
         gespielt(&mut c, &[(1, 0)]);
         let gezogen = |c: &mut crate::game::Career, thema: &str, bag: &str, liste: &serde_json::Value| -> std::collections::HashSet<usize> {
             let l = liste.as_array().unwrap().clone();
-            for k in 0..l.len() { c.text_aus(bag, &l, thema, None, &k.to_string()); }
-            c.me.zuletzt.iter().filter(|x| x.0 == bag).map(|x| x.1).collect()
+            // every one drawn: the bag itself starts again once all were used, and then remembers only the last ones
+            (0..l.len()).filter_map(|k| { c.text_aus(bag, &l, thema, None, &k.to_string()); c.me.zuletzt.iter().rev().find(|x| x.0 == bag).map(|x| x.1) }).collect()
         };
         assert!(!c.um_pokal("sieg") && gezogen(&mut c, "sieg", "einleitung:sieg", &presse()["einleitung"]["sieg"]).contains(&10));
         // the league opponent as cup opponent: a match against an amateur club is no own match day
@@ -1560,12 +1560,6 @@ fn fuellen(s: &str, werte: &[(&'static str, String)]) -> Option<String> {
     if werte.iter().any(|(k, w)| w.is_empty() && s.contains(k)) { return None; }
     let offen = werte.iter().fold(s.to_string(), |a, (k, _)| a.replace(k, ""));
     (!offen.contains('{')).then(|| werte.iter().fold(s.to_string(), |a, (k, w)| a.replace(k, w)))
-}
-/// The surname with its particle ("van Dijk"); the whole name where the last word alone is none ("Vinícius Júnior").
-fn nachname(n: &str) -> &str {
-    let Some(i) = n.rfind(' ') else { return n };
-    if ["Jr", "Jr.", "Junior", "Júnior", "Neto", "Filho", "II", "III"].contains(&&n[i + 1..]) { return n; } // roh
-    n.match_indices(' ').map(|x| x.0).find(|&k| n[k + 1..].starts_with(|c: char| c.is_lowercase())).map_or(&n[i + 1..], |k| &n[k + 1..])
 }
 /// A sentence can start with a day ("yesterday the coach said …").
 fn gross(s: &str) -> String { let mut z = s.chars(); z.next().map(|c| c.to_uppercase().collect::<String>() + z.as_str()).unwrap_or_default() }

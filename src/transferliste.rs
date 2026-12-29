@@ -5,6 +5,7 @@
 use crate::game::*;
 use crate::kimarkt::{gruppe, MarktStatus, Status, SOLL};
 use crate::mensch::zufall;
+use crate::regeln::f;
 use serde::{Deserialize, Serialize};
 
 fn r(k: &str) -> f32 { crate::regeln::f("transfers", &format!("liste.{k}")) } // roh
@@ -88,7 +89,7 @@ impl Career {
                     else if rang < SOLL[i].0 { (Status::Stamm, "") }
                     // young players behind the starters go out on loan for minutes, from the summer on (Fabian 24.11.:
                     // "after two weeks only one player on the loan list"): no waiting for half a season
-                    else if pl.age <= 22 && pl.pot >= pl.ovr + 3.0 && (pl.apps < 5 || day < 60) { (Status::Leihliste, crate::id("praxis")) }
+                    else if pl.age <= 22 && pl.pot >= pl.ovr + 3.0 && (pl.apps < 5 || day < 91) { (Status::Leihliste, crate::id("praxis")) }
                     // good enough to play and on the bench for weeks: he asks to leave
                     else if bank >= r("wunsch_bank") && (22..=32).contains(&pl.age) && pl.ovr >= w.clubs[c].level - r("wunsch_abstand") { (Status::Transferliste, crate::id("wunsch")) }
                     else if pl.rn as f32 >= r("form_spiele") && pl.form <= r("form_tief") && pl.age >= 22 { (Status::Transferliste, crate::id("formtief")) }
@@ -97,7 +98,7 @@ impl Career {
                     else if bank >= r("bank") { if pl.age >= 24 { (Status::Transferliste, crate::id("bank")) } else { (Status::Leihliste, crate::id("bank")) } } // roh
                     else if pl.age >= 31 && pl.contract_end <= season { (Status::Transferliste, crate::id("alter_vertrag")) }
                     // the last window to get a fee for him
-                    else if pl.contract_end <= season && day >= r("vertrag_ab") as u32 && day < 183 { (Status::Transferliste, crate::id("vertrag")) }
+                    else if pl.contract_end <= season && day >= r("vertrag_ab") as u32 && day < 214 { (Status::Transferliste, crate::id("vertrag")) }
                     else if gehalt.iter().position(|&x| x == p).unwrap_or(99) + 8 < platz { (Status::Transferliste, crate::id("zu_teuer")) }
                     // a club in debt sells a good player who is not one of its best three
                     else if w.clubs[c].balance < 0.0 && !top && rang < SOLL[i].0 + 1 && pl.value > 1e6 { (Status::Transferliste, crate::id("geldnot")) }
@@ -132,7 +133,7 @@ impl Career {
             let seither = pl.apps.saturating_sub(if pl.apps < m.apps { 0 } else { m.apps });
             if seither as f32 >= r("spielt") && pl.benched <= 1 { return Some("spielt"); } // roh
         }
-        let (id, woche) = (pl.id.to_string(), (abs / 7).to_string());
+        let (id, woche) = (pl.id.to_string(), (crate::date::seit_start(abs) / 7).to_string());
         // nobody came in for him: between the windows he gets another chance
         let frist = r("frist") * (1.0 + zufall(&["listenfrist", &id])); // roh
         if self.in_window().is_none() && (abs as i32 - m.seit) as f32 >= frist && zufall(&["listenende", &id, &woche]) < r("ende_chance") { return Some("zurueck"); } // roh
@@ -166,7 +167,7 @@ impl Career {
                 let vorher = alt.get(&p).filter(|m| gelistet(m.status) && (m.verein == c || m.seit == 0)).cloned();
                 if let Some(mut m) = vorher {
                     alt.remove(&p);
-                    if m.seit == 0 { m = self.auf_liste(p, c, m.status, &m.grund); m.seit -= self.listenalter(p); } // from an older save
+                    if m.seit == 0 { m = self.auf_liste(p, c, m.status, &m.grund); self.schon_laenger(&mut m); } // from an older save
                     let ereignis = gewicht(grund) == 5.0 && m.grund != grund;
                     if ereignis { m = self.auf_liste(p, c, status, grund); self.liste_melden(p, c, status, "ui.km.grund", grund); } // roh
                     match self.liste_ab_grund(&m, &g) {
@@ -198,7 +199,7 @@ impl Career {
                         kader[i].status = Status::Abgebbar; kader[i].grund.clear(); kader[i].seit = 0;
                     }
                     let mut m = self.auf_liste(p, c, art, grund);
-                    if erst { m.seit -= self.listenalter(p); } else { self.liste_melden(p, c, art, "ui.km.grund", grund); } // roh
+                    if erst { self.schon_laenger(&mut m); } else { self.liste_melden(p, c, art, "ui.km.grund", grund); } // roh
                     if let Some(x) = kader.iter_mut().find(|x| x.p == p) { *x = m; }
                     frei = frei.saturating_sub(1);
                 }
@@ -216,15 +217,19 @@ impl Career {
         }
         self.marktstatus = neu;
         if !erst && !fenster { self.zwischen_den_fenstern(); }
+        if !erst { self.freie_vermitteln(); }
     }
     /// How many days ago he was put on a list before the career began (fixed per player).
     fn listenalter(&self, p: usize) -> i32 { 8 + (zufall(&["listenalter", &self.world.players[p].id.to_string()]) * r("frist")) as i32 } // roh
 
-    /// Between the windows nobody is sold, but clubs extend contracts, part with a few older players they found no buyer
-    /// for, and clubs with a gap sign free agents (squad rules and wages as always).
+    /// He was put on the list before the career began; 0 stands for "not known", so the day before 1 July then.
+    fn schon_laenger(&self, m: &mut MarktStatus) { m.seit -= self.listenalter(m.p); if m.seit == 0 { m.seit = -1; } }
+
+    /// Between the windows nobody is sold, but clubs extend contracts and part with a few older players they found no
+    /// buyer for.
     fn zwischen_den_fenstern(&mut self) {
         let (season, abs) = (self.world.season, self.abs());
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         // a contract that runs out: whoever still gets his games signs a new one, the next review takes him off the list
         for m in self.marktstatus.clone() {
             let pl = &self.world.players[m.p];
@@ -251,26 +256,53 @@ impl Career {
             self.news_transfer(&crate::tf!("ui.km.frei_weg", vn, nm), &self.grund_text(m.p, "ui.km.ab", "aufgeloest", m.verein)); // roh
             n += 1;
         }
-        // free agents: not the ones released since the window closed, they may not be registered elsewhere before the next
-        let mut frei: Vec<usize> = (0..self.world.players.len()).filter(|&p| { let pl = &self.world.players[p]; pl.team == -1 && pl.youth == 0 && pl.inj < 28 && pl.age <= 36 && !self.negs.iter().any(|x| x.pid == p && x.stage < 2) }).collect();
-        frei.sort_by(|a, b| self.world.players[*b].ovr.partial_cmp(&self.world.players[*a].ovr).unwrap());
-        let mut n = 0;
-        for c in 0..self.world.clubs.len() {
-            if n >= r("frei_woche") as usize || frei.is_empty() { break; }
-            if c == self.own || !self.detailliert(c) || zufall(&["freiblick", &c.to_string(), &woche]) > 0.3 { continue; } // roh
-            let Some((gr, _, grund)) = self.bedarf(c).into_iter().find(|b| b.1 >= 70.0) else { continue };
-            let lv = self.world.clubs[c].level;
-            let Some(i) = frei.iter().position(|&p| { let pl = &self.world.players[p]; gruppe(&pl.pos) == gr && pl.ovr <= lv + 3.0 && pl.ovr >= lv - 8.0 && crate::transferki::faktor(&self.world, p, c) > 0.1
-                && self.liste_ab.iter().all(|a| a.p != p || a.grund != "aufgeloest") && self.zugang_verstoss(p, c, 0.0, false).is_none() }) else { continue };
-            let p = frei.remove(i);
+        self.world.refresh_levels();
+    }
+
+    /// Free agents, every week of the year: he looks for a club, the strong ones quickly. Every club that needs his position
+    /// or gets a clearly better regular is asked, whatever its place in the list; of those where he fits, he takes the
+    /// strongest whose profile likes him. Squad limits, wages, the plausibility check and the caps of the window as always.
+    fn freie_vermitteln(&mut self) {
+        let v = |k: &str| f("transfers", &format!("frei.{k}")); // roh
+        let (season, abs) = (self.world.season, self.abs());
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
+        let kurve: Vec<(f32, f32)> = crate::regeln::wert("transfers", "frei.chance").as_array().unwrap().iter().map(|x| (x[0].as_f64().unwrap() as f32, x[1].as_f64().unwrap() as f32)).collect(); // roh
+        // not the ones released since the window closed: they may not be registered elsewhere before the next
+        let gesperrt: std::collections::HashSet<usize> = self.liste_ab.iter().filter(|a| a.grund == "aufgeloest").map(|a| a.p).collect();
+        let mut frei: Vec<usize> = (0..self.world.players.len()).filter(|&p| { let pl = &self.world.players[p];
+            pl.team == -1 && pl.youth == 0 && pl.inj < 28 && pl.age <= 36 && !pl.ist_platzhalter() && !gesperrt.contains(&p) && !self.negs.iter().any(|x| x.pid == p && x.stage < 2)
+                && zufall(&["freiblick", &pl.id.to_string(), &woche]) < crate::vereinsprofil::kurve(&kurve, pl.ovr) }).collect(); // roh
+        if frei.is_empty() { return; }
+        frei.sort_by(|a, b| self.world.players[*b].ovr.total_cmp(&self.world.players[*a].ovr));
+        let profil = self.feature("vereinsprofile"); // roh
+        let (besser, besser_dringend, unter, unter_dringend, charaktere) = (v("besser"), v("besser_dringend"), v("unter"), v("unter_dringend"), self.feature("charaktere")); // roh
+        // per club: urgency and reason by group, the weakest regular of each group, its limits
+        let mut vereine: Vec<_> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.erste_von(c).is_none() && !self.world.leagues[self.world.clubs[c].league].beobachten).map(|c| {
+            let stamm: Vec<f32> = self.gruppen(c).iter().enumerate().map(|(g, x)| x.get(crate::kimarkt::SOLL[g].0 - 1).map_or(0.0, |&q| self.world.players[q].ovr)).collect();
+            (c, self.bedarf(c), stamm, profil.then(|| self.world.vereinsprofil(c)), self.vereinsgrenzen(c))
+        }).collect();
+        for p in frei {
+            let pl = &self.world.players[p];
+            let gr = gruppe(&pl.pos);
+            let mut wahl: Vec<(f32, usize, &'static str)> = vereine.iter().enumerate().filter_map(|(i, (c, bedarf, stamm, profil, platz))| {
+                let (dringend, grund) = bedarf.iter().find(|b| b.0 == gr).map(|b| (b.1, b.2)).or_else(|| (pl.ovr >= stamm[gr] + besser).then_some((besser_dringend, "verstaerkung")))?; // roh
+                if !platz.denkbar(pl, gr) { return None; }
+                let ueber = pl.ovr - self.world.clubs[*c].level;
+                if ueber < -(if dringend >= 70.0 { unter_dringend } else { unter }) || crate::transferki::faktor(&self.world, p, *c) <= 0.1 { return None; }
+                let gefaellt = profil.as_ref().map_or(0.0, |x| 40.0 * x.passt(pl, season) + x.bonus(pl, String::new, charaktere)); // roh
+                Some((0.3 * dringend + gefaellt - 2.0 * ueber, i, grund))
+            }).collect();
+            wahl.sort_by(|a, b| b.0.total_cmp(&a.0));
+            let Some(&(_, i, grund)) = wahl.iter().find(|x| self.zugang_verstoss(p, vereine[x.1].0, 0.0, false).is_none()) else { continue };
+            let c = vereine.swap_remove(i).0; // one a week per club
             let lohn = crate::world::fair_wage(&self.world.players[p], self.world.lohnniveau(c));
             self.world.clubs[c].squad.push(p);
             let pl = &mut self.world.players[p];
-            pl.team = c as i32; pl.joined = abs; pl.listed = false; pl.contract_end = season; pl.wage = lohn;
+            (pl.team, pl.joined, pl.listed, pl.wage) = (c as i32, abs, false, lohn);
+            pl.contract_end = season + crate::world::contract_years(pl.age);
             let (nm, cn) = (pl.name.clone(), self.world.clubs[c].name.clone());
             let k = self.vkey("ui.km.frei_da", &nm); // roh
             self.news_transfer(&crate::tf!(&k, cn, nm), crate::inhalt::t(&format!("ui.km.bedarf.{grund}")));
-            n += 1;
         }
         self.world.refresh_levels();
     }
@@ -312,7 +344,7 @@ mod tests {
         let mut c = karriere();
         c.marktstatus_pruefen();
         assert!(c.marktstatus.iter().all(|m| !c.neu_auf_liste(m)), "the first lists are no news");
-        c.world.day = 50; // closed window
+        c.world.day = 81; // closed window
         let m = c.marktstatus.iter().find(|m| m.grund == "kein_platz" && m.status == Status::Transferliste && c.world.players[m.p].inj == 0).unwrap().clone();
         c.merkliste.push(m.p);
         c.world.players[m.p].rn = 9; c.world.players[m.p].form = 2.5;
@@ -322,7 +354,7 @@ mod tests {
         assert!(["form", "ausfall"].contains(&a.grund.as_str()), "{}", a.grund);
         assert!(!c.world.players[m.p].listed && c.world.players[m.p].team == team && c.inbox.iter().any(|x| x.spieler == vec![m.p]));
         // he does not come back at once
-        c.world.day = 57; c.world.players[m.p].form = 0.0;
+        c.world.day = 88; c.world.players[m.p].form = 0.0;
         c.marktstatus_pruefen();
         assert!(!c.status_von(m.p).is_some_and(|s| gelistet(s.status)));
         // a sale is an exit with its reason, on the buyer's squad he is no longer listed
@@ -331,7 +363,7 @@ mod tests {
         c.world.clubs[v.verein].squad.retain(|&x| x != v.p);
         c.world.clubs[nach].squad.push(v.p);
         c.world.players[v.p].team = nach as i32; c.world.players[v.p].joined = c.abs();
-        c.world.day = 64;
+        c.world.day = 95;
         c.marktstatus_pruefen();
         assert_eq!(c.liste_ab.iter().find(|a| a.p == v.p).map(|a| a.grund.as_str()), Some("verkauft"));
     }
@@ -343,7 +375,7 @@ mod tests {
         let nr = |c: &Career| c.marktstatus.iter().filter(|m| m.status == Status::Transferliste).map(|m| m.p).collect::<std::collections::BTreeSet<_>>();
         let mut alt = nr(&c);
         for w in 0..6 {
-            c.world.day = 60 + 7 * w;
+            c.world.day = 91 + 7 * w;
             let teams: Vec<i32> = c.world.players.iter().map(|p| p.team).collect();
             c.marktstatus_pruefen();
             let neu = nr(&c);
@@ -354,6 +386,60 @@ mod tests {
             assert!(c.world.players.iter().zip(&teams).all(|(p, &t)| p.team == t || t < 0 || p.team == -1), "no transfers without a window");
             alt = neu;
         }
+    }
+
+    /// A big world stays fast (a real career had 1,750 free agents, 1,300 clubs and thousands of moves in the window: ten
+    /// seconds for one day), and the limits worked out beforehand only leave out what the full check refuses as well.
+    #[test]
+    fn viele_vereinslose_schnell_und_gleich() {
+        let mut c = karriere();
+        let raus: Vec<usize> = (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; pl.team >= 0 && pl.leihe.is_none() && pl.youth == 0 && !c.gehoert_uns(p) }).step_by(8).collect();
+        for &p in &raus { c.release(p); }
+        let (abs, n) = (c.abs(), c.world.clubs.len());
+        for i in 0..4000 { c.world.wechsel.push(crate::world::Wechsel { p: raus[i % raus.len()], von: -1, nach: (i % n) as i32, abs, fee: 0.0, art: 0, grund: 0 }); }
+        let grenzen: Vec<_> = (0..n).map(|k| c.vereinsgrenzen(k)).collect();
+        let (mut nein, mut offen) = (0, 0);
+        for &p in raus.iter().step_by(23) { for k in (0..n).filter(|&k| k != c.own) {
+            let pl = &c.world.players[p];
+            if grenzen[k].denkbar(pl, gruppe(&pl.pos)) { offen += 1; } else { nein += 1; assert!(c.zugang_verstoss(p, k, 0.0, false).is_some(), "{} {}", pl.name, c.world.clubs[k].name); }
+        } }
+        let t = std::time::Instant::now();
+        c.freie_vermitteln();
+        eprintln!("{} free agents, {n} clubs: {:?}; {nein} pairs left out beforehand, {offen} asked", raus.len(), t.elapsed());
+        assert!(raus.len() > 2000 && nein > 10_000 && offen > 0);
+        assert!(t.elapsed().as_secs_f32() < 2.0, "{:?}", t.elapsed());
+    }
+
+    /// Good players without a club find one within weeks, also in the summer window (before: never there, three a week in the
+    /// world after it), by the rules of every arrival; one no club is good enough for stays free.
+    #[test]
+    fn vereinslose_finden_einen_verein() {
+        let mut c = karriere();
+        let sterne: Vec<usize> = {
+            let mut v: Vec<usize> = (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; pl.team >= 0 && !c.gehoert_uns(p) && pl.age < 30 && pl.leihe.is_none() && (76.0..83.0).contains(&pl.ovr) }).collect();
+            v.sort_by_key(|&p| c.world.players[p].id);
+            v.into_iter().step_by(9).take(20).collect()
+        };
+        for &p in &sterne { c.release(p); }
+        let riese = sterne[0];
+        c.world.players[riese].ovr = 97.0;
+        for w in 1..=6 {
+            c.world.day = 7 * w;
+            let vorher: Vec<i32> = c.world.players.iter().map(|p| p.team).collect();
+            c.freie_vermitteln();
+            for (p, &t) in vorher.iter().enumerate() {
+                let pl = &c.world.players[p];
+                if pl.team == t { continue; }
+                let k = pl.team as usize;
+                assert!(t == -1 && k != c.own && pl.contract_end >= c.world.season && pl.wage > 0.0);
+                assert!(pl.ovr <= c.world.clubs[k].level + f("kaderschutz", "plausibel.ausnahme_ueber"), "{} {} -> {}", pl.name, pl.ovr, c.world.clubs[k].level); // roh
+                assert!(c.world.clubs[k].squad.iter().filter(|&&q| c.world.players[q].youth == 0).count() <= f("kaderschutz", "kader.max") as usize); // roh
+            }
+        }
+        let da = sterne.iter().filter(|&&p| c.world.players[p].team >= 0).count();
+        eprintln!("{da} of {} found a club within six weeks", sterne.len());
+        assert!(da >= 13, "{da} of {}", sterne.len());
+        assert_eq!(c.world.players[riese].team, -1);
     }
 
     /// A list from a save before 1.12. is taken over as it is, without a wave of news.

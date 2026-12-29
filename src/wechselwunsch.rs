@@ -12,12 +12,12 @@ impl Career {
         self.wm_woche();
         let abs = self.abs();
         let level = self.club().level;
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         let kand: Vec<usize> = self.squad().into_iter().filter(|&p| {
             let pl = &self.world.players[p];
             let rest = self.monate_rest(p);
             pl.youth == 0 && !pl.listed && !pl.ps.wunsch && rest > 1.0 && rest <= r("frist_ab_monaten") && pl.ovr >= level - r("frist_staerke_unter")
-                && !self.vfristen.iter().any(|x| x.0 == pl.id && x.2 == pl.contract_end) && !self.negs.iter().any(|n| n.pid == p && n.stage < 2)
+                && !self.vfristen.iter().any(|x| x.0 == pl.id && x.2 == pl.contract_end) && !self.negs.iter().any(|n| n.pid == p && n.stage < 2) && self.fragt_nach_vertrag(p)
         }).collect();
         for p in kand {
             if crate::mensch::zufall(&["vfrist", &self.world.players[p].id.to_string(), &woche]) >= r("frist_chance_woche") { continue; } // roh
@@ -72,6 +72,21 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use crate::game::{Action, Career};
+    #[test]
+    fn nicht_nach_vertrag_fragen_als_neuzugang() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = c.squad()[0];
+        c.world.season = 2;
+        c.world.players[p].contract_end = 4;
+        c.world.players[p].joined = c.abs();
+        assert!(!c.fragt_nach_vertrag(p));
+        c.world.players[p].joined = 0;
+        assert!(c.fragt_nach_vertrag(p));
+        c.world.players[p].ps.verlaengert = c.abs() - 100;
+        assert!(!c.fragt_nach_vertrag(p));
+        c.world.players[p].contract_end = 1; // ends in a few months
+        assert!(c.fragt_nach_vertrag(p) == (c.monate_rest(p) <= 6.0));
+    }
     #[test]
     fn frist_fuer_den_vertrag() {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");

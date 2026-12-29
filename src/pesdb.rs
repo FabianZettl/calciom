@@ -48,13 +48,18 @@ pub fn wvec(pos: u8) -> &'static [f32] {
     let w = weights();
     w.get(&pos).or_else(|| w.get(&match pos { 6 | 7 => 5, 11 => 12, p => p })).or_else(|| w.get(&5)).unwrap()
 }
-/// Short shirt name of a generated player (Octoh 18.12.: long full names look cramped on the back): the surname in
-/// capitals like the database's own players, with the first initial when a team mate has the same surname.
-pub fn trikotname_kurz(name: &str, gleicher_nachname: bool) -> String {
+/// Short shirt name of a generated player (Octoh 18.12.: long full names look cramped on the back): his short name
+/// (spielername.rs) in capitals like the database's own players, with the first initial when a team mate has the same.
+/// Only characters the database's shirt names use and at most `TRIKOT_MAX`; the name as it is when nothing is left of it.
+pub fn trikotname_kurz(name: &str, nat: u16, gleicher_nachname: bool) -> String {
+    use crate::spielerdetails::{trikot_zeichen, TRIKOT_MAX};
     let name = name.trim();
-    let (vor, nach) = name.split_once(' ').unwrap_or(("", name));
-    let nach = nach.trim().to_uppercase();
-    match vor.chars().next() { Some(c) if gleicher_nachname => format!("{}. {nach}", c.to_uppercase()), _ => nach }
+    let kurz = crate::spielername::kurz(name, nat);
+    let sauber = |s: &str| trikot_zeichen(&s.replace(['’', '‘', '´', '`'], "'")).trim().to_string(); // roh
+    let mit_initiale = name.chars().next().filter(|_| gleicher_nachname && kurz.len() < name.len()).map(|c| format!("{c}. {kurz}"));
+    let wahl: Vec<String> = mit_initiale.into_iter().chain([kurz.to_string()]).chain(crate::spielername::eng(name, nat)).map(|s| sauber(&s)).collect();
+    let n = wahl.iter().find(|s| s.chars().count() <= TRIKOT_MAX).cloned().unwrap_or_else(|| wahl[0].chars().take(TRIKOT_MAX).collect::<String>().trim_end().to_string());
+    if n.chars().any(char::is_alphabetic) { n } else { name.to_string() }
 }
 pub fn pos_index(pos: &str) -> u8 { POS.iter().position(|p| *p == pos).unwrap_or(5) as u8 }
 /// ovr(pos) = Σ w[pos][i]·attr[i] + w[pos][25] (convert.ovr_model; CalcioM rounds it for display).
@@ -81,6 +86,18 @@ pub fn shift(attrs: &mut [f32], pos: u8, delta: f32) {
     let s: f32 = w[..n].iter().filter(|x| **x > 0.0).map(|x| x * x).sum();
     if s <= 0.0 { return; }
     for (a, wi) in attrs.iter_mut().zip(w).take(n) { if *wi > 0.0 { *a = (*a + delta * wi / s).clamp(40.0, 99.0); } }
+}
+
+/// Moves the abilities `welche` all by the same amount until the model's rating is `ziel`, so the shape of the player stays
+/// (unlike `shift`, which moves the abilities of the position most). Abilities stay in 40..99.
+pub fn angleichen(attrs: &mut [f32], pos: u8, ziel: f32, welche: impl Fn(usize) -> bool) {
+    let vorher = attrs.to_vec();
+    let (mut lo, mut hi) = (-99.0f32, 99.0f32);
+    for _ in 0..24 {
+        let d = (lo + hi) / 2.0;
+        for (i, (a, v)) in attrs.iter_mut().zip(&vorher).enumerate() { if welche(i) { *a = (v + d).clamp(40.0, 99.0); } }
+        if ovr(attrs, pos) < ziel { lo = d; } else { hi = d; }
+    }
 }
 
 /// The overall FL27 itself shows (its own integer calculation, read from FL_2027.exe 1.00; it hits 32,636 of 32,688
@@ -189,6 +206,15 @@ impl PlayerBin {
         String::from_utf8_lossy(self.data[o..o + NAME_LEN].split(|b| *b == 0).next().unwrap_or(&[])).to_string()
     }
     pub fn set_trikotname(&mut self, i: usize, text: &str) { self.set_text(i, NAME_OFFS[2], text); }
+    /// A generated player gets a short shirt name. Known by the shirt name that equals the full name, only CalcioM writes it
+    /// so: a shirt name from the database, or one already shortened, is never touched. shortcut: set once, a later namesake
+    /// in the squad keeps it.
+    pub fn trikot_kuerzen(&mut self, i: usize, nat: u16, gleicher_nachname: bool) {
+        let name = self.name(i);
+        if self.trikotname(i) != name { return; }
+        let kurz = trikotname_kurz(&name, nat, gleicher_nachname);
+        if kurz != name { self.set_trikotname(i, &kurz); }
+    }
     fn set_text(&mut self, i: usize, off: usize, text: &str) {
         let mut b = text.as_bytes()[..text.len().min(NAME_LEN - 1)].to_vec();
         while std::str::from_utf8(&b).is_err() { b.pop(); } // never cut inside a multi-byte character
@@ -544,9 +570,36 @@ mod t {
 
     #[test]
     fn trikotname_kurz_nachname() {
-        assert_eq!(trikotname_kurz("Timo Brand", false), "BRAND");
-        assert_eq!(trikotname_kurz("Jonas van Krüger", true), "J. VAN KRÜGER");
-        assert_eq!(trikotname_kurz("Anagnostopoulos", true), "ANAGNOSTOPOULOS");
+        for (name, nat, gleich, soll) in [("Timo Brand", 0, false, "BRAND"), ("Jonas van Krüger", 0, true, "J. VAN KRÜGER"), ("Anagnostopoulos", 0, true, "ANAGNOSTOPOULOS"),
+            ("Vini Jr.", 146, false, "VINI JR."), ("Vini Jr.", 146, true, "VINI JR."), ("Ross Russell Jr.", 133, false, "RUSSELL JR."), ("Kim Min Jae", 16, false, "KIM MIN JAE"), ("Jens Castrop", 16, false, "CASTROP"),
+            ("Nguyen Cong Phuong", 38, false, "CONG PHUONG"), ("Max O’Leary", 0, false, "O'LEARY"), ("Jan Groß", 0, false, "GROSS"),
+            // longer than a shirt name may be: without the initial, the narrow form, else cut
+            ("Ana Wolfeschlegelsteinha", 0, true, "WOLFESCHLEGELSTEINHA"), ("Hiu-Yeung Anthony Leung", 8, false, "H. Y. A. LEUNG"), ("Ana Wolfeschlegelsteinhausen", 0, false, "WOLFESCHLEGELSTEINHA"),
+            // no character the shirts have: as it is
+            ("Юрий", 0, false, "Юрий"), ("", 0, false, "")] {
+            let k = trikotname_kurz(name, nat, gleich);
+            assert_eq!(k, soll, "{name}");
+            assert!(k.chars().count() <= crate::spielerdetails::TRIKOT_MAX && k.len() < NAME_LEN, "{name}: {k}");
+        }
+    }
+    /// Only the generated player's shirt name changes, and only once; the database's stay byte for byte.
+    #[test]
+    fn trikotnamen_der_datenbank_bleiben() {
+        let mut d = vec![0u8; 3 * REC];
+        for (r, id) in d.chunks_exact_mut(REC).zip([11u32, 12, 13]) { r[8..12].copy_from_slice(&id.to_le_bytes()); }
+        let datei = std::env::temp_dir().join(format!("calciom-trikot-{}.bin", std::process::id())); // roh
+        std::fs::write(&datei, fl27::pack(*b"\xff\x10\x81WESYS", &d)).unwrap();
+        let mut pb = PlayerBin::load(&datei).unwrap();
+        let _ = std::fs::remove_file(&datei);
+        // 0: the database's player with a shirt name of his own, 1: a generated one, 2: the database's with name = shirt name
+        pb.set_name(0, "Vini Jr."); pb.set_trikotname(0, "VINI");
+        pb.set_name(1, "Ross Russell Jr.");
+        pb.set_name(2, "MV");
+        let vorher = pb.data.clone();
+        for gleich in [false, true] { for i in 0..3 { pb.trikot_kuerzen(i, 146, gleich); } }
+        assert_eq!([0, 1, 2].map(|i| pb.trikotname(i)), ["VINI", "RUSSELL JR.", "MV"]);
+        assert_eq!(pb.name(1), "Ross Russell Jr.");
+        assert!(pb.data[..REC] == vorher[..REC] && pb.data[2 * REC..] == vorher[2 * REC..]);
     }
     #[test]
     fn rating_model_and_round_trip() {
@@ -597,7 +650,7 @@ mod t {
         assert_eq!(pb3.style(pb3.index[&9_000_003]), 9);
         // a generated player's shirt name (Octoh 18.12.): short, the full name stays
         assert_eq!(pb2.trikotname(j3), "Timo Brand");
-        pb2.set_trikotname(j3, &trikotname_kurz("Timo Brand", false));
+        pb2.trikot_kuerzen(j3, 0, false);
         assert_eq!((pb2.trikotname(j3), pb2.name(j3)), ("BRAND".to_string(), "Timo Brand".to_string()));
         let got = ovr(&pb2.attrs(i).iter().map(|x| *x as f32).collect::<Vec<_>>(), pb2.position(i));
         assert!((got - refs[0].1).abs() <= 3.5, "{got}");
@@ -655,7 +708,7 @@ mod t {
         let own = w.leagues[0].teams[0];
         let mut c = crate::game::Career::new(w, own, "Test");
         c.mensch.vertrag_bis = u32::MAX;
-        for _ in 0..crate::date::SEASON_DAYS {
+        for _ in crate::date::KARRIERE_START..crate::date::SEASON_DAYS { // to 1 July: the first season
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             c.ultimatum = None;
             c.end_day().unwrap();
@@ -670,6 +723,7 @@ mod t {
         let fremd = (0..c.world.players.len()).find(|&p| c.world.players[p].team >= 0 && c.world.players[p].team != c.own as i32 && c.world.players[p].attrs.len() == 25).unwrap();
         c.world.players[fremd].know = 0.0;
         assert!(crate::pages::bekannte_werte(&c, fremd).iter().all(|x| !*x), "nothing known without scouting");
+        for i in 0..25 { let ((a, b), w) = (c.wert_spanne(fremd, i), c.world.players[fremd].attrs[i].round()); assert!(a <= w.max(40.0) && w <= b.max(40.0), "range {a}-{b} holds {w}"); }
         c.world.players[fremd].know = 0.5;
         let n = crate::pages::bekannte_werte(&c, fremd).iter().filter(|x| **x).count();
         assert!(n > 0 && n < 25, "part known: {n}");

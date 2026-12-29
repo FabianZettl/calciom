@@ -46,7 +46,11 @@ pub fn fl27_und_db(v: &mut View, c: &mut Career) {
     // nothing is written into the game folder while FL27 is being ended
     if v.fl27_ende.is_none() {
         let jetzt = std::time::Instant::now();
-        if t - v.db_blick_t > 1.0 { v.db_blick_t = t; c.db_beobachten(jetzt); }
+        if t - v.db_blick_t > 1.0 {
+            v.db_blick_t = t;
+            c.db_beobachten(jetzt);
+            if let Err(e) = c.spielplan_nachziehen(&crate::fl27::sider(), &mut v.ovr_abdruck) { crate::fl27::log(&e); }
+        }
         // a write is due after RUHE of calm. Not while the person is still setting up the team (line-up, opponent,
         // squad): every pause there gave a freeze of its own (community 02.12.: "manual changes work, but laggy").
         // When it is due, it runs in the background (App::tag_starten) with the ring, never on the window's thread.

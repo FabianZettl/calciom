@@ -68,7 +68,7 @@ impl Career {
     /// grade 6.3 or better, at most 40 professionals.
     fn befoerderung_vorschlaege(&mut self) {
         let abs = self.abs();
-        if abs % 28 != 0 { return; }
+        if crate::date::seit_start(abs) % 28 != 0 { return; }
         let profis: Vec<usize> = self.world.clubs[self.own].squad.clone().into_iter().filter(|&p| self.world.players[p].youth == 0).collect();
         if profis.len() as f32 >= Self::a("befoerderung.kader_hoechstens") { return; }
         let schwach = self.xi.iter().map(|&p| self.world.players[p].ovr).fold(f32::MAX, f32::min);

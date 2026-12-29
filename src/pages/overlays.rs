@@ -381,6 +381,11 @@ pub fn kontext_menue(ui: &mut Ui, v: &mut View, c: &mut Career) {
     for (k, (id, txt)) in punkte.iter().enumerate() {
         let z = Rect::new(r.x + 6.0, r.y + 42.0 + k as f32 * 36.0, w - 12.0, 32.0);
         rrect(z.x, z.y, z.w, z.h, 6.0, if ui.hover(z) { Theme::ueberlagerung() } else { Theme::flaeche() });
+        if let Some(g) = c.schon_vergeben(p).filter(|_| *id == 2) {
+            ui.text_passend(t("ui.auftrag.grund.vergeben"), z.x + 10.0, z.y + 21.0, 15.0, z.w - 20.0, 1, Theme::gedaempft());
+            if ui.info(z) { *ui.tooltip.borrow_mut() = Some(g); }
+            continue;
+        }
         ui.text(txt, z.x + 10.0, z.y + 21.0, 15.0, Theme::text());
         if ui.hit(z) { wahl = Some(*id); }
     }
@@ -483,10 +488,10 @@ fn medaille(cx: f32, cy: f32, r: f32, band: Color) {
     draw_circle_lines(cx, cy, r * 0.78, 3.0, hex(0xb45309));
     draw_poly(cx, cy, 5, r * 0.42, -90.0, hex(0xb45309));
 }
-/// The shirt with name and number around (`cx`, `cy`), with a light edge so it stands out on its own colour.
+/// The shirt with (short) name and number around (`cx`, `cy`), with a light edge so it stands out on its own colour.
 fn trikot(ui: &Ui, cx: f32, cy: f32, w: f32, hemd: &crate::ui::Hemd, nr: u8, name: &str) {
     let r = Rect::new(cx - w / 2.0, cy - w * 0.525, w, w * 1.05);
-    crate::ui::trikot_buehne(ui, r, hemd, nr, &namen_teilen(name).1);
+    crate::ui::trikot_buehne(ui, r, hemd, nr, name);
 }
 /// Floodlights: two masts with beams towards the middle.
 fn flutlicht(r: Rect, t: f32) {
@@ -602,7 +607,7 @@ pub fn feier_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     } else if deal {
         let nr = f.spieler.map(|p| c.world.players[p].no).filter(|n| *n > 0).unwrap_or(10);
         let hemd = trikot_farben(c, own, f.spieler.is_some_and(|p| c.world.players[p].pos == crate::id("GK")));
-        trikot(ui, cx + 120.0, cy + 6.0, 130.0, &hemd, nr, f.spieler.map_or("", |p| &c.world.players[p].name));
+        trikot(ui, cx + 120.0, cy + 6.0, 130.0, &hemd, nr, f.spieler.map_or("", |p| c.world.players[p].kurz()));
         if let Some(p) = f.spieler { ui.portraet_oder_figur(Rect::new(cx - 194.0, boden - 208.0, 208.0, 208.0), c.world.players[p].id, &c.world.players[p].name); }
         // the stamp, turned a little
         let stempel = crate::inhalt::t(if art == "vertrag" { "ui.feier.stempel_vertrag" } else { "ui.feier.stempel_neu" });
@@ -672,7 +677,16 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
     let jetzt = get_time() as f32;
     if v.feier_start <= 0.0 || v.feier_start > jetzt { v.feier_start = jetzt; }
     let auf = crate::ui::federn((jetzt - v.feier_start) * 2.2);
-    let r = Rect::new(w / 2.0 - bw / 2.0, h / 2.0 - bh / 2.0 - 70.0 * (1.0 - auf), bw, bh);
+    let mut r = Rect::new(w / 2.0 - bw / 2.0, h / 2.0 - bh / 2.0 - 70.0 * (1.0 - auf), bw, bh);
+    // in 3D (figur.rs) beside the window, in the light of the background, already in our shirt: the window makes room
+    let gr = figur_gr(bh);
+    let neben = gr.x * (FIGUR_14.1 - FIGUR_14.0) - 40.0;
+    let figur = if neben + bw + 40.0 <= w { figuren(ui, c, &[(p, f.club.unwrap_or(c.own) as i32, -14.0)], gr) } else { None };
+    if let Some(f) = &figur {
+        r.x = (w - neben - bw) / 2.0 + neben;
+        // before the window is drawn: hands a keeper stretches out go behind it, not over the contract
+        figur_zeichnen(&f[0], Rect::new(r.x - neben - gr.x * FIGUR_14.0, r.y, gr.x, gr.y), 1.0);
+    }
     ui.rahmen(r);
     draw_rectangle(r.x, r.y, r.w, r.h, Theme::flaeche());
     // the stage: photo left, shirt right, the name in the middle
@@ -680,9 +694,9 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
     let boden = crate::ui::buehne(Rect::new(r.x, r.y, r.w, kh), band);
     let pl = c.world.players[p].clone();
     let fg = WHITE;
-    ui.portraet_oder_figur(Rect::new(r.x + 24.0, r.y + 6.0, 200.0, boden - r.y - 6.0), pl.id, &pl.name);
+    if figur.is_none() { ui.portraet_oder_figur(Rect::new(r.x + 24.0, r.y + 6.0, 200.0, boden - r.y - 6.0), pl.id, &pl.name); }
     let hemd = trikot_farben(c, f.club.unwrap_or(c.own), pl.pos == crate::id("GK"));
-    trikot(ui, r.x + r.w - 110.0, r.y + kh / 2.0, 150.0, &hemd, pl.no, &pl.name);
+    trikot(ui, r.x + r.w - 110.0, r.y + kh / 2.0, 150.0, &hemd, pl.no, pl.kurz());
     let cx = r.x + r.w / 2.0;
     let breit = r.w - 480.0;
     ui.text_center(&t("ui.feier.art.neuzugang").to_uppercase(), cx, r.y + 42.0, 15.0, alpha(fg, 0.85));
@@ -721,7 +735,7 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
     if f.tausch.is_none() || f.abloese > 0.0 { zeilen.push((t("ui.feier.d.abloese").to_string(), ablose)); }
     if let Some(l) = pl.leihe.as_ref().filter(|l| l.von != c.own && l.option > 0.0) { zeilen.push((t(if l.pflicht { "ui.feier.d.kaufpflicht" } else { "ui.feier.d.kaufoption" }).to_string(), money(l.option))); }
     zeilen.push((t("ui.feier.d.gehalt").to_string(), if crate::world::geldanzeige().woche { crate::world::lohn(pl.wage) } else { crate::tf!("ui.vh.pro_jahr", money(pl.wage)) }));
-    zeilen.push((t("ui.feier.d.bis").to_string(), crate::date::short(pl.contract_end, 333)));
+    zeilen.push((t("ui.feier.d.bis").to_string(), crate::date::short(pl.contract_end, crate::transfer::SAISON_ENDE)));
     zeilen.push((t("ui.feier.d.vorverein").to_string(), von));
     zeilen.extend(c.klausel_zeilen(p));
     for (l, wert) in zeilen.iter().take(((q.y + q.h - y) / 30.0) as usize) { zeile(ui, q, y, l, wert); y += 30.0; }

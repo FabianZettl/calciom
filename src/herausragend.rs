@@ -48,11 +48,11 @@ pub fn aus_live(c: &Career, m: &MatchView, h: usize, a: usize) -> Vec<Zeile> {
     v
 }
 
-/// How far a player is above the threshold of a category (≥ 1.0 means he is on the card list), 0 when not.
+/// How far a player is towards the threshold of a category: 1.0 is just on it, from there on he is on the card list.
 fn mass(kat: &str, s: &Stat) -> f32 {
     let g = |i| st::get(s, i) as f32;
     let k = |x: &str| r(&format!("{kat}.{x}"));
-    let m = match kat {
+    match kat {
         "torgefahr" => (g(st::AUFS_TOR) / k("aufs_tor")).max(g(st::XG) / 1000.0 / k("xg")), // roh
         "spielgestalter" => { // roh
             let quote = if g(st::PAESSE) > 0.0 { g(st::PAESSE_OK) / g(st::PAESSE) } else { 0.0 };
@@ -60,16 +60,19 @@ fn mass(kat: &str, s: &Stat) -> f32 {
         }
         "abraeumer" => (g(st::TACKL_OK) + g(st::ABGEF)) / k("erobert"), // roh
         _ => g(st::PARADEN) / k(crate::id("paraden")),
-    };
-    if m >= 1.0 { m } else { 0.0 }
+    }
+}
+/// The card of one player whatever his numbers: his strongest category. None without match statistics of him.
+pub fn von(z: &[Zeile], p: usize) -> Option<Karte> { z.iter().find(|x| x.p == p).and_then(|x| staerkste(x, 0.0)) }
+/// His card for the category he is furthest in, when that is above `ab`.
+fn staerkste(x: &Zeile, ab: f32) -> Option<Karte> {
+    KATEGORIEN.iter().map(|&k| (k, mass(k, &x.s))).filter(|m| m.1 > 0.0 && m.1 >= ab).max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(kat, mass)| Karte { p: x.p, seite: x.seite, kat, mass, s: x.s.clone(), note: x.note })
 }
 
 /// Every player above a threshold with his strongest category, furthest above first; the first `max_karten` are the cards.
 pub fn alle(z: &[Zeile]) -> Vec<Karte> {
-    let mut v: Vec<Karte> = z.iter().filter(|x| st::get(&x.s, st::MIN) as f32 >= r("min_minuten")).filter_map(|x| {
-        KATEGORIEN.iter().map(|&k| (k, mass(k, &x.s))).filter(|m| m.1 > 0.0).max_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(kat, mass)| Karte { p: x.p, seite: x.seite, kat, mass, s: x.s.clone(), note: x.note })
-    }).collect();
+    let mut v: Vec<Karte> = z.iter().filter(|x| st::get(&x.s, st::MIN) as f32 >= r("min_minuten")).filter_map(|x| staerkste(x, 1.0)).collect();
     v.sort_by(|a, b| b.mass.total_cmp(&a.mass));
     v
 }
@@ -114,6 +117,13 @@ mod tests {
         let k = auswahl(&[z(7, 90, &[(st::AUFS_TOR, 6), (st::XG, 1240), (st::TORE, 2), (st::TACKL_OK, 5)])]);
         assert_eq!((k.len(), k[0].p, k[0].kat), (1, 7, "torgefahr"), "only his strongest category"); // roh
         assert_eq!(texte(&k[0]).0, "6");
+    }
+    #[test]
+    fn mann_des_spiels_auch_unter_der_schwelle() {
+        let v = [z(1, 90, &[(st::AUFS_TOR, 2), (st::TORE, 2)]), z(2, 90, &[])];
+        assert!(auswahl(&v).is_empty());
+        assert_eq!(von(&v, 1).unwrap().kat, "torgefahr"); // roh
+        assert_eq!((von(&v, 2), von(&v, 3)), (None, None), "nothing to show");
     }
     #[test]
     fn hoechstens_drei_staerkste_zuerst() {

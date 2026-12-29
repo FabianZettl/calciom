@@ -43,11 +43,17 @@ pub fn typ(p: &Player) -> usize {
     4
 }
 
+/// What the relation with the player's adviser is saved under (`Career::berater_bez`): his name, for a father the text
+/// from before 29.12., with the last word of the player's name. Older saves hold it, so it stays although it shows nowhere.
+fn schluessel(p: &Player) -> Option<String> {
+    if typ(p) != 3 { return person(p).map(|x| x.0); }
+    Some(crate::tf!("ui.berater.vater", p.name.split_whitespace().last().unwrap_or(&p.name)))
+}
 /// (name, agency) of the adviser; a family adviser is the father, no adviser is none.
 pub fn person(p: &Player) -> Option<(String, String)> {
     match typ(p) {
         0 => None,
-        3 => { let nach = p.name.split_whitespace().last().unwrap_or(&p.name).to_string(); Some((crate::tf!("ui.berater.vater", nach), crate::inhalt::t("ui.berater.familie_agentur").into())) }
+        3 => Some((crate::tf!("ui.berater.vater", crate::spielername::vatername(&p.name, p.nat)), crate::inhalt::t("ui.berater.familie_agentur").into())),
         _ => {
             let b = arr("berater", "berater");
             let i = (zufall(&[crate::id("berater"), &p.id.to_string()]) * b.len() as f32) as usize % b.len();
@@ -75,14 +81,14 @@ impl Career {
         let t = TYPEN[typ(pl)];
         summe + f(&format!("wirkung.{t}.bonus")) + self.berater_beziehung(p) * f("prioritaet.beziehung_je_punkt")
     }
-    /// Our relation with the player's adviser (−3 … +3), kept by the adviser's name.
+    /// Our relation with the player's adviser (−3 … +3), kept by `schluessel`.
     pub fn berater_beziehung(&self, p: usize) -> f32 {
-        let Some((n, _)) = person(&self.world.players[p]) else { return 0.0 };
+        let Some(n) = schluessel(&self.world.players[p]) else { return 0.0 };
         self.berater_bez.iter().find(|x| x.0 == n).map(|x| x.1).unwrap_or(0.0)
     }
     /// After a talk: a deal makes the adviser friendlier, a break cooler (Konzept 2.7 memory).
     pub fn berater_merken(&mut self, p: usize, d: f32) {
-        let Some((n, _)) = person(&self.world.players[p]) else { return };
+        let Some(n) = schluessel(&self.world.players[p]) else { return };
         match self.berater_bez.iter_mut().find(|x| x.0 == n) { Some(x) => x.1 = (x.1 + d).clamp(-3.0, 3.0), None => self.berater_bez.push((n, d.clamp(-3.0, 3.0))) }
     }
     /// The adviser's factor on the wage demand.
@@ -166,6 +172,20 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Vini Jr.'s father was "Mr Jr." (Fabian 29.12.): shown right now, and a relation saved under the old text still counts.
+    #[test]
+    fn vater_und_alte_beziehung() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let p = c.world.players.iter().position(|x| typ(x) == 3).unwrap();
+        for (name, nat, alt, neu) in [("Vini Jr.", 146, "Jr.", "Vini"), ("Kim Min Jae", 16, "Jae", "Kim"), ("Virgil van Dijk", 0, "Dijk", "van Dijk")] {
+            (c.world.players[p].name, c.world.players[p].nat) = (name.into(), nat);
+            c.berater_bez = vec![(crate::tf!("ui.berater.vater", alt), 2.0)];
+            assert_eq!(c.berater_beziehung(p), 2.0, "{name}");
+            c.berater_merken(p, 0.5);
+            assert_eq!(c.berater_bez, [(crate::tf!("ui.berater.vater", alt), 2.5)], "{name}");
+            assert!(c.berater_zeile(p).contains(&crate::tf!("ui.berater.vater", neu)), "{}", c.berater_zeile(p));
+        }
+    }
     #[test]
     fn prioritaeten_typen_und_gedaechtnis() {
         let w = crate::world::testwelt(7);

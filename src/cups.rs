@@ -32,13 +32,29 @@ pub struct Cup {
 }
 
 impl Cup {
+    fn vorher(&self) -> &[CupFx] { self.lauf.as_ref().map_or(&[], |l| &l.vorher) }
+    /// All matches, with those before 30 June of a tournament that runs over it (Club World Cup): for tables and pages.
+    /// Everything that asks for a day of the season takes `fx`.
+    pub fn spiele(&self) -> impl Iterator<Item = &CupFx> + Clone { self.vorher().iter().chain(&self.fx) }
+    /// Was this round played in the season before?
+    pub fn vor_wechsel(&self, st: u8) -> bool { self.vorher().iter().any(|x| x.stage == st) }
+    /// At the season's change: a tournament with matches after 30 June goes on, its days count from the new 1 July.
+    pub(crate) fn ueber_wechsel(mut self) -> Option<Cup> {
+        if self.winner.is_some() || self.plan().is_none() || !self.fx.iter().any(|x| x.f.hg < 0 && x.f.day >= crate::date::SEASON_DAYS) { return None; }
+        let st = self.stage;
+        let (jetzt, alt): (Vec<CupFx>, Vec<CupFx>) = std::mem::take(&mut self.fx).into_iter().partition(|x| x.stage == st);
+        self.fx = jetzt;
+        for x in &mut self.fx { x.f.day = x.f.day.saturating_sub(crate::date::SEASON_DAYS); }
+        self.lauf.as_mut()?.vorher.extend(alt);
+        Some(self)
+    }
     /// National cups: clubs come in after the drawn round `st` (later entries of the plan, byes). Read from the ties, so
     /// it also holds for rounds long played and for saves without a plan.
     pub fn kommen_noch(&self, st: u8) -> bool {
         if self.kind != 0 { return false; }
-        let drin: HashSet<usize> = self.fx.iter().filter(|x| x.stage == st).flat_map(|x| [x.f.h, x.f.a]).collect();
+        let drin: HashSet<usize> = self.spiele().filter(|x| x.stage == st).flat_map(|x| [x.f.h, x.f.a]).collect();
         if drin.is_empty() { return false; }
-        self.fx.iter().any(|x| x.stage > st && !(drin.contains(&x.f.h) && drin.contains(&x.f.a)))
+        self.spiele().any(|x| x.stage > st && !(drin.contains(&x.f.h) && drin.contains(&x.f.a)))
             || st == self.stage && (self.alive.iter().any(|t| !drin.contains(t)) || self.lauf.as_ref().is_some_and(|l| l.zugang.iter().skip(l.runde + 1).any(|z| !z.is_empty())))
     }
     /// Stage of a league's title round as if it began with the last 16: 20/30 last 16, 21/31 quarter-finals, 22/32 semi-finals;
@@ -48,9 +64,11 @@ impl Cup {
     pub fn international(&self) -> bool { (1..=3).contains(&self.kind) || self.kind == 0 && KONTINENTAL.iter().any(|k| k.1 == self.key || k.0 == self.name) }
     /// A supercup (two or four clubs), kept as a national cup but none for bonuses and goals.
     pub fn ist_supercup(&self) -> bool { self.kind == 0 && self.teams.len() <= 4 }
+    /// The UEFA Super Cup: kept as a national cup without a country or a key.
+    pub fn ist_uefa_supercup(&self) -> bool { self.ist_supercup() && self.key.is_empty() && self.country.is_empty() }
     /// The club won the cup or played in its quarter-finals or later (a small early round or a supercup does not count).
     pub fn viertelfinale_erreicht(&self, t: usize) -> bool {
-        !self.ist_supercup() && (self.winner == Some(t) || self.fx.iter().any(|x| x.leg == 0 && (x.f.h == t || x.f.a == t) && self.fx.iter().filter(|y| y.stage == x.stage && y.leg == 0).count() <= 4 && !self.kommen_noch(x.stage)))
+        !self.ist_supercup() && (self.winner == Some(t) || self.spiele().any(|x| x.leg == 0 && (x.f.h == t || x.f.a == t) && self.spiele().filter(|y| y.stage == x.stage && y.leg == 0).count() <= 4 && !self.kommen_noch(x.stage)))
     }
 }
 
@@ -70,11 +88,11 @@ pub const KONTINENTAL: [(&str, &str, &str, &str); 12] = [ // roh
 ];
 /// The old format (kontinental.rs has the real ones; this is for worlds with too few clubs and seasons under way):
 /// their days (Wednesdays from early February; six group days, last 16, quarter-finals, semi-finals, final in June).
-const CONMEBOL_TAGE: [u32; 10] = [172, 186, 200, 214, 228, 249, 263, 284, 298, 319];
-// uefa.json days (0 = Saturday 1 Aug; CL Wednesday, EL/ECL Thursday)
-pub(crate) const L_DAYS: [[u32; 10]; 3] = [[46, 60, 81, 95, 116, 123, 130, 158, 172, 186], [47, 61, 82, 96, 117, 124, 131, 159, 173, 187], [47, 61, 82, 96, 117, 124, 131, 159, 173, 187]];
-const KO_DAYS: [[(u32, u32); 4]; 3] = [[(214, 221), (228, 249), (263, 270), (277, 284)], [(215, 222), (229, 250), (264, 271), (278, 285)], [(215, 222), (229, 250), (264, 271), (278, 285)]];
-const FINAL: [u32; 3] = [298, 299, 299];
+const CONMEBOL_TAGE: [u32; 10] = [203, 217, 231, 245, 259, 280, 294, 315, 329, 350];
+// uefa.json days (0 = 1 July, 31 = Saturday 1 August; CL Wednesday, EL/ECL Thursday)
+pub(crate) const L_DAYS: [[u32; 10]; 3] = [[77, 91, 112, 126, 147, 154, 161, 189, 203, 217], [78, 92, 113, 127, 148, 155, 162, 190, 204, 218], [78, 92, 113, 127, 148, 155, 162, 190, 204, 218]];
+const KO_DAYS: [[(u32, u32); 4]; 3] = [[(245, 252), (259, 280), (294, 301), (308, 315)], [(246, 253), (260, 281), (295, 302), (309, 316)], [(246, 253), (260, 281), (295, 302), (309, 316)]];
+const FINAL: [u32; 3] = [329, 330, 330];
 /// The matchday of every league-phase game, in the order the draw lists them (36 clubs, the pots' places, not the
 /// clubs: the same plan for every draw): every club once on each of 8 days (Conference League 6). Found once by a
 /// conflict search (community 02.12.: days handed out first come first ran to a "matchday 9").
@@ -82,11 +100,11 @@ const CL_TAGE: [u8; 144] = [5, 6, 1, 3, 7, 1, 2, 5, 2, 1, 3, 7, 7, 2, 6, 3, 1, 4
 const UECL_TAGE: [u8; 108] = [2, 4, 4, 1, 1, 5, 5, 1, 1, 4, 0, 3, 1, 5, 0, 0, 3, 2, 2, 2, 3, 5, 4, 1, 0, 0, 2, 3, 5, 0, 3, 3, 5, 5, 0, 0, 0, 3, 2, 4, 1, 2, 3, 4, 5, 3, 4, 5, 2, 2, 4, 1, 3, 3, 4, 0, 3, 2, 2, 4, 4, 1, 0, 2, 5, 3, 5, 1, 2, 3, 3, 2, 2, 5, 5, 0, 1, 5, 4, 4, 3, 0, 4, 0, 4, 5, 0, 5, 2, 4, 1, 3, 1, 1, 1, 1, 3, 1, 1, 5, 4, 4, 0, 0, 0, 2, 5, 2];
 const FILL_CAP: usize = 7;
 /// European qualifying (Discord 07.12.): stages 10 to 13 of a UEFA competition are its first, second and third
-/// qualifying round and the play-off round, two legs each, in August before the league phase.
+/// qualifying round and the play-off round, two legs each, in July and August before the league phase.
 pub const Q_STUFE: u8 = 10;
-/// Target days of the two legs of each qualifying round (0 = Saturday 1 Aug; UEFA plays them from July, CalcioM's
-/// season starts in August, so the rounds come closer together and may use any day before the league starts).
-const Q_TAGE: [(u32, u32); 4] = [(1, 6), (8, 13), (17, 22), (26, 32)];
+/// Target days of the two legs of each qualifying round, the Wednesdays of UEFA's weeks (8/15 July, 22/29 July, 5/12 August,
+/// 19/26 August); Europa and Conference League a day later.
+const Q_TAGE: [(u32, u32); 4] = [(7, 14), (21, 28), (35, 42), (49, 56)];
 /// Where the losers of qualifying round `r` of competition `t` go (UEFA access list 2025/26): (competition, round,
 /// 4 = league phase); champions keep their path. Conference League losers are out.
 fn quali_weg(t: usize, r: usize, meister: bool) -> Option<(usize, usize)> {
@@ -122,13 +140,15 @@ pub struct EuroQuali {
 /// Who plays a country's supercup, where and how (daten/supercups.toml).
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
-struct SupercupRegel { land: String, teilnehmer: Vec<String>, doppel: String, ort: String, verlaengerung: bool, aus: bool }
+struct SupercupRegel { land: String, teilnehmer: Vec<String>, doppel: String, ort: String, verlaengerung: bool, aus: bool, #[serde(flatten)] wechsel: crate::ligaregeln::WechselDatei }
 fn supercup_regeln() -> &'static [SupercupRegel] {
     #[derive(Deserialize)]
     struct Datei { supercup: Vec<SupercupRegel> }
     static D: std::sync::OnceLock<Vec<SupercupRegel>> = std::sync::OnceLock::new();
     D.get_or_init(|| toml::from_str::<Datei>(include_str!("../daten/supercups.toml")).unwrap_or_else(|e| panic!("daten/supercups.toml: {e}")).supercup) // roh
 }
+/// Substitutions and bench of a country's supercup where they differ from its top league (daten/supercups.toml).
+pub(crate) fn supercup_wechsel(land: &str) -> Option<&'static crate::ligaregeln::WechselDatei> { supercup_regeln().iter().find(|r| r.land == land).map(|r| &r.wechsel) }
 const PRIZE_SCALE: [f64; 3] = [1.0, 0.25, 0.12];
 // uefa.json prizes.base: start, win, draw, po, r16, qf, sf, final, champion
 const PRIZE: [f64; 9] = [18_600_000.0, 2_100_000.0, 700_000.0, 1_000_000.0, 11_000_000.0, 12_500_000.0, 15_000_000.0, 18_500_000.0, 6_500_000.0];
@@ -335,10 +355,10 @@ impl World {
     }
     pub fn add_fx(&mut self, ci: usize, busy: &mut HashSet<(usize, u32)>, h: usize, a: usize, target: u32, stage: u8, leg: u8, neutral: bool) {
         // the second leg always comes days after the first (the round is decided on the second leg's day)
-        let target = if leg == 2 { self.cups[ci].fx.iter().filter(|x| x.leg == 1 && x.stage == stage && x.f.h == a && x.f.a == h).map(|x| x.f.day + 5).max().map_or(target, |d| target.max(d)) } else { target };
+        let target = if leg == 2 { self.cups[ci].fx.iter().filter(|x| x.leg == 1 && x.stage == stage && x.f.h == a && x.f.a == h).map(|x| x.f.day + if self.cups[ci].kind == 5 { 4 } else { 5 }).max().map_or(target, |d| target.max(d)) } else { target };
         // never on a day already played (a round set up at the end of its target day)
         let ab = if self.day < target + 7 { self.day + 1 } else { 1 }; // a new season is set up while the old day still counts
-        // the European qualifying may use any day of August (place: kind 7)
+        // the European qualifying may use any day of July and August (place: kind 7)
         let art = if (1..=3).contains(&self.cups[ci].kind) && (Q_STUFE..Q_STUFE + 4).contains(&stage) { 7 } else { self.cups[ci].kind };
         // a national cup round on a weekend of its own (its day slot is a Saturday or Sunday, see pokalregeln.rs)
         let art = if art == 0 && !neutral && self.cups[ci].lauf.is_some() && crate::date::weekday(target) >= 5 { 8 } else { art };
@@ -409,7 +429,7 @@ impl World {
         // national cup winners of the season just ended, for the South American places
         let pokalsieger: HashMap<String, usize> = self.cups.iter().filter(|c| c.kind == 0 && c.teams.len() > 4 && !c.country.is_empty() && !c.lauf.as_ref().map_or(false, |l| l.ligapokal || l.trophy)).filter_map(|c| Some((c.country.clone(), c.winner.filter(|&w| !self.ist_amateur(w))?))).collect();
         let (kontinente, einfach) = self.kontinental_felder(&pokalsieger);
-        self.cups.clear();
+        self.cups = std::mem::take(&mut self.cups).into_iter().filter_map(Cup::ueber_wechsel).collect();
         let mut by_country: Vec<(String, Vec<usize>, String)> = vec![];
         for l in &self.leagues {
             let Some(c) = country(l) else { continue };
@@ -485,7 +505,7 @@ impl World {
         }
         // now that the cup days are known: the league rounds spread over their real days and times
         self.anstoss_alle();
-        self.ruhetage_schaffen(1, None);
+        self.ruhetage_schaffen(if self.day < 100 { self.day + 1 } else { 1 }, None); // as in quali_weiter: a career in July or August has days behind it
     }
     /// The league phase of European competition `ci` with the clubs in `teams`: start money, the draw, the days.
     fn ligaphase_anlegen(&mut self, ci: usize, busy: &mut HashSet<(usize, u32)>) {
@@ -645,7 +665,7 @@ impl World {
         add(0, holders[1], &mut out, &mut taken); // el_winner_to_cl
         add(1, holders[2], &mut out, &mut taken); // ecl_winner_to_el
         // the places of every UEFA country by daten/ligaregeln.toml (ligaregeln.rs), each with the round it enters:
-        // league-phase places go straight in, the others play the qualifying rounds in August (quali_weiter)
+        // league-phase places go straight in, the others play the qualifying rounds in summer (quali_weiter)
         let zugang = self.uefa_zugang(ranks, cup_winners, eps, &mut taken);
         let mut quali: [Vec<crate::ligaregeln::Zugang>; 3] = Default::default();
         for (t, z) in zugang.into_iter().enumerate() {
@@ -713,6 +733,8 @@ impl World {
             } else { vec![passt(frei, n[0])] };
             paare = n.iter().zip(&ziel).map(|(n, z)| n - z).collect();
         }
+        // a round that is late (a career changed over in July) starts tomorrow
+        let ab = if self.day < 100 { self.day + 1 } else { 0 };
         let mut im_spiel = vec![];
         for (mut w, p) in wege.into_iter().zip(paare) {
             w.sort_by(|a, b| wert[&b.0].total_cmp(&wert[&a.0]));
@@ -729,8 +751,8 @@ impl World {
             }
             for (g, o) in gesetzt.into_iter().zip(offen) {
                 let (h, a) = if self.rng.chance(0.5) { (g.0, o.0) } else { (o.0, g.0) };
-                self.add_fx(ci, busy, h, a, Q_TAGE[r].0, st, 1, false);
-                self.add_fx(ci, busy, a, h, Q_TAGE[r].1, st, 2, false);
+                self.add_fx(ci, busy, h, a, (Q_TAGE[r].0 + (t > 0) as u32).max(ab), st, 1, false);
+                self.add_fx(ci, busy, a, h, (Q_TAGE[r].1 + (t > 0) as u32).max(ab), st, 2, false);
                 im_spiel.push(g);
                 im_spiel.push(o);
             }
@@ -960,7 +982,7 @@ impl World {
         match self.club_coef.iter_mut().find(|x| x.0 == c && x.1 == season) { Some(x) => x.2 += pts, None => self.club_coef.push((c, season, pts)) }
     }
     pub fn winner_of(&self, ci: usize, stage: u8, a: usize, b: usize) -> usize {
-        let legs: Vec<&CupFx> = self.cups[ci].fx.iter().filter(|x| x.stage == stage && ((x.f.h == a && x.f.a == b) || (x.f.h == b && x.f.a == a))).collect();
+        let legs: Vec<&CupFx> = self.cups[ci].spiele().filter(|x| x.stage == stage && ((x.f.h == a && x.f.a == b) || (x.f.h == b && x.f.a == a))).collect();
         let last = legs.iter().max_by_key(|x| x.leg).unwrap();
         if let Some((ph, pa)) = last.pens { return if ph > pa { last.f.h } else { last.f.a }; }
         let (mut ga, mut gb) = (0i32, 0i32);
@@ -981,7 +1003,7 @@ impl World {
     /// The same with today's matches at the scores given (home, away, goals; below 0: not kicked off), and the last five.
     pub fn cup_table_live(&self, ci: usize, live: &[(usize, usize, i32, i32)]) -> Vec<Row> {
         let mut rows: Vec<Row> = self.cups[ci].teams.iter().map(|&c| Row { club: c, ..Default::default() }).collect();
-        let mut fx: Vec<&CupFx> = self.cups[ci].fx.iter().filter(|x| x.stage < 10).collect();
+        let mut fx: Vec<&CupFx> = self.cups[ci].spiele().filter(|x| x.stage < 10).collect();
         fx.sort_by_key(|x| x.f.day);
         for x in fx {
             let (hg, ag) = live.iter().find(|l| x.f.day == self.day && l.0 == x.f.h && l.1 == x.f.a).map_or((x.f.hg as i32, x.f.ag as i32), |l| (l.2, l.3));
@@ -1241,7 +1263,7 @@ mod t {
         let mut c = neu(erster(&c0) - 1);
         c.spielplan_melden();
         assert!(c.inbox[0].karte.is_empty());
-        for tag in [erster(&c0), 144, 200] {
+        for tag in [erster(&c0), 175, 231] {
             let mut c = neu(tag);
             c.spielplan_melden();
             let m = &c.inbox[0];
@@ -1254,21 +1276,21 @@ mod t {
             assert!(!c.feed.iter().any(|f| f.head.contains(&c.club().name) && f.text == crate::tf!("ui.spielplan.news_text", c.world.leagues[c.league()].anzeige())), "no news of an opener long played");
         }
         // winter break: nothing for weeks, still the next five
-        let mut c = neu(144);
+        let mut c = neu(175);
         let l = c.league();
         c.world.cups.clear();
-        for f in c.world.leagues[l].fixtures.iter_mut().filter(|f| f.day > 144 && f.day < 180) { f.day = 140; }
-        let v = crate::pages::kommende_spiele(&c, own, 144);
-        assert!(v.len() == 5 && v[0].f.day >= 180);
+        for f in c.world.leagues[l].fixtures.iter_mut().filter(|f| f.day > 175 && f.day < 211) { f.day = 171; }
+        let v = crate::pages::kommende_spiele(&c, own, 175);
+        assert!(v.len() == 5 && v[0].f.day >= 211);
         // the list of an older version, whatever language it was written in
         c.world.day = 0;
         c.spielplan_melden();
-        (c.inbox[0].day, c.world.day) = (144, 150);
+        (c.inbox[0].day, c.world.day) = (175, 181);
         let datei = std::env::temp_dir().join(format!("calciom-spielplan-{}.json", std::process::id()));
         std::fs::write(&datei, serde_json::to_vec(&c).unwrap()).unwrap();
         let g = crate::game::load(&datei).unwrap();
         let _ = std::fs::remove_file(&datei);
-        assert_eq!((g.inbox.len(), g.inbox[0].karte.as_str(), g.inbox[0].day), (1, "spielplan", 144));
+        assert_eq!((g.inbox.len(), g.inbox[0].karte.as_str(), g.inbox[0].day), (1, "spielplan", 175));
         // the season is over
         let mut c = neu(crate::date::SEASON_DAYS - 1);
         c.spielplan_melden();
@@ -1647,7 +1669,7 @@ mod t {
         let cl_q1: Vec<usize> = q.quali[0].iter().filter(|z| z.phase == erste).map(|z| z.club).collect();
         assert!(!cl_q1.is_empty());
         w.season_honours();
-        w.season += 1;
+        (w.season, w.day) = (w.season + 1, 0);
         for l in 0..w.leagues.len() { w.make_fixtures(l); }
         w.setup_cups(Some(q.clone()));
         assert_eq!(w.euro_quali.len(), 3);
@@ -1663,7 +1685,7 @@ mod t {
         w.players[p].profil.gelbe = vec![("uefa".into(), 3), ("liga".into(), 2)]; // roh
         w.players[p].profil.sperren = vec![("uefa".into(), 1)]; // roh
         let mut gespielt = HashSet::new();
-        for day in 0..46 {
+        for day in 0..77 {
             w.day = day;
             for l in 0..w.leagues.len() {
                 for fi in 0..w.leagues[l].fixtures.len() {
@@ -1672,7 +1694,7 @@ mod t {
                 }
             }
             w.cup_day(day, usize::MAX);
-            for c in w.cups.iter().filter(|c| (1..=3).contains(&c.kind)) { for x in c.fx.iter().filter(|x| x.stage >= Q_STUFE && x.stage < 20 && x.f.hg >= 0) { gespielt.insert((x.f.h, x.f.a, x.stage)); assert!(x.f.day < 35, "qualifying done before the September break"); } }
+            for c in w.cups.iter().filter(|c| (1..=3).contains(&c.kind)) { for x in c.fx.iter().filter(|x| x.stage >= Q_STUFE && x.stage < 20 && x.f.hg >= 0) { gespielt.insert((x.f.h, x.f.a, x.stage)); assert!(x.f.day < 66, "qualifying done before the September break"); } }
         }
         assert!(w.euro_quali.is_empty(), "qualifying through");
         assert!(!w.players[p].profil.gelbe.iter().any(|g| g.0 == "uefa") && w.players[p].profil.gelbe.iter().any(|g| g.0 == "liga"), "UEFA yellows of the qualifying expire"); // roh
@@ -1706,11 +1728,11 @@ mod t {
         let el = [nimm(5, 1, false), nimm(3, 2, false), nimm(8, 3, false), nimm(16, 4, false)].concat();
         let ecl = [nimm(5, 1, false), nimm(56, 3, false), nimm(48, 4, false)].concat();
         let vorher: HashSet<usize> = uefa[..i].iter().copied().collect();
-        w.season += 1;
+        (w.season, w.day) = (w.season + 1, 0);
         for l in 0..w.leagues.len() { w.make_fixtures(l); }
         w.setup_cups(Some(EuroPlaetze { direkt, quali: [cl, el, ecl] }));
         let mut runden: Vec<Vec<usize>> = vec![vec![0; 4]; 3];
-        for day in 0..46 {
+        for day in 0..77 {
             w.day = day;
             w.cup_day(day, usize::MAX);
         }

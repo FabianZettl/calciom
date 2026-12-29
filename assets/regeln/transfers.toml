@@ -1,6 +1,8 @@
 # Konfiguration der Transferwelt (Sitzung D). Alles hier ist eine eigene Festlegung von CalcioM und austauschbar.
 # Beträge in Euro, Alter in Jahren, Laufzeiten in Monaten.
 
+saison_ab_juli = true      # Tage der Saison zählen ab 1. Juli; ohne diese Zeile gelten sie als alte Tage ab 1. August
+
 [marktwert]
 basis = 2_000_000          # Wert eines Spielers mit Gesamtwert `anker`
 anker = 70
@@ -16,6 +18,14 @@ ligaruf_spanne = [0.6, 1.5]   # Faktor bei Ligaruf 0 und 1
 potenzial_bis_alter = 25
 potenzial_je_jahr = 1.6    # geschätzter Zuwachs je Jahr bis `potenzial_bis_alter`
 potenzial_gewicht = 0.35   # Anteil des Potenzialaufschlags am Wert
+
+[leistung]
+# Marktwert nach Leistung: Notenschnitt gegen `mitte`; bei weniger als `spiele` Noten zählt die Vorsaison mit
+mitte = 6.7
+je_note = 0.2              # je ganze Note über oder unter der Mitte
+unten = 0.85
+oben = 1.2
+spiele = 15
 
 [abloese]
 # Forderung = Marktwert * Faktor; Faktor steigt mit der Rolle im Verein und fällt mit kurzem Restvertrag
@@ -33,6 +43,14 @@ gehaltsanteil_gewicht = 0.5  # Gehaltsanteil über dem Standard (leihe_gehalt_an
 spielzeit_bonus = 0.04       # Spielzeitklausel (100 %) hebt den Wert des Angebots um diesen Anteil; Spieler wollen Einsätze, Leihgeber schätzen das
 kaufoption_gewicht = 0.05    # Kaufoption: Anteil des Optionspreises, der als Wert zählt
 kaufpflicht_gewicht = 0.3    # Kaufpflicht: sicherer Verkauf, zählt deutlich mehr
+
+# Wechsel zwischen Computervereinen für ein späteres Fenster (kivorab.rs, Fabian 28.12.), geschätzt, änderbar: ein kleiner
+# Teil der Wechsel wird früher vereinbart, die Gesamtzahl je Saison bleibt etwa gleich
+[ki_vorab]
+blick = 0.15                 # Anteil der Vereine, die sich in einer Woche ohne offenes Fenster umsehen
+im_fenster = 0.03            # Anteil der Einigungen im offenen Fenster, die erst für ein späteres gelten
+uebernaechstes = 0.15        # Anteil davon, der auf das übernächste statt das nächste Fenster zielt
+winter_dringend = 70         # für den Winter wird nur vorab geholt, was so dringend ist; sonst für den Sommer
 
 [ki_preis]
 teuer_ab = 15_000_000      # Computervereine: ab diesem Marktwert geht niemand unter seinem Wert (Fabian 25.12.2026)
@@ -191,6 +209,13 @@ anteil_kasse = 0.3           # … plus ein Drittel ihres Kontostands (Financial
 chance = 0.5                 # bei sehr guten Spielern (Gesamt 85+) so oft ein Rivale, darunter weniger, unter 70 nie
 aufschlag = 0.08             # der abgebende Verein verlangt mit einem Rivalen so viel mehr
 
+# Anfragen für unsere Spieler bei geschlossenem Fenster (Fabian 28.12.), geschätzt, änderbar:
+# Anteil der Häufigkeit im Fenster, für Kauf- und Leihangebote
+[ausserhalb]
+nah_tage = 28                # so viele Tage vor dem nächsten Fenster gilt `nah`
+nah = 0.5
+fern = 0.12
+
 [leihe]
 chance_basis = 0.12          # je Prüfung (alle drei Tage im Fenster) und Spieler
 chance_reiz = 0.45           # dazu bei vollem Reiz (Stärke, Luft nach oben, Alter)
@@ -320,12 +345,20 @@ form_tief = -0.9
 form_gut = 0.9
 spielt = 3              # so viele Einsätze seit der Listung: er wird wieder gebraucht
 verletzt = 28           # Ausfalltage, ab denen ein Verkauf ruht (und ein Stammspieler ersetzt werden muss)
-vertrag_ab = 100        # Saisontag: auslaufende Verträge vor dem Winterfenster
+vertrag_ab = 131        # Saisontag: auslaufende Verträge vor dem Winterfenster
 verlaengern = 0.04      # je Woche: er verlängert doch
 aufloesungen = 2        # Vertragsauflösungen je Woche (alle Vereine zusammen)
 aufloesung_tage = 42
 aufloesung_wert = 3_000_000
-frei_woche = 3          # vertragslose Spieler, die zwischen den Fenstern je Woche unterkommen
+
+# Vereinslose Spieler (29.12., geschätzt): jede Woche des Jahres sucht ein Teil von ihnen einen Verein, der seine Position
+# braucht oder mit ihm klar besser wird. Kadergrenzen, Gehalt und Plausibilität (kaderschutz.toml) gelten wie bei jedem Zugang.
+[frei]
+chance = [[55, 0.05], [65, 0.15], [72, 0.4], [80, 0.7]] # [Stärke, Chance je Woche, dass er sich umsieht], dazwischen gerade
+unter = 4              # höchstens so weit unter der Stärke des Vereins …
+unter_dringend = 8     # … bei einer dringenden Lücke (ab 70)
+besser = 1.5           # ohne Bedarf: so viel stärker als der schwächste Stammspieler der Gruppe …
+besser_dringend = 35   # … zählt wie dieser Bedarf
 
 # Eingewöhnung (Immersion Idee 2, 15.12., alle Zahlen geschätzt und änderbar): ein Neuzugang aus einem anderen Land spielt
 # anfangs `malus` Stärkepunkte unter seinem Niveau. Die Wochen: `wochen`, mal `landsleute` (mindestens ein Landsmann im Kader)

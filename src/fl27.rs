@@ -758,7 +758,7 @@ pub fn vorgaben_schreiben_mit(s: &Path, turnier: Option<u16>, spiel: Option<u16>
     set("wetter.txt", (!wz.is_empty()).then_some(wz))?;
     set("stadion.txt", stadion.filter(|x| !x.is_empty()).map(|x| format!("{x}\r\n")))?;
     set("spielregeln.txt", regeln)?; // roh
-    set(OVR_DATEI, None)?; // written anew for each match while the switch is on
+    set(OVR_DATEI, None)?; // written anew for each match
     Ok(())
 }
 
@@ -2092,7 +2092,7 @@ fn lutris_slug() -> Option<(String, bool)> { lutris_suchen(&PathBuf::from(std::e
 /// shortcut: found by the game folder among the games/*.yml, not through pga.db (no SQLite reader); read pga.db once one exists.
 fn lutris_suchen(home: &Path, spiel: &Path) -> Option<(String, bool)> {
     let orte = [(".config", false), (".local/share", false), (".var/app/net.lutris.Lutris/config", true), (".var/app/net.lutris.Lutris/data", true)]; // roh
-    orte.iter().find_map(|(ort, flatpak)| std::fs::read_dir(home.join(ort).join("lutris/games")).ok()?.flatten().find_map(|e| {
+    orte.iter().find_map(|(ort, flatpak)| std::fs::read_dir(home.join(ort).join("lutris/games")).ok()?.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "yml")).find_map(|e| {
         let (prefix, wd, exe) = lutris_yml(&std::fs::read_to_string(e.path()).ok()?);
         // a program without a full path counts from the prefix
         let exe = exe.map(|x| Path::new(&prefix.unwrap_or_default()).join(x));
@@ -2131,6 +2131,8 @@ pub trait Ablauf {
     fn konfiguration(&mut self) -> Result<(), String>;
     fn vorgaben(&mut self) -> Result<(), String>;
     fn start(&mut self) -> Result<(), String>;
+    /// The player types of this match for the gameplay modules, also into a running game; never stops the match.
+    fn typen(&mut self);
     /// FL27 is open: can it take the career's changes without a restart (LivePatch module on, this career active)?
     fn live_bereit(&mut self) -> Result<(), String>;
     /// FL27 is open: the match teams as patch files, the person presses F7 and starts the match in the game.
@@ -2147,6 +2149,7 @@ pub fn match_starten(a: &mut dyn Ablauf) -> Result<(), String> {
         a.vorbereiten()?;
         a.laden()?;
         a.vorgaben()?;
+        a.typen();
         return a.live_patch();
     }
     a.sicherung()?;
@@ -2154,6 +2157,7 @@ pub fn match_starten(a: &mut dyn Ablauf) -> Result<(), String> {
     a.laden()?;
     a.konfiguration()?;
     a.vorgaben()?;
+    a.typen();
     a.start()
 }
 
@@ -4293,6 +4297,68 @@ for _, o in ipairs({ 0x130a7, 0x130a8 }) do assert(code:find("\xc6\x80" .. u32(o
         let _ = std::fs::remove_file(&d);
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     }
+    /// FL27's matchday squad size (28.12.): written only with the switch file and only over a value that can be one.
+    #[test]
+    fn kadergroesse_nur_mit_schalter_und_plausibel() {
+        if std::process::Command::new("luajit").arg("-v").output().is_err() { return; }
+        let lua = r#"
+local f = assert(io.open(arg[1] .. "/direktmatch/calciom_direktmatch.lua", "rb"))
+local d = f:read("*a"):gsub("\r\n", "\n")
+f:close()
+local von = assert(d:find("local kader_an, kader_letzt", 1, true))
+local bis = select(2, d:find("\nend\n", von, true))
+local mem, zeilen = {}, {}
+ffi = { cast = function(_, a) return setmetatable({}, { __index = function(_, i) return mem[a + i] or 0 end, __newindex = function(_, i, v) mem[a + i] = v end }) end }
+log = function(z) zeilen[#zeilen + 1] = z end
+REGELN = {}
+local schalter = assert(loadstring(d:sub(von, bis) .. " return function(x) kader_an = x end"))()
+local S, G = 0x20000 + 0x35960 + 0x33, 0x20000 + 0x130a4 + 9
+local function lauf(an, bk, s, g, darf, soll_s, soll_g)
+    mem[0x143705e10], mem[0x10050] = 0x10000, 0x20000
+    mem[S], mem[G], REGELN.bk = s, g, bk
+    mem[0x20000 + 0x35960 + 0x138 + 0x690 + 0x426] = 128 + 17
+    for j = 0, 22 do mem[0x20000 + 0x35960 + 0x138 + 0x690 + 0x14c + j * 2 + 1] = 5 end
+    schalter(an)
+    kader({ tournament_id = 65535 }, "x", darf)
+    assert(mem[S] == soll_s and mem[G] == soll_g, string.format("%s %s: %s %s", tostring(an), tostring(bk), mem[S], mem[G]))
+end
+lauf(false, 20, 18, 18, true, 18, 18)
+lauf(true, 20, 18, 18, false, 18, 18)
+lauf(true, 20, 18, 18, true, 20, 20)
+lauf(true, 20, 0, 18, true, 0, 20)
+lauf(true, 20, 24, 11, true, 24, 11)
+lauf(true, 40, 18, 18, true, 18, 18)
+lauf(true, nil, 18, 18, true, 18, 18)
+assert(#zeilen == 7 and zeilen[3]:find("S+0x33=18 gemerkt=18", 1, true) and zeilen[3]:find("CalcioM=20", 1, true), "old values in the log")
+assert(zeilen[3]:find("Heim 0/0 Gast 17/", 1, true), "what the screen has of the away side: " .. zeilen[3])
+kader({ tournament_id = 65535 }, "x", true)
+assert(#zeilen == 7, "the same line only once")
+mem = {}
+kader({}, "x", true)
+assert(next(mem) == nil and #zeilen == 7, "no match setup yet")
+-- the LivePatch: how many players a squad has, only with the switch and only when the byte is that count in most teams
+f = assert(io.open(arg[1] .. "/livepatch/pesm-livepatch.lua", "rb"))
+d = f:read("*a"):gsub("\r\n", "\n")
+f:close()
+von = assert(d:find("local function kaderzahl", 1, true))
+bis = select(2, d:find("\nend\n", von, true))
+local neu = {}
+memory = { write = function(a, b) neu[a] = b end }
+local zahl = assert(loadstring(d:sub(von, bis) .. " return kaderzahl"))()
+local teams = { { 1, 128 + 17, 17, 23 }, { 2, 25, 25, 25 }, { 3, 21, 30, 20 }, { 4, 25, 25, 9 }, { 5, 25, 25, 41 } }
+assert(zahl(teams, false):find("4 of 5 teams, differs from the new squad in 4", 1, true) and next(neu) == nil, "switched off")
+zahl(teams, true)
+assert(neu[1] == string.char(128 + 23) and neu[3] == string.char(20) and not neu[2] and not neu[4] and not neu[5], "the flag above the count stays")
+neu = {}
+zahl({ { 1, 3, 17, 23 }, { 2, 25, 25, 26 } }, true)
+assert(next(neu) == nil, "not that field")
+"#;
+        let d = std::env::temp_dir().join(format!("calciom-kadergroesse-{}.lua", std::process::id()));
+        std::fs::write(&d, lua).unwrap();
+        let o = std::process::Command::new("luajit").arg(&d).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/fl27")).output().unwrap();
+        let _ = std::fs::remove_file(&d);
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    }
     #[test]
     fn luajit_ext_wird_eingeschaltet() {
         // Discord 18.12.: luajit.ext.enabled = 0 - no ffi in the Lua modules, empty local match screen, crash at kick-off
@@ -4594,17 +4660,18 @@ for _, o in ipairs({ 0x130a7, 0x130a8 }) do assert(code:find("\xc6\x80" .. u32(o
             fn konfiguration(&mut self) -> Result<(), String> { self.log.push("konfiguration"); Ok(()) }
             fn vorgaben(&mut self) -> Result<(), String> { self.log.push("vorgaben"); Ok(()) }
             fn start(&mut self) -> Result<(), String> { self.log.push("start"); Ok(()) }
+            fn typen(&mut self) { self.log.push("typen"); }
             fn live_bereit(&mut self) -> Result<(), String> { self.log.push("live_bereit"); if self.neustart { Err("Bitte FL27 neu starten.".into()) } else { Ok(()) } }
             fn live_patch(&mut self) -> Result<(), String> { self.log.push("live_patch"); Ok(()) }
         }
         let mut f = F { log: vec![], ok: true, laeuft: false, neustart: false };
         match_starten(&mut f).unwrap();
-        assert_eq!(f.log, ["speichern", "sicherung", "vorbereiten", "laden", "konfiguration", "vorgaben", "start"]);
+        assert_eq!(f.log, ["speichern", "sicherung", "vorbereiten", "laden", "konfiguration", "vorgaben", "typen", "start"]);
         let mut f = F { log: vec![], ok: false, laeuft: false, neustart: false };
         assert!(match_starten(&mut f).is_err() && f.log.is_empty());
         let mut f = F { log: vec![], ok: true, laeuft: true, neustart: false };
         match_starten(&mut f).unwrap();
-        assert_eq!(f.log, ["speichern", "live_bereit", "vorbereiten", "laden", "vorgaben", "live_patch"]);
+        assert_eq!(f.log, ["speichern", "live_bereit", "vorbereiten", "laden", "vorgaben", "typen", "live_patch"]);
         let mut f = F { log: vec![], ok: true, laeuft: true, neustart: true };
         assert!(match_starten(&mut f).unwrap_err().contains("neu starten") && f.log == ["speichern", "live_bereit"]);
     }

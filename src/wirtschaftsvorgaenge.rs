@@ -67,7 +67,7 @@ impl Career {
 
     /// Monthly: the cases that the situation opens (stadium, shirt launch, protest, report) and the planned bookings.
     pub fn wv_monat(&mut self, einnahmen: f64, ausgaben: f64) {
-        let monat = self.abs() / 30;
+        let monat = crate::date::seit_start(self.abs()) / 30;
         let plan: Vec<f64> = self.wi.wv_plan.iter().filter(|p| p.0 <= monat).map(|p| p.1).collect();
         self.wi.wv_plan.retain(|p| p.0 > monat);
         for b in plan { self.book(t("vw.art.merch_kampagne"), b); }
@@ -229,7 +229,7 @@ impl Career {
         self.msg(3, t("vw.figur.finanz"), t("wv.merch.verkauf.titel"), &crate::tf!("wv.merch.verkauf.text", money(fee), format!("{:.0}", anteil * 100.0)), Action::Wahl { art: format!("wv:{key}|{verlust:.0}|{ersatz:.0}"), bezug: vec![], optionen: opts }); // roh
     }
     fn wv_merch_antwort(&mut self, teile: &[&str], o: &str) -> String {
-        let monat = self.abs() / 30;
+        let monat = crate::date::seit_start(self.abs()) / 30;
         if teile.get(1) == Some(&crate::id("trikot")) {
             if o == crate::id("auslassen") { return t("wv.merch.ergebnis.auslassen").into(); }
             let (k, g) = if o == crate::id("gross") { GROSS } else { DEZENT };
@@ -258,7 +258,7 @@ impl Career {
     fn wv_protest(&mut self) {
         let st = self.fans_eff();
         if st >= f("vereinswelt", "fans.protest_unter") { return; }
-        let key = format!("protest|{}|{}", self.world.season, self.abs() / 30); // roh
+        let key = format!("protest|{}|{}", self.world.season, crate::date::seit_start(self.abs()) / 30); // roh
         if !self.wv_neu(&key) { return; }
         let preis = self.ticket;
         let ursache = if preis >= 2 { crate::id("preis") } else { crate::id("lage") };
@@ -372,7 +372,10 @@ impl Career {
     fn wv_sponsor_antwort(&mut self, name: &str, o: &str) -> String {
         let Some(i) = self.wi.angebote.iter().position(|x| x.name == name) else { return t("ui.wirtschaft.das_angebot_gibt_es_nicht").into() };
         match o {
-            "annehmen" => match self.sponsor_annehmen(i) { Ok(()) => t("ui.pages.vertrag_unterschrieben").into(), Err(e) => e },
+            "annehmen" => match self.sponsor_annehmen(i) { Ok(()) => t("ui.pages.vertrag_unterschrieben").into(),
+                // nothing signed: the request stays open
+                Err(e) => { if let Some(m) = self.sponsor_meldung(name) { m.done = false; } e }
+            },
             // he agrees to more: nothing is signed yet, so the request stays open for the yes (Kai 27.12.: accepted, found nowhere)
             "mehr" => match self.sponsor_verhandeln(i, 10) {
                 Ok((true, txt)) => { let r = self.sponsor_meldung_nachziehen(i, &txt); if let Some(m) = self.sponsor_meldung(name) { m.done = false; } r }
@@ -389,8 +392,8 @@ impl Career {
         if self.wi.investor.is_some() { return; }
         let abs = self.abs();
         if self.wi.investor_frage > 0 && abs < self.wi.investor_frage + v("investor.pause_tage") as u32 { return; }
-        if abs < v("investor.ab_tag") as u32 { return; }
-        let monat = abs / 30;
+        if crate::date::seit_start(abs) < v("investor.ab_tag") as u32 { return; }
+        let monat = crate::date::seit_start(abs) / 30;
         let not = self.club().balance < 0.0;
         let chance = v("investor.chance_monat") * (0.4 + self.kraft() + if not { 0.6 } else { 0.0 });
         if zufall(&[crate::id("investor"), &self.club().id.to_string(), &monat.to_string()]) as f64 > chance { return; }
@@ -407,7 +410,7 @@ impl Career {
         let text = format!("{} {}", crate::tf!(&vk, name.clone(), money(summe), anteil), t(if deutsch { "ui.investor.fuenfzig_plus_eins" } else { "ui.investor.folgen" }));
         let opts = vec![(crate::id("annehmen").to_string(), crate::tf!("ui.investor.opt.annehmen", money(summe))), (crate::id("mehr").to_string(), t("ui.investor.opt.mehr").to_string()), (crate::id("ablehnen").to_string(), t("ui.investor.opt.ablehnen").to_string())];
         let key = format!("investor|{}|{}|{}|{}|{}", typ, summe, anteil, abs, name); // roh
-        self.msg(1, t("vw.figur.praesident"), &crate::tf!("ui.investor.titel", name), &text, Action::Wahl { art: format!("wv:{key}"), bezug: vec![], optionen: opts }); // roh
+        self.msg(1, t("vw.figur.praesident"), &crate::tf!(if anteil > 50 { "ui.investor.titel_kauf" } else { "ui.investor.titel" }, name), &text, Action::Wahl { art: format!("wv:{key}"), bezug: vec![], optionen: opts }); // roh
         self.meldung_art(crate::pages::Art::Angebot, vec![]);
     }
     fn wv_investor_antwort(&mut self, teile: &[&str], o: &str) -> String {
@@ -501,6 +504,20 @@ mod tests {
         assert!(c.club().balance < k0 && c.wi.bau.iter().any(|b| b.0 == 0), "{} / {}", c.inbox[i].body, c.inbox.len());
     }
     #[test]
+    fn sponsor_im_fruehjahr_gilt_auch_naechste_saison() {
+        let mut c = karriere();
+        c.world.day = crate::termine::AB_TAG;
+        for _ in 0..5 { c.wirtschaft_monat(); if !c.wi.angebote.is_empty() { break; } c.world.day += 30; }
+        assert!(!c.wi.angebote.is_empty() && c.wi.angebote.iter().all(|o| o.bis > c.world.season), "a deal offered from January on runs into the next season");
+    }
+    #[test]
+    fn sponsorennamen_sind_eindeutig() {
+        let mut c = karriere();
+        for _ in 0..24 { c.world.day += 30; c.wirtschaft_monat(); }
+        let namen: Vec<&String> = c.wi.vertraege.iter().chain(c.wi.angebote.iter()).map(|s| &s.name).collect();
+        assert_eq!(namen.len(), namen.iter().collect::<std::collections::HashSet<_>>().len(), "{namen:?}");
+    }
+    #[test]
     fn sponsor_einmal_nachverhandeln() {
         let mut c = karriere();
         c.wi.vertraege.clear();
@@ -523,6 +540,8 @@ mod tests {
         c.wi.angebot_monat = u32::MAX;
         c.inbox.clear();
         c.wirtschaft_monat();
+        // the month sends one mail per kind; here every offer gets its request
+        for i in 1..c.wi.angebote.len() { if c.wi.angebote[i].art == c.wi.angebote[i - 1].art { c.sponsor_anfrage_melden(i); } }
         let stelle = |c: &Career, name: &str| c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art == &format!("wv:sponsor|{name}"))).unwrap();
         let key = |c: &Career, i: usize, k: &str| { let Action::Wahl { optionen, .. } = &c.inbox[i].action else { unreachable!() }; optionen.iter().position(|o| o.0 == k) };
         let mut ja = 0;

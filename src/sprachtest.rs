@@ -80,7 +80,7 @@ const GLEICH: &[&str] = &["aug", "feb", "apr", "optimal", "ultra", "alt", "pos",
     "trainer", "turbo", "economy", "dribbler", "overlapper", "florida", "xga", "xgd", "china", "haldorsen", "brück", "lev", "moreau", "muster",
     "april", "jul", "japan", "london", "teamwork", "sprinter", "essay", "rehabilitation", "mindset", "clique", "motivator", "minimal", "commander", "concacaf", "copa", "ofc", "mezzala", "regista"];
 /// The same for one language only: "Nizza" is right in Italian, in English and French it would be German.
-const GLEICH_IN: &[(Sprache, &str)] = &[(Sprache::En, "turin"), (Sprache::Fr, "turin"), (Sprache::It, "nizza")];
+const GLEICH_IN: &[(Sprache, &str)] = &[(Sprache::En, "turin"), (Sprache::En, "raumdeuter"), (Sprache::Fr, "turin"), (Sprache::It, "nizza")];
 /// Every name of the world (clubs, players, coaches, staff …) in one string: names are no German text.
 fn namen(c: &Career) -> String {
     let w = &c.world;

@@ -327,7 +327,7 @@ pub(super) fn zeitung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let kw = ui.measure_title(kopf, 46.0);
     ui.title(kopf, x + (w - kw) / 2.0, area.y + 62.0, 46.0, ink);
     let datum = date::long(c.world.season, c.world.day);
-    let ausgabe = crate::tf!("ui.zeitung.ausgabe", c.abs() / 7 + 1);
+    let ausgabe = crate::tf!("ui.zeitung.ausgabe", crate::date::seit_start(c.abs()) / 7 + 1);
     ui.text(&datum, x, area.y + 88.0, 13.0, Theme::text2());
     ui.text_center(crate::inhalt::t("ui.zeitung.motto"), x + w / 2.0, area.y + 88.0, 13.0, Theme::text2());
     ui.text_right(&ausgabe, x + w, area.y + 88.0, 13.0, Theme::text2());

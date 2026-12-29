@@ -152,6 +152,11 @@ impl Career {
         let unsicher = if b.teil[4] > 0.0 { 4.0 } else { 0.0 };
         stufe(b.punkte + bonus, b.teil[0], b.teil[2], b.teil[3], unsicher, b.ko.is_some(), b.rang.get(1).map_or(false, |x| b.staerke < x.1))
     }
+    /// The mean of our eleven as every page shows it, now and with him, for the change the report works out.
+    pub fn startelf_zeigen(&self, b: &Bericht) -> (f32, f32) {
+        let e = self.elf_anzeige();
+        (e, e + (b.startelf.1 - b.startelf.0) * crate::wertung::je_punkt(e))
+    }
     /// The report as text for the inbox: verdict, at our club, strengths and weaknesses, certainty.
     pub fn urteil_text(&self, p: usize) -> String {
         let b = self.scout_urteil(p);
@@ -160,9 +165,10 @@ impl Career {
         let mut z = vec![format!("{} {}", t(&format!("ui.sb.urteil.{}", b.urteil)), t(&format!("ui.sb.satz.{}", b.urteil)))];
         if let Some(k) = b.ko { z.push(t(k).to_string()); }
         let rolle = match b.platz { 0 if b.rang.first().map_or(true, |x| b.staerke - x.1 > 2.0) => "stamm", 0 => "herausforderer", 1 => crate::id("rotation"), _ if self.world.players[p].age <= 20 => "talent", _ => crate::id("ersatz") };
-        let konk = b.rang.iter().take(3).map(|(q, s)| format!("{} ({s:.0})", name(*q))).collect::<Vec<_>>().join(", ");
-        z.push(crate::tf!("ui.sb.bei_uns", b.platz + 1, t(&format!("ui.sb.rolle.{rolle}")), crate::scouting::spanne_text(b.spanne), if konk.is_empty() { t("ui.sb.niemand").to_string() } else { konk }));
-        z.push(crate::tf!("ui.sb.startelf", format!("{:.1}", b.startelf.0), format!("{:.1}", b.startelf.1)));
+        let konk = b.rang.iter().take(3).map(|(q, _)| format!("{} ({})", name(*q), self.staerke_text(*q))).collect::<Vec<_>>().join(", ");
+        z.push(crate::tf!("ui.sb.bei_uns", b.platz + 1, t(&format!("ui.sb.rolle.{rolle}")), self.staerke_text(p), if konk.is_empty() { t("ui.sb.niemand").to_string() } else { konk }));
+        let (vor, nach) = self.startelf_zeigen(&b);
+        z.push(crate::tf!("ui.sb.startelf", format!("{vor:.1}"), format!("{nach:.1}")));
         if !b.verlierer.is_empty() { z.push(crate::tf!("ui.sb.verliert", b.verlierer.iter().map(|&q| name(q)).collect::<Vec<_>>().join(", "))); }
         let wort = |m: &Merkmal, art: &str| format!("{}{} ({:+.0})", if m.wohl { t("ui.sb.wohl") } else { "" }, t(&format!("ui.sb.{art}.{}", crate::entwicklung::NAMEN[m.i])), m.abstand);
         if !b.staerken.is_empty() { z.push(crate::tf!("ui.sb.staerken", b.staerken.iter().map(|m| wort(m, crate::id("plus"))).collect::<Vec<_>>().join(" · "))); }

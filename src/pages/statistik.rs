@@ -378,7 +378,7 @@ pub(super) fn statistik_reiter(ui: &mut Ui, v: &mut View, c: &Career, p: usize, 
                 y += 22.0;
                 if y > kr.y + kr.h - 40.0 { break; }
             }
-            ui.text_right(&crate::tf!("ui.stat.vorbild_spalte", pl.name.split_whitespace().last().unwrap_or("")), kr.x + kr.w - 12.0, kr.y + 124.0 - 4.0, 10.0, Theme::gedaempft());
+            ui.text_right(&crate::tf!("ui.stat.vorbild_spalte", pl.kurz()), kr.x + kr.w - 12.0, kr.y + 124.0 - 4.0, 10.0, Theme::gedaempft());
             if let Some(m) = c.machbar(q, false) { ui.text(&ui.fit(crate::inhalt::t(m), 12.0, kr.w - 24.0), kr.x + 12.0, kr.y + kr.h - 14.0, 12.0, Theme::problem()); }
             if ui.hit(kr) { v.sel_player = Some(q); v.modal = crate::pages::Modal::Player(q); }
         }
@@ -595,10 +595,42 @@ fn rangliste_fenster(ui: &mut Ui, v: &mut View, c: &Career, p: usize, r: Rect, b
 
 thread_local! { static ANSICHT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
+/// Market value over the last months as a curve (Profil::mw), today's value as its end.
+fn marktwert_karte(ui: &mut Ui, c: &Career, p: usize, r: Rect) {
+    let pl = &c.world.players[p];
+    ui.card_titled(r, crate::inhalt::t("ui.mw.titel"), Theme::gut());
+    let mut v = pl.profil.mw.clone();
+    if v.last().map_or(true, |x| x.1 != pl.value as f32) { v.push((c.abs(), pl.value as f32)); }
+    // as far as we know him: without the exact value no curve that would give it away
+    if !(c.gehoert_uns(p) || c.sicht(p) >= 4) || v.len() < 2 {
+        ui.paragraph(crate::inhalt::t("ui.mw.leer"), r.x + 14.0, r.y + 64.0, 15.0, r.w - 28.0, Theme::text2());
+        return;
+    }
+    let (lo, hi) = v.iter().fold((f32::MAX, 0.0f32), |a, x| (a.0.min(x.1), a.1.max(x.1)));
+    let (gx, gy, gw, gh) = (r.x + 110.0, r.y + 52.0, r.w - 130.0, r.h - 80.0);
+    let (a, b) = (v[0].0, v[v.len() - 1].0.max(v[0].0 + 1));
+    let punkt = |x: &(u32, f32)| vec2(gx + (x.0 - a) as f32 / (b - a) as f32 * gw, gy + gh - if hi > lo { (x.1 - lo) / (hi - lo) * gh } else { gh / 2.0 });
+    ui.text_right(&money(hi as f64), gx - 10.0, gy + 5.0, 13.0, Theme::text2());
+    ui.text_right(&money(lo as f64), gx - 10.0, gy + gh + 5.0, 13.0, Theme::text2());
+    for w in v.windows(2) { let (p1, p2) = (punkt(&w[0]), punkt(&w[1])); draw_line(p1.x, p1.y, p2.x, p2.y, 2.0, Theme::gut()); }
+    let tag = |abs: u32| crate::date::long(abs / crate::date::SEASON_DAYS, abs % crate::date::SEASON_DAYS);
+    for x in &v {
+        let m = punkt(x);
+        draw_circle(m.x, m.y, 3.0, Theme::gut());
+        if ui.info(Rect::new(m.x - 7.0, m.y - 7.0, 14.0, 14.0)) { *ui.tooltip.borrow_mut() = Some(format!("{}: {}", tag(x.0), money(x.1 as f64))); }
+    }
+    ui.text(&tag(a), gx, gy + gh + 22.0, 13.0, Theme::gedaempft());
+    ui.text_right(&tag(b), gx + gw, gy + gh + 22.0, 13.0, Theme::gedaempft());
+}
+
 pub(super) fn entwicklung_reiter(ui: &mut Ui, c: &Career, p: usize, cy: f32, ch: f32) {
     use crate::entwicklung::PHASEN;
     let pl = &c.world.players[p];
     let (l, r) = (Rect::new(x0() + 4.0, cy, cbreite() * 0.62 - 6.0, ch), Rect::new(x0() + cbreite() * 0.62 + 10.0, cy, cbreite() * 0.38 - 6.0, ch));
+    // the market value below the strength curve, for every player
+    let mh = (ch * 0.32).clamp(150.0, 230.0);
+    marktwert_karte(ui, c, p, Rect::new(l.x, l.y + l.h - mh, l.w, mh));
+    let l = Rect::new(l.x, l.y, l.w, l.h - mh - 12.0);
     let e = &pl.ent;
     if !c.gehoert_uns(p) || !e.an || e.verlauf.is_empty() {
         ui.card_titled(l, crate::inhalt::t("ui.wv.titel"), Theme::akzent());
@@ -625,9 +657,9 @@ pub(super) fn entwicklung_reiter(ui: &mut Ui, c: &Career, p: usize, cy: f32, ch:
         (crate::inhalt::t("ui.ent.belastung").into(), format!("{:.0}", pl.ps.last)),
     ];
     let z: Vec<(String, String)> = z.into_iter().chain(c.kurve_text(p).map(|t| (crate::inhalt::t("ui.nw.titel").into(), t))).collect();
-    // with the CalcioM formula: the player types that describe him, best first, when all his abilities are known
-    let rollen: String = if crate::wertung::an() && bekannte_werte(c, p).iter().all(|&b| b) { crate::wertung::typen(pl, &pl.pos).into_iter().map(|t| format!("{} {:.0}", typ_name(t), crate::wertung::typwert(pl, &pl.pos, t))).collect::<Vec<_>>().join(" · ") } else { String::new() };
-    let z: Vec<(String, String)> = z.into_iter().chain((!rollen.is_empty()).then(|| (crate::inhalt::t("ui.svg.typ").into(), rollen))).collect();
+    // his role and his value in it, when all his abilities are known
+    let rolle = bekannte_rolle(c, p).map(|t| format!("{} {:.0}", typ_name(t), typ_zahl(c, p, &c.rollen_slot(p), t))); // roh
+    let z: Vec<(String, String)> = z.into_iter().chain(rolle.map(|r| (crate::inhalt::t("ui.rolle.titel").into(), r))).collect();
     zeilen(ui, r, &z, 64.0);
     let mut y = r.y + 64.0 + z.len() as f32 * 30.0;
     ui.text(crate::inhalt::t("ui.ent.erwartet"), r.x + 14.0, y, 15.0, Theme::text2());
@@ -762,7 +794,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
         ui.text(&t, gx + 24.0, ly, 13.0, Theme::text2());
         let x = gx + 40.0 + ui.measure(&t, 13.0);
         for j in 0..3 { draw_line(x + j as f32 * 7.0, ly - 4.0, x + j as f32 * 7.0 + 4.0, ly - 4.0, 1.6, Theme::gold()); }
-        ui.text(&format!("{} {:.0}", crate::inhalt::t("ui.wv.legende.form"), crate::wertung::jetzt(pl)), x + 26.0, ly, 13.0, Theme::text2());
+        ui.text(crate::inhalt::t("ui.wv.legende.form"), x + 26.0, ly, 13.0, Theme::text2());
         // the events, newest first
         let mut y = gy + 34.0;
         if ev.is_empty() { ui.paragraph(crate::inhalt::t("ui.wv.ev.keine"), ex, y, 14.0, ew, Theme::text2()); }
@@ -823,7 +855,7 @@ fn wertung_karte(ui: &mut Ui, c: &Career, p: usize, l: Rect) {
 fn prognose(ui: &mut Ui, c: &Career, p: usize, r: Rect) -> f32 {
     let pl = &c.world.players[p];
     if pl.age > 23 || pl.attrs.len() != 25 || pl.team == -2 { return 0.0; }
-    let ((olo, ohi), (plo, phi)) = (c.anzeige_range(p), c.anzeige_pot_range(p));
+    let ((olo, ohi), (plo, phi)) = (c.basis_range(p), c.anzeige_pot_range(p));
     let streu = (ohi - olo) / 2.0;
     let decke_mitte = (plo + phi) / 2.0;
     let erw = c.ent_erwartung(p) * crate::wertung::je_punkt((olo + ohi) / 2.0);

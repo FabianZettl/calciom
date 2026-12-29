@@ -299,7 +299,7 @@ fn zahlen(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usi
 fn ideen(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, h: usize, rr: Rect, b: Option<&crate::fl27::Beobachter>) {
     ui.card_titled(rr, t("live.wechselideen"), Theme::akzent());
     let side = if h == c.own { 0 } else { 1 };
-    let limit = if m.subs.from_memory && m.subs.limit[side] > 0 { m.subs.limit[side] as usize } else { c.wechsel_regel().max as usize };
+    let limit = c.fl27_wechselgrenze(&m.subs, side);
     let gemacht = m.events.iter().filter(|e| e.kind == EventKind::Sub && e.side == side).count();
     let rest = limit.saturating_sub(gemacht);
     ui.text(&crate::tf!("live.wechsel_rest", rest, limit), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());

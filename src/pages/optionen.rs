@@ -186,8 +186,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
             crate::wertung::speichern(skalen[k].0);
             if k == 0 { c.set_feature("spielervergleich", true); } // roh
         }
-        // the line-up page keeps the formula for FL27's game plan (pages/mod.rs)
-        let hinweis = if crate::wertung::skala() == Skala::Fl27 && c.feature(crate::ovrspielplan::FEATURE) { "ui.einst.gesamtwert.hinweis_aufstellung" } else if crate::wertung::untere() { "ui.einst.gesamtwert.hinweis_untere" } else { "ui.einst.gesamtwert.hinweis" };
+        let hinweis = if crate::wertung::skala() == Skala::Fl27 { "ui.einst.gesamtwert.hinweis_fl27" } else if crate::wertung::untere() { "ui.einst.gesamtwert.hinweis_untere" } else { "ui.einst.gesamtwert.hinweis" };
         ui.paragraph(t(hinweis), r.x + 640.0, r.y + 684.0, 13.0, (r.w - 656.0).min(620.0), Theme::text2());
     }
     // money (TicTac 15.12.): wages per week instead of a year, and another currency at a fixed rate; display only, the game counts in euros
@@ -463,11 +462,6 @@ fn schalter(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, y: f32) -> f32 {
         let namen: Vec<&str> = alt.iter().map(|f| t(&s::teil_key(f))).collect();
         if ui.button(Rect::new(r.x + r.w - 196.0, y, 180.0, 34.0), t("ui.preset.elementar_an"), false) { for f in &alt { c.set_feature(f, true); } }
         y = ui.paragraph(&crate::tf!("ui.preset.elementar", namen.join(", ")), r.x + 16.0, y + 16.0, 13.0, r.w - 236.0, Theme::text2()).max(y + 40.0) + 8.0;
-    }
-    // a career from before CalcioM's ratings were the standard: the way to them in one click
-    if c.werte_alt(crate::wertung::gewaehlt()) {
-        if ui.button(Rect::new(r.x + r.w - 196.0, y, 180.0, 34.0), t("ui.preset.elementar_an"), false) { c.werte_einschalten(); }
-        y = ui.paragraph(t("ui.werte.neu.zeile"), r.x + 16.0, y + 16.0, 13.0, r.w - 236.0, Theme::text2()).max(y + 40.0) + 8.0;
     }
     let suche = !v.schalter_suche.trim().is_empty();
     let mut treffer = 0;

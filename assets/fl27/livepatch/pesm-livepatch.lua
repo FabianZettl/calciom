@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.12" }
+local m = { version = "1.13" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -230,6 +230,27 @@ local function write_squad(o, pids)
   return true
 end
 
+-- 1.13 (28.12.: only 6 on the bench in the UEFA Super Cup): the team object also holds HOW MANY players the squad has, the
+-- low 7 bits of the byte at +726, set when FL27 loads its database. The line-up screens stop there, so a squad that grew
+-- live (17 at the start, 23 now) shows only its first 17. `liste`: { address, byte, filled slots before, players now }.
+-- Written only with flw\kaderzahl_schreiben.txt, and only when the byte fits the slots in most teams (else it is not that field).
+local ZAHL = 726
+local function kaderzahl(liste, an)
+  local passt, anders, neu = 0, 0, 0
+  for _, k in ipairs(liste) do
+    if k[2] % 128 == k[3] then passt = passt + 1 end
+    if k[2] % 128 ~= k[4] then anders = anders + 1 end
+  end
+  local sicher = passt * 2 > #liste
+  if an and sicher then
+    for _, k in ipairs(liste) do
+      if k[2] % 128 ~= k[4] and k[4] >= 11 and k[4] <= 40 and pcall(memory.write, k[1], string.char(k[2] - k[2] % 128 + k[4])) then neu = neu + 1 end
+    end
+  end
+  return string.format("squad count: fits the slots in %d of %d teams, differs from the new squad in %d, %s", passt, #liste, anders,
+    not an and "switched off, nothing written" or sicher and ("written in " .. neu) or "not the expected field, nothing written")
+end
+
 -- `nur_plan` (1.8): only the game plan lines (P) are written, squads, numbers and formations stay as they are
 local function load_teams(datei, nur_plan)
   local L = readfile(datei or "teams.txt")
@@ -268,12 +289,15 @@ local function load_teams(datei, nur_plan)
     tb_cache.base = base
   end
   if not base then say("team table not found (squad of team " .. first .. " does not match)"); return 0, 1 end
-  local wrote, skipped = 0, 0
+  local wrote, skipped, zahlen = 0, 0, {}
   for r, pids in pairs(T) do
     local o = base + r * TOBJ
     local mem = RPM(o + SQ, 40 * 8)
     local gleich = mem and squad_matches(mem, pids)
     if mem and (gleich or same_team(mem, pids)) then
+      local z, voll = RPM(o + ZAHL, 1), 0
+      for j = 0, 39 do if u32(mem, j * 8) ~= 0 then voll = voll + 1 end end
+      if z and not nur_plan then zahlen[#zahlen + 1] = { o + ZAHL, z:byte(1), voll, #pids } end
       if nur_plan then
       elseif gleich then
         for j, p in ipairs(pids) do pcall(memory.write, o + SQ + (j - 1) * 8, memory.pack("u32", p)) end
@@ -306,6 +330,11 @@ local function load_teams(datei, nur_plan)
     else
       skipped = skipped + 1   -- not the same team any more (wrong place in memory): left alone
     end
+  end
+  if #zahlen > 0 then
+    local f = io.open(DIR .. "..\\..\\flw\\kaderzahl_schreiben.txt", "r")
+    if f then f:close() end
+    say(kaderzahl(zahlen, f ~= nil))
   end
   return wrote, skipped
 end

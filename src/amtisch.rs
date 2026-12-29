@@ -343,7 +343,7 @@ pub(crate) mod tests {
     #[test]
     fn stimmung_zeigt_was_gilt() {
         let mut c = karriere();
-        let wen: Vec<usize> = (0..c.world.players.len()).filter(|&p| c.world.players[p].team > 0 && c.neg_grund(p).is_none()).step_by(5).take(500).collect();
+        let wen: Vec<usize> = (0..c.world.players.len()).filter(|&p| c.world.players[p].team > 0 && c.neg_grund(p).is_none()).step_by(4).take(650).collect();
         for d in [-6.0, 6.0] {
             let (mut soll, mut ja, mut n) = (0.0, 0, 0);
             for (k, &p) in wen.iter().enumerate() {

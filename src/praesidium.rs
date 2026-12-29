@@ -37,12 +37,12 @@ impl Career {
         let cid = self.club().id;
         if self.praesidium.len() == 3 && self.praesidium_verein == cid { self.praesidium_echt(); return; }
         let nat = self.world.land_nat(self.league());
-        let namen: Vec<&String> = self.world.players.iter().filter(|p| p.db && p.nat == nat).map(|p| &p.name).take(300).collect();
+        let namen: Vec<(String, String)> = self.world.players.iter().filter(|p| p.db && p.nat == nat).filter_map(|p| crate::spielername::vor_nach(&p.name, p.nat)).take(300).collect();
         let haltungen = wert("praesidium", "personen.haltungen").as_array().unwrap().iter().filter_map(|x| x.as_str()).collect::<Vec<_>>();
         self.praesidium = (0..3u8).map(|r| {
             let s = format!("praesidium:{cid}:{r}");
-            let vor = namen.get((zufall(&[&s, "v"]) * namen.len().max(1) as f32) as usize).and_then(|n| n.split_whitespace().next()).unwrap_or("Klaus"); // roh
-            let nach = namen.get((zufall(&[&s, "n"]) * namen.len().max(1) as f32) as usize).and_then(|n| n.split_whitespace().last()).unwrap_or("Becker"); // roh
+            let vor = namen.get((zufall(&[&s, "v"]) * namen.len().max(1) as f32) as usize).map_or("Klaus", |n| &n.0); // roh
+            let nach = namen.get((zufall(&[&s, "n"]) * namen.len().max(1) as f32) as usize).map_or("Becker", |n| &n.1); // roh
             // the president carries the club's vision, the others draw their own
             let haltung = if r == 0 { self.vision().to_string() } else { haltungen[(zufall(&[&s, crate::id("h")]) * haltungen.len() as f32) as usize % haltungen.len()].to_string() };
             Person { name: format!("{vor} {nach}"), rolle: r, haltung }

@@ -46,7 +46,7 @@ impl Career {
     }
     /// A world story within the weekly cap (the transfer news of the market do not count).
     fn wg_news(&mut self, basis: &str, salz: &str, kopf: &[String], text_key: &str, text: &[String]) -> bool {
-        let woche = self.abs() / 7;
+        let woche = crate::date::seit_start(self.abs()) / 7;
         if self.wg.woche.0 != woche { self.wg.woche = (woche, 0); }
         if self.wg.woche.1 >= f("deckel.je_woche") as u32 { return false; }
         self.wg.woche.1 += 1;
@@ -95,7 +95,7 @@ impl Career {
     /// Monthly: investor take-overs, money trouble, a star who wants out.
     pub fn wg_monat(&mut self) {
         let abs = self.abs();
-        let monat = (abs / 30).to_string();
+        let monat = (crate::date::seit_start(abs) / 30).to_string();
         let relevant = self.wg_ki_vereine();
         let mut ein_star = false;
         for c in relevant {
@@ -243,7 +243,7 @@ mod tests {
         assert!(c.wg_preisfaktor(auf[0]) < 1.0, "a sell-off is cheaper");
         assert!(c.feed.len() > n0 || !c.nachricht_relevant(&c.world.clubs[k].name.clone()), "the sell-off is in the news");
         // the weekly cap: many events in one week, at most the cap as stories
-        c.wg.woche = (c.abs() / 7, 0);
+        c.wg.woche = (crate::date::seit_start(c.abs()) / 7, 0);
         for &x in ki.iter().take(20) { let v: Vec<u8> = c.world.clubs.iter().enumerate().map(|(i, cl)| { let s = c.world.leagues[cl.league].stufe; if i == x { s.saturating_sub(1) } else { s } }).collect(); c.wg_ausverkauf(&v); }
         assert!(c.wg.woche.1 <= crate::regeln::f("weltgeschehen", "deckel.je_woche") as u32);
     }

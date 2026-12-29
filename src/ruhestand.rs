@@ -202,7 +202,7 @@ impl Career {
     /// Former players who apply this month with a plan `arten` (fixed per month), our own former players first, then
     /// those whose last club played in our country; at most `bewerber.je_monat`.
     fn ehemalige_bewerber(&self, arten: &[u8], art_key: &str) -> Vec<usize> {
-        let monat = self.abs() / 30;
+        let monat = crate::date::seit_start(self.abs()) / 30;
         let bis = f("bewerber.bis_saisons") as u32;
         let wir = self.club().name.clone();
         let land = self.world.leagues[self.league()].land.to_lowercase();
@@ -296,7 +296,7 @@ impl Career {
         }
         let weg = self.saisons_weg(p).unwrap_or(1) as f32;
         let abs = self.abs();
-        let bis = season + if self.world.day > crate::date::SEASON_DAYS / 2 { 1 } else { 0 };
+        let bis = season + if self.world.day >= crate::world::WINDOWS[1].1 { 1 } else { 0 };
         let pl = &mut self.world.players[p];
         pl.ovr = (pl.ovr - weg * f("comeback.verlust_je_saison")).max(40.0);
         pl.pot = pl.pot.max(pl.ovr);
@@ -445,7 +445,7 @@ mod tests {
         // one SoFIFA has at our club, one his club sold: never to us, to the buyer instead
         let (u, x) = (c.world.clubs[3].squad[0], c.world.clubs[3].squad[1]);
         for &k in &[u, x] { c.world.clubs[3].squad.retain(|&y| y != k); c.world.players[k].team = -2; c.world.players[k].db = true; c.world.players[k].youth = 0; }
-        c.world.wechsel.push(crate::world::Wechsel { p: x, von: 2, nach: 4, abs: 0, fee: 1e6, art: 0 });
+        c.world.wechsel.push(crate::world::Wechsel { p: x, von: 2, nach: 4, abs: 0, fee: 1e6, art: 0, grund: 0 });
         let zeile = |k: usize, verein: String| crate::sofifa::Zeile { id: k as u32 + 100, name: c.world.players[k].name.clone(), alter: c.world.players[k].age, verein, vertrag: "2024 ~ 2029".into(), ..Default::default() };
         let rows = [zeile(u, c.world.clubs[c.own].name.clone()), zeile(x, c.world.clubs[2].name.clone())];
         c.ruhestand_nachtragen(1, &rows, &[]);

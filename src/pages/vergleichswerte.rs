@@ -11,23 +11,33 @@ fn wahl(v: &View) -> Wahl { crate::wertung::wahlen().get(v.vg.0).copied().unwrap
 fn typ(v: &View) -> Option<u8> { v.vg.1.checked_sub(1).map(|t| t as u8) }
 /// A choice other than the overall is active (the feature on).
 pub(super) fn vg_aktiv(v: &View, c: &Career) -> bool { vg_an(c) && wahl(v) != Wahl::Gesamt }
-/// The name of a playing style (the game's own list, spielerprofil texts).
+/// The name of a playing style (the game's own list, spielerprofil texts): only where FL27's style itself is meant. A player's
+/// role is always named by `typ_name`.
 pub(super) fn stil_name(s: u8) -> &'static str { tx_liste("spp.stil").get(s as usize).copied().unwrap_or("?") }
 /// The name of player type `t` (wertung.toml), and in one sentence what he does on the pitch.
 pub(super) fn typ_name(t: u8) -> &'static str { crate::inhalt::t(&format!("ui.typ.{}", crate::wertung::typen_liste()[t as usize].id)) }
-pub(super) fn typ_text(t: u8) -> &'static str { crate::inhalt::t(&format!("ui.typ.{}.text", crate::wertung::typen_liste()[t as usize].id)) }
+pub(crate) fn typ_text(t: u8) -> &'static str { crate::inhalt::t(&format!("ui.typ.{}.text", crate::wertung::typen_liste()[t as usize].id)) }
+/// His role on `slot` with the ball: icon and name; without abilities there is only FL27's playing style.
+pub(super) fn rolle_auf(c: &Career, p: usize, slot: &str) -> (u8, &'static str) {
+    c.typ_platz(p, slot).map_or_else(|| { let s = crate::wertung::stil_auf(&c.world.players[p], slot); (s, stil_name(s)) }, |t| (typ_symbol(t), typ_name(t)))
+}
 /// The icon of a type.
 pub(super) fn typ_symbol(t: u8) -> u8 { crate::wertung::typen_liste()[t as usize].symbol }
-/// Shows what type `t` is and how his value in it comes about (drawn last in the frame by rechnung_zeichnen): each ability
-/// that counts with its weight.
-pub(super) fn rechnung(ui: &Ui, pl: &Player, slot: &str, t: u8) { rechnung_mit(ui, pl, slot, t, false) }
-/// `heute`: the abilities with today's form and what it changes (`pl` as the world keeps him, without it). The type value
-/// and the note stay the base's.
-pub(super) fn rechnung_mit(ui: &Ui, pl: &Player, slot: &str, t: u8, heute: bool) {
-    let (wert, roh) = (crate::wertung::typwert(pl, slot, t), crate::wertung::mittel(pl, slot, t));
-    let zeilen = zeilen(&pl.attrs, &if heute { crate::world::attrs_mit_zuschlag(pl) } else { pl.attrs.clone() }, crate::wertung::gewichte_cm(slot, t));
+/// His overall in type `t` on `slot` (gesamtwert.rs). Only for someone whose abilities are all known.
+pub(super) fn typ_zahl(c: &Career, p: usize, slot: &str, t: u8) -> f32 {
+    c.gesamt_auf(p, slot, Some(t)).wert
+}
+/// Shows what type `t` is and how the number `wert` beside it comes about (drawn last in the frame by rechnung_zeichnen): the parts
+/// of his overall in this type and each ability that counts with its weight, our own men's with today's form.
+pub(super) fn rechnung(ui: &Ui, c: &Career, p: usize, slot: &str, t: u8, wert: f32) {
+    let pl = &c.world.players[p];
+    let (dort, roh) = (crate::wertung::typwert(pl, slot, t), crate::wertung::mittel(pl, slot, t));
+    let zeilen = zeilen(&pl.attrs, &if c.gehoert_uns(p) { crate::world::attrs_mit_zuschlag(pl) } else { pl.attrs.clone() }, crate::wertung::gewichte_cm(slot, t));
     // the mean of the abilities is not the number shown: say how the two belong together
-    let hinweis = (crate::wertung::an() && wert.round() != roh.round()).then(|| crate::tf!(if heute { "ui.svg.auf_skala_basis" } else { "ui.svg.auf_skala" }, format!("{roh:.0}"), format!("{wert:.0}")));
+    let hinweis = Some({
+        let mittel = (dort.round() != roh.round()).then(|| crate::tf!("ui.svg.auf_skala_basis", format!("{roh:.0}"), format!("{dort:.0}")));
+        std::iter::once(c.gesamt_auf(p, slot, Some(t)).text()).chain(mittel).collect::<Vec<_>>().join("\n") // roh
+    });
     *ui.rechnung.borrow_mut() = Some(crate::ui::Rechnung { symbol: typ_symbol(t), kopf: typ_name(t).to_string(), text: typ_text(t), wert, hinweis, zeilen });
 }
 /// The lines of `rechnung`, the heaviest ability first: `jetzt` is shown, the change is against `basis`, both in the whole
@@ -89,7 +99,9 @@ fn wahl_name(w: Wahl) -> String {
 }
 /// The value of player `p` under the current choice and the type it belongs to; None: not known or not his type.
 pub(super) fn vg_wert(v: &View, c: &Career, p: usize) -> Option<(f32, Option<u8>)> {
-    crate::wertung::vergleichswert(&c.world.players[p], &bekannte_werte(c, p), wahl(v), typ(v))
+    let pl = &c.world.players[p];
+    let (w, t) = crate::wertung::vergleichswert(pl, &bekannte_werte(c, p), wahl(v), typ(v))?;
+    Some((t.and_then(|t| Some(typ_zahl(c, p, crate::wertung::typ_platz(pl, t)?, t))).unwrap_or(w), t))
 }
 /// The sort key of player `p` (higher first, grouped by type, unknown last).
 pub(super) fn vg_sort(v: &View, c: &Career, p: usize) -> Sk { Sk::N(crate::wertung::sortwert(vg_wert(v, c, p))) }
@@ -113,16 +125,18 @@ pub(super) fn vg_zelle(ui: &Ui, v: &View, c: &Career, p: usize, cx: f32, cy: f32
             let (pl, Some(t)) = (&c.world.players[p], r) else { return };
             rollen_icon(typ_symbol(t), cx + 30.0, cy, Theme::teil(&pl.pos));
             if ui.fit(typ_name(t), 11.0, breite - 18.0) == typ_name(t) { ui.text(typ_name(t), cx + 41.0, cy + 4.0, 11.0, Theme::text2()); }
-            if ui.info(Rect::new(cx - 19.0, cy - 11.0, 42.0 + breite, 22.0)) { rechnung(ui, pl, crate::wertung::typ_platz(pl, t).unwrap_or(&pl.pos), t); }
+            if ui.info(Rect::new(cx - 19.0, cy - 11.0, 42.0 + breite, 22.0)) { rechnung(ui, c, p, crate::wertung::typ_platz(pl, t).unwrap_or(&pl.pos), t, w); }
         }
     }
 }
 /// A small drawn icon for each playing style and player type (the fonts have none), centred at (x, y), about 14 px: the area's shape
 /// (goal, shield, diamond, circle, wing, target) and a mark for the way he plays. 0 (balanced): a dashed circle.
-pub(super) fn rollen_icon(stil: u8, x: f32, y: f32, c: Color) {
-    let l = |a: f32, b: f32, d: f32, e: f32| draw_line(x + a, y + b, x + d, y + e, 1.6, c);
-    let k = |a: f32, b: f32, r: f32| draw_circle_lines(x + a, y + b, r, 1.6, c);
-    let punkt = |a: f32, b: f32| draw_circle(x + a, y + b, 2.2, c);
+pub(super) fn rollen_icon(stil: u8, x: f32, y: f32, c: Color) { rollen_icon_mal(stil, x, y, c, 1.0) }
+/// The same `m` times as large.
+fn rollen_icon_mal(stil: u8, x: f32, y: f32, c: Color, m: f32) {
+    let l = |a: f32, b: f32, d: f32, e: f32| draw_line(x + a * m, y + b * m, x + d * m, y + e * m, 1.6 * m, c);
+    let k = |a: f32, b: f32, r: f32| draw_circle_lines(x + a * m, y + b * m, r * m, 1.6 * m, c);
+    let punkt = |a: f32, b: f32| draw_circle(x + a * m, y + b * m, 2.2 * m, c);
     let pfeil = |a: f32, unten: f32, oben: f32| { l(a, unten, a, oben); l(a - 2.5, oben + 2.5, a, oben); l(a + 2.5, oben + 2.5, a, oben); };
     let tor = || { l(-7.0, 6.0, -7.0, -5.0); l(-7.0, -5.0, 7.0, -5.0); l(7.0, -5.0, 7.0, 6.0); };
     let schild = || { l(-6.0, -6.0, 6.0, -6.0); l(-6.0, -6.0, -6.0, 1.0); l(6.0, -6.0, 6.0, 1.0); l(-6.0, 1.0, 0.0, 7.0); l(6.0, 1.0, 0.0, 7.0); };
@@ -137,7 +151,7 @@ pub(super) fn rollen_icon(stil: u8, x: f32, y: f32, c: Color) {
         10 => { schild(); pfeil(-2.0, 3.0, -3.5); pfeil(2.0, 3.0, -3.5); }
         12 => { halb(); l(1.0, 0.0, 7.0, 0.0); }
         11 => { halb(); pfeil(4.0, 6.0, -6.0); }
-        21 => { halb(); k(4.0, 0.0, 3.5); draw_circle(x + 4.0, y, 1.2, c); }
+        21 => { halb(); k(4.0, 0.0, 3.5); draw_circle(x + 4.0 * m, y, 1.2 * m, c); }
         8 => { raute(); l(-3.5, 0.0, 3.5, 0.0); }
         20 => { raute(); pfeil(0.0, 3.0, -3.5); }
         7 => { l(0.0, -7.0, 0.0, 7.0); l(-3.0, -4.0, 0.0, -7.0); l(3.0, -4.0, 0.0, -7.0); l(-3.0, 4.0, 0.0, 7.0); l(3.0, 4.0, 0.0, 7.0); }
@@ -147,7 +161,7 @@ pub(super) fn rollen_icon(stil: u8, x: f32, y: f32, c: Color) {
         4 => { l(-6.0, -7.0, -6.0, 7.0); l(-3.0, 5.0, 5.0, -3.0); l(1.0, -3.0, 5.0, -3.0); l(5.0, -3.0, 5.0, 1.0); }
         18 => { l(-6.0, -7.0, -6.0, 7.0); l(-2.0, 4.0, 1.0, 0.0); l(1.0, 0.0, 4.0, 4.0); l(4.0, 4.0, 7.0, 0.0); l(-2.0, -2.0, 1.0, -6.0); l(1.0, -6.0, 4.0, -2.0); }
         19 => { l(-6.0, -7.0, -6.0, 7.0); l(-3.0, 5.0, 0.0, -3.0); l(0.0, -3.0, 4.0, -6.0); l(3.0, -1.0, 7.0, -1.0); l(3.0, -1.0, 3.0, 6.0); l(7.0, -1.0, 7.0, 6.0); }
-        1 => { k(0.0, 0.0, 6.5); k(0.0, 0.0, 2.8); draw_circle(x, y, 1.2, c); }
+        1 => { k(0.0, 0.0, 6.5); k(0.0, 0.0, 2.8); draw_circle(x, y, 1.2 * m, c); }
         2 => { l(-5.0, -7.0, -5.0, -1.0); l(-5.0, 3.0, -5.0, 7.0); l(5.0, -7.0, 5.0, -1.0); l(5.0, 3.0, 5.0, 7.0); pfeil(0.0, 7.0, -7.0); }
         3 => { l(-7.0, -5.0, 7.0, -5.0); l(-7.0, -5.0, -7.0, 5.0); l(7.0, -5.0, 7.0, 5.0); l(-7.0, 5.0, 7.0, 5.0); punkt(0.0, 0.0); }
         13 => { k(0.0, -4.0, 3.0); l(0.0, -1.0, 0.0, 7.0); l(-6.0, 7.0, 6.0, 7.0); }
@@ -161,21 +175,30 @@ pub(super) fn rollen_icon(stil: u8, x: f32, y: f32, c: Color) {
         28 => { k(0.0, 0.0, 6.5); l(-3.5, 0.0, 3.5, 0.0); l(0.0, -3.5, 0.0, 3.5); }
         29 => { k(0.0, 0.0, 6.5); l(0.0, -3.5, 0.0, 3.0); l(-2.5, 0.5, 0.0, 3.0); l(2.5, 0.5, 0.0, 3.0); }
         30 => { for a in [-5.0, -0.5, 4.0] { l(a - 2.0, 3.0, a, -3.0 + 1.0); l(a + 2.0, 3.0, a, -3.0 + 1.0); } l(-7.0, 6.5, 7.0, 6.5); }
+        31 => { k(0.0, 0.0, 6.5); punkt(-2.5, 1.5); punkt(2.5, -1.5); }
+        32 => { l(-7.0, -2.0, 7.0, -2.0); pfeil(0.0, 7.0, -7.0); }
+        33 => { l(-6.0, -7.0, -6.0, 7.0); l(4.0, 7.0, -1.0, 3.5); l(-1.0, 3.5, 4.0, 0.0); pfeil(4.0, 0.0, -7.0); }
+        34 => { schild(); punkt(-2.2, 0.5); pfeil(2.0, 3.0, -3.5); }
+        35 => { l(-6.0, -7.0, -6.0, 7.0); l(-3.0, 5.0, -1.0, -1.5); l(-1.0, -1.5, 3.0, -4.0); l(3.0, -4.0, 7.0, -3.0); punkt(6.0, 3.0); }
+        36 => { raute(); l(0.0, -3.5, 0.0, 3.0); l(-2.5, 0.5, 0.0, 3.0); l(2.5, 0.5, 0.0, 3.0); }
+        37 => { raute(); punkt(-1.5, 1.5); l(-1.5, 1.5, 3.0, -3.0); }
+        38 => { l(-6.0, -7.0, -6.0, 7.0); k(2.0, 0.0, 4.5); punkt(2.0, 0.0); }
+        39 => { punkt(-5.0, 0.0); punkt(5.0, 0.0); pfeil(0.0, 7.0, -7.0); }
         _ => { for n in 0..8 { let a = n as f32 * std::f32::consts::FRAC_PI_4; let (s0, c0) = a.sin_cos(); let (s1, c1) = (a + 0.45).sin_cos(); l(c0 * 6.5, s0 * 6.5, c1 * 6.5, s1 * 6.5); } }
     }
 }
-/// The type shown beside a player: the chosen one when he is it, else his best; None while his values are not all known.
+/// The type shown beside a player: the one filtered for when he is it, else the role he plays; None while his values are not all known.
 pub(super) fn vg_typ(v: &View, c: &Career, p: usize) -> Option<u8> {
     let pl = &c.world.players[p];
     if !bekannte_werte(c, p).iter().all(|&b| b) { return None; }
-    typ(v).filter(|&t| crate::wertung::hat_typ(pl, t)).or_else(|| crate::wertung::typen(pl, &pl.pos).first().copied())
+    typ(v).filter(|&t| crate::wertung::hat_typ(pl, t)).or_else(|| c.rolle_beim_verein(p))
 }
 /// The icon of his type at (x, y), in his position's colour; the mouse shows what it is and how the value comes about.
 pub(super) fn vg_typ_zeichen(ui: &Ui, v: &View, c: &Career, p: usize, x: f32, y: f32) {
     let Some(t) = vg_typ(v, c, p) else { return };
     let pl = &c.world.players[p];
     rollen_icon(typ_symbol(t), x, y, Theme::teil(&pl.pos));
-    if ui.info(Rect::new(x - 9.0, y - 9.0, 18.0, 18.0)) { rechnung(ui, pl, crate::wertung::typ_platz(pl, t).unwrap_or(&pl.pos), t); }
+    if ui.info(Rect::new(x - 9.0, y - 9.0, 18.0, 18.0)) { let slot = crate::wertung::typ_platz(pl, t).unwrap_or(&pl.pos); rechnung(ui, c, p, slot, t, typ_zahl(c, p, slot, t)); }
 }
 /// Room a position tag takes (ui.pos_tag), to put the type's icon right after it.
 pub(super) fn pos_breite(ui: &Ui, pos: &str) -> f32 { ui.measure_semi(pos, 13.0) + 10.0 }
@@ -207,43 +230,177 @@ pub(super) fn vg_minimum(ui: &mut Ui, v: &mut View, c: &Career, x: f32, y: f32, 
     if wahl(v) == Wahl::Typ && bis - (x + 100.0 + sw) > 80.0 { ui.text_passend(crate::inhalt::t("ui.svg.einschaetzung"), x + 100.0 + sw, y + 23.0, 12.0, bis - (x + 100.0 + sw), 2, Theme::gedaempft()); }
 }
 
+/// How he fills type `t` on `slot`, in sentences: how well the role suits him, the two abilities that carry it, and
+/// what holds him back.
+fn rolle_worte(pl: &Player, slot: &str, t: u8) -> String {
+    let beste = crate::wertung::bester_typ_auf(pl, slot).unwrap_or(t);
+    let ab = crate::wertung::typwert(pl, slot, beste).round() - crate::wertung::typwert(pl, slot, t).round();
+    let stufe = if beste == t { 0 } else if ab <= 2.0 { 1 } else if ab <= 5.0 { 2 } else { 3 };
+    let [stark, schwach] = crate::wertung::typ_staerken(pl, slot, t);
+    let satz = |art: &str, i: usize| crate::inhalt::t(&format!("ui.rolle.{art}.{}", crate::entwicklung::NAMEN[i])).to_string(); // roh
+    let mut z = vec![crate::tf!(&format!("ui.rolle.passt.{stufe}"), typ_name(beste))];
+    z.extend(stark.iter().take(2).map(|&i| satz("stark", i))); // roh
+    if stark.is_empty() { z.push(crate::inhalt::t("ui.rolle.ausgeglichen").into()); }
+    z.push(schwach.first().map_or_else(|| crate::inhalt::t("ui.rolle.ohne_schwaeche").into(), |&i| satz("schwach", i))); // roh
+    z.join(" ")
+}
+/// The card of the role he plays (Fabian 28.12.): its icon, name and value, what he does on the pitch, how he fills it with his
+/// abilities (`pl`: he as the page shows them), and those that carry the role or hold him back. Only for someone whose abilities are all known. Returns its lower edge.
+fn rollenkarte(ui: &Ui, c: &Career, p: usize, pl: &Player, slot: &str, t: u8, x: f32, y: f32, w: f32) -> f32 {
+    let farbe = Theme::teil(&pl.pos);
+    let (r, b) = (x + 12.0, w - 24.0);
+    let absaetze = [("ui.rolle.platz", ui.wrap(typ_text(t), 14.0, b)), ("ui.rolle.ausfuellung", ui.wrap(&rolle_worte(pl, slot, t), 14.0, b))]; // roh
+    let listen = crate::wertung::typ_staerken(pl, slot, t);
+    let n = listen.iter().map(|l| l.len()).max().unwrap_or(0);
+    let h = 58.0 + absaetze.iter().map(|a| 22.0 + a.1.len() as f32 * 18.0 + 6.0).sum::<f32>() + if n > 0 { 24.0 + n as f32 * 20.0 } else { 0.0 } + 6.0;
+    rrect(x, y, w, h, 8.0, Theme::ueberlagerung());
+    rrect_line(x, y, w, h, 8.0, alpha(farbe, 0.6));
+    rollen_icon_mal(typ_symbol(t), x + 30.0, y + 29.0, farbe, 2.2);
+    let (name, g, _) = ui.einzeilig(typ_name(t), 18.0, w - 112.0);
+    ui.text_semi(&name, x + 56.0, y + 27.0, g, Theme::text());
+    ui.text(&ui.fit(crate::inhalt::t(rolle_art(pl, slot, t)), 13.0, w - 112.0), x + 56.0, y + 46.0, 13.0, Theme::text2());
+    let wert = c.gesamt_auf(p, slot, Some(t)).wert;
+    ui.pill(x + w - 30.0, y + 29.0, wert, 40.0);
+    if ui.info(Rect::new(x, y, w, 54.0)) { rechnung(ui, c, p, slot, t, wert); }
+    let mut yy = y + 58.0;
+    for (kopf, zeilen) in &absaetze {
+        ui.text(crate::inhalt::t(kopf), r, yy + 14.0, 13.0, Theme::gedaempft());
+        yy += 22.0;
+        for z in zeilen { ui.text(z, r, yy + 12.0, 14.0, Theme::text()); yy += 18.0; }
+        yy += 6.0;
+    }
+    if n > 0 {
+        let halb = b / 2.0;
+        for (s, (kopf, f)) in [("ui.rolle.traegt", Theme::gut()), ("ui.rolle.bremst", Theme::problem())].into_iter().enumerate() { // roh
+            let sx = r + s as f32 * (halb + 4.0);
+            if listen[s].is_empty() { continue; }
+            ui.text(&ui.fit(crate::inhalt::t(kopf), 13.0, halb - 8.0), sx, yy + 14.0, 13.0, f);
+            for (k, &i) in listen[s].iter().enumerate() {
+                let zy = yy + 36.0 + k as f32 * 20.0;
+                ui.text(&ui.fit(crate::pesdb::attr_de_t()[i], 14.0, halb - 40.0), sx, zy, 14.0, Theme::text());
+                ui.wert_rechts(pl.attrs[i], sx + halb - 8.0, zy, 14.0);
+            }
+        }
+    }
+    y + h
+}
+
+/// The roles to choose from on `slot`, the same list on the line-up card and in the profile: their ids ("typ:<n>", the first one
+/// leaves it to the one he fills best), the one in force and the entries. `zahl`: his overall in a type.
+pub(super) fn rollen_wahl(c: &Career, p: usize, slot: &str, pl: &Player, zahl: &dyn Fn(u8) -> f32) -> (Vec<String>, String, Vec<String>) {
+    let (w, gewaehlt) = (crate::wertung::typen_passung(pl, slot), c.typ_gewaehlt(p, slot));
+    let zeile = |t: u8, name: String| crate::tf!("ui.svg.rolle_eintrag", format!("{:.0}", zahl(t)), name);
+    let (mut ids, mut items) = (vec![], vec![]);
+    if let Some(&(t, _)) = w.first() {
+        ids.push(crate::id("typ:").to_string());
+        items.push(zeile(t, crate::tf!("ui.auf.rolle_auto", typ_name(t)))); // roh
+    }
+    for (t, _) in w {
+        ids.push(format!("typ:{t}")); // roh
+        items.push(zeile(t, typ_name(t).to_string()));
+    }
+    (ids, gewaehlt.map_or("typ:".into(), |t| format!("typ:{t}")), items) // roh
+}
+/// The role he plays at his club (another club's coach gives it for the match) as far as our scouts know him: with every ability.
+pub(crate) fn bekannte_rolle(c: &Career, p: usize) -> Option<u8> { c.rolle_beim_verein(p).filter(|_| bekannte_werte(c, p).iter().all(|x| *x)) }
+/// "Icon Pressing Forward CF": the role first, his position small behind it, in the width `w`.
+pub(crate) fn rolle_mit_position(ui: &Ui, t: u8, pos: &str, x: f32, y: f32, w: f32, mitte: bool) {
+    let farbe = lesbar(Theme::teil(pos), Theme::erhoehung(), 4.5);
+    let pw = ui.measure(pos_de(pos), 11.0);
+    let (name, g, _) = ui.einzeilig(typ_name(t), 14.0, w - 26.0 - pw);
+    let nw = ui.measure_semi(&name, g);
+    let x = if mitte { x + (w - 26.0 - pw - nw).max(0.0) / 2.0 } else { x };
+    rollen_icon(typ_symbol(t), x + 8.0, y - 5.0, farbe);
+    ui.text_semi(&name, x + 20.0, y, g, Theme::text());
+    ui.text(pos_de(pos), x + 26.0 + nw, y, 11.0, farbe);
+}
+/// Can the manager choose his role: our own, abilities known.
+pub(super) fn rolle_waehlbar(c: &Career, p: usize) -> bool {
+    let pl = &c.world.players[p];
+    pl.team == c.own as i32 && pl.attrs.len() == 25
+}
+/// What a role does without the gameplay modules, below `text`; with a module installed there is nothing to add.
+pub(super) fn mit_modulhinweis(text: &str) -> String {
+    if crate::spielertypen::modul_da() { text.to_string() } else { format!("{text} {}", crate::inhalt::t("ui.rolle.ohne_modul")) }
+}
+/// The open list of roles; the entry under the mouse or the controller's frame says how such a player moves. `id`: of field and entry.
+pub(super) fn rollen_liste_zeichnen<'a>(ui: &mut Ui, v: &View, felder: &[Auswahl], id: &dyn Fn(usize, usize) -> &'a str) {
+    liste_zeichnen(ui, v, felder, &|ui, f, i, r, _| {
+        if let Some(t) = id(f, i).strip_prefix("typ:").and_then(|t| t.parse().ok()).filter(|_| r.contains(ui.mouse)) { *ui.tooltip.borrow_mut() = Some(mit_modulhinweis(typ_text(t))); } // roh
+        (0.0, 0.0)
+    });
+}
+
+/// The same card across the page, `w` wide: icon, name, value and what he does on the left, how he fills the role in the middle, his
+/// abilities on the right. Returns its height; `oben`: draw it there.
+pub(super) fn rollenkarte_breit(ui: &Ui, c: &Career, p: usize, pl: &Player, slot: &str, t: u8, w: f32, oben: Option<(f32, f32)>) -> f32 {
+    let (kb, lb) = (270.0, 134.0);
+    let mb = w - kb - 2.0 * lb - 72.0;
+    let (platz, worte) = (ui.wrap(typ_text(t), 14.0, kb), ui.wrap(&rolle_worte(pl, slot, t), 14.0, mb));
+    let h = (56.0 + platz.len() as f32 * 18.0).max(28.0 + worte.len() as f32 * 18.0).max(88.0) + 12.0;
+    let Some((x, y)) = oben else { return h };
+    let farbe = Theme::teil(&pl.pos);
+    rrect(x, y, w, h, 8.0, Theme::ueberlagerung());
+    rrect_line(x, y, w, h, 8.0, alpha(farbe, 0.6));
+    let kopf = |x: f32, k: &str, b: f32, f: Color| ui.text(&ui.fit(crate::inhalt::t(k), 13.0, b), x, y + 22.0, 13.0, f);
+    let absatz = |x: f32, y: f32, z: &[String]| for (i, l) in z.iter().enumerate() { ui.text(l, x, y + i as f32 * 18.0, 14.0, Theme::text()); };
+    let x1 = x + 14.0;
+    rollen_icon_mal(typ_symbol(t), x1 + 16.0, y + 29.0, farbe, 2.2);
+    let (name, g, _) = ui.einzeilig(typ_name(t), 18.0, kb - 90.0);
+    ui.text_semi(&name, x1 + 42.0, y + 27.0, g, Theme::text());
+    ui.text(&ui.fit(crate::inhalt::t(rolle_art(pl, slot, t)), 13.0, kb - 90.0), x1 + 42.0, y + 46.0, 13.0, Theme::text2());
+    let wert = c.gesamt_auf(p, slot, Some(t)).wert;
+    ui.pill(x1 + kb - 22.0, y + 29.0, wert, 40.0);
+    absatz(x1, y + 69.0, &platz);
+    let x2 = x1 + kb + 22.0;
+    kopf(x2, "ui.rolle.ausfuellung", mb, Theme::gedaempft()); // roh
+    absatz(x2, y + 43.0, &worte);
+    for (s, (liste, (k, f))) in crate::wertung::typ_staerken(pl, slot, t).iter().zip([("ui.rolle.traegt", Theme::gut()), ("ui.rolle.bremst", Theme::problem())]).enumerate() { // roh
+        let lx = x2 + mb + 22.0 + s as f32 * lb;
+        if !liste.is_empty() { kopf(lx, k, lb - 12.0, f); }
+        for (i, &a) in liste.iter().enumerate() { let ly = y + 44.0 + i as f32 * 20.0; ui.text(&ui.fit(crate::pesdb::attr_de_t()[a], 14.0, lb - 44.0), lx, ly, 14.0, Theme::text()); ui.wert_rechts(pl.attrs[a], lx + lb - 14.0, ly, 14.0); }
+    }
+    if ui.info(Rect::new(x, y, kb + 14.0, 54.0)) { rechnung(ui, c, p, slot, t, wert); }
+    h
+}
+/// "Chosen by you", "His best role" or, at another club, "His coach's choice".
+fn rolle_art(pl: &Player, slot: &str, t: u8) -> &'static str {
+    if crate::wertung::gewaehlter_typ(pl, slot) == Some(t) { "ui.rolle.gewaehlt" } else if crate::wertung::bester_typ_auf(pl, slot) == Some(t) { "ui.rolle.beste" } else { "ui.rolle.trainer" } // roh
+}
+
 /// Profile: the types that describe him with what they mean, how well he would fit the other types of his positions (an
-/// estimate), and the ability groups (0–99); known values only (`kennt`). `pl`: as the world keeps him, so today's form does not
-/// change his type; `heute`: with the form in his abilities, for the groups. Returns the y below.
-pub(super) fn vg_profil(ui: &Ui, v: &View, pl: &Player, heute: &Player, kennt: &[bool], x: f32, mut y: f32, w: f32) -> f32 {
-    use crate::wertung::{typ_platz, typen, typen_liste, vergleichswert, wertegruppen};
+/// estimate), and the ability groups (0–99); known values only (`kennt`). `heute`: player `p` with
+/// the form in his abilities, for the ability groups; `rolle`: the role he plays (None: not known); `karte`: his role card here too (no room for the wide one). Returns the y below.
+pub(super) fn vg_profil(ui: &Ui, v: &View, c: &Career, p: usize, heute: &Player, kennt: &[bool], rolle: Option<(&str, u8)>, karte: bool, x: f32, mut y: f32, w: f32) -> f32 {
+    use crate::wertung::{typ_platz, typen_liste, vergleichswert, wertegruppen};
     let zeile = |y: f32, dx: f32, name: &str, wert: Option<f32>, hell: bool| {
-        ui.text(&ui.fit(name, 13.0, 170.0 - dx), x + dx, y, 13.0, if hell { Theme::akzent() } else { Theme::text2() });
+        let (n, g, _) = ui.einzeilig(name, 13.0, 170.0 - dx);
+        ui.text(&n, x + dx, y, g, if hell { Theme::akzent() } else { Theme::text2() });
         match wert {
             Some(w2) => { ui.bar(x + 180.0, y - 8.0, w - 220.0, 7.0, w2 / 99.0, if crate::ui::wert_stufe(w2) == 0 { Theme::text2() } else { Theme::wert(w2) }); ui.wert_rechts(w2, x + w, y, 14.0); }
             None => ui.text_right("?", x + w, y, 14.0, Theme::gedaempft()),
         }
     };
+    let pl = &c.world.players[p];
     let farbe = Theme::teil(&pl.pos);
-    let wert = |t: u8| vergleichswert(pl, kennt, Wahl::Typ, Some(t)).map(|x| x.0);
-    ui.text_semi(crate::inhalt::t("ui.svg.typ"), x, y, 14.0, Theme::text2());
-    y += 24.0;
-    let seine = if (0..25).all(|i| kennt.get(i) == Some(&true)) { typen(pl, &pl.pos) } else { vec![] };
-    if seine.is_empty() { for l in ui.wrap(crate::inhalt::t("ui.svg.typ_unbekannt"), 13.0, w) { ui.text(&l, x, y, 13.0, Theme::gedaempft()); y += 18.0; } }
-    for &t in &seine {
-        let oben = y - 16.0;
-        rollen_icon(typ_symbol(t), x + 8.0, y - 5.0, farbe);
-        ui.text_semi(&ui.fit(typ_name(t), 16.0, w - 60.0), x + 24.0, y, 16.0, Theme::text());
-        if let Some(w2) = wert(t) { ui.wert_rechts(w2, x + w, y, 16.0); }
-        y += 18.0;
-        for l in ui.wrap(typ_text(t), 13.0, w - 24.0) { ui.text(&l, x + 24.0, y, 13.0, Theme::text2()); y += 17.0; }
-        if ui.info(Rect::new(x, oben, w, y - 12.0 - oben)) { rechnung(ui, pl, &pl.pos, t); }
-        y += 10.0;
+    let wert = |t: u8| if kennt.iter().all(|x| *x) { typ_platz(pl, t).map(|s| typ_zahl(c, p, s, t)) } else { None };
+    if karte || rolle.is_none() {
+        ui.text_semi(crate::inhalt::t("ui.svg.typ"), x, y, 14.0, Theme::text2());
+        y += 24.0;
+        match rolle {
+            Some((slot, t)) => y = rollenkarte(ui, c, p, heute, slot, t, x, y - 16.0, w) + 26.0,
+            None => for l in ui.wrap(crate::inhalt::t("ui.svg.typ_unbekannt"), 13.0, w) { ui.text(&l, x, y, 13.0, Theme::gedaempft()); y += 18.0; },
+        }
     }
     // what else he could be; the order says nothing about someone whose values are not known
-    let mut r: Vec<(u8, Option<f32>)> = (0..typen_liste().len() as u8).filter(|t| !seine.contains(t) && typ_platz(pl, *t).is_some()).map(|t| (t, wert(t))).collect();
+    let mut r: Vec<(u8, Option<f32>)> = (0..typen_liste().len() as u8).filter(|t| rolle.map(|r| r.1) != Some(*t) && typ_platz(pl, *t).is_some()).map(|t| (t, wert(t))).collect();
     r.sort_by(|a, b| b.1.unwrap_or(0.0).total_cmp(&a.1.unwrap_or(0.0)));
     ui.text_semi(crate::inhalt::t("ui.svg.eignung"), x, y, 14.0, Theme::text2());
     y += 22.0;
     for (t, w2) in r {
         rollen_icon(typ_symbol(t), x + 8.0, y - 4.0, farbe);
         zeile(y, 24.0, typ_name(t), w2, typ(v) == Some(t));
-        if w2.is_some() && ui.info(Rect::new(x, y - 14.0, w, 20.0)) { rechnung(ui, pl, typ_platz(pl, t).unwrap_or(&pl.pos), t); }
+        if let Some(w2) = w2.filter(|_| ui.info(Rect::new(x, y - 14.0, w, 20.0))) { rechnung(ui, c, p, typ_platz(pl, t).unwrap_or(&pl.pos), t, w2); }
         y += 20.0;
     }
     y += 8.0;
@@ -258,6 +415,25 @@ pub(super) fn vg_profil(ui: &Ui, v: &View, pl: &Player, heute: &Player, kennt: &
 
 #[cfg(test)]
 mod tests {
+    /// The role card has a sentence for every ability that counts in a type, and one for every player however flat his abilities are.
+    #[test]
+    fn rollenkarte_hat_fuer_alles_worte() {
+        let mut p = crate::world::testwelt(5).players[0].clone();
+        for pos in crate::pesdb::POS { for t in 0..crate::wertung::typen_liste().len() as u8 { for i in (0..25).filter(|&i| crate::wertung::gewichte_cm(pos, t)[i] > 0.0) { for art in ["stark", "schwach"] { // roh
+            let k = format!("ui.rolle.{art}.{}", crate::entwicklung::NAMEN[i]);
+            assert!(crate::inhalt::t(&k) != k && !crate::inhalt::t(&k).is_empty(), "{k}");
+        } } } }
+        p.pos = "CF".into(); // roh
+        for (attrs, stark, schwach) in [(vec![70.0; 25], 0, 0), ((0..25).map(|i| if i == 7 { 90.0 } else if i == 11 { 40.0 } else { 70.0 }).collect(), 1, 1)] {
+            p.attrs = attrs;
+            for t in crate::wertung::moegliche(&p, "CF").collect::<Vec<_>>() { // roh
+                let [a, b] = crate::wertung::typ_staerken(&p, "CF", t); // roh
+                assert!(a.len() >= stark && b.len() == schwach && a.iter().all(|i| !b.contains(i)));
+                let w = super::rolle_worte(&p, &p.pos, t);
+                assert!(!w.contains("ui.") && !w.contains('%'), "{w}"); // roh
+            }
+        }
+    }
     /// Base + change = value shown, for a good and a bad day; nothing on a neutral one or when the form is already in.
     #[test]
     fn rechnung_zeigt_die_werte_von_heute() {

@@ -300,9 +300,9 @@ pub fn turnierbaum_bild_wuenschen() { BILD_WUNSCH.store(true, std::sync::atomic:
 fn cup_spiele_kasten(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, r: Rect, lk: &Look) {
     let cup = &c.world.cups[ci];
     ui.card_titled(r, crate::inhalt::t("ui.cup.spiele"), lk.c1);
-    let mut gespielt: Vec<&crate::cups::CupFx> = cup.fx.iter().filter(|f| f.f.hg >= 0).collect();
-    gespielt.sort_by_key(|f| std::cmp::Reverse(f.f.day));
-    let mut offen: Vec<&crate::cups::CupFx> = cup.fx.iter().filter(|f| f.f.hg < 0).collect();
+    let mut gespielt: Vec<&crate::cups::CupFx> = cup.spiele().filter(|f| f.f.hg >= 0).collect();
+    gespielt.sort_by_key(|f| (cup.vor_wechsel(f.stage), std::cmp::Reverse(f.f.day)));
+    let mut offen: Vec<&crate::cups::CupFx> = cup.spiele().filter(|f| f.f.hg < 0).collect();
     offen.sort_by_key(|f| f.f.day);
     let n = (((r.h - 110.0) / 2.0) / 20.0).max(1.0) as usize;
     let ka = innen(r);
@@ -346,7 +346,7 @@ fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) -
     let mut lk = wo_look(c, Wo::Pokal(ci));
     seite_an(&mut lk);
     let nach_name = wettbewerb_banner(ui, Rect::new(x, seite_oben() - 44.0, tw, 46.0), &lk, c.world.cids.get(&cup.key).copied(), &cup.name);
-    let status = match cup.winner { Some(w) => crate::tf!("ui.pages.sieger", c.world.club(w).name), None => crate::tf!("ui.pages.laeuft", if cup.stage < 10 && cup.plan().is_none() { crate::inhalt::t("ui.pages.ligaphase").to_string() } else if cup.plan().is_some() { cup.runde_jetzt() } else { crate::cups::runden_name(cup, cup.stage, cup.fx.iter().filter(|x| x.stage == cup.stage && x.leg <= 1).count()) }) };
+    let status = match cup.winner { Some(w) => crate::tf!("ui.pages.sieger", c.world.club(w).name), None => crate::tf!("ui.pages.laeuft", if cup.stage < 10 && cup.plan().is_none() { crate::inhalt::t("ui.pages.ligaphase").to_string() } else if cup.plan().is_some() { cup.runde_jetzt() } else { crate::cups::runden_name(cup, cup.stage, cup.spiele().filter(|x| x.stage == cup.stage && x.leg <= 1).count()) }) };
     // more about the competition (Fabian 23.11.): title holder, clubs in it, where the final is played
     let mut info = vec![status];
     if let Some(&t) = c.world.titelverteidiger.get(&cup.name) { info.push(crate::tf!("ui.cup.titelverteidiger", c.world.club(t).name.clone())); }
@@ -420,7 +420,7 @@ fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) -
     let titel = if aufnahme { format!("{} {}", cup.name, date::season_label(c.world.season)) } else { crate::inhalt::t("wb.liste.runden").to_string() };
     ui.card_titled(rr, &titel, lk.c1);
     // the European qualifying rounds (stages 10–13) below the knock-out rounds
-    let mut stages: Vec<u8> = cup.fx.iter().map(|f| f.stage).filter(|s| *s >= 20 || (liga && *s >= crate::cups::Q_STUFE)).collect();
+    let mut stages: Vec<u8> = cup.spiele().map(|f| f.stage).filter(|s| *s >= 20 || (liga && *s >= crate::cups::Q_STUFE)).collect();
     stages.sort();
     stages.dedup();
     stages.reverse();
@@ -445,10 +445,10 @@ fn cup_view(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, x: f32, tw: f32) -
     let sr = bereich(ui, v, ra);
     y -= sr;
     for st in stages {
-        let n = cup.fx.iter().filter(|f| f.stage == st).map(|f| (f.f.h.min(f.f.a), f.f.h.max(f.f.a))).collect::<std::collections::HashSet<_>>().len();
+        let n = cup.spiele().filter(|f| f.stage == st).map(|f| (f.f.h.min(f.f.a), f.f.h.max(f.f.a))).collect::<std::collections::HashSet<_>>().len();
         ui.text_semi(&crate::cups::runden_name(cup, st, n), rr.x + 14.0, y, 15.0, Theme::akzent());
         y += 22.0;
-        for f in cup.fx.iter().filter(|f| f.stage == st) {
+        for f in cup.spiele().filter(|f| f.stage == st) {
             if y < ra.y - 20.0 || y > ra.y + ra.h + 20.0 { y += 20.0; continue; } // hidden rows cost nothing (FA Cup: 370 ties)
             let res = if f.f.hg < 0 { date::short(c.world.season, f.f.day) } else { format!("{}:{}{}{}", f.f.hg, f.f.ag, if f.et { crate::inhalt::t("ui.pages.kurz_nv") } else { "" }, f.pens.map(|p| crate::tf!("ui.pages.kurz_ie", crate::cups::pens_score(p))).unwrap_or_default()) };
             let t = format!("{} – {}", c.world.club(f.f.h).short, c.world.club(f.f.a).short);
@@ -472,10 +472,10 @@ struct Paarung { a: Option<usize>, b: Option<usize>, text: String, sieger: Optio
 /// drawn yet as empty boxes. False when no round is small enough yet (then the list is shown).
 /// The knock-out stages in order and the index of the bracket's first round, None while no round fits.
 pub(super) fn baum_start(cup: &crate::cups::Cup) -> Option<(Vec<u8>, usize)> {
-    let mut stages: Vec<u8> = cup.fx.iter().map(|f| f.stage).filter(|s| *s >= 20 && !cup.vor_gruppen(*s)).collect();
+    let mut stages: Vec<u8> = cup.spiele().map(|f| f.stage).filter(|s| *s >= 20 && !cup.vor_gruppen(*s)).collect();
     stages.sort();
     stages.dedup();
-    let zahl: Vec<usize> = stages.iter().map(|&st| cup.fx.iter().filter(|f| f.stage == st).map(|f| (f.f.h.min(f.f.a), f.f.h.max(f.f.a))).collect::<std::collections::HashSet<_>>().len()).collect();
+    let zahl: Vec<usize> = stages.iter().map(|&st| cup.spiele().filter(|f| f.stage == st).map(|f| (f.f.h.min(f.f.a), f.f.h.max(f.f.a))).collect::<std::collections::HashSet<_>>().len()).collect();
     // the bracket starts at a round of 2, 4 or 8 ties after which every round halves (23.11.: a preliminary round
     // with byes, e.g. 2 ties among 18 clubs, was taken as the semi-finals and the next round shown as the final), and
     // no club comes in later
@@ -491,10 +491,10 @@ fn turnierbaum(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, r: Rect, lk: &L
     let Some((stages, erste)) = baum_start(cup) else { return false };
     let paare = |st: u8| -> Vec<Paarung> {
         let mut v: Vec<Paarung> = vec![];
-        for f in cup.fx.iter().filter(|f| f.stage == st) {
+        for f in cup.spiele().filter(|f| f.stage == st) {
             let (h, a) = (f.f.h, f.f.a);
             if v.iter().any(|p| (p.a == Some(h) && p.b == Some(a)) || (p.a == Some(a) && p.b == Some(h))) { continue; }
-            let legs: Vec<&crate::cups::CupFx> = cup.fx.iter().filter(|x| x.stage == st && ((x.f.h == h && x.f.a == a) || (x.f.h == a && x.f.a == h))).collect();
+            let legs: Vec<&crate::cups::CupFx> = cup.spiele().filter(|x| x.stage == st && ((x.f.h == h && x.f.a == a) || (x.f.h == a && x.f.a == h))).collect();
             let gespielt = legs.iter().all(|x| x.f.hg >= 0);
             let text = if !gespielt { legs.iter().find(|x| x.f.hg < 0).map(|x| date::short(c.world.season, x.f.day)).unwrap_or_default() } else {
                 let (mut ta, mut tb) = (0i32, 0i32);
@@ -589,13 +589,13 @@ fn turnierbaum(ui: &mut Ui, v: &mut View, c: &Career, ci: usize, r: Rect, lk: &L
 /// A cup's rounds in playing order, the two legs of a tie as two rounds.
 /// `ab`: the first stage taken (10: a European cup's knock-out rounds without the league phase).
 pub(super) fn pokal_runden(cup: &crate::cups::Cup, ab: u8) -> Vec<(String, Vec<Fixture>)> {
-    let mut k: Vec<(u8, u8)> = cup.fx.iter().filter(|x| x.stage >= ab).map(|x| (x.stage, x.leg)).collect();
+    let mut k: Vec<(u8, u8)> = cup.spiele().filter(|x| x.stage >= ab).map(|x| (x.stage, x.leg)).collect();
     k.sort_unstable();
     k.dedup();
     // preliminary rounds before the groups (kontinental.rs): in the order they are played
-    if cup.plan().is_some() { k.sort_by_key(|&(st, leg)| cup.fx.iter().filter(|x| x.stage == st && x.leg == leg).map(|x| x.f.day).min()); }
+    if cup.plan().is_some() { k.sort_by_key(|&(st, leg)| (!cup.vor_wechsel(st), cup.spiele().filter(|x| x.stage == st && x.leg == leg).map(|x| x.f.day).min())); }
     k.into_iter().map(|(st, leg)| {
-        let mut f: Vec<Fixture> = cup.fx.iter().filter(|x| x.stage == st && x.leg == leg).map(|x| x.f).collect();
+        let mut f: Vec<Fixture> = cup.spiele().filter(|x| x.stage == st && x.leg == leg).map(|x| x.f).collect();
         f.sort_by_key(|f| (f.day, f.zeit));
         let mut name = crate::cups::runden_name(cup, st, f.len());
         if leg > 0 && st >= 10 { name = format!("{name} · {}", crate::inhalt::t(if leg == 1 { "ui.vk.hinspiel" } else { "ui.vk.rueckspiel" })); } // roh
@@ -771,7 +771,7 @@ thread_local! { static VSTAT: std::cell::Cell<(usize, bool)> = const { std::cell
 /// Club statistics of a competition (Fabian 24.11.: xG and co for clubs too): every club with detailed matches, its
 /// goals and xG for and against, shots, possession, big chances and pass accuracy; a click on a heading sorts.
 pub(super) fn vereinsstatistik(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    use crate::statistik::{get, AUFS_TOR, PAESSE, PAESSE_OK, SCHUESSE, TACKL_OK, TORE, XG};
+    use crate::statistik::{get, AUFS_TOR, PAESSE, PAESSE_OK, SCHUESSE, TACKL_OK, TORE, EIGENTORE, XG};
     let gruppen = wettbewerb_gruppen(c);
     let l = v.table_league.unwrap_or(c.league());
     let x = x0() + 4.0;
@@ -800,9 +800,9 @@ pub(super) fn vereinsstatistik(ui: &mut Ui, v: &mut View, c: &mut Career) {
     type Spalte<'a> = (&'a str, Box<dyn Fn(&crate::world::VereinStat) -> f32 + 'a>, usize, bool);
     let spalten: Vec<Spalte> = vec![
         ("ui.vstat.sp", Box::new(|s| s.spiele as f32), 0, true),
-        ("ui.vstat.tore", Box::new(|s| get(&s.eigen, TORE) as f32), 0, true),
+        ("ui.vstat.tore", Box::new(|s| (get(&s.eigen, TORE) + get(&s.gegen, EIGENTORE)) as f32), 0, true),
         ("ui.vstat.xg", Box::new(move |s| xg(&s.eigen)), 1, true),
-        ("ui.vstat.gegentore", Box::new(|s| get(&s.gegen, TORE) as f32), 0, false),
+        ("ui.vstat.gegentore", Box::new(|s| (get(&s.gegen, TORE) + get(&s.eigen, EIGENTORE)) as f32), 0, false),
         ("ui.vstat.xga", Box::new(move |s| xg(&s.gegen)), 1, false),
         ("ui.vstat.xgd", Box::new(move |s| xg(&s.eigen) - xg(&s.gegen)), 1, true),
         ("ui.vstat.schuesse", Box::new(|s| get(&s.eigen, SCHUESSE) as f32), 0, true),

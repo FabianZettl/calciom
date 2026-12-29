@@ -102,7 +102,7 @@ impl Career {
     fn stab_abwerbung(&mut self) {
         let abs = self.abs();
         if abs < self.stab_abwerbung_zuletzt + r("abwerbung_pause_tage") as u32 { return; }
-        let monat = (abs / 30).to_string();
+        let monat = (crate::date::seit_start(abs) / 30).to_string();
         let ruf = self.club().rep;
         let kand: Vec<usize> = (0..self.stab.len()).filter(|&i| {
             let s = &self.stab[i];
@@ -248,7 +248,7 @@ mod tests {
             c.stab_an();
             c.auto_lineup();
             // good people for the size of the club, their contracts end during the season
-            for s in c.stab.iter_mut() { s.f = 70.0; if an { s.bis = 200; } }
+            for s in c.stab.iter_mut() { s.f = 70.0; if an { s.bis = 231; } }
             let vor: f64 = c.stab.iter().map(|s| s.gehalt).sum();
             let (mut kasse, mut fragen) = (0.0, 0);
             for _ in 0..364 {

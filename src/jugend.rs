@@ -69,9 +69,10 @@ impl Career {
 
     /// A new player of a club built from the template of the position (talent day, graduates).
     pub(crate) fn nachwuchs_anlegen(&mut self, club: usize, name: String, pos: &str, alter: u8, ovr: f32, pot: f32, nat: u16, youth: u8) -> usize {
-        let (attrs, pp) = self.world.template_attrs(pos, ovr);
+        let id = self.world.new_id();
+        let (attrs, pp) = self.world.werte_erzeugen(id, pos, ovr);
         let mut p = self.world.players[0].clone();
-        p.id = self.world.new_id();
+        p.id = id;
         p.attrs = attrs; p.pp = pp; p.db = false; p.skills = 0; p.style = 0; p.name = name; p.pos = pos.into(); p.age = alter; p.ovr = ovr; p.pot = pot.max(ovr + 1.0); p.talent = 1.0;
         p.nat = nat; p.team = club as i32; p.youth = youth; p.no = 0; p.know = if club == self.own { 1.0 } else { 0.1 };
         p.inj = 0; p.inj_name.clear(); p.susp = 0; p.form = 0.0; p.fit = 100.0; p.morale = 60.0; p.last.clear(); p.listed = false; p.program = 0;
@@ -82,7 +83,7 @@ impl Career {
         if youth > 0 { p.wage = p.wage.min(k("jahrgang.gehalt") as f64); }
         p.persona = (zufall(&["persona", &p.id.to_string()]) * 5.0) as u8 % 5; // roh
         let i = self.world.players.len();
-        if youth == 0 && self.abs() > 0 { self.world.eingespielt.ab.insert(p.id, self.abs()); }
+        if youth == 0 && self.abs() > crate::date::KARRIERE_START { self.world.eingespielt.ab.insert(p.id, self.abs()); }
         self.world.players.push(p);
         self.world.clubs[club].squad.push(i);
         i
@@ -108,14 +109,14 @@ impl Career {
     /// First and last names of real players of a nation (for new players of that country); empty without any.
     /// First and last names to combine (Fabian 23.11.: realistic, a large pool): every player of the nationality, else
     /// every player of the own league's clubs, else a built-in list. Duplicates removed.
-    pub(crate) fn namen_von(&self, nat: u16) -> (Vec<String>, Vec<String>) {
+    pub(crate) fn namen_von(&self, nat: u16) -> (Vec<String>, Vec<String>) { self.namen_aus(nat, |p| crate::spielername::vor_nach(&p.name, p.nat)) }
+    /// The same with another way to part a name.
+    pub(crate) fn namen_aus(&self, nat: u16, teile: fn(&crate::world::Player) -> Option<(String, String)>) -> (Vec<String>, Vec<String>) {
         let teilen = |it: &mut dyn Iterator<Item = &crate::world::Player>| -> (Vec<String>, Vec<String>) {
             let (mut a, mut b): (Vec<String>, Vec<String>) = (vec![], vec![]);
             for p in it {
-                let mut t: Vec<&str> = p.name.split_whitespace().collect();
-                // "Chase Jr" is no surname: drop suffixes and initials at the end
-                while t.len() > 2 && t.last().map_or(false, |x| [crate::id("Jr"), crate::id("Jr."), crate::id("Junior"), crate::id("Sr"), crate::id("Sr."), crate::id("II"), crate::id("III")].contains(x) || x.chars().count() <= 2) { t.pop(); }
-                if t.len() >= 2 && t[t.len() - 1].chars().count() > 2 && ![crate::id("Jr"), crate::id("Jr."), crate::id("Junior"), crate::id("Sr"), crate::id("Sr."), crate::id("II"), crate::id("III")].contains(&t[t.len() - 1]) && t[0].chars().count() > 2 && !t[0].ends_with('.') { a.push(t[0].to_string()); b.push(t[t.len() - 1].to_string()); }
+                let Some((v, n)) = teile(p) else { continue };
+                if v.chars().count() > 2 && n.chars().count() > 2 && !v.ends_with('.') { a.push(v); b.push(n); }
             }
             a.sort(); a.dedup(); b.sort(); b.dedup();
             (a, b)
@@ -415,7 +416,7 @@ impl Career {
             let id = pl.id;
             let reist = pl.profil.oben + 30 > heute + 1 && pl.profil.oben > 0 || pl.profil.laenderspiele > 0;
             let st = self.schule.get(&id).copied().unwrap_or(0);
-            let z = zufall(&["schule", &id.to_string(), &(self.abs() / 28).to_string()]); // roh
+            let z = zufall(&["schule", &id.to_string(), &(crate::date::seit_start(self.abs()) / 28).to_string()]); // roh
             let neu = match st {
                 0 if reist && z < k("schule.wackeln") * if internat { 0.2 } else { 1.0 } => 1,
                 1 if reist && z < k("schule.abbruch") => 2,
@@ -572,7 +573,7 @@ impl Career {
                 let n = pl.name.clone();
                 let opts = vec![(crate::id("profi").to_string(), crate::inhalt::t("ui.jugend.abschluss.profi").to_string()), (crate::id("leihe").to_string(), crate::inhalt::t("ui.jugend.abschluss.leihe").to_string()), (crate::id("frei").to_string(), crate::inhalt::t("ui.jugend.abschluss.frei").to_string())];
                 let (pa, pb) = self.anzeige_pot_range(p);
-                self.msg(1, leiter, &crate::tf!("ui.jugend.abschluss.titel", n), &crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.abschluss" } else { "ui.jugend.abschluss.text" }, n, format!("{:.0}", crate::wertung::anzeige(pl)), pa, pb), Action::Wahl { art: crate::id("abschluss").into(), bezug: vec![p], optionen: opts });
+                self.msg(1, leiter, &crate::tf!("ui.jugend.abschluss.titel", n), &crate::tf!(if self.amateurjugend() { "ui.jugend.amateure.abschluss" } else { "ui.jugend.abschluss.text" }, n, format!("{:.0}", self.gesamt(p).wert), pa, pb), Action::Wahl { art: crate::id("abschluss").into(), bezug: vec![p], optionen: opts });
             }
         }
         self.absolventen_jahr();
@@ -632,7 +633,7 @@ impl Career {
             let r = &mut self.world.rng;
             let ovr = (gw[0] + gw[1] * js + (age as f32 - 15.5) * 3.0 + r.gauss(gw[2])).clamp(gw[3], gw[4] + 6.0);
             let pot = if r.f() < juwel[0] + juwel[1] * js { (jp[0] + r.gauss(jp[1])).min(jp[2]) } else { (pt[0] + pt[1] * js + r.gauss(pt[2])).clamp(pt[3], pt[4]) }.max(ovr + 3.0);
-            let (attrs, pp) = self.world.template_attrs(&pos, ovr);
+            let (attrs, pp) = self.world.werte_erzeugen(self.world.players[p].id, &pos, ovr);
             let pl = &mut self.world.players[p];
             (pl.ovr, pl.pot, pl.attrs, pl.pp) = (ovr, pot, attrs, pp);
         }

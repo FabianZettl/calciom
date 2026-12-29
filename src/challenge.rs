@@ -162,7 +162,7 @@ impl Career {
         if let Some(sp) = self.world.split_fuer(l).filter(|_| self.world.leagues[l].gruppen.is_empty()) { eigene.extend(self.world.spieltage(l).into_iter().skip(sp.nach_spieltagen)); }
         eigene.sort();
         let tag = if s.szenario.rest_spiele > 0 { eigene.get(eigene.len().saturating_sub(s.szenario.rest_spiele as usize)).copied().unwrap_or(0) } else { s.szenario.tag };
-        if tag > 0 {
+        if tag > self.world.day {
             let ligen: Vec<usize> = (0..self.world.leagues.len()).filter(|&x| !self.world.leagues[x].ohne_spiele()).collect();
             crate::mlimport::nachspielen(self, tag, &ligen);
         }

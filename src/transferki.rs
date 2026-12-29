@@ -192,9 +192,9 @@ mod tests {
         let w = crate::world::testwelt(2);
         let l = |n: &str| w.leagues.iter().position(|x| x.name == n).unwrap();
         let (de1, sau) = (l("Deutschland 1"), l("Saudi-Arabien 1"));
-        assert!(super::fenster(&w, de1, 10).is_some() && super::fenster(&w, de1, 35).is_none());
-        assert!(super::fenster(&w, sau, 35).is_some(), "the Saudi window runs into September");
-        assert!(super::fenster(&w, de1, 160).is_some() && super::fenster(&w, de1, 200).is_none());
+        assert!(super::fenster(&w, de1, 41).is_some() && super::fenster(&w, de1, 66).is_none());
+        assert!(super::fenster(&w, sau, 66).is_some(), "the Saudi window runs into September");
+        assert!(super::fenster(&w, de1, 191).is_some() && super::fenster(&w, de1, 231).is_none());
     }
     #[test]
     fn korridore_und_radius() {

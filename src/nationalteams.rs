@@ -544,7 +544,7 @@ mod tests {
             if saison == 2 { w.nl_auslosen(&nats); assert_eq!(w.nl.iter().map(|g| (g.liga, g.nats.len())).collect::<Vec<_>>(), (0..9).map(|i| (i / 3, 6)).collect::<Vec<_>>()); }
             for g in w.nl.iter_mut() { let nats = g.nats.clone(); for x in g.spiele.iter_mut() { let platz = |n| nats.iter().position(|m| *m == n).unwrap(); (x.hg, x.ag) = if platz(x.h) < platz(x.a) { (2, 0) } else { (0, 2) }; } }
             let alt = w.nl.clone();
-            w.day = 150;
+            w.day = 181;
             w.nat_quali_anlegen();
             for id in ["nl_ko", "nl_auf"] {
                 let t = w.nat_quali.iter_mut().find(|t| t.stufe == id && t.jahr == 2027 + saison as i32).unwrap();

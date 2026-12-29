@@ -114,7 +114,7 @@ impl Career {
     /// Weekly (on the original's weekday, from the third week): updates, a new story, the memory.
     pub fn geschichten_woche(&mut self) {
         if !self.feature("gespraeche") { return; } // roh
-        if self.world.day < 14 || self.world.day % 7 != g(crate::id("wochentag")) as u32 { return; }
+        if self.world.day < 45 || (self.world.day + 4) % 7 != g(crate::id("wochentag")) as u32 { return; }
         let Some(l) = self.gw_lage() else { return };
         let (abs, season) = (self.abs(), self.world.season);
         let verlauf = g("verlauf_tage") as u32;
@@ -145,7 +145,8 @@ impl Career {
                 continue;
             }
             match self.gw_erkennen(&k, &l) {
-                Some(f) => if abs >= a.last + verlauf { self.gw_senden(&format!("{k}_verlauf"), &f, a.stimme); if let Some(b) = self.geschichten.arcs.iter_mut().find(|b| b.key == k) { b.last = abs; } }, // roh
+                // "still in the race" only while there is a match left to play
+                Some(f) => if abs >= a.last + verlauf && self.next_match().is_some() { self.gw_senden(&format!("{k}_verlauf"), &f, a.stimme); if let Some(b) = self.geschichten.arcs.iter_mut().find(|b| b.key == k) { b.last = abs; } }, // roh
                 None => {
                     let f = self.gw_fakten(&l);
                     if k == crate::id("druck") && self.mensch.vorstand as f64 >= g("druck.befreit_board") { self.gw_senden(crate::id("druck_befreit"), &f, self.gw_stimme(&k)); self.geschichten.arcs.retain(|b| b.key != k); }

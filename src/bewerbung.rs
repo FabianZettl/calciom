@@ -376,10 +376,10 @@ mod tests {
     /// A coach with 20 own matches (`siege` of them won, the rest lost), his league half way, club 5 of another strength.
     fn trainer(siege: usize) -> Career {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
-        c.world.day = 150;
+        c.world.day = 181;
         c.mgr_since = 1;
         let l = c.league();
-        for f in c.world.leagues[l].fixtures.iter_mut().filter(|f| f.day < 150 && f.hg < 0) { (f.hg, f.ag) = (1, 1); }
+        for f in c.world.leagues[l].fixtures.iter_mut().filter(|f| f.day < 181 && f.hg < 0) { (f.hg, f.ag) = (1, 1); }
         for i in 0..20 { c.spiele.push(crate::spielgefuehl::SpielZeile { abs: 10 + i, tore: (i < siege as u32) as u8, gegentore: (i >= siege as u32) as u8, ..Default::default() }); }
         c
     }
@@ -603,7 +603,7 @@ mod tests {
         let mut wackler: std::collections::HashMap<usize, (u32, i32)> = Default::default();
         let mut entlassen = [0; 2];
         let mut warten = 0;
-        while c.world.day < 330 && c.world.season == 0 {
+        while c.world.day < 361 && c.world.season == 0 {
             c.ultimatum = None; c.fired = false; c.press = None;
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             let vor: Vec<bool> = (0..c.world.clubs.len()).map(|k| c.vakant(k)).collect();
@@ -612,9 +612,9 @@ mod tests {
             for k in 0..vor.len() {
                 if !vor[k] && c.vakant(k) { entlassen[(c.world.clubs[k].league != c.league()) as usize] += 1; if let Some(w) = wackler.get_mut(&k) { if w.1 < 0 { w.1 = (abs - w.0) as i32; } } }
             }
-            if abs % 7 == 0 { let rep = c.mgr_rep; c.mgr_rep = 100.0; for (k, frei, ..) in c.trainermarkt() { if !frei { wackler.entry(k).or_insert((abs, -1)); } } c.mgr_rep = rep; }
+            if crate::date::seit_start(abs) % 7 == 0 { let rep = c.mgr_rep; c.mgr_rep = 100.0; for (k, frei, ..) in c.trainermarkt() { if !frei { wackler.entry(k).or_insert((abs, -1)); } } c.mgr_rep = rep; }
             // an interest at a wobbling club, through the real days
-            if c.world.day >= 170 && c.mgr.bewerbungen.len() < 3 {
+            if c.world.day >= 201 && c.mgr.bewerbungen.len() < 3 {
                 let k = c.trainermarkt().into_iter().filter(|x| x.2 && !x.1 && c.bewerbung_bei(x.0).is_none()).map(|x| x.0).max_by(|&p, &q| { let s = |k: usize| c.world.clubs[k].pressure / c.world.clubs[k].patience; s(p).total_cmp(&s(q)) });
                 if let Some(k) = k { let p = plaene(&c, k).0; if c.bewerben(k, p).is_ok() { warten += 1; println!("Tag {} Interesse an {} (Platz {}, Ziel {}, Druck {:.0}/{:.0})", c.world.day, c.world.clubs[k].name, c.world.rank_of(k), c.world.clubs[k].goal_pos, c.world.clubs[k].pressure, c.world.clubs[k].patience); } }
             }

@@ -120,7 +120,7 @@ impl Career {
         self.privat.termine.retain(|t| abs <= t.bis);
         let heute: Vec<String> = self.privat.termine.iter().filter(|t| t.wochentag == wt && !t.abgesagt.contains(&abs)).map(|t| t.art.clone()).collect();
         // the summer break is the holiday: the calendar rests
-        if !spieltag && self.world.day <= crate::world::LEAGUE_END {
+        if !spieltag && (crate::date::KARRIERE_START..=crate::world::LEAGUE_END).contains(&self.world.day) {
             for art in heute {
                 self.stress(f("stress.termin"), &format!("termin_{art}"));
                 if art == "familie" && !self.privat.partner.is_empty() { self.privat.beziehung = (self.privat.beziehung + 1.0).min(100.0); }

@@ -8,15 +8,15 @@ use crate::world::{money, WINDOWS};
 fn zahl(k: &str) -> f64 { crate::regeln::f("klauseln", &format!("termin.{k}")) as f64 }
 
 /// The first `n` days after `abs` on which a window opens.
-fn oeffnungen(abs: u32, n: usize) -> Vec<u32> {
-    (abs / SEASON_DAYS..).flat_map(|s| WINDOWS[1..].iter().map(move |w| s * SEASON_DAYS + w.0)).filter(|&t| t > abs).take(n).collect()
+pub(crate) fn oeffnungen(abs: u32, n: usize) -> Vec<u32> {
+    (abs / SEASON_DAYS..).flat_map(|s| WINDOWS.iter().map(move |w| s * SEASON_DAYS + w.0)).filter(|&t| t > abs).take(n).collect()
 }
 pub fn tag(abs: u32) -> String { crate::date::short(abs / SEASON_DAYS, abs % SEASON_DAYS) }
-/// Last season of a contract over `years` that begins on day `abs`: from 1 July on the season to come is its first.
-pub fn vertragsende(abs: u32, years: u32) -> u32 { abs / SEASON_DAYS + years - (abs % SEASON_DAYS < WINDOWS[2].0) as u32 }
+/// Last season of a contract over `years` that begins on day `abs`: the season under way is its first.
+pub fn vertragsende(abs: u32, years: u32) -> u32 { abs / SEASON_DAYS + years - 1 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Art { Vorvertrag, Kauf, Tausch }
+pub enum Art { Vorvertrag, Kauf, Tausch, Verkauf, Leihe }
 /// A signed move that is still to come: the club, the abs day, and until when he stays at his club on loan after it (0: not).
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct FesterWechsel { pub nach: usize, pub ab: u32, pub art: Art, pub leihe_bis: u32, /// His contract runs out: no fee.
@@ -24,7 +24,8 @@ pub frei: bool }
 
 /// A move of ours that is signed and still to come: 0 comes, 1 leaves, 2 is ours already and comes back from his old club.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Vereinbart { pub p: usize, pub ab: u32, pub art: u8, pub verein: usize, pub leihe_bis: u32 }
+pub struct Vereinbart { pub p: usize, pub ab: u32, pub art: u8, pub verein: usize, pub leihe_bis: u32, /// Only on loan (art 0 and 1).
+pub leihe: bool }
 
 impl Neg {
     /// A purchase whose day can still be chosen: with the club, not in a swap that answers a bid.
@@ -69,7 +70,8 @@ impl Career {
     }
     /// When he comes, for the head of the talks; None when he comes at once.
     pub fn termin_text(&self, n: &Neg) -> Option<String> {
-        if n.verkauf || n.renew || n.leihe.is_some() || n.vorvertrag || n.stage >= 2 || self.world.players[n.pid].team < 0 { return None; }
+        if n.verkauf && n.stage < 2 { return self.vollzug_am().map(|t| crate::tf!("ui.tt.geht_am", tag(t))); }
+        if n.verkauf || n.renew || n.vorvertrag || n.stage >= 2 || self.world.players[n.pid].team < 0 { return None; }
         let ab = self.geplant_ab(n);
         if n.kl.leihe_bis > ab { return Some(if ab > self.abs() { crate::tf!("ui.tt.leihe_ab", tag(ab), tag(n.kl.leihe_bis)) } else { crate::tf!("ui.tt.leihe_sofort", tag(n.kl.leihe_bis)) }); }
         (ab > self.abs()).then(|| crate::tf!("ui.tt.kommt_am", tag(ab)))
@@ -104,6 +106,7 @@ impl Career {
     pub(crate) fn geplant_hindernis(&self, n: &Neg) -> Option<String> {
         let pl = &self.world.players[n.pid];
         if pl.team == -2 { return Some(crate::tf!("tf.geplant_ende", pl.name.clone())); }
+        if n.verkauf { return (pl.team != self.own as i32 && pl.team != n.verein).then(|| crate::tf!("tf.aus.weg", pl.name.clone(), self.world.clubs[n.kaeufer].name.clone())); }
         self.tausch_hindernis(n).or_else(|| (n.verein != i32::MIN && pl.team != n.verein && pl.team != self.own as i32 && !pl.leihe.as_ref().is_some_and(|l| l.von as i32 == n.verein)).then(|| crate::tf!("tf.geplant_klub", pl.name.clone())))
     }
     /// The squad rules on the day of the move (not for one who stays where he is); ours who goes in exchange makes room.
@@ -123,9 +126,9 @@ impl Career {
         let pl = &mut self.world.players[p];
         let anteil = if wage > pl.wage { (pl.wage / wage) as f32 } else { 1.0 };
         (pl.wage, pl.contract_end, pl.joined, pl.listed) = (wage, ende, abs, false);
-        pl.leihe = Some(Leihe { von: kaeufer, bis: bis / SEASON_DAYS, anteil, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: bis, pflicht: false, gebuehr: 0.0, beginn: abs });
+        pl.leihe = Some(Leihe { von: kaeufer, bis: (bis - 1) / SEASON_DAYS, anteil, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: bis, pflicht: false, gebuehr: 0.0, beginn: abs });
         // he never leaves the squad, so the transfer log gets both steps from here; his return is a loan's
-        for (a, b, fee, art) in [(von, kaeufer, fee, 0), (kaeufer, von, 0.0, 1)] { self.world.wechsel.push(crate::world::Wechsel { p, von: a as i32, nach: b as i32, abs, fee, art }); }
+        for (a, b, fee, art) in [(von, kaeufer, fee, 0), (kaeufer, von, 0.0, 1)] { self.world.wechsel.push(crate::world::Wechsel { p, von: a as i32, nach: b as i32, abs, fee, art, grund: if art == 1 { 6 } else { 0 } }); }
         if kaeufer == self.own { self.world.players[p].know = 1.0; self.leihe_beginnt(p, 0); }
     }
     /// Our purchase `n`, paid just now, plays on for his club `von`.
@@ -157,8 +160,9 @@ impl Career {
         }
         self.geplant.iter().find_map(|n| {
             let von = self.world.players[n.pid].team;
-            let art = if n.mit_offen { Art::Tausch } else { Art::Kauf };
-            if n.pid == p && team != self.own as i32 && (n.verein == i32::MIN || n.verein == team) { Some(FesterWechsel { nach: self.own, ab: self.geplant_ab(n), art, leihe_bis: n.kl.leihe_bis, frei: false }) }
+            let art = if n.leihe.is_some() { Art::Leihe } else if n.verkauf { Art::Verkauf } else if n.mit_offen { Art::Tausch } else { Art::Kauf };
+            if n.verkauf { (n.pid == p && (team == n.verein || team == self.own as i32)).then(|| FesterWechsel { nach: n.kaeufer, ab: self.geplant_ab(n), art, leihe_bis: 0, frei: false }) }
+            else if n.pid == p && team != self.own as i32 && (n.verein == i32::MIN || n.verein == team) { Some(FesterWechsel { nach: self.own, ab: self.geplant_ab(n), art, leihe_bis: n.kl.leihe_bis, frei: false }) }
             else if n.mit_offen && n.mit == Some(p) && team == self.own as i32 && von >= 0 { Some(FesterWechsel { nach: von as usize, ab: self.geplant_ab(n), art, leihe_bis: 0, frei: false }) }
             else { None }
         })
@@ -183,10 +187,11 @@ impl Career {
         wer.dedup();
         let mut l: Vec<Vereinbart> = wer.into_iter().filter_map(|p| {
             let (w, team) = (self.fester_wechsel(p)?, self.world.players[p].team as usize);
-            (w.nach == self.own || team == self.own).then(|| Vereinbart { p, ab: w.ab, art: (team == self.own) as u8, verein: if team == self.own { w.nach } else { team }, leihe_bis: if w.leihe_bis > w.ab { w.leihe_bis } else { 0 } })
+            let unser = team == self.own || self.zweite_mannschaft() == Some(team);
+            (w.nach == self.own || unser).then(|| Vereinbart { p, ab: w.ab, leihe: w.art == Art::Leihe, art: unser as u8, verein: if unser { w.nach } else { team }, leihe_bis: if w.leihe_bis > w.ab { w.leihe_bis } else { 0 } })
         }).collect();
         l.extend(self.world.players.iter().enumerate().filter_map(|(p, x)| {
-            x.leihe.as_ref().filter(|_| self.rueckleihe(p)).map(|l| Vereinbart { p, ab: l.bis_tag, art: 2, verein: x.team as usize, leihe_bis: 0 })
+            x.leihe.as_ref().filter(|_| self.rueckleihe(p)).map(|l| Vereinbart { p, ab: l.bis_tag, art: 2, verein: x.team as usize, leihe_bis: 0, leihe: false })
         }));
         l.sort_by_key(|x| (x.ab, x.p));
         l
@@ -202,7 +207,7 @@ impl Career {
     pub fn gehalt_zugesagt(&self) -> f64 {
         let lohn = |p: usize| self.world.players[p].wage;
         let da = |v: &&Vorvertrag| self.world.players[v.pid].team == v.von as i32;
-        let kauf: f64 = self.geplant.iter().map(|n| n.wage - n.mit.filter(|_| n.mit_offen).map_or(0.0, lohn)).sum();
+        let kauf: f64 = self.geplant.iter().map(|n| if n.leihe.is_some() { if n.verkauf { 0.0 } else { lohn(n.pid) * crate::transfer::LEIH_ANTEIL as f64 } } else if n.verkauf { -lohn(n.pid) } else { n.wage } - n.mit.filter(|_| n.mit_offen).map_or(0.0, lohn)).sum();
         let vv: f64 = self.vorvertraege.iter().filter(da).map(|v| if v.nach == self.own { v.wage } else if v.von == self.own { -lohn(v.pid) } else { 0.0 }).sum();
         (kauf + vv).max(0.0)
     }
@@ -210,16 +215,24 @@ impl Career {
     /// shortcut: the club then pays the whole fee on the day, without instalments or add-ons, until AI clubs know those.
     pub(crate) fn geplant_beim_alten(&mut self, alt: usize) {
         for n in std::mem::take(&mut self.geplant) {
+            // shortcut: an agreed loan lapses with the coach, until AI clubs can hold one for later
+            if n.leihe.is_some() { continue; }
+            if n.verkauf {
+                let pl = &self.world.players[n.pid];
+                let jahre = vertragsende(n.kl.ab, crate::world::contract_years(pl.age)) - n.kl.ab / SEASON_DAYS;
+                self.vorvertraege.push(Vorvertrag { pid: n.pid, von: alt, nach: n.kaeufer, wage: crate::world::fair_wage(pl, self.world.lohnniveau(n.kaeufer)), years: jahre, tag: self.abs(), ab: n.kl.ab, ablose: n.fee, kl: Some(n.kl), grund: String::new() });
+                continue;
+            }
             let von = if n.verein == i32::MIN { self.world.players[n.pid].team } else { n.verein };
             if von < 0 || von as usize == alt { continue; }
             let (ab, von, tag) = (n.kl.ab.max(self.naechstes_fenster()), von as usize, self.abs());
             // Vorvertrag counts the years from the season after the move
             let jahre = vertragsende(ab, n.years) - ab / SEASON_DAYS;
-            self.vorvertraege.push(Vorvertrag { pid: n.pid, von, nach: alt, wage: n.wage, years: jahre, tag, ab, ablose: n.fee, kl: Some(n.kl) });
+            self.vorvertraege.push(Vorvertrag { pid: n.pid, von, nach: alt, wage: n.wage, years: jahre, tag, ab, ablose: n.fee, kl: Some(n.kl), grund: String::new() });
             if let Some(q) = n.mit.filter(|_| n.mit_offen) {
                 let (lv, alter) = (self.world.lohnniveau(von), self.world.players[q].age);
                 let jahre = vertragsende(ab, crate::world::contract_years(alter)) - ab / SEASON_DAYS;
-                self.vorvertraege.push(Vorvertrag { pid: q, von: alt, nach: von, wage: crate::world::fair_wage(&self.world.players[q], lv), years: jahre, tag, ab, ablose: 0.0, kl: None });
+                self.vorvertraege.push(Vorvertrag { pid: q, von: alt, nach: von, wage: crate::world::fair_wage(&self.world.players[q], lv), years: jahre, tag, ab, ablose: 0.0, kl: None, grund: String::new() });
             }
         }
     }
@@ -230,12 +243,14 @@ mod tests {
     use crate::game::{Career, NegState};
     use crate::transfer::Leihe;
     use crate::world::WINDOWS;
+    /// 1 July after the first season.
+    const SOMMER: u32 = crate::date::SEASON_DAYS;
 
     /// Our club has money for everything and the talks about a player of club 1 stand at his contract: (career, player, talks).
     fn gespraech(tag: u32) -> (Career, usize, usize) {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
         c.verhandlungstempo = 0;
-        c.world.day = tag;
+        (c.world.season, c.world.day) = (tag / 365, tag % 365);
         (c.transfer_budget, c.gehalt_plus, c.world.clubs[0].balance) = (1e9, 1e9, 1e9);
         let p = c.world.clubs[1].squad[5];
         let s = c.world.season;
@@ -250,7 +265,7 @@ mod tests {
         c.neg_einig(i, 1e6);
         assert!(c.negs[i].stage == 2 && c.negs[i].state == NegState::Accepted, "{}", c.negs[i].text);
     }
-    fn fenster_auf(c: &mut Career, k: usize) { c.world.day = WINDOWS[k].0; c.vorvertraege_faellig(); c.geplante_wechsel(); }
+    fn fenster_auf(c: &mut Career, ab: u32) { (c.world.season, c.world.day) = (ab / 365, ab % 365); c.vorvertraege_faellig(); c.geplante_wechsel(); }
 
     fn geld(c: &Career) -> (f64, f64, f64) { (c.club().balance, c.transfer_budget, c.world.clubs[1].balance) }
     fn neu_laden(c: &Career) -> Career { serde_json::from_str(&serde_json::to_string(c).unwrap()).unwrap() }
@@ -261,9 +276,9 @@ mod tests {
         let (mut c, p, i) = gespraech(75);
         c.negs[i].stage = 0;
         let s = c.world.season;
-        assert_eq!(c.wechsel_termine(&c.negs[i]), [WINDOWS[1].0, WINDOWS[2].0]);
-        c.negs[i].kl.ab = WINDOWS[2].0;
-        let datum = crate::date::short(s, WINDOWS[2].0);
+        assert_eq!(c.wechsel_termine(&c.negs[i]), [WINDOWS[1].0, SOMMER]);
+        c.negs[i].kl.ab = SOMMER;
+        let datum = super::tag(SOMMER);
         assert!(c.termin_text(&c.negs[i]).is_some_and(|x| x.contains(&datum)), "the day is named before the signature");
         c.negs[i].stage = 1;
         c.negs[i].years = 2;
@@ -274,13 +289,13 @@ mod tests {
         let vor = geld(&c);
         assert_eq!(c.transfer_frei(), vor.1 - 1e6, "the fee is reserved");
         let mut c = neu_laden(&c);
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         assert!(c.world.players[p].team == 1 && geld(&c) == vor && c.verkauf_gesperrt(p).is_some(), "not in January");
-        c.world.day = WINDOWS[2].0 - 1;
+        c.world.day = SOMMER - 1;
         c.geplante_wechsel();
         assert_eq!(c.world.players[p].team, 1);
         let mut c = neu_laden(&c);
-        for _ in 0..2 { fenster_auf(&mut c, 2); }
+        for _ in 0..2 { fenster_auf(&mut c, SOMMER); }
         assert_eq!((c.world.players[p].team, c.world.players[p].contract_end), (0, s + 2));
         assert_eq!(geld(&c), (vor.0 - 1e6, vor.1 - 1e6, vor.2 + 1e6), "once");
         assert!(c.geplant.is_empty() && c.fester_wechsel(p).is_none());
@@ -289,22 +304,22 @@ mod tests {
     #[test]
     fn termine_zur_wahl() {
         let (mut c, p, i) = gespraech(5);
-        assert_eq!(c.wechsel_termine(&c.negs[i]), [0, WINDOWS[1].0, WINDOWS[2].0]);
+        assert_eq!(c.wechsel_termine(&c.negs[i]), [0, WINDOWS[1].0, SOMMER]);
         let s = c.world.season;
         c.world.players[p].contract_end = s;
         assert_eq!(c.wechsel_termine(&c.negs[i]), [0, WINDOWS[1].0]);
         c.world.day = 75;
         assert_eq!(c.wechsel_termine(&c.negs[i]), [WINDOWS[1].0]);
         c.world.players[p].contract_end = s + 3;
-        c.world.day = WINDOWS[2].0 + 5;
-        assert_eq!(c.wechsel_termine(&c.negs[i]), [0, 365 + WINDOWS[1].0, 365 + WINDOWS[2].0]);
-        // signed in August for January
-        c.world.day = 5;
+        (c.world.season, c.world.day) = (1, 5);
+        assert_eq!(c.wechsel_termine(&c.negs[i]), [0, 365 + WINDOWS[1].0, 365 + SOMMER]);
+        // signed in July for January
+        c.world.season = 0;
         c.negs[i].kl.ab = WINDOWS[1].0;
         unterschreiben(&mut c, i);
         c.geplante_wechsel();
         assert_eq!((c.world.players[p].team, c.geplant.len()), (1, 1));
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         assert_eq!(c.world.players[p].team, 0);
     }
     /// Everything about a man of ours who still plays for club 1 until `bis`.
@@ -333,7 +348,7 @@ mod tests {
             assert!(c.inbox.iter().any(|m| m.body.contains(&super::tag(WINDOWS[1].0)) && m.body.contains(&super::tag(bis))), "both days in the message");
             // the list, the calendar and the squad plan know both days
             let l = c.vereinbarte();
-            assert_eq!(l, [super::Vereinbart { p, ab: WINDOWS[1].0, art: 0, verein: 1, leihe_bis: bis }]);
+            assert_eq!(l, [super::Vereinbart { p, ab: WINDOWS[1].0, art: 0, verein: 1, leihe_bis: bis, leihe: false }]);
             let nm = c.world.players[p].name.clone();
             assert_eq!([WINDOWS[1].0, bis, bis - 1].map(|t| c.kalender_wechsel(&l, t)), [Some(crate::tf!("ui.kal.gekauft", nm.clone())), Some(crate::tf!("ui.kal.kommt", nm)), None]);
             let plan = c.kaderplan();
@@ -341,14 +356,14 @@ mod tests {
             let vor = geld(&c);
             let mut c = neu_laden(&c);
             let (summe, frei) = (c.gehaelter(), c.gehalt_frei());
-            for _ in 0..2 { fenster_auf(&mut c, 1); }
+            for _ in 0..2 { fenster_auf(&mut c, WINDOWS[1].0); }
             dort_bis(&c, p, bis);
             assert_eq!(geld(&c), (vor.0 - 1e6, vor.1 - 1e6, vor.2 + 1e6), "once");
             let neu = c.world.players[p].wage;
-            assert_eq!(c.vereinbarte(), [super::Vereinbart { p, ab: bis, art: 2, verein: 1, leihe_bis: 0 }]);
+            assert_eq!(c.vereinbarte(), [super::Vereinbart { p, ab: bis, art: 2, verein: 1, leihe_bis: 0, leihe: false }]);
             assert!((c.gehaelter() - summe - (neu - lohn)).abs() < 1.0 && c.gehalt_frei() >= frei, "his club pays what it paid");
             assert!(c.world.players[p].profil.klauseln.praemie_tor > 0.0);
-            assert!(crate::game::abs_day(c.world.players[p].contract_end, 333) > bis, "the contract outlasts the loan");
+            assert!(crate::game::abs_day(c.world.players[p].contract_end, crate::transfer::SAISON_ENDE) > bis, "the contract outlasts the loan");
             let mut c = neu_laden(&c);
             c.world.wechsel_pruefen();
             // the window is open: he was left there for the whole time
@@ -367,10 +382,10 @@ mod tests {
     /// Bought at once in the window; the season's change in between ends neither the loan nor the contract.
     #[test]
     fn leihe_dort_ueber_den_saisonwechsel() {
-        let (mut c, p, i) = gespraech(WINDOWS[2].0 + 2);
-        let bis = c.leihe_termine(&c.negs[i])[1];
+        let (mut c, p, i) = gespraech(WINDOWS[1].0 + 2);
+        let bis = c.leihe_termine(&c.negs[i])[2];
         assert_eq!(bis, 365 + WINDOWS[1].0);
-        (c.negs[i].kl.leihe_bis, c.negs[i].years) = (bis, 1);
+        (c.negs[i].kl.leihe_bis, c.negs[i].years) = (bis, 2);
         c.world.players[p].age = 24;
         unterschreiben(&mut c, i);
         dort_bis(&c, p, bis);
@@ -385,15 +400,15 @@ mod tests {
     #[test]
     fn trainer_geht_leihe_dort_bleibt() {
         let (mut c, p, i) = gespraech(75);
-        (c.negs[i].kl.ab, c.negs[i].kl.leihe_bis) = (WINDOWS[1].0, WINDOWS[2].0);
+        (c.negs[i].kl.ab, c.negs[i].kl.leihe_bis) = (WINDOWS[1].0, SOMMER);
         unterschreiben(&mut c, i);
         c.switch_club(3, 1e5);
         let alt = (c.world.clubs[0].balance, c.world.clubs[1].balance);
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         let pl = &c.world.players[p];
-        assert!(pl.team == 1 && pl.leihe.as_ref().is_some_and(|l| l.von == 0 && l.bis_tag == WINDOWS[2].0));
+        assert!(pl.team == 1 && pl.leihe.as_ref().is_some_and(|l| l.von == 0 && l.bis_tag == SOMMER));
         assert_eq!((c.world.clubs[0].balance, c.world.clubs[1].balance), (alt.0 - 1e6, alt.1 + 1e6));
-        am(&mut c, WINDOWS[2].0);
+        am(&mut c, SOMMER);
         assert!(c.world.players[p].team == 0 && c.world.clubs[0].squad.contains(&p) && !c.squad().contains(&p));
     }
 
@@ -405,7 +420,7 @@ mod tests {
         n.stage = 0;
         assert_eq!((c.termin_wert(&n), c.warte_sicht(&n)), (0.0, 0), "the next window is the rule");
         let ohne = c.klausel_kv(&n);
-        n.kl.ab = WINDOWS[2].0;
+        n.kl.ab = SOMMER;
         let sommer = c.termin_wert(&n);
         assert!(sommer > 0.0 && c.klausel_kv(&n) == ohne + sommer);
         n.kl.leihe_bis = c.leihe_termine(&n)[4];
@@ -427,7 +442,7 @@ mod tests {
         for k in ["ab", "leihe_bis", "wert"] { assert!(kl.remove(k).is_some()); } // roh
         let mut c: Career = serde_json::from_value(alt).unwrap();
         assert_eq!((c.geplant.len(), c.geplant[0].kl.ab, c.geplant[0].fee), (1, 0, 1e6));
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         assert_eq!(c.world.players[p].team, 0);
         // a pre-contract from before keeps the clauses it wrote at the signature
         let q = c.world.clubs[2].squad[3];
@@ -440,7 +455,7 @@ mod tests {
     #[test]
     fn karriereende_vor_dem_termin() {
         let (mut c, p, i) = gespraech(75);
-        c.negs[i].kl.ab = WINDOWS[2].0;
+        c.negs[i].kl.ab = SOMMER;
         unterschreiben(&mut c, i);
         let vor = geld(&c);
         c.karriere_beenden(p);
@@ -448,7 +463,7 @@ mod tests {
         let text = crate::tf!("tf.geplant_ende", c.world.players[p].name.clone());
         assert!(c.geplant.is_empty() && geld(&c) == vor && c.inbox.iter().filter(|m| m.body == text).count() == 1);
         assert_eq!(c.transfer_frei(), vor.1, "the money is free again");
-        fenster_auf(&mut c, 2);
+        fenster_auf(&mut c, SOMMER);
         assert_eq!((c.world.players[p].team, geld(&c)), (-2, vor));
     }
     /// The money has gone by the day of the move: it is off, and says why.
@@ -458,7 +473,7 @@ mod tests {
         unterschreiben(&mut c, i);
         c.transfer_budget = 1e5;
         let vor = geld(&c);
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         assert!(c.world.players[p].team == 1 && c.geplant.is_empty() && geld(&c) == vor);
     }
 
@@ -476,7 +491,7 @@ mod tests {
         let mut falsch = vec![];
         for (nach, von) in [(3, 2), (3, 1), (0, 2)] {
             for bis in [0, 330, 400] {
-                let (mut c, p, _) = gespraech(200);
+                let (mut c, p, _) = gespraech(231);
                 c.negs.clear();
                 (c.world.players[p].contract_end, c.world.players[p].age) = (0, 24);
                 verliehen(&mut c, p, bis);
@@ -484,7 +499,7 @@ mod tests {
                     let i = c.vorvertrag_oeffnen(p).unwrap();
                     (c.negs[i].med, c.negs[i].gate) = (true, true);
                     unterschreiben(&mut c, i);
-                } else { c.vorvertraege.push(crate::termine::Vorvertrag { pid: p, von, nach, wage: 1e6, years: 3, tag: 200, ab: 0, ablose: 0.0, kl: None }); }
+                } else { c.vorvertraege.push(crate::termine::Vorvertrag { pid: p, von, nach, wage: 1e6, years: 3, tag: 231, ab: 0, ablose: 0.0, kl: None, grund: String::new() }); }
                 if bis == 330 { c.world.day = bis; c.leihen_tag(); }
                 c.world.day = 364;
                 c.end_day().unwrap();
@@ -509,7 +524,7 @@ mod tests {
             c.geplante_wechsel();
             assert_eq!(c.geplant.len(), 1, "the deal still stands");
             if bis > 0 { c.world.day = bis; c.leihen_tag(); }
-            fenster_auf(&mut c, 1);
+            fenster_auf(&mut c, WINDOWS[1].0);
             assert_eq!((vereine_mit(&c, p), c.world.players[p].team, c.world.players[p].leihe.is_some()), (vec![0], 0, false));
         }
     }
@@ -517,11 +532,11 @@ mod tests {
     /// The deal belongs to the club that signed it, not to its coach.
     #[test]
     fn trainer_geht_kauf_bleibt_beim_alten_verein() {
-        let (mut c, p, i) = gespraech(60);
+        let (mut c, p, i) = gespraech(91);
         unterschreiben(&mut c, i);
         c.switch_club(3, 1e5);
         let vor = (c.club().balance, c.transfer_budget, c.world.clubs[0].balance, c.world.clubs[1].balance);
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         assert_eq!(c.world.players[p].team, 0, "he goes to the club that bought him");
         assert!(c.world.clubs[0].squad.contains(&p) && !c.world.clubs[1].squad.contains(&p) && !c.squad().contains(&p));
         assert_eq!((c.club().balance, c.transfer_budget, c.world.clubs[0].balance, c.world.clubs[1].balance), (vor.0, vor.1, vor.2 - 1e6, vor.3 + 1e6));
@@ -529,7 +544,7 @@ mod tests {
     /// Nobody else gets a player who is promised to us, and ours who has signed elsewhere stays out of every other deal.
     #[test]
     fn vergebener_spieler_ist_gesperrt() {
-        let (mut c, p, i) = gespraech(60);
+        let (mut c, p, i) = gespraech(91);
         assert!(c.verkauf_gesperrt(p).is_none());
         unterschreiben(&mut c, i);
         assert!(c.gesperrt_bis(p).is_some() && c.verkauf_gesperrt(p).is_some() && c.neg_grund(p).is_some());
@@ -546,21 +561,21 @@ mod tests {
         (c.geplant[0].mit, c.geplant[0].mit_offen) = (Some(q), true);
         assert!(c.verkauf_gesperrt(q).is_some() && c.can_open_klausel(q).is_err() && c.leihe_abgeben(q).is_err());
     }
-    /// One year signed in July is the season that begins, not the four weeks that are left of the old one.
+    /// One year signed on or after 1 July is the season that begins; in January it is the rest of the one under way.
     #[test]
     fn juli_vertrag_zaehlt_ab_der_neuen_saison() {
-        for (tag, plus) in [(WINDOWS[1].0, 0), (WINDOWS[2].0 + 3, 1), (WINDOWS[0].0 + 5, 0)] {
+        for (tag, plus) in [(WINDOWS[1].0, 0), (SOMMER + 3, 1), (WINDOWS[0].0 + 5, 0)] {
             let (mut c, p, i) = gespraech(tag);
             c.negs[i].years = 1;
             unterschreiben(&mut c, i);
-            assert_eq!((c.world.players[p].team, c.world.players[p].contract_end), (0, c.world.season + plus), "day {tag}");
+            assert_eq!((c.world.players[p].team, c.world.players[p].contract_end), (0, plus), "day {tag}");
         }
     }
     /// Our clauses begin with his contract here; until then those of his club count.
     #[test]
     fn klauseln_erst_mit_dem_wechsel() {
         for vorvertrag in [false, true] {
-            let (mut c, p, i) = gespraech(200);
+            let (mut c, p, i) = gespraech(231);
             c.negs[i].kl.ausstieg = 1;
             c.negs[i].kl.tor = 1;
             if vorvertrag { let s = c.world.season; c.world.players[p].contract_end = s; (c.negs[i].vorvertrag, c.negs[i].fee) = (true, 0.0); }
@@ -570,7 +585,7 @@ mod tests {
             assert_eq!((c.world.players[p].profil.klauseln.ausstieg, c.world.players[p].profil.klauseln.praemie_tor), (7e6, 0.0), "still at his club");
             // what was agreed holds, whatever he is worth by then
             c.world.players[p].value = wert * 3.0;
-            if vorvertrag { c.vorvertraege_vollziehen(); } else { fenster_auf(&mut c, 2); }
+            if vorvertrag { c.vorvertraege_vollziehen(); } else { fenster_auf(&mut c, SOMMER); }
             assert_eq!(c.world.players[p].team, 0);
             let k = &c.world.players[p].profil.klauseln;
             assert!(k.praemie_tor > 0.0 && (k.ausstieg - wert * 1.5).abs() < wert * 0.05, "{} of {wert}", k.ausstieg);
@@ -601,7 +616,7 @@ mod tests {
     /// The wages of those who are signed and still to come are spoken for.
     #[test]
     fn gehalt_der_kommenden_zaehlt() {
-        let (mut c, _, i) = gespraech(60);
+        let (mut c, _, i) = gespraech(91);
         let frei = c.gehalt_frei();
         c.neg_einig(i, 5e6);
         assert_eq!(c.negs[i].stage, 2, "{}", c.negs[i].text);
@@ -609,7 +624,7 @@ mod tests {
         assert!(c.rahmen_pruefen(frei - 4e6, 0.0).is_err() && c.rahmen_pruefen(frei - 6e6, 0.0).is_ok());
         // the wage limit itself moves with the season's income, so the bill is compared
         let summe = c.gehaelter() + c.gehalt_zugesagt();
-        fenster_auf(&mut c, 1);
+        fenster_auf(&mut c, WINDOWS[1].0);
         assert!(c.gehalt_zugesagt() == 0.0 && (c.gehaelter() - summe).abs() < 1.0, "counted once");
     }
 }

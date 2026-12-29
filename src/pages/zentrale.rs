@@ -77,6 +77,43 @@ pub(super) fn zentrale(ui: &mut Ui, v: &mut View, c: &mut Career) {
     saisonreise(ui, c, Rect::new(x + lw + 26.0, uy + 4.0, b - lw - 26.0, 66.0));
 }
 
+/// Who of a club's eleven may stand on the stage of the next match, the best (as shown) first: only those who can play,
+/// a goalkeeper after everybody else.
+fn vorzeigbar(c: &Career, elf: &[(String, usize, f32)]) -> Vec<usize> {
+    let mut v: Vec<usize> = elf.iter().map(|x| x.1).filter(|&p| c.world.verfuegbar(p)).collect();
+    v.sort_by_key(|&p| (c.world.players[p].pos == crate::id("GK"), std::cmp::Reverse(c.staerke_schluessel(p))));
+    v
+}
+/// The first of each side with a 3D face; None as soon as one side has nobody.
+fn duell(c: &Career, seiten: &[Vec<usize>; 2], hat: impl Fn(u32) -> bool) -> Option<[usize; 2]> {
+    let [h, a] = seiten.each_ref().map(|s| s.iter().copied().find(|&p| hat(c.world.players[p].id)));
+    Some([h?, a?])
+}
+/// What `seiten` were worked out for: the world, season, day, both clubs with their squads, our line-up and its slots.
+type Stand = ([usize; 6], [Vec<usize>; 3], [&'static str; 11]);
+#[derive(Default)]
+struct Szene { stand: Option<Stand>, seiten: [Vec<usize>; 2], wer: Option<[usize; 2]>, seit: f32, zuletzt: f32 }
+/// Both clubs' players in 3D for the stage of `h` against `a`, and how far the change to them is (0 to 1; it starts anew
+/// when they were away). None: today's view (switch off, too narrow, one side without a 3D face, still being read).
+fn szene(ui: &Ui, c: &Career, h: usize, a: usize, k: f32) -> Option<(Vec<Texture2D>, f32)> {
+    thread_local! { static SZENE: std::cell::RefCell<Szene> = std::cell::RefCell::new(Szene::default()); }
+    if !c.feature("figur_3d") { return None; } // roh
+    SZENE.with_borrow_mut(|s| {
+        let w = &c.world;
+        let stand = ([w.clubs.as_ptr() as usize, w.season as usize, w.day as usize, c.own, h, a], [w.clubs[h].squad.clone(), w.clubs[a].squad.clone(), c.xi.clone()], c.eigene_slots());
+        if s.stand.as_ref() != Some(&stand) {
+            s.seiten = [h, a].map(|x| vorzeigbar(c, &if x == c.own { c.current_xi() } else { c.gegner_elf_heute(x) }));
+            s.stand = Some(stand);
+        }
+        let sider = crate::fl27::sider();
+        let wer = duell(c, &s.seiten, |id| crate::figur::hat(&sider, id))?;
+        let bilder = figuren(ui, c, &[(wer[0], h as i32, 28.0), (wer[1], a as i32, -70.0)], figur_gr(518.0 * k))?;
+        if s.wer != Some(wer) || ui.time - s.zuletzt > 0.3 { (s.wer, s.seit) = (Some(wer), ui.time); }
+        s.zuletzt = ui.time;
+        Some((bilder, ((ui.time - s.seit) / 0.5).clamp(0.0, 1.0)))
+    })
+}
+
 /// The next match: crests, form, competition and kick-off, the way to the line-up or the match.
 fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     let Some((wo, f)) = c.own_fixtures().into_iter().find(|x| x.1.hg < 0 && x.1.day >= c.world.day) else {
@@ -87,23 +124,33 @@ fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
         return;
     };
     let k = r.h / 330.0;
-    paarung(ui, c, r, f.h, f.a, false);
+    // a player of each side in front of his crest, where names and form keep their room between them and the circle: the
+    // view without them fades out first, then this one in
+    let szene = if r.w / 2.0 - 550.0 * k >= 170.0 { szene(ui, c, f.h, f.a, k) } else { None };
+    let blende = szene.as_ref().map_or(1.0, |s| (2.0 * s.1 - 1.0).abs());
+    let szene = szene.filter(|s| s.1 >= 0.5).map(|s| s.0);
+    let rand = if szene.is_some() { 374.0 * k } else { 40.0 + 200.0 * k };
+    paarung(ui, c, r, f.h, f.a, false, szene.is_some(), blende);
+    if let Some(b) = &szene {
+        let gr = figur_gr(518.0 * k);
+        for (b, x) in b.iter().zip([r.x - 24.0 * k, r.x + r.w + 118.0 * k - gr.x]) { figur_im(b, Rect::new(x, r.y - 13.0 * k, gr.x, gr.y), r, blende); }
+    }
     let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
     let tab = c.world.table(c.league());
     for (heim, club) in [(true, f.h), (false, f.a)] {
         // name, place and form between the crest and the circle
         let cl = &c.world.clubs[club];
-        let platz = r.w / 2.0 - 176.0 * k - (40.0 + 200.0 * k);
+        let platz = r.w / 2.0 - 176.0 * k - rand;
         let g = (52.0 * k * platz / ui.measure_kursiv(&cl.name, 52.0 * k).max(1.0)).min(52.0 * k);
         // a long name in two lines instead of tiny
         let zeilen: Vec<String> = match cl.name.split_once(' ') { Some((a, b)) if g < 34.0 * k => vec![a.into(), b.into()], _ => vec![cl.name.clone()] };
         let g = zeilen.iter().map(|z| 52.0 * k * platz / ui.measure_kursiv(z, 52.0 * k).max(1.0)).fold(52.0 * k, f32::min).min(if zeilen.len() > 1 { 40.0 * k } else { 99.0 });
-        let setzen = |b: f32| if heim { r.x + 40.0 + 200.0 * k } else { r.x + r.w - (40.0 + 200.0 * k) - b };
-        for (i, z) in zeilen.iter().enumerate() { ui.kursiv(z, setzen(ui.measure_kursiv(z, g)), cy + 4.0 * k - (zeilen.len() - 1 - i) as f32 * g * 0.95, g, WHITE); }
+        let setzen = |b: f32| if heim { r.x + rand } else { r.x + r.w - rand - b };
+        for (i, z) in zeilen.iter().enumerate() { ui.kursiv(z, setzen(ui.measure_kursiv(z, g)), cy + 4.0 * k - (zeilen.len() - 1 - i) as f32 * g * 0.95, g, alpha(WHITE, blende)); }
         if let Some(i) = tab.iter().position(|x| x.club == club && x.p > 0) {
             let t = format!("{} · {} {}", crate::tf!("ui.verein.chip_platz", i + 1), tab[i].pts, crate::inhalt::t("ui.post.punkte")); // roh
-            ui.text(&t, setzen(ui.measure(&t, 16.0)), cy + 32.0 * k, 16.0, alpha(WHITE, 0.9));
-            form_squares(ui, setzen(tab[i].form.len() as f32 * 26.0 - 4.0), cy + 46.0 * k, &tab[i].form);
+            ui.text(&t, setzen(ui.measure(&t, 16.0)), cy + 32.0 * k, 16.0, alpha(WHITE, 0.9 * blende));
+            form_squares_blass(ui, setzen(tab[i].form.len() as f32 * 26.0 - 4.0), cy + 46.0 * k, &tab[i].form, blende);
         }
     }
     // competition logo and "Bundesliga, Spieltag 2" in the circle (Fabian 26.11.)
@@ -348,4 +395,31 @@ fn managerfoto(ui: &mut Ui, v: &mut View, c: &mut Career, bild: Rect) -> f32 {
     ui.text(titel, tx, bild.y + 43.0, 14.0, Theme::text2());
     if ui.hit(bild) && FOTO_DIALOG.lock().unwrap().is_none() { *FOTO_DIALOG.lock().unwrap() = Some(crate::fl27::bild_dialog()); }
     tx - bild.x + ui.measure_semi(&name, 17.0).max(ui.measure(titel, 14.0))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn duell_der_besten_mit_gesicht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let elf = c.current_xi();
+        let v = vorzeigbar(&c, &elf);
+        let tw = |c: &Career, p: usize| c.world.players[p].pos == crate::id("GK");
+        // the best outfield player first, the goalkeeper last
+        assert!(!tw(&c, v[0]) && tw(&c, *v.last().unwrap()));
+        assert!(v.iter().filter(|&&p| !tw(&c, p)).all(|&p| c.staerke_schluessel(p) <= c.staerke_schluessel(v[0])));
+        // an injured one is out
+        c.world.players[v[0]].inj = 20;
+        let ohne = vorzeigbar(&c, &elf);
+        assert_eq!(ohne, v[1..]);
+        let gegner = vorzeigbar(&c, &c.world.lineup(1, 0, &[]).0);
+        let seiten = [ohne.clone(), gegner.clone()];
+        let id = |p: usize| c.world.players[p].id;
+        assert_eq!(duell(&c, &seiten, |_| true), Some([ohne[0], gegner[0]]));
+        // only the goalkeeper has a 3D face: he stands there; nobody on one side: today's view
+        let t = *ohne.last().unwrap();
+        assert_eq!(duell(&c, &seiten, |x| x == id(t) || x == id(gegner[0])), Some([t, gegner[0]]));
+        assert_eq!(duell(&c, &seiten, |x| x == id(gegner[0])), None);
+        assert_eq!(duell(&c, &seiten, |_| false), None);
+    }
 }

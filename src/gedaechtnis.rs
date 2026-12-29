@@ -96,7 +96,7 @@ mod tests {
     #[test]
     fn transferrekord_bleibt() {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
-        let w = |p, von, nach, fee, art| crate::world::Wechsel { p, von, nach, abs: c.mgr_since + 1, fee, art };
+        let w = |p, von, nach, fee, art| crate::world::Wechsel { p, von, nach, abs: c.mgr_since + 1, fee, art, grund: 0 };
         c.world.wechsel = vec![w(1, 5, 0, 2e6, 0), w(2, 5, 0, 8e6, 0), w(3, 5, 0, 9e6, 1), w(4, 0, 6, 3e6, 0)];
         c.transferrekord_merken();
         c.world.wechsel.clear(); // the log forgets, the record stays

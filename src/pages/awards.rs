@@ -244,7 +244,7 @@ pub(super) fn liga_preise_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     seite_an(&mut lk);
     let _ = crate::pages::wettbewerb_banner(ui, Rect::new(x0() + 4.0, seite_oben() - 44.0, cbreite(), 46.0), &lk, c.world.cids.get(&lgk).copied(), &c.world.leagues[l].anzeige());
     let preise = crate::preise::liga_preisliste(&crate::preise::liga_land(&c.world, l));
-    let anteil = (c.world.day as f32 / crate::world::LEAGUE_END as f32).clamp(0.1, 1.0);
+    let anteil = c.saisonanteil();
     let n = preise.len().max(1);
     let spalten = if n > 4 { 3 } else { 2.min(n) };
     let zeilen = n.div_ceil(spalten);

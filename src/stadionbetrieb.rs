@@ -7,7 +7,7 @@ use crate::mensch::{arr, zufall};
 use crate::regeln::f;
 use crate::world::*;
 
-pub const POSTEN: [&str; 11] = [crate::id("preis_sitz"), crate::id("preis_steh"), crate::id("preis_dauer"), crate::id("preis_gast"), crate::id("gaeste"), crate::id("steh"), crate::id("vip"), crate::id("catering"), crate::id("merch"), crate::id("sicherheit"), crate::id("werbung")];
+pub const POSTEN: [&str; 12] = [crate::id("preis_sitz"), crate::id("preis_steh"), crate::id("preis_dauer"), crate::id("preis_gast"), crate::id("gaeste"), crate::id("steh"), crate::id("vip"), crate::id("catering"), crate::id("merch"), crate::id("sicherheit"), crate::id("werbung"), crate::id("preis_gegner")];
 /// Index of each setting in `POSTEN`.
 pub const P_SITZ: usize = 0;
 pub const P_STEH: usize = 1;
@@ -20,6 +20,8 @@ pub const CATERING: usize = 7;
 pub const MERCH: usize = 8;
 pub const SICHERHEIT: usize = 9;
 pub const WERBUNG: usize = 10;
+/// Match tickets graded by the opponent (Kai 29.12.): dearer for top matches and derbies, cheaper against the small ones.
+pub const P_GEGNER: usize = 11;
 /// The structural settings (one-off building costs) are shown on the stadium tab, the rest on the tickets tab.
 pub const BAULICH: [usize; 3] = [STEH, VIP, GAESTE];
 
@@ -34,8 +36,10 @@ pub enum Art { Liga, Pokal, Europa, EuropaKo, Finale }
 /// The day's circumstances of a home match (wirtschaft.py kontext); `top` a top match (`Career::topspiel`), `tabelle`
 /// 0 (nothing at stake) … 1 (title or relegation fight at the end of the season), `unter_woche` Monday to Thursday.
 #[derive(Clone, Copy)]
-pub struct Ctx { pub gegner_ruf: f64, pub form: f64, pub wetter: usize, pub art: Art, pub top: bool, pub derby: bool, pub tabelle: f64, pub unter_woche: bool }
-pub const NEUTRAL: Ctx = Ctx { gegner_ruf: 0.5, form: 7.5, wetter: 2, art: Art::Liga, top: false, derby: false, tabelle: 0.0, unter_woche: false };
+pub struct Ctx { pub gegner_ruf: f64, pub form: f64, pub wetter: usize, pub art: Art, pub top: bool, pub derby: bool, pub tabelle: f64, pub unter_woche: bool,
+    /// A league match against one of its smallest clubs.
+    pub klein: bool }
+pub const NEUTRAL: Ctx = Ctx { gegner_ruf: 0.5, form: 7.5, wetter: 2, art: Art::Liga, top: false, derby: false, tabelle: 0.0, unter_woche: false, klein: false };
 impl Ctx {
     /// Fewer come on a working day, except to a European night or a final.
     fn woche(&self) -> f64 { if self.unter_woche && matches!(self.art, Art::Liga | Art::Pokal) { v("wirtschaft.unter_der_woche") } else { 1.0 } }
@@ -101,8 +105,8 @@ pub fn wetter(season: u32, day: u32) -> usize {
 
 impl Career {
     /// The level of each setting; the seat price is the old price level (`ticket`).
-    pub fn einst(&self) -> [u8; 11] {
-        let mut e = [0u8; 11];
+    pub fn einst(&self) -> [u8; 12] {
+        let mut e = [0u8; 12];
         for (p, x) in e.iter_mut().enumerate() { *x = self.wi.einst.get(p).copied().filter(|&s| s != u8::MAX).unwrap_or_else(|| standard(p)); }
         e[P_SITZ] = self.ticket;
         e
@@ -112,7 +116,7 @@ impl Career {
     pub fn grundpreis(&self) -> f64 { (v("einnahmen.ticketpreis") + v("einnahmen.ticketpreis_je_ruf") * self.kraft()) * self.skala().sqrt() }
 
     /// One home match with the given settings (wirtschaft.py spiel).
-    pub fn spiel_rechnen(&self, e: &[u8; 11], ctx: Ctx, stadion: u8) -> Spiel {
+    pub fn spiel_rechnen(&self, e: &[u8; 12], ctx: Ctx, stadion: u8) -> Spiel {
         let ruf = self.kraft();
         let kap = self.stadion_plaetze().unwrap_or_else(|| (v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * ruf) * (1.0 + v("anlagen.kapazitaet_je_stufe") * (stadion.max(1) as f64 - 1.0)) * self.neubau_faktor());
         let el = v("wirtschaft.elastizitaet");
@@ -122,9 +126,11 @@ impl Career {
         let (steh_a, vip_a, gast_a) = (self.stadion_steh_anteil().unwrap_or_else(|| posten(STEH, "anteil", e[STEH])), posten(VIP, "anteil", e[VIP]), posten(GAESTE, "anteil", e[GAESTE])); // roh
         let sitz_a = (1.0 - steh_a - vip_a - gast_a).max(0.3);
         let fan = klemme(self.fans_eff() as f64, 0.0, 100.0);
-        let f_sitz = a("einnahmen.preisstufen", e[P_SITZ] as usize);
-        let f_steh = posten(P_STEH, "faktoren", e[P_STEH]); // roh
-        let f_gast = posten(P_GAST, "faktoren", e[P_GAST]); // roh
+        // the grading by opponent raises or lowers the match tickets of this day, not the season ticket
+        let g = if (ctx.top || ctx.derby) && matches!(ctx.art, Art::Liga | Art::Pokal | Art::Europa) { posten(P_GEGNER, "oben", e[P_GEGNER]) } else if ctx.klein { posten(P_GEGNER, "unten", e[P_GEGNER]) } else { 1.0 }; // roh
+        let f_sitz = a("einnahmen.preisstufen", e[P_SITZ] as usize) * g;
+        let f_steh = posten(P_STEH, "faktoren", e[P_STEH]) * g; // roh
+        let f_gast = posten(P_GAST, "faktoren", e[P_GAST]) * g; // roh
         let f_dauer = posten(P_DAUER, "faktoren", e[P_DAUER]); // roh
         let ref_dauer = posten(P_DAUER, "faktoren", standard(P_DAUER)); // roh
         // a roof keeps part of the weather's loss away
@@ -132,7 +138,8 @@ impl Career {
         let ext = if w > 0.0 { ctx.ext() / w * (1.0 - (1.0 - w) * (1.0 - self.stadion_dach())) } else { ctx.ext() };
         let basis = v("einnahmen.auslastung_basis") + v("einnahmen.auslastung_je_fan") * fan / 100.0;
         let base = self.grundpreis();
-        let quote = ctx.quote();
+        // wanted matches forgive a surcharge more than others do (topspiel_elastizitaet)
+        let quote = ctx.quote().map(|(q, min)| (if min && g > 1.0 { q * g.powf(-v("spielart.topspiel_elastizitaet")) } else { q }, min));
         let fuellung = |atm_f: f64| -> [f64; 5] {
             let n = basis * ext * atm_f;
             let sitz_cap = kap * sitz_a;
@@ -180,7 +187,7 @@ impl Career {
             }
         };
         let tabelle = if let Wo::Liga(l) = t { self.tabellen_bedeutung(l) } else { 0.0 };
-        Ctx { gegner_ruf: (self.world.clubs[gegner].rep / 100.0) as f64, form: self.form_punkte(), wetter: wetter(self.world.season, self.world.day), art, top: self.topspiel(t, gegner),
+        Ctx { gegner_ruf: (self.world.clubs[gegner].rep / 100.0) as f64, form: self.form_punkte(), wetter: wetter(self.world.season, self.world.day), art, top: self.topspiel(t, gegner), klein: self.kleines_spiel(t, gegner),
             derby: self.world.derby(self.own, gegner).is_some(), tabelle, unter_woche: crate::date::weekday(self.world.day) < 4 }
     }
     /// A top match: in the league against one of its biggest clubs by reputation, in Europe against a big name.
@@ -189,6 +196,13 @@ impl Career {
         let mut t = self.world.leagues[l].teams.clone();
         t.sort_by(|a, b| self.world.clubs[*b].rep.total_cmp(&self.world.clubs[*a].rep));
         t.iter().take(v("spielart.topspiel_groesste") as usize).any(|&k| k == gast)
+    }
+    /// A league match against one of its smallest clubs by reputation.
+    fn kleines_spiel(&self, wo: Wo, gast: usize) -> bool {
+        let Wo::Liga(l) = wo else { return false };
+        let mut t = self.world.leagues[l].teams.clone();
+        t.sort_by(|a, b| self.world.clubs[*a].rep.total_cmp(&self.world.clubs[*b].rep));
+        t.iter().take(v("spielart.kleine") as usize).any(|&k| k == gast)
     }
     /// What the table puts at stake for us: near the top or the bottom, more the later in the season. Judged by the table
     /// before the day, so the number is the same during the match and when it is booked.
@@ -248,7 +262,7 @@ impl Career {
     }
     pub fn vip_betrieb(&self) -> f64 { let e = self.einst(); posten(VIP, "monat", e[VIP]) * self.betrag_skala() } // roh
     /// Matchdays and merchandise of an average month (wirtschaft.py monat), net.
-    pub fn monat_netto(&self, e: &[u8; 11], stadion: u8) -> f64 {
+    pub fn monat_netto(&self, e: &[u8; 12], stadion: u8) -> f64 {
         let s = self.spiel_rechnen(e, NEUTRAL, stadion);
         let m = self.merch_month() * posten(MERCH, "faktor", e[MERCH]) - posten(MERCH, "monat", e[MERCH]) * self.betrag_skala(); // roh
         s.netto() * v("wirtschaft.heimspiele_je_monat") + m - posten(VIP, "monat", e[VIP]) * self.betrag_skala() // roh
@@ -287,6 +301,18 @@ pub fn wort(art: &str, wert: f64, grenzen: &[f64]) -> &'static str { crate::inha
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preise_nach_gegner() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.wirtschaft_an();
+        let mut e = c.einst();
+        let (top, klein) = (Ctx { top: true, ..NEUTRAL }, Ctx { klein: true, ..NEUTRAL });
+        let vorher = (c.spiel_rechnen(&e, top, 1), c.spiel_rechnen(&e, klein, 1));
+        e[P_GEGNER] = 1;
+        let (t, k) = (c.spiel_rechnen(&e, top, 1), c.spiel_rechnen(&e, klein, 1));
+        assert!(t.preise[0] > vorher.0.preise[0] && t.zuschauer <= vorher.0.zuschauer && t.netto() > vorher.0.netto(), "a top match pays more with fewer people");
+        assert!(k.preise[0] < vorher.1.preise[0] && k.zuschauer >= vorher.1.zuschauer, "cheaper against the small ones");
+    }
     #[test]
     fn heimspiel_wie_vorlage() {
         let w = crate::world::testwelt(7);
@@ -332,7 +358,7 @@ mod tests {
         assert!(z(Ctx { unter_woche: true, art: Art::Pokal, ..mau }) < z(Ctx { art: Art::Pokal, ..mau }));
         for art in [Art::Europa, Art::EuropaKo] { assert_eq!(z(Ctx { unter_woche: true, art, ..mau }), z(Ctx { art, ..mau }), "a European night draws anyway"); }
         for derby in [false, true] { for tabelle in [0.0, 1.0] { for art in [Art::Liga, Art::Pokal, Art::Europa, Art::EuropaKo, Art::Finale] {
-            assert!(z(Ctx { gegner_ruf: 1.0, form: 15.0, wetter: 3, art, top: true, derby, tabelle, unter_woche: false }) <= 1.0001, "never over capacity");
+            assert!(z(Ctx { gegner_ruf: 1.0, form: 15.0, wetter: 3, art, top: true, derby, tabelle, unter_woche: false, klein: false }) <= 1.0001, "never over capacity");
         } } }
     }
     /// The crowd the TV picture and the report show is the one booked, at home; away an estimate; none for friendlies.

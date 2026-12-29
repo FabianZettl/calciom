@@ -40,17 +40,17 @@ pub(super) fn elf_feld(ui: &mut Ui, c: &Career, feld: Rect, elf: &[(String, usiz
         let gold = schluessel.contains(p);
         ui.player_photo(x, y, 17.0, pl.id, &pl.name);
         draw_circle_lines(x, y, 17.0, if gold { 3.0 } else { 2.0 }, if gold { Theme::gold() } else { Theme::teil(slot) });
-        let wert = c.platz_range(*p, crate::wertung::karte(&c.world, *p, slot));
+        let (wert, tipp) = c.platz_zeigen(*p, slot);
         let (text, farbe) = (crate::scouting::spanne_text(wert), Theme::wert_spanne(wert));
         let b = if text.chars().count() > 3 { 36.0 } else { 22.0 };
         rrect(x + 8.0, y - 22.0, b, 14.0, 3.0, farbe);
         ui.text_center(&text, x + 8.0 + b / 2.0, y - 11.0, 11.0, on(farbe));
-        schaetz_tipp(ui, c, *p, Rect::new(x + 8.0, y - 22.0, b, 14.0));
-        let kurz = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
-        ui.text_center(&ui.fit(&kurz, 11.0, feld.w / 5.5), x, y + 30.0, 11.0, hex(0xffffff));
+        if ui.info(Rect::new(x + 8.0, y - 22.0, b, 14.0)) { *ui.tooltip.borrow_mut() = Some(tipp); }
+        let kurz = crate::spielername::in_elf(pl, elf.iter().map(|x| &c.world.players[x.1]));
+        ui.text_center(&crate::spielername::passend(ui, &kurz, pl, 11.0, feld.w / 5.5), x, y + 30.0, 11.0, hex(0xffffff));
     }
 }
-/// Up to three key players in `r` as cards: face, position, goals and assists.
+/// Up to three key players in `r` as cards: face, role, position, goals and assists.
 pub(super) fn gefahr_karten(ui: &mut Ui, v: &mut View, c: &Career, schluessel: &[usize], r: Rect) {
     let dw = (r.w - 16.0) / 3.0;
     for (k, &p) in schluessel.iter().take(3).enumerate() {
@@ -58,17 +58,24 @@ pub(super) fn gefahr_karten(ui: &mut Ui, v: &mut View, c: &Career, schluessel: &
         let kr = Rect::new(r.x + k as f32 * (dw + 8.0), r.y, dw, r.h);
         rrect(kr.x, kr.y, kr.w, kr.h, 8.0, Theme::erhoehung());
         // the face takes the room above the three lines
-        let fr = ((kr.h - 78.0) / 2.0).clamp(20.0, 70.0).min(kr.w / 2.0 - 10.0);
+        let satz = bekannte_rolle(c, p).map(|t| ui.wrap(typ_text(t), 12.0, kr.w - 14.0)).filter(|z| kr.h >= 150.0 + z.len() as f32 * 15.0).unwrap_or_default();
+        let fr = ((kr.h - 78.0 - satz.len() as f32 * 15.0) / 2.0).clamp(20.0, 70.0).min(kr.w / 2.0 - 10.0);
         ui.player_photo(kr.x + kr.w / 2.0, kr.y + 8.0 + fr, fr, pl.id, &pl.name);
         let ky = kr.y + 2.0 * fr - 32.0;
-        let nm = ui.fit(pl.name.split_whitespace().last().unwrap_or(&pl.name), 16.0, kr.w - 8.0);
+        let nm = crate::spielername::passend(ui, pl.kurz(), pl, 16.0, kr.w - 8.0);
         ui.text_center(&nm, kr.x + kr.w / 2.0, ky + 64.0, 16.0, Theme::text());
         name_link(ui, v, p, &nm, kr.x + kr.w / 2.0 - ui.measure(&nm, 16.0) / 2.0, ky + 64.0, 16.0);
-        ui.pos_tag(kr.x + kr.w / 2.0 - 18.0, ky + 80.0, pos_de(&pl.pos));
+        let rolle = bekannte_rolle(c, p);
+        match rolle {
+            Some(t) => rolle_mit_position(ui, t, &pl.pos, kr.x + 6.0, ky + 84.0, kr.w - 12.0, true),
+            None => ui.pos_tag(kr.x + kr.w / 2.0 - 18.0, ky + 80.0, pos_de(&pl.pos)),
+        }
         if kr.h > 100.0 {
             let z = crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists);
             ui.text_center(&z, kr.x + kr.w / 2.0, ky + 104.0, 13.0_f32.min(13.0 * (kr.w - 8.0) / ui.measure(&z, 13.0)), Theme::text2()); // French is wider than the card
         }
+        for (i, z) in satz.iter().enumerate() { ui.text_center(z, kr.x + kr.w / 2.0, ky + 122.0 + i as f32 * 15.0, 12.0, Theme::text2()); }
+        if let Some(t) = rolle.filter(|_| satz.is_empty() && ui.info(kr)) { *ui.tooltip.borrow_mut() = Some(typ_text(t).into()); }
     }
 }
 /// The opponent report (Fabian 24.11.: "stats, stats, stats; how they line up, how they play, what the assistant

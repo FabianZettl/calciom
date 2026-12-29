@@ -5,6 +5,7 @@ mod update;
 mod beobachten;
 mod supporter;
 mod atmosphaere;
+mod ausserhalb;
 mod eingespielt;
 mod leistung;
 mod bericht;
@@ -36,6 +37,7 @@ mod ligaregeln;
 mod pokalregeln;
 mod entwicklung;
 mod wertung;
+mod gesamtwert;
 mod cpk;
 mod live;
 mod livespiel;
@@ -43,6 +45,7 @@ mod pool;
 mod verletzungen;
 mod verletzungssuche;
 mod vereinsfuehrung;
+mod vereinsprofil;
 mod taktik9;
 mod spieltiefe;
 mod gegnerplan;
@@ -63,7 +66,10 @@ mod trainerbank;
 mod ruhestand;
 mod realdaten;
 mod meilensteine;
+#[cfg(test)]
+mod identitaet_messen;
 mod kimarkt;
+mod kivorab;
 mod kabinenlage;
 mod kaderliste;
 mod kaderplan;
@@ -143,6 +149,7 @@ mod trainingsplan;
 mod jugend;
 mod nachwuchs;
 mod gesichter;
+mod figur;
 mod passfoto;
 mod eigenfoto;
 mod fotoordner;
@@ -161,6 +168,7 @@ mod natquali;
 mod natturnier;
 mod livepatch;
 mod ovrspielplan;
+mod spielertypen;
 mod praesidium;
 mod handy;
 mod kitstudio;
@@ -194,7 +202,9 @@ mod kaufsperre;
 mod tempo;
 mod nachtragen;
 mod platzhalter;
+mod spielername;
 mod zusagen;
+mod saisonjuli;
 mod saisonrueckblick;
 
 use game::Career;
@@ -210,7 +220,7 @@ const WORLD_JSON: &str = include_str!("../assets/world.json");
 fn area_color(p: Page) -> u32 {
     match p {
         Page::Training => 0x3ecf8e, Page::Finanzen => 0xf5b942, Page::Presse | Page::Posteingang => 0x38bdf8, Page::Akademie => 0x2dd4bf,
-        Page::Medizin => 0xf472b6, Page::Transfermarkt | Page::Verhandlungen | Page::Scouting => 0xfb923c,
+        Page::Medizin => 0xf472b6, Page::Transfermarkt | Page::TransferNews | Page::Verhandlungen | Page::Scouting => 0xfb923c,
         Page::Kabine => 0xa78bfa, Page::Praesidium | Page::Trainer | Page::Optionen => 0x94a3b8, _ => 0x38bdf8,
     }
 }
@@ -262,6 +272,7 @@ fn stage_text(v: &View) -> (&'static str, &'static str, &'static str) {
         Page::Trainer => (crate::inhalt::t("bereich.verein"), crate::inhalt::t("aktion.trainerprofil"), crate::inhalt::t("ui.main.wie_laeuft_deine_laufbahn")),
         Page::Transfermarkt => (crate::inhalt::t("nav.gruppe.markt"), crate::inhalt::t("bereich.transfers"), crate::inhalt::t("ui.main.wen_suchen_wir")),
         Page::Verhandlungen => (crate::inhalt::t("nav.gruppe.markt"), crate::inhalt::t("ux.abschnitt.verhandlungen"), crate::inhalt::t("ui.main.bekommen_wir_ihn")),
+        Page::TransferNews => (crate::inhalt::t("nav.gruppe.markt"), crate::inhalt::t("ui.tn.seite"), crate::inhalt::t("ui.main.wen_suchen_wir")),
         Page::Scouting => (crate::inhalt::t("nav.gruppe.markt"), crate::inhalt::t("profil.teil.8"), crate::inhalt::t("ui.main.wen_suchen_wir")),
         Page::Akademie => (crate::inhalt::t("profil.jugend"), crate::inhalt::t("aka.gruppe.akademie"), crate::inhalt::t("ui.main.wer_ist_das_naechste_talent")),
         Page::Tabellen => (crate::inhalt::t("ticker.kat.welt"), crate::inhalt::t("zentrale.wettbewerbe"), crate::inhalt::t("ui.main.was_passiert_in_europa")),
@@ -799,8 +810,6 @@ fn karriere_bauen(s: &StartState, mut w: World) -> Result<Career, String> {
     let mut c = Career::new(w, platz, s.coach.trim());
     // the answer to the direct start question holds for new careers too (still changeable in Settings)
     if std::fs::read_to_string(pages::direktstart_file()).is_ok_and(|t| t.trim() == crate::id("ja")) { c.direktstart = true; c.schnellstart = true; c.fl27_erlaubt = true; c.fl27_bestaetigt = true; }
-    // whoever chose another overall keeps it on the line-up page too
-    if wertung::gewaehlt().is_some_and(|x| x != wertung::Skala::CalcioM) { c.set_feature(ovrspielplan::FEATURE, false); }
     c.preset_start(s.preset, schalter::Eigenes::laden(&schalter::Eigenes::datei()).as_ref());
     c.trainer_uebernehmen(s.profil.clone());
     if s.fest != (0, 0) { (c.spielminuten, c.schwierigkeit, c.anpfiff_fest) = (s.fest.0, s.fest.1, true); }
@@ -810,7 +819,7 @@ fn karriere_bauen(s: &StartState, mut w: World) -> Result<Career, String> {
         livestart::anwenden(&mut c, st, &raus, s.live_folgen);
     }
     if let Some(z) = szenario { c.szenario_starten(z); }
-    if c.world.day > 0 { c.stichtag_start(); }
+    if c.world.day > date::KARRIERE_START { c.stichtag_start(); }
     if s.ohne {
         c.angebot_ligen = match s.angebot_modus { 1 => (0..c.world.leagues.len()).filter(|&l| c.world.leagues[l].land == s.profil.nation).collect(), 2 => ligen_neu, _ => vec![] };
         c.ohne_verein_starten();
@@ -1047,6 +1056,7 @@ impl App {
 
     // ------------------------------------------------------------ frame
     fn frame(&mut self) {
+        figur::aufraeumen(self.career.as_ref().is_none_or(|c| c.feature("figur_3d"))); // roh
         // a day running in the background: the page as it was, dimmed, with the ring; no clicks until it is back
         if let Some(l) = &self.tag_lauf {
             match l.rx.try_recv() {
@@ -1268,11 +1278,10 @@ impl App {
         if self.start_lauf.is_some() { return self.start_laden(); }
         if let Some(rx) = &self.ladend {
             match rx.try_recv() {
-                Ok(Ok(mut c)) => {
+                Ok(Ok(c)) => {
                     // an older save gets its card for the list now (club, place, next match)
                     if game::save_info(&c.save_path()).is_none_or(|i| i.get(crate::id("id")).is_none()) { let _ = std::fs::write(c.save_path().with_extension(crate::id("info")), c.info_karte().to_string()); }
                     self.ladend = None; self.last_inbox = c.inbox.len();
-                    c.werte_hinweis(wertung::gewaehlt(), &pages::werte_hinweis_file());
                     self.career = Some(c); self.screen = Screen::Game; self.v = View::new(); return; }
                 Ok(Err(e)) => { self.ladend = None; self.start.error = crate::tf!("ui.main.spielstand_nicht_lesbar", e); }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.ladend = None; }
@@ -2011,8 +2020,9 @@ impl App {
         if c.feature("atmosphaere") && !Theme::oled() { atmosphaere::zeichnen(Theme::grund(), Theme::verein(), 0.35, 1.0); } // roh
         // the shoulder buttons of the controller belong to a window that lies over the page
         let verdeckt = v.modal != Modal::None || v.kontext.is_some() || v.verein_kontext.is_some() || v.ds_frage > 0 || !c.feiern.is_empty() || !c.auslosungen.is_empty();
-        // the question before a release: the frame always starts on Cancel
+        // the questions before a release and before all assignments are cancelled: the frame always starts on Cancel
         if matches!(v.modal, Modal::Entlassen(_)) { ui.fokus_seite("entlassen".into(), pages::entlassen_start()); } // roh
+        else if v.modal == Modal::ScoutsPause { ui.fokus_seite("scouts_pause".into(), pages::scouts_pause_start()); } // roh
         else { ui.fokus_seite(if verdeckt { crate::id("fenster").to_string() } else { format!("{:?}/{}", v.page, v.tab) }, vec2(pages::x0() + 24.0, pages::KOPF_H + 70.0)); } // roh
         ui.pad.fenster = verdeckt;
         let schultern = if verdeckt { ui.pad.sperren() } else { 0 };
@@ -2095,6 +2105,7 @@ impl App {
                 Modal::Foto(p) => pages::foto_modal(ui, v, c, p),
                 Modal::Details(p) => pages::details_modal(ui, v, c, p),
                 Modal::Entlassen(p) => pages::entlassen_modal(ui, v, c, p),
+                Modal::ScoutsPause => pages::scouts_pause_modal(ui, v, c),
                 Modal::Bewerbung(cl) => pages::bewerbung_modal(ui, v, c, cl),
                 Modal::None => {}
             }
@@ -2131,7 +2142,9 @@ impl App {
             for (k, z) in zeilen.iter().enumerate() { ui.text(z, x + 10.0, y + 19.0 + 19.0 * k as f32, 15.0, Theme::text()); }
         }
         if ui.details_offen() { pages::rechnung_zeichnen(ui); }
-        let key_weiter = !v.market_focus && v.auswahl.is_none() && v.modal == Modal::None && !verdeckt && !challenge_ende && (is_key_pressed(KeyCode::Space));
+        let key_weiter = !v.market_focus && v.auswahl.is_none() && v.modal == Modal::None && !verdeckt && !challenge_ende && (is_key_pressed(KeyCode::Space))
+            // on the match day page the space bar steps through the run-up (pages/spieltag.rs), no day to end there
+            && !(v.page == Page::Spieltag && self.career.as_ref().is_some_and(|c| c.today_match().is_some()));
         // B on the controller, when nothing on the page took it: the page before
         if !verdeckt && !challenge_ende && controller::taste_nehmen(KeyCode::Escape) { v.blaettern(false); }
         // the mouse's side buttons: the arrows in the head line, with the same locks
@@ -2507,7 +2520,7 @@ impl App {
         self.v.ds_frage = 0; self.v.modal = pages::Modal::None;
         let seiten: Vec<pages::Page> = [pages::Page::Spieltag].into_iter().chain(pages::MENU.iter().chain([&pages::EINSTELLUNGEN]).flat_map(|m| m.1.iter().flat_map(|h| h.1.iter().map(|x| x.0)))).chain([pages::Page::Spielerprofil]).collect();
         let p = c.squad()[3];
-        let fenster = [pages::Modal::Aktionen(p), pages::Modal::Anfrage(c.world.clubs[(c.own + 1) % c.world.clubs.len()].id as usize % c.world.players.len(), false), pages::Modal::Suche, pages::Modal::Spielplan(c.own), pages::Modal::Details(p), pages::Modal::Entlassen(p)];
+        let fenster = [pages::Modal::Aktionen(p), pages::Modal::Anfrage(c.world.clubs[(c.own + 1) % c.world.clubs.len()].id as usize % c.world.players.len(), false), pages::Modal::Suche, pages::Modal::Spielplan(c.own), pages::Modal::Details(p), pages::Modal::Entlassen(p), pages::Modal::ScoutsPause];
         let i = r.i;
         r.i += 1;
         if let Some(s) = seiten.get(i) { self.v.sel_player = Some(p); self.v.go(*s); r.jetzt = Some(format!("{s:?}/0")); }
@@ -2781,7 +2794,7 @@ async fn main() {
         if std::env::var("CALCIOM_SAISONENDE").is_ok() { let c = app.career.as_mut().unwrap(); c.world.day = crate::date::SEASON_DAYS - 1; let _ = c.end_day(); }
         if std::env::var("CALCIOM_BIS_SPIELTAG").is_ok() { let c = app.career.as_mut().unwrap(); for _ in 0..14 { if c.today_match().is_some() { break; } let _ = c.end_day(); } }
         app.career.as_mut().unwrap().rueckblick.oeffnen = false;
-        let p = match pg.as_str() { "rueckblick" => Page::Saisonrueckblick, "zustaendig" => Page::Zustaendig, "kit" => Page::Kits, "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "verhandlungen" => Page::Verhandlungen, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, "zusagen" => Page::Zusagen, "galerie" => Page::Galerie, _ => Page::Zentrale };
+        let p = match pg.as_str() { "rueckblick" => Page::Saisonrueckblick, "zustaendig" => Page::Zustaendig, "kit" => Page::Kits, "posteingang" => Page::Posteingang, "kalender" => Page::Kalender, "awards" => Page::Awards, "privat" => Page::Privat, "uefa" => Page::Uefa, "spielplan" => Page::Spielplan, "trainerbaum" => Page::TrainerBaum, "vereinsstatistik" => Page::Vereinsstatistik, "kadermeldung" => Page::Kadermeldung, "thebest" => Page::TheBest, "ligapreise" => Page::LigaPreise, "kader" => Page::Kader, "aufstellung" => Page::Aufstellung, "training" => Page::Training, "medizin" => Page::Medizin, "praesidium" => Page::Praesidium, "finanzen" => Page::Finanzen, "trainer" => Page::Trainer, "transfermarkt" => Page::Transfermarkt, "transfernews" => Page::TransferNews, "verhandlungen" => Page::Verhandlungen, "scouting" => Page::Scouting, "akademie" => Page::Akademie, "tabellen" => Page::Tabellen, "presse" => Page::Presse, "spieltag" => Page::Spieltag, "kabine" => Page::Kabine, "optionen" => Page::Optionen, "ziele" => Page::Ziele, "manager" => Page::Manager, "stadion" => Page::Stadion, "personalmarkt" => Page::Personalmarkt, "geschichte" => Page::Geschichte, "tagebuch" => Page::Tagebuch, "klima" => Page::Klima, "marken" => Page::Marken, "kaderplanung" => Page::Kaderplanung, "vergleich" => Page::Vergleich, "vorbereitung" => Page::Vorbereitung, "analyse" => Page::Analyse, "zeitung" => Page::Zeitung, "fans" => Page::Fans, "ranglisten" => Page::Ranglisten, "vereine" => Page::Vereine, "vereinswelt" => Page::Vereinswelt, "portal" => Page::Portal, "handbuch" => Page::Handbuch, "regeln" => Page::Regeln, "profi" => Page::Profi, "spielerprofil" => Page::Spielerprofil, "zentrale" => Page::Zentrale, "kooperationen" => Page::Kooperationen, "zweite" => Page::ZweiteMannschaft, "jugendnetz" => Page::Jugendnetz, "merkliste" => Page::Merkliste, "trainerteam" => Page::Trainerteam, "nationalteams" => Page::Nationalteams, "ntwettbewerbe" => Page::NtWettbewerbe, "u21" => Page::U21Teams, "u21wettbewerbe" => Page::U21Wettbewerbe, "spiele" => Page::Spiele, "bilanz" => Page::Bilanz, "zusagen" => Page::Zusagen, "galerie" => Page::Galerie, _ => Page::Zentrale };
         app.v.go(p);
         // CALCIOM_ZUSAGEN=1: a few promises for the page "My promises"
         if std::env::var_os("CALCIOM_ZUSAGEN").is_some() {
@@ -2889,7 +2902,7 @@ async fn main() {
         // CALCIOM_STAB=1: a year of experience, contracts near their end and an offer for someone (stableben.rs)
         if std::env::var("CALCIOM_STAB").is_ok() { let c = app.career.as_mut().unwrap(); c.stab_an(); let (abs, own) = (c.abs(), c.own); c.world.clubs[own].rep -= 20.0; for _ in 0..12 { c.stab_leben_monat(); } let (season, day, n) = (c.world.season, c.world.day, c.inbox.len()); for m in 0..60u32 { c.world.season = season + 1 + m / 12; c.world.day = m % 12 * 30; c.stab_abwerbung_zuletzt = 0; for s in c.stab.iter_mut() { s.leben.seit = 0; s.bis = 9999; } c.stab_leben_monat(); if c.inbox.len() > n { break; } } (c.world.season, c.world.day) = (season, day); if c.inbox.len() > n { c.inbox[0].frist = abs + 10; (c.inbox[0].season, c.inbox[0].day) = (season, day); } for (i, s) in c.stab.iter_mut().enumerate() { s.bis = abs + 120 + i as u32 / 3 * 200; s.leben.seit = 0; } c.stab_tag(); }
         // CALCIOM_KPLAN=1: contracts, a pre-contract and loans for the squad plan of the coming season
-        if std::env::var("CALCIOM_KPLAN").is_ok() { let c = app.career.as_mut().unwrap(); let (s, own) = (c.world.season, c.own); let l = |von: usize, option: f64| Some(crate::transfer::Leihe { von, bis: s, anteil: 0.5, option, spielzeit: false, start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0, grund: Default::default() }); let e = c.squad(); for k in [3, 9, 14] { c.world.players[e[k]].contract_end = s; } c.world.players[e[6]].leihe = l(own + 2, 0.0); let f: Vec<usize> = c.world.clubs[own + 1].squad.iter().copied().take(3).collect(); c.vorvertraege.push(crate::termine::Vorvertrag { pid: f[0], von: own + 1, nach: own, wage: 5e6, years: 3, tag: 0, ab: 0, ablose: 0.0, kl: None }); for (k, o) in [(1, 0.0), (2, 9e6)] { c.world.players[f[k]].leihe = l(own, o); c.world.players[f[k]].contract_end = s + 2; } } // roh
+        if std::env::var("CALCIOM_KPLAN").is_ok() { let c = app.career.as_mut().unwrap(); let (s, own) = (c.world.season, c.own); let l = |von: usize, option: f64| Some(crate::transfer::Leihe { von, bis: s, anteil: 0.5, option, spielzeit: false, start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0, grund: Default::default() }); let e = c.squad(); for k in [3, 9, 14] { c.world.players[e[k]].contract_end = s; } c.world.players[e[6]].leihe = l(own + 2, 0.0); let f: Vec<usize> = c.world.clubs[own + 1].squad.iter().copied().take(3).collect(); c.vorvertraege.push(crate::termine::Vorvertrag { pid: f[0], von: own + 1, nach: own, wage: 5e6, years: 3, tag: 0, ab: 0, ablose: 0.0, kl: None, grund: String::new() }); for (k, o) in [(1, 0.0), (2, 9e6)] { c.world.players[f[k]].leihe = l(own, o); c.world.players[f[k]].contract_end = s + 2; } } // roh
         // CALCIOM_ERLAUBNIS=1: work permits in England on (arbeitserlaubnis.rs)
         if std::env::var("CALCIOM_ERLAUBNIS").is_ok() { app.career.as_mut().unwrap().set_feature("arbeitserlaubnis", true); } // roh
         // CALCIOM_SUCHE=1: a search profile with several abilities and numbers of the season
@@ -3265,7 +3278,7 @@ mod start_tests {
         (s.team, s.coach) = (Some(3), "Startprobe".into());
         let bauen = |n: &str| { let mut c = karriere_bauen(&s, world::testwelt(7)).unwrap(); c.save_name = n.into(); c };
         let c = start_fertigstellen(bauen("startprobe-gut")).unwrap(); // roh
-        assert_eq!((c.own, c.world.day), (3, 0));
+        assert_eq!((c.own, c.world.day), (3, date::KARRIERE_START));
         assert!(c.save_path().exists());
         // the save's temporary file cannot be written
         let c = bauen("startprobe-schlecht"); // roh
@@ -3308,7 +3321,7 @@ mod start_tests {
         // the running career goes on under its name, with its backups
         erste.world.day += 1;
         erste.save_mit_sicherung().unwrap();
-        assert_eq!(game::load(&erste.save_path()).unwrap().world.day, 1);
+        assert_eq!(game::load(&erste.save_path()).unwrap().world.day, date::KARRIERE_START + 1);
         // a deleted career keeps its name in the bin, a lone backup and a lone folder keep theirs
         game::karriere_wegwerfen(&dritte.save_path()).unwrap();
         std::fs::copy(erste.save_path(), game::save_dir().join(format!("sicherungen/{vier}-1.json"))).unwrap(); // roh

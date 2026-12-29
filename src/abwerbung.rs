@@ -123,10 +123,10 @@ mod tests {
     fn geduld_anfrage_antworten() {
         let mut c = klein();
         assert!(c.amateurjugend());
-        c.world.day = 200; // an older save: the time starts with the first day, not with the season
+        c.world.day = 231; // an older save: the time starts with the first day, not with the season
         c.abwerbung_tag();
-        assert!(jung(&c).iter().all(|&p| c.ohne_vertrag(p) && c.geduld_bis(p) >= 290 && c.geduld_bis(p) <= 200 + 180 + 60));
-        for d in 201..290 { c.world.day = d; c.abwerbung_tag(); }
+        assert!(jung(&c).iter().all(|&p| c.ohne_vertrag(p) && c.geduld_bis(p) >= 321 && c.geduld_bis(p) <= 231 + 180 + 60));
+        for d in 232..321 { c.world.day = d; c.abwerbung_tag(); }
         assert!(anfragen(&c).is_empty(), "patience");
         for p in jung(&c) { let pl = &mut c.world.players[p]; pl.ovr = 38.0; pl.pot = 60.0; }
         for h in 1..c.world.clubs.len() { c.world.clubs[h].balance = 1e6; while c.world.clubs[h].squad.len() > 24 { let p = c.world.clubs[h].squad.pop().unwrap(); c.world.players[p].team = -2; } }

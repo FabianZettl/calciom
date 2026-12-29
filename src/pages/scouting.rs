@@ -242,21 +242,24 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // right: the assignments, newest first
     let r = Rect::new(l.x + l.w + 12.0, seite_oben(), cbreite() - l.w - 12.0, hoehe() - seite_oben() - 16.0);
     ui.card_titled(r, &crate::tf!("ui.auftrag.liste", c.auftraege_laufend(), c.auftraege_max()), Theme::verein());
+    if c.scouts.iter().any(|s| !s.pause) && ui.button(Rect::new(r.x + r.w - 170.0, r.y + 5.0, 156.0, 25.0), t("ui.auftrag.alle_abbrechen"), false) { v.modal = Modal::ScoutsPause; }
     if c.auftraege.is_empty() { ui.paragraph(t("ui.auftrag.leer"), r.x + 14.0, r.y + 60.0, 15.0, r.w - 28.0, Theme::text2()); return; }
     let abs = c.abs();
     let ra = innen(r);
     let sr = bereich(ui, v, ra);
     let mut y = r.y + 52.0 - sr;
-    let mut klick = None;
+    let (mut klick, mut ende) = (None, None);
     for x in c.auftraege.iter().rev() {
         let titel = match x.art {
             crate::auftraege::SUCHE => format!("{} · {}", t(&format!("ui.auftrag.gruppe.{}", if x.gruppe.is_empty() { crate::id("st") } else { &x.gruppe })), x.liga.map(|l| c.world.leagues[l].anzeige()).unwrap_or_default()),
             crate::auftraege::GEBIET => x.liga.map(|l| c.world.leagues[l].anzeige()).unwrap_or_default(),
             _ => x.spieler.map(|p| c.world.players[p].name.clone()).unwrap_or_default(),
         };
-        ui.text_semi(&format!("{} · {}", t(&format!("ui.auftrag.art.{}", crate::auftraege::ARTEN[x.art as usize])), titel), r.x + 20.0, y + 20.0, 14.0, Theme::text());
         let stand = if x.fertig { t("ui.auftrag.fertig").to_string() } else { crate::tf!("ui.auftrag.noch_tage", x.ende.saturating_sub(abs), x.scout.clone()) };
-        ui.text_right(&stand, r.x + r.w - 20.0, y + 20.0, 13.0, Theme::text2());
+        let rechts = r.x + r.w - 20.0 - if x.fertig { 0.0 } else { 144.0 };
+        ui.text_right(&stand, rechts, y + 20.0, 13.0, Theme::text2());
+        ui.text_semi(&ui.fit(&format!("{} · {}", t(&format!("ui.auftrag.art.{}", crate::auftraege::ARTEN[x.art as usize])), titel), 14.0, rechts - ui.measure(&stand, 13.0) - r.x - 32.0), r.x + 20.0, y + 20.0, 14.0, Theme::text());
+        if !x.fertig && ui.button(Rect::new(rechts + 10.0, y + 3.0, 134.0, 22.0), t("ui.auftrag.abbrechen"), false) { ende = Some(x.scout.clone()); }
         if !x.fertig { ui.bar(r.x + 10.0, y + 28.0, r.w - 20.0, 3.0, (abs.saturating_sub(x.start)) as f32 / (x.ende - x.start).max(1) as f32, Theme::akzent()); }
         y += 40.0;
         let mut vs = x.vorschlaege.clone();
@@ -281,6 +284,30 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     bereich_ende(ra, sr, y);
     if let Some(p) = klick { v.modal = Modal::Player(p); }
+    if let Some(s) = ende.and_then(|n| c.scouts.iter().position(|s| s.name == n)) { pausieren(v, c, s); }
+}
+fn pausieren(v: &mut View, c: &mut Career, s: usize) {
+    c.scout_pausieren(s);
+    v.toast(&crate::tf!("ui.auftrag.pausiert", c.scouts[s].name.clone()), true);
+}
+
+fn pause_fenster() -> Rect { Rect::new(breite() / 2.0 - 280.0, hoehe() / 2.0 - 150.0, 560.0, 300.0) }
+fn pause_zurueck() -> Rect { let r = pause_fenster(); Rect::new(r.x + r.w - 204.0, r.y + r.h - 60.0, 180.0, 40.0) }
+/// Where the selection frame starts.
+pub fn scouts_pause_start() -> Vec2 { pause_zurueck().center() }
+/// The question before all assignments are cancelled. Back is the default.
+pub fn scouts_pause_modal(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    let t = crate::inhalt::t;
+    let r = pause_fenster();
+    rrect(r.x, r.y, r.w, r.h, 6.0, Theme::flaeche());
+    ui.title(&ui.fit(t("ui.auftrag.alle_titel"), 24.0, r.w - 48.0), r.x + 24.0, r.y + 44.0, 24.0, Theme::text());
+    ui.paragraph(t("ui.auftrag.alle_text"), r.x + 24.0, r.y + 78.0, 16.0, r.w - 48.0, Theme::text2());
+    if ui.button(pause_zurueck(), t("ui.meldung.zurueck"), true) || is_key_pressed(KeyCode::Escape) { v.modal = Modal::None; return; }
+    if ui.button(Rect::new(r.x + 24.0, r.y + r.h - 60.0, 220.0, 40.0), t("ui.auftrag.alle_abbrechen"), false) {
+        c.scouts_pausieren();
+        v.modal = Modal::None;
+        v.toast(t("ui.auftrag.alle_pausiert"), true);
+    }
 }
 
 // ================================================================ Scouting
@@ -312,7 +339,7 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let vt = if pe.vertrauen >= 60.0 { crate::inhalt::t("md.pool.tag.verlässlich") } else if pe.vertrauen >= 40.0 { crate::inhalt::t("zentrale.k.keins") } else { crate::inhalt::t("ui.pages.lag_oft_daneben") }; // roh: key
                 // no area and no worldwide search: he has nowhere to look
                 let bis = c.auftraege.iter().find(|x| !x.fertig && x.scout == sc.name).map_or(pe.auftrag_bis, |x| x.ende);
-                let stand = if bis > abs { crate::tf!("ui.pages.auftrag_noch_tage", bis - abs) } else { crate::inhalt::t(if sc.league.is_some() || c.gebiet_erlaubt(s, None) { "ui.pages.scout_frei" } else { "ui.pages.kein_auftrag" }).into() };
+                let stand = if sc.pause { crate::inhalt::t("ui.auftrag.pause").into() } else if bis > abs { crate::tf!("ui.pages.auftrag_noch_tage", bis - abs) } else { crate::inhalt::t(if sc.league.is_some() || c.gebiet_erlaubt(s, None) { "ui.pages.scout_frei" } else { "ui.pages.kein_auftrag" }).into() };
                 ui.text_right(&crate::tf!(crate::world::lohn_key("ui.pages.im_jahr_urteil", "ui.lohn.scout_zeile"), crate::world::lohn(pe.gehalt), stand, vt), r.x + r.w - 16.0, r.y + 34.0, 15.0, Theme::text2());
             } else {
                 ui.text(&crate::tf!("ui.pages.spieler_gesichtet", sc.seen), r.x + 84.0, r.y + 58.0, 16.0, Theme::text2());
@@ -327,7 +354,8 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.text_semi(crate::inhalt::t("ui.wort.gross_auftrag"), r.x + 836.0, r.y + 92.0, 14.0, Theme::text2());
             if let Some(k) = ui.segment(Rect::new(r.x + 836.0, r.y + 102.0, 250.0, 32.0), &[crate::inhalt::t("ui.pages.1_wo"), crate::inhalt::t("ui.pages.2_wo"), crate::inhalt::t("ui.pages.3_wo"), crate::inhalt::t("ui.pages.4_wo")], 9) { let (amin, am) = sc.p.as_ref().map(|p| (p.alter_min, p.alter_max)).unwrap_or((0, 99)); match c.auftrag(s, crate::scouting::DAUER[k], amin, am) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.auftrag_erteilt"), true), Err(e) => v.toast(&e, false) } }
             let w = sc.watch.map(|p| crate::tf!("ui.pages.beobachtet", c.world.players[p].name, format!("{:.0}", c.world.players[p].know * 100.0))).unwrap_or(crate::inhalt::t("ui.pages.beobachtet_niemanden_im_transfermarkt_wa").into());
-            ui.text(&ui.fit(&w, 15.0, 300.0), r.x + r.w - 330.0, r.y + 58.0, 15.0, Theme::text2());
+            ui.text_passend(&w, r.x + r.w - 330.0, r.y + 58.0, 15.0, if sc.pause { 300.0 } else { 146.0 }, 1, Theme::text2());
+            if !sc.pause && ui.button(Rect::new(r.x + r.w - 174.0, r.y + 41.0, 158.0, 22.0), crate::inhalt::t(if c.scout_beauftragt(s) { "ui.auftrag.abbrechen" } else { "ui.auftrag.keine_tipps" }), false) { pausieren(v, c, s); }
             if ui.button(Rect::new(r.x + r.w - 124.0, r.y + 66.0, 108.0, 28.0), crate::inhalt::t("aka.entlassen.ja"), false) { c.scout_entlassen(s); v.toast(crate::inhalt::t("ui.pages.scout_entlassen"), true); break; }
             // Konzept Scouting 3.1/5.2: one scout can work as data analyst (from club level 3), he travels no more
             if c.analyst_erlaubt() {
@@ -335,6 +363,7 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let frei = c.analyst().map_or(true, |a| a == s);
                 if frei && ui.button(Rect::new(r.x + r.w - 306.0, r.y + 66.0, 174.0, 28.0), crate::inhalt::t(if ist { "ui.analyst.ist" } else { "ui.analyst.machen" }), ist) {
                     c.person(s).aufgabe = if ist { 0 } else { 2 };
+                    if !ist { c.scouts[s].pause = false; }
                     v.toast(crate::inhalt::t(if ist { "ui.analyst.zurueck" } else { "ui.analyst.ok" }), true);
                 }
             }

@@ -190,16 +190,16 @@ pub fn zuordnen(w: &World, rows: &[Zeile], fest: &HashMap<u32, u32>, ehemalige: 
     beste.into_iter().filter(|x| belegt.insert(x.2)).map(|x| (x.1, x.2)).collect()
 }
 
-/// Abs day of a date (season 0 starts on 1 Aug of date::START_YEAR; 365-day seasons).
+/// Abs day of a date (season 0 starts on 1 July of date::START_YEAR; 365-day seasons).
 pub fn abs_tag(y: i32, m: u32, d: u32) -> u32 {
     const MLEN: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    let s = (y - crate::date::START_YEAR - if m < 8 { 1 } else { 0 }).max(0) as u32;
+    let s = (y - crate::date::START_YEAR - if m < 7 { 1 } else { 0 }).max(0) as u32;
     let mut t = 0;
-    let mut mm = 8;
+    let mut mm = 7;
     while mm != m { t += MLEN[mm as usize - 1]; mm = mm % 12 + 1; }
     s * crate::date::SEASON_DAYS + t + d.saturating_sub(1)
 }
-/// Last season (index) of a contract that ends in year y, month m.
+/// Last season (index) of a contract that ends in year y, month m (one that names July means the summer before it).
 pub fn letzte_saison(y: i32, m: u32) -> u32 { (y - crate::date::START_YEAR - if m < 8 { 1 } else { 0 }).max(0) as u32 }
 
 pub struct Bericht { pub quelle: String, pub gefunden: usize, pub spieler: usize, pub leihen: usize }
@@ -229,7 +229,7 @@ impl World {
             let Some(von) = (0..vt.len()).find(|&k| gleicher_verein(&vt[k], &st)) else { continue };
             if von as i32 == pl.team || pl.team < 0 { continue; }
             let ende_juni = m == 6 && d == 30;
-            pl.leihe = Some(crate::transfer::Leihe { von, bis: letzte_saison(y, m), anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: if ende_juni { 0 } else { abs_tag(y, m, d) }, pflicht: false, gebuehr: 0.0, beginn: 0 });
+            pl.leihe = Some(crate::transfer::Leihe { von, bis: abs_tag(y, m, d) / crate::date::SEASON_DAYS, anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: pl.ovr, bis_tag: if ende_juni { 0 } else { abs_tag(y, m, d) }, pflicht: false, gebuehr: 0.0, beginn: 0 });
             leihen += 1;
         }
         // market value: the model sets the level and keeps moving it (form, age, contract), SoFIFA says who is worth more or
@@ -263,8 +263,8 @@ mod tests {
         assert!(kurve(2, 19.0) < 1.0 && kurve(2, 25.0) > 1.0 && kurve(4, 31.0) < 1.0 && kurve(0, 30.0) == 1.0);
         assert_eq!(letzte_saison(2029, 6), 2);
         assert_eq!(letzte_saison(2026, 12), 0);
-        assert_eq!(abs_tag(2026, 8, 1), 0);
-        assert_eq!(abs_tag(2027, 6, 30), 333);
+        assert_eq!(abs_tag(2026, 8, 1), 31);
+        assert_eq!(abs_tag(2027, 6, 30), 364);
         assert!(lesen("ID;Name;Gesamtbewertung\n1;x;70\n").is_none(), "update without contracts");
     }
     /// Hit rate against the real world: CALCIOM_SOFIFA=<csv> cargo test --release sofifa_trefferquote -- --ignored --nocapture

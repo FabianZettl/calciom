@@ -563,7 +563,7 @@ mod tests {
         karriere.mensch.vertrag_bis = u32::MAX;
         let mut n: std::collections::BTreeMap<&str, Vec<usize>> = Default::default();
         let mut ziele: std::collections::BTreeMap<String, usize> = Default::default();
-        while karriere.world.day < 330 {
+        while karriere.world.day < 361 {
             let w = &mut karriere.world;
             let mut heute: Vec<(usize, usize, Option<usize>)> = w.leagues.iter().filter(|l| l.detail < 2).flat_map(|l| l.fixtures.iter()).filter(|f| f.day == w.day && f.hg < 0).map(|f| (f.h, f.a, None)).collect();
             for (ci, c) in w.cups.iter().enumerate() { heute.extend(c.fx.iter().filter(|x| x.f.day == w.day && x.f.hg < 0 && [x.f.h, x.f.a].iter().all(|&t| t < crate::pokalregeln::AMA && w.leagues[w.clubs[t].league].detail < 2)).map(|x| (x.f.h, x.f.a, Some(ci)))); }

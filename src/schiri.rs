@@ -14,10 +14,19 @@ pub fn strenge(season: u32, day: u32, h: usize) -> f32 {
     r(crate::id("min")) + z * (r(crate::id("max")) - r(crate::id("min")))
 }
 
+/// First and last word of a name, without suffixes and initials at the end. The referee's name is worked out anew each
+/// time and stands in no save, so its parts stay as they were: spielername::vor_nach would rename referees already shown.
+fn letztes_wort(p: &crate::world::Player) -> Option<(String, String)> {
+    let zusatz = |x: &str| ["Jr", "Jr.", "Junior", "Sr", "Sr.", "II", "III"].contains(&x); // roh
+    let mut t: Vec<&str> = p.name.split_whitespace().collect();
+    while t.len() > 2 && t.last().is_some_and(|x| zusatz(x) || x.chars().count() <= 2) { t.pop(); }
+    (t.len() >= 2 && !zusatz(t[t.len() - 1])).then(|| (t[0].to_string(), t[t.len() - 1].to_string()))
+}
+
 impl Career {
     /// An invented referee name from the country of the league: first and last name of two different players.
     pub fn schiri_name(&self, f: &Fixture) -> String {
-        let (vor, nach) = self.namen_von(self.world.land_nat(self.league()));
+        let (vor, nach) = self.namen_aus(self.world.land_nat(self.league()), letztes_wort);
         if vor.is_empty() || nach.is_empty() { return String::new(); }
         let salz = format!("{}:{}:{}", self.world.season, f.day, f.h);
         for k in 0..20 {
@@ -62,6 +71,8 @@ mod tests {
         let name = c.schiri_name(&f);
         assert!(z.contains(&name) && !c.world.players.iter().any(|p| p.name == name), "{z}");
         assert_eq!(c.schiri_name(&f), name, "the same match, the same referee");
+        let teile = |n: &str| super::letztes_wort(&crate::world::Player { name: n.into(), ..c.world.players[0].clone() });
+        assert_eq!((teile("Chase Jr"), teile("Ross Russell Jr."), teile("Virgil van Dijk")), (None, Some(("Ross".into(), "Russell".into())), Some(("Virgil".into(), "Dijk".into()))));
         c.set_feature("schiri", false); // roh
         assert!(c.schiri_zeile(&f).is_none());
     }

@@ -332,7 +332,7 @@ mod tests {
     fn ziel_im_laufe_der_saison_nach_tabelle() {
         let mut c = karriere();
         let l = c.league();
-        crate::mlimport::nachspielen(&mut c, 140, &[l]);
+        crate::mlimport::nachspielen(&mut c, 171, &[l]);
         let rang = c.world.rank_of(c.own);
         assert!(c.gespielt() >= 6);
         c.stichtag_start();
@@ -402,9 +402,9 @@ mod tests {
     #[test]
     fn urteil_und_schalter() {
         let mut c = karriere();
-        c.mgr_since = 0;
+        c.mgr_since = 31;
         let n = c.world.leagues[c.league()].teams.len();
-        c.world.day = 320;
+        c.world.day = 351;
         c.mensch.vorstand = 20.0;
         let mut aus = c.clone();
         aus.aus.push("entlassung".into());
@@ -429,12 +429,12 @@ mod tests {
                 if aus { c.aus.extend(["vorstandsziele".to_string(), "fanerwartung".to_string()]); }
                 let mut vor = false;
                 let mut zeile = String::new();
-                for _ in 0..crate::date::SEASON_DAYS - 2 {
+                for _ in crate::date::KARRIERE_START..crate::date::SEASON_DAYS - 2 {
                     if c.today_match().is_some() { c.auto_lineup(); let r = c.prepare_match(None); c.apply_own_match(r); c.press = None; }
                     if c.ultimatum.is_some() && !vor { ult += 1; }
                     vor = c.ultimatum.is_some();
                     if c.fired { raus += 1; zeile = c.history.last().cloned().unwrap_or_default(); break; }
-                    if c.world.day == 300 { fans += c.fans; n += 1.0; }
+                    if c.world.day == 331 { fans += c.fans; n += 1.0; }
                     if c.end_day().is_err() { break; }
                 }
                 eprintln!("aus={aus} {seed} {} fired={} Ziel {} Platz {} Vertrauen {:.0} Fans {:.0} {zeile}", c.club().name, c.fired, c.club().goal_pos, c.world.rank_of(c.own), c.mensch.vorstand, c.fans);

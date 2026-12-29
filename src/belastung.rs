@@ -93,7 +93,7 @@ impl Career {
             self.msg(1, crate::inhalt::t("med.vg.absender"), &crate::tf!("ui.bl.zurueck_titel", n), &text, Action::None);
         }
         // shortcut: the pause between two notes is the calendar (every second week), a stored day when it gets more kinds
-        if !self.world.belastung_an(DICHTE) || heute % 14 != 1 { return; }
+        if !self.world.belastung_an(DICHTE) || crate::date::seit_start(heute) % 14 != 1 { return; }
         let v: Vec<String> = sq.iter().filter(|&&p| self.world.players[p].inj == 0 && self.world.players[p].profil.beine >= b("dichte.hinweis_ab")).map(|&p| self.world.players[p].name.clone()).collect();
         if (v.len() as f32) < b("dichte.hinweis_spieler") { return; }
         let co = self.co_name.clone();

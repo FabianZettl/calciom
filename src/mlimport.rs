@@ -496,7 +496,7 @@ pub fn kurz(p: &Path) -> Option<String> {
     Some(format!("{name} · {t:02}.{m:02}.{y}"))
 }
 
-/// The season day of a date (1 August = day 0); 29 February counts as 28 February.
+/// The season day of a date (1 July = day 0); 29 February counts as 28 February.
 pub(crate) fn saisontag(season: u32, (y, m, t): (i32, u32, u32)) -> Option<u32> {
     let t = if m == 2 && t == 29 { 28 } else { t };
     (0..crate::date::SEASON_DAYS).find(|&d| crate::date::ymd(season, d) == (y, m, t))
@@ -676,14 +676,16 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     let trainer = st.eigener().map(|v| v.trainer.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| crate::inhalt::t("ui.main.fabian_trainer").to_string());
     let mut c = Career::new(w, own, &trainer);
     let (y, m, _) = st.datum;
-    let season = ((if m >= 8 { y } else { y - 1 }) - crate::date::START_YEAR).max(0) as u32;
+    let season = ((if m >= 7 { y } else { y - 1 }) - crate::date::START_YEAR).max(0) as u32;
     c.world.season = season;
     let tag = saisontag(season, st.datum).ok_or(crate::inhalt::t("ui.mlimport.datum"))?; // roh
     let club_ix: HashMap<u32, usize> = c.world.clubs.iter().enumerate().map(|(i, k)| (k.id, i)).collect();
     let mut spieler_ix: HashMap<u32, usize> = c.world.players.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
 
     regens_abloesen(&mut c, st, &mut spieler_ix);
-    // players the game made itself (not in the database, or a regen): new players with the save's abilities
+    // players the game made itself (not in the database, or a regen): new players with the save's abilities; `vorlagen`
+    // holds the abilities their strength is measured by (World::template_attrs)
+    let mut vorlagen: HashMap<usize, Vec<f32>> = HashMap::new();
     for v in st.vereine.iter().filter(|v| club_ix.contains_key(&v.id)) {
         for &(id, _) in &v.kader {
             let Some(s) = st.spieler.get(&id) else { continue };
@@ -693,8 +695,9 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
             let nat = c.jugend_nat(k, &key);
             let name = c.name_aus(&c.namen_von(nat), &key);
             let pos = crate::pesdb::POS[(s.pos as usize).min(12)].to_string();
-            let (attrs, pp) = c.world.template_attrs(&pos, 65.0);
             let neu = c.world.new_id();
+            let (attrs, pp) = c.world.werte_erzeugen(neu, &pos, 65.0);
+            vorlagen.insert(c.world.players.len(), c.world.template_attrs(&pos, 65.0).0);
             let mut p = c.world.players[0].clone();
             p.id = neu; p.profil = crate::world::Profil { koerper: crate::world::koerper_erzeugen(neu, &pos), ..Default::default() }; p.name = name; p.pos = pos; p.nat = nat; p.attrs = attrs; p.pp = pp; p.db = false;
             p.youth = 0; p.leihe = None; p.style = 0; p.skills = 0; p.apps = 0; p.goals = 0; p.assists = 0; p.rsum = 0.0; p.rn = 0; p.last = vec![];
@@ -736,11 +739,20 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
         p.inj = s.ausfall as u16;
         if p.attrs.len() == 25 {
             // the save holds 15 abilities; the other ten move by the average change of those 15
-            let diff: f32 = F15.iter().enumerate().map(|(k, f)| s.f15[k] as f32 - p.attrs[f.2]).sum::<f32>() / 15.0;
             let mit: HashSet<usize> = F15.iter().map(|f| f.2).collect();
             let pos = crate::pesdb::pos_index(&p.pos);
-            for a in 0..25 { if !mit.contains(&a) && !crate::pesdb::tw_fremd(a, pos) { p.attrs[a] = (p.attrs[a] + diff).clamp(40.0, 99.0); } }
-            for (k, f) in F15.iter().enumerate() { p.attrs[f.2] = s.f15[k] as f32; }
+            let geschaetzt = |a: usize| !mit.contains(&a) && !crate::pesdb::tw_fremd(a, pos);
+            let fuellen = |w: &mut [f32]| {
+                let diff: f32 = F15.iter().enumerate().map(|(k, f)| s.f15[k] as f32 - w[f.2]).sum::<f32>() / 15.0;
+                for a in 0..25 { if geschaetzt(a) { w[a] = (w[a] + diff).clamp(40.0, 99.0); } }
+                for (k, f) in F15.iter().enumerate() { w[f.2] = s.f15[k] as f32; }
+            };
+            fuellen(&mut p.attrs);
+            // a player the game made keeps the strength he always got here, only the ten estimated ones fit his position
+            if let Some(v) = vorlagen.get_mut(&i).filter(|v| v.len() == 25) {
+                fuellen(v);
+                crate::pesdb::angleichen(&mut p.attrs, pos, crate::pesdb::ovr(v, pos), geschaetzt);
+            }
             p.ovr = crate::pesdb::ovr(&p.attrs, pos).clamp(30.0, 99.0);
             p.pot = p.pot.max(p.ovr);
         }
@@ -749,7 +761,7 @@ pub fn aufbauen(st: &MlStand, welt: &Path) -> Result<Career, String> {
     // coaches of the clubs
     for v in &st.vereine { if let Some(&k) = club_ix.get(&v.id) { if !v.trainer.is_empty() && k != own { c.world.clubs[k].manager = v.trainer.clone(); } } }
 
-    // this season's matches (1 August to 31 July). Membership follows the save: a club that was promoted or
+    // this season's matches (1 July to 30 June). Membership follows the save: a club that was promoted or
     // relegated in Master League leaves its database league and joins the competition it has a table row in.
     let liga_zuvor = c.league();
     let in_saison = |s: &MlSpiel| saisontag(season, s.datum).is_some();
@@ -1057,9 +1069,9 @@ mod tests {
     }
     #[test]
     fn saisontage() {
-        assert_eq!(saisontag(0, (2026, 8, 1)), Some(0));
-        assert_eq!(saisontag(0, (2027, 7, 31)), Some(364));
-        assert_eq!(saisontag(0, (2027, 8, 1)), None);
+        assert_eq!(saisontag(0, (2026, 7, 1)), Some(0));
+        assert_eq!(saisontag(0, (2027, 6, 30)), Some(364));
+        assert_eq!(saisontag(0, (2027, 7, 1)), None);
     }
     /// A real save (CALCIOM_ML_SAVE=<file>, read only): run with --ignored --nocapture.
     #[test]

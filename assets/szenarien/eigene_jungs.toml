@@ -1,7 +1,7 @@
 [szenario]
 id = "local_heroes"
 verein = "wahl"
-tag = 0
+tag = 31
 name = "Local heroes"
 name_de = "Eigene Jungs"
 name_es = "Los de casa"

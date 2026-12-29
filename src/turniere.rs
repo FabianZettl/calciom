@@ -512,11 +512,11 @@ mod tests {
         w.leagues[l].beobachten = true;
         w.make_fixtures(l);
         assert!(w.leagues[l].fixtures.is_empty() && w.leagues[l].turniere.is_empty());
-        w.day = 200;
+        w.day = 231;
         let own = w.leagues[l].teams[0];
         w.eigenes_land_spielen(own);
-        assert!(w.leagues[l].fixtures.iter().all(|f| (f.hg >= 0) == (f.day < 200)));
-        for d in 200..crate::date::SEASON_DAYS { tag_spielen(&mut w, l, d); }
+        assert!(w.leagues[l].fixtures.iter().all(|f| (f.hg >= 0) == (f.day < 231)));
+        for d in 231..crate::date::SEASON_DAYS { tag_spielen(&mut w, l, d); }
         assert!(w.leagues[l].turniere.len() == 2 && w.leagues[l].turniere.iter().all(|t| t.meister.is_some()));
     }
     /// Argentina: 15 and 15 match days with the derby twice, the best 16 after each, annual champion, two ways down.
@@ -599,7 +599,7 @@ mod tests {
                 let t = &w.leagues[l].turniere;
                 assert!(t.len() == 2 && t.iter().all(|t| t.meister.is_some() && t.zweiter.is_some() && t.zweiter != t.meister), "{code} {n}");
                 assert!(c[0].fx.iter().map(|x| x.f.day).max().unwrap() < t[1].tage[0], "{code} {n}: the first title round ends in time");
-                assert!(c[1].fx.iter().all(|x| x.f.day < crate::date::SEASON_DAYS - 20), "{code} {n}");
+                assert!(c[1].fx.iter().all(|x| x.f.day < crate::date::SEASON_DAYS - 2), "{code} {n}");
                 if code == "CRC" { for c in &c { assert_eq!(c.fx.iter().any(|x| x.stage == 34), c.fx.iter().filter(|x| x.stage == 33).all(|_| { let f = c.fx.iter().find(|x| x.stage == 33 && x.leg == 2).unwrap(); w_sieger(&w, c, f) != c.teams[0] }), "grand final only when the leader did not win"); } }
                 if code == "COL" { assert!(c.iter().all(|c| c.fx.iter().filter(|x| x.stage < 10).count() == 24 && c.fx.iter().filter(|x| x.stage == 33).count() == 2)); }
             }
@@ -630,7 +630,7 @@ mod tests {
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. } | crate::game::Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
             (c.ultimatum, c.fired, c.press) = (None, false, None);
-            if c.world.day == crate::date::SEASON_DAYS - 20 {
+            if c.world.day == crate::date::SEASON_DAYS - 1 {
                 let n = |x: Option<usize>| x.map_or("NOBODY".to_string(), |x| c.world.clubs.get(x).map_or("amateurs".into(), |c| c.name.clone())); // roh
                 for lg in c.world.leagues.iter().filter(|l| !l.turniere.is_empty()) { eprintln!("S{} {} {}: {} champion {}", c.world.season, lg.land, lg.name, lg.turniere.iter().map(|t| format!("{} {} v {}", t.regel.name, n(t.meister), n(t.zweiter))).collect::<Vec<_>>().join("; "), n(lg.meister)); } // roh
                 for x in c.world.cups.iter().filter(|x| x.kind == 0 && x.country.is_empty()) { let mut st: Vec<(u8, usize)> = vec![]; for f in &x.fx { match st.iter_mut().find(|s| s.0 == f.stage) { Some(s) => s.1 += 1, None => st.push((f.stage, 1)) } } eprintln!("S{} {}: {} clubs, rounds {st:?}, days {:?}, {} open, winner {}", c.world.season, x.name, x.teams.len(), (x.fx.iter().map(|f| f.f.day).min(), x.fx.iter().map(|f| f.f.day).max()), x.fx.iter().filter(|f| f.f.hg < 0).count(), n(x.winner)); } // roh

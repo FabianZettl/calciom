@@ -68,7 +68,7 @@ impl Career {
         if pl.apps < k.einsaetze as u16 || pl.goals < k.tore as u16 || pl.assists < k.vorlagen as u16 || (k.note > 0 && (pl.avg_rating() * 10.0).round() < k.note as f32) { return false; }
         // the estimates cost the most: each only when asked for, after everything cheap
         let mitte = |(a, b): (f32, f32)| (a + b) / 2.0;
-        if k.staerke_min > 0 && (if geschaetzt { mitte(self.anzeige_range(p)) } else { crate::wertung::anzeige(pl) }) < k.staerke_min as f32 { return false; }
+        if k.staerke_min > 0 && (if geschaetzt { mitte(self.anzeige_range(p)) } else { self.gesamt(p).wert }) < k.staerke_min as f32 { return false; }
         if k.pot_min > 0 && (if geschaetzt { mitte(self.anzeige_pot_range(p)) } else { crate::wertung::potenzial(pl) }) < k.pot_min as f32 { return false; }
         // on the market an ability we do not know does not reach the minimum
         let kennt = if geschaetzt && !k.attr.is_empty() { crate::pages::bekannte_werte(self, p) } else { vec![true; 25] };
@@ -101,7 +101,7 @@ impl Career {
         ];
         // the weakest position by its best player (only positions the squad fills at all)
         let sq = self.squad();
-        if let Some((pos, best)) = POSITIONEN.iter().filter_map(|&ps| sq.iter().filter(|&&p| self.world.players[p].pos == ps).map(|&p| crate::wertung::anzeige(&self.world.players[p])).fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.max(x)))).map(|b| (ps, b))).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) {
+        if let Some((pos, best)) = POSITIONEN.iter().filter_map(|&ps| sq.iter().filter(|&&p| self.world.players[p].pos == ps).map(|&p| self.gesamt(p).wert).fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.max(x)))).map(|b| (ps, b))).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()) {
             v.push(Suchprofil { name: crate::tf!("sup.ersatz", pos_de(pos)), pos: vec![pos.into()], staerke_min: (best + 2.0).round() as u8, ..Default::default() });
         }
         v

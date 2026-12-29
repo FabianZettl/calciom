@@ -169,6 +169,46 @@ kompakt = [4, 5]
 pressing = [1, 2]
 mentalitaet = [1, 3]
 
+# Rollen, die ein KI-Trainer vergibt (spielertypen.rs, Fabian 28.12., geschätzt, änderbar): nur Typen, die der Spieler höchstens
+# `spielraum` Punkte schlechter spielt als seinen besten; jeder Wunsch des Plans, zu dem ein Typ passt, zählt `bonus` Punkte.
+# Ohne Ball dasselbe in Sternen. Der Plan (gegnerplan.rs) enthält seinen Stil und was er gegen uns ändert.
+[rollen]
+spielraum = 3.0
+bonus = 1.5
+spielraum_ohne = 1.0
+bonus_ohne = 1.0
+# je Wunsch: Regler des Plans und die Spanne, in der er gilt; Typen (wertung.toml) und Rollen ohne Ball (spielideen.toml)
+[rollen.wunsch.pressing]
+regler = "pressing"
+spanne = [4, 5]
+typen = ["sweeper_keeper", "stopper", "ball_winning_midfielder", "box_to_box", "pressing_forward"]
+ohne = ["mitspielender_tw", "herausruecken", "jagen", "anlaufen"]
+[rollen.wunsch.tief]
+regler = "linie"
+spanne = [1, 2]
+typen = ["classic_goalkeeper", "cover_defender", "classic_fullback", "holding_midfielder", "target_man"]
+ohne = ["linie_halten", "kette_halten", "abschirmen", "zurueckarbeiten"]
+[rollen.wunsch.hoch]
+regler = "linie"
+spanne = [4, 5]
+typen = ["sweeper_keeper", "cover_defender"]
+ohne = ["mitspielender_tw", "absichern"]
+[rollen.wunsch.ballbesitz]
+regler = "tempo"
+spanne = [1, 2]
+typen = ["ball_playing_goalkeeper", "ball_playing_defender", "inverted_fullback", "regista", "advanced_playmaker", "inverted_winger", "false_nine", "half_back", "wide_playmaker"]
+ohne = ["raum_halten"]
+[rollen.wunsch.umschalten]
+regler = "tempo"
+spanne = [4, 5]
+typen = ["attacking_wingback", "mezzala", "inside_forward", "dribbling_winger", "advanced_forward", "offside_runner", "ball_carrying_centre_back", "ball_carrying_midfielder", "channel_forward"]
+ohne = ["lauern"]
+[rollen.wunsch.fluegel]
+regler = "seite"
+spanne = [4, 5]
+typen = ["attacking_wingback", "overlapping_fullback", "traditional_winger", "dribbling_winger", "target_man", "crossing_specialist"]
+ohne = []
+
 # Reaktionen im Spiel (Plan B des Gegners): Faktoren auf seine Tore und unsere Tore für den Rest des Spiels.
 [plan_b]
 aufmachen = [1.05, 1.0]

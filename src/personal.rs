@@ -74,7 +74,7 @@ impl Career {
     }
     /// Applicants of this month per role (personal.toml markt.bewerber_je_monat), fixed per month.
     pub fn stab_bewerber(&self) -> Vec<Stab> {
-        let monat = (self.abs() / 30).to_string();
+        let monat = (crate::date::seit_start(self.abs()) / 30).to_string();
         let rep = self.club().rep;
         let mut v = vec![];
         for (r, rolle) in ROLLEN.iter().enumerate() {

@@ -265,9 +265,10 @@ impl Career {
             let (name, cn, ln, ovr, sz) = (pl.name.clone(), self.world.clubs[c].name.clone(), self.world.leagues[self.world.clubs[c].league].anzeige(), pl.ovr, pl.leihe.as_ref().is_some_and(|l| l.spielzeit));
             let key = self.vkey(&format!("ui.nw.urteil.{urteil}"), &name); // roh
             let notentext = note.map_or("–".into(), |x| zahl(x));
-            let entw = format!("{:+.0}", crate::wertung::schritt(&self.world.players[p], ovr - start.ovr));
+            let delta = crate::wertung::schritt(&self.world.players[p], ovr - start.ovr);
+            let entw = format!("{delta:+.0}");
             zeilen.push(format!("{}\n{}", crate::tf!("ui.nw.leihe.zeile", name.clone(), cn.clone(), ln, e, n, s.goals.saturating_sub(m.goals), notentext, entw), crate::tf!(&key, name.clone()))); // roh
-            karte.push((p, ovr));
+            karte.push((p, delta)); // the card shows the change since the loan began, not his strength (Discord kai_josecar 28.12.)
             if n >= k("leihe.spiele_mindestens") as u32 && self.world.players[p].inj == 0 {
                 let (mo, txt) = if q <= k("leihe.kaum_bis") { (k("leihe.moral_kaum"), "ui.nw.moral.kaum") } else if q >= k("leihe.viel_ab") { (k("leihe.moral_viel"), "ui.nw.moral.viel") } else { (0.0, "") }; // roh
                 if mo != 0.0 { self.moral_wirkung(p, mo, 0, crate::inhalt::t(txt)); }
@@ -291,9 +292,9 @@ impl Career {
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), karte.into_iter().take(6).collect());
     }
     /// A recall: in a transfer window, or any time when the borrower breaks the playing-time clause.
-    fn rueckruf_moeglich(&self, p: usize) -> bool { self.in_window().is_some() && !self.rueckleihe(p) || self.klausel_gebrochen(p) }
+    pub(crate) fn rueckruf_moeglich(&self, p: usize) -> bool { self.in_window().is_some() && !self.rueckleihe(p) || self.klausel_gebrochen(p) }
     /// His appearances and the borrower's league matches since the loan began, and the share the clause asks for.
-    fn klausel_stand(&self, p: usize) -> (u32, u32, f32) {
+    pub(crate) fn klausel_stand(&self, p: usize) -> (u32, u32, f32) {
         let pl = &self.world.players[p];
         let quote = Career::leih_klausel(pl.leihe.as_ref().is_some_and(|l| l.spielzeit));
         let (Some(s), true) = (pl.ent.nw.leih_start, pl.team >= 0) else { return (0, 0, quote) };
@@ -408,7 +409,7 @@ mod tests {
     fn wirkt_je_faehigkeit() {
         // the mean of ten worlds (Fabian 01.12.): one world alone is chance
         let lauf = |kurve: u8, faktor: f32| (1..=10u64).map(|saat| {
-            let mut c = Career::new(crate::world::testwelt(saat), 0, "Test"); c.world.day = 2; // roh
+            let mut c = Career::new(crate::world::testwelt(saat), 0, "Test"); c.world.day = 33; // roh
             c.aus.push("nachwuchs".into()); // roh
             c.akademie_jahrgang();
             let j = jugend(&c);
@@ -421,7 +422,7 @@ mod tests {
             let vor: f32 = j.iter().map(|&p| c.world.players[p].ovr).sum();
             for _ in 0..8 {
                 c.world.day += 7;
-                if kurve == 1 && c.world.day == 9 { for &p in &j { c.schub_punkte(p); } }
+                if kurve == 1 && c.world.day == 40 { for &p in &j { c.schub_punkte(p); } }
                 for &p in &j { let nw = &mut c.world.players[p].ent.nw; nw.kurve = kurve; nw.faktor = faktor; }
                 c.world.develop_week(c.own, c.tempo); c.akademie_woche(); c.entwicklung_woche();
             }
@@ -452,6 +453,7 @@ mod tests {
         c.leih_bericht();
         let m = c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.leihe.bericht_titel")).unwrap();
         assert!(m.body.contains(&c.world.players[p].name) && m.body.contains('\n') && !m.body.contains("ui.nw"), "{}", m.body); // roh
+        assert!(!m.werte.is_empty() && m.werte.iter().all(|w| w.abs() < 10.0), "the card shows the change, not the strength: {:?}", m.werte);
         // he does not play any more: the question comes, and he comes home to the academy
         c.world.players[p].ent.nw.leih_monat.spiele = 0;
         c.world.players[p].ent.nw.leih_monat.apps = c.world.players[p].apps;

@@ -13,7 +13,7 @@ impl Career {
     /// New normal concerns of players per seven days.
     pub fn drama_woche(&self) -> usize { stufe_wert("woche", self.drama) as usize } // roh
     /// Whether this week's collected reports (co-trainer, development) are sent: every n-th week by the level.
-    pub fn co_bericht_woche(&self) -> bool { (self.abs() / 7) % (stufe_wert("co_berichte_alle_wochen", self.drama).max(1.0) as u32) == 0 } // roh
+    pub fn co_bericht_woche(&self) -> bool { (crate::date::seit_start(self.abs()) / 7) % (stufe_wert("co_berichte_alle_wochen", self.drama).max(1.0) as u32) == 0 } // roh
     /// The factor for a player-talk theme: transfer and contract themes are not damped.
     pub fn drama_thema(&self, tid: &str) -> f32 {
         let aus = crate::regeln::wert("drosselung", "drama.ausgenommen"); // roh
@@ -50,7 +50,7 @@ mod tests {
                 Err(_) => Career::new(crate::world::testwelt(s), (s % 12) as usize, "Test"), // roh
             };
             let mut gesehen = std::collections::HashSet::new();
-            for _ in 0..crate::date::SEASON_DAYS {
+            for _ in crate::date::KARRIERE_START..crate::date::SEASON_DAYS { // to 1 July: the first season
                 c.auto_lineup();
                 if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
                 c.ultimatum = None;

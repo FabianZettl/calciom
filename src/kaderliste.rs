@@ -64,7 +64,7 @@ impl Career {
             if let Some(max) = r.nicht_eu_neu {
                 let l_land = |t: i32| if t < 0 { String::new() } else { crate::transferki::land(&self.world, self.world.clubs[t as usize].league) };
                 let hier = l_land(c as i32);
-                let ab = if self.world.day >= 334 { abs_day(self.world.season, 334) } else { abs_day(self.world.season, 0).saturating_sub(31) };
+                let ab = abs_day(self.world.season, 0);
                 let vom_ausland = |x: usize| self.world.wechsel.iter().rev().find(|w| w.p == x && w.nach == c as i32).is_none_or(|w| l_land(w.von) != hier);
                 let geholt = drin.iter().filter(|&&x| self.world.players[x].joined > 0 && self.world.players[x].joined >= ab && vom_ausland(x)).count();
                 // a squad without any other non-EU player may take one more
@@ -132,7 +132,7 @@ impl Career {
     pub fn liga_meldung_offen(&self, c: usize) -> Option<u32> {
         let (s, w) = self.meldeschluss(c);
         let d = self.world.day;
-        if d >= 334 { Some(s + crate::date::SEASON_DAYS) } else if d <= s { Some(s) } else if d >= crate::world::WINDOWS[1].0 && d <= w { Some(w) } else { None }
+        if d <= s { Some(s) } else if d >= crate::world::WINDOWS[1].0 && d <= w { Some(w) } else { None }
     }
     /// May this own player not play in the next own match? Off the league list in the league, not registered in Europe
     /// (Kai 20.12.: both still sat on the bench).
@@ -165,7 +165,7 @@ impl Career {
     /// lists weekly and on the last day. A new summer starts every list afresh.
     pub fn kaderlisten_tag(&mut self) {
         let day = self.world.day;
-        if day == 334 { self.liga_nicht.clear(); }
+        if day == 0 { self.liga_nicht.clear(); }
         for c in 0..self.world.clubs.len() {
             if c == self.own { continue; }
             let offen = self.liga_meldung_offen(c);
@@ -253,12 +253,12 @@ mod tests {
         alle(&mut c, own, 146, 27);
         c.kaderregeln_setzen(true);
         let drin = c.liga_gruppen()[0][0];
-        c.world.day = 31; assert!(c.liga_melden(drin).is_ok(), "1 September");
-        c.world.day = 32; assert!(c.liga_melden(drin).is_err(), "closed");
+        c.world.day = 62; assert!(c.liga_melden(drin).is_ok(), "1 September");
+        c.world.day = 63; assert!(c.liga_melden(drin).is_err(), "closed");
         c.kaderlisten_tag();
         assert!(c.liga_nicht.contains(&drin), "who is off stays off while the list is closed");
-        c.world.day = 185; assert!(c.liga_melden(drin).is_ok(), "2 February");
-        c.world.day = 186; assert!(c.liga_melden(drin).is_err());
+        c.world.day = 216; assert!(c.liga_melden(drin).is_ok(), "2 February");
+        c.world.day = 217; assert!(c.liga_melden(drin).is_err());
         c.kaderregeln_setzen(false);
         assert!(c.liga_nicht.is_empty() && c.world.nicht_gemeldet.is_empty() && c.kader_regel(c.own).is_none());
     }
@@ -366,7 +366,7 @@ mod tests {
         assert_eq!(k("Spanien", 1).unwrap().nicht_eu_max, Some(3));
         assert!(k("Portugal", 1).is_none());
         assert!(!k("Saudi-Arabien", 1).unwrap().sicher, "not confirmed for this season");
-        assert_eq!((super::tag("09-01"), super::tag("02-02")), (Some(31), Some(185)));
+        assert_eq!((super::tag("09-01"), super::tag("02-02")), (Some(62), Some(216)));
         assert_eq!(d.uefa.liste_fremde, Some(17));
     }
     /// Measuring in a real world (read only): CALCIOM_WELT=<pesdb folder>, 60 days from July with the rules on and off.

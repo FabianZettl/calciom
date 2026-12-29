@@ -208,7 +208,7 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         let seite = heim; // side is the team the goal counts for, own goals too
         let farbe = crate::ui::lesbar(if seite { fh } else { fa }, Theme::flaeche(), 1.5);
         draw_circle(x, ly, 7.0, farbe);
-        let nm = c.world.players[e.pid].name.split(' ').last().unwrap_or("").to_string();
+        let nm = c.world.players[e.pid].kurz();
         let dy = if seite { -14.0 } else { 40.0 } + if k % 2 == 1 { if seite { -14.0 } else { 14.0 } } else { 0.0 };
         ui.text_center(&format!("{nm} {}'{}", e.min, if e.kind == 1 { crate::inhalt::t("ui.pages.et") } else { "" }), x, ly + dy, 12.0, Theme::text());
     }
@@ -221,7 +221,7 @@ fn spielbericht(ui: &mut Ui, v: &mut View, c: &Career, res: &crate::world::Match
         for (k, b) in bilder.iter().take(n).enumerate() {
             let rr = Rect::new(l.x + 12.0 + k as f32 * (bw + 8.0), oben, bw, bw * 9.0 / 16.0);
             match crate::ingamebilder::textur(c, &b.datei, true) { Some(t) => crate::ingamebilder::zeichnen(&t, rr, WHITE), None => rrect(rr.x, rr.y, rr.w, rr.h, 8.0, Theme::erhoehung()) }
-            let wer = b.spieler.map(|p| c.world.players[p].name.split(' ').last().unwrap_or("").to_string()).unwrap_or_default();
+            let wer = b.spieler.map(|p| c.world.players[p].kurz().to_string()).unwrap_or_default();
             draw_rectangle(rr.x, rr.y + rr.h - 22.0, rr.w, 22.0, alpha(BLACK, 0.6));
             ui.text(&ui.fit(&format!("{wer} {}'", b.minute), 12.0, rr.w - 12.0), rr.x + 6.0, rr.y + rr.h - 6.0, 12.0, WHITE);
             if ui.hit(rr) { crate::ingamebilder::gross_oeffnen(&b.datei); }

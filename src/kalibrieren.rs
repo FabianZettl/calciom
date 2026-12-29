@@ -91,7 +91,7 @@ mod tests {
             if live > 0 { crate::livestart::anwenden(&mut c, &crate::livestart::Saisonstand { stand: live - 1, ..Default::default() }, &[], false); }
             let start = c.world.season;
             let mut zeilen = vec![];
-            while c.world.season < start + saisons && c.world.day < 330 || c.world.season + 1 < start + saisons {
+            while c.world.season < start + saisons && c.world.day < 361 || c.world.season + 1 < start + saisons {
                 // CALCIOM_GUT: a club in good spirits, as a person who looks after it has it (nobody does here)
                 if gut { c.mensch.teamgeist = c.mensch.teamgeist.max(85.0); for p in c.squad() { let pl = &mut c.world.players[p]; pl.morale = pl.morale.max(80.0); pl.ps.sv = pl.ps.sv.max(80.0); } }
                 if let Some((wo, _)) = c.today_match() {
@@ -114,7 +114,7 @@ mod tests {
                 for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, crate::game::Action::Wahl { .. } | crate::game::Action::TransferOffer { .. }) { c.answer(i, false, 0); } }
                 c.ultimatum = None; c.fired = false; c.press = None;
                 let (season, day) = (c.world.season, c.world.day);
-                if day == 329 { zeilen.extend(ergebnisse(&c, seed)); }
+                if day == 360 { zeilen.extend(ergebnisse(&c, seed)); }
                 if c.end_day().is_err() { eprintln!("seed {seed}: stopped {season}/{day}"); break; } // roh
             }
             aus.lock().unwrap().write_all(zeilen.concat().as_bytes()).unwrap();

@@ -24,7 +24,7 @@ fn zweite_mannschaft_tab(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.pos_tag(rr.x + 52.0, rr.y + 21.0, pos_de(&pl.pos));
             ui.text_passend(&pl.name, rr.x + 98.0, rr.y + 27.0, 17.0, rr.w - 370.0, 1, Theme::text());
             ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), rr.x + rr.w - 190.0, rr.y + 27.0, 14.0, if k == 1 && pl.age > ueber { Theme::achtung() } else { Theme::text2() });
-            ui.pill(rr.x + rr.w - 128.0, rr.y + 21.0, crate::wertung::anzeige(pl), 34.0);
+            crate::pages::staerke_schmal(ui, c, p, rr.x + rr.w - 128.0, rr.y + 21.0, 34.0);
             if !c.world.spielberechtigt(p, z) && k == 1 { ui.text(crate::inhalt::t("ui.wort.gesperrt"), rr.x + rr.w - 260.0, rr.y + 27.0, 12.0, Theme::problem()); }
             if ui.button(Rect::new(rr.x + rr.w - 96.0, rr.y + 7.0, 92.0, 28.0), if k == 0 { crate::inhalt::t("ui.seiten_farm.nach_unten") } else { crate::inhalt::t("ui.seiten_farm.nach_oben") }, false) { wechsel = Some(p); }
             if ui.hit(Rect::new(rr.x, rr.y, rr.w - 100.0, rr.h)) { v.modal = Modal::Player(p); }

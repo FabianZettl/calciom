@@ -61,6 +61,22 @@
   },
   "_nachrichten_typen": "Typen, für die Nachrichten eines Spielers in der Story-Schicht eine eigene Fassung haben (story/texte). Maßgeblich ist der erste Typ des Spielers (Haupttyp zuerst), der hier steht; sonst gilt die Grundfassung.",
   "nachrichten_typen": ["egoist", "kumpel", "heisssporn", "vorbildprofi", "diva", "anfuehrer"],
+  "_grundtypen": "Grundtyp je Spieler (Schalter „Charaktere“, 29.12.2026): fest aus Welt-Seed und Spieler-ID gezogen, gewicht in Prozent, der Rest bis 100 ist unauffällig (alle Werte um neutral). mitte ersetzt für diese Werte neutral, streuung ± grundtyp_streuung statt zufall.grenze; Alterszuschläge, Bonus und Status kommen wie sonst dazu. Welchen Typ man sieht, entscheiden weiter die Bedingungen unter typen: ein Mentor fällt erst mit 30 auf, eine Diva nur, wenn sie gut genug ist.",
+  "grundtyp_streuung": 9,
+  "grundtypen": [
+    { "id": "vorbildprofi",        "gewicht": 11, "mitte": {"professionalitaet": 77, "teamgeist": 66, "ego": 34, "ehrgeiz": 58, "temperament": 42, "nervenstaerke": 57} },
+    { "id": "anfuehrer",           "gewicht": 7, "mitte": {"fuehrung": 74, "nervenstaerke": 68, "professionalitaet": 62, "teamgeist": 62, "ego": 55} },
+    { "id": "kumpel",              "gewicht": 9, "mitte": {"vertraeglichkeit": 80, "teamgeist": 75, "ego": 36, "temperament": 42} },
+    { "id": "stimmungsmacher",     "gewicht": 8, "mitte": {"vertraeglichkeit": 70, "temperament": 53, "nervenstaerke": 65, "teamgeist": 56} },
+    { "id": "mentor",              "gewicht": 5, "mitte": {"fuehrung": 64, "professionalitaet": 71, "ego": 36, "teamgeist": 50, "nervenstaerke": 50} },
+    { "id": "vereinsikone",        "gewicht": 7, "mitte": {"loyalitaet": 80, "teamgeist": 62, "ehrgeiz": 42} },
+    { "id": "heisssporn",          "gewicht": 5, "mitte": {"temperament": 78, "nervenstaerke": 34, "ehrgeiz": 60, "vertraeglichkeit": 45} },
+    { "id": "egoist",              "gewicht": 4.5, "mitte": {"ego": 76, "teamgeist": 30, "ehrgeiz": 62, "vertraeglichkeit": 38} },
+    { "id": "diva",                "gewicht": 4, "mitte": {"ego": 72, "professionalitaet": 30, "teamgeist": 46, "temperament": 60, "vertraeglichkeit": 42} },
+    { "id": "soeldner",            "gewicht": 4, "mitte": {"ehrgeiz": 76, "loyalitaet": 26, "ego": 55, "teamgeist": 46} },
+    { "id": "einzelgaenger",       "gewicht": 4, "mitte": {"teamgeist": 26, "vertraeglichkeit": 47, "fuehrung": 36, "professionalitaet": 58} },
+    { "id": "talent_mit_allueren", "gewicht": 3, "mitte": {"professionalitaet": 33, "ego": 60, "ehrgeiz": 60, "nervenstaerke": 45} }
+  ],
   "typen": [
     { "id": "vorbildprofi",    "bedingungen": [ { "wert": "professionalitaet", "min": 65 }, { "wert": "teamgeist", "min": 55 }, { "wert": "ego", "max": 45 } ] },
     { "id": "anfuehrer",       "bedingungen": [ { "wert": "fuehrung", "min": 60 }, { "wert": "nervenstaerke", "min": 55 } ] },

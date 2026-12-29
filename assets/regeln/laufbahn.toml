@@ -1,5 +1,7 @@
 # Laufbahn des Trainers (eigene Festlegungen von CalcioM, austauschbar). Euro, Prozent als Anteil 0 bis 1, Ruf 0 bis 100.
 
+saison_ab_juli = true      # Tage der Saison zählen ab 1. Juli; ohne diese Zeile gelten sie als alte Tage ab 1. August
+
 [ruf]
 basis = 12
 je_punktequote = 28        # Punkte je Spiel / 3
@@ -109,7 +111,7 @@ hoechstens = 3             # so viele Bewerbungen dürfen gleichzeitig laufen
 antwort_tage = 3           # nach der letzten Antwort berät das Präsidium so lange
 halten_tage = 14           # so lange hält der Verein die freie Stelle höchstens für die Bewerbung offen
 angebot_tage = 14          # so lange gilt eine Zusage, danach darf der Verein die Stelle besetzen
-verfall_saisontag = 331    # Interesse bei wackelndem Trainer: verfällt an diesem Saisontag (Ende Juni, nach der letzten Sitzung der Präsidien) …
+verfall_saisontag = 362    # Interesse bei wackelndem Trainer: verfällt an diesem Saisontag (Ende Juni, nach der letzten Sitzung der Präsidien) …
 verfall_tage = 60          # … frühestens aber nach so vielen Tagen
 neutral = 0.6              # Teilnote, die weder für noch gegen den Trainer spricht (Begründung der Antwort)
 name_steil = 2.5           # je Punkt Rufunterschied zum Verein (Ruf 0 bis 1)

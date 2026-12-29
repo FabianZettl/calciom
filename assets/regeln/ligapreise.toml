@@ -5,6 +5,8 @@
 # Country keys as in the world (German country names).
 
 # share of the league's games a player needs for a league award; weight of goals per game in the player award
+saison_ab_juli = true      # Tage der Saison zählen ab 1. Juli; ohne diese Zeile gelten sie als alte Tage ab 1. August
+
 min_spiele_anteil = 0.5
 tor_gewicht = 0.8
 # world awards (Ballon d'Or, Kopa, Yashin, The Best): grade points off for a league 10 strength points below the world's
@@ -23,13 +25,13 @@ standard = [
   { id = "trainer", art = "trainer" },
 ]
 
-# Award calendar (days of the season, day 0 = 1 August): Ballon d'Or nominees 8 Sep, night 26 Oct;
+# Award calendar (days of the season, day 0 = 1 July): Ballon d'Or nominees 8 Sep, night 26 Oct;
 # The Best shortlist 6 Nov, night 16 Dec (France Football / FIFA 2025-26)
 [termine]
-ballon_nominierung = 38
-ballon_gala = 86
-best_shortlist = 97
-best_gala = 137
+ballon_nominierung = 69
+ballon_gala = 117
+best_shortlist = 128
+best_gala = 168
 
 [land]
 # Starting data from Fabian's overview (24.11., from memory; Portugal, Türkei, Brasilien and Argentinien are the least

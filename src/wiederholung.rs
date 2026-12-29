@@ -10,7 +10,7 @@ mod tests {
         let mut namen: Vec<&str> = c.world.clubs.iter().map(|k| k.name.as_str()).chain(c.world.players.iter().filter(|p| p.team >= 0).map(|p| p.name.as_str())).filter(|n| n.len() > 2).collect();
         namen.sort_by_key(|n| std::cmp::Reverse(n.len()));
         for n in namen { if s.contains(n) { s = s.replace(n, "·"); } }
-        for p in c.world.players.iter().filter(|p| p.team >= 0) { if let Some(l) = p.name.split_whitespace().last().filter(|l| l.len() > 3) { s = s.replace(l, "·"); } }
+        for p in c.world.players.iter().filter(|p| p.team >= 0) { let l = p.kurz(); if l.len() > 3 { s = s.replace(l, "·"); } }
         s.chars().map(|ch| if ch.is_ascii_digit() { '#' } else { ch }).collect()
     }
     /// Run with: cargo test --release wiederholung -- --ignored --nocapture

@@ -20,7 +20,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut klick = None;
     for gr in GR {
         let mut ps: Vec<usize> = sq.iter().copied().filter(|&p| crate::scoutbericht::gruppe(&c.world.players[p].pos) == gr).collect();
-        ps.sort_by(|a, b| crate::wertung::beste_zuerst(&c.world.players[*a], &c.world.players[*b]));
+        c.nach_staerke(&mut ps);
         let ampel = c.kaderluecke(gr);
         let farbe = [Theme::gut(), Theme::achtung(), Theme::problem()][ampel.min(2) as usize];
         draw_circle(l.x + 20.0, y - 5.0, 6.0, farbe);
@@ -34,7 +34,8 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.player_photo(l.x + 22.0, y - 5.0, 12.0, pl.id, &pl.name);
             let ende = pl.contract_end <= season;
             ui.text(&ui.fit(&pl.name, 15.0, l.w - 130.0), l.x + 42.0, y, 15.0, if ende { Theme::achtung() } else { Theme::text() });
-            ui.text_right(&format!("{} · {:.0}", pl.age, crate::wertung::anzeige(pl)), l.x + l.w - 14.0, y, 15.0, Theme::text2());
+            ui.text_right(&format!("{} · {:.0}", pl.age, c.gesamt(*p).wert), l.x + l.w - 14.0, y, 15.0, Theme::text2());
+            gesamt_tipp(ui, c, *p, Rect::new(l.x + l.w - 38.0, y - 15.0, 28.0, 20.0));
             if ui.hit(rr) { klick = Some(*p); }
             y += 29.0;
         }
@@ -61,7 +62,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             ui.player_photo(m.x + 22.0, y - 5.0, 12.0, pl.id, &pl.name);
             ui.pos_tag(m.x + 40.0, y - 4.5, pos_de(&pl.pos));
             ui.text(&ui.fit(&pl.name, 15.0, m.w * 0.62 - 76.0), m.x + 82.0, y, 15.0, Theme::text());
-            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, crate::wertung::anzeige(pl), crate::wertung::potenzial(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 13.0, Theme::text2());
+            ui.text_right(&format!("{} · {:.0}/{:.0} · {}", pl.age, c.gesamt(*p).wert, crate::wertung::potenzial(pl), crate::world::lohn(pl.wage)), m.x + m.w - 14.0, y, 13.0, Theme::text2());
             if ui.hit(rr) { klick = Some(*p); }
             y += 29.0;
         }
@@ -78,8 +79,8 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let slots: Vec<&str> = c.eigene_slots().iter().map(|s| crate::scoutbericht::gruppe(s)).collect();
     for gr in GR { if c.kaderluecke(gr) == 2 && slots.contains(&gr) { ideen.push((crate::tf!("ui.kp.idee_kaufen", t(&format!("ui.auftrag.gruppe.{gr}"))), None, Some(gr))); } }
     for &p in &enden_jetzt { let pl = &c.world.players[p]; if pl.ovr >= c.team_strength() - 2.0 && pl.age <= 30 { ideen.push((crate::tf!("ui.kp.idee_verlaengern", pl.name.clone()), Some(p), None)); } }
-    for &p in &sq { let pl = &c.world.players[p]; if pl.age >= 30 && pl.apps < 5 && pl.wage > lohn / sq.len().max(1) as f64 * 1.3 && c.world.day > 60 { ideen.push((crate::tf!(crate::world::lohn_key("ui.kp.idee_verkaufen", "ui.lohn.idee_verkaufen"), pl.name.clone(), crate::world::lohn(pl.wage)), Some(p), None)); } }
-    for &p in &sq { let pl = &c.world.players[p]; if pl.age <= 21 && pl.pot >= pl.ovr + 8.0 && pl.apps < 3 && c.world.day > 45 && pl.leihe.is_none() && c.verleih_ratsam(p) { ideen.push((crate::tf!("ui.kp.idee_leihen", pl.name.clone()), Some(p), None)); } }
+    for &p in &sq { let pl = &c.world.players[p]; if pl.age >= 30 && pl.apps < 5 && pl.wage > lohn / sq.len().max(1) as f64 * 1.3 && c.world.day > 91 { ideen.push((crate::tf!(crate::world::lohn_key("ui.kp.idee_verkaufen", "ui.lohn.idee_verkaufen"), pl.name.clone(), crate::world::lohn(pl.wage)), Some(p), None)); } }
+    for &p in &sq { let pl = &c.world.players[p]; if pl.age <= 21 && pl.pot >= pl.ovr + 8.0 && pl.apps < 3 && c.world.day > 76 && pl.leihe.is_none() && c.verleih_ratsam(p) { ideen.push((crate::tf!("ui.kp.idee_leihen", pl.name.clone()), Some(p), None)); } }
     for &p in &talente { let pl = &c.world.players[p]; if pl.youth > 0 && pl.ovr >= c.team_strength() - 8.0 { ideen.push((crate::tf!("ui.kp.idee_hochziehen", pl.name.clone()), Some(p), None)); } }
     for &p in &alt { let pl = &c.world.players[p]; if pl.ps.rolle <= 3 && pl.age >= 33 { ideen.push((crate::tf!("ui.kp.idee_nachfolger", pl.name.clone()), Some(p), None)); } }
     if ideen.is_empty() { ui.paragraph(t("ui.kp.keine_ideen"), r.x + 14.0, r.y + 60.0, 14.0, r.w - 28.0, Theme::text2()); }
@@ -187,8 +188,20 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let farben = [Theme::akzent(), gegenfarbe(), lesbar(hex(0xa78bfa), Theme::grund(), 4.0)];
     // the stage: two players face each other, a third gets his own part
     let plaetze = if spieler[2].is_some() { 3 } else { 2 };
-    let b = Rect::new(leiste_breite(), seite_oben() - 4.0, breite() - leiste_breite(), (hoehe() * 0.2).clamp(160.0, 210.0));
+    let mut b = Rect::new(leiste_breite(), seite_oben() - 4.0, breite() - leiste_breite(), (hoehe() * 0.2).clamp(160.0, 210.0));
     let e = b.h / 210.0;
+    // both in 3D (figur.rs), turned to each other, on a higher stage: only where the values keep their room below it, and
+    // not under a reward moment (it may show one of them)
+    const HOCH: f32 = 300.0;
+    let gr = figur_gr(HOCH / 0.55);
+    let figuren = match spieler[..] {
+        [Some(l), Some(r), None] if b.w >= 1440.0 && hoehe() - b.y - HOCH >= 460.0 && c.feiern.is_empty() => {
+            let team = |p: usize| c.world.players[p].team;
+            figuren(ui, c, &[(l, team(l), 28.0), (r, team(r), -70.0)], gr)
+        }
+        _ => None,
+    };
+    if figuren.is_some() { b.h = HOCH; }
     crate::ui::buehne(b, Theme::verein());
     ui.rahmen(b);
     let bw = b.w / plaetze as f32;
@@ -203,19 +216,20 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let rand = if plaetze == 2 { 30.0 } else { 18.0 };
         let fx = if links { r.x + bw - rand - fr } else { r.x + rand + fr };
         // he stands on the colour his values have below
-        gesicht_mit_trikot(ui, c, p, Rect::new(fx - fr, r.y + r.h - 5.0 - fr * 2.3, fr * 2.0, fr * 2.3), links);
+        if let Some(f) = &figuren { figur_im(&f[k], Rect::new(if links { r.x + bw - 16.0 - gr.x * 0.75 } else { r.x + 16.0 - gr.x * 0.17 }, r.y, gr.x, gr.y), r, 1.0); }
+        else { gesicht_mit_trikot(ui, c, p, Rect::new(fx - fr, r.y + r.h - 5.0 - fr * 2.3, fr * 2.0, fr * 2.3), links); }
         draw_rectangle(r.x, r.y + r.h - 5.0, bw, 5.0, farben[k]);
         // strength towards the middle, the name between it and the shirt
-        let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, rand + fr * 3.2 + 12.0);
+        let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, if figuren.is_some() { 28.0 + gr.x * if links { 0.61 } else { 0.56 } } else { rand + fr * 3.2 + 12.0 });
         let zg = if plaetze == 2 { 96.0 } else { 58.0 } * e;
         let zahl = c.staerke_text(p);
         let zg = if zahl.chars().count() > 3 { zg * 0.6 } else { zg };
         let zb = ui.measure_title(&zahl, zg);
         let platz = bw - aussen - innen - zb - 16.0;
         ui.title(&zahl, if links { r.x + innen } else { r.x + bw - innen - zb }, r.y + r.h / 2.0 + zg * 0.36, zg, WHITE);
-        schaetz_tipp(ui, c, p, Rect::new(if links { r.x + innen } else { r.x + bw - innen - zb }, r.y + (r.h - zg) / 2.0, zb, zg));
+        gesamt_tipp(ui, c, p, Rect::new(if links { r.x + innen } else { r.x + bw - innen - zb }, r.y + (r.h - zg) / 2.0, zb, zg));
         let x = |w: f32| if links { r.x + bw - aussen - w } else { r.x + aussen };
-        let (vor, nach) = namen_teilen(&pl.name);
+        let (vor, nach) = namen_teilen(pl);
         let my = r.y + r.h / 2.0;
         let vor = ui.fit(&vor, 21.0 * e, platz);
         ui.text_semi(&vor, x(ui.measure_semi(&vor, 21.0 * e)), my - 42.0 * e, 21.0 * e, WHITE);
@@ -296,9 +310,10 @@ fn fakten(c: &Career, i: usize) -> [(String, f32); 10] {
         (format!("{} / {}", p.apps, p.goals), p.goals as f32),
     ]
 }
-/// Ability `i` of player `p` as his profile shows it, "?" and NaN while unknown (`kennt`, bekannte_werte).
+/// Ability `i` of player `p` as his profile shows it; while unknown (`kennt`, bekannte_werte) the scouts' range and NaN, "?"
+/// without any knowledge.
 fn einzelwert(c: &Career, p: usize, kennt: &[bool], i: usize) -> (String, f32) {
-    if kennt[i] { let w = c.world.players[p].attrs[i]; (format!("{w:.0}"), w) } else { ("?".into(), f32::NAN) }
+    if kennt[i] { let w = c.world.players[p].attrs[i]; (format!("{w:.0}"), w) } else if c.sicht(p) >= 2 { (crate::scouting::spanne_text(c.wert_spanne(p, i)), f32::NAN) } else { ("?".into(), f32::NAN) }
 }
 /// Below the stage: spider and facts at the left, the 25 abilities by group and the skills at the right. Two players read
 /// from the middle outwards, three as columns.
@@ -437,7 +452,7 @@ mod tests {
         assert!(kennt.iter().any(|x| *x) && kennt.iter().any(|x| !*x), "part known");
         for i in 0..25 {
             let (text, w) = einzelwert(&c, p, &kennt, i);
-            if kennt[i] { assert_eq!(text, format!("{}", 50 + i)); } else { assert!(text == "?" && w.is_nan(), "{text} {w}"); }
+            if kennt[i] { assert_eq!(text, format!("{}", 50 + i)); } else { assert!(text == crate::scouting::spanne_text(c.wert_spanne(p, i)) && text.contains('–') && w.is_nan(), "{text} {w}"); }
         }
         let f = fakten(&c, p);
         let pl = &c.world.players[p];
@@ -459,7 +474,7 @@ mod tests {
         c.world.players[q].know = 0.0;
         c.world.players[q].attrs = vec![60.0; 25];
         let (pl, f) = (&c.world.players[q], fakten(&c, q));
-        assert_eq!([&f[4].0, &f[6].0, &f[7].0], [&format!("{:.0}", crate::wertung::anzeige(pl)), &money(pl.value), &crate::world::lohn(pl.wage)]);
+        assert_eq!([&f[4].0, &f[6].0, &f[7].0], [&format!("{:.0}", c.gesamt(q).wert), &money(pl.value), &crate::world::lohn(pl.wage)]);
         assert!((0..25).all(|i| einzelwert(&c, q, &bekannte_werte(&c, q), i).1 == 60.0));
     }
 }

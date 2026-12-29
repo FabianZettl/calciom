@@ -139,7 +139,7 @@ fn turnier_karte(ui: &mut Ui, v: &mut View, c: &Career, l: Rect, tu: &crate::nat
                 let zusatz = match x.elf { Some((a, b)) => crate::tf!("ui.nt.elf", a, b), None if x.vl => t("ui.nt.vl").to_string(), None => String::new() };
                 ui.text_semi(&stand(x), l.x + 96.0 + l.w * 0.26, y, 14.0, Theme::text());
                 ui.text(&ui.fit(&land(x.a), 14.0, l.w * 0.26), l.x + 92.0 + l.w * 0.28 + 50.0, y, 14.0, Theme::text());
-                let tore: Vec<String> = x.tore.iter().map(|&(p, m)| format!("{} {m}'", c.world.players[p].name.split_whitespace().last().unwrap_or(""))).collect(); // roh
+                let tore: Vec<String> = x.tore.iter().map(|&(p, m)| format!("{} {m}'", c.world.players[p].kurz())).collect(); // roh
                 let xs = l.x + 100.0 + l.w * 0.54 + 50.0;
                 ui.text(&ui.fit(&if zusatz.is_empty() { tore.join(", ") } else { format!("{zusatz} {}", tore.join(", ")) }, 12.0, l.x + l.w - xs - 12.0), xs, y, 12.0, Theme::text2());
             }

@@ -305,7 +305,7 @@ impl Career {
                 if neu_ovr && pl.attrs.len() == 25 { pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos)).clamp(30.0, 99.0); }
             }
             if let Some((kid, treffer, seit)) = self.world.players[p].st.lernziel.clone() {
-                let wurf = crate::mensch::zufall(&[crate::id("skilltree"), &id.to_string(), &(abs / 7).to_string(), &kid]);
+                let wurf = crate::mensch::zufall(&[crate::id("skilltree"), &id.to_string(), &(crate::date::seit_start(abs) / 7).to_string(), &kid]);
                 let t = treffer + (wurf < f("regeln.lern_chance")) as u8;
                 if t as f32 >= f("regeln.lern_treffer") {
                     let baum = baum_von(&self.world.players[p].pos);

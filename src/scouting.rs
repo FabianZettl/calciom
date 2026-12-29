@@ -74,7 +74,7 @@ impl Career {
     pub fn scouts_max(&self) -> usize { crate::mensch::arr("scouting", "reichweite.scouts_max")[self.scout_stufe()].as_u64().unwrap() as usize }
     /// Five applicants a month, fixed per month (scout.bewerber_je_monat).
     pub fn bewerber(&self) -> Vec<(String, Person)> {
-        let monat = (self.abs() / 30).to_string();
+        let monat = (crate::date::seit_start(self.abs()) / 30).to_string();
         let vn = ["Lars", "Diego", "Kofi", "Henrik", "Paolo", "Jonas", "Malik", "Tomás", "Yusuf", "Pierre", "Andrej", "Liam"]; // roh
         let nn = ["Brandt", "Okafor", "Lindgren", "Moretti", "Duarte", "Nowak", "Keller", "Haddad", "Ferreira", "Søndergaard", "Petrov", "Walsh"]; // roh
         let rep = self.club().rep;
@@ -93,7 +93,7 @@ impl Career {
         p.bis = self.abs() + f("scouting", "scout.vertrag_jahre") as u32 * crate::date::SEASON_DAYS;
         let q = ((p.f[0] + p.f[1]) / 20.0).round().clamp(1.0, 10.0) as u8;
         let g = p.gehalt;
-        self.scouts.push(Scout { name: name.clone(), q, league: Some(self.league()), pos: 0, watch: None, seen: 0, p: Some(p) });
+        self.scouts.push(Scout { name: name.clone(), q, league: Some(self.league()), pos: 0, watch: None, seen: 0, p: Some(p), pause: false });
         self.grund(&name, crate::inhalt::t("ui.pages.scout_eingestellt"), 0.0, &crate::tf!("tv.klausel.gehalt", money(g)));
         Ok(())
     }
@@ -114,6 +114,7 @@ impl Career {
         p.auftrag_bis = abs + dauer;
         p.alter_max = alter_max;
         p.alter_min = alter_min;
+        self.scouts[s].pause = false;
         self.erste_woche_schritt(3);
         Ok(())
     }
@@ -222,12 +223,30 @@ impl Career {
         let pl = &self.world.players[p];
         // level 4 (scouting.toml sterne.stufen): overall and every ability known; the abilities alone would give it away
         if self.sicht(p) >= 4 { return (pl.ovr.round(), pl.ovr.round()); }
-        let s = self.spanne(p);
-        let off = (zufall(&["2026", crate::id("schaetzung"), &pl.id.to_string()]) - 0.5) * s * (1.0 - f("scouting", "persoenlichkeit.bias_anteil")) + self.scout_bias(s);
+        let (s, off) = self.irrtum(p);
         ((pl.ovr + off - s).round(), (pl.ovr + off + s).round())
     }
-    /// The scout's range of the overall as SHOWN (settings, wertung::Skala); decisions use ovr_range.
+    /// The width of the estimate and how far the scouts are off with this player.
+    fn irrtum(&self, p: usize) -> (f32, f32) {
+        let s = self.spanne(p);
+        (s, (zufall(&["2026", crate::id("schaetzung"), &self.world.players[p].id.to_string()]) - 0.5) * s * (1.0 - f("scouting", "persoenlichkeit.bias_anteil")) + self.scout_bias(s))
+    }
+    /// The range shown for an ability not known exactly (pages: instead of "?"). Its middle is off like the overall's plus a
+    /// little per ability, so the 25 middles together give away no more than the overall's range; the true value is inside.
+    pub fn wert_spanne(&self, p: usize, i: usize) -> (f32, f32) {
+        let pl = &self.world.players[p];
+        let (s, off) = self.irrtum(p);
+        let off = (off + (zufall(&["2026", "attr", &pl.id.to_string(), &i.to_string()]) - 0.5) * s * 0.6).clamp(-s, s); // roh
+        let z = |x: f32| x.round().clamp(40.0, 99.0);
+        (z(pl.attrs[i] + off - s), z(pl.attrs[i] + off + s))
+    }
+    /// The overall as SHOWN (settings, wertung::Skala): the one number (gesamtwert.rs) once we know him well enough, else the
+    /// scouts' range of his base, which says nothing of his form, morale and fitness. Decisions use ovr_range.
     pub fn anzeige_range(&self, p: usize) -> (f32, f32) {
+        if self.sicht(p) >= 4 { let x = self.gesamt(p).wert; (x, x) } else { self.basis_range(p) }
+    }
+    /// The range of his base as SHOWN: what his history and his potential are on.
+    pub fn basis_range(&self, p: usize) -> (f32, f32) {
         let pl = &self.world.players[p];
         // the CalcioM scale and the lower leagues' one go below the 30 at which the estimate stops
         let ((a, b), unten) = if crate::wertung::skala() != crate::wertung::Skala::Fl27 { (self.schaetzung(p), 1.0) } else { (self.ovr_range(p), 30.0) };
@@ -238,8 +257,8 @@ impl Career {
     pub fn anzeige_pot_range(&self, p: usize) -> (f32, f32) {
         let pl = &self.world.players[p];
         let (a, b) = self.pot_range(p);
-        // someone else's, and every one on the CalcioM scale, never starts below the overall shown beside it
-        let unten = if self.gehoert_uns(p) && !crate::wertung::an() { 1.0 } else { self.anzeige_range(p).0 };
+        // someone else's, and every one on the CalcioM scale, never starts below his base
+        let unten = if self.gehoert_uns(p) && !crate::wertung::an() { 1.0 } else { self.basis_range(p).0 };
         let z = |x: f32| crate::wertung::auf_skala(pl, x).round().clamp(unten, 99.0);
         (z(a), z(b))
     }
@@ -247,12 +266,7 @@ impl Career {
     pub fn staerke_text(&self, p: usize) -> String { spanne_text(self.anzeige_range(p)) }
     /// The one key to sort players by overall (higher first with `Reverse`): the middle of what is shown, never the true value.
     pub fn staerke_schluessel(&self, p: usize) -> i32 { let (a, b) = self.anzeige_range(p); (a + b) as i32 }
-    /// Another value of his on the SHOWN scale (his number on a slot), as uncertain as his overall is shown.
-    pub fn platz_range(&self, p: usize, x: f32) -> (f32, f32) {
-        let ((a, b), o) = (self.anzeige_range(p), crate::wertung::anzeige(&self.world.players[p]).round());
-        ((x + a - o).clamp(1.0, 99.0), (x + b - o).clamp(1.0, 99.0))
-    }
-    /// The same for a value on the inner scale of Player.ovr and the abilities (the role strength of the scout's report).
+    /// A value of his on the inner scale of Player.ovr and the abilities (the role strength of the scout's report), as uncertain as his overall.
     pub fn wie_gezeigt(&self, p: usize, x: f32) -> (f32, f32) {
         let ((a, b), o) = (self.ovr_range(p), self.world.players[p].ovr.round());
         ((x + a - o).clamp(1.0, 99.0), (x + b - o).clamp(1.0, 99.0))
@@ -290,8 +304,7 @@ impl Career {
     }
     /// Why his overall is a range (tooltip); None once it is exact.
     pub fn schaetz_hinweis(&self, p: usize) -> Option<String> {
-        let (a, b) = self.anzeige_range(p);
-        (a != b).then(|| crate::tf!("ui.scout.geschaetzt", format!("{:.0}", self.know_of(p) * 100.0), crate::mensch::arr("scouting", "sterne.stufen")[3]))
+        (self.sicht(p) < 4).then(|| crate::tf!("ui.scout.geschaetzt", format!("{:.0}", self.know_of(p) * 100.0), crate::mensch::arr("scouting", "sterne.stufen")[3]))
     }
     pub fn pot_range(&self, p: usize) -> (f32, f32) {
         let pl = &self.world.players[p];
@@ -309,7 +322,7 @@ impl Career {
         let abs = self.abs();
         self.analyst_woche();
         self.merkliste_woche();
-        if abs % 28 < 7 { self.wissen_monat(); }
+        if crate::date::seit_start(abs) % 28 < 7 { self.wissen_monat(); }
         let je_tag = f("scouting", "wissen.je_tag");
         let own_league = self.league();
         for s in 0..self.scouts.len() {
@@ -329,7 +342,7 @@ impl Career {
                 }
             }
             // a world scout (no fixed region) works everywhere from level 3; he sees the league of the week
-            let l = match league { Some(l) => l, None if self.gebiet_erlaubt(s, None) => (zufall(&["2026", "weltscout", &s.to_string(), &(abs / 7).to_string()]) * self.world.leagues.len() as f32) as usize % self.world.leagues.len(), None => continue };
+            let l = match league { Some(l) => l, None if self.gebiet_erlaubt(s, None) => (zufall(&["2026", "weltscout", &s.to_string(), &(crate::date::seit_start(abs) / 7).to_string()]) * self.world.leagues.len() as f32) as usize % self.world.leagues.len(), None => continue };
             let aktiv = pe.auftrag_bis > abs;
             let ferne = if l == own_league { 0 } else { 1 };
             if aktiv { let sp = crate::mensch::arr("scouting", "einsatz.spesen_woche")[ferne].as_f64().unwrap() * self.world.klein(self.own); self.book(crate::inhalt::t("profil.teil.8"), -sp); }
@@ -343,8 +356,8 @@ impl Career {
                     if ok && pl.know < 0.95 { cands.push(p); }
                 }
             }
-            let woche = (abs / 7).to_string();
-            let per = 3 + (zufall(&["2026", crate::id("sichtung"), &s.to_string(), &woche]) * 6.0) as usize;
+            let woche = (crate::date::seit_start(abs) / 7).to_string();
+            let per = if self.scouts[s].pause { 0 } else { 3 + (zufall(&["2026", crate::id("sichtung"), &s.to_string(), &woche]) * 6.0) as usize };
             let mut gesehen = vec![];
             for j in 0..per.min(cands.len()) {
                 let i = (zufall(&["2026", crate::id("sichtung"), &s.to_string(), &woche, &j.to_string()]) * cands.len() as f32) as usize % cands.len();
@@ -400,6 +413,30 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The number of the lists and of the profile's ring is the one of the role chosen for him, like his card in the line-up; his base and
+    /// his potential do not move with it.
+    #[test]
+    fn gewaehlte_rolle_steht_ueberall() {
+        use crate::wertung::{anzeige, setzen, typen_liste, Skala};
+        setzen(Skala::CalcioM);
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test");
+        let p = *c.world.clubs[c.own].squad.iter().find(|&&p| c.world.players[p].pos == "CF").unwrap(); // roh
+        c.world.players[p].attrs = vec![70.0; 25];
+        for k in [7, 13, 14] { c.world.players[p].attrs[k] = 90.0; } // a target man
+        let (ohne, pot, basis) = (c.anzeige_range(p), c.anzeige_pot_range(p), anzeige(&c.world.players[p]));
+        let mut tiefer = 0;
+        for t in typen_liste() {
+            c.world.players[p].profil.typ = t.id.clone();
+            let (a, b) = c.anzeige_range(p);
+            let g = c.gesamt(p);
+            assert_eq!((a, b, a), (g.wert, a, c.gesamt_auf(p, &g.slot, None).wert), "{}", t.id);
+            assert_eq!(a - ohne.0, g.posten(crate::gesamtwert::Posten::Rolle) as f32, "{}: the role is what moves it", t.id);
+            assert!(a <= ohne.0 && c.anzeige_pot_range(p) == pot && anzeige(&c.world.players[p]) == basis);
+            tiefer += (a < ohne.0) as usize;
+        }
+        setzen(Skala::Fl27);
+        assert!(tiefer > 0, "some role costs him points");
+    }
     #[test]
     fn grundwissen_und_verfall() {
         let w = crate::world::testwelt(7);
@@ -433,7 +470,7 @@ mod tests {
         assert!(c.bewerber().len() == 5);
         // colour of the scout: euphorisch +3, at most 40 % of the half span (scoutperson.py:26)
         let pe = Person { f: [99.0, 50.0, 50.0, 50.0], spezial: 0, typ: 1, gehalt: 1.0, bis: 0, vertrauen: 50.0, auftrag_bis: 0, alter_max: 99, alter_min: 0, profil: None, pruefen: vec![], treffer: 0, fehler: 0, aufgabe: 0 };
-        c.scouts.push(Scout { name: "E".into(), q: 9, league: None, pos: 0, watch: None, seen: 0, p: Some(pe) });
+        c.scouts.push(Scout { name: "E".into(), q: 9, league: None, pos: 0, watch: None, seen: 0, p: Some(pe), pause: false });
         assert_eq!(c.scout_bias(10.0), 3.0);
         assert_eq!(c.scout_bias(5.0), 2.0);
         assert_eq!(c.sicht(p), 4, "knowledge 90: all abilities, not yet the traits");
@@ -460,18 +497,25 @@ mod tests {
         c.world.players[p].pp = vec![0; 13];
         let i = crate::pesdb::pos_index(&c.world.players[p].pos);
         c.world.players[p].ovr = { let pl = &c.world.players[p]; crate::pesdb::fl27_ungekappt(&pl.attrs, pl.profil.koerper[4].saturating_sub(1), i, &pl.pp, i) as f32 };
-        let echt = |c: &Career| crate::wertung::anzeige(&c.world.players[p]).round();
+        let echt = |c: &Career| c.gesamt(p).wert;
+        let basis = crate::wertung::anzeige(&c.world.players[p]).round();
         let innen = c.world.players[p].ovr.round();
-        if gestreckt { assert!(echt(&c) < innen - 5.0, "the scale is on: {} {innen}", echt(&c)); }
+        if gestreckt { assert!(basis < innen - 5.0, "the scale is on: {basis} {innen}"); }
         // half known: a range that holds the true value, with its reason, and nothing beside it gives the value away
         c.world.players[p].know = 0.5;
         let (a, b) = c.anzeige_range(p);
-        assert!(a < b && a <= echt(&c) && echt(&c) <= b, "{a} {b}");
+        assert!(a < b && a <= basis && basis <= b, "{a} {b}");
         assert_eq!(c.staerke_text(p), format!("{a:.0}–{b:.0}"));
         assert_eq!(c.staerke_schluessel(p), (a + b) as i32, "sorted by what is shown");
         assert!(c.report_text(p).contains(&c.staerke_text(p)), "{}", c.report_text(p));
         // his number on his own slot is the overall shown, his inner one has the inner range: no scale counts twice
-        assert_eq!(c.platz_range(p, echt(&c)), (a, b));
+        let platz = |c: &Career| { let pos = c.world.players[p].pos.clone(); c.platz_zeigen(p, &pos) };
+        assert_eq!(platz(&c).0, (a, b));
+        // neither the range nor the mouse text moves with his form, fitness and morale
+        let (hinweis, alt) = (c.gesamt_hinweis(p), c.world.players[p].clone());
+        (c.world.players[p].form, c.world.players[p].fit, c.world.players[p].morale) = (8.0, 40.0, 5.0);
+        assert_eq!((c.anzeige_range(p), c.gesamt_hinweis(p), platz(&c)), ((a, b), hinweis.clone(), ((a, b), hinweis)));
+        c.world.players[p] = alt;
         assert_eq!(c.wie_gezeigt(p, innen), c.ovr_range(p));
         assert!(c.schaetz_hinweis(p).unwrap().contains("50"));
         c.world.players[p].pot = c.world.players[p].ovr;
@@ -491,7 +535,7 @@ mod tests {
         // level 4: every ability and the overall
         c.world.players[p].know = 0.75;
         assert_eq!(c.staerke_text(p), format!("{:.0}", echt(&c)));
-        assert_eq!(c.platz_range(p, echt(&c)), (echt(&c), echt(&c)));
+        assert_eq!(platz(&c).0, (echt(&c), echt(&c)));
         assert!(c.schaetz_hinweis(p).is_none() && c.profil_passt(p, &k, true));
         // ours, also when loaned out, without any scouting
         let q = c.squad()[0];
@@ -499,7 +543,7 @@ mod tests {
         assert!(c.schaetz_hinweis(q).is_none());
         c.world.players[q].team = 1;
         c.world.players[q].leihe = Some(crate::transfer::Leihe { von: c.own, bis: c.world.season, anteil: 0.5, option: 0.0, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht: false, gebuehr: 0.0, beginn: 0 });
-        assert_eq!(c.staerke_text(q), format!("{:.0}", crate::wertung::anzeige(&c.world.players[q])));
+        assert_eq!(c.staerke_text(q), format!("{:.0}", c.gesamt(q).wert));
     }
     /// Pages that list other clubs' players take the overall from the shared functions, never straight from the player.
     #[test]
@@ -507,7 +551,7 @@ mod tests {
         for (name, text) in [("welt", include_str!("pages/welt.rs")), ("nationalteams", include_str!("pages/nationalteams.rs")), ("spieltag", include_str!("pages/spieltag.rs")), ("transfermarkt", include_str!("pages/transfermarkt.rs")),
             ("scouting", include_str!("pages/scouting.rs")), ("spielerkarte", include_str!("pages/spielerkarte.rs")), ("postkarten", include_str!("postkarten.rs"))] {
             // the own squad (c.squad()) is known
-            let fremd = |z: &&str| ["wertung::anzeige(", "wertung::beste_zuerst(", "wertung::jetzt(", ", pl.ovr, "].iter().any(|x| z.contains(x)) && !z.contains("c.squad()");
+            let fremd = |z: &&str| ["wertung::anzeige(", "wertung::karte(", ", pl.ovr, "].iter().any(|x| z.contains(x)) && !z.contains("c.squad()");
             assert_eq!(text.lines().find(fremd), None, "{name}");
             // the market value likewise (wert_text)
             assert_eq!(text.lines().find(|z| z.contains("money(pl.value)")), None, "{name}");

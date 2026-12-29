@@ -77,6 +77,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("meilensteine"), include_str!("../assets/regeln/meilensteine.toml")),
     (crate::id("kaderregeln"), include_str!("../assets/regeln/kaderregeln.toml")),
     ("kaderschutz", include_str!("../assets/regeln/kaderschutz.toml")), // roh
+    ("vereinsprofile", include_str!("../assets/regeln/vereinsprofile.toml")), // roh
     ("weltgeschehen", include_str!("../assets/regeln/weltgeschehen.toml")), // roh
     (crate::id("vorbereitung"), include_str!("../assets/regeln/vorbereitung.toml")),
     (crate::id("touren"), include_str!("../assets/regeln/touren.toml")),
@@ -114,7 +115,7 @@ fn alle() -> &'static Vec<(&'static str, serde_json::Value)> {
             for (rel, toml_art) in [(format!("regeln/{n}.toml"), true), (format!("regeln/{n}.json"), false)] {
                 let Some(text) = crate::pakete::echt(&rel) else { continue };
                 let neu: Result<serde_json::Value, String> = if toml_art { toml::from_str::<toml::Value>(&text).map_err(|e| e.to_string()).map(|t| serde_json::to_value(t).unwrap()) } else { serde_json::from_str(&text).map_err(|e| e.to_string()) };
-                match neu { Ok(x) => mischen(w, x), Err(e) => FEHLER.lock().unwrap().push(format!("{rel}: {e}")) }
+                match neu { Ok(mut x) => { alte_tage(n, &mut x); mischen(w, x) } Err(e) => FEHLER.lock().unwrap().push(format!("{rel}: {e}")) }
             }
         }
         // Paket 6: a copy in the data folder (never the game folder) overrides the built-in values; broken copies are ignored and reported
@@ -132,6 +133,26 @@ fn lesen(text: &str, toml_art: bool) -> Result<serde_json::Value, String> {
     let text = text.trim_start_matches('\u{feff}'); // some Windows editors put a mark at the start
     if toml_art { toml::from_str::<toml::Value>(text).map_err(|e| e.to_string()).and_then(|t| serde_json::to_value(t).map_err(|e| e.to_string())) } else { serde_json::from_str(text).map_err(|e| e.to_string()) }
 }
+/// Season days in a rule file of a data pack or in the person's copy from before the season began on 1 July (28.12.2026;
+/// without `saison_ab_juli`) count from 1 August: they move by 31 days, so packs keep working with every version.
+fn alte_tage(datei: &str, x: &mut serde_json::Value) {
+    const TAGE: [(&str, &[&str]); 5] = [(crate::id("pokalnamen"), &["supercup_tag", "gala_tag"]), (crate::id("ligapreise"), &["ballon_nominierung", "ballon_gala", "best_shortlist", "best_gala"]),
+        ("laufbahn", &["verfall_saisontag"]), ("touren", &["sommer_tag", "winter_tag", "von", "bis"]), ("transfers", &["vertrag_ab"])]; // roh
+    fn weiter(x: &mut serde_json::Value, tage: &[&str]) {
+        match x {
+            serde_json::Value::Object(m) => for (k, w) in m.iter_mut() {
+                // 1 July stays the first day after the season's change (touren.toml sommer_tag)
+                match w.as_u64() { Some(d) if tage.contains(&k.as_str()) => *w = ((d as u32 + crate::date::KARRIERE_START) % crate::date::SEASON_DAYS).max(1).into(), _ => weiter(w, tage) }
+            },
+            serde_json::Value::Array(a) => a.iter_mut().for_each(|w| weiter(w, tage)),
+            _ => {}
+        }
+    }
+    if x.get("saison_ab_juli").is_some() { return; } // roh
+    if let Some((_, tage)) = TAGE.iter().find(|t| t.0 == datei) { weiter(x, tage); }
+    // shortcut: the windows per country were cut at 1 August: an old copy's are left out, the built-in ones count
+    if datei == "korridore" { if let Some(m) = x.as_object_mut() { m.remove("fenster"); } } // roh
+}
 /// The person's copies in `ordner` over the rules `v`. A copy made by an older version lacks what came later, and a
 /// number may be mistyped: what is missing or does not fit stays built in (`ueberlagern`), a broken file is left out.
 /// Returns the broken files (the rules page shows them); calciom.log names every value that was filled in.
@@ -141,7 +162,8 @@ fn eigene_anwenden(v: &mut [(&'static str, serde_json::Value)], ordner: &std::pa
         let Some((pfad, toml_art)) = eigene_datei_in(ordner, n) else { continue };
         let neu = std::fs::read_to_string(&pfad).map_err(|e| e.to_string()).and_then(|t| lesen(&t, toml_art)).and_then(|x| if x.is_object() == w.is_object() { Ok(x) } else { Err("no table".into()) }); // roh
         match neu {
-            Ok(x) => {
+            Ok(mut x) => {
+                alte_tage(n, &mut x);
                 let mut meld = vec![];
                 ueberlagern(w, x, "", &mut meld);
                 if !meld.is_empty() { crate::fl27::log(&format!("Eigene Regeldatei {}, eingebaut genommen: {}", pfad.display(), meld.join("; "))); } // roh
@@ -262,6 +284,19 @@ mod tests {
     use serde_json::Value;
     fn eingebaut(n: &str) -> Value { let (t, art) = quelle(n).unwrap(); lesen(t, art).unwrap() }
     fn mit(n: &str, eigen: Value) -> (Value, Vec<String>) { let (mut a, mut m) = (eingebaut(n), vec![]); ueberlagern(&mut a, eigen, "", &mut m); (a, m) }
+
+    /// A pack or copy that counts its days from 1 August keeps its dates; one with the mark is taken as it is.
+    #[test]
+    fn alte_saisontage() {
+        let um = |n: &str, t: &str| { let mut x = lesen(t, true).unwrap(); super::alte_tage(n, &mut x); x };
+        let x = um("pokalnamen", "supercup_tag = 9\ngala_tag = 88\n[supercup]\nPokal = \"Cup\""); // roh
+        assert_eq!((x["supercup_tag"].as_u64(), x["gala_tag"].as_u64(), x["supercup"]["Pokal"].as_str()), (Some(40), Some(119), Some("Cup")));
+        assert_eq!(um("pokalnamen", "saison_ab_juli = true\ngala_tag = 119")["gala_tag"], 119); // roh
+        let x = um("touren", "sommer_tag = 334\n[[tour]]\nvon = 4\nbis = 5\nabstand = 3"); // roh
+        assert_eq!((&x["sommer_tag"], &x["tour"][0]["von"], &x["tour"][0]["bis"], &x["tour"][0]["abstand"]), (&1.into(), &35.into(), &36.into(), &3.into()));
+        assert!(um("korridore", "[fenster]\nJapan = [[158, 242]]").get("fenster").is_none()); // roh
+        for n in ["pokalnamen", "ligapreise", "laufbahn", "touren", "transfers", "korridore"] { assert_eq!(eingebaut(n)["saison_ab_juli"], true, "{n}: a copy of it is a new one"); } // roh
+    }
 
     /// A copy of statistik.toml from before 2.2.0 has no penalty among the kinds of chances: the first match of the day
     /// crashed. In a process of its own, because the rules are read once.

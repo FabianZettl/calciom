@@ -189,7 +189,7 @@ impl Career {
     /// goes, the coach can't stop it.
     pub fn ausstieg_woche(&mut self) {
         let abs = self.abs();
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         // a player outgrows his release clause (FC-26 wish): a warning while there is still time to raise it
         let season = self.world.season;
         for p in self.squad() {
@@ -238,7 +238,7 @@ impl Career {
     /// there, at most `ki.je_woche` a week); the buying club takes the clause's fee from its balance.
     pub fn ki_ausstieg_woche(&mut self) {
         self.ki_klauseln_saeen(); // new careers: once, before the first window week
-        let woche = (self.abs() / 7).to_string();
+        let woche = (crate::date::seit_start(self.abs()) / 7).to_string();
         let mut n = 0;
         for p in 0..self.world.players.len() {
             if n >= f("ki.je_woche") as usize { break; }

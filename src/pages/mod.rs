@@ -11,6 +11,8 @@ use crate::ui::{is_key_pressed, is_mouse_button_down, is_mouse_button_pressed, i
 // Each page shows data that the career already holds; texts in plain German.
 
 mod akademie;
+mod transferuebersicht;
+use transferuebersicht::transfer_uebersicht;
 mod analyse;
 mod awards;
 mod aufstellung;
@@ -63,6 +65,7 @@ mod vergleichswerte;
 mod zustaendig;
 use zustaendig::*;
 pub use vergleichswerte::rechnung_zeichnen;
+pub(crate) use vergleichswerte::{bekannte_rolle, rolle_mit_position, typ_text};
 use akademie::*;
 use analyse::*;
 use awards::*;
@@ -96,6 +99,7 @@ use skilltree::*;
 pub use spielerkarte::*;
 pub use details::details_modal;
 pub use entlassung::{entlassen_modal, entlassen_start};
+pub use scouting::{scouts_pause_modal, scouts_pause_start};
 pub use foto::*;
 pub use spielerprofil::*;
 pub use spieltag::*;
@@ -119,10 +123,11 @@ pub fn draw_page(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // an open in-game picture lies over the page: the page gets no input
     let eingabe = crate::ingamebilder::gross_offen().then(|| ui.eingabe_sperren());
     crate::ui::flach_setzen(true);
-    seite_zeichnen(ui, v, c);
+    crate::gesamtwert::bild(|| seite_zeichnen(ui, v, c));
     crate::ui::flach_setzen(false);
-    // a page that returned inside a scrolled panel leaves no clipping behind
+    // a page that returned inside a scrolled panel leaves no clipping behind, nor its column
     crate::ui::clip_setzen(None);
+    spalte_setzen(0.0);
     let _ = crate::ui::seite_setzen(None);
     let gross_klick = eingabe.is_some_and(|e| { ui.eingabe_freigeben(e); std::mem::take(&mut ui.clicked) });
     crate::ingamebilder::gross(ui, v, c, gross_klick);
@@ -132,8 +137,6 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Posteingang => posteingang(ui, v, c),
         Page::Kalender => kalender(ui, v, c),
         Page::Kader => kader(ui, v, c),
-        // FL27 shows CalcioM's ratings in its game plan: this page shows the same numbers
-        Page::Aufstellung if c.feature(crate::ovrspielplan::FEATURE) => crate::wertung::mit_skala(crate::wertung::aufstellung(), || aufstellung(ui, v, c)),
         Page::Aufstellung => aufstellung(ui, v, c),
         Page::Kabine => kabine(ui, v, c),
         Page::Training => training(ui, v, c),
@@ -142,6 +145,7 @@ fn seite_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         Page::Finanzen => finanzen(ui, v, c),
         Page::Trainer => trainer(ui, v, c),
         Page::Transfermarkt => transfermarkt(ui, v, c),
+        Page::TransferNews => transfer_uebersicht(ui, v, c),
         Page::Verhandlungen => verhandlungen(ui, v, c),
         Page::Scouting => scouting(ui, v, c),
         Page::Akademie => akademie(ui, v, c),
@@ -223,7 +227,7 @@ mod scroll_t {
             for z in s.zeilen { let d = (s.eigen.r - z.r).abs() + (s.eigen.g - z.g).abs() + (s.eigen.b - z.b).abs(); assert!(d > 0.3, "{key} {kind} {land}: own row {d}"); } // by colour, not only brightness
             for z in [s.zeilen[0], s.zeilen[1], s.eigen] { assert!(crate::ui::kontrast(crate::ui::on(z), z) >= 4.0, "{key} {kind} {land}: text"); }
         }
-        for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup, 0).iter().map(|r| r.1.len()).sum::<usize>(), cup.fx.len()); }
+        for cup in &c.world.cups { assert_eq!(super::tabellen::pokal_runden(cup, 0).iter().map(|r| r.1.len()).sum::<usize>(), cup.spiele().count()); }
     }
     /// Fabian 23.12.: the Coppa's preliminary round (four ties, 36 clubs still to come) was named the quarter-finals. Over
     /// a season a round is named by its size only when nobody comes in after it, the same on every day and afterwards.
@@ -309,7 +313,7 @@ mod scroll_t {
             assert!(!crate::inhalt::t(name).is_empty() && hs.len() <= 5, "{name}");
             for h in hs.iter() { assert!(!crate::inhalt::t(h.0).is_empty(), "{}", h.0); for (p, l) in h.1 { assert!(!crate::inhalt::t(l).is_empty() && !gesehen.contains(p), "{l}"); gesehen.push(*p); } }
         }
-        assert_eq!(gesehen.len(), 64);
+        assert_eq!(gesehen.len(), 65);
     }
     /// Fabian 24.11.: the competition colours of the theme: Premier League purple, Europa League orange, FA Cup red,
     /// Champions League navy, Bundesliga red.

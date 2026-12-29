@@ -78,7 +78,7 @@ impl Career {
     fn wm_wunsch_neu(&mut self) {
         let abs = self.abs();
         if !self.feature("wechselwunsch") || (self.wm.wunsch > 0 && abs < self.wm.wunsch + r("wunsch_abstand") as u32) || self.wm.wuensche.len() >= r("wunsch_hoechstens") as usize { return; } // roh
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         let lv = self.club().level;
         for p in self.squad() {
             let pl = &self.world.players[p];
@@ -192,20 +192,21 @@ impl Career {
             self.wm.wuensche.push(w);
         }
     }
-    /// In the window the club he wants may really come with an offer.
+    /// In the window, more rarely before it, the club he wants may really come with an offer.
     fn wm_zielangebot(&mut self) {
-        if self.in_window().is_none() || !self.feature("wechselwunsch") { return; } // roh
-        let woche = (self.abs() / 7).to_string();
+        let faktor = self.angebot_faktor();
+        if faktor <= 0.0 || !self.feature("wechselwunsch") { return; } // roh
+        let woche = (crate::date::seit_start(self.abs()) / 7).to_string();
         for w in self.wm.wuensche.clone() {
             let Some(p) = self.pid(w.id) else { continue };
-            if w.art != 1 || w.stand == 2 || w.ziel == self.own || w.ziel >= self.world.clubs.len() || self.verkauf_gesperrt(p).is_some() { continue; }
-            if zufall(&["zielangebot", &w.id.to_string(), &woche]) >= r("zielangebot") { continue; } // roh
+            if w.art != 1 || w.stand == 2 || w.ziel == self.own || w.ziel >= self.world.clubs.len() || self.verkauf_gesperrt(p).is_some() || self.vertrag_kurz(p) { continue; }
+            if zufall(&["zielangebot", &w.id.to_string(), &woche]) >= r("zielangebot") * faktor { continue; } // roh
             let pl = &self.world.players[p];
             let fee = round_money(pl.value * (0.95 + 0.25 * zufall(&["zielhoehe", &w.id.to_string(), &woche])) as f64); // roh
             if self.world.clubs[w.ziel].balance < fee || self.kein_platz(w.ziel, p).is_some() || pl.profil.mindestpreis > fee || self.inbox.iter().any(|m| !m.done && matches!(m.action, Action::TransferOffer { pid, .. } if pid == p)) { continue; }
             let (n, cn, wert) = (pl.name.clone(), self.world.clubs[w.ziel].name.clone(), money(pl.value));
             let k = self.wm_text("ui.wm.wunsch.angebot", p);
-            let text = format!("{}\n\n{}", crate::tf!(&k, cn.clone(), money(fee), n.clone(), wert), self.haltung_text(p, w.ziel));
+            let text = format!("{}\n\n{}", crate::tf!(&k, cn.clone(), money(fee), n.clone(), wert), self.haltung_text(p, w.ziel)) + &self.vollzug_zeile();
             self.msg(2, &cn, &crate::tf!("fenster.angebot.titel", n), &text, Action::TransferOffer { pid: p, club: w.ziel, fee });
             let abs = self.abs();
             self.world.players[p].ps.angebote.push(abs);
@@ -217,7 +218,7 @@ impl Career {
     fn wm_anruf_eigen(&mut self) {
         let abs = self.abs();
         if !self.feature("berater") || (self.wm.anruf > 0 && abs < self.wm.anruf + r("anruf_abstand") as u32) { return; } // roh
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         let lv = self.world.lohnniveau(self.own);
         let verdient = |c: &Career, p: usize| { let pl = &c.world.players[p]; pl.wage / fair_wage(pl, lv).max(1.0) };
         let p = self.squad().into_iter().filter(|&p| {
@@ -238,9 +239,9 @@ impl Career {
     /// In the window an adviser offers a client who hardly plays at his club and would fit a gap of ours.
     fn wm_anruf_angebot(&mut self) {
         let abs = self.abs();
-        if !self.feature("berater") || self.in_window().is_none() || (self.wm.angebot > 0 && abs < self.wm.angebot + r("angebot_abstand") as u32) { return; } // roh
-        let woche = (abs / 7).to_string();
-        if zufall(&["beraterangebot", &woche, &self.salz]) >= r("angebot_chance") { return; } // roh
+        if !self.feature("berater") || self.angebot_faktor() <= 0.0 || (self.wm.angebot > 0 && abs < self.wm.angebot + r("angebot_abstand") as u32) { return; } // roh
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
+        if zufall(&["beraterangebot", &woche, &self.salz]) >= r("angebot_chance") * self.angebot_faktor() { return; } // roh
         let bedarf: Vec<usize> = self.bedarf(self.own).into_iter().map(|b| b.0).collect();
         let (lv, budget) = (self.club().level, self.transfer_budget);
         let mut kand: Vec<(f32, usize)> = (0..self.world.players.len()).filter(|&p| {
@@ -291,7 +292,7 @@ impl Career {
         let pl = &self.world.players[p];
         let a = pl.profil.klauseln.ausstieg;
         if a <= 0.0 || pl.team < 0 || pl.team == self.own as i32 { return Err(t("ui.wm.vorbei").into()); }
-        if self.in_window().is_none() { return Err(t("ui.farm.das_transferfenster_ist_geschlossen").into()); }
+        if let Some(g) = self.vertrag_kurz_grund(p) { return Err(g); }
         if let Some(g) = self.verkauf_gesperrt(p) { return Err(g); }
         if a > self.transfer_budget { return Err(crate::tf!("ui.wm.klausel.zu_teuer", money(a))); }
         if let Some(x) = self.mensch.neg_sperre.iter().find(|x| x.0 == p && self.abs() < x.1) { return Err(crate::tf!("ui.game.nach_dem_scheitern_will_die", x.1 - self.abs())); }
@@ -339,7 +340,7 @@ impl Career {
         let f = self.wm.faelle[i].clone();
         self.wm.faelle[i].erledigt = true;
         let Some(p) = self.pid(f.id) else { return };
-        if self.world.players[p].team != self.own as i32 || f.club == self.own || self.world.players[p].leihe.is_some() { return; }
+        if self.world.players[p].team != self.own as i32 || f.club == self.own || self.world.players[p].leihe.is_some() || self.vorgemerkt(p) { return; }
         for m in self.inbox.iter_mut() { if !m.done && m.action_art() == Some("klauselfall") && matches!(&m.action, Action::Wahl { bezug, .. } if bezug.first() == Some(&p)) { m.done = true; } } // roh
         let (n, kn) = (self.world.players[p].name.clone(), self.world.clubs[f.club].name.clone());
         if self.haltung(p, f.club).zustimmung {
@@ -443,7 +444,7 @@ mod tests {
     fn karriere() -> Career {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
         c.psyche_an();
-        c.world.day = 120;
+        c.world.day = 151;
         c
     }
     #[test]
@@ -466,8 +467,8 @@ mod tests {
         for _ in 0..60 { c.wm_wunsch_neu(); c.world.day += 1; }
         assert!(c.wm.wuensche.is_empty(), "switched off: no wishes");
         c.aus.clear();
-        c.world.day = 120;
-        for _ in 0..150 { c.wm_wunsch_neu(); if c.wm.wuensche.iter().any(|w| w.id == id) { break; } c.world.day = 120 + (c.world.day + 7) % 100; c.wm.wunsch = 0; c.wm.wuensche.clear(); c.salz.push('x'); }
+        c.world.day = 151;
+        for _ in 0..150 { c.wm_wunsch_neu(); if c.wm.wuensche.iter().any(|w| w.id == id) { break; } c.world.day = 151 + (c.world.day + 7) % 100; c.wm.wunsch = 0; c.wm.wuensche.clear(); c.salz.push('x'); }
         assert!(c.wm.wuensche.iter().any(|w| w.id == id), "match after match on the bench: he asks to leave");
         let m = c.inbox.iter().find(|m| m.action_art() == Some("wunsch")).unwrap();
         assert!(!m.title.is_empty() && !m.body.contains('%') && m.body.len() > 40, "{}", m.body);

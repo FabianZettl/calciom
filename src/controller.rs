@@ -97,6 +97,13 @@ thread_local! {
 }
 /// Every pad with a known layout (others would send their axes to the wrong place); plugging in and out works any time.
 fn lesen() -> Vec<(usize, Roh)> {
+    let pads = lesen_gilrs();
+    // gilrs asks Windows.Gaming.Input, which under CrossOver and Wine shows no pad (Kai 25.12., Xbox pad on a Mac)
+    #[cfg(windows)]
+    if pads.is_empty() { return xinput::lesen(); }
+    pads
+}
+fn lesen_gilrs() -> Vec<(usize, Roh)> {
     use gilrs::{Axis, Button};
     PADS.with(|p| {
         let mut p = p.borrow_mut();
@@ -121,6 +128,45 @@ fn lesen() -> Vec<(usize, Roh)> {
     })
 }
 
+/// Xbox pads through XInput, loaded at run time: the fallback when gilrs has nothing.
+#[cfg(windows)]
+mod xinput {
+    use super::*;
+    #[repr(C)]
+    #[derive(Default)]
+    struct Stand { paket: u32, tasten: u16, lt: u8, rt: u8, lx: i16, ly: i16, rx: i16, ry: i16 }
+    type Holen = unsafe extern "system" fn(u32, *mut Stand) -> u32; // roh
+    #[link(name = "kernel32")]
+    extern "system" { // roh
+        fn LoadLibraryA(name: *const u8) -> usize;
+        fn GetProcAddress(lib: usize, name: *const u8) -> usize;
+    }
+    fn holen() -> Option<Holen> {
+        static F: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        let f = *F.get_or_init(|| ["xinput1_4.dll\0", "xinput1_3.dll\0", "xinput9_1_0.dll\0"].iter()
+            // SAFETY: both names end in a zero; a missing library gives 0
+            .map(|d| unsafe { LoadLibraryA(d.as_ptr()) }).find(|&l| l != 0).map_or(0, |l| unsafe { GetProcAddress(l, b"XInputGetState\0".as_ptr()) }));
+        // SAFETY: XInputGetState has this signature in every version of the library
+        (f != 0).then(|| unsafe { std::mem::transmute::<usize, Holen>(f) })
+    }
+    pub(super) fn lesen() -> Vec<(usize, Roh)> {
+        let Some(f) = holen() else { return vec![] };
+        (0..4).filter_map(|i| {
+            let mut s = Stand::default();
+            // SAFETY: the struct is XINPUT_STATE
+            (unsafe { f(i, &mut s) } == 0).then(|| {
+                let an = |m: u16| s.tasten & m != 0;
+                let tasten = [(A, an(0x1000)), (B, an(0x2000)), (X, an(0x4000)), (Y, an(0x8000)), (LB, an(0x0100)), (RB, an(0x0200)),
+                    (LT, s.lt > 127), (RT, s.rt > 127), (MENUE, an(0x0010)), (ANSICHT, an(0x0020)), (L3, an(0x0040))]
+                    .into_iter().filter(|t| t.1).fold(0, |s, t| s | t.0);
+                let paar = |m: u16, n: u16| an(n) as i32 as f32 - an(m) as i32 as f32;
+                let a = |v: i16| v as f32 / 32767.0;
+                (i as usize, Roh { kreuz: vec2(paar(0x0004, 0x0008), paar(0x0001, 0x0002)), links: vec2(a(s.lx), -a(s.ly)), rechts: vec2(a(s.rx), -a(s.ry)), tasten })
+            })
+        }).collect()
+    }
+}
+
 /// Is the window in front? macroquad tells no page, its event queue does (X11, Wayland, macOS: every change of focus, not only
 /// minimizing); Windows is asked directly. None: no change of focus seen yet.
 #[derive(Default)]
@@ -131,7 +177,7 @@ impl macroquad::miniquad::EventHandler for Vorn {
     fn window_minimized_event(&mut self) { self.vorn = Some(false); }
     fn window_restored_event(&mut self) { self.vorn = Some(true); }
 }
-fn im_vordergrund() -> Option<bool> {
+pub fn im_vordergrund() -> Option<bool> {
     #[cfg(windows)]
     {
         #[link(name = "user32")]

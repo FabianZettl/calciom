@@ -92,7 +92,9 @@ pub enum B {
     Reihe(Vec<B>),
     /// A key player of the opponent (Fabian 24.12.): face, season, rating, form, value and spider as far as we know him.
     /// `hinweis`: why he misses the match (`fehlt`), else his best known strength; `spinne`: all his values are known.
-    Schluessel { pid: usize, hinweis: String, fehlt: bool, staerke: String, wert: String, spinne: bool },
+    Schluessel { pid: usize, hinweis: String, fehlt: bool, staerke: String, wert: String, spinne: bool,
+        /// The role his coach gives him, once our scouts know him.
+        rolle: Option<u8> },
     /// The opponent's probable eleven as shirts on a pitch (`gold`: the key players), beside it how they play: sentences,
     /// the plan's sliders by name, their form in the league and who is missing.
     Aufstellung { club: usize, name: String, elf: Vec<(String, usize, (f32, f32))>, gold: Vec<usize>, saetze: Vec<String>, stil: Vec<(&'static str, &'static str)>, form: Vec<char>, fehlen: String },
@@ -388,15 +390,15 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
             let satz = if let Some(k) = b.ko { format!("{} {}", crate::inhalt::t(&format!("ui.sb.satz.{}", b.urteil)), crate::inhalt::t(k)) } else { crate::inhalt::t(&format!("ui.sb.satz.{}", b.urteil)).to_string() };
             v.insert(1, B::Urteil { stufe: b.urteil, satz, sicher: crate::inhalt::t(&format!("ui.sb.sicher.{sicher}")).to_string() });
             v.push(B::Titel(t("bei_uns")));
-            let mut rang: Vec<(usize, (f32, f32), bool, String)> = b.rang.iter().take(4).map(|&(q, s)| (q, (s, s), false, String::new())).collect();
-            rang.insert(b.platz.min(rang.len()), (p, b.spanne, true, String::new()));
+            let mut rang: Vec<(usize, (f32, f32), bool, String)> = b.rang.iter().take(4).map(|&(q, _)| (q, c.anzeige_range(q), false, String::new())).collect();
+            rang.insert(b.platz.min(rang.len()), (p, c.anzeige_range(p), true, String::new()));
             for (k, x) in rang.iter_mut().enumerate() {
                 x.3 = if x.2 { crate::inhalt::t(match k { 0 => "ui.sb.rolle.stamm", 1 => "ui.sb.rolle.rotation", _ => "ui.sb.rolle.ersatz" }).to_string() }
                     else if b.verlierer.contains(&x.0) { crate::inhalt::t("ui.post.verliert_platz").to_string() }
                     else if k > b.platz && k <= 2 { crate::inhalt::t("ui.post.rutscht_ab").to_string() } else { String::new() };
             }
             v.push(B::Rang(rang));
-            v.push(B::Reihe(vec![B::Zahl { titel: t("startelf"), wert: format!("{:.1} → {:.1}", b.startelf.0, b.startelf.1) }, B::Zahl { titel: t("rollen_staerke"), wert: crate::scouting::spanne_text(b.spanne) },
+            v.push(B::Reihe(vec![B::Zahl { titel: t("startelf"), wert: { let (vor, nach) = c.startelf_zeigen(&b); format!("{vor:.1} → {nach:.1}") } },
                 B::Zahl { titel: t("preis"), wert: crate::tf!("ui.post.von_bis", money(preis * (1.0 - ps)), money(preis * (1.0 + ps))) }]));
             let teile = [crate::id("kader"), crate::id("system"), "preis_leistung", crate::id("zukunft"), crate::id("risiko")];
             v.push(B::Reihe(teile.iter().take(3).enumerate().map(|(k, n)| B::Balken { titel: t(&format!("teil_{n}")), anteil: b.teil[k] / 100.0, text: format!("{:.0}", b.teil[k]), farbe: if b.teil[k] >= 60.0 { 1 } else if b.teil[k] >= 40.0 { 2 } else { 3 } }).collect()));
@@ -567,7 +569,7 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
         Art::Talent => {
             let Some(p) = erst else { return vec![B::Text(m.body.clone())] };
             let pl = &c.world.players[p];
-            let kader: Vec<f32> = c.squad().into_iter().filter(|&q| part_of(&c.world.players[q].pos) == part_of(&pl.pos) && q != p).map(|q| crate::wertung::anzeige(&c.world.players[q])).collect();
+            let kader: Vec<f32> = c.squad().into_iter().filter(|&q| part_of(&c.world.players[q].pos) == part_of(&pl.pos) && q != p).map(|q| c.gesamt(q).wert).collect();
             let wert = c.staerke_schluessel(p) as f32 / 2.0;
             let schnitt = if kader.is_empty() { wert } else { kader.iter().sum::<f32>() / kader.len() as f32 };
             vec![B::Reihe(vec![B::Zahl { titel: t("alter"), wert: pl.age.to_string() }, B::Zahl { titel: t("position"), wert: pos_de(&pl.pos).into() }, B::Sterne { titel: t("potenzial"), von: profil_sterne(pl.pot - 4.0), bis: profil_sterne(pl.pot + 4.0) }]),
@@ -693,7 +695,9 @@ fn schluessel_karte(c: &Career, p: usize) -> B {
         let (plus, _) = c.staerken_schwaechen(p, gr, &c.massstab(gr));
         plus.first().map(|m| format!("{}{}", if m.wohl { crate::inhalt::t("ui.sb.wohl") } else { "" }, crate::inhalt::t(&format!("ui.sb.plus.{}", crate::entwicklung::NAMEN[m.i])))).unwrap_or_default()
     };
-    B::Schluessel { pid: p, fehlt: fehlt.is_some(), hinweis: fehlt.unwrap_or_else(staerke_satz), staerke: c.staerke_text(p), wert: c.wert_text(p), spinne: bekannte_werte(c, p).iter().all(|&x| x) }
+    // how he moves in his role says more than his best ability
+    let rolle = crate::pages::bekannte_rolle(c, p);
+    B::Schluessel { pid: p, rolle, fehlt: fehlt.is_some(), hinweis: fehlt.unwrap_or_else(|| rolle.map_or_else(staerke_satz, |t| crate::pages::typ_text(t).into())), staerke: c.staerke_text(p), wert: c.wert_text(p), spinne: bekannte_werte(c, p).iter().all(|&x| x) }
 }
 
 /// The week in the world: results of the own league, the table around the own place with arrows, the top scorer,
@@ -946,7 +950,12 @@ fn ziel_seite(m: &Msg, art: Art) -> Option<(Page, &'static str)> {
     if meldung { return Some((Page::Kadermeldung, "ui.post.zur_meldung")); }
     if m.karte == "spielplan" { return Some((Page::Kalender, "liga.zum_kalender")); }
     if m.karte == "jugendnetz" { return Some((Page::Jugendnetz, "ui.post.zum_jugendnetz")); }
-    match art { Art::Verletzung => Some((Page::Medizin, "ui.post.zur_medizin")), Art::Vorstand => Some((Page::Praesidium, "ui.post.zum_praesidium")), _ => None }
+    // straight to where the matter is settled (Kai 26.12./27.12.): sponsor terms, the fixture list, the table
+    if let Action::Wahl { art, .. } = &m.action {
+        if art.starts_with("wv:sponsor|") { return Some((Page::Marken, "ui.post.zu_sponsoren")); }
+        if art.starts_with(crate::id("testanfrage:")) { return Some((Page::Kalender, "liga.zum_kalender")); }
+    }
+    match art { Art::Woche => Some((Page::Tabellen, "ui.post.zur_tabelle")), Art::Verletzung => Some((Page::Medizin, "ui.post.zur_medizin")), Art::Vorstand => Some((Page::Praesidium, "ui.post.zum_praesidium")), _ => None }
 }
 /// The opponent of `club` in a match: his number and the club, in a national cup maybe an amateur one (World::club).
 fn gegner_in<'a>(c: &'a Career, f: &Fixture, club: usize) -> (usize, &'a crate::world::Club) {
@@ -1078,7 +1087,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             let (st_t, st_g) = (crate::scouting::spanne_text(st), if st.0.round() == st.1.round() { 24.0 } else { 20.0 });
             let (st_x, st_b) = (r.x + r.w * 0.5, ui.measure_title(&st_t, st_g));
             ui.title_center(&st_t, st_x, r.y + 35.0 + st_g * 0.375, st_g, lesbar_auf(Theme::wert_spanne(st), farbe));
-            if st.0.round() != st.1.round() { crate::pages::schaetz_tipp(ui, c, *pid, Rect::new(st_x - st_b / 2.0, r.y + 24.0, st_b, 22.0)); }
+            crate::pages::gesamt_tipp(ui, c, *pid, Rect::new(st_x - st_b / 2.0, r.y + 24.0, st_b, 22.0));
             for (k, (titel, wert)) in [(crate::inhalt::t("ui.post.stimmung"), pl.morale), (crate::inhalt::t("ui.post.fitness"), pl.fit)].iter().enumerate() {
                 let bx = r.x + r.w * 0.58 + k as f32 * (r.w * 0.2);
                 let bw = r.w * 0.17;
@@ -1088,7 +1097,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 ui.text(&format!("{wert:.0}"), bx, r.y + 60.0, 13.0, tf);
             }
         }
-        B::Schluessel { pid, hinweis, fehlt, staerke, wert, spinne: bekannt } => {
+        B::Schluessel { pid, hinweis, fehlt, staerke, wert, spinne: bekannt, rolle } => {
             let pl = &c.world.players[*pid];
             rrect(r.x, r.y, r.w, r.h, 10.0, Theme::erhoehung());
             let (l, w) = (r.x + 12.0, r.w - 24.0);
@@ -1100,9 +1109,11 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 ui.text_semi(z, nx, y, g, Theme::text());
                 name_klick(ui, *pid, z, nx, y, g);
             }
-            let pos = pos_de(&pl.pos);
-            ui.text_semi(pos, nx, r.y + 60.0, 14.0, lesbar(Theme::teil(&pl.pos), Theme::erhoehung(), 4.5));
-            ui.text(&crate::tf!("ui.wort.jahre_alt", pl.age), nx + ui.measure_semi(pos, 14.0) + 10.0, r.y + 60.0, 13.0, Theme::text2());
+            if let Some(t) = rolle { crate::pages::rolle_mit_position(ui, *t, &pl.pos, nx, r.y + 60.0, r.x + r.w - 8.0 - nx, false); } else {
+                let pos = pos_de(&pl.pos);
+                ui.text_semi(pos, nx, r.y + 60.0, 14.0, lesbar(Theme::teil(&pl.pos), Theme::erhoehung(), 4.5));
+                ui.text(&crate::tf!("ui.wort.jahre_alt", pl.age), nx + ui.measure_semi(pos, 14.0) + 10.0, r.y + 60.0, 13.0, Theme::text2());
+            }
             // out for the match, else what to look out for
             if !hinweis.is_empty() {
                 if *fehlt { rrect(l - 4.0, r.y + 74.0, w + 8.0, 36.0, 6.0, Theme::problem()); }
@@ -1124,7 +1135,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             }
             let st = c.anzeige_range(*pid);
             feld(l, r.y + 173.0, w * 0.29, crate::inhalt::t("ui.post.staerke"), staerke, Theme::wert_spanne(st));
-            crate::pages::schaetz_tipp(ui, c, *pid, Rect::new(l, r.y + 161.0, w * 0.29, 36.0));
+            crate::pages::gesamt_tipp(ui, c, *pid, Rect::new(l, r.y + 161.0, w * 0.29, 36.0));
             feld(l + w * 0.29, r.y + 173.0, w * 0.21, crate::inhalt::t("live.ueb.form"), &form.0, form.1);
             feld(l + w * 0.5, r.y + 173.0, w * 0.5, crate::inhalt::t("ui.post.marktwert"), wert, Theme::text());
             if r.h < 360.0 { return; } // no room for the spider
@@ -1159,17 +1170,17 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 let pl = &c.world.players[*p];
                 let hemd = Rect::new(x - 18.0, y - 18.0, 36.0, 38.0);
                 crate::ui::trikot_buehne(ui, hemd, &hemden[(slot == crate::id("GK")) as usize], pl.no, "");
-                let (_, nach) = namen_teilen(&pl.name);
-                let (n, ng, _) = ui.einzeilig(&nach, 13.0, 84.0);
-                let nw = ui.measure_semi(&n, ng);
+                let kurz = crate::spielername::in_elf(pl, elf.iter().map(|x| &c.world.players[x.1]));
+                let n = crate::spielername::passend(ui, &kurz, pl, 13.0, 84.0);
+                let nw = ui.measure_semi(&n, 13.0);
                 rrect(x - nw / 2.0 - 5.0, y + 20.0, nw + 10.0, 17.0, 5.0, alpha(hex(0x0b0f17), 0.7));
-                ui.text_semi(&n, x - nw / 2.0, y + 33.0, ng, if gold.contains(p) { hex(0xffd35a) } else { WHITE });
-                let wert = crate::wertung::karte(&c.world, *p, slot);
-                ui.text_center(&format!("{} {}", pos_de(slot), crate::scouting::spanne_text(c.platz_range(*p, wert))), x, y + 49.0, 12.0, alpha(WHITE, 0.92)); // roh
+                ui.text_semi(&n, x - nw / 2.0, y + 33.0, 13.0, if gold.contains(p) { hex(0xffd35a) } else { WHITE });
+                let wert = c.platz_zeigen(*p, slot).0;
+                ui.text_center(&format!("{} {}", pos_de(slot), crate::scouting::spanne_text(wert)), x, y + 49.0, 12.0, alpha(WHITE, 0.92)); // roh
                 let ganz = Rect::new(x - 32.0, y - 18.0, 64.0, 70.0);
                 ui.pad.link(ganz);
                 if ganz.contains(ui.mouse) {
-                    UNTER.with(|u| *u.borrow_mut() = Some(Unter { p: *p, slot: slot.clone(), wert, anker: ganz, gegen: None, bank: false, duo: None }));
+                    UNTER.with(|u| *u.borrow_mut() = Some(Unter { p: *p, slot: slot.clone(), anker: ganz, gegen: None, bank: false, duo: None }));
                     if ui.clicked { KLICK.with(|k| k.set(Some(Ziel::Spieler(*p)))); }
                 }
             }
@@ -1272,7 +1283,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             ui.text(sicher, r.x + 18.0, r.y + 78.0, 13.0, Theme::text2());
         }
         B::Rang(v) => {
-            let kopf = crate::inhalt::t("ui.post.rollen_staerke");
+            let kopf = crate::inhalt::t("ui.post.staerke");
             ui.text(kopf, r.x + r.w * 0.62 + 17.0 - ui.measure(kopf, 12.0), r.y + 14.0, 12.0, Theme::text2());
             for (k, (q, s, kandidat, hinweis)) in v.iter().enumerate() {
                 let pl = &c.world.players[*q];
@@ -1284,7 +1295,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 ui.text_semi(&nm, r.x + 70.0, y + 21.0, 15.0, if *kandidat { Theme::akzent() } else { Theme::text() });
                 name_klick(ui, *q, &nm, r.x + 70.0, y + 21.0, 15.0);
                 ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), r.x + r.w * 0.5, y + 21.0, 14.0, Theme::text2());
-                crate::pages::staerke_zelle(ui, c, *q, *s, r.x + r.w * 0.62, y + 15.0, 34.0);
+                crate::pages::staerke_zelle(ui, *s, r.x + r.w * 0.62, y + 15.0, 34.0, || c.gesamt_hinweis(*q));
                 ui.text(&ui.fit(hinweis, 13.0, r.w * 0.3), r.x + r.w * 0.68, y + 21.0, 13.0, if *kandidat { Theme::akzent() } else { Theme::achtung() });
             }
         }
@@ -1305,7 +1316,8 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                     let (cx, cy) = (r.x + r.w * (j as f32 + 1.0) / (n as f32 + 1.0), r.y + r.h * fy);
                     ui.player_photo(cx, cy - 10.0, 17.0, pl.id, &pl.name);
                     if note > 0.0 { ui.note_pill(cx + 30.0, cy - 18.0, note); }
-                    let nach = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
+                    let kurz = crate::spielername::in_elf(pl, elf.iter().map(|x| &c.world.players[x.0]));
+                    let nach = crate::spielername::passend(ui, &kurz, pl, 14.0, r.w / (n as f32 + 1.0) - 16.0);
                     let nw = ui.measure_semi(&nach, 14.0);
                     rrect(cx - nw / 2.0 - 6.0, cy + 9.0, nw + 12.0, 20.0, 6.0, alpha(hex(0x0b0f17), if verein == Some(c.own) { 0.9 } else { 0.65 }));
                     ui.text_semi(&nach, cx - nw / 2.0, cy + 24.0, 14.0, if verein == Some(c.own) { Theme::gold() } else { hex(0xffffff) });
@@ -1333,8 +1345,8 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             let sw = r.w / 4.0;
             for (k, (p, note)) in v.iter().enumerate() {
                 let (x, y) = (r.x + (k % 4) as f32 * sw, r.y + (k / 4) as f32 * 30.0);
-                let nm = c.world.players[*p].name.split_whitespace().last().unwrap_or("").to_string();
-                ui.text(&ui.fit(&nm, 13.0, sw - 52.0), x, y + 19.0, 13.0, Theme::text());
+                let pl = &c.world.players[*p];
+                ui.text(&crate::spielername::passend(ui, pl.kurz(), pl, 13.0, sw - 52.0), x, y + 19.0, 13.0, Theme::text());
                 let col = if *note >= 7.5 { Theme::gut() } else if *note >= 6.5 { Theme::akzent() } else if *note >= 5.5 { Theme::achtung() } else { Theme::problem() };
                 rrect(x + sw - 46.0, y + 4.0, 38.0, 22.0, 11.0, col); ui.text_center(&format!("{note:.1}"), x + sw - 27.0, y + 20.0, 13.0, hex(0xffffff));
             }
@@ -1599,7 +1611,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
             if let Some(p) = geht { v.modal = Modal::Entlassen(p); return; }
             let f = folgen(c, i, opt, ja);
             let e = ergebnis_text(c, i, &f);
-            let nein = match c.inbox[i].action { Action::TransferOffer { pid, club, .. } if ja && opt == 0 => c.verkauf_verweigert(pid, club), _ => None };
+            let nein = match c.inbox[i].action { Action::TransferOffer { pid, club, .. } if ja && opt == 0 => c.verkauf_zu_spaet(pid).or_else(|| c.verkauf_verweigert(pid, club)), _ => None };
             let id = c.inbox[i].id;
             c.answer(i, ja, opt);
             // by its number: the answer may have put new messages on top
@@ -1610,6 +1622,8 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         }
         // delegate: the assistant answers it (Fabian 23.11.)
         if !m.done && ui.button(Rect::new(haupt.x + haupt.w - 220.0, ky - 6.0, 220.0, 28.0), crate::inhalt::t("pk.delegieren"), false) { c.delegieren(i); v.post_folgen = None; v.toast(crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"), true); return; }
+        let n = c.offene_gespraeche();
+        if n > 1 && !m.done && matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("gespraech")) && ui.button(Rect::new(haupt.x + haupt.w - 480.0, ky - 6.0, 250.0, 28.0), &crate::tf!("pk.delegieren_alle", n), false) { c.alle_gespraeche_delegieren(); v.post_folgen = None; v.toast(crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"), true); return; }
     }
     // the buttons of a message on the right, right under the text and the answers: where the reading stops
     let by = ky + karten_h + 6.0;
@@ -1623,7 +1637,8 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
             if ui.button(Rect::new(x, by, 160.0, 38.0), crate::inhalt::t("kue.menu.profil"), false) { v.modal = Modal::Player(pid); }
             let gemerkt = c.merkliste.contains(&pid);
             if ui.button(Rect::new(x + 168.0, by, 150.0, 38.0), crate::inhalt::t("ui.post.beobachten"), gemerkt) && !gemerkt { c.merkliste.push(pid); v.toast(crate::inhalt::t("ui.post.auf_merkliste"), true); }
-            if fremd && ui.button_gold(Rect::new(x + 326.0, by, gw, 38.0), crate::inhalt::t("ui.post.angebot")) { crate::pages::anfrage_oeffnen(v, c, pid, false); }
+            let knopf = Rect::new(x + 326.0, by, gw, 38.0);
+            if fremd && !crate::pages::knopf_vergeben(ui, c, pid, knopf) && ui.button_gold(knopf, crate::inhalt::t("ui.post.angebot")) { crate::pages::anfrage_oeffnen(v, c, pid, false); }
         }
         Action::TransferOffer { pid, club, fee } if !m.done => {
             if ui.button(Rect::new(rechts - 220.0, by, 220.0, 38.0), crate::inhalt::t("aktion.vertragsgespraech"), false) { c.inbox[i].done = true; let k = c.verkauf_verhandeln(pid, club, fee); v.modal = Modal::Neg(k); }
@@ -1678,7 +1693,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
         ky2 += 44.0;
     }
     // the player under the mouse on a line-up, over everything else
-    if let Some(u) = UNTER.with(|u| u.borrow_mut().take()).filter(|_| v.modal == Modal::None && ui.details_offen()) { spieler_popup(ui, c, &u, u.wert, None, &[], &[]); }
+    if let Some(u) = UNTER.with(|u| u.borrow_mut().take()).filter(|_| v.modal == Modal::None && ui.details_offen()) { spieler_popup(ui, c, &u, None, &[], &[]); }
 }
 
 /// One row of the inbox list: kind colour and symbol, photo or crest, subject (bold with a dot when unread), a preview
@@ -2063,9 +2078,9 @@ mod post_t {
         let echt = c.rollen_staerke(p, b.gruppe);
         assert!(b.spanne.0 < b.spanne.1 && b.spanne.0 <= echt && echt <= b.spanne.1, "{:?} {echt}", b.spanne);
         assert_eq!(b.staerke, (b.spanne.0 + b.spanne.1) / 2.0, "rank and scores from what is shown");
-        assert_eq!(zahl(&bs, "rollen_staerke"), crate::scouting::spanne_text(b.spanne));
+        assert!(c.urteil_text(p).contains(&c.staerke_text(p)), "the text names no other strength");
         assert_eq!(zahl(&bs, "staerke"), c.staerke_text(p), "today's range as in the profile");
-        assert!(bs.iter().any(|x| matches!(x, B::Rang(v) if v.iter().any(|z| z.0 == p && z.1 == b.spanne))));
+        assert!(bs.iter().any(|x| matches!(x, B::Rang(v) if v.iter().all(|z| z.1 == c.anzeige_range(z.0)) && v.iter().any(|z| z.0 == p))));
         let kennt = bekannte_werte(&c, p);
         assert!(kennt.iter().any(|x| !*x) && b.staerken.iter().chain(&b.schwaechen).all(|x| kennt[x.i]), "only known values");
         assert!(!bs.iter().any(|x| matches!(x, B::Radar { .. })), "no spider before every value is known");
@@ -2096,8 +2111,8 @@ mod post_t {
         let k = karten(&c);
         assert_eq!(k.len(), 3);
         for (b, &p) in k.iter().zip(&m.spieler) {
-            let B::Schluessel { pid, staerke, wert, spinne, fehlt, .. } = b else { unreachable!() };
-            assert_eq!((*pid, staerke, wert, *spinne, *fehlt), (p, &c.staerke_text(p), &c.wert_text(p), false, false));
+            let B::Schluessel { pid, staerke, wert, spinne, fehlt, rolle, .. } = b else { unreachable!() };
+            assert_eq!((*pid, staerke, wert, *spinne, *fehlt, *rolle), (p, &c.staerke_text(p), &c.wert_text(p), false, false, None));
             assert!(staerke.contains('–') && wert.contains('–'), "ranges only: {staerke} {wert}");
         }
         let (a, b, d) = (m.spieler[0], m.spieler[1], m.spieler[2]);
@@ -2106,7 +2121,8 @@ mod post_t {
         c.world.players[b].susp = 1;
         let k = karten(&c);
         for (i, soll) in [(0, true), (1, true), (2, false)] {
-            let B::Schluessel { hinweis, fehlt, staerke, spinne, .. } = &k[i] else { unreachable!() };
+            let B::Schluessel { hinweis, fehlt, staerke, spinne, rolle, .. } = &k[i] else { unreachable!() };
+            assert_eq!(*rolle, c.rolle_beim_verein(m.spieler[i]));
             assert!(*spinne && !staerke.contains('–') && *fehlt == soll, "{:?}", k[i]);
             if i == 0 { assert!(hinweis.contains("Knie") && hinweis.contains("12"), "{hinweis}"); }
             if i == 1 { assert!(hinweis.contains(&c.world.sperren_text(b)), "{hinweis}"); }

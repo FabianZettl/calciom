@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn schwere_verletzung_bleibt_einzeln() {
         let mut c = karriere();
-        c.world.day = 45; // in the season: the full screen needs a missed match, and the leagues start late in August
+        c.world.day = 76; // in the season: the full screen needs a missed match, and the leagues start late in August
         let v = bank(&mut c, 2);
         let star = *c.xi.first().unwrap_or(&c.squad()[0]);
         c.world.players[star].ps.an = true;

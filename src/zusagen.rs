@@ -114,6 +114,7 @@ impl Career {
             let pl = &self.world.players[p];
             if pl.youth > 0 && pl.ps.u23_stamm { l.push(Zusage { wem: crate::tf!("ui.zusagen.eltern", pl.name), pid: Some(p), was: t("ui.zusagen.was.eltern").into(), frist: None, frist_text: t("ui.zusagen.frist.ohne").into(), lage: Lage::Gut, stand: t("ui.zusagen.stand.eltern").into(), folge: t("ui.zusagen.folge.keine").into(), meldung: "" }); }
         }
+        l.retain(|z| z.pid.is_none_or(hier)); // whoever has left is no longer shown (Fabian 29.12.)
         l.sort_by_key(|z| (matches!(z.lage, Lage::Gehalten | Lage::Gebrochen), z.frist.unwrap_or(u32::MAX)));
         l
     }

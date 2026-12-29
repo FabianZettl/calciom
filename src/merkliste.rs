@@ -19,10 +19,10 @@ impl Notiz { pub fn erinnert(&self) -> bool { self.datum > 0 || self.vertrag || 
 fn tag(abs: u32) -> String { crate::date::short(abs / crate::date::SEASON_DAYS, abs % crate::date::SEASON_DAYS) }
 
 impl Career {
-    /// The day the next transfer window opens (the first one of a season only carries on the summer's).
+    /// The day the next transfer window opens.
     pub fn naechstes_fenster(&self) -> u32 {
         let (s, abs) = (self.world.season * crate::date::SEASON_DAYS, self.abs());
-        WINDOWS[1..].iter().map(|w| s + w.0).find(|&t| t > abs).unwrap_or(s + crate::date::SEASON_DAYS + WINDOWS[1].0)
+        WINDOWS.iter().map(|w| s + w.0).find(|&t| t > abs).unwrap_or(s + crate::date::SEASON_DAYS + WINDOWS[0].0)
     }
     /// The reminders of a note in words, for his row.
     pub fn notiz_wann(&self, n: &Notiz) -> String {
@@ -91,7 +91,7 @@ mod tests {
         c.merkliste_erinnern();
         assert_eq!((c.inbox.len(), c.notizen.len()), (vor, 3), "more than six months left, no window yet");
         c.world.day = WINDOWS[1].0;
-        c.world.players[p[1]].contract_end = 0;
+        c.world.players[p[1]].contract_end = 1;
         assert!(c.monate_rest(p[1]) > 6.0);
         c.merkliste_erinnern();
         assert_eq!(c.inbox.len(), vor + 1, "date and window in one message");
@@ -101,6 +101,7 @@ mod tests {
         c.merkliste_erinnern();
         assert_eq!(c.inbox.len(), vor + 1);
         c.world.day = 200;
+        c.world.players[p[1]].contract_end = 0;
         c.merkliste_erinnern();
         c.merkliste_erinnern();
         assert_eq!((c.inbox.len(), c.inbox[0].spieler.clone()), (vor + 2, vec![p[1]]), "his contract");
@@ -113,7 +114,7 @@ mod tests {
     #[test]
     fn fenster_und_alter_stand() {
         let (mut c, p) = karriere();
-        for (tag, soll) in [(0, 153), (152, 153), (153, 334), (340, 365 + 153)] { c.world.day = tag; assert_eq!(c.naechstes_fenster(), soll); }
+        for (tag, soll) in [(0, 184), (183, 184), (184, 365), (364, 365)] { c.world.day = tag; assert_eq!(c.naechstes_fenster(), soll); }
         c.merkliste.push(p[0]);
         c.notizen.insert(p[0], Notiz { vertrag: true, ..Default::default() });
         let mut v = serde_json::to_value(&c).unwrap();

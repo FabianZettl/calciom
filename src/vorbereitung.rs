@@ -185,7 +185,8 @@ impl Career {
     }
     /// The breaks of the season in which other clubs ask for friendlies: (first day, last day, international break).
     pub(crate) fn pausen(&self) -> Vec<(u32, u32, bool)> {
-        let mut v = vec![(1, crate::world::LEAGUE_START - 1, false), (crate::world::WINTER_BREAK.0, crate::world::WINTER_BREAK.1, false)];
+        let ab = if self.world.season == 0 { crate::date::KARRIERE_START + 1 } else { 1 };
+        let mut v = vec![(ab, crate::world::LEAGUE_START - 1, false), (crate::world::WINTER_BREAK.0, crate::world::WINTER_BREAK.1, false)];
         v.extend(self.world.pausen().iter().map(|&(a, b)| (a, b, true)));
         v
     }

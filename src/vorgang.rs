@@ -26,9 +26,9 @@ impl Career {
         };
         m.pflicht = pflicht;
         let tage = match pflicht { 2 => f("medien", "posteingang.frist_tage") as u32, 1 if matches!(m.action, Action::TransferOffer { .. }) => crate::transfer::ANGEBOT_TAGE, 1 => 5, _ => 0 };
-        // what only works in the transfer window is due on its last day at the latest
+        // a request at the last minute of deadline day is due today; the rest can still be agreed for the next window
         let fenster = matches!(m.action, Action::TransferOffer { .. }) || matches!(m.action_art(), Some("leihe" | "dl" | "medizin" | "nachforderung" | "hijack")); // roh
-        m.frist = abs + if fenster { self.frist(tage) } else { tage };
+        m.frist = abs + if m.action_art() == Some("dl") { self.frist(tage) } else { tage }; // roh
         // medical, demand and rival end with the talks (`drama_tag`): that day, as the text says
         if pflicht == 2 && fenster { if let Some(n) = self.negs.iter().find(|n| Some(n.pid) == pid && n.haken != 0 && n.stage < 2) { m.frist = n.haken_bis; } }
         m.faden = pid.map(|p| format!("{}|{}", self.world.players[p].id, m.cat)).unwrap_or_default();
@@ -50,7 +50,7 @@ impl Career {
             let m = &self.inbox[i];
             let von = abs_day(m.season, m.day);
             if m.done || !matches!(m.action, Action::TransferOffer { .. }) || m.frist != von + 5 { continue; }
-            self.inbox[i].frist = abs + self.frist((von + crate::transfer::ANGEBOT_TAGE).saturating_sub(abs));
+            self.inbox[i].frist = abs.max(von + crate::transfer::ANGEBOT_TAGE);
         }
     }
     /// Tasks about one match end with it, without any effect: the talk to the press before the match, the tip about the
@@ -110,6 +110,12 @@ impl Career {
     /// −1 relation to the player, at most −3 per player in 30 days.
     /// The person hands a case to the assistant (delegate): he answers it at once, in his calm way.
     pub fn delegieren(&mut self, i: usize) { if i < self.inbox.len() && !self.inbox[i].done { self.cotrainer_uebernimmt(i); } }
+    /// The open talks with players, and all of them to the assistant at once (Kai 27.12.).
+    pub fn offene_gespraeche(&self) -> usize { self.inbox.iter().filter(|m| !m.done && ist_gespraech(&m.action)).count() }
+    pub fn alle_gespraeche_delegieren(&mut self) {
+        let ids: Vec<u64> = self.inbox.iter().filter(|m| !m.done && ist_gespraech(&m.action)).map(|m| m.id).collect();
+        for id in ids { if let Some(i) = self.inbox.iter().position(|m| m.id == id) { self.delegieren(i); } }
+    }
     fn cotrainer_uebernimmt(&mut self, i: usize) {
         let a = self.inbox[i].action.clone();
         let id = self.inbox[i].id; // answer() may put new messages on top: afterwards the message is found by its number
@@ -167,7 +173,8 @@ impl Career {
     pub fn cotrainer_woche(&mut self) {
         self.umschulung_vorschlag();
         let r = |k: &str| f("assistent", k);
-        if (self.results.len() as f32) < r("min_spiele") { return; }
+        // after the last match of the season there is nobody to bring in or rest
+        if (self.results.len() as f32) < r("min_spiele") || self.next_match().is_none() { return; }
         let abs = self.abs();
         let sperre = r("ablauf.tage") as u32;
         self.mensch.co_sperre.retain(|x| abs < x.1);
@@ -315,6 +322,8 @@ impl Career {
     }
 }
 
+fn ist_gespraech(a: &Action) -> bool { matches!(a, Action::Wahl { art, .. } if art.starts_with("gespraech")) }
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -336,12 +345,13 @@ mod tests {
         }
         assert_eq!(gesehen.len(), 2, "medical and demand: {gesehen:?}");
     }
-    /// A bid said seven days and was gone after five: text, case and the day it runs out are one, shorter at the end of
+    /// A bid said seven days and was gone after five: text, case and the day it runs out are one, also at the end of
     /// the window. An open bid of an older save gets its seven days too.
     #[test]
     fn frist_des_angebots_wie_im_text() {
         let ende = crate::world::WINDOWS[0].1;
-        for (tag, tage) in [(ende - 20, 7), (ende - 6, 6), (ende - 3, 3), (ende, 0)] {
+        let tage = 7;
+        for tag in [ende - 20, ende - 6, ende - 3, ende] {
             let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
             for k in 0..c.world.clubs.len() { c.world.clubs[k].balance = 1e9; c.world.clubs[k].level = 70.0; }
             for p in c.squad() { c.world.players[p].listed = true; c.world.players[p].ovr = 70.0; }
@@ -351,14 +361,12 @@ mod tests {
             let (id, heute) = (c.inbox[i].id, c.abs());
             assert_eq!(c.inbox[i].frist, heute + tage, "day {tag}");
             assert!(c.inbox[i].body.contains(&c.frist_text(tage)), "{}", c.inbox[i].body);
-            if tage == 7 {
-                c.inbox[i].frist = heute + 5;
-                c.angebotsfristen_nachziehen();
-                assert_eq!(c.inbox[i].frist, heute + 7, "an older save");
-            }
+            c.inbox[i].frist = heute + 5;
+            c.angebotsfristen_nachziehen();
+            assert_eq!(c.inbox[i].frist, heute + 7, "an older save");
             let mut offen = 0;
             while !c.inbox[c.msg_platz(id, 0)].done { offen += 1; c.world.day += 1; c.posteingang_tag(); }
-            assert_eq!(offen, tage.max(1), "open as long as the text says");
+            assert_eq!(offen, tage, "open as long as the text says");
         }
     }
     /// A question tied to a match is over with the match (user wish 22.12.: the talk before the game stayed a task after it).

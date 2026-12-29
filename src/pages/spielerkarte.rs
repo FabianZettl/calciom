@@ -2,9 +2,15 @@ use super::*;
 
 /// The way into talks about a player: for one of another club the choice between transfer and loan, else the talks at once.
 pub fn anfrage_oeffnen(v: &mut View, c: &mut Career, p: usize, leihe: bool) {
+    match anfrage_fenster(c, p, leihe) { Ok(m) => v.modal = m, Err(e) => v.toast(&e, false) }
+}
+/// The window it opens, or why none. Every way to him (menus, lists, messages, the controller) ends here once he has a
+/// move agreed.
+pub(crate) fn anfrage_fenster(c: &mut Career, p: usize, leihe: bool) -> Result<Modal, String> {
+    if let Some(g) = c.schon_vergeben(p) { return Err(g); }
     let pl = &c.world.players[p];
-    if pl.team >= 0 && pl.team != c.own as i32 && pl.leihe.is_none() { v.modal = Modal::Anfrage(p, leihe); return; }
-    match c.open_neg(p) { Ok(i) => v.modal = Modal::Neg(i), Err(e) => v.toast(&e, false) }
+    if pl.team >= 0 && pl.team != c.own as i32 && pl.leihe.is_none() { return Ok(Modal::Anfrage(p, leihe)); }
+    c.open_neg(p).map(Modal::Neg)
 }
 /// Transfer or loan in one window (Fabian 14.12.); a loan with its duration and buy terms. It comes before the talks,
 /// because a club also lends players it would never sell.
@@ -14,10 +20,13 @@ pub fn anfrage_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, leihe:
     let pl = c.world.players[p].clone();
     if pl.team < 0 { v.modal = Modal::None; return; }
     // what would refuse the click stands here at once (Kai), the button is off
-    let grund = if leihe { c.in_window().is_none().then(|| t("ui.farm.das_transferfenster_ist_geschlossen").to_string()).or_else(|| c.kaderregel_verstoss(c.own, p)) } else { c.neg_grund(p) };
+    let grund = if leihe { c.schon_vergeben(p).or_else(|| c.vertrag_kurz_grund(p)).or_else(|| c.kaderregel_verstoss(c.own, p)) } else { c.neg_grund(p) };
     // the work permit (England): the verdict and its points, before any offer
     let erlaubnis = c.erlaubnis_zeilen(p);
-    let r = Rect::new(breite() / 2.0 - 300.0, 220.0, 600.0, if !leihe { 396.0 } else if grund.is_some() { 498.0 } else { 474.0 } + if erlaubnis.is_some() { 52.0 } else { 0.0 });
+    // with the window shut the day he would come stands here before anything is asked
+    let termin = c.vollzug_am().filter(|_| grund.is_none() && !(c.vorvertrag_moeglich(p) && !leihe));
+    let th = if termin.is_some() { 26.0 } else { 0.0 };
+    let r = Rect::new(breite() / 2.0 - 300.0, 220.0, 600.0, th + if !leihe { 396.0 } else if grund.is_some() { 498.0 } else { 474.0 } + if erlaubnis.is_some() { 52.0 } else { 0.0 });
     rrect(r.x, r.y, r.w, r.h, 6.0, Theme::flaeche());
     let (x, w) = (r.x + 24.0, r.w - 48.0);
     fenster_buehne(ui, c, p, Rect::new(r.x, r.y, r.w, 132.0), &crate::tf!("ui.pages.jahre_verein", pl.age, c.world.clubs[pl.team as usize].name.clone()));
@@ -31,10 +40,11 @@ pub fn anfrage_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, leihe:
         ui.text(&crate::tf!("ui.pages.wert_gehalt", c.wert_text(p), c.lohn_text(p)), x, r.y + 232.0, 16.0, Theme::text());
         ui.text(&crate::tf!("ui.pages.vertrag_bis_preis", date::START_YEAR as u32 + pl.contract_end + 1, money(c.ask_price(p))), x, r.y + 258.0, 16.0, Theme::text());
     }
+    if let Some(ab) = termin { ui.text_passend(&crate::tf!("ui.anfrage.termin", crate::wechseltermin::tag(ab)), x, r.y + if leihe { 408.0 } else { 284.0 }, 16.0, w, 1, Theme::achtung()); }
     let by = r.y + r.h - 64.0;
     let (knopf, wort) = (Rect::new(x, by, 260.0, 44.0), t(if leihe { "ui.leihe.anfragen" } else { "ui.wort.gross_verhandeln" }));
     if let Some((urteil, teile, ok)) = &erlaubnis {
-        let y = if leihe { r.y + 412.0 } else { r.y + 286.0 };
+        let y = th + if leihe { r.y + 412.0 } else { r.y + 286.0 };
         ui.text_passend(urteil, x, y, 16.0, w, 1, if *ok { Theme::gut() } else { Theme::problem() });
         ui.text_passend(teile, x, y + 23.0, 14.0, w, 1, Theme::text2());
     }
@@ -75,7 +85,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         ui.text_semi(k, x, y, 13.0, Theme::gedaempft());
         ui.title(val, x, y + 30.0, (24.0 * 140.0 / ui.measure_title(val, 24.0).max(1.0)).min(24.0), if i == 0 { Theme::wert_spanne((lo, hi)) } else { Theme::text() });
     }
-    schaetz_tipp(ui, c, p, Rect::new(r.x + 24.0, y - 14.0, 130.0, 50.0));
+    gesamt_tipp(ui, c, p, Rect::new(r.x + 24.0, y - 14.0, 130.0, 50.0));
     y += 70.0;
     let own = pl.team == c.own as i32;
     let unser = c.gehoert_uns(p);
@@ -85,13 +95,12 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
             ui.text(k, r.x + 24.0, yy + 12.0, 16.0, Theme::text2());
             ui.bar(r.x + 110.0, yy + 2.0, 260.0, 8.0, val / 100.0, *col);
         }
-        if pl.ps.an {
-            let ty = crate::mensch::typen(&pl);
-            let typ = ty.first().map(|t| crate::mensch::typ_name(t)).unwrap_or(crate::inhalt::t("gs.kontext.form.mittel"));
+        if unser && pl.ps.an {
+            let typ = c.charaktertyp(p).map(|t| crate::mensch::typ_name(t)).unwrap_or(crate::inhalt::t("gs.kontext.form.mittel"));
             ui.text(&crate::tf!("profil.kurz_text", typ, crate::mensch::rolle_name(pl.ps.rolle)), r.x + 400.0, y + 12.0, 16.0, Theme::text());
         } else {
             let pers = [crate::inhalt::t("ui.pages.sachlich_und_fair"), crate::inhalt::t("ui.pages.hat_den_blick_fuers_geld"), crate::inhalt::t("ui.pages.treu_und_loyal"), crate::inhalt::t("ui.pages.sehr_ehrgeizig"), crate::id("heimatverbunden")][pl.persona as usize];
-            ui.text(&crate::tf!("pm.zeile.persoenlichkeit", pers), r.x + 400.0, y + 12.0, 16.0, Theme::text());
+            ui.text(&crate::tf!("pm.zeile.persoenlichkeit", c.charaktertyp(p).map_or(pers, crate::mensch::typ_name)), r.x + 400.0, y + 12.0, 16.0, Theme::text());
         }
         ui.text(&crate::tf!("ui.pages.ins", ideas_t()[c.tactic.idea()], fit_text(c.system_fit(p))), r.x + 400.0, y + 42.0, 16.0, Theme::text());
         if pl.inj > 0 { ui.text(&crate::tf!("ui.pages.verletzt_tage", pl.inj_name, pl.inj), r.x + 400.0, y + 72.0, 16.0, Theme::problem()); }
@@ -109,7 +118,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
             let w: Vec<String> = idx.iter().take(n.min(6)).map(|&k| format!("{} {:.0}", crate::pesdb::attr_de_t()[k], pl.attrs[k])).collect();
             zeilen.push(crate::tf!("ui.pages.bekannt_von_25_werten", n, w.join(", ")));
         }
-        if st >= 3 && pl.ps.an { if let Some(t) = crate::mensch::typen(&pl).first() { zeilen.push(crate::tf!("pm.zeile.persoenlichkeit", crate::mensch::typ_name(t))); } }
+        if st >= 3 { if let Some(t) = c.charaktertyp(p) { zeilen.push(crate::tf!("pm.zeile.persoenlichkeit", crate::mensch::typ_name(t))); } }
         if st >= 5 { zeilen.push(crate::tf!("ui.pages.verletzungsanfaellig", if pl.inj > 0 || pl.age >= 31 { crate::inhalt::t("ui.pages.eher_ja") } else { crate::inhalt::t("ui.wort.nein") })); }
         if zeilen.is_empty() { zeilen.push(crate::inhalt::t("ui.pages.ueber_ihn_weisst_du_noch").into()); }
         for (k, z) in zeilen.iter().enumerate() { ui.text(&ui.fit(z, 16.0, r.w - 48.0), r.x + 24.0, y + 12.0 + k as f32 * 24.0, 16.0, Theme::text2()); }
@@ -145,7 +154,7 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         if pl.leihe.as_ref().map_or(false, |l| l.von != c.own && l.option > 0.0) {
             if ui.button_gold(Rect::new(r.x + 24.0, by - 50.0, 260.0, 40.0), &crate::tf!("ui.pages.kaufoption", money(pl.leihe.as_ref().unwrap().option))) { match c.kaufoption(p) { Ok(()) => v.toast(crate::inhalt::t("ui.pages.kaufoption_gezogen"), true), Err(e) => v.toast(&e, false) } }
         } else if pl.leihe.is_none() && ui.button(Rect::new(r.x + 24.0, by - 50.0, 180.0, 40.0), crate::inhalt::t(if pl.ps.leihliste { "ui.leihe.von_liste" } else { "ui.leihe.auf_leihliste" }), pl.ps.leihliste) {
-            if pl.ps.leihliste { c.world.players[p].ps.leihliste = false; } else { match c.leihe_abgeben(p) { Ok(()) => { c.partner_fragen(p, true); v.toast(crate::inhalt::t(if c.in_window().is_none() && !c.world.partner_von(c.own).is_empty() { "ui.leihe.auf_liste_zu" } else { "ui.leihe.auf_liste" }), true) }, Err(e) => v.toast(&e, false) } }
+            if pl.ps.leihliste { c.world.players[p].ps.leihliste = false; } else { match c.leihe_abgeben(p) { Ok(()) => { c.partner_fragen(p, true); v.toast(crate::inhalt::t("ui.leihe.auf_liste"), true) }, Err(e) => v.toast(&e, false) } }
         }
         // first or extended squad
         if ui.button(Rect::new(r.x + 24.0, by - 94.0, 260.0, 34.0), crate::inhalt::t(if pl.ps.erweitert { "ui.kader.in_erste" } else { "ui.kader.in_erweitert" }), pl.ps.erweitert) { c.world.players[p].ps.erweitert = !pl.ps.erweitert; }
@@ -168,8 +177,9 @@ pub fn player_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
         }
         if ui.button(Rect::new(r.x + 408.0, by, 160.0, 40.0), crate::inhalt::t("aka.entlassen.ja"), false) { match c.entlassung_gesperrt(p) { None => { v.modal = Modal::Entlassen(p); return; } Some(g) => v.toast(&g, false) } }
     } else if pl.team != -2 && !unser {
-        if ui.button_gold(Rect::new(r.x + 24.0, by, 200.0, 40.0), crate::inhalt::t("ui.wort.gross_verhandeln")) { anfrage_oeffnen(v, c, p, false); return; }
-        if pl.team >= 0 && pl.profil.klauseln.ausstieg > 0.0 && c.feature("berater") && c.know_of(p) >= 0.6 // roh
+        let knopf = Rect::new(r.x + 24.0, by, 200.0, 40.0);
+        if knopf_vergeben(ui, c, p, knopf) {} else if ui.button_gold(knopf, crate::inhalt::t("ui.wort.gross_verhandeln")) { anfrage_oeffnen(v, c, p, false); return; }
+        if pl.team >= 0 && pl.profil.klauseln.ausstieg > 0.0 && c.fester_wechsel(p).is_none() && c.feature("berater") && c.know_of(p) >= 0.6 // roh
             && ui.button(Rect::new(r.x + 24.0, by - 94.0, 300.0, 36.0), &crate::tf!("ui.wm.klausel.knopf", money(pl.profil.klauseln.ausstieg)), false) {
             match c.klausel_ziehen(p) { Ok(i) => { v.modal = Modal::Neg(i); return; } Err(e) => v.toast(&e, false) }
         }

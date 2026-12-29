@@ -112,7 +112,7 @@ impl Career {
         let i = self.variante(&format!("story:{key}"), v.len(), zweck);
         let s = v[i].as_str().unwrap_or("").to_string();
         let name = p.map(|p| self.world.players[p].name.clone()).unwrap_or_default();
-        let kurz = name.split(' ').last().unwrap_or("").to_string();
+        let kurz = p.map(|p| self.world.players[p].kurz().to_string()).unwrap_or_default();
         let gegner = self.last_result.as_ref().map(|r| self.world.clubs[if r.h == self.own { r.a } else { r.h }].name.clone()).unwrap_or_default();
         let ergebnis = self.last_result.as_ref().map(|r| format!("{}:{}", r.hg, r.ag)).unwrap_or_default();
         // {zahl}: the run the rule asks for, else the season's objective (position)
@@ -212,6 +212,8 @@ impl Career {
         let Some(r) = regel(id) else { return String::new() };
         let Some(a) = r["antworten"].as_array().and_then(|a| a.iter().find(|x| x["id"].as_str() == Some(key))) else { return String::new() };
         let p = bezug.first().copied();
+        // a rest he was granted: no complaint about losing his place afterwards (kabinenlage.rs rests him there)
+        if let ("pause", Some(p)) = (key, p) { let x = ("lm:pause".to_string(), self.abs(), self.world.players[p].id); self.mensch.story_erzaehlt.push(x); }
         let cap = daten().zustand["zustand"]["aenderung_je_antwort"].as_f64().unwrap_or(10.0) as f32;
         // the subject as it was sent: a run in it may be over by the time of the answer
         let art = format!("story:{id}"); // roh
@@ -292,7 +294,7 @@ mod tests {
         assert!(!t.is_empty() && !t.contains('{'));
         // a whole season of takts stays within the limits and leaves story messages
         let mut gesamt = 0;
-        for _ in 0..crate::date::SEASON_DAYS {
+        for _ in crate::date::KARRIERE_START..crate::date::SEASON_DAYS { // to 1 July: the first season
             let vor = c.inbox.iter().filter(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with("story:"))).count();
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             c.ultimatum = None;

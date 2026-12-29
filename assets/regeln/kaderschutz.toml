@@ -44,6 +44,14 @@ alt_ab = 31            # ab hier darf er absteigen, auch wenn bessere Vereine ih
 abnehmer_unter = 3     # ein besserer Verein passt zu ihm: höchstens so viel schwächer als der Spieler …
 abnehmer_ueber = 2     # … und höchstens so viel stärker
 
+[plausibel]            # Passt der neue Verein zum Spieler? Gilt für jeden festen KI-Wechsel, auch von der Transferliste und bei gleich starken Ligen
+passt = 2.5              # höchstens so weit über der Stärke des neuen Vereins: er passt dorthin, egal woher er kommt
+schritt = 2            # sonst darf der neue Verein höchstens so viel schwächer sein als der alte …
+ausnahme_ueber = 5     # … außer für Ältere (`niveau.alt_ab`), Reservisten, Absteiger und Vereine in Geldnot: dann bis so weit über dem neuen Verein
+reservist_rang = 16    # Reservist: so viele im Kader sind stärker, …
+reservist_bank = 11    # … oder so viele, und er sitzt seit Wochen auf der Bank (transfers.toml liste.bank)
+not_schritt = 6        # Absteiger und Vereine in Geldnot: der neue Verein höchstens so viel schwächer
+
 [geld]
 anteil_kasse = 0.5     # Ablöse höchstens dieser Anteil der Kasse …
 reserve_umsatz = 0.1   # … plus dieser Anteil vom Umsatz

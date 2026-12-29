@@ -21,7 +21,8 @@ runden = 2
 punkte_sieg = 3
 punkte_remis = 1
 # Auswechslungen, je Liga und unter [uefa] änderbar: wechsel (in 90 Minuten), wechsel_verlaengerung (zusätzlich), wechselfenster
-# (Unterbrechungen, Halbzeit zählt nicht), bank (Plätze). Nationale Pokale folgen der höchsten Liga des Landes.
+# (Unterbrechungen, Halbzeit zählt nicht), bank (Plätze). Nationale Pokale und Supercups folgen der höchsten Liga
+# des Landes, eigene Werte in pokalregeln.toml (bank) und supercups.toml; der UEFA-Supercup folgt [uefa].
 # Quelle: IFAB Regel 3 2025/26 (bis 5, drei Fenster, +1 in der Verlängerung), FA-Cup-Regeln 2025/26 §127 (5, 9 auf der Bank, +1).
 # Bank ohne eigenen Eintrag: 9 (geschätzt); Wechselzahl je Liga nicht einzeln geprüft.
 # gelb je Liga (sperren.rs; auch am Pokal in pokalregeln.toml): schwelle = diese Gelben sperren, spiele = so viele Spiele (sonst 1), bis = nur bis
@@ -96,11 +97,11 @@ verlustgrenze = 0.15
 rangliste = "UEFA-Verbandskoeffizient 2024 (gilt für 2025/26)"
 quelle = "https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League#Association_team_allocation"
 leistungsplaetze_eps = 2
-# Qualifikation (Discord 04.12./07.12.): Plätze ohne direkten Ligaphasen-Einstieg spielen im August echte Runden (Q1, Q2, Q3,
+# Qualifikation (Discord 04.12./07.12.): Plätze ohne direkten Ligaphasen-Einstieg spielen im Juli und August echte Runden (Q1, Q2, Q3,
 # Play-off, je Hin- und Rückspiel). Dieser Anteil der freien Ligaphasen-Plätze gehört je Wettbewerb (CL, EL, UECL) dem
 # Meisterweg (UEFA 2025/26: CL 5 von 7, UECL 5 von 24, EL ohne eigenen Meisterweg); Meister spielen dort nur gegen Meister.
-# Wer scheitert, rutscht wie bei der UEFA in den nächsten Wettbewerb (cups.rs quali_weg). Die UEFA spielt Q1/Q2 schon im Juli,
-# CalcioMs Saison beginnt am 1. August: die Runden liegen deshalb enger beieinander.
+# Wer scheitert, rutscht wie bei der UEFA in den nächsten Wettbewerb (cups.rs quali_weg). Q1 und Q2 liegen wie
+# bei der UEFA im Juli, Q3 und Play-off im August.
 meisterweg = [0.71, 0.0, 0.21]
 eps_hinweis = "Die zwei Verbände mit dem besten Koeffizienten der Vorsaison bekommen je einen zusätzlichen CL-Platz (nächster Ligaplatz). 2025/26: England und Spanien. CalcioM soll das ab der 2. Saison selbst aus den simulierten Europapokal-Ergebnissen berechnen."
 weitergabe = "Hat sich der Pokalsieger schon über die Liga qualifiziert, geht sein Platz an den nächsten Ligaplatz, der noch nicht qualifiziert ist."

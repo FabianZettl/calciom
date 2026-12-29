@@ -64,7 +64,7 @@ impl Career {
         let l = self.league();
         let mut tage: Vec<u32> = self.world.leagues[l].fixtures.iter().filter(|f| f.h == self.own || f.a == self.own).map(|f| f.day).collect();
         tage.sort();
-        let (erst, letzt) = (tage.first().copied().unwrap_or(14), tage.last().copied().unwrap_or(300));
+        let (erst, letzt) = (tage.first().copied().unwrap_or(crate::world::LEAGUE_START), tage.last().copied().unwrap_or(crate::world::LEAGUE_END));
         let mitte = tage.get(tage.len() / 2).copied().unwrap_or((erst + letzt) / 2);
         let winter = crate::world::WINDOWS[1].0;
         let etappen = vec![("ui.reise.start", 0), ("ui.reise.hinrunde", erst), ("ui.reise.rueckrunde", mitte), ("ui.reise.winter", winter), ("ui.reise.ende", letzt)];

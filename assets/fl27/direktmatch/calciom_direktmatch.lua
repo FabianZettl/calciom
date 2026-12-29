@@ -5,7 +5,7 @@
 --                 der naechste Start ohne neue Zeile geht wieder ins Hauptmenue).
 --   keine Zeile -> Ablaufdatei zeigt wie das Original auf TopMenu/TopMenu, normales Spiel.
 -- Fundstelle: ProcessMatchSetup (Direct) ruft 0x141522c30(code, side, 0) mit 0x1b0000 / 0xd0000; code = id<<14 | Platz (0).
-local m = { version = "1.38" }
+local m = { version = "1.39" }
 
 -- Ablauf im Spiel ohne Tastendruck: Nur im Direktstart schiebt das Modul eigene Ablauf-Dateien unter
 -- (content\calciom-direktmatch\flow\Match\*.json, gebaut von tools/flow_bauen.py): Halbzeit- und End-Statistik
@@ -45,6 +45,44 @@ function naechstes_spiel()
     log(string.format("pesm_direktmatch: SCHNELLSTART naechstes Spiel %d gegen %d", heim, gast))
 end
 
+-- 1.39 (Fabian 28.12.: im Community Shield zu wenige auf der Bank): FL27s Kadergroesse am Spieltag (11 + Bank) steht in
+-- S+0x33, gemerkt in den Spieleinstellungen (0x130a4) bei +9; der Spieltag-Bildschirm laedt sie von dort nach S. CalcioM
+-- gibt seine als bk= mit. Geschrieben wird nur, wenn es flw\bank_schreiben.txt gibt (Inhalt egal, je Spiel vor dem
+-- Spieltag-Bildschirm geprueft), sonst steht alles nur im sider.log. Dazu je Seite, was das Spiel in seiner Kopie des
+-- Teams hat (S+0x138, je 0x690): Kaderzahl (+0x426, untere 7 Bit; weiter liest der Bildschirm nicht) und belegte Plaetze
+-- (+0x14c, je 8 Byte: Marke, Spieler).
+local kader_an, kader_letzt = false, nil
+function kader(ctx, stelle, darf)
+    local g = ffi.cast("uint64_t*", 0x143705e10)[0]
+    if g == 0 then return end
+    local sp = ffi.cast("uint64_t*", g + 0x50)[0]
+    if sp == 0 then return end
+    local s, gemerkt = ffi.cast("uint8_t*", sp + 0x35960 + 0x33), ffi.cast("uint8_t*", sp + 0x130a4 + 9)
+    local alt_s, alt_g, bk = s[0], gemerkt[0], REGELN.bk
+    local was = "nur gelesen"
+    if darf and kader_an then
+        -- jedes Byte nur, wenn dort schon eine Kadergroesse steht: sonst ist es nicht das vermutete Feld
+        local function setze(feld, alt)
+            if alt < 12 or alt > 23 then return "unplausibel, nicht geschrieben" end
+            if alt ~= bk then feld[0] = bk return "geschrieben" end
+            return "passt schon"
+        end
+        if not bk or bk < 12 or bk > 23 then was = "kein gueltiger Wert von CalcioM, nicht geschrieben"
+        else was = "S " .. setze(s, alt_s) .. ", gemerkt " .. setze(gemerkt, alt_g) end
+    end
+    local function kopie(seite)
+        local t, voll = sp + 0x35960 + 0x138 + seite * 0x690, 0
+        local platz = ffi.cast("uint32_t*", t + 0x14c)
+        for j = 0, 39 do if platz[j * 2 + 1] ~= 0 then voll = voll + 1 end end
+        return string.format("%d/%d", ffi.cast("uint8_t*", t + 0x426)[0] % 128, voll)
+    end
+    was = was .. ", Kaderzahl/Plaetze Heim " .. kopie(0) .. " Gast " .. kopie(1)
+    local zeile = string.format("%s: S+0x33=%d gemerkt=%d Turnier=%d (Sider %s) CalcioM=%s Schalter=%s: %s", stelle, alt_s, alt_g,
+        ffi.cast("uint16_t*", sp + 0x35960 + 0x0a)[0], tostring(ctx and ctx.tournament_id), tostring(bk), kader_an and "an" or "aus", was)
+    if zeile ~= kader_letzt then log("pesm_direktmatch: KADERGROESSE " .. zeile) kader_letzt = zeile end
+end
+-- Stellen im Ablauf: vor dem Bildschirm und beim Anstoss (wie die Zahl der Wechsel) mit Schreiben, im Spielplan nur lesen
+local KADER_STELLEN = { ExhibiChangeCompeDesignKind = true, MatchSetup = true, MatchMenuSubGamePlan = false, MatchHalfPlan = false, MatchPausePlan = false }
 local function flow_key(ctx, filename)
     local bereich, name = (filename or ""):match("script[\\/]flow[\\/](%w+)[\\/]([%w_]+)%.json$")
     if not bereich then return end
@@ -62,6 +100,10 @@ local function flow_key(ctx, filename)
             ctx.pesm_livepatch_laden()
             log("pesm_direktmatch: SCHNELLSTART LivePatch geladen")
         end
+    end
+    if MENUE and KADER_STELLEN[name] ~= nil then
+        if name == "ExhibiChangeCompeDesignKind" then kader_an = datei_da(ctx_root .. "flw\\bank_schreiben.txt") end
+        kader(ctx, name, KADER_STELLEN[name])
     end
     -- edit=0 (CalcioM 26.11.): ohne die Edit-Daten (EDIT00000000) starten, sie ueberschrieben die Karriere-Datenbank.
     -- Nach dem Installationsschritt direkt weiter, an Edit/Load/EditDataLoadProcess vorbei.
@@ -171,6 +213,7 @@ local function status_frame(ctx)
         if os.time() <= MENUE.trikot_bis then
             if REGELN.kit ~= 0 then trikots_nachsetzen() end
             if MENUE.frueh then vorgaben_nachsetzen() end
+            kader(ctx, "Spieltag-Bildschirm", true)
         else MENUE.trikot_bis = nil end
     end
     local t = os.clock()
@@ -196,6 +239,7 @@ local function status_frame(ctx)
     if schluessel ~= letzt_schluessel then
         log(string.format("pesm_direktmatch: ZUSTAND periode=%d stand=%d:%d uhr=%d:%02d", p, hs, as, mi, se))
         letzt_schluessel = schluessel
+        if MENUE and p >= 1 then kader(ctx, "nach dem Anpfiff", false) end
     end
     local f = status_datei and io.open(status_datei, "wb")
     if f then

@@ -26,13 +26,12 @@ impl Neg {
 impl Career {
     /// Why our player `p` can't go to club `k` in a swap (now), None when he can.
     pub fn tausch_sperre(&self, p: usize, k: usize) -> Option<String> {
-        if self.in_window().is_none() { return Some(t("ui.farm.das_transferfenster_ist_geschlossen").into()); }
-        self.verkauf_gesperrt(p).or_else(|| self.verkauf_verweigert(p, k))
+        self.vertrag_kurz_grund(p).or_else(|| self.verkauf_gesperrt(p)).or_else(|| self.verkauf_verweigert(p, k))
     }
-    /// He has signed elsewhere already or belongs to a deal that waits for the window.
+    /// He has signed elsewhere already or belongs to a deal that waits for the window: with whom, and when he goes.
     pub(crate) fn schon_vergeben(&self, p: usize) -> Option<String> {
-        let (w, name) = (self.fester_wechsel(p)?, self.world.players[p].name.clone());
-        Some(if w.art == crate::wechseltermin::Art::Vorvertrag { crate::tf!("vv.schon_weg", name, self.world.clubs[w.nach].name.clone()) } else { crate::tf!("tf.gt.vorgemerkt", name) })
+        let w = self.fester_wechsel(p)?;
+        Some(format!("{}: {}", self.world.players[p].name, self.wechsel_text(&w))) // roh
     }
     /// Why we can't ask for `q` in exchange for our `p`; the squad rules count without `p`, who makes room.
     pub fn tausch_wunsch_grund(&mut self, p: usize, q: usize) -> Option<String> {
@@ -82,7 +81,9 @@ impl Career {
         Ok(j)
     }
     /// The transfer budget that is left once the moves agreed for the next window are paid.
-    pub fn kauf_budget(&self) -> f64 { (self.transfer_budget - self.geplant.iter().map(|n| crate::klauseln::sofort(n.fee, &n.kl).max(0.0)).sum::<f64>()).max(0.0) }
+    pub fn kauf_budget(&self) -> f64 { (self.transfer_budget - self.geplant_kosten()).max(0.0) }
+    /// What our agreed purchases and loans cost on the day they are carried out.
+    pub(crate) fn geplant_kosten(&self) -> f64 { self.geplant.iter().filter(|n| !n.verkauf).map(|n| crate::klauseln::sofort(n.fee, &n.kl).max(0.0)).sum() }
     /// What a purchase or a swap costs on the day (the first instalment) is more than the transfer budget holds. A loan's
     /// fee is checked with the player's yes (transfer.rs).
     pub fn kauf_zu_teuer(&self, n: &Neg, fee: f64) -> bool {
@@ -106,7 +107,7 @@ impl Career {
         let n = &self.negs[i];
         if let Some(g) = n.mit.filter(|_| n.gegentausch()).and_then(|p| self.tausch_sperre(p, n.verein.max(0) as usize)) { self.tausch_aus(i, &g); return true; }
         if !self.kauf_zu_teuer(n, fee) { return false; }
-        let text = crate::tf!(if n.gegentausch() { "tf.gt.budget" } else { "ui.kauf.budget" }, money(crate::klauseln::sofort(fee, &n.kl)), money(self.kauf_budget()));
+        let text = crate::tf!(if n.gegentausch() { "tf.gt.budget" } else { "ui.kauf.budget" }, money(crate::klauseln::sofort(fee, &n.kl)), money(self.kauf_budget())) + " " + &self.geld_stand(Some(i));
         let n = &mut self.negs[i];
         (n.state, n.text) = (NegState::Counter, text);
         true
@@ -233,21 +234,33 @@ mod tests {
         c.world.players[p].ps.schub = -200.0;
         assert_eq!(c.gegentausch(i, q).err(), c.verkauf_verweigert(p, k));
     }
-    /// The window closes in the middle, at either step and with a signature after it: both stay.
+    /// The window closes in the middle, at either step: the talks go on and the swap waits for the next one. Only when a
+    /// contract does not last that long it is off, also with the signature after the window.
     #[test]
     fn fenster_zu() {
-        for (stufe, spaet) in [(0, false), (1, false), (0, true), (1, true)] {
+        for (stufe, kurz) in [(0, false), (1, false), (0, true), (1, true)] {
             let (mut c, i, p, q, k) = gebot(TAG, 5e6);
+            for x in [p, q] { c.world.players[x].contract_end = c.world.season + 3; }
             let j = c.gegentausch(i, q).unwrap();
             if stufe == 1 { c.neg_einig(j, 0.0); }
             let vor = geld(&c, k);
-            c.world.day = WINDOWS[0].1 + spaet as u32;
-            if spaet { c.neg_einig(j, 1000.0); } else { c.negotiations(None); }
-            assert!(c.negs[j].stage == 2 && c.negs[j].state == NegState::Rejected, "step {stufe}: {}", c.negs[j].text);
+            // two seasons on, just after the summer window, a contract that ends before January
+            if kurz { c.world.players[q].contract_end = 0; c.world.season = 1; }
+            c.world.day = WINDOWS[0].1;
+            let ends = c.abs() + 9;
+            for n in &mut c.negs { n.ends = ends; } // not the talks' own time runs out here
+            c.negotiations(None);
             assert!(wo(&c, p, q) == (0, k as i32) && geld(&c, k) == vor && c.geplant.is_empty());
+            if kurz { assert!(c.negs[j].stage == 2 && c.negs[j].text.contains(&c.vertrag_zu_kurz(q, c.naechstes_fenster()).unwrap()), "step {stufe}: {}", c.negs[j].text); continue; }
+            assert_eq!(c.negs[j].stage, stufe);
+            c.world.day += 1;
+            if stufe == 0 { c.neg_einig(j, 0.0); }
+            unterschreiben(&mut c, j);
+            assert!(c.negs[j].state == NegState::Accepted && c.geplant.len() == 1, "{}", c.negs[j].text);
+            // only his agent is paid at the signature
+            let jetzt = geld(&c, k);
+            assert!(wo(&c, p, q) == (0, k as i32) && (jetzt.1, jetzt.2) == (vor.1, vor.2));
         }
-        let (mut c, i, _, q, _) = gebot(60, 5e6);
-        assert!(c.gegentausch(i, q).is_err(), "none begins outside the window");
     }
     /// One of the two has left meanwhile: the swap is off, for the other nothing changes.
     #[test]
@@ -300,11 +313,11 @@ mod tests {
         assert_eq!(c.tausch_wunsch_grund(p, q), c.verkauf_gesperrt(q));
         assert!(c.gegentausch(i, q).is_err());
         c.world.players[q].joined = joined;
-        c.vorvertraege.push(crate::termine::Vorvertrag { pid: q, von: k, nach: 3, wage: 1e6, years: 3, tag: abs, ab: abs, ablose: 0.0, kl: None });
+        c.vorvertraege.push(crate::termine::Vorvertrag { pid: q, von: k, nach: 3, wage: 1e6, years: 3, tag: abs, ab: abs, ablose: 0.0, kl: None, grund: String::new() });
         assert!(c.tausch_wunsch_grund(p, q).is_some_and(|g| g.contains(&c.world.players[q].name)));
         c.vorvertraege.clear();
         let mut n = c.negs[i].clone();
-        n.pid = q;
+        (n.pid, n.verkauf) = (q, false);
         c.geplant.push(n);
         assert!(c.gegentausch(i, q).is_err());
         c.geplant.clear();

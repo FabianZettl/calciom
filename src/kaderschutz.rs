@@ -4,6 +4,18 @@ use crate::game::Career;
 use crate::kimarkt::gruppe;
 
 fn f(x: &str) -> f32 { crate::regeln::f("kaderschutz", x) }
+/// The limits of a club that are the same for every free agent (Career::vereinsgrenzen): with thousands of them and a thousand
+/// clubs the full check of every pair took ten seconds.
+pub struct Platz { gruppen: [(bool, f32); 6], lohnniveau: f32, lohn_max: f64, summe: f64, budget: f64, level: f32, jung_bis: f32, alt_ab: f32, ueber: f32, ueber_alt: f32 }
+impl Platz {
+    /// False: zugang_verstoss surely refuses the free agent. True: it has to be asked.
+    pub fn denkbar(&self, pl: &crate::world::Player, g: usize) -> bool {
+        let (voll, schwelle) = self.gruppen[g];
+        !voll && pl.ovr <= self.level + if pl.age as f32 >= self.alt_ab { self.ueber_alt } else { self.ueber }
+            && (pl.age as f32 <= self.jung_bis || pl.ovr > schwelle)
+            && { let l = crate::world::fair_wage(pl, self.lohnniveau); l <= self.lohn_max && self.summe + l <= self.budget }
+    }
+}
 fn gr(x: &str, g: usize) -> usize { f(&format!("gruppe.{x}.{g}")) as usize }
 
 impl Career {
@@ -63,8 +75,7 @@ impl Career {
     /// with free moves and free agents, plus today's, which the log only books at the day's end. Returns from a loan and
     /// moves between a first and its second team are none.
     pub fn zugaenge_fenster(&self, c: usize) -> (usize, usize) {
-        // the summer window opens on 1 July of the season before (day 334) and runs into the new season's August
-        let start = if self.world.day <= 30 && self.world.season > 0 { crate::game::abs_day(self.world.season - 1, 334) } else { self.world.letztes_fenster() };
+        let start = self.world.letztes_fenster();
         let haus = [self.world.erste_von(c), self.world.zweite_von(c)];
         let eigenes = |von: i32| von >= 0 && haus.contains(&Some(von as usize));
         let (mut zu, mut leihen, heute) = (0, 0, self.abs());
@@ -76,10 +87,10 @@ impl Career {
         }
         (zu, leihen)
     }
-    /// What AI club `c` can spend on one fee: half its cash and a share of its revenue, twice that on a shopping spree.
+    /// What AI club `c` can spend on one fee: half its cash and a share of its revenue less what it has promised for later, twice that on a shopping spree.
     pub fn ki_budget(&self, c: usize) -> f64 {
         if self.world.amateur(c) { return 0.0; }
-        (self.world.clubs[c].balance * f("geld.anteil_kasse") as f64 + self.world.revenue(c) * f("geld.reserve_umsatz") as f64).max(0.0) * if self.wg_shopping(c) { 2.0 } else { 1.0 }
+        (self.world.clubs[c].balance * f("geld.anteil_kasse") as f64 + self.world.revenue(c) * f("geld.reserve_umsatz") as f64 - self.ki_reserviert(c)).max(0.0) * if self.wg_shopping(c) { 2.0 } else { 1.0 }
     }
     /// Can AI club `nach` pay `p`: within its wage quota and the league's cap, and not far above its best-paid player?
     pub(crate) fn gehalt_passt(&self, p: usize, nach: usize, leihe: bool) -> bool {
@@ -98,16 +109,34 @@ impl Career {
         let (pl, n) = (&w.players[p], |x: &str| f(&format!("niveau.{x}"))); // roh
         let liga = w.leagues[w.clubs[nach].league].level;
         let heimat = pl.leihe.as_ref().map_or(pl.team, |l| l.von as i32); // a purchase option after a loan
+        let plausi = || if leihe { None } else { self.plausi_verstoss(p, usize::try_from(heimat).ok(), nach) };
         let von = (heimat >= 0).then(|| w.clubs[heimat as usize].league);
-        if von.is_some_and(|l| w.leagues[l].level - liga <= n("liga_abstand")) { return None; } // roh
+        if von.is_some_and(|l| w.leagues[l].level - liga <= n("liga_abstand")) { return plausi(); } // roh
         let alt = pl.age as f32 >= n("alt_ab"); // roh
         if pl.ovr > w.clubs[nach].level + n(if alt { "ueber_verein_alt" } else { "ueber_verein" }) || pl.ovr > liga + n("ueber_liga") { return Some("niveau"); } // roh
-        let von = von.filter(|_| !alt)?;
+        let Some(von) = von.filter(|_| !alt) else { return plausi() };
         let (a, b) = (crate::transferki::land(w, von), crate::transferki::land(w, w.clubs[nach].league));
         let besser = (0..w.leagues.len()).filter(|&l| w.leagues[l].level - liga > n("liga_abstand") && !w.leagues[l].beobachten && { let x = crate::transferki::land(w, l); x == a || x == b }) // roh
             .flat_map(|l| &w.leagues[l].teams)
             .any(|&k| k != self.own && k as i32 != heimat && (-n("abnehmer_ueber")..=n("abnehmer_unter")).contains(&(pl.ovr - w.clubs[k].level)) && w.erste_von(k).is_none() && self.zugang_kader_geld(p, k, fee, leihe).is_none()); // roh
-        besser.then_some("bessere_vereine") // roh
+        besser.then_some("bessere_vereine").or_else(plausi) // roh
+    }
+    /// The one plausibility check of every lasting AI move, listed players and leagues of the same strength included: he fits
+    /// the new club, or it is about as strong as his old one. Beyond that only older players, reserves, and players of
+    /// a relegated club or one in debt step down, and never to a club they are far too good for.
+    pub fn plausi_verstoss(&self, p: usize, von: Option<usize>, nach: usize) -> Option<&'static str> {
+        let n = |x: &str| f(&format!("plausibel.{x}")); // roh
+        let (w, pl) = (&self.world, &self.world.players[p]);
+        let ueber = pl.ovr - w.clubs[nach].level;
+        // to have no club is a reason to step down as well
+        let Some(von) = von else { return (ueber > n("ausnahme_ueber") && self.feature("vereinsprofile")).then_some("unplausibel") }; // roh
+        let schritt = w.clubs[von].level - w.clubs[nach].level;
+        if ueber <= n("passt") || schritt <= n("schritt") || !self.feature("vereinsprofile") { return None; } // roh
+        let rang = self.rang_im_kader(von, p).unwrap_or(0) as f32;
+        let ausnahme = ueber <= n("ausnahme_ueber") && (pl.age as f32 >= f("niveau.alt_ab") // roh
+            || rang >= n("reservist_rang") || rang >= n("reservist_bank") && pl.benched as f32 >= crate::regeln::f("transfers", "liste.bank") // roh
+            || schritt <= n("not_schritt") && (w.clubs[von].balance < 0.0 || w.abgestiegen(von))); // roh
+        (!ausnahme).then_some("unplausibel") // roh
     }
     /// Can AI club `nach` take `p` (purchase or loan) for `fee`? None: yes; else the reason code.
     pub fn zugang_verstoss(&self, p: usize, nach: usize, fee: f64, leihe: bool) -> Option<&'static str> {
@@ -132,13 +161,26 @@ impl Career {
         if self.gesund_in(nach, g, usize::MAX) >= gr(crate::id("min"), g) && self.liste_voll(nach, p) { return Some("liste_voll"); } // roh
         self.fenster_voll(p, nach, leihe)
     }
+    /// What the checks above ask of club `c` that is the same for every free agent, worked out once.
+    pub fn vereinsgrenzen(&self, c: usize) -> Platz {
+        let w = &self.world;
+        let gruppen: [(bool, f32); 6] = std::array::from_fn(|g| {
+            let mut o: Vec<f32> = w.clubs[c].squad.iter().filter(|&&q| w.players[q].youth == 0 && gruppe(&w.players[q].pos) == g).map(|&q| w.players[q].ovr).collect();
+            o.sort_by(|a, b| b.total_cmp(a));
+            (self.profis(c) >= f("kader.max") as usize || o.len() >= gr("max", g) || self.fenster_voll_in(g, c, false).is_some(), o.get(crate::kimarkt::soll(g) - 1).copied().unwrap_or(f32::MIN)) // roh
+        });
+        let spitze = w.clubs[c].squad.iter().map(|&q| w.players[q].wage).fold(0.0, f64::max) * crate::regeln::f("transfers", "leihe.lohn_spitze") as f64; // roh
+        Platz { gruppen, lohnniveau: w.lohnniveau(c), lohn_max: if spitze > 0.0 { spitze } else { f64::MAX }, summe: w.wage_bill(c), budget: if w.erste_von(c).is_some() { f64::MAX } else { w.revenue(c) * self.gehaltsquote_ki(c) }, level: w.clubs[c].level, jung_bis: f("verbesserung.jung_bis"), // roh
+            alt_ab: f("niveau.alt_ab"), ueber: f("niveau.ueber_verein"), ueber_alt: f("niveau.ueber_verein_alt") } // roh
+    }
     /// How many players a club may bring in this window, and how many on loan (kaderschutz.toml [fenster]): by its size in
     /// the league (0 big, 1 middle, 2 small; by reputation, the strength of the squad would grow with every loan) and its tier; smaller clubs and lower leagues turn over more and loan more.
     pub fn fenster_deckel(&self, c: usize) -> (usize, usize) {
         let l = &self.world.leagues[self.world.clubs[c].league];
         let besser = l.teams.iter().filter(|&&t| self.world.clubs[t].rep > self.world.clubs[c].rep).count() as f32 / l.teams.len().max(1) as f32;
         let groesse = if besser < f("fenster.gross_bis") { 0 } else if besser < f("fenster.mitte_bis") { 1 } else { 2 };
-        let zeit = if (153..=183).contains(&self.world.day) { "winter" } else { "sommer" }; // roh
+        let (von, bis) = crate::world::WINDOWS[1];
+        let zeit = if (von..=bis).contains(&self.world.day) { "winter" } else { "sommer" }; // roh
         let liga = if l.stufe >= 2 { "unten" } else { "oben" }; // roh
         let w = |x: &str| f(&format!("fenster.{x}_{zeit}_{liga}.{groesse}")) as usize; // roh
         (w("zugaenge"), w("leihen")) // roh
@@ -146,8 +188,8 @@ impl Career {
     /// The cap per window (Fabian 30.11.: realistic, but no squad runs thin). A gap is always filled: a squad under
     /// `kader.min` seniors or a group under its healthy minimum takes a player beyond the cap, a loan only up to
     /// `leihen_not` more.
-    pub fn fenster_voll(&self, p: usize, nach: usize, leihe: bool) -> Option<&'static str> {
-        let g = gruppe(&self.world.players[p].pos);
+    pub fn fenster_voll(&self, p: usize, nach: usize, leihe: bool) -> Option<&'static str> { self.fenster_voll_in(gruppe(&self.world.players[p].pos), nach, leihe) }
+    fn fenster_voll_in(&self, g: usize, nach: usize, leihe: bool) -> Option<&'static str> {
         let not = self.profis(nach) < f("kader.min") as usize || self.gesund_in(nach, g, usize::MAX) < gr(crate::id("min"), g);
         let (zu, leihen) = self.zugaenge_fenster(nach);
         let (max_zu, max_leihen) = self.fenster_deckel(nach);
@@ -156,9 +198,30 @@ impl Career {
         None
     }
 
+    /// Can AI club `nach` buy nobody at all for position group `g` (the part of `zugang_kader_geld` that is the same for every
+    /// player)? Asked once per need, before the search through the whole market; nothing is kept, so it is never out of date.
+    pub(crate) fn kein_kauf(&self, nach: usize, g: usize) -> bool {
+        self.profis(nach) >= f("kader.max") as usize
+            || self.world.clubs[nach].squad.iter().filter(|&&q| self.world.players[q].youth == 0 && gruppe(&self.world.players[q].pos) == g).count() >= gr("max", g) // roh
+            || self.fenster_voll_in(g, nach, false).is_some()
+    }
+
     /// The whole move between two AI clubs (either may be None: free agent, release clause that the seller cannot refuse).
     pub fn ki_wechsel_verstoss(&self, p: usize, von: Option<usize>, nach: usize, fee: f64, leihe: bool) -> Option<&'static str> {
         von.and_then(|v| self.abgabe_verstoss(p, v, fee, leihe)).or_else(|| self.zugang_verstoss(p, nach, fee, leihe))
+    }
+
+    /// The day of a move agreed long before (kivorab.rs) has come: what still stops it. The price and the strength were
+    /// settled at the signature, so only what the clubs can't get around counts.
+    pub(crate) fn vollzug_verstoss(&self, p: usize, von: usize, nach: usize, fee: f64) -> Option<&'static str> {
+        let g = gruppe(&self.world.players[p].pos);
+        if self.ki_sperre(p, von) { return Some("einstellung"); } // roh
+        if let Some(r) = self.abgabe_kader_verstoss(p, von) { return Some(r); }
+        if self.profis(nach) >= f("kader.max") as usize { return Some("kader_max"); } // roh
+        if self.world.clubs[nach].squad.iter().filter(|&&q| self.world.players[q].youth == 0 && gruppe(&self.world.players[q].pos) == g).count() >= gr("max", g) { return Some("position_voll"); } // roh
+        if self.world.clubs[nach].balance + self.world.revenue(nach) * 0.1 < fee { return Some("budget"); } // roh
+        if self.kaderregel_verstoss(nach, p).is_some() { return Some("auslaender"); } // roh
+        self.fenster_voll(p, nach, false)
     }
 
     /// The setting "AI transfers" (ki_transfers): may `p` not leave AI club `von` for another AI club at all? Level 1 keeps
@@ -184,7 +247,10 @@ impl Career {
         // a regular who has only just come does not move on the next summer (Fabian 25.12.)
         if pl.joined > 0 && self.abs() < pl.joined + r("frisch_tage") as u32 { return Some("frisch"); } // roh
         if pl.age < 30 && cv.rep > cn.rep + r("abstieg_ruf") { return Some("abstieg"); } // roh
-        if crate::mensch::zufall(&["stammwechsel", &pl.id.to_string(), &(self.abs() / 7).to_string()]) > (r("stamm_chance") + self.world.ueberschuss(nach) * crate::regeln::f("vereinsgeld", "reich.stamm_chance")) * self.world.liga_lockt(cv.league, cn.league) { return Some("stamm"); } // roh
+        let wurf = crate::mensch::zufall(&[crate::id("stammwechsel"), &pl.id.to_string(), &(crate::date::seit_start(self.abs()) / 7).to_string()]);
+        let chance = self.verkauf_lust(von) * (r("stamm_chance") + self.world.ueberschuss(nach) * crate::regeln::f("vereinsgeld", "reich.stamm_chance")); // roh
+        // liga_lockt is costly and at most 1: most throws are lost without it
+        if wurf > chance || wurf > chance * self.world.liga_lockt(cv.league, cn.league) { return Some("stamm"); } // roh
         None
     }
 
@@ -275,6 +341,32 @@ mod tests {
         assert!(matches!(c.zugang_verstoss(p, k, c.world.players[p].value * 3.0, false), Some("zu_teuer" | "position_voll" | "kader_max" | "budget")), "three times the value is never paid"); // roh
     }
 
+    /// `kein_kauf` skips a search only where every single candidate would be refused, and sees a change of the same day at once.
+    #[test]
+    fn suche_nur_wo_ein_kauf_geht() {
+        let mut c = karriere();
+        c.world.day = 10;
+        let k = (0..c.world.clubs.len()).find(|&k| k != c.own && (23..=28).contains(&c.world.clubs[k].squad.len()) && !c.kein_kauf(k, 0)).unwrap();
+        let andere = |c: &Career, g: usize| -> Vec<usize> { (0..c.world.players.len()).filter(|&q| { let pl = &c.world.players[q]; pl.team >= 0 && pl.team as usize != k && pl.youth == 0 && gruppe(&pl.pos) == g }).collect() };
+        let keiner = |c: &Career, g: usize| andere(c, g).iter().all(|&q| c.ki_kauf_verstoss(q, c.world.players[q].team as usize, k, c.world.players[q].value).is_some());
+        c.world.clubs[k].balance = 1e10;
+        // the position gets full, and has room again the same day
+        while torhueter(&c, k) < 4 { let q = andere(&c, 0)[0]; let von = c.world.players[q].team as usize; c.world.clubs[von].squad.retain(|&x| x != q); c.world.clubs[k].squad.push(q); c.world.players[q].team = k as i32; }
+        assert!(c.kein_kauf(k, 0) && keiner(&c, 0));
+        let weg = *c.world.clubs[k].squad.last().unwrap();
+        c.world.clubs[k].squad.pop();
+        c.world.players[weg].team = -1;
+        assert!(!c.kein_kauf(k, 0));
+        // so does the window: all arrivals used up, then a gap that is always filled
+        let g = (1..6).find(|&g| !c.kein_kauf(k, g)).unwrap();
+        let heute = c.abs();
+        let w = crate::world::Wechsel { nach: k as i32, von: -1, abs: heute, ..c.world.wechsel.first().cloned().unwrap_or_default() };
+        c.world.wechsel.extend(vec![crate::world::Wechsel { art: 0, ..w }; 60]);
+        assert!(c.kein_kauf(k, g) && keiner(&c, g));
+        for q in c.world.clubs[k].squad.clone() { if gruppe(&c.world.players[q].pos) == g { c.world.players[q].inj = 90; } }
+        assert!(!c.kein_kauf(k, g), "a gap is filled beyond the cap");
+    }
+
     /// Two seasons of the whole world: no AI club ends a day with fewer than two keepers or (after the summer) fewer
     /// than 21 players because of AI moves (run: cargo test --release kader_ueber_saisons -- --nocapture).
     #[test]
@@ -295,14 +387,14 @@ mod tests {
             if c.end_day().is_err() { break; }
             for &k in &ki {
                 let ((zu, leihen), jetzt) = (c.zugaenge_fenster(k), c.fenster_deckel(k));
-                if [153, 334].contains(&c.world.day) { deckel[k] = (0, 0); }
+                if [184, 0].contains(&c.world.day) { deckel[k] = (0, 0); }
                 deckel[k] = (deckel[k].0.max(jetzt.0), deckel[k].1.max(jetzt.1));
                 let (mz, ml) = deckel[k];
                 // the refill at the season's change is no market move: today's free signings on its first day
-                if [153, 334].contains(&c.world.day) { gefuellt[k] = 0; }
+                if [184, 0].contains(&c.world.day) { gefuellt[k] = 0; }
                 if c.world.day == 0 && c.world.season > start { gefuellt[k] = c.world.clubs[k].squad.iter().filter(|&&q| c.world.players[q].joined == c.abs() && c.world.players[q].leihe.is_none() && !c.world.abloese.contains_key(&q)).count(); }
                 let zu = zu.saturating_sub(gefuellt[k]);
-                let im_fenster = c.world.day <= 30 || (153..=183).contains(&c.world.day) || c.world.day >= 334;
+                let im_fenster = c.world.day <= 61 || (184..=214).contains(&c.world.day);
                 if im_fenster && zu > meiste.0 { meiste.0 = zu; meiste.2 = c.world.clubs[k].name.clone(); }
                 if im_fenster { meiste.1 = meiste.1.max(leihen); if zu > mz { zu_viel += 1; let voll = c.world.clubs[k].squad.iter().filter(|&&q| c.world.players[q].youth == 0).count(); eprintln!("over: {} day {} {zu} of {mz}, squad {voll}, refilled {}", c.world.clubs[k].name, c.world.day, gefuellt[k]); } leih_zu_viel += (leihen > ml + super::f("fenster.leihen_not") as usize) as u32; vereinstage += 1; }
                 if torhueter(&c, k) == 0 { tw_fehler += 1; eprintln!("ohne Torwart: {} Saison {} Tag {}", c.world.clubs[k].name, c.world.season, c.world.day); }
@@ -449,7 +541,7 @@ mod tests {
     #[test]
     fn rechtsverteidiger_nicht_in_die_sechste_liga() {
         let mut c = karriere();
-        c.world.day = 18;
+        c.world.day = 49;
         let l = |c: &Career, n: &str| c.world.leagues.iter().position(|x| x.name == n).unwrap();
         let (zwei, sechs) = (l(&c, "England 2"), l(&c, "England 4")); // roh
         let von = *c.world.leagues[zwei].teams.iter().find(|&&k| k != c.own).unwrap();

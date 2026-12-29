@@ -29,19 +29,14 @@ pub fn skala() -> Skala { SKALEN[mit_jetzt(|j| j.load(Ordering::Relaxed)) as usi
 pub fn an() -> bool { skala() == Skala::CalcioM }
 /// The scale for realistic lower leagues is shown.
 pub fn untere() -> bool { skala() == Skala::Untere }
-/// The scale of the line-up page and of FL27's game plan while the switch fl27_ovr is on: the CalcioM formula, but whoever
-/// chose the scale for lower leagues sees it there too, or his men stand much higher in the line-up than in every list.
-pub fn aufstellung() -> Skala { if untere() { Skala::Untere } else { Skala::CalcioM } }
-/// Runs `f` with the scale `x` shown, then the scale is as before.
-pub fn mit_skala<R>(x: Skala, f: impl FnOnce() -> R) -> R { let alt = skala(); setzen(x); let r = f(); setzen(alt); r }
 pub fn setzen(x: Skala) { mit_jetzt(|j| j.store(x as u8, Ordering::Relaxed)) }
 /// The scale the person chose; None: never chosen.
 pub fn gewaehlt() -> Option<Skala> { SKALEN.get(WAHL.load(Ordering::Relaxed) as usize).map(|s| s.0) }
 /// The scale to show for the open career (the frame sets `skala` from it). Without a choice CalcioM's formula is the
-/// standard, but a career from before that keeps FL27's number. The formula is shown only while the career has the
-/// feature spielervergleich on (Fabian 04.12.: it belongs to that feature).
+/// standard, for every career (Fabian 29.12.). The formula is shown only while the career has the feature spielervergleich on
+/// (Fabian 04.12.: it belongs to that feature).
 pub fn fuer(wahl: Option<Skala>, c: Option<&crate::game::Career>) -> Skala {
-    match wahl.unwrap_or(if c.is_none_or(|c| c.werte_standard == 2) { Skala::CalcioM } else { Skala::Fl27 }) {
+    match wahl.unwrap_or(Skala::CalcioM) {
         Skala::CalcioM if c.is_some_and(|c| !c.feature(crate::id("spielervergleich"))) => Skala::Fl27,
         x => x,
     }
@@ -103,7 +98,7 @@ pub fn je_abzug(v: f32) -> f32 { if an() { 1.0 } else { je_punkt(v) } }
 
 /// A player type of CalcioM (Fabian 26.12., wertung.toml [[typ]]): what kind of player he is on a position. Which playing
 /// style FL27 gets (Player.style) has nothing to do with it. A type is kept and passed on as its place in `typen_liste`.
-pub struct Typ { pub id: String, pub symbol: u8, neutral: bool, fuss: Fuss, auf: [Option<(f32, f32)>; 13] }
+pub struct Typ { pub id: String, pub symbol: u8, stile: Vec<u8>, neutral: bool, fuss: Fuss, auf: [Option<(f32, f32)>; 13] }
 /// Which wing a type plays on, seen from his strong foot.
 #[derive(Clone, Copy, PartialEq)]
 enum Fuss { Egal, Gleich, Gegen }
@@ -115,6 +110,7 @@ pub fn typen_liste() -> &'static [Typ] {
         Typ {
             id: t["id"].as_str().unwrap_or_default().into(),
             symbol: t["symbol"].as_u64().unwrap_or(0) as u8,
+            stile: t["stile"].as_array().into_iter().flatten().filter_map(|x| x.as_u64()).map(|x| x as u8).collect(),
             neutral: !t["gewichte"].is_object(),
             fuss: match t["fuss"].as_str() { Some("gleich") => Fuss::Gleich, Some("gegen") => Fuss::Gegen, _ => Fuss::Egal }, // roh
             auf: std::array::from_fn(|k| Some(&t["auf"][crate::pesdb::POS[k]]).filter(|v| v.is_array()).map(|v| (z(v, 0), z(v, 1)))),
@@ -122,7 +118,7 @@ pub fn typen_liste() -> &'static [Typ] {
     }).collect())
 }
 /// The types he can be on slot `slot`: those of the position, on the wing also by his strong foot (unknown: both kinds).
-fn moegliche<'a>(p: &'a Player, slot: &str) -> impl Iterator<Item = u8> + 'a {
+pub fn moegliche<'a>(p: &'a Player, slot: &str) -> impl Iterator<Item = u8> + 'a {
     let k = crate::pesdb::pos_index(slot) as usize;
     let links = match slot { "LMF" | "LWF" => Some(true), "RMF" | "RWF" => Some(false), _ => None }; // roh
     let gleich = links.filter(|_| p.profil.koerper[0] > 0).map(|l| l == (p.profil.koerper[2] == 1));
@@ -167,18 +163,36 @@ pub fn stilwert(p: &Player, s: u8) -> f32 {
 }
 /// The mean of his abilities as weighted on position `pos` for type `t`.
 pub fn mittel(p: &Player, pos: &str, t: u8) -> f32 { gewichte_cm(pos, t).iter().zip(&p.attrs).map(|(a, b)| a * b).sum() }
+/// The mean of his abilities by the weights `g` less the part for weaknesses (see `mit_schwaechen`).
+fn ohne_schwaechen(p: &Player, g: &[f32; 25]) -> f32 {
+    static T: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+    let m: f32 = g.iter().zip(&p.attrs).map(|(a, b)| a * b).sum();
+    m - T.get_or_init(|| crate::regeln::f("wertung", "schwaeche")) * g.iter().zip(&p.attrs).map(|(a, b)| a * (m - b).max(0.0)).sum::<f32>() // roh
+}
 /// That mean less a part of what the abilities below it lack: a strength does not make up fully for a weakness that counts.
 /// Then the type's own correction, so the types of a position can be compared.
 fn mit_schwaechen(p: &Player, pos: &str, t: u8) -> f32 {
-    static T: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
-    let m = mittel(p, pos, t);
-    let x = m - T.get_or_init(|| crate::regeln::f("wertung", "schwaeche")) * gewichte_cm(pos, t).iter().zip(&p.attrs).map(|(a, b)| a * (m - b).max(0.0)).sum::<f32>(); // roh
+    let x = ohne_schwaechen(p, gewichte_cm(pos, t));
     x + typen_liste()[t as usize].auf[crate::pesdb::pos_index(pos) as usize].map_or(0.0, |a| zwischen(a, x))
 }
 /// The type he fills best on this slot and his value there as kept in the save; None without abilities.
 fn bester_typ(p: &Player, slot: &str) -> Option<(u8, f32)> {
     if p.attrs.len() != 25 { return None; }
     moegliche(p, slot).map(|t| (t, mit_schwaechen(p, slot, t))).max_by(|a, b| a.1.total_cmp(&b.1))
+}
+/// The type the manager chose for him (Profil.typ), while it is possible on this slot.
+pub fn gewaehlter_typ(p: &Player, slot: &str) -> Option<u8> {
+    if p.profil.typ.is_empty() || p.attrs.len() != 25 { return None; }
+    moegliche(p, slot).find(|&t| typen_liste()[t as usize].id == p.profil.typ)
+}
+/// The type he plays as on this slot: the chosen one, else the one he fills best.
+pub fn gespielter_typ(p: &Player, slot: &str) -> Option<u8> { gewaehlter_typ(p, slot).or_else(|| bester_typ(p, slot).map(|x| x.0)) }
+/// FL27's playing style goes with the type he plays as: his own while it suits the type (wertung.toml `stile`), else the first
+/// of them the game allows on this slot; a type that names none leaves it.
+pub fn stil_mitziehen(p: &mut Player, slot: &str) {
+    let Some(t) = gespielter_typ(p, slot) else { return };
+    let (st, erlaubt) = (&typen_liste()[t as usize].stile, erlaubt(slot));
+    if let Some(&s) = st.iter().find(|s| erlaubt.contains(s)).filter(|_| !(st.contains(&p.style) && erlaubt.contains(&p.style))) { p.style = s; }
 }
 /// The types that describe him on this slot, best first: the best one and up to two more that are close to it (a neutral type says
 /// nothing beside another one). From his
@@ -192,34 +206,80 @@ pub fn typen(p: &Player, slot: &str) -> Vec<u8> {
     v.into_iter().take(3).map(|x| x.0).collect()
 }
 /// How well he fits type `t` on slot `slot`, on the scale shown: his best type there has the number of his card without
-/// today's form, every other one is as much lower as it fits less.
+/// a choice and of today, every other one is as much lower as it fits less.
 pub fn typwert(p: &Player, slot: &str, t: u8) -> f32 {
-    let basis = karte_basis(p, slot);
+    let basis = karte_beste(p, slot);
     let Some((_, oben)) = bester_typ(p, slot) else { return basis };
     let z = |x: f32| { let x = x + ausgleich(slot, x); if an() { kurve(x) } else { linear(1, x, true) } };
     (basis + (z(mit_schwaechen(p, slot, t)) - z(oben))).clamp(1.0, 99.0)
 }
+/// What carries him in type `t` on this slot and what holds him back: up to three abilities each (their places in pesdb::ATTRS), the
+/// one that moves his value there most first, measured against the mean of what counts for the type.
+pub fn typ_staerken(p: &Player, slot: &str, t: u8) -> [Vec<usize>; 2] {
+    let (g, m) = (gewichte_cm(slot, t), mittel(p, slot, t));
+    [1.0f32, -1.0].map(|z| {
+        let mut v: Vec<(usize, f32)> = p.attrs.iter().enumerate().map(|(i, a)| (i, (a - m) * z)).filter(|x| g[x.0] > 0.0 && x.1 >= if z > 0.0 { 1.0 } else { 2.5 }).map(|(i, d)| (i, d * g[i])).collect();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        v.into_iter().take(3).map(|x| x.0).collect()
+    })
+}
+/// The shape of a generated player before it is moved to his strength (`World::werte_erzeugen`): the more an ability counts for
+/// his position and a type drawn from his id, the higher, up to `breite` points; what does not count lies at the share
+/// `neben` of it, what is foreign to the position (a striker's defending, a defender's finishing, a keeper's field play) below
+/// all that. Up to 3 points of chance on each. A field player's goalkeeping is 40 as in FL27's data. `schwaeche` points come off
+/// his weak spot, less off two more: abilities that count for him, but never the three that count most nor what the position
+/// lives from; a young keeper's is his body. The chance is drawn once, the caller tries the three numbers.
+pub fn profil_erzeugen(p: &Player) -> impl Fn(f32, f32, f32) -> Vec<f32> {
+    let z = |k: &str| crate::mensch::zufall(&["werte", k, &p.id.to_string()]); // roh
+    let typen: Vec<u8> = moegliche(p, &p.pos).collect();
+    let g = gewichte_cm(&p.pos, typen[(z("typ") * typen.len() as f32) as usize % typen.len()]); // roh
+    let oben = g.iter().copied().fold(0.0, f32::max);
+    let pos = crate::pesdb::pos_index(&p.pos);
+    let fremd = |i: usize| match pos { 0 => i < 20 && i != 13 && i != 14, 1..=4 => i == 0 || i == 6, 5 => i == 6, 6 | 7 => i == 18, _ => i == 17 || i == 18 };
+    // the weak spots: where he can have one, in the order of his id
+    let mut schwach: Vec<usize> = (0..20).filter(|&i| match pos {
+        0 => i == 14,
+        1..=4 => i != 17,
+        5 => i != 4,
+        6 | 7 => ![2, 10, 11].contains(&i),
+        _ => i != 6 && i != 11,
+    } && g[i] > 0.0 && !fremd(i) && (pos == 0 || g.iter().filter(|&&x| x > g[i]).count() >= 3)).collect();
+    schwach.sort_by(|a, b| z(&format!("schwach{a}")).total_cmp(&z(&format!("schwach{b}")))); // roh
+    // the share of `breite` (None: `neben`), the share of `schwaeche` and the chance; no entry: always 40
+    let form: Vec<Option<(Option<f32>, f32, f32)>> = (0..25).map(|i| {
+        if crate::pesdb::tw_fremd(i, pos) { return None; }
+        let wurzel = (g[i] / oben).sqrt();
+        let anteil = match (g[i] > 0.0, fremd(i)) {
+            // a keeper's own abilities never fall to those of a field player
+            (true, false) => Some(if pos == 0 && i >= 20 { wurzel.max(0.75) } else { wurzel }),
+            (true, true) => Some(wurzel - if pos == 0 { 0.1 } else { 0.3 }),
+            (false, true) => Some(if (5..8).contains(&pos) { 0.0 } else { -0.4 }),
+            (false, false) => if pos == 0 && i >= 20 { Some(0.75) } else { None },
+        };
+        let ab = schwach.iter().position(|&s| s == i).map_or(0.0, |k| [1.0, 0.7, 0.4].get(k).copied().unwrap_or(0.0));
+        Some((anteil, ab, 6.0 * z(&i.to_string()) - 3.0))
+    }).collect();
+    move |breite, neben, schwaeche| form.iter().map(|x| x.map_or(40.0, |(anteil, ab, zufall)| 60.0 + breite * anteil.unwrap_or(neben) - schwaeche * ab + zufall)).collect()
+}
+/// The type he fills best on this slot, whatever was chosen; None without abilities.
+pub fn bester_typ_auf(p: &Player, slot: &str) -> Option<u8> { bester_typ(p, slot).map(|x| x.0) }
 /// Every type he could be on this slot with `typwert`, best first.
-pub fn typen_werte(p: &Player, slot: &str) -> Vec<(u8, f32)> {
-    let k = |t: u8| if p.attrs.len() == 25 { mit_schwaechen(p, slot, t) } else { 0.0 };
-    let mut v: Vec<u8> = moegliche(p, slot).collect();
-    v.sort_by(|a, b| k(*b).total_cmp(&k(*a))); // not by the value shown: at the bottom of the scale they are all 1
-    v.into_iter().map(|t| (t, typwert(p, slot, t))).collect()
+#[cfg(test)]
+pub fn typen_werte(p: &Player, slot: &str) -> Vec<(u8, f32)> { typen_passung(p, slot).into_iter().map(|(t, _)| (t, typwert(p, slot, t))).collect() }
+/// The same with how well he fills them in points of his abilities, whatever scale is shown (at its bottom they are all 1).
+pub fn typen_passung(p: &Player, slot: &str) -> Vec<(u8, f32)> {
+    let mut v: Vec<(u8, f32)> = moegliche(p, slot).map(|t| (t, if p.attrs.len() == 25 { mit_schwaechen(p, slot, t) } else { 0.0 })).collect();
+    v.sort_by(|a, b| b.1.total_cmp(&a.1));
+    v
 }
 /// The CalcioM value on position `pos` in his best type before the curve, also for someone without abilities.
 fn roh(p: &Player, pos: &str) -> f32 { bester_typ(p, pos).map_or_else(|| typisch(p.ovr), |x| x.1 + ausgleich(pos, x.1)) }
 /// His value in FL27's playing style `s` on slot `slot`: the plain mean of the style less what the slot costs him.
+#[cfg(test)]
 pub fn stilwert_platz(p: &Player, slot: &str, s: u8) -> f32 { (stilwert(p, s) - crate::world::pos_penalty(p, slot)).clamp(1.0, 99.0) }
 /// Today's change on top of it in CalcioM's own match simulation (World::eff: fitness, morale, form, self-confidence,
-/// team spirit), not what FL27 shows: FL27 only gets the form bonus, written into the abilities (see `fl27`).
+/// team spirit), not what FL27 shows: FL27 only gets the form bonus, written into the abilities (see `im_spiel`).
 pub fn heute(w: &World, p: usize, slot: &str) -> f32 { let pl = &w.players[p]; w.eff(p, slot) - (pl.ovr - crate::world::pos_penalty(pl, slot)) }
-/// The card's change of today (`karte` against `karte_basis`, CalcioM value) in the whole points shown: the form, which is
-/// in the abilities too, the rest (fitness, morale, self-confidence, team spirit), and whether the end of the scale cut it.
-pub fn heute_teile(w: &World, p: usize, slot: &str) -> ([f32; 2], bool) {
-    let (basis, form) = (karte_basis(&w.players[p], slot), crate::world::form_zuschlag(&w.players[p]).round());
-    let ganz = (basis + heute(w, p, slot)).round();
-    ([form, ganz - basis.round() - form], ganz != karte(w, p, slot).round())
-}
 /// FL27's calculation for him on this slot with the abilities `attrs`, without its floor of 40; none without abilities.
 pub fn fl27_mit(p: &Player, attrs: &[f32], slot: &str) -> Option<f32> {
     let i = crate::pesdb::pos_index;
@@ -229,12 +289,10 @@ pub fn fl27_mit(p: &Player, attrs: &[f32], slot: &str) -> Option<f32> {
 fn gezeigt(x: f32) -> f32 { if untere() { gestreckt(x).round() } else { x.max(40.0) } }
 /// The overall the game itself shows for him on this slot now: from exactly the values CalcioM writes (form bonus included).
 pub fn im_spiel(p: &Player, slot: &str) -> Option<f32> { fl27_mit(p, &crate::world::attrs_mit_zuschlag(p), slot).map(|x| x.max(40.0)) }
-/// The same number on the scale shown.
-pub fn fl27(p: &Player, slot: &str) -> Option<f32> { fl27_mit(p, &crate::world::attrs_mit_zuschlag(p), slot).map(gezeigt) }
-/// The same without the form bonus.
+/// The same without the form bonus on the scale shown.
 pub fn fl27_basis(p: &Player, slot: &str) -> Option<f32> { fl27_mit(p, &p.attrs, slot).map(gezeigt) }
 /// "FL27 shows 40": with the scale for lower leagues the number the game shows for him on this slot.
-pub fn spiel_hinweis(p: &Player, slot: &str) -> Option<String> { im_spiel(p, slot).filter(|_| untere()).map(|x| crate::tf!("ui.wertung.im_spiel", format!("{x:.0}"))) }
+pub fn spiel_hinweis(p: &Player, slot: &str, abzug: f32) -> Option<String> { im_spiel(p, slot).filter(|_| untere()).map(|x| crate::tf!("ui.wertung.im_spiel", format!("{:.0}", (x - abzug).max(40.0)))) }
 /// The one of `stile` he fills best by the plain means of the styles; the first without abilities.
 pub fn bester(p: &Player, stile: Vec<u8>) -> u8 {
     if p.attrs.len() != 25 { return stile.first().copied().unwrap_or(0); }
@@ -251,45 +309,53 @@ pub fn umstellen(p: &mut Player) {
     // whole points: the whole point of today stays the one of today
     for x in p.profil.staerke.iter_mut().filter(|x| x.2 > 0) { x.2 = (neu + typisch(x.1 as f32) - typisch(heute.round())).round().clamp(1.0, 99.0) as u8; }
 }
-/// The CalcioM overall before the curve: `kurve` makes the shown one of it.
+/// Types were added to the list since the kept values were counted (`vorher`: how many there were): whoever fills a new one
+/// better would seem to have developed. His kept values move with him, once.
+pub fn neue_typen(p: &mut Player, vorher: usize) {
+    if p.attrs.len() != 25 { return; }
+    let alt = moegliche(p, &p.pos).filter(|&t| (t as usize) < vorher).map(|t| mit_schwaechen(p, &p.pos, t)).fold(f32::MIN, f32::max);
+    let d = wert_spieler(p) - alt;
+    if d <= 0.0 || alt == f32::MIN { return; }
+    for w in p.ent.verlauf.iter_mut().filter(|w| w.ovr_cm > 0.0) { w.ovr_cm += d; }
+    for x in p.profil.staerke.iter_mut().filter(|x| x.2 > 0) { x.2 = (x.2 as f32 + d).round().min(99.0) as u8; }
+}
+/// The CalcioM overall in his best type before the curve: `kurve` makes the shown one of it.
 fn skalenwert(p: &Player) -> f32 { roh(p, &p.pos) }
 /// A value kept earlier (`wert_spieler` of then) before the curve.
 fn damals(p: &Player, cm: f32) -> f32 { if p.attrs.len() == 25 { cm + ausgleich(&p.pos, cm) } else { cm } }
 /// The CalcioM value of player `p` of this world as kept in the save (`wert_spieler`).
 pub fn wert(w: &World, p: usize) -> f32 { wert_spieler(&w.players[p]) }
-/// The overall to SHOW: FL27's number or the CalcioM value (`skala`).
+/// His base as shown: FL27's number or the CalcioM value (`skala`) on his main position in the type he fills best, whatever was
+/// chosen for him. The history and the potential are on it; today's one number is `Career::gesamt`.
 pub fn anzeige(p: &Player) -> f32 { if an() { kurve(skalenwert(p)) } else { fl27_basis(p, &p.pos).unwrap_or(p.ovr) } }
-/// The overall to show today, with the form bonus: FL27's own number, with the CalcioM value his plus the bonus. On a slot: `karte`.
-pub fn jetzt(p: &Player) -> f32 { fl27(p, &p.pos).filter(|_| !an()).unwrap_or_else(|| (anzeige(p) + crate::world::form_zuschlag(p)).clamp(1.0, 99.0)) }
 /// The style he plays on this slot: his own when the game allows it there, else the allowed one he fills best.
 pub fn stil_auf(p: &Player, slot: &str) -> u8 {
     let st = erlaubt(slot);
     if st.contains(&p.style) || st.is_empty() { p.style } else { bester(p, st) }
 }
-/// The number on his line-up card on this slot, also in the weekly report: with the CalcioM overall his value there plus
-/// today's change; with FL27 the overall FL27 itself shows for him there.
-pub fn karte(w: &World, p: usize, slot: &str) -> f32 {
-    let pl = &w.players[p];
-    if an() { (karte_basis(pl, slot) + heute(w, p, slot)).clamp(1.0, 99.0) } else { fl27(pl, slot).unwrap_or_else(|| w.eff(p, slot)) }
-}
+/// His overall on this slot today (gesamtwert.rs), without new neighbours: another club's eleven and what a move would bring.
+pub fn karte(w: &World, p: usize, slot: &str) -> f32 { crate::gesamtwert::auf(w, p, slot, None, 0.0).wert }
 /// Such a number with the points off for neighbours he does not know yet (eingespielt.rs).
 pub fn mit_abzug(wert: f32, ab: f32) -> f32 { (wert - ab * je_abzug(wert)).max(1.0) }
-/// The same number without today's form. With the CalcioM value on a position he does not play fully: what the game takes
-/// for it, or what he lacks for that position's own demands if that is more, never both.
-pub fn karte_basis(p: &Player, slot: &str) -> f32 {
+/// His base on this slot in the type he fills best there. With the CalcioM value on a position he does not play fully: what the
+/// game takes for it, or what he lacks for that position's own demands if that is more, never both.
+pub fn karte_beste(p: &Player, slot: &str) -> f32 {
     let ab = crate::world::pos_penalty(p, slot);
     if !an() { return fl27_basis(p, slot).unwrap_or(p.ovr - ab); }
     let x = anzeige(p) - ab;
     (if slot == p.pos { x } else { x.min(kurve(roh(p, slot))) }).clamp(1.0, 99.0)
 }
+/// The same in the type he plays as: the one chosen for him while it is possible on this slot, else the best.
+#[cfg(test)]
+pub fn karte_basis(p: &Player, slot: &str) -> f32 { gewaehlter_typ(p, slot).filter(|_| an()).map_or_else(|| karte_beste(p, slot), |t| typwert(p, slot, t)) }
 /// FL27's number with form on his main position before the floor and the scale: kept from one weekly report to the next.
 pub fn woche_roh(p: &Player) -> Option<f32> { fl27_mit(p, &crate::world::attrs_mit_zuschlag(p), &p.pos) }
-/// The change of the card's number since such a kept one; with the CalcioM overall that of his number with form since the
-/// week before (tiredness moves the card too).
+/// The change of his base with the form since such a kept one; with the CalcioM overall since the week before. Neither fitness nor
+/// a chosen role or place is in it: they are no development.
 pub fn woche_schritt(p: &Player, vorher: f32) -> Option<f32> {
     if an() {
         let w = p.ent.verlauf.iter().rev().nth(1).filter(|w| w.ovr_cm > 0.0)?;
-        return Some(jetzt(p) - (kurve(damals(p, w.ovr_cm)) + w.zuschlag).clamp(1.0, 99.0));
+        return Some((anzeige(p) + crate::world::form_zuschlag(p)).clamp(1.0, 99.0) - (kurve(damals(p, w.ovr_cm)) + w.zuschlag).clamp(1.0, 99.0));
     }
     woche_roh(p).filter(|_| vorher > 0.0).map(|x| gezeigt(x) - gezeigt(vorher))
 }
@@ -307,7 +373,7 @@ pub fn auf_skala(p: &Player, x: f32) -> f32 {
 }
 /// The values kept of an earlier week or season (Player.ovr and the raw CalcioM value of then, 0 = none) on the scale shown today.
 pub fn frueher(p: &Player, ovr: f32, cm: f32) -> f32 {
-    if !an() || cm <= 0.0 { return auf_skala(p, ovr); }
+    if !an() || cm <= 0.0 { return auf_skala(p, ovr).max(1.0); }
     // a season's end is kept in whole points: the same whole point as now is no change
     if cm == wert_spieler(p).round() { anzeige(p).round() } else { kurve(damals(p, cm)) }
 }
@@ -321,8 +387,6 @@ pub fn schritt(p: &Player, d: f32) -> f32 {
 pub fn potenzial(p: &Player) -> f32 { auf_skala(p, if an() { p.pot.max(p.ovr) } else { p.pot }) }
 /// The overall shown of someone without abilities (the other clubs' youngsters), from a strength like Player.ovr.
 pub fn ohne_werte(x: f32) -> f32 { match skala() { Skala::Fl27 => x.max(40.0), Skala::CalcioM => kurve(typisch(x)), Skala::Untere => gestreckt(x) } }
-/// Best first by the overall shown, then by Player.ovr (lists that show the number).
-pub fn beste_zuerst(a: &Player, b: &Player) -> std::cmp::Ordering { anzeige(b).total_cmp(&anzeige(a)).then(b.ovr.total_cmp(&a.ovr)) }
 /// A club's strength as SHOWN: the rule of World::club_level (the best 16 without the youth) with the players' shown values.
 pub fn verein(w: &World, c: usize) -> f32 {
     let mut o: Vec<f32> = w.clubs[c].squad.iter().map(|&p| &w.players[p]).filter(|p| p.youth == 0).map(anzeige).collect();
@@ -442,33 +506,84 @@ mod tests {
         assert!(stilwert_platz(&p, "CB", 1) < stilwert(&p, 1), "fremder Platz kostet"); // roh
         let ohne = heute(&w, i, "CF"); // roh
         assert!((stilwert_platz(&p, "CF", 1) + ohne - (stilwert(&p, 1) + w.eff(i, "CF") - p.ovr)).abs() < 1e-3, "wie die Spieltagsstärke"); // roh
-        // the card's line adds up, on a good and a bad day and at the top of the scale
-        setzen(Skala::CalcioM);
-        let alt = w.players[i].clone();
-        for (form, morale, fit, plus) in [(8.0, 95.0, 100.0, 0.0), (-5.0, 20.0, 60.0, 0.0), (0.0, 60.0, 100.0, 0.0), (8.0, 95.0, 100.0, 25.0)] {
-            let p = &mut w.players[i];
-            (p.form, p.morale, p.fit) = (form, morale, fit);
-            p.attrs = if plus > 0.0 { vec![99.0; 25] } else { alt.attrs.clone() };
-            let ([f, rest], grenze) = heute_teile(&w, i, "CF"); // roh
-            let (b, k) = (karte_basis(&w.players[i], "CF").round(), karte(&w, i, "CF").round()); // roh
-            assert_eq!(f, crate::world::form_zuschlag(&w.players[i]));
-            assert_eq!(grenze, plus > 0.0, "{b} {f} {rest} {k}");
-            if grenze { assert!(k == 99.0 && b + f + rest > 99.0); } else { assert_eq!(b + f + rest, k); }
-        }
-        // form +4 and a very good mood: the rest is named as far as the cap of 5 lets it count
-        w.players[i] = alt.clone();
-        w.teamgeist_eigen = Some((alt.team as usize, 100.0));
-        let p = &mut w.players[i];
-        (p.form, p.morale, p.fit, p.ps.an, p.ps.sv, p.ps.dyn_z) = (8.0, 95.0, 100.0, true, 100.0, 0.0);
-        assert_eq!(heute_teile(&w, i, "CF"), ([4.0, 1.0], false)); // roh
-        w.teamgeist_eigen = None;
-        setzen(Skala::Fl27);
-        w.players[i] = alt;
         w.players[i].form = 8.0;
         w.players[i].morale = 95.0;
         assert!(heute(&w, i, "CF") > ohne, "gute Form und Moral heben"); // roh
     }
-    /// With the CalcioM formula the mean of an eleven is the mean of its cards, the squad's own and the opponent's alike.
+    /// A chosen type is his number wherever he can be it, never above his best one; what is kept of earlier weeks moves with
+    /// it, so the choice is no development, and the scale of FL27 and the simulation do not know it.
+    #[test]
+    fn gewaehlter_typ_zaehlt() {
+        let w = crate::world::testwelt(3);
+        let mut p = w.players.iter().find(|p| p.pos == "CF").unwrap().clone(); // roh
+        p.attrs = vec![70.0; 25];
+        for k in [7, 13, 14] { p.attrs[k] = 90.0; } // header, jump, physical contact: a target man
+        for i in 0..2 { p.ent.verlauf.push(crate::entwicklung::Woche { tag: 7 * i, ovr: p.ovr, ovr_cm: wert_spieler(&p), ..Default::default() }); }
+        setzen(Skala::CalcioM);
+        let id = |t: u8| typen_liste()[t as usize].id.clone();
+        let (beste, cm, pot) = (anzeige(&p), wert_spieler(&p), potenzial(&p));
+        for slot in ["CF", "SS", "AMF"] { // roh
+            let ohne = karte_basis(&p, slot);
+            let l = typen_werte(&p, slot);
+            for &(t, wert) in &l {
+                p.profil.typ = id(t);
+                assert!((karte_basis(&p, slot) - wert).abs() < 1e-3 && wert <= ohne + 1e-3, "{slot} {}", id(t));
+                assert_eq!(typen_werte(&p, slot), l, "the list itself does not move");
+                assert_eq!((gespielter_typ(&p, slot), wert_spieler(&p), potenzial(&p)), (Some(t), cm, pot));
+                if slot == "CF" { // roh
+                    assert_eq!(anzeige(&p), beste, "the base is his best role");
+                    assert!((frueher(&p, p.ovr, cm) - anzeige(&p)).abs() < 1e-2 && (woche_schritt(&p, 0.0).unwrap() - crate::world::form_zuschlag(&p)).abs() < 1e-2);
+                }
+            }
+            p.profil.typ.clear();
+        }
+        // the false nine a target man is not: lower as a striker, and where nobody can be one his best type counts
+        p.profil.typ = "false_nine".into(); // roh
+        assert!(karte_basis(&p, "CF") < beste - 1.0); // roh
+        let mit = karte_basis(&p, "CB"); // roh
+        setzen(Skala::Fl27);
+        let fl27 = anzeige(&p);
+        p.profil.typ.clear();
+        assert_eq!(fl27, anzeige(&p));
+        setzen(Skala::CalcioM);
+        assert_eq!(mit, karte_basis(&p, "CB")); // roh
+        p.profil.typ = "sweeper_keeper".into(); // roh
+        assert_eq!(karte_basis(&p, "CF"), beste); // roh
+        setzen(Skala::Fl27);
+    }
+    /// FL27's playing style goes with the type: always one the game allows on the slot, his own stays when it suits.
+    #[test]
+    fn stil_folgt_dem_typ() {
+        let mut p = crate::world::testwelt(3).players[0].clone();
+        p.attrs = vec![70.0; 25];
+        p.profil.koerper[0] = 0;
+        for slot in crate::pesdb::POS { for t in moegliche(&p, slot).collect::<Vec<_>>() {
+            let typ = &typen_liste()[t as usize];
+            p.profil.typ = typ.id.clone();
+            p.style = 0;
+            stil_mitziehen(&mut p, slot);
+            if typ.stile.is_empty() { assert_eq!(p.style, 0); continue; }
+            assert!(erlaubt(slot).contains(&p.style) && typ.stile.contains(&p.style), "{slot} {}", typ.id);
+            for &s in typ.stile.iter().filter(|s| erlaubt(slot).contains(s)) { p.style = s; stil_mitziehen(&mut p, slot); assert_eq!(p.style, s); }
+        } }
+    }
+    /// A type added to the list lifts what was kept of earlier weeks with him: no leap in the history.
+    #[test]
+    fn neuer_typ_ist_keine_entwicklung() {
+        let mut p = crate::world::testwelt(3).players[0].clone();
+        p.pos = "AMF".into(); // roh
+        p.attrs = vec![70.0; 25];
+        (p.attrs[0], p.attrs[16]) = (85.0, 85.0);
+        let alt = moegliche(&p, "AMF").filter(|t| *t < 29).map(|t| mit_schwaechen(&p, "AMF", t)).fold(0.0, f32::max); // roh
+        assert!(wert_spieler(&p) > alt + 0.1);
+        p.ent.verlauf = vec![crate::entwicklung::Woche { ovr: p.ovr, ovr_cm: alt, ..Default::default() }];
+        neue_typen(&mut p, 29);
+        assert!((p.ent.verlauf[0].ovr_cm - wert_spieler(&p)).abs() < 1e-3);
+        let v = p.ent.verlauf[0].ovr_cm;
+        neue_typen(&mut p, typen_liste().len());
+        assert_eq!(p.ent.verlauf[0].ovr_cm, v);
+    }
+    /// The mean of our eleven is the mean of its cards, new neighbours included, on every scale.
     #[test]
     fn elf_ist_das_mittel_der_karten() {
         let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
@@ -476,8 +591,8 @@ mod tests {
         for s in [Skala::Fl27, Skala::CalcioM, Skala::Untere] {
             setzen(s);
             let xi = c.current_xi();
-            let m = xi.iter().map(|x| karte(&c.world, x.1, &x.0)).sum::<f32>() / 11.0;
-            assert!((c.elf_anzeige() - (m - c.duos_schnitt(&xi) * je_abzug(m))).abs() < 1e-3, "{s:?}");
+            let m = xi.iter().map(|x| c.gesamt(x.1).wert).sum::<f32>() / 11.0;
+            assert!((c.elf_anzeige() - m).abs() < 1e-3, "{s:?}");
         }
         setzen(Skala::Fl27);
     }
@@ -487,7 +602,7 @@ mod tests {
         let w = crate::world::testwelt(3);
         let mut p = w.players.iter().find(|p| p.pos == "CF").unwrap().clone(); // roh
         p.attrs.clear();
-        assert_eq!(fl27(&p, "CF"), None); // roh
+        assert_eq!(im_spiel(&p, "CF"), None); // roh
         p.attrs = (0..25).map(|k| 50.0 + k as f32).collect();
         p.pos = "AMF".into(); // roh
         p.pp = vec![0; 13];
@@ -495,17 +610,16 @@ mod tests {
         p.form = 0.0; p.morale = 60.0; p.fit = 100.0;
         assert_eq!(crate::world::form_zuschlag(&p), 0.0);
         p.profil.koerper[4] = 3;
-        let e: Vec<f32> = ["AMF", "CMF", "RMF", "DMF"].iter().map(|s| fl27(&p, s).unwrap()).collect(); // roh
+        let e: Vec<f32> = ["AMF", "CMF", "RMF", "DMF"].iter().map(|s| im_spiel(&p, s).unwrap()).collect(); // roh
         assert_eq!(e, [50.0, 46.0, 45.0, 46.0]);
         assert_eq!(anzeige(&p), e[0]);
         p.profil.koerper[4] = 1;
-        assert_eq!(fl27(&p, "RMF"), Some(44.0), "der schwache Fuß zählt"); // roh
+        assert_eq!(im_spiel(&p, "RMF"), Some(44.0), "der schwache Fuß zählt"); // roh
         p.form = -5.0;
-        assert!(jetzt(&p) < anzeige(&p));
-        assert_eq!(jetzt(&p), fl27(&p, "AMF").unwrap(), "Bank und Karte sind dieselbe Zahl"); // roh
+        assert!(im_spiel(&p, "AMF").unwrap() < anzeige(&p)); // roh
     }
-    /// The weekly report names the numbers of the line-up card (main position) of the same day, on every scale, also after
-    /// a confirmed run; the change of the week is the step between the numbers of two reports.
+    /// The weekly report names the overall every page shows on the same day and his base, on every scale, also after a confirmed run; the
+    /// change of the week is the step of his base with the form between two reports.
     #[test]
     fn wochenbilanz_nennt_die_zahlen_der_karte() {
         let _g = SCHALTER.lock().unwrap_or_else(|e| e.into_inner());
@@ -519,7 +633,8 @@ mod tests {
                 pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos)).clamp(30.0, 99.0);
             }
             let (mut zeilen, mut dauer) = (0, 0);
-            let (mut vorher, mut vor_cm): (Vec<f32>, Vec<f32>) = (vec![], vec![]);
+            let mut vorher: Vec<f32> = vec![];
+            let mit_form = |pl: &Player| if an() { anzeige(pl) + crate::world::form_zuschlag(pl) } else { gezeigt(woche_roh(pl).unwrap()) };
             for woche in 0..4 {
                 for (k, &p) in kader.iter().enumerate() {
                     let ps = &mut c.world.players[p].ps;
@@ -533,23 +648,21 @@ mod tests {
                 c.entwicklung_woche();
                 let text = c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.ent.woche.titel")).expect("Wochenbilanz").body.clone();
                 assert!(text.contains(&crate::date::long(c.world.season, c.world.day)), "the day the numbers are from");
-                let jetzt: Vec<f32> = kader.iter().map(|&p| karte(&c.world, p, &c.world.players[p].pos)).collect();
+                let jetzt: Vec<f32> = kader.iter().map(|&p| c.gesamt(p).wert).collect();
                 for (k, &p) in kader.iter().enumerate() {
                     let pl = &c.world.players[p];
-                    let b = format!("{:.0}", karte_basis(pl, &pl.pos));
+                    let b = format!("{:.0}", anzeige(pl));
                     if let Some(z) = text.lines().find(|z| z.starts_with(&format!("• {} ", pl.name))) {
                         let d = z[format!("• {} ", pl.name).len()..].split(' ').next().unwrap().to_string();
                         let mit = crate::tf!("ui.ent.woche.zeile", &pl.name, &d, format!("{:.0}", jetzt[k]), &b);
                         let ohne = crate::tf!("ui.ent.woche.zeile_basis", &pl.name, &d, &b);
-                        assert!(z.contains(&mit) || (jetzt[k].round() == karte_basis(pl, &pl.pos).round() && z.contains(&ohne)), "{skala:?}: {z} | Karte {}, Basis {b}", jetzt[k]);
-                        if woche > 0 && skala != Skala::CalcioM { assert_eq!(d.replace('−', "-").parse::<f32>().unwrap(), jetzt[k] - vorher[k], "{skala:?}: {z}"); }
-                        if woche > 0 && skala == Skala::CalcioM { let x = d.replace('−', "-").parse::<f32>().unwrap(); assert!((x - (super::jetzt(pl) - vor_cm[k])).abs() < 0.51, "{z} | {} {}", super::jetzt(pl), vor_cm[k]); }
+                        assert!(z.contains(&mit) || (jetzt[k] == anzeige(pl).round() && z.contains(&ohne)), "{skala:?}: {z} | Gesamtwert {}, Basis {b}", jetzt[k]);
+                        if woche > 0 { let x = d.replace('−', "-").parse::<f32>().unwrap(); assert!((x - (mit_form(pl) - vorher[k])).abs() < 0.51, "{skala:?}: {z} | {} {}", mit_form(pl), vorher[k]); }
                         zeilen += 1;
                     }
                     if text.contains(&crate::tf!("ui.ent.woche.dauer_hoch", &pl.name, &b)) { dauer += 1; }
                 }
-                vorher = jetzt;
-                vor_cm = kader.iter().map(|&p| super::jetzt(&c.world.players[p])).collect();
+                vorher = kader.iter().map(|&p| mit_form(&c.world.players[p])).collect();
             }
             setzen(Skala::Fl27);
             assert!(zeilen > 10 && dauer > 0, "{skala:?}: {zeilen} Zeilen, {dauer} bestätigte Läufe");
@@ -595,7 +708,7 @@ mod tests {
             setzen(Skala::Fl27);
             let spiel = crate::pesdb::fl27_gesamt(&p.attrs, p.profil.koerper[4].saturating_sub(1), crate::pesdb::pos_index(&p.pos), &p.pp, crate::pesdb::pos_index(&p.pos)).min(99) as f32;
             assert_eq!(anzeige(&p), spiel, "Standard: die Zahl des Spiels");
-            assert_eq!(spiel_hinweis(&p, &p.pos), None);
+            assert_eq!(spiel_hinweis(&p, &p.pos, 0.0), None);
             assert!(potenzial(&p).round() >= spiel);
             assert_eq!(auf_skala(&p, p.ovr.round() + 30.0), roh + 30.0, "the floor does not lift the potential");
             setzen(Skala::Untere);
@@ -740,7 +853,9 @@ mod tests {
         p.profil.koerper[0] = 0;
         assert!(gibt(&p, "LWF", "traditional_winger") && gibt(&p, "LWF", "inverted_winger"), "foot unknown"); // roh
         // what players of FL27 strength 67 to 71 have on average (measured 26.12.2026): no clear profile; then one clear strength each
-        let schnitt: [(&str, [u8; 20]); 5] = [
+        let schnitt: [(&str, [u8; 20]); 7] = [
+            ("LWF", [67, 73, 74, 71, 69, 68, 68, 60, 64, 67, 77, 78, 69, 63, 63, 72, 71, 52, 53, 59]), // roh
+            ("AMF", [69, 74, 73, 71, 73, 72, 68, 60, 67, 70, 72, 73, 70, 63, 63, 72, 71, 56, 58, 62]), // roh
             ("CB", [56, 65, 61, 63, 67, 67, 55, 73, 57, 59, 72, 69, 70, 74, 77, 63, 74, 73, 74, 76]),
             ("LB", [63, 69, 68, 67, 68, 70, 58, 61, 62, 66, 76, 75, 68, 66, 67, 69, 75, 66, 68, 69]),
             ("DMF", [64, 70, 66, 66, 72, 71, 60, 64, 61, 63, 70, 70, 71, 67, 71, 68, 76, 70, 71, 71]), // roh
@@ -757,6 +872,23 @@ mod tests {
             ("CF", &[7, 14, 13], "target_man"), ("CF", &[4, 3, 2], "false_nine"), ("CF", &[10, 11], "advanced_forward"), ("CF", &[16, 19, 18], "pressing_forward"), ("CF", &[0, 6], "poacher")] { // roh
             assert_eq!(mit(pos, werte), typ, "{pos} {werte:?}");
         }
+        // awareness without pace: the runner on the last line; with pace the advanced forward. Running and awareness: the Raumdeuter,
+        // with quick feet instead the shadow striker
+        for (pos, werte, typ) in [("CF", &[0, 15][..], "offside_runner"), ("CF", &[0, 10, 11], "advanced_forward"), ("AMF", &[0, 16], "raumdeuter"), ("AMF", &[0, 11, 2, 6], "shadow_striker"), ("LWF", &[2, 3, 15], "dribbling_winger"), ("LWF", &[5, 10, 16], "traditional_winger")] { // roh
+            assert_eq!(mit(pos, werte), typ, "{pos} {werte:?}");
+        }
+        // the six of 29.12.2026 against their neighbours: carrying the ball against passing it, crossing without pace, heading and
+        // passing against holding the middle, running into the channel against pure pace
+        for (pos, werte, typ) in [("CB", &[2, 3, 10][..], "ball_carrying_centre_back"), ("LB", &[5, 9], "crossing_specialist"), ("LWF", &[5, 9], "crossing_specialist"), ("DMF", &[7, 4, 5], "half_back"), ("DMF", &[17, 14, 18], "holding_midfielder"), // roh
+            ("CMF", &[2, 3, 11], "ball_carrying_midfielder"), ("LWF", &[4, 5, 0], "wide_playmaker"), ("LWF", &[4, 3, 1], "free_roaming_playmaker"), ("CF", &[16, 10, 2], "channel_forward")] { // roh
+            assert_eq!(mit(pos, werte), typ, "{pos} {werte:?}");
+        }
+        assert_eq!(typen_liste().len(), 38);
+        // an attacker retrained as a centre-back: his dribbling alone lifts him hardly above the types before (real values, defending 40 and 42)
+        let mut q = p.clone();
+        q.attrs = [68, 69, 71, 73, 64, 60, 70, 60, 58, 64, 74, 72, 75, 62, 57, 63, 71, 40, 42, 63, 40, 40, 40, 40, 40].map(|x| x as f32).to_vec();
+        let (alt, neu): (Vec<_>, Vec<_>) = typen_passung(&q, "CB").into_iter().partition(|x| x.0 < 32); // roh
+        assert!(neu[0].1 - alt[0].1 < 0.5, "{} {}", neu[0].1, alt[0].1);
         // form of the day does not touch the type
         let vor = typen(&p, "CMF"); // roh
         p.form = 9.0;
@@ -803,6 +935,7 @@ mod tests {
         assert!(sortwert(None) < sortwert(Some((1.0, Some(typen_liste().len() as u8 - 1)))));
     }
 
+    fn mit_skala<T>(s: Skala, f: impl FnOnce() -> T) -> T { let alt = skala(); setzen(s); let x = f(); setzen(alt); x }
     /// The CalcioM scale on a COPY of a career: every player with his raw and his shown value and the clubs' strengths, as CSV.
     /// CALCIOM_SPIELSTAND=<copy .json> cargo test --release skala_messen -- --ignored --nocapture
     #[test]

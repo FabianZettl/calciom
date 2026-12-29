@@ -11,18 +11,19 @@ thread_local! {
 }
 
 /// "Upload photo" and, with an own photo, "Reset photo" in the row `r`. `geteilt`: half the row stays free for "New photo".
-pub(super) fn foto_knoepfe(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect, geteilt: bool) {
+pub(super) fn foto_knoepfe(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect, geteilt: bool, auf_buehne: bool) {
+    let knopf = |ui: &mut Ui, r: Rect, t: &str| if auf_buehne { ui.button_buehne(r, t, false) } else { ui.button(r, t, false) };
     let id = c.world.players[p].id;
     let hat = crate::eigenfoto::hat(c, id);
     let b = if hat || geteilt { (r.w - 4.0) / 2.0 } else { r.w };
-    if ui.button_buehne(Rect::new(r.x, r.y, b, r.h), crate::inhalt::t("ui.eigenfoto.hochladen"), false) && DIALOG.with(|d| d.borrow().is_none()) {
+    if knopf(ui, Rect::new(r.x, r.y, b, r.h), crate::inhalt::t("ui.eigenfoto.hochladen")) && DIALOG.with(|d| d.borrow().is_none()) {
         // the picture is read beside the dialog, so a big one does not hold up the page
         let (tx, rx) = std::sync::mpsc::channel();
         let datei = crate::fl27::bild_dialog();
         std::thread::spawn(move || { let _ = tx.send(datei.recv().ok().flatten().map(|p| laden(&p))); });
         DIALOG.with(|d| *d.borrow_mut() = Some((c.save_name.clone(), id, rx)));
     }
-    if hat && ui.button_buehne(Rect::new(r.x + b + 4.0, r.y, b, r.h), crate::inhalt::t("ui.eigenfoto.zuruecksetzen"), false) {
+    if hat && knopf(ui, Rect::new(r.x + b + 4.0, r.y, b, r.h), crate::inhalt::t("ui.eigenfoto.zuruecksetzen")) {
         match crate::eigenfoto::zuruecksetzen(c, id) {
             Ok(()) => { ui.bilder_neu(); v.toast(crate::inhalt::t("ui.eigenfoto.zurueck"), true); }
             Err(e) => v.toast(&crate::tf!("ui.eigenfoto.fehler", e), false),

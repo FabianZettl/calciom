@@ -200,12 +200,14 @@ fn spieler_zeile(ui: &mut Ui, v: &mut View, c: &Career, (i, p): (usize, usize), 
     staerke_schmal(ui, c, p, r.x + r.w - 16.0, y + 12.0, 30.0);
     if ui.hit(rr) { v.modal = Modal::Player(p); }
 }
-/// Injured, suspended, on loan here or out on loan.
+/// Injured, suspended, with a move agreed, on loan here or out on loan.
 fn status(c: &Career, p: usize, k: usize) -> Option<(String, Color)> {
     let pl = &c.world.players[p];
     let name = |x: usize| c.world.club(x).short.clone();
     if pl.inj > 0 { return Some((crate::tf!("ui.vs.verletzt", pl.inj), Theme::problem())); }
     if c.world.gesperrt(p) { return Some((crate::inhalt::t("ui.wort.gesperrt").to_string(), Theme::achtung())); }
+    // signed for another club, or for this one, from a later window on
+    if let Some(w) = c.fester_wechsel(p) { return Some((format!("→ {}, {}", name(w.nach), crate::wechseltermin::tag(w.ab)), Theme::akzent())); }
     let l = pl.leihe.as_ref()?;
     if l.von == k && pl.team != k as i32 { return (pl.team >= 0).then(|| (crate::tf!("ui.vs.leihe_bei", name(pl.team as usize), l.rueckkehr()), Theme::akzent())); }
     Some((crate::tf!("ui.vs.leihe_von", name(l.von), l.rueckkehr()), Theme::akzent()))
@@ -440,6 +442,7 @@ fn wechsel(ui: &mut Ui, v: &mut View, c: &Career, k: usize, r: Rect, farbe: Colo
             let was = match x.art { 1 => t("ui.verein.art_leihe").to_string(), 2 => t("ui.verein.art_leihende").to_string(), 3 if x.fee <= 0.0 => t("ui.verein.art_frei").to_string(), _ if x.fee > 0.0 => money(x.fee), _ if w.ist_tausch(x) => t("tf.gt.abschnitt").to_string(), _ => "–".to_string() }; // roh
             ui.text_right(&was, r.x + r.w - 14.0, y + 18.0, 13.0, if x.art == 0 && x.fee > 0.0 { Theme::text() } else { Theme::akzent() });
             ui.text_right(&date::short(x.abs / date::SEASON_DAYS, x.abs % date::SEASON_DAYS), r.x + r.w - 110.0, y + 18.0, 12.0, Theme::gedaempft());
+            if x.grund > 0 && ui.info(rr) { *ui.tooltip.borrow_mut() = Some(t(&format!("ui.wg.{}.{}", x.grund, (x.p + x.abs as usize) % 2)).to_string()); }
             if ui.hit(rr) { v.modal = Modal::Player(x.p); }
             y += 27.0;
         }

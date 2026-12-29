@@ -31,14 +31,19 @@ pub struct Standards { pub elfer: Option<u32>, pub freistoss: Option<u32>, pub e
     /// Role per slot of the starting eleven (rollen.json ids) and instruction per player (anweisungen_t()).
     pub rollen: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)>,
     /// Role per slot without the ball (spielideen.toml [ohne_ball]); `rollen` is the one with the ball.
-    pub rollen_ohne: Vec<(usize, String)> }
+    pub rollen_ohne: Vec<(usize, String)>,
+    /// Only read: the chosen player types of the test builds of 28.12., moved to Profil.typ on loading.
+    #[serde(skip_serializing)]
+    pub spielertyp: Vec<(u32, String)> }
 
 /// What a saved tactic keeps beside formation and style: the men (by id) and everything set for their places.
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
 pub struct VorlageElf { pub elf: Vec<u32>,
     /// The role with the ball of each of them (Player.style).
-    pub stile: Vec<u8>, pub bank: Vec<u32>, pub frei: [Vec<(f32, f32)>; 3], pub ball: Option<usize>, pub gegen: Option<usize>, pub t9: crate::taktik9::Taktik9,
+    pub stile: Vec<u8>,
+    /// The player type chosen for each of them (Profil.typ).
+    pub typen: Vec<String>, pub bank: Vec<u32>, pub frei: [Vec<(f32, f32)>; 3], pub ball: Option<usize>, pub gegen: Option<usize>, pub t9: crate::taktik9::Taktik9,
     pub vorgaben: [u8; 4], pub rollen: Vec<(usize, String)>, pub rollen_ohne: Vec<(usize, String)>, pub anweisungen: Vec<(u32, u8)>,
     /// Penalties, free kicks, corners.
     pub schuetzen: [Option<u32>; 3] }
@@ -177,12 +182,12 @@ impl Career {
         v
     }
     /// The probable eleven of any club for its page, from what everyone can see: how often he played this season, then the
-    /// strength SHOWN. The opponent report and the simulation keep `gegner_elf`.
+    /// base SHOWN (form, morale and fitness are not public). The opponent report and the simulation keep `gegner_elf`.
     pub fn bekannte_elf(&self, club: usize) -> Vec<(String, usize, f32)> {
         let pl = |p: usize| &self.world.players[p];
         let meiste = self.world.clubs[club].squad.iter().map(|&p| pl(p).apps).max().unwrap_or(0).max(1) as f32;
         let g = f("vereinswelt", "vereinsseite.elf_einsaetze"); // roh
-        self.world.elf_nach(club, self.gegner_lage(club).0, &|p| self.staerke_schluessel(p) as f32 / 2.0 + g * pl(p).apps as f32 / meiste)
+        self.world.elf_nach(club, self.gegner_lage(club).0, &|p| { let (a, b) = self.basis_range(p); (a + b) / 2.0 + g * pl(p).apps as f32 / meiste })
     }
     /// The day before a match the assistant sends the report.
     pub fn gegnerbericht_senden(&mut self) {
@@ -272,7 +277,7 @@ impl Career {
         let n = crate::tf!("ui.taktik.vorlage", self.std.vorlagen.len() + 1, crate::world::formation_slots(self.formation).iter().filter(|s| **s != crate::id("GK")).count());
         let elf: Vec<usize> = self.current_xi().iter().map(|x| x.1).collect();
         let id = |v: &[usize]| v.iter().map(|&p| self.world.players[p].id).collect::<Vec<u32>>();
-        let neu = VorlageElf { elf: id(&elf), stile: elf.iter().map(|&p| self.world.players[p].style).collect(), bank: id(&self.bank), frei: [self.frei.clone(), self.frei_ball.clone(), self.frei_gegen.clone()], ball: self.formation_ball, gegen: self.formation_gegen,
+        let neu = VorlageElf { elf: id(&elf), stile: elf.iter().map(|&p| self.world.players[p].style).collect(), typen: elf.iter().map(|&p| self.world.players[p].profil.typ.clone()).collect(), bank: id(&self.bank), frei: [self.frei.clone(), self.frei_ball.clone(), self.frei_gegen.clone()], ball: self.formation_ball, gegen: self.formation_gegen,
             t9: self.t9.clone(), vorgaben: self.anweisungen, rollen: self.std.rollen.clone(), rollen_ohne: self.std.rollen_ohne.clone(), anweisungen: self.std.anweisungen.clone(), schuetzen: [self.std.elfer, self.std.freistoss, self.std.ecken] };
         self.std.vorlagen_elf.resize(self.std.vorlagen.len(), None);
         self.std.vorlagen_elf.push(Some(neu));
@@ -303,7 +308,7 @@ impl Career {
         let (elf, _) = self.world.lineup_slots_mit(self.own, self.eigene_slots(), &wahl, &|p| self.co_zuschlag(p));
         if elf.len() != 11 { self.auto_lineup(); return text.remove(0); }
         self.xi = elf.iter().map(|x| x.1).collect();
-        for (k, &p) in wahl.iter().enumerate() { if let (Some(pl), Some(&s)) = (self.world.players.get_mut(p), m.stile.get(k)) { pl.style = s; } }
+        for (k, &p) in wahl.iter().enumerate() { if let (Some(pl), Some(&s)) = (self.world.players.get_mut(p), m.stile.get(k)) { pl.style = s; if let Some(t) = m.typen.get(k) { pl.profil.typ = t.clone(); } } }
         let name = |id: u32| self.world.players.iter().find(|p| p.id == id).map_or("?", |p| p.name.as_str());
         text.extend((0..11).filter_map(|k| Some(crate::tf!("ui.vorl.ersetzt", name(m.elf[k]), fehlt[k]?, self.world.players[self.xi[k]].name))));
         if std::mem::take(&mut self.co_lineup) { text.push(crate::inhalt::t("ui.vorl.co_aus").into()); }
@@ -511,7 +516,7 @@ mod tests {
         nos.sort();
         nos.dedup();
         assert_eq!(nos.len(), sq.len(), "unique at the AI club too");
-        c.world.day = 60;
+        c.world.day = 91;
         assert!(c.rueckennummer(p, 1).is_err(), "no changes outside a transfer window");
         c.world.day = 0;
         let nos: Vec<u8> = c.world.clubs[0].squad.iter().map(|&q| c.world.players[q].no).collect();
@@ -642,14 +647,17 @@ impl Career {
     }
     /// Carry out one suggestion; the reply says what changed.
     pub fn vorschlag_umsetzen(&mut self, s: Vorschlag) -> String {
+        // With the CalcioM tactic the sliders lead: a change of the game's value alone is not seen and is translated away (lurchi2083 29.12.).
+        let regler = |n: &str| crate::taktik9::REGLER.iter().position(|x| *x == n).unwrap_or(0);
         match s {
-            Vorschlag::Angriff(x) => self.tactic.angriff = x,
-            Vorschlag::Aufbau(x) => self.tactic.aufbau = x,
-            Vorschlag::Breite(x) => self.tactic.breite = x,
-            Vorschlag::Pressing(x) => self.tactic.pressing = x,
-            Vorschlag::Linie(x) => self.tactic.linie = x.clamp(1, 10),
+            Vorschlag::Angriff(x) => { self.tactic.angriff = x; self.t9.nach_gewinn = if x == 1 { 2 } else { 1 }; }
+            Vorschlag::Aufbau(x) => { self.tactic.aufbau = x; self.t9.regler[regler("passweg")] = if x == 0 { 4 } else { 2 }; }
+            Vorschlag::Breite(x) => { self.tactic.breite = x; self.t9.regler[regler("seite")] = if x == 0 { 4 } else { 3 }; }
+            Vorschlag::Pressing(x) => { self.tactic.pressing = x; self.t9.regler[regler("haerte")] = if x == 0 { 4 } else { 3 }; }
+            Vorschlag::Linie(x) => { self.tactic.linie = x.clamp(1, 10); self.t9.regler[regler("linie")] = (x / 2).clamp(1, 5) as u8; }
             Vorschlag::Tausch(raus, rein) => { if let Some(i) = self.xi.iter().position(|&x| x == raus) { self.xi[i] = rein; } return crate::tf!("ui.gv.getauscht", self.world.players[rein].name.clone(), self.world.players[raus].name.clone()); }
         }
+        if self.t9.aktiv { self.t9.angepasst = true; self.taktik9_anwenden(); }
         crate::inhalt::t("ui.gv.umgestellt").into()
     }
 }
@@ -657,6 +665,15 @@ impl Career {
 #[cfg(test)]
 mod vorschlag_tests {
     use crate::game::*;
+    #[test]
+    fn vorschlag_bleibt_auf_den_reglern() {
+        use crate::taktik::Vorschlag as V;
+        let mut c = Career::new(crate::world::testwelt(3), 1, "Test");
+        c.stil_waehlen(0);
+        for v in [V::Linie(4), V::Breite(0), V::Aufbau(0), V::Angriff(0), V::Pressing(0)] { c.vorschlag_umsetzen(v); }
+        c.taktik9_anwenden();
+        assert_eq!((c.tactic.linie / 2, c.tactic.breite, c.tactic.aufbau, c.tactic.angriff, c.tactic.pressing), (2, 0, 0, 0, 0));
+    }
     #[test]
     fn vorschlaege_lassen_sich_umsetzen() {
         let w = crate::world::testwelt(3);

@@ -162,7 +162,7 @@ fn suchtreffer(ui: &mut Ui, v: &mut View, c: &mut Career, r2: Rect) {
         let cy = rr.y + 27.0;
         ui.player_photo(rr.x + 28.0, rr.y + 21.0, 17.0, pl.id, &pl.name);
         ui.text_passend(&pl.name, rr.x + 52.0, cy, 17.0, 170.0, 1, Theme::text());
-        let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.wort.vereinslos").into() };
+        let club = if let Some(x) = c.verein_kuenftig(p) { x } else if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.wort.vereinslos").into() };
         let cw = rr.w - 310.0 - 230.0 - 10.0;
         let zahlen = v.sp_edit.mit_zahlen();
         if cw > 40.0 { ui.text(&ui.fit(&club, 14.0, cw), rr.x + 230.0, if zahlen { cy - 8.0 } else { cy }, 14.0, Theme::text2()); }
@@ -216,7 +216,7 @@ fn vereinbarte_wechsel(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.pos_tag(r.x + 270.0, cy - 5.0, pos_de(&pl.pos));
         let cl = &c.world.clubs[x.verein];
         ui.club_crest(r.x + 344.0, r.y + 24.0, 14.0, cl.id, club_color(c, x.verein).0, &cl.short);
-        let wort = crate::tf!(["ui.tt.von", "ui.tt.zu", "ui.tt.leihe_von"][x.art as usize], cl.name.clone());
+        let wort = crate::tf!(match (x.art, x.leihe) { (0, true) => "ui.tt.leihe_kommt", (1, true) => "ui.tt.leihe_geht", (a, _) => ["ui.tt.von", "ui.tt.zu", "ui.tt.leihe_von"][a as usize] }, cl.name.clone());
         let wort = if x.leihe_bis > 0 { format!("{wort}, {}", crate::tf!("ui.tt.dann_leihe", crate::wechseltermin::tag(x.leihe_bis))) } else { wort };
         ui.text_passend(&wort, r.x + 368.0, cy, 16.0, r.w - 368.0 - 190.0, 1, Theme::text2());
         ui.text_right(&date::long(x.ab / date::SEASON_DAYS, x.ab % date::SEASON_DAYS), r.x + r.w - 12.0, cy, 16.0, if x.art == 1 { Theme::achtung() } else { Theme::gut() });
@@ -450,7 +450,7 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let cy = r.y + 27.0;
         ui.player_photo(r.x + 28.0, r.y + 21.0, 17.0, pl.id, &pl.name);
         ui.text_passend(&pl.name, r.x + 52.0, cy, 17.0, 186.0, 1, Theme::text());
-        let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -2 { format!("{} · {}", c.ruhestand_kurz(p), c.letzter_verein(p)) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
+        let club = if let Some(x) = c.verein_kuenftig(p) { x } else if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -2 { format!("{} · {}", c.ruhestand_kurz(p), c.letzter_verein(p)) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
         // with a limit on the season's numbers they stand under his club
         let zahlen = profil.mit_zahlen();
         ui.text_passend(&club, r.x + 248.0, if zahlen { cy - 8.0 } else { cy }, 16.0, 210.0, 1, Theme::text2());
@@ -502,9 +502,9 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (lo, hi) = c.anzeige_range(p);
     let staerke = if former { String::new() } else { c.staerke_text(p) };
     let k = spieler_buehne(ui, c, p, dr, spieler_farben(c, p).0, &staerke);
-    if !former { schaetz_tipp(ui, c, p, Rect::new(k.x, k.y, 130.0, 70.0)); }
+    if !former { gesamt_tipp(ui, c, p, Rect::new(k.x, k.y, 130.0, 70.0)); }
     if ui.hit(k) { v.modal = Modal::Player(p); }
-    let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if former { c.ruhestand_kurz(p) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
+    let club = if let Some(x) = c.verein_kuenftig(p) { x } else if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if former { c.ruhestand_kurz(p) } else { crate::inhalt::t("ui.wort.vereinslos").into() };
     let cy = k.y + k.h + 28.0;
     let mut cx = dr.x + 14.0;
     if pl.team >= 0 { let cl = &c.world.clubs[pl.team as usize]; ui.club_crest(cx + 13.0, cy - 6.0, 13.0, cl.id, hex(cl.c1), &cl.short); cx += 34.0; }
@@ -542,7 +542,7 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // where the text starts below the tiles, from the top of the column
     let ab = cy + 14.0 + 3.0 * 48.0 + 8.0 - dr.y;
     // Dafür / Dagegen
-    let best_own = c.squad().iter().filter(|&&q| part_of(&c.world.players[q].pos) == part_of(&pl.pos)).map(|&q| crate::wertung::anzeige(&c.world.players[q])).fold(0.0f32, f32::max);
+    let best_own = c.squad().iter().filter(|&&q| part_of(&c.world.players[q].pos) == part_of(&pl.pos)).map(|&q| c.gesamt(q).wert).fold(0.0f32, f32::max);
     let mid = (lo + hi) / 2.0;
     // why his club lets him go (kimarkt.rs: transfer or loan list and its reason)
     let liste = c.status_von(p).filter(|s| matches!(s.status, crate::kimarkt::Status::Transferliste | crate::kimarkt::Status::Leihliste)).map(|s| {
@@ -555,8 +555,8 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let lust = c.interesse(p);
     let urteil = urteil + &lust.filter(|&i| i > 0).map(|i| format!("{}. ", interesse_text(i))).unwrap_or_default();
     let pro = urteil + &liste + &if mid > best_own { crate::tf!("ui.pages.verstaerkt_die_position_wertung_gegen", format!("{:.0}", mid), format!("{:.0}", best_own)) } else if pl.age <= 21 && pb > best_own { crate::inhalt::t("ui.pages.junges_talent_mit_luft_nach").to_string() } else { crate::tf!("ui.pages.passt_ins", ideas_t()[c.tactic.idea()], fit_text(c.system_fit(p))) };
-    let mut con = vec![];
-    if c.ask_price(p) > c.transfer_budget { con.push(crate::inhalt::t("ui.pages.sprengt_das_transferbudget").to_string()); }
+    let mut con: Vec<String> = c.schon_vergeben(p).map(|g| g + ".").into_iter().collect();
+    if let Some(g) = c.kauf_grund(None, c.ask_price(p), 0.0, 0.0) { con.push(g); }
     if c.player_rep(p) - c.club().rep > 25.0 { con.push(crate::inhalt::t("ui.pages.haelt_deinen_verein_fuer_zu").into()); }
     if pl.age >= 31 { con.push(crate::inhalt::t("ui.pages.schon_ueber_30_baut_bald").into()); }
     if lust == Some(0) { con.push(interesse_text(0)); }
@@ -583,7 +583,8 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let vv = c.vorvertrag_moeglich(p);
     // a player on his club's loan list: the same window, with the loan chosen (Fabian 24.11. and 14.12.)
     let leihbar = c.status_von(p).is_some_and(|s| s.status == crate::kimarkt::Status::Leihliste) && c.world.players[p].leihe.is_none();
-    if ui.button_gold(Rect::new(dr.x + 10.0, dr.y + unten, dr.w - 20.0, 42.0), crate::inhalt::t(if leihbar { "ui.leihe.anfragen" } else if vv { "vv.knopf" } else { "ui.wort.gross_verhandeln" })) {
+    let knopf = Rect::new(dr.x + 10.0, dr.y + unten, dr.w - 20.0, 42.0);
+    if knopf_vergeben(ui, c, p, knopf) {} else if ui.button_gold(knopf, crate::inhalt::t(if leihbar { "ui.leihe.anfragen" } else if vv { "vv.knopf" } else { "ui.wort.gross_verhandeln" })) {
         if vv && !leihbar {
             match c.vorvertrag_oeffnen(p) { Ok(i) => { v.modal = Modal::Neg(i); ui.play(crate::id("angebot")); } Err(e) => { v.toast(&e, false); ui.play(crate::id("fehler")); } }
         } else { anfrage_oeffnen(v, c, p, leihbar); }
@@ -628,7 +629,7 @@ pub(super) fn merkliste(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let r = Rect::new(area.x, y, area.w - 14.0, 42.0);
         spieler_zeile_kopf(ui, v, c, p, r);
         let pl = &c.world.players[p];
-        let club = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.wort.vereinslos").into() };
+        let club = if let Some(x) = c.verein_kuenftig(p) { x } else if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else { t("ui.wort.vereinslos").into() };
         let n = c.notizen.get(&p).cloned().unwrap_or_default();
         let zeile = [n.text.trim().to_string(), c.notiz_wann(&n)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "); // roh
         ui.text(&crate::tf!("as.ent.talent", pl.age, ui.fit(&club, 15.0, 240.0)), r.x + 320.0, r.y + if zeile.is_empty() { 27.0 } else { 18.0 }, 16.0, Theme::text2());

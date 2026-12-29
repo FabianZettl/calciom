@@ -83,6 +83,7 @@ je_jahr_laenger = 4                # Aussicht je Jahr mehr (weniger) als angebot
 neben = 120_000                    # Nebensponsor (Fabian 24.11.: Pyramide Haupt-, zwei Neben-, vier Bandensponsoren)
 bande = 30_000                     # Bandenwerbung, je Platz
 anfrage_chance = 0.45              # je Monat und freier Art: Chance, dass Anfragen kommen
+anfrage_pause_monate = 4           # so lange fragt für eine Art niemand erneut
 groesse_ab = [0.0, 0.03, 0.12, 0.35, 0.65]  # Wirtschaftskraft ab der ein Verein lokal … global ist (Sponsorendatenbank sponsoren.toml)
 spanne = [1, 1, 1, 2, 4]           # je Art: so viele Größen darunter fragen noch an (Bande: auch der Bäcker beim großen Verein)
 europa_bis_ziel = 7                # Bedingung Europa nur bis zu diesem Zielplatz, Klassenerhalt ab so vielen Plätzen vor dem Abstieg:
@@ -152,6 +153,8 @@ pokal_frueh = 0.52
 topspiel = 0.92                    # Topspiel: mindestens so voll
 topspiel_groesste = 4              # Liga: Topspiel gegen einen der so vielen größten Vereine der Liga (nach Ruf)
 topspiel_ab_gegnerruf = 0.8        # Europapokal: Topspiel gegen einen Gegner ab diesem Ruf
+topspiel_elastizitaet = 0.35        # Nachfrage nach Topspielen und Derbys bei Aufschlag (weniger preisempfindlich)
+kleine = 6                          # Liga: kleiner Gegner = einer der so vielen kleinsten Vereine der Liga
 europa_ko = 0.98
 derby = 0.96                       # Derby in Liga oder Pokal: mindestens so voll (ein Topspiel, etwas mehr)
 ausverkauft_ab = 0.98              # ab dieser Füllung heißt es „ausverkauft“ (der Rest ist Pufferzone und Gästeblock)
@@ -195,6 +198,11 @@ faktoren = [0.6, 0.7, 0.8, 0.9]    # Anteil des Sitzplatzpreises je Spiel
 [posten.preis_gast]
 standard = 1
 faktoren = [0.8, 1.0, 1.25]
+# Eintrittspreise nach Gegner: ein Preis / gestaffelt / stark gestaffelt
+[posten.preis_gegner]
+standard = 0
+oben = [1.0, 1.2, 1.4]
+unten = [1.0, 0.85, 0.75]
 [posten.gaeste]
 standard = 1
 anteil = [0.03, 0.06, 0.10]

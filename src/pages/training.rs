@@ -39,10 +39,10 @@ pub(super) fn training(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let used = sq.iter().filter(|&&p| c.world.players[p].program > 0).count();
         for (k, &p) in sq.iter().skip(start).take(vis).enumerate() {
             let r = Rect::new(area.x, area.y + k as f32 * 42.0, area.w - 14.0, 42.0);
-            let (age, ovr, pot, prog) = { let pl = &c.world.players[p]; (pl.age, crate::wertung::anzeige(pl), crate::wertung::potenzial(pl), pl.program) };
+            let (age, pot, prog) = { let pl = &c.world.players[p]; (pl.age, crate::wertung::potenzial(pl), pl.program) };
             spieler_zeile_kopf(ui, v, c, p, r);
             ui.text(&crate::tf!("kue.jahre", age), r.x + 300.0 * z, r.y + 27.0, 16.0, Theme::text2());
-            ui.pill(r.x + 360.0 * z, r.y + 21.0, ovr, 36.0);
+            staerke_schmal(ui, c, p, r.x + 360.0 * z, r.y + 21.0, 36.0);
             ui.text(&crate::tf!("aka.talent.potenzial", format!("{:.0}", pot)), r.x + 390.0 * z, r.y + 27.0, 15.0, Theme::text2());
             let opts: &[&str] = if age <= 23 { &[crate::inhalt::t("ui.pages.kein_programm"), crate::inhalt::t("ui.pages.fokus"), crate::inhalt::t("ui.pages.extraschicht")] } else { &[crate::inhalt::t("ui.pages.kein_programm"), crate::inhalt::t("ui.pages.fokus")] };
             if let Some(s) = ui.segment(Rect::new(r.x + 500.0 * z, r.y + 6.0, 300.0 * z, 30.0), opts, prog as usize) {
@@ -219,7 +219,7 @@ pub(super) fn entwicklung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let (a, b) = c.anzeige_pot_range(p);
         let phase = ["", crate::inhalt::t("en3.phase.aufschwung"), crate::inhalt::t("en3.betreff.formtief"), crate::inhalt::t("en3.betreff.krise")][pl.ps.phase.min(3) as usize];
         spieler_zeile_kopf(ui, v, c, p, r);
-        ui.text(&crate::tf!("ui.seiten.jahre_potenzial", pl.age, stufe_wort(crate::wertung::anzeige(pl)), stufe_wort((a + b) / 2.0)), r.x + 320.0, yy, 16.0, Theme::text2());
+        ui.text(&crate::tf!("ui.seiten.jahre_potenzial", pl.age, stufe_wort(c.gesamt(p).wert), stufe_wort((a + b) / 2.0)), r.x + 320.0, yy, 16.0, Theme::text2());
         let extra = [phase.to_string(), pl.ps.umschulung.as_ref().map(|u| crate::tf!("ui.seiten.lernt", pos_de(&u.0))).unwrap_or_default(), if pl.ps.mentor.is_some() { crate::inhalt::t("ui.seiten.hat_einen_mentor").into() } else { String::new() }, if pl.ps.last >= 70.0 { crate::inhalt::t("r.ui.demo.ueberlastet").into() } else { String::new() }].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(", ");
         ui.text_right(&extra, r.x + r.w - 10.0, yy, 15.0, lesbar(Theme::achtung(), Theme::grund(), 3.0));
     }

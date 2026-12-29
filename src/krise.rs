@@ -90,8 +90,8 @@ mod tests {
     fn krisensitzung_und_plan() {
         let w = crate::world::testwelt(7);
         let mut c = Career::new(w, 0, "Test");
-        c.mgr_since = 0;
-        c.world.day = 100;
+        c.mgr_since = 31;
+        c.world.day = 131;
         c.mensch.vorstand = 25.0;
         c.krise_pruefen();
         let i = c.inbox.iter().position(|m| matches!(&m.action, Action::Wahl { art, .. } if art == "krise")).expect("crisis meeting");

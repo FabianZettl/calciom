@@ -22,7 +22,7 @@ pub struct Tour {
     pub id: String,
     pub season: u32,
     pub verein: usize,
-    /// 0 invited, 1 accepted (dates set once the season is there), 2 in the calendar, 3 over, 4 declined or cancelled.
+    /// 0 invited, 1 accepted (saves from before the season began in July: dates set at the season's change), 2 in the calendar, 3 over, 4 declined or cancelled.
     pub stand: u8,
     /// Days of the own matches; the journey out is the day before the first.
     pub tage: Vec<u32>,
@@ -103,9 +103,10 @@ impl Career {
         for x in verfallen { if let Some(i) = self.tour_index(&x).filter(|&i| self.touren[i].stand == 0) { self.touren[i].stand = 4; } }
         if self.feature("touren") && !self.fired { // roh
             let schon = |c: &Career, s: u32, f: &str| c.touren.iter().any(|x| x.season == s && x.verein == c.own && def(&x.id).is_some_and(|d| d["fenster"] == f));
-            if d == r(crate::id("sommer_tag")) as u32 { self.tour_einladungen(crate::id("sommer"), season + 1); }
-            if d == 1 && !schon(self, season, crate::id("sommer")) { self.tour_einladungen(crate::id("sommer"), season); }
-            if d == r(crate::id("winter_tag")) as u32 { self.tour_einladungen(crate::id("winter"), season); }
+            // a new career begins after that day: the invitations come on its second day
+            let sommer = d == r(crate::id("sommer_tag")) as u32 || season == 0 && d == crate::date::KARRIERE_START + 1;
+            if sommer && !schon(self, season, crate::id("sommer")) { self.tour_einladungen(crate::id("sommer")); }
+            if d == r(crate::id("winter_tag")) as u32 { self.tour_einladungen(crate::id("winter")); }
         }
         for i in 0..self.touren.len() {
             if self.touren[i].stand != 2 || self.touren[i].season != season || self.touren[i].verein != self.own { continue; }
@@ -118,8 +119,8 @@ impl Career {
         let s: u32 = s.parse().ok()?;
         self.touren.iter().position(|x| x.id == id && x.season == s && x.verein == self.own)
     }
-    fn tour_einladungen(&mut self, fenster: &str, season: u32) {
-        let heute = season == self.world.season;
+    fn tour_einladungen(&mut self, fenster: &str) {
+        let season = self.world.season;
         let mut kand: Vec<&'static serde_json::Value> = defs().iter().filter(|d| d["fenster"] == fenster && self.tour_passt(d)
             && zufall(&[crate::id("tour"), d["id"].as_str().unwrap_or(""), &self.club().id.to_string(), &season.to_string()]) < z(d, crate::id("chance")) as f32).collect();
         kand.sort_by(|a, b| z(b, crate::id("antritt")).total_cmp(&z(a, crate::id("antritt"))));
@@ -127,9 +128,7 @@ impl Career {
         for d in kand {
             if n >= r(crate::id("hoechstens")) as usize { break; }
             let id = d["id"].as_str().unwrap_or("").to_string();
-            // the next season's fixtures aren't there yet: the dates as planned, checked again when they are
-            let tage = if heute { self.tour_tage(d) } else { let (v, a) = (z(d, crate::id("von")) as u32, z(d, crate::id("abstand")) as u32); Some((0..z(d, crate::id("spiele")) as u32).map(|k| v + k * a).collect()) };
-            let Some(tage) = tage else { continue };
+            let Some(tage) = self.tour_tage(d) else { continue };
             let mut teams = vec![self.own];
             teams.extend(self.tour_gegner(d, &format!("{id}:{season}")));
             if teams.len() != (z(d, crate::id("teams")) as usize).clamp(2, 4) || self.tour_index(&format!("{id}:{season}")).is_some() { continue; }
@@ -137,7 +136,7 @@ impl Career {
             let (p, sk) = (self.prestige().max(r(crate::id("groesse_mindestens")) as f64), self.skala());
             let rund = |x: f64| if x > 0.0 { crate::world::round_money(x).max(100.0) } else { 0.0 };
             let tour = Tour { id: id.clone(), season, verein: self.own, stand: 0, antritt: rund(z(d, crate::id("antritt")) * p * sk), praemie: rund(z(d, crate::id("praemie")) * p * sk), kosten: rund(z(d, crate::id("kosten")) * p * sk), tage, teams, ergebnisse: vec![] };
-            let frist = if heute { (r(crate::id("zusagetage")) as u32).min(tour.tage[0] - 1 - self.world.day) } else { r(crate::id("zusagetage")) as u32 };
+            let frist = (r(crate::id("zusagetage")) as u32).min(tour.tage[0] - 1 - self.world.day);
             let gegner: Vec<String> = tour.teams[1..].iter().map(|&c| self.world.clubs[c].name.clone()).collect();
             let (von, bis) = (crate::date::long(season, tour.tage[0]), crate::date::long(season, *tour.tage.last().unwrap()));
             let mut body = crate::tf!("ui.tour.einladung_text", name(&id), t(&format!("ui.tour.region.{id}")), t(&format!("ui.tour.format.{}", tour.format())), gegner.join(", "), tour.tage.len(), von, bis);
@@ -400,15 +399,15 @@ mod tests {
     }
     #[test]
     fn einladungen_absage_abschalten_saisonwechsel() {
-        // big club in July: invited for August, dates set once the new fixtures are there
+        // big club on 1 July: invited for August, the new fixtures are there
         let mut c = karriere(127);
         c.world.day = r("sommer_tag") as u32;
         let mut n = 0;
-        for s in 0..8 { c.world.season = s; c.tour_einladungen("sommer", s + 1); n += c.touren.iter().filter(|x| x.season == s + 1).count(); }
+        for s in 0..8 { c.world.season = s; c.tour_einladungen("sommer"); n += c.touren.iter().filter(|x| x.season == s).count(); }
         assert!((4..=16).contains(&n), "{n} invitations in 8 summers");
         assert!(c.inbox.iter().any(|m| m.action_art() == Some("tour")));
         let mut c = karriere(127);
-        c.touren.push(Tour { id: "icc".into(), season: c.world.season, verein: c.own, stand: 1, tage: vec![4, 7, 10], teams: { let mut v = vec![c.own]; v.extend(c.tour_gegner(def("icc").unwrap(), "x")); v }, ..Default::default() });
+        c.touren.push(Tour { id: "icc".into(), season: c.world.season, verein: c.own, stand: 1, tage: vec![35, 38, 41], teams: { let mut v = vec![c.own]; v.extend(c.tour_gegner(def("icc").unwrap(), "x")); v }, ..Default::default() });
         c.touren_saison();
         assert_eq!((c.touren[0].stand, c.termine.iter().filter(|x| x.art == 0).count()), (2, 3));
         // declining a big one annoys the board
@@ -417,7 +416,7 @@ mod tests {
         // small club: only small tournaments; switched off: none
         let mut k = karriere(396);
         k.aus.push("touren".into());
-        for d in [1, r("winter_tag") as u32, r("sommer_tag") as u32] { k.world.day = d; k.touren_tag(); }
+        for d in [32, r("winter_tag") as u32, r("sommer_tag") as u32] { k.world.day = d; k.touren_tag(); }
         assert!(k.touren.is_empty());
         for id in ["icc", "usa", "asien"] { assert!(!k.tour_passt(def(id).unwrap()), "{id}"); }
         // Kai 27.12.: invited, a club of the lower leagues read 0 for the fee and the journey
@@ -426,7 +425,7 @@ mod tests {
         for p in k.squad() { k.world.players[p].ovr = 45.0; k.world.players[p].value = 10_000.0; }
         assert_eq!(k.prestige(), 0.0);
         k.world.day = r("sommer_tag") as u32;
-        for s in 0..8 { k.world.season = s; k.tour_einladungen("sommer", s + 1); }
+        for s in 0..8 { k.world.season = s; k.tour_einladungen("sommer"); }
         assert!(!k.touren.is_empty());
         for x in &k.touren { assert!(x.antritt > x.kosten && x.kosten >= 100.0 && (x.praemie > 0.0) == (z(def(&x.id).unwrap(), "praemie") > 0.0), "{}: {} {} {}", x.id, x.antritt, x.kosten, x.praemie); }
         assert!(k.tour_passt(def("nordsee").unwrap()));

@@ -164,7 +164,7 @@ fn wahl_lage(c: &Career, n: &Neg, w: Wahlfeld) -> (&'static str, Vec<String>, us
 }
 /// Our players that can go to the selling club in exchange: the first team, most valuable first.
 fn tauschkandidaten(c: &Career, n: &Neg) -> Vec<usize> {
-    let mut l: Vec<usize> = c.world.clubs[c.own].squad.iter().copied().filter(|&q| q != n.pid && c.world.players[q].youth == 0).collect();
+    let mut l: Vec<usize> = c.world.clubs[c.own].squad.iter().copied().filter(|&q| q != n.pid && c.world.players[q].youth == 0 && c.fester_wechsel(q).is_none()).collect();
     l.sort_by(|a, b| c.world.players[*b].value.partial_cmp(&c.world.players[*a].value).unwrap());
     l
 }
@@ -441,7 +441,15 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
     let ccol = match ch { Some(_) if !zeigen => Theme::text2(), Some(x) => [Theme::problem(), Theme::achtung(), Theme::gut()][crate::verhandlung::stufe(x) as usize], None => Theme::akzent() };
     rrect(pk.x, pk.y, pk.w, pk.h, 12.0, alpha(ccol, 0.14));
     rrect(pk.x, pk.y, 8.0, pk.h, 4.0, ccol);
-    if let Some(g) = &regel {
+    // no money, no offer: the button is locked and the whole field says why, up to three lines (Greek and French are long)
+    let stopp = c.neg_kauf_grund(i, n.fee);
+    if let (Some(g), None) = (&stopp, &regel) {
+        // three full lines before smaller letters
+        let (gr, l) = [16.0, 15.0, 14.0, 13.0].map(|gr| (gr, ui.wrap(g, gr, pk.w - 32.0))).into_iter().find(|x| x.1.len() <= 3).unwrap_or((12.0, ui.wrap(g, 12.0, pk.w - 32.0)));
+        let y0 = pk.y + pk.h / 2.0 + gr * 0.35 - (l.len().min(3) - 1) as f32 * gr * 0.6;
+        for (k, z) in l.iter().take(3).enumerate() { ui.text(z, pk.x + 20.0, y0 + k as f32 * gr * 1.2, gr, Theme::problem()); }
+        if ui.info(pk) { *ui.tooltip.borrow_mut() = Some(g.clone()); }
+    } else if let Some(g) = &regel {
         // a rule forbids it: the reason, whether the odds are shown or not
         ui.text_semi(&ui.fit(g, 17.0, pk.w - 32.0), pk.x + 20.0, pk.y + 24.0, 17.0, Theme::problem());
         if ui.info(pk) { *ui.tooltip.borrow_mut() = Some(g.clone()); }
@@ -458,11 +466,11 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
         (format!("{} · {}", crate::tf!(crate::world::lohn_key("ui.vh.paket", "ui.lohn.paket"), crate::world::lohn(n.wage), crate::world::lohn(round_money(pr)), crate::world::lohn(round_money(n.wage + pr))), crate::tf!("ui.vh.etat_frei", crate::world::lohn(frei))), n.wage + pr <= frei)
     } else if n.gegentausch() && n.stage == 0 { (crate::tf!("tf.gt.zeile", crate::tauschangebot::ausgleich(n.fee), money(c.transfer_budget)), n.fee <= c.transfer_budget.max(0.0)) }
     else if n.verkauf { (crate::tf!("ui.vh.verkauf_zeile", money(n.fee)), true) } else { (crate::tf!("ui.vh.budget_frei", money(crate::klauseln::sofort(n.fee, &n.kl)), money(c.kauf_budget())), !c.kauf_zu_teuer(&n, n.fee)) };
-    // no money, no offer: the button is locked and the line says why
-    let stopp = c.neg_kauf_grund(i, n.fee);
     let (zeile, ok) = match &stopp { Some(g) => (g.clone(), false), None => (zeile, ok) };
-    if ui.info(Rect::new(pk.x, pk.y + 32.0, pk.w, 24.0)) { *ui.tooltip.borrow_mut() = Some(zeile.clone()); }
-    ui.text(&ui.fit(&zeile, 14.0, pk.w - 32.0), pk.x + 20.0, pk.y + 48.0, 14.0, if ok { Theme::text2() } else { Theme::problem() });
+    if stopp.is_none() || regel.is_some() {
+        if ui.info(Rect::new(pk.x, pk.y + 32.0, pk.w, 24.0)) { *ui.tooltip.borrow_mut() = Some(zeile.clone()); }
+        ui.text(&ui.fit(&zeile, 14.0, pk.w - 32.0), pk.x + 20.0, pk.y + 48.0, 14.0, if ok { Theme::text2() } else { Theme::problem() });
+    }
     let by = r.y + r.h - 64.0;
     let tippt = get_time() - v.neg_tipp < NEG_TIPP_S;
     let senden = Rect::new(r.x + 24.0, by, if live { 214.0 } else { 280.0 }, 44.0);
@@ -480,10 +488,19 @@ fn neg_fenster(ui: &mut Ui, v: &mut View, c: &mut Career, i: usize) {
 }
 
 /// A locked button: greyed out, never clicked.
-fn knopf_zu(ui: &mut Ui, r: Rect, label: &str) -> bool {
+pub(crate) fn knopf_zu(ui: &mut Ui, r: Rect, label: &str) -> bool {
     rrect(r.x, r.y, r.w, r.h, 8.0, Theme::erhoehung());
-    ui.text_center(&ui.fit(label, 16.0, r.w - 16.0), r.x + r.w / 2.0, r.y + r.h / 2.0 + 6.0, 16.0, Theme::text2());
+    let (z, g, _) = ui.einzeilig(label, 16.0, r.w - 16.0);
+    ui.text_center(&z, r.x + r.w / 2.0, r.y + r.h / 2.0 + 6.0, g, Theme::text2());
     false
+}
+/// In place of a button that asks for `p` when he has a move agreed: switched off, with the club and the day in the mouse
+/// text. False when he is free and the button may stand there.
+pub(crate) fn knopf_vergeben(ui: &mut Ui, c: &Career, p: usize, r: Rect) -> bool {
+    let Some(g) = c.schon_vergeben(p) else { return false };
+    knopf_zu(ui, r, crate::inhalt::t("ui.auftrag.grund.vergeben"));
+    if ui.info(r) { *ui.tooltip.borrow_mut() = Some(g); }
+    true
 }
 
 /// Their players for a swap in answer to their bid (sale talks `i`): who he is by what we know, how the club sees it, and
@@ -609,7 +626,7 @@ pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
     sortieren(v, 30, &mut sq, |p, col| {
         let pl = &c.world.players[p];
         match col {
-            0 => Sk::S(pl.name.to_lowercase()), 1 => Sk::N(pl.age as f32), 2 => Sk::N(crate::wertung::anzeige(&pl)), 3 => Sk::N(pl.wage as f32),
+            0 => Sk::S(pl.name.to_lowercase()), 1 => Sk::N(pl.age as f32), 2 => Sk::N(c.gesamt(p).wert), 3 => Sk::N(pl.wage as f32),
             4 => Sk::N(-(pl.contract_end as f32)), _ => Sk::S(personas_t()[pl.persona as usize].to_string()),
         }
     });
@@ -624,7 +641,7 @@ pub(super) fn vertraege(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let cy = r.y + 27.0;
         spieler_zeile_kopf(ui, v, c, p, r);
         ui.text(&format!("{}", pl.age), r.x + 336.0, cy, 17.0, Theme::text());
-        ui.pill(r.x + 420.0, cy - 6.0, crate::wertung::anzeige(&pl), 36.0);
+        staerke_schmal(ui, c, p, r.x + 420.0, cy - 6.0, 36.0);
         ui.text(&crate::world::lohn(pl.wage), r.x + 480.0, cy, 17.0, Theme::text());
         ui.text(&format!("{}", date::START_YEAR as u32 + pl.contract_end + 1), r.x + 640.0, cy, 17.0, if pl.contract_end <= c.world.season { Theme::achtung() } else { Theme::text() });
         ui.text(personas_t()[pl.persona as usize], r.x + 780.0, cy, 16.0, Theme::text2());

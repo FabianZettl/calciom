@@ -336,7 +336,8 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         if ui.hit(rr) { mv.eingriff.raus = if sel { None } else { Some(p) }; }
     }
     let mut bank_s = bank.clone();
-    bank_s.sort_by(|a, b| { let (p, q) = (&c.world.players[*a], &c.world.players[*b]); crate::pesdb::pos_index(&p.pos).cmp(&crate::pesdb::pos_index(&q.pos)).then(crate::wertung::beste_zuerst(p, q)) });
+    c.nach_staerke(&mut bank_s);
+    bank_s.sort_by_key(|&p| crate::pesdb::pos_index(&c.world.players[p].pos));
     for (k, &p) in bank_s.iter().take(platz).enumerate() {
         let rr = Rect::new(r.x + spw + 8.0, r.y + 170.0 + k as f32 * zh, spw, zh - 2.0);
         let aktiv = mv.eingriff.raus.is_some() && wechsel < regel.max as usize && fenster_frei;
@@ -345,7 +346,7 @@ pub(super) fn eingriffe(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut Matc
         ui.pos_tag(rr.x + 2.0, rr.y + zh * 0.5, pos_de(&pl.pos));
         ui.player_photo(rr.x + 52.0, rr.y + zh * 0.46, zh * 0.42, pl.id, &pl.name);
         ui.text(&ui.fit(&pl.name, 13.0, spw - 126.0), rr.x + 66.0, rr.y + zh * 0.7, 13.0, if aktiv { Theme::text() } else { Theme::text2() });
-        ui.text_right(&format!("{:.0} · {:.0}%", crate::wertung::karte(&c.world, p, &pl.pos), pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
+        ui.text_right(&format!("{:.0} · {:.0}%", c.gesamt(p).wert, pl.fit), rr.x + spw - 4.0, rr.y + zh * 0.7, 11.0, Theme::text2());
         if !fenster_frei && mv.eingriff.raus.is_some() && wechsel < regel.max as usize && ui.hit(rr) { v.toast(crate::inhalt::t("ui.live.fenster_leer"), false); }
         if aktiv && ui.hit(rr) {
             let raus = mv.eingriff.raus.take().unwrap();
@@ -476,11 +477,10 @@ pub(super) fn spielfeld(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
             draw_circle(sx, sy, g, col);
             draw_circle_lines(sx, sy, g, 1.6, if club == c.own { Theme::gold() } else { WHITE });
             if am_ball == Some((s, i)) {
-                let n = &c.world.players[p].name;
-                let n = n.split_whitespace().last().unwrap_or(n);
-                let w = ui.measure(n, 13.0);
+                let n = crate::spielername::in_elf(&c.world.players[p], z.elf[s].iter().flatten().map(|&q| &c.world.players[q]));
+                let w = ui.measure(&n, 13.0);
                 rrect(sx - w / 2.0 - 5.0, sy - g - 19.0, w + 10.0, 17.0, 4.0, Color::new(0.0, 0.0, 0.0, 0.55));
-                ui.text_center(n, sx, sy - g - 6.0, 13.0, WHITE);
+                ui.text_center(&n, sx, sy - g - 6.0, 13.0, WHITE);
             }
         }
     }

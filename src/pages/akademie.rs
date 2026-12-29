@@ -14,7 +14,7 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
     match wahl { 0 => { akademie_uebersicht(ui, v, c); return; } 3 => { mentoren_seite(ui, v, c); return; } 4 => { zweite_mannschaft_tab(ui, v, c); return; } _ => {} }
     let k = if wahl == 1 { 1 } else { 0 };
     let mut sq = c.youth_squad(if k == 1 { 19 } else { 17 });
-    if amateure { sq.extend(c.youth_squad(17)); sq.sort_by(|a, b| crate::wertung::beste_zuerst(&c.world.players[*a], &c.world.players[*b])); }
+    if amateure { sq.extend(c.youth_squad(17)); c.nach_staerke(&mut sq); }
     let lw = cbreite() * 0.58;
     let area = Rect::new(x0() + 4.0, seite_oben(), lw, hoehe() - seite_oben() - 16.0);
     ui.card_titled(area, &crate::tf!("ui.pages.spieler", c.club().name, if amateure { crate::inhalt::t("ui.jugend.amateure") } else if k == 1 { crate::inhalt::t("ui.wort.gross_u19") } else { crate::inhalt::t("ui.wort.gross_u17") }, sq.len()), Theme::akzent());
@@ -33,8 +33,8 @@ pub(super) fn akademie(ui: &mut Ui, v: &mut View, c: &mut Career) {
         name_link(ui, v, p, &ui.fit(&pl.name, 17.0, 160.0), r.x + 98.0, ny, 17.0);
         if let Some(t) = &kurve { ui.text_passend(t, r.x + 98.0, r.y + 38.0, 12.0, 160.0, 1, if pl.ent.nw.kurve == 1 { Theme::gut() } else { lesbar(Theme::achtung(), Theme::grund(), 3.0) }); }
         ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), r.x + 266.0, r.y + 29.0, 16.0, Theme::text2());
-        ui.pill(r.x + 326.0, r.y + 23.0, crate::wertung::anzeige(&pl), 34.0);
-        // never below the overall shown beside it: at the game's lower limit that can lie above the estimate
+        staerke_schmal(ui, c, p, r.x + 326.0, r.y + 23.0, 34.0);
+        // never below his base: at the game's lower limit that can lie above the estimate
         let (o, (pa, pb)) = (crate::wertung::anzeige(&pl).round(), c.anzeige_pot_range(p));
         ui.text(&crate::tf!("ui.pages.pot", pa.max(o), pb.max(o)), r.x + 348.0, r.y + 29.0, 15.0, lesbar(Theme::gold(), Theme::grund(), 3.0));
         entwicklung_pfeil_mit(ui, r.x + 436.0, r.y + 23.0, c.ent_erwartung(p), false);
@@ -148,7 +148,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let gaeste: Vec<usize> = jung.iter().copied().filter(|&p| c.world.players[p].ps.gast).collect();
     ui.card_titled(r, &crate::tf!("ui.jugend.gaeste", gaeste.len(), crate::regeln::f("jugendakademie", "hochziehen.gast_hoechstens")), Theme::akzent());
     let mut y = r.y + 58.0;
-    for &p in &gaeste { let pl = &c.world.players[p]; ui.pos_tag(r.x + 16.0, y - 5.0, pos_de(&pl.pos)); ui.text(&format!("{} · {:.0}", pl.name, crate::wertung::anzeige(pl)), r.x + 60.0, y, 15.0, Theme::text2()); name_link(ui, v, p, &pl.name, r.x + 60.0, y, 15.0); y += 24.0; }
+    for &p in &gaeste { let pl = &c.world.players[p]; ui.pos_tag(r.x + 16.0, y - 5.0, pos_de(&pl.pos)); ui.text(&format!("{} · {:.0}", pl.name, c.gesamt(p).wert), r.x + 60.0, y, 15.0, Theme::text2()); name_link(ui, v, p, &pl.name, r.x + 60.0, y, 15.0); y += 24.0; }
     if gaeste.is_empty() { y -= 8.0; }
     ui.card_titled(Rect::new(r.x, y - 8.0, r.w, r.y + r.h - y + 8.0), crate::inhalt::t("ui.jugend.talente"), Theme::akzent());
     y += 29.0;
@@ -165,7 +165,7 @@ fn akademie_uebersicht(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.pos_tag(rr.x + 52.0, rr.y + 21.0, pos_de(&pl.pos));
         ui.text_passend(&pl.name, rr.x + 98.0, rr.y + 27.0, 17.0, 180.0, 1, Theme::text());
         if c.amateurjugend() { ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), rr.x + 290.0, rr.y + 27.0, 15.0, Theme::text2()); } else { ui.text(&format!("{} · {}", pl.age, if pl.youth == 17 { crate::inhalt::t("ui.wort.gross_u17") } else { crate::inhalt::t("ui.wort.gross_u19") }), rr.x + 290.0, rr.y + 27.0, 15.0, Theme::text2()); }
-        ui.pill(rr.x + 384.0, rr.y + 21.0, crate::wertung::anzeige(&pl), 34.0);
+        staerke_schmal(ui, c, p, rr.x + 384.0, rr.y + 21.0, 34.0);
         let (pa, pb) = c.pot_range(p);
         let st = (((pa + pb) / 2.0 - 50.0) / 9.0).round().clamp(1.0, 5.0) as usize;
         for s in 0..5 { draw_poly(rr.x + 420.0 + s as f32 * 16.0, rr.y + 21.0, 5, 6.0, -90.0, if s < st { Theme::gold() } else { Theme::ueberlagerung() }); }
@@ -289,7 +289,7 @@ pub(super) fn jugendnetz(ui: &mut Ui, v: &mut View, c: &mut Career) {
         ui.text(&crate::tf!("ui.wort.name_alter_land", x.name, x.alter, crate::nationen::anzeige(&x.land)), r.x + 58.0, yy, 17.0, Theme::text());
         ui.text(&crate::tf!("ui.seiten.potenzial", stufe_wort(x.ovr + 20.0), stufe_wort(x.pot)), r.x + 58.0, yy + 18.0, 14.0, Theme::text2());
         let (abloese, gehalt, jahre) = Career::talent_kosten(&x);
-        let kosten = crate::tf!("ui.jn.talent_kosten", money(abloese), money(gehalt / 12.0), jahre);
+        let kosten = crate::tf!("ui.jn.talent_kosten", money(abloese), if crate::world::geldanzeige().woche { crate::world::lohn(gehalt) } else { format!("{} {}", crate::world::lohn(gehalt), crate::inhalt::t("ui.lohn.jahr")) }, jahre);
         let (kosten, farbe) = if abloese > kasse { (format!("{kosten} · {}", t("ui.jn.zu_teuer")), Theme::problem()) } else { (kosten, Theme::text()) };
         ui.text_passend(&kosten, r.x + 58.0, yy + 37.0, 14.0, r.w - 86.0, 1, farbe);
         let laeuft = c.mgr.anwerbung.iter().any(|a| a.0 == x.key);

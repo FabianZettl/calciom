@@ -632,7 +632,7 @@ mod tests {
     fn vertrag_laeuft_aus_nur_wenn_er_auslaeuft() {
         for (rest, auslaufend) in [(2, false), (0, true)] {
             let mut c = crate::game::Career::new(crate::world::testwelt(7), 0, "Test");
-            c.world.day = 240;
+            c.world.day = 271;
             let p = c.squad()[3];
             let pl = &mut c.world.players[p];
             (pl.age, pl.contract_end) = (16, rest);

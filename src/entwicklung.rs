@@ -299,7 +299,7 @@ pub fn phase_bestimmen(l: &Lage, e: &Ent) -> Neu {
     }
     if kand > 0 {
         let p = PHASEN[kand as usize];
-        let wo = (l.heute / 7).to_string();
+        let wo = (crate::date::seit_start(l.heute) / 7).to_string();
         let z = |k: &str| zufall(&[&l.seed, p, &wo, k]);
         let (lo, hi) = spanne(p, crate::id("dauer"));
         let dauer = ((lo + z(crate::id("dauer")) * (hi - lo)) * effekt(ids, crate::id("dauer")) * klemme(0.85 + 0.15 * staerke, 0.85, 1.3)).round().max(2.0) as u32;
@@ -445,7 +445,7 @@ pub fn sprung_pruefen(l: &Lage, e: &Ent, werte: &[f32]) -> Vec<(usize, i32)> {
     if n.len() < 3 { return vec![]; }
     let m = n.iter().sum::<f32>() / n.len() as f32;
     if m < s("note_ab") || l.pot - l.gw < s("potenzial_abstand") { return vec![]; }
-    let woche = (l.heute / 7).to_string();
+    let woche = (crate::date::seit_start(l.heute) / 7).to_string();
     let p = s(crate::id("chance")) * effekt(&l.merkmale, crate::id("sprung")) * klemme(0.7 + 0.6 * (m - s("note_ab")), 0.7, 1.4);
     if zufall(&[&l.seed, crate::id("sprung"), &woche]) >= p { return vec![]; }
     let gewicht = crate::pesdb::wvec(l.pos as u8);
@@ -746,7 +746,7 @@ impl Career {
         self.tr_gewinn = tr;
         self.world.wertung_woche(self.own, &rel, self.mensch.teamgeist);
         self.ent_wochenbericht(&woche);
-        if (abs / 7) % 4 == 0 { self.ent_monatsbericht(); self.mentor_spezial(); self.mentor_vorschlaege(); }
+        if (crate::date::seit_start(abs) / 7) % 4 == 0 { self.ent_monatsbericht(); self.mentor_spezial(); self.mentor_vorschlaege(); }
         // the academy once a calendar month (Fabian 30.11.)
         let monat = |t: u32| crate::date::ymd(self.world.season, t).1;
         if self.world.day < 7 || monat(self.world.day) != monat(self.world.day - 7) { self.akademie_bericht(); }
@@ -808,7 +808,7 @@ impl Career {
         let dauer: Vec<String> = woche.iter().filter(|x| x.0 != usize::MAX).filter_map(|x| {
             let p = pl(x.0);
             let g = p.ps.dyn_gruende.iter().rev().find(|g| g.0 + 7 > heute && (g.1 == "dauer_hoch" || g.1 == "dauer_runter"))?; // roh
-            Some(crate::tf!(&format!("ui.ent.woche.{}", g.1), &p.name, format!("{:.0}", crate::wertung::karte_basis(p, &p.pos))))
+            Some(crate::tf!(&format!("ui.ent.woche.{}", g.1), &p.name, format!("{:.0}", crate::wertung::anzeige(p))))
         }).collect();
         let mut body = vec![crate::tf!("ui.ent.woche.summe", format!("{werte:+}"), crate::date::long(self.world.season, self.world.day))];
         body.extend(dauer);
@@ -820,7 +820,7 @@ impl Career {
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), spieler);
     }
     /// A player's line in the weekly report: the change `d` of the week in points shown, the
-    /// number of his line-up card on his main position against his base, the three
+    /// one overall every page shows (gesamtwert.rs) against his base, the three
     /// abilities the form moves most, and why (a series of top or poor games, a run held for weeks, else the main event).
     pub fn form_zeile(&self, p: usize, d: f32) -> String {
         let pl = &self.world.players[p];
@@ -843,7 +843,8 @@ impl Career {
         let basis_schritt: f32 = pl.ent.verlauf.last().map_or(0.0, |w| w.anteile.iter().map(|a| a.1).sum());
         let warum = if warum.is_empty() && basis_schritt.abs() < 0.5 { crate::inhalt::t("ui.ent.lauf.normal").to_string() } else { warum };
         let dd = format!("{d:+.0}").replace('-', "−");
-        let (karte, basis) = (format!("{:.0}", crate::wertung::karte(&self.world, p, &pl.pos)), format!("{:.0}", crate::wertung::karte_basis(pl, &pl.pos)));
+        let g = self.gesamt(p);
+        let (karte, basis) = (format!("{:.0}", g.wert), format!("{:.0}", g.basis));
         let kopf = if z != 0.0 || karte != basis { crate::tf!("ui.ent.woche.zeile", &pl.name, dd, karte, basis) } else { crate::tf!("ui.ent.woche.zeile_basis", &pl.name, dd, basis) };
         [kopf, wo, warum].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(crate::id(" · "))
     }
@@ -973,7 +974,7 @@ impl Career {
         let mut gelernt = vec![];
         let wg = |k: &str| f("entwicklung2", &format!("wege.{k}"));
         let abs = self.abs();
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         let wege = arr("entwicklung2", "weg");
         for p in self.world.clubs[self.own].squad.clone() {
             if self.world.players[p].attrs.len() != 25 || !self.world.players[p].ent.an { continue; }
@@ -1041,7 +1042,7 @@ impl Career {
     /// Once a month: a pupil takes over a special ability of his mentor (12 % × fit, fit ≥ 0,5, relation ≥ 60).
     pub fn mentor_spezial(&mut self) {
         let m = |k: &str| f("entwicklung3", &format!("mentor.{k}"));
-        let monat = (self.abs() / 28).to_string();
+        let monat = (crate::date::seit_start(self.abs()) / 28).to_string();
         for p in self.world.clubs[self.own].squad.clone() {
             let Some(mi) = self.world.players[p].ps.mentor.and_then(|x| self.pid(x)) else { continue };
             let st = self.mentor_passung(mi, p);
@@ -1297,7 +1298,7 @@ mod tests {
         let mut c = crate::game::Career::new(w, own, "Test");
         c.inbox.clear();
         // eight weeks of the season with matches and training, like a person who plays them
-        c.world.day = 60;
+        c.world.day = 91;
         for _ in 0..56 { if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.ultimatum = None; c.end_day().unwrap(); }
         let titel = |k: &str| c.inbox.iter().filter(|m| m.title == crate::inhalt::t(k)).count();
         assert!((1..=8).contains(&titel("ui.ent.woche.titel")), "eine Sammelmeldung je Woche, {}", titel("ui.ent.woche.titel"));

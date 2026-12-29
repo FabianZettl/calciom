@@ -99,6 +99,35 @@ pub fn zusammenfassen(echt: &[Station], saisons: &[Spielzeit], club: &dyn Fn(&st
     l
 }
 
+/// Every club he was at gets a line, also without a single game (Fabian 29.12.: a half season elsewhere vanished). The
+/// games come from the season records, the order and the other clubs from the list of moves.
+fn alle_stationen(v: &mut Vec<Spielzeit>, zuege: &[crate::world::Wechsel], name: &dyn Fn(usize) -> String) {
+    let mut alle: Vec<u32> = v.iter().map(|x| x.saison).chain(zuege.iter().map(|x| x.abs / crate::date::SEASON_DAYS)).collect();
+    alle.sort_unstable();
+    alle.dedup();
+    let mut rest = std::mem::take(v);
+    for s in alle {
+        let (mut da, weiter): (Vec<_>, Vec<_>) = rest.into_iter().partition(|x| x.saison == s);
+        rest = weiter;
+        let mut weg: Vec<(usize, Option<bool>)> = vec![];
+        for z in zuege.iter().filter(|x| x.abs / crate::date::SEASON_DAYS == s) {
+            if weg.is_empty() { if let Ok(c) = usize::try_from(z.von) { weg.push((c, None)); } }
+            if let Ok(c) = usize::try_from(z.nach) { if weg.last().map(|x| x.0) != Some(c) { weg.push((c, Some(z.art == 1))); } }
+        }
+        let laeuft = da.iter().any(|x| x.laeuft);
+        let mut reihe: Vec<Spielzeit> = weg.into_iter().map(|(c, leihe)| {
+            let n = name(c);
+            let mut x = da.iter().position(|x| x.verein == n).map(|i| da.remove(i)).unwrap_or(Spielzeit { saison: s, verein: n, leihe: false, spiele: 0, tore: 0, note: 0.0, laeuft: false });
+            if let Some(l) = leihe { x.leihe = l; }
+            x
+        }).collect();
+        // records the moves do not know (a second team, a save before the list) stay in front
+        da.append(&mut reihe);
+        if laeuft { let n = da.len(); for (i, x) in da.iter_mut().enumerate() { x.laeuft = i + 1 == n; } }
+        v.append(&mut da);
+    }
+}
+
 impl World {
     /// The club of this name if only one carries it. No similar names: Guaraní and Guarani are two clubs.
     fn club_genau(&self, name: &str) -> Option<usize> {
@@ -121,6 +150,7 @@ impl crate::game::Career {
         let leihe = |k: Option<usize>, s: u32| w.wechsel.iter().rev().find(|x| x.p == p && k.is_some_and(|k| x.nach == k as i32) && x.abs / crate::date::SEASON_DAYS <= s).is_some_and(|x| x.art == 1);
         let mut v: Vec<Spielzeit> = pl.profil.laufbahn.iter().map(|(s, n, a, g, note)| Spielzeit { saison: *s, leihe: leihe(club(n), *s), verein: n.clone(), spiele: *a as u32, tore: *g as u32, note: *note, laeuft: false }).collect();
         v.extend(self.laufende_saison(p));
+        alle_stationen(&mut v, &w.wechsel.iter().filter(|x| x.p == p).cloned().collect::<Vec<_>>(), &|c| w.clubs[c].name.clone());
         let mut l = zusammenfassen(echt, &v, &club, &w.zweite);
         for a in &mut l { if let Some(k) = a.club { a.verein = w.clubs[k].name.clone(); } }
         l
@@ -173,6 +203,15 @@ mod tests {
         // the source splits one time at the club in two
         let echt = [st("Arsenal FC", 2015, Some(2018), Some(1), 0, false), st("Arsenal FC", 2018, Some(2020), Some(2), 0, false)];
         assert_eq!(kurz(&zusammenfassen(&echt, &[], &club, &[])), [("Arsenal FC", 2015, Some(2020), Some((3, 0)))]);
+    }
+    /// A half season away without a game is a line of its own.
+    #[test]
+    fn jede_station_auch_ohne_spiel() {
+        let z = |von, nach, abs, art| crate::world::Wechsel { p: 0, von, nach, abs, fee: 0.0, art, grund: 0 };
+        let mut v = vec![sz(0, "Arsenal FC", 5, 0, true)];
+        // City first, Arsenal in winter
+        alle_stationen(&mut v, &[z(3, 1, 40, 0), z(1, 0, 190, 0)], &|c| ["Arsenal FC", "City", "x", "Old"][c].to_string());
+        assert_eq!(v.iter().map(|x| (x.verein.as_str(), x.spiele, x.laeuft)).collect::<Vec<_>>(), [("Old", 0, false), ("City", 0, false), ("Arsenal FC", 5, true)]);
     }
     #[test]
     fn leihen_bleiben_eigene_stationen() {

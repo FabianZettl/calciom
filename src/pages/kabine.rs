@@ -88,8 +88,7 @@ pub(super) fn kabine(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let cx = lx + (46.0 + j as f32 * 92.0) * g;
                 ui.player_photo_nr(cx, y + 50.0 * g, 22.0 * g, pl.id, &pl.name, pl.no, if n == 1 { Theme::gold() } else { Theme::verein() }); // roh
                 ui.smiley(cx + 18.0 * g, y + 64.0 * g, 8.0 * g, pl.morale);
-                let last = pl.name.split_whitespace().last().unwrap_or(&pl.name).to_string();
-                let nm = ui.fit(&last, 14.0 * g.min(1.25), 88.0 * g);
+                let nm = crate::spielername::passend(ui, pl.kurz(), pl, 14.0 * g.min(1.25), 88.0 * g);
                 ui.text_center(&nm, cx, y + 91.0 * g, 14.0 * g.min(1.25), Theme::text());
                 if ui.hit(Rect::new(cx - 40.0 * g, y + 20.0 * g, 80.0 * g, 78.0 * g)) { v.modal = Modal::Player(p); }
             }
@@ -174,4 +173,4 @@ fn gruppen_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         y += 54.0;
     }
 }
-fn kurz(c: &Career, p: usize) -> String { c.world.players[p].name.split(' ').last().unwrap_or("").to_string() }
+fn kurz(c: &Career, p: usize) -> String { c.world.players[p].kurz().to_string() }

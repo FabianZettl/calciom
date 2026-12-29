@@ -64,7 +64,7 @@ impl Career {
         n.need * s.min(h("wunsch_max"))
     }
     /// The money at which offer `n` is worth `ziel` in the round model; `kv` counts what is not money (linear in the money).
-    fn geld_fuer(&self, n: &Neg, ziel: f64, kv: impl Fn(&Neg) -> f64) -> f64 {
+    pub(crate) fn geld_fuer(&self, n: &Neg, ziel: f64, kv: impl Fn(&Neg) -> f64) -> f64 {
         let mit = |x: f64| { let mut m = n.clone(); if m.stage == 1 { m.wage = x } else { m.fee = x } m.geboten() + kv(&m) };
         let a = mit(0.0);
         round_money((ziel - a) / ((mit(1e7) - a) / 1e7))

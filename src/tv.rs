@@ -475,20 +475,25 @@ fn kurz(ui: &Ui, s: &str, g: f32, maxw: f32) -> String {
 
 /// Height of a standout card (banner and body).
 pub const KARTE: f32 = 170.0;
+/// The same for the player of the match with his figure.
+pub const MANN: f32 = 218.0;
 /// A standout player's card in the competition's look (herausragend.rs): photo with number in the club colour, name,
 /// club, grade, the big value with its label and one line more. The TV picture and the match report draw the same.
-pub fn karte(ui: &Ui, c: &Career, lk: &Look, cid: Option<u16>, x: f32, y: f32, w: f32, klub: usize, k: &crate::herausragend::Karte) {
+/// `mann`: the player of the match, MANN high and without the photo, his figure is drawn into it by the page.
+pub fn karte(ui: &Ui, c: &Career, lk: &Look, cid: Option<u16>, x: f32, y: f32, w: f32, klub: usize, k: &crate::herausragend::Karte, mann: bool) {
     let Some(se) = &lk.seite else { return };
-    banner_mit(ui, Rect::new(x, y, w, KOPF), lk, cid, crate::inhalt::t(&format!("ui.hr.kat.{}", k.kat)), 0.86, 0.8);
+    let titel = if mann { crate::inhalt::t("ui.werte.mann") } else { crate::inhalt::t(&format!("ui.hr.kat.{}", k.kat)) };
+    banner_mit(ui, Rect::new(x, y, w, KOPF), lk, cid, titel, 0.86, 0.8);
     let (bg, yy) = (se.zeilen[0], y + KOPF);
     let f = on(bg);
-    draw_rectangle(x, yy, w, KARTE - KOPF, bg);
+    draw_rectangle(x, yy, w, if mann { MANN } else { KARTE } - KOPF, bg);
     let pl = &c.world.players[k.p];
     let pr = (w * 0.13).clamp(28.0, 44.0);
     // nothing is cut off: a text too wide gets smaller (title or plain type)
     let klein = |t: &str, g: f32, maxw: f32, titel: bool| { let m = if titel { ui.measure_title(t, g) } else { ui.measure(t, g) }; if m > maxw { g * maxw / m } else { g } };
-    ui.player_photo_nr(x + 14.0 + pr, yy + (KARTE - KOPF) / 2.0, pr, pl.id, &pl.name, pl.no, lesbar(club_color(c, klub).0, bg, 1.8));
-    let tx = x + 2.0 * pr + 30.0;
+    if !mann { ui.player_photo_nr(x + 14.0 + pr, yy + (KARTE - KOPF) / 2.0, pr, pl.id, &pl.name, pl.no, lesbar(club_color(c, klub).0, bg, 1.8)); }
+    let tx = if mann { x + 248.0 } else { x + 2.0 * pr + 30.0 };
+    let yy = if mann { yy + (MANN - KARTE) / 2.0 } else { yy };
     let platz = x + w - 14.0 - tx;
     ui.title(&pl.name, tx, yy + 34.0, klein(&pl.name, 24.0, platz, true), f);
     let kl = &c.world.clubs[klub];

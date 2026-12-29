@@ -16,13 +16,19 @@ pub verein: Option<usize> }
 
 impl Career {
     /// "Joins Tottenham in the summer of 2028"; the exact day only when it is not the usual one of a window.
-    fn wechsel_text(&self, w: &FesterWechsel) -> String {
+    pub(crate) fn wechsel_text(&self, w: &FesterWechsel) -> String {
         let (s, d) = (w.ab / SEASON_DAYS, w.ab % SEASON_DAYS);
         let (name, jahr) = (self.world.clubs[w.nach].name.clone(), crate::date::ymd(s, d).0);
-        if w.frei { crate::tf!("ui.hinw.wechsel_frei", name, jahr) }
-        else if d == 0 || d == WINDOWS[2].0 { crate::tf!("ui.hinw.wechsel_sommer", name, jahr) }
+        if w.art == crate::wechseltermin::Art::Leihe { crate::tf!("ui.hinw.wechsel_leihe", name, crate::date::short(s, d)) }
+        else if w.frei { crate::tf!("ui.hinw.wechsel_frei", name, jahr) }
+        else if d == WINDOWS[0].0 { crate::tf!("ui.hinw.wechsel_sommer", name, jahr) }
         else if d == WINDOWS[1].0 { crate::tf!("ui.hinw.wechsel_winter", name, jahr) }
         else { crate::tf!("ui.hinw.wechsel_tag", name, crate::date::short(s, d)) }
+    }
+    /// His club in a list, with the one he has signed for and the day.
+    pub fn verein_kuenftig(&self, p: usize) -> Option<String> {
+        let (w, t) = (self.fester_wechsel(p)?, self.world.players[p].team.max(0) as usize);
+        Some(format!("{} → {}, {}", self.world.club(t).short, self.world.club(w.nach).short, crate::wechseltermin::tag(w.ab)))
     }
     /// That he stays at his old club on loan after the move. Nobody announces it before, so only for our own deals.
     pub fn rueckleihe_text(&self, p: usize, w: &FesterWechsel) -> Option<String> {
@@ -116,7 +122,7 @@ mod tests {
         (c, p, q)
     }
     fn arten(c: &Career, p: usize) -> Vec<&'static str> { c.spieler_hinweise(p).iter().map(|h| h.art).collect() }
-    fn vv(c: &Career, pid: usize, von: usize, nach: usize, ab: u32) -> Vorvertrag { Vorvertrag { pid, von, nach, wage: 1e6, years: 3, tag: c.abs(), ab, ablose: 0.0, kl: None } }
+    fn vv(c: &Career, pid: usize, von: usize, nach: usize, ab: u32) -> Vorvertrag { Vorvertrag { pid, von, nach, wage: 1e6, years: 3, tag: c.abs(), ab, ablose: 0.0, kl: None, grund: String::new() } }
     fn leihe(von: usize, option: f64, pflicht: bool) -> Leihe { Leihe { von, bis: 0, anteil: 1.0, option, spielzeit: false, grund: String::new(), start: 0.0, bis_tag: 0, pflicht, gebuehr: 0.0, beginn: 0 } }
 
     #[test]
@@ -139,12 +145,12 @@ mod tests {
         // his contract ends then: no fee
         c.world.players[q].contract_end = s;
         assert_eq!(c.spieler_hinweise(q)[0].text, crate::tf!("ui.hinw.wechsel_frei", c.world.clubs[2].name, jahr));
-        c.vorvertraege[0].ab = SEASON_DAYS * s + 153;
+        c.vorvertraege[0].ab = SEASON_DAYS * s + 184;
         assert_eq!(c.spieler_hinweise(q)[0].text, crate::tf!("ui.hinw.wechsel_winter", c.world.clubs[2].name, jahr));
-        c.vorvertraege[0].ab = SEASON_DAYS * s + 334;
+        c.vorvertraege[0].ab = SEASON_DAYS * (s + 1);
         assert_eq!(c.spieler_hinweise(q)[0].text, crate::tf!("ui.hinw.wechsel_sommer", c.world.clubs[2].name, jahr));
-        c.vorvertraege[0].ab = SEASON_DAYS * s + 160;
-        assert_eq!(c.spieler_hinweise(q)[0].text, crate::tf!("ui.hinw.wechsel_tag", c.world.clubs[2].name, crate::date::short(s, 160)));
+        c.vorvertraege[0].ab = SEASON_DAYS * s + 191;
+        assert_eq!(c.spieler_hinweise(q)[0].text, crate::tf!("ui.hinw.wechsel_tag", c.world.clubs[2].name, crate::date::short(s, 191)));
         // sold elsewhere meanwhile: the move is off
         c.vorvertraege[0].von = 3;
         assert!(arten(&c, q).is_empty());

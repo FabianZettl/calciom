@@ -101,6 +101,9 @@ pub struct Wirtschaft {
     /// The investor above the pyramid (Fabian 24.11.) and the abs day of the last request.
     pub investor: Option<Investor>,
     pub investor_frage: u32,
+    /// Per kind: the month after its last sponsor request (0: none yet).
+    #[serde(default)]
+    pub anfrage: [u32; 5],
     /// Financial fair play (ffp.rs).
     pub ffp: crate::ffp::Ffp,
 }
@@ -203,12 +206,17 @@ impl Career {
         let mut liste = passende_marken(db, art, land, lg.stufe, self.vereinsgroesse(), false, &belegt);
         if liste.is_empty() { liste = passende_marken(db, art, land, lg.stufe, self.vereinsgroesse(), true, &belegt); }
         let marke = (!liste.is_empty()).then(|| liste[(z(crate::id("n")) * liste.len() as f64) as usize % liste.len()]);
-        let name = marke.map_or_else(|| crate::inhalt::t("ui.sponsor.regional").to_string(), |m| m.name.clone());
+        let mut name = marke.map_or_else(|| crate::inhalt::t("ui.sponsor.regional").to_string(), |m| m.name.clone());
+        // offers, contracts and their mails are found by name: two "Regional partner" got mixed up (Kai 27.12.: the card
+        // showed another offer's sum, accepting brought nothing)
+        if marke.is_none() { let basis = name.clone(); let mut n = 2; while belegt(&name) { name = format!("{basis} {n}"); n += 1; } }
         // the brand pays at most its budget
         let jahr = marke.filter(|m| m.budget > 0.0).map_or(jahr, |m| jahr.min(round_money(m.budget)));
         let bedingung = self.sponsor_bedingung(z(crate::id("b")));
         let anteil = v(&format!("sponsor.bedingung.{}", if bedingung.0 == 1 && (bedingung.1 as usize) < self.club().goal_pos { crate::id("platz_schwer") } else { BEDINGUNGEN[bedingung.0 as usize] })); // roh
-        Sponsor { art, name, jahr, bis: self.world.season + jahre - 1, bonus: round_money(jahr * anteil), frist: self.abs() + v("sponsor.frist_tage") as u32, versucht: false, wunsch: (0, 0, 0), runde: 0, bedingung, ziel: 0 }
+        // from January on the years count from the next season: a one-year deal signed then ran out in the summer
+        // before it had begun to replace anything (Kai 28.12.: accepted, no new sponsor)
+        Sponsor { art, name, jahr, bis: self.world.season + jahre - 1 + (self.world.day >= crate::termine::AB_TAG) as u32, bonus: round_money(jahr * anteil), frist: self.abs() + v("sponsor.frist_tage") as u32, versucht: false, wunsch: (0, 0, 0), runde: 0, bedingung, ziel: 0 }
     }
     /// The club's size for the sponsor database (0 local … 4 global) from its economic power.
     pub fn vereinsgroesse(&self) -> usize { let k = self.kraft(); arr("vereinswelt", "sponsor.groesse_ab").iter().filter(|g| g.as_f64().is_some_and(|g| k >= g)).count().clamp(1, 5) - 1 }
@@ -289,7 +297,7 @@ impl Career {
             let abs = self.abs();
             let mut sq: Vec<(usize, f32)> = self.squad().into_iter().filter(|&p| self.world.players[p].youth == 0).map(|p| {
                 let pl = &self.world.players[p];
-                (p, pl.ovr + pl.goals as f32 * 1.5 + if abs < pl.joined + 60 { 6.0 } else { 0.0 } + crate::mensch::zufall(&["trikot", &pl.id.to_string(), &(abs / 30).to_string()]) * 4.0) // roh
+                (p, pl.ovr + pl.goals as f32 * 1.5 + if abs < pl.joined + 60 { 6.0 } else { 0.0 } + crate::mensch::zufall(&["trikot", &pl.id.to_string(), &(crate::date::seit_start(abs) / 30).to_string()]) * 4.0) // roh
             }).collect();
             sq.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
             let top: Vec<String> = sq.iter().take(3).map(|x| { let pl = &self.world.players[x.0]; format!("{} #{}", pl.name, pl.no) }).collect();
@@ -305,7 +313,7 @@ impl Career {
         if vb > 0.0 { self.book(crate::inhalt::t("vw.art.vip_betrieb"), -vb); }
         self.book(crate::inhalt::t("ui.wirtschaft.betrieb_und_anlagen"), -b);
         // sponsor offers: 2 per kind and month, fixed per month (Random("vw|sponsor|<Monat>")), 45 days to decide
-        let monat = self.abs() / 30;
+        let monat = crate::date::seit_start(self.abs()) / 30;
         let abs = self.abs();
         self.wi.angebote.retain(|o| abs < o.frist);
         self.sponsor_meldungen_schliessen();
@@ -316,10 +324,15 @@ impl Career {
             let mut neu: Vec<usize> = vec![];
             for art in 0..SPONSOR_ARTEN.len() as u8 {
                 let season = self.world.season;
-                let laufend = self.wi.vertraege.iter().filter(|s| s.art == art && (s.bis > season || s.bis == season && self.world.day < 153)).count();
+                let laufend = self.wi.vertraege.iter().filter(|s| s.art == art && (s.bis > season || s.bis == season && self.world.day < crate::termine::AB_TAG)).count();
                 if laufend >= plaetze(art) || self.wi.angebote.iter().any(|o| o.art == art) { continue; }
+                // a free place does not ask every month (Fabian 29.12.)
+                let zuletzt = self.wi.anfrage[art as usize];
+                if zuletzt > 0 && monat + 1 < zuletzt + v("sponsor.anfrage_pause_monate") as u32 { continue; }
                 if zufall(&[crate::id("sponsor"), crate::id("anfrage"), &monat.to_string(), &art.to_string()]) as f64 > v("sponsor.anfrage_chance") { continue; }
-                for i in 0..f("vereinswelt", "sponsor.angebote_je_art") as usize { let o = self.sponsor_angebot(art, i, monat); neu.push(self.wi.angebote.len()); self.wi.angebote.push(o); }
+                self.wi.anfrage[art as usize] = monat + 1;
+                // one mail for the kind, the other offers wait on the sponsors page
+                for i in 0..f("vereinswelt", "sponsor.angebote_je_art") as usize { let o = self.sponsor_angebot(art, i, monat); if i == 0 { neu.push(self.wi.angebote.len()); } self.wi.angebote.push(o); }
             }
             for i in neu { self.sponsor_anfrage_melden(i); }
         }

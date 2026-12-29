@@ -35,9 +35,15 @@ impl Career {
     /// Transfer budget the club's revenue carries in a season.
     pub fn transferbudget_echt(&self) -> f64 { round_money(self.world.revenue(self.own) * self.world.budget_anteil_umsatz(self.own)) }
     /// The season's transfer budget: what the revenue carries or a part of a full account, never more than the cash there is.
-    pub fn saisonbudget(&self) -> f64 {
+    pub fn saisonbudget(&self) -> f64 { self.saisonbudget_aus(self.club().balance) }
+    /// The budget of the season that begins: the fees promised in the old one for moves still to come stay set aside.
+    pub fn neues_saisonbudget(&self) -> f64 {
+        let zugesagt = self.geplant_kosten().min(self.transfer_budget.max(0.0));
+        self.saisonbudget_aus(self.club().balance - zugesagt) + zugesagt
+    }
+    fn saisonbudget_aus(&self, kasse: f64) -> f64 {
         if self.world.amateur(self.own) { return 0.0; }
-        let (k, kasse) = (|x: &str| f("vereinsgeld", &format!("kasse.{x}")) as f64, self.club().balance); // roh
+        let k = |x: &str| f("vereinsgeld", &format!("kasse.{x}")) as f64; // roh
         let voll = kasse * k("budget_kasse") * (self.world.budget_anteil_umsatz(self.own) / self.world.liga_geld(self.league()).budget).min(1.0); // roh
         round_money(self.transferbudget_echt().max(voll).min(kasse * k("hoechstens")).max(0.0)) // roh
     }

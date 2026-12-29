@@ -6,7 +6,10 @@ pub static SEITENLEISTE_ZU: std::sync::atomic::AtomicBool = std::sync::atomic::A
 /// Height of the head line (title, tabs, search, date, Continue).
 pub const KOPF_H: f32 = 64.0;
 /// Left edge of the content (cards start at x0() + 4).
-pub fn x0() -> f32 { leiste_breite() + 20.0 }
+pub fn x0() -> f32 { leiste_breite() + 20.0 + SPALTE.with(|s| s.get()) }
+thread_local! { static SPALTE: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) }; }
+/// Moves the content of the page being drawn to the right by `b` (the 3D figure of the player profile stands there); draw_page takes it back.
+pub(super) fn spalte_setzen(b: f32) { SPALTE.with(|s| s.set(b)); }
 /// Content width right of the side bar (follows breite()).
 pub fn cbreite() -> f32 { crate::ui::breite() - x0() - 28.0 }
 thread_local! { static OBEN: std::cell::Cell<f32> = const { std::cell::Cell::new(124.0) }; }
@@ -23,7 +26,7 @@ pub(super) fn oben_setzen(p: Page, c: &Career) {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Page {
     Posteingang, Kalender, Kits, Kader, Aufstellung, Kabine, Training, Medizin, Praesidium, Finanzen, Trainer, Saisonrueckblick,
-    Transfermarkt, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
+    Transfermarkt, TransferNews, Verhandlungen, Scouting, Akademie, Tabellen, Presse, Spieltag, Optionen,
     Awards, TheBest, LigaPreise, Privat, Uefa, Kadermeldung, Spielplan, Vereinsstatistik, TrainerBaum, Ziele, Zusagen, Manager, Stadion, Personalmarkt, Zustaendig, Geschichte, Tagebuch, Klima, Marken, Kaderplanung, Vergleich, Vorbereitung, Analyse, Zeitung, Fans, Ranglisten, Vereine, Vereinswelt, Portal, Handbuch, Regeln, Profi, Spielerprofil, Zentrale, Kooperationen, ZweiteMannschaft, Jugendnetz, Merkliste, Trainerteam, Nationalteams, NtWettbewerbe, U21Teams, U21Wettbewerbe, Spiele, Bilanz, Galerie,
 }
 
@@ -45,7 +48,8 @@ pub const MENU: [(&str, &[Haupt]); 10] = [
         ("menu.analyse.titel", &[(Page::Analyse, "menu.analyse.titel")])]),
     ("ui.menu.training", &[("status.training", &[(Page::Training, "status.training")]),
         ("kachel.medizin", &[(Page::Medizin, "kachel.medizin")])]),
-    ("ui.menu.transfers", &[("ux.abschnitt.markt", &[(Page::Transfermarkt, "ux.abschnitt.markt")]),
+    ("ui.menu.transfers", &[("ui.tn.seite", &[(Page::TransferNews, "ui.tn.seite")]),
+        ("ux.abschnitt.markt", &[(Page::Transfermarkt, "ux.abschnitt.markt")]),
         ("ux.abschnitt.verhandlungen", &[(Page::Verhandlungen, "ux.abschnitt.verhandlungen")]),
         ("profil.teil.8", &[(Page::Scouting, "profil.teil.8")]),
         ("aka.pille.merkliste", &[(Page::Merkliste, "aka.pille.merkliste")])]),
@@ -84,6 +88,8 @@ pub fn reiter_ziel(v: &View, h: Haupt, c: &Career) -> Option<Page> {
 /// The page a menu entry opens: the tab last used there.
 pub fn menue_ziel(v: &View, g: usize, c: &Career) -> Option<Page> {
     let (name, hs) = MENU[g];
+    // a click on Transfers always shows the overview first (Fabian 29.12.)
+    if hs[0].1[0].0 == Page::TransferNews { return Some(Page::TransferNews); }
     v.reiter_merk.get(name).copied().filter(|p| hs.iter().any(|h| reiter(*h, c).iter().any(|x| x.0 == *p))).or_else(|| hs.iter().find_map(|h| reiter_ziel(v, *h, c)))
 }
 /// The open matters of a menu entry (its red counter).
@@ -120,7 +126,9 @@ pub fn zaehler(p: Page, c: &Career) -> usize {
 /// for a player: permanent transfer or loan (true = loan chosen).
 pub enum Modal { None, Player(usize), Aktionen(usize), Anfrage(usize, bool), Neg(usize), Suche, Spielplan(usize), Foto(usize), Bewerbung(usize), Details(usize), Entlassen(usize),
     /// The choice of a player for a swap, out of the sale talks with that number (tauschangebot.rs).
-    Tausch(usize) }
+    Tausch(usize),
+    /// The question before every scouting assignment is cancelled.
+    ScoutsPause }
 
 #[derive(Clone)]
 pub struct MatchView {
@@ -376,6 +384,8 @@ pub struct View {
     pub fl27_auto_t: Option<f32>,
     pub fl27_uebernommen: Option<String>,
     pub db_blick_t: f32,
+    /// What FL27's game plan was last written from (Career::spielplan_nachziehen).
+    pub ovr_abdruck: u64,
     /// A database write is due (fl27_und_db): it runs in the background at the end of the frame (App::tag_starten),
     /// the page dimmed with the ring, instead of freezing the window (line-up changes, community 02.12.).
     pub db_hintergrund: bool,
@@ -426,8 +436,6 @@ pub(super) fn theme_file() -> std::path::PathBuf { save_dir().join(crate::id("..
 pub fn skala_file() -> std::path::PathBuf { save_dir().join("../skala.txt") } // roh
 pub fn textgroesse_file() -> std::path::PathBuf { save_dir().join("../textgroesse.txt") } // roh
 pub fn controller_file() -> std::path::PathBuf { save_dir().join("../controller.txt") } // roh
-/// Written once the message about CalcioM's ratings as the standard was sent (Career::werte_hinweis).
-pub fn werte_hinweis_file() -> std::path::PathBuf { save_dir().join("../werte_hinweis.txt") } // roh
 pub fn fotozoom_file() -> std::path::PathBuf { save_dir().join("../fotozoom.txt") } // roh
 /// Answer to the first-start question about the direct start ("ja"/"nein"); missing means not asked yet.
 pub fn direktstart_file() -> std::path::PathBuf { save_dir().join(crate::id("../direktstart.txt")) }
@@ -449,7 +457,7 @@ impl View {
         View { plan: Default::default(), fl27_steuerung: None, fl27_suche: None, fl27_suche_wahl: false, uefa_land: None, betrag: None, karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, feier_mehr: false, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, popup_seit: (None, 0.0), nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_ansicht: 0, nt_stufe: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
             market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_interesse: 0, market_nat: vec![], market_laender: vec![], vg: (0, 0, 0), market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, market_profil: Default::default(), market_mehr: false, market_name: false, notiz: None, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_gelesen: (usize::MAX, 0, false), neg_auswahl: None, blog_filter: 0, tp_zelle: None,
             table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0,
-            mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_extra: Default::default(), fl27_reiter: 0, fl27_seq: None, gegner_pause: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0, schalter_suche: String::new(), netz_suche: String::new(), preset_vorher: None, eigenes_preset: crate::schalter::Eigenes::laden(&crate::schalter::Eigenes::datei()), sandbox_leser: None, sandbox_status: String::new(), sandbox_live: None, sandbox_ko: None, sandbox_halt: None, sandbox_wahl: None,
+            mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_extra: Default::default(), fl27_reiter: 0, fl27_seq: None, gegner_pause: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, ovr_abdruck: 0, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0, schalter_suche: String::new(), netz_suche: String::new(), preset_vorher: None, eigenes_preset: crate::schalter::Eigenes::laden(&crate::schalter::Eigenes::datei()), sandbox_leser: None, sandbox_status: String::new(), sandbox_live: None, sandbox_ko: None, sandbox_halt: None, sandbox_wahl: None,
             thema: thema_aus(&std::env::var("CALCIOM_THEME").or_else(|_| std::fs::read_to_string(theme_file())).unwrap_or_default()) }
     }
     /// Back to the page before, or forward again; false when there is none.
@@ -601,27 +609,19 @@ pub(super) fn entwicklung_pfeil_mit(ui: &Ui, x: f32, y: f32, d: f32, mit_zahl: b
     ui.text(&crate::tf!("ui.ent.je_saison", zahl), x + 16.0, y + 5.0, 13.0, Theme::text2());
 }
 
-/// The form bonus next to a strength („+2“ green, „−1“ red); nothing at 0. It works in the match, not for good.
-/// The rating shown for an own player: his strength with the form bonus (Fabian 2.12.: the raised value, the base on hover).
-pub(super) fn wert_jetzt(p: &Player) -> f32 { crate::wertung::jetzt(p) }
-/// The form icon beside a raised (or lowered) rating: one chevron up to ±2, two from ±3; the base value and the reasons
-/// on hover (Fabian 24.11., 2.12.: every change with its reason, the base stays visible).
-/// `bekannt`: his overall is known, else the tooltip does not name it.
-pub(super) fn zuschlag_text(ui: &Ui, x: f32, y: f32, p: &Player, bekannt: bool) {
-    let z = crate::world::form_zuschlag(p);
-    if z == 0.0 { return; }
-    let (c, hoch) = if z > 0.0 { (Theme::gut(), true) } else { (Theme::problem(), false) };
+/// The icon beside an overall that today raises or lowers (`z` points, `Gesamt::tag`): one chevron up to ±2, two from ±3. What it
+/// is made of stands on the number (`gesamt_tipp`).
+pub(super) fn zuschlag_text(x: f32, y: f32, z: i32) {
+    if z == 0 { return; }
+    let (c, hoch) = if z > 0 { (Theme::gut(), true) } else { (Theme::problem(), false) };
     let (mx, my) = (x + 7.0, y - 6.0);
     draw_circle(mx, my, 9.0, alpha(c, 0.18));
-    let n = if z.abs() >= 3.0 { 2 } else { 1 };
+    let n = if z.abs() >= 3 { 2 } else { 1 };
     for i in 0..n {
         let dy = if n == 2 { if i == 0 { -2.5 } else { 2.5 } } else { 0.0 } * if hoch { 1.0 } else { -1.0 };
         let (sp, fu) = if hoch { (my + dy - 3.5, my + dy + 1.5) } else { (my + dy + 3.5, my + dy - 1.5) };
         draw_line(mx - 4.5, fu, mx, sp, 2.0, c);
         draw_line(mx, sp, mx + 4.5, fu, 2.0, c);
-    }
-    if bekannt && ui.info(Rect::new(x - 3.0, y - 16.0, 20.0, 20.0)) {
-        *ui.tooltip.borrow_mut() = Some(crate::world::zuschlag_erklaerung(p));
     }
 }
 pub(crate) fn form_arrow(ui: &Ui, x: f32, y: f32, f: f32) {
@@ -682,7 +682,8 @@ pub(super) fn trikot_farben(c: &Career, club: usize, torwart: bool) -> crate::ui
     crate::ui::Hemd { farbe: t, aermel: t, muster: None }
 }
 /// A crest on a stage in `farbe`: on a light disc where it has nearly the stage's colour.
-pub fn buehnen_wappen(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, farbe: Color) { seite_wappen(ui, x, y, r, cl, if Theme::oled() { BLACK } else { crate::ui::buehnen_farbe(farbe) }) }
+pub fn buehnen_wappen(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, farbe: Color) { seite_wappen(ui, x, y, r, cl, wappen_grund(farbe)) }
+fn wappen_grund(farbe: Color) -> Color { if Theme::oled() { BLACK } else { crate::ui::buehnen_farbe(farbe) } }
 /// Two clubs' colours for one stage. When they look alike the opponent shows another of his own colours: those of his home
 /// shirt and crest first, then its white or black, his other kits last (a pink or turquoise one is hardly his colour).
 pub fn paar_farben(c: &Career, h: usize, a: usize) -> (Color, Color) {
@@ -803,8 +804,9 @@ fn vereinslos_neutral() {
     assert_eq!((nr_text(0).as_str(), nr_text(7).as_str()), ("–", "7"));
 }
 /// The stage of a match: each half in its club's colour with the crest at the outer edge, the centre circle on the seam.
-/// `stadion`: the home ground shows through, when there is a picture of it.
-pub(super) fn paarung(ui: &Ui, c: &Career, r: Rect, h: usize, a: usize, stadion: bool) {
+/// `stadion`: the home ground shows through, when there is a picture of it. `szene`: the crests stand large and pale behind
+/// two players in 3D (zentrale.rs). `blende`: how strong the crests are while one view changes to the other (else 1).
+pub(super) fn paarung(ui: &Ui, c: &Career, r: Rect, h: usize, a: usize, stadion: bool, szene: bool, blende: f32) {
     let k = r.h / 330.0;
     let (fh, fa) = paar_farben(c, h, a);
     let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
@@ -818,11 +820,13 @@ pub(super) fn paarung(ui: &Ui, c: &Career, r: Rect, h: usize, a: usize, stadion:
     crate::ui::ring(cx, cy, 152.0 * k, 2.5, 1.0, alpha(WHITE, 0.25));
     for (x, club, f) in [(r.x + 30.0 + 90.0 * k, h, fh), (r.x + r.w - 30.0 - 90.0 * k, a, fa)] {
         let cl = &c.world.clubs[club];
-        buehnen_wappen(ui, x, cy, 80.0 * k, cl, f);
+        if szene {
+            ui.club_crest_blass(if club == h { r.x + 237.5 * k } else { r.x + r.w - 233.5 * k }, r.y + 165.5 * k, 152.5 * k, cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short, 0.4 * blende);
+        } else { seite_wappen_blass(ui, x, cy, 80.0 * k, cl, wappen_grund(f), blende); }
     }
 }
-/// First names and surname ("Bukayo", "Saka"); a single name stands alone.
-pub(super) fn namen_teilen(n: &str) -> (String, String) { match n.trim().rsplit_once(' ') { Some((v, s)) => (v.to_string(), s.to_string()), None => (String::new(), n.trim().to_string()) } }
+/// First names and short name ("Bukayo", "Saka"; spielername.rs); without a first name before it the short name stands alone.
+pub(super) fn namen_teilen(p: &Player) -> (String, String) { let k = p.kurz(); (p.name.trim().strip_suffix(k).unwrap_or("").trim_end().to_string(), k.to_string()) }
 /// A player on a stage: cut out on the lower edge of `kasten` with his shirt small beside it (`links`: on its left),
 /// without a photo the shirt alone in the face's place. Returns where the shirt ends.
 pub(super) fn gesicht_mit_trikot(ui: &Ui, c: &Career, p: usize, kasten: Rect, links: bool) -> f32 {
@@ -830,9 +834,35 @@ pub(super) fn gesicht_mit_trikot(ui: &Ui, c: &Career, p: usize, kasten: Rect, li
     let (hemd, nr) = trikot_von(c, p);
     let (k, g) = (kasten, kasten.h * 0.42);
     let tr = if ui.portraet(k, pl.id) { Rect::new(if links { k.x - g - 4.0 } else { k.x + k.w + 4.0 }, k.y + k.h - g - 14.0, g, g) } else { let g = k.w.min(k.h) - 20.0; Rect::new(k.x + (k.w - g) / 2.0, k.y + k.h - g - 12.0, g, g) };
-    crate::ui::trikot_buehne(ui, tr, &hemd, nr, &namen_teilen(&pl.name).1);
+    crate::ui::trikot_buehne(ui, tr, &hemd, nr, pl.kurz());
     if links { tr.x } else { tr.x + tr.w }
 }
+/// Players in 3D (figur.rs), each with the club whose shirt he wears and how far he is turned, in pictures of `gr` units:
+/// all of them or None, then the page shows its photos. None without the switch, a club or a 3D face in the game, and while
+/// one is still being read.
+pub(super) fn figuren(ui: &Ui, c: &Career, wer: &[(usize, i32, f32)], gr: Vec2) -> Option<Vec<Texture2D>> {
+    if !c.feature("figur_3d") { return None; } // roh
+    let sider = crate::fl27::sider();
+    let wer = wer.iter().map(|&(p, club, dreh)| {
+        let pl = &c.world.players[p];
+        (club >= 0 && crate::figur::hat(&sider, pl.id)).then(|| ((pl.id, c.world.clubs[club as usize].id, pl.pos == crate::id("GK")), dreh))
+    }).collect::<Option<Vec<_>>>()?;
+    let px = |x: f32| (x * crate::ui::px_je_einheit()).round().max(1.0) as u32;
+    let schatten = if Theme::dark() || Theme::oled() { 0.0 } else { 0.24 };
+    crate::figur::gruppe(&sider, &wer, (px(gr.x), px(gr.y)), ui.time, schatten).into_iter().collect()
+}
+pub(super) fn figur_zeichnen(bild: &Texture2D, r: Rect, a: f32) { draw_texture_ex(bild, r.x, r.y, alpha(WHITE, a), DrawTextureParams { dest_size: Some(r.size()), flip_y: true, ..Default::default() }); }
+/// A figure in the place of a cut-out photo: the lower edge of `b` cuts him off like the photo.
+pub(super) fn figur_im(bild: &Texture2D, r: Rect, b: Rect, a: f32) {
+    crate::ui::clip_setzen(Some(b));
+    figur_zeichnen(bild, r, a);
+    crate::ui::clip_setzen(None);
+}
+/// The size of the picture `h` high that has room for the arms. His head starts at 0.055 of its height; cut off at 0.55 to
+/// 0.65 of it he is seen from head to chest, above where he fades out. Across he takes, measured and with some air:
+/// turned by 28 degrees 0.17 to 0.73, by -70 0.14 to 0.75, by -14 FIGUR_14.
+pub(super) fn figur_gr(h: f32) -> Vec2 { vec2(h * 860.0 / 936.0, h) }
+pub(super) const FIGUR_14: (f32, f32) = (0.05, 0.79);
 /// Left edge of the chosen player's column, which runs down the whole page at the right.
 pub(super) fn blick_x() -> f32 { breite() - 330.0 }
 /// The head of that column `dr`: strength, position and age above the face, the shirt small beside it, the name below, on
@@ -951,15 +981,19 @@ pub(super) fn sortieren(v: &View, liste: u8, sq: &mut Vec<usize>, key: impl Fn(u
     *sq = k.into_iter().map(|x| x.1).collect();
 }
 
-/// The one cell for a player's overall: a pill once known, else the scouts' range with the reason under the mouse.
-pub(super) fn strength_cell(ui: &Ui, c: &Career, p: usize, cx: f32, cy: f32) { staerke_zelle(ui, c, p, c.anzeige_range(p), cx, cy, 38.0) }
+/// The one cell for a player's overall: a pill once known, else the scouts' range; the mouse says what it is made of or why it is a range.
+pub(super) fn strength_cell(ui: &Ui, c: &Career, p: usize, cx: f32, cy: f32) { staerke_schmal(ui, c, p, cx, cy, 38.0) }
 /// The same for a pill `w` wide in a narrow column: a range keeps the pill's right edge and grows to the left.
-pub fn staerke_schmal(ui: &Ui, c: &Career, p: usize, cx: f32, cy: f32, w: f32) { staerke_zelle(ui, c, p, c.anzeige_range(p), cx, cy, w) }
-/// The cell for `wert`, a range on the overall's scale of player `p` (his overall, Career::platz_range or wie_gezeigt).
-pub fn staerke_zelle(ui: &Ui, c: &Career, p: usize, wert: (f32, f32), cx: f32, cy: f32, w: f32) {
+pub fn staerke_schmal(ui: &Ui, c: &Career, p: usize, cx: f32, cy: f32, w: f32) { staerke_zelle(ui, c.anzeige_range(p), cx, cy, w, || c.gesamt_hinweis(p)) }
+/// The cell for `wert`, an overall or its range (Career::anzeige_range or platz_zeigen), and what the mouse says about it.
+pub fn staerke_zelle(ui: &Ui, wert: (f32, f32), cx: f32, cy: f32, w: f32, tipp: impl FnOnce() -> String) {
     let t = crate::scouting::spanne_text(wert);
     let mitte = (wert.0 + wert.1) / 2.0;
-    if wert.0.round() == wert.1.round() { ui.pill(cx, cy, mitte, w); return; }
+    if wert.0.round() == wert.1.round() {
+        ui.pill(cx, cy, mitte, w);
+        if ui.info(Rect::new(cx - w / 2.0, cy - 11.0, w, 22.0)) { *ui.tooltip.borrow_mut() = Some(tipp()); }
+        return;
+    }
     let schmal = w < 38.0;
     let (g, b) = if schmal { (15.0, 44.0) } else { (20.0, 60.0) };
     let b = if crate::ui::flach() { ui.measure_title(&t, g) } else { b };
@@ -974,21 +1008,20 @@ pub fn staerke_zelle(ui: &Ui, c: &Career, p: usize, wert: (f32, f32), cx: f32, c
         rrect_line(x, cy - 11.0, b, 22.0, 11.0, col);
         ui.text_center(&t, x + b / 2.0, cy + 6.0, if schmal { 13.0 } else { 15.0 }, Theme::text());
     }
-    schaetz_tipp(ui, c, p, Rect::new(x, cy - 11.0, b, 22.0));
+    if ui.info(Rect::new(x, cy - 11.0, b, 22.0)) { *ui.tooltip.borrow_mut() = Some(tipp()); }
 }
-/// Over an estimated overall drawn at `r`: why it is a range.
-pub fn schaetz_tipp(ui: &Ui, c: &Career, p: usize, r: Rect) {
-    if let Some(t) = c.schaetz_hinweis(p) { if ui.info(r) { *ui.tooltip.borrow_mut() = Some(t); } }
-}
+/// Over an overall drawn at `r`: what it is made of, or why it is a range.
+pub fn gesamt_tipp(ui: &Ui, c: &Career, p: usize, r: Rect) { if ui.info(r) { *ui.tooltip.borrow_mut() = Some(c.gesamt_hinweis(p)); } }
 
 // ================================================================ Übersicht
-pub(super) fn form_squares(ui: &Ui, x: f32, y: f32, form: &[char]) {
+pub(super) fn form_squares(ui: &Ui, x: f32, y: f32, form: &[char]) { form_squares_blass(ui, x, y, form, 1.0); }
+pub(super) fn form_squares_blass(ui: &Ui, x: f32, y: f32, form: &[char], a: f32) {
     for (j, ch) in form.iter().enumerate() {
         let col = match ch { 'S' => Theme::gut(), 'N' => Theme::problem(), _ => Theme::gedaempft() };
-        rrect(x + j as f32 * 26.0, y, 22.0, 22.0, 5.0, col);
+        rrect(x + j as f32 * 26.0, y, 22.0, 22.0, 5.0, alpha(col, col.a * a));
         // the letters are kept German in the save (S/U/N); the screen shows them in the interface language
         let zeichen = crate::inhalt::t(&format!("ui.form.{ch}"));
-        ui.text_center(if zeichen.is_empty() { "?" } else { zeichen }, x + j as f32 * 26.0 + 11.0, y + 16.0, 14.0, hex(0xffffff)); // roh
+        ui.text_center(if zeichen.is_empty() { "?" } else { zeichen }, x + j as f32 * 26.0 + 11.0, y + 16.0, 14.0, alpha(WHITE, a)); // roh
     }
 }
 
@@ -1159,8 +1192,7 @@ pub fn auswahl_zeichnen_mit(ui: &mut Ui, v: &View, felder: &[Auswahl], zusatz: Z
     liste_zeichnen(ui, v, felder, zusatz);
 }
 /// Only the open list of the fields (for fields the page draws in its own way, e.g. the role line of a line-up card).
-pub fn auswahl_liste_zeichnen(ui: &mut Ui, v: &View, felder: &[Auswahl]) { liste_zeichnen(ui, v, felder, &|_, _, _, _, _| (0.0, 0.0)) }
-fn liste_zeichnen(ui: &mut Ui, v: &View, felder: &[Auswahl], zusatz: Zusatz) {
+pub(super) fn liste_zeichnen(ui: &mut Ui, v: &View, felder: &[Auswahl], zusatz: Zusatz) {
     if let Some((f, a)) = v.auswahl.and_then(|f| Some((f, felder.get(f)?))) {
         let lr = auswahl_liste(a);
         ui.rahmen(lr); // its texts belong to the list, not to the card under it
@@ -1176,7 +1208,8 @@ fn liste_zeichnen(ui: &mut Ui, v: &View, felder: &[Auswahl], zusatz: Zusatz) {
             let rr = Rect::new(lr.x + 4.0, lr.y + 36.0 + k as f32 * 28.0, lr.w - 8.0, 26.0);
             if i == a.sel { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, alpha(Theme::akzent(), 0.16)); } else if rr.contains(ui.mouse) { rrect(rr.x, rr.y, rr.w, rr.h, 4.0, Theme::erhoehung()); }
             let (dx, rechts) = zusatz(ui, f, i, rr, true);
-            ui.text(&ui.fit(&a.items[i], 14.0, rr.w - 16.0 - dx - rechts), rr.x + 8.0 + dx, rr.y + 18.0, 14.0, if i == a.sel { Theme::akzent() } else { Theme::text() });
+            let (z, g, _) = ui.einzeilig(&a.items[i], 14.0, rr.w - 16.0 - dx - rechts);
+            ui.text(&z, rr.x + 8.0 + dx, rr.y + 18.0, g, if i == a.sel { Theme::akzent() } else { Theme::text() });
         }
     }
 }
@@ -1303,11 +1336,12 @@ pub fn seite_an(lk: &mut Look) {
     draw_rectangle(leiste_breite(), oben, breite() - leiste_breite(), hoehe() - oben, Theme::grund());
 }
 /// A crest on a competition page: a light disc behind it when its main colour would vanish on the dark card.
-pub fn seite_wappen(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, grund: Color) {
+pub fn seite_wappen(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, grund: Color) { seite_wappen_blass(ui, x, y, r, cl, grund, 1.0); }
+fn seite_wappen_blass(ui: &Ui, x: f32, y: f32, r: f32, cl: &Club, grund: Color, a: f32) {
     let col = hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1));
     // a crest without a colour is black or white: a middle grey shows both
-    if ui.wappen_farbe(cl.id).is_none() { draw_poly(x, y, 72, r * 1.12, 0.0, hex(0x83838f)); } else if crate::ui::kontrast(col, grund) < 2.0 { draw_poly(x, y, 72, r * 1.12, 0.0, alpha(crate::ui::on(grund), 0.92)); }
-    ui.club_crest(x, y, r, cl.id, col, &cl.short);
+    if ui.wappen_farbe(cl.id).is_none() { draw_poly(x, y, 72, r * 1.12, 0.0, alpha(hex(0x83838f), a)); } else if crate::ui::kontrast(col, grund) < 2.0 { draw_poly(x, y, 72, r * 1.12, 0.0, alpha(crate::ui::on(grund), 0.92 * a)); }
+    ui.club_crest_blass(x, y, r, cl.id, col, &cl.short, a);
 }
 /// The matchdays of a league: a match belongs to the round that is the later of its two clubs' next ones.
 pub fn spieltage(fx: &[Fixture]) -> Vec<Vec<Fixture>> {

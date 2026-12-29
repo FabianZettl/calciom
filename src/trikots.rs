@@ -327,7 +327,7 @@ fn muster(w: usize, h: usize, px: &[u8], grund: u32) -> Option<Muster> {
     Some(Muster { quer, baender, aermel: aermel(w, h, px, grund), schraeg: 0.0 })
 }
 /// A Fox Engine texture (.ftex) as RGBA, the largest mip level not wider than `max`. Formats seen in the kits:
-/// 0 = BGRA8, 3 = BC2, 4 = BC3, 11 = BC7 (checked by eye 26.11. on Arsenal, Liverpool, Dortmund).
+/// 0 = BGRA8, 2 = BC1, 3 = BC2, 4 = BC3, 9 = BC5, 11 = BC7 (checked by eye 26.11. on Arsenal, Liverpool, Dortmund).
 /// Mip table at 0x40, 16 bytes each: offset, size, packed size, index, file, chunk count; each chunk 8 bytes
 /// (packed size u16, size u16, offset u32 with the top bit = stored raw), else zlib.
 pub fn ftex_rgba(d: &[u8], max: u32) -> Option<(u32, u32, Vec<u8>)> {
@@ -351,8 +351,8 @@ pub fn ftex_rgba(d: &[u8], max: u32) -> Option<(u32, u32, Vec<u8>)> {
     let mut px = vec![0u32; wu * hu];
     let rgba = match fmt {
         0 => roh.get(..wu * hu * 4)?.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect(),
-        3 | 4 | 11 => {
-            match fmt { 3 => texture2ddecoder::decode_bc2(&roh, wu, hu, &mut px), 4 => texture2ddecoder::decode_bc3(&roh, wu, hu, &mut px), _ => texture2ddecoder::decode_bc7(&roh, wu, hu, &mut px) }.ok()?;
+        2 | 3 | 4 | 9 | 11 => {
+            match fmt { 2 => texture2ddecoder::decode_bc1(&roh, wu, hu, &mut px), 9 => texture2ddecoder::decode_bc5(&roh, wu, hu, &mut px), 3 => texture2ddecoder::decode_bc2(&roh, wu, hu, &mut px), 4 => texture2ddecoder::decode_bc3(&roh, wu, hu, &mut px), _ => texture2ddecoder::decode_bc7(&roh, wu, hu, &mut px) }.ok()?;
             px.iter().flat_map(|p| { let [b, g, r, a] = p.to_le_bytes(); [r, g, b, a] }).collect()
         }
         _ => return None,

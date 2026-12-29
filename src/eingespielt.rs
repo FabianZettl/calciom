@@ -563,7 +563,7 @@ mod tests {
                 let teams = w.leagues[0].teams.clone();
                 for &c in &teams { for k in 0..neu { let p = w.lineup(c, 0, &[]).0[(k * 3 + c) % 11].1; w.players[p].joined = 5; } }
                 for (r, &h) in teams.iter().cycle().take(teams.len() * 2).enumerate() { for &a in &teams { if h == a { continue; }
-                    w.day = 14 + (r as u32 * 287 / (teams.len() as u32 * 2));
+                    w.day = 45 + (r as u32 * 287 / (teams.len() as u32 * 2));
                     let x = w.lineup(h, 0, &[]).0;
                     abzug += w.duo_elf(h, &x);
                     let m = w.play(h, a, 0, None, None);

@@ -47,7 +47,7 @@ impl Career {
         fak *= if ersatz == 0 { 1.08 } else if ersatz >= 2 { 0.94 } else { 1.0 };
         if self.monate_rest(p) <= 12.0 { fak *= 0.93; }
         if self.world.clubs[c].balance < 2_000_000.0 { fak *= 0.92; }
-        fak *= 0.96 + 0.08 * zufall(&[crate::id("preis"), &(self.abs() / 30).to_string(), &pl.id.to_string()]) as f64;
+        fak *= 0.96 + 0.08 * zufall(&[crate::id("preis"), &(crate::date::seit_start(self.abs()) / 30).to_string(), &pl.id.to_string()]) as f64;
         basis *= fak;
         let leihe = pl.age <= 23 && rang >= 11;
         let r = |x: f64| round_money(x);

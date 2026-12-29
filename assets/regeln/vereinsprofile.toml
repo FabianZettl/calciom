@@ -1,0 +1,153 @@
+# Vereinsprofile (29.12.2026): was für ein Käufer und Verkäufer ein Verein ist. Jeder Verein bekommt einmal ein Haupt- und
+# ein Nebenprofil (`ableitung`), beide stehen danach im Spielstand und ändern sich nicht mehr. Alle Werte geschätzt und änderbar.
+# Einzelne Vereine legt ein Paket fest: dieselbe Datei als regeln/vereinsprofile.toml mit [verein], zum Beispiel
+#   [verein]
+#   "Musterstadt" = ["ausbildung", "weiterverkauf"]
+# Das gilt für Karrieren, die danach beginnen oder noch keine Profile haben.
+
+[mischung]
+haupt = 0.7            # so viel zählt das Hauptprofil, der Rest ist das Nebenprofil
+jahr = 0.15            # so viel verliert ein Spieler je Jahr außerhalb des Wunschalters …
+alter_min = 0.3        # … höchstens bis hierhin
+bonus_land = 4.0       # Punkte für einen Spieler aus einem Wunschmarkt (nur Bonus, nie eine Grenze)
+bonus_typ = 3.0        # Punkte für einen gewünschten Spielertyp
+bonus_charakter = 2.0  # Punkte für oder gegen einen Charakter (nur mit dem Schalter „Charaktere“)
+streuung = 0.5         # Zufall je Verein und Profil in der Ableitung (fester Wert aus der Vereinsnummer)
+
+[vertrag]              # auslaufender Vertrag bei einem KI-Verein: Chance, dass der Spieler ablösefrei geht
+rang = [[0, 0.03], [11, 0.06], [16, 0.2], [21, 0.45], [26, 0.75]] # [Rang nach Stärke im Kader, Chance], dazwischen gerade
+alt_ab = 31            # ab diesem Alter …
+alt_je_jahr = 0.06     # … je Jahr so viel mehr
+jung_bis = 22          # bis zu diesem Alter mit Luft nach oben …
+jung_luft = 4          # … (so viele Punkte Potenzial) …
+jung_faktor = 0.4      # … nur dieser Teil der Chance
+zu_gut_ab = 4          # so weit über der Stärke seines Vereins will er mehr …
+zu_gut_je_punkt = 0.03 # … je Punkt darüber so viel mehr, …
+zu_gut_max = 0.15      # … höchstens so viel
+hoechstens = 0.9
+
+[verein]
+
+# Je Profil:
+#   gewicht    [Stärke, Profil, Preis, Machbarkeit, Bekanntheit], zusammen 1
+#   alter      Wunschalter von bis
+#   potenzial, wert, vertrag: wie viel Luft nach oben, ein günstiger Preis und ein auslaufender Vertrag neben dem Alter (= 1) zählen
+#   laender    Wunschmärkte; "eigen" = das eigene Land
+#   typen      gewünschte Spielertypen (wertung.toml)
+#   charakter, charakter_nicht: Grundtypen (persoenlichkeit.json)
+#   verkauf    über 1 gibt der Verein Stammspieler leichter und billiger ab, unter 1 schwerer
+#   risiko     0 bis 1: wie viel Potenzial er bei jungen Spielern schon als Stärke rechnet
+#   ableitung  höchste Punktzahl gewinnt: grund + welt, liga (Stärke, 0 schwächster bis 1 bester), geld (Umsatz, 0 bis 1),
+#              arm (kaum Kasse), land (Land in `laender_abl`); ab_welt und ab_liga: darunter nie
+
+[profil.starkaeufer]
+gewicht = [0.38, 0.17, 0.12, 0.18, 0.15]
+alter = [23, 29]
+potenzial = 0.3
+wert = 0.0
+vertrag = 0.0
+laender = []
+typen = ["complete_forward", "advanced_playmaker", "inside_forward", "ball_playing_defender"]
+charakter = ["anfuehrer", "vorbildprofi"]
+charakter_nicht = []
+verkauf = 0.7
+risiko = 0.2
+ableitung = { grund = 2.0, welt = 0.0, liga = 0.0, geld = 0.5, arm = -1.5, land = 0.0, ab_welt = 0.94, ab_liga = 0.6, laender = [] }
+
+[profil.ausbildung]
+gewicht = [0.26, 0.26, 0.18, 0.15, 0.15]
+alter = [17, 22]
+potenzial = 1.0
+wert = 0.2
+vertrag = 0.0
+laender = ["eigen"]
+typen = ["ball_playing_defender", "box_to_box", "inverted_winger", "attacking_wingback"]
+charakter = ["vorbildprofi", "kumpel"]
+charakter_nicht = ["egoist", "diva"]
+verkauf = 1.2
+risiko = 0.6
+ableitung = { grund = 0.25, welt = 0.35, liga = 0.2, geld = 0.0, arm = 0.0, land = 0.35, ab_welt = 0.0, ab_liga = 0.0, laender = ["Niederlande", "Belgien", "Österreich", "Netherlands", "Belgium", "Austria", "Kroatien", "Croatia"] }
+
+[profil.weiterverkauf]
+gewicht = [0.26, 0.24, 0.20, 0.15, 0.15]
+alter = [19, 24]
+potenzial = 0.6
+wert = 0.8
+vertrag = 0.2
+laender = ["Brasilien", "Argentinien", "Brazil", "Argentina", "Frankreich", "France"]
+typen = ["inverted_winger", "advanced_forward", "ball_winning_midfielder"]
+charakter = []
+charakter_nicht = ["diva"]
+verkauf = 1.4
+risiko = 0.7
+ableitung = { grund = 0.2, welt = 0.3, liga = 0.3, geld = 0.0, arm = 0.1, land = 0.4, ab_welt = 0.0, ab_liga = 0.3, laender = ["Portugal", "Belgien", "Belgium", "Dänemark", "Denmark"] }
+
+[profil.jugend]
+gewicht = [0.26, 0.26, 0.20, 0.14, 0.14]
+alter = [17, 21]
+potenzial = 0.8
+wert = 0.0
+vertrag = 0.2
+laender = ["eigen"]
+typen = []
+charakter = ["kumpel", "vorbildprofi"]
+charakter_nicht = ["soeldner", "egoist"]
+verkauf = 0.9
+risiko = 0.8
+ableitung = { grund = 0.45, welt = 0.0, liga = -0.1, geld = 0.1, arm = 0.0, land = 0.0, ab_welt = 0.0, ab_liga = 0.0, laender = [] }
+
+[profil.erfahrung]
+gewicht = [0.32, 0.20, 0.18, 0.15, 0.15]
+alter = [27, 32]
+potenzial = 0.0
+wert = 0.2
+vertrag = 0.3
+laender = ["eigen"]
+typen = ["stopper", "classic_centre_back", "holding_midfielder", "target_man"]
+charakter = ["anfuehrer", "mentor"]
+charakter_nicht = ["heisssporn"]
+verkauf = 1.0
+risiko = 0.0
+ableitung = { grund = 0.75, welt = -0.4, liga = -0.1, geld = 0.0, arm = 0.0, land = 0.0, ab_welt = 0.0, ab_liga = 0.0, laender = [] }
+
+[profil.sparfuchs]
+gewicht = [0.26, 0.20, 0.26, 0.14, 0.14]
+alter = [22, 30]
+potenzial = 0.1
+wert = 0.6
+vertrag = 1.0
+laender = []
+typen = []
+charakter = ["vorbildprofi"]
+charakter_nicht = ["diva", "soeldner"]
+verkauf = 1.2
+risiko = 0.2
+ableitung = { grund = 0.65, welt = 0.0, liga = -0.1, geld = -0.2, arm = 0.6, land = 0.0, ab_welt = 0.0, ab_liga = 0.0, laender = [] }
+
+[profil.heimat]
+gewicht = [0.29, 0.19, 0.18, 0.14, 0.20]
+alter = [20, 29]
+potenzial = 0.2
+wert = 0.0
+vertrag = 0.2
+laender = ["eigen"]
+typen = []
+charakter = ["kumpel", "vereinsikone"]
+charakter_nicht = ["soeldner"]
+verkauf = 0.8
+risiko = 0.2
+ableitung = { grund = 0.5, welt = 0.0, liga = 0.0, geld = -0.1, arm = 0.0, land = 0.0, ab_welt = 0.0, ab_liga = 0.0, laender = [] }
+
+[profil.ausgewogen]
+gewicht = [0.30, 0.20, 0.20, 0.15, 0.15]
+alter = [22, 29]
+potenzial = 0.3
+wert = 0.3
+vertrag = 0.3
+laender = []
+typen = []
+charakter = []
+charakter_nicht = []
+verkauf = 1.0
+risiko = 0.3
+ableitung = { grund = 0.55, welt = 0.1, liga = 0.1, geld = 0.0, arm = 0.0, land = 0.0, ab_welt = 0.0, ab_liga = 0.0, laender = [] }

@@ -102,7 +102,7 @@ fn belastungsplan(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let elf: Vec<usize> = c.belastungsplan.stamm.as_ref().map_or(elf, |s| s.1.clone());
     let mut sq = elf.clone();
     let mut bank: Vec<usize> = c.squad().into_iter().filter(|p| !elf.contains(p) && c.world.players[*p].youth == 0).collect();
-    bank.sort_by(|a, b| crate::wertung::beste_zuerst(&c.world.players[*a], &c.world.players[*b]));
+    c.nach_staerke(&mut bank);
     sq.extend(bank);
     let liste = Rect::new(area.x, kopf + 76.0, area.w, area.h - 124.0);
     let vis = (liste.h / 36.0) as usize;

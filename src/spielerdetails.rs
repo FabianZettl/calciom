@@ -111,7 +111,7 @@ impl Career {
             let pb = crate::pesdb::PlayerBin::load(&d.join("Player.bin")).ok()?; // roh
             let &i = pb.index.get(&pl.id)?;
             Some(pb.trikotname(i)).filter(|n| *n != pb.name(i))
-        }).unwrap_or_else(|| crate::pesdb::trikotname_kurz(&pl.name, false))
+        }).unwrap_or_else(|| crate::pesdb::trikotname_kurz(&pl.name, pl.nat, false))
     }
     /// Keeps his details in the save. An own shirt name equal to `original`, or empty, is none. Err: too long.
     pub fn details_setzen(&mut self, id: u32, name: &str, original: &str, schuh: Option<u32>) -> Result<(), String> {

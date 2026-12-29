@@ -2,6 +2,70 @@
 
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
+## 2.4.0 – 29.12.2026
+
+- **The player profile shows the player in 3D** in his club's shirt, breathing and blinking, read from your FL27 folder; goalkeepers wear their gloves. Players without a 3D face keep the photo. The comparison of two players, the player of the match and the announcement of a new signing show them too, and on the start page one player of each side stands in front of his club's crest for the next match. They show while FL27 is open too, and stand still while you play. Option "3D players".
+- **Clubs have a transfer profile** (stars, own youth, buying to sell, experience and more), fixed for the career. Option "Club profiles".
+- AI clubs no longer sign players who are clearly too good for them without a reason: age, no playing time, relegation or money trouble.
+- Whether a contract runs out depends on the player's place in the squad, his age and the club's profile, no longer on chance alone.
+- Clubs look for players without a club every week, also while the transfer window is open.
+- **Players have a character type** whose traits fit together. Running careers are converted once, with a copy of the save in the backups folder. Option "Whole characters".
+- The profile shows another club's player's character as one word, once your scouts know him well enough, no longer the exact values.
+- **Generated youth players have abilities that fit their position**: no more strikers who defend better than they finish. Players already in a career keep theirs.
+- Transfers overview: the latest transfers show club crests with arrows, sort by date or fee, can hide loans and cover the last 30 days.
+
+- Scouting: abilities you don't know exactly yet show a range instead of "?" (from knowledge 40 %, narrowing with more scouting).
+- Market values are reassessed once a month, and the player profile shows their history (Development tab).
+
+- CalcioM's rating scale is the standard for every career, including older ones (the player comparison is switched on once). A scale you picked under Settings › Display stays.
+- A chosen role now changes the overall on every rating scale, and the role list always shows the overall per role.
+- Market values follow performance: good grades raise a player's value, poor ones lower it (up to +20 % / −15 %).
+- Lists and tabs keep one font size; long texts are cut with … and shown whole on hover.
+- Ticket prices can be graded by opponent: more for top matches and derbies, less against the league's small clubs.
+- Clicking Transfers opens an overview: your open talks, the rumour mill and the latest transfers, for your league or worldwide.
+- The sponsor pyramid looks like the squad hierarchy, with the investor on top. An investor taking more than half says he wants to buy the club.
+- Sponsors: a kind of sponsor asks at most every four months and with one message, no longer every month.
+- Controller: a second way to read Xbox pads on Windows, for CrossOver on a Mac and Wine (not tried on a Mac yet).
+- Fix: two sponsors without a brand name no longer get mixed up (the card showed another offer's sum, accepting could bring nothing).
+- Inbox: buttons to the sponsors page, the calendar (friendly requests) and the table (week in the league), and one button hands all open talks to the assistant.
+- The space bar steps through the pages before a match.
+- With the press left to the assistant, he now answers the question before the match too.
+- The season review shows our player of the year and which clubs of our division went up or down.
+- Squad > Out on loan shows the agreed clause, how often he has played since, the wage share, and a recall button with its cost. Loan offers name the day the loan ends.
+- Fix: a sponsor offered from January on runs into the next season. A one-year deal no longer runs out in the summer right after signing. If signing fails, the request in the inbox stays open.
+- Fix: with lower leagues only watched, their clubs now play in the national cup too. Before, the first two divisions of Hungary stood in round 1 of the Magyar Kupa. Counts from the next draw, in a running career from the next season.
+- **One overall everywhere:** every list, the profile, the line-up, messages, the phone and FL27's game plan show the same number for a player, with everything that moves it today: morale, form, fitness, self-confidence, team spirit and new neighbours. Point at it to read what it is made of: "Base 85, +2 morale, +1 form". Whoever is in your eleven has the number on his place there; if another position costs him something, the profile and the mouse text say so ("is AMF, plays RB: −7"). A new role, another place or a changed scale shows in every list at once, and in FL27's game plan too, even after you have started the match from CalcioM. Players you have not fully scouted keep a range that gives nothing of their day away. Potential, career and forecast are on the base. Simulation, market values, wages and computer clubs do not change.
+- Summer days with many transfers are worked out faster, with the same transfers as before.
+- **The season ends on 30 June and begins on 1 July,** as in European football. On 1 July loan players are back, contracts have ended, pre-contracts are carried out, and the budget, promotion, the age of the players, the fixtures and the cups are new. Before, all of this happened on 1 August. The summer window is one piece from 1 July to 31 August.
+- A new career still starts on 1 August. A running career is converted once when you load it, with a copy of the save in the backups folder: every match, loan and message keeps its date. A career that stands in July gets its season's change at once.
+- The first two qualifying rounds of the European cups are played in July. Tournaments that run past 30 June (Euro 2028, World Cup 2030, Club World Cup 2029) go on after the season's change.
+- Moves agreed for 1 July keep to what was agreed: the money you set aside for a purchase stays yours when the new budget comes, and a player on loan whose contract at his club ends on 30 June goes home that day.
+- A cup's best eleven is now called "Team of the competition", not "Team of the season".
+- Fix: a player coming back from a loan is shown as "Loan ended" on the club page, also for loans your career started with.
+- Fix: with FL27 left open between matches, the gameplay modules now get the player types for every match, not only the first one.
+- Fix: players who have left are no longer shown on the Promises page or in the squad registration list.
+- **Every transfer has a reason:** point at a player under a club's transfers to read why he moved (fills a gap, makes the team stronger, a talent, backup, loaned for playing time and so on). For moves from now on.
+- Fix: a player's career now lists every club he was at, also a half season without a single game.
+- Players ask for a new contract less often: not once they have agreed to join another club, and not in their first year at your club or in the year after an extension, unless the contract runs out within six months.
+- Fix: the champion message now comes on the match day on which nobody can catch up any more, not only when the new season starts.
+- Fix: the assistant coach's "Do it" buttons now move the sliders of your tactic, so the change is visible and stays.
+- Fix: after your last match of the season there are no more "still in the race" reports or advice on whom to bring in or rest, and a playing-time promise waits for the next matches instead of running out.
+- **Fixes:** the loan report card shows the change since the loan began; the "FL27 shows" note counts players who aren't used to each other yet; club statistics count own goals; the team of the season can no longer miss its best player because of the club limit; youth talents show wages the way you set them; a player you rest after he asked for it no longer complains about losing his place; on Linux, backup files in the Lutris folder are no longer taken for the game.
+- **The role you choose now counts:** the list on the line-up card shows CalcioM's player types with the number he gets in each. Choose one and his overall follows: on the card, in the lists, in his profile and in FL27's game plan. Without a choice his best role counts as before, so a role can never lift him above it. The matching FL27 playing style is set along with it. A new role does not look like development: career, base and potential stay as they are. Saved tactics remember the roles. Simulated matches, computer clubs, market values and wages do not change (thanks: Lurchi).
+- **Choose the role in the profile too:** "Choose role" next to the playing style opens the same list as the line-up card, also with the controller. Point at a role to read how such a player moves.
+- **Opponents play roles too:** every coach gives his players the roles that suit his football and the match, out of those a player does nearly as well as his best. The opponent report and the message before the match name the role first, with a line on how he moves, as soon as your scouts know the player.
+- **One name for a role everywhere:** the profile, its lists and the line-up now say the same role, also for someone who plays out of position and for opponents. FL27's own playing style only shows in the mouse text.
+- **Nine new player types:** Raumdeuter, Line-Breaking Forward, Dribbler, Ball-Carrying Centre-Back, Crossing Specialist, Half-Back, Ball-Carrying Midfielder, Wide Playmaker and Channel Forward, 38 in all. Whoever fits one of them best rises a little.
+- **Clearer type names:** Traditional Goalkeeper, Ball-Playing, Covering and Defensive Centre-Back, Defensive Full-Back, Deep-Lying Playmaker (was Regista) and Linking Midfielder (was Balanced Midfielder).
+- **Role card in the profile:** the role with its icon and number, what he does on the pitch, how he fills it with his own abilities, what carries him in it and what holds him back. For players you have not fully scouted it stays unknown.
+- **One setting for the overall:** the switch "CalcioM ratings in the FL27 line-up" is gone. The scale under Settings › Display › Overall rating shown counts everywhere: lists, profile, line-up and FL27's game plan. CalcioM's own is the standard; "Realistic lower leagues" goes below 40 in FL27 too; with "FL27" a role changes no number.
+- **Talks all year:** you can ask for, sell, borrow, lend and swap players with the window shut. The deal is signed at once, the move and the money come on the day the next window opens, and until then everybody plays on where he is. The date stands in the request, the talks, every offer and under Transfer market › Agreed moves. Players on your transfer and loan list also get offers between the windows, more of them in the last four weeks before one opens. Talks still open on deadline day simply go on. If the buyer has run out of money or squad places on the day, or a player has retired, the deal is off and you hear why (thanks: jondebeton).
+- **Loans agreed in July last the season:** a player who went on loan in July was back on 31 July, because the loan counted for the season that was just ending. It now runs until the end of the new season, for your players and between other clubs. His contract has to last as long.
+- Fix: the UEFA Super Cup follows the UEFA rules (12 on the bench) instead of those of the home club's league, and the Community Shield has its own: nine on the bench, six substitutions. FL27 still gets five, six are not tested there.
+- **Other clubs plan ahead too:** AI clubs agree on some of their transfers months before, for the next window or the one after. The player stays at his club until then, the lists, his profile and the club pages show where he is going and when, and nobody else can sign him any more: the buttons for an offer or a loan are switched off and say why
+- **Fixes in the talks:** an adviser no longer asks for the wage you have just offered, also with a yearly raise in the contract; "Would not come" in the lists is now the same answer he gives when you ask; the discount after a medical says whether it comes off the fee or the wage, with both amounts and what the doctors found, and it works for free agents; when a deal is not affordable you see the transfer budget, the account balance and the money already committed
+- **Cancel scouting assignments:** every running assignment has "Cancel assignment", on Scouting › Assignments and on the scout's card, and "Cancel all" ends them together after a short question. A cancelled scout pauses: no reports and no tips of his own until you give him a new assignment. What he found so far, what we know about players and the reports in the inbox stay.
+
 ## 2.3.0 – 28.12.2026
 - **Club pages with eight tabs:** every club now has Overview, Squad, Youth, Fixtures, Team report, Transfers, Stadium and History. You see position, form, season goal, reputation, finances as a level, coach and leadership; the squad with form, contract, injuries, suspensions and loans; the expected eleven with key players and how the team compares with yours; transfers season by season; the ground from above with its capacity; titles, final tables and the players with the most matches. What your scouts do not know stays an estimate, and estimated grounds say so.
 - Club pages use the whole width: three fields on top, Country, Competition and Team, lead to every club (type to search, crests and strength in the list, cups and European competitions included), next to the search in the head line. The tab you are on stays open from club to club. The squad list now also shows nationality, matches, goals, assists and average rating.

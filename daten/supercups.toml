@@ -8,6 +8,7 @@
 #   doppel     = "finalist": nach dem Double kommt der Pokalfinalist; "kein": dann gibt es kein Spiel
 #   ort        = "meister" / "pokal": bei diesem Verein statt neutral
 #   verlaengerung = true: erst Verlängerung, dann Elfmeterschießen
+#   wechsel, wechsel_verlaengerung, wechselfenster, bank: wie in ligaregeln.toml, sonst gelten die der höchsten Liga des Landes
 #   aus        = true: wird zurzeit nicht (oder nicht als Meister gegen Pokalsieger) gespielt
 #   sicher     = false: etwas davon ist nicht belegt, siehe hinweis
 
@@ -281,6 +282,8 @@ quelle = "https://en.wikipedia.org/wiki/Russian_Super_Cup"
 
 [[supercup]]
 land = "England"
+bank = 9 # https://www.liverpoolfc.com/news/everything-you-need-know-about-2025-fa-community-shield (Stand 2025, für 2026 nichts gefunden)
+wechsel = 6 # ebenda
 sicher = true
 quelle = "https://en.wikipedia.org/wiki/FA_Community_Shield"
 

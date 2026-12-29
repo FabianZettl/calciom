@@ -19,7 +19,7 @@ impl Career {
     /// that wait for the window (their agents are paid).
     fn gebunden(&self, ausser: Option<usize>) -> (f64, f64, f64) {
         let offen = self.negs.iter().enumerate().filter(|(i, n)| Some(*i) != ausser && !n.verkauf && !n.renew && (n.stage == 1 || n.stage == 0 && (n.liegt_bis > 0 || n.state == NegState::Waiting))).map(|(_, n)| self.neg_kosten(n, n.fee));
-        let geplant = self.geplant.iter().map(|n| { let k = self.neg_kosten(n, n.fee); (k.0, 0.0, k.2) });
+        let geplant = self.geplant.iter().filter(|n| !n.verkauf).map(|n| { let k = self.neg_kosten(n, n.fee); (k.0, 0.0, k.2) });
         offen.chain(geplant).fold((0.0, 0.0, 0.0), |s, k| (s.0 + k.0, s.1 + k.1, s.2 + k.2))
     }
     /// Free transfer budget: the budget minus the fees agreed or on offer in our running purchases. A finished deal is
@@ -36,8 +36,16 @@ impl Career {
             + self.boni.iter().filter(|b| b.kaeufer == self.own).map(|b| b.betrag).sum::<f64>()
             + self.club().squad.iter().filter_map(|&p| self.world.players[p].leihe.as_ref()).filter(|l| l.pflicht && l.von != self.own).map(|l| l.option).sum::<f64>()
     }
+    /// Where the money stands, said with every "not affordable": the budget alone may look like enough (jaynozbrie 28.12.).
+    pub fn geld_stand(&self, ausser: Option<usize>) -> String {
+        let g = self.gebunden(ausser);
+        crate::tf!("ui.kauf.stand", money(self.transfer_budget), money(self.club().balance), money(g.0 + g.1))
+    }
     /// Why a purchase cannot be paid (None: it can): `heute` and `spaeter` for the club, `honorar` for his agent.
     pub fn kauf_grund(&self, ausser: Option<usize>, heute: f64, honorar: f64, spaeter: f64) -> Option<String> {
+        self.kauf_grund_kurz(ausser, heute, honorar, spaeter).map(|g| format!("{g} {}", self.geld_stand(ausser)))
+    }
+    fn kauf_grund_kurz(&self, ausser: Option<usize>, heute: f64, honorar: f64, spaeter: f64) -> Option<String> {
         let g = self.gebunden(ausser);
         let (budget, kasse) = ((self.transfer_budget - g.0).max(0.0), (self.club().balance - g.0 - g.1).max(0.0));
         if heute > budget { return Some(crate::tf!("ui.kauf.budget", money(heute), money(budget))); }
@@ -79,6 +87,21 @@ impl Career {
 mod tests {
     use super::*;
     use crate::klauseln::Wahl;
+
+    /// jaynozbrie 28.12.: enough budget, but no cash or money promised elsewhere. The reason names all three.
+    #[test]
+    fn grund_nennt_budget_konto_und_gebundenes() {
+        let (mut c, i, _) = tisch();
+        let own = c.own;
+        (c.negs[i].stage, c.negs[i].fee) = (1, 6e6);
+        (c.transfer_budget, c.world.clubs[own].balance) = (50e6, 8e6);
+        let gebunden = c.gebunden(None);
+        assert!(gebunden.0 == 6e6);
+        for g in [c.kauf_grund(None, 5e6, 0.0, 0.0), c.kauf_grund(None, 60e6, 0.0, 0.0)] {
+            let g = g.unwrap();
+            assert!([50e6, 8e6, gebunden.0 + gebunden.1].iter().all(|&x| g.contains(&money(x))), "{g}");
+        }
+    }
 
     /// A rich club with a talk about a player of another club, answers at once.
     fn tisch() -> (Career, usize, usize) {

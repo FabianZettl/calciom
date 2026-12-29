@@ -233,7 +233,7 @@ lohn_grenzen = [0.5, 2.0]  # Gehaltsniveau eines Vereins gegenüber seiner Liga
 zweite = 0.15          # zweite Mannschaft: Anteil am Ligaschnitt
 
 [kasse]
-# Kontostand am 1. August: das Transferbudget ist gedeckt, dazu Reserve (erste Fernsehrate und Dauerkarten sind da). Echte Stände zum
+# Kontostand zum Saisonbeginn (Karrierestart 1. August): das Transferbudget ist gedeckt, dazu Reserve (erste Fernsehrate und Dauerkarten sind da). Echte Stände zum
 # 30. Juni liegen tiefer (Bundesliga 24, 2. Bundesliga 9 je Verein).
 ueber_budget = 1.15
 reserve = 0.05

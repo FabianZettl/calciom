@@ -1,5 +1,7 @@
 # Korridore der Transfer-KI (docs/intern/TRANSFER-KI.md, Fabian 24.11.). Alle Zahlen Startwerte, änderbar.
 
+saison_ab_juli = true      # Tage der Saison zählen ab 1. Juli; ohne diese Zeile gelten sie als alte Tage ab 1. August
+
 [stufen]
 # Ligastärke (Mittel der Vereinsstärken) → Stufe A–D: ab a = A, ab b = B, ab c = C, sonst D
 a = 74
@@ -89,14 +91,14 @@ laender = ["Saudi-Arabien", "Katar", "VAE", "USA", "China", "Türkei"]
 [strom_paare]
 paare = [["Belgien", "Frankreich"], ["Österreich", "Deutschland"], ["Schweiz", "Deutschland"], ["Portugal", "England"], ["Argentinien", "Spanien"], ["Argentinien", "Italien"], ["Argentinien", "Portugal"], ["Brasilien", "Portugal"], ["Brasilien", "Spanien"], ["Dänemark", "Deutschland"], ["Norwegen", "England"], ["Schweden", "Deutschland"], ["Niederlande", "England"], ["Schottland", "England"], ["Irland", "England"], ["Kroatien", "Deutschland"], ["Uruguay", "Spanien"], ["Kolumbien", "Portugal"], ["Mexiko", "USA"]]
 
-# Transfer windows per country (Fabian 24.11.: Teil 2): days of the season (day 0 = 1 August), a window that crosses
-# the season's turn as two pieces. Countries not listed use Europe's summer and winter window. GESCHÄTZT, änderbar.
+# Transfer windows per country (Fabian 24.11.: Teil 2): days of the season (day 0 = 1 July), the summer
+# window first. Countries not listed use Europe's summer and winter window. GESCHÄTZT, änderbar.
 [fenster]
-"Brasilien" = [[157, 214], [334, 364], [0, 32]]
-"Argentinien" = [[157, 223], [333, 364]]
-"USA" = [[183, 265], [357, 364], [0, 20]]
-"Japan" = [[158, 242], [351, 364], [0, 14]]
-"Südkorea" = [[153, 241], [333, 364]]
-"China" = [[153, 241], [337, 364], [0, 26]]
-"Australien" = [[0, 52], [153, 183]]
-"Saudi-Arabien" = [[0, 39], [153, 183]]
+"Brasilien" = [[0, 63], [188, 245]]
+"Argentinien" = [[0, 30], [188, 254]]
+"USA" = [[23, 51], [214, 296]]
+"Japan" = [[17, 45], [189, 273]]
+"Südkorea" = [[0, 30], [184, 272]]
+"China" = [[3, 57], [184, 272]]
+"Australien" = [[31, 83], [184, 214]]
+"Saudi-Arabien" = [[31, 70], [184, 214]]

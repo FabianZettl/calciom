@@ -7,8 +7,8 @@ use crate::mensch::zufall;
 use crate::world::*;
 use serde::{Deserialize, Serialize};
 
-/// 1 January in days from 1 August (the half of the season from which pre-contracts are allowed).
-pub const AB_TAG: u32 = 153;
+/// 1 January, the half of the season from which pre-contracts are allowed.
+pub const AB_TAG: u32 = 184;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Vorvertrag {
@@ -19,6 +19,8 @@ pub struct Vorvertrag {
     #[serde(default)] pub ablose: f64,
     /// The clauses agreed with us; None for moves between others and in saves from before 26.12. (there they count already).
     #[serde(default)] pub kl: Option<crate::klauseln::Wahl>,
+    /// Agreed between two AI clubs for a later window (kivorab.rs): why the buyer needs him. Empty for all others.
+    #[serde(default)] pub grund: String,
 }
 
 impl Career {
@@ -30,9 +32,10 @@ impl Career {
     }
     /// Opens the talks with the player directly (no fee, the club has no say); the result is a pre-contract.
     pub fn vorvertrag_oeffnen(&mut self, p: usize) -> Result<usize, String> {
+        if let Some(g) = self.schon_vergeben(p) { return Err(g); }
         if !self.vorvertrag_moeglich(p) { return Err(t("vv.nicht_moeglich").into()); }
         if self.negs.iter().any(|n| n.pid == p && n.stage < 2) { return Err(t("ui.game.es_laeuft_schon_eine_verhandlung").into()); }
-        if self.player_rep(p) - self.club().rep > 45.0 { return Err(crate::tf!("ui.game.winkt_ab_dein_verein_ist", self.world.players[p].name.clone())); }
+        if self.winkt_ab(p) { return Err(crate::tf!("ui.game.winkt_ab_dein_verein_ist", self.world.players[p].name.clone())); }
         // like a free agent: straight to the player's phase
         let team = self.world.players[p].team;
         self.world.players[p].team = -1;
@@ -48,7 +51,7 @@ impl Career {
     pub fn vorvertrag_abschliessen(&mut self, n: &Neg) {
         let p = n.pid;
         let von = self.world.players[p].team.max(0) as usize;
-        self.vorvertraege.push(Vorvertrag { pid: p, von, nach: self.own, wage: n.wage, years: n.years, tag: self.abs(), ab: 0, ablose: 0.0, kl: Some(crate::klauseln::Wahl { wert: self.world.players[p].value, ..n.kl }) });
+        self.vorvertraege.push(Vorvertrag { pid: p, von, nach: self.own, wage: n.wage, years: n.years, tag: self.abs(), ab: 0, ablose: 0.0, kl: Some(crate::klauseln::Wahl { wert: self.world.players[p].value, ..n.kl }), grund: String::new() });
         let (nm, vn) = (self.world.players[p].name.clone(), self.world.clubs[von].name.clone());
         self.msg(2, t("ui.game.transferabteilung"), &crate::tf!("vv.titel", nm.clone()), &crate::tf!("vv.text", nm.clone(), vn.clone(), money(n.wage), n.years), Action::None);
         let own = self.club().name.clone();
@@ -59,7 +62,7 @@ impl Career {
     pub fn vorvertraege_woche(&mut self) {
         if self.world.day < AB_TAG { return; }
         let season = self.world.season;
-        let woche = (self.abs() / 7).to_string();
+        let woche = (crate::date::seit_start(self.abs()) / 7).to_string();
         // a warning first (FC-26 wish): from now on other clubs may sign him for the summer; extend or let it happen
         let abs = self.abs();
         for p in self.squad() {
@@ -85,7 +88,7 @@ impl Career {
             let nach = cands[(zufall(&[crate::id("vorvertrag_verein"), &pl.id.to_string(), &woche]) * cands.len() as f32) as usize % cands.len()];
             let lv = self.world.lohnniveau(nach);
             let wage = fair_wage(&self.world.players[p], lv);
-            self.vorvertraege.push(Vorvertrag { pid: p, von: self.own, nach, wage, years: contract_years(self.world.players[p].age), tag: self.abs(), ab: 0, ablose: 0.0, kl: None });
+            self.vorvertraege.push(Vorvertrag { pid: p, von: self.own, nach, wage, years: contract_years(self.world.players[p].age), tag: self.abs(), ab: 0, ablose: 0.0, kl: None, grund: String::new() });
             let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[nach].name.clone());
             self.msg(1, t("ui.game.transferabteilung"), &crate::tf!("vv.weg_titel", nm.clone()), &crate::tf!("vv.weg_text", nm.clone(), cn.clone()), Action::None);
             self.msg_sammeln("vv_weg", Some(p), &nm);
@@ -93,8 +96,9 @@ impl Career {
             self.moral_wirkung(p, -3.0, 0, t("vv.weg_grund"));
         }
     }
-    /// At the season's change, before contracts run out: every pre-contract is carried out (if he is still where he was).
-    pub fn vorvertraege_vollziehen(&mut self) { let heute = self.abs(); self.vollziehen_wenn(|v| v.ab <= heute); }
+    /// At the season's change, before contracts run out: every pre-contract is carried out (if he is still where he was),
+    /// also one dated 1 July, the day that begins now.
+    pub fn vorvertraege_vollziehen(&mut self) { let heute = self.abs() + 1; self.vollziehen_wenn(|v| v.ab <= heute); }
     /// Each day: the real moves agreed for a day before or on today (live start, winter window).
     pub fn vorvertraege_faellig(&mut self) {
         let heute = self.abs();
@@ -111,11 +115,14 @@ impl Career {
         let season = self.world.season;
         for v in alle {
             if !self.vorvertrag_gilt(&v) { continue; }
+            if v.ki_vorab() && v.von != self.own && v.nach != self.own { self.ki_vorab_vollziehen(&v); continue; }
+            // we coach one of the two clubs by now: the deal stands, both pay and receive
+            let v = if v.ki_vorab() { Vorvertrag { kl: Some(crate::klauseln::Wahl { ab: v.ab, wert: self.world.players[v.pid].value, ..Default::default() }), ..v } } else { v };
             // still on loan: that ends now, and the club he belongs to is the one that sells him
             let v = Vorvertrag { von: self.leihe_vorbei(v.pid).unwrap_or(v.von), ..v };
             let bleibt = v.kl.filter(|k| k.leihe_bis > self.abs());
             if let Some(k) = bleibt {
-                self.leihe_dort(v.pid, v.von, v.nach, v.wage, season + v.years, k.leihe_bis, v.ablose.max(0.0));
+                self.leihe_dort(v.pid, v.von, v.nach, v.wage, v.vertrag_bis(season), k.leihe_bis, v.ablose.max(0.0));
             } else {
                 self.world.clubs[v.von].squad.retain(|&x| x != v.pid);
                 self.world.clubs[v.nach].squad.push(v.pid);
@@ -124,8 +131,7 @@ impl Career {
                 let pl = &mut self.world.players[v.pid];
                 pl.team = v.nach as i32;
                 pl.wage = v.wage;
-                // the new contract counts from the coming season
-                pl.contract_end = season + v.years;
+                pl.contract_end = v.vertrag_bis(season);
                 pl.joined = abs;
                 pl.listed = false;
             }
@@ -182,7 +188,7 @@ mod tests {
     #[test]
     fn vorvertrag_vom_gespraech_bis_zum_wechsel() {
         // in the winter window and after it: it does not matter for a pre-contract
-        for tag in [170, 200] {
+        for tag in [201, 231] {
             let (mut c, p, k, i) = gespraech(tag);
             for l in &mut c.world.leagues { l.fixtures.retain(|f| f.day != tag && f.day != tag + 1); }
             for x in &mut c.world.cups { x.fx.retain(|x| x.f.day != tag && x.f.day != tag + 1); }
@@ -228,7 +234,7 @@ mod tests {
         assert!(!c.vorvertrag_moeglich(p), "not before 1 January");
         c.world.day = AB_TAG;
         assert!(c.vorvertrag_moeglich(p));
-        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, mit_offen: false, gebot: 0.0, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, liegt_stunde: 0, leihe: None, verlauf: vec![], live: Default::default(), verein: i32::MIN };
+        let n = Neg { pid: p, renew: false, stage: 1, round: 0, ask: 0.0, fee: 0.0, counter: 0.0, wage: 1e6, need: 1e6, years: 3, state: NegState::Counter, reply_day: 0, ends: 0, text: String::new(), ph: None, ton: 0, handlung: 0, letzt: false, argument: 0, argumente: vec![], gefragt: false, tausch: false, mit: None, mit_offen: false, gebot: 0.0, haken: 0, haken_bis: 0, abschlag: 0.0, med: false, gate: false, verkauf: false, kaeufer: 0, gesendet: String::new(), kl: Default::default(), zeit: 0, vorvertrag: true, liegt_bis: 0, liegt_stunde: 0, leihe: None, leih_anteil: 0.0, verlauf: vec![], live: Default::default(), verein: i32::MIN };
         c.vorvertrag_abschliessen(&n);
         assert_eq!(c.world.players[p].team, andere as i32, "he stays until the summer");
         c.vorvertraege_vollziehen();

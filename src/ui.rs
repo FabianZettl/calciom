@@ -429,7 +429,7 @@ static SKALA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0
 pub fn ui_skala() -> f32 { f32::from_bits(SKALA.load(std::sync::atomic::Ordering::Relaxed)) }
 pub fn ui_skala_setzen(s: f32) { SKALA.store(s.clamp(0.75, 1.5).to_bits(), std::sync::atomic::Ordering::Relaxed); }
 /// The text size of the settings (jibibi 03.12.: text too small, on a Steam Deck the interface size stops at the
-/// window width): only the letters grow, the layout stays; too long texts shrink into their card as before.
+/// window width): only the letters grow, the layout stays; too long texts are cut with … (and shown whole on hover).
 static TEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000); // 1.0
 pub fn text_groesse() -> f32 { f32::from_bits(TEXT.load(std::sync::atomic::Ordering::Relaxed)) }
 pub fn text_groesse_setzen(s: f32) { TEXT.store(s.clamp(1.0, 1.3).to_bits(), std::sync::atomic::Ordering::Relaxed); }
@@ -656,8 +656,8 @@ impl Ui {
         let w = self.measure_semi(s, size);
         self.text_semi(s, cx - w / 2.0, y, size, c);
     }
-    /// Text in a width (Nachbesserung 22.11.): first smaller (down to 80 %), then over up to `zeilen` lines, only then cut
-    /// with „…“; hovering a cut text shows it whole. Returns the number of lines drawn.
+    /// Text in a width: over up to `zeilen` lines, only then cut with „…“; hovering a cut text shows it whole. The size stays
+    /// as asked (Fabian 29.12.: lists and tabs keep one size, rather cut). Returns the number of lines drawn.
     pub fn text_passend(&self, s: &str, x: f32, y: f32, size: f32, maxw: f32, zeilen: usize, c: Color) -> usize {
         let (t, g, ganz) = self.einzeilig(s, size, maxw);
         if ganz || zeilen <= 1 {
@@ -677,16 +677,17 @@ impl Ui {
         if gekuerzt && self.info(Rect::new(x, y - g, maxw, n as f32 * g * 1.2 + 4.0)) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
         n
     }
-    /// One line in a width: the text, the size it fits in (down to 80 %), and whether it is whole (else cut with „…“).
+    /// One line in a width: the text (cut with „…“ if need be), its size (always the one asked) and whether it is whole.
     pub fn einzeilig(&self, s: &str, size: f32, maxw: f32) -> (String, f32, bool) {
-        let mut g = size;
-        while g > size * 0.8 && self.measure_semi(s, g) > maxw { g -= 1.0; }
-        if self.measure_semi(s, g) <= maxw { (s.to_string(), g, true) } else { (self.fit(s, g, maxw), g, false) }
+        if self.measure_semi(s, size) <= maxw { (s.to_string(), size, true) } else { (self.fit(s, size, maxw), size, false) }
     }
     /// One line as `einzeilig`; what does not fit stands in two smaller lines and is cut only when those are too short too.
     pub fn zweizeilig(&self, s: &str, size: f32, maxw: f32) -> (Vec<String>, f32, bool) {
-        let (t, g, ganz) = self.einzeilig(s, size, maxw);
-        if ganz { return (vec![t], g, true); }
+        // a button may shrink a little before it takes two lines
+        let mut g = size;
+        while g > size * 0.8 && self.measure_semi(s, g) > maxw { g -= 1.0; }
+        if self.measure_semi(s, g) <= maxw { return (vec![s.to_string()], g, true); }
+        let t = self.fit(s, g, maxw);
         for g in [13.0, 12.0, 11.0, 10.0] {
             let z = self.wrap(s, g, maxw);
             if z.len() <= 2 && z.iter().all(|l| self.measure_semi(l, g) <= maxw) { return (z, g, true); }
@@ -745,7 +746,7 @@ impl Ui {
     /// Before drawing a picture between two frames: the last frame's frames and clip no longer hold its texts.
     pub fn bild_beginnen(&self) { self.rahmen.borrow_mut().clear(); clip_setzen(None); }
     /// text_passend for every text (Nachbesserung 22.11.): a text that would run over the right edge of its card or tile
-    /// first gets smaller (down to 80 %), then is cut with „…“; hovering it shows it whole. Returns the text and size to draw.
+    /// is cut with „…“ at the size asked (Fabian 29.12.); hovering it shows it whole. Returns the text and size to draw.
     pub fn im_rahmen(&self, s: &str, x: f32, y: f32, size: f32, mess: &dyn Fn(&str, f32) -> f32) -> (String, f32) {
         let r = self.rahmen.borrow().iter().copied().filter(|r| r.contains(vec2(x + 1.0, y - size * 0.4))).min_by(|a, b| (a.w * a.h).partial_cmp(&(b.w * b.h)).unwrap());
         let w = mess(s, size);
@@ -754,10 +755,8 @@ impl Ui {
         let rand = r.x + r.w - 6.0;
         if x + w <= rand { return (s.to_string(), size); }
         let maxw = (rand - x).max(10.0);
-        let mut g = size;
-        while g > size * 0.8 / text_groesse() && mess(s, g) > maxw { g -= 1.0; }
+        let g = size;
         if pruefung_an() { if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() { p.kartenrand.insert(format!("{s} (Karte bis {:.0}, Text bis {:.0})", r.x + r.w, x + w)); } }
-        if mess(s, g) <= maxw { return (s.to_string(), g); }
         let mut out: String = s.to_string();
         while !out.is_empty() && mess(&(out.clone() + "…"), g) > maxw { out.pop(); }
         if self.info(Rect::new(x, y - g, maxw, g + 4.0)) { *self.tooltip.borrow_mut() = Some(s.to_string()); }
@@ -885,6 +884,12 @@ impl Ui {
         self.text_semi(&t, r.x + (r.w - self.measure_semi(&t, g)) / 2.0, r.y + r.h / 2.0 + g * 0.35, g, if hell { hex(0x10151a) } else { WHITE });
         if self.hit(r) { self.play(crate::id("klick")); return true; }
         false
+    }
+    /// The same switched off.
+    pub fn button_buehne_zu(&self, r: Rect, label: &str) {
+        rrect(r.x, r.y, r.w, r.h, 6.0, alpha(buehnen_knopf(), 0.5));
+        let (t, g, _) = self.einzeilig(label, r.h * 0.4, r.w - 12.0);
+        self.text_semi(&t, r.x + (r.w - self.measure_semi(&t, g)) / 2.0, r.y + r.h / 2.0 + g * 0.35, g, alpha(WHITE, 0.6));
     }
     /// A choice: a tray with equal cells, the chosen one light (dark on the light theme).
     pub fn segment(&mut self, r: Rect, items: &[&str], sel: usize) -> Option<usize> { self.segment_in(r, items, sel, Theme::text()) }
@@ -1054,23 +1059,26 @@ impl Ui {
     }
     /// Fallback crest: initials on the club colour.
     pub fn crest(&self, cx: f32, cy: f32, r: f32, c1: Color, c2: Color, short: &str) {
-        draw_circle(cx, cy, r + 2.0, Theme::linie());
+        // a see-through crest (club_crest_blass) is so all over
+        draw_circle(cx, cy, r + 2.0, alpha(Theme::linie(), Theme::linie().a * c1.a));
         draw_circle(cx, cy, r, c1);
-        draw_circle_lines(cx, cy, r * 0.8, 2.0, alpha(c2, 0.6));
+        draw_circle_lines(cx, cy, r * 0.8, 2.0, alpha(c2, 0.6 * c2.a));
         let size = r * 0.6;
         let w = measure_text(short, Some(&self.head), size as u16, 1.0).width;
         self.title(short, cx - w / 2.0, cy + size * 0.35, size, c2);
     }
     /// Club crest from the FL-World pictures; initials only when no picture exists (guide §2).
-    pub fn club_crest(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str) {
+    pub fn club_crest(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str) { self.club_crest_blass(cx, cy, r, id, c1, short, 1.0); }
+    /// The same see-through: `a` from 0 to 1.
+    pub fn club_crest_blass(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str, a: f32) {
         self.wappen_orte.borrow_mut().push((id, vec2(cx, cy), r));
         // a club's colour is its crest's (Fabian 24.11.: Bayern was green, the database gives no club colours)
         if !WAPPEN_FARBEN.lock().map_or(true, |m| m.contains_key(&id)) { let f = self.wappen_bild(id).map(|b| wappen_toene(&b)).unwrap_or_default(); if let Ok(mut m) = WAPPEN_FARBEN.lock() { m.insert(id, f); } }
         let tex = self.crests.borrow_mut().entry(id).or_insert_with(|| load_crest(self.bilder.verein.get(&id).and_then(|q| q.lesen()), id)).clone();
         if let Some(t) = tex {
-            draw_texture_ex(&t, cx - r, cy - r, WHITE, DrawTextureParams { dest_size: Some(vec2(r * 2.0, r * 2.0)), ..Default::default() });
+            draw_texture_ex(&t, cx - r, cy - r, alpha(WHITE, a), DrawTextureParams { dest_size: Some(vec2(r * 2.0, r * 2.0)), ..Default::default() });
         } else {
-            self.crest(cx, cy, r, c1, on(c1), short);
+            self.crest(cx, cy, r, alpha(c1, a), alpha(on(c1), a), short);
         }
     }
     /// The main colour of a club's crest (world folder first, then assets/wappen and wappen_eigen), or None without a coloured crest.
@@ -1657,19 +1665,48 @@ pub fn buehne(r: Rect, farbe: Color) -> f32 {
     if !Theme::dark() { draw_rectangle(r.x, r.y, r.w, r.h, f); return kante(5.0); }
     let ton = |k: f32| Color::new(f.r * k, f.g * k, f.b * k, 1.0);
     let (a, b, c) = (ton(1.0), ton(0.67), ton(0.26));
-    let misch = |a: Color, b: Color, t: f32| Color::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1.0);
+    verlauf(r, |x, y| {
+        let t = (((x - 0.72) / 1.2).powi(2) + ((y + 0.2) / 1.5).powi(2)).sqrt().min(1.0);
+        if t < 0.38 { misch(a, b, t / 0.38) } else { misch(b, c, (t - 0.38) / 0.62) }
+    });
+    kante(5.0)
+}
+fn misch(a: Color, b: Color, t: f32) -> Color { Color::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t) }
+/// A gradient over `r`: `ton` gives the colour at a place in it (0 … 1 across and down), worked out on a grid.
+fn verlauf(r: Rect, ton: impl Fn(f32, f32) -> Color) {
     let (nx, ny) = (32u16, 20u16);
     let mut ecken = vec![];
     for j in 0..=ny { for i in 0..=nx {
         let (x, y) = (i as f32 / nx as f32, j as f32 / ny as f32);
-        let t = (((x - 0.72) / 1.2).powi(2) + ((y + 0.2) / 1.5).powi(2)).sqrt().min(1.0);
-        let k = if t < 0.38 { misch(a, b, t / 0.38) } else { misch(b, c, (t - 0.38) / 0.62) };
-        ecken.push(macroquad::models::Vertex { position: vec3(r.x + x * r.w, r.y + y * r.h, 0.0), uv: Vec2::ZERO, color: k.into(), normal: Vec4::ZERO });
+        ecken.push(macroquad::models::Vertex { position: vec3(r.x + x * r.w, r.y + y * r.h, 0.0), uv: Vec2::ZERO, color: ton(x, y).into(), normal: Vec4::ZERO });
     } }
     let z = nx + 1;
     let indices = (0..ny).flat_map(|j| (0..nx).flat_map(move |i| { let p = j * z + i; [p, p + 1, p + z, p + 1, p + z + 1, p + z] })).collect();
     draw_mesh(&macroquad::models::Mesh { vertices: ecken, indices, texture: None });
-    kante(5.0)
+}
+/// The stage of a player who stands in 3D at its left end (figur.rs), his column `spalte` wide and reaching down to
+/// `unten`: he belongs to the page, not to a box. Light theme: page ground behind him, the colour begins with a slanted edge; dark: it fades in
+/// from him and glows round him; OLED: black with the coloured edge beside him.
+pub fn buehne_figur(r: Rect, spalte: f32, unten: f32, farbe: Color) {
+    let f = buehnen_farbe(farbe);
+    let (oben, fuss) = (r.x + spalte - 12.0, r.x + spalte - 76.0); // where the slanted edge starts and ends
+    let kante = |h: f32, c: Color| draw_rectangle(fuss, r.y + r.h - h, r.x + r.w - fuss, h, c);
+    // light and black clubs: as on the other stage
+    let rand = (zu_hell(farbe) || schwarz(farbe)).then(|| if schwarz(farbe) { hex(0xe4e4e4) } else { farbe });
+    if Theme::oled() { draw_rectangle(r.x, r.y, r.w, r.h, BLACK); kante(3.0, lesbar(farbe, BLACK, 2.0)); return; }
+    let schein = Rect::new(r.x, r.y, 900.0, unten - r.y);
+    // the distance from the middle of the glow, behind his head: 1 at its end
+    let weite = |x: f32, y: f32, mx: f32, b: f32| (((x * schein.w - mx) / b).powi(2) + ((y * schein.h - 330.0) / 560.0).powi(2)).sqrt().min(1.0);
+    if !Theme::dark() {
+        verlauf(schein, |x, y| alpha(WHITE, 1.0 - weite(x, y, 270.0, 420.0)));
+        draw_triangle(vec2(oben, r.y), vec2(oben, r.y + r.h), vec2(fuss, r.y + r.h), f);
+        draw_rectangle(oben, r.y, r.x + r.w - oben, r.h, f);
+    } else {
+        let ton = |k: f32, a: f32| Color::new(f.r * k, f.g * k, f.b * k, a);
+        verlauf(schein, |x, y| { let t = weite(x, y, 260.0, 430.0); if t < 0.45 { misch(ton(0.78, 0.93), ton(0.5, 0.6), t / 0.45) } else { misch(ton(0.5, 0.6), ton(0.5, 0.0), (t - 0.45) / 0.55) } });
+        verlauf(r, |x, _| { let x = x * r.w; if x < 560.0 { misch(ton(0.78, 0.0), ton(0.78, 0.73), ((x - 200.0) / 360.0).max(0.0)) } else { misch(ton(0.78, 0.73), ton(1.0, 1.0), ((x - 560.0) / 340.0).min(1.0)) } });
+    }
+    if let Some(c) = rand { kante(5.0, c); }
 }
 /// Button ground on a stage.
 pub fn buehnen_knopf() -> Color { if Theme::oled() { hex(0x1c1c1c) } else if Theme::dark() { Color::new(0.0, 0.0, 0.0, 0.42) } else { Color::new(0.1, 0.0, 0.05, 0.5) } }

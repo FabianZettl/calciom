@@ -9,7 +9,7 @@ fn karriere() -> (Career, usize) {
     let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
     c.psyche_an();
     for p in c.squad() { let pl = &mut c.world.players[p]; pl.attrs = vec![pl.ovr.clamp(45.0, 90.0).round(); 25]; pl.ovr = ovr(&pl.attrs, pos_index(&pl.pos)).clamp(30.0, 99.0); }
-    while crate::date::weekday(c.world.day) != 0 || c.world.day < 45 { c.world.day += 1; }
+    while crate::date::weekday(c.world.day) != 0 || c.world.day < 76 { c.world.day += 1; }
     let p = c.squad()[3];
     let pl = &mut c.world.players[p];
     (pl.age, pl.youth, pl.pot, pl.apps, pl.susp) = (18, 0, 80.0, 0, 0);

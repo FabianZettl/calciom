@@ -1,7 +1,7 @@
 [szenario]
 id = "financial_crisis"
 verein = "wahl"
-tag = 0
+tag = 31
 name = "Financial crisis"
 name_de = "Finanzkrise"
 name_es = "Crisis financiera"

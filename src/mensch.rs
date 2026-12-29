@@ -75,6 +75,8 @@ pub struct Psyche {
     pub schub: f32,
     /// The wage he asked in return for a condition he has met (vertragsanfrage.rs), on top of his demand until he signs.
     pub anfrage_plus: f32,
+    /// Day (abs) he last extended with us; 0: never.
+    #[serde(default)] pub verlaengert: u32,
     pub hier: f32,
     /// Offers of other clubs (abs day), they count 60 days.
     pub angebote: Vec<u32>,
@@ -179,10 +181,12 @@ pub struct Mensch {
     pub story_erzaehlt: Vec<(String, u32, u32)>,
     /// The last own competitive matches with minutes, starts and grades (kabinenlage.rs).
     pub elfen: Vec<crate::kabinenlage::Elf>,
+    /// How the characters were drawn: 0 every value by itself (saves from before 29.12.), 1 whole base types.
+    pub charakter_modell: u8,
 }
 impl Default for Mensch {
     fn default() -> Self {
-        Mensch { elfen: vec![], story_erzaehlt: vec![], vorstand: 50.0, teamgeist: 50.0, gruende: vec![], versprechen: vec![], beziehungen: vec![], konflikte: vec![], strafen: vec![], saisonziel_gebucht: false, anliegen: vec![], titel: 0, vertrag_bis: 0, job_sperre: vec![], neg_sperre: vec![], vereine: vec![], co_staerke: 50.0, co_eintraege: vec![], co_sperre: vec![], ziel_angenommen: false, story_sperre: vec![], story_folgen: vec![], story_anliegen: vec![], lizenz: String::new() }
+        Mensch { charakter_modell: 0, elfen: vec![], story_erzaehlt: vec![], vorstand: 50.0, teamgeist: 50.0, gruende: vec![], versprechen: vec![], beziehungen: vec![], konflikte: vec![], strafen: vec![], saisonziel_gebucht: false, anliegen: vec![], titel: 0, vertrag_bis: 0, job_sperre: vec![], neg_sperre: vec![], vereine: vec![], co_staerke: 50.0, co_eintraege: vec![], co_sperre: vec![], ziel_angenommen: false, story_sperre: vec![], story_folgen: vec![], story_anliegen: vec![], lizenz: String::new() }
     }
 }
 
@@ -191,12 +195,14 @@ pub fn arr(datei: &str, pfad: &str) -> &'static Vec<serde_json::Value> { wert(da
 /// Base character value of a player (persoenlichkeit.json, model 4). The four personality axes of the game are
 /// not in Player.bin, so every s is 0 (neutral): what remains are age, the leadership bonus, the fixed random
 /// part (seed 2026) and the status percentile.
-pub fn charakter(id: u32, age: u8, perzentil: f32) -> Vec<f32> {
+pub fn charakter(id: u32, age: u8, perzentil: f32, neu: bool) -> Vec<f32> {
     let n = f("persoenlichkeit", "neutral");
     let grenze = f("persoenlichkeit", "zufall.grenze");
     let seed = format!("{}", f("persoenlichkeit", "zufall.seed") as i64);
+    let typ = if neu { grund(id) } else { None };
     WERTE.iter().map(|w| {
-        let mut v = n;
+        let mitte = typ.and_then(|t| t["mitte"][*w].as_f64()).map(|x| x as f32); // roh
+        let mut v = mitte.unwrap_or(n);
         if *w == crate::id("loyalitaet") {
             for z in arr("persoenlichkeit", "alter.loyalitaet") {
                 let wv = z["wert"].as_f64().unwrap() as f32;
@@ -206,10 +212,28 @@ pub fn charakter(id: u32, age: u8, perzentil: f32) -> Vec<f32> {
         }
         if *w == crate::id("fuehrung") && age as f32 >= f("persoenlichkeit", "bonus.fuehrung.alter_ab") { v += f("persoenlichkeit", "bonus.fuehrung.alter_wert"); }
         if *w == crate::id("status") { v = n + f("persoenlichkeit", "abgeleitet.status.perzentil.faktor") * (perzentil - f("persoenlichkeit", "abgeleitet.status.perzentil.bezug")); }
-        let g = crate::regeln::f_oder("persoenlichkeit", &format!("zufall.je_wert.{w}"), grenze);
+        let g = if mitte.is_some() { f("persoenlichkeit", "grundtyp_streuung") } else { crate::regeln::f_oder("persoenlichkeit", &format!("zufall.je_wert.{w}"), grenze) };
         v += (zufall(&[&seed, &id.to_string(), w]) * 2.0 - 1.0) * g;
         v.clamp(0.0, 100.0)
     }).collect()
+}
+
+/// The base type a player is born with (persoenlichkeit.json grundtypen), fixed by his id; None: an unremarkable one.
+fn grund(id: u32) -> Option<&'static serde_json::Value> {
+    let mut x = zufall(&[&format!("{}", f("persoenlichkeit", "zufall.seed") as i64), &id.to_string(), "grundtyp"]) as f64 * 100.0; // roh
+    arr("persoenlichkeit", "grundtypen").iter().find(|t| { x -= t["gewicht"].as_f64().unwrap_or(0.0); x < 0.0 }) // roh
+}
+pub fn grundtyp(id: u32) -> Option<&'static str> { grund(id).and_then(|t| t["id"].as_str()) }
+/// The base values of a player in the world: his character and the real emotion a database gives him.
+fn grundwerte(pl: &Player, perzentil: f32, neu: bool) -> Vec<f32> {
+    let mut ch = charakter(pl.id, pl.age, perzentil, neu);
+    // SoFIFA emotion: temperament and nerves lean to it (very calm … explosive)
+    if (1..=5).contains(&pl.profil.emotion) && pl.profil.emotion != 3 {
+        let k = pl.profil.emotion as usize - 1;
+        ch[TEMPERAMENT] = 0.4 * ch[TEMPERAMENT] + 0.6 * [10.0, 28.0, 50.0, 72.0, 90.0][k];
+        ch[NERVEN] = (ch[NERVEN] + [10.0, 5.0, 0.0, -5.0, -10.0][k]).clamp(0.0, 100.0);
+    }
+    ch
 }
 
 /// Effective character value (base + shifts by decisions).
@@ -333,7 +357,7 @@ impl Career {
     }
     /// Shift a character value by a decision: at most ±5 per month and ±40 in total (persoenlichkeit.json verschiebung).
     pub fn verschieben(&mut self, p: usize, i: usize, d: f32, grund: &str) {
-        let monat = self.abs() / 30;
+        let monat = crate::date::seit_start(self.abs()) / 30;
         let (jm, ges) = (f("persoenlichkeit", "verschiebung.je_monat"), f("persoenlichkeit", "verschiebung.gesamt"));
         let pl = &mut self.world.players[p];
         if !pl.ps.an { return; }
@@ -352,18 +376,12 @@ impl Career {
         if sq.iter().all(|&p| self.world.players[p].ps.an) { return; }
         let mut alle: Vec<f32> = self.world.players.iter().filter(|p| p.team >= 0).map(|p| p.ovr).collect();
         alle.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        let n = alle.len().max(1) as f32;
+        let (n, neu) = (alle.len().max(1) as f32, self.mensch.charakter_modell == 1);
         for p in sq {
             let pl = &mut self.world.players[p];
             if pl.ps.an { continue; }
             let perz = alle.partition_point(|&x| x < pl.ovr) as f32 / n * 100.0;
-            pl.ps.ch = charakter(pl.id, pl.age, perz);
-            // SoFIFA emotion: temperament and nerves lean to it (very calm … explosive)
-            if (1..=5).contains(&pl.profil.emotion) && pl.profil.emotion != 3 {
-                let k = pl.profil.emotion as usize - 1;
-                pl.ps.ch[TEMPERAMENT] = 0.4 * pl.ps.ch[TEMPERAMENT] + 0.6 * [10.0, 28.0, 50.0, 72.0, 90.0][k];
-                pl.ps.ch[NERVEN] = (pl.ps.ch[NERVEN] + [10.0, 5.0, 0.0, -5.0, -10.0][k]).clamp(0.0, 100.0);
-            }
+            pl.ps.ch = grundwerte(pl, perz, neu);
             pl.ps.sh = vec![0.0; 10];
             pl.ps.shm = vec![0.0; 10];
             pl.ps.sv = f("entwicklung", "selbstvertrauen.neutral");
@@ -372,6 +390,36 @@ impl Career {
             pl.ps.an = true;
         }
         self.hierarchie();
+    }
+    /// Are the characters still those of the other model (an old save, or the feature "charaktere" was switched)?
+    pub fn charaktere_veraltet(&self) -> bool { self.mensch.charakter_modell != self.feature("charaktere") as u8 } // roh
+    /// Gives everybody who has a character the one of the wanted model; what decisions moved (`sh`) stays on top.
+    pub fn charaktere_abgleichen(&mut self) {
+        if !self.charaktere_veraltet() { return; }
+        self.mensch.charakter_modell ^= 1;
+        let neu = self.mensch.charakter_modell == 1;
+        let mut alle: Vec<f32> = self.world.players.iter().filter(|p| p.team >= 0).map(|p| p.ovr).collect();
+        alle.sort_by(f32::total_cmp);
+        for pl in self.world.players.iter_mut().filter(|p| p.ps.an) {
+            pl.ps.ch = grundwerte(pl, alle.partition_point(|&x| x < pl.ovr) as f32 / alle.len().max(1) as f32 * 100.0, neu);
+        }
+        self.hierarchie();
+    }
+    /// Do we know enough of him to name his character: ours always, others from the scouting knowledge of an impression?
+    pub fn kennt_charakter(&self, p: usize) -> bool {
+        self.gehoert_uns(p) || self.know_of(p) >= f("scouting", "wissen.eindruck_ab") / 100.0 && (self.world.players[p].ps.an || self.mensch.charakter_modell == 1)
+    }
+    /// The one word for his character, if we know it and he has a type. Another club's player is worked out on the
+    /// spot from his id, age and strength: nothing is stored for him.
+    pub fn charaktertyp(&self, p: usize) -> Option<&'static str> {
+        if !self.kennt_charakter(p) { return None; }
+        let pl = &self.world.players[p];
+        if pl.ps.an { return typen(pl).first().copied(); }
+        if self.mensch.charakter_modell == 0 { return None; }
+        let (unter, alle) = self.world.players.iter().filter(|q| q.team >= 0).fold((0u32, 0u32), |z, q| (z.0 + (q.ovr < pl.ovr) as u32, z.1 + 1));
+        let mut q = pl.clone();
+        (q.ps.ch, q.ps.an) = (grundwerte(pl, unter as f32 / alle.max(1) as f32 * 100.0, true), true);
+        typen(&q).first().copied()
     }
     /// Hierarchy value and roles in the own squad (hierarchie.json). Influence (+341) is not in Player.bin,
     /// so its weight drops out and the others are normed to 1.
@@ -489,6 +537,13 @@ impl Career {
 
     // ------------------------------------------------------------ morale (§3)
     fn erwartung(rolle: u8) -> f32 { f("entwicklung", &format!("moral.erwartet.{}", ROLLEN[rolle.min(6) as usize])) }
+    /// May he (or his agent) bring up a new contract (Fabian 29.12.)? Never once a move is agreed; else not in his first
+    /// year here or in the year after an extension, unless his contract runs out within half a year.
+    pub(crate) fn fragt_nach_vertrag(&self, p: usize) -> bool {
+        let (pl, abs) = (&self.world.players[p], self.abs());
+        let lange_her = |d: u32| d == 0 || abs >= d + 365;
+        self.fester_wechsel(p).is_none() && (self.monate_rest(p) <= 6.0 || lange_her(pl.joined) && lange_her(pl.ps.verlaengert))
+    }
     pub fn monate_rest(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
         (pl.contract_end as f32 - self.world.season as f32) * 12.0 + (crate::date::SEASON_DAYS - self.world.day) as f32 / 30.4
@@ -736,6 +791,7 @@ impl Career {
     pub fn spielfrei(&self) -> bool { self.world.day > crate::world::LEAGUE_END || self.world.day < crate::world::LEAGUE_START }
     pub fn anliegen(&mut self, p: usize, thema: &str, wichtig: bool) {
         if thema == "spielzeit" && self.spielfrei() { return; }
+        if thema == crate::id("zukunft") && !self.fragt_nach_vertrag(p) { return; }
         if matches!(thema, "spielzeit" | "rolle") && self.world.players[p].inj > 0 { return; } // roh
         let abs = self.abs();
         if self.world.players[p].ps.sperre.iter().any(|s| s.0 == thema && abs < s.1) { return; }
@@ -791,7 +847,7 @@ impl Career {
     fn themen_tag(&mut self) {
         if !self.feature("gespraeche") { return; } // roh
         if crate::date::weekday(self.world.day) != 1 || self.abs() < self.ruhe_bis { return; }
-        let woche = (self.abs() / 7).to_string();
+        let woche = (crate::date::seit_start(self.abs()) / 7).to_string();
         for p in self.squad() {
             let pl = &self.world.players[p];
             let id = pl.id.to_string();
@@ -951,7 +1007,9 @@ impl Career {
             if v.stand != 0 { continue; }
             let weg = self.world.players[v.pid].team != self.own as i32;
             let erfuellt = self.versprechen_erfuellt(&v);
+            // no match left this season: playing time cannot be given, so its deadline waits (kai_josecar 28.12.)
             if erfuellt && (v.art != "spielzeit" || abs >= v.frist) { self.versprechen_entscheiden(i, true); }
+            else if v.art == crate::id("spielzeit") && !weg && self.next_match().is_none() { self.mensch.versprechen[i].frist += 1; }
             else if abs >= v.frist {
                 // a player who left before the deadline: the promise lapses (stand 3), unless it was the release itself
                 if weg && v.art != crate::id("freigabe") { self.mensch.versprechen[i].stand = 3; self.mensch.versprechen[i].entschieden = abs; } else { self.versprechen_entscheiden(i, false); }
@@ -1384,7 +1442,7 @@ impl Career {
             (c, v)
         }).filter(|x| x.1 >= i("schwelle_gespraech") && self.world.clubs[x.0].rep / 100.0 <= grenze && (self.fired || self.world.clubs[x.0].rep > own_rep - 15.0)).collect();
         kand.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-        let woche = (abs / 7).to_string();
+        let woche = (crate::date::seit_start(abs) / 7).to_string();
         for (c, v) in kand.into_iter().take(30) {
             if zufall(&["2026", crate::id("jobangebot"), &c.to_string(), &woche]) >= f("laufbahn", "motor.angebot_wahrscheinlichkeit") * v * v { continue; }
             let wage = self.trainergehalt(c);
@@ -1498,27 +1556,27 @@ mod tests {
         // a run of wins, but too early: the last days before the limit
         let mut c = start.clone();
         gespielt(&mut c, 12, 2, 0);
-        c.world.day = 99;
+        c.world.day = 130;
         assert!(anfragen(&mut c, 21).is_empty(), "nobody asks before day 120");
         assert!(!anfragen(&mut c, 21).is_empty(), "after it a successful coach is wanted");
         // long enough in office, but only eleven matches of his own (friendlies do not count)
         let mut c = start.clone();
         gespielt(&mut c, 11, 2, 0);
         c.spiele.push(crate::spielgefuehl::SpielZeile { tore: 5, freundschaft: true, ..Default::default() });
-        c.world.day = 150;
+        c.world.day = 181;
         assert!(anfragen(&mut c, 21).is_empty());
         // matches of the time before he took over do not count either
         let mut c = start.clone();
         gespielt(&mut c, 30, 2, 0);
-        c.mgr_since = 1;
-        c.world.day = 150;
+        c.mgr_since = 32;
+        c.world.day = 181;
         assert_eq!(c.eigene_bilanz(), (0, None));
         assert!(anfragen(&mut c, 21).is_empty());
         // poor results and no name: nobody asks
         let mut c = start.clone();
         gespielt(&mut c, 20, 0, 2);
         c.mgr_rep = 40.0;
-        c.world.day = 150;
+        c.world.day = 181;
         assert!(!c.ueber_erwartung() && anfragen(&mut c, 40).is_empty());
         // poor results but a name: only clubs that name fits
         c.mgr_rep = c.club().rep.max(50.0);
@@ -1530,7 +1588,7 @@ mod tests {
     fn jobfilter_neben_wartezeit_und_zusage() {
         let mut c = umworben();
         gespielt(&mut c, 12, 2, 0);
-        c.world.day = 150;
+        c.world.day = 181;
         let alle = anfragen(&mut c.clone(), 21);
         let k = *alle.first().expect("a successful coach is wanted");
         c.privat.job_auto = true;
@@ -1539,7 +1597,7 @@ mod tests {
         assert!(!wer.is_empty() && wer.iter().all(|&x| x == k), "only the listed club gets through: {wer:?}");
         // still too early, or committed: not even the listed club
         let mut frueh = c.clone();
-        frueh.world.day = 60;
+        frueh.world.day = 91;
         assert!(anfragen(&mut frueh, 21).is_empty());
         let mut treu = c.clone();
         treu.bleiben_zusagen(1);
@@ -1560,7 +1618,7 @@ mod tests {
     fn zusage_haelt_anfragen_ab_bis_sie_ablaeuft() {
         let mut c = umworben();
         gespielt(&mut c, 20, 2, 0);
-        c.world.day = 200;
+        c.world.day = 231;
         c.msg(5, "x", "x", "x", Action::JobOffer { club: (c.own + 1) % c.world.clubs.len(), wage: 1.0 });
         let i = c.inbox.iter().position(|m| matches!(m.action, Action::JobOffer { .. })).unwrap();
         let id = c.inbox[i].id;
@@ -1575,7 +1633,7 @@ mod tests {
         assert!(!c.anfragen_moeglich(), "the last day counts");
         (c.world.season, c.world.day) = (1, 0);
         assert!(c.anfragen_moeglich() && c.bleibt_saisons() == 0, "it runs out by itself");
-        c.world.day = 200;
+        c.world.day = 231;
         assert!(!anfragen(&mut c, 21).is_empty());
         // until the end of the next season; taken back at once
         lang.answer(i, false, 2);
@@ -1588,7 +1646,7 @@ mod tests {
     #[test]
     fn entlassung_hebt_die_zusage_auf() {
         let mut c = umworben();
-        c.world.day = 20;
+        c.world.day = 51;
         c.bleiben_zusagen(2);
         c.fire("x");
         assert!(c.fired && c.bleibt_bis == 0 && c.anfragen_moeglich());
@@ -1649,8 +1707,8 @@ mod tests {
 
     #[test]
     fn charakter_fest_und_typen() {
-        let a = charakter(4711, 31, 80.0);
-        assert_eq!(a, charakter(4711, 31, 80.0), "same player, same values");
+        let a = charakter(4711, 31, 80.0, true);
+        assert_eq!(a, charakter(4711, 31, 80.0, true), "same player, same values");
         assert!((a[STATUS] - 80.0).abs() < 1e-3, "status is the percentile, no random part");
         assert!(a.iter().all(|v| (0.0..=100.0).contains(v)));
         let mut c = karriere();
@@ -1658,6 +1716,69 @@ mod tests {
         let sq = c.squad();
         assert!(sq.iter().any(|&p| !typen(&c.world.players[p]).is_empty()), "some players get a type");
         assert_eq!(sq.iter().filter(|&&p| c.world.players[p].ps.rolle == 0).count(), 1, "one captain");
+    }
+
+    /// Characters come as whole types: half to two thirds stand out, the difficult ones are rare, the thresholds of
+    /// the other modules are reached, and the values of a type fit together.
+    #[test]
+    fn grundtypen_verteilung() {
+        let c = karriere();
+        let mut o: Vec<f32> = c.world.players.iter().filter(|p| p.team >= 0).map(|p| p.ovr).collect();
+        o.sort_by(f32::total_cmp);
+        let (mut zahl, mut mit, mut n) = (std::collections::BTreeMap::<&str, usize>::new(), 0, 0);
+        let (mut ego, mut chef, mut egoisten) = (0, 0, vec![]);
+        for p in c.world.players.iter().filter(|p| p.team >= 0) {
+            let mut q = p.clone();
+            q.ps.ch = charakter(p.id, p.age, o.partition_point(|&x| x < p.ovr) as f32 / o.len() as f32 * 100.0, true);
+            (q.ps.sh, q.ps.an) = (vec![], true);
+            n += 1;
+            ego += (cw(&q, EGO) >= 65.0) as usize;
+            chef += (cw(&q, FUEHRUNG) >= 70.0) as usize;
+            if grundtyp(p.id) == Some("egoist") { egoisten.push(cw(&q, TEAMGEIST)); } // roh
+            if let Some(t) = typen(&q).first() { mit += 1; *zahl.entry(t).or_default() += 1; }
+        }
+        let teil = |x: usize| x as f32 / n as f32;
+        eprintln!("{n} players, with a type {:.1} %, ego from 65 {:.1} %, leadership from 70 {:.1} %: {:?}", 100.0 * teil(mit), 100.0 * teil(ego), 100.0 * teil(chef), zahl.iter().map(|(t, x)| format!("{t} {:.1}", 100.0 * teil(*x))).collect::<Vec<_>>());
+        assert!((0.5..=0.67).contains(&teil(mit)), "{}", teil(mit));
+        assert_eq!(zahl.len(), arr("persoenlichkeit", "typen").len(), "every type exists: {zahl:?}");
+        for t in ["egoist", "diva", "heisssporn", "soeldner", "einzelgaenger", "talent_mit_allueren"] { assert!(teil(zahl[t]) < 0.07, "{t} is rare: {zahl:?}"); } // roh
+        assert!((0.03..0.2).contains(&teil(ego)) && (0.03..0.2).contains(&teil(chef)));
+        assert!(egoisten.iter().all(|t| *t < 45.0), "no selfish team player");
+    }
+    /// A save from before keeps its shifts and gets the whole characters once, with a copy beside it; the switch goes
+    /// both ways. Of another club's player only a word, only with enough knowledge, and nothing is stored for him.
+    #[test]
+    fn charaktere_umstellen_und_eindruck() {
+        let mut c = karriere();
+        // one with a base type: an unremarkable player keeps his values
+        let p = c.squad().into_iter().find(|&p| grundtyp(c.world.players[p].id).is_some()).unwrap();
+        // status is the percentile of the day, so both are taken from the same day
+        c.set_feature("charaktere", false); // roh
+        let alt = c.world.players[p].ps.ch.clone();
+        c.set_feature("charaktere", true); // roh
+        let neu = c.world.players[p].ps.ch.clone();
+        assert_ne!(alt, neu);
+        assert!(alt.iter().take(8).all(|v| (33.0..=67.0).contains(v)), "the values of before: {alt:?}");
+        c.set_feature("charaktere", false); // roh
+        c.aus.clear(); // as a save from before: the old values, the switch unknown
+        c.world.players[p].ps.sh[EGO] = 7.0;
+        c.save().unwrap();
+        let mut v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(c.save_path()).unwrap()).unwrap();
+        v["mensch"].as_object_mut().unwrap().remove("charakter_modell").unwrap();
+        std::fs::write(c.save_path(), v.to_string()).unwrap();
+        let mut d = crate::game::load(&c.save_path()).unwrap();
+        assert_eq!((&d.world.players[p].ps.ch, d.world.players[p].ps.sh[EGO], d.mensch.charakter_modell), (&neu, 7.0, 1));
+        assert!(crate::game::save_dir().join("sicherungen").join(format!("{}.vor-charakteren.json", d.save_name)).exists()); // roh
+
+        let q = (0..d.world.players.len()).find(|&q| { let pl = &d.world.players[q]; pl.team >= 0 && !d.gehoert_uns(q) && grundtyp(pl.id) == Some("anfuehrer") }).unwrap(); // roh
+        d.world.players[q].know = 0.5;
+        assert!(!d.kennt_charakter(q) && d.charaktertyp(q).is_none());
+        d.world.players[q].know = 0.7;
+        assert_eq!(d.charaktertyp(q), Some("anfuehrer")); // roh
+        assert!(d.report_text(q).contains(typ_name("anfuehrer"))); // roh
+        assert!(!d.world.players[q].ps.an && d.world.players[q].ps.ch.is_empty(), "nothing stored for him");
+        d.set_feature("charaktere", false); // roh
+        assert_eq!((&d.world.players[p].ps.ch, d.charaktertyp(q)), (&alt, None));
     }
 
     #[test]
@@ -1733,7 +1854,7 @@ mod tests {
         let mut c = karriere();
         c = Career::new(crate::world::testwelt(seed), c.own, "Test");
         let mut tief = 100.0f32;
-        for _ in 0..crate::date::SEASON_DAYS {
+        for _ in crate::date::KARRIERE_START..crate::date::SEASON_DAYS { // to 1 July: the first season
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
             c.ultimatum = None;
@@ -1747,7 +1868,7 @@ mod tests {
         let mut c = karriere();
         let k0 = c.club().balance;
         let mut moral = vec![];
-        for _ in 0..crate::date::SEASON_DAYS {
+        for _ in crate::date::KARRIERE_START..crate::date::SEASON_DAYS { // to 1 July: the first season
             if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
             // answer every open choice with its first option, like a person who reads the inbox
             for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }

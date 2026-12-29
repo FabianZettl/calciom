@@ -453,7 +453,7 @@ art = "ligapokal"
 runden_bis = "12-13"
 heimrecht = "auslosung"
 europa = "kein Europapokalplatz"
-hinweis = "Die Gruppen spielen in echt im Juli, vor dem Saisonbeginn der CalcioM-Welt; hier von August an."
+hinweis = "Die Gruppen spielen in echt im Juli; hier von August an."
 sicher = true
 quellen = ["https://spfl.co.uk/league/league-cup/format", "https://en.wikipedia.org/wiki/2026–27_Scottish_League_Cup"]
 

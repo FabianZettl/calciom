@@ -63,7 +63,12 @@ impl Career {
         self.zst.log.drain(..zuviel);
     }
     /// The players the person has given his word to and it is still open (zusagen.rs): whatever concerns them stays his.
-    fn zst_im_wort(&self) -> Vec<usize> { self.zusagen().iter().filter(|z| !matches!(z.lage, crate::zusagen::Lage::Gehalten | crate::zusagen::Lage::Gebrochen)).filter_map(|z| z.pid).collect() }
+    fn zst_im_wort(&self) -> Vec<usize> {
+        let heute = self.abs();
+        // the day a word is decided still belongs to it: a promised contract does not come the moment it was broken
+        self.zusagen().iter().filter(|z| !matches!(z.lage, crate::zusagen::Lage::Gehalten | crate::zusagen::Lage::Gebrochen)).filter_map(|z| z.pid)
+            .chain(self.mensch.versprechen.iter().filter(|v| v.stand > 0 && v.entschieden == heute).map(|v| v.pid)).collect()
+    }
     /// Answer message `i` with `key` for the person.
     fn zst_antwort(&mut self, i: usize, key: &str, art: u8) -> bool {
         let Action::Wahl { optionen, .. } = &self.inbox[i].action else { return false };
@@ -97,7 +102,7 @@ impl Career {
                     let cn = self.world.clubs[c as usize].name.clone();
                     // a regular place first, then the money it brings
                     let wert = stamm * 1e12 + fee + self.world.players[p].wage * anteil / 100.0;
-                    if anteil + 0.5 >= self.zst.leih_anteil as f64 && self.world.players[p].leihe.is_none() { leihen.push((id, p, wert, anteil as f32, cn)); }
+                    if anteil + 0.5 >= self.zst.leih_anteil as f64 && !self.leihe_fest(p) { leihen.push((id, p, wert, anteil as f32, cn)); }
                     else if self.zst_antwort(i, crate::id("nein"), LEIHEN) { let n = self.world.players[p].name.clone(); self.zst_log(LEIHEN, crate::tf!("ui.zst.log.leihe_nein", n, cn, anteil)); }
                 }
                 _ => {}
@@ -106,11 +111,11 @@ impl Career {
         leihen.sort_by(|a, b| b.2.total_cmp(&a.2));
         for (id, p, _, anteil, cn) in leihen {
             // the best offer took him already: the others lapse with it
-            if self.world.players[p].leihe.is_some() { continue; }
+            if self.leihe_fest(p) { continue; }
             let Some(i) = self.inbox.iter().position(|m| m.id == id && !m.done) else { continue };
             let n = self.world.players[p].name.clone();
             if !self.zst_antwort(i, crate::id("ja"), LEIHEN) { continue; }
-            let k = if self.world.players[p].leihe.is_some() { "ui.zst.log.leihe_ja" } else { "ui.zst.log.leihe_platzt" };
+            let k = if self.leihe_fest(p) { "ui.zst.log.leihe_ja" } else { "ui.zst.log.leihe_platzt" };
             self.zst_log(LEIHEN, crate::tf!(k, n, cn, format!("{anteil:.0}")));
         }
     }
@@ -234,7 +239,7 @@ mod tests {
     fn zusagen_bleiben_beim_trainer() {
         let mut c = karriere();
         c.zst.an = [true; 4];
-        c.world.day = 200;
+        c.world.day = 231;
         let level = c.club().level;
         let e: Vec<usize> = c.squad().into_iter().filter(|&p| c.kaderrolle(p) > 0 && !c.xi.contains(&p)).take(3).collect();
         let lohn = c.world.lohnniveau(c.own);
@@ -247,6 +252,9 @@ mod tests {
         c.zustaendig_woche();
         assert!(c.world.players[e[0]].contract_end == 0 && c.world.players[e[1]].contract_end == 0);
         assert!(c.world.players[e[2]].contract_end > 0, "no word given: extended");
+        c.versprechen_entscheiden(1, false);
+        c.zustaendig_woche();
+        assert!(c.world.players[e[1]].contract_end == 0, "not on the day it was broken");
     }
     /// The line-up handed over: the assistant brings in the one who was promised play time, until the word is kept.
     #[test]
@@ -283,7 +291,7 @@ mod tests {
     fn ersatz_verlaengert_in_den_grenzen_und_wochenbericht() {
         let mut c = karriere();
         c.zst.an[VERTRAEGE as usize] = true;
-        c.world.day = 200;
+        c.world.day = 231;
         let ersatz: Vec<usize> = c.squad().into_iter().filter(|&p| c.world.players[p].youth == 0 && c.kaderrolle(p) > 0 && !c.xi.contains(&p)).collect();
         let stamm = *c.xi.iter().find(|&&p| c.kaderrolle(p) == 0).unwrap();
         let level = c.club().level;
@@ -310,11 +318,11 @@ mod tests {
         let mut c = karriere();
         c.zst.an[TESTSPIELE as usize] = true;
         c.termine.clear();
-        c.world.day = 2;
-        for tag in [4, 6, 11] { wahl(&mut c, &format!("testanfrage:3:{tag}"), None, &["zusagen", "absagen"]); }
+        c.world.day = 33;
+        for tag in [35, 37, 42] { wahl(&mut c, &format!("testanfrage:3:{tag}"), None, &["zusagen", "absagen"]); }
         let mut eng = c.clone();
         c.zustaendig_tag();
-        assert_eq!(c.termine.iter().filter(|x| x.art == 0).map(|x| x.tag).collect::<Vec<_>>(), [11, 6], "two days apart is too close");
+        assert_eq!(c.termine.iter().filter(|x| x.art == 0).map(|x| x.tag).collect::<Vec<_>>(), [42, 37], "two days apart is too close");
         eng.zst.testspiele = 1;
         eng.zustaendig_tag();
         assert_eq!(eng.termine.iter().filter(|x| x.art == 0).count(), 1);

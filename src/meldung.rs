@@ -70,6 +70,9 @@ impl Career {
             self.meldungen.push(Meldung { key: key.clone(), season, liste_a: liste, nachgemeldet: 0, ..Default::default() });
         }
         self.meldungen.retain(|m| m.season + 1 >= season);
+        // whoever has moved on is off the list and his place is free (Fabian 29.12.)
+        let (own, spieler) = (self.own as i32, &self.world.players);
+        for m in self.meldungen.iter_mut().filter(|m| m.season == season) { m.liste_a.retain(|&p| spieler[p].team == own); m.extra.retain(|&p| spieler[p].team == own); }
         self.meldungen.iter().find(|m| m.key == key && m.season == season).unwrap()
     }
     /// Places of list A the training rule leaves for `neu` (ligaregeln.toml [uefa] liste_fremde).

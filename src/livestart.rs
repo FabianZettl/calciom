@@ -717,7 +717,7 @@ fn kuenftige_anwenden(c: &mut Career, st: &Saisonstand, ix: &HashMap<u32, usize>
         let lv = c.world.lohnniveau(nach);
         let (wage, years) = (crate::world::fair_wage(&c.world.players[p], lv), crate::world::contract_years(c.world.players[p].age));
         let ab = if k.winter { crate::game::abs_day(c.world.season, crate::termine::AB_TAG) } else { 0 };
-        c.vorvertraege.push(crate::termine::Vorvertrag { pid: p, von: von as usize, nach, wage, years, tag: c.abs(), ab, ablose: k.ablose, kl: None });
+        c.vorvertraege.push(crate::termine::Vorvertrag { pid: p, von: von as usize, nach, wage, years, tag: c.abs(), ab, ablose: k.ablose, kl: None, grund: String::new() });
         aus.push((p, von as usize, nach, k.winter));
     }
     aus
@@ -980,6 +980,7 @@ const ALTER: &str = "transfermarkt-alter"; // roh
 /// `laender`: nationen::nummern of the world, made once for all of them.
 fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu, laender: &HashMap<String, u16>) {
     let pos = espn_pos(&n.pos);
+    let id = c.world.new_id();
     let (attrs, pp, ovr, pot, geschaetzt) = match &n.werte {
         Some((_, a, _, pot)) => {
             let (_, pp) = c.world.template_attrs(pos, 70.0);
@@ -993,7 +994,7 @@ fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu, laender: &HashMap<String, 
             let mitte = s.get(s.len() / 2).copied().unwrap_or(c.world.clubs[k].level);
             // no source knows him: mostly a youngster from the academy
             let ovr = (mitte - if n.alter.unwrap_or(18) < 21 { 12.0 } else { 6.0 }).clamp(40.0, 85.0);
-            let (a, pp) = c.world.template_attrs(pos, ovr);
+            let (a, pp) = c.world.werte_erzeugen(id, pos, ovr);
             (a, pp, ovr, ovr + if n.alter.unwrap_or(18) < 23 { 8.0 } else { 2.0 }, true)
         }
     };
@@ -1003,7 +1004,7 @@ fn spieler_anlegen(c: &mut Career, k: usize, n: &Neu, laender: &HashMap<String, 
     let season = c.world.season;
     let idx = c.world.players.len();
     let mut p = c.world.players[0].clone();
-    p.id = c.world.new_id(); p.attrs = attrs; p.pp = pp; p.db = false; p.skills = 0; p.style = 0; p.name = n.name.clone(); p.pos = pos.into(); p.age = n.alter.unwrap_or(18); p.ovr = ovr; p.pot = pot.max(ovr); p.talent = 1.0;
+    p.id = id; p.attrs = attrs; p.pp = pp; p.db = false; p.skills = 0; p.style = 0; p.name = n.name.clone(); p.pos = pos.into(); p.age = n.alter.unwrap_or(18); p.ovr = ovr; p.pot = pot.max(ovr); p.talent = 1.0;
     p.nat = nat;
     p.profil = crate::world::Profil { koerper: crate::world::koerper_erzeugen(p.id, pos), live_geschaetzt: geschaetzt, espn: n.espn, geburt: n.geburt.clone(), live_alter_offen: n.alter.is_none(), ..Default::default() };
     if let Some(h) = n.groesse { p.profil.koerper[0] = h; }
@@ -1042,7 +1043,7 @@ fn sofifa_wechsel(c: &mut Career, rows: &[crate::sofifa::Zeile], bewegt: &std::c
         if let (Some(von), Some((y, m, d))) = (stamm, r.leihe_bis) {
             if von != ziel && c.world.players[p].leihe.is_none() {
                 let ende_juni = m == 6 && d == 30;
-                c.world.players[p].leihe = Some(crate::transfer::Leihe { von, bis: crate::sofifa::letzte_saison(y, m), anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: c.world.players[p].ovr, bis_tag: if ende_juni { 0 } else { crate::sofifa::abs_tag(y, m, d) }, pflicht: false, gebuehr: 0.0, beginn: abs });
+                c.world.players[p].leihe = Some(crate::transfer::Leihe { von, bis: crate::sofifa::abs_tag(y, m, d) / crate::date::SEASON_DAYS, anteil: crate::transfer::LEIH_ANTEIL, option: 0.0, spielzeit: false, grund: String::new(), start: c.world.players[p].ovr, bis_tag: if ende_juni { 0 } else { crate::sofifa::abs_tag(y, m, d) }, pflicht: false, gebuehr: 0.0, beginn: abs });
                 leihen += 1;
             }
         }
@@ -1936,8 +1937,8 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
         } else {
         let Some(&v) = ix.get(&von) else { continue };
         if c.world.players[p].team != v as i32 { continue; }
-        // no window between September and December (season days 31 to 152): a move SoFIFA did not have in November is a namesake
-        if !hoch && (31..=152).contains(&tag) && noch_dort(c.world.players[p].profil.sofifa, v) {
+        // no window between September and December (season days 62 to 183): a move SoFIFA did not have in November is a namesake
+        if !hoch && (62..=183).contains(&tag) && noch_dort(c.world.players[p].profil.sofifa, v) {
             offen.push(crate::tf!("live.wechsel_zweifel", c.world.players[p].name, c.world.clubs[v].name, c.world.clubs[n].name));
             continue;
         }
@@ -2105,7 +2106,7 @@ pub fn anwenden(c: &mut Career, st: &Saisonstand, verletzte: &[(usize, u16)], ec
     c.fans = (c.fans + schwung * 1.2).clamp(5.0, 95.0);
     c.mensch.vorstand = (c.mensch.vorstand + schwung).clamp(5.0, 95.0);
     // the season's money so far: income, wages and running costs for the days gone; the transfer budget is what is left
-    let anteil = tag as f64 / crate::date::SEASON_DAYS as f64;
+    let anteil = tag.saturating_sub(crate::date::KARRIERE_START) as f64 / crate::date::SEASON_DAYS as f64;
     let netto = (c.world.revenue(own) - c.world.wage_bill(own) - c.world.clubs[own].opex) * anteil;
     c.book(crate::inhalt::t("live.saison_bisher"), netto);
     // the transfer budget: what is left of the season's for the winter
@@ -2224,14 +2225,14 @@ mod tests {
         use crate::game::Action;
         let mut c = Career::new(crate::world::testwelt(7), 0, "T"); // roh
         let l = c.league();
-        let st = stand_mit(&c, l, 0, 143);
+        let st = stand_mit(&c, l, 0, 174);
         anwenden(&mut c, &st, &[], false);
-        assert_eq!((c.world.day, c.mgr_since, c.eigene_bilanz().0), (144, 144, 0), "in office from today, nothing played yet");
+        assert_eq!((c.world.day, c.mgr_since, c.eigene_bilanz().0), (175, 175, 0), "in office from today, nothing played yet");
         // every post is free, the coach has a name, even matches enough: only the days are missing
         for k in 0..c.world.clubs.len() { if k != c.own { c.world.clubs[k].manager = "Interimstrainer".into(); } } // roh
         c.trainerprofil = crate::trainerprofil::Trainerprofil { vorwissen: 4, karriere: 4, ..Default::default() };
         c.mgr_rep = 90.0;
-        c.lockruf_bis = 365;
+        c.lockruf_bis = 396;
         for _ in 0..12 { let abs = c.abs(); c.spiele.push(crate::spielgefuehl::SpielZeile { abs, tore: 2, ..Default::default() }); }
         let ruft = |c: &Career| c.inbox.iter().any(|m| matches!(m.action, Action::JobOffer { .. }));
         for _ in 0..21 { c.world.day += 1; c.jobangebote_woche(); }
@@ -2247,7 +2248,7 @@ mod tests {
         let alt = crate::game::load(&datei);
         let _ = std::fs::remove_dir_all(&ordner);
         let mut alt = alt.unwrap();
-        assert_eq!((alt.bleibt_bis, alt.mgr_since), (0, 144));
+        assert_eq!((alt.bleibt_bis, alt.mgr_since), (0, 175));
         alt.jobangebote_woche();
         assert!(!ruft(&alt));
     }
@@ -2301,7 +2302,7 @@ mod tests {
         beste.sort_by_key(|&p| std::cmp::Reverse(c.world.players[p].goals));
         for &p in beste.iter().take(5) { println!("{} {}", c.world.players[p].name, c.world.players[p].goals); } // roh
         println!("Tag {} · nicht übernommen {}: {:?}", crate::date::long(c.world.season, c.world.day), offen.len(), offen.iter().take(30).collect::<Vec<_>>()); // roh
-        assert!(c.world.day > 100);
+        assert!(c.world.day > 131);
     }
 
     /// The names of the sources that are no words of the world's name lead to their club.
@@ -2774,7 +2775,7 @@ mod tests {
     fn keine_neue_auslosung_der_ligaphase() {
         for kind in 1..=3u8 {
             // (a) mid-season, the results in; (b) drawn, not a match played yet; (c) the source has no league phase yet
-            for (stand, echt) in [(144, true), (30, true), (30, false)] {
+            for (stand, echt) in [(175, true), (61, true), (61, false)] {
                 let mut c = Career::new(crate::world::testwelt(3), 0, "Test".into()); // roh
                 let ci = c.world.cups.iter().position(|x| x.kind == kind).expect("a European cup");
                 if !c.world.cups[ci].fx.iter().any(|x| x.stage < 10) { continue; }
@@ -2796,7 +2797,7 @@ mod tests {
                 }
                 c.auslosungen_pruefen();
                 assert_eq!(c.auslosungen.contains(&(ci, 0)), !echt, "kind {kind}, day {stand}, real draw {echt}");
-                if !echt || stand < 100 { continue; }
+                if !echt || stand < 131 { continue; }
                 // the next season draws as always
                 c.auslosungen.clear();
                 c.world.season += 1;
@@ -2873,7 +2874,7 @@ mod tests {
         let mut c = Career::new(w, 0, "Max Muster".into());
         let (von, nach) = (1, 2);
         let p = c.world.clubs[von].squad[0];
-        let st = Saisonstand { stand: 3, wechsel: vec![(c.world.players[p].id, c.world.clubs[von].id, c.world.clubs[nach].id, false)], neu: vec![Neu { verein: c.world.clubs[nach].id, name: "Niemand Neu".into(), alter: Some(19), pos: "F".into(), ..Default::default() }], ..Default::default() };
+        let st = Saisonstand { stand: 34, wechsel: vec![(c.world.players[p].id, c.world.clubs[von].id, c.world.clubs[nach].id, false)], neu: vec![Neu { verein: c.world.clubs[nach].id, name: "Niemand Neu".into(), alter: Some(19), pos: "F".into(), ..Default::default() }], ..Default::default() };
         let offen = anwenden(&mut c, &st, &[], false);
         assert_eq!(c.world.players[p].team, nach as i32);
         assert!(c.world.clubs[nach].squad.contains(&p) && !c.world.clubs[von].squad.contains(&p));
@@ -2892,7 +2893,7 @@ mod tests {
         let (e, g) = (eindeutig(&c, own), eindeutig(&c, ki)[0]);
         let aus = |c: &Career, p: usize, tage, grund: &str, geschaetzt| Ausfall { verein: c.world.clubs[c.world.players[p].team as usize].id, name: c.world.players[p].name.clone(), tage, grund: grund.into(), geschaetzt, ..Default::default() };
         let mut st = stand_mit(&c, c.league(), 9, 0);
-        st.stand = 20;
+        st.stand = 51;
         let mut sperre = aus(&c, e[0], 1, "Red", false);
         sperre.sperre = true;
         st.fehlend = vec![
@@ -2921,17 +2922,17 @@ mod tests {
         let mut c = Career::new(crate::world::testwelt(7), 0, "T"); // roh
         let s = c.club().squad.clone();
         let eigen = crate::world::injury_names(14)[0];
-        (c.live_stand, c.world.day) = (20, 26); // five days after the start
+        (c.live_stand, c.world.day) = (51, 57); // five days after the start
         let mut setze = |p: usize, inj: u16, v: &[(u32, &str, u16)]| {
             let pl = &mut c.world.players[p];
             (pl.inj, pl.inj_name) = (inj, "alt".into());
             pl.profil.verletzungen = v.iter().map(|x| (0, x.0, x.1.to_string(), x.2)).collect();
         };
-        setze(s[0], 9, &[(21, "Syndesmotic", 35), (21, "Ankle Injury", 14)]); // the flat 14 days won
-        setze(s[1], 16, &[(21, "Ankle Injury", 14), (21, "Ankle", 21)]); // the name got lost
-        setze(s[2], 55, &[(21, "Foot", 14), (21, "Foot Injury", 14), (26, "Neu", 55)]); // a new injury since
-        setze(s[3], 9, &[(21, "Knee", 30), (21, eigen, 14)]); // the second one drawn by CalcioM
-        setze(s[4], 0, &[(21, "Knee", 4), (21, "Knee Injury", 14)]); // fit again
+        setze(s[0], 9, &[(52, "Syndesmotic", 35), (52, "Ankle Injury", 14)]); // the flat 14 days won
+        setze(s[1], 16, &[(52, "Ankle Injury", 14), (52, "Ankle", 21)]); // the name got lost
+        setze(s[2], 55, &[(52, "Foot", 14), (52, "Foot Injury", 14), (57, "Neu", 55)]); // a new injury since
+        setze(s[3], 9, &[(52, "Knee", 30), (21, eigen, 14)]); // the second one drawn by CalcioM
+        setze(s[4], 0, &[(52, "Knee", 4), (52, "Knee Injury", 14)]); // fit again
         c.save_name = "ausfaelle-doppelt".into();
         c.save().unwrap();
         let mut c = crate::game::load(&c.save_path()).unwrap();

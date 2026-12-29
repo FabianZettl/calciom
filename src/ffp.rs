@@ -70,7 +70,7 @@ impl Career {
     pub fn ffp_sperre(&self) -> Option<u32> { (self.feature("ffp") && self.abs() < self.wi.ffp.sperre_bis).then_some(self.wi.ffp.sperre_bis) } // roh
     /// January: a word of warning when the limit is near, while there is still time to sell.
     pub fn ffp_monat(&mut self) {
-        if !self.feature("ffp") || self.fired || !(153..=213).contains(&self.world.day) || self.wi.ffp.gewarnt == self.world.season + 1 { return; } // roh
+        if !self.feature("ffp") || self.fired || !(184..=244).contains(&self.world.day) || self.wi.ffp.gewarnt == self.world.season + 1 { return; } // roh
         let (Some(g), q) = (self.ffp_kaderkosten_grenze(), self.ffp_quote()) else { return };
         if q < g * r("warnung_ab") { return; }
         self.wi.ffp.gewarnt = self.world.season + 1;

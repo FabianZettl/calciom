@@ -10,13 +10,8 @@ fn daumen(x: f32, y: f32, col: Color) {
     rrect(x + 1.0, y - 2.0, 5.0, 11.0, 2.5, col);
 }
 
-/// The name of a role: a game playing style ("stil:<n>", the game's own names) or one without the ball.
-pub(super) fn rollen_name(id: &str) -> String {
-    match id.strip_prefix("stil:") { // roh
-        Some(n) => tx_liste("spp.stil").get(n.parse::<usize>().unwrap_or(0)).copied().unwrap_or("?").to_string(),
-        None => crate::inhalt::t(&format!("ui.eignung.ohne.{id}")).to_string(),
-    }
-}
+/// The name of a role without the ball.
+pub(super) fn rollen_name(id: &str) -> String { crate::inhalt::t(&format!("ui.eignung.ohne.{id}")).to_string() }
 
 fn stufe_wort(n: u8) -> &'static str { crate::inhalt::t(&format!("ui.stil.stufe.{}", n.clamp(1, 3))) }
 

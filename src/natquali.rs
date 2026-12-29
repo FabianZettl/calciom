@@ -74,7 +74,7 @@ fn slot(code: &str, jahr: i32) -> Option<u32> {
 
 impl World {
     /// The days of the June break: before the tournaments in the years of a World Cup or Euro.
-    pub fn juni_fenster(&self, saison: u32) -> (u32, u32) { if (crate::date::START_YEAR + saison as i32 + 1) % 2 == 0 { (302, 308) } else { (310, 317) } }
+    pub fn juni_fenster(&self, saison: u32) -> (u32, u32) { if (crate::date::START_YEAR + saison as i32 + 1) % 2 == 0 { (333, 339) } else { (341, 348) } }
     /// The day (season * 365 + day) of a slot: the second match day is the last but one day of the break, the first three days before.
     pub fn slot_tag(&self, slot: u32) -> u32 {
         let (saison, f) = (slot / 10, (slot % 10 / 2) as usize);
@@ -609,7 +609,8 @@ mod tests {
         let mut alle: HashMap<(String, i32), NatTurnier> = HashMap::new();
         let mut endrunden_: HashMap<(String, i32), NatTurnier> = HashMap::new();
         let mut spiele: HashMap<u16, HashSet<u32>> = HashMap::new();
-        for s in 0..4u32 { for d in 0..crate::date::SEASON_DAYS {
+        // the World Cup's final is on 21 July, in the season after
+        for s in 0..5u32 { for d in 0..if s < 4 { crate::date::SEASON_DAYS } else { 31 } {
             (w.season, w.day) = (s, d);
             for p in w.players.iter_mut() { p.inj = p.inj.saturating_sub(1); }
             w.laenderspielfenster(d);
@@ -623,7 +624,7 @@ mod tests {
             for t in &w.nat_turniere { endrunden_.insert((t.kz.clone(), t.jahr), t.clone()); }
         }
             // the league phase: every group complete by March
-            assert!(!w.nl.is_empty() && w.nl.iter().all(|g| g.spiele.iter().all(|x| x.hg >= 0)), "season {s}");
+            assert!(s == 4 || !w.nl.is_empty() && w.nl.iter().all(|g| g.spiele.iter().all(|x| x.hg >= 0)), "season {s}");
         }
         for t in alle.values().chain(endrunden_.values()) { for x in t.spiele.iter().filter(|x| x.h > 0 && x.a > 0) { for n in [x.h, x.a] { assert!(spiele.entry(n).or_default().insert(x.tag), "{n} twice on day {}", x.tag); } } }
         for (n, t) in &spiele { let mut t: Vec<u32> = t.iter().copied().collect(); t.sort(); assert!(t.windows(2).all(|x| x[1] >= x[0] + 2), "{n}: {t:?}"); }
@@ -708,11 +709,11 @@ mod tests {
     #[test]
     fn alter_spielstand_quali() {
         let mut w = crate::natturnier::tests::laenderwelt(8);
-        (w.season, w.day) = (1, 60);
+        (w.season, w.day) = (1, 91);
         let mut v = serde_json::to_value(&w).unwrap();
         for k in ["nat_quali", "nat_fenster", "nat_turniere", "nat_weg"] { v.as_object_mut().unwrap().remove(k); }
         let mut w: World = serde_json::from_value(v).unwrap();
-        for d in 60..crate::date::SEASON_DAYS { w.day = d; w.laenderspielfenster(d); w.turnier_auslosungen_tag(); w.nat_turniere_tag(); }
+        for d in 365 + 91..2 * 365 + 31 { (w.season, w.day) = (d / 365, d % 365); w.laenderspielfenster(w.day); w.turnier_auslosungen_tag(); w.nat_turniere_tag(); }
         assert!(!w.nat_quali.iter().any(|t| t.stufe == "uefa_em28"), "its first matches are over");
         let em = w.nat_turniere.iter().find(|t| t.kz == "em").unwrap();
         assert_eq!((em.fertig, em.gruppen.iter().flatten().count()), (true, 24));

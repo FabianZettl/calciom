@@ -59,6 +59,7 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("eingewoehnung", &["eingewoehnung"], p(0, 0, 1, 1)), // roh
         s("eingespielt", &["eingespielt"], p(0, 0, 1, 1)), // roh
         s("stab_lebt", &["stab_lebt"], p(0, 1, 1, 1)), // roh
+        s("charaktere", &["charaktere"], p(0, 0, 1, 1)), // roh
         s("spieler_details", &["spieler_details"], None), // roh
     ]),
     ("transfers", &[ // roh
@@ -66,6 +67,7 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("chancen", &["chancen", "interesse"], p(1, 1, 0, 1)), // roh
         s("finanzregeln", &["ffp", "gehaltsgrenzen"], p(0, 0, 1, 1)), // roh
         s("arbeitserlaubnis", &["arbeitserlaubnis"], p(0, 0, 1, 0)), // roh
+        s("vereinsprofile", &["vereinsprofile"], p(0, 0, 1, 1)), // roh
         s("sponsoren", &["sponsoren"], p(0, 1, 1, 1)), // roh
         s("live_verhandlung", &["live_verhandlung"], None), // roh
     ]),
@@ -90,13 +92,14 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("ingame_bilder", &["ingame_bilder"], None), // roh
         s("spielervergleich", &["spielervergleich"], None), // roh
         s("spinne_fl27", &["spinne_fl27"], None), // roh
+        // reads the game's own models: left out of a later store version (itch.io, Steam)
+        s("figur_3d", &["figur_3d"], None), // roh
         s("ki_foto_live", &["ki_foto_live"], None), // roh
         s("echte_ergebnisse", &["echte_ergebnisse"], None), // roh
         s("sandbox", &["sandbox"], None), // roh
         s("live_wechsel", &["live_wechsel"], None), // roh
         s("spieltitel", &["spieltitel"], None), // roh
         s("gegner_fl27", &["gegner_fl27"], None), // roh
-        s("fl27_ovr", &["fl27_ovr"], None), // roh
         s("verletzung_suche", &["verletzung_suche"], None), // roh
     ]),
 ];
@@ -123,9 +126,8 @@ fn belastung(teil: &str) -> Option<u8> {
     match teil { "bl_rueckfall" => Some(crate::belastung::RUECKFALL), "bl_reise" => Some(crate::belastung::REISE), "bl_dichte" => Some(crate::belastung::DICHTE), _ => None } // roh
 }
 
-/// CalcioM's ratings are the standard (Fabian 26.12.): the player comparison and the ratings in FL27's game plan are on in a
-/// new career, and without a choice in Settings › Display the CalcioM formula is shown (wertung::fuer).
-const WERTE: [&str; 2] = ["spielervergleich", "fl27_ovr"]; // roh
+/// CalcioM's ratings are the standard (Fabian 26.12.): the player comparison is on in a new career, and without a choice in Settings › Display the CalcioM formula is shown (wertung::fuer).
+const VERGLEICH: &str = "spielervergleich"; // roh
 
 /// What a preset replaced, for Undo.
 pub struct Vorher { teile: Vec<(&'static str, bool)>, tempo: u8 }
@@ -190,31 +192,13 @@ impl Career {
         if self.feature("vorstandsziele") { return; } // roh
         for m in self.inbox.iter_mut().filter(|m| !m.done && ist_zielbrief(m)) { m.done = true; }
     }
-    /// A save from before kept these two only while they were on, so off and never touched look the same: both stay off.
+    /// Every career from before gets the player comparison once, so it shows CalcioM's ratings (Fabian 29.12.); switched
+    /// off afterwards it stays off.
     pub fn werte_schalter_nachtragen(&mut self) {
-        if self.werte_standard > 0 { return; }
-        self.werte_standard = 1;
-        for f in WERTE {
-            let an = self.aus.iter().any(|a| a.strip_prefix('+') == Some(f));
-            self.aus.retain(|a| a.strip_prefix('+') != Some(f));
-            self.set_feature(f, an);
-        }
-    }
-    /// A career from before that does not show all of CalcioM's ratings yet (`wahl`: wertung::gewaehlt).
-    pub fn werte_alt(&self, wahl: Option<crate::wertung::Skala>) -> bool {
-        self.werte_standard < 2 && (crate::wertung::fuer(wahl, Some(self)) != crate::wertung::Skala::CalcioM || !WERTE.iter().all(|f| self.feature(f)))
-    }
-    pub fn werte_einschalten(&mut self) {
-        for f in WERTE { self.set_feature(f, true); }
+        self.aus.retain(|a| a.trim_start_matches('+') != "fl27_ovr"); // roh: no switch any more since 28.12., always on
+        if self.werte_standard >= 2 { return; }
         self.werte_standard = 2;
-        if crate::wertung::gewaehlt().is_some() { crate::wertung::speichern(crate::wertung::Skala::CalcioM); }
-    }
-    /// One message per installation about the new standard, for a career from before; none for whoever chose the overall
-    /// himself. `merker` is the file that remembers it: without it no message, or it would come again.
-    pub fn werte_hinweis(&mut self, wahl: Option<crate::wertung::Skala>, merker: &std::path::Path) {
-        if wahl.is_some() || !self.werte_alt(wahl) || merker.exists() || std::fs::write(merker, "1").is_err() { return; } // roh
-        let t = crate::inhalt::t;
-        self.msg(5, "CalcioM", t("ui.werte.neu.titel"), t("ui.werte.neu.text"), crate::game::Action::None); // roh
+        self.set_feature(VERGLEICH, true);
     }
     /// Elementary features this save still has switched off from before.
     pub fn elementar_aus(&self) -> Vec<&'static str> { ELEMENTAR.iter().copied().filter(|f| !self.feature(f)).collect() }
@@ -237,7 +221,7 @@ mod tests {
             assert_eq!(alle().filter(|x| x.id == s.id).count(), 1, "{}", s.id);
             assert!(s.opt_in() || s.teile.iter().all(|t| !OPT_IN.contains(t)), "{}: a new career would show a mixed switch", s.id);
         }
-        assert_eq!(alle().count(), 47);
+        assert_eq!(alle().count(), 49);
     }
     /// A new career is exactly "Immersive", with today's defaults: nothing changes without a click.
     #[test]
@@ -323,7 +307,7 @@ mod tests {
     fn gruppen_zaehlen_alle_schalter() {
         let mut c = karriere();
         let stand = |c: &Career| FEATURE_GRUPPEN.iter().map(|g| { let (n, s) = c.gruppe_stand(g.1); (n, g.1.len(), s) }).collect::<Vec<_>>();
-        assert_eq!(stand(&c), [(12, 12, 0), (7, 7, 0), (5, 6, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (6, 13, 1)], "a new career");
+        assert_eq!(stand(&c), [(12, 12, 0), (8, 8, 0), (6, 7, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (6, 13, 1)], "a new career");
         for (_, g) in &FEATURE_GRUPPEN {
             let opt = g.iter().filter(|s| s.opt_in()).count();
             c.gruppe_setzen(g, false);
@@ -371,51 +355,32 @@ mod tests {
     }
     /// CalcioM's ratings: on in a new career; a save from before keeps its display (missing, off and on), once with a message.
     #[test]
-    fn calciom_werte_neu_und_alt() {
+    fn calciom_werte_fuer_jede_karriere() {
         use crate::wertung::{fuer, Skala};
-        let stand = |c: &Career| (c.feature("spielervergleich"), c.feature("fl27_ovr"), fuer(None, Some(c)));
+        let stand = |c: &Career| (c.feature("spielervergleich"), fuer(None, Some(c)));
         let mut neu = karriere();
-        assert_eq!((stand(&neu), fuer(None, None)), ((true, true, Skala::CalcioM), Skala::CalcioM));
+        assert_eq!((stand(&neu), fuer(None, None)), ((true, Skala::CalcioM), Skala::CalcioM));
         for x in [Skala::Fl27, Skala::Untere] { assert_eq!(fuer(Some(x), Some(&neu)), x, "a choice stays"); }
         neu.set_feature("spielervergleich", false);
-        assert_eq!(stand(&neu), (false, true, Skala::Fl27));
+        assert_eq!(stand(&neu), (false, Skala::Fl27));
 
         let ordner = std::env::temp_dir().join(format!("calciom-werte-{}", std::process::id()));
         std::fs::create_dir_all(&ordner).unwrap();
         let datei = ordner.join("alt.json");
-        // a save as 2.2.0 writes it: no field, the two switches only as "+id" while on; `aus` missing: older still
-        let laden = |aus: Option<&[&str]>| -> Career {
+        // a save of 2.2.0 (no field) and one of 2.3.0 (field 1)
+        for (feld, aus) in [(None, None), (None, Some(vec!["+fl27_ovr"])), (Some(1), Some(vec!["medien"]))] {
             let mut v = serde_json::to_value(karriere()).unwrap();
-            v.as_object_mut().unwrap().remove("werte_standard").unwrap();
-            match aus { Some(a) => v["aus"] = serde_json::json!(a), None => { v.as_object_mut().unwrap().remove("aus").unwrap(); } }
+            match feld { Some(f) => v["werte_standard"] = serde_json::json!(f), None => { v.as_object_mut().unwrap().remove("werte_standard").unwrap(); } }
+            match &aus { Some(a) => v["aus"] = serde_json::json!(a), None => { v.as_object_mut().unwrap().remove("aus").unwrap(); } }
             std::fs::write(&datei, serde_json::to_vec(&v).unwrap()).unwrap();
-            crate::game::load(&datei).unwrap()
-        };
-        let merker = ordner.join("merker.txt");
-        for (aus, a, b) in [(None, false, false), (Some(&["medien", "+sandbox"][..]), false, false), (Some(&["+spielervergleich"][..]), true, false), (Some(&["+spielervergleich", "+fl27_ovr"][..]), true, true)] {
-            let mut c = laden(aus);
-            assert_eq!(stand(&c), (a, b, Skala::Fl27), "{aus:?}: the display as before");
-            assert_eq!(fuer(Some(Skala::CalcioM), Some(&c)) == Skala::CalcioM, a, "chosen: shown with the player comparison, as before");
-            assert_eq!((c.feature("medien"), c.feature("sandbox")), (aus != Some(&["medien", "+sandbox"]), aus == Some(&["medien", "+sandbox"])));
-            // saved and loaded again it stays so, also after switching by hand
-            c.set_feature("fl27_ovr", !b);
-            std::fs::write(&datei, serde_json::to_vec(&c).unwrap()).unwrap();
             let mut c = crate::game::load(&datei).unwrap();
-            assert_eq!(stand(&c), (a, !b, Skala::Fl27));
-            // the message: not for whoever chose himself, once for all careers of the installation
-            let (n, schon) = (c.inbox.len(), merker.exists());
-            c.werte_hinweis(Some(Skala::Fl27), &merker);
-            assert_eq!((c.inbox.len(), merker.exists()), (n, schon));
-            for _ in 0..2 { c.werte_hinweis(None, &merker); }
-            assert_eq!(c.inbox.len(), n + !schon as usize);
-            c.werte_einschalten();
-            assert_eq!(stand(&c), (true, true, Skala::CalcioM));
-            assert!(!c.werte_alt(None));
+            assert_eq!(stand(&c), (true, Skala::CalcioM), "{aus:?}");
+            assert!(!c.aus.iter().any(|x| x.contains("fl27_ovr")), "the switch of before leaves nothing behind");
+            // switched off after that it stays off
+            c.set_feature("spielervergleich", false);
+            std::fs::write(&datei, serde_json::to_vec(&c).unwrap()).unwrap();
+            assert_eq!(stand(&crate::game::load(&datei).unwrap()), (false, Skala::Fl27));
         }
-        std::fs::remove_file(&merker).unwrap();
-        let mut c = karriere();
-        c.werte_hinweis(None, &merker);
-        assert!(!merker.exists(), "a new career needs no message");
         std::fs::remove_dir_all(&ordner).unwrap();
     }
     /// Every language has every text of the page, and the same placeholders as English.
@@ -423,7 +388,7 @@ mod tests {
     fn texte_in_allen_sprachen() {
         let datei = |l: &str| -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/ui.{l}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap() };
         let en = datei("en");
-        let mut keys: Vec<String> = en.as_object().unwrap().keys().filter(|k| k.starts_with("ui.schalter.") || k.starts_with("ui.preset.") || k.starts_with("ui.werte.neu.") || k.starts_with("ui.einst.gesamtwert")).cloned().collect();
+        let mut keys: Vec<String> = en.as_object().unwrap().keys().filter(|k| k.starts_with("ui.schalter.") || k.starts_with("ui.preset.") || k.starts_with("ui.einst.gesamtwert")).cloned().collect();
         for s in alle() { keys.extend([s.key(), format!("{}.info", s.key())]); keys.extend(s.teile.iter().map(|t| teil_key(t))); }
         keys.extend(ELEMENTAR.iter().map(|f| teil_key(f)));
         keys.extend(FEATURE_GRUPPEN.iter().map(|g| format!("ui.schalter.gruppe.{}", g.0)));
