@@ -6,20 +6,24 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
-/// (role, name, sure) per club, keyed by a normalised club name.
-fn tabelle() -> &'static HashMap<String, Vec<(String, String, bool)>> {
-    static T: OnceLock<HashMap<String, Vec<(String, String, bool)>>> = OnceLock::new();
-    T.get_or_init(|| {
-        let v: toml::Value = toml::from_str(&crate::pakete::oder("vereinsfuehrung.toml", include_str!("../assets/vereinsfuehrung.toml"))).unwrap_or(toml::Value::Integer(0));
-        let mut m = HashMap::new();
-        for (name, c) in v.get("clubs").and_then(|x| x.as_table()).into_iter().flatten() {
-            let leute: Vec<(String, String, bool)> = c.get("people").and_then(|x| x.as_array()).into_iter().flatten().filter_map(|p| {
-                Some((p.get("role")?.as_str()?.to_string(), p.get("name")?.as_str()?.to_string(), p.get("sicher").and_then(|x| x.as_bool()).unwrap_or(false)))
-            }).collect();
-            for n in [Some(name.as_str()), c.get("name_local").and_then(|x| x.as_str())].into_iter().flatten() { m.entry(norm(n)).or_insert_with(|| leute.clone()); }
-        }
-        m
-    })
+/// (role, name, sure, date of the entry as YYYYMMDD, 0 unknown) of one person.
+type Eintrag = (String, String, bool, u32);
+/// The people per club, keyed by a normalised club name.
+fn tabelle() -> &'static HashMap<String, Vec<Eintrag>> {
+    static T: OnceLock<HashMap<String, Vec<Eintrag>>> = OnceLock::new();
+    T.get_or_init(|| lesen(&crate::pakete::oder("vereinsfuehrung.toml", include_str!("../assets/vereinsfuehrung.toml"))))
+}
+fn lesen(text: &str) -> HashMap<String, Vec<Eintrag>> {
+    let v: toml::Value = toml::from_str(text).unwrap_or(toml::Value::Integer(0));
+    let mut m = HashMap::new();
+    for (name, c) in v.get("clubs").and_then(|x| x.as_table()).into_iter().flatten() {
+        let leute: Vec<Eintrag> = c.get("people").and_then(|x| x.as_array()).into_iter().flatten().filter_map(|p| {
+            Some((p.get("role")?.as_str()?.to_string(), p.get("name")?.as_str()?.to_string(), p.get("sicher").and_then(|x| x.as_bool()).unwrap_or(false),
+                p.get("stand").and_then(|x| x.as_str()).and_then(|s| format!("{:0<8}", s.replace('-', "")).parse().ok()).unwrap_or(0))) // roh
+        }).collect();
+        for n in [Some(name.as_str()), c.get("name_local").and_then(|x| x.as_str())].into_iter().flatten() { m.entry(norm(n)).or_insert_with(|| leute.clone()); }
+    }
+    m
 }
 
 /// Lower case, no accents, no club-form words (FC, CF, AFC …), German and English city names alike.
@@ -43,10 +47,19 @@ pub fn person(club: &str, rollen: &[&str]) -> Option<String> {
 /// All people of a club in a role, confirmed first.
 pub fn personen(club: &str, rolle: &str) -> Vec<String> {
     let Some(leute) = tabelle().get(&norm(club)) else { return vec![] };
-    let mut v: Vec<&(String, String, bool)> = leute.iter().filter(|p| p.0 == rolle).collect();
+    let mut v: Vec<&Eintrag> = leute.iter().filter(|p| p.0 == rolle).collect();
     v.sort_by_key(|p| !p.2);
     v.into_iter().map(|p| p.1.clone()).collect()
 }
+/// The sporting directors of a club the list can be trusted with, the leading one first (the file's order).
+pub fn sportdirektoren(club: &str) -> Vec<String> { tabelle().get(&norm(club)).map_or(vec![], |l| verlaesslich(l)) }
+/// Only who is marked as sure or was looked up recently enough (sportdirektor.toml [liste]).
+fn verlaesslich(leute: &[Eintrag]) -> Vec<String> {
+    let ab = crate::regeln::wert("sportdirektor", "liste.stand_ab").as_u64().unwrap_or(u64::MAX); // roh
+    leute.iter().filter(|p| p.0 == "sporting_director" && (p.2 || p.3 as u64 >= ab)).map(|p| p.1.clone()).collect() // roh
+}
+/// Every name the list has for a role, of all clubs.
+pub fn namen(rolle: &str) -> Vec<String> { tabelle().values().flatten().filter(|p| p.0 == rolle).map(|p| p.1.clone()).collect() }
 /// The photo of one of a club's people with its credit line, from the pack echte-personalfotos; None without the pack,
 /// without a free photo, or for a namesake at another club.
 pub fn foto(club: &str, name: &str) -> Option<Bild> {
@@ -103,6 +116,17 @@ mod tests {
         assert!(b.nachweis.contains("Jane Doe") && b.nachweis.contains("CC BY-SA 4.0"), "{}", b.nachweis); // roh
         assert!(hat("Arsenal", "Hans Muster").is_none() && hat("Bayern München", "Hans Meier").is_none()); // roh
         assert!(super::fotos("", std::path::Path::new("/p")).is_empty(), "no pack: the drawn figure");
+    }
+    /// An old sporting director counts only when he is sure, a recent one always; without date and mark nobody counts.
+    #[test]
+    fn alte_sportdirektoren_zaehlen_nicht() {
+        let mut t = "[clubs.\"Musterstadt\"]\n".to_string(); // roh
+        for (name, rest) in [("Tag davor", "sicher = false\nstand = \"2026-05-31\""), ("Stichtag", "sicher = false\nstand = \"2026-06-01\""), ("Alt sicher", "sicher = true\nstand = \"2019-04-09\""), // roh
+            ("Ohne beides", ""), ("Nur Monat", "stand = \"2026-05\""), ("Ohne Marke", "stand = \"2026-11-23\"")] { // roh
+            t += &format!("[[clubs.\"Musterstadt\".people]]\nrole = \"sporting_director\"\nname = \"{name}\"\n{rest}\n"); // roh
+        }
+        t += "[[clubs.\"Musterstadt\".people]]\nrole = \"president\"\nname = \"Chefin\"\nsicher = true\n"; // roh
+        assert_eq!(super::verlaesslich(&super::lesen(&t)[&super::norm("Musterstadt")]), ["Stichtag", "Alt sicher", "Ohne Marke"]); // roh
     }
     /// Every photo of the pack belongs to someone the boards list names at that club, is a PNG that opens, and has a free licence.
     #[test]

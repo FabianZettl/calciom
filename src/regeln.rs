@@ -22,6 +22,7 @@ const DATEIEN: &[(&str, &str)] = &[
     ("spieltiefe", include_str!("../assets/regeln/spieltiefe.toml")), // roh
     ("ki_denkt", include_str!("../assets/regeln/ki_denkt.toml")), // roh
     (crate::id("statistik"), include_str!("../assets/regeln/statistik.toml")),
+    ("verhalten", include_str!("../assets/regeln/verhalten.toml")), // roh
     ("herausragend", include_str!("../assets/regeln/herausragend.toml")), // roh
     (crate::id("nationaltrainer"), include_str!("../assets/regeln/nationaltrainer.toml")),
     (crate::id("nationalwettbewerbe"), include_str!("../assets/regeln/nationalwettbewerbe.toml")),
@@ -53,6 +54,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("farm"), include_str!("../assets/regeln/farm.toml")),
     (crate::id("belastung"), include_str!("../assets/regeln/belastung.toml")),
     ("eingespielt", include_str!("../assets/regeln/eingespielt.toml")), // roh
+    ("exverein", include_str!("../assets/regeln/exverein.toml")), // roh
     ("ausdauer", include_str!("../assets/regeln/ausdauer.toml")), // roh
     ("verletzungen", include_str!("../assets/regeln/verletzungen.toml")), // roh
     (crate::id("medizin"), include_str!("../assets/regeln/medizin.toml")),
@@ -78,6 +80,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("kaderregeln"), include_str!("../assets/regeln/kaderregeln.toml")),
     ("kaderschutz", include_str!("../assets/regeln/kaderschutz.toml")), // roh
     ("vereinsprofile", include_str!("../assets/regeln/vereinsprofile.toml")), // roh
+    ("sportdirektor", include_str!("../assets/regeln/sportdirektor.toml")), // roh
     ("weltgeschehen", include_str!("../assets/regeln/weltgeschehen.toml")), // roh
     (crate::id("vorbereitung"), include_str!("../assets/regeln/vorbereitung.toml")),
     (crate::id("touren"), include_str!("../assets/regeln/touren.toml")),
@@ -89,6 +92,7 @@ const DATEIEN: &[(&str, &str)] = &[
     (crate::id("sponsoren"), include_str!("../assets/regeln/sponsoren.toml")),
     ("ruhestand", include_str!("../assets/regeln/ruhestand.toml")), // roh
     ("saisonrueckblick", include_str!("../assets/regeln/saisonrueckblick.toml")), // roh
+    ("teamprofil", include_str!("../assets/regeln/teamprofil.toml")), // roh
 ];
 const JSON: &[(&str, &str)] = &[
     (crate::id("persoenlichkeit"), include_str!("../assets/regeln/persoenlichkeit.json")),

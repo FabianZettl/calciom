@@ -31,6 +31,8 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     let mut reiter = vec![t("ui.einst.reiter.spielstand"), t("ui.einst.reiter.anzeige"), t("ui.einst.reiter.klang"), t("ui.einst.reiter.spiel"), t("ui.einst.reiter.fl27"), t("ui.einst.reiter.features"), t("ui.einst.reiter.pakete")];
     if crate::handy::AKTIV { reiter.push(t("ui.einst.reiter.handy")); }
+    let rfi_reiter = reiter.len();
+    reiter.push(t("ui.einst.reiter.rfi"));
     // the supporters always come last, whatever tabs come before them
     let supporter_reiter = reiter.len();
     reiter.push(t("ui.einst.reiter.supporter"));
@@ -38,6 +40,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let r = Rect::new(x0() + 4.0, seite_oben(), cbreite(), hoehe() - seite_oben() - 16.0);
     match v.tab {
         n if n == supporter_reiter => supporter(ui, v, r),
+        n if n == rfi_reiter => rfi::gameplay(ui, v, r),
         0 => {
             ui.card_titled(r, t("ui.einst.reiter.spielstand"), Theme::akzent());
     ui.text(&crate::tf!("ui.pages.gespeichert_wird_in", c.save_path().display()), r.x + 16.0, r.y + 64.0, 16.0, Theme::text2());

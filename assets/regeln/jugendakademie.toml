@@ -100,6 +100,7 @@ gehalt = 6000                  # Fördervertrag im Jahr
 jahre = 3
 
 [absolventen]
+pot_unter = 6       # ein vereinsloser Jugendlicher wird nur Absolvent, wenn sein Potenzial höchstens so weit unter der Vereinsstärke liegt; sonst kommt ein eigener
 anzahl_teiler = 3.8            # Anzahl = Zufall(0 … 1) + Jugendstärke/3,8, gerundet (22.12. mit den Vereinswerten neu geeicht: gleich viele Talente wie vorher)
 gw = [48.4, 1.5, 5.0]          # Mittel, je Jugendstärke, Streuung (+ Ligastufen-Bonus)
 pot = [60.3, 2.25, 7.0]

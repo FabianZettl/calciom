@@ -279,7 +279,7 @@ impl Career {
         // per club: urgency and reason by group, the weakest regular of each group, its limits
         let mut vereine: Vec<_> = (0..self.world.clubs.len()).filter(|&c| c != self.own && self.world.erste_von(c).is_none() && !self.world.leagues[self.world.clubs[c].league].beobachten).map(|c| {
             let stamm: Vec<f32> = self.gruppen(c).iter().enumerate().map(|(g, x)| x.get(crate::kimarkt::SOLL[g].0 - 1).map_or(0.0, |&q| self.world.players[q].ovr)).collect();
-            (c, self.bedarf(c), stamm, profil.then(|| self.world.vereinsprofil(c)), self.vereinsgrenzen(c))
+            (c, self.bedarf(c), stamm, profil.then(|| self.vereinsprofil(c)), self.vereinsgrenzen(c))
         }).collect();
         for p in frei {
             let pl = &self.world.players[p];
@@ -289,7 +289,7 @@ impl Career {
                 if !platz.denkbar(pl, gr) { return None; }
                 let ueber = pl.ovr - self.world.clubs[*c].level;
                 if ueber < -(if dringend >= 70.0 { unter_dringend } else { unter }) || crate::transferki::faktor(&self.world, p, *c) <= 0.1 { return None; }
-                let gefaellt = profil.as_ref().map_or(0.0, |x| 40.0 * x.passt(pl, season) + x.bonus(pl, String::new, charaktere)); // roh
+                let gefaellt = profil.as_ref().map_or(0.0, |x| 40.0 * x.passt(pl, season) + x.bonus(pl, season, String::new, charaktere)); // roh
                 Some((0.3 * dringend + gefaellt - 2.0 * ueber, i, grund))
             }).collect();
             wahl.sort_by(|a, b| b.0.total_cmp(&a.0));

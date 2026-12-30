@@ -1,13 +1,13 @@
-//! The technical director speaks up (Immersion idea 13, Fabian 15.12.): when we open talks for a big signing that does not
+//! The sporting director speaks up (Immersion idea 13, Fabian 15.12.): when we open talks for a big signing that does not
 //! fit the club, he says so: a fee far over the transfer budget, an older player at a club that builds for the long run,
 //! a wage far over our frame at a saving club. We can pull out or go on; if the player signs anyway, the board notes
-//! that we went past our own technical director. Switch "sd_einwand"; numbers in praesidium.toml [sd_einwand].
+//! that we went past our own sporting director. Switch "sd_einwand"; numbers in praesidium.toml [sd_einwand].
 use crate::game::{Action, Career};
 
 fn r(k: &str) -> f32 { crate::regeln::f("praesidium", &format!("sd_einwand.{k}")) }
 
 impl Career {
-    /// Why the technical director is against signing `p` for `ask` with a wage wish of `need`, if he is.
+    /// Why the sporting director is against signing `p` for `ask` with a wage wish of `need`, if he is.
     fn sd_bedenken(&self, p: usize, ask: f64, need: f64) -> Option<String> {
         let pl = &self.world.players[p];
         let vision = self.vision();
@@ -37,7 +37,7 @@ impl Career {
         self.negs.retain(|n| n.pid != p || n.stage >= 2 || n.renew || n.verkauf);
         crate::inhalt::t("ui.sdw.zurueck_ok").into()
     }
-    /// A signing goes through: if the technical director was against it, the board takes note.
+    /// A signing goes through: if the sporting director was against it, the board takes note.
     pub fn sd_einwand_unterschrift(&mut self, p: usize) {
         let id = self.world.players[p].id;
         if !self.sd_einwaende.contains(&id) { return; }

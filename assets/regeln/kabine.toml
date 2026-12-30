@@ -12,6 +12,14 @@ rueckstand = { warm = 2, sachlich = 1, bestimmt = 2, hart = -1, lob = -3 }
 remis = { warm = 0, sachlich = 1, bestimmt = 1, hart = -1, lob = 0 }
 fuehrung = { warm = 0, sachlich = 1, bestimmt = -1, hart = -3, lob = 1 }
 
+# Wirkung in der laufenden zweiten Halbzeit von FL27 (ansprache.rs, Modul CalcioM_HalfTimeTalk.lua): Prozent auf die Werte
+# jedes Spielers aus seinen Stimmungspunkten, für beide Mannschaften; das Modul lässt sie bis Minute 70 abklingen
+[fl27]
+spanne = 2.7            # Charaktere liegen nah bei 50 (etwa 10 Punkte daneben): so viel weiter auseinander zählen sie hier
+ab = 1.2                # weniger Punkte: keine Wirkung
+je_punkt = 0.45         # Prozent je Punkt
+hoechstens = 3.0        # so viel höchstens; mehr nimmt auch das Modul nicht an
+
 # Mind Games: Aussage vor dem Spiel. moral und medien je Stärkeverhältnis (favorit, offen, aussenseiter)
 [mind.respekt]
 moral = { favorit = 0, offen = 1, aussenseiter = 1 }

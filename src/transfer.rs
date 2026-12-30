@@ -156,7 +156,7 @@ impl Career {
         let pl = &self.world.players[p];
         if pl.team < 0 || pl.team == self.own as i32 { return 0.0; }
         let c = pl.team as usize;
-        let mut v = self.abloese_forderung(p) * (1.0 + (0.5 - self.verkaufsbereitschaft(p)) as f64 * 0.3) * self.wg_preisfaktor(p);
+        let mut v = self.abloese_forderung(p) * (1.0 + (0.5 - self.verkaufsbereitschaft(p)) as f64 * 0.3) * self.wg_preisfaktor(p) * self.verhandlungsfaktor(c, self.own);
         if self.mensch.vereine.iter().any(|x| x.0 == c && x.1 < 0.0) { v *= 1.06; }
         if self.world.clubs[c].squad.len() <= 20 && self.kaderrolle(p) == 0 { v *= 1.1; }
         // a key man or the last cover: not a no, but a price well above his value (Fabian 29.11.)
@@ -184,7 +184,7 @@ impl Career {
             if cands.is_empty() { continue; }
             let c = cands[(zufall(&["2026", "angebot_verein", &id, &woche]) * cands.len() as f32) as usize % cands.len()];
             let f = 0.85 + 0.4 * zufall(&["2026", "angebot_hoehe", &id, &woche]) as f64 + if wunsch { 0.1 } else { 0.0 };
-            let fee = round_money(value * f);
+            let fee = round_money(value * f * self.verhandlungsfaktor(self.own, c));
             // on the list with a minimum price: lower offers are turned down without asking
             if self.world.players[p].listed && self.world.players[p].profil.mindestpreis > fee { continue; }
             let (nm, cn) = (self.world.players[p].name.clone(), self.world.clubs[c].name.clone());
@@ -836,7 +836,8 @@ impl Career {
             let urteil = crate::inhalt::t(if pl.apps < 3 { "ui.leihe.kaum_spielzeit" } else if entw >= 1.0 { "ui.leihe.waechst" } else { "ui.leihe.spielt" });
             crate::tf!("ui.leihe.bericht_zeile", pl.name.clone(), self.world.clubs[pl.team as usize].name.clone(), pl.apps, pl.goals, note, format!("{:+.0}", crate::wertung::schritt(pl, entw)), urteil)
         }).collect();
-        let karte: Vec<(usize, f32)> = weg.iter().map(|&p| (p, self.world.players[p].ovr)).collect();
+        // the change of the text, not his rating
+        let karte: Vec<(usize, f32)> = weg.iter().map(|&p| { let pl = &self.world.players[p]; (p, pl.leihe.as_ref().filter(|l| l.start > 0.0).map_or(0.0, |l| crate::wertung::schritt(pl, pl.ovr - l.start))) }).collect();
         self.msg(2, crate::inhalt::t("ui.game.transferabteilung"), crate::inhalt::t("ui.leihe.bericht_titel"), &zeilen.join(crate::id("\n")), Action::None);
         self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), karte.into_iter().take(6).collect());
     }

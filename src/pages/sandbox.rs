@@ -59,7 +59,7 @@ pub fn lesen(v: &mut View, c: &mut Career) {
     v.sandbox_leser = None;
     v.sandbox_live = None;
     if let Some(e) = c.vorgaben_nach_spiel() { v.toast(&e, false); }
-    let ko = matches!(c.sandbox_aktiv, Some((Wo::Pokal(ci), i)) if c.world.ko_offen(ci, i, d.hg as u8, d.ag as u8));
+    let ko = c.fl27_ko_offen(c.sandbox_aktiv, &d);
     if ko { v.sandbox_ko = Some(d); } else { uebernehmen(v, c, &d, None); }
 }
 fn uebernehmen(v: &mut View, c: &mut Career, d: &crate::fl27::SpielDoc, vorgabe: Option<(bool, bool)>) {
@@ -103,13 +103,13 @@ pub(super) fn leiste(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let kopf = format!("{} · {hn} – {an} · {}{live}", crate::inhalt::t("ui.features.sandbox"), v.sandbox_status);
     ui.text_semi(&ui.fit(&kopf, 15.0, bar.w - 420.0), bar.x + 14.0, bar.y + 31.0, 15.0, Theme::text());
     if let Some(d) = v.sandbox_ko.take() {
-        let opts = [(crate::tf!("ui.pages.in_der_verlaengerung", hn), Some((true, false))), (crate::tf!("ui.pages.im_elfmeterschiessen", hn), Some((true, true))),
-            (crate::tf!("ui.pages.in_der_verlaengerung", an), Some((false, false))), (crate::tf!("ui.pages.im_elfmeterschiessen", an), Some((false, true))), (crate::inhalt::t("ui.pages.weiss_ich_nicht_pes_m").to_string(), None)];
-        let bw = (bar.w - 28.0 - 4.0 * 8.0) / 5.0;
+        let (titel, _, opts) = ko_frage(c, Some(t), &hn, &an);
+        ui.text(&ui.fit(titel, 14.0, bar.w - 28.0), bar.x + 14.0, bar.y + 52.0, 14.0, Theme::text2());
+        let bw = (bar.w - 28.0 - (opts.len() - 1) as f32 * 8.0) / opts.len() as f32;
         for (k, (label, val)) in opts.iter().enumerate() {
             let r = Rect::new(bar.x + 14.0 + k as f32 * (bw + 8.0), bar.y + 60.0, bw, 38.0);
             let label = ui.fit(label, 14.0, r.w - 12.0);
-            if ui.button(r, &label, k < 4) { uebernehmen(v, c, &d, *val); return; }
+            if ui.button(r, &label, k + 1 < opts.len()) { uebernehmen(v, c, &d, *val); return; }
         }
         v.sandbox_ko = Some(d);
         return;

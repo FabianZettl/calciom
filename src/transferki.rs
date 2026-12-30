@@ -8,7 +8,7 @@ fn k(x: &str) -> f32 { crate::regeln::f("korridore", x) }
 
 /// The nationality of a league's country (World::land_nat counts all its players): cached per day, as it is asked
 /// for every candidate a club looks at.
-fn liga_nat(w: &World, l: usize) -> u16 {
+pub(crate) fn liga_nat(w: &World, l: usize) -> u16 {
     thread_local! { static C: std::cell::RefCell<((u32, u32), std::collections::HashMap<usize, u16>)> = Default::default(); }
     C.with(|c| {
         let mut c = c.borrow_mut();
@@ -28,7 +28,7 @@ fn liga_info(w: &World, l: usize) -> (i32, String) {
 
 /// The country of a league: its land, else its name without the trailing number ("Spanien 2" → "Spanien").
 pub fn land(w: &World, l: usize) -> String { liga_info(w, l).1 }
-fn land_roh(w: &World, l: usize) -> String {
+pub(crate) fn land_roh(w: &World, l: usize) -> String {
     let lg = &w.leagues[l];
     if !lg.land.is_empty() { return lg.land.clone(); }
     lg.name.trim_end_matches(|c: char| c.is_ascii_digit() || c == ' ').to_string()

@@ -73,19 +73,43 @@ impl Career {
         // a show on TV uses the same card without a match (medien.rs)
         if !heute && self.me.sendung_aktiv.is_none() && self.press.as_ref().is_some_and(|q| !q.post) { self.press = None; }
     }
+    /// Why a case is outdated (text key): its player has left us or, when it is about somebody else's player, he can no
+    /// longer be had. A new kind about a player outside our squad needs its own line here, or it closes overnight.
+    fn ueberholt(&self, a: &Action) -> Option<&'static str> {
+        let own = self.own as i32;
+        let (k, vorbei) = match a {
+            Action::TransferOffer { pid, .. } | Action::Complaint { pid } | Action::Expiring { pid } => ("ui.vorgang.ueberholt_er_ist_nicht_mehr", self.world.players[*pid].team != own),
+            Action::Wahl { art, bezug, .. } => {
+                let (kind, sub) = art.split_once(':').unwrap_or((art.as_str(), ""));
+                match kind {
+                    // the end of the talks closes these (`drama_tag`)
+                    "medizin" | "nachforderung" | "hijack" => return None, // roh
+                    "berater" if sub == "klient" => return None, // roh
+                    "leihgabe" => { // roh
+                        let h = sub.split(':').next().and_then(|x| x.parse().ok()).unwrap_or(usize::MAX);
+                        ("ui.vorgang.ueberholt_nicht_zu_haben", !bezug.iter().any(|&p| self.leihgabe_frei(h, p)))
+                    }
+                    "sichtung" => ("ui.vorgang.ueberholt_nicht_zu_haben", !bezug.iter().any(|&p| self.world.players[p].team == -1)), // roh
+                    // about our talks for another club's player
+                    "nachfrage" | "sdeinwand" => ("ui.vorgang.ueberholt_gespraeche", !self.negs.iter().any(|n| bezug.first() == Some(&n.pid) && n.stage < 2 && !n.renew && !n.verkauf)), // roh
+                    // our player, out on loan
+                    "leihstand" => ("ui.vorgang.ueberholt_leihe", !bezug.iter().any(|&p| self.world.players[p].leihe.as_ref().is_some_and(|l| l.von == self.own))), // roh
+                    _ => ("ui.vorgang.ueberholt_er_ist_nicht_mehr", bezug.iter().any(|&p| self.world.players[p].team != own)),
+                }
+            }
+            _ => return None,
+        };
+        vorbei.then_some(k)
+    }
     /// Daily: outdated cases go to the archive, the assistant answers Soll cases at their deadline (cotrainer.py),
     /// Muss cases are never taken over: they escalate.
     pub fn posteingang_tag(&mut self) {
         let abs = self.abs();
-        let own = self.own as i32;
-        for m in self.inbox.iter_mut() {
-            if m.done { continue; }
-            let weg = match &m.action {
-                Action::TransferOffer { pid, .. } | Action::Complaint { pid } | Action::Expiring { pid } => self.world.players[*pid].team != own,
-                Action::Wahl { art, bezug, .. } if art != "berater:klient" && !art.starts_with("medizin") && !art.starts_with("nachforderung") && !art.starts_with("hijack") => bezug.iter().any(|&p| self.world.players[p].team != own),
-                _ => false,
-            };
-            if weg { m.done = true; m.read = true; m.body += crate::inhalt::t("ui.vorgang.ueberholt_er_ist_nicht_mehr"); }
+        for i in 0..self.inbox.len() {
+            if self.inbox[i].done { continue; }
+            let grund = self.ueberholt(&self.inbox[i].action);
+            let m = &mut self.inbox[i];
+            if let Some(k) = grund { m.done = true; m.read = true; m.body += crate::inhalt::t(k); }
             // a contract that was extended meanwhile (Fabian 06.12.: the assistant answered the old warning with "extend"
             // and opened new talks with a player who had just signed, which then stood as a task for ever)
             let verlaengert = match &m.action {
@@ -140,8 +164,8 @@ impl Career {
             Action::Complaint { .. } => { self.answer(i, true, 1); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             Action::Graduate { .. } => { self.answer(i, true, 0); { let k = self.msg_platz(id, i); self.inbox[k].body += crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"); } }
             // nobody promises, releases or buys in the coach's name (wechselmarkt.rs): put off, or the matter stays open
-            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf" | "koopoben" | "leihgabe" | "abwerbung" | "leihe" | "dl" | "stab")) || art.starts_with("wv:sponsor|") => { // roh
-                let k = optionen.iter().position(|o| o.0 == "spaeter" || o.0 == "lassen").or_else(|| (art == "berater:klient").then_some(1)); // roh
+            Action::Wahl { art, optionen, .. } if matches!(art.split(':').next(), Some("wunsch" | "berater" | "klauselfall" | "leihkauf" | "koopoben" | "leihgabe" | "abwerbung" | "leihe" | "dl" | "stab" | "sichtung" | "leihstand" | "nachfrage" | "sdeinwand")) || art.starts_with("wv:sponsor|") => { // roh
+                let k = optionen.iter().position(|o| o.0 == "spaeter" || o.0 == "lassen" || art == "leihstand" && o.0 == "warten" || art.starts_with("nachfrage") && o.0 == "schweigen").or_else(|| (art == "berater:klient").then_some(1)); // roh
                 if let Some(k) = k { self.answer(i, true, k as u8); }
                 let k = self.msg_platz(id, i);
                 let m = &mut self.inbox[k];
@@ -607,6 +631,51 @@ mod tests {
         c.world.players[c.xi[4]].inj = 9;
         c.auto_lineup();
         assert_eq!((c.xi.len(), c.xi.iter().filter(|&&p| c.world.verfuegbar(p)).count()), (11, 10));
+    }
+    /// Offers and questions about players who are not in our squad closed on the next day ("he's no longer with us") and
+    /// could never be answered. They stay open until he can no longer be had, or the talks or the loan are over.
+    #[test]
+    fn faelle_um_fremde_spieler_bleiben_offen() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let fremd: Vec<usize> = c.world.clubs[1].squad.iter().copied().filter(|&p| c.world.players[p].youth == 0 && c.world.players[p].leihe.is_none()).take(2).collect();
+        let (ziel, gabe) = (fremd[0], fremd[1]);
+        let (frei, verliehen, eigen) = (c.squad()[20], c.squad()[19], c.squad()[18]);
+        c.neg_anlegen(ziel);
+        c.release(frei);
+        c.world.an_partner(verliehen, 0, 2, false);
+        c.world.koops.clear();
+        c.world.koops.push(crate::farm::Koop { haupt: 1, partner: 0, bis: c.world.season + 2, betrag: 0.0, plaetze: 3, min_leihen: 0, bleiben: false, verstoesse: 0 });
+        c.inbox.clear();
+        let faelle = [("leihgabe:1:70", gabe, "nicht_zu_haben"), ("sichtung", frei, "nicht_zu_haben"), ("nachfrage:1", ziel, "gespraeche"), ("sdeinwand:", ziel, "gespraeche"), ("leihstand", verliehen, "leihe"), ("umschulen:CF", eigen, "er_ist_nicht_mehr")];
+        for (art, p, _) in faelle { c.msg(1, art, art, art, Action::Wahl { art: art.into(), bezug: vec![p], optionen: vec![("a".into(), "A".into())] }); }
+        c.world.day += 1;
+        c.posteingang_tag();
+        for m in &c.inbox { assert!(!m.done, "{} stays open: {}", m.title, m.body); }
+        // now each has lost its ground
+        for p in [gabe, frei, eigen] { c.world.players[p].team = 3; }
+        c.negs.clear();
+        c.world.umziehen(verliehen, 2, 0);
+        c.world.players[verliehen].leihe = None;
+        c.posteingang_tag();
+        for (art, _, k) in faelle {
+            let m = c.inbox.iter().find(|m| m.title == art).unwrap();
+            assert!(m.done && m.body.ends_with(crate::inhalt::t(&format!("ui.vorgang.ueberholt_{k}"))), "{art}: {}", m.body);
+        }
+    }
+    /// They now reach their deadline: the assistant signs, recalls and confirms nothing in the coach's name.
+    #[test]
+    fn ohne_antwort_keine_zusage_um_fremde_spieler() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let (frei, verliehen) = (c.squad()[20], c.squad()[19]);
+        c.release(frei);
+        c.world.an_partner(verliehen, 0, 2, false);
+        c.inbox.clear();
+        let o = |x: &[&str]| x.iter().map(|k| (k.to_string(), k.to_string())).collect::<Vec<_>>();
+        c.msg(1, "s", "s", "s", Action::Wahl { art: "sichtung".into(), bezug: vec![frei], optionen: o(&[&frei.to_string(), "keinen"]) });
+        c.msg(1, "l", "l", "l", Action::Wahl { art: "leihstand".into(), bezug: vec![verliehen], optionen: o(&["holen", "warten"]) });
+        for _ in 0..10 { c.world.day += 1; c.posteingang_tag(); }
+        assert!(c.inbox.iter().all(|m| m.done));
+        assert_eq!((c.world.players[frei].team, c.world.players[verliehen].team), (-1, 2));
     }
     #[test]
     fn warnung_nach_verlaengerung_ueberholt() {

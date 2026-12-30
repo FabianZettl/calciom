@@ -226,10 +226,10 @@ impl Career {
         for d in &mut v { d.linie = n[d.i].max(n[d.j]) < z().linien; if d.linie { n[d.i] += 1; n[d.j] += 1; } }
         (v, std::array::from_fn(|i| self.world.duo_abzug(&p, &elf, i)))
     }
-    /// Today's match in FL27: who of the two elevens is written weaker (slot, player, points). Empty on every other day, so
-    /// the next write brings back the true values.
+    /// Today's match in FL27: who of the two elevens is written weaker, or stronger against his old club (< 0; exverein.rs):
+    /// slot, player, points off. Empty on every other day, so the next write brings back the true values.
     pub fn fl27_abzuege(&self) -> Vec<(String, usize, f32)> {
-        if self.world.eingespielt.aus { return vec![]; }
+        if self.world.eingespielt.aus && !self.feature("exverein") { return vec![]; } // roh
         let Some(f) = self.sandbox_aktiv.or_else(|| self.today_match()).map(|t| self.fixture(t)) else { return vec![] };
         let mut v = vec![];
         for club in [f.h, f.a] {
@@ -237,7 +237,7 @@ impl Career {
             if xi.len() != 11 { continue; }
             let lage = if club == self.own { (self.eigene_slots(), self.eigene_spots()) } else { self.gegner_lage(club) };
             let (p, elf) = (paare(&lage), xi.iter().map(|x| Some(x.1)).collect::<Vec<_>>());
-            v.extend(xi.into_iter().enumerate().map(|(i, (slot, q, _))| (slot, q, self.world.duo_abzug(&p, &elf, i))).filter(|x| x.2 > 0.0));
+            v.extend(xi.into_iter().enumerate().map(|(i, (slot, q, _))| (slot, q, self.world.duo_abzug(&p, &elf, i) - self.exverein(q, if club == f.h { f.a } else { f.h }, club == f.a))).filter(|x| x.2 != 0.0));
         }
         v
     }
@@ -264,33 +264,34 @@ impl Career {
     }
 }
 
-/// The abilities to write for a player of today's eleven: with the form bonus as always, then lowered until FL27's own
+/// The abilities to write for a player of today's eleven: with the form bonus as always, then lowered (`ab` < 0: raised) until FL27's own
 /// calculation on his slot shows what his card shows (its number less `ab`, rounded the same way).
 pub fn attrs_fuer_fl27(p: &crate::world::Player, slot: &str, ab: f32) -> Vec<f32> {
     let form = crate::world::attrs_mit_zuschlag(p);
     let wert = |a: &[f32]| crate::wertung::fl27_mit(p, a, slot);
     let (Some(jetzt), pos) = (wert(&form), crate::pesdb::pos_index(slot)) else { return form };
     let ziel = (jetzt - ab).round_ties_even();
-    if jetzt <= ziel { return form; }
-    // FL27 counts whole abilities: lower them in small steps and one after the other, or several fall at once and the
+    if jetzt == ziel || (ziel < jetzt) != (ab > 0.0) { return form; }
+    let s = -ab.signum();
+    // FL27 counts whole abilities: move them in small steps and one after the other, or several fall at once and the
     // number a point too far. One alone can still move it by two (its share of the rounded average): then the nearer one
     let mut a = form.clone();
     for k in 1..=80 {
         let mut neu = form.clone();
-        crate::pesdb::shift(&mut neu, pos, -0.1 * k as f32);
+        crate::pesdb::shift(&mut neu, pos, s * 0.1 * k as f32);
         for (x, n) in neu.into_iter().enumerate().filter(|(x, n)| n.round() != form[*x].round()) {
             let alt = std::mem::replace(&mut a[x], n);
-            let Some(w) = wert(&a).filter(|&w| w <= ziel) else { continue };
+            let Some(w) = wert(&a).filter(|&w| (w - ziel) * s >= 0.0) else { continue };
             let mut davor = a.clone();
             davor[x] = alt;
             if w == ziel { return a; }
             // another ability instead of this one may hit the number
             for j in 0..a.len() {
                 let mut b = davor.clone();
-                b[j] = (b[j].round() - 1.0).max(40.0);
+                b[j] = (b[j].round() + s).clamp(40.0, 99.0);
                 if wert(&b) == Some(ziel) { return b; }
             }
-            return if wert(&davor).is_some_and(|v| v - (jetzt - ab) <= jetzt - ab - w) { davor } else { a };
+            return if wert(&davor).is_some_and(|v| (v - (jetzt - ab)).abs() <= (jetzt - ab - w).abs()) { davor } else { a };
         }
     }
     a

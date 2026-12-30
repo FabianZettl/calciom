@@ -667,6 +667,8 @@ fn feier_weg(v: &mut View, c: &mut Career) {
     v.feier_start = 0.0;
     v.feier_mehr = false;
 }
+/// The new signing's picture (figur_bis) beside his window `bh` high, with `frei` across for him.
+pub(super) fn neuzugang_mass(frei: f32, bh: f32) -> (Vec2, f32) { figur_bis(bh.min(frei / ((FIGUR_14.1 - FIGUR_14.0) * 860.0 / 936.0)), bh) }
 /// The detailed signing announcement (Fabian 16.12.): a short band with photo, name and shirt; below the contract,
 /// the scouting facts and the shirt number he picks (taken at once, also outside a window) with the reactions.
 /// Sized to fit a 760 high layout. Returns true on Continue.
@@ -679,13 +681,15 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
     let auf = crate::ui::federn((jetzt - v.feier_start) * 2.2);
     let mut r = Rect::new(w / 2.0 - bw / 2.0, h / 2.0 - bh / 2.0 - 70.0 * (1.0 - auf), bw, bh);
     // in 3D (figur.rs) beside the window, in the light of the background, already in our shirt: the window makes room
-    let gr = figur_gr(bh);
+    // (in a narrower one he is smaller and shows more of his body)
+    let mass = neuzugang_mass(w - bw, bh);
+    let gr = mass.0;
     let neben = gr.x * (FIGUR_14.1 - FIGUR_14.0) - 40.0;
-    let figur = if neben + bw + 40.0 <= w { figuren(ui, c, &[(p, f.club.unwrap_or(c.own) as i32, -14.0)], gr) } else { None };
+    let figur = figuren(ui, c, &[(p, f.club.unwrap_or(c.own) as i32, -14.0)], mass);
     if let Some(f) = &figur {
         r.x = (w - neben - bw) / 2.0 + neben;
         // before the window is drawn: hands a keeper stretches out go behind it, not over the contract
-        figur_zeichnen(&f[0], Rect::new(r.x - neben - gr.x * FIGUR_14.0, r.y, gr.x, gr.y), 1.0);
+        figur_zeichnen(&f[0], Rect::new(r.x - neben - gr.x * FIGUR_14.0, r.y + r.h - gr.y, gr.x, gr.y), 1.0);
     }
     ui.rahmen(r);
     draw_rectangle(r.x, r.y, r.w, r.h, Theme::flaeche());

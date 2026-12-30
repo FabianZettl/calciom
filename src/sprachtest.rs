@@ -57,7 +57,7 @@ impl Pruefer {
         for m in c.inbox.iter().filter(|m| m.id > ab) {
             let art = match &m.action { Action::Wahl { art, .. } => art.split(':').take(2).collect::<Vec<_>>().join(":"), _ => m.art.clone() };
             // what the inbox shows as the sender
-            let von = crate::pool::absender_echt(c.club().id, &c.club().name, &m.from).map_or_else(|| anzeige(&m.from).to_string(), |x| format!("{} {}", x.0, x.1));
+            let von = crate::pool::absender_echt(c, &m.from).map_or_else(|| anzeige(&m.from).to_string(), |x| format!("{} {}", x.0, x.1));
             for (teil, x) in [("from", &von), ("title", &m.title), ("body", &m.body)] { self.pruefe(&format!("mail {art} {teil} {}", muster(x)), x); }
             if let Action::Wahl { optionen, .. } = &m.action { for o in optionen { self.pruefe(&format!("mail {art} option {}", o.0), &o.1); } }
         }
@@ -78,7 +78,7 @@ fn muster(s: &str) -> String { s.chars().take(24).collect() }
 /// Words that are the same in German and in another language, and people's names of the program: no finding.
 const GLEICH: &[&str] = &["aug", "feb", "apr", "optimal", "ultra", "alt", "pos", "comedy", "satire", "streaming", "fps", "showman", "deutsch", "dominant", "variante", "playout", "superstar",
     "trainer", "turbo", "economy", "dribbler", "overlapper", "florida", "xga", "xgd", "china", "haldorsen", "brück", "lev", "moreau", "muster",
-    "april", "jul", "japan", "london", "teamwork", "sprinter", "essay", "rehabilitation", "mindset", "clique", "motivator", "minimal", "commander", "concacaf", "copa", "ofc", "mezzala", "regista"];
+    "april", "jul", "japan", "london", "teamwork", "sprinter", "essay", "rehabilitation", "mindset", "clique", "motivator", "minimal", "commander", "concacaf", "copa", "ofc", "mezzala", "regista", "rfi"];
 /// The same for one language only: "Nizza" is right in Italian, in English and French it would be German.
 const GLEICH_IN: &[(Sprache, &str)] = &[(Sprache::En, "turin"), (Sprache::En, "raumdeuter"), (Sprache::Fr, "turin"), (Sprache::It, "nizza")];
 /// Every name of the world (clubs, players, coaches, staff …) in one string: names are no German text.

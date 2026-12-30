@@ -16,6 +16,13 @@ moral = 3.0
 marktwert = 1.02
 ruf = 0.2
 
+[ruf]
+# every season's end each club's reputation moves this share of the way to the place its squad strength has in the world
+# (same formula as at the start of a career), so it can fall too; titles and Europe come on top (changeable)
+zug = 0.12
+# our review names the change from this many points on
+nennen_ab = 1.0
+
 [rueckblick]
 # seasons kept
 saisons = 10

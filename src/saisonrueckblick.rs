@@ -275,8 +275,9 @@ impl Career {
         k.karte("ui.rb.karte.europa", europa);
         k
     }
-    /// The chapter on board and money, before the books of the season are closed.
-    pub fn rueckblick_vorstand(&mut self, r: &mut Option<Rueckblick>) {
+    /// The chapter on board and money, before the books of the season are closed. `ruf_vorher`: the club's reputation
+    /// before the season's honours; the reason for a change is named here.
+    pub fn rueckblick_vorstand(&mut self, r: &mut Option<Rueckblick>, ruf_vorher: f32) {
         let Some(r) = r else { return };
         let mut k = Kapitel::neu(crate::id("vorstand"));
         let (b, fans) = (self.mensch.vorstand, self.fans_eff());
@@ -285,6 +286,8 @@ impl Career {
         let t = self.rb_satz(&format!("ui.rb.vorstand.{lage}"), &[&cn]);
         k.saetze.push(t);
         k.zahlen = vec![("ui.mensch.vorstandsvertrauen".into(), roh(format!("{b:.0}"))), ("story.groesse.fanstimmung".into(), roh(format!("{fans:.0}")))];
+        let ruf = self.club().rep - ruf_vorher;
+        if ruf.abs() >= f("ruf.nennen_ab") { let t = self.rb_satz(if ruf > 0.0 { "ui.rb.ruf.plus" } else { "ui.rb.ruf.minus" }, &[&cn]); k.saetze.push(t); }
         let (ein, aus) = self.book.iter().fold((0.0f64, 0.0f64), |a, x| if x.1 > 0.0 { (a.0 + x.1, a.1) } else { (a.0, a.1 - x.1) });
         if ein > 0.0 || aus > 0.0 {
             let saldo = ein - aus;
@@ -340,6 +343,30 @@ impl Career {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Reputation falls when the squad is far weaker than the name, and rises the other way round, 12 % of the gap a season
+    /// plus titles; both ways the review names the reason.
+    #[test]
+    fn ruf_faellt_und_steigt() {
+        let mut w = crate::world::testwelt(7);
+        let ziel = w.ruf_nach_staerke();
+        let mut nach: Vec<usize> = (0..ziel.len()).collect();
+        nach.sort_by(|a, b| ziel[*a].total_cmp(&ziel[*b]));
+        let (schwach, stark) = (nach[0], nach[nach.len() - 1]);
+        (w.clubs[schwach].rep, w.clubs[stark].rep) = (80.0, 20.0);
+        for c in &mut w.cups { c.teams.clear(); }
+        w.season_honours();
+        let unten = 80.0 + (ziel[schwach] - 80.0) * 0.12;
+        assert!((unten - 0.01..=unten + 4.01).contains(&w.clubs[schwach].rep) && w.clubs[schwach].rep < 80.0, "{}", w.clubs[schwach].rep); // a title is worth 4 at most
+        assert!(w.clubs[stark].rep >= 20.0 + (ziel[stark] - 20.0) * 0.12 - 0.01, "{}", w.clubs[stark].rep);
+        let mut c = Career::new(crate::world::testwelt(7), 2, "Test"); // roh
+        for (vorher, key) in [(5.0, Some("ui.rb.ruf.minus")), (-5.0, Some("ui.rb.ruf.plus")), (0.2, None)] {
+            let mut r = Some(Rueckblick { club: c.own, ..Default::default() });
+            c.world.clubs[c.own].rep = 50.0;
+            c.rueckblick_vorstand(&mut r, 50.0 + vorher);
+            let k: Vec<String> = r.unwrap().kapitel[0].saetze.iter().filter(|s| s.0.starts_with("ui.rb.ruf")).map(|s| s.0.clone()).collect();
+            assert!(match key { Some(x) => k.len() == 1 && k[0].starts_with(x), None => k.is_empty() }, "{vorher}: {k:?}");
+        }
+    }
     /// A whole season: every league ends with its eleven, our review stands, opens once and survives a save; a save
     /// from before loads; switched off nothing is kept.
     #[test]

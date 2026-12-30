@@ -232,7 +232,7 @@ pub struct Pad {
     /// The free pointer (left stick pressed): for dragging and places that only the mouse knows.
     pub zeiger: bool,
     listen: RefCell<Vec<Liste>>,
-    /// The list this frame's scrolling is for; None: the one under the mouse.
+    /// The list this frame's scrolling is for; None: every one under the mouse (none was there in the last picture).
     ziel: Option<Rect>,
     /// The frame waits at a list's edge until it has scrolled, then goes on in this direction (zero: only follows).
     folgt: Option<(Rect, Vec2)>,
@@ -293,13 +293,21 @@ impl Pad {
     }
 }
 
+/// Whom the mouse wheel is for, from the lists of the last picture: only the innermost one under the mouse that can scroll.
+/// While an open choice list or question lies over the page (`nur`, `listen` holds only what is in it) nothing behind it scrolls.
+fn rad_fuer(listen: &[Liste], nur: Option<Rect>, maus: Vec2, rad: f32) -> (f32, Option<Rect>) {
+    if rad == 0.0 { return (0.0, None); }
+    // without rows (a map, a photo) it zooms: always possible
+    let z = listen.iter().filter(|l| l.r.contains(maus) && (l.sichtbar == 0 || l.gesamt > l.sichtbar)).min_by(|a, b| (a.r.w * a.r.h).total_cmp(&(b.r.w * b.r.h))).map(|l| l.r);
+    (if z.is_none() && nur.is_some() { 0.0 } else { rad }, z)
+}
 /// The notches to scroll the list at `r` with, wheel or right stick.
 pub fn rollt(ui: &Ui, r: Rect) -> f32 {
     if ui.wheel == 0.0 { return 0.0; }
     match ui.pad.ziel { Some(z) => if z == r { ui.wheel } else { 0.0 }, None => if r.contains(ui.mouse) { ui.wheel } else { 0.0 } }
 }
 /// Tells the pad about a scrolled list, after its scrolling.
-pub fn liste(ui: &Ui, r: Rect, vorher: usize, start: usize, gesamt: usize, sichtbar: usize) { ui.pad.listen.borrow_mut().push(Liste { r, vorher, start, gesamt, sichtbar }); }
+pub fn liste(ui: &Ui, r: Rect, vorher: usize, start: usize, gesamt: usize, sichtbar: usize) { if !crate::ui::gesperrt() { ui.pad.listen.borrow_mut().push(Liste { r, vorher, start, gesamt, sichtbar }); } }
 /// A slider at `r`: with the pad it is one place, left and right change its value.
 pub fn regler(ui: &mut Ui, r: Rect, v: i32, min: i32, max: i32) -> Option<i32> {
     ui.fokus_orte.push(r);
@@ -357,10 +365,12 @@ impl Ui {
     pub fn pad_schritt(&mut self, orte: &[Rect], maus_benutzt: bool, tippt: bool) {
         self.pad.ziel = None; self.pad.regler_weg = None; self.pad.fenster = false;
         self.pad.hat_reiter.set(0);
-        let listen = std::mem::take(&mut *self.pad.listen.borrow_mut());
+        let mut listen = std::mem::take(&mut *self.pad.listen.borrow_mut());
         let regler = std::mem::take(&mut *self.pad.regler.borrow_mut());
         let mut infos = std::mem::take(&mut *self.pad.infos.borrow_mut());
-        if let Some(n) = self.pad.nur.get() { infos.retain(|r| n.contains(r.center())); }
+        let nur = self.pad.nur.get();
+        if let Some(n) = nur { infos.retain(|r| n.contains(r.center())); listen.retain(|l| n.contains(l.r.center())); }
+        (self.wheel, self.pad.ziel) = rad_fuer(&listen, nur, self.mouse, self.wheel);
         let eigen = self.pad.eigen.replace(false);
         self.pad.info_r = None;
         self.pad.nur.set(None);
@@ -407,7 +417,7 @@ impl Ui {
             self.pad.halten.set(unten);
             if neu { self.clicked = true; }
             MAUS.with(|m| m.set(Maus { rechts, neu, unten, los, weg: self.fokus_pos - vorher }));
-            if e.rollen != 0.0 { self.wheel = e.rollen; }
+            if e.rollen != 0.0 { (self.wheel, self.pad.ziel) = rad_fuer(&listen, nur, self.mouse, e.rollen); }
             return;
         }
         MAUS.with(|m| m.set(Maus { rechts, ..Default::default() }));
@@ -764,6 +774,24 @@ mod tests {
         assert_eq!(zahl(0.1), 0.0);
         assert!(zahl(1.0) <= -18.0 && zahl(0.5) < 0.0 && zahl(0.5) > zahl(1.0), "down is a negative wheel: {} {}", zahl(0.5), zahl(1.0));
         assert!(zahl(-1.0) >= 18.0);
+    }
+    /// Nested and overlapping lists: the wheel is for one of them, and for none behind an open choice list.
+    #[test]
+    fn rad_ist_nur_fuer_eine_liste() {
+        let l = |x: f32, y: f32, w: f32, h: f32, gesamt: usize| Liste { r: Rect::new(x, y, w, h), vorher: 0, start: 0, gesamt, sichtbar: 10 };
+        let (seite, innen, kurz) = (l(0.0, 0.0, 800.0, 600.0, 50), l(100.0, 100.0, 300.0, 200.0, 30), l(500.0, 100.0, 200.0, 200.0, 5));
+        let alle = [seite, innen, kurz];
+        assert_eq!(rad_fuer(&alle, None, vec2(150.0, 150.0), -1.0), (-1.0, Some(innen.r)));
+        assert_eq!(rad_fuer(&alle, None, vec2(50.0, 50.0), -1.0), (-1.0, Some(seite.r)));
+        assert_eq!(rad_fuer(&alle, None, vec2(550.0, 150.0), 1.0), (1.0, Some(seite.r)), "a list that fits leaves the wheel to the page");
+        assert_eq!(rad_fuer(&alle, None, vec2(150.0, 150.0), 0.0), (0.0, None));
+        // a map has no rows
+        let karte = Liste { gesamt: 0, sichtbar: 0, ..innen };
+        assert_eq!(rad_fuer(&[seite, karte], None, vec2(150.0, 150.0), 1.0).1, Some(karte.r));
+        // an open choice list: beside it, or when it is short, nothing scrolls
+        assert_eq!(rad_fuer(&[innen], Some(innen.r), vec2(150.0, 150.0), -1.0), (-1.0, Some(innen.r)));
+        assert_eq!(rad_fuer(&[innen], Some(innen.r), vec2(50.0, 50.0), -1.0), (0.0, None));
+        assert_eq!(rad_fuer(&[kurz], Some(kurz.r), vec2(550.0, 150.0), -1.0), (0.0, None));
     }
     #[test]
     fn nur_das_fenster_vorn_zaehlt() {

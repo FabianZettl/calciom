@@ -235,6 +235,12 @@ fn grundwerte(pl: &Player, perzentil: f32, neu: bool) -> Vec<f32> {
     }
     ch
 }
+/// The character of anyone, also in other clubs: only our squad has it stored, for the others it is the one they would
+/// get with us in the career's model `neu` (their status stays neutral). Most lie close to 50; `spanne` pulls them apart where differences matter.
+pub fn wesen(pl: &Player, spanne: f32, neu: bool) -> Vec<f32> {
+    let ch = if pl.ps.an { (0..WERTE.len()).map(|i| cw(pl, i)).collect() } else { grundwerte(pl, 50.0, neu) };
+    ch.into_iter().map(|x: f32| (50.0 + (x - 50.0) * spanne).clamp(0.0, 100.0)).collect()
+}
 
 /// Effective character value (base + shifts by decisions).
 pub fn cw(p: &Player, i: usize) -> f32 {
@@ -544,6 +550,11 @@ impl Career {
         let lange_her = |d: u32| d == 0 || abs >= d + 365;
         self.fester_wechsel(p).is_none() && (self.monate_rest(p) <= 6.0 || lange_her(pl.joined) && lange_her(pl.ps.verlaengert))
     }
+    /// Signed or extended only lately: he agreed to this wage himself, so he does not grumble about it yet.
+    pub fn gehalt_schonzeit(&self, p: usize) -> bool {
+        let (pl, tage) = (&self.world.players[p], f("entwicklung", "moral.gehalt_schonzeit_tage") as u32); // roh
+        [pl.joined, pl.ps.verlaengert].iter().any(|&d| d > 0 && self.abs() < d + tage)
+    }
     pub fn monate_rest(&self, p: usize) -> f32 {
         let pl = &self.world.players[p];
         (pl.contract_end as f32 - self.world.season as f32) * 12.0 + (crate::date::SEASON_DAYS - self.world.day) as f32 / 30.4
@@ -578,7 +589,7 @@ impl Career {
             let lr = sq.iter().filter(|&&q| self.world.players[q].ovr < pl.ovr).count() as f32 / n1;
             let gr = sq.iter().filter(|&&q| self.world.players[q].wage < pl.wage).count() as f32 / n1;
             let d = lr - gr;
-            if d > m("gehalt_schwelle") { tr.push((crate::id("gehalt").into(), (-d * m("gehalt_faktor") * (0.7 + 0.6 * c(EGO) / 100.0)).max(-m("gehalt_grenze")))); }
+            if d > m("gehalt_schwelle") { if !self.gehalt_schonzeit(p) { tr.push((crate::id("gehalt").into(), (-d * m("gehalt_faktor") * (0.7 + 0.6 * c(EGO) / 100.0)).max(-m("gehalt_grenze")))); } }
             else if -d > m("gehalt_schwelle") { tr.push((crate::id("gehalt").into(), ((-d - m("gehalt_schwelle")) * 4.0).min(3.0))); }
         }
         if self.monate_rest(p) < m("vertrag_kurz_monate") { tr.push((crate::id("vertrag").into(), -m("vertrag_unsicher") * (1.0 - c(LOYAL) / 100.0))); }
@@ -1177,7 +1188,7 @@ impl Career {
             "behandlung" => self.behandlung_antwort(bezug[0], key),
             "sdeinwand" => self.sd_einwand_antwort(bezug[0], key),
             "bewerbung" => self.bewerbung_antwort(sub, key),
-            "jobverh" => self.job_antwort(key),
+            "jobverh" => self.job_antwort(sub, key),
             "mv" => self.versammlung_antwort(sub, key),
             "krise" => self.krise_antwort(key),
             "vziel" => self.ziele_antwort(sub, key),
@@ -1821,6 +1832,25 @@ mod tests {
         let pl = &c.world.players[p];
         let ziel = (50.0 + pl.ps.treiber.iter().map(|x| x.1).sum::<f32>()).clamp(5.0, 95.0);
         assert!((pl.morale - ziel).abs() < 3.0, "morale {} target {}", pl.morale, ziel);
+    }
+
+    /// The best player on the lowest wage grumbles, but not right after signing or extending.
+    #[test]
+    fn gehalt_erst_nach_der_schonzeit() {
+        let mut c = karriere();
+        c.psyche_an();
+        let p = c.squad()[0];
+        c.world.day += 200;
+        (c.world.players[p].ovr, c.world.players[p].wage) = (95.0, 1.0);
+        let murrt = |c: &Career| c.moral_treiber(p).iter().any(|x| x.0 == "gehalt" && x.1 < 0.0); // roh
+        let (abs, tage) = (c.abs(), f("entwicklung", "moral.gehalt_schonzeit_tage") as u32); // roh
+        for (joined, verlaengert, soll) in [(0, 0, true), (abs, 0, false), (abs - tage + 1, 0, false), (abs - tage, 0, true), (0, abs, false), (abs - tage, abs - 1, false)] {
+            (c.world.players[p].joined, c.world.players[p].ps.verlaengert) = (joined, verlaengert);
+            assert_eq!(murrt(&c), soll, "joined {joined}, extended {verlaengert}, today {abs}");
+        }
+        // a wage above his rank still pleases him at once
+        (c.world.players[p].ovr, c.world.players[p].wage, c.world.players[p].joined) = (40.0, 1e9, abs);
+        assert!(c.moral_treiber(p).iter().any(|x| x.0 == "gehalt" && x.1 > 0.0)); // roh
     }
 
     #[test]

@@ -35,6 +35,7 @@ mod nationalteams;
 pub mod optionen;
 mod overlays;
 mod personal;
+mod rfi;
 mod rueckblick;
 mod galerie;
 mod posteingang;

@@ -127,11 +127,14 @@ function zentrale(s) {
   if (s.wichtig.length) h += `<div class="karte"><h2>Wartet auf dich</h2>${s.wichtig.map((m) => `<div class="zeile" onclick="offen[${m.id}]=1;zeige('post')"><span>${esc(m.titel)}</span><span class="klein">${esc(m.von)}</span></div>`).join('')}</div>`;
   return h;
 }
+function antworten(m) {
+  return m.optionen.length ? `<div class="knoepfe">${m.optionen.map((o) => `<button class="haupt" onclick="event.stopPropagation();befehl({befehl:'post_entscheiden',id:${m.id},wahl:${o.wahl},ja:${o.ja !== false}},this)">${esc(o.text)}</button>`).join('')}</div>` : '';
+}
 function post(s) {
   return `<div class="karte"><h2>Posteingang</h2>${s.liste.map((m) => `<div class="post zeile ${m.gelesen ? '' : 'neu'} ${offen[m.id] ? 'offen' : ''}" style="display:block" onclick="aufklappen(${m.id}, ${m.gelesen})">
     <div style="display:flex;justify-content:space-between;gap:8px"><span class="titel">${m.gelesen ? '' : '● '}${esc(m.titel)}</span><span class="klein">${esc(m.datum)}</span></div>
-    <div class="klein">${esc(m.von)} · ${esc(m.bereich)}</div><div class="text">${esc(m.text)}</div>
-    ${m.optionen.length && offen[m.id] ? `<div class="knoepfe">${m.optionen.map((o) => `<button class="haupt" onclick="event.stopPropagation();befehl({befehl:'post_entscheiden',id:${m.id},wahl:${o.wahl},ja:${o.ja !== false}},this)">${esc(o.text)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>`;
+    <div class="klein">${esc(m.von)} · ${esc(m.bereich)}</div><div class="text">${esc(m.text || m.angebote.map((a) => a.titel).join(', '))}</div>
+    ${offen[m.id] ? antworten(m) + m.angebote.map((a) => `<div class="titel" style="margin-top:12px">${esc(a.titel)}</div><div class="text">${esc(a.text)}</div>${antworten(a)}`).join('') : ''}</div>`).join('')}</div>`;
 }
 function aufklappen(id, gelesen) { offen[id] = !offen[id]; if (!gelesen) befehl({ befehl: 'post_gelesen', id }); else laden(); }
 function kader(s) {

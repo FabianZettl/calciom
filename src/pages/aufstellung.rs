@@ -237,7 +237,11 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let n: Vec<String> = duos.iter().filter(|d| d.i == i || d.j == i).map(|d| c.world.players[xi[if d.i == i { d.j } else { d.i }].1].kurz().to_string()).collect();
         (!n.is_empty() && ab > 0).then(|| crate::tf!("ui.duo.grund", n.join(", "), punkte(ab as f32)))
     };
-    let rolle_rect = |i: usize| { let k = karten[i]; Rect::new(k.x + 3.0, k.y + kh - kasten + 26.0 * fs + 1.0, kw - 6.0, 21.0 * fs) };
+    // the line under the name: the position (a click opens the list of positions, not for the keeper), then the role
+    let zeile_rect = |i: usize| { let k = karten[i]; Rect::new(k.x + 3.0, k.y + kh - kasten + 26.0 * fs + 1.0, kw - 6.0, 21.0 * fs) };
+    let platz_w = |i: usize| if i == 0 { 0.0 } else { 36.0 * fs };
+    let platz_rect = |i: usize| { let z = zeile_rect(i); Rect::new(z.x, z.y, platz_w(i), z.h) };
+    let rolle_rect = |i: usize| { let z = zeile_rect(i); Rect::new(z.x + platz_w(i), z.y, z.w - platz_w(i), z.h) };
     // per card: the field, the role ids ("stil:<n>" or a role without the ball) and the current one
     let mut felder: Vec<Auswahl> = vec![];
     let mut rollen_ids: Vec<(Vec<String>, String)> = vec![];
@@ -262,10 +266,29 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         felder.push(Auswahl { r: rolle_rect(i), titel: String::new(), items, sel: ids.iter().position(|x| *x == akt).unwrap_or(usize::MAX) });
         rollen_ids.push((ids, akt));
     }
+    // behind the roles one field per outfield player with the positions he can move to in the shown formation
+    let plaetze = c.satz_slots(ansicht);
+    for i in 1..xi.len().min(11) {
+        let frei = |p: &str| p == plaetze[i] || p != "GK" && !(["LB", "RB", "LMF", "RMF", "LWF", "RWF"].contains(&p) && plaetze.contains(&p)); // roh
+        let ids: Vec<String> = crate::pesdb::POS.iter().filter(|p| frei(p)).map(|p| p.to_string()).collect();
+        felder.push(Auswahl { r: platz_rect(i), titel: String::new(), items: ids.iter().map(|p| pos_de(p).to_string()).collect(), sel: ids.iter().position(|p| p == plaetze[i]).unwrap_or(usize::MAX) });
+        rollen_ids.push((ids, plaetze[i].to_string()));
+    }
     let liste_offen = v.auswahl.is_some();
     if let Some((f, i)) = auswahl_vorher(ui, v, &felder) {
         let id = rollen_ids[f].0[i].clone();
-        if let Some(t) = id.strip_prefix("typ:") { // roh
+        if f >= xi.len() {
+            let k = f - xi.len() + 1;
+            if let Some(o) = crate::world::lage_fuer(&spots, k, &id).filter(|_| id != plaetze[k]) {
+                let mut neu = spots.to_vec();
+                neu[k] = o;
+                *c.satz_frei(ansicht) = neu;
+                // the eleven stays as it is, only his place changes
+                c.xi = xi.iter().map(|x| x.1).collect();
+                c.co_lineup = false;
+            }
+        }
+        else if let Some(t) = id.strip_prefix("typ:") { // roh
             c.rolle_waehlen(xi[f].1, &xi[f].0, t.parse().ok());
         }
         else { match id.strip_prefix("stil:") { // roh
@@ -293,7 +316,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let r = if gezogen.map_or(false, |g| g.0 == i) && i > 0 { karte_um(ui.mouse) } else { karten[i] };
         let cx = r.x + kw / 2.0;
         if gezogen.is_none() { ui.fokus_orte.push(r); }
-        if is_mouse_button_pressed(MouseButton::Left) && !liste_offen && !rolle_rect(i).contains(ui.mouse) && r.contains(ui.mouse) { v.tafel_zug = Some((i, ui.mouse)); }
+        if is_mouse_button_pressed(MouseButton::Left) && !liste_offen && !zeile_rect(i).contains(ui.mouse) && r.contains(ui.mouse) { v.tafel_zug = Some((i, ui.mouse)); }
         let pl = &c.world.players[*p];
         let sel = v.pick == Some(i);
         let k = Rect::new(r.x, r.y + kh - kasten, kw, kasten);
@@ -314,7 +337,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let typ = c.typ_platz(*p, slot);
         let wert = werte[i].wert;
         let rl = rolle_rect(i);
-        if maus_frei && gezogen.is_none() && r.contains(ui.mouse) && !rl.contains(ui.mouse) {
+        if maus_frei && gezogen.is_none() && r.contains(ui.mouse) && !zeile_rect(i).contains(ui.mouse) {
             unter_maus = Some(Unter { p: *p, slot: slot.clone(), anker: r, gegen: ersatz[i], bank: false, duo: duo_grund(c, i, &werte[i]) });
         }
         let schwach = ersatz[i].is_some_and(|x| x.1.round() > wert.round());
@@ -328,7 +351,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         // about), a warning dot when his own style is not one of this slot; a click opens the list
         let offen = v.auswahl == Some(i);
         if offen || (!gezogen.is_some() && rl.contains(ui.mouse)) { rrect(rl.x, rl.y, rl.w, rl.h, 4.0, alpha(WHITE, if offen { 0.3 } else { 0.16 })); }
-        let ry = rl.y + rl.h / 2.0;
+        let (pr, ry) = (platz_rect(i), rl.y + rl.h / 2.0);
+        let platz_offen = i > 0 && v.auswahl == Some(xi.len() + i - 1);
+        if platz_offen || (gezogen.is_none() && pr.contains(ui.mouse)) { rrect(pr.x, pr.y, pr.w, pr.h, 4.0, alpha(WHITE, if platz_offen { 0.3 } else { 0.16 })); }
+        if !liste_offen && gezogen.is_none() && i > 0 && ui.info(pr) { *ui.tooltip.borrow_mut() = Some(crate::inhalt::t("ui.taktik.platz_waehlen").to_string()); }
         let tf = lesbar(Theme::teil(slot), schwarz, 5.5);
         ui.text_semi(tag, k.x + 6.0, ry + 5.0 * fs, 13.0 * fs, if pos_penalty(pl, slot) > 0.0 { Theme::achtung() } else { tf });
         let mut tx = k.x + 6.0 + ui.measure_semi(tag, 13.0 * fs) + 5.0;

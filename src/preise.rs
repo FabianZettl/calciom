@@ -30,7 +30,7 @@ pub fn trainer_name(c: &Career, club: usize) -> String { if club == c.own { c.co
 impl Career {
     /// The race for any award: players or clubs with their score, best first. Covers ballon, kopa, yashin, mueller
     /// (players, ehrungen::award_rennen), best_spieler and best_torwart (the same as ballon and yashin), cruyff and
-    /// best_trainer (coaches: titles and how far above the expected place), team (titles and points per game),
+    /// best_trainer (coaches: titles, how far above the expected place and the league's strength, ligapreise.toml [trainer]), team (titles and points per game),
     /// best_fairplay (fewest cards per game).
     pub fn rennen(&self, kat: &str, anteil: f32) -> Vec<(usize, f32)> {
         match kat {
@@ -45,7 +45,14 @@ impl Career {
     }
     /// Clubs of the leagues with played matches (only in `liga` if given): 0 coach, 1 team, 2 fair play.
     pub fn vereins_rennen(&self, art: u8, liga: Option<usize>) -> Vec<(usize, f32)> {
-        let season = self.world.season;
+        let g = |k: &str| crate::regeln::f("ligapreise", &format!("trainer.{k}"));
+        let je_titel = [g(crate::id("meisterschaft")), g(crate::id("pokal")), g(crate::id("supercup")), g("champions_league"), g("europa_league"), g("conference_league")];
+        let mut titel = vec![0.0f32; self.world.clubs.len()];
+        for (club, a, teil) in self.world.saison_titel() { titel[club] += teil * if art == 0 { je_titel[a as usize] } else { 1.0 }; }
+        // a coach's or a team's season counts less in a weaker league, as a player's does (award_rennen)
+        let staerke: Vec<f32> = (0..self.world.leagues.len()).map(|l| crate::statistik::liga_staerke(&self.world, l)).collect();
+        let beste = staerke.iter().copied().fold(0.0, f32::max);
+        let (platz, punkte, abzug) = (g(crate::id("platz")), g("punkte_je_spiel"), if liga.is_none() { g("liga_abzug") } else { 0.0 });
         let mut v = vec![];
         for l in 0..self.world.leagues.len() {
             if liga.is_some_and(|x| x != l) { continue; }
@@ -58,12 +65,12 @@ impl Career {
             // a league without single figures has no cards per player: estimated (Fabian 24.11.)
             let detail = tab.iter().any(|r| self.world.clubs[r.club].squad.iter().any(|&p| self.world.players[p].in_liga(l).rn > 0));
             for (ist, r) in tab.iter().enumerate() {
-                let titel = self.world.titles.iter().filter(|t| t.season == season && t.club == r.club).count() as f32;
                 let erw = nach_staerke.iter().position(|&x| x == r.club).unwrap_or(ist) as f32;
                 let ppg = r.pts as f32 / r.p.max(1) as f32;
+                let schwach = ((beste - staerke[l]) / 10.0).powi(2) * abzug;
                 let s = match art {
-                    0 => titel * 2.0 + (erw - ist as f32) / n as f32 * 4.0 + ppg,
-                    1 => titel * 3.0 + ppg + self.world.clubs[r.club].level / 100.0,
+                    0 => titel[r.club] + (erw - ist as f32) / (n - 1) as f32 * platz + ppg * punkte - schwach,
+                    1 => titel[r.club] * 3.0 + ppg + self.world.clubs[r.club].level / 100.0 - schwach,
                     _ => -self.gelbe_je_spiel(r.club, l, detail),
                 };
                 v.push((r.club, s));
@@ -550,6 +557,89 @@ pub fn liga_preisliste(land: &str) -> Vec<LigaPreis> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The league title of the running season counts for coach, team and Ballon d'Or before it is in the honours, and once.
+    #[test]
+    fn meistertitel_zaehlt_einmal() {
+        let mut c = Career::new(crate::world::testwelt(3), 2, "Test"); // roh
+        let k = c.world.leagues[0].teams[0];
+        let liga = |c: &Career| c.world.saison_titel().iter().filter(|x| x.0 == k && x.1 == 0).count();
+        for f in &mut c.world.leagues[0].fixtures { (f.hg, f.ag) = if f.a == k { (0, 3) } else if f.h == k { (3, 0) } else { (1, 1) }; }
+        c.world.leagues[0].fixtures[0].hg = -1;
+        assert_eq!(liga(&c), 0, "the leader is no champion while matches are open");
+        c.world.leagues[0].fixtures[0].hg = 1;
+        assert_eq!(liga(&c), 1, "the final table names him before the season's change");
+        let p = c.world.clubs[k].squad.iter().copied().find(|&p| c.world.players[p].youth == 0 && c.world.players[p].pos != "GK").unwrap(); // roh
+        let pl = &mut c.world.players[p];
+        (pl.ovr, pl.rn, pl.apps, pl.rsum) = (85.0, 30, 30, 210.0);
+        let stand = |c: &Career| -> Vec<f32> {
+            let von = |v: Vec<(usize, f32)>, w: usize| v.iter().find(|x| x.0 == w).unwrap().1;
+            vec![von(c.vereins_rennen(0, Some(0)), k), von(c.vereins_rennen(1, None), k), von(c.award_rennen("ballon", 1.0), p)] // roh
+        };
+        let mit = stand(&c);
+        c.world.leagues[0].meister = Some(c.world.leagues[0].teams[1]);
+        assert!(mit.iter().zip(stand(&c)).all(|(a, b)| *a > b + 0.1), "coach, team and Ballon d'Or: {mit:?}");
+        c.world.leagues[0].meister = None;
+        c.world.season_honours();
+        assert_eq!(liga(&c), 1, "in the honours: still once");
+        assert!(mit.iter().zip(stand(&c)).all(|(a, b)| (a - b).abs() < 0.01));
+    }
+    /// The coach of the year: the same season counts less in a weaker league, a supercup far less than a championship.
+    #[test]
+    fn trainer_nach_liga_und_titel() {
+        let mut c = Career::new(crate::world::testwelt(3), 2, "Test"); // roh
+        let l = (1..c.world.leagues.len()).find(|&l| c.world.leagues[l].teams.len() >= 4).unwrap();
+        for (liga, level) in [(0, 85.0), (l, 65.0)] {
+            for t in c.world.leagues[liga].teams.clone() { c.world.clubs[t].level = level; }
+            for f in &mut c.world.leagues[liga].fixtures { (f.hg, f.ag) = (1, 1); }
+            c.world.leagues[liga].meister = Some(c.world.leagues[liga].teams[0]);
+        }
+        let punkte = |c: &Career, liga: Option<usize>, k: usize| c.vereins_rennen(0, liga).iter().find(|x| x.0 == k).unwrap().1;
+        let (stark, schwach) = (c.world.leagues[0].teams[0], c.world.leagues[l].teams[0]);
+        let abzug = punkte(&c, Some(l), schwach) - punkte(&c, None, schwach);
+        assert!(abzug > 3.0, "twenty strength points below: {abzug}");
+        assert!((punkte(&c, Some(0), stark) - punkte(&c, None, stark)).abs() < 0.01, "nothing off in the strongest league");
+        // a supercup on top is worth less than the championship
+        let ohne = punkte(&c, None, stark);
+        c.world.titles.push(crate::cups::Title { season: 0, comp: "Test Super Cup".into(), club: stark }); // roh
+        let plus = punkte(&c, None, stark) - ohne;
+        c.world.leagues[0].meister = Some(c.world.leagues[0].teams[1]);
+        let titel = ohne + plus - punkte(&c, None, stark);
+        assert!(plus > 0.0 && plus < titel / 2.0, "{plus} {titel}");
+        // the favourite who wins the top league stays clearly ahead of a fourth division's surprise champion (the
+        // Megapack world's League Two: 11.4 strength points below the Premier League; expected 18th)
+        c.world.titles.clear();
+        let mut meister = vec![];
+        for (liga, level, platz) in [(0, 85.0, 0), (l, 73.6, 17)] {
+            let teams = c.world.leagues[liga].teams.clone();
+            let n = teams.len();
+            for (i, &t) in teams.iter().enumerate() { c.world.clubs[t].level = level + ((n - 1) as f32 / 2.0 - i as f32) * 0.1; }
+            let k = teams[platz.min(n - 1)];
+            for f in &mut c.world.leagues[liga].fixtures { (f.hg, f.ag) = if f.h == k { (3, 0) } else if f.a == k { (0, 3) } else { (1, 1) }; }
+            c.world.leagues[liga].meister = Some(k);
+            meister.push(k);
+        }
+        let (favorit, sensation) = (punkte(&c, None, meister[0]), punkte(&c, None, meister[1]));
+        assert!(favorit > sensation + 0.5, "{favorit} {sensation}");
+        // team of the year: a small country's treble stays behind the champion of the top league (30.12.: Young Africans SC)
+        for &t in &c.world.leagues[l].teams.clone() { c.world.clubs[t].level = 60.0; }
+        c.world.titles = ["Test-Pokal", "CAF Champions League"].iter().map(|x| crate::cups::Title { season: 0, comp: x.to_string(), club: meister[1] }).collect(); // roh
+        let team = |liga| c.vereins_rennen(1, liga);
+        assert_eq!(team(None)[0].0, meister[0]);
+        assert!(team(Some(l))[0].1 > team(Some(0))[0].1, "it is the league that decides");
+        // titles abroad by the competition's rank, on every continent alike
+        c.world.titles = ["Champions League", "Europa League", "Conference League", "AFC Champions League Elite", "AFC Champions League Two", "AFC Challenge League", "CONMEBOL Sudamericana", "UEFA Super Cup"].iter().map(|x| crate::cups::Title { season: 0, comp: x.to_string(), club: stark }).collect(); // roh
+        assert_eq!(c.world.saison_titel().iter().filter(|x| x.1 > 0).map(|x| x.1).collect::<Vec<_>>(), [3, 4, 5, 3, 4, 5, 4, 2]);
+    }
+    /// The award night's message names the way to the awards as the menu does, in every language.
+    #[test]
+    fn nacht_nennt_den_weg_im_menue() {
+        for l in ["en", "de", "el", "es", "fr", "it", "pt"] { // roh
+            let d: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{}/assets/texte/ui.{l}.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+            let k = |k: &str| d[k].as_str().unwrap();
+            let weg = format!("{} › {}", k("ui.menu.wettbewerbe"), k("ui.menu.preise"));
+            assert!(k("ui.preis.nacht_text").contains(&weg), "{l}: {weg}");
+        }
+    }
     /// Fabian 24.11.: the five-year ranking starts from the estimated past and adds what is played.
     #[test]
     fn uefa_wertung() {

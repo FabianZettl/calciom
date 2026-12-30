@@ -37,7 +37,7 @@ pub const PHILOSOPHIEN: [&str; 6] = [crate::id("starkaeufer"), crate::id("ausbil
 enum Blick { Profil(crate::vereinsprofil::Paar), Alt(&'static str) }
 
 impl Career {
-    fn blick(&self, c: usize) -> Blick { if self.feature("vereinsprofile") { Blick::Profil(self.world.vereinsprofil(c)) } else { Blick::Alt(self.philosophie(c).0) } } // roh
+    fn blick(&self, c: usize) -> Blick { if self.feature("vereinsprofile") { Blick::Profil(self.vereinsprofil(c)) } else { Blick::Alt(self.philosophie(c).0) } } // roh
     /// Detailed clubs (konzept 1.8, about 20 %): own league, first divisions and second divisions; not second teams.
     pub fn detailliert(&self, c: usize) -> bool { let l = &self.world.leagues[self.world.clubs[c].league]; (l.detail <= 1 || l.key.contains("D2_LEAGUE")) && !l.beobachten && self.world.erste_von(c).is_none() }
 
@@ -203,7 +203,7 @@ impl Career {
         let kennt = if self.weltbekannt(p, reich) { 1.0 } else { self.bekannt(c, von) };
         let um = reich * crate::regeln::f("vereinsgeld", "reich.stark_statt_billig");
         let (g, bonus) = match ph {
-            Blick::Profil(x) => (x.gewicht(), x.bonus(pl, || crate::transferki::land(&self.world, self.world.clubs[von].league), self.feature("charaktere"))), // roh
+            Blick::Profil(x) => (x.gewicht(), x.bonus(pl, self.world.season, || crate::transferki::land(&self.world, self.world.clubs[von].league), self.feature("charaktere"))), // roh
             Blick::Alt(_) => ([0.30, 0.20, 0.20, 0.15, 0.15], 0.0),
         };
         let um = um.min(g[2]);
@@ -241,6 +241,7 @@ impl Career {
         if zu && kaeufer.is_empty() { return; }
         let mut status: Vec<Option<Status>> = vec![None; self.world.players.len()];
         for m in &self.marktstatus { status[m.p] = Some(m.status); }
+        let (direktoren, teuer_ab) = (self.feature("sportdirektoren"), crate::regeln::f("transfers", "ki_preis.teuer_ab") as f64); // roh
         // the asking price of each player looked at; only talks begin in the loop below, which change no price
         let mut preise = vec![f64::NAN; self.world.players.len()];
         // the players per position group, strongest first (one sort a day instead of a full scan per look)
@@ -268,7 +269,12 @@ impl Career {
                 if von == c || von == self.own || pl.leihe.is_some() || pl.inj >= 28 { continue; }
                 let st = status[p];
                 if preise[p].is_nan() { preise[p] = self.ki_forderung(p, st); }
-                let preis = preise[p];
+                let mut preis = preise[p];
+                // the two sporting directors haggle: in steps of 10,000, never past their limit nor a dear player below his value
+                if direktoren {
+                    preis += (preis * (self.verhandlungsfaktor(von, c) - 1.0) / 1e4).trunc() * 1e4;
+                    if pl.value >= teuer_ab { preis = preis.max(pl.value.min(preise[p])); }
+                }
                 let preis = if reich > 0.0 { self.reicher_preis(c, p, st, preis) } else { preis };
                 // field of view: what a club does not know it does not see (except the transfer list of the world)
                 if preis > budget { continue; }

@@ -224,7 +224,7 @@ impl Career {
         let p = self.squad().into_iter().filter(|&p| {
             let pl = &self.world.players[p];
             pl.youth == 0 && pl.leihe.is_none() && !pl.listed && !pl.ps.wunsch && crate::berater::typ(pl) > 0 && self.monate_rest(p) > 12.0 && (pl.joined == 0 || abs >= pl.joined + 180)
-                && pl.rn as f32 >= r("anruf_spiele") && pl.avg_rating() >= r("anruf_note") && verdient(self, p) < r("anruf_gehalt") as f64
+                && pl.rn as f32 >= r("anruf_spiele") && pl.avg_rating() >= r("anruf_note") && verdient(self, p) < r("anruf_gehalt") as f64 && !self.gehalt_schonzeit(p)
                 && !self.negs.iter().any(|n| n.pid == p && n.stage < 2) && zufall(&["berateranruf", &pl.id.to_string(), &woche]) < r("anruf_chance") // roh
         }).min_by(|a, b| verdient(self, *a).partial_cmp(&verdient(self, *b)).unwrap());
         let Some(p) = p else { return };

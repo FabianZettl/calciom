@@ -50,7 +50,9 @@ pub fn foto_modal(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize) {
     ui.card_titled(r, &crate::tf!("ui.eigenfoto.titel", c.world.players[p].name.clone()), club_color(c, club).0);
     let feld = Rect::new(r.x + 24.0, r.y + 84.0, 256.0, 256.0);
     // mouse: drag the picture, zoom with the wheel
-    if ui.hover(feld) && ui.wheel != 0.0 { w.lage.zoom += 5 * ui.wheel.signum() as i32; }
+    crate::controller::liste(ui, feld, 0, 0, 0, 0);
+    let rad = crate::controller::rollt(ui, feld);
+    if rad != 0.0 { w.lage.zoom += 5 * rad.signum() as i32; }
     if is_mouse_button_down(MouseButton::Left) && !ui.pad.an {
         if ui.hover(feld) && w.maus.is_none() && is_mouse_button_pressed(MouseButton::Left) { w.maus = Some(ui.mouse); }
         // two units of the window are one pixel of the portrait; what is left over waits for the next frame

@@ -50,7 +50,13 @@ pub fn lauf(saisons: usize, liga: Option<&str>) -> String {
         ("gelb_je_team", st[sx::GELB] as f64 / teams),
     ];
     let mut out = format!("Kalibrierung: {} · {saisons} Saison(en) · {spiele} Spiele\n", c.world.leagues[l].name); // roh
-    for (k, v) in werte {
+    out += &ampel(&werte);
+    out
+}
+/// Each figure against its target in statistik_ziele.toml, a line each.
+pub fn ampel(werte: &[(&str, f64)]) -> String {
+    let mut out = String::new();
+    for &(k, v) in werte {
         let z = crate::regeln::wert("statistik_ziele", k).as_array().cloned().unwrap_or_default();
         let (a, b) = (z.first().and_then(|x| x.as_f64()).unwrap_or(0.0), z.get(1).and_then(|x| x.as_f64()).unwrap_or(0.0));
         let ampel = if v >= a && v <= b { "GRÜN" } else if v >= a * 0.85 && v <= b * 1.15 { "GELB" } else { "ROT " }; // roh

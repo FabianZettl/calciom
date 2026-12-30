@@ -86,7 +86,7 @@ pub const F_KLAER: usize = 11;
 pub const F_BLOCKS: usize = 12;
 pub const F_FOULS: usize = 13;
 pub const F_BALLV: usize = 14;
-const NF: usize = 15;
+pub const NF: usize = 15;
 
 struct Art { anteil: f32, xg: f32, block: f32, tor: f32, schuetze: usize, vorbereiter: Option<usize> }
 struct Cfg {
@@ -137,7 +137,22 @@ fn cfg() -> &'static Cfg {
 }
 
 /// One player in the match: index, side, minutes, role profile, family values.
-struct Sp { p: usize, side: u8, min: f32, prof: [f32; NF], wert: [f32; NF], gk: bool }
+struct Sp { p: usize, side: u8, min: f32, prof: [f32; NF], wert: [f32; NF], gk: bool, menge: Menge }
+/// How his values move the number of his actions: a factor of his own and the exponent on value / mean per family. In the
+/// old way (saves from before) both are the same for everyone.
+struct Menge { mal: [f32; NF], exp: [f32; NF] }
+impl Menge {
+    fn von(w: &World, p: usize, slot: &str) -> Menge {
+        match crate::verhalten::menge(w, p, slot) { Some((mal, exp)) => Menge { mal, exp }, None => Menge { mal: [1.0; NF], exp: [cfg().exp; NF] } }
+    }
+    /// `mittel`: the value the others have. More of it means fewer balls lost, else more of the action.
+    fn faktor(&self, f: usize, wert: f32, mittel: f32) -> f32 {
+        let r = if f == F_BALLV { mittel / wert.max(1.0) } else { wert / mittel };
+        self.mal[f] * r.powf(self.exp[f]).clamp(cfg().fmin, cfg().fmax)
+    }
+}
+/// Base, slope on his value and slope on his value against the opponent's, per action with a success rate.
+fn erfolg_zahlen(w: &World, f: usize) -> (f32, f32, f32) { (w.verhalten > 0).then(|| crate::verhalten::erfolg(f)).flatten().or(cfg().erfolg[f]).unwrap() }
 
 fn familienwerte(w: &World, p: usize) -> [f32; NF] {
     let c = cfg();
@@ -149,18 +164,22 @@ fn familienwerte(w: &World, p: usize) -> [f32; NF] {
 
 /// The role profile of a player's position group times his own playing style: a fixed factor per player and family
 /// (lognormal, mean 1), so players of one position differ the way real ones do, and the same ones stay dribblers or crossers.
-fn profil_von(w: &World, p: usize) -> [f32; NF] {
+/// With the new way to play (World::verhalten) his type says what he looks for (verhalten.rs), chance only a little.
+fn profil_von(w: &World, p: usize, slot: &str, t: &crate::verhalten::Tafel) -> [f32; NF] {
     let c = cfg();
-    let gr = crate::scoutbericht::gruppe(&w.players[p].pos);
+    let pl = &w.players[p];
+    let gr = crate::scoutbericht::gruppe(if w.verhalten > 0 { slot } else { &pl.pos });
     let mut prof = c.profil.iter().find(|x| x.0 == gr).map(|x| x.1).unwrap_or([1.0; NF]);
-    let mut rng = Rng(w.players[p].id as u64 * 0x2545_F491 + 0x51ED);
-    for x in prof.iter_mut() { *x *= (rng.gauss(c.spielweise) - c.spielweise * c.spielweise / 2.0).exp(); }
+    let mut rng = Rng(pl.id as u64 * 0x2545_F491 + 0x51ED);
+    let sd = if w.verhalten > 0 { crate::verhalten::streuung() } else { c.spielweise };
+    for x in prof.iter_mut() { *x *= (rng.gauss(sd) - sd * sd / 2.0).exp(); }
+    if let Some(n) = (w.verhalten > 0).then(|| crate::verhalten::neigung(w, p, slot, t)).flatten() { for (x, n) in prof.iter_mut().zip(n) { *x *= n; } }
     prof
 }
 /// How likely a player gets to the ball in the box after a corner.
-pub fn kopf_gewicht(w: &World, p: usize) -> f32 {
+pub fn kopf_gewicht(w: &World, p: usize, slot: &str, t: &crate::verhalten::Tafel) -> f32 {
     if w.players[p].pos == "GK" { return 0.0; }
-    profil_von(w, p)[F_KOPF] * (familienwerte(w, p)[F_KOPF] / 70.0).powf(cfg().exp)
+    profil_von(w, p, slot, t)[F_KOPF] * (familienwerte(w, p)[F_KOPF] / 70.0).powf(cfg().exp)
 }
 /// A lognormal xG around `mittel` (mean kept), clamped.
 fn xg_ziehen(rng: &mut Rng, mittel: f32) -> f32 {
@@ -193,8 +212,10 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
         if res.xi_h.iter().any(|x| x.1 == p) { 0 } else if res.xi_a.iter().any(|x| x.1 == p) { 1 }
         else { res.events.iter().find(|e| e.kind == 5 && e.pid2 == Some(p)).map_or(0, |e| e.side) }
     };
-    let sp: Vec<Sp> = res.minutes.iter().map(|&(p, m)| {
-        Sp { p, side: side_of(p), min: m as f32, prof: profil_von(w, p), wert: familienwerte(w, p), gk: w.players[p].pos == "GK" }
+    let tafel = [crate::verhalten::tafel(w, res.h, res.a), crate::verhalten::tafel(w, res.a, res.h)];
+    let mut sp: Vec<Sp> = res.minutes.iter().map(|&(p, m)| {
+        let (side, slot) = (side_of(p), crate::verhalten::platz(w, res, p));
+        Sp { p, side, min: m as f32, prof: profil_von(w, p, slot, &tafel[side as usize]), wert: familienwerte(w, p), gk: w.players[p].pos == "GK", menge: Menge::von(w, p, slot) }
     }).collect();
     let mut st: Vec<Stat> = sp.iter().map(|_| vec![0; N]).collect();
     for (i, s) in sp.iter().enumerate() { st[i][MIN] = s.min as u32; st[i][SPIELE] = 1; }
@@ -205,17 +226,43 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
         if n > 0.0 { s / n } else { 70.0 }
     };
     let mw: [[f32; NF]; 2] = [std::array::from_fn(|f| mittel(0, f)), std::array::from_fn(|f| mittel(1, f))];
+    // the man opposite (verhalten.rs): how much better in tackling and in dribbling he is than one of his position usually is
+    let neu = w.verhalten > 0;
+    let platz: Vec<&str> = sp.iter().map(|x| crate::verhalten::platz(w, res, x.p)).collect();
+    let gegen: Vec<[f32; 2]> = if !neu { vec![[0.0; 2]; sp.len()] } else { sp.iter().zip(&platz).map(|(x, s)| {
+        let (mut d, mut n) = ([0.0; 2], 0.0);
+        for (y, t) in sp.iter().zip(&platz).filter(|(y, t)| y.side != x.side && y.min > 0.0 && w.players[y.p].attrs.len() == 25 && crate::verhalten::gegenueber(s).contains(t)) {
+            let u = crate::verhalten::ueblich(t);
+            for (k, f) in [F_TACKL, F_DRIBB].into_iter().enumerate() { d[k] += y.min * (y.wert[f] - u[k] * mw[y.side as usize][f]); }
+            n += y.min;
+        }
+        if n > 0.0 { d.map(|x| x / n) } else { d }
+    }).collect() };
+    let (duell, menge) = crate::verhalten::gegenspieler();
+    if neu { for (x, d) in sp.iter_mut().zip(&gegen) {
+        // past a strong defender he tries it less often, against a strong dribbler there is more to tackle
+        let f = |d: f32| (menge * d / 10.0).clamp(-0.2, 0.2).exp();
+        for k in [F_DRIBB, F_PROGL] { x.menge.mal[k] /= f(d[0]); }
+        x.menge.mal[F_TACKL] *= f(d[1]);
+    } }
     let anteil = |x: &Sp, f: usize| -> f32 {
-        let m = mw[x.side as usize][f].max(1.0);
-        let r = if f == F_BALLV { m / x.wert[f].max(1.0) } else { x.wert[f] / m };
-        x.prof[f] * r.powf(c.exp).clamp(c.fmin, c.fmax) * x.min / 90.0
+        x.prof[f] * x.menge.faktor(f, x.wert[f], mw[x.side as usize][f].max(1.0)) * x.min / 90.0
     };
     let summe = |side: u8, f: usize| -> f32 { sp.iter().filter(|x| x.side == side).map(|x| anteil(x, f)).sum::<f32>().max(1e-6) };
     let poss = [res.possession.clamp(20, 80) as f32 / 50.0, (100 - res.possession.clamp(20, 80)) as f32 / 50.0];
     let stil = [w.clubs[res.h].style, w.clubs[res.a].style];
     let tech = [(mw[0][F_PAESSE] / c.tech_basis).min(1.1), (mw[1][F_PAESSE] / c.tech_basis).min(1.1)];
     let fehl = w.wetter_faktor(res.h, res.a, crate::wetter::Wirkung::Fehlpaesse);
-    let erfolg = |f: usize, v: f32, gegen: f32| -> f32 { let (b, a, bb) = c.erfolg[f].unwrap(); (b + a * (v - 70.0) / 10.0 + bb * (v - gegen) / 10.0).clamp(0.05, 0.97) };
+    let erfolg = |f: usize, v: f32, gegen: f32| -> f32 { let (b, a, bb) = erfolg_zahlen(w, f); (b + a * (v - 70.0) / 10.0 + bb * (v - gegen) / 10.0).clamp(0.05, 0.97) };
+    // who does how much of it, stretch by stretch with the score and the men on the pitch
+    let (je, lage) = if !neu { (vec![], [[1.0; NF]; 2]) } else {
+        let m: Vec<crate::verhalten::Mann> = sp.iter().zip(&platz).map(|(x, s)| {
+            let von = res.events.iter().find(|e| e.kind == 5 && e.pid2 == Some(x.p)).map_or(0.0, |e| e.min as f32);
+            let bis = fenster(x.p).1 as f32;
+            crate::verhalten::Mann { side: x.side, von, bis, anteil: (x.min / (bis - von).max(1.0)).min(1.0), gewicht: if x.min > 0.0 { std::array::from_fn(|f| anteil(x, f) * 90.0 / x.min) } else { [0.0; NF] }, gruppe: crate::scoutbericht::gruppe(s) }
+        }).collect();
+        crate::verhalten::verteilung(res, &m)
+    };
     // mass actions, once per match: each player Poisson(team rate × his share)
     for side in 0..2u8 {
         let s = side as usize;
@@ -229,20 +276,21 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
                 _ => 1.0,
             };
             if f == F_PAESSE { rate *= 0.8 + 0.2 * tech[s]; }
+            if w.verhalten > 0 { rate *= tafel[s].team[f]; }
             rate *= match stil[s] { 1 => c.stil_off[f], -1 => c.stil_def[f], _ => 1.0 };
             let sum = summe(side, f);
             for (i, x) in sp.iter().enumerate().filter(|(_, x)| x.side == side) {
-                let n = rng.poisson(rate * anteil(x, f) / sum);
+                let n = rng.poisson(rate * if neu { je[i][f] } else { anteil(x, f) / sum });
                 if n == 0 { continue; }
                 let v = x.wert[f];
                 match f {
                     F_PAESSE => { st[i][PAESSE] += n; st[i][PAESSE_OK] += binomial(rng, n, 1.0 - (1.0 - erfolg(F_PAESSE, v, mw[o][F_TACKL])) * fehl); }
                     F_PROGP => { st[i][PROG_PAESSE] += n; st[i][PAESSE] += n; st[i][PAESSE_OK] += binomial(rng, n, 1.0 - (1.0 - erfolg(F_PROGP, v, mw[o][F_ABGEF])) * fehl); }
                     F_PROGL => st[i][PROG_LAEUFE] += n,
-                    F_DRIBB => { st[i][DRIBB] += n; st[i][DRIBB_OK] += binomial(rng, n, erfolg(F_DRIBB, v, mw[o][F_TACKL])); }
+                    F_DRIBB => { st[i][DRIBB] += n; st[i][DRIBB_OK] += binomial(rng, n, erfolg(F_DRIBB, v, mw[o][F_TACKL] + duell * gegen[i][0])); }
                     F_FLANK => { st[i][FLANKEN] += n; st[i][FLANKEN_OK] += binomial(rng, n, erfolg(F_FLANK, v, mw[o][F_KLAER])); }
                     F_STRAF => st[i][STRAFRAUM] += n,
-                    F_TACKL => { st[i][TACKL] += n; st[i][TACKL_OK] += binomial(rng, n, erfolg(F_TACKL, v, mw[o][F_DRIBB])); }
+                    F_TACKL => { st[i][TACKL] += n; st[i][TACKL_OK] += binomial(rng, n, erfolg(F_TACKL, v, mw[o][F_DRIBB] + duell * gegen[i][1])); }
                     F_ABGEF => st[i][ABGEF] += n,
                     F_KLAER => st[i][KLAER] += n,
                     F_FOULS => st[i][FOULS] += n,
@@ -252,7 +300,8 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
         }
     }
     // aerial duels are shared: every duel has a winner on one side and a loser on the other
-    let duelle = rng.poisson(2.0 * c.rate[F_KOPF] * (1.2 - 0.2 * (tech[0] + tech[1]) / 2.0));
+    let hoch = if w.verhalten > 0 { (tafel[0].team[F_KOPF] + tafel[1].team[F_KOPF]) / 2.0 } else { 1.0 };
+    let duelle = rng.poisson(2.0 * c.rate[F_KOPF] * hoch * (1.2 - 0.2 * (tech[0] + tech[1]) / 2.0));
     let gew = |side: u8| -> Vec<f32> { sp.iter().map(|x| if x.side == side { anteil(x, F_KOPF) } else { 0.0 }).collect() };
     let (g0, g1) = (gew(0), gew(1));
     if g0.iter().sum::<f32>() > 0.0 && g1.iter().sum::<f32>() > 0.0 {
@@ -272,7 +321,7 @@ pub fn spiel(w: &World, res: &MatchResult, rng: &mut Rng, lauf: &Ablauf) -> (Vec
     for side in 0..2u8 {
         let s = side as usize;
         let o = 1 - s;
-        let ziel = c.ziel_f * lauf.rate[s] * (1.0 + rng.gauss(c.team_sd)).max(0.2);
+        let ziel = c.ziel_f * lauf.rate[s] * lage[s][F_SCHUSS] * (1.0 + rng.gauss(c.team_sd)).max(0.2);
         let mut xg_summe = 0.0f32;
         let wahl = |rng: &mut Rng, f: usize, ohne: Option<usize>| -> Option<usize> {
             let wv: Vec<f32> = sp.iter().enumerate().map(|(i, x)| if x.side == side && Some(i) != ohne && !x.gk { anteil(x, f) } else { 0.0 }).collect();
@@ -391,15 +440,17 @@ fn hochrechnen_saison(w: &World, p: usize, spiele_vorgabe: Option<f32>) -> Stat 
     let einsaetze = (spiele * quote).round();
     let min = einsaetze * if quote >= 0.8 { 84.0 } else { 55.0 };
     if min <= 0.0 { return s; }
-    let prof = profil_von(w, p);
+    let t = crate::verhalten::tafel(w, club, usize::MAX);
+    let prof = profil_von(w, p, &pl.pos, &t);
     let wert = familienwerte(w, p);
     let mittel = 70.0f32.max(crate::statistik::liga_staerke(w, l) - 2.0);
-    let wf = |f: usize| -> f32 { let r = if f == F_BALLV { mittel / wert[f].max(1.0) } else { wert[f] / mittel }; r.powf(c.exp).clamp(c.fmin, c.fmax) };
+    let menge = Menge::von(w, p, &pl.pos);
+    let wf = |f: usize| -> f32 { menge.faktor(f, wert[f], mittel) };
     let mut rng = Rng(pl.id as u64 * 0x9E37 + w.season as u64 * 0x85EB + spiele_vorgabe.is_some() as u64 * 0x5151);
     let rausch = |rng: &mut Rng| (1.0 + rng.gauss(0.25 / (min / 90.0).sqrt().max(0.3))).max(0.0);
-    let je90 = |f: usize| c.rate[f] * prof[f] * wf(f) / 10.5;
+    let je90 = |f: usize| c.rate[f] * if w.verhalten > 0 { t.team[f] } else { 1.0 } * prof[f] * wf(f) / 10.5;
     let mut zahl = |rng: &mut Rng, f: usize| -> u32 { (je90(f) * min / 90.0 * rausch(rng)).round() as u32 };
-    let erfolg = |f: usize| -> f32 { let (b, a, _) = c.erfolg[f].unwrap(); (b + a * (wert[f] - 70.0) / 10.0).clamp(0.05, 0.97) };
+    let erfolg = |f: usize| -> f32 { let (b, a, _) = erfolg_zahlen(w, f); (b + a * (wert[f] - 70.0) / 10.0).clamp(0.05, 0.97) };
     s[MIN] = min as u32;
     s[SPIELE] = einsaetze as u32;
     s[PAESSE] = zahl(&mut rng, F_PAESSE); s[PAESSE_OK] = (s[PAESSE] as f32 * erfolg(F_PAESSE)) as u32;
@@ -912,6 +963,35 @@ mod tests {
             }
             for i in 0..N { if get(v, i) >= 20 && ![EIGENTORE, ROT].contains(&i) { assert!(get(k, i) > 0, "{gr} {} systematically 0", KEYS[i]); } }
         }
+    }
+    /// The numbers of verhalten.toml [abgleich], to be measured with every 1.00 there: what a position did on average in the old
+    /// way over what it does now, from the elevens of the top leagues. CALCIOM_WELT=<pesdb folder> … abgleich_messen -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn abgleich_messen() {
+        let mut w = World::from_pesdb(std::path::Path::new(&std::env::var("CALCIOM_WELT").expect("CALCIOM_WELT")), 1).unwrap(); // roh
+        w.trainer_ausstatten(None);
+        let klubs: Vec<usize> = w.leagues.iter().filter(|l| l.detail <= 1).flat_map(|l| l.teams.clone()).collect();
+        let mut summe: std::collections::BTreeMap<&str, [[f32; NF]; 2]> = Default::default();
+        let mut werte: std::collections::BTreeMap<&str, [f32; 3]> = Default::default();
+        for c in klubs {
+            let elf: Vec<usize> = w.lineup(c, 0, &[]).0.iter().map(|x| x.1).collect();
+            let t = crate::verhalten::tafel(&w, c, usize::MAX);
+            let wert: Vec<[f32; NF]> = elf.iter().map(|&p| familienwerte(&w, p)).collect();
+            let feld = |p: usize| w.players[p].pos != "GK";
+            let mw: [f32; NF] = std::array::from_fn(|f| { let v: Vec<f32> = elf.iter().zip(&wert).filter(|x| feld(*x.0)).map(|x| x.1[f]).collect(); v.iter().sum::<f32>() / v.len() as f32 });
+            for (&p, v) in elf.iter().zip(&wert) {
+                if w.players[p].attrs.len() != 25 { continue; }
+                let e = summe.entry(crate::scoutbericht::gruppe(&w.players[p].pos)).or_insert([[0.0; NF]; 2]);
+                let (neu, n) = (Menge::von(&w, p, &w.players[p].pos), crate::verhalten::neigung(&w, p, &w.players[p].pos, &t).unwrap());
+                let alt = Menge { mal: [1.0; NF], exp: [cfg().exp; NF] };
+                let z = werte.entry(crate::scoutbericht::gruppe(&w.players[p].pos)).or_default();
+                for (a, b) in z.iter_mut().zip([v[F_TACKL] / mw[F_TACKL], v[F_DRIBB] / mw[F_DRIBB], 1.0]) { *a += b; }
+                for f in 0..NF { e[0][f] += alt.faktor(f, v[f], mw[f]); e[1][f] += neu.faktor(f, v[f], mw[f]) * n[f]; }
+            }
+        }
+        println!("ueblich = {{ {} }}", werte.iter().map(|(g, x)| format!("{g} = [{:.2}, {:.2}]", x[0] / x[2], x[1] / x[2])).collect::<Vec<_>>().join(", "));
+        for (g, x) in summe { println!("{g} = [ {} ]", (0..NF).map(|f| format!("{:.2}", x[0][f] / x[1][f])).collect::<Vec<_>>().join(", ")); }
     }
     #[test]
     fn fair_gerundet() {

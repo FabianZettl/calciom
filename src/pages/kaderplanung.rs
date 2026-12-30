@@ -174,6 +174,12 @@ fn naechste_saison(ui: &mut Ui, v: &mut View, c: &mut Career) {
         v.sp_edit = crate::suchprofil::Suchprofil { pos: crate::suchprofil::POSITIONEN.iter().filter(|p| crate::scoutbericht::gruppe(p) == gr).map(|p| p.to_string()).collect(), ..Default::default() };
     }
 }
+/// The comparison's stage with 3D players: its height (`usual`: with photos) with `frei` below its upper edge, of which the values
+/// keep 460, and the picture (figur_bis) of each of the `n` in his part `bw` wide, where his name keeps its room.
+pub(super) fn vergleich_mass(bw: f32, frei: f32, usual: f32, n: usize) -> (f32, (Vec2, f32)) {
+    let h = (frei - 460.0).clamp(usual, 300.0);
+    (h, figur_bis((h / 0.55).min(if n == 2 { (bw - 414.0) / 0.56 } else { (bw - 264.0) / 0.52 }), h))
+}
 /// Player comparison (Fabian 23.11.): up to three players side by side, each chosen by a search over all players; photo,
 /// club, age, height, weight, foot, values, contract, season numbers, skills and all 25 abilities with the best marked.
 pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
@@ -190,21 +196,17 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let plaetze = if spieler[2].is_some() { 3 } else { 2 };
     let mut b = Rect::new(leiste_breite(), seite_oben() - 4.0, breite() - leiste_breite(), (hoehe() * 0.2).clamp(160.0, 210.0));
     let e = b.h / 210.0;
-    // both in 3D (figur.rs), turned to each other, on a higher stage: only where the values keep their room below it, and
-    // not under a reward moment (it may show one of them)
-    const HOCH: f32 = 300.0;
-    let gr = figur_gr(HOCH / 0.55);
-    let figuren = match spieler[..] {
-        [Some(l), Some(r), None] if b.w >= 1440.0 && hoehe() - b.y - HOCH >= 460.0 && c.feiern.is_empty() => {
-            let team = |p: usize| c.world.players[p].team;
-            figuren(ui, c, &[(l, team(l), 28.0), (r, team(r), -70.0)], gr)
-        }
-        _ => None,
-    };
-    if figuren.is_some() { b.h = HOCH; }
+    let bw = b.w / plaetze as f32;
+    // in 3D (figur.rs), two turned to each other, on a higher stage where the values keep their room below it, smaller in a
+    // small window; not under a reward moment (it may show one of them)
+    let (hoch, mass) = vergleich_mass(bw, hoehe() - b.y, b.h, plaetze);
+    let gr = mass.0;
+    let wer: Vec<(usize, i32, f32)> = aktive.iter().map(|&(k, p)| (p, c.world.players[p].team, if plaetze == 2 && k == 1 { -70.0 } else { 28.0 })).collect();
+    let mut figuren: [Option<Texture2D>; 3] = Default::default();
+    if c.feiern.is_empty() { for (&(k, _), f) in aktive.iter().zip(figuren_einzeln(ui, c, &wer, mass)) { figuren[k] = f; } }
+    if figuren.iter().any(|f| f.is_some()) { b.h = hoch; }
     crate::ui::buehne(b, Theme::verein());
     ui.rahmen(b);
-    let bw = b.w / plaetze as f32;
     for k in 0..plaetze {
         let r = Rect::new(b.x + k as f32 * bw, b.y, bw, b.h);
         if k > 0 { draw_rectangle(r.x - 1.0, r.y, 2.0, r.h, alpha(WHITE, 0.3)); }
@@ -216,11 +218,11 @@ pub(super) fn vergleich(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let rand = if plaetze == 2 { 30.0 } else { 18.0 };
         let fx = if links { r.x + bw - rand - fr } else { r.x + rand + fr };
         // he stands on the colour his values have below
-        if let Some(f) = &figuren { figur_im(&f[k], Rect::new(if links { r.x + bw - 16.0 - gr.x * 0.75 } else { r.x + 16.0 - gr.x * 0.17 }, r.y, gr.x, gr.y), r, 1.0); }
+        if let Some(f) = &figuren[k] { figur_im(f, Rect::new(if links { r.x + bw - 16.0 - gr.x * 0.75 } else { r.x + 16.0 - gr.x * 0.17 }, r.y, gr.x, gr.y), r, 1.0); }
         else { gesicht_mit_trikot(ui, c, p, Rect::new(fx - fr, r.y + r.h - 5.0 - fr * 2.3, fr * 2.0, fr * 2.3), links); }
         draw_rectangle(r.x, r.y + r.h - 5.0, bw, 5.0, farben[k]);
         // strength towards the middle, the name between it and the shirt
-        let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, if figuren.is_some() { 28.0 + gr.x * if links { 0.61 } else { 0.56 } } else { rand + fr * 3.2 + 12.0 });
+        let (innen, aussen) = (if plaetze == 2 { 86.0 } else { 20.0 }, if figuren[k].is_some() { 28.0 + gr.x * if links { 0.61 } else { 0.56 } } else { rand + fr * 3.2 + 12.0 });
         let zg = if plaetze == 2 { 96.0 } else { 58.0 } * e;
         let zahl = c.staerke_text(p);
         let zg = if zahl.chars().count() > 3 { zg * 0.6 } else { zg };

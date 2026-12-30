@@ -1,7 +1,7 @@
 //! The phone's views and commands (mobile-ansicht.md 2.4, Teil 3 Stufe 1): small JSON forms built on the PC from the
 //! career (texts already translated), never the whole career; commands call the same functions as the PC buttons.
 //! "Tag weiter" and "Bis zum nächsten Ereignis" need the app and are handled in main.rs.
-use crate::game::{Action, Career, Wo};
+use crate::game::{Action, Career, Msg, Wo};
 use crate::world::{money, pos_de, FORMATIONS};
 use serde_json::{json, Value};
 
@@ -54,7 +54,7 @@ fn zentrale(c: &Career) -> Value {
     let tab = c.world.table(c.league());
     let platz = tab.iter().position(|r| r.club == c.own).map(|i| i + 1).unwrap_or(0);
     let letzte: Vec<Value> = c.spiele.iter().rev().take(5).map(|s| json!({"gegner": c.world.clubs[s.gegner].short, "tore": s.tore, "gegentore": s.gegentore, "heim": s.heim})).collect();
-    let wichtig: Vec<Value> = c.inbox.iter().filter(|m| !m.done && m.action != Action::None && !matches!(m.action, Action::Report { .. })).take(4).map(|m| json!({"id": m.id, "titel": m.title, "von": crate::inhalt::anzeige(&m.from)})).collect();
+    let wichtig: Vec<Value> = c.briefe().filter(|(_, m)| !m.done && m.action != Action::None && !matches!(m.action, Action::Report { .. })).take(4).map(|(_, m)| json!({"id": m.id, "titel": m.title, "von": crate::inhalt::anzeige(&m.from)})).collect();
     json!({
         "naechstes": naechstes, "platz": platz, "teams": tab.len(), "liga": c.world.leagues[c.league()].anzeige(), "ziel": c.club().goal_pos, "ziel_wort": c.club().goal_kind,
         "vertrauen": c.mensch.vorstand.round(), "fans": c.fans.round(), "kasse": money(c.club().balance), "budget": money(c.transfer_budget),
@@ -64,18 +64,23 @@ fn zentrale(c: &Career) -> Value {
 
 fn post(c: &Career) -> Value {
     let cats = crate::game::cats_t();
-    let liste: Vec<Value> = c.inbox.iter().take(60).map(|m| {
-        let optionen: Vec<Value> = match &m.action {
+    let optionen = |m: &Msg| -> Vec<Value> {
+        match &m.action {
             _ if m.done => vec![],
             Action::Wahl { optionen, .. } => optionen.iter().enumerate().map(|(k, o)| json!({"wahl": k, "text": o.1})).collect(),
             Action::TransferOffer { .. } | Action::Complaint { .. } | Action::Graduate { .. } | Action::Expiring { .. } => vec![json!({"wahl": 0, "ja": true, "text": t("ui.handy.ja")}), json!({"wahl": 0, "ja": false, "text": t("ui.handy.nein")})],
             Action::JobOffer { .. } => vec![json!({"wahl": 0, "ja": true, "text": t("ui.handy.annehmen")}), json!({"wahl": 1, "ja": true, "text": t("ui.handy.verhandeln")}), json!({"wahl": 0, "ja": false, "text": t("ui.handy.ablehnen")})]
                 .into_iter().chain([json!({"wahl": 1, "ja": false, "text": t("ui.bleiben.saison")}), json!({"wahl": 2, "ja": false, "text": t("ui.bleiben.naechste")})].into_iter().filter(|_| !c.fired)).collect(),
             _ => vec![],
-        };
+        }
+    };
+    let liste: Vec<Value> = c.briefe().take(60).map(|(i, m)| {
+        // the offers of a day are one entry, each with its own answers (angebote.rs)
+        let angebote: Vec<Value> = c.angebote(i).iter().map(|a| json!({"id": a.id, "titel": a.name, "text": a.text(), "optionen": c.inbox.iter().find(|m| m.id == a.id).map(&optionen).unwrap_or_default()})).collect();
+        let (optionen, text) = if angebote.is_empty() { (optionen(&m), m.body.as_str()) } else { (vec![], "") };
         let von = crate::inhalt::anzeige(&m.from).to_string();
         let von = match m.herkunft_text() { Some(h) => crate::tf!("profil.kurz_text", von, h), None => von };
-        json!({"id": m.id, "titel": m.title, "von": von, "text": m.body, "gelesen": m.read, "erledigt": m.done, "datum": crate::date::short(m.season, m.day), "bereich": cats.get(m.cat as usize).copied().unwrap_or(""), "optionen": optionen, "pflicht": m.pflicht})
+        json!({"id": m.id, "titel": m.title, "von": von, "text": text, "angebote": angebote, "gelesen": m.read, "erledigt": m.done, "datum": crate::date::short(m.season, m.day), "bereich": cats.get(m.cat as usize).copied().unwrap_or(""), "optionen": optionen, "pflicht": m.pflicht})
     }).collect();
     json!({"liste": liste})
 }
@@ -155,7 +160,7 @@ pub fn befehl(c: &mut Career, b: &Value) -> Value {
         "speichern" => match c.save_mit_sicherung() { Ok(()) => ok(t("ui.pages.gesichert")), Err(e) => fehler(&e) },
         "post_gelesen" => {
             let id = b["id"].as_u64().unwrap_or(0);
-            match c.inbox.iter_mut().find(|m| m.id == id) { Some(m) => { m.read = true; ok("") } None => fehler(t("ui.handy.nachricht_weg")) }
+            match c.inbox.iter().position(|m| m.id == id) { Some(i) => { c.brief_gelesen(i); ok("") } None => fehler(t("ui.handy.nachricht_weg")) }
         }
         "post_entscheiden" => {
             let id = b["id"].as_u64().unwrap_or(0);
@@ -239,5 +244,28 @@ mod tests {
         assert_eq!(r["ok"], true, "{r}");
         assert_eq!(seite(&mut c, "scouting", 0)["seite"]["auftraege"].as_array().unwrap().len(), 1);
         assert!(seite(&mut c, "verhandlungen", 0)["seite"]["liste"].is_array());
+    }
+    /// Two friendly requests of a day are one entry; each is answered by its own number.
+    #[test]
+    fn angebote_eines_tages_einzeln_beantworten() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.inbox.clear();
+        c.world.day = crate::world::WINTER_BREAK.0;
+        for g in [3, 4] {
+            let n = c.world.clubs[g].name.clone();
+            let art = format!("testanfrage:{g}:{}", c.world.day + 3);
+            c.msg(1, &n, &n, "x", Action::Wahl { art, bezug: vec![], optionen: vec![("zusagen".into(), "Accept".into()), ("absagen".into(), "Decline".into())] });
+        }
+        let liste = |c: &mut Career| seite(c, "post", 0)["seite"]["liste"].clone();
+        let l = liste(&mut c);
+        assert_eq!((l.as_array().unwrap().len(), l[0]["angebote"].as_array().unwrap().len(), l[0]["optionen"].as_array().unwrap().len()), (1, 2, 0));
+        assert_eq!(l[0]["angebote"][1]["optionen"].as_array().unwrap().len(), 2);
+        befehl(&mut c, &json!({"befehl": "post_gelesen", "id": l[0]["id"]}));
+        assert!(c.inbox.iter().all(|m| m.read));
+        let id = l[0]["angebote"][1]["id"].clone();
+        let r = befehl(&mut c, &json!({"befehl": "post_entscheiden", "id": id, "wahl": 1, "ja": true}));
+        assert_eq!(r["ok"], true, "{r}");
+        let l = liste(&mut c);
+        assert_eq!((l[0]["erledigt"].as_bool(), l[0]["angebote"][1]["optionen"].as_array().unwrap().len(), l[0]["angebote"][0]["optionen"].as_array().unwrap().len()), (Some(false), 0, 2));
     }
 }

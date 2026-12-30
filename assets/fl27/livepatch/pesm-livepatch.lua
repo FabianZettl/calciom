@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.13" }
+local m = { version = "1.14" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -629,6 +629,29 @@ function m.make_key(ctx, filename)
   return nil
 end
 
+-- 1.14 (Discord 29.12.: Champions League match with FL27's general scoreboard): FL27 picks the TV graphics' file name by
+-- the competition id in its own match info, and an exhibition has none (-1), so it always asks for "...Pes.bin". A
+-- scoreboard folder made for a licensed competition only has "...Ucl.bin", "...England.bin" and so on: ask for that one.
+-- Not resultTeamRecord: inside, that file carries the competition's name too.
+local LIZENZEN = { "Ucl", "England", "France", "Italy", "Spain", "Brazil", "Euro", "Acl" }
+function m.rewrite(ctx, filename)
+  if not WB.tid or not filename then return nil end
+  local ordner, art, rest = string.match(filename, "^(common[\\/]menu[\\/]licence[\\/])(%w-)Pes(%w*%.bin)$")
+  local sb = ctx.scoreboard_server and ctx.scoreboard_server.active_scoreboard
+  if not sb or (art ~= "game2d" and art ~= "licenceTexture") then return nil end
+  local function da(name)
+    local f = io.open((ctx.sider_dir or "") .. "content\\scoreboards\\" .. sb .. "\\" .. name, "rb")
+    if f then f:close() end
+    return f ~= nil
+  end
+  if da(filename) then return nil end
+  for _, l in ipairs(LIZENZEN) do
+    local name = ordner .. art .. l .. rest
+    if da(name) then return name end
+  end
+  return nil
+end
+
 -- 1.10: display_frame is registered only when CalcioM switched the half-time plan on (flw\halbzeitplan.txt "an=1", written
 -- before every start of FL27); without the file it stays off. Read once here: a later change needs a restart of FL27.
 local function halbzeitplan_an(ctx)
@@ -649,6 +672,7 @@ function m.init(ctx)
   ctx.register("after_set_conditions", m.after_set_conditions)
   ctx.register("set_teams", m.set_teams)
   ctx.register("livecpk_make_key", m.make_key)
+  ctx.register("livecpk_rewrite", m.rewrite)
   ctx.register("key_down", m.key_down)
   ctx.register("overlay_on", m.overlay_on)
   local hz = halbzeitplan_an(ctx)

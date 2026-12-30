@@ -232,7 +232,10 @@ pub(super) fn vorbereitung_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let namen: Vec<String> = tage.iter().map(|d| date::short(c.world.season, *d)).collect();
         let nr: Vec<&str> = namen.iter().map(|s| s.as_str()).collect();
         if let Some(k) = ui.segment(Rect::new(r.x + 14.0, r.y + 48.0, r.w - 28.0, 30.0), &nr, v.vorb_tag) { v.vorb_tag = k; }
-        ui.text(t("ui.vorb.abstand"), r.x + 14.0, r.y + 100.0, 13.0, Theme::gedaempft());
+        match c.tour_offen_am(tage[v.vorb_tag]) {
+            Some(x) => { ui.text_passend(&c.tour_warnung(x), r.x + 14.0, r.y + 93.0, 13.0, r.w - 28.0, 2, Theme::achtung()); }
+            None => ui.text(t("ui.vorb.abstand"), r.x + 14.0, r.y + 100.0, 13.0, Theme::gedaempft()),
+        }
         for (k, g) in c.testspiel_gegner().into_iter().enumerate() {
             let b = Rect::new(r.x + 14.0, r.y + 114.0 + k as f32 * 42.0, r.w - 28.0, 36.0);
             let label = crate::tf!("ui.vorb.gegner_zeile", c.world.clubs[g].name, stufe_wort(crate::mensch::kaderstaerke(&c.world, g)));

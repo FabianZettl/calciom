@@ -56,15 +56,24 @@ fn ueberblick(ui: &mut Ui, v: &mut View, c: &Career, k: usize, r: Rect, farbe: C
     let s = bereich(ui, v, rahmen(l));
     let mut y = trainer_block(ui, cl, l, l.y + 4.0 - s, farbe);
     // the people the leadership data name for this club; nobody is made up here
-    let leute: Vec<(&str, String)> = ["president", "chairman", "owner", "ceo", "sporting_director"].into_iter() // roh
-        .filter_map(|a| crate::vereinsfuehrung::person(&cl.name, &[a]).map(|n| (a, n))).collect();
+    let direktor = c.sportdirektor(k);
+    let mut leute: Vec<(&str, String)> = ["president", "chairman", "owner", "ceo", "sporting_director"].into_iter() // roh
+        .filter(|a| direktor.is_none() || *a != "sporting_director").filter_map(|a| crate::vereinsfuehrung::person(&cl.name, &[a]).map(|n| (a, n))).collect(); // roh
+    // the sporting director in office in this career, last, so what is known about him stands right below; then who supports him
+    leute.extend(direktor.map(|d| ("sporting_director", d.name.clone()))); // roh
     if !leute.is_empty() {
         y = abschnitt(ui, l, t("ui.vs.leute"), y + 6.0, farbe);
-        for (amt, name) in leute {
-            ui.personal_kopf(l.x + 16.0, y + 14.0, 14.0, &cl.name, &name, crate::ui::Rolle::Stab);
-            ui.text(&ui.fit(&name, 14.0, l.w * 0.5), l.x + 40.0, y + 19.0, 14.0, Theme::text());
+        let zeile = |ui: &mut Ui, y: f32, amt: &str, name: &str| {
+            ui.personal_kopf(l.x + 16.0, y + 14.0, 14.0, &cl.name, name, crate::ui::Rolle::Stab);
+            ui.text(&ui.fit(name, 14.0, l.w * 0.5), l.x + 40.0, y + 19.0, 14.0, Theme::text());
             ui.text_right(&ui.fit(t(&format!("ui.vs.amt.{amt}")), 13.0, l.w * 0.36), l.x + l.w, y + 19.0, 13.0, Theme::text2());
-            y += 34.0;
+            y + 34.0
+        };
+        for (amt, name) in &leute { y = zeile(ui, y, amt, name); }
+        if let Some(d) = direktor {
+            y = ui.paragraph(&c.direktor_saetze(d).join(" "), l.x, y + 12.0, 13.0, l.w, Theme::text2());
+            if d.herkunft != crate::sportdirektor::Herkunft::Erfunden { y = ui.paragraph(t("ui.sdir.hinweis"), l.x, y + 4.0, 12.0, l.w, Theme::gedaempft()); }
+            if let Some((_, name)) = &d.hilft { y = zeile(ui, y, "sporting_support", name); } // roh
         }
     }
     y = rivalen_block(ui, v, c, k, l, y, farbe);

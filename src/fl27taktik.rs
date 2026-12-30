@@ -4,7 +4,7 @@
 //! two entries of 0x28 bytes (byte +8 = 1 when set up, +0x10 resource, resource + 0x10 = buffer). The buffer holds the tactic
 //! twice: the copy the engine reads (+4) and the one the menus write (+0xC148). Every pointer and value is checked; what
 //! does not fit is reported with its raw bytes, never guessed.
-//! Thanks to Bjama82 for the hints on the match object and the tactic data.
+//! Match object and tactic data: located with the help of community hints.
 use crate::fl27::Mem;
 
 pub const MATCH_ZEIGER: u64 = 0x1436f3dc8;

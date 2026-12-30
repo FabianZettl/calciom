@@ -141,6 +141,7 @@ impl Career {
                     let tage = ((pl.ent.rueck_tage.max(3) as f32) * (1.0 + mk("reha.rueckfall_verlaengerung"))).round() as u16;
                     pl.inj = tage;
                     pl.ent.rueck_bis = 0;
+                    if pl.youth != 0 { continue; }
                     let n = pl.name.clone();
                     let iname = pl.inj_name.clone();
                     let text = format!("{}\n\n{}", crate::tf!("ui.game.hat_sich_verletzt_er_faellt", n, iname, tage), t("bg.entscheidung.verl_rueckfall"));
@@ -244,6 +245,30 @@ mod tests {
         assert!(c.world.players[p].ent.rueck_bis > c.abs());
         let (_, f, d) = c.ampel_von(p);
         assert!(f <= 2 && d.len() == 4);
+    }
+    /// Youth players still get injured, but write nothing to the inbox: training, relapse and lasting effects.
+    #[test]
+    fn jugend_verletzt_sich_ohne_nachricht() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        for p in c.world.clubs[c.own].squad.clone() { c.world.players[p].youth = 17; }
+        let jugend = c.world.clubs[c.own].squad.clone();
+        c.inbox.clear();
+        let start = c.world.day;
+        for i in 0..400 {
+            for &p in &jugend { c.world.players[p].inj = 0; }
+            c.world.day = start + i % 7; // every unit of the week
+            c.training_day();
+        }
+        c.world.day = start;
+        assert!(jugend.iter().any(|&p| !c.world.players[p].profil.verletzungen.is_empty()), "they do get injured");
+        let abs = c.abs();
+        for &p in &jugend { let pl = &mut c.world.players[p]; pl.inj = 0; pl.ent.rueck_bis = abs + 1; pl.ent.rueck_faktor = 1e9; }
+        c.medizin_tag();
+        assert!(jugend.iter().all(|&p| c.world.players[p].inj > 0), "everyone relapses");
+        for &p in &jugend { let pl = &mut c.world.players[p]; pl.inj = 0; pl.ent.ausfall = 300; }
+        c.ent_tag();
+        assert!(c.inbox.is_empty(), "{:?}", c.inbox.iter().map(|m| &m.title).collect::<Vec<_>>());
+        assert_eq!(c.tr_verletzt, 0);
     }
     #[test]
     fn gruende_aus_der_lage() {

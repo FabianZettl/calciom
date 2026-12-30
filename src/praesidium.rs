@@ -54,12 +54,13 @@ impl Career {
     /// (also for saves whose board was invented before, Fabian 24.11.).
     fn praesidium_echt(&mut self) {
         let (club, cid) = (self.club().name.clone(), self.club().id);
+        let direktor = self.sportdirektor(self.own).map(|d| d.name.clone());
         for p in self.praesidium.iter_mut() {
             let r = p.rolle.min(2) as usize;
             let amt = ["praesident", "sportdirektor", "finanzen"][r]; // roh
             // the same person who writes to us in the inbox (real where known, else the invented office holder)
             let absender = ["Präsidium", "Transferabteilung", "Finanzabteilung"][r]; // roh
-            if let Some(n) = crate::vereinsfuehrung::person(&club, crate::vereinsfuehrung::amt(amt)).or_else(|| crate::pool::absender_person(cid, absender).map(|x| x.0)) { p.name = n; }
+            if let Some(n) = direktor.clone().filter(|_| r == 1).or_else(|| crate::vereinsfuehrung::person(&club, crate::vereinsfuehrung::amt(amt))).or_else(|| crate::pool::absender_person(cid, absender).map(|x| x.0)) { p.name = n; }
         }
     }
     /// One person's mood 0–100: the board's confidence, seen through his role and stance.

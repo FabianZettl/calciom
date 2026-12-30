@@ -1,0 +1,164 @@
+# Teamprofil: wie ein Team spielt, elf Werte von -10 bis 10, aus dem Stiltext seines Trainers (teamprofil.rs). 0 = keine Angabe oder Mitte.
+# Keine Trainernamen hier: Der Text kommt aus dem Paket echte-trainer, neue Texte wirken von selbst. Für Fabian änderbar.
+# felder: aufbau (- kurz, + lang), tempo (+ schnell nach vorn), breite (- Mitte, + außen), flanken, pressing (+ hoch), linie (+ hoch),
+# gegenpressing, risiko, dribbling, fernschuss, nachruecken
+felder = ["aufbau", "tempo", "breite", "flanken", "pressing", "linie", "gegenpressing", "risiko", "dribbling", "fernschuss", "nachruecken"]
+# Ein Satzteil mit einem dieser Wörter sagt nichts über das Spiel heute
+schweigt = ["dokumentiert", "wenig bekannt", "co-trainer", "rückkehrer", "wert auf fitness"]
+# Davor im selben Satzteil: gilt nicht
+nein = ["nicht ", "kein ", "keine ", "ohne ", "statt ", "wenig ", "weniger ", "selten "]
+# abgeschwächt, wenn eines davon im Satzteil steht
+halb = ["früher ", "eher ", "oft ", "teils", "variabel", "gelegentlich", "versucht", "ballbesitzanteil", "gezielt"]
+halb_faktor = 0.7
+# nach diesem Wort gilt das Gesagte heute: Davor zählt nur noch zum Teil
+heute = [" aber ", " jedoch ", " inzwischen "]
+heute_faktor = 0.3
+
+# Die Merkmale des Trainers zählen wie ein eigener Satz, schwächer als der Text
+merkmal_faktor = 0.7
+
+# Wer so tief steht, presst höchstens so hoch: Ein tiefer Block, der vorn presst, passt nicht zusammen. Hart im Zweikampf bleibt er über die FL27-Taktik
+block_linie = -5
+block_pressing = 2
+
+# Mehrere Treffer im selben Feld: der stärkste gilt, bei Widerspruch die Summe aus stärkstem Plus und stärkstem Minus.
+# text: Wortanfänge, klein geschrieben; ohne: gilt nicht, wenn das im Satzteil steht
+[[regel]]
+text = ["ballbesitz", "passspiel", "kurzpass", "ballkontrolle"]
+wert = { aufbau = -7, tempo = -5 }
+# damit der Kader den Aufbau dann nicht kurz macht
+[[regel]]
+text = ["wenig ballbesitz", "geringem ballbesitz", "geringer ballbesitz"]
+wert = { aufbau = 1 }
+[[regel]]
+text = ["hohem ballbesitz", "dominant", "ballbesitz-dominiert"]
+wert = { aufbau = -8, tempo = -6, linie = 4, nachruecken = 4 }
+[[regel]]
+text = ["positionsspiel", "positionsorientiert", "positionsbetont", "positionsfußball"]
+wert = { aufbau = -7, tempo = -6, linie = 3 }
+[[regel]]
+text = ["spielaufbau", "aufbauspiel", "aufbau über innenverteidiger", "aufbau durch hinterreihe", "von hinten"]
+wert = { aufbau = -8, tempo = -3 }
+[[regel]]
+text = ["geduldig"]
+wert = { tempo = -8 }
+[[regel]]
+text = ["spielkontrolle", "kontrolliert", "kontrolle"]
+wert = { aufbau = -4, tempo = -4, risiko = -3 }
+[[regel]]
+text = ["aufbau durch mitte", "zwischenlinienraum"]
+wert = { breite = -6, flanken = -4 }
+[[regel]]
+text = ["vertikal"]
+wert = { tempo = 7, risiko = 5 }
+[[regel]]
+text = ["schnelles umschalt", "schnellem umschalt", "schnelle umschalt", "umschaltspiel", "umschaltmoment", "umschalten", "konter"]
+wert = { tempo = 7 }
+[[regel]]
+text = ["hohes tempo", "hohem tempo", "viel tempo", "und tempo"]
+wert = { tempo = 6 }
+[[regel]]
+# direkt heißt schnell nach vorn, nicht hoch und lang: das sagt nur "lange Bälle"
+text = ["direktes spiel", "direkten bällen", "direktheit", "direktem"]
+wert = { aufbau = 2, tempo = 7 }
+[[regel]]
+text = ["lange bälle", "langen bällen", "langer ball"]
+wert = { aufbau = 7, tempo = 5 }
+[[regel]]
+text = ["flügelspiel", "über die flügel", "auf die flügel", "über außen"]
+wert = { breite = 8, flanken = 6 }
+[[regel]]
+text = ["wingback", "wing-back"]
+wert = { breite = 6, flanken = 4, nachruecken = 4 }
+[[regel]]
+text = ["überlappende"]
+wert = { breite = 6, flanken = 5, nachruecken = 6 }
+[[regel]]
+text = ["pressing", "ballpressing"]
+ohne = ["gegenpressing", "hohes pressing", "hohem pressing", "hohes, aggressives pressing", "aggressivem pressing"]
+wert = { pressing = 5 }
+[[regel]]
+text = ["hohes pressing", "hohem pressing", "hohes, aggressives pressing", "hohem, aggressivem pressing", "pressing im ganzen feld", "verteidigen von vorne", "provokationspressing", "hoch intensives pressing"]
+wert = { pressing = 9, linie = 4 }
+[[regel]]
+text = ["intensives pressing", "intensivem pressing", "aggressives mann", "mannorientiertes pressing", "mann-gegen-mann"]
+wert = { pressing = 8 }
+[[regel]]
+text = ["gegenpressing", "pressing nach ballverlust"]
+wert = { gegenpressing = 9, pressing = 7, linie = 4 }
+[[regel]]
+text = ["aggressives gegenpressing", "hohes gegenpressing", "intensives gegenpressing"]
+wert = { gegenpressing = 10, pressing = 9, linie = 5 }
+[[regel]]
+text = ["hohe abwehrlinie", "hoher abwehrlinie", "hoher linie", "hohe linie"]
+wert = { linie = 9 }
+[[regel]]
+text = ["abseitsfalle"]
+wert = { linie = 10 }
+[[regel]]
+text = ["tiefer", "tiefes block", "tiefem block", "tief stehend"]
+wert = { linie = -9, pressing = -7, nachruecken = -5 }
+[[regel]]
+text = ["kompakte defensive", "kompakter defensive", "kompaktes, disziplinierte defensive", "stabiler defensive", "defensiv stabil", "defensive stabilität", "defensivstabilität", "fokus auf defensiv", "fokus auf defensive", "extrem diszipliniert in der defensive", "klarer defensivstruktur"]
+wert = { linie = -5, pressing = -4, risiko = -4, nachruecken = -4 }
+[[regel]]
+text = ["kompakt"]
+ohne = ["kompakte defensive", "kompakter defensive", "kompaktes, disziplinierte", "kompaktes mittelfeld"]
+wert = { linie = -3, nachruecken = -2 }
+[[regel]]
+text = ["pragmatisch"]
+wert = { risiko = -4, nachruecken = -2 }
+[[regel]]
+text = ["ergebnisorientiert", "extrem diszipliniert"]
+wert = { risiko = -6, nachruecken = -4 }
+[[regel]]
+text = ["offensiv ausgerichtet", "offensives", "offensiver", "offensivfußball", "offensivdynamik", "mutig nach vorne", "offensiv geprägt", "offensiven fußball"]
+wert = { risiko = 5, nachruecken = 6 }
+[[regel]]
+text = ["mutig"]
+wert = { risiko = 5, nachruecken = 3 }
+[[regel]]
+text = ["hohe intensität", "hoher intensität", "laufarbeit", "intensiver", "intensives spiel", "setzt auf intensität"]
+wert = { pressing = 4 }
+[[regel]]
+text = ["zweikampfhärte", "zweikämpfe", "körperbetont"]
+wert = { pressing = 2 }
+[[regel]]
+text = ["ein-gegen-eins", "eins gegen eins", "dribbling", "dribbelstark"]
+wert = { dribbling = 8 }
+[[regel]]
+text = ["fernschuss", "fernschüsse", "distanzschüsse"]
+wert = { fernschuss = 8 }
+[[regel]]
+text = ["fließende strukturen", "flexiblen rollen", "positionswechsel", "variabler raumaufteilung"]
+wert = { nachruecken = 3 }
+
+# Nur wo Text und Merkmale zu einem Feld schweigen: die Kurzangabe des Pakets. Die Idee nur, wenn auch über Aufbau und Tempo nichts gesagt ist
+[idee]
+ballbesitz = { aufbau = -5, tempo = -4 }
+konter = { tempo = 5 }
+pragmatisch = { risiko = -3 }
+[pressing]
+hoch = { pressing = 5 }
+tief = { pressing = -5, linie = -4 }
+# Abwehrlinie und Kette aus dem Paket, ebenso nur wo der Text schweigt
+[linie]
+hoch = { linie = 5 }
+tief = { linie = -4 }
+[kette]
+drei = { breite = 3, nachruecken = 2 }
+
+# Was danach noch offen ist, kommt aus dem Kader und bleibt klein: die stärksten Feldspieler, verglichen mit allen Vereinen der Welt.
+# Mitte und Streuung über 4508 Vereine gemessen; eine Streuung vom Schnitt weg ergibt faktor Punkte, höchstens grenze.
+# Zu Pressing, Linie, Gegenpressing und Risiko sagt ein Kader nichts: Dort gilt dann die Taktik von FL27.
+[kader]
+spieler = 14
+faktor = 2.2
+grenze = 4
+aufbau = [-2.1, 1.4]
+tempo = [5.5, 2.7]
+breite = [0.2, 2.6]
+flanken = [2.9, 4.6]
+dribbling = [5.9, 2.0]
+fernschuss = [13.7, 2.9]
+nachruecken = [-3.2, 3.8]

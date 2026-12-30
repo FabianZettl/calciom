@@ -169,11 +169,22 @@ impl Career {
             self.world.players[p].profil.klauseln.meilensteine_bezahlt = Some((self.world.season, bezahlt));
         }
     }
+    /// The own club's titles of this season by name, the league title too before it is in the honours.
+    pub fn eigene_saisontitel(&self) -> Vec<String> {
+        let w = &self.world;
+        let mut v: Vec<String> = w.titles.iter().filter(|t| t.club == self.own && t.season == w.season).map(|t| t.comp.clone()).collect();
+        v.extend(w.offene_meister().into_iter().filter(|x| x.1 == self.own).map(|x| w.leagues[x.0].name.clone()));
+        v
+    }
     /// New season: title bonuses for the titles of the season just ended, the raise of every own player whose contract
     /// runs on.
     pub fn klauseln_saison(&mut self) {
         let season = self.world.season;
-        let titel = self.world.titles.iter().filter(|t| t.club == self.own && t.season + 1 >= season).count() as f64;
+        // up to now a cup was paid at once and again a year later, the league title only a year later: what a save from
+        // before still owes is last season's league title
+        let offen = if self.titelpraemie_bis < season { self.world.titles.iter().filter(|t| t.club == self.own && t.season + 1 == season && self.world.leagues.iter().any(|l| l.name == t.comp)).count() } else { 0 };
+        let titel = (self.eigene_saisontitel().len() + offen) as f64;
+        self.titelpraemie_bis = season + 1;
         let l = self.league();
         let n = self.world.leagues[l].teams.len();
         let drin = self.world.table(l).iter().position(|r| r.club == self.own).map_or(false, |i| i + 1 + self.world.ab_von(l) <= n);
@@ -332,6 +343,31 @@ mod tests {
         let w = crate::world::testwelt(7);
         let own = w.clubs.iter().position(|c| c.name.contains("Sunderland")).unwrap_or(0); // roh
         Career::new(w, own, "Test") // roh
+    }
+    /// Title bonuses: every title once and in its own season; a save from before still pays last season's league title.
+    #[test]
+    fn titelpraemie_einmal_und_puenktlich() {
+        let mut c = karriere();
+        for p in c.squad() { c.world.players[p].profil.klauseln = Default::default(); }
+        let p = c.squad()[3];
+        c.world.players[p].profil.klauseln.praemie_titel = 100_000.0;
+        c.world.players[p].contract_end = 9;
+        let (own, l) = (c.own, c.league());
+        let liga = c.world.leagues[l].name.clone();
+        let titel = |season: u32, comp: &str| crate::cups::Title { season, comp: comp.into(), club: own };
+        let zahlt = |c: &mut Career| { let k = c.club().balance; c.klauseln_saison(); ((k - c.club().balance) / 100_000.0).round() as i32 };
+        // last season: the league title is still owed, the cup was paid; this season a cup and the league, not booked yet
+        c.world.season = 1;
+        c.world.titles = vec![titel(0, &liga), titel(0, "Pokal"), titel(1, "Pokal")]; // roh
+        c.world.leagues[l].meister = Some(own);
+        assert_eq!(c.eigene_saisontitel(), ["Pokal".to_string(), liga.clone()], "Coaching Points come for the league title too"); // roh
+        assert_eq!(zahlt(&mut c), 3);
+        c.world.season_honours();
+        assert_eq!(c.eigene_saisontitel().len(), 2, "in the honours: not twice");
+        // a year later without a title: nothing is paid again
+        c.world.season = 2;
+        c.world.leagues[l].meister = None;
+        assert_eq!(zahlt(&mut c), 0);
     }
     #[test]
     fn klauseln_wert_wirkung() {

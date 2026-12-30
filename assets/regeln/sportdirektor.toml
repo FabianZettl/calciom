@@ -1,0 +1,88 @@
+# Sportdirektoren (29.12.2026, sportdirektor.rs): wie die Person im Amt das feste Vereinsprofil färbt. Alle Werte geschätzt und
+# änderbar. Am 30.12. an der Brentford-Karriere geschärft (identitaet_messen::direktoren_urteile). Das Vereinsprofil behält immer mindestens drei Viertel des Gewichts, Budget und Kaderschutz gelten unverändert.
+# Nur gespeichert, noch ohne Wirkung: data_focus, network, squad_planning, assertiveness, ambition, career_goal (kommt mit dem
+# Markt für Direktoren), talent_eye und market_knowledge (KI-Vereine rechnen mit den wahren Werten, es gibt keine Streuung).
+
+[wirkung]
+anteil = 0.25          # so viel zählt der Direktor bei Alter, Luft nach oben, Risiko und Verkaufslust, der Rest ist der Verein
+jahr = 0.25            # so viel verliert ein Spieler je Jahr außerhalb seines Wunschalters …
+alter_min = 0.0        # … höchstens bis hierhin
+fokus_jahre = 2.0      # Jugend- gegen Erfahrungsfokus verschiebt das Wunschalter um höchstens so viele Jahre
+potenzial = 1.0        # so viel zählt Luft nach oben neben dem Alter bei vollem Jugendfokus
+bonus_markt = 3.0      # Punkte für einen Spieler aus einem bevorzugten Markt (Liga oder Nationalität), nie eine Grenze
+bonus_typ = 3.0        # Punkte, wenn alle prüfbaren Wünsche passen; ebenso viele Abzug bei allen unerwünschten
+bonus_hoechstens = 3.0 # beides zusammen; der Verein selbst vergibt bis zu 9
+treue = 0.3            # volle Vereinstreue senkt die Verkaufslust so viel, gar keine hebt sie so viel
+preis = 0.06           # Verhandlungsgeschick beider Seiten verschiebt den Preis um höchstens so viel
+
+# Zwei Personen in einem Verein: eine Rangangabe im Paket („rank“, 0 führt) geht vor, sonst führt das Amt weiter vorn, dann wer länger nachweislich da ist, sonst die Reihenfolge der Datei
+[amt]
+rang = ["sport_board", "director_of_football", "sporting_director", "technical_director"]
+
+# Alte Vorstandsliste (echte-vereinsfuehrung): ein Eintrag zählt nur, wenn er als sicher gilt oder sein Stand ab diesem Tag ist
+# (JJJJMMTT); ohne beide Angaben zählt er nicht. Die Reihenfolge der Datei sagt, wer führt und wer unterstützt.
+[liste]
+stand_ab = 20260601
+
+# Verkaufslust je Verkaufsweise (1 = wie jeder andere, über 1 gibt er Stammspieler leichter ab)
+[verkauf]
+sell_at_peak = 1.4
+opportunistic = 1.2
+planned_renewal = 1.15
+clear_surplus = 1.1
+case_by_case = 1.0
+loan_pathway = 1.0     # Leihen bleiben in diesem Schritt unverändert
+
+# Schlagworte: alle genannten Bedingungen müssen stimmen, in einer Liste reicht ein Treffer. Ohne Eintrag bleibt ein Wort ohne
+# Wirkung, weil CalcioM dafür keine Daten hat: analytic_fit, adaptable, balanced_squad, tactical_fit, passive,
+# one_dimensional, low_work_rate.
+#   luft_ab      Potenzial über der Stärke      alter_ab, alter_bis   Alter
+#   staerke_ab   Stärke                         niveau_ab             Stärke über dem Niveau des Vereins
+#   wert_ab, wert_bis  Marktwert                guenstig_ab           Stärkepunkte mehr, als der Preis vermuten lässt
+#   lohn_ab      Gehalt als Vielfaches des Durchschnitts im Kader des Vereins
+#   vertrag      läuft aus                      heim                  Nationalität des Vereinslands
+#   positionen_ab  so viele gelernte Positionen verletzt_ab           so viele Ausfälle ab 14 Tagen
+#   typen        Spielertypen (wertung.toml)    charakter             Grundtypen (persoenlichkeit.json, nur mit „Charaktere“)
+[wort]
+high_potential = { luft_ab = 6, alter_bis = 23 }
+unknown_talent = { luft_ab = 6, alter_bis = 21, wert_bis = 5_000_000 }
+resale = { luft_ab = 3, alter_bis = 24, guenstig_ab = 0 }
+proven = { alter_ab = 25, alter_bis = 31, niveau_ab = 0 }
+world_class = { staerke_ab = 85 }
+homegrown = { heim = true }
+affordable = { guenstig_ab = 2 }
+undervalued = { guenstig_ab = 4 }
+contract_chance = { vertrag = true }
+versatile = { positionen_ab = 3 }
+character = { charakter = ["anfuehrer", "vorbildprofi", "mentor", "kumpel", "vereinsikone"] }
+leader = { charakter = ["anfuehrer", "mentor", "vereinsikone"] }
+team_player = { charakter = ["kumpel", "vorbildprofi", "mentor", "stimmungsmacher"] }
+disciplined = { charakter = ["vorbildprofi"] }
+technical = { typen = ["ball_playing_goalkeeper", "ball_playing_defender", "inverted_fullback", "regista", "mezzala", "advanced_playmaker", "free_roaming_playmaker", "wide_playmaker", "inverted_winger", "dribbling_winger", "false_nine"] }
+technical_defender = { typen = ["ball_playing_defender", "inverted_fullback", "ball_carrying_centre_back"] }
+playmaker = { typen = ["regista", "advanced_playmaker", "free_roaming_playmaker", "wide_playmaker"] }
+creative_attacker = { typen = ["advanced_playmaker", "wide_playmaker", "inside_forward", "inverted_winger", "shadow_striker", "false_nine"] }
+intelligent = { typen = ["cover_defender", "holding_midfielder", "half_back", "regista", "raumdeuter", "false_nine"] }
+athletic = { typen = ["attacking_wingback", "overlapping_fullback", "box_to_box", "ball_carrying_midfielder", "pressing_forward", "channel_forward", "offside_runner"] }
+dynamic = { typen = ["attacking_wingback", "box_to_box", "ball_carrying_midfielder", "dribbling_winger", "inside_forward", "advanced_forward"] }
+physical = { typen = ["stopper", "classic_centre_back", "ball_winning_midfielder", "target_man"] }
+pressing = { typen = ["ball_winning_midfielder", "pressing_forward"] }
+declining = { alter_ab = 31 }
+short_term = { alter_ab = 32 }
+high_wage = { lohn_ab = 1.8 }
+expensive_star = { wert_ab = 40_000_000 }
+injury_prone = { verletzt_ab = 3 }
+disruptive = { charakter = ["diva", "egoist", "heisssporn", "talent_mit_allueren"] }
+
+# Erfundene Personen (und echte Namen ohne eigene Daten): Werte aus dem Hauptprofil des Vereins, dazu eine feste Streuung aus
+# der Vereinsnummer. Märkte und Spielertypen stehen schon im Vereinsprofil und kommen nicht noch einmal dazu.
+[erfunden]
+streuung = 15.0        # Punkte auf der Skala 0 bis 100, nach oben und unten
+alter_streuung = 2.0   # Jahre, nach oben und unten
+[erfunden.verkauf]     # Verkaufsweise je Hauptprofil, sonst case_by_case
+weiterverkauf = "sell_at_peak"
+ausbildung = "planned_renewal"
+jugend = "loan_pathway"
+erfahrung = "clear_surplus"
+sparfuchs = "opportunistic"
+starkaeufer = "clear_surplus"

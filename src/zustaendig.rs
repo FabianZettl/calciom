@@ -138,6 +138,8 @@ impl Career {
     fn zst_testspiel(&mut self, i: usize, sub: &str) {
         let mut it = sub.split(':').filter_map(|x| x.parse::<u32>().ok());
         let (Some(g), Some(tag)) = (it.next(), it.next()) else { return };
+        // it would rule out a tour that is still to be decided: the person decides both
+        if self.tour_offen_am(tag).is_some() { return; }
         let Some((von, bis, _)) = self.pausen().into_iter().find(|x| tag >= x.0 && tag <= x.1) else { return };
         let ab = r("testspiele.abstand") as u32;
         let schon = self.termine.iter().filter(|x| x.art == 0 && x.tag >= von && x.tag <= bis).count() as u32;

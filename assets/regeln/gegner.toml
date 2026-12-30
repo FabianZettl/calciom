@@ -169,6 +169,63 @@ kompakt = [4, 5]
 pressing = [1, 2]
 mentalitaet = [1, 3]
 
+# Seine Mannschaft bestimmt den Plan mit (Schalter gegner_spieler, gegnerelf.rs, Fabian 29.12.): Stil des Trainers + Kräfteverhältnis
+# (gleitend, ohne feste Grenze) + seine Elf. Wünsche in Stufen der Regler (1–5), gerundet erst am Ende. Alles geschätzt.
+[elf]
+heim = 5.0                  # zu Hause fühlt er sich um so viele Punkte Kaderstärke besser
+ab = 2.0                    # Unterschied der Kaderstärke, ab dem er sich anpasst, und …
+spanne = 22.0               # … über so viele Punkte wächst es bis zur vollen Wirkung
+ueberzeugt = 1.4            # Trainer des Pressings und des Balls: so viel größer muss der Unterschied dafür sein
+spanne_favorit = 14.0       # umgekehrt: ist er so viel besser, volle Wirkung nach vorn
+unterlegen = { linie = -2.2, pressing = -1.6, kompakt = 1.4, mentalitaet = -2.5 }
+favorit = { linie = 0.8, pressing = 0.8, mentalitaet = 1.0 }
+linie_tempo = 0.45          # je Streuung schnellere Innenverteidiger
+linie_abwehr = 0.25         # je Streuung bessere Defensivwerte der Innenverteidiger
+linie_torwart = 0.35        # mitspielender Torwart plus, klassischer minus
+linie_max = 1.2             # mehr verschiebt seine Elf die Linie nicht
+pressing_ausdauer = 0.35    # Mittelfeld und Angriff, je Streuung
+pressing_tempo = 0.2
+pressing_ball = 0.25        # Balleroberung und Aggressivität
+pressing_max = 1.3
+pressing_ueber_linie = 1.5  # so viele Stufen presst er höchstens höher, als seine Kette steht
+konter_tempo = 0.6          # schnelle Spitzen: Umschalten, je Streuung (dazu `konter` je Rolle)
+konter_max = 1.5
+konter_tief = 0.5           # wer unterlegen ist und schnelle Spitzen hat, lockt uns: so viel tiefer
+grund_ab = 0.4              # ab so viel nennt der Bericht den Grund
+wechsel_ab = 0.75           # nach einem Wechsel oder Platzverweis stellt er erst ab so vielen Stufen Unterschied um
+# was die Rollen seiner Leute beitragen (Kennungen aus wertung.toml): die Rolle, die einer am besten spielt
+[elf.rolle.pressing_forward]
+pressing = 0.4
+[elf.rolle.ball_winning_midfielder]
+pressing = 0.25
+[elf.rolle.box_to_box]
+pressing = 0.15
+[elf.rolle.target_man]
+pressing = -0.3
+passweg = 0.6
+[elf.rolle.holding_midfielder]
+kompakt = 0.2
+[elf.rolle.stopper]
+linie = 0.1
+[elf.rolle.offside_runner]
+konter = 0.3
+[elf.rolle.channel_forward]
+konter = 0.2
+[elf.rolle.advanced_forward]
+konter = 0.2
+[elf.rolle.inside_forward]
+konter = 0.15
+[elf.rolle.dribbling_winger]
+konter = 0.15
+# Erwarteter Wert bei der Stärke seiner Elf (a + b · Stärke) und Streuung, gemessen am 29.12. an 1680 Vereinen ab Stärke 62
+[elf.mass]
+iv_tempo = [31.1, 0.560, 3.0]
+iv_abwehr = [25.5, 0.685, 2.0]
+spitzen_tempo = [35.0, 0.592, 3.1]
+ausdauer = [34.3, 0.565, 2.0]
+tempo = [37.3, 0.528, 2.1]
+ball = [23.7, 0.552, 2.5]
+
 # Rollen, die ein KI-Trainer vergibt (spielertypen.rs, Fabian 28.12., geschätzt, änderbar): nur Typen, die der Spieler höchstens
 # `spielraum` Punkte schlechter spielt als seinen besten; jeder Wunsch des Plans, zu dem ein Typ passt, zählt `bonus` Punkte.
 # Ohne Ball dasselbe in Sternen. Der Plan (gegnerplan.rs) enthält seinen Stil und was er gegen uns ändert.
@@ -222,6 +279,21 @@ pokal_frueher = 10          # im Pokal macht er so viele Minuten früher auf
 rot_nach = 3                # so viele Minuten nach einer Roten Karte stellt er um
 pause_von = 45              # FL27: in diesen Minuten wird die Pausen-Umstellung vorbereitet
 pause_bis = 50
+
+[liest]                      # der Gegner liest dein Spiel (lesart.rs, nur im laufenden FL27-Spiel), alles geschätzt
+ab_minute = 15
+bis_minute = 85
+szenen_gut = 30              # so viele neue Aktionen von uns im letzten Drittel braucht ein sehr guter Trainer, bevor er etwas erkennt …
+szenen_schwach = 80          # … und so viele ein schwacher
+ruhm = 0.6                   # Können des Trainers 0..1: so viel aus dem Ruf (1–5), der Rest aus seinem Typ (ki_trainer.toml anpassung)
+koennen_ab = 0.25            # darunter merkt er nichts
+schalter_ab = 0.5            # ab hier stellt er auch den Abwehrbereich um, darunter nur die Kompaktheit
+mitte_ab = 78.0              # Anteil unserer Aktionen durch die Mitte in Prozent (in echten Spielen im Mittel 68, Streuung 12)
+fluegel_ab = 42.0            # Anteil über beide Flügel zusammen
+paesse_ab = 60               # angekommene Pässe beider Mannschaften, bevor die Länge etwas sagt
+lang_ab = 1.25               # unsere Passlänge geteilt durch seine: ab hier spielen wir lang …
+kurz_bis = 0.8               # … und bis hier kurz
+rest = 2                     # so viele Umstellungen bleiben immer für Spielstand und Schlussphase
 
 [plan_live]                  # Live-Steuerung in FL27 (livetaktik.rs), alles geschätzt; Minuten auf der Spieluhr
 pause_bis = 50               # bis hier gilt eine Umstellung noch als Pausen-Umstellung

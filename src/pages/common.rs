@@ -411,6 +411,19 @@ pub struct View {
     /// FL27 starts (Fabian 3.12.).
     pub sandbox_wahl: Option<(Wo, u32, usize, usize)>,
 }
+/// The question after a level cup match from FL27 or entered by hand: title, line below, answers (home team won, on
+/// penalties; None: CalcioM decides). Without extra time nobody won in it; a group match is only about the bonus point.
+pub fn ko_frage(c: &Career, t: Option<(Wo, usize)>, hn: &str, an: &str) -> (&'static str, &'static str, Vec<(String, Option<(bool, bool)>)>) {
+    let (gruppe, vl) = match t { Some((Wo::Pokal(ci), i)) => (c.world.bonus_elfmeter(ci, c.world.cups[ci].fx[i].stage), c.world.mit_verlaengerung(ci, i)), _ => (false, true) };
+    let mut v = vec![];
+    for (n, heim) in [(hn, true), (an, false)] {
+        if vl { v.push((crate::tf!("ui.pages.in_der_verlaengerung", n), Some((heim, false)))); }
+        v.push((crate::tf!("ui.pages.im_elfmeterschiessen", n), Some((heim, true))));
+    }
+    v.push((crate::inhalt::t("ui.pages.weiss_ich_nicht_pes_m").to_string(), None));
+    if gruppe { (crate::inhalt::t("ui.pages.gruppe_remis_bonus"), crate::inhalt::t("ui.pages.gruppe_remis_bonus_text"), v) }
+    else { (crate::inhalt::t("ui.pages.unentschieden_wer_ist_weitergekommen"), crate::inhalt::t("ui.pages.sag_pes_m_wie_es"), v) }
+}
 pub enum KoOffen { Doc(Box<crate::fl27::SpielDoc>), Hand(MatchResult) }
 pub(super) fn klang_file() -> std::path::PathBuf { save_dir().join(crate::id("../klang.txt")) }
 /// The stored volume (klang.txt: aus, leise, normal); default leise (SPIELGEFUEHL.md: „Standard leise“).
@@ -804,9 +817,9 @@ fn vereinslos_neutral() {
     assert_eq!((nr_text(0).as_str(), nr_text(7).as_str()), ("–", "7"));
 }
 /// The stage of a match: each half in its club's colour with the crest at the outer edge, the centre circle on the seam.
-/// `stadion`: the home ground shows through, when there is a picture of it. `szene`: the crests stand large and pale behind
-/// two players in 3D (zentrale.rs). `blende`: how strong the crests are while one view changes to the other (else 1).
-pub(super) fn paarung(ui: &Ui, c: &Career, r: Rect, h: usize, a: usize, stadion: bool, szene: bool, blende: f32) {
+/// `stadion`: the home ground shows through, when there is a picture of it. `szene`, per side: the crest stands large and pale behind
+/// a player in 3D of this size (zentrale.rs, `szene_mass`). `blende`: how strong the crests are while one view changes to the other (else 1).
+pub(super) fn paarung(ui: &Ui, c: &Career, r: Rect, h: usize, a: usize, stadion: bool, szene: [Option<f32>; 2], blende: f32) {
     let k = r.h / 330.0;
     let (fh, fa) = paar_farben(c, h, a);
     let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
@@ -820,8 +833,9 @@ pub(super) fn paarung(ui: &Ui, c: &Career, r: Rect, h: usize, a: usize, stadion:
     crate::ui::ring(cx, cy, 152.0 * k, 2.5, 1.0, alpha(WHITE, 0.25));
     for (x, club, f) in [(r.x + 30.0 + 90.0 * k, h, fh), (r.x + r.w - 30.0 - 90.0 * k, a, fa)] {
         let cl = &c.world.clubs[club];
-        if szene {
-            ui.club_crest_blass(if club == h { r.x + 237.5 * k } else { r.x + r.w - 233.5 * k }, r.y + 165.5 * k, 152.5 * k, cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short, 0.4 * blende);
+        if let Some(s) = szene[(club != h) as usize] {
+            let hoch = super::zentrale::szene_mass(r.w / 2.0, k).1.0.y;
+            ui.club_crest_verlauf(if club == h { r.x + 237.5 * k * s } else { r.x + r.w - 233.5 * k * s }, r.y + 165.5 * k, 152.5 * k, cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short, 0.4 * blende, crate::figur::wappen_verlauf(Rect::new(r.x, r.y - 13.0 * k * s, 0.0, hoch)));
         } else { seite_wappen_blass(ui, x, cy, 80.0 * k, cl, wappen_grund(f), blende); }
     }
 }
@@ -837,31 +851,38 @@ pub(super) fn gesicht_mit_trikot(ui: &Ui, c: &Career, p: usize, kasten: Rect, li
     crate::ui::trikot_buehne(ui, tr, &hemd, nr, pl.kurz());
     if links { tr.x } else { tr.x + tr.w }
 }
-/// Players in 3D (figur.rs), each with the club whose shirt he wears and how far he is turned, in pictures of `gr` units:
+/// Players in 3D (figur.rs), each with the club whose shirt he wears and how far he is turned, in pictures `gr` (figur_bis):
 /// all of them or None, then the page shows its photos. None without the switch, a club or a 3D face in the game, and while
 /// one is still being read.
-pub(super) fn figuren(ui: &Ui, c: &Career, wer: &[(usize, i32, f32)], gr: Vec2) -> Option<Vec<Texture2D>> {
-    if !c.feature("figur_3d") { return None; } // roh
-    let sider = crate::fl27::sider();
-    let wer = wer.iter().map(|&(p, club, dreh)| {
-        let pl = &c.world.players[p];
-        (club >= 0 && crate::figur::hat(&sider, pl.id)).then(|| ((pl.id, c.world.clubs[club as usize].id, pl.pos == crate::id("GK")), dreh))
-    }).collect::<Option<Vec<_>>>()?;
+pub(super) fn figuren(ui: &Ui, c: &Career, wer: &[(usize, i32, f32)], gr: (Vec2, f32)) -> Option<Vec<Texture2D>> {
+    if !wer.iter().all(|&(p, club, _)| in_3d(c, p, club)) { return None; }
+    figuren_einzeln(ui, c, wer, gr).into_iter().collect()
+}
+/// Has he a 3D face in the person's game, a club to dress him, and is the switch on?
+pub(super) fn in_3d(c: &Career, p: usize, club: i32) -> bool { club >= 0 && c.feature("figur_3d") && crate::figur::hat(&crate::fl27::sider(), c.world.players[p].id) } // roh
+/// The same, each on his own: None only for who is not there.
+pub(super) fn figuren_einzeln(ui: &Ui, c: &Career, wer: &[(usize, i32, f32)], (gr, lang): (Vec2, f32)) -> Vec<Option<Texture2D>> {
+    let mit: Vec<bool> = wer.iter().map(|&(p, club, _)| in_3d(c, p, club)).collect();
+    let wer: Vec<_> = wer.iter().zip(&mit).filter(|x| *x.1).map(|(&(p, club, dreh), _)| { let pl = &c.world.players[p]; ((pl.id, c.world.clubs[club as usize].id, pl.pos == crate::id("GK")), dreh) }).collect();
     let px = |x: f32| (x * crate::ui::px_je_einheit()).round().max(1.0) as u32;
     let schatten = if Theme::dark() || Theme::oled() { 0.0 } else { 0.24 };
-    crate::figur::gruppe(&sider, &wer, (px(gr.x), px(gr.y)), ui.time, schatten).into_iter().collect()
+    let mut da = if wer.is_empty() { vec![] } else { crate::figur::gruppe(&crate::fl27::sider(), &wer, (px(gr.x), px(gr.y)), lang, ui.time, schatten) }.into_iter();
+    mit.into_iter().map(|m| if m { da.next().flatten() } else { None }).collect()
 }
 pub(super) fn figur_zeichnen(bild: &Texture2D, r: Rect, a: f32) { draw_texture_ex(bild, r.x, r.y, alpha(WHITE, a), DrawTextureParams { dest_size: Some(r.size()), flip_y: true, ..Default::default() }); }
-/// A figure in the place of a cut-out photo: the lower edge of `b` cuts him off like the photo.
+/// A figure that shows only within `b`.
 pub(super) fn figur_im(bild: &Texture2D, r: Rect, b: Rect, a: f32) {
     crate::ui::clip_setzen(Some(b));
     figur_zeichnen(bild, r, a);
     crate::ui::clip_setzen(None);
 }
-/// The size of the picture `h` high that has room for the arms. His head starts at 0.055 of its height; cut off at 0.55 to
-/// 0.65 of it he is seen from head to chest, above where he fades out. Across he takes, measured and with some air:
-/// turned by 28 degrees 0.17 to 0.73, by -70 0.14 to 0.75, by -14 FIGUR_14.
-pub(super) fn figur_gr(h: f32) -> Vec2 { vec2(h * 860.0 / 936.0, h) }
+/// The picture of a figure, for `figuren`: its size and its length. `h`: how high he would be from head to hips, which sets
+/// the size of his head; `platz`: the height there is for him. The more of it, the more of his body shows, to the thighs at
+/// most, and he always fades out at the lower edge (Fabian 29.12.). His head starts at 0.055 of `h`.
+pub(super) fn figur_lang(b: f32, h: f32, platz: f32) -> (Vec2, f32) { let (h, platz) = (h.max(1.0), platz.max(1.0)); let l = (platz / h).min(crate::figur::LANG); (vec2(b, h * l), l) }
+/// The same with room for the arms. Across he takes, measured and with some air: turned by 28 degrees 0.17 to 0.73, by -70
+/// 0.14 to 0.75, by -14 FIGUR_14.
+pub(super) fn figur_bis(h: f32, platz: f32) -> (Vec2, f32) { figur_lang(h * 860.0 / 936.0, h, platz) }
 pub(super) const FIGUR_14: (f32, f32) = (0.05, 0.79);
 /// Left edge of the chosen player's column, which runs down the whole page at the right.
 pub(super) fn blick_x() -> f32 { breite() - 330.0 }

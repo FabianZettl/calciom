@@ -576,7 +576,7 @@ pub const WAPPEN_VARIANTEN: [&str; 9] = ["r_l", "r_w_l", "r_b_l", "r", "r_w", "r
 pub(crate) fn ordner_ci(base: &Path, teile: &[&str]) -> Option<PathBuf> { teile.iter().try_fold(base.to_path_buf(), |p, t| datei_ci(&p, t).filter(|x| x.is_dir())) }
 /// Active `cpk.root` folders of sider.ini in their order (commented lines do not count).
 pub fn aktive_wurzeln(sider: &Path) -> Vec<PathBuf> {
-    let ini = std::fs::read_to_string(sider.join("sider.ini")).unwrap_or_default();
+    let ini = std::fs::read(sider.join("sider.ini")).map(|b| ini_text(&b).0).unwrap_or_default();
     let mut v: Vec<PathBuf> = vec![];
     for z in ini.lines() {
         let Some(r) = z.trim_start().strip_prefix("cpk.root") else { continue };
@@ -1435,15 +1435,23 @@ pub fn sider_ini_anwenden(karriere: &Path, s: &Path, f: impl Fn(&str) -> Result<
     if fl27_pid().is_some() { return Err(crate::inhalt::t("fl.erst_beenden").into()); }
     let p = s.join("sider.ini");
     let raw = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-    let text = String::from_utf8_lossy(&raw).to_string();
+    let (text, utf8) = ini_text(&raw);
     let neu = f(&text)?;
     if neu == text { return Ok(false); }
     let _ = karriere;
     let b = s.join(format!("sider.ini.bak-calciom-{}", zeit())); // Übergabe §8.1: backup next to sider.ini
     wache(&b);
     std::fs::write(&b, &raw).map_err(|e| e.to_string())?;
-    if let Err(e) = atomic_write(&p, neu.as_bytes()) { let _ = std::fs::write(&p, &raw); return Err(e); }
+    if let Err(e) = atomic_write(&p, &ini_bytes(&neu, utf8)) { let _ = std::fs::write(&p, &raw); return Err(e); }
     Ok(true)
+}
+/// The text of a settings file without losing a byte: UTF-8, or (false) an old Windows editor's file, each byte one character.
+pub fn ini_text(b: &[u8]) -> (String, bool) {
+    match std::str::from_utf8(b) { Ok(t) => (t.to_string(), true), Err(_) => (b.iter().map(|&x| x as char).collect(), false) }
+}
+/// The way back; a character the old encoding does not have becomes "?" (CalcioM itself only adds ASCII lines).
+pub fn ini_bytes(t: &str, utf8: bool) -> Vec<u8> {
+    if utf8 { t.as_bytes().to_vec() } else { t.chars().map(|c| u8::try_from(c as u32).unwrap_or(b'?')).collect() }
 }
 
 /// The three Lua modules carry a small CalcioM addition (§4). Missing addition: if the file is exactly the known
@@ -1779,11 +1787,23 @@ pub fn laeuft_gemerkt() -> bool {
 /// the game: it starts earlier and may outlive it. Wine gives the process the program's name (comm), which helps where the
 /// command line has another form (a short 8.3 name). A dead process has no command line.
 #[cfg(unix)]
-fn ist_fl27(cmd: &[u8], comm: &str) -> bool {
+fn ist_fl27(cmd: &[u8], comm: &str) -> bool { ist_programm(cmd, comm, EXE) }
+#[cfg(unix)]
+fn ist_programm(cmd: &[u8], comm: &str, exe: &str) -> bool {
     let cmd = String::from_utf8_lossy(cmd);
     let programm = cmd.split('\0').map(|a| a.rsplit(['/', '\\']).next().unwrap_or(a)).find(|n| !n.starts_with("wine")); // roh
-    !cmd.is_empty() && (programm.is_some_and(|n| n.eq_ignore_ascii_case(EXE)) || comm.trim_end().eq_ignore_ascii_case(EXE))
+    !cmd.is_empty() && (programm.is_some_and(|n| n.eq_ignore_ascii_case(exe)) || comm.trim_end().eq_ignore_ascii_case(exe))
 }
+/// Is Sider open? It reads sider.ini and holds the modules, also before FL27 itself runs.
+#[cfg(unix)]
+pub fn sider_offen() -> bool {
+    !testmodus() && std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|e| {
+        let d = e.path();
+        std::fs::read(d.join("cmdline")).is_ok_and(|c| ist_programm(&c, &String::from_utf8_lossy(&std::fs::read(d.join("comm")).unwrap_or_default()), "sider.exe")) // roh
+    })
+}
+#[cfg(windows)]
+pub fn sider_offen() -> bool { !testmodus() && win::prozesse().iter().any(|p| p.1.eq_ignore_ascii_case("sider.exe")) }
 /// The same for a process number below `proc` (/proc, in tests a folder built like it).
 #[cfg(unix)]
 fn ist_fl27_pid(proc: &Path, pid: u32) -> bool {
@@ -2401,6 +2421,8 @@ pub struct Extra {
     pub druck: Vec<[f32; 2]>,
     /// The running minute of the match (10 in minute 10).
     pub minute: Option<u32>,
+    /// The first half is over (Mitlauf::zeit_weiter): from the break on.
+    pub pause: bool,
 }
 /// A player's values behind the kinds. Every group was checked on its own: None / empty = implausible, not shown.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
@@ -2733,6 +2755,18 @@ pub fn doc(st: &Stand, spiel_id: String, home: u32, away: u32, anteile: &HashMap
     SpielDoc { spiel_id, home, away, hg, ag, ev, xg: [xg(&st.s[0]), xg(&st.s[1])], st: st.clone(), noten: vec![], besitz: None, extra: Extra::default() }
 }
 
+/// The match minute as shown: it never goes back within a match.
+#[derive(Default)]
+struct Zeit { minute: u32,
+    /// A real minute (module's clock or FL27's memory) was seen in this match; `bekannt`: or the length of a section was measured.
+    echt: bool, bekannt: bool,
+    /// The break was recognised without the clock.
+    pause: bool,
+    /// Passes and touches so far, and since when they stand still.
+    ruhe: Option<(u32, f64)> }
+/// Without the clock: added time of the first half and nobody touches the ball for this long (s) is the break.
+const PAUSE_RUHE: f64 = 30.0;
+
 /// Follows the running match in a 2-second beat (§1.4).
 pub struct Mitlauf {
     finder: Box<dyn FnMut() -> Result<Option<Box<dyn Mem>>, String> + Send>,
@@ -2747,6 +2781,9 @@ pub struct Mitlauf {
     gesehen: HashMap<Key, f64>,
     /// FL27's own clock now (full minutes, from the module's status file) and at the moment an event was seen.
     pub uhr: Option<u32>,
+    /// The module saw the break (Modulstand::pause).
+    pause_uhr: bool,
+    zeit: Zeit,
     gesehen_uhr: HashMap<Key, u32>,
     ab_start: HashMap<u8, f64>,
     wechsel: Vec<(u8, Option<u32>, u32, u8)>,
@@ -2770,9 +2807,9 @@ pub const SUCHE_S: f64 = 30.0;
 pub fn suche_s(wine: bool) -> f64 { if wine { 90.0 } else { SUCHE_S } }
 impl Mitlauf {
     pub fn new(finder: Box<dyn FnMut() -> Result<Option<Box<dyn Mem>>, String> + Send>, team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>) -> Mitlauf {
-        Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), uhr: None, gesehen_uhr: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false, war_offen: false, alt: vec![], extra: Extra::default(), luecke: 0 }
+        Mitlauf { finder, team_fn, m: None, basis: None, st: None, kenn: None, fehler: None, suche_ab: 0.0, start: None, gesehen: HashMap::new(), uhr: None, pause_uhr: false, zeit: Zeit::default(), gesehen_uhr: HashMap::new(), ab_start: HashMap::new(), wechsel: vec![], tracker: cz::live::Tracker::new(), abgebrochen: false, war_offen: false, alt: vec![], extra: Extra::default(), luecke: 0 }
     }
-    fn neu(&mut self) { self.extra = Extra::default(); self.start = None; self.gesehen.clear(); self.gesehen_uhr.clear(); self.ab_start.clear(); self.wechsel.clear(); }
+    fn neu(&mut self) { self.zeit = Zeit::default(); self.extra = Extra::default(); self.start = None; self.gesehen.clear(); self.gesehen_uhr.clear(); self.ab_start.clear(); self.wechsel.clear(); }
     fn lesen(&mut self, jetzt: f64) -> Option<cz::stats::Snapshot> {
         if self.m.as_mut().is_some_and(|m| !m.alive()) { self.abgebrochen = true; }
         if self.m.as_mut().map(|m| !m.alive()).unwrap_or(true) {
@@ -2816,9 +2853,31 @@ impl Mitlauf {
     pub fn ansicht(&self) -> Option<cz::live::MatchView> {
         self.st.as_ref()?;
         let mut v = self.tracker.view(None)?;
+        (v.minute, v.minute_tracked) = (self.zeit.minute, self.zeit.bekannt);
         for p in v.players.iter_mut().filter(|p| p.rating.is_some()) { if let Some(n) = self.extra.note(p.side, p.slot) { p.rating = Some((n * 10.0).round() / 10.0); } }
         for p in v.players.iter_mut() { p.fitness = self.extra.platz(p.side, p.slot).and_then(|x| x.kraft); }
         Some(v)
+    }
+    /// The minute of this beat and whether the first half is over. The clock of the module goes first, then the minute FL27
+    /// keeps with the players, then the tracker's estimate; once a real minute was seen the estimate is out, and a gap keeps
+    /// the last minute (at least the start of the section being played). Added time of the first half stays 45.
+    fn zeit_weiter(&mut self, st: &Stand, jetzt: f64) {
+        let Some((s, geschaetzt, gemessen)) = self.tracker.view(None).map(|v| (v.period as u32, v.minute, v.minute_tracked)) else { return };
+        // a clock far beyond the section being played is still the match before
+        let echt = self.uhr.or(self.extra.minute).filter(|&m| s == 2 || s >= 5 || m <= 15 * (s + 1) + 2);
+        let z = &mut self.zeit;
+        let n = umfang(st);
+        if z.ruhe.is_none_or(|r| r.0 != n) { z.ruhe = Some((n, jetzt)); }
+        z.pause |= s >= 3 || s == 2 && self.uhr.is_none() && echt.is_some_and(|m| m >= 45) && z.ruhe.is_some_and(|r| jetzt - r.1 >= PAUSE_RUHE);
+        let pause = z.pause || self.pause_uhr && s >= 2;
+        let ab = match s { 0..=5 => 15 * s, 6 | 7 => 90, _ => 105 };
+        z.echt |= echt.is_some();
+        z.bekannt |= z.echt || gemessen;
+        let m = match echt { Some(m) if pause => m, Some(m) => m.min(45), None if z.echt => ab, None => geschaetzt };
+        z.minute = z.minute.max(m).max(ab);
+        self.extra.pause = pause;
+        // the tracker's guess for an event of now must not lie ahead of the clock (the goal at 24:30 is one of minute 25)
+        for e in self.tracker.events.iter_mut() { e.minute = e.minute.min(z.minute + 1); }
     }
     pub fn live(&self) -> Option<(u32, u32)> { self.st.as_ref().map(endstand) }
     pub fn takt(&mut self, jetzt: f64) -> Option<SpielDoc> {
@@ -2844,8 +2903,9 @@ impl Mitlauf {
         }
         // after a finished match was closed above, so its grades stay with it
         if let (Some(m), Some(b)) = (self.m.as_mut(), self.basis) { let druck = std::mem::take(&mut self.extra.druck); self.extra = extra_lesen(m.as_mut(), b); self.extra.druck = druck; }
+        self.zeit_weiter(&st, jetzt);
         let alt = self.st.take();
-        druck_dazu(&mut self.extra.druck, alt.as_ref(), &st, self.tracker.view(None).map_or(1, |v| v.minute));
+        druck_dazu(&mut self.extra.druck, alt.as_ref(), &st, self.zeit.minute);
         self.vergleichen(alt.as_ref(), &st, jetzt);
         self.st = Some(st);
         fertig
@@ -3052,9 +3112,11 @@ fn ende_melden(d: SpielDoc, weg: bool, hand: bool, neu: bool, modul: &Modulstand
 /// selection the module writes nothing, so the final score stays in the file until the next kick-off (27.12., 18 minutes).
 /// `uhr`: the full minutes on its clock while it runs (the file is not older than 10 s); the clock goes back to 90:00 at the
 /// whistle, the last minute stays.
-struct Modulstand { ab: std::time::SystemTime, lief: bool, laeuft: bool, ende: Option<(u32, u32)>, ueber_90: bool, uhr: Option<u32> }
+/// `pause`: the first half is over. FL27 puts the clock back to exactly 45:00 with period 2 at the whistle (every match in the
+/// sider.log); period 2 alone is no proof, in added time the period comes and goes.
+struct Modulstand { ab: std::time::SystemTime, lief: bool, laeuft: bool, ende: Option<(u32, u32)>, ueber_90: bool, uhr: Option<u32>, pause: bool }
 impl Modulstand {
-    fn neu(ab: std::time::SystemTime) -> Modulstand { Modulstand { ab, lief: false, laeuft: false, ende: None, ueber_90: false, uhr: None } }
+    fn neu(ab: std::time::SystemTime) -> Modulstand { Modulstand { ab, lief: false, laeuft: false, ende: None, ueber_90: false, uhr: None, pause: false } }
     /// Only while FL27 plays our match: the module turns the line in direktmatch.txt into "# benutzt: <home> <away>" when it
     /// takes the teams. Until then an open FL27 may still be in the match before (quick start).
     fn lesen_unser(&mut self, flw: &Path, teams: Option<(u32, u32)>) {
@@ -3072,6 +3134,7 @@ impl Modulstand {
         let aus = (per, min, sek) == (3, 90, 0);
         self.laeuft = matches!(per, 1..=3) && !aus;
         if self.laeuft { self.uhr = Some(min); }
+        self.pause = min >= 45 && (self.pause || (per, min, sek) == (2, 45, 0));
         self.ende = (self.lief && aus).then_some((h, a));
         self.ueber_90 = self.lief && per > 3;
     }
@@ -3105,7 +3168,7 @@ pub fn beobachten(team_fn: Box<dyn Fn(&[u32]) -> u32 + Send>, war_offen: bool, l
         let mut gemeldet = None;
         while !s2.load(std::sync::atomic::Ordering::Relaxed) {
             modul.lesen_unser(&flw, teams);
-            ml.uhr = modul.uhr;
+            (ml.uhr, ml.pause_uhr) = (modul.uhr, modul.pause);
             let mut doc = ml.takt(t0.elapsed().as_secs_f64());
             let weg = std::mem::take(&mut ml.abgebrochen);
             // confirmed by hand: the figures so far are the result (once; the page drops the reader after booking)
@@ -3864,6 +3927,73 @@ mod t {
         assert_eq!([minute(5, None), minute(5, Some(anteil_uhr(5, 82))), minute(2, Some(anteil_uhr(2, 46))), minute(6, Some(anteil_uhr(6, 94)))], [(83, 0), (83, 0), (45, 2), (90, 5)]);
         assert_eq!(minute(7, Some(anteil_uhr(7, 125))).1, 0, "a shoot-out carries no stoppage (elfer_abziehen)");
     }
+    /// The shown minute follows the clock and never goes back: added time, the clock put back at the break and at the
+    /// whistle, a missing clock. The first half is over only when the module saw the break.
+    #[test]
+    fn spielminute_springt_nie_zurueck() {
+        let at = 0x2000;
+        let (g, mut ml) = geteilt(mem(&[at]));
+        let mut n = 0;
+        let mut takt = |ab: usize, uhr: Option<u32>, pause: bool| {
+            n += 1;
+            set(&mut g.lock().unwrap().0.data, at, 0, 2, PASS as usize, ab, n);
+            (ml.uhr, ml.pause_uhr) = (uhr, pause);
+            assert!(ml.takt(n as f64 * 2.0).is_none());
+            let a = ml.ansicht().unwrap();
+            (a.minute, a.minute_tracked, ml.extra.pause)
+        };
+        assert_eq!(takt(0, None, false), (1, false, false), "only the estimate");
+        assert_eq!(takt(0, Some(10), false), (10, true, false));
+        assert_eq!(takt(0, None, false), (10, true, false), "the clock is missing: it stays, no estimate");
+        assert_eq!(takt(1, None, false), (15, true, false), "still missing: at least the section being played");
+        assert_eq!(takt(1, Some(17), false), (17, true, false));
+        assert_eq!(takt(2, Some(44), false), (44, true, false));
+        assert_eq!(takt(2, Some(47), false), (45, true, false), "added time is not the second half");
+        assert_eq!(takt(2, Some(45), true), (45, true, true), "the break");
+        assert_eq!(takt(3, Some(46), true), (46, true, true));
+        for (uhr, soll) in [(Some(89), 89), (Some(93), 93), (Some(90), 93), (None, 93)] { assert_eq!(takt(5, uhr, true), (soll, true, true)); }
+        // a new match starts at the beginning, also while the file still holds the old one
+        leeren(&mut g.lock().unwrap().0.data, at);
+        (ml.uhr, ml.pause_uhr) = (Some(70), true);
+        assert!(ml.takt(100.0).is_some());
+        let a = ml.ansicht().unwrap();
+        assert_eq!((a.minute, a.minute_tracked, ml.extra.pause), (1, false, false));
+    }
+    /// The break in the module's file: 45:00 in period 2, not a period that comes and goes in added time.
+    #[test]
+    fn pause_aus_der_uhr() {
+        let p = std::env::temp_dir().join(format!("calciom-pause-{}.txt", std::process::id()));
+        let mut m = Modulstand::neu(std::time::UNIX_EPOCH);
+        for (per, min, sek, soll) in [(1, 44, 33, false), (1, 45, 0, false), (1, 46, 10, false), (2, 46, 40, false), (1, 47, 5, false), (2, 45, 0, true), (2, 52, 0, true), (3, 90, 0, true), (1, 3, 0, false)] {
+            std::fs::write(&p, format!("periode={per}\r\nminute={min}\r\nsekunde={sek}\r\nheim_tore=0\r\ngast_tore=0\r\n")).unwrap();
+            m.lesen(&p);
+            assert_eq!(m.pause, soll, "{per} {min}:{sek}");
+        }
+        let _ = std::fs::remove_file(&p);
+    }
+    /// Without the clock: added time and the ball untouched for half a minute, else the first touch of the second half.
+    #[test]
+    fn pause_ohne_uhr() {
+        let at = 0x2000;
+        let start = |min: u8| {
+            let (g, ml) = geteilt(mem(&[at]));
+            { let d = &mut g.lock().unwrap().0.data;
+              for side in 0..2 { for pl in 0..14 { let o = at + side * SEITE + pl * REC; (d[o + R_EIN], d[o + R_AUS], d[o + R_POS]) = if pl < 11 { (0, min, pl as u8) } else { (0xFF, 0xFF, BANK) }; } }
+              set(d, at, 0, 2, PASS as usize, 2, 9); }
+            (g, ml)
+        };
+        let (g, mut ml) = start(45);
+        for (t, n) in [(0.0, 9), (20.0, 9), (22.0, 10), (50.0, 10)] {
+            set(&mut g.lock().unwrap().0.data, at, 0, 2, PASS as usize, 2, n);
+            assert!(ml.takt(t).is_none() && !ml.extra.pause, "{t}");
+        }
+        assert!(ml.takt(52.0).is_none() && ml.extra.pause);
+        // the pause menu in minute 40 is no break; the second half under way is past it
+        let (g, mut ml) = start(40);
+        assert!(ml.takt(0.0).is_none() && ml.takt(90.0).is_none() && !ml.extra.pause);
+        set(&mut g.lock().unwrap().0.data, at, 0, 2, PASS as usize, 3, 1);
+        assert!(ml.takt(92.0).is_none() && ml.extra.pause && ml.ansicht().unwrap().minute == 45);
+    }
     /// Without the module's clock the minute FL27 keeps with the players places a goal.
     #[test]
     fn torminute_aus_dem_speicher() {
@@ -4161,6 +4291,7 @@ mod t {
             std::thread::scope(|s| {
                 let (st, k, f) = (&stop, &klick, &flw);
                 s.spawn(move || nach_dem_spiel(ml, &tx, st, k, std::time::Instant::now(), f, Some((377, 396))));
+                rx.recv().unwrap(); // "not reading live": run alone, the first text loads the language files, longer than the wait
                 std::thread::sleep(std::time::Duration::from_millis(100));
                 for &(zeile, per, min, h, a) in schritte {
                     std::fs::write(flw.join("direktmatch.txt"), format!("{zeile}\r\n")).unwrap();
@@ -4172,7 +4303,7 @@ mod t {
                 stop.store(true, Relaxed);
             });
             let _ = std::fs::remove_dir_all(&flw);
-            rx.try_iter().skip(1).collect() // the first one: "not reading live"
+            rx.try_iter().collect()
         };
         let status = |m: &[Meldung], k: &str| matches!(m, [Meldung::Status(t)] if t == crate::inhalt::t(k));
         const UNSER: &str = "# benutzt: 377 396";

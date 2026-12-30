@@ -225,12 +225,10 @@ pub fn stoff_von(team: u32) -> Stoff {
     m
 }
 fn abstand(a: [u8; 3], b: [u8; 3]) -> i32 { (0..3).map(|i| (a[i] as i32 - b[i] as i32).abs()).sum() }
-/// The texture's colour at a place (0 to 1); see-through parts show the shirt colour `grund`.
-fn farbe_bei(w: usize, h: usize, px: &[u8], grund: u32, x: f32, y: f32) -> [u8; 3] {
-    let [_, r0, g0, b0] = grund.to_be_bytes();
+/// The texture's colour at a place (0 to 1). Its alpha is no mask: many kits leave it at 0 everywhere under a complete picture.
+fn farbe_bei(w: usize, h: usize, px: &[u8], x: f32, y: f32) -> [u8; 3] {
     let o = 4 * ((y * h as f32) as usize * w + (x * w as f32) as usize);
-    let a = px[o + 3] as u32;
-    [(px[o], r0), (px[o + 1], g0), (px[o + 2], b0)].map(|(c, f)| ((c as u32 * a + f as u32 * (255 - a)) / 255) as u8)
+    [px[o], px[o + 1], px[o + 2]]
 }
 /// The most frequent colour of some pixels: the middle of the fullest group of like ones.
 fn haeufigste(v: impl Iterator<Item = [u8; 3]>) -> Option<[u8; 3]> {
@@ -242,14 +240,14 @@ fn mitte(v: &[[u8; 3]]) -> [u8; 3] { [0, 1, 2].map(|i| { let mut k: Vec<u8> = v.
 fn rgb([r, g, b]: [u8; 3]) -> u32 { u32::from_be_bytes([0, r, g, b]) }
 /// The sleeve's most frequent colour.
 fn aermel(w: usize, h: usize, px: &[u8], grund: u32) -> u32 {
-    haeufigste((0..400).map(|i| farbe_bei(w, h, px, grund, 0.06 + 0.21 * (i % 20) as f32 / 19.0, 0.10 + 0.11 * (i / 20) as f32 / 19.0))).map_or(grund, rgb)
+    haeufigste((0..400).map(|i| farbe_bei(w, h, px, 0.06 + 0.21 * (i % 20) as f32 / 19.0, 0.10 + 0.11 * (i / 20) as f32 / 19.0))).map_or(grund, rgb)
 }
 /// A slanted band from one shoulder to the other hip, or a shirt parted along such a line: of all positions the one with
 /// the most of the other colour inside and the least outside (badge and sponsor lie in both).
 fn schaerpe(w: usize, h: usize, px: &[u8], grund: u32) -> Option<(Vec<(f32, f32, u32)>, f32)> {
     const N: usize = 30;
     let t = |i: usize| (i as f32 + 0.5) / N as f32;
-    let feld: Vec<[u8; 3]> = (0..N * N).map(|i| farbe_bei(w, h, px, grund, 0.335 + 0.33 * t(i % N), 0.505 + 0.45 * t(i / N))).collect();
+    let feld: Vec<[u8; 3]> = (0..N * N).map(|i| farbe_bei(w, h, px, 0.335 + 0.33 * t(i % N), 0.505 + 0.45 * t(i / N))).collect();
     let basis = haeufigste(feld.iter().copied())?;
     let anders: Vec<bool> = feld.iter().map(|p| abstand(*p, basis) > 110).collect();
     if anders.iter().filter(|x| **x).count() * 100 < N * N * 8 { return None; }
@@ -294,7 +292,7 @@ fn rgb_teile(f: u32) -> [u8; 3] { let [_, r, g, b] = f.to_be_bytes(); [r, g, b] 
 /// Two colours in the columns below the sponsor (stripes, halves, a centre block), else in the rows beside it (hoops).
 /// The front lies bottom centre in the kit layout, the sleeves top left (as `Ui::trikot` cuts them).
 fn muster(w: usize, h: usize, px: &[u8], grund: u32) -> Option<Muster> {
-    let punkt = |x: f32, y: f32| farbe_bei(w, h, px, grund, x, y);
+    let punkt = |x: f32, y: f32| farbe_bei(w, h, px, x, y);
     if let Some((baender, schraeg)) = schaerpe(w, h, px, grund) { return Some(Muster { quer: false, baender, aermel: aermel(w, h, px, grund), schraeg }); }
     let lesen = |quer: bool| -> Option<Vec<(f32, f32, u32)>> {
         const N: usize = 60;

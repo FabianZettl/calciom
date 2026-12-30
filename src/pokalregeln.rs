@@ -185,6 +185,7 @@ impl World {
         c.balance = 0.0;
         c.rep = 5.0;
         c.trainer = None;
+        c.sportdirektor = None;
         c.heimat = None;
         c.c1 = 0x6b7280 + (i as u32 % 7) * 0x0a0a0a;
         let _ = land;
@@ -311,7 +312,7 @@ impl World {
                 }
             }
         }
-        // groups of one size: amateur clubs only as far as they fill them (Scotland: 40 with five clubs in Europe)
+        // groups of one size: amateur clubs only as far as they fill them
         for (z, r) in zugang.iter_mut().zip(&runden) { while r.gruppen > 0 && z.len() % r.gruppen != 0 && z.last().is_some_and(|&t| t >= AMA) { z.pop(); } }
         let teams: Vec<usize> = zugang.iter().flatten().copied().collect();
         if teams.len() < 8 { return None; }
@@ -848,6 +849,110 @@ mod tests {
             pruefe(&mut c, ci, 34, 0, (1, 1), false);
         }
     }
+    /// The Scottish League Cup of the demo world alone, its index 0, with `europa` clubs of the league in Europe (five as in
+    /// reality); two clubs of the league that have squads.
+    fn schottischer_ligapokal(europa: usize) -> (World, usize, usize) {
+        let mut w = crate::world::testwelt(3);
+        let l = w.leagues.iter().position(|x| x.land == "Schottland" && x.stufe == 1).unwrap();
+        let europa = w.leagues[l].teams[..europa].to_vec();
+        w.setup_cups(Some([europa, vec![], vec![]].into()));
+        let ci = w.cups.iter().position(|c| c.country == "Schottland" && c.lauf.as_ref().is_some_and(|l| l.ligapokal)).unwrap();
+        let cup = w.cups.swap_remove(ci);
+        w.cups = vec![cup];
+        w.euro_quali.clear();
+        let (a, b) = (w.leagues[l].teams[0], w.leagues[l].teams[1]);
+        (w, a, b)
+    }
+    /// Discord 29.12. (ign48ms): a draw in the group stage asked who had won in extra time or on penalties, and "in extra
+    /// time" made a win of it. FL27 now plays the shoot-out for the bonus point (both ways to start it), a match without
+    /// one asks only for that, and the draw stays a draw; also for a match played in the sandbox.
+    #[test]
+    fn remis_in_der_gruppe_nur_bonuspunkt() {
+        use crate::{fl27::{doc, Spieler, Stand, GOAL}, game::{Career, Wo}, pages::{ko_frage, KoOffen}};
+        let _g = crate::game::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let (mut w, own, geg) = schottischer_ligapokal(5);
+        let heute = w.day;
+        for l in &mut w.leagues { l.fixtures.retain(|f| f.day != heute); }
+        w.cups[0].fx.retain(|x| ![x.f.h, x.f.a].iter().any(|t| [own, geg].contains(t)));
+        let i = w.cups[0].fx.len();
+        assert!(i > 0, "other group matches stay open, so the next round is not drawn yet");
+        w.cups[0].fx.push(crate::cups::CupFx { f: Fixture { day: heute, h: own, a: geg, hg: -1, ag: -1, zeit: 900 }, stage: 0, leg: 0, neutral: false, pens: None, et: false, remis: 0 });
+        let mut c = Career::new(w, own, "Test");
+        c.save_name = format!("gruppe-test-{}", std::process::id());
+        let t = Some((Wo::Pokal(0), i));
+        assert_eq!(c.today_match(), t);
+        assert!(c.spielregeln_text().starts_with("verlaengerung=0\r\nelfmeter=1\r\n"), "{}", c.spielregeln_text());
+        assert!(c.direktmatch_text().unwrap().contains("vl=0 em=1"));
+        let antworten: Vec<_> = ko_frage(&c, t, "H", "A").2.into_iter().map(|x| x.1).collect();
+        assert_eq!(antworten, [Some((true, true)), Some((false, true)), None], "no extra time to choose");
+        // 1:1 after 90 minutes, with and without a shoot-out (4:3) in FL27
+        let spiel = |id: &str, elfer: bool| {
+            let seite = |k: usize, tore: u32| { let mut g = [0u32; 9]; g[2] = 1; if elfer { g[7] = tore; } vec![Spieler { platz: 9, pid: c.world.players[c.world.clubs[k].squad[9]].id, w: vec![(GOAL, g)] }] };
+            doc(&Stand { s: [seite(own, 4), seite(geg, 3)] }, id.into(), c.world.clubs[own].id, c.world.clubs[geg].id, &Default::default(), None)
+        };
+        let (mit, ohne) = (spiel("gruppe-mit", true), spiel("gruppe-ohne", false));
+        assert!(!c.fl27_ko_offen(t, &mit) && c.fl27_ko_offen(t, &ohne));
+        let punkte = |c: &Career, k: usize| c.world.cup_table(0).iter().find(|r| r.club == k).map(|r| (r.pts, r.d, r.w)).unwrap();
+        let pruefe = |c: &Career, heim: bool, was: &str| {
+            let x = &c.world.cups[0].fx[i];
+            assert_eq!((x.f.hg, x.f.ag, x.et, x.pens.is_some()), (1, 1, false, true), "{was}");
+            assert_eq!((punkte(c, own), punkte(c, geg)), if heim { ((2, 1, 0), (1, 1, 0)) } else { ((1, 1, 0), (2, 1, 0)) }, "{was}");
+        };
+        let mut a = c.clone();
+        a.apply_fl27(&mit, None).unwrap();
+        assert_eq!(a.world.cups[0].fx[i].pens, Some((4, 3)));
+        pruefe(&a, true, "shoot-out read from FL27");
+        let mut a = c.clone();
+        a.apply_fl27(&ohne, Some((false, true))).unwrap();
+        pruefe(&a, false, "answered");
+        let mut a = c.clone();
+        let res = a.hand_ergebnis((1, 1));
+        a.eigenes_buchen(KoOffen::Hand(res), Some((true, false))).1.unwrap();
+        pruefe(&a, true, "by hand, an answer with extra time is no goal");
+        let mut a = c.clone();
+        a.own = *a.world.leagues[a.league()].teams.iter().find(|x| ![own, geg].contains(x)).unwrap();
+        a.sandbox_aktiv = t;
+        a.sandbox_uebernehmen(&mit, None).unwrap();
+        pruefe(&a, true, "sandbox");
+        // a knock-out match keeps extra time, penalties and the whole question
+        c.world.cups[0].fx[i].stage = 20;
+        assert!(c.spielregeln_text().starts_with("verlaengerung=1\r\nelfmeter=1\r\n") && c.direktmatch_text().unwrap().contains("vl=1 em=1"));
+        assert_eq!(ko_frage(&c, t, "H", "A").2.len(), 5);
+        // a group stage without the bonus point (Egypt, Israel …): 90 minutes, no question
+        c.world.cups[0].fx[i].stage = 0;
+        c.world.cups[0].lauf.as_mut().unwrap().ohne_vl.clear();
+        assert!(c.spielregeln_text().starts_with("verlaengerung=0\r\nelfmeter=0\r\n") && c.direktmatch_text().unwrap().contains("vl=0 em=0"));
+        assert!(!c.fl27_ko_offen(t, &ohne));
+        let _ = std::fs::remove_dir_all(c.karriere_dir());
+    }
+    /// The Scottish League Cup from the groups to the final: a table for every group, its winner goes through, level
+    /// matches are draws with a bonus point, knock-out ties always have a winner.
+    #[test]
+    fn schottischer_ligapokal_gruppen_und_ko() {
+        // clubs in Europe, best runners-up that go through beside the eight winners
+        for (europa, beste) in [(4, 4), (5, 3), (6, 2)] {
+            let (mut w, ..) = schottischer_ligapokal(europa);
+            for l in &mut w.leagues { l.fixtures.clear(); }
+            for day in 0..crate::date::SEASON_DAYS { w.day = day; w.cup_day(day, usize::MAX); }
+            let c = &w.cups[0];
+            let tab = c.gruppen_tabellen();
+            assert_eq!(tab.iter().map(|g| g.1.len()).collect::<Vec<_>>(), [5; 8], "{europa} clubs in Europe");
+            // the demo world's 12 and the list's 30 clubs of the lower divisions, St Johnstone is in both
+            assert_eq!(c.teams.iter().filter(|&&t| w.pokal_stufe(t) < 5).count(), 12 + 30 - 1, "no club of the four divisions is left out");
+            let gruppe: Vec<_> = c.fx.iter().filter(|x| x.stage < 10).collect();
+            assert_eq!(gruppe.len(), 80, "every club four matches");
+            assert!(gruppe.iter().any(|x| x.pens.is_some()) && gruppe.iter().all(|x| (x.f.hg == x.f.ag) == x.pens.is_some() && !x.et));
+            let rang = w.cup_table(0);
+            assert_eq!(rang.iter().map(|r| r.pts as usize).sum::<usize>(), 3 * gruppe.len());
+            let weiter: HashSet<usize> = c.fx.iter().filter(|x| x.stage == 20).flat_map(|x| [x.f.h, x.f.a]).collect();
+            assert_eq!(weiter.len(), 16, "{europa} clubs in Europe");
+            let zweite = tab.iter().map(|g| g.1.iter().filter(|t| weiter.contains(t)).count()).filter(|&n| n == 2).count();
+            assert_eq!(zweite, beste, "best runners-up with {europa} clubs in Europe");
+            for (n, g, ..) in &tab { assert!(weiter.contains(&rang.iter().find(|r| g.contains(&r.club)).unwrap().club), "{n}: the winner goes through"); }
+            assert!(c.fx.iter().filter(|x| x.stage >= 20).all(|x| x.f.hg != x.f.ag || x.pens.is_some()));
+            assert!(c.winner.is_some());
+        }
+    }
     /// Discord 25.12.: Carabao Cup, Premier League and FA Cup on 2, 3 and 4 March, then Champions League and Carabao Cup on
     /// 9 and 10 March: a save like that gets its days of rest when it is loaded; played matches, a league's last day and
     /// finals stay.
@@ -1077,9 +1182,10 @@ mod tests {
         assert!(sc.len() >= 35);
         for land in ["Dänemark", "Ukraine", "Thailand", "Mexiko"] { assert!(!sc.iter().any(|x| x.0 == land), "{land}: not played"); }
         for land in ["Irak", "Georgien", "Ägypten", "Saudi-Arabien"] { assert_eq!(sc.iter().find(|x| x.0 == land).map(|x| x.2), Some(4), "{land}"); }
-        tage_spielen(&mut w, 45);
+        // the supercups are set for day 40 and can move by up to 14 days when a club already plays (World::place)
+        tage_spielen(&mut w, 55);
         // Recopa and CAF Super Cup have days of their own later in the season (kontinental.rs plays them to the end)
-        assert!(w.cups.iter().filter(|c| c.ist_supercup() && c.plan().is_none()).all(|c| c.winner.is_some()));
+        for c in w.cups.iter().filter(|c| c.ist_supercup() && c.plan().is_none()) { assert!(c.winner.is_some(), "{} ({}): {:?}", c.name, c.country, c.fx.iter().map(|x| (x.stage, x.f.day, x.f.hg, x.f.ag)).collect::<Vec<_>>()); }
         println!("done after {:?}", start.elapsed());
     }
     /// 23.12.: Vicenza played the Coppa Italia twice, as the world's "LR Vicenza" and as the list's amateur club.

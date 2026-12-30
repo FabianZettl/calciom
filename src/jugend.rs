@@ -243,8 +243,10 @@ impl Career {
         let leiter = crate::inhalt::t("meldung.absender.jugendleiter");
         let text = format!("{}\n\n{}", crate::tf!(if amateure { "ui.jugend.amateure.talenttag" } else { "ui.jugend.talenttag.text" }, n, format!("{js:.1}")), zeilen.join(crate::id("\n")));
         self.msg(1, leiter, crate::inhalt::t("ui.jugend.talenttag.titel"), &text, Action::None);
-        let karte: Vec<(usize, f32)> = neu.iter().map(|&p| (p, self.world.players[p].pot)).collect();
-        self.meldung_karte(crate::pages::Art::Talent, crate::id("entwicklung"), karte.into_iter().take(6).collect());
+        // the range of the text on the tiles too: the lower ends, then the upper ends (postkarten.rs)
+        let karte: Vec<(usize, (f32, f32))> = neu.iter().take(6).map(|&p| (p, self.anzeige_pot_range(p))).collect();
+        self.meldung_karte(crate::pages::Art::Talent, crate::id("talente"), karte.iter().map(|x| (x.0, x.1.0)).collect());
+        if let Some(m) = self.inbox.first_mut() { m.werte.extend(karte.iter().map(|x| x.1.1)); }
         for p in juwelen {
             let pl = &self.world.players[p];
             let (n, pos) = (pl.name.clone(), crate::world::pos_de(&pl.pos).to_string());
@@ -292,9 +294,10 @@ impl Career {
             let mut rest = n.saturating_sub(eigene.len());
             let l = self.world.clubs[c].league;
             let nat = self.world.land_nat(l);
+            let luft = self.world.clubs[c].level - k("absolventen.pot_unter");
             while rest > 0 {
-                let Some(p) = frei.get_mut(&nat).and_then(|v| v.pop()) else { break };
-                if self.world.players[p].team != -1 { continue; }
+                // only who can grow near the club's level (Bayern took a striker of 54, potential 58, from the third league)
+                let Some(p) = frei.get_mut(&nat).and_then(|v| v.iter().rposition(|&q| self.world.players[q].team == -1 && self.world.players[q].pot >= luft).map(|i| v.remove(i))) else { break };
                 let lv = self.world.lohnniveau(c);
                 let pl = &mut self.world.players[p];
                 pl.team = c as i32; pl.contract_end = season + 3; pl.wage = fair_wage(pl, lv);
@@ -856,6 +859,19 @@ mod tests {
         let n = c.world.players.len();
         for x in 1..60.min(c.world.clubs.len()) { c.regen_pos(x, "CB"); }
         assert!((-13.0..-5.0).contains(&mitte(&c, n)), "refill {}", mitte(&c, n));
+    }
+    /// Fabian 29.12.: Bayern took a striker of 54, potential 58, from the third league as a graduate. An unattached youngster
+    /// joins only a club whose level is within reach of the potential.
+    #[test]
+    fn absolventen_nur_mit_potenzial_zum_verein() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let mut frei = vec![];
+        for x in 1..c.world.clubs.len() { frei.extend(c.world.clubs[x].squad.split_off(20)); }
+        for (k, &p) in frei.iter().enumerate() { let l = c.world.clubs[1 + k % 40].league; let nat = c.world.land_nat(l); let pl = &mut c.world.players[p]; pl.team = -1; pl.age = 18; pl.youth = 0; pl.nat = nat; pl.ovr = 50.0; pl.pot = 52.0 + (k % 36) as f32; }
+        c.absolventen_jahr();
+        let dabei: Vec<usize> = frei.into_iter().filter(|&p| c.world.players[p].team > 0).collect();
+        assert!(dabei.len() > 10, "{} unattached youngsters found a club", dabei.len());
+        for p in dabei { let pl = &c.world.players[p]; let v = &c.world.clubs[pl.team as usize]; assert!(pl.pot >= v.level - k("absolventen.pot_unter"), "{:.0} at {} {:.0}", pl.pot, v.name, v.level); }
     }
     fn jugend_von(c: &Career, club: usize) -> Vec<usize> { c.world.clubs[club].squad.iter().copied().filter(|&p| c.world.players[p].youth > 0).collect() }
     fn torhueter(c: &Career, g: u8) -> usize { c.youth_squad(g).iter().filter(|&&p| c.world.players[p].pos == "GK").count() }

@@ -300,6 +300,9 @@ pub struct Profil {
     pub saison: crate::statistik::Stat,
     #[serde(default)]
     pub vorsaison: crate::statistik::Stat,
+    /// What he did season by season in matches really played, by where the figures come from (verhalten.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub archiv: Vec<crate::verhalten::Aktionen>,
     /// Career end (ruhestand.rs): the season he stopped as index + 1 (0: still playing, or before this was kept), his
     /// last club, what he does now (ruhestand::TRAINER …), how often he came back, and the season (+1) we last asked.
     #[serde(default)]
@@ -437,6 +440,9 @@ pub struct Club {
     /// What kind of buyer and seller it is (vereinsprofil.rs), set once; None: a save from before 29.12.
     #[serde(default)]
     pub profil: Option<crate::vereinsprofil::Vereinsprofil>,
+    /// The person who runs its transfers (sportdirektor.rs); None: a second team, or a save from before.
+    #[serde(default)]
+    pub sportdirektor: Option<crate::sportdirektor::Direktor>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
@@ -551,6 +557,14 @@ impl MatchResult {
     pub fn seite(&self, p: usize) -> u8 {
         if self.xi_h.iter().any(|x| x.1 == p) { 0 } else if self.xi_a.iter().any(|x| x.1 == p) { 1 }
         else { self.events.iter().find(|e| e.kind == 5 && e.pid2 == Some(p)).map_or(0, |e| e.side) }
+    }
+    /// The place a player of this match had: his own in the eleven, else that of the man he came on for.
+    pub fn platz(&self, mut p: usize) -> Option<&str> {
+        for _ in 0..self.events.len() + 1 {
+            if let Some(x) = self.xi_h.iter().chain(&self.xi_a).find(|x| x.1 == p) { return Some(&x.0); }
+            p = self.events.iter().find(|e| e.kind == 5 && e.pid2 == Some(p))?.pid;
+        }
+        None
     }
     /// A side's sum of one statistic (statistik.rs index).
     pub fn summe(&self, side: u8, i: usize) -> u32 { self.stat.iter().filter(|(p, _)| self.seite(*p) == side).map(|x| crate::statistik::get(&x.1, i)).sum() }
@@ -681,6 +695,13 @@ pub struct World {
     /// Parts of the team, duels, abilities and AI tactics in the simulation switched off (spieltiefe.rs).
     #[serde(default)]
     pub spieltiefe_aus: bool,
+    /// How players behave in the simulated matches: 0 as in saves from before 29.12.2026 (chance per player), 1 by their type,
+    /// role and the state of play (verhalten.rs). A running career changes over with its next season.
+    #[serde(default)]
+    pub verhalten: u8,
+    /// Our match: both clubs with what their plans ask of the players (ours first). Set by the career with the takers.
+    #[serde(skip)]
+    pub spielplan: Option<[(usize, crate::verhalten::Tafel); 2]>,
     /// The coaches' table sums and their rests switched off (kidenkt.rs), what they know today, and the opponent's eleven
     /// for our match with the places of his formation.
     #[serde(default)]
@@ -691,6 +712,9 @@ pub struct World {
     pub denk: crate::kidenkt::Heute,
     #[serde(skip)]
     pub gegner_elf: Option<(usize, [&'static str; 11], Vec<usize>)>,
+    /// Points of those who play against their old club, for our next match only (exverein.rs).
+    #[serde(skip)]
+    pub exverein: Vec<(usize, f32)>,
     /// Weather in the simulated matches (wetter.rs): own club and the weather picked for FL27. Set by the career; None = off.
     #[serde(default)]
     pub wetter: Option<(usize, u8)>,
@@ -870,6 +894,9 @@ pub struct World {
     pub ohne_meldung: bool,
     #[serde(default)]
     pub trainer_pool: Vec<crate::trainerbank::Trainer>,
+    /// Sporting directors of the pack without a club here; nobody hires them yet.
+    #[serde(default)]
+    pub direktoren_frei: Vec<crate::sportdirektor::Direktor>,
     /// daten/ligaregeln.toml (or the career folder's copy), set on start and load.
     #[serde(skip, default = "crate::ligaregeln::eingebaut")]
     pub ligaregeln: std::sync::Arc<crate::ligaregeln::Datei>,
@@ -1177,6 +1204,28 @@ pub fn rollen_aus_lagen(spots: &[(f32, f32)]) -> [&'static str; 11] {
     }
     out
 }
+/// Where place `i` has to stand to become `ziel` (rollen_aus_lagen): near the usual spot of that position, clear of the
+/// others and without changing their roles. None for the keeper and for a wide position somebody else already has.
+pub fn lage_fuer(spots: &[(f32, f32); 11], i: usize, ziel: &str) -> Option<(f32, f32)> {
+    let alt = rollen_aus_lagen(spots);
+    if i == 0 || ziel == "GK" || (1..11).any(|j| j != i && alt[j] == ziel && ["LB", "RB", "LMF", "RMF", "LWF", "RWF"].contains(&ziel)) { return None; } // roh
+    let y0 = match ziel { "CB" => 0.2, "LB" | "RB" => 0.25, "DMF" => 0.42, "CMF" => 0.52, "LMF" | "RMF" => 0.55, "AMF" => 0.66, "LWF" | "RWF" => 0.8, "SS" => 0.77, _ => 0.84 }; // roh
+    let x0 = match ziel.as_bytes()[0] { b'L' => 0.15, b'R' => 0.85, _ => spots[i].0.clamp(0.3, 0.7) };
+    let mut best: Option<(f32, (f32, f32))> = None;
+    for a in 3..=47 { for b in 8..=45 {
+        let (x, y) = (a as f32 * 0.02, b as f32 * 0.02);
+        let mut s = *spots;
+        s[i] = (x, y);
+        let neu = rollen_aus_lagen(&s);
+        if neu[i] != ziel { continue; }
+        let andere = (1..11).filter(|&j| j != i && neu[j] != alt[j]).count() as f32;
+        // a card is about 0.2 wide and 0.14 high on the board
+        let eng: f32 = (1..11).filter(|&j| j != i).map(|j| (1.0 - ((x - spots[j].0).abs() / 0.2).max((y - spots[j].1).abs() / 0.14)).max(0.0)).sum();
+        let k = andere * 10.0 + eng * 2.0 + (x - x0).abs() + (y - y0).abs() * 2.0;
+        if best.is_none_or(|b| k < b.0) { best = Some((k, (x, y))); }
+    } }
+    best.map(|b| b.1)
+}
 /// Pitch spot (x 0 left .. 1 right, y 0 own goal .. 1 opponent goal) of each slot.
 pub fn formation_spots(f: usize) -> [(f32, f32); 11] {
     match f {
@@ -1319,7 +1368,7 @@ impl World {
             clubs.push(Club {
                 id: t.id, name: t.name.clone(), short: short_name(&t.name), league: league_of[ci], c1, c2, squad, level: 0.0, rep: 0.0,
                 tv: 0.0, gate: 0.0, comm: 0.0, opex: 0.0, lohn: 0.0, balance: 0.0, goal_kind: String::new(), goal_pos: 1, pressure: 0.0, patience: 50.0, ki_bis: 0, ki_stil: 0, trainer: None, fremd: false,
-                manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None, profil: None,
+                manager: String::new(), style: 0, fam: rng.range(40.0, 70.0), static_str: 0.0, heimat: None, profil: None, sportdirektor: None,
             });
         }
         for p in pool { let pl = mk(p, -1, &mut rng); players.push(pl); } // players without a league club are free agents
@@ -1329,7 +1378,7 @@ impl World {
             name, key, teams, fixtures: vec![], level: 68.0, deduct: vec![],
         }).collect();
         let next_id = players.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-        let mut w = World { ohne_ruhetage: false, geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, ki_ziel_aus: false, ki_rotation_aus: false, denk: Default::default(), gegner_elf: None, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: crate::date::KARRIERE_START, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, cm_typ_zahl: crate::wertung::typen_liste().len(), cm_typen: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), leih_stand: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
+        let mut w = World { exverein: vec![], verhalten: 1, spielplan: None, ohne_ruhetage: false, direktoren_frei: vec![], geld: 0, altvertrag: Default::default(), werte: WERT_STAND, wert_bezug: 0.0, wert_drift: 0.0, fallschirm: Default::default(), nat_kader_neu: false, eingespielt: Default::default(), standards_eigen: None, fifa_echt: false, belastung_aus: 0, verletzungen: 0, schiri_an: false, spieltiefe_aus: false, ki_ziel_aus: false, ki_rotation_aus: false, denk: Default::default(), gegner_elf: None, wetter: None, ausdauer: None, echter_plan: None, amateure: vec![], echt_pokal: vec![], anlagen: Default::default(), profil_cache: vec![], titelverteidiger: Default::default(), ki_ausgaben: Default::default(), eigen: Default::default(), gesichter: Default::default(), taktik_faktor: None, noten_woche: vec![], noten_monat: vec![], berichte: vec![], sommerfenster_aus: None, leagues, clubs, players, season: 0, day: crate::date::KARRIERE_START, rng, source, next_id, cups: vec![], euro_quali: vec![], titles: vec![], coef: vec![], club_coef: vec![], uefa_rang: vec![], cup_money: vec![], neutral: false, pokal_spiel: None, entscheid: vec![], europa_playoff: vec![], planen: None, ko_runde_nr: 0, db_cups: vec![], db_euro: None, ko_vorgabe: None, cids: Default::default(), zweite: vec![], koops: vec![], farm_an: false, koerper_neu: true, torwartwerte_neu: true, sperren_an: true, anstoss_neu: true, cm_typ_zahl: crate::wertung::typen_liste().len(), cm_typen: true, wechsel: vec![], team_stand: vec![], abloese: Default::default(), leih_stand: Default::default(), trainer_an: false, gleichstand_einfach: false, nicht_gemeldet: Default::default(), ohne_meldung: false, trainer_pool: vec![], ligaregeln: crate::ligaregeln::eingebaut(), teamgeist_eigen: None, nationalteams: vec![], nat_punkte: Default::default(), turniere: vec![], turnier_lose: vec![], nl: vec![], nl_saison: 0, archiv: vec![], vstat: vec![], vstat_vor: vec![], nat_turniere: vec![], nat_quali: vec![], nat_fenster: vec![], nat_weg: Default::default() };
         w.ueber_ergaenzen();
         w.init_economy();
         w.kuerzel_eindeutig();
@@ -1532,15 +1581,20 @@ impl World {
         for (p, a) in self.players.iter_mut().zip(alt) { if p.team != own as i32 { klausel_nachziehen(p, a); } }
     }
 
+    /// The reputation each club's place in the world by squad strength stands for, 0–100 (ruf.py anchors).
+    pub(crate) fn ruf_nach_staerke(&self) -> Vec<f32> {
+        let n = self.clubs.len();
+        let mut order: Vec<usize> = (0..n).collect();
+        order.sort_by(|a, b| self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap());
+        let mut ruf = vec![0.0; n];
+        for (r, c) in order.into_iter().enumerate() { ruf[c] = 100.0 * (1.0 - r as f32 / n as f32).powi(2); }
+        ruf
+    }
     /// transfers.py new_world + ruf.py anchors: contracts, wages, finances, reputation, season goals.
     fn init_economy(&mut self) {
         self.refresh_levels();
         let n = self.clubs.len();
-        let mut order: Vec<usize> = (0..n).collect();
-        order.sort_by(|a, b| self.clubs[*b].level.partial_cmp(&self.clubs[*a].level).unwrap());
-        for (r, c) in order.iter().enumerate() {
-            self.clubs[*c].rep = 100.0 * (1.0 - r as f32 / n as f32).powi(2);
-        }
+        for (c, r) in self.ruf_nach_staerke().into_iter().enumerate() { self.clubs[c].rep = r; }
         let names = PLATZHALTER_TRAINER;
         for c in 0..n {
             let mut sq = self.clubs[c].squad.clone();
@@ -1565,7 +1619,7 @@ impl World {
 
     /// First and last names of real players by nationality, and of all players together (key 0), for invented
     /// coaches (mysteini 02.12.: 20 fixed names for 5000 clubs gave the same coach many times in one league).
-    fn namenspools(&self) -> std::collections::HashMap<u16, (Vec<String>, Vec<String>)> {
+    pub(crate) fn namenspools(&self) -> std::collections::HashMap<u16, (Vec<String>, Vec<String>)> {
         let mut pools: std::collections::HashMap<u16, (Vec<String>, Vec<String>)> = std::collections::HashMap::new();
         for p in &self.players {
             let Some((v, n)) = crate::spielername::vor_nach(&p.name, p.nat) else { continue };
@@ -1581,7 +1635,7 @@ impl World {
 
     /// An invented coach name for club `c` that nobody in `vergeben` has: names of the most common nationality in the
     /// squad (all players when that pool is small), picked by the club name and `salz`, so the same world gives the same names.
-    fn trainername_aus(&self, pools: &std::collections::HashMap<u16, (Vec<String>, Vec<String>)>, c: usize, salz: &str, vergeben: &std::collections::HashSet<String>) -> String {
+    pub(crate) fn trainername_aus(&self, pools: &std::collections::HashMap<u16, (Vec<String>, Vec<String>)>, c: usize, salz: &str, vergeben: &std::collections::HashSet<String>) -> String {
         let mut zahl: std::collections::HashMap<u16, usize> = std::collections::HashMap::new();
         for &p in &self.clubs[c].squad { let n = self.players[p].nat; if n > 0 { *zahl.entry(n).or_default() += 1; } }
         let nat = zahl.into_iter().max_by_key(|&(n, z)| (z, n)).map(|x| x.0).unwrap_or(0);
@@ -1747,10 +1801,12 @@ impl World {
     pub fn table(&self, l: usize) -> Vec<Row> { self.table_live(l, &[]) }
     /// The table with today's matches at the scores given (home, away, goals): deductions, an imported table base and
     /// split groups count as in the real one.
-    pub fn table_live(&self, l: usize, live: &[(usize, usize, i32, i32)]) -> Vec<Row> { self.tabelle_aus(l, live, None) }
+    pub fn table_live(&self, l: usize, live: &[(usize, usize, i32, i32)]) -> Vec<Row> { self.tabelle_aus(l, live, None, true) }
     /// The same over some of the matches only (a tournament of the season): no table base, no deductions.
-    pub(crate) fn tabelle_teil(&self, l: usize, dabei: &dyn Fn(&Fixture) -> bool) -> Vec<Row> { self.tabelle_aus(l, &[], Some(dabei)) }
-    fn tabelle_aus(&self, l: usize, live: &[(usize, usize, i32, i32)], dabei: Option<&dyn Fn(&Fixture) -> bool>) -> Vec<Row> {
+    pub(crate) fn tabelle_teil(&self, l: usize, dabei: &dyn Fn(&Fixture) -> bool) -> Vec<Row> { self.tabelle_aus(l, &[], Some(dabei), false) }
+    /// The table as it stood before this day.
+    pub fn tabelle_vor(&self, l: usize, tag: u32) -> Vec<Row> { self.tabelle_aus(l, &[], Some(&|f| f.day < tag), true) }
+    fn tabelle_aus(&self, l: usize, live: &[(usize, usize, i32, i32)], dabei: Option<&dyn Fn(&Fixture) -> bool>, ganz: bool) -> Vec<Row> {
         let lg = &self.leagues[l];
         let mut rows: Vec<Row> = lg.teams.iter().map(|&t| Row { club: t, ..Default::default() }).collect();
         let idx = |c: usize, rows: &Vec<Row>| rows.iter().position(|r| r.club == c);
@@ -1769,7 +1825,7 @@ impl World {
                 r.form.push(c);
             }
         }
-        if dabei.is_none() { for (c, b) in &lg.basis { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.p += b[0] as u32; r.w += b[1] as u32; r.d += b[2] as u32; r.l += b[3] as u32; r.gf += b[4]; r.ga += b[5]; r.pts += b[6]; } }
+        if ganz { for (c, b) in &lg.basis { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.p += b[0] as u32; r.w += b[1] as u32; r.d += b[2] as u32; r.l += b[3] as u32; r.gf += b[4]; r.ga += b[5]; r.pts += b[6]; } }
         for (c, d) in &lg.deduct { if let Some(r) = rows.iter_mut().find(|r| r.club == *c) { r.pts -= d; } } }
         for r in rows.iter_mut() { let n = r.form.len(); if n > 5 { r.form = r.form[n - 5..].to_vec(); } }
         self.tabelle_ordnen(l, &mut rows, &gespielt);
@@ -2022,8 +2078,9 @@ impl World {
             let (x1, b1) = pick(self, h);
             let (x2, b2) = pick(self, a);
             self.ohne_meldung = false;
-            sh = x1.iter().map(|x| x.2).sum::<f32>() / x1.len().max(1) as f32 + self.fam_bonus(h) - self.duo_elf(h, &x1);
-            sa = x2.iter().map(|x| x.2).sum::<f32>() / x2.len().max(1) as f32 + self.fam_bonus(a) - self.duo_elf(a, &x2);
+            sh = x1.iter().map(|x| x.2).sum::<f32>() / x1.len().max(1) as f32 + self.fam_bonus(h) - self.duo_elf(h, &x1) + if own.is_some() { self.exverein_schnitt(&x1) } else { 0.0 };
+            sa = x2.iter().map(|x| x.2).sum::<f32>() / x2.len().max(1) as f32 + self.fam_bonus(a) - self.duo_elf(a, &x2) + if own.is_some() { self.exverein_schnitt(&x2) } else { 0.0 };
+            if own.is_some() { self.exverein.clear(); }
             xi_h = x1; xi_a = x2; bench_h = b1; bench_a = b2;
         }
         if let Some((oc, _, _, s)) = &own {
@@ -2422,6 +2479,7 @@ impl World {
         let heute = self.heute();
         let oben: Vec<bool> = res.minutes.iter().map(|(p, _)| self.players[*p].team >= 0 && self.zweite_von(self.players[*p].team as usize).is_some()).collect();
         for (p, s) in &res.stat { crate::statistik::add(&mut self.players[*p].profil.saison, s); }
+        crate::verhalten::archivieren(self, res);
         for (k, (p, m)) in res.minutes.iter().enumerate() {
             let pl = &mut self.players[*p];
             if oben[k] { pl.profil.oben = heute + 1; }
@@ -2845,6 +2903,23 @@ mod t {
         s[5] = (0.15, 0.55);
         let r = super::rollen_aus_lagen(&s);
         assert_eq!((r[5], r[8]), ("LMF", "CMF"), "zweiter LM wird zentral");
+    }
+    #[test]
+    fn position_aus_der_liste_stellt_die_karte_um() {
+        for f in 0..super::FORMATIONS.len() {
+            let (s, alt) = (super::formation_spots(f), super::formation_slots(f));
+            for i in 0..11 { for ziel in crate::pesdb::POS {
+                let vergeben = ["LB", "RB", "LMF", "RMF", "LWF", "RWF"].contains(&ziel) && (1..11).any(|j| j != i && alt[j] == ziel);
+                let ort = super::lage_fuer(&s, i, ziel);
+                assert_eq!(ort.is_none(), i == 0 || ziel == "GK" || vergeben, "{} place {i} to {ziel}", super::FORMATIONS[f]);
+                let Some(o) = ort else { continue };
+                let mut n = s;
+                n[i] = o;
+                let mut soll = alt;
+                soll[i] = ziel;
+                assert_eq!(super::rollen_aus_lagen(&n), soll, "{} place {i} to {ziel}: only he changes", super::FORMATIONS[f]);
+            } }
+        }
     }
     #[test]
     fn kuerzel_je_land_eindeutig() {

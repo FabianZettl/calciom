@@ -265,6 +265,14 @@ fn u21_staerke(c: &Career, n: u16) -> f32 {
     o.iter().take(11).sum::<f32>() / 11.0f32.min(o.len().max(1) as f32)
 }
 
+/// All nations with enough players by their points; equal points go by the nation's number, else they would swap places every frame.
+fn weltrangliste(w: &crate::world::World) -> Vec<u16> {
+    let mut zahl: std::collections::HashMap<u16, usize> = Default::default();
+    for p in &w.players { if p.nat > 0 && p.team != -2 { *zahl.entry(p.nat).or_default() += 1; } }
+    let mut nats: Vec<(f32, u16)> = zahl.into_iter().filter(|&(n, k)| k >= 16 || w.nationalteams.iter().any(|x| x.nat == n)).map(|x| x.0).filter(|&n| !crate::nationen::name(w, n).is_empty()).map(|n| (w.fifa_punkte(n), n)).collect();
+    nats.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    nats.into_iter().map(|x| x.1).collect()
+}
 /// Nationalteams › Länder, built like the club page (Fabian 23.11.): the ranking on the left, on the right the nation's
 /// hero with facts, the coach and his philosophy, titles and the squad by lines.
 fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
@@ -274,11 +282,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     let l = Rect::new(x0() + 4.0, seite_oben(), lw, h);
     let r = Rect::new(x0() + lw + 16.0, seite_oben(), cbreite() - lw - 12.0, h);
     // every nation with enough players, also before the first international break (then ranked by strength)
-    let mut zahl: std::collections::HashMap<u16, usize> = Default::default();
-    for p in &c.world.players { if p.nat > 0 && p.team != -2 { *zahl.entry(p.nat).or_default() += 1; } }
-    let mut nats: Vec<u16> = zahl.into_iter().filter(|&(n, k)| k >= 16 || c.world.nationalteams.iter().any(|x| x.nat == n)).map(|x| x.0).filter(|&n| !crate::nationen::name(&c.world, n).is_empty()).collect();
-    let punkte: std::collections::HashMap<u16, f32> = nats.iter().map(|&n| (n, c.world.fifa_punkte(n))).collect();
-    nats.sort_by(|a, b| punkte[b].partial_cmp(&punkte[a]).unwrap());
+    let mut nats = weltrangliste(&c.world);
     // the world rank before filtering, then grouped by confederation and sorted by strength or name (Fabian 23.11.)
     let weltrang: std::collections::HashMap<u16, usize> = nats.iter().enumerate().map(|(i, &n)| (n, i + 1)).collect();
     const VERBAENDE: [&str; 6] = ["UEFA", "CONMEBOL", "CONCACAF", "CAF", "AFC", "OFC"]; // roh
@@ -302,7 +306,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
         if n == wahl { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, alpha(Theme::akzent(), 0.16)); } else if ui.hover(rr) { rrect(rr.x, rr.y, rr.w, rr.h, 6.0, Theme::erhoehung()); }
         ui.text(&format!("{}.", weltrang[&n]), rr.x + 6.0, rr.y + 17.0, 13.0, Theme::gedaempft());
         ui.text(&ui.fit(&crate::nationen::name_anzeige(&c.world, n), 14.0, rr.w * 0.6), rr.x + 44.0, rr.y + 17.0, 14.0, Theme::text());
-        ui.text_right(&format!("{:.0}", punkte[&n]), rr.x + rr.w - 8.0, rr.y + 17.0, 13.0, Theme::text2());
+        ui.text_right(&format!("{:.0}", c.world.fifa_punkte(n)), rr.x + rr.w - 8.0, rr.y + 17.0, 13.0, Theme::text2());
         if ui.hit(rr) { v.nt_wahl = Some(n); }
     }
     // the hero in a colour of the nation's own (no flag data yet: fixed from its number)
@@ -418,5 +422,22 @@ fn nl_seite(ui: &mut Ui, v: &mut View, c: &mut Career, top: f32) {
             let kurz = |n: u16| crate::nationen::name_anzeige(&c.world, n).chars().take(12).collect::<String>();
             ui.text(&ui.fit(&format!("{}. {} {}:{} {}", x.runde + 1, kurz(x.h), x.hg, x.ag, kurz(x.a)), 12.0, gr.w * 0.42), gr.x + gr.w * 0.57, y, 12.0, Theme::text2());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Nations with the same points keep their order from frame to frame.
+    #[test]
+    fn gleiche_punkte_flackern_nicht() {
+        let mut w = crate::world::testwelt(7);
+        // the built-in world knows only a few nations: sixteen, each with players enough
+        for (i, p) in w.players.iter_mut().enumerate() { p.nat = 200 + (i % 16) as u16; }
+        let nats = super::weltrangliste(&w);
+        assert!(nats.len() > 5, "{nats:?}");
+        for &n in &nats { w.nat_punkte.insert(n, 1500.0); }
+        let mut soll = nats;
+        soll.sort_unstable();
+        for _ in 0..20 { assert_eq!(super::weltrangliste(&w), soll); }
     }
 }

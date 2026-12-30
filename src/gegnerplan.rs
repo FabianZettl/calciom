@@ -20,7 +20,9 @@ pub struct Duell { pub club: usize, pub trainer: String, pub season: u32, pub to
 /// how strongly his coach adapted (1 = as the situation asks).
 pub struct GegnerPlan { pub k: Taktik9, pub t: crate::game::Tactic, pub gruende: Vec<String>, pub faktor: f32,
     /// How his side plays (feature gegner_mutig), a section of gegner.toml [stil].
-    pub stil: Option<&'static str> }
+    pub stil: Option<&'static str>,
+    /// Line and pressing before rounding (feature gegner_spieler).
+    pub roh: [f32; 2] }
 /// The way of playing a coach's idea belongs to (only a clear underdog parks the bus, see `gegner_plan`).
 fn spielweise(idee: usize) -> &'static str {
     match IDEEN[idee.min(FREI)] {
@@ -78,7 +80,9 @@ impl Career {
         (f.h == club || f.a == club).then_some((t.0, f, t.1))
     }
     /// The opponent's whole plan (see the module text); None with the feature gegnertaktik off.
-    pub fn gegner_plan(&self, club: usize) -> Option<GegnerPlan> {
+    pub fn gegner_plan(&self, club: usize) -> Option<GegnerPlan> { self.gegner_plan_mit(club, None) }
+    /// The same with these men (place, player) instead of his eleven of today: after a sub or a red card.
+    pub fn gegner_plan_mit(&self, club: usize, elf: Option<&[(&str, usize)]>) -> Option<GegnerPlan> {
         if !self.feature("gegnertaktik") { return None; } // roh
         let (typ_an, lage_an, scout_an, lernt_an) = (self.feature("gegner_typ"), self.feature("gegner_lage"), self.feature("gegner_scout"), self.feature("gegner_lernt")); // roh
         let typ = self.ki_typ(club);
@@ -113,7 +117,9 @@ impl Career {
         let mut w = Wunsch::default();
         // the gap in strength and how we play (as before: a clearly weaker side sits deeper, a stronger one pushes on)
         let d = crate::mensch::kaderstaerke(&self.world, self.own) - crate::mensch::kaderstaerke(&self.world, club);
-        if d > 6.0 { w.ment -= 2.0; w.regler("linie", -1.0); w.regler("kompakt", 1.0); w.regler("pressing", -1.0); w.grund(3.0, self.vk("gp.g.wir_staerker", &salz)); } // roh
+        let nach_elf = self.gegner_nach_elf();
+        if nach_elf { if d.abs() > 4.0 { w.grund(2.0, self.vk(if d > 0.0 { "gp.g.wir_staerker" } else { "gp.g.er_staerker" }, &salz)); } } // roh
+        else if d > 6.0 { w.ment -= 2.0; w.regler("linie", -1.0); w.regler("kompakt", 1.0); w.regler("pressing", -1.0); w.grund(3.0, self.vk("gp.g.wir_staerker", &salz)); } // roh
         else if d > 2.0 { w.ment -= 1.0; w.regler("linie", -1.0); w.grund(2.0, self.vk("gp.g.wir_staerker", &salz)); } // roh
         else if d < -4.0 { w.ment += 1.0; w.regler("pressing", 1.0); w.regler("linie", 1.0); w.grund(2.0, self.vk("gp.g.er_staerker", &salz)); } // roh
         let wir = &self.t9;
@@ -139,6 +145,26 @@ impl Career {
                 }
             }
         }
+        let daheim = spiel.is_some_and(|(wo, f, i)| f.h == club && !matches!(wo, Wo::Pokal(ci) if self.world.cups[ci].fx[i].neutral));
+        // only a clear underdog parks the bus; a coach of the ball or the press gives his football up much later than the others
+        let ab = g(if daheim { "stil.block_heim" } else { "stil.block_auswaerts" }); // roh
+        let aussenseiter = d >= if spielweise(idee) == "umschalten" { ab } else { ab * g("stil.block_ueberzeugt") }; // roh
+        // his own men and the gap in strength (gegnerelf.rs)
+        let mut roh = [0.0f32; 2];
+        if nach_elf {
+            let b = match elf { Some(e) => self.elfbild(e.iter().copied()), None => self.elfbild(self.gegner_elf_heute(club).iter().map(|x| (x.0.as_str(), x.1))) };
+            let s = crate::gegnerelf::schub(&b, d, daheim, spielweise(idee) != "umschalten", faktor); // roh
+            for (n, v) in [("linie", s.linie), ("pressing", s.pressing), ("kompakt", s.kompakt), ("tempo", s.tempo), ("passweg", s.passweg)] { w.regler(n, v / faktor.max(0.01)); } // roh, his men are no matter of taste
+            w.ment += s.mentalitaet / faktor.max(0.01);
+            for (gewicht, k) in &s.gruende { w.grund(*gewicht, self.vk(&format!("gp.g.elf_{k}"), &salz)); } // roh
+            // he does not press far ahead of his own back line
+            let (li, i) = (REGLER.iter().position(|x| *x == "linie").unwrap_or(0), REGLER.iter().position(|x| *x == "pressing").unwrap_or(0)); // roh
+            if !aussenseiter { w.r[li] = w.r[li].max((3.0 - k.regler[li] as f32) / faktor.max(0.01)); }
+            let (l, p) = (k.regler[li] as f32 + w.r[li] * faktor, k.regler[i] as f32 + w.r[i] * faktor);
+            let zu_viel = p.min(5.0) - l.max(1.0) - crate::regeln::f("gegner", "elf.pressing_ueber_linie");
+            if zu_viel > 0.0 { w.r[i] = (p.min(5.0) - zu_viel - k.regler[i] as f32) / faktor.max(0.01); }
+            roh = [l, k.regler[i] as f32 + w.r[i] * faktor];
+        }
         // the coach's type: a stubborn one keeps his football, a pragmatic one turns to what the day asks
         for (i, v) in w.r.iter().enumerate() { k.regler[i] = (k.regler[i] as f32 + (v * faktor).round()).clamp(1.0, 5.0) as u8; }
         k.mentalitaet = (k.mentalitaet as f32 + (w.ment * faktor).round()).clamp(1.0, 7.0) as u8;
@@ -150,11 +176,10 @@ impl Career {
         }
         // his way of playing keeps its shape whatever the wishes add up to: FL27 alone lets nearly everybody sit deep
         let stil = self.feature("gegner_mutig").then(|| { // roh
-            let daheim = spiel.is_some_and(|(wo, f, i)| f.h == club && !matches!(wo, Wo::Pokal(ci) if self.world.cups[ci].fx[i].neutral));
-            let ab = g(if daheim { "stil.block_heim" } else { "stil.block_auswaerts" }); // roh
-            // a coach of the ball or the press gives his football up much later than the others
-            let mut s = spielweise(idee);
-            if d >= if s == "umschalten" { ab } else { ab * g("stil.block_ueberzeugt") } { s = "block"; } // roh
+            // whoever is no clear underdog keeps some courage; his men have decided the rest: the name follows from the line
+            if nach_elf && !aussenseiter { k.mentalitaet = k.mentalitaet.max(4); }
+            if nach_elf { return if k.r("linie") <= 2 { "block" } else { spielweise(idee) }; } // roh
+            let s = if aussenseiter { "block" } else { spielweise(idee) }; // roh
             // on the front foot at home, and against a weaker side
             if s != "block" && (daheim || d < -4.0) { add(&mut k, "linie", 1); } // roh
             let grenze = |n: &str, v: u8| crate::regeln::wert_oder("gegner", &format!("stil.{s}.{n}")).and_then(|x| x.as_array()).map_or(v, |x| v.clamp(x[0].as_u64().unwrap_or(1) as u8, x[1].as_u64().unwrap_or(7) as u8));
@@ -166,9 +191,8 @@ impl Career {
         w.gruende.sort_by(|a, b| b.0.total_cmp(&a.0));
         if typ_an { gruende.insert(0, crate::tf!(&self.vk(&format!("gp.typ.{}", crate::ki::TYPEN[typ]), &salz), crate::inhalt::anzeige(&cl.manager))); } // roh
         gruende.extend(w.gruende.into_iter().map(|x| x.1));
-        let mut t = crate::game::Tactic::default();
-        crate::taktik9::uebersetzen(&k, &mut t, false);
-        Some(GegnerPlan { k, t, gruende, faktor, stil })
+        let t = self.gegner_fl27(&k);
+        Some(GegnerPlan { k, t, gruende, faktor, stil, roh })
     }
     /// The situation before the match: home or away, our name, the table, a second leg, a derby, his form, tired legs.
     /// Returns whether his legs are tired.
@@ -454,8 +478,7 @@ impl Career {
         let art = self.gegner_reaktion(club, 46, diff, rot, pokal).or_else(|| if self.feature("ki_halbzeit") { self.gegner_pause(club, &self.pause_lage(club, diff, 0.0, 0.0)).0 } else { None })?; // roh
         let p = self.gegner_plan(club)?;
         let k = plan_nach(&p.k, art);
-        let mut t = crate::game::Tactic::default();
-        crate::taktik9::uebersetzen(&k, &mut t, false);
+        let t = self.gegner_fl27(&k);
         let pesdb = crate::fl27::karriere_pesdb(&self.karriere_dir());
         let id = self.world.clubs[club].id;
         crate::fl27::regler_schreiben(&pesdb, id, Some(t.kompakt.clamp(1, 10) as u8), Some(crate::taktik9::unterstuetzung(&k)), Some(t.linie.clamp(1, 10) as u8)).ok()?;

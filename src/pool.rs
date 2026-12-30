@@ -265,11 +265,12 @@ pub fn absender_person(club_id: u32, from: &str) -> Option<(String, String)> {
     Some((name, wort))
 }
 /// Like `absender_person`, but the club's real president, sporting director or finance director where the list
-/// (vereinsfuehrung.toml) knows one.
-pub fn absender_echt(club_id: u32, club: &str, from: &str) -> Option<(String, String)> {
-    let (name, wort) = absender_person(club_id, from)?;
+/// (vereinsfuehrung.toml) knows one; the sporting director is the one in office in this career.
+pub fn absender_echt(c: &Career, from: &str) -> Option<(String, String)> {
+    let (name, wort) = absender_person(c.club().id, from)?;
     let rolle = crate::regeln::wert_oder("posteingang", &format!("von.{from}")).and_then(|v| v.as_str().map(|s| s.to_string())).unwrap_or_default();
-    Some((crate::vereinsfuehrung::person(club, crate::vereinsfuehrung::amt(&rolle)).unwrap_or(name), wort))
+    if let Some(d) = c.sportdirektor(c.own).filter(|_| rolle == "sportdirektor") { return Some((d.name.clone(), wort)); }
+    Some((crate::vereinsfuehrung::person(&c.club().name, crate::vereinsfuehrung::amt(&rolle)).unwrap_or(name), wort))
 }
 pub fn titel(tid: &str) -> String { varianten(&format!("pool.{tid}.titel")).first().map(|s| s.to_string()).unwrap_or_else(|| tid.replace('_', " ")) }
 

@@ -961,6 +961,7 @@ impl Career {
             let vorher = pl.ovr;
             pl.ovr = crate::pesdb::ovr(&pl.attrs, crate::pesdb::pos_index(&pl.pos)).clamp(30.0, 99.0);
             pl.ent.folge_woche += pl.ovr - vorher;
+            if pl.youth != 0 { continue; }
             let n = pl.name.clone();
             let fa = crate::inhalt::t(&format!("faehigkeit.{}", NAMEN[i]));
             self.msg(1, crate::inhalt::t("med.vg.absender"), &crate::tf!("ui.ent.folge_titel", n), &crate::tf!("ui.ent.folge_text", n, tage, fa, verlust), Action::None);

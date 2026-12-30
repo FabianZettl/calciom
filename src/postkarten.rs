@@ -247,7 +247,7 @@ fn text_bloecke(s: &str) -> Vec<B> {
 }
 /// The building blocks of a message, from the game state.
 /// Who speaks for a sender: the person of an office (the president for „Präsidium“ …), else the sender itself.
-pub fn sprecher(c: &Career, from: &str) -> String { crate::pool::absender_echt(c.club().id, &c.club().name, from).map(|x| x.0).unwrap_or_else(|| from.to_string()) }
+pub fn sprecher(c: &Career, from: &str) -> String { crate::pool::absender_echt(c, from).map(|x| x.0).unwrap_or_else(|| from.to_string()) }
 /// The blocks of a message: every message about one of our players (or a player at all) opens with his banner, so the
 /// card is never bare text (Fabian 24.11.).
 pub fn bausteine(c: &Career, m: &Msg) -> Vec<B> {
@@ -277,7 +277,7 @@ pub fn bausteine(c: &Career, m: &Msg) -> Vec<B> {
 /// An answered message in its parts: what was written, the own answer, what came of it. The body is one text
 /// (`ui.game.antwort`), so the answers the message keeps are searched in it, in every language: the save may be older
 /// than the language chosen now. None: not answered, or no answer found.
-fn antwort_trennen(m: &Msg) -> Option<(String, String, String)> {
+pub fn antwort_trennen(m: &Msg) -> Option<(String, String, String)> {
     let Action::Wahl { optionen, .. } = &m.action else { return None };
     crate::inhalt::SPRACHEN.iter().flat_map(|&s| optionen.iter().map(move |o| (s, &o.1))).filter(|x| !x.1.is_empty()).find_map(|(s, o)| {
         let marke = crate::inhalt::tf_in(s, "ui.game.antwort", &[String::new(), o.clone(), String::new()]);
@@ -349,10 +349,14 @@ fn bausteine_roh(c: &Career, m: &Msg) -> Vec<B> {
         return v;
     }
     if !m.karte.is_empty() && !m.spieler.is_empty() {
-        let kacheln: Vec<(usize, String, Color, String)> = m.spieler.iter().zip(m.werte.iter().chain(std::iter::repeat(&0.0))).filter(|(p, _)| **p < c.world.players.len()).take(9).map(|(&p, &w)| {
+        let kacheln: Vec<(usize, String, Color, String)> = m.spieler.iter().zip(m.werte.iter().chain(std::iter::repeat(&0.0))).filter(|(p, _)| **p < c.world.players.len()).take(9).enumerate().map(|(i, (&p, &w))| {
             let pl = &c.world.players[p];
+            let potenzial = |r: (f32, f32)| (p, crate::scouting::spanne_text(r), Theme::akzent(), format!("{} · {}", t("potenzial"), pos_de(&pl.pos)));
             match m.karte.as_str() {
+                "talente" => potenzial((w, m.werte.get(m.spieler.len() + i).copied().unwrap_or(w))),
                 "ehrung" => (p, format!("{w:.1}"), Theme::gold(), crate::tf!("ui.post.karte_ehrung", pos_de(&pl.pos), pl.goals)),
+                // a message from before the range: no change is that big, it was his exact potential (or a loanee's rating)
+                _ if w >= 25.0 => potenzial(c.anzeige_pot_range(p)),
                 _ => (p, format!("{:+.0}", w).replace('-', "−"), if w >= 0.0 { Theme::gut() } else { Theme::problem() }, crate::tf!("ui.post.karte_staerke", c.staerke_text(p), pos_de(&pl.pos))),
             }
         }).collect();
@@ -953,7 +957,7 @@ fn ziel_seite(m: &Msg, art: Art) -> Option<(Page, &'static str)> {
     // straight to where the matter is settled (Kai 26.12./27.12.): sponsor terms, the fixture list, the table
     if let Action::Wahl { art, .. } = &m.action {
         if art.starts_with("wv:sponsor|") { return Some((Page::Marken, "ui.post.zu_sponsoren")); }
-        if art.starts_with(crate::id("testanfrage:")) { return Some((Page::Kalender, "liga.zum_kalender")); }
+        if art.starts_with(crate::id("testanfrage:")) || m.karte == crate::angebote::KARTE { return Some((Page::Kalender, "liga.zum_kalender")); }
     }
     match art { Art::Woche => Some((Page::Tabellen, "ui.post.zur_tabelle")), Art::Verletzung => Some((Page::Medizin, "ui.post.zur_medizin")), Art::Vorstand => Some((Page::Praesidium, "ui.post.zum_praesidium")), _ => None }
 }
@@ -1392,7 +1396,8 @@ pub fn antworten(c: &Career, m: &Msg) -> Vec<(String, u8, bool, u8)> {
         if [crate::id("lob"), crate::id("warm"), crate::id("ruhig"), crate::id("verstaend"), crate::id("einsaetze"), crate::id("geduld"), crate::id("annehm"), crate::id("foerder"), crate::id("vertrau")].iter().any(|x| k.contains(x)) { 0 }
         else if [crate::id("hart"), crate::id("kritik"), crate::id("druck"), crate::id("straf"), crate::id("verkauf"), crate::id("suchen"), crate::id("ablehn"), crate::id("abmahn")].iter().any(|x| k.contains(x)) { 2 } else { 1 }
     };
-    if m.done { return vec![]; }
+    // the offers of a day are answered one by one (angebote_zeichnen)
+    if m.done || m.karte == crate::angebote::KARTE { return vec![]; }
     match &m.action {
         Action::Wahl { optionen, .. } => optionen.iter().take(6).enumerate().map(|(k, o)| (o.1.clone(), k as u8, true, ton(&o.0))).collect(),
         Action::Complaint { .. } => [crate::inhalt::t("ui.pages.1_du_bekommst_deine_einsaetze"), crate::inhalt::t("ui.pages.2_zeig_es_im_training"), crate::inhalt::t("ui.pages.3_dann_suchen_wir_dir")]
@@ -1434,7 +1439,7 @@ pub fn ergebnis_text(c: &mut Career, i: usize, f: &[(String, f32)]) -> String {
     let m = &c.inbox[i];
     let team = amt_spricht(m);
     let wer = if team { vec![] } else { beteiligte(c, m) };
-    let von = crate::pool::absender_echt(c.club().id, &c.club().name, &m.from).map(|x| x.0).unwrap_or_else(|| crate::inhalt::anzeige(&m.from).to_string());
+    let von = crate::pool::absender_echt(c, &m.from).map(|x| x.0).unwrap_or_else(|| crate::inhalt::anzeige(&m.from).to_string());
     let name = match wer.as_slice() { [p] => c.world.players[*p].name.clone(), _ => von.clone() };
     let salz = format!("{}|{}", m.title, c.abs());
     // nothing changed: whoever wrote takes note, not the player he wrote about
@@ -1451,10 +1456,61 @@ pub fn ergebnis_text(c: &mut Career, i: usize, f: &[(String, f32)]) -> String {
     crate::tf!("ui.post.ergebnis.satz", saetze.join(" "), kurz.join(", "))
 }
 
+/// The answer to message `i`, with what it brings written under it.
+fn beantworten(v: &mut View, c: &mut Career, i: usize, opt: u8, ja: bool) {
+    let f = folgen(c, i, opt, ja);
+    let e = ergebnis_text(c, i, &f);
+    let nein = match c.inbox[i].action { Action::TransferOffer { pid, club, .. } if ja && opt == 0 => c.verkauf_zu_spaet(pid).or_else(|| c.verkauf_verweigert(pid, club)), _ => None };
+    let id = c.inbox[i].id;
+    c.answer(i, ja, opt);
+    // by its number: the answer may have put new messages on top
+    if let Some(m) = c.inbox.iter_mut().find(|m| m.id == id) { m.body = format!("{}\n\n{e}", m.body); }
+    v.post_folgen = None;
+    match nein { Some(n) => v.toast(&n, false), None => v.toast(crate::inhalt::t("vg.ausgang.kurz.abgeschlossen"), true) }
+}
+/// The offers of a day (angebote.rs): a row each with its date, deadline, what stands in its way and its own answers.
+/// Returns where the rows end, None after an answer.
+fn angebote_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, i: usize, angebote: &[crate::angebote::Angebot]) -> Option<f32> {
+    let w = r.w - 18.0;
+    let offen = angebote.iter().any(|a| a.antwort.is_none());
+    let r = if offen {
+        if ui.button(Rect::new(r.x + w - 220.0, r.y, 220.0, 28.0), crate::inhalt::t("pk.delegieren"), false) { c.angebote_delegieren(i); v.toast(crate::inhalt::t("ui.vorgang.vom_co_trainer_beantwortet"), true); return None; }
+        Rect::new(r.x, r.y + 36.0, r.w, r.h - 36.0)
+    } else { r };
+    let kb = (w * 0.16).clamp(80.0, 130.0);
+    let tw = w - 76.0 - 2.0 * kb - 24.0;
+    let zeilen: Vec<Vec<(String, Color)>> = angebote.iter().map(|a| {
+        let termin = if a.frist.is_empty() { a.termin.clone() } else { format!("{} · {}", a.termin, a.frist) }; // roh
+        let texte = [(&termin, Theme::text()), (&a.info, Theme::text2())].into_iter().chain(a.konflikte.iter().map(|k| (k, Theme::problem()))).chain(a.antwort.iter().map(|x| (x, Theme::gut())));
+        texte.filter(|x| !x.0.is_empty()).flat_map(|(s, f)| ui.wrap(s, 14.0, tw).into_iter().map(move |z| (z, f))).collect()
+    }).collect();
+    let hs: Vec<f32> = zeilen.iter().map(|z| (z.len() as f32 * 18.0 + 46.0).max(64.0).min(r.h - 8.0) + 8.0).collect();
+    // as in b_bereich: how far it can scroll, then the rows that fit whole
+    let (mut rest, mut ab) = (0.0, hs.len());
+    while ab > 0 && rest + hs[ab - 1] <= r.h { rest += hs[ab - 1]; ab -= 1; }
+    let start = scroll_schritt(ui, v, r, hs.len(), hs.len() - ab, 1.0);
+    let mut y = r.y;
+    for ((a, z), h) in angebote.iter().zip(&zeilen).zip(&hs).skip(start) {
+        if y + h - 8.0 > r.y + r.h { break; }
+        let k = Rect::new(r.x, y, w, h - 8.0);
+        y += h;
+        rrect(k.x, k.y, k.w, k.h, 8.0, Theme::flaeche());
+        if let Some(g) = a.club { let (c1, _) = club_color(c, g); ui.club_crest(k.x + 36.0, k.y + 34.0, 22.0, c.world.clubs[g].id, c1, &c.world.clubs[g].short); }
+        else { draw_poly(k.x + 36.0, k.y + 34.0, 40, 22.0, 0.0, Art::Meilenstein.farbe()); art_symbol(Art::Meilenstein, k.x + 36.0, k.y + 34.0, 14.0, WHITE); }
+        ui.text_semi(&ui.fit(&a.name, 18.0, tw), k.x + 76.0, k.y + 26.0, 18.0, Theme::text());
+        for (n, (s, f)) in z.iter().enumerate() { ui.text(s, k.x + 76.0, k.y + 47.0 + n as f32 * 18.0, 14.0, *f); }
+        let Some(m) = c.inbox.iter().position(|m| m.id == a.id).filter(|_| a.antwort.is_none()) else { continue };
+        for (n, (txt, opt, ja, _)) in antworten(c, &c.inbox[m]).into_iter().enumerate() {
+            if ui.button(Rect::new(k.x + k.w - (2 - n.min(1)) as f32 * (kb + 8.0), k.y + 14.0, kb, 36.0), &txt, false) { beantworten(v, c, m, opt, ja); return None; }
+        }
+    }
+    Some(if ab > 0 { r.y + r.h } else { y - 8.0 })
+}
 /// The whole message: band, urgency, blocks, answers as cards, context on the right.
 fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usize) {
-    let m = c.inbox[i].clone();
+    let m = c.brief(i).into_owned();
     let art = art_von(&m);
+    let angebote = c.angebote(i);
     // the stage in the club's colour: the player concerned with his shirt, else who writes or the club it is about; the
     // subject large, sender, kind and time stamp below
     let wer = beteiligte(c, &m);
@@ -1463,7 +1519,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     let boden = crate::ui::buehne(band, Theme::verein());
     ui.rahmen(band);
     // a sender that is an office (board, press, agents, fans) shows its person: name, face and role
-    let person = crate::pool::absender_echt(c.club().id, &c.club().name, &m.from);
+    let person = crate::pool::absender_echt(c, &m.from);
     let gesicht = person.as_ref().map(|x| x.0.clone()).unwrap_or_else(|| m.from.clone());
     let my = band.y + band.h / 2.0;
     let absender = |ui: &mut Ui, x: f32, y: f32, r: f32| match msg_spieler(c, &m).filter(|&p| art == Art::Gespraech && spricht_selbst(c, &m, p)) {
@@ -1541,8 +1597,9 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     let hat_knopf = matches!(m.action, Action::Report { .. }) || (matches!(m.action, Action::TransferOffer { .. }) && !m.done) || zum_gespraech
         || m.karte == "kit_sponsor" || m.karte == "rueckblick" || art == Art::Gegner || ziel.is_some();
     let knopf_h = if hat_knopf { 50.0 } else { 0.0 };
-    let bloecke = bausteine(c, &m);
+    let bloecke = if angebote.is_empty() { bausteine(c, &m) } else { vec![] };
     let (mut wer, mut vs) = (wer, vereine_von(c, &m));
+    vs.extend(angebote.iter().filter_map(|a| a.club));
     b_bezug(&bloecke, &mut wer, &mut vs);
     if vs.is_empty() { vs.push(c.own); }
     for l in [&mut wer, &mut vs] { let mut seen = std::collections::HashSet::new(); l.retain(|x| seen.insert(*x)); }
@@ -1565,7 +1622,11 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
     LINKS.with(|l| *l.borrow_mut() = links);
     KLICK.with(|k| k.set(None));
     UNTER.with(|u| u.borrow_mut().take());
-    let ende = b_bereich(ui, v, c, Rect::new(haupt.x, y, haupt.w, haupt.y + haupt.h - y - karten_h - knopf_h - 8.0), &bloecke);
+    let feld = Rect::new(haupt.x, y, haupt.w, haupt.y + haupt.h - y - karten_h - knopf_h - 8.0);
+    let ende = if angebote.is_empty() { b_bereich(ui, v, c, feld, &bloecke) } else {
+        let Some(e) = angebote_zeichnen(ui, v, c, feld, i, &angebote) else { return };
+        e
+    };
     LINKS.with(|l| l.borrow_mut().clear());
     match KLICK.with(|k| k.take()) {
         Some(Ziel::Spieler(p)) => { v.modal = Modal::Player(p); ui.clicked = false; }
@@ -1609,15 +1670,7 @@ fn meldung_zeichnen(ui: &mut Ui, v: &mut View, c: &mut Career, rd: Rect, i: usiz
                 _ => None,
             };
             if let Some(p) = geht { v.modal = Modal::Entlassen(p); return; }
-            let f = folgen(c, i, opt, ja);
-            let e = ergebnis_text(c, i, &f);
-            let nein = match c.inbox[i].action { Action::TransferOffer { pid, club, .. } if ja && opt == 0 => c.verkauf_zu_spaet(pid).or_else(|| c.verkauf_verweigert(pid, club)), _ => None };
-            let id = c.inbox[i].id;
-            c.answer(i, ja, opt);
-            // by its number: the answer may have put new messages on top
-            if let Some(m) = c.inbox.iter_mut().find(|m| m.id == id) { m.body = format!("{}\n\n{e}", m.body); }
-            v.post_folgen = None;
-            match nein { Some(n) => v.toast(&n, false), None => v.toast(crate::inhalt::t("vg.ausgang.kurz.abgeschlossen"), true) }
+            beantworten(v, c, i, opt, ja);
             return;
         }
         // delegate: the assistant answers it (Fabian 23.11.)
@@ -1856,6 +1909,46 @@ mod post_t {
         let text: String = bausteine(&c, &m).iter().filter_map(|b| if let B::Text(t) = b { Some(t.clone()) } else { None }).collect();
         let (n, og) = (|i: usize| c.world.players[p[i]].name.clone(), crate::inhalt::t("ui.pages.et"));
         assert!(text.contains(&format!("{}{og}", n(1))) && !text.contains(&format!("{}{og}", n(0))), "{text}");
+    }
+    /// The talent day showed each youngster's exact potential as a change ("+60"): now the range of the text, without a
+    /// sign, also in a message from an older save. A real change keeps its sign.
+    #[test]
+    fn talenttag_zeigt_die_spanne() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let neu = c.talenttag();
+        let titel = crate::inhalt::t("ui.jugend.talenttag.titel");
+        let m = c.inbox.iter().find(|m| m.title == titel).unwrap().clone();
+        let kacheln = |c: &Career, m: &Msg| bausteine(c, m).into_iter().find_map(|b| if let B::Kacheln(k) = b { Some(k) } else { None }).unwrap();
+        let alt = Msg { karte: "entwicklung".into(), werte: m.spieler.iter().map(|&p| c.world.players[p].pot).collect(), ..m.clone() };
+        for (m, k) in [(&m, kacheln(&c, &m)), (&alt, kacheln(&c, &alt))] {
+            assert_eq!(k.len(), neu.len().min(6));
+            for (p, zahl, _, unter) in k {
+                let (a, b) = c.anzeige_pot_range(p);
+                assert_eq!(zahl, crate::scouting::spanne_text((a, b)));
+                assert!(m.body.contains(&format!("({a:.0}–{b:.0})")) && unter.starts_with(crate::inhalt::t("ui.post.potenzial")), "{zahl} {unter}");
+            }
+        }
+        // the message keeps the range it was sent with
+        let vorher: Vec<String> = kacheln(&c, &m).into_iter().map(|k| k.1).collect();
+        for &p in &neu { c.world.players[p].pot += 5.0; }
+        assert_eq!(kacheln(&c, &m).into_iter().map(|k| k.1).collect::<Vec<_>>(), vorher);
+        let sq = c.squad();
+        c.msg(1, "a", "b", "c", Action::None);
+        c.meldung_karte(Art::Talent, crate::id("entwicklung"), vec![(sq[0], 3.0), (sq[1], -2.0)]);
+        assert_eq!(kacheln(&c, &c.inbox[0]).into_iter().map(|k| k.1).collect::<Vec<_>>(), ["+3", "−2"]);
+    }
+    /// The simple loan report showed the rating as a change ("+63").
+    #[test]
+    fn leihbericht_zeigt_die_veraenderung() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        c.set_feature("leihen", false);
+        let p = c.squad()[20];
+        c.world.an_partner(p, 0, 2, false);
+        let ovr = c.world.players[p].ovr;
+        c.world.players[p].leihe.as_mut().unwrap().start = ovr - 2.0;
+        c.leih_bericht();
+        let m = c.inbox.iter().find(|m| m.title == crate::inhalt::t("ui.leihe.bericht_titel")).unwrap();
+        assert!(m.werte.len() == 1 && m.werte[0] > 0.0 && m.werte[0] < 10.0, "{:?}", m.werte);
     }
     /// The weekly development showed the shirt of its first player: several players get the club's crest, one his picture,
     /// also when the message comes from a save, and all of them stay under Involved (the links).

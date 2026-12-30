@@ -83,11 +83,19 @@ pub fn installieren() {
         *LADEN.lock().unwrap() = r.err();
     });
 }
-/// Unpacks a zip (stored and deflated files, no zip64) into `ziel`. Windows needs no tar.exe for it, which Wine and
-/// CrossOver do not have. sd-cli.exe, the file that says "installed", comes last: a broken try is not taken for done.
+/// Unpacks a zip into `ziel`. Windows needs no tar.exe for it, which Wine and CrossOver do not have. sd-cli.exe, the file
+/// that says "installed", comes last: a broken try is not taken for done.
 fn entpacken(zip: &Path, ziel: &Path) -> Result<(), String> {
+    zip_lesen(&std::fs::read(zip).map_err(|e| e.to_string())?, crate::id("sd-cli.exe"), &mut |name, roh| {
+        let f = ziel.join(name);
+        if let Some(o) = f.parent() { std::fs::create_dir_all(o).map_err(|e| e.to_string())?; }
+        std::fs::write(&f, &roh).map_err(|e| format!("{name}: {e}"))
+    })
+}
+/// Every file of a zip (stored and deflated ones, no zip64), checked by length and CRC, handed to `datei`; the one called
+/// `zuletzt` comes last. A name that leads out of the folder is an error.
+pub(crate) fn zip_lesen(d: &[u8], zuletzt: &str, datei: &mut dyn FnMut(&str, Vec<u8>) -> Result<(), String>) -> Result<(), String> {
     use std::io::Read;
-    let d = std::fs::read(zip).map_err(|e| e.to_string())?;
     let kaputt = || "zip".to_string(); // roh
     let u16_ = |p: usize| d.get(p..p + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize).ok_or_else(kaputt);
     let u32_ = |p: usize| d.get(p..p + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize).ok_or_else(kaputt);
@@ -105,7 +113,7 @@ fn entpacken(zip: &Path, ziel: &Path) -> Result<(), String> {
         let von = lokal + 30 + u16_(lokal + 26)? + u16_(lokal + 28)?;
         dateien.push((name, art, crc, gross, d.get(von..von + gepackt).ok_or_else(kaputt)?));
     }
-    dateien.sort_by_key(|x| x.0 == crate::id("sd-cli.exe"));
+    dateien.sort_by_key(|x| x.0 == zuletzt);
     for (name, art, crc, gross, teil) in dateien {
         let mut roh = Vec::with_capacity(gross);
         match art {
@@ -116,9 +124,7 @@ fn entpacken(zip: &Path, ziel: &Path) -> Result<(), String> {
         let mut c = flate2::Crc::new();
         c.update(&roh);
         if roh.len() != gross || c.sum() as usize != crc { return Err(name); }
-        let f = ziel.join(&name);
-        if let Some(o) = f.parent() { std::fs::create_dir_all(o).map_err(|e| e.to_string())?; }
-        std::fs::write(&f, &roh).map_err(|e| format!("{name}: {e}"))?;
+        datei(&name, roh)?;
     }
     Ok(())
 }

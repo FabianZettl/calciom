@@ -1,0 +1,124 @@
+# Spielweise im simulierten Spiel (29.12.2026): was ein Spielertyp auf seiner Position häufiger oder seltener versucht. Der Typ
+# sagt nur, WAS einer sucht, nie wie gut es gelingt: das entscheiden die Einzelwerte (statistik.toml [erfolg]). Alles änderbar.
+# Die Summen der Mannschaft kommen weiter aus statistik.toml, hier wird nur verteilt.
+
+# Mischung: Der Haupttyp zählt voll, jeder weitere mit e^(-Abstand / breite); Abstand = Rohpunkte Passung unter dem besten
+# (wertung.toml), höchstens `typen` Typen. `streuung`: Rest an fester persönlicher Eigenart je Spieler und Aktion (vorher 0,35).
+[mischung]
+breite = 1.0
+typen = 3
+streuung = 0.12
+
+# Faktor je Typ (alle aus wertung.toml) und Aktion, 1,0 = wie üblich auf der Position. Reihenfolge wie statistik.toml `familien`:
+#                             Pässe  prog.P prog.L Dribb. Flank. Schuss Strafr Schl.p Tackl. abgef. Kopfb. Klär.  Blocks Fouls  Ballv.
+[typ]
+sweeper_keeper            = [ 1.10,  1.10,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.40,  1.20,  1.35,  1.00,  1.00,  1.05 ]
+ball_playing_goalkeeper   = [ 1.30,  1.50,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  0.90,  1.00,  1.00,  1.10 ]
+classic_goalkeeper        = [ 0.80,  0.70,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  0.80,  1.00,  0.95,  1.00,  1.00,  0.90 ]
+ball_playing_defender     = [ 1.20,  1.45,  1.00,  1.00,  1.00,  0.90,  0.90,  1.30,  0.90,  1.00,  0.85,  0.85,  0.90,  0.85,  1.05 ]
+stopper                   = [ 0.90,  0.75,  0.70,  0.70,  0.90,  1.05,  1.10,  0.80,  1.30,  0.95,  1.25,  1.10,  1.20,  1.40,  0.90 ]
+cover_defender            = [ 0.95,  0.90,  1.00,  0.90,  1.00,  0.85,  0.85,  0.90,  0.90,  1.30,  0.90,  1.10,  1.00,  0.75,  0.85 ]
+classic_centre_back       = [ 0.95,  0.85,  0.80,  0.80,  0.90,  1.05,  1.05,  0.85,  1.00,  1.00,  1.10,  1.10,  1.10,  1.00,  0.90 ]
+ball_carrying_centre_back = [ 1.05,  1.10,  2.00,  2.20,  1.10,  1.00,  1.00,  1.15,  0.95,  0.95,  0.85,  0.85,  0.90,  0.95,  1.30 ]
+inverted_fullback         = [ 1.30,  1.30,  0.80,  0.80,  0.50,  1.00,  0.80,  1.10,  1.00,  1.15,  1.00,  1.00,  1.00,  0.95,  0.85 ]
+attacking_wingback        = [ 0.95,  1.00,  1.40,  1.40,  1.20,  1.30,  1.50,  1.20,  0.85,  0.85,  0.85,  0.80,  0.80,  0.95,  1.20 ]
+overlapping_fullback      = [ 0.95,  0.90,  1.30,  0.90,  1.45,  0.90,  1.10,  1.15,  0.90,  0.90,  0.90,  0.90,  0.90,  0.95,  1.05 ]
+classic_fullback          = [ 0.95,  0.90,  0.70,  0.70,  0.75,  0.80,  0.70,  0.80,  1.20,  1.20,  1.15,  1.25,  1.20,  1.05,  0.85 ]
+crossing_specialist       = [ 1.00,  1.10,  0.80,  0.70,  1.80,  0.85,  0.75,  1.30,  0.90,  0.90,  0.95,  1.00,  1.00,  0.90,  0.95 ]
+holding_midfielder        = [ 1.00,  0.85,  0.60,  0.60,  0.70,  0.70,  0.60,  0.70,  1.15,  1.35,  1.20,  1.35,  1.20,  1.05,  0.80 ]
+ball_winning_midfielder   = [ 0.85,  0.75,  0.85,  0.80,  0.80,  0.80,  0.80,  0.70,  1.50,  1.15,  1.10,  1.05,  1.15,  1.40,  0.95 ]
+regista                   = [ 1.30,  1.50,  0.70,  0.80,  1.10,  0.90,  0.60,  1.35,  0.80,  0.95,  0.80,  0.85,  0.85,  0.85,  1.00 ]
+half_back                 = [ 1.10,  1.00,  0.60,  0.60,  0.60,  0.70,  0.60,  0.70,  1.00,  1.25,  1.45,  1.55,  1.30,  0.90,  0.80 ]
+box_to_box                = [ 0.90,  0.90,  1.30,  1.00,  1.00,  1.30,  1.50,  0.95,  1.10,  1.00,  1.15,  0.95,  1.00,  1.10,  1.00 ]
+balanced_midfielder       = [ 1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00,  1.00 ]
+ball_carrying_midfielder  = [ 0.90,  0.85,  1.75,  1.70,  0.90,  1.05,  1.10,  1.00,  0.95,  0.90,  0.85,  0.85,  0.90,  1.00,  1.30 ]
+mezzala                   = [ 0.95,  0.95,  1.30,  1.40,  1.20,  1.35,  1.50,  1.25,  0.85,  0.85,  0.85,  0.80,  0.85,  0.95,  1.20 ]
+advanced_playmaker        = [ 1.20,  1.30,  0.90,  1.00,  1.00,  0.95,  0.80,  1.55,  0.75,  0.80,  0.65,  0.70,  0.80,  0.80,  1.10 ]
+free_roaming_playmaker    = [ 1.25,  1.30,  1.00,  1.10,  0.75,  0.80,  0.70,  1.45,  0.85,  0.90,  0.70,  0.90,  0.90,  0.85,  1.10 ]
+wide_playmaker            = [ 1.30,  1.40,  0.75,  0.75,  1.00,  0.85,  0.65,  1.50,  0.95,  1.00,  0.80,  1.00,  1.00,  0.85,  0.90 ]
+traditional_winger        = [ 0.90,  0.90,  1.20,  1.15,  1.60,  0.75,  0.80,  1.15,  1.00,  1.00,  0.90,  1.00,  1.00,  0.95,  1.05 ]
+dribbling_winger          = [ 0.90,  0.85,  1.40,  1.75,  0.90,  0.90,  0.90,  1.10,  0.80,  0.85,  0.65,  0.80,  0.80,  0.95,  1.40 ]
+inverted_winger           = [ 0.95,  0.95,  1.10,  1.25,  0.60,  1.40,  1.10,  1.05,  0.85,  0.90,  0.80,  0.90,  0.90,  0.90,  1.10 ]
+inside_forward            = [ 0.80,  0.75,  1.10,  0.90,  0.55,  1.45,  1.60,  0.85,  0.85,  0.85,  1.20,  0.90,  0.90,  1.00,  1.05 ]
+raumdeuter                = [ 0.85,  0.80,  0.75,  0.60,  0.70,  1.35,  1.60,  0.90,  0.95,  1.00,  1.20,  1.00,  1.00,  0.90,  0.75 ]
+shadow_striker            = [ 0.80,  0.75,  1.10,  0.95,  0.70,  1.40,  1.65,  0.80,  0.95,  0.90,  1.20,  0.90,  1.00,  1.00,  1.00 ]
+false_nine                = [ 1.50,  1.70,  1.15,  1.25,  1.10,  0.75,  0.70,  1.60,  0.95,  1.00,  0.65,  0.90,  1.00,  0.85,  1.10 ]
+pressing_forward          = [ 0.95,  0.90,  1.00,  0.85,  1.00,  0.85,  0.90,  0.90,  1.80,  1.60,  1.00,  1.30,  1.40,  1.45,  0.95 ]
+advanced_forward          = [ 0.85,  0.85,  1.25,  1.05,  1.00,  1.15,  1.15,  0.90,  0.80,  0.80,  0.85,  0.80,  0.90,  0.90,  1.05 ]
+complete_forward          = [ 1.25,  1.20,  0.95,  1.00,  1.00,  1.00,  0.95,  1.20,  0.90,  0.95,  1.10,  1.00,  1.00,  1.00,  1.00 ]
+target_man                = [ 1.05,  0.85,  0.60,  0.60,  0.70,  0.90,  1.00,  0.95,  0.95,  0.95,  1.70,  1.35,  1.10,  1.25,  1.00 ]
+poacher                   = [ 0.65,  0.60,  0.65,  0.65,  0.60,  1.30,  1.35,  0.65,  0.75,  0.75,  1.00,  0.75,  0.80,  0.85,  0.75 ]
+offside_runner            = [ 0.75,  0.75,  1.00,  0.80,  0.80,  1.20,  1.20,  0.80,  0.80,  0.80,  0.75,  0.70,  0.80,  0.75,  0.90 ]
+channel_forward           = [ 0.90,  0.90,  1.45,  1.30,  1.50,  0.90,  0.90,  1.10,  1.10,  1.00,  0.75,  0.90,  1.00,  0.95,  1.15 ]
+
+# Ausführung: Einzelwerte entscheiden vor allem, ob etwas gelingt. `exponent`: wie stark sie noch die MENGE bewegen, (Wert / Mittel
+# der Elf) ^ exponent je Aktion (vorher überall 1,5). Hoch bleibt er, wo die Zahl selbst der Erfolg ist: abgefangene Bälle,
+# Klärungen, Ballverluste, Schüsse aus guter Lage.
+[ausfuehrung]
+exponent = [ 0.30, 0.40, 0.60, 0.10, 0.40, 0.90, 0.60, 0.80, 0.30, 1.00, 0.30, 0.60, 1.00, 1.00, 1.50 ]
+# Erfolg wie in statistik.toml [erfolg], hier mit mehr Gewicht auf den Werten: [Basis, je 10 Punkte Wert über 70, je 10 Punkte über dem Gegner]
+[erfolg]
+dribblings = [0.55, 0.04, 0.05]
+flanken = [0.25, 0.03, 0.03]
+tacklings = [0.60, 0.03, 0.05]
+kopfball = [0.50, 0.0, 0.07]
+# Torschütze und Vorlagengeber aus dem Spiel: (Anteil · Schuss + Rest · Strafraum) ^ staerke und (Anteil · Schlüsselpass + Rest · Flanke) ^ staerke_vorlage
+[tore]
+schuss = 0.4
+staerke = 0.7
+schluessel = 0.7
+staerke_vorlage = 0.7
+
+# Taktik. `rolle`: so viel zählt die Rolle beim Verein neben der eigenen Natur (Rest); der Regler Freiheit nimmt je Stufe über 3
+# `freiheit` davon weg. [taktik.regler]: je Stufe über 3 ändert sich, wie oft die ganze Mannschaft etwas tut; zusammen
+# höchstens `hoechstens` (Anteil).
+[taktik]
+rolle = 0.6
+freiheit = 0.08
+hoechstens = 0.15
+[taktik.regler]
+tempo = { paesse = -0.03, prog_laeufe = 0.03, dribblings = 0.03, ballverluste = 0.02 }
+passweg = { paesse = -0.04, kopfball = 0.05, klaerungen = 0.02 }
+seite = { flanken = 0.06, dribblings = 0.02 }
+risiko = { prog_paesse = 0.04, dribblings = 0.04, ballverluste = 0.03 }
+freiheit = { dribblings = 0.03 }
+pressing = { tacklings = 0.03, abgefangen = 0.03, fouls = 0.03 }
+haerte = { tacklings = 0.03, fouls = 0.05 }
+linie = { klaerungen = -0.04, strafraum = 0.02 }
+kompakt = { abgefangen = 0.02, flanken = -0.02 }
+
+# Spiellage: Faktoren auf die Aktionen der Mannschaft je Abschnitt des Spiels (zwischen Toren, Roten Karten und Wechseln). Führung und
+# Rückstand heben sich über eine Liga etwa auf. `mitgehen`: im Rückstand machen Abwehr und Sechser mehr nach vorn (Läufe, Dribblings,
+# Flanken, Strafraum); `mitarbeiten`: in Führung helfen Mittelfeld und Angriff mehr hinten (Tacklings, abgefangene Bälle).
+[spiellage]
+mitgehen = 1.2
+mitarbeiten = 1.2
+fuehrung = { paesse = 0.96, prog_paesse = 0.94, prog_laeufe = 0.96, dribblings = 0.94, flanken = 0.88, strafraum = 0.88, schuss = 0.93, schluessel = 0.93, tacklings = 1.04, abgefangen = 1.06, klaerungen = 1.15, fouls = 1.03, ballverluste = 0.97 }
+rueckstand = { paesse = 1.04, prog_paesse = 1.06, prog_laeufe = 1.04, dribblings = 1.06, flanken = 1.12, strafraum = 1.12, schuss = 1.07, schluessel = 1.07, tacklings = 0.96, abgefangen = 0.94, klaerungen = 0.85, fouls = 0.97, ballverluste = 1.03 }
+unterzahl = { paesse = 0.80, prog_paesse = 0.75, prog_laeufe = 0.85, dribblings = 0.80, flanken = 0.70, strafraum = 0.65, schuss = 0.75, schluessel = 0.75, tacklings = 1.10, abgefangen = 1.10, klaerungen = 1.35, fouls = 1.10 }
+ueberzahl = { paesse = 1.18, prog_paesse = 1.22, prog_laeufe = 1.12, dribblings = 1.12, flanken = 1.28, strafraum = 1.32, schuss = 1.22, schluessel = 1.22, tacklings = 0.90, abgefangen = 0.90, klaerungen = 0.68, fouls = 0.92 }
+
+# Direkter Gegenspieler (der Mann auf dem Platz gegenüber): `anteil` zählt er beim Erfolg im Duell, ist er 10 Punkte besser als für seine
+# Position üblich, dribbelt man gegen ihn um etwa `menge` seltener. `ueblich`: Tackling und Dribbling der Position im Verhältnis zum
+# Mittel ihrer Elf, gemessen mit `abgleich_messen`.
+[gegenspieler]
+anteil = 0.5
+menge = 0.1
+ueblich = { av = [1.04, 1.00], dm = [1.08, 0.97], fl = [0.86, 1.07], hs = [0.82, 1.08], iv = [1.13, 0.93], om = [0.92, 1.05], st = [0.84, 1.01], tw = [0.85, 0.79], zm = [1.02, 1.00] }
+
+# Archiv der Aktionen je Spieler: so viele Saisons bleiben im Spielstand.
+[archiv]
+saisons = 10
+
+# Abgleich je Positionsgruppe und Aktion: so macht eine Position im Schnitt so viel wie vor der Umstellung, obwohl die Werte weniger
+# zählen. Gemessen mit dem Test `abgleich_messen` (statistik.rs), dafür hier alles auf 1,00.
+[abgleich]
+tw = [ 0.84, 0.85, 0.83, 0.72, 0.85, 0.84, 0.94, 0.89, 0.82, 0.93, 0.99, 0.85, 1.01, 0.91, 1.02 ]
+iv = [ 0.93, 0.91, 0.77, 0.71, 0.93, 0.96, 1.02, 0.94, 1.17, 1.02, 1.18, 1.14, 1.06, 1.09, 0.97 ]
+av = [ 0.97, 0.98, 0.94, 0.98, 0.98, 0.93, 0.90, 0.93, 1.06, 1.02, 0.99, 1.01, 1.03, 1.03, 0.98 ]
+dm = [ 1.02, 1.05, 0.89, 0.91, 1.13, 1.05, 1.10, 1.07, 1.06, 0.99, 0.99, 1.01, 1.01, 0.99, 0.97 ]
+zm = [ 1.06, 1.07, 0.90, 0.90, 1.06, 0.98, 0.96, 0.96, 1.05, 1.02, 1.02, 1.06, 1.04, 1.00, 0.93 ]
+om = [ 1.10, 1.07, 0.92, 0.90, 1.08, 0.86, 0.76, 0.85, 1.07, 1.11, 1.06, 1.14, 1.09, 1.06, 0.90 ]
+fl = [ 1.09, 1.11, 0.95, 1.00, 1.35, 0.89, 0.83, 0.95, 0.97, 1.04, 0.96, 1.00, 1.04, 1.01, 0.91 ]
+hs = [ 1.15, 1.11, 0.93, 1.09, 1.15, 1.00, 0.96, 1.01, 0.91, 1.03, 1.19, 1.09, 1.03, 1.08, 0.98 ]
+st = [ 1.02, 1.07, 0.99, 1.09, 1.00, 1.09, 1.07, 1.01, 0.81, 0.91, 1.08, 0.98, 0.96, 0.95, 1.00 ]

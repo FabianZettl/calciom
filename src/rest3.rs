@@ -39,7 +39,9 @@ pub struct Manager {
     pub bewerbung_sperre: Vec<(usize, u32)>,
     /// Application of a save from before the plan: (club, step 0…3, summed answer effects); taken over in `load`.
     pub bewerbung: Option<(usize, u8, f32)>,
-    /// Running talks about the coach's own contract with a new club (jobverhandlung.rs).
+    /// Running talks about the coach's own contract with new clubs, one per club (jobverhandlung.rs).
+    pub verhandlungen: Vec<crate::jobverhandlung::JobVerh>,
+    /// The only talk of a save from before several at once; taken over in `load`.
     pub verh: Option<crate::jobverhandlung::JobVerh>,
 }
 

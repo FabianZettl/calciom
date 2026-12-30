@@ -12,6 +12,8 @@ fn liste() -> &'static std::collections::HashMap<u16, String> {
         v.as_object().map(|m| m.iter().filter_map(|(k, x)| Some((k.parse().ok()?, x.as_str()?.to_string()))).collect()).unwrap_or_default()
     })
 }
+/// The nationality number of a country by its German name.
+pub fn nummer(land: &str) -> Option<u16> { liste().iter().find(|x| x.1 == land).map(|x| *x.0) }
 /// The continent of a league country (ui.kontinent.*): as the transfer corridors list it, else by the confederation of
 /// its nationality number (its own, or the one most of its players have); "?" when neither is known.
 pub fn kontinent(w: &World, land: &str) -> &'static str {
@@ -111,7 +113,7 @@ impl World {
     pub fn land_nat(&self, l: usize) -> u16 {
         let mut z: std::collections::HashMap<u16, usize> = Default::default();
         for &c in &self.leagues[l].teams { for &p in &self.clubs[c].squad { let n = self.players[p].nat; if n > 0 { *z.entry(n).or_default() += 1; } } }
-        z.into_iter().max_by_key(|x| x.1).map(|x| x.0).unwrap_or(0)
+        z.into_iter().max_by_key(|x| (x.1, std::cmp::Reverse(x.0))).map(|x| x.0).unwrap_or(0) // a tie always the same way
     }
 }
 

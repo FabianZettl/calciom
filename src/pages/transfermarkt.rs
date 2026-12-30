@@ -543,7 +543,6 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ab = cy + 14.0 + 3.0 * 48.0 + 8.0 - dr.y;
     // Dafür / Dagegen
     let best_own = c.squad().iter().filter(|&&q| part_of(&c.world.players[q].pos) == part_of(&pl.pos)).map(|&q| c.gesamt(q).wert).fold(0.0f32, f32::max);
-    let mid = (lo + hi) / 2.0;
     // why his club lets him go (kimarkt.rs: transfer or loan list and its reason)
     let liste = c.status_von(p).filter(|s| matches!(s.status, crate::kimarkt::Status::Transferliste | crate::kimarkt::Status::Leihliste)).map(|s| {
         let g = if s.grund.is_empty() { String::new() } else { c.grund_text(p, "ui.km.grund", &s.grund, pl.team.max(0) as usize) }; // roh
@@ -554,7 +553,7 @@ pub(super) fn transfermarkt(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the interest in joining, once scouted: for him or against him
     let lust = c.interesse(p);
     let urteil = urteil + &lust.filter(|&i| i > 0).map(|i| format!("{}. ", interesse_text(i))).unwrap_or_default();
-    let pro = urteil + &liste + &if mid > best_own { crate::tf!("ui.pages.verstaerkt_die_position_wertung_gegen", format!("{:.0}", mid), format!("{:.0}", best_own)) } else if pl.age <= 21 && pb > best_own { crate::inhalt::t("ui.pages.junges_talent_mit_luft_nach").to_string() } else { crate::tf!("ui.pages.passt_ins", ideas_t()[c.tactic.idea()], fit_text(c.system_fit(p))) };
+    let pro = urteil + &liste + &if let Some(x) = verstaerkung((lo, hi), best_own) { x } else if pl.age <= 21 && pb > best_own { crate::inhalt::t("ui.pages.junges_talent_mit_luft_nach").to_string() } else { crate::tf!("ui.pages.passt_ins", ideas_t()[c.tactic.idea()], fit_text(c.system_fit(p))) };
     let mut con: Vec<String> = c.schon_vergeben(p).map(|g| g + ".").into_iter().collect();
     if let Some(g) = c.kauf_grund(None, c.ask_price(p), 0.0, 0.0) { con.push(g); }
     if c.player_rep(p) - c.club().rep > 25.0 { con.push(crate::inhalt::t("ui.pages.haelt_deinen_verein_fuer_zu").into()); }
@@ -667,9 +666,27 @@ fn notiz_zeile(ui: &mut Ui, v: &mut View, c: &mut Career, p: usize, r: Rect) {
         for (s, d) in [("−30", -30), ("−7", -7), ("−1", -1), ("+1", 1), ("+7", 7), ("+30", 30)] { if knopf(ui, s, false) { n.datum = (n.datum as i32 + d).max(abs as i32 + 1) as u32; } } // roh
     }
 }
+/// What a player known as `lo`–`hi` does for a position whose best own player has `best`: surely stronger, perhaps, or None.
+fn verstaerkung((lo, hi): (f32, f32), best: f32) -> Option<String> {
+    let (w, b) = (crate::scouting::spanne_text((lo, hi)), format!("{best:.0}"));
+    if lo > best { Some(crate::tf!("ui.pages.verstaerkt_die_position_wertung_gegen", w, b)) }
+    else if (lo + hi) / 2.0 > best { Some(crate::tf!("ui.pages.koennte_position_verstaerken", w, b)) }
+    else { None }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// 29.12.: "rating 55 vs 36" for a player only known as 41–69.
+    #[test]
+    fn verstaerkung_nennt_nur_die_spanne() {
+        let e = |k: &str, w: &str, b: &str| Some(crate::inhalt::t(k).replace("%1", w).replace("%2", b));
+        let (ja, vielleicht) = ("ui.pages.verstaerkt_die_position_wertung_gegen", "ui.pages.koennte_position_verstaerken");
+        assert_eq!(verstaerkung((55.0, 55.0), 36.0), e(ja, "55", "36"), "fully known: one number");
+        assert_eq!(verstaerkung((41.0, 69.0), 36.0), e(ja, "41–69", "36"));
+        assert_eq!(verstaerkung((41.0, 69.0), 50.0), e(vielleicht, "41–69", "50"), "he may be worse than your best");
+        assert_eq!(verstaerkung((41.0, 69.0), 60.0), None);
+        assert_eq!(verstaerkung((55.0, 55.0), 55.0), None);
+    }
     /// The interest filter shows what the label says, only scouted players, and nothing changes without it or with the switch off.
     #[test]
     fn filter_nach_interesse() {

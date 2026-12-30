@@ -48,6 +48,13 @@ impl Career {
         let belegt = |x: u32| self.own_fixtures().iter().any(|(_, fx)| fx.day + nach >= x && x + vor >= fx.day) || self.termine.iter().any(|tm| tm.ergebnis.is_none() && x >= tm.tag && x < tm.tag + tm.tage.max(1));
         d > self.world.day && d < crate::date::SEASON_DAYS && (0..dauer.max(1)).all(|i| !belegt(d + i))
     }
+    /// Would an own match on day d keep the days a to b from being free?
+    pub(crate) fn tag_stoert(&self, d: u32, a: u32, b: u32) -> bool { d + f("testspiel.abstand_danach") as u32 >= a && d <= b + f("testspiel.abstand_davor") as u32 }
+    /// Opponent, tournament or place of a date.
+    pub(crate) fn termin_name(&self, m: &Termin) -> String {
+        let aus = |v: &'static [serde_json::Value]| v.iter().find(|x| x["id"].as_str() == Some(m.turnier.as_str())).and_then(|x| x["name"].as_str()).unwrap_or("").to_string();
+        match m.art { 0 => self.world.clubs[m.gegner].name.clone(), 1 => aus(turniere()), 2 => aus(lager_orte()), _ => crate::touren::name(&m.turnier).to_string() }
+    }
     /// The next free days for a friendly (from the day after tomorrow, at most n).
     pub fn freie_tage(&self, n: usize, dauer: u32) -> Vec<u32> { (self.world.day + 2..self.world.day + 150).filter(|&d| self.tag_frei(d, dauer)).take(n).collect() }
     /// Three opponents for a friendly: weaker, about as strong, stronger (by squad strength, nearby leagues first).
@@ -67,9 +74,10 @@ impl Career {
     fn testspiel_neu(&mut self, tag: u32, gegner: usize) {
         self.termine.push(Termin { tag, art: 0, gegner, selbst: true, ..Default::default() });
         self.testspiel_als_spieltag(self.termine.len() - 1);
+        self.tour_warnungen();
     }
     /// For a friendly on day d in an international break: how many of the squad are away with national teams.
-    fn weg_hinweis(&self, d: u32) -> String {
+    pub(crate) fn weg_hinweis(&self, d: u32) -> String {
         let n = self.squad().into_iter().filter(|&p| self.world.abgestellt_am(p, d).is_some()).count();
         if n == 0 { String::new() } else { format!(" {}", crate::tf!("ui.vorb.weg_bei_nati", n)) } // roh
     }
@@ -92,6 +100,7 @@ impl Career {
         if self.club().balance < kosten { return Err(crate::tf!("ui.vorb.zu_teuer", money(kosten))); }
         self.book(t("ui.vorb.buchung"), -kosten);
         self.termine.push(Termin { tag: d, art: 1, turnier: id.to_string(), ..Default::default() });
+        self.tour_warnungen();
         let tname = tu["name"].as_str().unwrap_or(id);
         Ok(crate::tf!("ui.vorb.gebucht", tname, crate::date::short(self.world.season, d)))
     }
@@ -252,6 +261,7 @@ impl Career {
         if self.club().balance < kosten { return Err(crate::tf!("ui.vorb.zu_teuer", money(kosten))); }
         if kosten > 0.0 { self.book(t("ui.lager.buchung"), -kosten); }
         self.termine.push(Termin { tag: d, art: 2, turnier: id.to_string(), tage, ..Default::default() });
+        self.tour_warnungen();
         let name = o["name"].as_str().unwrap_or(id);
         Ok(crate::tf!("ui.lager.gebucht", name, crate::date::short(self.world.season, d), tage, money(kosten)))
     }

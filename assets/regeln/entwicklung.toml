@@ -66,6 +66,7 @@ erfolg_grenze = 7
 gehalt_faktor = 18              # Gehaltsrang unter Leistungsrang
 gehalt_grenze = 12
 gehalt_schwelle = 0.2
+gehalt_schonzeit_tage = 90      # so lange nach Unterschrift oder Verlängerung kein Unmut über das Gehalt (änderbar)
 vertrag_kurz_monate = 6
 vertrag_unsicher = 3
 zusage_gebrochen = 8

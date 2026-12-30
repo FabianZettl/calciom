@@ -626,6 +626,36 @@ impl World {
     }
     /// The champion: the winner of the title round, else the first of the table.
     pub fn meister(&self, l: usize) -> Option<usize> { self.leagues[l].meister.or_else(|| self.table(l).first().map(|r| r.club)) }
+    /// This season's titles as the awards count them: (club, kind as in titel_art
+    /// with 4 and 5 for a continent's second and third competition, share). The champions enter the honours
+    /// only after the awards (season_honours): a league already decided counts here before that, and never twice. Where the
+    /// season has several tournaments each of their titles is a share of a league title.
+    pub fn saison_titel(&self) -> Vec<(usize, u8, f32)> {
+        let mut v: Vec<(usize, u8, f32)> = self.titles.iter().filter(|t| t.season == self.season).filter_map(|t| {
+            let teil = self.leagues.iter().find(|l| l.turniere.len() > 1 && l.turniere.iter().any(|x| t.comp == format!("{} – {}", l.name, x.regel.name)));
+            let art = match self.titel_art(&t.comp)? {
+                3 if t.comp.to_lowercase().contains("super") || self.cups.iter().any(|c| c.name == t.comp && c.ist_supercup()) => 2, // roh
+                3 => 3 + World::kontinental_rang(&t.comp).min(2) as u8,
+                a => a,
+            };
+            Some((t.club, art, teil.map_or(1.0, |l| 1.0 / l.turniere.len() as f32)))
+        }).collect();
+        v.extend(self.offene_meister().into_iter().map(|(_, m)| (m, 0, 1.0)));
+        v
+    }
+    /// The champions of this season who are decided but not in the honours yet (season_honours enters them): (league, club).
+    pub fn offene_meister(&self) -> Vec<(usize, usize)> {
+        let mut v = vec![];
+        for (l, lg) in self.leagues.iter().enumerate() {
+            let jahr = self.jahresmeister(l);
+            if lg.turniere.len() > 1 && !jahr || self.titles.iter().any(|t| t.season == self.season && t.comp == lg.name) { continue; }
+            // no champion named yet: the first of the final table, unless a tournament, title round or split is to come
+            let offen = !lg.turniere.is_empty() && !jahr || lg.turniere.is_empty() && self.endrunde(l).is_some() || self.split_fuer(l).is_some() && lg.gruppen.is_empty() || lg.fixtures.iter().any(|f| f.hg < 0);
+            let m = lg.meister.or_else(|| if offen { None } else { self.table(l).first().filter(|r| r.p as usize >= if lg.ohne_spiele() { lg.teams.len() - 1 } else { 1 }).map(|r| r.club) });
+            if let Some(m) = m { v.push((l, m)); }
+        }
+        v
+    }
     /// Two legs (the better placed `a` at home second); level on aggregate: penalties, the stronger side slightly favoured.
     /// A tie already decided this season (played as real matches) is taken as it is; while planning, a tie becomes
     /// two real matches and stays OFFEN until both are played.

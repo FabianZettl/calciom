@@ -7,6 +7,7 @@ mod supporter;
 mod atmosphaere;
 mod ausserhalb;
 mod eingespielt;
+mod exverein;
 mod leistung;
 mod bericht;
 mod bewerbung;
@@ -18,6 +19,7 @@ mod schliessen;
 mod wechselwunsch;
 mod wechselmarkt;
 mod pakete;
+mod rfi;
 mod marke;
 mod netzbilder;
 mod sofifa;
@@ -46,6 +48,7 @@ mod verletzungen;
 mod verletzungssuche;
 mod vereinsfuehrung;
 mod vereinsprofil;
+mod sportdirektor;
 mod taktik9;
 mod spieltiefe;
 mod gegnerplan;
@@ -62,12 +65,16 @@ mod sammeln;
 mod sperren;
 mod vorbereitung;
 mod touren;
+mod angebote;
 mod trainerbank;
 mod ruhestand;
 mod realdaten;
 mod meilensteine;
 #[cfg(test)]
 mod identitaet_messen;
+#[cfg(test)]
+mod verhalten_messen;
+mod verhalten;
 mod kimarkt;
 mod kivorab;
 mod kabinenlage;
@@ -91,6 +98,9 @@ mod fl27werte;
 mod fl27taktik;
 mod taktiklesen;
 mod livetest;
+mod ansprache;
+mod gegnerelf;
+mod lesart;
 mod livetaktik;
 mod trikots;
 mod tv;
@@ -169,6 +179,7 @@ mod natturnier;
 mod livepatch;
 mod ovrspielplan;
 mod spielertypen;
+mod teamprofil;
 mod praesidium;
 mod handy;
 mod kitstudio;
@@ -3115,7 +3126,7 @@ async fn main() {
             app.v.fl27_ansicht = crate::livespiel::beispiel(c);
             app.v.fl27_extra = app.v.fl27_ansicht.as_ref().map(crate::livespiel::beispiel_extra).unwrap_or_default();
             // CALCIOM_LIVE=halbzeit: the same at the break (half-time talk)
-            if std::env::var("CALCIOM_LIVE").as_deref() == Ok(crate::id("halbzeit")) { if let Some(m) = app.v.fl27_ansicht.as_mut() { m.minute = 45; m.period = 2; } }
+            if std::env::var("CALCIOM_LIVE").as_deref() == Ok(crate::id("halbzeit")) { if let Some(m) = app.v.fl27_ansicht.as_mut() { m.minute = 45; m.period = 2; app.v.fl27_extra.pause = true; } }
             app.v.fl27_vorschau = app.v.fl27_ansicht.is_some();
             app.v.fl27_seq = Some(7);
             if std::env::var("CALCIOM_TORMELDUNG").is_ok() { pages::tormeldung_vorschau(c); }

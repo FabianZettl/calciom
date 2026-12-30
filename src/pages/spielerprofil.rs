@@ -160,22 +160,45 @@ fn ticker(ui: &mut Ui, c: &Career, r: Rect) {
 
 /// How far the content moves to the right for the 3D figure (at most, at least: a window beside others or 16:10, Fabian
 /// 29.12.: 2180x1376 showed none), and the width that must be left for it.
-const FIGUR_B: (f32, f32) = (472.0, 300.0);
+const FIGUR_B: (f32, f32) = (472.0, 220.0);
 const FIGUR_REST: f32 = 1100.0;
-/// Height of his picture and how far it starts left of the column, in widths of the column: hands on the hips and crossed
-/// arms (to 0.33 heights right of the middle, `masse_im_profil` in figur.rs) end before the values; what a keeper stretches
-/// further fades out there.
-const FIGUR_MASS: (f32, f32) = (1.75, 0.254);
+/// His picture from head to hips (figur_lang) in widths of his column: height and width; it starts at the menu. He stands a
+/// little right of the middle, for his arms reach further to the left (0.40 heights) than to the right (0.33,
+/// `masse_im_profil` in figur.rs): to the right they end before the values, to the left at most an elbow is cut. What a
+/// keeper stretches further fades out there.
+const FIGUR_MASS: (f32, f32) = (1.55, 1.05);
+/// Below him in his column, counted from the lower edge `h` of the window: where he ends, the line of number and age, the
+/// first of the three lines of his body, the row "Edit details" and number (`oben`: there is one) and that of the photo.
+struct Unten { figur: f32, nummer: f32, koerper: f32, details: f32, foto: f32 }
+const NUMMER_G: f32 = 72.0;
+const KOERPER_Z: f32 = 21.0;
+fn figur_unten(h: f32, oben: bool) -> Unten {
+    let foto = h - 48.0;
+    let details = foto - if oben { 36.0 } else { 0.0 };
+    let koerper = details - 20.0 - 2.0 * KOERPER_Z;
+    let nummer = koerper - 28.0;
+    Unten { figur: nummer - 0.75 * NUMMER_G - 8.0, nummer, koerper, details, foto }
+}
+impl Unten {
+    /// Number, age and body right below him, who ends at `ende`.
+    fn folgen(&mut self, ende: f32) {
+        let hoch = (self.figur - ende).max(0.0);
+        self.figur -= hoch; self.nummer -= hoch; self.koerper -= hoch;
+    }
+}
 /// The width of his column with `platz` for all, None without room for him.
 fn figur_spalte(platz: f32) -> Option<f32> { Some((platz - FIGUR_REST).min(FIGUR_B.0)).filter(|b| *b >= FIGUR_B.1) }
 /// The player in 3D (`figuren`), picture, place and the width of his column: None without room for him and while a reward
 /// moment covers the page (it may show the same player).
-fn figur(ui: &Ui, c: &Career, p: usize) -> Option<(Texture2D, Rect, f32)> {
+fn figur(ui: &Ui, c: &Career, p: usize, bis: f32) -> Option<(Texture2D, Rect, f32)> {
     let b = figur_spalte(cbreite())?;
     if !c.feiern.is_empty() { return None; }
-    let r = Rect::new(leiste_breite() - b * FIGUR_MASS.1, KOPF_H, b * (1.0 + FIGUR_MASS.1), (b * FIGUR_MASS.0).min(hoehe() - KOPF_H));
-    figuren(ui, c, &[(p, c.world.players[p].team, 0.0)], r.size())?.pop().map(|t| (t, r, b))
+    let mass = figur_lang(b * FIGUR_MASS.1, b * FIGUR_MASS.0, bis - KOPF_H);
+    let r = Rect::new(leiste_breite(), KOPF_H, mass.0.x, mass.0.y);
+    figuren(ui, c, &[(p, c.world.players[p].team, 0.0)], mass)?.pop().map(|t| (t, r, b))
 }
+/// The same in the place of the photo on a stage `k` times the usual height, where there is no room for his column.
+pub(super) fn klein_mass(k: f32) -> (Vec2, f32) { let b = 190.0 * k; figur_lang(b * 1.254, b * 1.75, 214.0 * k) }
 pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let sq = c.squad();
     let p = v.sel_player.filter(|&p| p < c.world.players.len()).unwrap_or(sq[0]);
@@ -204,12 +227,16 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (sx, sy) = (leiste_breite(), KOPF_H);
     let sr = Rect::new(sx, sy, breite() - sx, hoch);
     let farbe = spieler_farben(c, p).0;
-    let figur = figur(ui, c, p);
+    let details = im_kader && pl.youth == 0 && c.feature("spieler_details"); // roh
+    let mut unten = figur_unten(hoehe(), details || im_kader && c.in_window().is_some());
+    let figur = figur(ui, c, p, unten.figur);
+    // in a narrow column he ends higher up (his legs end at the thighs): number and body follow him, the buttons stay
+    if let Some((_, r, _)) = &figur { unten.folgen(r.y + r.h); }
     let figur_b = figur.as_ref().map_or(0.0, |f| f.2);
     if let Some((bild, r, _)) = &figur {
         spalte_setzen(figur_b);
         buehne_figur(sr, figur_b, hoehe(), farbe);
-        figur_im(bild, *r, Rect::new(sx, sy, figur_b, hoehe() - sy), 1.0);
+        figur_im(bild, *r, *r, 1.0);
     } else { buehne(sr, farbe); }
     ui.rahmen(sr);
     let fg = WHITE;
@@ -221,25 +248,24 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let (fx, fy, fr) = (x0() + 104.0, sy + 126.0 * k, 90.0 * k);
     let (hemd, nr) = trikot_von(c, p);
     let (vor, nach) = namen_teilen(&pl);
-    let hat_foto = figur.is_none() && ui.portraet(Rect::new(fx - 96.0, sy + 8.0 * k, 192.0, 206.0 * k), pl.id);
+    // in a narrow window in 3D here instead, from head to chest
+    let klein = if figur.is_none() && figur_spalte(cbreite()).is_none() && c.feiern.is_empty() { figuren(ui, c, &[(p, pl.team, 0.0)], klein_mass(k)).and_then(|mut f| f.pop()) } else { None };
+    if let Some(f) = &klein { let gr = klein_mass(k).0; figur_im(f, Rect::new(fx - 95.0 * k - (gr.x - 190.0 * k), sy + 3.0 * k, gr.x, gr.y), sr, 1.0); }
+    let hat_foto = klein.is_some() || figur.is_none() && ui.portraet(Rect::new(fx - 96.0, sy + 8.0 * k, 192.0, 206.0 * k), pl.id);
     let tr = if hat_foto { Rect::new(x0() + 206.0, sy + 124.0 * k, 88.0, 90.0 * k) } else { Rect::new(x0() + 14.0, sy + 26.0 * k, 190.0, 190.0 * k) };
     if figur.is_none() { crate::ui::trikot_buehne(ui, tr, &hemd, nr, c.trikot_eigen(pl.id).unwrap_or(&nach)); }
-    // beside the 3D figure the buttons of the photo and the shirt stand in one row below him, on the page's ground
+    // beside the 3D figure the buttons of the shirt and the photo stand in two rows below him, on the page's ground
     let knopf_links = |ui: &mut Ui, r: Rect, t: &str| if figur.is_some() { ui.button(r, t, false) } else { ui.button_buehne(r, t, false) };
-    let reihe = hoehe() - 48.0;
-    let mut reihe_x = sx + 24.0;
+    let (ux, ub) = (sx + 24.0, figur_b - 34.0);
     // shirt name, number and boots for FL27 (spielerdetails.rs)
-    if im_kader && pl.youth == 0 && c.feature("spieler_details") { // roh
-        let r = if figur.is_some() { Rect::new(reihe_x, reihe, 108.0, 30.0) } else { Rect::new(x0() + 202.0, sy + 84.0 * k, 108.0, 30.0 * k) };
-        reihe_x += 116.0;
+    if details {
+        let r = if figur.is_some() { Rect::new(ux, unten.details, (ub - 76.0).min(200.0), 30.0) } else { Rect::new(x0() + 202.0, sy + 84.0 * k, 108.0, 30.0 * k) };
         if knopf_links(ui, r, crate::inhalt::t("ui.details.knopf")) { v.modal = Modal::Details(p); }
     }
     // the shirt number changes right here, only while a window is open (Fabian 24.11.); taken numbers are skipped
     if pl.team == c.own as i32 && c.in_window().is_some() {
         for (i, (t, d)) in [("−", -1), ("+", 1)].into_iter().enumerate() {
-            // in a narrow column above his number, the row below is full
-            let r = if figur.is_some() && figur_b < 420.0 { Rect::new(sx + 24.0 + i as f32 * 38.0, reihe - 156.0, 34.0, 30.0) } else if figur.is_some() { Rect::new(reihe_x, reihe, 34.0, 30.0) } else { Rect::new(tr.x + tr.w / 2.0 - 32.0 + i as f32 * 34.0, tr.y + tr.h + 4.0, 30.0, 22.0) };
-            if figur_b >= 420.0 { reihe_x += 38.0; }
+            let r = if figur.is_some() { Rect::new(ux + if details { (ub - 76.0).min(200.0) + 6.0 } else { 0.0 } + i as f32 * 36.0, unten.details, 34.0, 30.0) } else { Rect::new(tr.x + tr.w / 2.0 - 32.0 + i as f32 * 34.0, tr.y + tr.h + 4.0, 30.0, 22.0) };
             if knopf_links(ui, r, t) { if let Err(e) = c.rueckennummer(p, d) { v.toast(&e, false); } }
         }
     }
@@ -253,10 +279,10 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let malbar = frei.is_none() && !crate::eigenfoto::hat(c, pl.id) && pl.team == c.own as i32 && (crate::kifoto::hat_foto(c, pl.id) || eigen);
     // the photo's buttons below it; above the shirt when that stands alone and has its number buttons there
     let oben = figur.is_none() && !hat_foto && pl.team == c.own as i32 && c.in_window().is_some();
-    let zeile = if figur.is_some() { Rect::new(reihe_x + 4.0, reihe, (sx + figur_b + 8.0 - reihe_x).min(200.0), 30.0) } else { Rect::new(x0() + 4.0, sy + if oben { 1.0 } else { 219.0 * k }, 200.0, if oben { 25.0 * k } else { 30.0 * k }) };
+    let zeile = if figur.is_some() { Rect::new(ux, unten.foto, ub.min(300.0), 30.0) } else { Rect::new(x0() + 4.0, sy + if oben { 1.0 } else { 219.0 * k }, 200.0, if oben { 25.0 * k } else { 30.0 * k }) };
     // before the credit, whose click takes the whole picture
     foto_knoepfe(ui, v, c, p, zeile, malbar, figur.is_none());
-    if let (Some((text, seite)), None) = (&frei, &figur) {
+    if let (Some((text, seite)), None) = (&frei, figur.as_ref().map(|f| &f.0).or(klein.as_ref())) {
         ui.nachweise.borrow_mut().push((fr, text.clone()));
         if ui.info(fr) { *ui.tooltip.borrow_mut() = Some(text.clone()); }
         if ui.hit(fr) && seite.starts_with("https://commons.wikimedia.org/") { crate::update::oeffnen(seite); } // roh
@@ -274,15 +300,18 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ui.kursiv(&nach, tx0 + vb * e, sy + 102.0 * k, g2 * e, fg);
     let kp = pl.profil.koerper;
     let koerper = if kp[0] > 0 { crate::tf!("ui.seiten.cm_kg", kp[0], kp[1], tx(if kp[2] == 1 { "spp.fuss.links" } else { "spp.fuss.rechts" })) } else { crate::tf!("ui.seiten.groesse_gewicht_fuss", unbek) };
-    // number, age and body over the shirt where it fades out
+    // number and age below him, then his body, a line each
     if figur.is_some() {
-        let (mut x, y) = (sx + 24.0, hoehe() - 68.0);
-        if nr > 0 { let t = nr.to_string(); ui.title(&t, x, y, 92.0, Theme::text()); x += ui.measure_title(&t, 92.0) + 22.0; }
-        let b = sx + figur_b - x;
-        for (i, (t, w)) in [(crate::inhalt::t("ui.vgl.alter").to_string(), pl.age.to_string()), ([tx("spp.d.groesse"), tx("spp.d.gewicht"), tx("spp.d.fuss")].join(" · "), if kp[0] > 0 { koerper.clone() } else { unbek.to_string() })].iter().enumerate() { // roh
-            let y = y - 79.0 + i as f32 * 51.0;
-            ui.text(&ui.fit(t, 14.0, b), x, y, 14.0, Theme::text2());
-            ui.title(w, x, y + 24.0, (21.0 * b / ui.measure_title(w, 21.0).max(1.0)).min(21.0), Theme::text());
+        let mut x = ux;
+        if nr > 0 { let t = nr.to_string(); ui.title(&t, x, unten.nummer, NUMMER_G, Theme::text()); x += ui.measure_title(&t, NUMMER_G) + 20.0; }
+        ui.text(crate::inhalt::t("ui.vgl.alter"), x, unten.nummer - 34.0, 14.0, Theme::text2());
+        ui.title(&pl.age.to_string(), x, unten.nummer - 4.0, 28.0, Theme::text());
+        let werte = if kp[0] > 0 { koerper.split(" · ").collect() } else { vec![unbek; 3] }; // roh
+        for (i, (t, w)) in ["spp.d.groesse", "spp.d.gewicht", "spp.d.fuss"].iter().zip(werte).enumerate() { // roh
+            let (y, wb) = (unten.koerper + i as f32 * KOERPER_Z, ui.measure_semi(w, 15.0));
+            let b = ub.min(300.0);
+            ui.text(&ui.fit(tx(t), 15.0, b - wb - 8.0), ux, y, 15.0, Theme::text2());
+            ui.text_semi(w, ux + b - wb, y, 15.0, Theme::text());
         }
     }
     let clubname = if pl.team >= 0 { c.world.clubs[pl.team as usize].name.clone() } else if pl.team == -1 { crate::inhalt::t("ui.wort.vereinslos").into() } else { c.ruhestand_kurz(p) };
@@ -1015,6 +1044,59 @@ mod tests {
 #[cfg(test)]
 mod figur_tests {
     use super::*;
+    /// Room is never the reason for a photo (Fabian 29.12.): in every window, with the menu folded and unfolded, each place
+    /// has a picture large enough to see him from head to chest.
+    #[test]
+    fn figur_in_jedem_fenster() {
+        use super::super::{kaderplanung::vergleich_mass, overlays::neuzugang_mass, spieltag::neben_mass, zentrale::szene_mass};
+        for (w, h) in [(1100f32, 700f32), (1280.0, 1376.0), (1686.0, 1376.0), (2180.0, 1376.0), (1920.0, 1080.0), (3440.0, 1440.0), (1280.0, 720.0), (1400.0, 760.0)] { for skala in [1.0f32, 1.5] {
+            // the layout's units, as in ui::hoehe_setzen
+            let ppu = (h / 1000.0 * skala).min(w / crate::ui::W_BASIS).min(h / 760.0);
+            let (b, hoch) = (w / ppu, h / ppu);
+            for leiste in [104.0, 214.0] {
+                let (stage, body) = (b - leiste, b - leiste - 48.0);
+                let gross = |was: &str, (gr, l): (Vec2, f32), klein: f32| {
+                    assert!(gr.y >= klein && gr.x >= klein && (0.54..=crate::figur::LANG).contains(&l), "{was} in {w}x{h}, menu {leiste}: {gr} {l}");
+                };
+                match figur_spalte(body) {
+                    Some(s) => gross("profile", figur_lang(s * FIGUR_MASS.1, s * FIGUR_MASS.0, figur_unten(hoch, true).figur - KOPF_H), 200.0),
+                    None => gross("profile, small", klein_mass((hoch * 0.252).clamp(196.0, 252.0) / 252.0), 160.0),
+                }
+                let hb = (hoch * 0.33).clamp(236.0, 330.0);
+                gross("start page", szene_mass(stage / 2.0, hb / 330.0).1, 200.0);
+                for n in [2, 3] { gross("comparison", vergleich_mass(stage / n as f32, hoch - 180.0, (hoch * 0.2).clamp(160.0, 210.0), n).1, 150.0); }
+                let bw = 1160f32.min(b - 40.0);
+                let neu = neuzugang_mass(b - bw, 740f32.min(hoch - 30.0));
+                gross("signing", neu, 300.0);
+                assert!(neu.0.x * (FIGUR_14.1 - FIGUR_14.0) <= b - bw + 0.1);
+                gross("player of the match", neben_mass(116.0, 94.0), 90.0);
+            }
+        } }
+    }
+    /// Number, age, body and buttons lay over each other in a narrow column (Fabian 29.12.2026).
+    #[test]
+    fn unter_der_figur_liegt_nichts_uebereinander() {
+        for h in [760.0f32, 800.0, 1000.0, 1376.0] { for oben in [true, false] {
+            for ende in [h, 500.0] {
+            let mut u = figur_unten(h, oben);
+            assert!(u.figur > h * 0.6, "{h}");
+            u.folgen(ende);
+            // each thing's upper and lower edge, from the figure down
+            let mut v = vec![(KOPF_H, u.figur), (u.nummer - 0.75 * NUMMER_G, u.nummer)];
+            v.extend((0..3).map(|i| u.koerper + i as f32 * KOERPER_Z).map(|y| (y - 14.0, y + 4.0)));
+            if oben { v.push((u.details, u.details + 30.0)); } else { assert_eq!(u.details, u.foto); }
+            v.push((u.foto, u.foto + 30.0));
+            assert!(v.windows(2).all(|w| w[0].1 + 3.0 <= w[1].0), "{h} {oben}: {v:?}");
+            assert!(v.last().unwrap().1 <= h - 10.0, "{h}");
+            }
+        } }
+        // his arms: to the right they end before the values (24 beside the column), to the left at most an elbow is cut
+        for b in [FIGUR_B.0, FIGUR_B.1] {
+            let mitte = b * FIGUR_MASS.1 / 2.0;
+            assert!(mitte + 0.339 * b * FIGUR_MASS.0 <= b + 24.0);
+            assert!(mitte - 0.41 * b * FIGUR_MASS.0 > -0.12 * b);
+        }
+    }
     #[test]
     fn spalte_auch_im_kleineren_fenster() {
         // width of the layout less the narrow menu and the edges, as in cbreite()
@@ -1022,5 +1104,12 @@ mod figur_tests {
         assert_eq!(b(1920.0, 1080.0), Some(472.0));
         assert!(b(2180.0, 1376.0).is_some() && b(1920.0, 1200.0).is_some());
         assert_eq!(b(1400.0, 1000.0), None);
+        // the menu unfolded (110 units more) in Fabian's window
+        assert!(figur_spalte(2180.0 / 1.376 - 262.0).is_some_and(|b| b < 300.0));
+        // the lower the window the less of him, never below the thighs, his head always the same size
+        for platz in [400.0, 826.0, 930.0, 2000.0] {
+            let (gr, l) = figur_lang(592.0, 826.0, platz);
+            assert!((gr.y / l - 826.0).abs() < 0.1 && gr.y <= platz + 0.1 && l <= crate::figur::LANG, "{platz}: {gr} {l}");
+        }
     }
 }

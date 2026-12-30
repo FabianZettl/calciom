@@ -77,6 +77,7 @@ pub struct Title { pub season: u32, pub comp: String, pub club: usize }
  // roh
 pub const EURO: [(&str, &str); 3] = [("Champions League", "UEFA_CHAMPIONS_LEAGUE"), ("Europa League", "UEFA_EUROPE_LEAGUE"), ("Conference League", "FL_UECL")]; // roh
 /// Continental cups outside Europe: name, Competition.bin key, key in daten/ligaregeln.toml [land.kontinental], confederation.
+/// Within a confederation the higher competition comes first (kontinental_rang).
 pub const KONTINENTAL: [(&str, &str, &str, &str); 12] = [ // roh
     ("CONMEBOL Libertadores", "CONMEBOL_LIBERTADORES", "libertadores", "CONMEBOL"), ("CONMEBOL Sudamericana", "CONMEBOL_SUDAMERICANA", "sudamericana", "CONMEBOL"), // roh
     ("AFC Champions League Elite", "AFC_CHAMPIONS_LEAGUE", "afc_champions_league_elite", "AFC"), ("CAF Champions League", "FL_CAFCL", "caf_champions_league", "CAF"), // roh
@@ -900,9 +901,10 @@ impl World {
         if (ko_single || second) && level(res.hg, res.ag, false) && vorgabe.is_some() {
             // played in FL27: the person said who won after extra time or on penalties
             let (home_won, on_pens) = vorgabe.unwrap();
-            // a friendly or a round straight to penalties has no extra time; a shoot-out score read from FL27 stays
-            et = !on_pens || self.mit_verlaengerung(ci, fi);
-            if on_pens { pens = Some(res.pens.unwrap_or(if home_won { PENS_UNKNOWN_H } else { PENS_UNKNOWN_A })); } else if home_won { res.hg += 1; } else { res.ag += 1; }
+            // a friendly, a round straight to penalties or a group match has no extra time, so no goal in it either; a
+            // shoot-out score read from FL27 stays
+            et = self.mit_verlaengerung(ci, fi);
+            if on_pens || !et { pens = Some(res.pens.unwrap_or(if home_won { PENS_UNKNOWN_H } else { PENS_UNKNOWN_A })); } else if home_won { res.hg += 1; } else { res.ag += 1; }
         } else if (ko_single || second) && level(res.hg, res.ag, false) && x.remis != 1 {
             // some cups go straight to penalties (daten/pokalregeln.toml elfmeter)
             if self.mit_verlaengerung(ci, fi) {
@@ -934,10 +936,10 @@ impl World {
         // a friendly (kind 6) moves fitness, morale and form like any match, but its goals and games stay out of the
         // season's figures (scorers, grades, awards)
         let freund = self.cups[ci].kind == 6;
-        let vorher: Vec<(usize, u16, u16, u16, f32, u16, u8, crate::statistik::Stat)> = if freund { res.minutes.iter().map(|&(p, _)| { let x = &self.players[p]; (p, x.apps, x.goals, x.assists, x.rsum, x.rn, x.yellow, x.profil.saison.clone()) }).collect() } else { vec![] };
+        let vorher: Vec<(usize, u16, u16, u16, f32, u16, u8, crate::statistik::Stat, Vec<crate::verhalten::Aktionen>)> = if freund { res.minutes.iter().map(|&(p, _)| { let x = &self.players[p]; (p, x.apps, x.goals, x.assists, x.rsum, x.rn, x.yellow, x.profil.saison.clone(), x.profil.archiv.clone()) }).collect() } else { vec![] };
         let wb = self.sperr_key(crate::game::Wo::Pokal(ci));
         self.apply_stats(res, &wb);
-        for (p, apps, goals, assists, rsum, rn, yellow, saison) in vorher { let x = &mut self.players[p]; (x.apps, x.goals, x.assists, x.rsum, x.rn, x.yellow, x.profil.saison) = (apps, goals, assists, rsum, rn, yellow, saison); }
+        for (p, apps, goals, assists, rsum, rn, yellow, saison, archiv) in vorher { let x = &mut self.players[p]; (x.apps, x.goals, x.assists, x.rsum, x.rn, x.yellow, x.profil.saison, x.profil.archiv) = (apps, goals, assists, rsum, rn, yellow, saison, archiv); }
         self.wettbewerb_zaehlen(1000 + ci, res);
         let k = self.cups[ci].kind;
         if (1..=3).contains(&k) && x.stage < 10 {
@@ -1169,6 +1171,10 @@ impl World {
         if supercup || comp.to_lowercase().contains("super") { return Some(2); } // roh
         Some(1)
     }
+    /// Rank of a continental competition within its confederation: 0 the Champions League, 1 the Europa League …
+    pub fn kontinental_rang(comp: &str) -> usize {
+        EURO.iter().position(|e| e.0 == comp).unwrap_or_else(|| KONTINENTAL.iter().position(|k| k.0 == comp).map_or(0, |i| KONTINENTAL[..i].iter().filter(|k| k.3 == KONTINENTAL[i].3).count()))
+    }
     /// National cups and supercups named after their country ("Polen-Supercup") in the interface language, after a change of
     /// the language and for saves; their titles and holders follow. Real names stay.
     pub fn pokale_benennen(&mut self) {
@@ -1198,7 +1204,8 @@ impl World {
         self.titles.push(Title { season: self.season, comp: name, club: w });
     }
 
-    /// Season end: league champions into the honours, reputation from titles and Europe (ruf.json club).
+    /// Season end: league champions into the honours; reputation moves part of the way to what the squad's strength stands
+    /// for (up or down, saisonrueckblick.toml [ruf]), titles and Europe come on top (ruf.json club).
     pub fn season_honours(&mut self) {
         for l in 0..self.leagues.len() {
             // several tournaments: their titles are in already; a league title on top only for the annual table
@@ -1213,6 +1220,8 @@ impl World {
         for c in self.cups.iter().filter(|c| (1..=3).contains(&c.kind)) {
             for &t in &c.teams { *delta.entry(t).or_default() += [0.6, 0.3, 0.2][c.kind as usize - 1]; }
         }
+        let zug = crate::regeln::f("saisonrueckblick", "ruf.zug");
+        for (c, ziel) in self.ruf_nach_staerke().into_iter().enumerate() { self.clubs[c].rep += (ziel - self.clubs[c].rep) * zug; }
         for (c, d) in delta { self.clubs[c].rep = (self.clubs[c].rep + d.min(4.0)).clamp(0.0, 100.0); } // ruf.json max_step 4
         let rang = crate::preise::uefa_laender(self).into_iter().map(|x| x.0).collect();
         self.uefa_rang.retain(|x| x.0 != self.season);

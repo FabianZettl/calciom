@@ -15,7 +15,7 @@ const GRENZE: u64 = 50 * 1024 * 1024;
 /// The four groups of the official packs. A catalogue says group and duty itself (`gruppe`, `pflicht`); this list counts
 /// where it does not (older catalogue) or could not be read yet.
 pub const GRUPPEN: [(&str, &[&str]); 4] = [
-    (crate::id("clubs"), &["echte-laufbahnen", "echte-vereinsfuehrung", "echte-trainer", "echte-vereinsgeschichte", "echte-presse", "echte-sponsoren", "echte-partnervereine"]), // roh
+    (crate::id("clubs"), &["echte-laufbahnen", "echte-vereinsfuehrung", "echte-sportdirektoren", "echte-trainer", "echte-vereinsgeschichte", "echte-presse", "echte-sponsoren", "echte-partnervereine"]), // roh
     (crate::id("competitions"), &["realistischer-spielplan", "echte-wertungen", "echte-wettbewerbe", "liga-regeln-gigapack"]), // roh
     (crate::id("stadiums"), &["kit-markenlogos", "stadien"]), // roh
     (crate::id("live"), &["live-quellen", "echte-saison-live", "spielerwerte-fminside"]), // roh
@@ -505,8 +505,8 @@ mod tests {
     #[test]
     fn gruppen_und_pflicht() {
         let p = Probe::neu("gruppen");
-        assert_eq!(fehlt_in(&[], &[]).len(), 16, "no catalogue yet: the built-in list");
-        assert_eq!(fehlt_in(&[], &ids(&["stadien", "echte-presse"])).len(), 14);
+        assert_eq!(fehlt_in(&[], &[]).len(), 17, "no catalogue yet: the built-in list");
+        assert_eq!(fehlt_in(&[], &ids(&["stadien", "echte-presse"])).len(), 15);
         // the catalogue online before the fields came
         let alt = p.quelle(&[("stadien", "1.0.1", "", &[]), ("live-quellen", "1.1.0", "", &[]), ("zugabe", "1.0.0", "", &[])]);
         assert_eq!(alt.iter().map(|a| a.gruppe()).collect::<Vec<_>>(), [Some(2), Some(3), None]);
@@ -519,7 +519,7 @@ mod tests {
         // the same catalogue from a foreign address
         let fremd: Vec<Angebot> = neu.iter().cloned().map(|a| Angebot { quelle: "https://example.org/katalog.json".into(), ..a }).collect();
         assert!(fremd.iter().all(|a| !a.ist_pflicht() && a.gruppe().is_none()));
-        assert_eq!(fehlt_in(&fremd, &[]).len(), 16, "a foreign catalogue says nothing about the setup");
+        assert_eq!(fehlt_in(&fremd, &[]).len(), 17, "a foreign catalogue says nothing about the setup");
         // the official offer comes first, whatever version a foreign one claims
         let beide: Vec<Angebot> = fremd.into_iter().map(|a| Angebot { version: "9.9.9".into(), ..a }).chain(neu).collect();
         assert_eq!(angebot(&beide, "stadien").unwrap().version, "1.0.2");
@@ -675,6 +675,7 @@ mod tests {
     /// Store round trip with a local source: catalogue, install with checksums, a broken checksum refused, on/off, remove.
     #[test]
     fn store_von_ordnerquelle() {
+        let _g = crate::fl27::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner()); // other tests move the data folder
         if std::env::var("CALCIOM_KARRIEREN").is_err() || std::env::var("CALCIOM_OHNE_ECHTE_DATEN").is_ok() { return; } // writes into the data folder: only a temp one; without packs nothing is read back
         let tmp = std::env::temp_dir().join(format!("calciom-store-{}", std::process::id()));
         let q = tmp.join("quelle");

@@ -101,6 +101,25 @@ files["wetter.txt"] = NACHT
 runde(false)
 for _ = 1, 3 do assert(runde(false) == 1, "night without stadiums.lua") end
 
+-- 1.14: an exhibition asks for the "Pes" graphics, a Champions League scoreboard folder only has the "Ucl" ones
+local L = "common\\menu\\licence\\"
+local SB = "content\\scoreboards\\UEFA\\UEFA Champions League\\" .. L
+local da = {}
+local oeffnen = io.open
+io.open = function(p, mode) if p:find("scoreboards", 1, true) then return da[p] and { close = function() end } or nil end return oeffnen(p, mode) end
+for _, n in ipairs({ "game2dUcl.bin", "game2dUclEnter.bin", "licenceTextureUcl.bin", "resultTeamRecordUcl.bin" }) do da["S\\" .. SB .. n] = true end
+assert(ev.livecpk_rewrite(ctx, L .. "game2dPes.bin") == nil, "no scoreboard chosen yet")
+ctx.scoreboard_server = { active_scoreboard = "UEFA\\UEFA Champions League" }
+assert(ev.livecpk_rewrite(ctx, L .. "game2dPes.bin") == L .. "game2dUcl.bin")
+assert(ev.livecpk_rewrite(ctx, L .. "game2dPesEnter.bin") == L .. "game2dUclEnter.bin")
+assert(ev.livecpk_rewrite(ctx, L .. "licenceTexturePes.bin") == L .. "licenceTextureUcl.bin")
+for _, n in ipairs({ L .. "game2dPesPk.bin", L .. "resultTeamRecordPes.bin", L .. "game2dUcl.bin", "common\\menu\\general\\game2d.bin" }) do
+  assert(ev.livecpk_rewrite(ctx, n) == nil, n .. " stays")
+end
+da["S\\" .. SB .. "game2dPes.bin"] = true
+assert(ev.livecpk_rewrite(ctx, L .. "game2dPes.bin") == nil, "the folder has the file FL27 asks for")
+da["S\\" .. SB .. "game2dPes.bin"] = nil
+
 -- a friendly after a competition match, FL27 still open: without the file the exhibition look is back everywhere
 ctx.common_lib = { tid_same_league = function() return nil end }
 ev.set_teams(ctx, 1, 2)
@@ -108,6 +127,7 @@ assert(ctx.common_lib.tid_same_league(1, 2) == 2 and ctx.tournament_id == 2)
 files["wettbewerb.txt"] = nil
 ev.set_teams(ctx, 1, 2)
 assert(ctx.common_lib.tid_same_league(1, 2) == nil and ctx.tournament_id == 65535, "no file: exhibition")
+assert(ev.livecpk_rewrite(ctx, L .. "game2dPes.bin") == nil, "no CalcioM competition: FL27's own choice")
 
 files["wetter.txt"] = nil
 ctx.weather_conditions = nil

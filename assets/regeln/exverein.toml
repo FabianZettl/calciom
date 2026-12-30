@@ -1,0 +1,36 @@
+# Against the old club (Fabian 29.12., src/exverein.rs). The same numbers for both teams. All are estimates and can be changed (änderbar).
+
+[bindung]
+# how much the old club still means to him, 0..1: half from the seasons there, half from the matches
+jahre = 5.0
+spiele = 120.0
+# a loan there counts this share
+leihe = 0.5
+# each season since he left takes this much away, but not below the rest
+verblasst = 0.12
+rest = 0.4
+# below this he plays as always
+ab = 0.25
+
+[gemuet]
+# characters lie close to 50 (about 10 points around it): this much further apart they count here
+spanne = 2.0
+# what the character (0..100, 50 is neutral) does with it: > 0 motivated, < 0 nervous
+ehrgeiz = 0.6
+nerven = 0.7
+loyal = -0.6
+# a hot temper makes both stronger
+temperament = 0.4
+# the old club let him go for nothing: he wants to show them
+abgegeben = 0.3
+# back in the old stadium
+auswaerts = -0.1
+# closer to 0 than this: neutral
+neutral = 0.2
+
+[wirkung]
+# points on his overall at most, up or down; smaller than the least (FL27 counts whole points) is no effect
+hoechstens = 2.0
+mindestens = 0.6
+# at most so many of them named in the opponent report
+saetze = 4.0

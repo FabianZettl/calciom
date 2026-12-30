@@ -4,6 +4,7 @@
 //! "vereinsprofile", numbers in vereinsprofile.toml. The market is judged by true values, never by what our scouts know.
 use crate::game::Career;
 use crate::mensch::zufall;
+use crate::sportdirektor::{mischen, Wirkung};
 use crate::world::{Player, World};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -21,7 +22,7 @@ struct Ableitung { grund: f32, welt: f32, liga: f32, geld: f32, arm: f32, land: 
 #[derive(Deserialize, Debug)]
 pub struct Profil {
     pub gewicht: [f32; 5],
-    alter: [f32; 2],
+    pub alter: [f32; 2],
     potenzial: f32,
     wert: f32,
     vertrag: f32,
@@ -40,7 +41,7 @@ fn profile() -> &'static std::collections::BTreeMap<String, Profil> {
         .filter_map(|(k, v)| match serde_json::from_value(v.clone()) { Ok(p) => Some((k.clone(), p)), Err(e) => { crate::fl27::log(&format!("vereinsprofile {k}: {e}")); None } }).collect()) // roh
 }
 /// A key nobody knows any more (its pack is gone) counts as the balanced profile.
-fn profil(k: &str) -> &'static Profil { profile().get(k).or_else(|| profile().get("ausgewogen")).unwrap_or_else(|| profile().values().next().unwrap()) } // roh
+pub(crate) fn profil(k: &str) -> &'static Profil { profile().get(k).or_else(|| profile().get("ausgewogen")).unwrap_or_else(|| profile().values().next().unwrap()) } // roh
 
 /// The numbers of [mischung] the search asks for at every candidate, millions of times a day of the window.
 struct Mischung { haupt: f32, jahr: f32, alter_min: f32, land: f32, typ: f32, charakter: f32 }
@@ -48,32 +49,34 @@ fn mischung() -> &'static Mischung {
     static M: OnceLock<Mischung> = OnceLock::new();
     M.get_or_init(|| Mischung { haupt: f("mischung.haupt"), jahr: f("mischung.jahr"), alter_min: f("mischung.alter_min"), land: f("mischung.bonus_land"), typ: f("mischung.bonus_typ"), charakter: f("mischung.bonus_charakter") })
 }
-/// Main and side profile of a club with its country, ready for the search.
-pub struct Paar { pub haupt: &'static Profil, pub neben: &'static Profil, land: String }
+/// Main and side profile of a club with its country and its sporting director, ready for the search.
+pub struct Paar { pub haupt: &'static Profil, pub neben: &'static Profil, land: String, direktor: Option<Wirkung> }
 impl Paar {
     fn mix(&self, g: impl Fn(&'static Profil) -> f32) -> f32 { let h = mischung().haupt; h * g(self.haupt) + (1.0 - h) * g(self.neben) }
     pub fn gewicht(&self) -> [f32; 5] { std::array::from_fn(|i| self.mix(|p| p.gewicht[i])) }
-    pub fn risiko(&self) -> f32 { self.mix(|p| p.risiko) }
+    pub fn risiko(&self) -> f32 { let v = self.mix(|p| p.risiko); self.direktor.as_ref().map_or(v, |d| mischen(v, d.risiko)) }
     /// How much he is what the club looks for, 0…1: age, room to grow, price for his strength, contract that runs out.
     pub fn passt(&self, pl: &Player, season: u32) -> f32 {
         let (jahr, unten) = (mischung().jahr, mischung().alter_min);
         let (luft, billig) = (((pl.pot - pl.ovr) / 10.0).clamp(0.0, 1.0), (guenstig(pl.value, pl.ovr) / 10.0 + 0.5).clamp(0.0, 1.0));
-        self.mix(|p| {
+        let verein = self.mix(|p| {
             let a = pl.age as f32;
             let alter = (1.0 - jahr * (p.alter[0] - a).max(a - p.alter[1]).max(0.0)).max(unten);
             (alter + p.potenzial * luft + p.wert * billig + p.vertrag * (pl.contract_end <= season) as u8 as f32) / (1.0 + p.potenzial + p.wert + p.vertrag)
-        })
+        });
+        self.direktor.as_ref().map_or(verein, |d| mischen(verein, d.passt(pl)))
     }
     /// Extra points: a market the club likes, a player type it wants, a character that suits it. Never a limit.
-    pub fn bonus(&self, pl: &Player, land: impl Fn() -> String, charaktere: bool) -> f32 {
+    pub fn bonus(&self, pl: &Player, season: u32, land: impl Fn() -> String, charaktere: bool) -> f32 {
         let m = mischung();
-        let land = if self.haupt.laender.is_empty() && self.neben.laender.is_empty() { String::new() } else { land() };
+        let land = if self.haupt.laender.is_empty() && self.neben.laender.is_empty() && !self.direktor.as_ref().is_some_and(|d| d.hat_maerkte()) { String::new() } else { land() };
         let typ = typ_von(pl);
         let ch = charaktere.then(|| crate::mensch::grundtyp(pl.id)).flatten();
         let hat = |v: &[String], x: Option<&str>| x.is_some_and(|x| v.iter().any(|y| y == x)) as u8 as f32;
         self.mix(|p| m.land * p.laender.iter().any(|x| *x == land || x == "eigen" && land == self.land) as u8 as f32 // roh
             + m.typ * hat(&p.typen, typ)
             + m.charakter * (hat(&p.charakter, ch) - hat(&p.charakter_nicht, ch)))
+            + self.direktor.as_ref().map_or(0.0, |d| d.bonus(pl, season, &land, typ, ch))
     }
 }
 /// His player type (wertung.rs), kept while his strength stays the same: a day of the window asks for thousands.
@@ -137,17 +140,25 @@ impl World {
         let jetzt = self.leagues[self.clubs[c].league].stufe;
         self.archiv.iter().rev().take_while(|a| a.season + 1 >= self.season).any(|a| a.season + 1 == self.season && a.tabelle.iter().any(|r| r.club == c) && self.leagues[a.liga].stufe < jetzt)
     }
-    pub fn vereinsprofil(&self, c: usize) -> Paar { Paar { land: crate::transferki::land(self, self.clubs[c].league), ..self.profilpaar(c) } }
     /// Without the country, for the many questions that do not need it.
     fn profilpaar(&self, c: usize) -> Paar {
         let k = self.clubs[c].profil.as_ref();
-        Paar { haupt: profil(k.map_or("", |k| &k.haupt)), neben: profil(k.map_or("", |k| &k.neben)), land: String::new() }
+        Paar { haupt: profil(k.map_or("", |k| &k.haupt)), neben: profil(k.map_or("", |k| &k.neben)), land: String::new(), direktor: None }
     }
 }
 
 impl Career {
+    /// The profile of a club as it searches the market, with its sporting director's share (feature "sportdirektoren").
+    pub fn vereinsprofil(&self, c: usize) -> Paar {
+        let w = &self.world;
+        Paar { land: crate::transferki::land(w, w.clubs[c].league), direktor: self.sportdirektor(c).and_then(|_| Wirkung::neu(w, c)), ..w.profilpaar(c) }
+    }
     /// How easily club `c` lets a regular go (1 = as every club did before the profiles).
-    pub fn verkauf_lust(&self, c: usize) -> f32 { if self.feature("vereinsprofile") { self.world.profilpaar(c).mix(|p| p.verkauf) } else { 1.0 } } // roh
+    pub fn verkauf_lust(&self, c: usize) -> f32 {
+        if !self.feature("vereinsprofile") { return 1.0; } // roh
+        let verein = self.world.profilpaar(c).mix(|p| p.verkauf);
+        self.direktor_lust(c).map_or(verein, |d| mischen(verein, d))
+    }
     /// The chance that `p` leaves AI club `c` for free when his contract runs out: by his place in the squad, his age and
     /// the club's profile; one who has outgrown the club would rather go.
     pub fn vertrag_geht(&self, p: usize, c: usize) -> f32 {

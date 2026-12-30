@@ -113,8 +113,9 @@ impl Career {
             if self.touren[i].tage[0] == d + 1 { self.tour_abreise(i); }
             if let Some(k) = self.touren[i].tage.iter().position(|&x| x == d) { self.tour_spieltag(i, k); }
         }
+        self.tour_warnungen();
     }
-    fn tour_index(&self, sub: &str) -> Option<usize> {
+    pub(crate) fn tour_index(&self, sub: &str) -> Option<usize> {
         let (id, s) = sub.split_once(':')?;
         let s: u32 = s.parse().ok()?;
         self.touren.iter().position(|x| x.id == id && x.season == s && x.verein == self.own)
@@ -150,6 +151,11 @@ impl Career {
     }
     /// The answer to an invitation.
     pub fn tour_antwort(&mut self, sub: &str, key: &str) -> String {
+        let a = self.tour_antwort_roh(sub, key);
+        self.tour_warnungen();
+        a
+    }
+    fn tour_antwort_roh(&mut self, sub: &str, key: &str) -> String {
         let Some(i) = self.tour_index(sub).filter(|&i| self.touren[i].stand == 0) else { return t("ui.vorb.unbekannt").into() };
         let tour = self.touren[i].clone();
         let n = name(&tour.id);
@@ -161,11 +167,49 @@ impl Career {
         }
         let (a, b) = (tour.tage[0] - 1, *tour.tage.last().unwrap());
         let belegt = if tour.season == self.world.season { !self.tag_frei(a, b - a + 1) } else { self.touren.iter().any(|x| x.stand == 1 && x.season == tour.season && x.verein == self.own && x.tage[0] - 1 <= b && a <= *x.tage.last().unwrap()) };
-        if belegt { self.touren[i].stand = 4; return t("ui.tour.belegt").into(); }
+        if belegt {
+            let weg: Vec<String> = self.tour_im_weg(a, b).into_iter().map(|(d, w)| format!("{w} ({})", crate::date::long(tour.season, d))).collect(); // roh
+            self.touren[i].stand = 4;
+            return crate::tf!("ui.tour.belegt", n, if weg.is_empty() { crate::date::long(tour.season, a) } else { weg.join(", ") });
+        }
         self.touren[i].stand = 1;
         if gross { self.klima(0.0, 0.0, r(crate::id("zusage_vorstand")), &crate::tf!("ui.tour.grund_zusage", n)); }
         if tour.season == self.world.season { self.tour_eintragen(i); }
         crate::tf!("ui.tour.zugesagt", n, crate::date::long(tour.season, tour.tage[0]))
+    }
+    /// What keeps the days a to b from being free (the same days as `tag_frei`): day and name of every match, trip or camp.
+    pub(crate) fn tour_im_weg(&self, a: u32, b: u32) -> Vec<(u32, String)> {
+        let mut v: Vec<(u32, String)> = self.own_fixtures().iter().filter(|(_, f)| self.tag_stoert(f.day, a, b)).map(|(_, f)| (f.day, self.world.clubs[if f.h == self.own { f.a } else { f.h }].name.clone())).collect();
+        for m in self.termine.iter().filter(|m| m.ergebnis.is_none() && m.tag <= b && a < m.tag + m.tage.max(1)) {
+            let x = (m.tag, self.termin_name(m));
+            if !v.contains(&x) { v.push(x); }
+        }
+        v.sort();
+        v
+    }
+    /// The open tour invitation a match on day d would rule out.
+    pub fn tour_offen_am(&self, d: u32) -> Option<&Tour> {
+        self.touren.iter().find(|x| x.stand == 0 && x.season == self.world.season && x.verein == self.own && self.tag_stoert(d, x.tage[0] - 1, *x.tage.last().unwrap()))
+    }
+    pub fn tour_warnung(&self, x: &Tour) -> String { crate::tf!("ui.tour.testspiel_warnung", name(&x.id), crate::date::long(x.season, x.tage[0]), crate::date::long(x.season, *x.tage.last().unwrap())) }
+    /// An open invitation names what is in its way, an open friendly request names the invitation it would rule out.
+    pub fn tour_warnungen(&mut self) {
+        let offen: Vec<Tour> = self.touren.iter().filter(|x| x.season == self.world.season && x.verein == self.own && matches!(x.stand, 0 | 4)).cloned().collect();
+        for x in offen {
+            let (a, b, art) = (x.tage[0] - 1, *x.tage.last().unwrap(), format!("tour:{}:{}", x.id, x.season)); // roh
+            let zeilen: Vec<String> = if x.stand == 0 { self.tour_im_weg(a, b).into_iter().map(|(d, w)| format!("\n\n{}", crate::tf!("ui.tour.im_weg", w, crate::date::long(x.season, d)))).collect() } else { vec![] }; // roh
+            let warnung = format!("\n\n{}", self.tour_warnung(&x)); // roh
+            for i in 0..self.inbox.len() {
+                let Action::Wahl { art: ma, .. } = &self.inbox[i].action else { continue };
+                if self.inbox[i].done { continue; }
+                let tag = ma.strip_prefix(crate::id("testanfrage:")).and_then(|s| s.split(':').nth(1)?.parse::<u32>().ok());
+                let (selbst, trifft) = (*ma == art, tag.is_some_and(|d| self.tag_stoert(d, a, b)));
+                let m = &mut self.inbox[i];
+                if selbst { for z in &zeilen { if !m.body.contains(z.as_str()) { m.body += z; m.read = false; } } }
+                if trifft && x.stand == 4 { m.body = m.body.replace(&warnung, ""); }
+                if trifft && x.stand == 0 && !m.body.contains(&warnung) { m.body += &warnung; }
+            }
+        }
     }
     /// The plan into the calendar: the whole span is taken, every own match is a friendly with its tournament.
     fn tour_eintragen(&mut self, i: usize) {
@@ -334,6 +378,36 @@ mod tests {
         spielen(&mut c, Some((1, 0)), false);
         assert_eq!(c.touren[0].stand, 3, "the tour still ends");
     }
+    /// Discord 29.12.: an accepted friendly silently cancelled the US tour.
+    #[test]
+    fn testspiel_und_tour_nennen_den_konflikt() {
+        let mut c = karriere(127);
+        let sub = einladen(&mut c, "icc");
+        let (tag, bis) = (c.touren[0].tage[1], *c.touren[0].tage.last().unwrap());
+        let g = c.testspiel_gegner()[0];
+        c.inbox.clear();
+        for art in [format!("tour:{sub}"), format!("testanfrage:{g}:{tag}"), format!("testanfrage:{g}:{}", bis + 10)] { c.msg(1, "x", &art.clone(), "x", Action::Wahl { art, bezug: vec![], optionen: vec![] }); }
+        let text = |c: &Career, art: &str| c.inbox.iter().find(|m| matches!(&m.action, Action::Wahl { art: a, .. } if a.starts_with(art))).unwrap().body.clone();
+        c.tour_warnungen();
+        c.tour_warnungen();
+        // all three came today: one message, tour and friendly of the same days name each other
+        let (gn, tn) = (c.world.clubs[g].name.clone(), name(&c.touren[0].id));
+        let l = c.angebote(0);
+        assert_eq!((c.briefe().count(), l.len()), (1, 3));
+        assert!(l.iter().find(|a| a.club.is_none()).unwrap().konflikte.iter().any(|k| k.contains(&gn)) && l.iter().any(|a| a.club.is_some() && a.konflikte.iter().any(|k| k.contains(tn))));
+        let warnung = c.tour_warnung(&c.touren[0]);
+        assert_eq!(text(&c, &format!("testanfrage:{g}:{tag}")).matches(&warnung).count(), 1, "the request warns once");
+        assert_eq!(text(&c, &format!("testanfrage:{g}:{}", bis + 10)), "x", "a day far away doesn't");
+        assert_eq!(text(&c, "tour:"), "x", "nothing in the way yet");
+        // accepted: the invitation names match and day at once, the answer too, the friendly stays
+        c.testanfrage_antwort(&format!("{g}:{tag}"), "zusagen");
+        let (n, am) = (c.world.clubs[g].name.clone(), crate::date::long(c.world.season, tag));
+        assert!(text(&c, "tour:").contains(&crate::tf!("ui.tour.im_weg", n, am)));
+        let a = c.tour_antwort(&sub, "zusagen");
+        assert!(a.contains(&n) && a.contains(&am), "{a}");
+        assert_eq!((c.touren[0].stand, c.termine.len()), (4, 1));
+        assert!(!text(&c, &format!("testanfrage:{g}:{tag}")).contains(&warnung), "the invitation is gone, so is the warning");
+    }
     #[test]
     fn icc_als_spieltage_mit_tabelle_geld_und_reise() {
         let mut c = karriere(127);
@@ -387,7 +461,7 @@ mod tests {
         let st = Stand { s: [vec![Spieler { platz: 9, pid: id(ph), w: vec![(GOAL, gh)] }], vec![Spieler { platz: 9, pid: id(pa), w: vec![(GOAL, ga)] }]] };
         let d = crate::fl27::doc(&st, "t".into(), c.world.clubs[h].id, c.world.clubs[a].id, &Default::default(), None);
         assert_eq!((d.hg, d.ag), (5, 4), "the reader alone counts the shoot-out");
-        assert!(!c.fl27_ko_offen(&d), "the shoot-out decides, no question");
+        assert!(!c.fl27_ko_offen(c.today_match(), &d), "the shoot-out decides, no question");
         c.apply_fl27(&d, None).unwrap();
         let r = c.last_result.clone().unwrap();
         assert_eq!((r.hg, r.ag, r.pens, r.et), (1, 1, Some((4, 3)), false));

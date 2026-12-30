@@ -25,6 +25,29 @@ standard = [
   { id = "trainer", art = "trainer" },
 ]
 
+# The grade of a player whose league has no single figures, estimated for the world awards: `grund` at 72 overall and 1.4
+# points a game, plus per point of overall, per point a game of his club and per goal a game. Measured against the
+# real grades of 1039 seasons with ehrungen::tests::schaetznote_messen (a spread of 0.36 stays).
+[schaetznote]
+grund = 6.32
+je_ovr = 0.04
+je_punkt = 0.16
+je_tor = 0.66
+
+# Coach awards (Cruyff, The Best, every league's own): points per title, for the place above (or below) the one the squad's
+# strength promised (at most `platz`, from last to first) and per point a game. `liga_abzug` works as above, only in the world-wide
+# awards, and for the team of the year too; at 2 a surprise champion of a fourth division stays clearly behind the favourite who wins a top league.
+[trainer]
+meisterschaft = 2.0
+pokal = 1.0
+supercup = 0.25
+champions_league = 2.0        # and the first competition of the other continents (Libertadores, AFC Elite …)
+europa_league = 1.25          # and their second (Sudamericana, AFC Champions League Two, CAF Confederation Cup)
+conference_league = 0.75      # and their third (AFC Challenge League)
+platz = 2.0
+punkte_je_spiel = 1.0
+liga_abzug = 2.0
+
 # Award calendar (days of the season, day 0 = 1 July): Ballon d'Or nominees 8 Sep, night 26 Oct;
 # The Best shortlist 6 Nov, night 16 Dec (France Football / FIFA 2025-26)
 [termine]

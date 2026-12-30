@@ -122,7 +122,7 @@ impl Career {
         let abs = self.abs();
         if self.mgr.bewerbung_sperre.iter().any(|x| x.0 == c && abs < x.1) { crate::id("gesperrt") } else if r > self.lizenz_grenze() { crate::id("lizenz") } else if r > self.mgr_rep / 100.0 + f("laufbahn", "interesse.ruf_luft") { crate::id("ruf") } else if !frei && self.fired { crate::id("besetzt") } else { "" }
     }
-    fn angebot_offen(&self, c: usize) -> bool { self.inbox.iter().any(|m| !m.done && matches!(m.action, Action::JobOffer { club, .. } if club == c)) || (self.mgr.verh.as_ref().is_some_and(|j| j.club == c) && self.inbox.iter().any(|m| !m.done && matches!(&m.action, Action::Wahl { art, .. } if art == "jobverh"))) }
+    fn angebot_offen(&self, c: usize) -> bool { self.inbox.iter().any(|m| !m.done && matches!(m.action, Action::JobOffer { club, .. } if club == c)) || (self.verh_bei(c).is_some() && self.inbox.iter().any(|m| !m.done && matches!(&m.action, Action::Wahl { art, .. } if *art == crate::jobverhandlung::job_art(c)))) }
     /// The plan in one line for the messages.
     fn plan_text(&self, c: usize) -> String {
         let Some(x) = self.bewerbung_bei(c) else { return String::new() };
@@ -286,16 +286,16 @@ impl Career {
     }
     /// Close what is still open in the inbox about this application: the question, and with `alles` offer and talks too.
     fn bewerbung_post_zu(&mut self, c: usize, alles: bool) {
-        let verh = alles && self.mgr.verh.as_ref().is_some_and(|j| j.club == c);
+        let verh = crate::jobverhandlung::job_art(c);
         let frage = format!("bewerbung:{c}:"); // roh
         for m in self.inbox.iter_mut().filter(|m| !m.done) {
-            if match &m.action { Action::JobOffer { club, .. } => alles && *club == c, Action::Wahl { art, .. } => art.starts_with(&frage) || (verh && art == "jobverh"), _ => false } {
+            if match &m.action { Action::JobOffer { club, .. } => alles && *club == c, Action::Wahl { art, .. } => art.starts_with(&frage) || (alles && *art == verh), _ => false } {
                 m.done = true;
                 m.read = true;
                 m.body = format!("{}\n\n{}", m.body, t("ui.rest3.die_bewerbung_ist_vorbei"));
             }
         }
-        if verh { self.mgr.verh = None; }
+        if alles { self.verh_weg(c); }
     }
     pub fn bewerbung_zurueckziehen(&mut self, c: usize) {
         if self.bewerbung_bei(c).is_none() { return; }

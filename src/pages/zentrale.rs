@@ -84,18 +84,24 @@ fn vorzeigbar(c: &Career, elf: &[(String, usize, f32)]) -> Vec<usize> {
     v.sort_by_key(|&p| (c.world.players[p].pos == crate::id("GK"), std::cmp::Reverse(c.staerke_schluessel(p))));
     v
 }
-/// The first of each side with a 3D face; None as soon as one side has nobody.
-fn duell(c: &Career, seiten: &[Vec<usize>; 2], hat: impl Fn(u32) -> bool) -> Option<[usize; 2]> {
-    let [h, a] = seiten.each_ref().map(|s| s.iter().copied().find(|&p| hat(c.world.players[p].id)));
-    Some([h?, a?])
+/// The first of each side with a 3D face, None for a side that has nobody.
+fn duell(c: &Career, seiten: &[Vec<usize>; 2], hat: impl Fn(u32) -> bool) -> [Option<usize>; 2] {
+    seiten.each_ref().map(|s| s.iter().copied().find(|&p| hat(c.world.players[p].id)))
 }
 /// What `seiten` were worked out for: the world, season, day, both clubs with their squads, our line-up and its slots.
 type Stand = ([usize; 6], [Vec<usize>; 3], [&'static str; 11]);
 #[derive(Default)]
-struct Szene { stand: Option<Stand>, seiten: [Vec<usize>; 2], wer: Option<[usize; 2]>, seit: f32, zuletzt: f32 }
+struct Szene { stand: Option<Stand>, seiten: [Vec<usize>; 2], wer: [Option<usize>; 2], ab: f32, seit: Option<f32>, zuletzt: f32 }
+/// How large a player stands on his half `halb` wide of the stage of the next match (1: usual), so his club's name and form
+/// keep their room between him and the circle, and his picture there. A narrow window shows him smaller, never without him.
+pub(super) fn szene_mass(halb: f32, k: f32) -> (f32, (Vec2, f32)) {
+    let s = ((halb - 176.0 * k - 170.0) / (374.0 * k)).clamp(0.5, 1.0);
+    (s, figur_bis(518.0 * k * s, (330.0 + 13.0 * s) * k))
+}
 /// Both clubs' players in 3D for the stage of `h` against `a`, and how far the change to them is (0 to 1; it starts anew
-/// when they were away). None: today's view (switch off, too narrow, one side without a 3D face, still being read).
-fn szene(ui: &Ui, c: &Career, h: usize, a: usize, k: f32) -> Option<(Vec<Texture2D>, f32)> {
+/// when they were away). A side without a 3D face has none. None: the view with both crests (switch off, nobody in 3D, still
+/// being read).
+fn szene(ui: &Ui, c: &Career, h: usize, a: usize, mass: (Vec2, f32)) -> Option<([Option<Texture2D>; 2], f32)> {
     thread_local! { static SZENE: std::cell::RefCell<Szene> = std::cell::RefCell::new(Szene::default()); }
     if !c.feature("figur_3d") { return None; } // roh
     SZENE.with_borrow_mut(|s| {
@@ -106,11 +112,17 @@ fn szene(ui: &Ui, c: &Career, h: usize, a: usize, k: f32) -> Option<(Vec<Texture
             s.stand = Some(stand);
         }
         let sider = crate::fl27::sider();
-        let wer = duell(c, &s.seiten, |id| crate::figur::hat(&sider, id))?;
-        let bilder = figuren(ui, c, &[(wer[0], h as i32, 28.0), (wer[1], a as i32, -70.0)], figur_gr(518.0 * k))?;
-        if s.wer != Some(wer) || ui.time - s.zuletzt > 0.3 { (s.wer, s.seit) = (Some(wer), ui.time); }
+        let wer = duell(c, &s.seiten, |id| crate::figur::hat(&sider, id));
+        if s.wer != wer || ui.time - s.zuletzt > 0.3 { (s.wer, s.ab, s.seit) = (wer, ui.time, None); }
         s.zuletzt = ui.time;
-        Some((bilder, ((ui.time - s.seit) / 0.5).clamp(0.0, 1.0)))
+        let da: Vec<(usize, (usize, i32, f32))> = (0..2).filter_map(|k| Some((k, (wer[k]?, [h, a][k] as i32, [28.0, -70.0][k])))).collect();
+        let mut bilder = [None, None];
+        for (&(k, _), b) in da.iter().zip(figuren_einzeln(ui, c, &da.iter().map(|x| x.1).collect::<Vec<_>>(), mass)) { bilder[k] = b; }
+        let n = bilder.iter().flatten().count();
+        // both appear together; one that cannot be loaded does not hold up the other for long
+        if n == 0 || n < da.len() && s.seit.is_none() && ui.time - s.ab < 4.0 { return None; }
+        let seit = *s.seit.get_or_insert(ui.time);
+        Some((bilder, ((ui.time - seit) / 0.5).clamp(0.0, 1.0)))
     })
 }
 
@@ -126,20 +138,22 @@ fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     let k = r.h / 330.0;
     // a player of each side in front of his crest, where names and form keep their room between them and the circle: the
     // view without them fades out first, then this one in
-    let szene = if r.w / 2.0 - 550.0 * k >= 170.0 { szene(ui, c, f.h, f.a, k) } else { None };
+    let (gross, mass) = szene_mass(r.w / 2.0, k);
+    let szene = szene(ui, c, f.h, f.a, mass);
     let blende = szene.as_ref().map_or(1.0, |s| (2.0 * s.1 - 1.0).abs());
     let szene = szene.filter(|s| s.1 >= 0.5).map(|s| s.0);
-    let rand = if szene.is_some() { 374.0 * k } else { 40.0 + 200.0 * k };
-    paarung(ui, c, r, f.h, f.a, false, szene.is_some(), blende);
+    let in_3d = [0, 1].map(|s| szene.as_ref().is_some_and(|b| b[s].is_some()).then_some(gross));
+    paarung(ui, c, r, f.h, f.a, false, in_3d, blende);
     if let Some(b) = &szene {
-        let gr = figur_gr(518.0 * k);
-        for (b, x) in b.iter().zip([r.x - 24.0 * k, r.x + r.w + 118.0 * k - gr.x]) { figur_im(b, Rect::new(x, r.y - 13.0 * k, gr.x, gr.y), r, blende); }
+        let (gr, g) = (mass.0, k * gross);
+        for (b, x) in b.iter().zip([r.x - 24.0 * g, r.x + r.w + 118.0 * g - gr.x]) { if let Some(b) = b { figur_im(b, Rect::new(x, r.y - 13.0 * g, gr.x, gr.y), r, blende); } }
     }
     let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
     let tab = c.world.table(c.league());
     for (heim, club) in [(true, f.h), (false, f.a)] {
         // name, place and form between the crest and the circle
         let cl = &c.world.clubs[club];
+        let rand = in_3d[!heim as usize].map_or(40.0 + 200.0 * k, |g| 374.0 * k * g);
         let platz = r.w / 2.0 - 176.0 * k - rand;
         let g = (52.0 * k * platz / ui.measure_kursiv(&cl.name, 52.0 * k).max(1.0)).min(52.0 * k);
         // a long name in two lines instead of tiny
@@ -415,11 +429,11 @@ mod tests {
         let gegner = vorzeigbar(&c, &c.world.lineup(1, 0, &[]).0);
         let seiten = [ohne.clone(), gegner.clone()];
         let id = |p: usize| c.world.players[p].id;
-        assert_eq!(duell(&c, &seiten, |_| true), Some([ohne[0], gegner[0]]));
+        assert_eq!(duell(&c, &seiten, |_| true), [Some(ohne[0]), Some(gegner[0])]);
         // only the goalkeeper has a 3D face: he stands there; nobody on one side: today's view
         let t = *ohne.last().unwrap();
-        assert_eq!(duell(&c, &seiten, |x| x == id(t) || x == id(gegner[0])), Some([t, gegner[0]]));
-        assert_eq!(duell(&c, &seiten, |x| x == id(gegner[0])), None);
-        assert_eq!(duell(&c, &seiten, |_| false), None);
+        assert_eq!(duell(&c, &seiten, |x| x == id(t) || x == id(gegner[0])), [Some(t), Some(gegner[0])]);
+        assert_eq!(duell(&c, &seiten, |x| x == id(gegner[0])), [None, Some(gegner[0])]);
+        assert_eq!(duell(&c, &seiten, |_| false), [None, None]);
     }
 }

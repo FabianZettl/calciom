@@ -60,7 +60,7 @@ impl Trainer {
     }
 }
 
-struct Bank { trainer: Vec<(String, Trainer, bool)>, manuell: HashMap<String, Option<String>> }
+struct Bank { trainer: Vec<(String, Trainer, bool)>, manuell: HashMap<String, Option<String>>, angaben: HashMap<String, serde_json::Value> }
 
 fn bank() -> &'static Bank {
     static B: OnceLock<Bank> = OnceLock::new();
@@ -76,11 +76,15 @@ fn bank() -> &'static Bank {
             };
             (s(&e["club"]), t, e["status"].as_str() == Some(crate::id("gesucht")))
         }).collect()).unwrap_or_default();
+        let angaben = v["trainer"].as_array().map(|a| a.iter().map(|e| (s(&e["name"]), serde_json::json!({ "linie": e["profil"]["linie"], "kette": e["profil"]["kette"], "spielweise": e["spielweise"] }))).collect()).unwrap_or_default(); // roh
         let z: serde_json::Value = serde_json::from_str(&crate::pakete::oder("trainer_zuordnung.json", include_str!("../assets/inhalt/pesm/core/config/scouting/trainer_zuordnung.json"))).expect("trainer_zuordnung.json");
         let manuell = z["zuordnung"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().map(String::from))).collect()).unwrap_or_default();
-        Bank { trainer, manuell }
+        Bank { trainer, manuell, angaben }
     })
 }
+/// What the bank says about a coach's back line ("linie", "kette") and, field by field, his way of playing ("spielweise", the eleven
+/// fields of teamprofil.toml, -10 to 10). Asked by name, so an updated pack counts in running careers too.
+pub fn angaben(name: &str) -> Option<&'static serde_json::Value> { bank().angaben.get(name) }
 
 const ZUSATZ: &[&str] = &[crate::id("fc"), crate::id("sc"), crate::id("sv"), crate::id("ssv"), crate::id("vfl"), crate::id("vfb"), crate::id("dsc"), crate::id("tsg"), crate::id("fk"), crate::id("cf"), crate::id("cd"), crate::id("ud"), crate::id("rc"), crate::id("rcd"), crate::id("ac"), crate::id("as"), crate::id("afc"), crate::id("sk"), crate::id("ssc"), crate::id("us"), crate::id("fsv"), crate::id("kfc"), crate::id("krc"), crate::id("ca"), crate::id("sd"), crate::id("ad"), crate::id("fsc"), crate::id("bk"), crate::id("if"), crate::id("ik"), crate::id("ks"), crate::id("cs"), crate::id("sl"), crate::id("gd"), crate::id("cp"), crate::id("og"), crate::id("rsc"), crate::id("sco"), crate::id("ogc"), crate::id("uc"), crate::id("vv"), crate::id("fv"), crate::id("nec"), crate::id("gnk"), crate::id("de"), crate::id("la"), crate::id("el"), crate::id("kv"), crate::id("ksv"), crate::id("kaa"), crate::id("jk"), crate::id("bc"), crate::id("futbol"), crate::id("calcio"), crate::id("royale"), crate::id("sad"), crate::id("cfc"), crate::id("balompie"), crate::id("le"), "1", "04", "05", "09", "46", "48", "1848", "1860", "1899", "1900", "1903", "1907"];
 const RESERVE: [&str; 8] = [crate::id("b"), crate::id("ii"), crate::id("u23"), crate::id("u21"), crate::id("u19"), crate::id("jong"), "2", crate::id("reserves")];

@@ -426,6 +426,10 @@ impl Career {
     }
     /// Players of club `h` on loan with us.
     pub fn leihen_von(&self, h: usize) -> Vec<usize> { self.squad().into_iter().filter(|&p| self.world.players[p].leihe.as_ref().is_some_and(|l| l.von == h)).collect() }
+    /// Can club `h` still lend us `p`? Not when he has moved, is on loan, has a move agreed, or the cooperation is over.
+    pub(crate) fn leihgabe_frei(&self, h: usize, p: usize) -> bool {
+        self.koop_oben().is_some_and(|k| self.world.koops[k].haupt == h) && self.world.players[p].team == h as i32 && self.world.players[p].leihe.is_none() && self.fester_wechsel(p).is_none()
+    }
     /// Our answer to the offer (`sub` = club:percent of the wage, as shown): those who can still come do so until the season ends.
     pub fn leihgabe_antwort(&mut self, sub: &str, bezug: &[usize], key: &str) -> String {
         if key == crate::id("ablehnen") { return crate::inhalt::t("ui.sd.abgelehnt").into(); }
@@ -435,7 +439,7 @@ impl Career {
         let mut da = vec![];
         for (i, &p) in bezug.iter().enumerate() {
             if key != crate::id("alle") && key != i.to_string() { continue; }
-            if self.world.players[p].team != h as i32 || self.world.players[p].leihe.is_some() || self.squad().len() >= crate::fl27::PLAETZE || self.kaderregel_verstoss(self.own, p).is_some() { continue; }
+            if !self.leihgabe_frei(h, p) || self.squad().len() >= crate::fl27::PLAETZE || self.kaderregel_verstoss(self.own, p).is_some() { continue; }
             self.world.an_partner(p, h, self.own, false);
             let pl = &mut self.world.players[p];
             pl.know = 1.0;
@@ -682,12 +686,16 @@ mod tests {
         c.partner_leihanfragen_tag();
         assert!(c.inbox.iter().filter(|m| matches!(&m.action, Action::Wahl { art, .. } if art.starts_with(&format!("leihe:{partner}:")))).count() == 1, "not again while the offer is open ({n})");
     }
+    /// A club and a clearly bigger one of a higher league of its country.
+    fn groesserer_partner(w: &World) -> (usize, usize) {
+        (0..w.clubs.len()).flat_map(|a| (0..w.clubs.len()).map(move |b| (a, b))).find(|&(a, b)| { let (x, y) = (&w.leagues[w.clubs[a].league], &w.leagues[w.clubs[b].league]); x.land == y.land && y.stufe > 0 && y.stufe < x.stufe && w.clubs[b].level > w.clubs[a].level + 4.0 && w.clubs[b].level < w.clubs[a].level + 20.0 && w.clubs[b].squad.len() >= 24 && w.erste_von(b).is_none() && w.erste_von(a).is_none() }).expect("a club with a bigger one above")
+    }
     /// Kai 23.12.: a bigger club asks, lends young players at the price shown, and they go home at the season's end.
     #[test]
     fn groesserer_partner_leiht_uns_junge_spieler() {
         let mut w = crate::world::testwelt(4);
         w.koops.clear();
-        let (own, h) = (0..w.clubs.len()).flat_map(|a| (0..w.clubs.len()).map(move |b| (a, b))).find(|&(a, b)| { let (x, y) = (&w.leagues[w.clubs[a].league], &w.leagues[w.clubs[b].league]); x.land == y.land && y.stufe > 0 && y.stufe < x.stufe && w.clubs[b].level > w.clubs[a].level + 4.0 && w.clubs[b].level < w.clubs[a].level + 20.0 && w.clubs[b].squad.len() >= 24 && w.erste_von(b).is_none() && w.erste_von(a).is_none() }).expect("a club with a bigger one above");
+        let (own, h) = groesserer_partner(&w);
         let mut c = Career::new(w, own, "Test");
         let lvl = c.world.clubs[own].level;
         // two young ones outside the best 20 near our level
@@ -729,6 +737,32 @@ mod tests {
         assert!(c.world.players[p].team == gross as i32 && c.world.players[p].leihe.is_none(), "home at the season's end");
         let ki = c.koop_oben().unwrap();
         assert!(c.koop_kuendigen(ki).contains(&c.world.clubs[gross].name) && c.koop_oben().is_none());
+    }
+    /// The offer was closed on the day after it came. Real days: it stays open, the answer counts later, he comes and stays.
+    #[test]
+    fn leihgabe_ueber_mehrere_tage() {
+        let mut w = crate::world::testwelt(4);
+        w.koops.clear();
+        let (own, h) = groesserer_partner(&w);
+        w.koops.push(Koop { haupt: h, partner: own, bis: w.season + 2, betrag: 0.0, plaetze: 3, min_leihen: 0, bleiben: false, verstoesse: 0 });
+        let mut c = Career::new(w, own, "Test");
+        let lvl = c.world.clubs[own].level;
+        let mut sq: Vec<usize> = c.world.clubs[h].squad.iter().copied().filter(|&p| c.world.players[p].youth == 0).collect();
+        sq.sort_by(|a, b| c.world.players[*b].ovr.partial_cmp(&c.world.players[*a].ovr).unwrap());
+        for &p in &sq[20..] { let pl = &mut c.world.players[p]; pl.age = 19; pl.ovr = lvl + 1.0; pl.leihe = None; }
+        while c.world.clubs[own].squad.len() > 26 { let p = c.world.clubs[own].squad.pop().unwrap(); c.world.players[p].team = -1; }
+        let platz = |c: &Career| c.inbox.iter().position(|m| m.action_art() == Some("leihgabe"));
+        for _ in 0..6 { if platz(&c).is_none() { c.weiter().unwrap(); } }
+        assert!(platz(&c).is_some(), "the offer comes a few days into the window, day {}", c.world.day);
+        for _ in 0..2 { c.weiter().unwrap(); }
+        let i = platz(&c).unwrap();
+        assert!(!c.inbox[i].done, "{}", c.inbox[i].body);
+        let Action::Wahl { bezug, .. } = c.inbox[i].action.clone() else { panic!() };
+        c.answer(i, true, 0);
+        let da: Vec<usize> = bezug.into_iter().filter(|p| c.squad().contains(p)).collect();
+        assert!(!da.is_empty(), "{}", c.inbox[platz(&c).unwrap()].body);
+        for _ in 0..2 { c.weiter().unwrap(); }
+        assert!(da.iter().all(|&p| c.squad().contains(&p) && c.world.players[p].leihe.as_ref().is_some_and(|l| l.von == h)));
     }
     /// Kai 23.12.: no stars in much worse teams, and nobody who would only sit on the bench; the AI partner loans keep to it too.
     #[test]

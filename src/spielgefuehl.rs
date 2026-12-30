@@ -47,7 +47,7 @@ impl Career {
         if let Some((i, m)) = offen(2) { return w(m.title.clone(), t("ui.wj.muss.grund").into(), frist(m.frist), t("ui.wj.muss.knopf"), Page::Posteingang, Some(i), false); }
         let negs = self.negs.iter().filter(|n| n.am_zug()).count();
         if negs > 0 { return w(crate::tf!("ui.wj.verhandlung.titel", negs), t("ui.wj.verhandlung.grund").into(), String::new(), t("ui.wj.verhandlung.knopf"), Page::Verhandlungen, None, false); }
-        if let Some((i, m)) = offen(1) { return w(m.title.clone(), t("ui.wj.soll.grund").into(), frist(m.frist), t("ui.wj.soll.knopf"), Page::Posteingang, Some(i), false); }
+        if let Some((i, m)) = offen(1) { return w(self.brief(i).title.clone(), t("ui.wj.soll.grund").into(), frist(m.frist), t("ui.wj.soll.knopf"), Page::Posteingang, Some(i), false); }
         let d = self.world.day;
         if let Some(&(_, bis)) = crate::world::WINDOWS.iter().find(|(von, bis)| *von <= d && d <= *bis && bis - d <= r("fenster_warnung_tage") as u32) {
             return w(t("ui.wj.fenster.titel").into(), crate::tf!("ui.wj.fenster.grund", bis - d), crate::tf!("ui.wj.frist.tage", bis - d), t("ui.wj.fenster.knopf"), Page::Transfermarkt, None, false);

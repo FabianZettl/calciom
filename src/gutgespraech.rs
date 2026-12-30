@@ -1,6 +1,6 @@
 //! Players who talk when nothing is wrong (Fabian 23.11., ideas of other FL career tools): an in-form player says he
 //! is ready, a prospect asks what it takes, the captain reports the mood after a good run, a young player with few
-//! minutes asks for games or a loan once a season. And the technical director brings one recommendation a month.
+//! minutes asks for games or a loan once a season. And the sporting director brings one recommendation a month.
 //! Texts come from bags (no repeats), every talk has its own quiet time.
 use crate::game::*;
 use crate::regeln::f;
@@ -50,7 +50,7 @@ impl Career {
         self.moral_wirkung(p, moral, 0, crate::inhalt::t("ui.gut.grund"));
         crate::inhalt::t(text).into()
     }
-    /// Monthly: the technical director's one recommendation from the squad as it stands; agreeing carries it out.
+    /// Monthly: the sporting director's one recommendation from the squad as it stands; agreeing carries it out.
     pub fn sportdirektor_monat(&mut self) {
         if self.fired { return; }
         let sq: Vec<usize> = self.squad().into_iter().filter(|&p| self.world.players[p].youth == 0).collect();

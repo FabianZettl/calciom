@@ -252,3 +252,132 @@ fn tage_karriere() {
     let summe: u128 = zeiten.iter().map(|z| z.0).sum();
     println!("LADEN days {} ms in all, check value {:x}; day: ms {}", summe, h.finish(), zeiten.iter().map(|z| format!("{}:{}", z.1, z.0)).collect::<Vec<_>>().join(" "));
 }
+
+/// Sporting directors and reputation in a copy of a career (CALCIOM_KARRIEREN, CALCIOM_NAME) over CALCIOM_TAGE days; CALCIOM_OHNE
+/// and CALCIOM_SAMEN as above. Prints one JSON line per move, day and season (tools/direktoren_auswerten.py reads them).
+#[test]
+#[ignore]
+fn direktoren_messen() {
+    let ordner = std::path::PathBuf::from(std::env::var("CALCIOM_KARRIEREN").expect("CALCIOM_KARRIEREN"));
+    assert!(ordner.is_absolute() && !ordner.starts_with(std::env::var("HOME").unwrap()), "only a copy");
+    let zahl = |k: &str| std::env::var(k).ok().and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+    let mut c = crate::game::load(&ordner.join(format!("{}.json", std::env::var("CALCIOM_NAME").unwrap()))).unwrap();
+    for f in std::env::var("CALCIOM_OHNE").unwrap_or_default().split(',').filter(|f| !f.is_empty()) { c.set_feature(f, false); }
+    c.world.rng.0 ^= zahl("CALCIOM_SAMEN") << 20;
+    let vereine = |c: &Career| println!("MESS {}", serde_json::json!({"season": c.world.season, "day": c.world.day, "own": c.own, "clubs": (0..c.world.clubs.len()).map(|k| { let x = &c.world.clubs[k];
+        serde_json::json!({"n": x.name, "rep": x.rep, "level": x.level, "pros": c.world.profis(k), "second": c.world.erste_von(k).is_some(), "country": crate::transferki::land(&c.world, x.league), "tier": c.world.leagues[x.league].stufe,
+            "director": serde_json::to_value(x).unwrap()["sportdirektor"]}) }).collect::<Vec<_>>()}));
+    vereine(&c);
+    for _ in 0..zahl("CALCIOM_TAGE") {
+        let vorher: Vec<(i32, f32, bool)> = c.world.players.iter().map(|p| (p.team, p.ovr, p.leihe.is_some())).collect();
+        let level: Vec<f32> = c.world.clubs.iter().map(|k| k.level).collect();
+        if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+        for i in 0..c.inbox.len() { if i < c.inbox.len() && !c.inbox[i].done && matches!(c.inbox[i].action, Action::Wahl { .. }) { c.answer(i, true, 0); } }
+        (c.ultimatum, c.fired, c.press) = (None, false, None);
+        let (saison, tag, fenster) = (c.world.season, c.world.day, c.in_window().is_some());
+        let t = std::time::Instant::now();
+        c.end_day().unwrap();
+        println!("MESS {}", serde_json::json!({"ms": t.elapsed().as_secs_f64() * 1000.0, "window": fenster, "season": saison, "day": tag}));
+        for (p, (von, ovr, leihe)) in vorher.into_iter().enumerate() {
+            let pl = &c.world.players[p];
+            if von < 0 || pl.team < 0 || pl.team == von || leihe || pl.leihe.is_some() || von == c.own as i32 || pl.team == c.own as i32 { continue; }
+            let (v, n) = (von as usize, pl.team as usize);
+            if c.world.erste_von(v) == Some(n) || c.world.erste_von(n) == Some(v) { continue; }
+            println!("MESS {}", serde_json::json!({"move": pl.name, "age": pl.age, "ovr": ovr, "pot": pl.pot, "nat": pl.nat, "from": v, "to": n, "lf": level[v], "lt": level[n], "land": crate::transferki::land(&c.world, c.world.clubs[v].league), "value": pl.value, "fee": c.world.abloese.get(&p), "season": saison, "day": tag}));
+        }
+        if c.world.season != saison { vereine(&c); }
+    }
+    vereine(&c);
+}
+
+/// What the person in office changes, without the luck of a season: every first-division club of a copy of a career looks once per
+/// position group at the same market, with its own director, without, and with two opposite ones. Prints the five best each.
+#[test]
+#[ignore]
+fn direktoren_urteile() {
+    let ordner = std::path::PathBuf::from(std::env::var("CALCIOM_KARRIEREN").expect("CALCIOM_KARRIEREN"));
+    assert!(ordner.is_absolute() && !ordner.starts_with(std::env::var("HOME").unwrap()), "only a copy");
+    let mut c = crate::game::load(&ordner.join(format!("{}.json", std::env::var("CALCIOM_NAME").unwrap()))).unwrap();
+    let klubs: Vec<usize> = (0..c.world.clubs.len()).filter(|&k| k != c.own && c.detailliert(k) && c.world.clubs[k].sportdirektor.as_ref().is_some_and(|d| d.id.is_some())).collect();
+    let gegensatz = |maerkte: &[&str], jung: bool| { let mut d = c.world.clubs[klubs[0]].sportdirektor.clone().unwrap();
+        d.profil.alter = if jung { [18, 21] } else { [27, 31] };
+        (d.profil.werte[2], d.profil.werte[3]) = if jung { (95, 20) } else { (20, 95) };
+        d.profil.maerkte = maerkte.iter().map(|x| x.to_string()).collect();
+        (d.profil.will, d.profil.will_nicht) = if jung { (vec!["high_potential".into()], vec![crate::id("declining").into()]) } else { (vec![crate::id("proven").into()], vec!["high_potential".into()]) };
+        d };
+    let (a, b) = (gegensatz(&[crate::id("FRA"), crate::id("BEL")], true), gegensatz(&[crate::id("ENG"), crate::id("ITA")], false));
+    let echt = c.world.clubs.iter().map(|k| k.sportdirektor.clone()).collect::<Vec<_>>();
+    for wer in [crate::id("on"), crate::id("off"), "young_FRA_BEL", "old_ENG_ITA"] {
+        c.set_feature(crate::id("sportdirektoren"), wer != "off");
+        for &k in &klubs { c.world.clubs[k].sportdirektor = match wer { "young_FRA_BEL" => Some(a.clone()), "old_ENG_ITA" => Some(b.clone()), _ => echt[k].clone() }; }
+        for &k in &klubs { for g in 0..6 {
+            let budget = c.ki_budget(k).max(2e7);
+            let mut v: Vec<(f32, usize)> = (0..c.world.players.len()).filter(|&p| { let pl = &c.world.players[p]; crate::kimarkt::gruppe(&pl.pos) == g && (pl.ovr - c.world.clubs[k].level).abs() <= 6.0 })
+                .filter_map(|p| c.passung(k, g, p, c.world.players[p].value, budget).map(|x| (x, p))).collect();
+            v.sort_by(|a, b| b.0.total_cmp(&a.0));
+            let best: Vec<_> = v.iter().take(5).map(|&(x, p)| { let pl = &c.world.players[p]; serde_json::json!({"p": p, "x": x, "age": pl.age, "ovr": pl.ovr, "nat": pl.nat, "land": crate::transferki::land(&c.world, c.world.clubs[pl.team as usize].league)}) }).collect();
+            println!("MESS {}", serde_json::json!({"who": wer, "club": k, "group": g, "best": best, "alter": echt[k].as_ref().unwrap().profil.alter, "maerkte": echt[k].as_ref().unwrap().profil.maerkte}));
+        } }
+    }
+}
+
+/// Players far too weak that strong clubs (upper half of a first league) take in over a season's change, in a copy of a career
+/// (CALCIOM_KARRIEREN, CALCIOM_NAME) or in the test world (CALCIOM_SAMEN): 12 or more under the club and no room to grow into it.
+#[test]
+#[ignore]
+fn zu_schwache_zugaenge() {
+    let zahl = |k: &str| std::env::var(k).ok().and_then(|x| x.parse::<u64>().ok());
+    let mut c = match std::env::var("CALCIOM_NAME") {
+        Ok(n) => crate::game::load(&std::path::PathBuf::from(std::env::var("CALCIOM_KARRIEREN").unwrap()).join(format!("{n}.json"))).unwrap(),
+        _ => Career::new(crate::world::testwelt(zahl("CALCIOM_SAMEN").unwrap_or(7)), 3, crate::id("Test")),
+    };
+    let start = c.abs();
+    let ziel = c.world.season + zahl("CALCIOM_SAISONS").unwrap_or(1) as u32;
+    c.db_live = false;
+    while c.world.season < ziel || c.world.day < 65 {
+        if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+        (c.ultimatum, c.hard_streak, c.world.clubs[c.own].pressure, c.world.clubs[c.own].patience) = (None, 0, 0.0, 100.0); c.fired = false; // nobody is dismissed here
+        if c.end_day().is_err() { println!("LADEN stopped (dismissed) season {} day {}", c.world.season, c.world.day); break; }
+    }
+    let mut stark = std::collections::HashSet::new();
+    for l in &c.world.leagues { if l.stufe <= 1 && l.level >= 70.0 { let mut t = l.teams.clone(); t.sort_by(|a, b| c.world.clubs[*b].level.total_cmp(&c.world.clubs[*a].level)); stark.extend(t[..t.len() / 2].iter().copied()); } }
+    let (mut alle, mut schwach, mut wer) = (0, 0, vec![]);
+    for w in &c.world.wechsel {
+        if w.abs <= start || w.nach < 0 || w.nach as usize == c.own || w.art == 1 || w.art == 2 || !stark.contains(&(w.nach as usize)) { continue; }
+        alle += 1;
+        let (pl, k) = (&c.world.players[w.p], &c.world.clubs[w.nach as usize]);
+        if pl.ovr < k.level - 12.0 && pl.pot < k.level - 6.0 { schwach += 1; wer.push(format!("{} {} {} {:.0}/{:.0} -> {} {:.0} fee {:.1}", pl.name, pl.pos, pl.age, pl.ovr, pl.pot, k.name, k.level, w.fee / 1e6)); }
+    }
+    println!("LADEN {} strong clubs, {alle} signings, {schwach} far too weak: {wer:?}", stark.len());
+}
+
+/// What the market's own rules say about a purchase of the clubs CALCIOM_VEREINE (indices) on the last day of the summer
+/// window: per need the best candidates that pass every check, "s" marks a regular whom only the weekly throw would stop.
+#[test]
+#[ignore]
+fn kandidaten_im_sommer() {
+    let v = |k: &str| std::env::var(k).unwrap();
+    let mut c = crate::game::load(&std::path::PathBuf::from(v("CALCIOM_KARRIEREN")).join(format!("{}.json", v("CALCIOM_NAME")))).unwrap();
+    let neu = c.world.season * crate::date::SEASON_DAYS;
+    let moved: std::collections::HashSet<usize> = c.world.wechsel.iter().filter(|w| w.abs >= neu).map(|w| w.p).collect();
+    c.world.day = 61;
+    c.world.wechsel.retain(|w| w.abs < neu); // the cap of arrivals is left out on purpose: every big club has used it up
+    for k in v("CALCIOM_VEREINE").split(',').map(|x| x.parse::<usize>().unwrap()) {
+        let budget = c.ki_budget(k);
+        println!("LADEN # {} {} level {:.0} budget {:.0} arrivals {:?} cap {:?} needs {:?}", k, c.world.clubs[k].name, c.world.clubs[k].level, budget / 1e6, c.zugaenge_fenster(k), c.fenster_deckel(k), c.bedarf(k));
+        for (g, _, _) in c.bedarf(k) {
+            let mut l: Vec<(f32, usize, f64, bool)> = (0..c.world.players.len()).filter_map(|p| {
+                let pl = &c.world.players[p];
+                if pl.team < 0 || pl.team as usize == c.own || crate::kimarkt::gruppe(&pl.pos) != g || moved.contains(&p) || pl.ovr < c.world.clubs[k].level - 4.0 || !c.world.clubs[pl.team as usize].squad.contains(&p) { return None; }
+                let fee = (pl.value * 1.2 / 100_000.0).round() * 100_000.0;
+                let note = c.passung(k, g, p, fee, budget)?;
+                let r = c.ki_kauf_verstoss(p, pl.team as usize, k, fee);
+                let stamm = r == Some(crate::id("stamm"));
+                if r.is_some() && !(stamm && c.ki_wechsel_verstoss(p, Some(pl.team as usize), k, fee, false).is_none()) { return None; }
+                Some((note, p, fee, stamm))
+            }).collect();
+            l.sort_by(|a, b| b.0.total_cmp(&a.0));
+            for (note, p, fee, s) in l.into_iter().take(9) { let pl = &c.world.players[p]; let w = &c.world.clubs[pl.team as usize]; println!("LADEN   g{g} {note:.0}{} {p} {} {} {} {:.0}/{:.0} {} {:.0} fee {:.1} apps {} until {}", if s { "s" } else { "" }, pl.name, pl.pos, pl.age, pl.ovr, pl.pot, w.name, w.level, fee / 1e6, pl.apps, pl.contract_end); }
+        }
+    }
+}

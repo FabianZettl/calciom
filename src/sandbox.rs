@@ -35,7 +35,11 @@ impl Career {
         let t = self.sandbox_aktiv.ok_or(crate::inhalt::t("ui.sandbox.kein_spiel"))?;
         let f = self.fixture(t);
         if f.hg >= 0 { self.sandbox_aktiv = None; return Err(crate::inhalt::t("ui.sandbox.schon_gespielt").into()); }
-        let res = self.fl27_ergebnis(d, f)?;
+        let mut d = d.clone();
+        let elfer = self.fl27_elfer(t, &mut d);
+        let mut res = self.fl27_ergebnis(&d, f)?;
+        // the shoot-out FL27 played decides, as in apply_fl27
+        let vorgabe = elfer.map(|p| { res.pens = Some(p); (p.0 > p.1, true) }).or(vorgabe);
         self.sandbox_buchen(t, res, vorgabe);
         Ok(crate::tf!("ui.sandbox.uebernommen", self.world.clubs[f.h].name, d.hg, d.ag, self.world.clubs[f.a].name))
     }

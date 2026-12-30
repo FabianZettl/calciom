@@ -1,7 +1,7 @@
 use super::*;
 use crate::preise::{ist_spieler_preis, trainer_name, BALLON, BEST};
 
-/// World › Awards (Fabian 24.11.): the Ballon d'Or night and The Best as their own section, in gala colours.
+/// Competitions › Awards (Fabian 24.11.): the Ballon d'Or night and The Best as their own section, in gala colours.
 pub(super) fn awards_seite(ui: &mut Ui, v: &mut View, c: &mut Career) { GALA.with(|g| g.set(BALLON_GALA)); gala_seite(ui, v, c, &BALLON.map(|x| x.0), ("ballon_nominierung", "ballon_gala")); }
 pub(super) fn the_best_seite(ui: &mut Ui, v: &mut View, c: &mut Career) { GALA.with(|g| g.set(BEST_GALA)); gala_seite(ui, v, c, &BEST.map(|x| x.0), ("best_shortlist", "best_gala")); }
 

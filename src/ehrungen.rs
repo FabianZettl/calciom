@@ -17,7 +17,11 @@ fn datei(name: &str) -> &'static Value {
 }
 fn k(pfad: &str) -> &'static Value { pfad.split('.').fold(datei(crate::id("konfig")), |v, p| &v[p]) }
 fn kf(pfad: &str) -> f32 { k(pfad).as_f64().unwrap_or(0.0) as f32 }
-/// The gala's day of the season (late October, like the real Ballon d'Or).
+/// The estimated grade by overall, the club's points per game and goals per game (ligapreise.toml [schaetznote]).
+fn schaetznote(ovr: f32, ppg: f32, tore: f32) -> f32 {
+    let g = |k: &str| crate::regeln::f("ligapreise", &format!("schaetznote.{k}"));
+    g(crate::id("grund")) + (ovr - 72.0) * g("je_ovr") + (ppg - 1.4) * g("je_punkt") + tore * g("je_tor")
+}
 /// A player's season for the awards: (games, goals, grade). Real figures where his league is played in detail; else
 /// (Fabian 24.11.: the awards are worldwide) estimated like the statistics do for such leagues: games and goals from his
 /// role and strength, the grade from his strength, his club's points per game and a fixed personal spread.
@@ -30,15 +34,17 @@ pub fn award_zahlen(w: &crate::world::World, p: usize, ppg: &[f32]) -> Option<(u
     // else the league part estimated, the real cup and European games added
     let s = crate::statistik::hochrechnen(w, p);
     let la = crate::statistik::get(&s, crate::statistik::SPIELE) as u16;
-    let streu = crate::mensch::zufall(&["award_note", &pl.id.to_string(), &w.season.to_string()]) - 0.5;
-    let ln = (6.3 + (pl.ovr - 72.0) * 0.035 + (ppg.get(pl.team as usize).copied().unwrap_or(1.4) - 1.4) * 0.35 + streu * 0.4).clamp(5.5, 8.5);
     let apps = la + pl.apps;
     if apps == 0 { return None; }
+    let streu = crate::mensch::zufall(&["award_note", &pl.id.to_string(), &w.season.to_string()]) - 0.5;
+    let lt = crate::statistik::get(&s, crate::statistik::TORE) as f32 / la.max(1) as f32;
+    let ln = (schaetznote(pl.ovr, ppg.get(pl.team as usize).copied().unwrap_or(1.4), lt) + streu * 0.4).clamp(5.5, 8.5);
     let note = (ln * la as f32 + pl.rsum) / (la as f32 + pl.rn as f32).max(1.0);
     Some((apps, crate::statistik::get(&s, crate::statistik::TORE) as u16 + pl.goals, note))
 }
 /// The gala's categories, in the order they are shown.
 pub const KATEGORIEN: [&str; 4] = ["ballon", "kopa", "yashin", "mueller"]; // roh
+/// The gala's day of the season (late October, like the real Ballon d'Or).
 fn kf_gala() -> u32 { crate::regeln::f("pokalnamen", "gala_tag") as u32 } // roh
 /// A sentence from the original's parts (texts in ui.de.json / ui.en.json as ehrung.teile.<key>.<part>.<variant>):
 /// one variant of each part by seed, joined, placeholders filled.
@@ -200,11 +206,9 @@ impl Career {
     /// The race for an award (Ballon d'Or, Kopa, Yashin, Müller), best first: the same numbers the gala uses at the
     /// season's end. `anteil` scales the minimum games (the preview mid-season asks for its share of them).
     pub fn award_rennen(&self, kat: &str, anteil: f32) -> Vec<(usize, f32)> {
-        let season = self.world.season;
         let min = (kf("ballon.min_apps") * anteil).round() as u16;
-        let titel_pkt = |club: usize| -> f32 {
-            self.world.titles.iter().filter(|t| t.season == season && t.club == club).map(|t| if self.world.leagues.iter().any(|x| x.name == t.comp) { kf("ballon.title.league") } else { kf("ballon.title.cup") }).sum()
-        };
+        let mut titel_pkt = vec![0.0f32; self.world.clubs.len()];
+        for (club, art, teil) in self.world.saison_titel() { titel_pkt[club] += teil * if art == 0 { kf("ballon.title.league") } else { kf("ballon.title.cup") }; }
         let ppg = self.punkte_je_spiel();
         // the jury looks at the level he shines at (Kuka205 22.12.: a League Two striker was in the race)
         let staerke: Vec<f32> = (0..self.world.leagues.len()).map(|l| crate::statistik::liga_staerke(&self.world, l)).collect();
@@ -221,7 +225,7 @@ impl Career {
             let tore = kf("goal_weight") * goals as f32 / apps.max(1) as f32;
             let note = note - staerke.get(self.world.clubs[pl.team as usize].league).map_or(0.0, |s| ((beste - s) / 10.0).powi(2) * abzug);
             Some((p, match kat {
-                "ballon" | "best_alle" => note + tore + 0.1 * titel_pkt(pl.team as usize) + 0.8 + (pl.ovr - 80.0) * je_ovr, // roh; around 80 as before, so it stays comparable with preise.rs start_rennen
+                "ballon" | "best_alle" => note + tore + 0.1 * titel_pkt[pl.team as usize] + 0.8 + (pl.ovr - 80.0) * je_ovr, // roh; around 80 as before, so it stays comparable with preise.rs start_rennen
                 "kopa" => note + tore + pl.ovr / 100.0, // roh
                 "yashin" => note + pl.ovr / 100.0, // roh
                 _ => goals as f32 + note / 100.0, // Müller: goals only, as on the page
@@ -272,6 +276,35 @@ mod tests {
         assert!(c.award_rennen("mueller", 1.0).iter().all(|x| c.world.players[x.0].rn >= 10), "the full season asks for all games"); // roh
         assert!(c.award_rennen("yashin", 0.5).iter().all(|x| c.world.players[x.0].pos == "GK")); // roh
         assert!(c.award_rennen("kopa", 0.5).iter().all(|x| c.world.players[x.0].age <= 21)); // roh
+    }
+    /// Measures [schaetznote]: a season of the own league with real grades, fitted by least squares on overall, points per
+    /// game and goals per game of everyone with 15 games. Per seed: the four values, the spread left, today's mean error.
+    #[test]
+    #[ignore]
+    fn schaetznote_messen() {
+        for samen in [5, 6, 7] {
+            let mut c = Career::new(crate::world::testwelt(samen), 2, "Test");
+            while c.world.season == 0 && c.world.day < crate::world::LEAGUE_END {
+                if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); }
+                c.ultimatum = None;
+                c.end_day().unwrap();
+            }
+            let (l, ppg) = (c.league(), c.punkte_je_spiel());
+            let werte: Vec<([f64; 4], f64)> = c.world.leagues[l].teams.iter().flat_map(|&t| c.world.clubs[t].squad.iter().map(move |&p| (t, p))).filter_map(|(t, p)| {
+                let pl = &c.world.players[p];
+                let s = pl.in_liga(l);
+                (s.rn >= 15).then(|| ([1.0, pl.ovr as f64 - 72.0, ppg[t] as f64 - 1.4, s.goals as f64 / s.apps.max(1) as f64], s.note() as f64))
+            }).collect();
+            // the normal equations, solved by elimination
+            let mut a = [[0.0f64; 5]; 4];
+            for (x, y) in &werte { for i in 0..4 { for j in 0..4 { a[i][j] += x[i] * x[j]; } a[i][4] += x[i] * y; } }
+            for i in 0..4 { let d = a[i][i]; for j in 0..5 { a[i][j] /= d; } for k in 0..4 { if k != i { let q = a[k][i]; for j in 0..5 { a[k][j] -= q * a[i][j]; } } } }
+            let b = [a[0][4], a[1][4], a[2][4], a[3][4]];
+            let n = werte.len() as f64;
+            let rest = (werte.iter().map(|(x, y)| (y - (0..4).map(|i| b[i] * x[i]).sum::<f64>()).powi(2)).sum::<f64>() / n).sqrt();
+            let heute = werte.iter().map(|(x, y)| y - schaetznote(x[1] as f32 + 72.0, x[2] as f32 + 1.4, x[3] as f32) as f64).sum::<f64>() / n;
+            eprintln!("{samen}: n {n} grund {:.3} je_ovr {:.4} je_punkt {:.3} je_tor {:.3} | spread {rest:.3} | real minus estimate today {heute:.3}", b[0], b[1], b[2], b[3]);
+        }
     }
     /// Kuka205 22.12.: the same season counts less in a weaker league.
     #[test]

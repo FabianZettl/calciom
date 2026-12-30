@@ -443,7 +443,7 @@ land = "Schottland"
 name = "Scottish League Cup"
 gelb = { schwelle = [2], je = 2, ende = 4 } # https://historic-media.scottishfa.co.uk/media/13353/sfa_jpp-2025-26_digital.pdf (2025/26)
 ablauf = [
-  { name = "Gruppenphase", neu = ["stufe:1:ohne_europa", "stufe:2", "stufe:3", "stufe:4", "ab:5:3"], gruppen = 8, spiele = 5, weiter = 1, beste = true, bonus = true },
+  { name = "Gruppenphase", neu = ["stufe:1:ohne_europa", "stufe:2", "stufe:3", "stufe:4", "fuell:40:5"], gruppen = 8, spiele = 5, weiter = 1, beste = true, bonus = true },
   { name = "Achtelfinale", neu = ["stufe:1:europa"] },
   { name = "Viertelfinale" },
   { name = "Halbfinale" },

@@ -496,7 +496,11 @@ mod tests {
         assert_eq!((t[0].meister, t[1].meister), (c[0].winner, c[1].winner));
         assert_eq!(w.leagues[l].meister, c[1].winner);
         assert_eq!(w.titles.iter().filter(|x| x.comp.starts_with(&w.leagues[l].name)).count(), 2);
+        // for the awards each is half a league title, before and after the season's end
+        let teile = |w: &World| w.saison_titel().iter().filter(|x| x.1 == 0 && w.leagues[l].teams.contains(&x.0)).map(|x| x.2).collect::<Vec<_>>();
+        assert_eq!(teile(&w), [0.5, 0.5]);
         w.season_honours();
+        assert_eq!(teile(&w), [0.5, 0.5]);
         assert_eq!(w.titles.iter().filter(|x| x.comp.starts_with(&w.leagues[l].name)).count(), 2, "no third title at the season's end");
         assert_eq!(w.titel_art(&format!("{} – Apertura", w.leagues[l].name)), Some(0));
         // seeded anew: the best club left always meets the worst left
@@ -536,6 +540,7 @@ mod tests {
         assert!(c[0].fx.iter().all(|x| x.neutral == (x.stage == 34 || x.stage == 22)), "semi-finals and final on neutral ground");
         let tab = w.table(l);
         assert_eq!(w.meister(l), Some(tab[0].club), "Campeón de Liga: the annual table");
+        assert_eq!(w.saison_titel().iter().filter(|x| x.1 == 0 && w.leagues[l].teams.contains(&x.0)).map(|x| x.2).sum::<f32>(), 2.0, "for the awards: two halves and the annual table");
         // the average over three seasons sends one down, the annual table the other
         let gut = tab[29].club;
         let arm = tab[10].club;

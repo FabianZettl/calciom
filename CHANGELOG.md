@@ -2,6 +2,47 @@
 
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
+## 2.4.1 – 30.12.2026
+
+- **Player types show in the numbers:** in simulated matches a player's type decides what he tries, his abilities how well it goes; role, team plan, score, red cards and the direct opponent shift it. Running careers switch with their next season, after a one-time backup the size of the save. Actions are kept per season for the last ten seasons.
+- **Every club has a sporting director** whose way of working colours its transfers. Real names come with the data pack "Sporting directors".
+- **Club reputation can fall:** at every season's end it moves towards the squad's place in the world.
+- **Settings › Gameplay:** install, update, remove and set the Real Football Intelligence modules.
+- FL27: matches started from CalcioM get the competition scoreboard (Champions League, also England, France, Italy, Spain, Brazil, the Euro and the AFC).
+- Opponents plan by their own players: a quick, sound defence holds a higher line, a side with running and ball winners presses, one with quick forwards sits deeper and breaks when it is the underdog. The gap in strength works smoothly instead of from a fixed limit. Switch in Settings > Features.
+- Players against their old club: who was there for long can be a little better or a little nervous in that match, by his character and how he left. Same rules for both teams; the opponent report names them. A former player of yours gets his own line there (when he left, the fee, his matches for you), and one in the match report if he scores against you. Switch in Settings > Features.
+- FL27: the opponent's coach reads your game. If you always attack through the same area or always build up the same way, he answers, and leaves a gap elsewhere. Good coaches notice sooner, weak ones never. The live view tells you. Switch in Settings > Features.
+- FL27: every AI team gets a playing style from its coach and squad: build-up, tempo, width, crosses, pressing, line, risk. CalcioM writes it before the match. Needs Real Football Intelligence 2.1.0 (Football AI 1.2.0).
+- **Fixed: some 3D players had strips of skin hanging from an eye down to the chest** (Vinícius Júnior, Lamine Yamal, Loïs Openda and about a thousand more). The eyes of about another thousand sit in their sockets now. A face whose model is damaged shows the photo instead.
+- **Hair and beards look right on many more 3D players** (Lamine Yamal's curls and headband, for one: about one in seven had parts of them drawn with the wrong picture), and their ends are soft now.
+- 3D players with crossed or folded arms hold their thumbs and fingers naturally.
+- Player profile: the 3D player stands a little further right, less of his arm is cut; number, age, height, weight, foot and the buttons below him have a place of their own.
+- **3D players in every window**: smaller where there is less room instead of a photo or crest, with more of the body in a high one, and with a short soft edge at the bottom. The comparison shows three players in 3D too; on the start page each side decides on its own.
+- **Kits show their full picture** in the kit choice and on the drawn shirts: about one club in ten had a plain shirt there, FC Bayern among them.
+- **Several job talks at once:** when more than one club wants you, you can negotiate with all of them side by side. Every message belongs to its club, and an answer to one no longer ends the talks with another.
+- **A tour no longer falls through without a word:** the invitation names the match and the day that stand in its way, before you answer, and so does the answer. A friendly request warns you while a tour invitation for the same days is still open. Agreed matches are never cancelled by themselves.
+- **One message for the offers of a day:** friendly requests and tour invitations that arrive on the same day share one message. Each has its own row with date, deadline and what stands in its way, and is accepted or declined on its own. On the phone too.
+- **Choose the position on the line-up card:** click the position, pick another from the list, and the card moves to its place on the pitch. Dragging still works; each wide position can be taken once.
+- New signings and players who have just extended no longer complain about their wage in the first 90 days.
+- Settings › Features: the hexagon switch has the same name as under Display, "Attribute radar: Classic PES", and the player comparison says where the overall is chosen (Display › "Overall rating shown").
+- The coach of the year is judged by more than a surprise: the championship counts most, a supercup hardly, and a season in a weak league less than one in a top league.
+- Fix: the live view of a match in FL27 shows the minute of FL27's own clock and no longer jumps back, and the half-time talk comes at the break instead of in added time or before.
+- Fix: injured youth players no longer fill the inbox, neither with single messages nor with offers of treatment.
+- Fix: the transfer market no longer names an exact rating for a player you have not scouted: it shows the range, and says "could strengthen" when he may be weaker than your best player there.
+- The team of the year (Ballon d'Or night) counts less in a weaker league, like the players and coaches: a small country's champion no longer wins it with three titles at home and on its continent.
+- The estimated grades of leagues that are not played in detail follow measured ones: goals count, the club's points count less. They matter for the awards.
+- Fix: the talent day's tiles show each youngster's potential as the range from the text, no longer the exact value with a plus ("+60"), also in messages you already have. The simple loan report showed the rating as a change; it shows the change now.
+- Fix: a bigger partner club's offer of loan players no longer closes itself on the next day with "he's no longer with us"; you can accept it until its deadline. The same goes for the talents of a scouting day and after a trial, the question about a player you have out on loan who hardly plays, the technical director's objection and the press question during talks for another club's player.
+- Fix: the player types reach FL27 again with the merged FootballAI module, and with DefensiveAI or KeeperAI alone.
+- Fix: national teams with equal points no longer swap places in the ranking all the time.
+- Fix: the arrows in the table shown after a matchday no longer flicker between clubs with the same record.
+- Fix: only the list under the mouse scrolls, and nothing behind an open choice list moves any more.
+- Fix: the messages after the Ballon d'Or and The Best nights name the right place for the winners: Competitions › Awards.
+- Fix: the league title of the season just played counts for the Ballon d'Or, coach and team awards. Before, only cups did, because the champions were entered after the awards.
+- Fix: the league title brings Coaching Points like a cup, and title bonuses are paid once and right after the season. Before, the league title's bonus came a year late and a cup's was paid twice. A bonus still owed for last season's league title is paid at the end of this one.
+- Fix: a draw in the group stage of the Scottish League Cup, the EFL Trophy or the Russian Cup no longer asks who won in extra time, and it stays a draw. FL27 goes straight to the shoot-out for the bonus point; only if CalcioM can't read it, it asks who won it. Counts at once in a running season (thanks: ign48ms).
+- Fix: the group stage of the Scottish League Cup always has eight groups of five, also with more than five Scottish clubs in Europe; before, some groups had four clubs and a match more. From the next draw on.
+
 ## 2.4.0 – 29.12.2026
 
 - **The player profile shows the player in 3D** in his club's shirt, breathing and blinking, read from your FL27 folder; goalkeepers wear their gloves. Players without a 3D face keep the photo. The comparison of two players, the player of the match and the announcement of a new signing show them too, and on the start page one player of each side stands in front of his club's crest for the next match. They show while FL27 is open too, and stand still while you play. Option "3D players".

@@ -4,7 +4,7 @@
 //! A player without a 3D face keeps his photo. The movement is our own (`haltung`), no animation of the game is used.
 use crate::fl27::Quelle;
 use macroquad::miniquad::*;
-use macroquad::prelude::{Mat3, Mat4, Quat, Texture2D, Vec2, Vec3, Vec4, vec2, vec3, vec4};
+use macroquad::prelude::{Mat3, Mat4, Quat, Rect, Texture2D, Vec2, Vec3, Vec4, vec2, vec3, vec4};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, mpsc};
@@ -31,7 +31,7 @@ fn verzeichnis(sider: &Path) -> Option<Arc<Verzeichnis>> {
     std::thread::spawn(move || {
         let t = std::time::Instant::now();
         let fertig = Arc::new(verzeichnis_lesen(&s));
-        if std::env::var_os("CALCIOM_BILDZEIT").is_some() { eprintln!("Figuren: {} Dateien in {} ms", fertig.len(), t.elapsed().as_millis()); } // roh
+        crate::fl27::log(&format!("Figuren: {} Dateien im Spielordner in {} ms", fertig.len(), t.elapsed().as_millis())); // roh
         let mut v = V.lock().unwrap_or_else(|e| e.into_inner());
         if v.as_ref().is_some_and(|x| x.0 == s) { *v = Some((s, Some(fertig))); }
     });
@@ -99,7 +99,9 @@ fn fpk(b: &[u8]) -> Option<HashMap<String, &[u8]>> {
 
 /// One mesh of a model in its rest position.
 #[derive(Default, Clone)]
-struct Netz { v: Vec<Vec3>, n: Vec<Vec3>, t: Vec<Vec4>, uv: Vec<Vec2>, uv1: Vec<Vec2>, bi: Vec<[u16; 4]>, w: Vec<[f32; 4]>, f: Vec<u16>, knochen: Vec<String>, mat: String, alpha: u8 }
+struct Netz { v: Vec<Vec3>, n: Vec<Vec3>, t: Vec<Vec4>, uv: Vec<Vec2>, uv1: Vec<Vec2>, bi: Vec<[u16; 4]>, w: Vec<[f32; 4]>, f: Vec<u16>, knochen: Vec<String>, mat: String, alpha: u8,
+    /// The pictures its material names (lower case, without ending): colour, second colour, bumps; empty: none.
+    bilder: [String; 3] }
 fn halb(h: u16) -> f32 {
     let (s, e, m) = (if h >> 15 == 1 { -1.0 } else { 1.0 }, (h >> 10 & 31) as i32, (h & 1023) as f32);
     s * if e == 0 { m * 2f32.powi(-24) } else { (1.0 + m / 1024.0) * 2f32.powi(e - 15) }
@@ -121,7 +123,14 @@ fn fmdl(b: &[u8]) -> Option<Vec<Netz>> {
         let e = a[3].1 + 48 * i;
         let (alpha, mi, gi, fi, nv) = (*b.get(e)?, u16_(b, e + 4)?, u16_(b, e + 6)?, u16_(b, e + 8)?, u16_(b, e + 10)?);
         let (ff, li) = (u32_(b, e + 16)?, u64_(b, e + 24)?);
-        let mut m = Netz { alpha, mat: text(u16_(b, a[4].1 + 16 * mi)?)?, ..Default::default() };
+        let q = a[4].1 + 16 * mi;
+        let mut m = Netz { alpha, mat: text(u16_(b, q)?)?, ..Default::default() };
+        for k in 0..*b.get(q + 6)? as usize {
+            let e = a[7].1 + 4 * (u16_(b, q + 8)? + k);
+            let (Some(rolle), Some(bild)) = (u16_(b, e).and_then(&text), u16_(b, e + 2).and_then(|t| text(u16_(b, a[6].1 + 4 * t)?))) else { continue };
+            let Some(i) = ["Base_Tex_SRGB", "Base_Tex_2_SRGB", "NormalMap_Tex_NRM"].iter().position(|r| rolle == *r) else { continue }; // roh
+            m.bilder[i] = bild.rsplit_once('.').map_or(bild.as_str(), |x| x.0).to_ascii_lowercase();
+        }
         let mut gruppe: Vec<usize> = vec![];
         if gi < a[5].0 { let g = a[5].1 + 68 * gi; for k in 0..u16_(b, g + 2)?.min(32) { gruppe.push(u16_(b, g + 4 + 2 * k)?); } }
         let d = a[9].1 + 8 * fi;
@@ -162,6 +171,8 @@ fn fmdl(b: &[u8]) -> Option<Vec<Netz>> {
             m.bi.push(i.map(|x| gruppe.get(x as usize).copied().unwrap_or(0) as u16));
         }
         if m.bi.len() != nv { m.w.clear(); m.bi.clear(); }
+        if !punkte_pruefen(&mut m) { continue; }
+        halt_geben(&mut m);
         m.n.resize(nv, Vec3::Z);
         m.uv.resize(nv, Vec2::ZERO);
         if m.uv1.is_empty() { m.uv1 = m.uv.clone(); }
@@ -170,6 +181,58 @@ fn fmdl(b: &[u8]) -> Option<Vec<Netz>> {
         out.push(m);
     }
     Some(out)
+}
+/// Some faces have points that are no numbers or lie far outside: the triangles on them go. false: nothing is left.
+fn punkte_pruefen(m: &mut Netz) -> bool {
+    let gut = |p: &Vec3| p.is_finite() && p.abs().max_element() < 4.0;
+    let Some(&ort) = m.v.iter().find(|p| gut(p)) else { return false };
+    m.f = m.f.chunks_exact(3).filter(|d| d.iter().all(|&i| gut(&m.v[i as usize]))).flatten().copied().collect();
+    m.v.iter_mut().filter(|p| !gut(p)).for_each(|p| *p = ort);
+    !m.f.is_empty()
+}
+/// Whether point `i` hangs mostly on the joints that begin with `stamm`, on the side `s` (_l, _r).
+fn haengt_an(n: &Netz, i: usize, stamm: &str, s: &str) -> bool {
+    n.w.get(i).is_some_and(|w| (0..4).filter(|&j| w[j] > 0.0 && n.knochen.get(n.bi[i][j] as usize).is_some_and(|k| k.starts_with(stamm) && k.ends_with(s))).map(|j| w[j]).sum::<f32>() > 0.5)
+}
+/// Lashes right at the eyes (their places; None: not known), not on the forehead or the cheek and not hidden inside the head,
+/// from where they would show as a thread beside the nose. True ones are within 1 cm (measured in 500 faces).
+fn wimper_sitzt(v: &[Vec3], augen: [Option<Vec3>; 2]) -> bool {
+    [1.0, -1.0].into_iter().zip(augen).all(|(s, auge)| {
+        let (a, b) = v.iter().filter(|p| p.x * s > 0.0).fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(*p), b.max(*p)));
+        a.y > b.y || auge.is_none_or(|h| { let d = (a + b) / 2.0 - h; d.y.abs() < 0.008 && d.length() < 0.014 })
+    })
+}
+/// Where the middle of the socket (x, y) and its front (z) are on the side `s` (1 left, -1 right): the shade of the lids shows
+/// it. In about a thousand faces that has shrunk to a point or lies elsewhere; then the lids themselves tell. The distances
+/// between the two are the same in every sound face (measured in 500 of them).
+fn augenhoehle(schatten: &[Vec3], lider: &[Vec3], s: f32) -> Option<Vec3> {
+    let rahmen = |v: &[Vec3]| v.iter().filter(|p| p.x * s > 0.0).fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(*p), b.max(*p)));
+    let ort = |(a, b): (Vec3, Vec3)| ((a + b) / 2.0).truncate().extend(b.z);
+    let breit = |(a, b): (Vec3, Vec3)| (0.012..0.05).contains(&(b.x - a.x));
+    let (h, l) = (rahmen(schatten), rahmen(lider));
+    let l = breit(l).then(|| ort(l) - vec3(0.002 * s, 0.0, 0.0022));
+    breit(h).then(|| ort(h)).filter(|h| l.is_none_or(|l| h.distance(l) < 0.01)).or(l)
+}
+/// Points that hang on no joint at all: some faces have a few at an eye, and they would fall to the floor and pull a strip of
+/// skin down with them. Each moves with the nearest point that has a hold; a mesh without any hangs on the head (`laden`).
+fn halt_geben(m: &mut Netz) {
+    let (fest, lose): (Vec<usize>, Vec<usize>) = (0..m.w.len()).partition(|&i| m.w[i].iter().sum::<f32>() > 0.5);
+    if fest.is_empty() { m.w.clear(); m.bi.clear(); return; }
+    for i in lose {
+        if let Some(&n) = fest.iter().min_by(|&&a, &&b| m.v[a].distance_squared(m.v[i]).total_cmp(&m.v[b].distance_squared(m.v[i]))) { (m.w[i], m.bi[i]) = (m.w[n], m.bi[n]); }
+    }
+}
+/// The points of the lids on the side `s`. In a few faces one or two on the cheek or the forehead hang on a lid by mistake (a
+/// true one is never 3.5 cm from the middle): each moves with the skin beside it instead.
+fn lidpunkte(m: &mut Netz, s: &str) -> Vec<Vec3> {
+    let alle: Vec<usize> = (0..m.v.len()).filter(|&i| haengt_an(m, i, "skf_eyelid_", s)).collect(); // roh
+    if alle.is_empty() { return vec![]; }
+    let mitte = |f: fn(&Vec3) -> f32| { let mut x: Vec<f32> = alle.iter().map(|&i| f(&m.v[i])).collect(); x.sort_by(f32::total_cmp); x[x.len() / 2] };
+    let mitte = vec3(mitte(|p| p.x), mitte(|p| p.y), mitte(|p| p.z));
+    let (gut, fremd): (Vec<usize>, Vec<usize>) = alle.into_iter().partition(|&i| m.v[i].distance(mitte) < 0.035);
+    for &i in &fremd { m.w[i] = [0.0; 4]; }
+    if !fremd.is_empty() { halt_geben(m); }
+    gut.into_iter().map(|i| m.v[i]).collect()
 }
 /// The joints of a skeleton (.skl): name → (parent, place, side axis) in the rest position.
 type Gelenke = HashMap<String, (Option<String>, Vec3, Vec3)>;
@@ -191,13 +254,32 @@ fn skl(b: &[u8], out: &mut Gelenke) -> Option<()> {
 enum Art { Stoff, Haut, Haar, Auge, Wimper, Mund }
 /// A mesh ready to be moved: bones as places in `Figur::namen`.
 struct Teil { netz: Netz, art: Art, farbe: usize, normal: Option<usize>, /// Hair cards: their colour lies in a second picture over the whole head (second texture place).
-    farbe2: Option<usize>, ton: Vec3, knochen: Vec<usize> }
+    farbe2: Option<usize>, ton: Vec3, knochen: Vec<usize>,
+    /// Shorts and thighs: only in a picture that reaches down to them (`BEINE_AB`).
+    bein: bool }
 /// `ecken`: the vertices as they go onto the graphics card, one list a part. `lider`: how far his upper lids turn (radians)
 /// when he looks and when they are shut.
 struct Roh { teile: Vec<Teil>, ecken: Vec<Vec<Ecke>>, bilder: Vec<(u32, u32, Vec<u8>)>, gelenke: Gelenke, namen: Vec<String>, lider: (f32, f32) }
 
+impl Teil {
+    /// Point `i` at the joints' `lagen`: turned, and its place.
+    fn bewegt(&self, lagen: &[(Mat3, Vec3)], i: usize) -> (Mat3, Vec3) {
+        let (n, mut r, mut q) = (&self.netz, Mat3::ZERO, Vec3::ZERO);
+        for k in 0..4 { let w = n.w[i][k]; if w > 0.0 { let l = &lagen[self.knochen[n.bi[i][k] as usize]]; r += l.0 * w; q += l.1 * w; } }
+        (r, r * n.v[i] + q)
+    }
+    fn am_kopf(&self) -> bool { !matches!(self.art, Art::Stoff) && self.netz.knochen.iter().any(|k| k == "sk_head") } // roh
+}
+impl Roh {
+    fn kopf(&self, lagen: &[(Mat3, Vec3)]) -> Vec3 { let l = lagen[0]; l.0 * self.gelenke.get("sk_head").map_or(Vec3::ZERO, |x| x.1) + l.1 } // roh
+}
+/// The last check before he is drawn: no point of the face is ever this far from the head's joint. Hair may reach the hips
+/// (dreadlocks), but not the ground.
+fn verirrt(t: &Teil, p: Vec3, kopf: Vec3) -> bool { !p.is_finite() || t.am_kopf() && p.distance(kopf) > if t.art == Art::Haar { 0.95 } else { 0.45 } }
+
 /// The kit files of a shirt: texture and collar model (kitserver config.txt: Collar=).
-fn trikotdateien(team: u32, torwart: bool) -> Option<(Quelle, u32)> {
+type Hemd = (Quelle, u32);
+fn trikotdateien(team: u32, torwart: bool) -> Option<Hemd> {
     let mut q = crate::trikots::von_team(team).into_iter().find_map(|t| t.textur)?;
     if torwart {
         // the keeper's kit lies beside the first one: <team>/g1 with its own config.txt
@@ -271,76 +353,98 @@ fn handschuhe(v: &Verzeichnis, nr: usize) -> Option<[Handschuh; 2]> {
     Some([einer(crate::id("l"))?, einer(crate::id("r"))?])
 }
 
-fn laden(v: &Verzeichnis, id: u32, trikot: &(Quelle, u32), tor: bool) -> Option<Roh> {
+/// Err: what is missing in the game's folder or cannot be read.
+fn laden(v: &Verzeichnis, id: u32, trikot: &Hemd, tor: bool) -> Result<Roh, String> {
     let g = |n: &str| format!("{GESICHT}{id}/{n}"); // roh
     let ftex = |p: String, max: u32| crate::trikots::ftex_rgba(&lesen(v, &p)?, max);
-    let kpaket = lesen(v, KOERPER)?;
-    let k = fpk(&kpaket)?;
-    let gpaket = lesen(v, &g("#win/face.fpk"))?; // roh
-    let ge = fpk(&gpaket)?;
+    let kpaket = lesen(v, KOERPER).ok_or(KOERPER)?;
+    let k = fpk(&kpaket).ok_or(KOERPER)?;
+    let gpaket = lesen(v, &g("#win/face.fpk")).ok_or("face.fpk")?; // roh
+    let ge = fpk(&gpaket).ok_or("face.fpk")?; // roh
     let mut gelenke = Gelenke::new();
-    for n in ["face.skl", "hand_l.skl", "hand_r.skl", "body.skl"] { skl(k.get(n)?, &mut gelenke)?; } // roh
+    for n in ["face.skl", "hand_l.skl", "hand_r.skl", "body.skl"] { k.get(n).and_then(|b| skl(b, &mut gelenke)).ok_or(n)?; } // roh
 
     let mut bilder = vec![];
     let mut neu = |b: (u32, u32, Vec<u8>)| { bilder.push(b); bilder.len() - 1 };
-    let gesicht = ftex(g("sourceimages/#windx11/face_bsm_alp.ftex"), 1024)?; // roh
+    // older faces have their skin in face_bsm
+    let gesicht = ["face_bsm_alp", "face_bsm"].iter().find_map(|n| ftex(g(&format!("sourceimages/#windx11/{n}.ftex")), 1024)).ok_or("face_bsm_alp.ftex")?; // roh
     // the body's skin in the face's tone: the cheeks set it, the nearest of the game's six skins gives the texture
     let wange = mittel(&gesicht, 0.3..0.7, 0.45..0.62);
     let arm = (1..=6).filter_map(|i| ftex(format!("{HAUT}arm_{i}_bsm.ftex"), 256).map(|b| (i, mittel(&b, 0.1..0.9, 0.1..0.9)))) // roh
-        .min_by(|a, b| (a.1.element_sum() - wange.element_sum()).abs().total_cmp(&(b.1.element_sum() - wange.element_sum()).abs()))?;
+        .min_by(|a, b| (a.1.element_sum() - wange.element_sum()).abs().total_cmp(&(b.1.element_sum() - wange.element_sum()).abs())).ok_or("arm_bsm.ftex")?; // roh
     let armton = (wange / arm.1.max(Vec3::splat(0.004))).clamp(Vec3::splat(0.6), Vec3::splat(1.7));
     let t_gesicht = neu(gesicht);
-    let t_arm = neu(ftex(format!("{HAUT}arm_{}_bsm.ftex", arm.0), 1024)?); // roh
-    let t_kit = neu(crate::trikots::ftex_rgba(&auspacken(trikot.0.lesen()?), 2048)?);
+    let t_arm = neu(ftex(format!("{HAUT}arm_{}_bsm.ftex", arm.0), 1024).ok_or("arm_bsm.ftex")?); // roh
+    let t_kit = neu(crate::trikots::ftex_rgba(&auspacken(trikot.0.lesen().ok_or("Trikotdatei")?), 2048).ok_or("Trikotbild")?); // roh
     let n_gesicht = lesen(v, &g("sourceimages/#windx11/face_nrm.ftex")).and_then(|d| normalbild(&d, 1024, ftex(g("sourceimages/#windx11/face_srm.ftex"), 1024))).map(&mut neu); // roh
     let mut norm = |p: String, max: u32| lesen(v, &p).and_then(|d| normalbild(&d, max, None)).map(&mut neu);
     let n_haar = norm(g("sourceimages/#windx11/hair_parts_nrm.ftex"), 1024); // roh
     let n_arm = norm(format!("{HAUT}arm_nrm.ftex"), 1024); // roh
     let n_hemd = norm(format!("{HAUT}shirts_normal.ftex"), 1024); // roh
+    let n_hose = norm(format!("{HAUT}pants_normal.ftex"), 1024); // roh
     let n_aermel = norm(format!("{HAUT}sleeve_normal.ftex"), 1024); // roh
     let t_haar = ftex(g("sourceimages/#windx11/hair_parts_bsm_alp.ftex"), 1024).map(&mut neu); // roh
-    let t_haar2 = ftex(g("sourceimages/#windx11/hair_parts_bsm.ftex"), 1024).map(&mut neu).or(t_haar); // roh
     let t_wimper = ftex(format!("{HAUT}face_eyelash_alp.ftex"), 512).map(&mut neu); // roh
     let t_mund = ftex(format!("{HAUT}oral_bsm.ftex"), 512).map(&mut neu); // roh
     let t_auge = ftex(format!("{HAUT}cm_eyes0_def_bsm.ftex"), 512).zip(ftex(format!("{HAUT}eye_color_sub_01_brown.ftex"), 256)).map(|(a, b)| auge(a, b)).map(&mut neu); // roh
 
     let stoffteil = |n: &str| lesen(v, &format!("{STOFF}{n}.fmdl")).and_then(|b| fmdl(&b)); // roh
     let mut teile: Vec<Teil> = vec![];
-    let mut dazu = |n: Vec<Netz>, art: Art, farbe: usize, normal: Option<usize>, ton: Vec3| for netz in n { teile.push(Teil { farbe2: if art == Art::Haar && netz.mat.contains(crate::id("transfer")) { t_haar2 } else { None }, netz, art, farbe, normal, ton, knochen: vec![] }); };
-    dazu(stoffteil("shirt_out")?, Art::Stoff, t_kit, n_hemd, Vec3::ONE); // roh
-    dazu(stoffteil("sleeve_short_001")?, Art::Stoff, t_kit, n_aermel, Vec3::ONE); // roh
-    dazu(stoffteil(&format!("collar_{:03}", trikot.1)).or_else(|| stoffteil("collar_001"))?, Art::Stoff, t_kit, None, Vec3::ONE); // roh
+    let mut dazu = |n: Vec<Netz>, art: Art, farbe: usize, normal: Option<usize>, ton: Vec3| for netz in n { teile.push(Teil { farbe2: None, netz, art, farbe, normal, ton, knochen: vec![], bein: false }); };
+    dazu(stoffteil("shirt_out").ok_or("shirt_out.fmdl")?, Art::Stoff, t_kit, n_hemd, Vec3::ONE); // roh
+    dazu(stoffteil("sleeve_short_001").ok_or("sleeve_short_001.fmdl")?, Art::Stoff, t_kit, n_aermel, Vec3::ONE); // roh
+    dazu(stoffteil(&format!("collar_{:03}", trikot.1)).or_else(|| stoffteil("collar_001")).ok_or("collar_001.fmdl")?, Art::Stoff, t_kit, None, Vec3::ONE); // roh
     // a goalkeeper in the gloves the game gives him (605: its plain ones), on the arms made for gloves
     let paar = if tor && k.contains_key("arm_glove.fmdl") { // roh
         let nr = lesen(v, HANDSCHUHLISTE).and_then(|b| handschuhnummer(&b, id)).unwrap_or(605);
         handschuhe(v, nr).or_else(|| handschuhe(v, 605))
     } else { None };
     let haut: &[&str] = if paar.is_some() { &["arm_glove.fmdl"] } else { &["arm.fmdl", "hand_l.fmdl", "hand_r.fmdl"] }; // roh
-    for n in haut { dazu(fmdl(k.get(*n)?)?, Art::Haut, t_arm, n_arm, armton); }
+    let koerper = |n: &str| k.get(n).and_then(|b| fmdl(b));
+    for n in haut { dazu(koerper(n).ok_or(*n)?, Art::Haut, t_arm, n_arm, armton); }
     for (netze, farbe, normal) in paar.into_iter().flatten() { let (f, n) = (neu(farbe), normal.map(&mut neu)); dazu(netze, Art::Stoff, f, n, Vec3::ONE); }
-    if let Some(t) = t_mund { dazu(fmdl(k.get("mouth.fmdl")?)?, Art::Mund, t, None, Vec3::ONE); } // roh
-    let mut hoehle = None;
-    for (_, b) in ge.iter().filter(|x| x.0.ends_with(".fmdl")) { // roh
-        for n in fmdl(b)? {
+    if let Some(t) = t_mund { dazu(koerper("mouth.fmdl").ok_or("mouth.fmdl")?, Art::Mund, t, None, Vec3::ONE); } // roh
+    let (mut hoehle, mut am_lid, mut am_kopf) = (vec![], vec![], vec![]);
+    let mut eigene: HashMap<String, usize> = [("face_bsm_alp", Some(t_gesicht)), ("face_bsm", Some(t_gesicht)), ("hair_parts_bsm_alp", t_haar)].into_iter().filter_map(|(n, t)| Some((n.to_string(), t?))).collect(); // roh
+    let mut normalen: HashMap<String, Option<usize>> = [("hair_parts_nrm".to_string(), n_haar), ("face_nrm".to_string(), n_gesicht)].into(); // roh
+    for (name, b) in ge.iter().filter(|x| x.0.ends_with(".fmdl")) { // roh
+        for mut n in fmdl(b).ok_or_else(|| name.clone())? {
+            // an unused part, shrunk into one point (often on the ground)
+            if n.v.iter().all(|v| v.distance(n.v[0]) < 0.0005) { continue; }
             let m = n.mat.to_ascii_lowercase();
-            if m.contains("eyeocclusion") { hoehle = Some(n.v.clone()); continue; } // roh
-            if m.contains("eyeline") || n.alpha == 0x50 { continue; } // roh
-            if m.contains("eyelash") { if let Some(t) = t_wimper { dazu(vec![n], Art::Wimper, t, None, Vec3::ONE); } } // roh
-            else if m.contains("shell") { dazu(vec![n], Art::Haar, t_gesicht, None, Vec3::ONE); } // roh
-            else if m.contains("hair") { dazu(vec![n], Art::Haar, t_haar.unwrap_or(t_gesicht), n_haar, Vec3::ONE); } // roh
-            else { dazu(vec![n], Art::Haut, t_gesicht, n_gesicht, Vec3::ONE); }
+            let namen = n.bilder.clone();
+            let (bild, zweites) = (namen[0].as_str(), namen[1].as_str());
+            let schatten = m.contains("eyeocclusion") || bild.contains("eye_occlusion"); // roh
+            if schatten || bild == "dummy" && n.alpha & 0x70 == 0x70 { if schatten || hoehle.is_empty() { hoehle = n.v; } continue; } // roh
+            // a few bring eyeballs of their own: they get ours like everybody
+            if m.contains("eyeline") || n.alpha == 0x50 || bild == "eye" { continue; } // roh
+            // hair, beards, bands and caps lie in pictures of their own; which one, the material says
+            let t = eigene.get(bild).copied().or_else(|| { let t = ftex(g(&format!("sourceimages/#windx11/{bild}.ftex")), 1024).map(&mut neu)?; eigene.insert(bild.into(), t); Some(t) }); // roh
+            let nrm = &n.bilder[2];
+            let norm = normalen.entry(nrm.clone()).or_insert_with(|| lesen(v, &g(&format!("sourceimages/#windx11/{nrm}.ftex"))).and_then(|d| normalbild(&d, 1024, None)).map(&mut neu)); // roh
+            let (mut art, mut farbe, mut normal, mut farbe2) = (Art::Haut, t.unwrap_or(t_gesicht), n_gesicht, None);
+            if m.contains("eyelash") || bild.contains("eyelash") { let Some(t) = t_wimper else { continue }; (art, farbe, normal) = (Art::Wimper, t, None); } // roh
+            else if m.contains("shell") { (art, normal) = (Art::Haar, None); } // roh
+            else if m.contains("hair") || n.alpha & 0x80 != 0 && t.is_some_and(|t| t != t_gesicht) { // roh
+                (art, farbe, normal) = (Art::Haar, t.or(t_haar).unwrap_or(t_gesicht), *norm);
+            } else {
+                for s in ["_l", "_r"] { am_lid.extend(lidpunkte(&mut n, s)); } // roh
+            }
+            if m.contains("transfer") || m.contains("cap_shell") { // roh
+                farbe2 = eigene.get(zweites).copied().or_else(|| { let t = ftex(g(&format!("sourceimages/#windx11/{zweites}.ftex")), 1024).map(&mut neu)?; eigene.insert(zweites.into(), t); Some(t) }).or(t_haar); // roh
+            }
+            am_kopf.push(Teil { netz: n, art, farbe, normal, farbe2, ton: Vec3::ONE, knochen: vec![], bein: false });
         }
     }
     // the eyes are the same model for everyone: each moves into the middle of its socket, right behind the thin skin (the
     // shade of the lids) that every face has in front of it. Eye and lids turn around the middle of the ball.
     if let Some(t) = t_auge {
-        for mut n in fmdl(k.get("eye.fmdl")?)? { // roh
+        for mut n in koerper("eye.fmdl").ok_or("eye.fmdl")? { // roh
             for s in [1.0f32, -1.0] {
                 let mitte = |v: &[Vec3]| { let (a, b) = v.iter().filter(|p| p.x * s > 0.0).fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(*p), b.max(*p))); (a + b) / 2.0 };
-let Some(h) = &hoehle else { continue };
+                let Some(h) = augenhoehle(&hoehle, &am_lid, s) else { continue };
                 let vorn = |v: &[Vec3]| v.iter().filter(|p| p.x * s > 0.0).fold(f32::MIN, |a, p| a.max(p.z));
-                let d = (mitte(h) - mitte(&n.v)).truncate().extend(vorn(h) - vorn(&n.v) - 0.0004);
-                if !d.is_finite() { continue; }
+                let d = h - mitte(&n.v).truncate().extend(vorn(&n.v) + 0.0004);
                 n.v.iter_mut().filter(|p| p.x * s > 0.0).for_each(|p| *p += d);
                 let halb = n.v.iter().filter(|p| p.x * s > 0.0).fold(0f32, |a, p| a.max((p.x - mitte(&n.v).x).abs()));
                 let ball = mitte(&n.v).truncate().extend(vorn(&n.v) - halb);
@@ -349,6 +453,20 @@ let Some(h) = &hoehle else { continue };
             dazu(vec![n], Art::Auge, t, None, Vec3::splat(0.72));
         }
     }
+    // some faces were made from another one whose lashes stayed where its eyes were: he goes without
+    let augen = [1.0, -1.0].map(|s| augenhoehle(&hoehle, &am_lid, s));
+    am_kopf.retain(|t| t.art != Art::Wimper || wimper_sitzt(&t.netz.v, augen));
+    teile.extend(am_kopf);
+    // shorts and thighs without what the shirt and the shorts cover: it would show through when he moves
+    let mut beine = |n: Vec<Netz>, art: Art, farbe: usize, normal: Option<usize>, ton: Vec3, bis: f32| for mut netz in n {
+        netz.f = netz.f.chunks_exact(3).filter(|d| d.iter().any(|&i| netz.v[i as usize].y < bis)).flatten().copied().collect();
+        teile.push(Teil { netz, art, farbe, normal, farbe2: None, ton, knochen: vec![], bein: true });
+    };
+    // without one of them he is shown to the hem of his shirt (`malen`)
+    if let (Some(aussen), Some(oben), Some(schenkel)) = (stoffteil("pants_001"), koerper("pants_out_sub.fmdl"), koerper("thigh_middle.fmdl")) { // roh
+        for n in [aussen, oben] { beine(n, Art::Stoff, t_kit, n_hose, Vec3::ONE, 0.95); }
+        beine(schenkel, Art::Haut, t_arm, None, armton, 0.70);
+    } else { crate::fl27::log(&format!("Figur {id}: Hose oder Beine fehlen im Spielordner, nur der Oberkörper")); } // roh
     teile.retain(|t| t.netz.mat != "skin_dirt" && t.netz.mat != "collar_ao" && t.netz.alpha != 0x50); // roh
     // meshes without weights hang on the head
     let mut namen: Vec<String> = vec![crate::id("sk_head").into()];
@@ -358,26 +476,33 @@ let Some(h) = &hoehle else { continue };
     }
     // opaque parts first, the lashes last
     teile.sort_by_key(|t| (t.art == Art::Wimper) as u8);
+    // the see-through ends of the hair are drawn from the back to the front (malen)
+    // shortcut: seen from straight ahead; sort anew for his turn when it shows
+    for t in teile.iter_mut().filter(|t| t.art == Art::Haar) {
+        let n = &mut t.netz;
+        let mut d: Vec<[u16; 3]> = n.f.chunks_exact(3).map(|d| [d[0], d[1], d[2]]).collect();
+        d.sort_by(|a, b| { let z = |d: &[u16; 3]| d.iter().map(|&i| n.v[i as usize].z).sum::<f32>(); z(a).total_cmp(&z(b)) });
+        n.f = d.concat();
+    }
     // teeth and tongue are the same model for everyone too: behind the lips of this face, they must not show through
-    if let Some(z) = lippen(teile.iter().filter(|t| t.art == Art::Haut && t.farbe == t_gesicht).map(|t| &t.netz), &gelenke) {
+    if let Some(z) = lippen(teile.iter().filter(|t| t.art == Art::Haut && t.farbe != t_arm).map(|t| &t.netz), &gelenke) {
         let vorn = teile.iter().filter(|t| t.art == Art::Mund).flat_map(|t| &t.netz.v).fold(f32::MIN, |a, p| a.max(p.z));
         for p in teile.iter_mut().filter(|t| t.art == Art::Mund).flat_map(|t| &mut t.netz.v) { p.z -= (vorn - (z - 0.006)).max(0.0); }
     }
     let lider = lider(&teile, &gelenke);
     let ecken = teile.iter().map(|t| { let n = &t.netz; (0..n.v.len()).map(|i| Ecke { v: n.v[i], n: n.n[i], t: n.t[i], uv: [n.uv[i].x, n.uv[i].y, n.uv1[i].x, n.uv1[i].y] }).collect() }).collect();
-    Some(Roh { teile, ecken, bilder, gelenke, namen, lider })
+    Ok(Roh { teile, ecken, bilder, gelenke, namen, lider })
 }
 
 const LIDER: (f32, f32) = (0.084, 0.42);
 /// How far the upper lids of this face turn when he looks and when they are shut. The faces come with their lids open to
 /// different degrees: at rest they cover the upper edge of the iris a little, whatever the model's own position is, and
-/// shut they reach the lower lid.
+/// shut they reach the lower lid. Lids that cannot be told apart stay as they are: he does not blink.
 fn lider(teile: &[Teil], g: &Gelenke) -> (f32, f32) {
     let seite = |s: &str| {
         let dreh = g.get(&format!("skf_eye_{s}"))?.1; // roh
         let vorn = |n: &'static str| teile.iter().filter(|t| t.art == Art::Haut).flat_map(move |t| {
-            let k: Vec<bool> = t.netz.knochen.iter().map(|k| k.starts_with(n) && k.ends_with(&format!("_{s}"))).collect(); // roh
-            (0..t.netz.v.len()).filter(move |&i| (0..4).filter(|&j| k.get(t.netz.bi[i][j] as usize) == Some(&true)).map(|j| t.netz.w[i][j]).sum::<f32>() > 0.5).map(|i| t.netz.v[i])
+            (0..t.netz.v.len()).filter(move |&i| haengt_an(&t.netz, i, n, s)).map(|i| t.netz.v[i])
         });
         // the iris: a circle of a quarter of the texture around its middle
         let auge: Vec<(Vec3, f32)> = teile.iter().filter(|t| t.art == Art::Auge).flat_map(|t| t.netz.v.iter().zip(&t.netz.uv)).filter(|x| x.0.x * dreh.x > 0.0).map(|(v, uv)| (*v, uv.distance(vec2(0.5, 0.5)))).collect();
@@ -392,11 +517,11 @@ fn lider(teile: &[Teil], g: &Gelenke) -> (f32, f32) {
         let bis = |y: f32| hoch.atan2(tief) - ((y - dreh.y) / hoch.hypot(tief)).clamp(-1.0, 1.0).asin();
         Some((bis(mitte.y + 0.72 * iris), bis(unten.y)))
     };
-    let Some((l, r)) = seite("l").zip(seite("r")) else { return LIDER }; // roh
+    let Some((l, r)) = seite("l").zip(seite("r")) else { return (0.0, 0.0) }; // roh
     let (ruhe, zu) = ((l.0 + r.0) / 2.0, l.1.max(r.1));
-    if !(ruhe + zu).is_finite() { return LIDER; }
-    let zu = zu.clamp(LIDER.1, 1.0);
-    (ruhe.clamp(0.0, 0.6 * zu), zu)
+    // 99 of 100 faces rest below 0.19; more means that this mesh's lids cannot be measured: they stay as they were made
+    if !(ruhe + zu).is_finite() || ruhe > 0.25 { return (0.0, 0.0); }
+    (ruhe.max(0.0), zu.clamp(LIDER.1, 1.0))
 }
 
 /// How far back the crease between the lips lies: the deepest skin in the middle of the mouth, seen from the front.
@@ -513,13 +638,13 @@ impl Griff {
         let hin = (std::f32::consts::TAU * t * if arme == Dirigieren { 0.8 } else { 1.6 }).sin();
         match (arme, links) {
             (Haengend, _) => g([0.235, -1.0, -0.03], [0.10, -1.0, 0.24], 0.0, [0.0; 2], offen),
-            (Verschraenkt, true) => g([0.10, -1.0, 0.70], [-1.0, 0.24, 0.0], 0.2, [10.0, 8.0], [0.35, 1.0, 1.0]),
-            (Verschraenkt, false) => g([0.25, -1.0, 0.75], [-1.0, 0.13, 0.15], 0.4, [5.0, -8.0], [0.35, 1.0, 1.0]),
+            (Verschraenkt, true) => g([0.10, -1.0, 0.70], [-1.0, 0.24, 0.0], 0.2, [10.0, 8.0], [0.5, 0.2, 1.0]),
+            (Verschraenkt, false) => g([0.25, -1.0, 0.75], [-1.0, 0.13, 0.15], 0.4, [5.0, -8.0], [0.5, 0.2, 1.0]),
             (Ruecken, _) => g([0.26, -1.0, -0.34], [-0.62, -1.0, -0.30], 0.0, [0.0; 2], offen),
             (Huefte, _) => g([0.72, -1.0, -0.22], [-0.75, -0.80, 0.42], 0.0, [0.0; 2], offen),
             (Knie, _) => g([0.35, -1.0, 0.25], [0.0, -1.0, 0.1], 0.0, [0.0; 2], offen),
-            (Vorn, true) => g([0.3, -1.0, 0.1], [-0.8, 0.15, 0.5], -0.8, [-20.0, 0.0], [1.2, 0.6, 1.0]),
-            (Vorn, false) => g([0.3, -1.0, 0.2], [-0.75, 0.12, 0.62], 0.0, [30.0, -10.0], [1.2, 0.6, 1.0]),
+            (Vorn, true) => g([0.3, -1.0, 0.1], [-0.8, 0.15, 0.5], -0.8, [-20.0, 0.0], [0.9, 0.2, 1.0]),
+            (Vorn, false) => g([0.3, -1.0, 0.2], [-0.75, 0.12, 0.62], 0.0, [30.0, -10.0], [0.9, 0.2, 1.0]),
             (Trikot, _) => g([0.3, -0.9, 0.45], [-0.7, 0.8, 0.1 + 0.03 * hin], -1.5, [0.0; 2], [1.2, 0.6, 1.0]),
             (Bereit, _) => g([0.45, -1.0, 0.2], [-0.3, 0.8, 0.8], 2.0, [0.0; 2], [0.5, 0.0, 0.0]),
             (Handschuhe, true) => g([0.3, -1.0, 0.2], [-0.75, 0.35, 0.6], 0.5 + 0.15 * hin, [0.0; 2], [0.6, 0.6, 1.0]),
@@ -609,6 +734,8 @@ fn haltung(g: &Gelenke, namen: &[String], t: f32, wer: &Eigenart) -> Vec<Lage> {
     setze("sk_chest", Some("sk_belly"), grad(0.8 - 1.7 * b + 0.1 * steht.x, 0.4 * s1 + 0.1 * kopf.0, -0.3 * s1 - 0.5 * bein + 0.35 * steht.z), Vec3::ZERO); // roh
     setze("sk_neck", Some("sk_chest"), grad(2.0 + 0.8 * b + 0.2 * s2 + 2.0 * nicken - 0.45 * steht.x, -2.8 + 0.5 * s1 + 0.3 * (kopf.0 + haelt.y), 0.4 * haelt.z + 0.6 * bein + 3.0 * neigen - 0.2 * steht.z), Vec3::ZERO); // roh
     setze("sk_head", Some("sk_neck"), grad(-2.0 + 0.85 * b + 0.35 * s2 + haelt.x + kopf.1 + 5.0 * nicken - 0.45 * steht.x + 4.0 * ist(Handschuhe), -5.2 + 0.9 * w(9.7, -0.6) + 0.5 * w(23.0, 2.0) + 0.7 * (kopf.0 + haelt.y), 0.4 * s2 + 0.6 * haelt.z + 0.5 * bein + 5.0 * neigen), Vec3::ZERO); // roh
+    // the legs stand with the hips, his feet are never in the picture
+    for n in ["sk_thigh_l", "sk_thigh_r", "sk_leg_l", "sk_leg_r"] { setze(n, Some("dsk_hip"), Quat::IDENTITY, Vec3::ZERO); } // roh
     let griff = |links: bool| {
         // only one hand at the collar
         let nach = if nach == Trikot && links { Haengend } else { nach };
@@ -658,16 +785,19 @@ fn haltung(g: &Gelenke, namen: &[String], t: f32, wer: &Eigenart) -> Vec<Lage> {
             else { kopf }
         } else if n.starts_with("skh_") { // roh
             let (finger_k, daumen, nah) = griffe[(seite == "_r") as usize].into(); // roh
-            // fingers loosely curled, more towards the little one
+            // fingers loosely curled, more towards the little one; close together they curl alike
             let eltern = g.get(n).and_then(|x| x.0.clone()).filter(|e| e.starts_with("skh_")); // roh
             let e = match eltern { Some(e) => holen(&e, g, m, b, (zu, blick, griffe)), None => da(&format!("sk_hand{seite}"), m) }; // roh
-            let finger = [("index", 0.42), ("middle", 0.52), ("ring", 0.6), ("pinky", 0.66)].iter().find(|f| n.contains(f.0)).map_or(if n.contains("thumb") { daumen } else { 0.0 }, |f| f.1 * finger_k); // roh
+            let finger = [("index", 0.42), ("middle", 0.52), ("ring", 0.6), ("pinky", 0.66)].iter().find(|f| n.contains(f.0)).map_or(if n.contains("thumb") { daumen } else { 0.0 }, |f| (f.1 + (0.52 - f.1) * 0.8 * nah) * finger_k); // roh
             let glied = if n.contains("_mcp") { 0.8 } else if n.contains("_pip") { 1.2 } else if n.contains("_dip") { 0.7 } else { 0.0 }; // roh
-            // the rest position spreads the fingers; crossed arms lay them together
+            // the rest position spreads the fingers and holds the thumb up; crossed arms lay them together, the thumb along the hand
             let eng = if nah > 0.0 && n.contains("_mcp") && !n.contains("thumb") && !n.contains("middle") { // roh
                 let weg = |f: &str| Some((g.get(&format!("skh_{f}_pip{seite}"))?.1 - g.get(&format!("skh_{f}_mcp{seite}"))?.1).normalize_or_zero()); // roh
                 let f = ["index", "ring", "pinky"].into_iter().find(|f| n.contains(f)).unwrap_or("ring"); // roh
                 weg(f).zip(weg("middle")).map_or(Quat::IDENTITY, |(a, z)| Quat::IDENTITY.slerp(Quat::from_rotation_arc(a, z), nah)) // roh
+            } else if nah > 0.0 && n.contains("thumb_mata") { // roh
+                let wo = |f: &str| g.get(&format!("skh_{f}{seite}")).map(|x| x.1); // roh
+                wo("thumb_pip").zip(wo("index_pip")).zip(wo("index_mcp")).map_or(Quat::IDENTITY, |((d, z), a)| Quat::IDENTITY.slerp(Quat::from_rotation_arc((d - ort).normalize_or(Vec3::Z), (z - a).normalize_or(Vec3::Z)), 0.9 * nah)) // roh
             } else { Quat::IDENTITY };
             e.mal(Lage::um(Quat::from_axis_angle(achse.normalize_or_zero(), -finger * glied) * eng, ort))
         } else { da("sk_chest", m) }; // roh
@@ -711,7 +841,7 @@ void main(){
   vec3 g0=normalize(fn), n=g0, b=normalize(auge.xyz-fv);
   float r=stoff.z, f0=0.028;
   // hair cards lie flat: a shine like on cloth would show them as grey patches
-  if(stoff.x>0.3){ f0=0.006+0.10*dot(a,vec3(0.3,0.6,0.1)); r=0.75; }
+  if(stoff.w>1.1&&stoff.w<1.4){ f0=0.006+0.10*dot(a,vec3(0.3,0.6,0.1)); r=0.75; }
   if(stoff.y>0.0){
     vec4 m4=texture2D(normale,stoff.y>1.5?fuv.zw:fuv.xy); vec2 m=m4.rg*2.0-1.0;
     if(haut){
@@ -741,18 +871,18 @@ void main(){
   gl_FragColor=vec4(pow(aces(g*0.80),vec3(1.0/2.2)),o);
 }"#;
 /// The finished picture: the large one at half size, faded out below and at the side, with a soft shadow behind him.
-/// ton: shadow strength, its shift (x, y), its softness; stoff: fade below from … to, fade at the side from … to.
+/// ton: shadow strength, its shift (x, y), its softness; stoff: fade below from … to, fade at the right from … to; auge.x: fade at the left up to.
 const FERTIG: &str = r#"#version 100
 precision highp float;
-varying highp vec4 fuv; uniform sampler2D farbe; uniform vec4 stoff; uniform vec4 ton;
+varying highp vec4 fuv; uniform sampler2D farbe; uniform vec4 stoff; uniform vec4 ton; uniform vec4 auge;
 void main(){ vec2 p=fuv.xy; vec4 c=texture2D(farbe,p); float s=0.0;
   if(ton.x>0.0){ for(int i=0;i<40;i++){ float r=sqrt((float(i)+0.5)/40.0)*ton.w,w=float(i)*2.39996; vec2 q=p-ton.yz+r*vec2(cos(w)*1.9,sin(w)); if(q.x>0.0&&q.x<1.0&&q.y<1.0) s+=texture2D(farbe,q).a; } s*=ton.x/40.0; }
-  float v=smoothstep(stoff.x,stoff.y,p.y)*(1.0-smoothstep(stoff.z,stoff.w,p.x));
+  float v=smoothstep(stoff.x,stoff.y,p.y)*(1.0-smoothstep(stoff.z,stoff.w,p.x))*(auge.x>0.0?smoothstep(0.0,auge.x,p.x):1.0);
   float a=c.a+(1.0-c.a)*s; gl_FragColor=vec4(c.rgb/max(a,0.001),a*v); }"#;
 #[repr(C)]
 struct Werte { mvp: Mat4, schatten: Mat4, stoff: Vec4, ton: Vec4, auge: Vec4 }
 
-struct Werk { tiefe: Pipeline, bild: Pipeline, haar: Pipeline, wimper: Pipeline, fertig: Pipeline, schatten: (TextureId, TextureId, RenderPass), weiss: TextureId, flaeche: Bindings }
+struct Werk { tiefe: Pipeline, bild: Pipeline, haar: Pipeline, wimper: Pipeline, saum: Pipeline, fertig: Pipeline, schatten: (TextureId, TextureId, RenderPass), weiss: TextureId, flaeche: Bindings }
 const SCHATTEN: u32 = 1024;
 fn bildtextur(ctx: &mut dyn RenderingBackend, (w, h, d): &(u32, u32, Vec<u8>)) -> TextureId {
     let t = ctx.new_texture_from_data_and_format(d, TextureParams { width: *w, height: *h, format: TextureFormat::RGBA8, wrap: TextureWrap::Repeat, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
@@ -784,6 +914,9 @@ impl Werk {
         let haar = werk(ctx, bild, beide);
         // where he is, the target stays opaque: only the colours are blended
         let wimper = werk(ctx, bild, PipelineParams { depth_write: false, color_blend: Some(mischen), alpha_blend: Some(BlendState::new(Equation::Add, BlendFactor::Zero, BlendFactor::One)), ..beide });
+        // the ends of the hair also stand before the empty ground. They keep their depth: without it miniquad does not ask for
+        // the depth either, and the hair at the back of the head would lie over the face
+        let saum = werk(ctx, bild, PipelineParams { color_blend: Some(mischen), alpha_blend: Some(BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha))), ..beide });
         let fertig = werk(ctx, fertig, PipelineParams { depth_test: Comparison::Always, depth_write: false, ..beide });
         let bild = werk(ctx, bild, fest);
         let schatten = ziel(ctx, SCHATTEN, SCHATTEN);
@@ -791,13 +924,25 @@ impl Werk {
         let e = |x: f32, y: f32| Ecke { v: vec3(x, y, 0.0), n: Vec3::Z, t: Vec4::ZERO, uv: [x * 0.5 + 0.5, y * 0.5 + 0.5, 0.0, 0.0] };
         let vb = ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Immutable, BufferSource::slice(&[e(-1.0, -1.0), e(1.0, -1.0), e(1.0, 1.0), e(-1.0, 1.0)]));
         let ib = ctx.new_buffer(BufferType::IndexBuffer, BufferUsage::Immutable, BufferSource::slice(&[0u16, 1, 2, 0, 2, 3]));
-        Werk { tiefe, bild, haar, wimper, fertig, schatten, weiss, flaeche: Bindings { vertex_buffers: vec![vb], index_buffer: ib, images: vec![weiss; 4] } }
+        Werk { tiefe, bild, haar, wimper, saum, fertig, schatten, weiss, flaeche: Bindings { vertex_buffers: vec![vb], index_buffer: ib, images: vec![weiss; 4] } }
     }
 }
-/// The camera to his right, he looks past it to the page; a wider column shows more beside him, not a larger head.
-fn kamera(breit: f32) -> (Vec3, Mat4) {
+/// How long a picture can be, in heights of the usual one (head to hips): at the end his thighs have faded out. And from
+/// where on his shorts can be seen in it.
+pub const LANG: f32 = 1.6;
+const BEINE_AB: f32 = 1.05;
+/// The fade at the lower edge, from … to in parts of the picture's height, and the one at the side.
+/// Short, he is all there above it (Fabian 29.12.: "fades too much everywhere"); every page uses this one.
+const RAND: Vec4 = vec4(0.01, 0.11, 0.95, 1.0);
+/// From where to where a crest behind his picture `r` fades out: it is gone where he begins to, else it would show through him.
+/// shortcut: without shorts and legs in the game folder a high picture fades earlier (malen), pass that on when it shows
+pub fn wappen_verlauf(r: Rect) -> (f32, f32) { let bis = r.y + r.h * (1.0 - RAND.y); (bis - 0.12 * r.h, bis) }
+/// The camera to his right, he looks past it to the page; a wider column shows more beside him, not a larger head. `lang`:
+/// the picture's height in usual ones; a longer or shorter one keeps his head as it is and ends further down or up.
+fn kamera(breit: f32, lang: f32) -> (Vec3, Mat4) {
     let (auge, blick) = (vec3(-0.80, 1.55, 1.99), vec3(0.070, 1.435, 0.0));
-    (auge, Mat4::perspective_rh_gl(24f32.to_radians(), breit, 0.3, 8.0) * Mat4::look_at_rh(auge, blick, Vec3::Y))
+    let ausschnitt = Mat4::from_translation(vec3(0.0, (lang - 1.0) / lang, 0.0)) * Mat4::from_scale(vec3(1.0, 1.0 / lang, 1.0));
+    (auge, ausschnitt * Mat4::perspective_rh_gl(24f32.to_radians(), breit * lang, 0.3, 8.0) * Mat4::look_at_rh(auge, blick, Vec3::Y))
 }
 /// The figure on the graphics card, with its own picture (twice the size it is shown in: smooth edges).
 struct Figur { roh: Roh, texturen: Vec<TextureId>, puffer: Vec<Bindings>, ecken: Vec<Vec<Ecke>>, bild: Option<((u32, u32), [(TextureId, TextureId, RenderPass); 2])> }
@@ -818,35 +963,39 @@ impl Figur {
         ziele_weg(ctx, self.bild);
     }
     /// Moves the vertices to the pose of `wer` at `t`.
-    fn bewegen(&mut self, ctx: &mut dyn RenderingBackend, t: f32, wer: &Eigenart) {
+    /// false: a point of the face has gone astray, he must not be shown.
+    fn bewegen(&mut self, ctx: &mut dyn RenderingBackend, t: f32, wer: &Eigenart, lang: f32) -> bool {
         let lagen: Vec<(Mat3, Vec3)> = haltung(&self.roh.gelenke, &self.roh.namen, t, wer).into_iter().map(|l| (Mat3::from_quat(l.r), l.p)).collect();
-        for ((teil, e), p) in self.roh.teile.iter().zip(&mut self.ecken).zip(&self.puffer) {
+        let kopf = self.roh.kopf(&lagen);
+        for ((teil, e), p) in self.roh.teile.iter().zip(&mut self.ecken).zip(&self.puffer).filter(|x| !x.0.0.bein || lang > BEINE_AB) {
             let n = &teil.netz;
             for (i, e) in e.iter_mut().enumerate() {
-                let (mut r, mut q) = (Mat3::ZERO, Vec3::ZERO);
-                for k in 0..4 { let w = n.w[i][k]; if w > 0.0 { let l = &lagen[teil.knochen[n.bi[i][k] as usize]]; r += l.0 * w; q += l.1 * w; } }
-                e.v = r * n.v[i] + q;
+                let r;
+                (r, e.v) = teil.bewegt(&lagen, i);
+                if verirrt(teil, e.v, kopf) { return false; }
                 e.n = r * n.n[i];
                 e.t = (r * n.t[i].truncate()).extend(n.t[i].w);
             }
             ctx.buffer_update(p.vertex_buffers[0], BufferSource::slice(e));
         }
+        true
     }
-    /// Draws the figure into its own picture of `gr` pixels, see-through around him; `rand`, `schein`: FERTIG.
-    fn malen(&mut self, ctx: &mut dyn RenderingBackend, w: &Werk, gr: (u32, u32), rand: Vec4, schein: Vec4) -> TextureId {
+    /// Draws the figure into its own picture of `gr` pixels, see-through around him; `lang`: kamera, `schein`, `links` (fade at the left): FERTIG.
+    fn malen(&mut self, ctx: &mut dyn RenderingBackend, w: &Werk, gr: (u32, u32), lang: f32, schein: Vec4, links: f32) -> TextureId {
         if self.bild.as_ref().is_none_or(|b| b.0 != gr) {
             ziele_weg(ctx, self.bild.take());
             self.bild = Some((gr, [ziel(ctx, gr.0 * 2, gr.1 * 2), ziel(ctx, gr.0, gr.1)]));
         }
         let [(gross, _, pass), (bild, _, klein)] = self.bild.as_ref().unwrap().1;
-        let (auge, mvp) = kamera(gr.0 as f32 / gr.1 as f32);
+        let (auge, mvp) = kamera(gr.0 as f32 / gr.1 as f32, lang);
         let von = vec3(0.0, 1.35, 0.0) + vec3(1.2, 2.1, 3.6).normalize() * 3.0;
-        let schatten = Mat4::orthographic_rh_gl(-0.62, 0.62, -0.62, 0.62, 1.5, 4.5) * Mat4::look_at_rh(von, vec3(0.0, 1.35, 0.0), Vec3::Y);
+        // with his legs the light reaches further down
+        let schatten = Mat4::orthographic_rh_gl(-0.62, 0.62, if lang > BEINE_AB { -0.95 } else { -0.62 }, 0.62, 1.5, 4.5) * Mat4::look_at_rh(von, vec3(0.0, 1.35, 0.0), Vec3::Y);
         let stoff = |t: &Teil| { let normal = match (t.normal, t.art) { (None, _) => 0.0, (_, Art::Stoff) => 2.0, _ => 1.0 };
-            match t.art { Art::Stoff => vec4(0.0, normal, 0.85, 1.0), Art::Haut => vec4(0.0, normal, 0.55, 2.0), Art::Haar => vec4(0.45, normal, 0.62, 1.0), Art::Auge => vec4(0.0, 0.0, 0.12, 0.0), Art::Wimper => vec4(0.02, 0.0, 0.8, 0.0), Art::Mund => vec4(0.0, 0.0, 0.4, 0.0) } };
+            match t.art { Art::Stoff => vec4(0.0, normal, 0.85, 1.0), Art::Haut => vec4(0.0, normal, 0.55, 2.0), Art::Haar => vec4(0.45, normal, 0.62, 1.25), Art::Auge => vec4(0.0, 0.0, 0.12, 0.0), Art::Wimper => vec4(0.02, 0.0, 0.8, 0.0), Art::Mund => vec4(0.0, 0.0, 0.4, 0.0) } };
         ctx.begin_pass(Some(w.schatten.2), PassAction::clear_color(1.0, 1.0, 1.0, 1.0));
         ctx.apply_pipeline(&w.tiefe);
-        for (t, p) in self.roh.teile.iter().zip(&self.puffer).filter(|x| x.0.art != Art::Wimper) {
+        for (t, p) in self.roh.teile.iter().zip(&self.puffer).filter(|x| x.0.art != Art::Wimper && (!x.0.bein || lang > BEINE_AB)) {
             // not the shadow picture itself while it is being drawn
             ctx.apply_bindings(&Bindings { images: vec![p.images[0], w.weiss, w.weiss, w.weiss], ..p.clone() });
             ctx.apply_uniforms(UniformsSource::table(&Werte { mvp: schatten, schatten, stoff: stoff(t), ton: Vec4::ONE, auge: Vec4::ZERO }));
@@ -854,17 +1003,27 @@ impl Figur {
         }
         ctx.end_render_pass();
         ctx.begin_pass(Some(pass), PassAction::clear_color(0.0, 0.0, 0.0, 0.0));
-        for (t, p) in self.roh.teile.iter().zip(&self.puffer) {
+        for (t, p) in self.roh.teile.iter().zip(&self.puffer).filter(|x| !x.0.bein || lang > BEINE_AB) {
             ctx.apply_pipeline(match t.art { Art::Wimper => &w.wimper, Art::Haar | Art::Stoff => &w.haar, _ if t.netz.alpha & 0x20 != 0 => &w.haar, _ => &w.bild });
             ctx.apply_bindings(p);
             ctx.apply_uniforms(UniformsSource::table(&Werte { mvp, schatten, stoff: stoff(t), ton: t.ton.extend(1.0), auge: auge.extend(t.farbe2.is_some() as u8 as f32) }));
             ctx.draw(0, t.netz.f.len() as i32, 1);
         }
+        // the hair stands with its dense parts; now its soft ends over them
+        ctx.apply_pipeline(&w.saum);
+        for (t, p) in self.roh.teile.iter().zip(&self.puffer).filter(|x| x.0.art == Art::Haar) {
+            ctx.apply_bindings(p);
+            ctx.apply_uniforms(UniformsSource::table(&Werte { mvp, schatten, stoff: vec4(0.02, stoff(t).y, 0.62, 1.25), ton: Vec4::ONE, auge: auge.extend(t.farbe2.is_some() as u8 as f32) }));
+            ctx.draw(0, t.netz.f.len() as i32, 1);
+        }
         ctx.end_render_pass();
+        // no shorts and legs in this game folder: he fades out above the hem, not at the picture's end
+        let mut rand = RAND;
+        if lang > 1.0 && !self.roh.teile.iter().any(|t| t.bein) { let u = 1.0 - 1.0 / lang; (rand.x, rand.y) = (u + rand.x / lang, u + rand.y / lang); }
         ctx.begin_pass(Some(klein), PassAction::clear_color(0.0, 0.0, 0.0, 0.0));
         ctx.apply_pipeline(&w.fertig);
         ctx.apply_bindings(&Bindings { images: vec![gross, w.weiss, w.weiss, w.weiss], ..w.flaeche.clone() });
-        ctx.apply_uniforms(UniformsSource::table(&Werte { mvp: Mat4::IDENTITY, schatten: Mat4::IDENTITY, stoff: rand, ton: schein, auge: Vec4::ZERO }));
+        ctx.apply_uniforms(UniformsSource::table(&Werte { mvp: Mat4::IDENTITY, schatten: Mat4::IDENTITY, stoff: rand, ton: schein, auge: vec4(links, 0.0, 0.0, 0.0) }));
         ctx.draw(0, 6, 1);
         ctx.end_render_pass();
         bild
@@ -890,15 +1049,15 @@ fn gemessen<T>(schritt: &str, tun: impl FnOnce() -> T) -> T {
 }
 /// A figure shown or on its way: read on a thread, then its pictures go onto the graphics card, one a frame. Fehlt: this one
 /// cannot be shown (a file is missing or broken).
-enum Stand { Laedt(mpsc::Receiver<Option<Roh>>), Hoch(Box<Roh>, Vec<TextureId>), Da(Box<Figur>), Fehlt }
+enum Stand { Laedt(mpsc::Receiver<Result<Roh, String>>), Hoch(Box<Roh>, Vec<TextureId>), Da(Box<Figur>), Fehlt }
 /// The programs of the graphics card on their way: those translated so far, all of them ready, or this card cannot.
 enum Werkstatt { Baut(Vec<ShaderId>), Da(Box<Werk>), Fehlt }
 /// Player, team (the game's ids), as goalkeeper.
 pub type Wer = (u32, u32, bool);
 /// One player in STAND. `alt`: frames since he was last asked for. `uhr`: his own time, which stands still in a pause so he
 /// goes on where he stopped. `runde`: drawn anew each time, so he does not stand there the same way every time. `zuletzt`: when his
-/// picture was last drawn, `gezeigt`: how (size in pixels, shadow, turn).
-struct Eintrag { wer: Wer, stand: Stand, alt: u8, uhr: f32, runde: f32, zuletzt: f32, gezeigt: Option<((u32, u32), f32, f32)> }
+/// picture was last drawn, `gezeigt`: how (size in pixels, shadow, turn, `lang`).
+struct Eintrag { wer: Wer, stand: Stand, alt: u8, uhr: f32, runde: f32, zuletzt: f32, gezeigt: Option<((u32, u32), f32, f32, f32)> }
 thread_local! {
     static STAND: std::cell::RefCell<(Werkstatt, Vec<Eintrag>)> = const { std::cell::RefCell::new((Werkstatt::Baut(vec![]), vec![])) };
     /// Another window is in front: the figures stand still.
@@ -915,10 +1074,10 @@ fn faellig(seit: f32, schon: bool, bild: f32) -> bool { seit >= if schon && bild
 pub fn hat(sider: &Path, id: u32) -> bool { verzeichnis(sider).is_some_and(|v| v.contains_key(&format!("{GESICHT}{id}/#win/face.fpk"))) } // roh
 
 /// Players as they look at `t` seconds, each with how far he is turned (degrees, plus: to his left) and in his own picture
-/// of `gr` pixels. None: not there (yet), the caller shows the photo. The picture
+/// of `gr` pixels, `lang` times as high as the usual one from head to hips (at most LANG). None: not there (yet), the caller shows the photo. The picture
 /// is see-through around him, with a soft shadow of the strength `schatten` (0: none). While another
 /// window is in front they stand still; if FL27 runs too, none is loaded then (`ruht`).
-pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), t: f32, schatten: f32) -> Vec<Option<Texture2D>> {
+pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), lang: f32, t: f32, schatten: f32) -> Vec<Option<Texture2D>> {
     let Some(v) = verzeichnis(sider) else { return vec![None; wer.len()] };
     STAND.with(|s| {
         let (werk, stand) = &mut *s.borrow_mut();
@@ -935,7 +1094,7 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), t: f32, schatten
             let i = da.unwrap_or_else(|| {
                 let (sender, empfang) = mpsc::channel();
                 let v = v.clone();
-                std::thread::spawn(move || { let _ = sender.send(trikotdateien(x.1, x.2).and_then(|k| laden(&v, x.0, &k, x.2))); speicher_zurueck(); });
+                std::thread::spawn(move || { let _ = sender.send(trikotdateien(x.1, x.2).ok_or_else(|| "Trikot".to_string()).and_then(|k| laden(&v, x.0, &k, x.2))); speicher_zurueck(); }); // roh
                 stand.push(Eintrag { wer: x, stand: Stand::Laedt(empfang), alt: 1, uhr: 0.0, runde: rand::random::<f32>() * 1000.0, zuletzt: t, gezeigt: None });
                 stand.len() - 1
             });
@@ -947,9 +1106,13 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), t: f32, schatten
             if let Stand::Laedt(e) = st {
                 if ruht { return None; }
                 match e.try_recv() {
-                    Ok(Some(r)) => *st = Stand::Hoch(Box::new(r), vec![]),
+                    Ok(Ok(r)) => *st = Stand::Hoch(Box::new(r), vec![]),
                     Err(mpsc::TryRecvError::Empty) => {}
-                    _ => *st = Stand::Fehlt,
+                    e => {
+                        let was = if let Ok(Err(w)) = e { format!("{w} fehlt oder ist nicht lesbar") } else { "abgebrochen".into() }; // roh
+                        crate::fl27::log(&format!("Figur {} (Verein {}) nicht geladen, es bleibt beim Foto: {was}", x.0, x.1)); // roh
+                        *st = Stand::Fehlt;
+                    }
                 }
                 return None;
             }
@@ -964,7 +1127,7 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), t: f32, schatten
                 return None;
             }
             let Stand::Da(f) = st else { return None };
-            let wie = Some((gr, schatten, dreh));
+            let wie = Some((gr, schatten, dreh, lang));
             // another size, shadow or turn is drawn at once, also in a pause
             if *gezeigt == wie && (pause || !faellig(t - *zuletzt, schon, bild_s)) {
                 if let Some(b) = &f.bild { return Some(Texture2D::from_miniquad_texture(b.1[1].0)); }
@@ -972,8 +1135,13 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), t: f32, schatten
             // after a pause he goes on where he stopped
             if !pause { *uhr += (t - *zuletzt).clamp(0.0, 0.1); }
             (*zuletzt, *gezeigt, schon) = (t, wie, true);
-            gemessen("Haltung", || f.bewegen(ctx, *uhr, &Eigenart { lider: f.roh.lider, ..Eigenart::neu(x.0, dreh, x.2, platz as u32, runde) })); // roh
-            Some(Texture2D::from_miniquad_texture(gemessen("Bild", || f.malen(ctx, w, gr, vec4(0.10, 0.31, 0.95, 1.0), vec4(schatten, 0.03, -0.012, 0.035))))) // roh
+            if !gemessen("Haltung", || f.bewegen(ctx, *uhr, &Eigenart { lider: f.roh.lider, ..Eigenart::neu(x.0, dreh, x.2, platz as u32, runde) }, lang)) { // roh
+                crate::fl27::log(&format!("3D player {}: his face model is damaged, the photo is shown", x.0)); // roh
+                *st = Stand::Fehlt;
+                return None;
+            }
+            // facing us he stands at the page's edge; turned, a hand in front of him must not end in a hard line
+            Some(Texture2D::from_miniquad_texture(gemessen("Bild", || f.malen(ctx, w, gr, lang, vec4(schatten, 0.03, -0.012, 0.035), if dreh == 0.0 { 0.0 } else { 0.04 })))) // roh
         }).collect()
     })
 }
@@ -985,7 +1153,7 @@ fn vorbereiten(werk: &mut Werkstatt) {
     let ctx: &mut dyn RenderingBackend = unsafe { macroquad::window::get_internal_gl().quad_context };
     match fertig[..] {
         [a, b, c] => *werk = Werkstatt::Da(Box::new(gemessen("Werk", || Werk::neu(ctx, [a, b, c])))), // roh
-        _ => match gemessen("Programm", || Werk::programm(ctx, [TIEFE, FRAGMENT, FERTIG][fertig.len()])) { Some(p) => fertig.push(p), None => *werk = Werkstatt::Fehlt }, // roh
+        _ => match gemessen("Programm", || Werk::programm(ctx, [TIEFE, FRAGMENT, FERTIG][fertig.len()])) { Some(p) => fertig.push(p), None => { crate::fl27::log("Figuren: die Grafikkarte nimmt das Programm nicht an, es bleibt bei Fotos"); *werk = Werkstatt::Fehlt; } }, // roh
     }
 }
 /// At the start of every frame: a figure no page or window has asked for in the last three (while FL27 runs: in
@@ -1078,7 +1246,7 @@ mod tests {
     #[ignore]
     fn masse_im_profil() {
         let v = verzeichnis_lesen(&crate::fl27::sider());
-        let mvp = kamera(1.0).1;
+        let mvp = kamera(1.0, 1.0).1;
         for id in [47287u32, 138000, 109005, 116655, 119907, 60884, 162163, 33185, 174911, 109002] {
             let tor = [33185, 174911, 109002].contains(&id);
             let r = laden(&v, id, &trikotdateien(127, tor).unwrap(), tor).unwrap();
@@ -1103,6 +1271,101 @@ mod tests {
         let liste: Vec<u8> = [231u32, 111, 33185, 605].iter().flat_map(|x| x.to_le_bytes()).collect();
         assert_eq!((handschuhnummer(&liste, 33185), handschuhnummer(&liste, 111), handschuhnummer(&liste[..12], 33185)), (Some(605), None, None));
         assert!(handschuhe(&Verzeichnis::new(), 605).is_none());
+    }
+    /// Vinícius, Yamal and Openda (29.12.2026): eight points at the right eye without a joint drew strips down to the chest.
+    #[test]
+    fn jeder_punkt_hat_halt() {
+        let v = vec![vec3(0.0, 1.70, 0.1), vec3(0.03, 1.70, 0.1), vec3(0.031, 1.70, 0.1), vec3(-0.01, 1.70, 0.1)];
+        let mut m = Netz { v, w: vec![[0.5, 0.5, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [0.0; 4], [0.0; 4]], bi: vec![[0, 1, 0, 0], [2, 0, 0, 0], [0; 4], [0; 4]], ..Default::default() };
+        halt_geben(&mut m);
+        assert_eq!((m.w[2], m.bi[2], m.w[3], m.bi[3]), (m.w[1], m.bi[1], m.w[0], m.bi[0]));
+        assert!(m.w.iter().all(|w| (w.iter().sum::<f32>() - 1.0).abs() < 1e-3));
+        m.w = vec![[0.0; 4]; 4];
+        halt_geben(&mut m);
+        assert!(m.w.is_empty() && m.bi.is_empty(), "hangs on the head as a whole");
+    }
+    #[test]
+    fn ungueltige_punkte_fallen_weg() {
+        let v = vec![vec3(0.0, 1.70, 0.1), vec3(0.03, 1.70, 0.1), vec3(0.03, 1.73, 0.1), vec3(f32::NAN, 1.7, 0.1), vec3(65536.0, 0.0, 0.0)];
+        let mut m = Netz { v, f: vec![0, 1, 2, 0, 1, 3, 1, 2, 4], ..Default::default() };
+        assert!(punkte_pruefen(&mut m));
+        assert_eq!(m.f, [0, 1, 2]);
+        assert!(m.v.iter().all(|p| p.is_finite() && p.length() < 2.0));
+        assert!(!punkte_pruefen(&mut Netz { v: vec![Vec3::NAN; 3], f: vec![0, 1, 2], ..Default::default() }));
+    }
+    /// The shade over the eye shrunk to a point (a thousand faces) sent the eye and its lids to infinity.
+    #[test]
+    fn auge_sitzt_auch_ohne_schatten() {
+        let ecken = |x: f32, y: f32, z: f32, b: f32| vec![vec3(x - b, y - 0.005, z - 0.01), vec3(x + b, y + 0.005, z), vec3(-x - b, y - 0.005, z - 0.01), vec3(b - x, y + 0.005, z)];
+        let (gut, lider) = (ecken(0.032, 1.70, 0.155, 0.012), ecken(0.034, 1.70, 0.157, 0.015));
+        for s in [1.0, -1.0] {
+            let soll = augenhoehle(&gut, &lider, s).unwrap();
+            assert!(soll.distance(vec3(0.032 * s, 1.70, 0.155)) < 1e-5, "a sound shade decides: {soll}");
+            for schlecht in [vec![], vec![vec3(0.001, 1.70, 0.04); 40], vec![vec3(-0.001, 1.70, 0.04); 40], ecken(0.032, 1.70, 0.09, 0.012), ecken(0.032, 1.62, 0.155, 0.012)] {
+                assert!(augenhoehle(&schlecht, &lider, s).unwrap().distance(soll) < 0.002, "{schlecht:?}");
+            }
+            assert!(augenhoehle(&[], &[], s).is_none());
+        }
+    }
+    #[test]
+    fn wimpern_nur_am_auge() {
+        let v = [vec3(0.02, 1.691, 0.15), vec3(0.03, 1.707, 0.15), vec3(-0.02, 1.691, 0.15), vec3(-0.03, 1.707, 0.15)];
+        let auge = |y: f32| [Some(vec3(0.03, y, 0.15)), Some(vec3(-0.03, y, 0.15))];
+        assert!(wimper_sitzt(&v, auge(1.7015)) && wimper_sitzt(&v, [None; 2]));
+        assert!(!wimper_sitzt(&v, auge(1.725)));
+        assert!(!wimper_sitzt(&v.map(|p| p - vec3(0.0, 0.0, 0.08)), auge(1.7015)), "hidden inside the head");
+    }
+    #[test]
+    fn wangenpunkt_gehoert_nicht_zum_lid() {
+        let v = vec![vec3(0.02, 1.70, 0.15), vec3(0.03, 1.705, 0.15), vec3(0.04, 1.70, 0.15), vec3(0.03, 1.60, 0.14), vec3(0.03, 1.605, 0.14)];
+        let mut m = Netz { v, bi: vec![[0; 4], [0; 4], [0; 4], [0; 4], [1, 0, 0, 0]], w: vec![[1.0, 0.0, 0.0, 0.0]; 5], knochen: vec!["skf_eyelid_t_l".into(), "sk_head".into()], ..Default::default() }; // roh
+        assert_eq!(lidpunkte(&mut m, "_l").len(), 3);
+        assert_eq!((m.bi[3][0], m.w[3][0]), (1, 1.0), "it moves with the skin beside it");
+    }
+    #[test]
+    fn verirrte_punkte_werden_bemerkt() {
+        let lagen = [(Mat3::IDENTITY, Vec3::ZERO)];
+        let mut t = Teil { netz: Netz { v: vec![vec3(0.0, 1.75, 0.1), vec3(0.03, 1.70, 0.1)], bi: vec![[0; 4]; 2], w: vec![[1.0, 0.0, 0.0, 0.0], [0.0; 4]], knochen: vec!["sk_head".into()], ..Default::default() }, art: Art::Haut, farbe: 0, normal: None, farbe2: None, ton: Vec3::ONE, knochen: vec![0], bein: false };
+        let kopf = vec3(0.0, 1.65, 0.05);
+        assert!(!verirrt(&t, t.bewegt(&lagen, 0).1, kopf));
+        assert!(verirrt(&t, t.bewegt(&lagen, 1).1, kopf), "without a joint he falls to the floor");
+        assert!(verirrt(&t, Vec3::NAN, kopf));
+        t.art = Art::Haar;
+        assert!(!verirrt(&t, vec3(0.05, 0.98, -0.2), kopf) && verirrt(&t, Vec3::ZERO, kopf), "dreadlocks down to the hips");
+        t.art = Art::Stoff;
+        assert!(!verirrt(&t, vec3(0.0, 0.4, 0.0), kopf), "trousers may be there");
+    }
+    /// With the person's game (ignored): every 3D face there is, one line each: how far a point of it gets from the head's
+    /// joint, how far the lids move their points, how the lids stand, how far the eyes are from the model's own place.
+    /// CALCIOM_ARCHIV=1: without the loose folders; CALCIOM_JEDES=20: every twentieth.
+    #[test]
+    #[ignore]
+    fn alle_gesichter() {
+        let sider = crate::fl27::sider();
+        let v = verzeichnis_lesen(&if std::env::var_os("CALCIOM_ARCHIV").is_some() { sider.with_file_name("none") } else { sider }); // roh
+        let mut ids: Vec<u32> = v.keys().filter_map(|k| k.strip_prefix(GESICHT)?.strip_suffix("/#win/face.fpk")?.parse().ok()).collect(); // roh
+        ids.sort_unstable();
+        let jedes = std::env::var("CALCIOM_JEDES").ok().and_then(|x| x.parse().ok()).unwrap_or(1);
+        let (ids, hemd) = (ids.into_iter().step_by(jedes).collect::<Vec<_>>(), trikotdateien(127, false).unwrap());
+        std::thread::scope(|s| for n in 0..12 { let (v, ids, hemd) = (&v, &ids, &hemd); s.spawn(move || for &id in ids.iter().skip(n).step_by(12) {
+            let r = match laden(v, id, hemd, false) { Ok(r) => r, Err(e) => { println!("{id};nicht geladen;{e}"); continue } }; // roh
+            let mut wer = Eigenart::neu(id, 0.0, false, 0, 3.0);
+            let mut lage = |zu: f32| { wer.lider = (zu, zu); haltung(&r.gelenke, &r.namen, 0.0, &wer).into_iter().map(|l| (Mat3::from_quat(l.r), l.p)).collect::<Vec<_>>() };
+            let offen = lage(0.0);
+            let (mut weit, mut lid, mut weg) = (0f32, 0f32, false);
+            for zu in [r.lider.0, (r.lider.0 + r.lider.1) / 2.0, r.lider.1] {
+                let (l, mut hier) = (lage(zu), 0f32);
+                let kopf = r.kopf(&l);
+                for t in r.teile.iter() { for i in 0..t.netz.v.len() {
+                    let p = t.bewegt(&l, i).1;
+                    weg |= verirrt(t, p, kopf);
+                    if t.am_kopf() { hier = hier.max(p.distance(kopf)); lid = lid.max(p.distance(t.bewegt(&offen, i).1)); }
+                } }
+                weit = weit.max(hier);
+            }
+            let auge = ["skf_eye_l", "skf_eye_r"].map(|k| r.gelenke[k].1); // roh
+            println!("{id};{};{weit:.3};{lid:.4};{:.3};{:.3};{:.4};{:.4};{:.4};{:.4};{:.4};{:.4}", if weg { "Foto" } else { "gut" }, r.lider.0, r.lider.1, auge[0].x, auge[0].y, auge[0].z, auge[1].x, auge[1].y, auge[1].z); // roh
+        }); });
     }
     #[test]
     fn kaputte_dateien_stuerzen_nicht_ab() {

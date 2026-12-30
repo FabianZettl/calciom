@@ -82,13 +82,15 @@ impl World {
         if elf.is_empty() { return; }
         let club = if side == 0 { res.h } else { res.a };
         let guete = self.standard_guete(club, elf, gegner);
+        // what each looks for on his place under this plan counts beside how good he is at it (verhalten.rs)
+        let plan = crate::verhalten::tafel(self, club, if side == 0 { res.a } else { res.h }).into_owned();
         let mut w: Vec<f32> = guete.iter().zip(anteile()).map(|(f, a)| f * a.1).collect();
         w.push(1.0 - anteile().iter().map(|a| a.1).sum::<f32>());
         let k = self.rng.weighted(&w);
         if let Some(p) = ARTEN.get(k).and_then(|x| self.standard_schuetze(club, elf, x.1)) {
             let i = anteile()[k].0;
             let (sc, vor) = if schiesst_selbst(i) { (p, None) } else {
-                let w: Vec<f32> = elf.iter().map(|&q| if q == p { 0.0 } else { kopf_gewicht(self, q) }).collect();
+                let w: Vec<f32> = elf.iter().map(|&q| if q == p { 0.0 } else { kopf_gewicht(self, q, crate::verhalten::platz(self, res, q), &plan) }).collect();
                 if w.iter().sum::<f32>() <= 0.0 { (p, None) } else { (elf[self.rng.weighted(&w)], Some(p)) }
             };
             res.events.push(MatchEvent { min, side, kind: 0, pid: sc, pid2: vor });
@@ -97,11 +99,12 @@ impl World {
         }
         // nobody takes the lion's share of his team's goals: above 35 % of them his weight falls off steeply
         let team_tore: f32 = self.clubs[club].squad.iter().map(|&q| self.players[q].goals as f32).sum::<f32>().max(8.0);
-        let w: Vec<f32> = elf.iter().map(|&p| { let pl = &self.players[p]; let q = pl.goals as f32 / team_tore; scorer_weight(&pl.pos) * (self.torwert(p) / 75.0).powi(3) * if q > 0.35 { (0.35 / q).powi(4) } else { 1.0 } }).collect();
+        let neigung: Vec<(f32, f32)> = elf.iter().map(|&p| crate::verhalten::torneigung(self, p, crate::verhalten::platz(self, res, p), &plan)).collect();
+        let w: Vec<f32> = elf.iter().zip(&neigung).map(|(&p, n)| { let pl = &self.players[p]; let q = pl.goals as f32 / team_tore; n.0 * scorer_weight(&pl.pos) * (self.torwert(p) / 75.0).powi(3) * if q > 0.35 { (0.35 / q).powi(4) } else { 1.0 } }).collect();
         let sc = elf[self.rng.weighted(&w)];
         // assist: weighted towards creative positions
         let vor = (self.rng.chance(z("vorlage.offen")) && elf.len() > 1).then(|| {
-            let w: Vec<f32> = elf.iter().map(|&p| if p == sc { 0.0 } else { (match self.players[p].pos.as_str() { "AMF" | "LWF" | "RWF" => 3.0, "CMF" | "LMF" | "RMF" | "SS" => 2.2, "CF" => 1.6, "LB" | "RB" => 1.2, "GK" => 0.05, _ => 0.6 }) * self.vorlagenwert(p) }).collect(); // roh
+            let w: Vec<f32> = elf.iter().zip(&neigung).map(|(&p, n)| if p == sc { 0.0 } else { n.1 * (match self.players[p].pos.as_str() { "AMF" | "LWF" | "RWF" => 3.0, "CMF" | "LMF" | "RMF" | "SS" => 2.2, "CF" => 1.6, "LB" | "RB" => 1.2, "GK" => 0.05, _ => 0.6 }) * self.vorlagenwert(p) }).collect(); // roh
             elf[self.rng.weighted(&w)]
         });
         res.events.push(MatchEvent { min, side, kind: 0, pid: sc, pid2: vor });
@@ -139,8 +142,13 @@ impl World {
     }
 }
 impl crate::game::Career {
-    /// The coach's takers for the match simulation.
-    pub fn standards_setzen(&mut self) { self.world.standards_eigen = Some((self.own, [self.std.elfer, self.std.freistoss, self.std.ecken])); }
+    /// The coach's takers for the match simulation, and what both plans ask of the players of our match.
+    pub fn standards_setzen(&mut self) {
+        self.world.standards_eigen = Some((self.own, [self.std.elfer, self.std.freistoss, self.std.ecken]));
+        use crate::verhalten::Tafel;
+        self.world.spielplan = self.today_match().map(|t| self.fixture(t)).map(|f| if f.h == self.own { f.a } else { f.h }).filter(|&g| g < self.world.clubs.len())
+            .map(|g| [(self.own, Tafel::aus(&self.plan_jetzt())), (g, Tafel::aus(&self.trainer_plan(g)))]);
+    }
 }
 
 #[cfg(test)]

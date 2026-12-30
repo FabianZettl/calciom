@@ -41,6 +41,9 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
     ("spiel", &[ // roh
         s("gegner", &["gegnertaktik", "gegner_typ", "gegner_lage", "gegner_scout", "gegner_lernt", "gegner_plan_b"], p(1, 1, 1, 1)), // roh
         s("gegner_mutig", &["gegner_mutig"], p(0, 1, 1, 1)), // roh
+        s("gegner_spieler", &["gegner_spieler"], p(0, 0, 1, 1)), // roh
+        s("ansprache_fl27", &["ansprache_fl27"], p(0, 0, 1, 1)), // roh
+        s("gegner_liest", &["gegner_liest"], p(0, 0, 1, 1)), // roh
         s("ki_saisonziel", &["ki_saisonziel"], p(0, 0, 1, 1)), // roh
         s("ki_halbzeit", &["ki_halbzeit"], p(0, 0, 1, 1)), // roh
         s("ki_rotation", &["ki_rotation"], p(0, 0, 1, 1)), // roh
@@ -58,6 +61,7 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("skilltree", &["skilltree"], p(0, 1, 0, 1)), // roh
         s("eingewoehnung", &["eingewoehnung"], p(0, 0, 1, 1)), // roh
         s("eingespielt", &["eingespielt"], p(0, 0, 1, 1)), // roh
+        s("exverein", &["exverein"], p(0, 0, 1, 1)), // roh
         s("stab_lebt", &["stab_lebt"], p(0, 1, 1, 1)), // roh
         s("charaktere", &["charaktere"], p(0, 0, 1, 1)), // roh
         s("spieler_details", &["spieler_details"], None), // roh
@@ -68,6 +72,7 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("finanzregeln", &["ffp", "gehaltsgrenzen"], p(0, 0, 1, 1)), // roh
         s("arbeitserlaubnis", &["arbeitserlaubnis"], p(0, 0, 1, 0)), // roh
         s("vereinsprofile", &["vereinsprofile"], p(0, 0, 1, 1)), // roh
+        s("sportdirektoren", &["sportdirektoren"], p(0, 0, 1, 1)), // roh
         s("sponsoren", &["sponsoren"], p(0, 1, 1, 1)), // roh
         s("live_verhandlung", &["live_verhandlung"], None), // roh
     ]),
@@ -221,7 +226,7 @@ mod tests {
             assert_eq!(alle().filter(|x| x.id == s.id).count(), 1, "{}", s.id);
             assert!(s.opt_in() || s.teile.iter().all(|t| !OPT_IN.contains(t)), "{}: a new career would show a mixed switch", s.id);
         }
-        assert_eq!(alle().count(), 49);
+        assert_eq!(alle().count(), 54);
     }
     /// A new career is exactly "Immersive", with today's defaults: nothing changes without a click.
     #[test]
@@ -307,7 +312,7 @@ mod tests {
     fn gruppen_zaehlen_alle_schalter() {
         let mut c = karriere();
         let stand = |c: &Career| FEATURE_GRUPPEN.iter().map(|g| { let (n, s) = c.gruppe_stand(g.1); (n, g.1.len(), s) }).collect::<Vec<_>>();
-        assert_eq!(stand(&c), [(12, 12, 0), (8, 8, 0), (6, 7, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (6, 13, 1)], "a new career");
+        assert_eq!(stand(&c), [(15, 15, 0), (9, 9, 0), (7, 8, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (6, 13, 1)], "a new career");
         for (_, g) in &FEATURE_GRUPPEN {
             let opt = g.iter().filter(|s| s.opt_in()).count();
             c.gruppe_setzen(g, false);

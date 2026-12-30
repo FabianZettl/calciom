@@ -1070,12 +1070,18 @@ impl Ui {
     /// Club crest from the FL-World pictures; initials only when no picture exists (guide §2).
     pub fn club_crest(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str) { self.club_crest_blass(cx, cy, r, id, c1, short, 1.0); }
     /// The same see-through: `a` from 0 to 1.
-    pub fn club_crest_blass(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str, a: f32) {
+    pub fn club_crest_blass(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str, a: f32) { self.club_crest_verlauf(cx, cy, r, id, c1, short, a, (f32::MAX, f32::MAX)); }
+    /// The same, fading out from one height to the other (figur::wappen_verlauf): it stands behind a figure that fades there.
+    pub fn club_crest_verlauf(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str, a: f32, (von, bis): (f32, f32)) {
         self.wappen_orte.borrow_mut().push((id, vec2(cx, cy), r));
         // a club's colour is its crest's (Fabian 24.11.: Bayern was green, the database gives no club colours)
         if !WAPPEN_FARBEN.lock().map_or(true, |m| m.contains_key(&id)) { let f = self.wappen_bild(id).map(|b| wappen_toene(&b)).unwrap_or_default(); if let Ok(mut m) = WAPPEN_FARBEN.lock() { m.insert(id, f); } }
         let tex = self.crests.borrow_mut().entry(id).or_insert_with(|| load_crest(self.bilder.verein.get(&id).and_then(|q| q.lesen()), id)).clone();
-        if let Some(t) = tex {
+        if let Some(t) = tex.as_ref().filter(|_| bis < cy + r) {
+            let hoehen = [(cy - r, a), (von.max(cy - r), a), (bis.max(cy - r), 0.0)];
+            let vertices = hoehen.iter().flat_map(|&(y, a)| [0.0, 1.0].map(|u| macroquad::models::Vertex::new(cx + r * (2.0 * u - 1.0), y, 0.0, u, (y - cy + r) / (2.0 * r), alpha(WHITE, a)))).collect();
+            draw_mesh(&macroquad::models::Mesh { vertices, indices: vec![0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4], texture: Some(t.clone()) });
+        } else if let Some(t) = tex {
             draw_texture_ex(&t, cx - r, cy - r, alpha(WHITE, a), DrawTextureParams { dest_size: Some(vec2(r * 2.0, r * 2.0)), ..Default::default() });
         } else {
             self.crest(cx, cy, r, alpha(c1, a), alpha(on(c1), a), short);
@@ -1267,9 +1273,8 @@ impl Ui {
     pub fn trikot(&self, r: Rect, k: &crate::trikots::Trikot) {
         let tex = k.textur.as_ref().and_then(|p| self.trikots.borrow_mut().entry(std::path::PathBuf::from(format!("{} {p:?}", crate::trikots::STAND.load(std::sync::atomic::Ordering::Relaxed)))).or_insert_with(|| {
             let (w, h, mut px) = crate::trikots::ftex_rgba(&p.lesen()?, 512)?;
-            // transparent parts take the shirt colour, as in the game (dark kits are mostly transparent)
-            let [_, r0, g0, b0] = k.farben[0].to_be_bytes();
-            for q in px.chunks_exact_mut(4) { let a = q[3] as u32; for (c, f) in q[..3].iter_mut().zip([r0, g0, b0]) { *c = ((*c as u32 * a + f as u32 * (255 - a)) / 255) as u8; } q[3] = 255; }
+            // the alpha of a kit file is no mask: many leave it at 0 everywhere under a complete picture
+            for q in px.chunks_exact_mut(4) { q[3] = 255; }
             let t = Texture2D::from_rgba8(w as u16, h as u16, &px);
             t.set_filter(FilterMode::Linear);
             Some(t)

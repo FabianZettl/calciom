@@ -192,7 +192,7 @@ impl Career {
     /// The day before a match the assistant sends the report.
     pub fn gegnerbericht_senden(&mut self) {
         if let Some((gn, mut z)) = self.gegnerbericht() {
-            if let Some(f) = self.next_match() { let g = if f.h == self.own { f.a } else { f.h }; z.extend(self.vorbereitung_zeile(g)); z.extend(self.schiri_zeile(&f)); z.extend(self.wetter_zeile(&f).map(String::from)); }
+            if let Some(f) = self.next_match() { let g = if f.h == self.own { f.a } else { f.h }; z.extend(self.vorbereitung_zeile(g)); z.extend(self.schiri_zeile(&f)); z.extend(self.wetter_zeile(&f).map(String::from)); z.extend(self.exverein_zeilen(f.h, f.a)); }
             let co = self.co_name.clone();
             self.msg(0, &co, &crate::tf!("ui.pages.gegnerbericht", gn), &z.join(" · "), Action::None);
             self.meldung_art(crate::pages::Art::Gegner, self.schluesselspieler());
