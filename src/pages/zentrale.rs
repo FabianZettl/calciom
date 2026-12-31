@@ -67,7 +67,7 @@ pub(super) fn zentrale(ui: &mut Ui, v: &mut View, c: &mut Career) {
     ansteht(ui, v, c, Rect::new(xs[0], y, sp[0], h - h2 - 12.0));
     let r2 = Rect::new(xs[0], y + h - h2, sp[0], h2);
     if c.erste_woche_offen() { erste_woche_karte(ui, c, r2); } else { verein_karte(ui, v, c, r2); }
-    tabelle_karte(ui, v, c, Rect::new(xs[1], y, sp[1], h));
+    crate::schriften::mit(wo_look(c, Wo::Liga(c.league())).schrift, || tabelle_karte(ui, v, c, Rect::new(xs[1], y, sp[1], h)));
     form_karte(ui, v, c, Rect::new(xs[2], y, sp[2], h));
     let ht = (h - 14.0) * 0.5;
     torjaeger_karte(ui, v, c, Rect::new(xs[3], y, sp[3], ht));
@@ -79,7 +79,7 @@ pub(super) fn zentrale(ui: &mut Ui, v: &mut View, c: &mut Career) {
 
 /// Who of a club's eleven may stand on the stage of the next match, the best (as shown) first: only those who can play,
 /// a goalkeeper after everybody else.
-fn vorzeigbar(c: &Career, elf: &[(String, usize, f32)]) -> Vec<usize> {
+pub(super) fn vorzeigbar(c: &Career, elf: &[(String, usize, f32)]) -> Vec<usize> {
     let mut v: Vec<usize> = elf.iter().map(|x| x.1).filter(|&p| c.world.verfuegbar(p)).collect();
     v.sort_by_key(|&p| (c.world.players[p].pos == crate::id("GK"), std::cmp::Reverse(c.staerke_schluessel(p))));
     v
@@ -150,7 +150,9 @@ fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     }
     let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
     let tab = c.world.table(c.league());
-    for (heim, club) in [(true, f.h), (false, f.a)] {
+    // both names and the kick-off in the font of the match's competition
+    let schrift = wo_look(c, wo).schrift;
+    crate::schriften::mit(schrift, || for (heim, club) in [(true, f.h), (false, f.a)] {
         // name, place and form between the crest and the circle
         let cl = &c.world.clubs[club];
         let rand = in_3d[!heim as usize].map_or(40.0 + 200.0 * k, |g| 374.0 * k * g);
@@ -166,7 +168,7 @@ fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
             ui.text(&t, setzen(ui.measure(&t, 16.0)), cy + 32.0 * k, 16.0, alpha(WHITE, 0.9 * blende));
             form_squares_blass(ui, setzen(tab[i].form.len() as f32 * 26.0 - 4.0), cy + 46.0 * k, &tab[i].form, blende);
         }
-    }
+    });
     // competition logo and "Bundesliga, Spieltag 2" in the circle (Fabian 26.11.)
     let comp = match wo {
         Wo::Liga(_) => format!("{} {}", c.comp_name((wo, 0)), crate::tf!("wettbewerbe.spieltag", c.own_fixtures().iter().filter(|x| x.0 == wo && x.1.day <= f.day).count())),
@@ -176,14 +178,16 @@ fn naechstes_spiel(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     let mitte = |ui: &Ui, t: &str, y: f32, g: f32, platz: f32| { let g = (g * platz * k / ui.measure(t, g).max(1.0)).clamp(11.0, g); ui.text_center(&ui.fit(t, g, platz * k), cx, y, g, WHITE); };
     mitte(ui, &comp, cy - 62.0 * k, 16.0, 260.0);
     let zeit = crate::ligaregeln::zeit_text(f.zeit).to_string();
-    let g = (88.0 * k * 250.0 * k / ui.measure_kursiv(&zeit, 88.0 * k).max(1.0)).min(88.0 * k);
-    ui.kursiv(&zeit, cx - ui.measure_kursiv(&zeit, g) / 2.0, cy + 14.0 * k, g, WHITE);
+    crate::schriften::mit(schrift, || {
+        let g = (88.0 * k * 250.0 * k / ui.measure_kursiv(&zeit, 88.0 * k).max(1.0)).min(88.0 * k);
+        ui.kursiv(&zeit, cx - ui.measure_kursiv(&zeit, g) / 2.0, cy + 14.0 * k, g, WHITE);
+    });
     let when = if f.day == c.world.day { crate::inhalt::t("ui.wort.heute").to_string() } else { crate::tf!("zentrale.in_tagen.viele", f.day.saturating_sub(c.world.day)) };
     mitte(ui, &format!("{} · {when}", date::long(c.world.season, f.day)), cy + 40.0 * k, 16.0, 280.0); // roh
     let heute = c.today_match().is_some();
     let label = crate::inhalt::t(if heute { "pm.zum_spiel" } else { "ui.pages.elf_vorbereiten" });
     let bw = (ui.measure_semi(label, 17.0) + 40.0).min(250.0 * k);
-    if ui.button_buehne(Rect::new(cx - bw / 2.0, cy + 58.0 * k, bw, 42.0 * k), label, true) { v.go(if heute { Page::Spieltag } else { Page::Aufstellung }); }
+    if ui.button_buehne(Rect::new(cx - bw / 2.0, cy + 58.0 * k, bw, 42.0 * k), label, true) { if heute { zum_spiel(v, c); } else { v.go(Page::Aufstellung); } }
 }
 
 /// What waits: first the one thing to do now with its reason, then the open matters, last the assistant's view.
@@ -318,7 +322,7 @@ fn tabelle_karte(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
         let cl = &c.world.clubs[row.club];
         ui.text_right(&format!("{}", k + 1), r.x + 24.0, y, 15.0, t2);
         if eigen { seite_wappen(ui, r.x + 50.0, y - 6.0, 11.0, cl, Theme::haupt()); } else { ui.club_crest(r.x + 50.0, y - 6.0, 12.0, cl.id, hex(cl.c1), &cl.short); }
-        ui.text(&ui.fit(&cl.name, 16.0, r.w - 190.0), r.x + 72.0, y, 16.0, t1);
+        ui.verein(&cl.name, r.x + 72.0, y, 16.0, r.w - 190.0, t1, false, 0.0);
         ui.text_right(&format!("{}", row.p), r.x + r.w - 90.0, y, 15.0, t2);
         ui.text_right(&format!("{:+}", row.gf - row.ga), r.x + r.w - 46.0, y, 15.0, t2);
         ui.title_right(&format!("{}", row.pts), r.x + r.w - 8.0, y + 1.0, 19.0, t1);

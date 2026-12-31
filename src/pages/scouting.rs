@@ -64,7 +64,7 @@ fn analyst_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         y += 42.0;
     }
-    if let Some(p) = klick { v.modal = Modal::Player(p); }
+    if let Some(p) = klick { dossier_oeffnen(v, p, 0); }
 }
 
 /// The model player typed for a "like him" search: the best-known match of the name (at least three letters).
@@ -250,15 +250,10 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let mut y = r.y + 52.0 - sr;
     let (mut klick, mut ende) = (None, None);
     for x in c.auftraege.iter().rev() {
-        let titel = match x.art {
-            crate::auftraege::SUCHE => format!("{} · {}", t(&format!("ui.auftrag.gruppe.{}", if x.gruppe.is_empty() { crate::id("st") } else { &x.gruppe })), x.liga.map(|l| c.world.leagues[l].anzeige()).unwrap_or_default()),
-            crate::auftraege::GEBIET => x.liga.map(|l| c.world.leagues[l].anzeige()).unwrap_or_default(),
-            _ => x.spieler.map(|p| c.world.players[p].name.clone()).unwrap_or_default(),
-        };
         let stand = if x.fertig { t("ui.auftrag.fertig").to_string() } else { crate::tf!("ui.auftrag.noch_tage", x.ende.saturating_sub(abs), x.scout.clone()) };
         let rechts = r.x + r.w - 20.0 - if x.fertig { 0.0 } else { 144.0 };
         ui.text_right(&stand, rechts, y + 20.0, 13.0, Theme::text2());
-        ui.text_semi(&ui.fit(&format!("{} · {}", t(&format!("ui.auftrag.art.{}", crate::auftraege::ARTEN[x.art as usize])), titel), 14.0, rechts - ui.measure(&stand, 13.0) - r.x - 32.0), r.x + 20.0, y + 20.0, 14.0, Theme::text());
+        ui.text_semi(&ui.fit(&auftrag_titel(c, x), 14.0, rechts - ui.measure(&stand, 13.0) - r.x - 32.0), r.x + 20.0, y + 20.0, 14.0, Theme::text());
         if !x.fertig && ui.button(Rect::new(rechts + 10.0, y + 3.0, 134.0, 22.0), t("ui.auftrag.abbrechen"), false) { ende = Some(x.scout.clone()); }
         if !x.fertig { ui.bar(r.x + 10.0, y + 28.0, r.w - 20.0, 3.0, (abs.saturating_sub(x.start)) as f32 / (x.ende - x.start).max(1) as f32, Theme::akzent()); }
         y += 40.0;
@@ -283,8 +278,20 @@ fn auftraege_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
         y += 8.0;
     }
     bereich_ende(ra, sr, y);
-    if let Some(p) = klick { v.modal = Modal::Player(p); }
+    if let Some(p) = klick { dossier_oeffnen(v, p, 0); return; }
     if let Some(s) = ende.and_then(|n| c.scouts.iter().position(|s| s.name == n)) { pausieren(v, c, s); }
+}
+/// An assignment in one line: its kind, and what or whom it is about.
+pub(super) fn auftrag_titel(c: &Career, x: &crate::auftraege::Auftrag) -> String {
+    let t = crate::inhalt::t;
+    let liga = x.liga.map(|l| c.world.leagues[l].anzeige()).unwrap_or_default();
+    let was = match x.art {
+        crate::auftraege::SUCHE if x.gruppe.is_empty() => such_titel(c, &x.suche),
+        crate::auftraege::SUCHE => format!("{} · {liga}", t(&format!("ui.auftrag.gruppe.{}", x.gruppe))),
+        crate::auftraege::GEBIET => liga,
+        _ => x.spieler.map(|p| c.world.players[p].name.clone()).unwrap_or_default(),
+    };
+    format!("{} · {was}", t(&format!("ui.auftrag.art.{}", crate::auftraege::ARTEN[x.art as usize]))) // roh
 }
 fn pausieren(v: &mut View, c: &mut Career, s: usize) {
     c.scout_pausieren(s);
@@ -311,12 +318,20 @@ pub fn scouts_pause_modal(ui: &mut Ui, v: &mut View, c: &mut Career) {
 }
 
 // ================================================================ Scouting
+thread_local! { /// What the tab "assignments and scouts" shows: assignments, scouts, the analyst with the data packages.
+    static BEREICH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+pub(super) fn bereich_waehlen(i: usize) { BEREICH.set(i); }
 pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
+    if let Some(p) = v.dossier.filter(|&p| p < c.world.players.len()) { dossier(ui, v, c, p); return; }
+    let t = crate::inhalt::t;
+    tabs(ui, v, &[t("dna.reiter.uebersicht"), t("dna.reiter.suche"), t("dna.reiter.auftraege"), t("as.reiter.berichte")]);
+    if v.tab == 0 { uebersicht(ui, v, c); return; }
+    if v.tab == 1 { spielersuche(ui, v, c); return; }
     // applicants are hired on the staff market (Fabian 01.12.: one place per thing)
-    tabs(ui, v, &[crate::inhalt::t("ui.menu.scouts"), crate::inhalt::t("ui.auftrag.reiter"), crate::inhalt::t("as.reiter.berichte"), crate::inhalt::t("ui.analyst.reiter")]);
-    if v.tab == 1 { auftraege_seite(ui, v, c); return; }
-    if v.tab == 3 { analyst_seite(ui, v, c); return; }
-    if v.tab == 0 {
+    if v.tab == 2 {
+        let r = Rect::new(x0() + cbreite() - 446.0, seite_oben() - 44.0, 450.0, 32.0);
+        if let Some(i) = ui.segment(r, &[t("ui.auftrag.reiter"), t("ui.menu.scouts"), t("ui.analyst.reiter")], BEREICH.get()) { bereich_waehlen(i); v.auswahl = None; v.scroll = 0.0; v.scrolls.clear(); return; }
+        match BEREICH.get() { 0 => { auftraege_seite(ui, v, c); return; } 2 => { analyst_seite(ui, v, c); return; } _ => {} }
         let mut y = seite_oben();
         let abs = c.abs();
         let n = c.scouts.len();
@@ -408,7 +423,7 @@ pub(super) fn scouting(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let text = m.body.split_whitespace().collect::<Vec<_>>().join(" ");
             ui.text_passend(&match m.herkunft_text() { Some(h) => crate::tf!("profil.kurz_text", h, text), None => text }, r.x + 84.0, r.y + 45.0, 15.0, r.w - 98.0 - rechts, 2, Theme::text2());
             if let (true, Some(p)) = (vg_aktiv, spieler(c, i)) { vg_zelle(ui, v, c, p, r.x + r.w - 130.0, r.y + 32.0, 100.0); }
-            if ui.hit(r) { if let Action::Report { pid } = m.action { v.modal = Modal::Player(pid); c.inbox[i].read = true; } }
+            if ui.hit(r) { if let Some(p) = wer { c.inbox[i].read = true; dossier_oeffnen(v, p, 2); return; } }
         }
         auswahl_zeichnen(ui, v, &felder);
     }

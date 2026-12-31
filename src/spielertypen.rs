@@ -34,7 +34,7 @@ fn waehle<T: Copy>(v: &[(T, f32)], raum: f32, plus: impl Fn(T) -> f32) -> Option
 pub(crate) fn trainer_typ(typen: &[(u8, f32)], wunsch: impl Fn(u8) -> f32) -> Option<u8> { waehle(typen, crate::regeln::f("gegner", "rollen.spielraum"), wunsch) }
 /// What a coach with the plan `k` lets him play on his position, with the ball and without: of what he does nearly as well as his
 /// best, the one the plan asks for most. Fixed by plan and player, so report and match agree.
-fn trainer_rolle(k: &Taktik9, p: &Player) -> (Option<u8>, Option<&'static str>) {
+pub(crate) fn trainer_rolle(k: &Taktik9, p: &Player) -> (Option<u8>, Option<&'static str>) {
     let g = |x: &str| crate::regeln::f("gegner", &format!("rollen.{x}"));
     let typen = if p.attrs.len() == 25 { crate::wertung::typen_passung(p, &p.pos) } else { vec![] };
     let mut ohne: Vec<(&'static str, f32)> = crate::taktik9::rollen_ohne_ball(&p.pos).into_iter().map(|r| (r, crate::taktik9::rollen_sterne(p, &p.pos, r))).collect();
@@ -97,7 +97,7 @@ impl Career {
     /// What the table asks of an opponent, as in his plan (kidenkt.rs): -10 to 10, 0 for us and without the switch.
     fn tabellen_druck(&self, club: usize) -> i32 {
         if club == self.own || !self.feature("ki_saisonziel") { return 0; } // roh
-        self.tabelle_fuer(club).and_then(|x| x.1).map_or(0, |v| (v[0] * 5.0).round().clamp(-10.0, 10.0) as i32)
+        self.tabelle_fuer(club).and_then(|x| x.1).map_or_else(|| (self.abstiegssog(club) * crate::regeln::f("ki_denkt", "tabelle.sog")).round() as i32, |v| (v[0] * 5.0).round().clamp(-10.0, 10.0) as i32)
     }
     /// One line per player of both clubs of the next match: his id, type, role without the ball ("-": none), second type and the table's
     /// push, if any.

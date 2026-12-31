@@ -91,7 +91,7 @@ pub(super) fn kaderplanung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let hh = ui.paragraph(&text, r.x + 14.0, y, 15.0, r.w - 120.0, Theme::text()) - y;
         let br = Rect::new(r.x + r.w - 98.0, y - 18.0, 84.0, 28.0);
         if ui.button(br, t(if gruppe.is_some() { "ui.kp.suchen" } else { "ui.kp.ansehen" }), false) {
-            if let Some(p) = p { klick = Some(p); } else if let Some(g) = gruppe { let _ = g; v.go(Page::Scouting); }
+            if let Some(p) = p { klick = Some(p); } else if let Some(g) = gruppe { suche_oeffnen(v, g); }
         }
         y += hh.max(24.0) + 14.0;
     }
@@ -314,7 +314,7 @@ fn fakten(c: &Career, i: usize) -> [(String, f32); 10] {
 }
 /// Ability `i` of player `p` as his profile shows it; while unknown (`kennt`, bekannte_werte) the scouts' range and NaN, "?"
 /// without any knowledge.
-fn einzelwert(c: &Career, p: usize, kennt: &[bool], i: usize) -> (String, f32) {
+pub(super) fn einzelwert(c: &Career, p: usize, kennt: &[bool], i: usize) -> (String, f32) {
     if kennt[i] { let w = c.world.players[p].attrs[i]; (format!("{w:.0}"), w) } else if c.sicht(p) >= 2 { (crate::scouting::spanne_text(c.wert_spanne(p, i)), f32::NAN) } else { ("?".into(), f32::NAN) }
 }
 /// Below the stage: spider and facts at the left, the 25 abilities by group and the skills at the right. Two players read

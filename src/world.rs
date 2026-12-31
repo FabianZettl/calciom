@@ -600,6 +600,10 @@ pub struct MatchResult {
     /// Every shot with minute, shooter, xG and outcome (statistik.rs).
     #[serde(default)]
     pub schuesse: Vec<crate::statistik::Schuss>,
+    /// Big chances [home, away] of a match read from FL27, estimated by the match model: the game keeps no quality per
+    /// shot, so `schuesse` stays empty there (statistik.rs fl27_ergaenzen).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gross_geschaetzt: Option<[u16; 2]>,
     /// What FL27 measured beyond the counted figures (fl27werte.rs); only for matches read from the game.
     #[serde(default)]
     pub fl27: Option<Box<crate::fl27werte::SpielWerte>>,
@@ -1851,7 +1855,7 @@ impl World {
     pub fn eff(&self, p: usize, slot: &str) -> f32 {
         let pl = &self.players[p];
         let mut v = pl.ovr - pos_penalty(pl, slot);
-        v *= 1.0 - self.fitness_gewicht() * (1.0 - pl.fit / 100.0);
+        v *= 1.0 - self.fitness_abzug(pl.fit);
         let grenze = zahlen().grenze;
         v + ((pl.morale - 50.0) / 50.0 * MORALE_SCALE + form_zuschlag(pl) + self.seele(pl)).clamp(-grenze, grenze)
     }
@@ -1868,7 +1872,7 @@ impl World {
     pub fn heute_teile(&self, p: usize, slot: &str) -> [f32; 6] {
         let pl = &self.players[p];
         let ([form, moral, muede, eingew], [sv, tg]) = (zuschlag_teile(pl), self.seele_teile(pl));
-        let fitness = (pl.ovr - pos_penalty(pl, slot)) * self.fitness_gewicht() * (1.0 - pl.fit / 100.0);
+        let fitness = (pl.ovr - pos_penalty(pl, slot)) * self.fitness_abzug(pl.fit);
         [form, moral + (pl.morale - 50.0) / 50.0 * MORALE_SCALE, muede - fitness, sv, tg, eingew]
     }
 
@@ -2438,7 +2442,7 @@ impl World {
         }
         // the clubs' figures: the team's sums and the opponent's (detailed matches only)
         if res.stat.is_empty() { return; }
-        let gross = (crate::regeln::f("statistik", "grosschance") * 1000.0) as u16;
+        let gross = res.gross_geschaetzt.unwrap_or_else(|| crate::statistik::grosschancen(&res.schuesse));
         for (side, club) in [(0u8, res.h), (1u8, res.a)] {
             let i = match self.vstat.iter().position(|x| x.club == club && x.l as usize == l) { Some(i) => i, None => { self.vstat.push(VereinStat { club, l: l as u16, ..Default::default() }); self.vstat.len() - 1 } };
             let summe = |sd: u8| -> crate::statistik::Stat { (0..crate::statistik::N).map(|k| res.summe(sd, k)).collect() };
@@ -2446,8 +2450,8 @@ impl World {
             let v = &mut self.vstat[i];
             v.spiele += 1;
             v.besitz += if side == 0 { res.possession as u32 } else { 100 - res.possession.min(100) as u32 };
-            v.gross += res.schuesse.iter().filter(|x| x.side == side && x.xg >= gross).count() as u16;
-            v.gross_gegen += res.schuesse.iter().filter(|x| x.side != side && x.xg >= gross).count() as u16;
+            v.gross += gross[side as usize];
+            v.gross_gegen += gross[1 - side as usize];
             crate::statistik::add(&mut v.eigen, &eigen);
             crate::statistik::add(&mut v.gegen, &gegen);
         }
@@ -2745,7 +2749,7 @@ fn zuschlag_teile(p: &Player) -> [f32; 4] {
     let z = zahlen();
     let moral = if p.morale < z.tief_unter { z.tief } else if p.morale < z.niedrig_unter { z.niedrig } else if p.morale > z.hoch_ueber { z.hoch } else { 0.0 };
     let muede = if p.fit < z.muede_unter { z.muede } else { 0.0 };
-    [z.pfeil[crate::mensch::pfeil(p.form).min(4) as usize] + p.ps.dyn_z.round(), moral, muede, -p.ps.eingew.round()]
+    [z.pfeil[crate::mensch::pfeil(p.form).min(4) as usize] + p.ps.dyn_z.round(), moral + p.ps.heute, muede, -p.ps.eingew.round()]
 }
 /// A rise of the swing near the top counts less (Fabian 1.12.: +5 only after a brutal run), and less again for older
 /// players (entwicklung_pesm.toml dynamik.oben_*). Falls are never braked.
@@ -2978,7 +2982,7 @@ mod t {
         let muede = tag(5.0, 3.0, 100.0, 100.0, 60.0).0;
         // a normal day: form +3, morale 60 = +0.3, nothing else
         nah(tag(5.0, 0.0, 50.0, 60.0, 100.0).0, 3.3);
-        nah(muede, 5.0 - w.players[i].ovr * w.fitness_gewicht() * 0.4);
+        nah(muede, 5.0 - w.players[i].ovr * w.fitness_abzug(60.0));
     }
     /// The form bonus moves the written abilities so the overall changes by exactly the bonus, from the true strength:
     /// back at a neutral arrow the abilities are the true ones again, and writing twice never adds up.

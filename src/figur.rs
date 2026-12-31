@@ -290,6 +290,8 @@ fn trikotdateien(team: u32, torwart: bool) -> Option<Hemd> {
         .and_then(|t| t.lines().find_map(|z| z.trim().strip_prefix("Collar=")?.split(';').next()?.trim().parse().ok())).unwrap_or(1); // roh
     Some((q, kragen))
 }
+/// The picture of a shirt.
+fn trikotbild(q: &Quelle) -> Option<(u32, u32, Vec<u8>)> { crate::trikots::ftex_rgba(&auspacken(q.lesen()?), 2048) }
 fn linear(x: u8) -> f32 { (x as f32 / 255.0).powf(2.2) }
 /// Mean colour (linear) of the opaque pixels of a part of a picture.
 fn mittel((w, h, p): &(u32, u32, Vec<u8>), x: std::ops::Range<f32>, y: std::ops::Range<f32>) -> Vec3 {
@@ -353,6 +355,8 @@ fn handschuhe(v: &Verzeichnis, nr: usize) -> Option<[Handschuh; 2]> {
     Some([einer(crate::id("l"))?, einer(crate::id("r"))?])
 }
 
+/// The place of the shirt among a figure's pictures.
+const HEMD: usize = 2;
 /// Err: what is missing in the game's folder or cannot be read.
 fn laden(v: &Verzeichnis, id: u32, trikot: &Hemd, tor: bool) -> Result<Roh, String> {
     let g = |n: &str| format!("{GESICHT}{id}/{n}"); // roh
@@ -375,7 +379,8 @@ fn laden(v: &Verzeichnis, id: u32, trikot: &Hemd, tor: bool) -> Result<Roh, Stri
     let armton = (wange / arm.1.max(Vec3::splat(0.004))).clamp(Vec3::splat(0.6), Vec3::splat(1.7));
     let t_gesicht = neu(gesicht);
     let t_arm = neu(ftex(format!("{HAUT}arm_{}_bsm.ftex", arm.0), 1024).ok_or("arm_bsm.ftex")?); // roh
-    let t_kit = neu(crate::trikots::ftex_rgba(&auspacken(trikot.0.lesen().ok_or("Trikotdatei")?), 2048).ok_or("Trikotbild")?); // roh
+    let t_kit = neu(trikotbild(&trikot.0).ok_or("Trikotbild")?); // roh
+    debug_assert_eq!(t_kit, HEMD);
     let n_gesicht = lesen(v, &g("sourceimages/#windx11/face_nrm.ftex")).and_then(|d| normalbild(&d, 1024, ftex(g("sourceimages/#windx11/face_srm.ftex"), 1024))).map(&mut neu); // roh
     let mut norm = |p: String, max: u32| lesen(v, &p).and_then(|d| normalbild(&d, max, None)).map(&mut neu);
     let n_haar = norm(g("sourceimages/#windx11/hair_parts_nrm.ftex"), 1024); // roh
@@ -945,7 +950,7 @@ fn kamera(breit: f32, lang: f32) -> (Vec3, Mat4) {
     (auge, ausschnitt * Mat4::perspective_rh_gl(24f32.to_radians(), breit * lang, 0.3, 8.0) * Mat4::look_at_rh(auge, blick, Vec3::Y))
 }
 /// The figure on the graphics card, with its own picture (twice the size it is shown in: smooth edges).
-struct Figur { roh: Roh, texturen: Vec<TextureId>, puffer: Vec<Bindings>, ecken: Vec<Vec<Ecke>>, bild: Option<((u32, u32), [(TextureId, TextureId, RenderPass); 2])> }
+struct Figur { roh: Roh, texturen: Vec<TextureId>, puffer: Vec<Bindings>, ecken: Vec<Vec<Ecke>>, bild: Option<((u32, u32), [(TextureId, TextureId, RenderPass); 2])>, weit: (f32, f32) }
 impl Figur {
     /// `texturen`: the pictures of `roh` in their order.
     fn neu(ctx: &mut dyn RenderingBackend, w: &Werk, mut roh: Roh, texturen: Vec<TextureId>) -> Figur {
@@ -955,16 +960,25 @@ impl Figur {
             index_buffer: ctx.new_buffer(BufferType::IndexBuffer, BufferUsage::Immutable, BufferSource::slice(&t.netz.f)),
             images: vec![texturen[t.farbe], t.normal.map_or(w.weiss, |n| texturen[n]), w.schatten.0, t.farbe2.map_or(w.weiss, |n| texturen[n])],
         }).collect();
-        Figur { roh, texturen, puffer, ecken, bild: None }
+        Figur { roh, texturen, puffer, ecken, bild: None, weit: (0.0, 1.0) }
+    }
+    /// Another shirt: only its picture changes.
+    fn anziehen(&mut self, ctx: &mut dyn RenderingBackend, bild: &(u32, u32, Vec<u8>)) {
+        let (alt, neu) = (self.texturen[HEMD], bildtextur(ctx, bild));
+        for i in self.puffer.iter_mut().flat_map(|p| &mut p.images).filter(|i| **i == alt) { *i = neu; }
+        self.texturen[HEMD] = neu;
+        ctx.delete_texture(alt);
     }
     fn weg(self, ctx: &mut dyn RenderingBackend) {
         for t in self.texturen { ctx.delete_texture(t); }
         for p in self.puffer { ctx.delete_buffer(p.vertex_buffers[0]); ctx.delete_buffer(p.index_buffer); }
         ziele_weg(ctx, self.bild);
     }
-    /// Moves the vertices to the pose of `wer` at `t`.
+    /// Moves the vertices to the pose of `wer` at `t`; `breit`: width by height of his picture.
     /// false: a point of the face has gone astray, he must not be shown.
-    fn bewegen(&mut self, ctx: &mut dyn RenderingBackend, t: f32, wer: &Eigenart, lang: f32) -> bool {
+    fn bewegen(&mut self, ctx: &mut dyn RenderingBackend, t: f32, wer: &Eigenart, breit: f32, lang: f32) -> bool {
+        let mvp = kamera(breit, lang).1;
+        let mut weit = (0.5f32, 0.5f32);
         let lagen: Vec<(Mat3, Vec3)> = haltung(&self.roh.gelenke, &self.roh.namen, t, wer).into_iter().map(|l| (Mat3::from_quat(l.r), l.p)).collect();
         let kopf = self.roh.kopf(&lagen);
         for ((teil, e), p) in self.roh.teile.iter().zip(&mut self.ecken).zip(&self.puffer).filter(|x| !x.0.0.bein || lang > BEINE_AB) {
@@ -973,11 +987,17 @@ impl Figur {
                 let r;
                 (r, e.v) = teil.bewegt(&lagen, i);
                 if verirrt(teil, e.v, kopf) { return false; }
+                // where he fades out he counts less and less: a hand coming up from there must not make him jump
+                let c = mvp * e.v.extend(1.0);
+                let da = (((c.y / c.w + 1.0) / 2.0 - RAND.x) / (RAND.y - RAND.x)).clamp(0.0, 1.0);
+                let x = 0.5 + c.x / c.w / 2.0 * da;
+                weit = (weit.0.min(x), weit.1.max(x));
                 e.n = r * n.n[i];
                 e.t = (r * n.t[i].truncate()).extend(n.t[i].w);
             }
             ctx.buffer_update(p.vertex_buffers[0], BufferSource::slice(e));
         }
+        self.weit = weit;
         true
     }
     /// Draws the figure into its own picture of `gr` pixels, see-through around him; `lang`: kamera, `schein`, `links` (fade at the left): FERTIG.
@@ -1056,8 +1076,9 @@ enum Werkstatt { Baut(Vec<ShaderId>), Da(Box<Werk>), Fehlt }
 pub type Wer = (u32, u32, bool);
 /// One player in STAND. `alt`: frames since he was last asked for. `uhr`: his own time, which stands still in a pause so he
 /// goes on where he stopped. `runde`: drawn anew each time, so he does not stand there the same way every time. `zuletzt`: when his
-/// picture was last drawn, `gezeigt`: how (size in pixels, shadow, turn, `lang`).
-struct Eintrag { wer: Wer, stand: Stand, alt: u8, uhr: f32, runde: f32, zuletzt: f32, gezeigt: Option<((u32, u32), f32, f32, f32)> }
+/// picture was last drawn, `gezeigt`: how (size in pixels, shadow, turn, `lang`). `hemd`: the kit number he wears once `anziehen` has
+/// asked for one, `hemd_neu`: the one being read.
+struct Eintrag { hemd: Option<u8>, hemd_neu: Option<(u8, mpsc::Receiver<Option<(u32, u32, Vec<u8>)>>)>, wer: Wer, stand: Stand, alt: u8, uhr: f32, runde: f32, zuletzt: f32, gezeigt: Option<((u32, u32), f32, f32, f32)> }
 thread_local! {
     static STAND: std::cell::RefCell<(Werkstatt, Vec<Eintrag>)> = const { std::cell::RefCell::new((Werkstatt::Baut(vec![]), vec![])) };
     /// Another window is in front: the figures stand still.
@@ -1065,13 +1086,16 @@ thread_local! {
 }
 /// FL27 is being played in front of CalcioM: nothing new is read or goes onto the graphics card (Fabian 29.12.: with FL27
 /// open the 3D players show too).
-fn ruht() -> bool { HINTEN.get() && crate::fl27::laeuft_gemerkt() }
+pub fn ruht() -> bool { HINTEN.get() && crate::fl27::laeuft_gemerkt() }
 /// Is a new picture due `seit` seconds after the last one? About 30 a second. If another figure has already moved in this
 /// frame (`schon`) he waits for the next one, so the work is spread; not when the frames themselves (`bild` seconds) are slow.
 fn faellig(seit: f32, schon: bool, bild: f32) -> bool { seit >= if schon && bild < 0.025 { 0.045 } else { 0.029 } }
 
 /// Whether player `id` has a 3D face in the person's game (false while the archives are still being listed).
 pub fn hat(sider: &Path, id: u32) -> bool { verzeichnis(sider).is_some_and(|v| v.contains_key(&format!("{GESICHT}{id}/#win/face.fpk"))) } // roh
+
+/// Are the game's files listed and the programs for the graphics card made? Before that `hat` knows nobody.
+pub fn bereit(sider: &Path) -> bool { verzeichnis(sider).is_some() && STAND.with(|s| matches!(s.borrow().0, Werkstatt::Da(_))) }
 
 /// Players as they look at `t` seconds, each with how far he is turned (degrees, plus: to his left) and in his own picture
 /// of `gr` pixels, `lang` times as high as the usual one from head to hips (at most LANG). None: not there (yet), the caller shows the photo. The picture
@@ -1095,7 +1119,7 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), lang: f32, t: f3
                 let (sender, empfang) = mpsc::channel();
                 let v = v.clone();
                 std::thread::spawn(move || { let _ = sender.send(trikotdateien(x.1, x.2).ok_or_else(|| "Trikot".to_string()).and_then(|k| laden(&v, x.0, &k, x.2))); speicher_zurueck(); }); // roh
-                stand.push(Eintrag { wer: x, stand: Stand::Laedt(empfang), alt: 1, uhr: 0.0, runde: rand::random::<f32>() * 1000.0, zuletzt: t, gezeigt: None });
+                stand.push(Eintrag { hemd: None, hemd_neu: None, wer: x, stand: Stand::Laedt(empfang), alt: 1, uhr: 0.0, runde: rand::random::<f32>() * 1000.0, zuletzt: t, gezeigt: None });
                 stand.len() - 1
             });
             // already in this frame's picture: a second one would draw over it
@@ -1135,7 +1159,7 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), lang: f32, t: f3
             // after a pause he goes on where he stopped
             if !pause { *uhr += (t - *zuletzt).clamp(0.0, 0.1); }
             (*zuletzt, *gezeigt, schon) = (t, wie, true);
-            if !gemessen("Haltung", || f.bewegen(ctx, *uhr, &Eigenart { lider: f.roh.lider, ..Eigenart::neu(x.0, dreh, x.2, platz as u32, runde) }, lang)) { // roh
+            if !gemessen("Haltung", || f.bewegen(ctx, *uhr, &Eigenart { lider: f.roh.lider, ..Eigenart::neu(x.0, dreh, x.2, platz as u32, runde) }, gr.0 as f32 / gr.1 as f32, lang)) { // roh
                 crate::fl27::log(&format!("3D player {}: his face model is damaged, the photo is shown", x.0)); // roh
                 *st = Stand::Fehlt;
                 return None;
@@ -1143,6 +1167,43 @@ pub fn gruppe(sider: &Path, wer: &[(Wer, f32)], gr: (u32, u32), lang: f32, t: f3
             // facing us he stands at the page's edge; turned, a hand in front of him must not end in a hard line
             Some(Texture2D::from_miniquad_texture(gemessen("Bild", || f.malen(ctx, w, gr, lang, vec4(schatten, 0.03, -0.012, 0.035), if dreh == 0.0 { 0.0 } else { 0.04 })))) // roh
         }).collect()
+    })
+}
+/// His picture was read back at once (standbild.rs): it may be drawn over in this same frame.
+pub fn nochmal(id: u32, team: u32) { STAND.with(|s| if let Some(e) = s.borrow_mut().1.iter_mut().find(|e| (e.wer.0, e.wer.1) == (id, team)) { e.alt = 1; }) }
+/// From where to where player `id` of `team` reaches across his picture as last drawn, hands and elbows too (0..1 of its width).
+pub fn weit(id: u32, team: u32) -> Option<(f32, f32)> {
+    STAND.with(|s| s.borrow().1.iter().find(|e| (e.wer.0, e.wer.1) == (id, team)).and_then(|e| if let Stand::Da(f) = &e.stand { Some(f.weit) } else { None }))
+}
+/// Player `id` of `team` in kit number `nr` (trikots::von_team), asked for in every frame. He keeps his shirt until the new
+/// one is read. True once he has worn a kit asked for; a goalkeeper's shirt is not picked, a kit without a picture changes nothing.
+/// shortcut: the collar stays that of his first kit, load its model too when it shows
+pub fn anziehen(id: u32, team: u32, nr: u8) -> bool {
+    STAND.with(|s| {
+        let stand = &mut s.borrow_mut().1;
+        let Some(e) = stand.iter_mut().find(|e| (e.wer.0, e.wer.1) == (id, team)) else { return false };
+        let Stand::Da(f) = &mut e.stand else { return false };
+        if e.wer.2 || e.hemd == Some(nr) { return true; }
+        let alle = crate::trikots::von_team(team);
+        let Some(q) = alle.get(nr as usize).and_then(|t| t.textur.clone()) else { return true };
+        // he came in the first kit that has a picture
+        if e.hemd.is_none() && alle.iter().position(|t| t.textur.is_some()) == Some(nr as usize) { e.hemd = Some(nr); return true; }
+        match &e.hemd_neu {
+            Some((n, empfang)) if *n == nr => match empfang.try_recv() {
+                Err(mpsc::TryRecvError::Empty) => {}
+                b => {
+                    if let Ok(Some(b)) = b { f.anziehen(unsafe { macroquad::window::get_internal_gl().quad_context }, &b); }
+                    (e.hemd, e.hemd_neu, e.gezeigt) = (Some(nr), None, None);
+                }
+            },
+            _ if ruht() => {}
+            _ => {
+                let (sender, empfang) = mpsc::channel();
+                std::thread::spawn(move || { let _ = sender.send(trikotbild(&q)); });
+                e.hemd_neu = Some((nr, empfang));
+            }
+        }
+        e.hemd.is_some()
     })
 }
 /// From the program's start on, one step a frame: the game's files are listed (on a thread), then, if the bodies are there,

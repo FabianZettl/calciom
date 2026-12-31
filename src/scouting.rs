@@ -161,6 +161,11 @@ impl Career {
         let e = self.wissen_info.entry(id).or_insert((0, false));
         e.0 = abs;
         e.1 |= k >= f("scouting", "verfall.genau_ab") / 100.0;
+        // a new match since the last look: that one was watched
+        let pl = &self.world.players[p];
+        let stand = self.world.season * 1000 + pl.apps as u32;
+        let g = self.gesehen_spiele.entry(id).or_insert((self.world.season * 1000, 0));
+        if stand > g.0 && pl.apps > 0 { *g = (stand, g.1.saturating_add(1)); }
     }
     /// Half span of the rating estimate (scouting.toml [bericht]): 12 at knowledge 0 down to 1, × judgement and personality.
     pub fn spanne(&self, p: usize) -> f32 {
@@ -234,8 +239,16 @@ impl Career {
     /// The range shown for an ability not known exactly (pages: instead of "?"). Its middle is off like the overall's plus a
     /// little per ability, so the 25 middles together give away no more than the overall's range; the true value is inside.
     pub fn wert_spanne(&self, p: usize, i: usize) -> (f32, f32) {
+        self.wert_aus(p, i, self.irrtum(p))
+    }
+    /// The 25 abilities as we know them: exact where known, else the scouts' range.
+    pub fn werte_bekannt(&self, p: usize) -> Vec<(f32, f32)> {
+        let (pl, kennt) = (&self.world.players[p], crate::pages::bekannte_werte(self, p));
+        let irrtum = if kennt.iter().all(|x| *x) { (0.0, 0.0) } else { self.irrtum(p) };
+        pl.attrs.iter().enumerate().map(|(i, &x)| if kennt[i] { (x, x) } else { self.wert_aus(p, i, irrtum) }).collect()
+    }
+    fn wert_aus(&self, p: usize, i: usize, (s, off): (f32, f32)) -> (f32, f32) {
         let pl = &self.world.players[p];
-        let (s, off) = self.irrtum(p);
         let off = (off + (zufall(&["2026", "attr", &pl.id.to_string(), &i.to_string()]) - 0.5) * s * 0.6).clamp(-s, s); // roh
         let z = |x: f32| x.round().clamp(40.0, 99.0);
         (z(pl.attrs[i] + off - s), z(pl.attrs[i] + off + s))
@@ -549,7 +562,7 @@ mod tests {
     #[test]
     fn fremde_nie_am_scouting_vorbei() {
         for (name, text) in [("welt", include_str!("pages/welt.rs")), ("nationalteams", include_str!("pages/nationalteams.rs")), ("spieltag", include_str!("pages/spieltag.rs")), ("transfermarkt", include_str!("pages/transfermarkt.rs")),
-            ("scouting", include_str!("pages/scouting.rs")), ("spielerkarte", include_str!("pages/spielerkarte.rs")), ("postkarten", include_str!("postkarten.rs"))] {
+            ("scouting", include_str!("pages/scouting.rs")), ("spielersuche", include_str!("pages/spielersuche.rs")), ("spielerkarte", include_str!("pages/spielerkarte.rs")), ("postkarten", include_str!("postkarten.rs"))] {
             // the own squad (c.squad()) is known
             let fremd = |z: &&str| ["wertung::anzeige(", "wertung::karte(", ", pl.ovr, "].iter().any(|x| z.contains(x)) && !z.contains("c.squad()");
             assert_eq!(text.lines().find(fremd), None, "{name}");

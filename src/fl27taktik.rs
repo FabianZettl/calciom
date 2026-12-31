@@ -13,6 +13,13 @@ pub const PRUEF_CODE: (u64, [u8; 12]) = (0x140a48a50, [0x48, 0x83, 0x3d, 0x70, 0
 pub const EINTRAG: u64 = 0x1910;
 pub const EINTRAG_STATISTIK: u64 = 0x2a18;
 pub const EINTRAG_LEN: u64 = 0x28;
+/// The live squad of each side: entries like those of the tactic; its data starts 8 bytes into the buffer.
+pub const EINTRAG_KADER: u64 = 0x1960;
+pub const KADER_LEN: usize = 0x2eec;
+/// A player in the live squad: the first id, the step to the next player, his stamina in per cent behind his id.
+pub const KADER_ID: usize = 0xdc;
+pub const KADER_SCHRITT: usize = 0x128;
+pub const KADER_KRAFT: usize = 0x59;
 pub const LESEKOPIE: u64 = 4;
 pub const SCHREIBKOPIE: u64 = 0xc148;
 /// The pieces read of each copy (offset, length): permission and substitution list, tactic, attack level.
@@ -135,6 +142,16 @@ pub fn statistik(m: &mut dyn Mem, spiel: u64) -> Result<u64, String> {
         if u32_at(&b, 0) & 0xffff != crate::fl27::KOPF[s] { return Err(format!("Stelle passt nicht: Statistik bei {a:#x} [{}]", hex(&b))); } // roh
     }
     Ok(ab)
+}
+
+/// The stamina FL27's own bar shows, by player id, of the match whose statistics block is at `basis`. The block gets a player's
+/// stamina only while play runs, so through half-time it still holds the value from before the recovery.
+pub fn ausdauer(m: &mut dyn Mem, basis: u64, s: usize) -> Option<Vec<(u32, u8)>> {
+    let sp = spiel(m).ok()?;
+    if statistik(m, sp).ok()? != basis { return None; }
+    let ab = puffer(m, sp + EINTRAG_KADER + s as u64 * EINTRAG_LEN).ok()? + 8;
+    let k = m.read(ab, KADER_LEN)?;
+    Some((KADER_ID..k.len() - KADER_KRAFT).step_by(KADER_SCHRITT).map(|i| (u32_at(&k, i), k[i + KADER_KRAFT])).filter(|x| x.0 != 0 && x.1 <= 100).collect())
 }
 
 /// The line-ups of the running match, only when side `s` is the team with these player ids (the opponent's squad) and the

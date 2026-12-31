@@ -177,7 +177,7 @@ mod tests {
         for cl in c.world.clubs.iter_mut() { cl.trainer = None; cl.manager.clear(); }
         c.world.trainernamen_vergeben();
         assert!(c.world.clubs.iter().all(|x| x.manager.contains(" van Nach")), "{:?}", c.world.clubs.iter().map(|x| &x.manager).take(5).collect::<Vec<_>>());
-        let (_, nach) = c.namen_von(c.world.land_nat(c.league()));
+        let nach = &c.namen_von(c.world.land_nat(c.league())).1;
         assert!(!nach.is_empty() && nach.iter().all(|n| n.starts_with("van Nach")));
     }
     #[test]

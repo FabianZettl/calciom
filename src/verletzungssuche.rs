@@ -12,9 +12,6 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
-/// The live squad of each side: entries like those of the tactic.
-const EINTRAG_KADER: u64 = 0x1960;
-const KADER_LEN: usize = 0x2eec;
 /// The unexplained bytes of a player's place in the statistics block: before and after his position grid.
 const PLATZ_TEILE: [(usize, usize); 2] = [(0x18ec, 0x1938), (0x1b68, REC)];
 /// Readings kept, one a second. A paused match changes nothing and adds none, so there is time to go to CalcioM.
@@ -46,10 +43,10 @@ impl Rekorder {
         let mut spieler = vec![];
         let stat = ft::statistik(m, sp).ok();
         for s in 0..2 {
-            let kader = ft::puffer(m, sp + EINTRAG_KADER + s as u64 * ft::EINTRAG_LEN).ok().map(|p| p + 8);
+            let kader = ft::puffer(m, sp + ft::EINTRAG_KADER + s as u64 * ft::EINTRAG_LEN).ok().map(|p| p + 8);
             // the whole copy the menus write: the tactic, and in it the list of substitutions
             let team = ft::seite(m, sp, s).ok().filter(|x| x.schreib.wechsel().is_ok()).map(|x| x.puffer + ft::SCHREIBKOPIE);
-            for (n, ab, len) in [("kader", kader, KADER_LEN), ("team", team, ft::STUFE + 4)] { // roh
+            for (n, ab, len) in [("kader", kader, ft::KADER_LEN), ("team", team, ft::STUFE + 4)] { // roh
                 if let Some((ab, d)) = ab.and_then(|ab| Some((ab, m.read(ab, len)?))) { neu.push((format!("{n}/{s}"), ab, d)); }
             }
             for platz in 0..stat.map_or(0, |_| PLAETZE) {
@@ -291,7 +288,7 @@ mod tests {
             m.setzen(r + 0x10, &p.to_le_bytes());
         };
         anlegen(&mut m, ft::EINTRAG_STATISTIK, 0x2300_0000, STAT, 8 + 0x750d0 + 0x64d8 + 2 * SEITE);
-        for s in 0..2u64 { anlegen(&mut m, EINTRAG_KADER + s * ft::EINTRAG_LEN, 0x2400_0000 + s * 0x1000, KADER + s * 0x10_0000, 8 + KADER_LEN); }
+        for s in 0..2u64 { anlegen(&mut m, ft::EINTRAG_KADER + s * ft::EINTRAG_LEN, 0x2400_0000 + s * 0x1000, KADER + s * 0x10_0000, 8 + ft::KADER_LEN); }
         for s in 0..2 { for p in 0..18 {
             m.setzen(platz(s, p), &KOPF[s].to_le_bytes());
             let id = (1000 * (s + 1) + p) as u32;
@@ -352,9 +349,37 @@ mod tests {
         }
         // one wrong pointer leaves out its own area only
         let (mut m, mut r) = (fl27(), Rekorder::default());
-        m.setzen(SPIEL + EINTRAG_KADER + 8, &[0]);
+        m.setzen(SPIEL + ft::EINTRAG_KADER + 8, &[0]);
         r.takt(&mut m, 1);
         assert!(!r.bilder[0].b.contains_key("kader/0") && r.bilder[0].b.contains_key("kader/1") && r.bilder[0].b.contains_key("team/0"));
+    }
+    /// Half-time as recorded on 26.12.: the live squad has the recovery, the statistics block still the value before it (53 -> 92,
+    /// 22 -> 70). In play both are the same, whether he started at 100 or at 60. Who went off keeps the block's value, and so
+    /// does everyone when the squad cannot be read, holds no percentage or belongs to another block.
+    #[test]
+    fn ausdauer_in_der_pause() {
+        let kader = |s: usize, p: usize| KADER + s as u64 * 0x10_0000 + 8 + (ft::KADER_ID + p * ft::KADER_SCHRITT) as u64;
+        let spiel = |block: [u8; 2], jetzt: [u8; 2]| {
+            let mut m = fl27();
+            for s in 0..2 { for p in 0..18 {
+                let (auf, raus) = (p < 11, p == 5);
+                for (o, b) in [(0x18ec, if auf { 0 } else { 0xff }), (0x18ed, if raus { 30 } else if auf { 45 } else { 0xff }), (0x18f8, if auf && !raus { p as u8 } else { 13 }), (0x1b88, block[p % 2])] { m.setzen(platz(s, p) + o, &[b]); }
+                m.setzen(kader(s, p), &((1000 * (s + 1) + p) as u32).to_le_bytes());
+                m.setzen(kader(s, p) + ft::KADER_KRAFT as u64, &[jetzt[p % 2]]);
+            } }
+            m
+        };
+        let kraft = |m: &mut Nachbau| { let e = crate::fl27::extra_lesen(m, platz(0, 0)); [(0, 1), (0, 2), (0, 5), (1, 1), (1, 10)].map(|(s, p)| e.platz(s, p).unwrap().kraft.unwrap()) };
+        let mut m = spiel([22, 53], [70, 92]);
+        assert_eq!(kraft(&mut m), [92, 70, 53, 92, 70], "the break");
+        assert_eq!(kraft(&mut spiel([60, 100], [60, 100])), [100, 60, 100, 100, 60], "kick-off");
+        assert_eq!(kraft(&mut spiel([31, 74], [31, 74])), [74, 31, 74, 74, 31], "in play");
+        assert!(ft::ausdauer(&mut m, platz(0, 1), 0).is_none(), "another block");
+        m.setzen(kader(1, 1) + ft::KADER_KRAFT as u64, &[255]);
+        m.setzen(SPIEL + ft::EINTRAG_KADER + 8, &[0]);
+        assert_eq!(kraft(&mut m), [53, 22, 53, 53, 70], "no squad at home, no percentage for one away");
+        m.setzen(ft::MATCH_ZEIGER, &[0; 8]);
+        assert_eq!(kraft(&mut m), [53, 22, 53, 53, 22], "no match pointer");
     }
     #[test]
     fn aelteste_zuerst_weg() {

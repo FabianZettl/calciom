@@ -45,6 +45,20 @@ impl Career {
     /// The leagues offers may come from (empty: all).
     /// Clubs of watched leagues (beobachten.rs) never offer a job: their league plays no matches.
     pub fn angebot_erlaubt(&self, c: usize) -> bool { !self.world.beobachtet(c) && (self.angebot_ligen.is_empty() || self.angebot_ligen.contains(&self.world.clubs[c].league)) }
+    /// The league the pages open with: the own club's. A career started without a club is only parked at one (the smallest of
+    /// the world), so there it is the highest of the leagues offers were asked from, else of the coach's country, else the
+    /// league of the first offer.
+    pub fn liga_vorgabe(&self) -> usize {
+        // a sacked coach still knows his last league: the sack stands in the history
+        if !self.fired || !self.history.is_empty() { return self.league(); }
+        let w = &self.world;
+        let hoechste = |v: Vec<usize>| v.into_iter().filter(|&l| l < w.leagues.len()).min_by_key(|&l| (w.leagues[l].stufe == 0, w.leagues[l].stufe));
+        let land = &self.trainerprofil.nation;
+        hoechste(self.angebot_ligen.clone())
+            .or_else(|| hoechste((0..w.leagues.len()).filter(|&l| !land.is_empty() && w.leagues[l].land == *land).collect()))
+            .or_else(|| self.inbox.iter().find_map(|m| match m.action { Action::JobOffer { club, .. } if !m.done => Some(w.clubs[club].league), _ => None }))
+            .unwrap_or_else(|| self.league())
+    }
     /// Without a club: offers from the allowed leagues, as far as reputation and licence reach (the weakest clubs first if
     /// nothing fits, so a newcomer always gets a chance).
     pub fn angebote_ohne_verein(&mut self) {
@@ -95,5 +109,16 @@ mod tests {
         assert!(!angebote.is_empty() && angebote.iter().all(|&k| c.world.clubs[k].league == liga), "offers only from the chosen league");
         assert!(c.erfahrung_monate() >= 48.0);
         assert_eq!(c.save_name, "CalcioMTest01", "the save is named after the coach, not the parked club");
+        // user report 30.12.: table and calendar showed the league of the club the career is parked at
+        let fremd = (0..c.world.leagues.len()).find(|&l| l != c.league() && l != liga).unwrap();
+        c.angebot_ligen = vec![fremd];
+        assert_eq!(c.liga_vorgabe(), fremd, "the league the user chose");
+        c.angebot_ligen.clear();
+        assert_eq!(c.liga_vorgabe(), c.world.clubs[angebote[0]].league, "the league of the first offer");
+        c.world.leagues[fremd].land = "Testland".into(); // roh
+        c.trainerprofil.nation = "Testland".into(); // roh
+        assert_eq!(c.liga_vorgabe(), fremd, "the league of his country");
+        c.fired = false;
+        assert_eq!(c.liga_vorgabe(), c.league(), "with a club its own league");
     }
 }

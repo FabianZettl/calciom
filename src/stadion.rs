@@ -214,6 +214,8 @@ fn paket() -> Paket {
     *p = Some((stand, m.clone()));
     m
 }
+/// The places as shown: an estimate is a round number.
+pub fn angezeigt(kap: f64, echt: bool) -> f64 { if echt { kap } else { (kap / 500.0).round().max(1.0) * 500.0 } }
 /// The pack's entry for a club, if any.
 pub fn eintrag(club: &str) -> Option<Value> { paket().get(&crate::vereinsfuehrung::norm(club)).cloned() }
 
@@ -268,7 +270,8 @@ impl Career {
         let gemerkt = if club == self.own { Some(&self.stadion).filter(|_| self.stadion_aktiv()) } else { self.stadien_alt.get(&cl.id) };
         if let Some(s) = gemerkt { return (s.clone(), s.echt || s.korrigiert || !s.chronik.is_empty(), true); }
         let e = eintrag(&cl.name);
-        let kap = e.as_ref().and_then(|e| e["kapazitaet"].as_f64()).filter(|&k| k > 500.0);
+        // without the model our ground has the places the economy counts with
+        let kap = if club == self.own { Some(self.kapazitaet()) } else { e.as_ref().and_then(|e| e["kapazitaet"].as_f64()).filter(|&k| k > 500.0) };
         let plan = e.as_ref().and_then(Stadion::aus_paket);
         let echt = plan.is_some();
         let k = kap.unwrap_or_else(|| self.stadion_schaetzung(club));

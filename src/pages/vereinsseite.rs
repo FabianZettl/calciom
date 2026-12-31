@@ -485,8 +485,8 @@ fn stadion(ui: &mut Ui, c: &Career, k: usize, r: Rect, farbe: Color) {
     if let Some(n) = &name { y = zeile(ui, x, y, t("ui.menu.stadion"), n); }
     if let Some(n) = feld(crate::id("stadt")).or_else(|| rd.map(|x| x.ort.clone()).filter(|x| !x.is_empty())) { y = zeile(ui, x, y, t("ui.vs.stadt"), crate::realdaten::ort_name(&n)); }
     // an estimate is a round number and says so
-    let kap = st.plaetze_summe();
-    y = zeile(ui, x, y, t("ui.vs.kapazitaet"), &if kap_echt { format!("{kap:.0}") } else { crate::tf!("ui.vs.etwa", format!("{:.0}", (kap / 500.0).round() * 500.0)) });
+    let kap = crate::stadion::angezeigt(st.plaetze_summe(), kap_echt);
+    y = zeile(ui, x, y, t("ui.vs.kapazitaet"), &if kap_echt { format!("{kap:.0}") } else { crate::tf!("ui.vs.etwa", format!("{kap:.0}")) });
     if mit_plan && plan_echt {
         for text in [crate::tf!("ui.vs.bau", format!("{:.0}", st.steh_anteil() * 100.0), format!("{:.0}", st.dach_anteil() * 100.0)), super::stadionplan::beschreibung(c, &st, crate::stadion::GANZ)] {
             y = ui.paragraph(&text, x.x, y + 14.0, 14.0, x.w, Theme::text2()) + 2.0;

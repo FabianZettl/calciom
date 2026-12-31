@@ -69,6 +69,9 @@ pub struct Psyche {
     pub einsatz: Vec<f32>,
     /// Conversation effects on morale: (abs day from which it counts, points).
     pub gespr: Vec<(u32, f32)>,
+    /// Strength points of the talks before today's match (spielweg.rs); gone at the day's end.
+    #[serde(default)]
+    pub heute: f32,
     pub treiber: Vec<(String, f32)>,
     pub rolle: u8,
     /// Shift of his stance on an offer by talking to him (haltung.rs: ±10 per talk, at most ±30).
@@ -1213,6 +1216,7 @@ impl Career {
         let ab = f("klima", "liga.abstiegsplaetze") as usize;
         let abstieg = pos + 1 + ab > n;
         let offen = self.world.leagues[l].fixtures.iter().filter(|x| x.hg < 0 && (x.h == self.own || x.a == self.own)).count();
+        let verbessert = self.seit_antritt_verbessert();
         let mut summe = [0.0f32; 3]; // fans, medien, vorstand
         let mut gruende: Vec<&str> = vec![];
         for tr in arr("klima", "treiber") {
@@ -1227,7 +1231,7 @@ impl Career {
                 };
                 b["min"].as_f64().map_or(true, |m| v >= m) && b["max"].as_f64().map_or(true, |m| v <= m) && b["gleich"].as_f64().map_or(true, |m| v == m)
             });
-            if !erfuellt { continue; }
+            if !erfuellt || verbessert && matches!(id, "ziel_verfehlt" | "ziel_weit_weg" | "saison_ziel_verfehlt") { continue; } // roh
             // own decision: a club whose squad belongs in the relegation zone loses no board confidence for being there
             let zone_ok = id == crate::id("abstiegszone") && abstieg_erwartet(&self.world, self.own);
             let w = &tr["wirkungen"];

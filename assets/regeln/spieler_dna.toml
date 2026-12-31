@@ -1,0 +1,67 @@
+# Player DNA (30.12.2026): was für ein Spieler einer ist, so weit wir ihn kennen, und an wen er erinnert. Alles änderbar.
+# Nur Anzeige: Spiele, Werte und die KI rechnen damit nicht.
+
+# Haupttyp: die Natur (wie gut er jeden Typ seiner Position ausfüllt, e^(-Abstand / breite)) und der Platz (was er dort wirklich
+# tut). Der Platz zählt höchstens `platz`, mit `halb` Minuten die Hälfte davon. Nebentyp erst ab diesem Anteil am Haupttyp.
+[typ]
+breite = 1.0
+platz = 0.4
+halb = 900
+schaerfe = 4.0
+nebentyp_ab = 0.35
+
+# Auf dem Platz: nur wirklich gespielte Spiele (Archiv der Aktionen), diese und so viele Saisons davor.
+# `minuten_ab`: vorher sagen die Zahlen nichts. `daempfung`: so viele Minuten Durchschnitt kommen dazu.
+[platz]
+saisons = 1
+minuten_ab = 270
+daempfung = 300
+
+# Sicherheit 0 bis 1 = wissen · Scoutwissen + (1 - wissen) · Minuten / voll; ab ziemlich "fairly sure", ab sicher "sure".
+[sicherheit]
+wissen = 0.75
+voll = 1800
+ziemlich = 0.42
+sicher = 0.72
+
+# Merkmale: Mittel der Einzelwerte, als Platz unter allen Spielern der gleichen Position (0 bis 100). `stufen`: ab da das
+# nächste Wort (dna.stufe.0 bis 4). Ist die Spanne breiter als `unklar`, steht kein Wort.
+[merkmale]
+stufen = [15, 35, 65, 85]
+unklar = 55
+# So many players of the position our league needs to be the measure; with fewer it is everybody.
+liga_ab = 12
+[merkmale.feld]
+tempo = ["schnelligkeit", "antritt"]
+dribbling = ["dribbling", "enge_ballfuehrung", "balance"]
+passspiel = ["flachpass", "steilpass", "ballkontrolle"]
+abschluss = ["abschluss", "offensivgeist", "schusskraft"]
+luft = ["kopfball", "sprungkraft"]
+zweikampf = ["balleroberung", "koerperkontakt", "aggressivitaet"]
+abwehr = ["defensivgeist", "balleroberung"]
+laufen = ["ausdauer"]
+[merkmale.tor]
+linie = ["reflexe", "reichweite"]
+strafraum = ["torwartgefuehl", "sprungkraft"]
+haende = ["fangen", "klaeren"]
+passspiel = ["flachpass", "steilpass", "ballkontrolle"]
+
+# "Erinnert an": die Form der bekannten Werte, jeder gegen sein eigenes Mittel, die Stärke zählt also nicht. `gemeinsam`: so viele
+# Werte müssen bei beiden bekannt sein. `aktionen`: Anteil der gezählten Aktionen, wo beide genug gespielt haben.
+# `ab`: ab dieser Ähnlichkeit (0 bis 100) passt er in der Suche. `wissen`: Vorbilder kennen wir mindestens so gut.
+[aehnlich]
+gemeinsam = 7
+aktionen = 0.3
+ab = 60
+wissen = 60
+anzahl = 3
+# Of those at most so many points behind the most alike, the ones at the biggest clubs are named.
+spielraum = 8
+
+# Dafür und Dagegen
+[gruende]
+hoechstens = 5
+vertrag_monate = 8
+alter_ab = 31
+gesehen_viel = 3
+stamm_spiele = 10

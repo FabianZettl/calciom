@@ -513,7 +513,7 @@ mod tests {
         for k in 0..6usize {
             let res = w.play(0, 1 + k, 0, None, None);
             for (speed, alle) in [(1.0, true), (4.0, true), (12.0, false)] {
-                let mut mv = MatchView { res: res.clone(), minute: 0.0, speed, phase: 1, ended_at: 0.0, manual: None, manual_open: false, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: 0, eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: Some(c.offen_start(&res)) };
+                let mut mv = MatchView { res: res.clone(), minute: 0.0, speed, phase: 1, ended_at: 0.0, manual: None, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: 0, eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: Some(c.offen_start(&res)) };
                 let (mut t, mut vor) = (0.0, 0.0);
                 while mv.minute < 91.0 {
                     uhr(&mut c, &mut mv, 1.0 / 30.0);
@@ -540,7 +540,7 @@ mod neben_tests {
     fn ansprache_nach_dem_spiel_beginnt_neu() {
         let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
         let res = crate::world::testwelt(7).play(0, 1, 0, None, None);
-        let mut mv = MatchView { res: res.clone(), minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: None, manual_open: false, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: 2, eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: Some(c.offen_start(&res)) };
+        let mut mv = MatchView { res: res.clone(), minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: None, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: 1, eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: Some(c.offen_start(&res)) };
         // the last word before kick-off: praise for two with an average grade, "morale +2" each
         for p in c.squad().into_iter().take(2) { let w = c.spieler_ansprechen(p, true, 6.75); assert!(w.contains("+2"), "{w}"); mv.wirkung.push(w); mv.angesprochen.push(p); }
         mv.phase = 1;

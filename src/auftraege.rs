@@ -57,6 +57,9 @@ pub struct Auftrag {
     pub profil: String,
     #[serde(default)]
     pub vorbild: Option<usize>,
+    /// The player search a scout was put on (type, "plays like", position, fee …); empty: none.
+    #[serde(default)]
+    pub suche: crate::suchprofil::Suchprofil,
 }
 
 fn a(k: &str) -> f32 { f("scouting", &format!("auftrag.{k}")) }
@@ -165,7 +168,14 @@ impl Career {
         if !x.gruppe.is_empty() && crate::scoutbericht::gruppe(&pl.pos) != x.gruppe { return false; }
         if (x.alter_min > 0 && pl.age < x.alter_min) || (x.alter_max > 0 && pl.age > x.alter_max) { return false; }
         if x.staerke_min > 0.0 && self.rollen_staerke(p, &x.gruppe) < x.staerke_min - 2.0 { return false; }
-        self.scout_schlaegt_vor(p, x.knapp)
+        self.scout_schlaegt_vor(p, x.knapp) && (x.suche.aktiv() == 0 || self.profil_passt(p, &x.suche, false))
+    }
+    /// Puts the first free scout on a player search, where it looks (else in his own area).
+    pub fn suche_beauftragen(&mut self, k: &crate::suchprofil::Suchprofil, tage: u32) -> Result<String, String> {
+        let analyst = self.analyst();
+        let scout = (0..self.scouts.len()).find(|&s| Some(s) != analyst && !self.scout_beauftragt(s)).map(|s| self.scouts[s].name.clone()).ok_or_else(|| crate::inhalt::t("sup.kein_scout").to_string())?;
+        let x = Auftrag { art: SUCHE, scout, liga: k.liga, weite: (k.liga.is_none() && !k.land.is_empty()) as u8, weite_wo: k.land.clone(), suche: k.clone(), ..Default::default() };
+        self.auftrag_anlegen(x, tage)
     }
     /// One day of all assignments (Konzept 3.4): discover, look at, propose; summary message once a day.
     pub fn auftraege_tag(&mut self) {
@@ -405,14 +415,18 @@ impl Career {
     }
     /// The same for the players `sq` of the group in `spaeter` seasons, with the end of their contracts by `ende`.
     pub fn luecke_in(&self, gr: &str, sq: &[usize], spaeter: u8, ende: &dyn Fn(usize) -> u32) -> u8 {
-        let Some(&beste) = sq.iter().max_by(|a, b| self.rollen_staerke(**a, gr).partial_cmp(&self.rollen_staerke(**b, gr)).unwrap()) else { return 2 };
+        self.luecke_grund(gr, sq, spaeter, ende).0
+    }
+    /// The gap and why (text key bedarf.grund.*, empty when well covered).
+    pub fn luecke_grund(&self, gr: &str, sq: &[usize], spaeter: u8, ende: &dyn Fn(usize) -> u32) -> (u8, &'static str) {
+        let Some(&beste) = sq.iter().max_by(|a, b| self.rollen_staerke(**a, gr).partial_cmp(&self.rollen_staerke(**b, gr)).unwrap()) else { return (2, "leer") }; // roh
         let mass = self.massstab(gr);
         let liga = if mass.len() == 25 { (0..25).map(|i| mass[i] * if crate::scoutbericht::wichtig(gr, i) >= 2 { 1.0 } else { 0.0 }).sum::<f32>() / (0..25).filter(|&i| crate::scoutbericht::wichtig(gr, i) >= 2).count().max(1) as f32 } else { 70.0 };
         let st = self.rollen_staerke(beste, gr);
-        if st < liga - a("luecke_rot") { return 2; }
+        if st < liga - a("luecke_rot") { return (2, "schwach"); } // roh
         let bl = &self.world.players[beste];
         let braucht = match gr { "iv" | "av" | "zm" | "fl" => 3, _ => 2 };
-        if sq.len() < braucht || bl.age + spaeter >= 31 || ende(beste) <= self.world.season + spaeter as u32 { 1 } else { 0 }
+        if sq.len() < braucht { (1, "duenn") } else if bl.age + spaeter >= 31 { (1, "alt") } else if ende(beste) <= self.world.season + spaeter as u32 { (1, "vertrag") } else { (0, "") } // roh
     }
     /// Konzept 5.4: once a week the shortlist's state — transfer list, contract ending, other clubs after him.
     pub fn merkliste_woche(&mut self) {

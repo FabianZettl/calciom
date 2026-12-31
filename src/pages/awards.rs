@@ -235,10 +235,10 @@ fn elf_zeichnen(ui: &mut Ui, v: &mut View, c: &Career, r: Rect, elf: &[usize]) {
 pub(super) fn liga_preise_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let t = crate::inhalt::t;
     let gruppen: Vec<(String, Vec<usize>)> = crate::pages::ligen_gruppen(c, |_| true);
-    let l0 = v.table_league.filter(|&x| x < 1000).unwrap_or(c.league());
+    let l0 = v.table_league.filter(|&x| x < 1000).unwrap_or(c.liga_vorgabe());
     let felder = crate::pages::wettbewerb_felder(c, &gruppen, l0, Rect::new(x0() + 4.0 + cbreite() - 480.0, seite_oben() - 40.0, 470.0, 36.0));
     if let Some((f, i)) = crate::pages::auswahl_vorher(ui, v, &felder) { v.table_league = Some(crate::pages::wahl_umsetzen(&gruppen, l0, f, i)); }
-    let l = v.table_league.filter(|&x| x < 1000).unwrap_or(c.league());
+    let l = v.table_league.filter(|&x| x < 1000).unwrap_or(c.liga_vorgabe());
     let lgk = c.world.leagues[l].key.clone();
     let mut lk = crate::pages::wettbewerb_look(c, &lgk, 9, &c.world.leagues[l].land.clone());
     seite_an(&mut lk);
@@ -328,7 +328,7 @@ pub(super) fn uefa_seite(ui: &mut Ui, v: &mut View, c: &mut Career) {
             for k in 0..5 { ui.text_right(&format!("{:02}/{:02}", (jahr - 4 + k as i32) % 100, (jahr - 3 + k as i32) % 100), jahr_x(k), r.y + 30.0, 13.0, Theme::gedaempft()); }
             ui.text_right(t("ui.uefa.summe"), summe_x, r.y + 30.0, 13.0, Theme::gedaempft());
             ui.text_right(&crate::tf!("ui.uefa.plaetze", crate::date::season_label(w.season + 1)), plaetze_x, r.y + 30.0, 13.0, Theme::gedaempft());
-            let eigen = w.leagues[c.league()].land.clone();
+            let eigen = w.leagues[c.liga_vorgabe()].land.clone();
             let wahl = v.uefa_land.clone().filter(|x| liste.iter().any(|y| y.0 == *x)).unwrap_or_else(|| if liste.iter().any(|x| x.0 == eigen) { eigen.clone() } else { liste[0].0.clone() });
             for (i, (land, je, sum)) in liste.iter().enumerate().skip(start).take(n) {
                 let y = r.y + 60.0 + (i - start) as f32 * zeile;

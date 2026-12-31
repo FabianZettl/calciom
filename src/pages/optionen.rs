@@ -87,6 +87,10 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         }
         1 => {
             ui.card_titled(r, t("ui.einst.reiter.anzeige"), Theme::akzent());
+            // taller than the page: it scrolls below the title band
+            let ra = innen(r);
+            let sr = bereich(ui, v, ra);
+            let r = Rect::new(r.x, r.y - sr, r.w, r.h);
     ui.text_semi(crate::inhalt::t("ui.pages.thema"), r.x + 16.0, r.y + 64.0, 17.0, Theme::text());
     if let Some(t) = ui.segment(Rect::new(r.x + 16.0, r.y + 82.0, 580.0, 38.0), &[crate::inhalt::t("ui.pages.sonntag_hell"), crate::inhalt::t("ui.pages.flutlicht_dunkel"), crate::inhalt::t("ui.pages.oled_schwarz")], v.thema) {
         v.thema = t;
@@ -178,6 +182,20 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the radar of the abilities (user wish 22.12.): the same switch as Settings › Features
     ui.text_semi(t("ui.radar.titel"), r.x + 16.0, r.y + 756.0, 17.0, Theme::text());
     if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 770.0, 580.0, 38.0), &["CalcioM", t("ui.radar.klassisch")], c.feature("spinne_fl27") as usize) { c.set_feature("spinne_fl27", k == 1); } // roh
+    // the app's font (Fabian 30.12.), beside it a font per competition (29.12., schriften.rs)
+    ui.text_semi(t("ui.grundschrift.titel"), r.x + 16.0, r.y + 846.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 16.0, r.y + 864.0, 580.0, 38.0), &["Barlow", "Sofia Sans Condensed"], crate::schriften::sofia() as usize) { // roh
+        crate::schriften::sofia_setzen(k == 1);
+        let _ = std::fs::create_dir_all(save_dir());
+        let _ = std::fs::write(grundschrift_file(), if k == 1 { "sofia" } else { "barlow" }); // roh
+    }
+    ui.text_semi(t("ui.wettbewerbsschrift.titel"), r.x + 640.0, r.y + 756.0, 17.0, Theme::text());
+    if let Some(k) = ui.segment(Rect::new(r.x + 640.0, r.y + 770.0, 330.0, 38.0), &[t("ui.features.an"), t("ui.features.aus")], !crate::schriften::an() as usize) {
+        crate::schriften::setzen(k == 0);
+        let _ = std::fs::create_dir_all(save_dir());
+        let _ = std::fs::write(schrift_file(), if k == 0 { "1" } else { "0" });
+    }
+    let unten = ui.paragraph(t("ui.wettbewerbsschrift.hinweis"), r.x + 640.0, r.y + 824.0, 13.0, (r.w - 656.0).min(620.0), Theme::text2());
     // the overall shown (wertung::Skala); the CalcioM formula belongs to the player comparison (Fabian 04.12.):
     // choosing it switches that feature on
     {
@@ -213,6 +231,7 @@ pub(super) fn optionen(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let _ = std::fs::create_dir_all(save_dir());
         let _ = std::fs::write(geld_file(), g.text());
     }
+            bereich_ende(ra, sr, unten.max(r.y + 902.0));
         }
         2 => {
             ui.card_titled(r, t("ui.einst.reiter.klang"), Theme::akzent());

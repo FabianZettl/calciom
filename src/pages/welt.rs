@@ -6,10 +6,10 @@ pub(super) fn ranglisten(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // leagues, cups and European competitions alike (Fabian 24.11.): a cup is 1000 + its index
     let gruppen: Vec<(String, Vec<usize>)> = crate::pages::wettbewerb_gruppen(c);
     let gueltig = |x: usize| if x >= 1000 { x - 1000 < c.world.cups.len() } else { x < c.world.leagues.len() };
-    let l = v.table_league.filter(|&x| gueltig(x)).unwrap_or(c.league());
+    let l = v.table_league.filter(|&x| gueltig(x)).unwrap_or(c.liga_vorgabe());
     let felder = crate::pages::wettbewerb_felder(c, &gruppen, l, Rect::new(x0() + 4.0 + cbreite() - 480.0, seite_oben() - 40.0, 470.0, 36.0));
     if let Some((f, i)) = crate::pages::auswahl_vorher(ui, v, &felder) { v.table_league = Some(crate::pages::wahl_umsetzen(&gruppen, l, f, i)); }
-    let l = v.table_league.filter(|&x| gueltig(x)).unwrap_or(c.league());
+    let l = v.table_league.filter(|&x| gueltig(x)).unwrap_or(c.liga_vorgabe());
     let wo = if l >= 1000 { Wo::Pokal(l - 1000) } else { Wo::Liga(l) };
     let mut lk = crate::pages::wo_look(c, wo);
     seite_an(&mut lk);

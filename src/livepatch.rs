@@ -230,6 +230,24 @@ pub fn halbzeit_plan(pesdb: &Path, tid: u32, stempel: &str) -> Result<bool, Stri
     Ok(true)
 }
 
+/// fluid.txt: locator and squad of the own team `tid`. The module finds the team with it and switches "Fluid Formation" on
+/// when its three formation sets differ, else off (Tactics.bin has no field for the switch, docs/LIVE-WECHSEL.md).
+pub fn fluid_schreiben(pesdb: &Path, tid: u32) -> Result<bool, String> {
+    let Some(d) = live_dir(pesdb) else { return Ok(false) };
+    let (rang, kens, sets) = team_tabellen(pesdb)?;
+    let Some(&r) = rang.get(&tid) else { return Ok(false) };
+    let mut sq: Vec<(u32, u32)> = crate::fl27::asg_parse(&crate::fl27::pesdb_datei(pesdb, "PlayerAssignment.bin")?).iter().filter(|a| a.team == tid).map(|a| ((a.k >> 10) & 63, a.pid)).collect();
+    if sq.is_empty() { return Ok(false); }
+    sq.sort();
+    sq.truncate(40);
+    // not a team with a patch waiting: the game may still hold its old formation
+    let mut raenge: std::collections::HashSet<usize> = zeilen(&d.join("teams.txt")).iter().filter_map(|z| z.strip_prefix("T ")?.split_whitespace().next()?.parse().ok()).collect(); // roh
+    raenge.insert(r);
+    let Some(loc) = locator(&rang, &kens, &sets, &raenge) else { return Ok(false) };
+    speichern(&d.join("fluid.txt"), &[loc, format!("T {r} {}", sq.iter().map(|x| x.1.to_string()).collect::<Vec<_>>().join(" "))])?;
+    Ok(true)
+}
+
 /// Puts the module into <Sider>/modules and its line into sider.ini (once; the ini is backed up by the caller's routine).
 pub fn modul_einrichten(sider: &Path, assets: &Path) -> Result<bool, String> {
     let quelle = assets.join(crate::id("livepatch")).join("pesm-livepatch.lua");
@@ -370,6 +388,11 @@ mod tests {
         assert!(z[2].starts_with("T 2 3000 3001"));
         assert!(z[3..].iter().all(|l| l.starts_with("P 2 ")) && z.len() == 5, "{hz}");
         assert_eq!(std::fs::read_to_string(live_dir(&db).unwrap().join("teams.txt")).unwrap(), teams, "teams.txt untouched");
+        // the fluid formation: own squad, and a locator that is neither his team nor one with a patch waiting (ranks 1 and 2)
+        assert!(fluid_schreiben(&db, 40).unwrap() && !fluid_schreiben(&db, 99).unwrap());
+        let fl = std::fs::read_to_string(live_dir(&db).unwrap().join("fluid.txt")).unwrap();
+        let z: Vec<&str> = fl.lines().collect();
+        assert!(z.len() == 2 && z[0].starts_with("LOC 0 ") && z[1].starts_with("T 3 4000 4001"), "{fl}");
         assert_eq!(add_players(&db, &[(7, vec![(10, 80), (16, 70)])], 1000).unwrap(), Some(2));
         assert_eq!(add_players(&db, &[(7, vec![(10, 81)]), (8, vec![(13, 60)])], 1000).unwrap(), Some(3));
         let p = std::fs::read_to_string(live_dir(&db).unwrap().join("players.txt")).unwrap();

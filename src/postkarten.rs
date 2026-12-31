@@ -1041,8 +1041,8 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
             wappen(*h, r.x + 46.0, r.y + 40.0, 28.0); wappen(*a, r.x + r.w - 52.0, r.y + 40.0, 28.0);
             let s = format!("{hg} : {ag}");
             ui.title(&s, r.x + r.w / 2.0 - ui.measure_title(&s, 44.0) / 2.0, r.y + 56.0, 44.0, Theme::text());
-            ui.text_center(&ui.fit(&c.world.clubs[*h].name, 14.0, r.w / 3.0), r.x + 52.0 + r.w * 0.08, r.y + r.h - 6.0, 14.0, Theme::text2());
-            ui.text_center(&ui.fit(&c.world.clubs[*a].name, 14.0, r.w / 3.0), r.x + r.w - 58.0 - r.w * 0.08, r.y + r.h - 6.0, 14.0, Theme::text2());
+            ui.verein(&c.world.clubs[*h].name, r.x + 52.0 + r.w * 0.08, r.y + r.h - 6.0, 14.0, r.w / 3.0, Theme::text2(), true, 0.5);
+            ui.verein(&c.world.clubs[*a].name, r.x + r.w - 58.0 - r.w * 0.08, r.y + r.h - 6.0, 14.0, r.w / 3.0, Theme::text2(), true, 0.5);
             let _ = crate::ui::seite_setzen(vorher);
         }
         B::Ergebnisse(v) => {
@@ -1066,7 +1066,7 @@ fn b_eins(ui: &Ui, c: &Career, r: Rect, b: &B) {
                 let (t1, t2) = ui.zeile(Rect::new(r.x, y, r.w - 6.0, 26.0), k, *club == c.own);
                 ui.text(&platz.to_string(), r.x + 6.0, y + 17.0, 14.0, t2);
                 wappen(*club, r.x + 40.0, y + 12.0, 9.0);
-                ui.text(&ui.fit(&c.world.clubs[*club].name, 14.0, r.w - 150.0), r.x + 56.0, y + 17.0, 14.0, t1);
+                ui.verein(&c.world.clubs[*club].name, r.x + 56.0, y + 17.0, 14.0, r.w - 150.0, t1, false, 0.0);
                 ui.text_right(&pkt.to_string(), r.x + r.w - 40.0, y + 17.0, 14.0, t1);
                 let (px, py) = (r.x + r.w - 22.0, y + 12.0);
                 if *pfeil > 0 { draw_triangle(vec2(px - 5.0, py + 4.0), vec2(px + 5.0, py + 4.0), vec2(px, py - 5.0), Theme::gut()); }

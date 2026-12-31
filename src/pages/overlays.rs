@@ -276,11 +276,11 @@ fn spiel_detail_innen(ui: &mut Ui, c: &Career, x: &VereinsSpiel, r: Rect) {
     let my = r.y + 90.0;
     ui.club_crest(r.x + r.w / 2.0 - 46.0, my - 6.0, 16.0, c.world.club(h).id, club_color(c, h).0, &c.world.club(h).short);
     ui.club_crest(r.x + r.w / 2.0 + 46.0, my - 6.0, 16.0, c.world.club(a).id, club_color(c, a).0, &c.world.club(a).short);
-    ui.text_semi(&ui.fit(&c.world.club(h).name, 16.0, r.w / 2.0 - 80.0), r.x + 12.0, my, 16.0, Theme::text());
-    let an = ui.fit(&c.world.club(a).name, 16.0, r.w / 2.0 - 80.0);
-    ui.text_semi(&an, r.x + r.w - 12.0 - ui.measure_semi(&an, 16.0), my, 16.0, Theme::text());
+    ui.verein(&c.world.club(h).name, r.x + 12.0, my, 16.0, r.w / 2.0 - 80.0, Theme::text(), true, 0.0);
+    ui.verein(&c.world.club(a).name, r.x + r.w - 12.0, my, 16.0, r.w / 2.0 - 80.0, Theme::text(), true, 1.0);
     let stand = if x.f.hg >= 0 { format!("{}–{}", x.f.hg, x.f.ag) } else { crate::ligaregeln::zeit_text(x.f.zeit) }; // roh
-    ui.title(&stand, r.x + r.w / 2.0 - ui.measure_semi(&stand, 22.0) / 2.0, my + 2.0, 22.0, Theme::text());
+    let sb = if ui.eigene_schrift(&stand) { ui.measure_title(&stand, 22.0) } else { ui.measure_semi(&stand, 22.0) };
+    ui.title(&stand, r.x + r.w / 2.0 - sb / 2.0, my + 2.0, 22.0, Theme::text());
     if let Some((ph, pa)) = x.pens { ui.text_center(&crate::tf!("ui.vk.elfmeter", ph, pa), r.x + r.w / 2.0, my + 24.0, 12.0, Theme::text2()); }
     // a match known only by its score gets a report made up to fit it (Fabian 26.11.: like every other match, no mark)
     let sim = || c.world.bericht_simulieren(c.world.season, x.f.day, h, a, x.f.hg.max(0) as u8, x.f.ag.max(0) as u8);
@@ -435,7 +435,7 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let runde = if liga { crate::inhalt::t("ui.losung.ligaphase").to_string() } else { crate::cups::runden_name(cup, st, paare.len()) };
     let _ = banner_mit(ui, Rect::new(r.x, r.y, r.w, 58.0), &lk, c.comp_cid(Wo::Pokal(ci)), &cup.name, 0.6, 0.6);
     let titel = format!("{} · {runde}", crate::inhalt::t("ui.losung.titel"));
-    ui.title(&ui.fit(&titel, 24.0, r.w - 40.0), r.x + 24.0, r.y + 96.0, 24.0, Theme::text());
+    ui.title(&ui.fit_title(&titel, 24.0, r.w - 40.0), r.x + 24.0, r.y + 96.0, 24.0, Theme::text());
     // the bowl: balls moving in a circle, fewer as ties come out
     let (bx, by) = (r.x + r.w - 110.0, r.y + 150.0);
     draw_circle_lines(bx, by, 60.0, 3.0, alpha(Theme::text2(), 0.6));
@@ -455,7 +455,7 @@ pub fn auslosung_overlay(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let cl = c.world.club(*club);
             let xx = x + j as f32 * (sw / 2.0);
             ui.club_crest(xx + 10.0, y + 11.0, 9.0, cl.id, hex(cl.c1), &cl.short);
-            ui.text(&ui.fit(&cl.name, 14.0, sw / 2.0 - 40.0), xx + 24.0, y + 16.0, 14.0, t1);
+            ui.verein(&cl.name, xx + 24.0, y + 16.0, 14.0, sw / 2.0 - 40.0, t1, false, 0.0);
         }
         ui.text_center("–", x + sw / 2.0 - 8.0, y + 16.0, 14.0, t2); // roh
     }
@@ -763,7 +763,7 @@ fn neuzugang_details(ui: &mut Ui, v: &mut View, c: &mut Career, f: &crate::meile
     }
     if !beste.is_empty() { y += 12.0; }
     let (kopf, zahlen) = if pl.apps > 0 {
-        (t("ui.feier.d.saison").to_string(), crate::tf!("ui.feier.d.zahlen", pl.apps, pl.goals, pl.assists, format!("{:.1}", pl.rsum / pl.rn.max(1) as f32)))
+        (t("ui.feier.d.saison").to_string(), format!("{} · {} · {}", anzahl("ui.duell.spiele", pl.apps), tore_vorlagen(pl.goals, pl.assists), crate::tf!("ui.duell.note", format!("{:.1}", pl.rsum / pl.rn.max(1) as f32))))
     } else if let Some((_, verein, spiele, tore, note)) = pl.profil.laufbahn.last() {
         (crate::tf!("ui.feier.d.vorsaison", verein.clone()), crate::tf!("ui.feier.d.zahlen_kurz", spiele, tore, format!("{note:.1}")))
     } else { (t("ui.feier.d.saison").to_string(), t("ui.feier.d.keine_zahlen").to_string()) };

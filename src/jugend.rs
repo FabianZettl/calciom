@@ -27,6 +27,18 @@ pub fn stufe_wort(pot: f32) -> &'static str {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Jugend { pub anlagen: f32, pub stab: f32, pub region: f32, pub tradition: f32, pub wert: f32, pub bekannt: Option<f32> }
 
+/// One first and one last name of the pool, always the same for `salz`.
+pub(crate) fn name_ziehen(namen: &(Vec<String>, Vec<String>), salz: &str) -> String {
+    let (a, b) = namen;
+    let vor = ["Luca", "Noah", "Jonas", "Leon", "Elias", "Finn", "Milan", "Emil", "Mats", "Malik", "Theo", "Arda", "Ben", "Paul", "Felix", "Jakob", "Lukas", "Max", "Julian", "Tim", "Niklas", "Moritz", "David", "Samuel", "Tom", "Jan", "Nils", "Leo", "Henri", "Mika"]; // roh
+    let nach = ["Becker", "Kramer", "Hoffmann", "Keller", "Brandt", "Vogel", "Novak", "Lindner", "Arslan", "Roth", "Seidel", "Kuhn", "Schulz", "Wagner", "Bauer", "Richter", "Klein", "Wolf", "Neumann", "Schwarz", "Zimmermann", "Braun", "Krüger", "Hartmann", "Lange", "Werner", "Krause", "Lehmann", "Köhler", "Maier"]; // roh
+    if a.is_empty() || b.is_empty() {
+        format!("{} {}", vor[(zufall(&[salz, "v"]) * vor.len() as f32) as usize % vor.len()], nach[(zufall(&[salz, "n"]) * nach.len() as f32) as usize % nach.len()]) // roh
+    } else {
+        format!("{} {}", a[(zufall(&[salz, "v"]) * a.len() as f32) as usize % a.len()], b[(zufall(&[salz, "n"]) * b.len() as f32) as usize % b.len()]) // roh
+    }
+}
+
 impl Career {
     /// Youth strength (Konzept 1.2): 0,35·Anlagen + 0,25·Stab + 0,20·Region + 0,20·Tradition; a club rated in trainingszentren.toml starts from that value.
     pub fn jugendstaerke(&self, club: usize) -> Jugend {
@@ -106,10 +118,19 @@ impl Career {
         let mut x = zufall(&[schluessel, crate::id("land")]) * summe as f32;
         liga.iter().find(|(_, &z)| { x -= z as f32; x < 0.0 }).map_or(heim, |(&n, _)| n)
     }
-    /// First and last names of real players of a nation (for new players of that country); empty without any.
-    /// First and last names to combine (Fabian 23.11.: realistic, a large pool): every player of the nationality, else
-    /// every player of the own league's clubs, else a built-in list. Duplicates removed.
-    pub(crate) fn namen_von(&self, nat: u16) -> (Vec<String>, Vec<String>) { self.namen_aus(nat, |p| crate::spielername::vor_nach(&p.name, p.nat)) }
+    /// First and last names to combine (Fabian 23.11.: realistic, a large pool): every player of the nationality, with too
+    /// few of them also those of the countries with similar names, else every player of the own league's clubs. Duplicates
+    /// removed. Kept for the day: invented players only carry names that are in it already.
+    pub(crate) fn namen_von(&self, nat: u16) -> std::rc::Rc<(Vec<String>, Vec<String>)> {
+        type Topf = std::collections::HashMap<u16, std::rc::Rc<(Vec<String>, Vec<String>)>>;
+        thread_local! { static T: std::cell::RefCell<((usize, u32), Topf)> = Default::default(); }
+        let stand = (self.world.players.as_ptr() as usize, self.abs());
+        T.with(|t| {
+            let mut t = t.borrow_mut();
+            if t.0 != stand { *t = (stand, Default::default()); }
+            t.1.entry(nat).or_insert_with(|| std::rc::Rc::new(self.namen_aus(nat, |p| crate::spielername::vor_nach(&p.name, p.nat)))).clone()
+        })
+    }
     /// The same with another way to part a name.
     pub(crate) fn namen_aus(&self, nat: u16, teile: fn(&crate::world::Player) -> Option<(String, String)>) -> (Vec<String>, Vec<String>) {
         let teilen = |it: &mut dyn Iterator<Item = &crate::world::Player>| -> (Vec<String>, Vec<String>) {
@@ -121,17 +142,24 @@ impl Career {
             a.sort(); a.dedup(); b.sort(); b.dedup();
             (a, b)
         };
-        let v = teilen(&mut self.world.players.iter().filter(|p| nat > 0 && p.nat == nat));
-        if v.0.len() >= 25 && v.1.len() >= 25 { return v; }
+        let mut laender = vec![nat];
+        let mut v = teilen(&mut self.world.players.iter().filter(|p| nat > 0 && p.nat == nat));
+        let genug = |v: &(Vec<String>, Vec<String>), n: usize| v.0.len() >= n && v.1.len() >= n;
+        for g in crate::regeln::wert("jugendakademie", "herkunft.aehnliche_namen").as_array().into_iter().flatten() {
+            if genug(&v, 25) { break; }
+            let g: Vec<u16> = g.as_array().into_iter().flatten().filter_map(|x| x.as_i64()).map(|x| x as u16).collect();
+            if !g.contains(&nat) { continue; }
+            laender.extend(g);
+            v = teilen(&mut self.world.players.iter().filter(|p| laender.contains(&p.nat)));
+        }
+        // a few fitting names are better than many of another country
+        if genug(&v, 5) { return v; }
         let liga: std::collections::HashSet<usize> = self.world.leagues[self.league()].teams.iter().copied().collect();
         teilen(&mut self.world.players.iter().filter(|p| p.team >= 0 && liga.contains(&(p.team as usize))))
     }
     /// A name nobody in the world has yet (up to 40 tries with a fresh draw), remembered so it does not come again.
     pub(crate) fn name_aus(&self, namen: &(Vec<String>, Vec<String>), schluessel: &str) -> String {
         thread_local! { static VERGEBEN: std::cell::RefCell<(usize, std::collections::HashSet<String>)> = Default::default(); }
-        let (a, b) = namen;
-        let vor = ["Luca", "Noah", "Jonas", "Leon", "Elias", "Finn", "Milan", "Emil", "Mats", "Malik", "Theo", "Arda", "Ben", "Paul", "Felix", "Jakob", "Lukas", "Max", "Julian", "Tim", "Niklas", "Moritz", "David", "Samuel", "Tom", "Jan", "Nils", "Leo", "Henri", "Mika"]; // roh
-        let nach = ["Becker", "Kramer", "Hoffmann", "Keller", "Brandt", "Vogel", "Novak", "Lindner", "Arslan", "Roth", "Seidel", "Kuhn", "Schulz", "Wagner", "Bauer", "Richter", "Klein", "Wolf", "Neumann", "Schwarz", "Zimmermann", "Braun", "Krüger", "Hartmann", "Lange", "Werner", "Krause", "Lehmann", "Köhler", "Maier"]; // roh
         VERGEBEN.with(|v| {
             let mut v = v.borrow_mut();
             // only the players added since the last look (a new career starts from scratch)
@@ -143,11 +171,7 @@ impl Career {
             let mut name = String::new();
             for k in 0..40 {
                 let salz = format!("{schluessel}:{k}");
-                name = if a.is_empty() || b.is_empty() {
-                    format!("{} {}", vor[(zufall(&[&salz, "v"]) * vor.len() as f32) as usize % vor.len()], nach[(zufall(&[&salz, "n"]) * nach.len() as f32) as usize % nach.len()]) // roh
-                } else {
-                    format!("{} {}", a[(zufall(&[&salz, "v"]) * a.len() as f32) as usize % a.len()], b[(zufall(&[&salz, "n"]) * b.len() as f32) as usize % b.len()]) // roh
-                };
+                name = name_ziehen(namen, &salz);
                 if !v.1.contains(&name) { break; }
             }
             v.1.insert(name.clone());
@@ -206,7 +230,6 @@ impl Career {
         let amateure = !self.jugend_ligen().1;
         if amateure { n = n.min(k("amateure.jahrgang") as usize); }
         if n == 0 { return vec![]; }
-        let mut namen: std::collections::HashMap<u16, (Vec<String>, Vec<String>)> = Default::default();
         let (gw, pt, jp, juwel) = (reihe("jahrgang.gw"), reihe("jahrgang.pot"), reihe("jahrgang.juwel_pot"), reihe("jahrgang.juwel"));
         let ab = self.jugend_abzug(self.own, 15.5, gw[0] + gw[1] * js);
         let tw = reihe("jahrgang.torhueter");
@@ -229,7 +252,7 @@ impl Career {
             if merkmal == Some("fruehentwickler") { ovr += 3.0; pot -= 2.0; } // roh
             if merkmal == Some("spaetzuender") { ovr -= 2.0; } // roh
             let nat = self.jugend_nat(self.own, &sk);
-            let name = self.name_aus(namen.entry(nat).or_insert_with(|| self.namen_von(nat)), &sk);
+            let name = self.name_aus(&self.namen_von(nat), &sk);
             let p = self.nachwuchs_anlegen(self.own, name, &pos, alter, ovr, pot.max(ovr + 2.0), nat, 17);
             if amateure { let abs = self.abs(); let pl = &mut self.world.players[p]; pl.wage = 0.0; pl.joined = abs; } // no contract (abwerbung.rs)
             if let Some(m) = merkmal { self.world.players[p].ent.merkmale.push(m.into()); }
@@ -264,7 +287,6 @@ impl Career {
         let (gw, pt, lb) = (reihe("absolventen.gw"), reihe("absolventen.pot"), reihe("absolventen.liga_bonus"));
         let mut frei: std::collections::HashMap<u16, Vec<usize>> = Default::default();
         for (i, p) in self.world.players.iter().enumerate() { if p.team == -1 && p.age <= alter_bis { frei.entry(p.nat).or_default().push(i); } }
-        let mut namen: std::collections::HashMap<u16, (Vec<String>, Vec<String>)> = Default::default();
         let season = self.world.season;
         for c in 0..self.world.clubs.len() {
             if c == self.own || self.world.clubs[c].squad.is_empty() { continue; }
@@ -311,7 +333,7 @@ impl Career {
             for i in 0..rest {
                 let sk = format!("{s}:{i}");
                 let nat = self.jugend_nat(c, &sk);
-                let nm = namen.entry(nat).or_insert_with(|| self.namen_von(nat)).clone();
+                let nm = self.namen_von(nat);
                 let ovr = normal(&format!("{sk}:gw"), gw[0] + gw[1] * js + bonus, gw[2]).clamp(38.0, 75.0) + ab;
                 let pot = normal(&format!("{sk}:pot"), pt[0] + pt[1] * js + ab, pt[2]).clamp(ovr + 2.0, 92.0);
                 let pos = ["GK", "CB", "CB", "LB", "RB", "DMF", "CMF", "AMF", "LWF", "RWF", "CF"][(zufall(&[&sk, "pos"]) * 11.0) as usize % 11]; // roh
@@ -689,6 +711,38 @@ mod tests {
         let mut anteil = |rep: f32| { c.world.clubs[0].rep = rep; (0..400).filter(|i| c.jugend_nat(0, &format!("h{i}")) != heim).count() as f32 / 400.0 };
         let (klein, gross) = (anteil(0.0), anteil(100.0));
         assert!(klein < 0.1 && gross > 0.2 && gross < 0.5, "foreigners small club {klein}, big club {gross}");
+    }
+    /// Every way a player is made (academy, graduates, refill, youth network) gives him a name of his own country, or of a
+    /// country with similar names when his has none.
+    #[test]
+    fn name_passt_zur_nationalitaet() {
+        let mut w = crate::world::testwelt(7);
+        // a third each from England, Germany and Brazil; Austria has no player at all
+        for (i, p) in w.players.iter_mut().enumerate() { let (nat, k) = [(204, "En"), (210, "De"), (146, "Br")][i % 3]; p.nat = nat; p.name = format!("{k}vor{i} {k}nach{i}"); } // roh
+        for l in w.leagues.iter_mut() { l.land = "Deutschland".into(); }
+        for (l, land) in ["Österreich", "England", "Brasilien"].iter().enumerate() { w.leagues[l].land = land.to_string(); }
+        let kuerzel = |nat: u16| match nat { 204 => "En", 146 => "Br", _ => "De" };
+        let n0 = w.players.len();
+        let mut c = Career::new(w, 0, "Test");
+        c.talenttag();
+        for x in 1..40 { for pos in ["GK", "CB", "CF"] { c.regen_pos(x, pos); } }
+        c.absolventen_jahr();
+        c.netz_an();
+        for r in c.mgr.netz.iter_mut() { r.1 = 60.0; }
+        for t in c.talente() { let k = kuerzel(c.world.nat_von_land(&t.land)); assert!(t.name.starts_with(&format!("{k}vor")) && t.name.contains(&format!(" {k}nach")), "{} from {}", t.name, t.land); }
+        for land in ["Österreich", "England", "Brasilien"] { assert!(c.talente().iter().any(|t| t.land == land), "no talent from {land}"); }
+        for monat in 1..12 {
+            c.world.day = monat * 30;
+            for t in c.talente().into_iter().skip(monat as usize * 3 % 12).take(2) { let _ = c.anwerben(&t); }
+            c.world.day += 28;
+            c.anwerbung_tag();
+        }
+        let neu = &c.world.players[n0..];
+        for p in neu {
+            let k = kuerzel(p.nat);
+            assert!([146, 194, 204, 210].contains(&p.nat) && p.name.starts_with(&format!("{k}vor")) && p.name.contains(&format!(" {k}nach")), "{} has nationality {}", p.name, p.nat);
+        }
+        for n in [146, 194, 204, 210] { assert!(neu.iter().any(|p| p.nat == n), "nobody of {n}"); }
     }
     #[test]
     fn jugendnamen_wiederholen_sich_nicht() {

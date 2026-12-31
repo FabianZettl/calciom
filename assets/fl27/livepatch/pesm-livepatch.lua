@@ -1,7 +1,7 @@
 -- CalcioM-LivePatch: changes of the database (Player.bin attributes, line-ups, shirt numbers, formations) reach the RUNNING game, no restart.
 -- The converter (FCFL) or CalcioM writes the files into content\pesm-livepatch\ (players.txt, teams.txt); you open the Sider overlay, pick this module and press F7.
 -- Everything is written into the game's memory with a check first (right table size, same players in the squad); a failed check writes nothing.
-local m = { version = "1.14" }
+local m = { version = "1.15" }
 
 -- Sider's Lua has no pcall in some builds (PlayerDump has the same shim): fall back to xpcall, then to a plain call
 local pcall = pcall
@@ -251,8 +251,21 @@ local function kaderzahl(liste, an)
     not an and "switched off, nothing written" or sicher and ("written in " .. neu) or "not the expected field, nothing written")
 end
 
+-- 1.15: "Fluid Formation" is the byte at +156 of a plan. The database has no field for it, so FL27 starts with it off, and
+-- for a side a person controls it then ignores the sets with and against the ball. On when the three sets differ (each 11
+-- position codes, then 11 places), else off; read from what the game holds now. Only Plan A, the one CalcioM writes.
+local function fluid_setzen(f)
+  local s, alt = RPM(f, 99), RPM(f + 156, 1)
+  if not s or not alt or alt:byte(1) > 1 then say("fluid formation: not where expected, left as it is") return end
+  for i = 0, 2 do for j = 1, 11 do if s:byte(i * 33 + j) > 12 then say("fluid formation: no formation there, left as it is") return end end end
+  local an = s:sub(1, 33) ~= s:sub(34, 66) or s:sub(1, 33) ~= s:sub(67, 99)
+  local ok = pcall(memory.write, f + 156, an and "\1" or "\0")
+  say("fluid formation " .. (not ok and "not written" or an and "on" or "off"))
+end
+
 -- `nur_plan` (1.8): only the game plan lines (P) are written, squads, numbers and formations stay as they are
-local function load_teams(datei, nur_plan)
+-- `fluid` (1.15, with nur_plan): the teams of the file get their fluid formation switch
+local function load_teams(datei, nur_plan, fluid)
   local L = readfile(datei or "teams.txt")
   if not L or #L < 2 then return 0, 0 end
   local loc, T, N, FMS, PLAN = nil, {}, {}, {}, {}
@@ -326,6 +339,7 @@ local function load_teams(datei, nur_plan)
           end
         end
       end
+      if fluid then fluid_setzen(o + FM1) end
       wrote = wrote + 1
     else
       skipped = skipped + 1   -- not the same team any more (wrong place in memory): left alone
@@ -339,6 +353,13 @@ local function load_teams(datei, nur_plan)
   return wrote, skipped
 end
 
+-- fluid.txt (locator and squad of the own team, written before every match) stays over a start of FL27, unlike teams.txt
+local function load_fluid()
+  if not RPM then return end
+  local ok, e = pcall(load_teams, "fluid.txt", true, true)
+  if not ok then say("error in the fluid formation: " .. tostring(e)) end
+end
+
 ---------------------------------------------------------------- keys and overlay
 local function load_all()
   local t0 = os.clock()
@@ -349,6 +370,7 @@ local function load_all()
   local tw, ts = 0, 0
   ok, e = pcall(function() local a, c = load_teams(); tw, ts = a, c end)
   if not ok then say("error in teams: " .. tostring(e)) end
+  load_fluid()   -- after the formations
   say(string.format("loaded: %d player values, %d teams (%d skipped) in %.1f s", w, tw, b + ts, os.clock() - t0))
 end
 
@@ -625,6 +647,8 @@ function m.set_teams(ctx, home, away)
   if tonumber(ctx.tournament_id) == AUS then turnier_setzen(ctx) end
 end
 function m.make_key(ctx, filename)
+  -- the side selection is left: the same moment the direct start loads the patches, before FL27 copies the plans into the match
+  if filename and filename:find("ExhibiChangeCompeDesignKind.json", 1, true) then load_fluid() end
   if WB.tid and tonumber(ctx.tournament_id) == AUS then turnier_setzen(ctx) end
   return nil
 end

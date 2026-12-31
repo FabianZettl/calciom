@@ -20,8 +20,9 @@ erobert = 5
 paraden = 5
 
 [tv]
-# match minutes at which the cards come up over FL27 (half-time, full time), at most max_karten each time
+# match minutes at which the cards come up over FL27 (half-time, full time), at most je_runde each time
 minuten = [45, 90]
+je_runde = 1
 # a player newly above a threshold during the match gets his card once, at most every abstand minutes
 live = true
 abstand = 20

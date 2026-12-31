@@ -37,7 +37,7 @@ const fn s(id: &'static str, teile: &'static [&'static str], preset: Option<[boo
 const fn p(minimal: u8, klassisch: u8, realistisch: u8, immersiv: u8) -> Option<[bool; 4]> { Some([minimal == 1, klassisch == 1, realistisch == 1, immersiv == 1]) }
 
 /// The switches in collapsible groups with one master switch each.
-pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
+pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 8] = [
     ("spiel", &[ // roh
         s("gegner", &["gegnertaktik", "gegner_typ", "gegner_lage", "gegner_scout", "gegner_lernt", "gegner_plan_b"], p(1, 1, 1, 1)), // roh
         s("gegner_mutig", &["gegner_mutig"], p(0, 1, 1, 1)), // roh
@@ -91,8 +91,21 @@ pub static FEATURE_GRUPPEN: [(&str, &[Schalter]); 7] = [
         s("hymnen_europa", &["hymnen_europa"], p(0, 1, 1, 1)), // roh
         s("hymnen_pokale", &["hymnen_pokale"], p(0, 1, 1, 1)), // roh
     ]),
-    ("technik", &[ // roh
+    ("tv", &[ // roh
         s("tvbild", &["tv", "tv_torkarte", "tv_angriff", "tv_momentum", "tv_laufweg", "tv_serien"], None), // roh
+        s("tv_einzel", &["tv_einzel"], None), // roh
+        s("tv_mann", &["tv_mann"], None), // roh
+        s("tv_stand", &["tv_stand"], None), // roh
+        s("tv_ausblick", &["tv_ausblick"], None), // roh
+        s("tv_verlauf", &["tv_verlauf"], None), // roh
+        s("tv_beste", &["tv_beste"], None), // roh
+        s("tv_geschichten", &["tv_geschichten"], None), // roh
+        s("tv_stadion", &["tv_stadion"], None), // roh
+        s("tv_positionen", &["tv_positionen"], None), // roh
+        // FL27 shows its own notes for these
+        s("tv_wechsel", &["tv_wechsel"], None), // roh
+    ]),
+    ("technik", &[ // roh
         s("live_mitlesen", &["live_mitlesen"], None), // roh
         s("ingame_bilder", &["ingame_bilder"], None), // roh
         s("spielervergleich", &["spielervergleich"], None), // roh
@@ -226,7 +239,7 @@ mod tests {
             assert_eq!(alle().filter(|x| x.id == s.id).count(), 1, "{}", s.id);
             assert!(s.opt_in() || s.teile.iter().all(|t| !OPT_IN.contains(t)), "{}: a new career would show a mixed switch", s.id);
         }
-        assert_eq!(alle().count(), 54);
+        assert_eq!(alle().count(), 64);
     }
     /// A new career is exactly "Immersive", with today's defaults: nothing changes without a click.
     #[test]
@@ -312,7 +325,7 @@ mod tests {
     fn gruppen_zaehlen_alle_schalter() {
         let mut c = karriere();
         let stand = |c: &Career| FEATURE_GRUPPEN.iter().map(|g| { let (n, s) = c.gruppe_stand(g.1); (n, g.1.len(), s) }).collect::<Vec<_>>();
-        assert_eq!(stand(&c), [(15, 15, 0), (9, 9, 0), (7, 8, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (6, 13, 1)], "a new career");
+        assert_eq!(stand(&c), [(15, 15, 0), (9, 9, 0), (7, 8, 1), (4, 4, 0), (3, 3, 0), (2, 2, 0), (10, 11, 1), (5, 12, 1)], "a new career");
         for (_, g) in &FEATURE_GRUPPEN {
             let opt = g.iter().filter(|s| s.opt_in()).count();
             c.gruppe_setzen(g, false);
@@ -325,7 +338,7 @@ mod tests {
             assert_eq!(c.gruppe_stand(g), (g.len(), 0), "On keeps a test that is on");
         }
         c.set_feature("tv_serien", false);
-        assert_eq!(c.gruppe_stand(FEATURE_GRUPPEN[6].1), (12, 1), "a mixed switch is not on");
+        assert_eq!(c.gruppe_stand(FEATURE_GRUPPEN[6].1), (10, 1), "a mixed switch is not on");
     }
     /// My preset: saved, loaded, applied to another career and at a career's start; new features take their default.
     #[test]

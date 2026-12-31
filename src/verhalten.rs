@@ -56,6 +56,8 @@ pub fn torneigung(w: &World, p: usize, slot: &str, t: &Tafel) -> (f32, f32) {
     (mix(c.tor, F_SCHUSS, F_STRAF), mix(c.vorlage, F_SCHLUESSEL, F_FLANK))
 }
 
+/// What a type looks for, per action (1 as usual for the position).
+pub fn typ_neigung(t: u8) -> &'static Neigung { &cfg().typ[t as usize] }
 /// How far a player's own habits still scatter beside his type.
 pub fn streuung() -> f32 { cfg().streuung }
 

@@ -1,156 +1,302 @@
 use super::*;
 
-/// The way into a match before kick-off (Fabian 23.11., like Anstoss and Fussball Manager): the stadium and its city,
-/// the two teams side by side, then the team talk with single players; "Weiter" leads to kick-off.
+/// Win, draw and loss chance of the home side as the simulation sees them, and both elevens' strengths behind it.
+fn chancen(c: &Career, h: usize, a: usize) -> ((f32, f32, f32), f32, f32) {
+    let opp = if h == c.own { a } else { h };
+    let oxi = c.gegner_elf_heute(opp);
+    let ostr = oxi.iter().map(|x| x.2).sum::<f32>() / oxi.len().max(1) as f32 - c.world.duo_elf(opp, &oxi);
+    let stil = |k: usize| if k == c.own { c.tactic.style() } else { c.world.clubs[k].style };
+    let (wir, die) = (crate::spieltiefe::elf(&c.current_xi()), crate::spieltiefe::elf(&oxi));
+    let (sh, sa, elf) = if h == c.own { (c.team_strength(), ostr, [&wir, &die]) } else { (ostr, c.team_strength(), [&die, &wir]) };
+    let (lh, la) = World::rates(sh, sa, stil(h), stil(a));
+    let ti = c.world.tiefe_faktor([h, a], elf, false);
+    (World::win_probs(lh * ti[0], la * ti[1]), sh, sa)
+}
+/// The three abilities that count most on his position (wertung.toml, without a type's own weights).
+fn kernwerte(pos: &str) -> [usize; 3] {
+    let typ = crate::wertung::typen_liste().iter().position(|t| t.neutral).unwrap_or(0) as u8;
+    let g = crate::wertung::gewichte_cm(pos, typ);
+    let mut v: Vec<usize> = (0..25).collect();
+    v.sort_by(|a, b| g[*b].total_cmp(&g[*a]));
+    [v[0], v[1], v[2]]
+}
+/// The key players of an eleven, the best as shown (overall and goals) first: what we do not know of them stays hidden.
+/// In front the player to watch (`im_blick`).
+fn schluesselspieler(c: &Career, club: usize) -> Vec<usize> {
+    let elf = if club == c.own { c.current_xi() } else { c.gegner_elf_heute(club) };
+    let mut v: Vec<(f32, usize)> = elf.iter().map(|x| (c.staerke_schluessel(x.1) as f32 / 2.0 + c.world.players[x.1].goals as f32 * 0.6, x.1)).collect();
+    v.sort_by(|x, y| y.0.total_cmp(&x.0));
+    im_blick(v.into_iter().take(3).map(|x| x.1).collect(), |p| c.staerke_schluessel(p) as f32 / 2.0, |p| c.world.players[p].pos == "GK", |p| in_3d(c, p, club as i32)) // roh
+}
+/// The best stays in front unless he is a keeper or has no 3D face and another of them, no more than 3 weaker, is an outfield
+/// player: one with a 3D face rather than one without, who replaces a keeper only.
+fn im_blick(mut v: Vec<usize>, staerke: impl Fn(usize) -> f32, tw: impl Fn(usize) -> bool, d3: impl Fn(usize) -> bool) -> Vec<usize> {
+    if v.is_empty() { return v; }
+    let erster = v[0];
+    if !tw(erster) && d3(erster) { return v; }
+    let nah = |i: &usize| !tw(v[*i]) && staerke(v[*i]) >= staerke(erster) - 3.0;
+    let wahl = (1..v.len()).filter(&nah).find(|&i| d3(v[i])).or_else(|| (1..v.len()).find(|i| tw(erster) && nah(i)));
+    if let Some(i) = wahl { v[..=i].rotate_right(1); }
+    v
+}
+/// His season in short: goals and assists, a keeper's clean sheets and goals conceded in the league, but only when he played
+/// every match of it (they are his club's), else nothing.
+fn saison_kurz(c: &Career, p: usize, club: usize) -> String {
+    let pl = &c.world.players[p];
+    let (spiele, tore, vorlagen) = pl.saison_zahlen();
+    if pl.pos != "GK" { return tore_vorlagen(tore, vorlagen); } // roh
+    let l = c.world.clubs[club].league;
+    let Some(z) = c.world.table(l).into_iter().find(|x| x.club == club).filter(|x| x.p > 0 && x.p == spiele as u32) else { return String::new() };
+    let null = c.world.leagues[l].fixtures.iter().filter(|f| f.hg >= 0 && ((f.h == club && f.ag == 0) || (f.a == club && f.hg == 0))).count();
+    format!("{} · {}", anzahl("ui.duell.zu_null", null), anzahl("ui.duell.gegentore", z.ga)) // roh
+}
+/// The least height of the pre-match page; a lower window scrolls it.
+const VORLAUF_H: f32 = 684.0;
+
+/// How far a figure whose picture is `gr` wide and starts at `x` moves so that he stays within `von` to `bis` with his hands and
+/// elbows (`weit`, figur::weit); too wide for it he stands in the middle.
+fn schub(weit: (f32, f32), x: f32, gr: f32, von: f32, bis: f32) -> f32 {
+    let (links, rechts) = (von - x - weit.0 * gr, bis - x - weit.1 * gr);
+    if links > rechts { (links + rechts) / 2.0 } else { 0.0f32.clamp(links, rechts) }
+}
+/// The picture (figur_bis) of a player at the kick-off in `b`.
+pub(super) fn anpfiff_mass(b: f32, platz: f32) -> (Vec2, f32) { figur_bis((platz / 0.62).min(b / 0.7 * 936.0 / 860.0), platz) }
+/// The first page on the way to a match (Fabian 31.12.): per side the player to watch in 3D and two more key players,
+/// between them the chances, our record, two voices, the press conference and the matchday's other matches. Going on
+/// reports the line-up; then come both line-ups with the talks (aufgebot.rs) and the kick-off.
 fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, body: Rect) {
     let t = crate::inhalt::t;
     let (h, a) = (mv.res.h, mv.res.a);
     let opp = if h == c.own { a } else { h };
-    let schritte = [t("ui.vorlauf.stadion"), t("ui.vorlauf.duell"), t("ui.vorlauf.ansprache"), t("gl.anpfiff")];
-    for (k, s) in schritte.iter().enumerate() {
-        let x = body.x + k as f32 * 170.0;
-        rrect(x, body.y, 160.0, 28.0, 14.0, if k == mv.vorlauf as usize { Theme::akzent() } else { Theme::erhoehung() });
-        ui.text_center(s, x + 80.0, body.y + 19.0, 14.0, if k == mv.vorlauf as usize { Theme::auf_akzent() } else { Theme::text2() });
-    }
-    if ui.button(Rect::new(body.x + body.w - 180.0, body.y - 2.0, 180.0, 32.0), t("ui.vorlauf.direkt"), false) { mv.vorlauf = 3; return; }
-    let r = Rect::new(body.x, body.y + 40.0, body.w, body.h - 96.0);
-    match mv.vorlauf {
-        0 => {
-            // the stadium: picture, name, city, capacity; the map of the league with the home club marked
-            let hc = c.world.clubs[h].clone();
-            let rd = crate::realdaten::verein(&hc.name);
-            let links = Rect::new(r.x, r.y, r.w * 0.62, r.h);
-            ui.card(links);
-            if !ui.stadion_bild(Rect::new(links.x + 8.0, links.y + 8.0, links.w - 16.0, links.h - 110.0), hc.id, &hc.name) {
-                rrect(links.x + 8.0, links.y + 8.0, links.w - 16.0, links.h - 110.0, 8.0, club_color(c, h).0);
-                ui.club_crest(links.x + links.w / 2.0, links.y + (links.h - 110.0) / 2.0, 60.0, hc.id, club_color(c, h).0, &hc.short);
-            }
-            let stadion = rd.map(|x| x.stadion.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| crate::tf!("ui.vorlauf.stadion_von", hc.name.clone()));
-            let ort = rd.map(|x| crate::realdaten::ort(x).to_string()).unwrap_or_default();
-            ui.title(&ui.fit(&stadion, 30.0, links.w - 32.0), links.x + 16.0, links.y + links.h - 62.0, 30.0, Theme::text());
-            let kap = if h == c.own { format!(" · {}", crate::tf!("ui.vorlauf.plaetze", format!("{:.0}", c.kapazitaet()))) } else { String::new() };
-            ui.text(&format!("{ort}{kap}"), links.x + 16.0, links.y + links.h - 30.0, 17.0, Theme::text2());
-            let rechts = Rect::new(r.x + r.w * 0.62 + 12.0, r.y, r.w * 0.38 - 12.0, r.h);
-            ui.card(rechts);
-            let teams = c.world.leagues[c.world.clubs[h].league].teams.clone();
-            let (mut zoom, mut off) = (v.karte_zoom, v.karte_off);
-            let _ = crate::geo::karte(ui, Rect::new(rechts.x + 8.0, rechts.y + 8.0, rechts.w - 16.0, rechts.h - 16.0), &c.world, &teams, Some(h), &mut zoom, &mut off);
-            v.karte_zoom = zoom; v.karte_off = off;
-        }
-        1 => {
-            // the duel (Fabian 24.11.: "still very empty"): per side coach, form, last results and key players; in the
-            // middle the record, the odds and the voices before the match (pundit, press, one interview per side)
-            let tab = c.world.table(c.league());
-            let staerke = |c: &Career, club: usize| { let elf: Vec<(String, usize, f32)> = if club == c.own { c.current_xi() } else { c.gegner_elf_heute(club) }; (elf.iter().map(|x| x.2).sum::<f32>() / elf.len().max(1) as f32, elf) };
-            let (sh, elf_h) = staerke(c, h);
-            let (sa, elf_a) = staerke(c, a);
-            let schluessel = |c: &Career, elf: &[(String, usize, f32)]| { let mut v: Vec<usize> = elf.iter().map(|x| x.1).collect(); v.sort_by(|x, y| { let (p, q) = (&c.world.players[*x], &c.world.players[*y]); (q.ovr + q.goals as f32 * 0.6).partial_cmp(&(p.ovr + p.goals as f32 * 0.6)).unwrap() }); v.truncate(3); v };
-            let (key_h, key_a) = (schluessel(c, &elf_h), schluessel(c, &elf_a));
-            if mv.duell.is_empty() { mv.duell = c.duell_stimmen(h, a, sh, sa, key_h[0], key_a[0]); }
-            let gezeigt = |club: usize, elf: &[(String, usize, f32)]| if club == c.own { c.elf_anzeige() } else { crate::wertung::elf(&c.world, elf) };
-            let sw = r.w * 0.3;
-            for (k, (club, st, keys)) in [(h, gezeigt(h, &elf_h), &key_h), (a, gezeigt(a, &elf_a), &key_a)].into_iter().enumerate() {
-                let kr = Rect::new(if k == 0 { r.x } else { r.x + r.w - sw }, r.y, sw, r.h);
-                let (farbe, _) = club_color(c, club);
-                ui.card_titled(kr, &c.world.clubs[club].name.clone(), farbe);
-                let form = tab.iter().find(|x| x.club == club).map(|x| x.form.clone()).unwrap_or_default();
-                form_squares(ui, kr.x + kr.w - 14.0 - form.len() as f32 * 26.0, kr.y + 44.0, &form);
-                ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", crate::inhalt::anzeige(&c.world.clubs[club].manager)), 15.0, kr.w - 28.0), kr.x + 14.0, kr.y + 82.0, 15.0, Theme::text());
-                ui.text(&crate::tf!("ui.vorlauf.staerke_platz", format!("{st:.0}"), c.world.platz_gespielt(club).map_or_else(|| "–".into(), |p| p.to_string())), kr.x + 14.0, kr.y + 104.0, 14.0, Theme::text2());
-                // the last five league results
-                ui.text_semi(t("ui.duell.letzte"), kr.x + 14.0, kr.y + 136.0, 13.0, Theme::gedaempft());
-                let l = c.world.clubs[club].league;
-                let mut fx: Vec<crate::world::Fixture> = c.world.leagues[l].fixtures.iter().filter(|f| f.hg >= 0 && (f.h == club || f.a == club)).cloned().collect();
-                fx.sort_by_key(|f| std::cmp::Reverse(f.day));
-                for (i, f) in fx.iter().take(5).enumerate() {
-                    let y = kr.y + 158.0 + i as f32 * 24.0;
-                    let heim = f.h == club;
-                    let (g, gg) = if heim { (f.hg, f.ag) } else { (f.ag, f.hg) };
-                    let geg = c.world.clubs[if heim { f.a } else { f.h }].name.clone();
-                    let col = if g > gg { Theme::gut() } else if g == gg { Theme::achtung() } else { Theme::problem() };
-                    rrect(kr.x + 14.0, y - 13.0, 40.0, 18.0, 4.0, col);
-                    ui.text_center(&format!("{g}:{gg}"), kr.x + 34.0, y + 1.0, 13.0, hex(0xffffff));
-                    ui.text(&ui.fit(&format!("{} {geg}", if heim { t("ui.duell.gegen") } else { "@" }), 14.0, kr.w - 80.0), kr.x + 62.0, y + 1.0, 14.0, Theme::text()); // roh
+    let r = Rect::new(body.x, body.y, body.w, body.h - 56.0);
+    let ganz = r.h >= VORLAUF_H;
+    let hoch = r.h.max(VORLAUF_H);
+    let s = bereich(ui, v, r);
+    let oben = r.y - s;
+    let keys = [h, a].map(|x| schluesselspieler(c, x));
+    let ((ph, px, pa), sh, sa) = chancen(c, h, a);
+    if mv.duell.is_empty() { if let (Some(&p), Some(&q)) = (keys[0].first(), keys[1].first()) { mv.duell = c.duell_stimmen(h, a, sh, sa, p, q); } }
+
+    // the two sides
+    let sw = r.w * 0.25;
+    let tab = c.world.table(c.league());
+    let buehne_r = |k: usize| Rect::new(if k == 0 { r.x } else { r.x + r.w - sw } + 10.0, oben + 94.0, sw - 20.0, hoch - 94.0 - 220.0);
+    // his picture: above the strip with his name, his arms within the stage; from head to chest, further down in a high one
+    let fuss = 62.0;
+    let mass = neben_mass(buehne_r(0).w, buehne_r(0).h - fuss - 6.0);
+    let wer: Vec<(usize, i32, f32)> = keys.iter().zip([h, a]).filter_map(|(k, club)| Some((*k.first()?, club as i32, -14.0))).collect();
+    let bilder = if wer.len() == 2 { figuren_einzeln(ui, c, &wer, mass) } else { vec![None, None] };
+    for (k, club) in [h, a].into_iter().enumerate() {
+        let kr = Rect::new(if k == 0 { r.x } else { r.x + r.w - sw }, oben, sw, hoch);
+        let farbe = club_color(c, club).0;
+        ui.card_titled(kr, &c.world.clubs[club].name.clone(), farbe);
+        let form = tab.iter().find(|x| x.club == club).map(|x| x.form.clone()).unwrap_or_default();
+        let fb = form.len() as f32 * 26.0;
+        form_squares(ui, kr.x + kr.w - 14.0 - fb, kr.y + 46.0, &form);
+        ui.text(&ui.fit(&crate::tf!("ui.duell.trainer", crate::preise::trainer_name(c, club)), 15.0, kr.w - 38.0 - fb), kr.x + 14.0, kr.y + 60.0, 15.0, Theme::text());
+        let elf = if club == c.own { c.elf_anzeige() } else { crate::wertung::elf(&c.world, &c.gegner_elf_heute(club)) };
+        ui.text(&crate::tf!("ui.vorlauf.staerke_platz", format!("{elf:.0}"), c.world.platz_gespielt(club).map_or_else(|| "–".into(), |p| p.to_string())), kr.x + 14.0, kr.y + 82.0, 14.0, Theme::text2());
+        let Some((&p, rest)) = keys[k].split_first() else { continue };
+        let b = buehne_r(k);
+        beobachtet(ui, v, c, p, club, b, r, fuss, bilder[k].as_ref(), mass.0);
+        // the three abilities his position asks for
+        let pl = c.world.players[p].clone();
+        let mut y = b.y + b.h + 24.0;
+        if pl.attrs.len() == 25 {
+            let kennt = bekannte_werte(c, p);
+            for i in kernwerte(&pl.pos) {
+                let (text, wert) = einzelwert(c, p, &kennt, i);
+                ui.text(&ui.fit(crate::pesdb::attr_de_t()[i], 15.0, kr.w * 0.46), kr.x + 14.0, y, 15.0, Theme::text());
+                if wert.is_nan() { ui.text_right(&text, kr.x + kr.w - 14.0, y, 15.0, Theme::gedaempft()); } else {
+                    let bx = kr.x + kr.w * 0.5;
+                    ui.bar(bx, y - 9.0, kr.w * 0.5 - 60.0, 8.0, wert / 99.0, if crate::ui::wert_stufe(wert) == 0 { Theme::text2() } else { Theme::wert(wert) });
+                    ui.wert_rechts(wert, kr.x + kr.w - 14.0, y, 15.0);
                 }
-                // the key players
-                ui.text_semi(t("ui.duell.schluessel"), kr.x + 14.0, kr.y + 300.0, 13.0, Theme::gedaempft());
-                for (i, &p) in keys.iter().enumerate() {
-                    let y = kr.y + 330.0 + i as f32 * 44.0;
-                    if y > kr.y + kr.h - 20.0 { break; }
-                    let pl = &c.world.players[p];
-                    ui.player_photo(kr.x + 32.0, y, 17.0, pl.id, &pl.name);
-                    let nm = ui.fit(&pl.name, 15.0, kr.w - 130.0);
-                    ui.text(&nm, kr.x + 58.0, y - 2.0, 15.0, Theme::text());
-                    name_link(ui, v, p, &nm, kr.x + 58.0, y - 2.0, 15.0);
-                    ui.pos_tag(kr.x + 58.0, y + 12.0, pos_de(&pl.pos));
-                    ui.text(&crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists), kr.x + 102.0, y + 16.0, 12.0, Theme::text2());
-                    staerke_schmal(ui, c, p, kr.x + kr.w - 30.0, y, 32.0);
-                }
-            }
-            // the middle: record, odds, voices
-            let m = Rect::new(r.x + sw + 12.0, r.y, r.w - 2.0 * sw - 24.0, r.h);
-            ui.card_titled(m, t("ui.vorlauf.duell"), Theme::akzent());
-            let b = c.spiele.iter().filter(|x| x.gegner == opp).fold((0, 0, 0), |s, x| if x.tore > x.gegentore { (s.0 + 1, s.1, s.2) } else if x.tore == x.gegentore { (s.0, s.1 + 1, s.2) } else { (s.0, s.1, s.2 + 1) });
-            ui.text_center(&crate::tf!("ui.vorlauf.bilanz", b.0, b.1, b.2), m.x + m.w / 2.0, m.y + 62.0, 14.0, Theme::text2());
-            // odds from the strengths (home advantage included), three made-up bookmakers with a little spread
-            let (ph, px, pa) = crate::pages::wahrscheinlichkeiten(sh, sa);
-            ui.text_semi(t("ui.duell.quoten"), m.x + 14.0, m.y + 92.0, 13.0, Theme::gedaempft());
-            let spalte = (m.w - 28.0 - 110.0) / 3.0;
-            for (j, kopf) in ["1", "X", "2"].iter().enumerate() { ui.text_center(kopf, m.x + 124.0 + spalte * (j as f32 + 0.5), m.y + 92.0, 13.0, Theme::gedaempft()); } // roh
-            for (i, (name, marge, farbe)) in [("BetLine", 0.93, hex(0x1f8a4c)), ("Quotenhaus", 0.91, hex(0xc2410c)), ("GoalOdds", 0.94, hex(0x1d4ed8))].iter().enumerate() { // roh
-                let y = m.y + 104.0 + i as f32 * 30.0;
-                rrect(m.x + 14.0, y, 100.0, 24.0, 5.0, *farbe);
-                ui.text_center(name, m.x + 64.0, y + 17.0, 13.0, hex(0xffffff));
-                let schwank = (crate::mensch::zufall(&[name, &c.abs().to_string()]) - 0.5) * 0.04;
-                for (j, p) in [ph, px, pa].iter().enumerate() {
-                    let q = (marge + if j == 1 { 0.0 } else { schwank }) / p.max(0.02);
-                    rrect(m.x + 124.0 + spalte * j as f32 + 4.0, y, spalte - 8.0, 24.0, 5.0, Theme::erhoehung());
-                    ui.text_center(&format!("{q:.2}"), m.x + 124.0 + spalte * (j as f32 + 0.5), y + 17.0, 14.0, Theme::text());
-                }
-            }
-            ui.text(t("ui.duell.quoten_hinweis"), m.x + 14.0, m.y + 210.0, 11.0, Theme::gedaempft());
-            // the voices, written once per match
-            let mut y = m.y + 238.0;
-            let etiketten = [t("ui.duell.tv"), t("ui.duell.presse_label"), &c.world.players[key_h[0]].name.clone(), &c.world.players[key_a[0]].name.clone()];
-            for (k, text) in mv.duell.iter().enumerate() {
-                if y > m.y + m.h - 40.0 { break; }
-                ui.text_semi(&ui.fit(etiketten[k.min(3)], 13.0, m.w - 28.0), m.x + 14.0, y, 13.0, if k < 2 { Theme::akzent() } else { club_color(c, if k == 2 { h } else { a }).0 });
-                let n = ui.text_passend(&crate::tf!("ui.duell.zitat", text.clone()), m.x + 14.0, y + 20.0, 14.0, m.w - 28.0, 4, Theme::text());
-                y += 30.0 + 20.0 * n as f32;
+                y += 26.0;
             }
         }
-        _ => {
-            // the team talk on the left, single players on the right: praise or a push (at most two)
-            let w2 = (r.w - 12.0) / 2.0;
-            let lr = Rect::new(r.x, r.y, w2, r.h);
-            ui.card_titled(lr, t("ui.vorlauf.ansprache"), Theme::akzent());
-            teamgespraech_karte(ui, v, c, Rect::new(lr.x + 14.0, lr.y + 50.0, lr.w - 28.0, lr.h - 64.0), opp);
-            let rr = Rect::new(r.x + w2 + 12.0, r.y, w2, r.h);
-            ui.card_titled(rr, t("ui.vorlauf.einzeln"), Theme::gold());
-            ui.paragraph(t("ui.vorlauf.einzeln_hinweis"), rr.x + 14.0, rr.y + 58.0, 13.0, rr.w - 28.0, Theme::text2());
-            let ra = Rect::new(rr.x, rr.y + 76.0, rr.w, rr.h - 80.0);
-            let sr = bereich(ui, v, ra);
-            let elf = c.current_xi();
-            for (i, (_, p, _)) in elf.iter().enumerate() {
-                let y = rr.y + 96.0 + i as f32 * 30.0 - sr;
-                let pl = c.world.players[*p].clone();
-                ui.player_photo(rr.x + 26.0, y + 10.0, 11.0, pl.id, &pl.name);
-                let nm = ui.fit(&pl.name, 15.0, rr.w * 0.45);
-                ui.text(&nm, rr.x + 44.0, y + 15.0, 15.0, Theme::text());
-                name_link(ui, v, *p, &nm, rr.x + 44.0, y + 15.0, 15.0);
-                ui.smiley(rr.x + rr.w * 0.6, y + 10.0, 6.0, pl.morale);
-                if mv.angesprochen.contains(p) { ui.text_right(t("ui.vorlauf.angesprochen"), rr.x + rr.w - 14.0, y + 15.0, 13.0, Theme::gut()); continue; }
-                if mv.angesprochen.len() >= 2 { continue; }
-                let note = form5(&pl).unwrap_or(6.75);
-                if ui.button(Rect::new(rr.x + rr.w - 170.0, y, 74.0, 24.0), t("ans.lob"), false) { let w = c.spieler_ansprechen(*p, true, note); mv.wirkung.push(w.clone()); mv.angesprochen.push(*p); v.toast(&w, true); }
-                if ui.button(Rect::new(rr.x + rr.w - 88.0, y, 74.0, 24.0), t("ui.vorlauf.anstacheln"), false) { let w = c.spieler_ansprechen(*p, false, note); mv.wirkung.push(w.clone()); mv.angesprochen.push(*p); v.toast(&w, true); }
-            }
-            bereich_ende(ra, sr, rr.y + 96.0 + elf.len() as f32 * 30.0 - sr);
+        // the other two key players as before
+        let y = b.y + b.h + 112.0;
+        ui.text_semi(t("ui.duell.schluessel"), kr.x + 14.0, y, 13.0, Theme::gedaempft());
+        for (i, &p) in rest.iter().enumerate() {
+            let y = y + 30.0 + i as f32 * 44.0;
+            let pl = &c.world.players[p];
+            ui.player_photo(kr.x + 32.0, y, 17.0, pl.id, &pl.name);
+            let nm = ui.fit(&pl.name, 15.0, kr.w - 130.0);
+            ui.text(&nm, kr.x + 58.0, y - 2.0, 15.0, Theme::text());
+            ui.pos_tag(kr.x + 58.0, y + 12.0, pos_de(&pl.pos));
+            ui.text(&saison_kurz(c, p, club), kr.x + 102.0, y + 16.0, 12.0, Theme::text2());
+            staerke_schmal(ui, c, p, kr.x + kr.w - 30.0, y, 32.0);
+            name_link(ui, v, p, &nm, kr.x + 58.0, y - 2.0, 15.0);
         }
     }
-    let by = body.y + body.h - 48.0;
-    if mv.vorlauf > 0 && ui.button(Rect::new(body.x, by, 160.0, 44.0), t("karrieren.zurueck"), false) { mv.vorlauf -= 1; }
-    if ui.button_gold(Rect::new(body.x + body.w - 220.0, by, 220.0, 44.0), t("ui.wort.gross_weiter")) || (v.modal == Modal::None && is_key_pressed(KeyCode::Space)) { mv.vorlauf += 1; }
+
+    let m = Rect::new(r.x + sw + 12.0, oben, r.w - 2.0 * sw - 24.0, hoch);
+    let presse = c.press.is_some();
+    // the questions want width: the duel shares the upper row with the other matches while they are open
+    let breit = m.w > 620.0;
+    let (dw, oh) = (if presse && breit { m.w * 0.56 - 6.0 } else { m.w }, 292.0);
+
+    // the duel: chances, record, a voice from television and the other coach
+    let d = Rect::new(m.x, m.y, dw, oh);
+    ui.card_titled(d, t("ui.vorlauf.duell"), Theme::akzent());
+    let (hn, an) = (c.world.clubs[h].short.clone(), c.world.clubs[a].short.clone());
+    let bw = d.w - 28.0;
+    let mut x = d.x + 14.0;
+    for (i, (wert, text, farbe)) in [(ph, crate::tf!("ui.duell.sieg", hn), Theme::gut()), (px, t("ui.duell.remis").to_string(), Theme::achtung()), (pa, crate::tf!("ui.duell.sieg", an), Theme::problem())].into_iter().enumerate() {
+        // our win is green, the opponent's red, whoever plays at home
+        let farbe = if h == c.own || i == 1 { farbe } else if i == 0 { Theme::problem() } else { Theme::gut() };
+        let sp = d.x + 14.0 + bw * (i as f32 + 0.5) / 3.0;
+        ui.title_center(&format!("{:.0} %", wert * 100.0), sp, d.y + 72.0, 30.0, Theme::text());
+        ui.text_center(&ui.fit(&text, 14.0, bw / 3.0 - 10.0), sp, d.y + 92.0, 14.0, Theme::text2());
+        draw_rectangle(x, d.y + 102.0, bw * wert - if i < 2 { 3.0 } else { 0.0 }, 12.0, farbe);
+        x += bw * wert;
+    }
+    let b = c.spiele.iter().filter(|x| x.gegner == opp).fold((0, 0, 0), |s, x| if x.tore > x.gegentore { (s.0 + 1, s.1, s.2) } else if x.tore == x.gegentore { (s.0, s.1 + 1, s.2) } else { (s.0, s.1, s.2 + 1) });
+    let bilanz = crate::tf!("ui.vorlauf.bilanz", b.0, b.1, b.2);
+    ui.text_center(&ui.fit(&bilanz, 14.0, bw), d.x + d.w / 2.0, d.y + 137.0, 14.0, Theme::text2());
+    let trainer = crate::preise::trainer_name(c, opp);
+    let wer = [t("ui.duell.tv").to_string(), crate::tf!("ui.duell.trainer", trainer.clone())];
+    for (i, (wer, text)) in wer.iter().zip(&mv.duell).enumerate() {
+        let y = d.y + 154.0 + i as f32 * 68.0;
+        let (cx, cy) = (d.x + 36.0, y + 28.0);
+        let foto = i == 1 && ui.trainer_id(&trainer).is_some_and(|id| ui.trainer_foto(crate::ui::FotoArt::Kreis(cx, cy, 22.0), id));
+        if !foto { ui.avatar(cx, cy, 22.0, &if i == 0 { crate::id("reporter").to_string() } else { format!("coach {trainer}") }); } // roh
+        ui.text_semi(&ui.fit(wer, 13.0, d.w - 86.0), d.x + 70.0, y + 14.0, 13.0, if i == 0 { Theme::akzent() } else { lesbar(club_color(c, opp).0, Theme::flaeche(), 4.5) });
+        ui.text_passend(&crate::tf!("ui.duell.zitat", text.clone()), d.x + 70.0, y + 34.0, 14.0, d.w - 86.0, 2, Theme::text());
+    }
+
+    // below: the press conference, answered here or not at all, and what else is played on this matchday
+    let unten = Rect::new(m.x, m.y + oh + 12.0, m.w, hoch - oh - 12.0);
+    if presse && breit {
+        andere_spiele(ui, v, c, Rect::new(d.x + d.w + 12.0, m.y, m.w - d.w - 12.0, oh));
+        press_card(ui, v, c, unten);
+    } else if presse {
+        press_card(ui, v, c, Rect { h: (unten.h - 12.0) * 0.62, ..unten });
+        andere_spiele(ui, v, c, Rect { y: unten.y + (unten.h - 12.0) * 0.62 + 12.0, h: (unten.h - 12.0) * 0.38, ..unten });
+    } else {
+        // what the last answer brought stays readable
+        let kh = if c.me.wirkung_tag == c.abs() && !c.me.letzte_wirkung.is_empty() { 190.0 } else { 0.0 };
+        if kh > 0.0 { press_card(ui, v, c, Rect { h: kh, ..unten }); }
+        let o = if kh > 0.0 { kh + 12.0 } else { 0.0 };
+        andere_spiele(ui, v, c, Rect { y: unten.y + o, h: unten.h - o, ..unten });
+    }
+    bereich_ende(r, s, oben + hoch - 8.0);
+
+    // on: the line-up is reported and stands for this match
+    let fuss = body.y + body.h - 44.0;
+    if c.elf_gemeldet() {
+        if ui.button_gold(Rect::new(body.x + body.w - 220.0, fuss, 220.0, 44.0), t("ui.wort.gross_weiter")) { mv.vorlauf = 1; }
+        ui.text(&ui.fit(t("ui.weg.gesperrt"), 15.0, body.w - 240.0), body.x, fuss + 27.0, 15.0, Theme::text2());
+        return;
+    }
+    if ui.button(Rect::new(body.x, fuss, 200.0, 44.0), t("ui.weg.zur_aufstellung"), false) { v.go(Page::Aufstellung); return; }
+    let platz = body.w - 200.0 - 220.0 - 40.0;
+    let aus = c.elf_ausfaelle();
+    ui.text_semi(&ui.fit(t("ui.weg.melden"), 16.0, platz), body.x + 220.0, fuss + 17.0, 16.0, Theme::text());
+    if aus.is_empty() { ui.text(&ui.fit(t("ui.weg.melden_hinweis"), 14.0, platz), body.x + 220.0, fuss + 37.0, 14.0, Theme::achtung()); } else {
+        let name = |p: usize| c.world.players[p].kurz().to_string();
+        let z: Vec<String> = aus.iter().map(|(p, grund, neu)| match neu { Some(n) => crate::tf!("ui.weg.ersatz", name(*p), grund, name(*n)), None => crate::tf!("ui.weg.fehlt", name(*p), grund) }).collect();
+        ui.text(&ui.fit(&z.join("  "), 14.0, platz), body.x + 220.0, fuss + 37.0, 14.0, Theme::problem());
+        if ui.info(Rect::new(body.x + 220.0, fuss, platz, 44.0)) { *ui.tooltip.borrow_mut() = Some(format!("{}\n{}", z.join("\n"), t("ui.weg.melden_hinweis"))); } // roh
+    }
+    // no key goes on from here: it cannot be taken back
+    if ui.button_gold(Rect::new(body.x + body.w - 220.0, fuss, 220.0, 44.0), t("ui.wort.gross_weiter")) {
+        c.elf_melden();
+        c.save_hintergrund(false);
+        ui.play(crate::id("bestaetigt"));
+        v.weg_spieler = None;
+        mv.vorlauf = 1;
+    }
+}
+/// The other matches of the round of today's own one, by kick-off.
+pub(super) fn runde(c: &Career) -> Vec<Fixture> {
+    let Some(t) = c.today_match() else { return vec![] };
+    let f = c.fixture(t);
+    let meins = |x: &Fixture| (x.h, x.a, x.day) == (f.h, f.a, f.day);
+    let mut v = match t.0 {
+        Wo::Liga(l) => spieltage(&c.world.leagues[l].fixtures).into_iter().find(|g| g.iter().any(meins)).unwrap_or_default(),
+        Wo::Pokal(k) => { let x = &c.world.cups[k].fx[t.1]; c.world.cups[k].fx.iter().filter(|y| y.stage == x.stage && y.leg == x.leg && y.f.day.abs_diff(f.day) <= 4).map(|y| y.f).collect() }
+    };
+    v.retain(|x| !meins(x));
+    v.sort_by_key(|x| (x.day, x.zeit, x.h));
+    v
+}
+/// The other matches of this matchday: kick-off, or the result of those already played.
+fn andere_spiele(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
+    ui.card_titled(r, crate::inhalt::t("ui.weg.andere"), Theme::akzent());
+    let alle = runde(c);
+    let ra = Rect::new(r.x, r.y + 42.0, r.w, r.h - 50.0);
+    if alle.is_empty() { ui.text(&ui.fit(crate::inhalt::t("ui.weg.keine_anderen"), 15.0, r.w - 28.0), r.x + 14.0, ra.y + 22.0, 15.0, Theme::text2()); return; }
+    let sp = if r.w > 640.0 { 2 } else { 1 };
+    let zh = (ra.h / alle.len().div_ceil(sp) as f32).clamp(28.0, 40.0);
+    let s = bereich(ui, v, ra);
+    let b = (r.w - 28.0) / sp as f32;
+    for (i, f) in alle.iter().enumerate() {
+        let (x, y) = (r.x + 14.0 + (i % sp) as f32 * b, ra.y + (i / sp) as f32 * zh - s);
+        let my = y + zh / 2.0;
+        let mitte = x + b / 2.0 + 24.0;
+        let gespielt = f.hg >= 0;
+        let zeit = crate::ligaregeln::zeit_text(f.zeit).to_string();
+        let links = if f.day == c.world.day { if gespielt { crate::inhalt::t("ui.wort.heute").to_string() } else { String::new() } } else { date::short(c.world.season, f.day) };
+        ui.text(&ui.fit(&links, 12.0, 58.0), x, my + 5.0, 12.0, Theme::gedaempft());
+        let stand = if gespielt { format!("{}:{}", f.hg, f.ag) } else { zeit };
+        ui.title_center(&stand, mitte, my + 6.0, 17.0, if gespielt { Theme::text() } else { Theme::text2() });
+        let nb = [b / 2.0 - 96.0, b / 2.0 - 86.0];
+        for (heim, k) in [(true, f.h), (false, f.a)] {
+            let cl = &c.world.clubs[k];
+            let wx = mitte + if heim { -42.0 } else { 42.0 };
+            ui.club_crest(wx, my, 10.0, cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short);
+            let platz = nb[!heim as usize];
+            let n = if ui.measure(&cl.name, 14.0) <= platz { cl.name.clone() } else { ui.fit(if ui.measure(&cl.short, 14.0) < platz { &cl.short } else { &cl.name }, 14.0, platz) };
+            if heim { ui.text_right(&n, wx - 16.0, my + 5.0, 14.0, Theme::text()); } else { ui.text(&n, wx + 16.0, my + 5.0, 14.0, Theme::text()); }
+        }
+    }
+    bereich_ende(ra, s, ra.y + alle.len().div_ceil(sp) as f32 * zh - s);
+}
+
+/// The player to watch on his stage `b`, in 3D or with his photo: overall and position at the left, name and season on the
+/// strip `fuss` high at the bottom. `sicht`: the part of the page on screen.
+#[allow(clippy::too_many_arguments)]
+fn beobachtet(ui: &mut Ui, v: &mut View, c: &Career, p: usize, club: usize, b: Rect, sicht: Rect, fuss: f32, bild: Option<&Texture2D>, gr: Vec2) {
+    let t = crate::inhalt::t;
+    let (cl, pl) = (&c.world.clubs[club], &c.world.players[p]);
+    crate::ui::buehne_kante(b, club_color(c, club).0, false);
+    let unten = b.y + b.h - fuss;
+    // the crest is larger than a narrow stage
+    if let Some(zu) = b.intersect(sicht) { crate::ui::clip_setzen(Some(zu)); }
+    // behind him it ends where he begins to fade
+    let bis = if bild.is_some() { crate::figur::wappen_verlauf(Rect::new(b.x, unten - gr.y, gr.x, gr.y)) } else { (b.y + b.h, b.y + b.h) };
+    ui.club_crest_verlauf(b.x + b.w * 0.6, b.y + (b.h - fuss) / 2.0, (b.h - fuss) * 0.42, cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short, 0.25, bis);
+    crate::ui::clip_setzen(Some(sicht));
+    match bild {
+        Some(f) => {
+            let platz = Rect::new(b.x, b.y, b.w, unten - b.y);
+            if let Some(zu) = platz.intersect(sicht) {
+                figur_im(f, Rect::new(b.x + b.w - 4.0 - gr.x * FIGUR_14.1, unten - gr.y, gr.x, gr.y), zu, 1.0);
+                crate::ui::clip_setzen(Some(sicht));
+            }
+        }
+        None => { let g = (unten - b.y - 10.0).min(b.w * 0.7).min(240.0); ui.portraet_oder_figur(Rect::new(b.x + b.w * 0.6 - g / 2.0, unten - g, g, g), pl.id, &pl.name); }
+    }
+    draw_rectangle(b.x, unten, b.w, fuss, alpha(BLACK, 0.45));
+    ui.rahmen(b);
+    ui.text_semi(t("ui.duell.im_blick"), b.x + 14.0, b.y + 24.0, 14.0, WHITE);
+    let staerke = c.staerke_text(p);
+    let g = if staerke.chars().count() > 3 { 34.0 } else { 54.0 };
+    ui.title(&staerke, b.x + 14.0, b.y + 78.0, g, WHITE);
+    gesamt_tipp(ui, c, p, Rect::new(b.x + 14.0, b.y + 34.0, ui.measure_title(&staerke, g), 48.0));
+    ui.text(t("ui.duell.gesamt"), b.x + 14.0, b.y + 96.0, 13.0, alpha(WHITE, 0.85));
+    let pt = pos_de(&pl.pos);
+    rrect(b.x + 14.0, b.y + 106.0, ui.measure_semi(pt, 14.0) + 12.0, 21.0, 4.0, lesbar(Theme::teil(&pl.pos), WHITE, 3.0));
+    ui.text_semi(pt, b.x + 20.0, b.y + 121.0, 14.0, WHITE);
+    let nm = ui.fit(&pl.name, 24.0, b.w - 28.0);
+    ui.title(&nm, b.x + 14.0, unten + 27.0, 24.0, WHITE);
+    let spiele = pl.saison_zahlen().0;
+    let note = if pl.rn > 0 { format!("{:.1}", pl.avg_rating()) } else { "–".into() };
+    let saison = if spiele > 0 { [anzahl("ui.duell.spiele", spiele), saison_kurz(c, p, club), crate::tf!("ui.duell.note", note)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ") } else { t("ui.feier.d.keine_zahlen").to_string() }; // roh
+    ui.text(&ui.fit(&saison, 14.0, b.w - 28.0), b.x + 14.0, unten + 49.0, 14.0, alpha(WHITE, 0.9));
+    name_link(ui, v, p, &nm, b.x + 14.0, unten + 27.0, 24.0);
 }
 
 /// The scoreboard: both clubs' halves (over the home stadium when there is a picture), crests, names, scorers, in the
@@ -238,7 +384,7 @@ fn zwischenstand(ui: &mut Ui, c: &Career, mv: &MatchView, r: Rect) {
     ui.title(crate::inhalt::t("ui.live.druck"), k.x, k.y - 16.0, 18.0, Theme::text());
     ui.text_right(crate::inhalt::t("ui.live.druck_hinweis"), k.x + k.w - 1.0, k.y - 17.0, 13.0, Theme::text2());
     let werte = druck(&bis, mv.minute.min(90.0) as usize);
-    crate::pages::momentum_balken(k, &werte, farben, Theme::linie(), 90);
+    crate::pages::momentum_balken(k, &werte, farben, Theme::linie(), &[45]);
     for e in mv.res.events.iter().filter(|e| e.kind <= 1 && e.min as f32 <= mv.minute) {
         let (x, y) = (k.x + (e.min as f32 - 0.5).min(90.0) / 90.0 * k.w, if e.side == 0 { k.y + 6.0 } else { k.y + k.h - 6.0 });
         draw_poly(x, y, 72, 6.5, 0.0, Theme::grund()); draw_poly(x, y, 72, 5.0, 0.0, Theme::text());
@@ -318,44 +464,6 @@ fn tor_seite(ui: &mut Ui, c: &Career, mv: &mut MatchView) -> bool {
     true
 }
 
-/// Win, draw and loss chance of the home side from both elevens' strengths (the home side gets about four points).
-pub fn wahrscheinlichkeiten(heim: f32, gast: f32) -> (f32, f32, f32) {
-    let d = (heim + 4.0 - gast) / 10.0;
-    let remis = (0.29 - 0.08 * d.abs()).clamp(0.14, 0.29);
-    let h = (1.0 - remis) / (1.0 + (-d * 1.6).exp());
-    (h, remis, 1.0 - remis - h)
-}
-
-/// The team talk before the match (prematch.rs): the expectation, goal, tone and focus preset by the recommendation, once per match.
-fn teamgespraech_karte(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect, opp: usize) {
-    use crate::prematch::{EINORDNUNG, FOKUS, TOENE, ZIELE};
-    let Some(e) = c.spiel_erwartung() else { return };
-    let abs = c.abs();
-    if v.pm_wahl.0 != abs { v.pm_wahl = (abs, [e.ziel, e.ton, e.fokus]); }
-    draw_rectangle(r.x, r.y, r.w, 1.0, Theme::kontur());
-    ui.text_semi(crate::inhalt::t("pm.titel"), r.x, r.y + 26.0, 17.0, Theme::akzent());
-    let drei = ["favorit", "favorit", "offen", "aussenseiter", "offen"][e.einordnung]; // roh
-    let mut txt = crate::tf!(&format!("sp.vor.einordnung.{drei}"), c.world.clubs[opp].name.clone()); // roh
-    if e.einordnung == 0 || e.einordnung == 4 { txt = format!("{} {txt}", crate::inhalt::t(&format!("pm.einordnung.{}", EINORDNUNG[e.einordnung]))); } // roh
-    if let Some(satz) = c.rivalitaet_satz(opp) { txt = format!("{satz} {txt}"); }
-    let mut y = r.y + 38.0 + 22.0 * ui.text_passend(&txt, r.x, r.y + 52.0, 14.0, r.w, 2, Theme::text2()) as f32;
-    let schon = c.ansprache_vor.is_some_and(|x| x.tag == abs);
-    // a knock-out match has no "get a point"
-    let ziele = c.ziele_heute();
-    let reihen: [(&str, Vec<&str>); 3] = [("pm.ziel", ziele.iter().map(|&z| crate::inhalt::t(&format!("sp.ziel.{}", ZIELE[z]))).collect()), ("pm.ton", TOENE.iter().map(|z| crate::inhalt::t(&format!("sp.ton.vor.{z}"))).collect()), ("pm.fokus", FOKUS.iter().map(|z| crate::inhalt::t(&format!("sp.fokus.{z}"))).collect())]; // roh
-    for (k, (titel, opts)) in reihen.iter().enumerate() {
-        ui.text(crate::inhalt::t(titel), r.x, y + 20.0, 14.0, Theme::text2());
-        let an = if k == 0 { ziele.iter().position(|&z| z == v.pm_wahl.1[0]).unwrap_or(0) } else { v.pm_wahl.1[k] };
-        if !schon { if let Some(s) = ui.segment(Rect::new(r.x + 80.0, y, r.w - 80.0, 28.0), opts, an) { v.pm_wahl.1[k] = if k == 0 { ziele[s] } else { s }; } } else { ui.text(opts[an.min(opts.len() - 1)], r.x + 80.0, y + 20.0, 14.0, Theme::text()); }
-        y += 34.0;
-    }
-    if schon { ui.text(crate::inhalt::t("pm.schon_gesprochen"), r.x, y + 18.0, 14.0, Theme::gedaempft()); return; }
-    if ui.button(Rect::new(r.x, y + 2.0, 220.0, 32.0), crate::inhalt::t("pm.knopf"), true) {
-        let w = v.pm_wahl.1;
-        match c.teamgespraech_vor(w[0], w[1], w[2]) { Ok(m) => v.toast(&m, true), Err(x) => v.toast(&x, false) }
-    }
-}
-
 /// "Undo the match" while Undo leads to right before it; true: clicked and done.
 fn undo_knopf(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) -> bool {
     if !c.undo_vor_spiel() || !ui.button(r, crate::inhalt::t("undo.spiel"), false) { return false; }
@@ -363,6 +471,10 @@ fn undo_knopf(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) -> bool {
     v.toast(crate::inhalt::t("undo.ok"), true);
     true
 }
+
+/// To today's match: first the line-up, from there to the page before the match. Straight there once it is reported or
+/// when the assistant picks the team.
+pub fn zum_spiel(v: &mut View, c: &Career) { v.go(if v.page == Page::Aufstellung || c.co_lineup || c.elf_gemeldet() { Page::Spieltag } else { Page::Aufstellung }); }
 
 pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // a match left before its end (day went on elsewhere): its page and reader must not stand in for the next match
@@ -384,21 +496,32 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
         };
         let f = c.fixture(fi);
         // preview of the FL27 kick-off part with the direct start (screenshots, Fabian 26.11.)
-        let anpfiff = std::env::var("CALCIOM_ANPFIFF").is_ok();
-        if anpfiff { (c.fl27_erlaubt, c.fl27_bestaetigt, c.direktstart) = (true, true, true); }
+        if std::env::var("CALCIOM_ANPFIFF").is_ok() { (c.fl27_erlaubt, c.fl27_bestaetigt, c.direktstart) = (true, true, true); }
         v.mv_tag = c.abs();
-        v.mv = Some(MatchView { res: MatchResult { h: f.h, a: f.a, ..Default::default() }, minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: None, manual_open: anpfiff, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: std::env::var("CALCIOM_VORLAUF").ok().and_then(|x| x.parse().ok()).unwrap_or(0), eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None });
+        v.weg_spieler = None;
+        // the assistant's line-up is the one of today, and what the page shows is what gets reported
+        if c.co_lineup && !c.elf_gemeldet() { c.auto_lineup(); }
+        let vorschau = std::env::var("CALCIOM_VORLAUF").ok().and_then(|x| x.parse::<u8>().ok());
+        if vorschau.is_some_and(|x| x > 0) { c.elf_melden(); }
+        v.mv = Some(MatchView { res: MatchResult { h: f.h, a: f.a, ..Default::default() }, minute: 0.0, speed: 1.0, phase: 0, ended_at: 0.0, manual: None, halbzeit: 0, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], vorlauf: vorschau.unwrap_or(c.elf_gemeldet() as u8), eingriff: Default::default(), vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None });
     }
     let mut mv = v.mv.take().unwrap();
     let (h, a) = (mv.res.h, mv.res.a);
+    // nothing behind the first page without a reported line-up
+    if mv.phase == 0 && mv.vorlauf > 0 && v.fl27.is_none() && c.today_match().is_some() && !c.elf_gemeldet() { mv.vorlauf = 0; }
     // a goal takes the whole page for a moment; the clock waits
     if mv.phase == 1 && tor_seite(ui, c, &mut mv) { v.mv = Some(mv); return; }
-    let sb = Rect::new(leiste_breite(), KOPF_H, breite() - leiste_breite(), if mv.phase == 1 { (hoehe() * 0.2).clamp(150.0, 206.0) } else { 150.0 });
+    let sb = Rect::new(leiste_breite(), KOPF_H, breite() - leiste_breite(), if mv.phase == 1 { (hoehe() * 0.2).clamp(150.0, 206.0) } else if mv.phase == 0 && mv.vorlauf <= 1 && v.fl27.is_none() { 116.0 } else { 150.0 });
     anzeigetafel(ui, c, &mv, sb);
     let body = Rect::new(x0() + 4.0, sb.y + sb.h + 16.0, cbreite(), hoehe() - sb.y - sb.h - 32.0);
     match mv.phase {
-        0 if mv.vorlauf < 3 && v.fl27.is_none() => {
+        0 if mv.vorlauf == 0 && v.fl27.is_none() => {
             vorlauf_seite(ui, v, c, &mut mv, body);
+            v.mv = Some(mv);
+            return;
+        }
+        0 if mv.vorlauf == 1 && v.fl27.is_none() => {
+            aufgebot_seite(ui, v, c, &mut mv, body);
             v.mv = Some(mv);
             return;
         }
@@ -411,52 +534,18 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
             if live_an && c.feature("parallel") { c.parallel_ziehen(); } // roh
             // it also covers the page banner: its own scoreboard says what the banner would
             let live_flaeche = Rect::new(x0() + 4.0, KOPF_H + 8.0, cbreite(), hoehe() - KOPF_H - 24.0);
-            // opponent report and kickoff choices
-            let opp = if h == c.own { a } else { h };
-            let r = Rect::new(body.x, body.y, body.w * 0.5 - 6.0, body.h);
-            ui.card_titled(r, crate::inhalt::t("gegner.bericht"), Theme::akzent());
-            let oxi = c.gegner_elf_heute(opp);
-            let duo = c.world.duo_elf(opp, &oxi);
-            let ostr = oxi.iter().map(|x| x.2).sum::<f32>() / oxi.len().max(1) as f32 - duo;
-            let mine = c.team_strength();
-            // the numbers shown are the cards'; the odds stay the simulation's
-            let (ostr_z, mine_z) = (crate::wertung::elf(&c.world, &oxi), c.elf_anzeige());
-            let (sh_, sa_) = if h == c.own { (mine, ostr) } else { (ostr, mine) };
-            let (lh, la) = World::rates(sh_, sa_, if h == c.own { c.tactic.style() } else { c.world.clubs[h].style }, if a == c.own { c.tactic.style() } else { c.world.clubs[a].style });
-            let (wir, die) = (crate::spieltiefe::elf(&c.current_xi()), crate::spieltiefe::elf(&oxi));
-            let ti = c.world.tiefe_faktor([h, a], if h == c.own { [&wir, &die] } else { [&die, &wir] }, false);
-            let (ph, pd, pa) = World::win_probs(lh * ti[0], la * ti[1]);
-            ui.text(&crate::tf!("ui.pages.staerke_gegen_deine_trainer", format!("{ostr_z:.0}"), format!("{mine_z:.0}"), crate::inhalt::anzeige(&c.world.clubs[opp].manager)), r.x + 14.0, r.y + 58.0, 17.0, Theme::text());
-            ui.text(&crate::tf!("ui.pages.platz_spielweise", c.world.platz_gespielt(opp).map_or_else(|| "–".into(), |p| p.to_string()), [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][(c.world.clubs[opp].style + 1) as usize]), r.x + 14.0, r.y + 84.0, 17.0, Theme::text2());
-            let bw = r.w - 28.0;
-            let y = r.y + 110.0;
-            rrect(r.x + 14.0, y, bw * ph, 26.0, 4.0, Theme::gut());
-            rrect(r.x + 14.0 + bw * ph, y, bw * pd, 26.0, 0.0, Theme::achtung());
-            rrect(r.x + 14.0 + bw * (ph + pd), y, bw * pa, 26.0, 4.0, Theme::problem());
-            ui.text(&crate::tf!("ui.pages.heimsieg_remis_auswaertssieg", format!("{:.0}", ph * 100.0), format!("{:.0}", pd * 100.0), format!("{:.0}", pa * 100.0)), r.x + 14.0, y + 48.0, 15.0, Theme::text2());
-            ui.text_semi(crate::inhalt::t("ui.pages.gefaehrlichste_spieler"), r.x + 14.0, y + 86.0, 16.0, Theme::text2());
-            let mut top: Vec<(String, usize, (f32, f32), String)> = oxi.iter().map(|x| { let (wert, tipp) = c.platz_zeigen(x.1, &x.0); (x.0.clone(), x.1, wert, tipp) }).collect();
-            top.sort_by(|x, y| (y.2.0 + y.2.1).total_cmp(&(x.2.0 + x.2.1)));
-            for (k, (slot, p, e, tipp)) in top.iter().take(5).enumerate() {
-                let yy = y + 112.0 + k as f32 * 30.0;
-                ui.pos_tag(r.x + 14.0, yy - 5.0, pos_de(slot));
-                ui.player_photo(r.x + 66.0, yy - 5.0, 11.0, c.world.players[*p].id, &c.world.players[*p].name);
-                ui.text(&c.world.players[*p].name, r.x + 84.0, yy, 17.0, Theme::text());
-                name_link(ui, v, *p, &c.world.players[*p].name, r.x + 84.0, yy, 17.0);
-                staerke_zelle(ui, *e, r.x + r.w - 40.0, yy - 6.0, 36.0, || tipp.clone());
-                if c.sicht(*p) >= 4 { zuschlag_text(r.x + r.w - 82.0, yy - 1.0, c.gesamt_auf(*p, slot, None).tag()); }
-            }
-            let r2 = Rect::new(body.x + body.w * 0.5 + 6.0, body.y, body.w * 0.5 - 6.0, body.h);
+            // the stage: a player of each side in the kit chosen for him, the menu between them
+            let mb = (body.w * 0.38).clamp(560.0, 700.0);
+            let r2 = Rect::new(body.x + (body.w - mb) / 2.0, body.y, mb, body.h);
+            anpfiff_buehne(ui, v, c, h, a, body, r2);
+            // a question about the last match in FL27 lies over the menu: nothing under it takes its clicks
+            let frage = v.fl27_abgebrochen.is_some() || v.fl27_ko.is_some();
+            if v.fl27.is_none() && !frage && ui.button(Rect::new(body.x + 14.0, body.y + 14.0, 120.0, 32.0), crate::inhalt::t("karrieren.zurueck"), false) { mv.vorlauf = 1; v.mv = Some(mv); return; }
             ui.card_titled(r2, crate::inhalt::t("gl.anpfiff"), Theme::gold());
-            ui.text(&crate::tf!("ui.pages.deine_startelf", format!("{mine_z:.0}"), FORMATIONS[c.formation], [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][c.tactic.haltung as usize]), r2.x + 14.0, r2.y + 58.0, 17.0, Theme::text());
-            if ui.button(Rect::new(r2.x + 14.0, r2.y + 74.0, 200.0, 32.0), crate::inhalt::t("pm.aufstellung.aendern"), false) { v.mv = Some(mv); v.go(Page::Aufstellung); return; }
-            if c.press.is_some() {
-                ui.text(crate::inhalt::t("ui.pages.die_pressekonferenz_vor_dem_spiel"), r2.x + 14.0, r2.y + 126.0, 15.0, Theme::achtung());
-                // straight to the questions (dr_Primus 17.12.)
-                if ui.button(Rect::new(r2.x + 224.0, r2.y + 74.0, 220.0, 32.0), crate::inhalt::t("ui.wj.presse.knopf"), true) { v.mv = Some(mv); v.go(Page::Presse); v.tab = 1; ui.play(crate::id("pressefrage")); return; }
-            }
-            if ui.button(Rect::new(r2.x + 14.0, r2.y + 142.0, (r2.w - 40.0) / 2.0, 50.0), crate::inhalt::t("ui.pages.spielen_fl27"), false) { mv.manual_open = true; }
-            if ui.button_gold(Rect::new(r2.x + 26.0 + (r2.w - 40.0) / 2.0, r2.y + 142.0, (r2.w - 40.0) / 2.0, 50.0), crate::inhalt::t("dm.knopf.simulieren")) {
+            let elf = crate::tf!("ui.pages.deine_startelf", format!("{:.0}", c.elf_anzeige()), FORMATIONS[c.formation], [crate::inhalt::t("ui.wort.defensiv"), crate::inhalt::t("ui.wort.ausgewogen"), crate::inhalt::t("ui.wort.offensiv")][c.tactic.haltung as usize]);
+            ui.text(&ui.fit(&elf, 15.0, r2.w - 28.0), r2.x + 14.0, r2.y + 58.0, 15.0, Theme::text2());
+            // the smaller way: simulation
+            if ui.button(Rect::new(r2.x + 14.0, r2.y + 70.0, r2.w - 28.0, 32.0), crate::inhalt::t("dm.knopf.simulieren"), false) {
                 c.undo_merken();
                 c.press = None;
                 mv.res = c.prepare_match_offen();
@@ -466,25 +555,24 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 mv.eingriff.intro = get_time() as f32;
                 ui.play(crate::id("anpfiff"));
             }
-            if !mv.manual_open && !live_an { teamgespraech_karte(ui, v, c, Rect::new(r2.x + 14.0, r2.y + 210.0, r2.w - 28.0, r2.h - 224.0), opp); }
-            if !mv.manual_open {
-                if live_an { ui.clicked = klick; crate::livespiel::zeichnen(ui, v, c, h, a, live_flaeche); halbzeit_fl27(ui, v, c, h, a, live_flaeche); }
-                v.mv = Some(mv);
-                return;
-            }
             // FL27: start via Lutris, then the memory reader brings the result back (Modul-Paket FL27-Anbindung §5)
-            let mut y = r2.y + 206.0;
-            if !c.fl27_erlaubt {
+            let mut y = r2.y + 116.0;
+            if frage {
+            } else if !c.fl27_erlaubt {
                 ui.paragraph(crate::inhalt::t("ui.pages.der_spielstart_aus_pes_m"), r2.x + 14.0, y, 15.0, r2.w - 28.0, Theme::text2());
                 if ui.button(Rect::new(r2.x + 14.0, y + 50.0, 240.0, 34.0), crate::inhalt::t("ui.pages.spielstart_erlauben"), false) { c.fl27_erlaubt = true; }
+                y += 100.0;
+                stadionblick(ui, v, c, Rect::new(r2.x + 14.0, y + 6.0, r2.w - 28.0, r2.y + r2.h - 84.0 - y - 6.0));
             } else if !c.fl27_bestaetigt {
                 ui.paragraph(crate::inhalt::t("ui.pages.die_karriere_wird_in_den"), r2.x + 14.0, y, 15.0, r2.w - 28.0, Theme::text2());
                 if ui.button(Rect::new(r2.x + 14.0, y + 70.0, 300.0, 34.0), crate::inhalt::t("ui.pages.verstanden_nicht_mehr_fragen"), false) { c.fl27_bestaetigt = true; }
+                y += 120.0;
+                stadionblick(ui, v, c, Rect::new(r2.x + 14.0, y + 6.0, r2.w - 28.0, r2.y + r2.h - 84.0 - y - 6.0));
             } else if v.fl27.is_none() {
                 // the running FL27 lacks a club's new league or first tactics: start anyway or restart FL27 (Fabian 26.11.)
-                let trotzdem = v.fl27_neustart_frage && ui.button(Rect::new(r2.x + 14.0, y + 52.0, 300.0, 34.0), crate::inhalt::t("ui.live.trotzdem_starten"), false);
-                if v.fl27_neustart_frage { ui.paragraph(crate::inhalt::t("ui.live.trotzdem_hinweis"), r2.x + 330.0, y + 52.0, 14.0, r2.w - 344.0, Theme::achtung()); }
-                if ui.button_gold(Rect::new(r2.x + 14.0, y, r2.w - 28.0, 44.0), crate::inhalt::t("ui.pages.match_in_fl27_starten")) || trotzdem {
+                let trotzdem = v.fl27_neustart_frage && ui.button(Rect::new(r2.x + 14.0, y + 66.0, 300.0, 34.0), crate::inhalt::t("ui.live.trotzdem_starten"), false);
+                if v.fl27_neustart_frage { ui.paragraph(crate::inhalt::t("ui.live.trotzdem_hinweis"), r2.x + 330.0, y + 66.0, 14.0, r2.w - 344.0, Theme::achtung()); }
+                if ui.button_gold(Rect::new(r2.x + 14.0, y, r2.w - 28.0, 58.0), crate::inhalt::t("ui.pages.match_in_fl27_starten")) || trotzdem {
                     c.fl27_trotzdem = trotzdem;
                     c.fl27_neustart = false;
                     let mut st = Fl27Start { c: &mut *c, assets: fl27_assets(), log: vec![] };
@@ -497,36 +585,19 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                         Err(e) => { v.fl27_log.push(e.clone()); v.toast(&e, false); ui.play(crate::id("fehler")); }
                     }
                 }
-                y += if v.fl27_neustart_frage { 104.0 } else { 52.0 };
-                // match length, weather and difficulty as dropdowns in one row (Fabian 26.11.), only the direct start sets them
-                if c.direktstart {
-                    let felder = anpfiff_felder(c, Rect::new(r2.x + 14.0, y + 2.0, r2.w - 28.0, 40.0));
-                    if let Some((f, i)) = auswahl_vorher(ui, v, &felder) { anpfiff_setzen(c, f, i); }
-                    y += 56.0;
-                    // the kits from the kitserver, as a picture, picked here (Fabian 26.11.)
-                    let tag = c.today_match().map(|t| c.fixture(t).day).unwrap_or(c.world.day);
-                    let mut nr = c.trikot_nr(tag);
-                    let mut neu = false;
-                    let mit = crate::fl27::TRIKOTWAHL && [h, a].iter().any(|&x| !crate::trikots::von_team(c.world.clubs[x].id).is_empty());
-                    if mit { ui.text(crate::inhalt::t("ui.fl27.trikots"), r2.x + 14.0, y + 62.0, 15.0, Theme::text2()); }
-                    for (k, club) in [h, a].into_iter().enumerate().filter(|_| mit) {
-                        let liste = crate::trikots::von_team(c.world.clubs[club].id);
-                        if liste.is_empty() { continue; }
-                        let x = r2.x + 200.0 + k as f32 * 200.0;
-                        let i = if k == 0 { &mut nr.0 } else { &mut nr.1 };
-                        *i = (*i).min(liste.len() as u8 - 1);
-                        ui.trikot(Rect::new(x + 40.0, y, 96.0, 110.0), &liste[*i as usize]);
-                        ui.text_center(&format!("{} {}/{}", c.world.clubs[club].short, *i + 1, liste.len()), x + 88.0, y + 128.0, 14.0, Theme::text2());
-                        if liste.len() > 1 {
-                            if ui.button(Rect::new(x, y + 40.0, 32.0, 32.0), "<", false) { *i = (*i + liste.len() as u8 - 1) % liste.len() as u8; neu = true; } // roh
-                            if ui.button(Rect::new(x + 144.0, y + 40.0, 32.0, 32.0), ">", false) { *i = (*i + 1) % liste.len() as u8; neu = true; } // roh
-                        }
-                    }
-                    if neu { c.trikotwahl = Some((tag, nr.0, nr.1)); }
-                    if mit { y += 146.0; }
-                    auswahl_zeichnen(ui, v, &felder);
-                }
+                y += if v.fl27_neustart_frage { 118.0 } else { 70.0 };
+                // match length, weather, time of day and difficulty as dropdowns (Fabian 26.11.), only the direct start sets them
+                let felder = if c.direktstart {
+                    let mut f = anpfiff_felder(c, r2);
+                    let fw = (r2.w - 38.0) / 2.0;
+                    for (k, f) in f.iter_mut().enumerate() { f.r = Rect::new(r2.x + 14.0 + (k % 2) as f32 * (fw + 10.0), y + (k / 2) as f32 * 50.0, fw, 42.0); }
+                    y += 108.0;
+                    if let Some((f, i)) = auswahl_vorher(ui, v, &f) { anpfiff_setzen(c, f, i); }
+                    f
+                } else { vec![] };
                 for l in v.fl27_log.iter().rev().take(3) { let t = ui.fit(l, 14.0, r2.w - 28.0); ui.text(&t, r2.x + 14.0, y + 14.0, 14.0, Theme::text2()); y += 18.0; }
+                stadionblick(ui, v, c, Rect::new(r2.x + 14.0, y + 6.0, r2.w - 28.0, r2.y + r2.h - 84.0 - y - 6.0));
+                auswahl_zeichnen(ui, v, &felder);
             } else {
                 // the direct start: no instructions but the two presses in the main menu, only what FL27 is doing (Fabian 26.11.)
                 if !c.direktstart { for l in c.fl27_ansage() { y = ui.paragraph(&format!("• {l}"), r2.x + 14.0, y + 14.0, 15.0, r2.w - 28.0, Theme::text()) - 8.0; } }
@@ -635,10 +706,10 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     Err(e) => v.fl27_status = e,
                 }
             }
-            ui.text_semi(crate::inhalt::t("ui.pages.ohne_mitlesen_ergebnis_von_hand"), r2.x + 14.0, r2.y + r2.h - 104.0, 15.0, Theme::text2());
-            let yy = r2.y + r2.h - 92.0;
+            ui.text_semi(crate::inhalt::t("ui.pages.ohne_mitlesen_ergebnis_von_hand"), r2.x + 14.0, r2.y + r2.h - 64.0, 15.0, Theme::text2());
+            let yy = r2.y + r2.h - 52.0;
             for (k, side) in [(0usize, h), (1usize, a)] {
-                let x = r2.x + 14.0 + k as f32 * 200.0;
+                let x = r2.x + 14.0 + k as f32 * 168.0;
                 ui.text(&c.world.clubs[side].short, x, yy + 24.0, 18.0, Theme::text());
                 // no score until the person sets one: an untouched 0:0 was booked by a click on the button beside it
                 let wert = |m: (u8, u8)| if k == 0 { m.0 } else { m.1 };
@@ -651,7 +722,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 }
                 ui.title(&mv.manual.map_or("–".to_string(), |m| wert(m).to_string()), x + 98.0, yy + 30.0, 30.0, Theme::text());
             }
-            if v.fl27_ko.is_none() && ui.button(Rect::new(r2.x + 420.0, yy, 220.0, 36.0), crate::inhalt::t("ui.pages.ergebnis_uebernehmen"), false) {
+            if v.fl27_ko.is_none() && ui.button(Rect::new(r2.x + r2.w - 212.0, yy, 198.0, 36.0), crate::inhalt::t("ui.pages.ergebnis_uebernehmen"), false) {
                 if let Some(m) = mv.manual {
                     let res = c.hand_ergebnis(m);
                     let ko = matches!(c.today_match(), Some((Wo::Pokal(ci), i)) if c.world.ko_offen(ci, i, res.hg, res.ag));
@@ -815,8 +886,7 @@ pub(super) fn spieltag(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let r = Rect::new(x0() + cbreite() / 2.0 - 220.0, 330.0, 440.0, 90.0);
                 rrect(r.x, r.y, r.w, r.h, 18.0, alpha(Theme::verein(), a));
                 let t = crate::inhalt::t("ui.nach.jubel");
-                let w = measure_text(t, Some(&ui.head), 64, 1.0).width;
-                ui.title(t, r.x + r.w / 2.0 - w / 2.0, r.y + 66.0, 64.0, alpha(Theme::verein_auf(), a));
+                ui.title_center(t, r.x + r.w / 2.0, r.y + 66.0, 64.0, alpha(Theme::verein_auf(), a));
             }
             let r2 = Rect::new(body.x + body.w * 0.66 + 12.0, body.y, body.w * 0.34 - 12.0, body.h);
             if c.press.is_some() { press_card(ui, v, c, r2); } else {
@@ -917,7 +987,9 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
     let sw = r.w * 0.34;
     // the table
     let tr = Rect::new(r.x, r.y, sw, r.h);
-    ui.card_titled(tr, &c.world.leagues[l].anzeige(), Theme::akzent());
+    // our league's font, also after a cup match
+    let schrift = wo_look(c, Wo::Liga(l)).schrift;
+    crate::schriften::mit(schrift, || ui.card_titled(tr, &c.world.leagues[l].anzeige(), Theme::akzent()));
     let tab = c.world.table(l);
     let bewegung = bewegung(&c.world, l, &tab);
     let zh = ((tr.h - 60.0) / tab.len().max(1) as f32).clamp(14.0, 26.0);
@@ -933,7 +1005,7 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
         else if d < 0 { draw_triangle(vec2(ax - 5.0, ay - 3.0), vec2(ax + 5.0, ay - 3.0), vec2(ax, ay + 4.0), Theme::problem()); }
         else { draw_circle(ax, ay, 2.0, Theme::gedaempft()); }
         ui.club_crest(tr.x + 56.0, y + zh * 0.45, zh * 0.36, c.world.clubs[row.club].id, club_color(c, row.club).0, &c.world.clubs[row.club].short);
-        ui.text(&ui.fit(&c.world.clubs[row.club].name, 12.0, tr.w - 150.0), tr.x + 74.0, y + zh * 0.72, 12.0, Theme::text());
+        crate::schriften::mit(schrift, || ui.verein(&c.world.clubs[row.club].name, tr.x + 74.0, y + zh * 0.72, 12.0, tr.w - 150.0, Theme::text(), false, 0.0));
         ui.text_right(&format!("{:+}", row.gf - row.ga), tr.x + tr.w - 44.0, y + zh * 0.72, 12.0, Theme::text2());
         ui.text_right(&format!("{}", row.pts), tr.x + tr.w - 12.0, y + zh * 0.72, 12.0, Theme::text());
     }
@@ -948,9 +1020,9 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
         let unser = i == 0;
         rrect(mr.x + 8.0, y, mr.w - 16.0, 36.0, 8.0, if unser { alpha(Theme::akzent(), 0.14) } else { Theme::erhoehung() });
         ui.club_crest(mr.x + 26.0, y + 18.0, 11.0, c.world.clubs[*h].id, club_color(c, *h).0, &c.world.clubs[*h].short);
-        ui.text(&ui.fit(&c.world.clubs[*h].name, 13.0, mr.w * 0.34), mr.x + 44.0, y + 23.0, 13.0, Theme::text());
+        ui.verein(&c.world.clubs[*h].name, mr.x + 44.0, y + 23.0, 13.0, mr.w * 0.34, Theme::text(), false, 0.0);
         ui.title(&format!("{}:{}", res.hg, res.ag), mr.x + mr.w / 2.0 - 18.0, y + 27.0, 22.0, Theme::text());
-        ui.text_right(&ui.fit(&c.world.clubs[*a].name, 13.0, mr.w * 0.34), mr.x + mr.w - 44.0, y + 23.0, 13.0, Theme::text());
+        ui.verein(&c.world.clubs[*a].name, mr.x + mr.w - 44.0, y + 23.0, 13.0, mr.w * 0.34, Theme::text(), false, 1.0);
         ui.club_crest(mr.x + mr.w - 26.0, y + 18.0, 11.0, c.world.clubs[*a].id, club_color(c, *a).0, &c.world.clubs[*a].short);
     }
     // the voices on our result
@@ -974,7 +1046,7 @@ fn nach_spieltag(ui: &mut Ui, v: &mut View, c: &Career, mv: &MatchView, r: Rect)
         ui.text_semi(t("ui.nach.des_spiels"), pr.x + 14.0, y + 12.0, 13.0, Theme::gedaempft());
         let pl = &c.world.players[p];
         ui.player_photo(pr.x + 44.0, y + 52.0, 28.0, pl.id, &pl.name);
-        let nm = ui.fit(&pl.name, 22.0, pr.w - 150.0);
+        let nm = ui.fit_title(&pl.name, 22.0, pr.w - 150.0);
         ui.title(&nm, pr.x + 84.0, y + 50.0, 22.0, Theme::text());
         name_link(ui, v, p, &nm, pr.x + 84.0, y + 50.0, 22.0);
         if pl.team >= 0 { ui.text(&c.world.clubs[pl.team as usize].name.clone(), pr.x + 84.0, y + 72.0, 13.0, Theme::text2()); }
@@ -1150,6 +1222,117 @@ fn halbzeit_fl27(ui: &mut Ui, v: &mut View, c: &mut Career, h: usize, a: usize, 
     }
 }
 
+/// The kit `schritt` further than `nr`; one without a picture (it would be a plain shirt) is passed over while another has one.
+fn weiter(liste: &[crate::trikots::Trikot], nr: u8, schritt: u8) -> u8 {
+    let n = liste.len() as u8;
+    (1..n).map(|i| ((nr as u16 + i as u16 * schritt as u16) % n as u16) as u8).find(|&i| liste[i as usize].textur.is_some()).unwrap_or(if liste[nr as usize].textur.is_some() { nr } else { (nr + schritt) % n })
+}
+/// The stage of the kick-off page: both clubs' colours and crests, before them a player of each in 3D (else his photo) in the
+/// kit chosen for the match, below him the choice of the kit, which only the direct start hands to FL27. `menue`: the menu
+/// between them.
+fn anpfiff_buehne(ui: &mut Ui, v: &View, c: &mut Career, h: usize, a: usize, r: Rect, menue: Rect) {
+    let sp = menue.x - r.x;
+    if sp < 150.0 { return; }
+    let klubs = [h, a];
+    let listen = klubs.map(|k| crate::trikots::von_team(c.world.clubs[k].id));
+    let tag = c.today_match().map_or(c.world.day, |t| c.fixture(t).day);
+    let wahl = c.trikot_nr(tag);
+    let mut nr = [wahl.0, wahl.1];
+    for (n, l) in nr.iter_mut().zip(&listen) { *n = (*n).min((l.len() as u8).saturating_sub(1)); }
+    // the best with a 3D face, not the player to watch when there is another
+    let wer = klubs.map(|k| {
+        let elf = if k == c.own { c.current_xi() } else { c.gegner_elf_heute(k) };
+        let (alle, star) = (vorzeigbar(c, &elf), schluesselspieler(c, k).first().copied());
+        let frei = |p: &usize| Some(*p) != star;
+        alle.iter().copied().find(|p| frei(p) && in_3d(c, *p, k as i32)).or_else(|| alle.iter().copied().find(|&p| in_3d(c, p, k as i32))).or_else(|| alle.iter().copied().find(|p| frei(p))).or(alle.first().copied())
+    });
+    let fuss = 118.0;
+    let unten = r.y + r.h - fuss;
+    // turned to each other: across they take 0.17 to 0.73 and 0.14 to 0.75 of the picture (figur_bis), a hand or elbow some
+    // more towards the menu: the free room is there, and what it is not enough for he moves aside (schub)
+    let mass = anpfiff_mass(sp, r.h - fuss - 60.0);
+    let gr = mass.0;
+    // not under the live view of a match in FL27, which covers them
+    let paar: Vec<(usize, i32, f32)> = (0..2).filter_map(|k| Some((wer[k]?, klubs[k] as i32, [28.0, -70.0][k]))).collect();
+    let bilder = if v.fl27_ansicht.is_none() && paar.len() == 2 { figuren_einzeln(ui, c, &paar, mass) } else { vec![None, None] };
+    for k in 0..2 {
+        let cl = c.world.clubs[klubs[k]].clone();
+        let b = Rect::new(if k == 0 { r.x } else { r.x + r.w / 2.0 }, r.y, r.w / 2.0, r.h);
+        let mitte = if k == 0 { r.x + sp / 2.0 } else { r.x + r.w - sp / 2.0 };
+        crate::ui::buehne_kante(b, club_color(c, klubs[k]).0, false);
+        let bis = if bilder[k].is_some() { crate::figur::wappen_verlauf(Rect::new(b.x, unten - gr.y, gr.x, gr.y)) } else { (b.y + b.h, b.y + b.h) };
+        ui.club_crest_verlauf(mitte, r.y + (r.h - fuss) * 0.45, (sp * 0.42).min((r.h - fuss) * 0.4), cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short, 0.35, bis);
+        let spalte = Rect::new(if k == 0 { r.x } else { menue.x + menue.w }, r.y, sp, unten - r.y);
+        if let Some(p) = wer[k] {
+            let pl = &c.world.players[p];
+            let passt = bilder[k].is_some() && crate::figur::anziehen(pl.id, cl.id, nr[k]);
+            match &bilder[k] {
+                Some(f) if passt => {
+                    let x = mitte - gr.x * [0.49, 0.405][k];
+                    let weg = crate::figur::weit(pl.id, cl.id).map_or(0.0, |w| schub(w, x, gr.x, spalte.x + 6.0, spalte.x + sp - 6.0));
+                    figur_im(f, Rect::new(x + weg, unten - gr.y, gr.x, gr.y), spalte, 1.0);
+                }
+                _ => { let g = (sp - 30.0).min(240.0); ui.portraet_oder_figur(Rect::new(mitte - g / 2.0, unten - g, g, g), pl.id, &pl.name); }
+            }
+        }
+        draw_rectangle(spalte.x, unten, sp, fuss - if Theme::oled() { 3.0 } else { 0.0 }, alpha(BLACK, 0.45));
+        if let Some(p) = wer[k] { ui.title_center(&ui.fit(c.world.players[p].kurz(), 22.0, sp - 20.0), mitte, unten + 26.0, 22.0, WHITE); }
+        let liste = &listen[k];
+        if !crate::fl27::TRIKOTWAHL || !c.direktstart || !c.fl27_bestaetigt || liste.is_empty() { continue; }
+        ui.trikot(Rect::new(mitte - 34.0, unten + 34.0, 68.0, 76.0), &liste[nr[k] as usize]);
+        ui.text_center(&format!("{}/{}", nr[k] + 1, liste.len()), mitte + 62.0, unten + 104.0, 13.0, WHITE);
+        if liste.len() > 1 && v.fl27.is_none() {
+            let n = liste.len() as u8;
+            let alt = nr[k];
+            if ui.button(Rect::new(mitte - 84.0, unten + 52.0, 36.0, 36.0), "<", false) { nr[k] = weiter(liste, nr[k], n - 1); } // roh
+            if ui.button(Rect::new(mitte + 48.0, unten + 52.0, 36.0, 36.0), ">", false) { nr[k] = weiter(liste, nr[k], 1); } // roh
+            if alt != nr[k] { c.trikotwahl = Some((tag, nr[0], nr[1])); }
+        }
+    }
+}
+
+/// The view into the ground in the free room `r` of the kick-off menu: its picture and name, how full it gets, whose fans
+/// come along, the mood, kick-off and weather.
+fn stadionblick(ui: &mut Ui, v: &View, c: &Career, r: Rect) {
+    let t = crate::inhalt::t;
+    let Some(m) = c.today_match() else { return };
+    if r.h < 120.0 || v.fl27_ansicht.is_some() { return; }
+    let f = c.fixture(m);
+    let hc = &c.world.clubs[f.h];
+    let (heim, neutral) = (f.h == c.own, matches!(m.0, Wo::Pokal(k) if c.world.cups[k].fx[m.1].neutral));
+    let rd = crate::realdaten::verein(&hc.name);
+    let zeilen = 5.0;
+    let bh = (r.h - zeilen * 25.0 - 34.0).clamp(56.0, r.w * 0.5);
+    let b = Rect::new(r.x, r.y, r.w, bh);
+    crate::ui::buehne(b, club_color(c, f.h).0);
+    if !neutral { ui.stadion_bild(b, hc.id, &hc.name); }
+    // opaque: the pictures carry a caption there
+    draw_rectangle(b.x, b.y + b.h - 50.0, b.w, 50.0, BLACK);
+    let name = if neutral { t("ui.weg.neutral").to_string() } else { rd.map(|x| x.stadion.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| crate::tf!("ui.vorlauf.stadion_von", hc.name.clone())) };
+    ui.title(&ui.fit(&name, 22.0, b.w - 24.0), b.x + 12.0, b.y + b.h - 25.0, 22.0, WHITE);
+    let ort = if neutral { String::new() } else { rd.map(|x| crate::realdaten::ort(x).to_string()).unwrap_or_default() };
+    let wann = format!("{} · {}", date::long(c.world.season, f.day), crate::ligaregeln::zeit_text(f.zeit)); // roh
+    ui.text(&ui.fit(&[ort, wann].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "), 14.0, b.w - 24.0), b.x + 12.0, b.y + b.h - 8.0, 14.0, alpha(WHITE, 0.9)); // roh
+    let mut y = b.y + b.h + 24.0;
+    let zahl = |n: u32| crate::world::ganzzahl(n);
+    let mut zeile = |ui: &Ui, titel: &str, wert: &str, farbe: Color| {
+        let wert = ui.fit(wert, 15.0, r.w * 0.62);
+        ui.text_right(&wert, r.x + r.w, y, 15.0, farbe);
+        ui.text(&ui.fit(titel, 15.0, r.w - ui.measure(&wert, 15.0) - 14.0), r.x, y, 15.0, Theme::text2());
+        y += 25.0;
+    };
+    if let Some(x) = c.besuch_heute() {
+        let voll = x.zuschauer as f32 / x.plaetze.max(1) as f32;
+        zeile(ui, t("ui.weg.zuschauer"), &crate::tf!("ui.weg.von_plaetzen", zahl(x.zuschauer), zahl(x.plaetze)), Theme::text());
+        zeile(ui, t("ui.weg.auslastung"), &if x.voll { crate::tf!("ui.weg.ausverkauft", format!("{:.0}", voll * 100.0)) } else { format!("{:.0} %", voll * 100.0) }, if x.voll { Theme::gold() } else { Theme::text() });
+        if let Some(g) = x.gaeste { zeile(ui, t(if heim { "ui.weg.gaeste" } else { "ui.weg.eigene_fans" }), &zahl(g), Theme::text()); }
+        let derby = c.world.derby(f.h, f.a).is_some();
+        let stufe = if derby && voll > 0.8 || voll >= 0.97 { "kessel" } else if voll >= 0.8 { "laut" } else if voll >= 0.55 { "gut" } else { "ruhig" }; // roh
+        zeile(ui, t("ui.weg.stimmung"), t(&format!("ui.weg.stimmung.{stufe}")), if derby { Theme::gold() } else { Theme::text() });
+    } else { zeile(ui, t("ui.weg.zuschauer"), t("ui.weg.testspiel"), Theme::text2()); }
+    if let Some(w) = c.wetter_zeile(&f) { ui.text_passend(w, r.x, y, 14.0, r.w, 2, Theme::text2()); }
+}
+
 const STUFEN: [u8; 7] = [0, 5, 8, 10, 15, 20, 30];
 /// The kick-off choices in one row of `r` (Fabian 26.11., 3.12.: each optional, its first entry leaves it as now and
 /// FL27's match menu can still change it): match length, weather, time of day, difficulty. Shared with the sandbox.
@@ -1183,6 +1366,54 @@ pub fn minuten_stufe(i: usize) -> u8 { STUFEN.get(i).copied().unwrap_or(0) }
 pub(super) fn anpfiff_setzen(c: &mut Career, f: usize, i: usize) {
     if c.anpfiff_fest && (f == 0 && c.spielminuten > 0 || f == 3 && c.schwierigkeit > 0) { return; }
     match f { 0 => c.spielminuten = STUFEN[i], 1 => c.wetter_wahl = i as u8, 2 => c.tageszeit_wahl = i as u8, _ => c.schwierigkeit = i as u8 }
+}
+#[cfg(test)]
+mod vorlauf_t {
+    use super::*;
+    #[test]
+    fn trikot_ohne_bild_wird_uebersprungen() {
+        let k = |bild: bool| crate::trikots::Trikot { name: String::new(), farben: [0; 4], textur: bild.then(|| crate::fl27::Quelle::Datei("x".into())) };
+        let l = [k(true), k(true), k(false)];
+        assert_eq!((weiter(&l, 1, 1), weiter(&l, 0, 2)), (0, 1));
+        assert_eq!(weiter(&[k(true), k(false)], 0, 1), 0);
+        assert_eq!(weiter(&[k(false), k(false)], 0, 1), 1);
+    }
+    /// A keeper is the player to watch only when he is clearly the best; an outfield player with a 3D face goes before one without.
+    #[test]
+    fn im_blick_feldspieler_in_3d() {
+        let f = |st: [f32; 3], tw: usize, d3: [bool; 3]| im_blick(vec![0, 1, 2], |p| st[p], |p| p == tw, |p| d3[p]);
+        assert_eq!(f([80.0, 79.0, 78.0], 9, [true; 3]), [0, 1, 2]);
+        assert_eq!(f([80.0, 79.0, 78.0], 0, [true; 3]), [1, 0, 2]);
+        assert_eq!(f([80.0, 79.0, 78.0], 0, [true, false, true]), [2, 0, 1]);
+        assert_eq!(f([80.0, 79.0, 78.0], 0, [false; 3]), [1, 0, 2]);
+        assert_eq!(f([85.0, 79.0, 78.0], 0, [true; 3]), [0, 1, 2], "clearly the best");
+        assert_eq!(f([80.0, 79.0, 78.0], 9, [false, false, true]), [2, 0, 1]);
+        assert_eq!(f([80.0, 79.0, 78.0], 9, [false; 3]), [0, 1, 2]);
+        assert_eq!(f([80.0, 79.0, 70.0], 1, [false, true, true]), [0, 1, 2], "no keeper instead of him");
+    }
+    /// At the kick-off he only moves when a hand or elbow would be cut off, and just far enough.
+    #[test]
+    fn haende_bleiben_am_anpfiff_im_bild() {
+        assert_eq!(schub((0.2, 0.8), 0.0, 100.0, 10.0, 90.0), 0.0);
+        assert!((schub((0.2, 0.95), 0.0, 100.0, 10.0, 90.0) + 5.0).abs() < 0.001, "a hand at the right");
+        assert!((schub((0.05, 0.7), 0.0, 100.0, 10.0, 90.0) - 5.0).abs() < 0.001, "an elbow at the left");
+        assert!(schub((0.0, 1.0), 0.0, 100.0, 10.0, 90.0).abs() < 0.001, "too wide: in the middle");
+    }
+    /// The values shown fit the position, a keeper's are his own; the chances add up, and what our scouts do not know is not shown.
+    #[test]
+    fn werte_und_chancen_vor_dem_spiel() {
+        for pos in crate::pesdb::POS { assert_eq!(kernwerte(pos).iter().all(|&i| i >= 20), *pos == *"GK", "{pos}"); } // roh
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        while c.today_match().is_none() { c.end_day().unwrap(); }
+        let f = c.fixture(c.today_match().unwrap());
+        let ((x, y, z), ..) = chancen(&c, f.h, f.a);
+        assert!((x + y + z - 1.0).abs() < 0.001 && x > 0.0 && y > 0.0 && z > 0.0);
+        let opp = if f.h == c.own { f.a } else { f.h };
+        let vor = schluesselspieler(&c, opp);
+        assert_eq!(vor.len(), 3);
+        // two voices, each time
+        for _ in 0..8 { let v = c.duell_stimmen(f.h, f.a, 80.0, 80.0, vor[0], vor[1]); assert!(v.len() == 2 && v.iter().all(|t| !t.is_empty() && !t.contains('%')), "{v:?}"); }
+    }
 }
 #[cfg(test)]
 mod druck_t {

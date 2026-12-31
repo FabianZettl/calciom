@@ -2,6 +2,25 @@
 
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
+## 2.5.0
+
+- **Scouting rebuilt.** The overview shows where your squad needs someone, the finds of the week with a reason for and against each, and what your scouts are doing. A new player search looks for a position, a type of player, "reminds us of" a player you name, country, league, age and fee, and one click puts a scout on it.
+- **Every player has a file of his own in scouting:** what kind of player he is by nature, for his coach and in the matches counted, how he compares with his position in your league, whom he reminds of, and what speaks for and against signing him. What your scouts do not know yet stays a range or open.
+- **A new way to the match in three pages.** First your line-up, then "To the match": a player to watch of each side in 3D with his season and best abilities, two more key players, the chances of a win, draw or defeat, our record, a TV pundit and the other coach, the press conference and the other matches of the matchday. "Next" reports your line-up. From then on it stands for this match; only a player who drops out afterwards can be replaced.
+- **Both line-ups face each other in 3D** in the look of the league or cup, with formation, coach and three points on how each team plays. Here you give the team talk and speak to up to three players on their own.
+- **Talks before the match go deeper.** The team talk has a topic, a tone and a focus. A single talk has a reason (poor form, first match, old club, back from injury and more) and four approaches, and the player answers. Talks change mood and today's strength, up or down, and you see it on the players at once. The same talk again and again wears off.
+- **The kick-off page has a view of the stadium:** expected crowd, how full it gets, away fans or our own who travel along, the mood and the weather. A player of each side stands there in 3D and wears the kit you pick; match length, weather, time of day, difficulty and simulation are in one menu.
+- Fixed: a role picked from the suggestion "Best fit" could change by itself later. It stays now until you change it; the new entry "Automatic" follows the player's abilities.
+- **FL27: your formations with and against the ball work by themselves.** CalcioM switches "Fluid Formation" on for your team when they differ from the kick-off formation, and off when they don't.
+- **TV graphics like a broadcast, in the look of every competition.** All cards over FL27 share one design now, in the colours and font of the league or cup you play in. New: a wide goal card and player of the match with his 3D figure, the score with scorers at half-time and full time, our next matches, what the matchday still has to come, expected goals over the match, possession of the last ten minutes, best players, saves, average positions, the ground and both coaches, and a story before the match (scorer race, title race, last meeting). Only a few come in each half, in breaks, and they take turns from match to match. Every card has its own switch in Settings › Features › TV graphics. Instead of the big card with all match figures, one figure comes at a time on a small card: shots, shots on target, corners, possession, pass accuracy, fouls or expected goals. The live table comes at half-time and at the end, no longer in minute 70.
+- **Fixed: text could turn into black boxes** after new letters had been loaded.
+- **Fixed: stamina in the live view was far too low at half-time** and in the break before extra time: it now shows the recovery at once, like FL27's own bars.
+- Attendance can no longer be higher than the stadium capacity; away games use the capacity shown on the host club's page.
+- Fixed: taking over a club in mid-season, the board and the fans now judge you by the position you found.
+- Fixed: youth network talents get names from their own country and keep their nationality in your academy.
+- Missing fitness costs less strength: about 1 point at 85 %, nothing to see from 90 % on.
+- Fixed: big chances stayed at 0 for matches played in FL27 (they are estimated now and the page says so), and the keeper card shows the match report's opponent xG.
+
 ## 2.4.1 – 30.12.2026
 
 - **Player types show in the numbers:** in simulated matches a player's type decides what he tries, his abilities how well it goes; role, team plan, score, red cards and the direct opponent shift it. Running careers switch with their next season, after a one-time backup the size of the save. Actions are kept per season for the last ten seasons.
@@ -13,6 +32,8 @@ CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release n
 - Players against their old club: who was there for long can be a little better or a little nervous in that match, by his character and how he left. Same rules for both teams; the opponent report names them. A former player of yours gets his own line there (when he left, the fee, his matches for you), and one in the match report if he scores against you. Switch in Settings > Features.
 - FL27: the opponent's coach reads your game. If you always attack through the same area or always build up the same way, he answers, and leaves a gap elsewhere. Good coaches notice sooner, weak ones never. The live view tells you. Switch in Settings > Features.
 - FL27: every AI team gets a playing style from its coach and squad: build-up, tempo, width, crosses, pressing, line, risk. CalcioM writes it before the match. Needs Real Football Intelligence 2.1.0 (Football AI 1.2.0).
+- **Each competition has its own font** for club names, headings and big numbers: Premier League, Bundesliga, Champions League and others, free fonts that resemble the real ones. Switch under Settings › Display; your own TTF files go into the folder "schriften" (file name in wettbewerbslook.toml).
+- **Choose the app's font:** Settings › Display offers Barlow (as before) and Sofia Sans Condensed.
 - **Fixed: some 3D players had strips of skin hanging from an eye down to the chest** (Vinícius Júnior, Lamine Yamal, Loïs Openda and about a thousand more). The eyes of about another thousand sit in their sockets now. A face whose model is damaged shows the photo instead.
 - **Hair and beards look right on many more 3D players** (Lamine Yamal's curls and headband, for one: about one in seven had parts of them drawn with the wrong picture), and their ends are soft now.
 - 3D players with crossed or folded arms hold their thumbs and fingers naturally.

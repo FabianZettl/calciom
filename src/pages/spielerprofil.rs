@@ -199,6 +199,12 @@ fn figur(ui: &Ui, c: &Career, p: usize, bis: f32) -> Option<(Texture2D, Rect, f3
 }
 /// The same in the place of the photo on a stage `k` times the usual height, where there is no room for his column.
 pub(super) fn klein_mass(k: f32) -> (Vec2, f32) { let b = 190.0 * k; figur_lang(b * 1.254, b * 1.75, 214.0 * k) }
+/// His number in FL27's Player.bin, which also names his face folder (face/real/<id>) and his photo (symbol/player/<id>.dds).
+/// None without a record there: the demo world, a new player before the next write, a club added from another world.
+fn fl27_nummer(w: &crate::world::World, p: usize) -> Option<u32> {
+    let pl = &w.players[p];
+    (pl.db && !(pl.team >= 0 && w.clubs[pl.team as usize].fremd)).then_some(pl.id)
+}
 pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let sq = c.squad();
     let p = v.sel_player.filter(|&p| p < c.world.players.len()).unwrap_or(sq[0]);
@@ -331,7 +337,18 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let nat = if land.is_empty() { String::new() } else if let Some(st) = c.world.nat_status(p) { crate::tf!(&format!("ui.nt.status.{st}"), land, pl.profil.laenderspiele, pl.profil.nat_tore) } else { land };
     let iy = iy + 24.0 * k;
     let blass = alpha(fg, 0.88);
+    // his FL27 number small behind it, for face folders; a click copies it
+    let nummer = fl27_nummer(&c.world, p).map(|id| (id.to_string(), format!("ID {id}"))); // roh
+    let nb = nummer.as_ref().map_or(0.0, |n| ui.measure(&n.1, 13.0) + 14.0);
+    let nat = ui.fit(&nat, 15.0, platz - nb);
     ui.text(&nat, tx0, iy, 15.0, blass);
+    if let Some((id, t)) = nummer {
+        let x = if nat.is_empty() { tx0 } else { tx0 + ui.measure(&nat, 15.0) + 14.0 };
+        let r = Rect::new(x - 4.0, iy - 14.0, nb - 6.0, 19.0);
+        let hell = ui.hover(r);
+        ui.text(&t, x, iy, 13.0, alpha(fg, if hell { 1.0 } else { 0.65 }));
+        if ui.hit(r) { macroquad::miniquad::window::clipboard_set(&id); v.toast(&crate::tf!("ui.spp.id_kopiert", id), true); }
+    }
     // buttons (own: talk, watch, transfer list, club; foreign: club, watch, scout, offer, three ways to sound out; former
     // players: a comeback), as wide as their text; a second row when they do not fit. What there is to say stands behind
     let breit: f32 = [tx("spp.k.gespraech"), tx("spp.k.beobachten"), tx("spp.k.liste_angebote"), tx("spp.k.liste_mindest"), tx("spp.k.zum_verein"), crate::inhalt::t("ui.spp.mehr_aktionen")].iter().map(|t| ui.measure_semi(t, 17.6) + 40.0).sum::<f32>()
@@ -385,20 +402,9 @@ pub(super) fn spielerprofil(ui: &mut Ui, v: &mut View, c: &mut Career) {
     } else if pl.team != -2 {
         // Konzept Scouting 3.2: "Scouten" starts a watch assignment with a free scout; once a report exists the button
         // asks another scout for a second opinion
-        let laeuft = c.auftraege.iter().any(|x| !x.fertig && x.spieler == Some(p));
-        let zweite = c.know_of(p) >= crate::regeln::f("scouting", "wissen.bericht_ab") / 100.0;
+        let (laeuft, zweite) = beobachtet(c, p);
         let label = if laeuft { crate::inhalt::t("ui.auftrag.laeuft") } else if zweite { crate::inhalt::t("ui.auftrag.art.zweite") } else { tx("spp.k.scouten") };
-        if knopf(ui, label, laeuft) && !laeuft {
-            let belegt: Vec<String> = c.auftraege.iter().filter(|x| !x.fertig).map(|x| x.scout.clone()).collect();
-            match c.scouts.iter().find(|s| !belegt.contains(&s.name)).map(|s| s.name.clone()) {
-                Some(scout) => {
-                    let art = if zweite { crate::auftraege::ZWEITE } else { crate::auftraege::BEOBACHTEN };
-                    let x = crate::auftraege::Auftrag { art, scout, spieler: Some(p), ..Default::default() };
-                    match c.auftrag_anlegen(x, 21) { Ok(m) => v.toast(&m, true), Err(e) => v.toast(&e, false) }
-                }
-                None => v.toast(crate::inhalt::t("ui.pages.alle_scouts_haben_schon_einen"), false),
-            }
-        }
+        if knopf(ui, label, laeuft) && !laeuft { beobachten(v, c, p); }
         zu.set(c.schon_vergeben(p));
         let vergeben = c.fester_wechsel(p).is_some();
         if knopf(ui, if vergeben { crate::inhalt::t("ui.auftrag.grund.vergeben") } else { tx("spp.k.angebot") }, true) { anfrage_oeffnen(v, c, p, false); return; }
@@ -1039,6 +1045,24 @@ mod tests {
         a.sort();
         b.sort();
         assert_eq!(a, b);
+    }
+}
+#[cfg(test)]
+mod nummer_tests {
+    use super::*;
+    /// The number for face folders only stands there when FL27's database has the player.
+    #[test]
+    fn fl27_nummer_nur_mit_datensatz() {
+        let mut w = crate::world::testwelt(3);
+        let p = w.clubs[0].squad[0];
+        (w.players[p].id, w.players[p].db) = (47287, false);
+        assert_eq!(fl27_nummer(&w, p), None, "no record yet");
+        w.players[p].db = true;
+        assert_eq!(fl27_nummer(&w, p), Some(47287));
+        w.clubs[0].fremd = true;
+        assert_eq!(fl27_nummer(&w, p), None, "a club FL27 does not know");
+        w.players[p].team = -1;
+        assert_eq!(fl27_nummer(&w, p), Some(47287), "without a club");
     }
 }
 #[cfg(test)]

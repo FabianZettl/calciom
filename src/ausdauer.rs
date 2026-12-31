@@ -33,8 +33,13 @@ impl World {
         if pl.team == au.eigen as i32 { f *= 1.0 + au.stab; }
         f.clamp(a("erholung.mindestens"), a("erholung.hoechstens"))
     }
-    /// The weight of missing fitness on the strength in a simulated match.
-    pub fn fitness_gewicht(&self) -> f32 { if self.ausdauer.is_some() { a("spiel.leistung_gewicht") } else { FITNESS_WEIGHT } }
+    /// The share of his strength a player loses today at fitness `fit`: in a simulated match and in the overall shown.
+    pub fn fitness_abzug(&self, fit: f32) -> f32 {
+        static K: std::sync::OnceLock<Vec<(f32, f32)>> = std::sync::OnceLock::new();
+        if self.ausdauer.is_none() { return FITNESS_WEIGHT * (1.0 - fit / 100.0); }
+        let z = |v: &serde_json::Value| v.as_f64().unwrap_or(0.0) as f32;
+        crate::vereinsprofil::kurve(K.get_or_init(|| crate::mensch::arr("ausdauer", "spiel.leistung_abzug").iter().map(|p| (z(&p[0]), z(&p[1]))).collect()), fit)
+    }
     /// The risk of a muscle injury from overload for a player who starts a match at fitness `fit` (0 switched off).
     pub fn ueberlastung_risiko(&self, p: usize, fit: f32) -> f32 {
         if self.ausdauer.is_none() { return 0.0; }
@@ -159,11 +164,28 @@ mod tests {
         let (mut w, p) = welt(false);
         assert_eq!(w.ermuedung(p, 90.0, true), FATIGUE_PER_MATCH);
         assert_eq!(w.erholung_faktor(p), 1.0);
-        assert_eq!(w.fitness_gewicht(), FITNESS_WEIGHT);
+        for fit in [0.0, 50.0, 85.0, 100.0] { assert_eq!(w.fitness_abzug(fit), FITNESS_WEIGHT * (1.0 - fit / 100.0)); }
         assert_eq!(w.ueberlastung_risiko(p, 30.0), 0.0);
         w.players[p].fit = 90.0;
         w.recover_all();
         assert_eq!(w.players[p].fit, 95.0);
+    }
+    /// What a player of 80 loses: nothing to see from 90 % on, about 1 at 85, 2 at 80, 4 at 70, and from 50 % down as much as
+    /// before (a quarter of the missing share). Falling fitness never helps and no single per cent costs a jump.
+    #[test]
+    fn fitness_abzug_kurve() {
+        let (w, _) = welt(true);
+        let ab = |fit: f32| 80.0 * w.fitness_abzug(fit);
+        for (fit, soll) in [(100.0, 0.0), (90.0, 0.4), (85.0, 1.0), (80.0, 2.0), (70.0, 4.0), (60.0, 7.0), (50.0, 10.0), (20.0, 16.0)] {
+            assert!((ab(fit) - soll).abs() < 0.01, "{fit} %: {} instead of {soll}", ab(fit));
+        }
+        assert!(99.0 * w.fitness_abzug(90.0) < 0.5, "not even the best shows a point less at 90 %");
+        for i in 0..1000 {
+            let fit = i as f32 / 10.0;
+            let schritt = ab(fit) - ab(fit + 0.1);
+            assert!(schritt > 0.0 && schritt < 0.05, "{fit} %: step {schritt}");
+            assert!(ab(fit) <= 20.0 * (1.0 - fit / 100.0) + 0.01, "{fit} %: never harder than before");
+        }
     }
     /// One match a week keeps a regular fresh, two a week leave him clearly tired after three weeks; the old model
     /// shows less of it.

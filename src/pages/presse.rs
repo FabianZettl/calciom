@@ -175,7 +175,7 @@ struct PresseMasse {
 /// `frage`, `reaktion` and `antworten` are the lines of the texts, `sitze`: there are press seats (no interview).
 fn presse_masse(r: Rect, sitze: bool, frage: usize, reaktion: usize, antworten: &[usize]) -> PresseMasse {
     let schmal = r.w < 700.0;
-    let spalten = if r.w > 900.0 { 2 } else { 1 };
+    let spalten = if r.w > 640.0 { 2 } else { 1 };
     let kw = (r.w - 32.0 - (spalten as f32 - 1.0) * 10.0) / spalten as f32;
     let knopf = Rect::new(r.x + 16.0, r.y + r.h - 44.0, 220.0_f32.min(r.w - 32.0), 34.0);
     let zeiger = std::array::from_fn(|i| if schmal { let b = (r.w - 32.0) / 4.0; Rect::new(r.x + 16.0 + i as f32 * b, r.y + 152.0, b - 10.0, 28.0) } else { Rect::new(r.x + r.w * 0.58, r.y + 56.0 + i as f32 * 20.0, r.w * 0.42 - 16.0, 19.0) });
@@ -229,7 +229,7 @@ pub fn press_card(ui: &mut Ui, v: &mut View, c: &mut Career, r: Rect) {
     let land = crate::medien::land_kuerzel(&c.world.leagues[c.league()].land);
     let reihe: Vec<(String, u8, f32)> = if gast.is_some() { vec![] } else { c.me.journalisten.iter().take(7).cloned().collect() };
     let zeilen = ui.wrap(&pq.q, 19.0, r.w - 64.0);
-    let spalten = if r.w > 900.0 { 2 } else { 1 };
+    let spalten = if r.w > 640.0 { 2 } else { 1 };
     // room for the scroll bar on the right of every answer
     let aw = (r.w - 32.0 - (spalten as f32 - 1.0) * 10.0) / spalten as f32 - 34.0;
     let antworten: Vec<Vec<String>> = pq.answers.iter().map(|a| ui.wrap(&a.0, 15.0, aw)).collect();

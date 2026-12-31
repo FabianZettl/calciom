@@ -151,7 +151,7 @@ impl Career {
         let alle: Vec<usize> = squad.into_iter().filter(|&p| !darf(p)).collect();
         let vorher: Vec<u8> = alle.iter().map(|&p| self.world.players[p].susp).collect();
         for &p in &alle { self.world.players[p].susp = self.world.players[p].susp.max(1); }
-        self.auto_lineup();
+        for &p in &raus { self.co_nimmt_raus(p); }
         for (k, &p) in alle.iter().enumerate() { self.world.players[p].susp = vorher[k]; }
         let namen: Vec<String> = raus.iter().map(|&p| self.world.players[p].name.clone()).collect();
         let co = self.co_name.clone();

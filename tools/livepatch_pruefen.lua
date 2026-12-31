@@ -132,4 +132,51 @@ assert(ev.livecpk_rewrite(ctx, L .. "game2dPes.bin") == nil, "no CalcioM competi
 files["wetter.txt"] = nil
 ctx.weather_conditions = nil
 assert(ev.set_conditions(ctx, {}) == nil)
+
+-- 1.15: "Fluid Formation" of the own team, in a made-up memory: two teams, the squad as in fluid.txt
+local ffi = require("ffi")
+local groesse, satz = 0x2000, string.char(0, 1, 1, 2, 3, 4, 5, 5, 9, 10, 12) .. string.rep("\20", 22)
+local puffer = ffi.new("uint8_t[?]", groesse)
+local basis = tonumber(ffi.cast("uintptr_t", puffer)) + 8
+local function setzen(ab, s) ffi.copy(puffer + 8 + ab, s, #s) end
+local function u4(x) return string.char(x % 256, math.floor(x / 256) % 256, 0, 0) end
+setzen(784, string.rep("\7", 99))
+local spieler = {}
+for i = 1, 14 do spieler[i] = 500 + i; setzen(1680 + (i - 1) * 8, u4(500 + i)) end
+ffi.cdef[[ typedef struct { void* a; void* b; uint32_t c; uint16_t d; size_t n; uint32_t s; uint32_t p; uint32_t t; } PRUEF_MBI; ]]
+local echt = ffi
+local C = { PL_GetCurrentProcess = function() return echt.cast("void*", 1) end,
+  PL_ReadProcessMemory = function(_, a, b, n, got)
+    local ab = tonumber(echt.cast("uintptr_t", a)) - basis + 8
+    if ab < 0 or ab + n > groesse then return 0 end
+    echt.copy(b, puffer + ab, n) got[0] = n return 1 end,
+  PL_VirtualQuery = function(a, b)
+    if tonumber(echt.cast("uintptr_t", a)) > basis then return 0 end
+    b[0].BaseAddress, b[0].RegionSize, b[0].State, b[0].Protect = echt.cast("void*", basis - 8), groesse, 0x1000, 4
+    return 1 end }
+_G.ffi = setmetatable({ C = C }, { __index = echt })
+memory.unpack = function(_, s) local a, b, c, d = s:byte(1, 4) return a + b * 256 + c * 65536 + d * 16777216 end
+memory.write = function(a, s) setzen(a - basis, s) end
+files["fluid.txt"] = "LOC 0 " .. string.rep("07", 99) .. "\nT 1 " .. table.concat(spieler, " ") .. "\n"
+local ev2 = {}
+dofile("assets/fl27/livepatch/pesm-livepatch.lua").init({ sider_dir = "S\\", register = function(n, f) ev2[n] = f end })
+local A, B = 1680 + 784, 1680 + 944
+local FLOW = "common\\script\\flow\\Exhibition\\ExhibiChangeCompeDesignKind.json"
+local function fluid(s1, s2, s3, vorher, datei)
+  setzen(A, s1 .. s2 .. s3) setzen(B, s1 .. s2 .. s3) setzen(A + 156, string.char(vorher)) setzen(B + 156, "\0")
+  ev2.livecpk_make_key({}, datei or FLOW)
+  assert(puffer[8 + B + 156] == 0, "Plan B stays")
+  return puffer[8 + A + 156]
+end
+local anders = satz:sub(1, 8) .. "\6" .. satz:sub(10)
+local versetzt = satz:sub(1, 32) .. "\21"
+assert(fluid(satz, satz, anders, 0) == 1, "other formation against the ball: on")
+assert(fluid(satz, anders, satz, 0) == 1, "with the ball: on")
+assert(fluid(satz, satz, versetzt, 0) == 1, "only a place moved: on")
+assert(fluid(satz, satz, satz, 1) == 0, "three equal sets: off")
+assert(fluid(satz, satz, anders, 0, "common\\other.json") == 0, "any other file: nothing")
+assert(fluid(satz, satz, anders, 7) == 7, "not a switch there: left alone")
+assert(fluid(satz, satz, "\99" .. satz:sub(2), 0) == 0, "no formation there: left alone")
+for i = 1, 14 do setzen(1680 + (i - 1) * 8, u4(900 + i)) end
+assert(fluid(satz, satz, anders, 0) == 0, "another squad there: left alone")
 print("ok")

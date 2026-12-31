@@ -3,6 +3,8 @@
 
 [tabelle]
 spaet = 0.7                 # Anteil der Saison, ab dem ein Ziel zählt
+sog_ab = 0.5                # ab diesem Anteil der Saison zieht der Abstiegskampf langsam an den FL27-Modulen, bis bei "spaet" die Ziele zählen …
+sog = 5.0                   # … dann mit so viel Zug nach vorn (-10 bis 10; Sieg hilft = 5, Sieg muss = 8)
 abstand_fest = 2.3          # ein Ziel ist realistisch bis zu so vielen Punkten Abstand …
 abstand_je_spiel = 0.7      # … plus so vielen je Spiel, das noch kommt (letzter Spieltag: 3)
 form = 0.03                 # fünf Siege am Stück: so viel mehr eigene und weniger Gegentore, fünf Niederlagen umgekehrt

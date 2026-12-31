@@ -315,7 +315,7 @@ impl Career {
         text.join("\n") // roh
     }
     /// Why the player with this id cannot start in the next match, None if he can.
-    fn fehlgrund(&self, id: u32) -> Option<&'static str> {
+    pub(crate) fn fehlgrund(&self, id: u32) -> Option<&'static str> {
         let Some(p) = self.pid(id) else { return Some(crate::inhalt::t("ui.vorl.weg")) };
         let w = &self.world;
         Some(crate::inhalt::t(if w.players[p].inj > 0 { "ui.merk.verletzt" } else if w.gesperrt(p) { "ui.wort.gesperrt" } else if w.abgestellt_bis(p).is_some() { "ui.vorl.nationalteam" }
@@ -628,7 +628,7 @@ impl Career {
         if st >= 3.0 && tc.angriff != 0 { v.push((t("ui.gv.kontern"), Vorschlag::Angriff(0))); }
         if st <= -3.0 && tc.angriff != 1 { v.push((t("ui.gv.ballbesitz"), Vorschlag::Angriff(1))); }
         // tired or out-of-form starters with a fresh man of the same position on the bench
-        let bank: Vec<usize> = self.squad().into_iter().filter(|p| !self.xi.contains(p) && self.world.verfuegbar(*p) && self.world.players[*p].youth == 0).collect();
+        let bank: Vec<usize> = self.squad().into_iter().filter(|p| !self.xi.contains(p) && self.world.verfuegbar(*p) && !self.liga_gesperrt(*p) && self.world.players[*p].youth == 0).collect();
         for &p in &self.xi {
             if v.len() >= 5 { break; }
             let pl = &self.world.players[p];

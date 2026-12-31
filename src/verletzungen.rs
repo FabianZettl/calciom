@@ -21,8 +21,8 @@ impl World {
     pub fn fl27_faktoren(&self, res: &MatchResult, e: &crate::fl27::Extra) -> Vec<f32> {
         let g = |k: &str| v(&format!("fl27.{k}"));
         let mut f = vec![1.0; res.minutes.len()];
-        // the pressure is kept per minute up to the last reading
-        if (e.druck.len() as f32) < g("gelesen_ab") { return f; } // roh
+        // the pressure is kept per minute up to the last reading, the first half's added time has its own minutes there
+        if (e.druck.len() as f32 - e.pausen.first().map_or(0.0, |&p| p as f32 - 45.0)) < g("gelesen_ab") { return f; } // roh
         for seite in 0..2u8 {
             // (place in `minutes`, minutes, stamina)
             let da: Vec<(usize, f32, f32)> = res.minutes.iter().enumerate().filter_map(|(i, &(p, m))| {

@@ -26,6 +26,8 @@ pub struct Umfeld {
     /// A start in mid-season: 0 the claim kept and on course, 1 kept though behind (`rueckstand` points), 2 lowered
     /// (out of reach), 3 raised (far above the claim).
     pub lage: u8, pub rueckstand: u16,
+    /// The place the club was taken over at in mid-season (0 = from the season's start, or too early for a table).
+    pub start_platz: usize,
 }
 
 /// The goal of a start in mid-season: the claim while a place is still within a point per match left; else the next
@@ -80,20 +82,51 @@ impl Career {
             c.goal_pos = z;
             c.goal_kind = crate::mensch::ziel_wort(z, n).to_string();
         }
+        let start_platz = if self.gespielt() as f32 >= crate::regeln::f("klima", "saisonziel.tabelle_ab_spielen") { self.world.rank_of(self.own) } else { 0 };
+        self.ziel_aus_abstiegszone(start_platz);
         let (lage, rueckstand) = (self.krise.umfeld.lage, self.krise.umfeld.rueckstand);
         let alt = self.krise.umfeld.clone();
         let (season, verein) = (self.world.season, self.club().id);
-        self.krise.umfeld = Umfeld { saison: season, verein, letzter: alt.letzter, verfehlt: alt.verfehlt, antritt: alt.antritt, lage, rueckstand, ..Default::default() };
+        self.krise.umfeld = Umfeld { saison: season, verein, letzter: alt.letzter, verfehlt: alt.verfehlt, antritt: alt.antritt, lage, rueckstand, start_platz, ..Default::default() };
         self.krise.umfeld.fan_platz = self.fan_wunsch();
         if self.fired { return; }
         if self.feature("vorstandsziele") { self.ziele_brief(); } // roh
         if self.feature("fanerwartung") { // roh
-            let (w, z) = (self.krise.umfeld.fan_platz, self.club().goal_pos);
+            let (w, z) = (self.fan_platz(), self.club().goal_pos);
             let lage = if w + 2 <= z { "hoch" } else if w >= z + 3 { "ruhig" } else { "gleich" }; // roh
             let k = self.vkey(&format!("uf.fanbrief.{lage}"), "");
             let cn = self.club().name.clone();
             self.msg(5, t("ui.storys.fanvertreter"), t("uf.fanbrief.titel"), &crate::tf!(&k, w, z, cn), Action::None);
         }
+    }
+    /// A club taken over on a relegation place (Discord 30.12.): the goal lies halfway between its claim and safety.
+    fn ziel_aus_abstiegszone(&mut self, start: usize) {
+        let l = self.league();
+        let (z, sicher) = (self.club().goal_pos, crate::mensch::letzter_sicherer(&self.world, l));
+        if start <= sicher || z >= sicher { return; }
+        let (neu, n) = ((z + sicher).div_ceil(2), self.world.leagues[l].teams.len());
+        let c = &mut self.world.clubs[self.own];
+        c.goal_pos = neu;
+        c.goal_kind = crate::mensch::ziel_wort(neu, n).to_string();
+        self.krise.umfeld.lage = 2;
+    }
+    /// Clearly better than at the takeover in mid-season (as many places as make a goal missed).
+    fn verbessert_auf(&self, rang: usize) -> bool { let s = self.krise.umfeld.start_platz; s > 0 && rang > 0 && rang + u("verfehlt_ab") as usize <= s }
+    /// The same now, and out of the relegation places: the board neither threatens nor holds the goal against him.
+    pub fn seit_antritt_verbessert(&self) -> bool {
+        let rang = self.world.rank_of(self.own);
+        self.verbessert_auf(rang) && rang <= crate::mensch::letzter_sicherer(&self.world, self.league())
+    }
+    /// Saves from before 31.12.: the place at a takeover in mid-season from the results before that day.
+    pub fn antritt_nachtragen(&mut self) {
+        let (season, u_) = (self.world.season, &self.krise.umfeld);
+        if self.fired || u_.start_platz > 0 || u_.saison != season || u_.verein != self.club().id || self.mgr_since / crate::date::SEASON_DAYS != season { return; }
+        let tab = self.world.tabelle_vor(self.league(), self.mgr_since % crate::date::SEASON_DAYS);
+        let Some(i) = tab.iter().position(|r| r.club == self.own && r.p as f32 >= crate::regeln::f("klima", "saisonziel.tabelle_ab_spielen")) else { return };
+        self.krise.umfeld.start_platz = i + 1;
+        // a goal he negotiated himself (more ambitious, or with a new contract) stays
+        if self.antritt() && self.krise.umfeld.anspruch != 1 { self.ziel_aus_abstiegszone(i + 1); }
+        if self.seit_antritt_verbessert() { (self.ultimatum, self.ultimatum_ab) = (None, None); }
     }
     fn antritt(&self) -> bool { self.krise.umfeld.antritt == Some(self.world.season) }
     /// A career started on a day in mid-season (live start, challenge; Fabian 21.12.): the season-start letters dated
@@ -130,7 +163,7 @@ impl Career {
     }
     /// A team on course for the agreed goal (a tenth of the league below it at most) gives no reason for an ultimatum,
     /// however bad the mood.
-    pub fn ziel_in_reichweite(&self) -> bool { self.ziel_fest() && self.gespielt() >= 5 && self.world.rank_of(self.own) <= self.club().goal_pos + self.zielschritt() }
+    pub fn ziel_in_reichweite(&self) -> bool { self.seit_antritt_verbessert() || self.ziel_fest() && self.gespielt() >= 5 && self.world.rank_of(self.own) <= self.club().goal_pos + self.zielschritt() }
     fn zielschritt(&self) -> usize { (self.world.leagues[self.league()].teams.len() / 10).max(1) }
     /// The answer to the goals: as proposed, more (money and a bonus for it) or less (costs trust).
     pub fn ziele_antwort(&mut self, sub: &str, key: &str) -> String {
@@ -225,8 +258,11 @@ impl Career {
         if self.krise.umfeld.letzter > 0 { let g = u("fan_gewicht_vorsaison"); w = w * (1.0 - g) + self.krise.umfeld.letzter as f32 * g; }
         (w.round() as usize).clamp(1, teams.len().max(1))
     }
-    /// The place the fans expect (worked out now for a save from before).
-    pub fn fan_platz(&self) -> usize { if self.krise.umfeld.fan_platz > 0 { self.krise.umfeld.fan_platz } else { self.fan_wunsch() } }
+    /// The place the fans expect (worked out now for a save from before); after a takeover in mid-season no more than the board.
+    pub fn fan_platz(&self) -> usize {
+        let w = if self.krise.umfeld.fan_platz > 0 { self.krise.umfeld.fan_platz } else { self.fan_wunsch() };
+        if self.krise.umfeld.start_platz > 0 { w.max(self.club().goal_pos) } else { w }
+    }
     /// Chance of points the fans see before a match, 0…1: the squads and the home ground.
     fn fan_erwartet(&self, opp: usize, heim: bool) -> f32 {
         let d = crate::mensch::kaderstaerke(&self.world, self.own) - crate::mensch::kaderstaerke(&self.world, opp);
@@ -275,7 +311,7 @@ impl Career {
     /// Season end, after promotion and relegation: the board judges the year. Relegation against the goal, the goal missed
     /// by far or for the second year in a row cost the job when the trust is low too.
     pub fn saisonende_urteil(&mut self, rang: usize, ziel: usize, n: usize, abgestiegen: bool, erwartet: bool) {
-        let weit = rang as i32 - ziel as i32;
+        let weit = if !abgestiegen && self.verbessert_auf(rang) { 0 } else { rang as i32 - ziel as i32 };
         let u_ = &mut self.krise.umfeld;
         u_.verfehlt = if weit >= u("verfehlt_ab") as i32 { u_.verfehlt.saturating_add(1) } else { 0 };
         let jahre = u_.verfehlt;
@@ -345,6 +381,42 @@ mod tests {
         assert_eq!(antritt_ziel(1, 12, &tab, 18, 19.0, 15, 1), (3, 2), "twelfth and 22 behind: the places that can still be reached");
         assert_eq!(antritt_ziel(14, 3, &tab, 36, 19.0, 15, 1), (4, 3), "a promoted club third: a step above, not the title");
         assert_eq!(antritt_ziel(2, 1, &tab, 40, 19.0, 15, 1), (2, 0), "ahead of the claim by a little: the claim");
+    }
+    /// Discord 30.12.: taken over as the last, now clearly better: no threat, and nobody expects the squad's place.
+    #[test]
+    fn uebernahme_als_letzter() {
+        let mut c = karriere();
+        assert_eq!(c.krise.umfeld.start_platz, 0, "a start before the season: as before");
+        assert_eq!(c.fan_platz(), c.krise.umfeld.fan_platz);
+        let l = c.league();
+        crate::mlimport::nachspielen(&mut c, 171, &[l]);
+        c.own = c.world.table(l).last().unwrap().club;
+        for p in c.club().squad.clone() { c.world.players[p].ovr = 99.0; } // a claim far above the place
+        c.world.day += 1;
+        c.mgr_since = c.abs();
+        c.stichtag_start();
+        let (n, sicher) = (c.world.leagues[l].teams.len(), crate::mensch::letzter_sicherer(&c.world, l));
+        let z = c.club().goal_pos;
+        assert_eq!(c.krise.umfeld.start_platz, n);
+        assert!(z > crate::mensch::anspruch(&c.world, c.own) && z < sicher && c.fan_platz() >= z, "goal {z}, fans {}", c.fan_platz());
+        // a save from before knows neither the place nor the eased goal
+        let mut alt = c.clone();
+        alt.krise.umfeld.start_platz = 0;
+        alt.world.clubs[alt.own].goal_pos = 1;
+        alt.antritt_nachtragen();
+        assert_eq!((alt.krise.umfeld.start_platz, alt.club().goal_pos), (n, (1 + sicher).div_ceil(2)));
+        // now just safe, behind the goal, long enough in office
+        let tab = c.world.table(l);
+        c.world.leagues[l].deduct.push((c.own, tab[n - 1].pts - tab[sicher - 1].pts - 1));
+        c.world.day += 100;
+        c.ultimatum = None;
+        assert!(c.seit_antritt_verbessert() && c.world.rank_of(c.own) > c.club().goal_pos);
+        c.klima(0.0, 0.0, -100.0, "Test");
+        c.krise_pruefen();
+        assert!(c.ultimatum.is_none() && !c.krise.gehalten && !c.fired, "no threat");
+        c.krise.umfeld.start_platz = 0;
+        c.klima(0.0, 0.0, -1.0, "Test");
+        assert!(c.ultimatum.is_some(), "without the takeover the threat comes as before");
     }
     #[test]
     fn ziel_steht_und_wird_besprochen() {

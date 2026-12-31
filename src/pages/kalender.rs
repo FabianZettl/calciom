@@ -12,7 +12,9 @@ fn welt_termin(y: i32, m: u32, d: u32) -> Option<(String, bool)> {
 
 // ================================================================ Kalender
 pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
-    tabs(ui, v, &[crate::inhalt::t("ui.vorb.reiter_monat"), crate::inhalt::t("ui.vorb.reiter")]);
+    // without a club only the world's dates: matches, preparation, training and talks are those of the club the career is parked at
+    let mit = !c.fired;
+    if mit { tabs(ui, v, &[crate::inhalt::t("ui.vorb.reiter_monat"), crate::inhalt::t("ui.vorb.reiter")]); } else { v.tab = 0; TAG.with(|x| x.set(None)); }
     if v.tab == 1 { return vorbereitung_seite(ui, v, c); }
     let (_, cm, _) = date::ymd(c.world.season, c.world.day);
     if v.cal_month < 0 { v.cal_month = cm as i32; }
@@ -34,9 +36,9 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     let off = date::weekday(f0);
     // with the cup ties against amateur clubs, which are no match days
-    let mut fx = c.own_fixtures();
-    fx.extend(c.simulierte_spiele().into_iter().map(|(ci, x)| (Wo::Pokal(ci), x.f)));
-    let vereinbart = c.vereinbarte();
+    let mut fx = if mit { c.own_fixtures() } else { vec![] };
+    if mit { fx.extend(c.simulierte_spiele().into_iter().map(|(ci, x)| (Wo::Pokal(ci), x.f))); }
+    let vereinbart = if mit { c.vereinbarte() } else { Default::default() };
     for d in f0..date::SEASON_DAYS {
         let (_, mm, dd) = date::ymd(c.world.season, d);
         if mm != m { break; }
@@ -66,9 +68,9 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
         // agreed moves
         if let Some(x) = c.kalender_wechsel(&vereinbart, abs) { ui.text(&ui.fit(&x, 12.0, r.w - 20.0), r.x + 10.0, r.y + r.h - 40.0, 12.0, Theme::gut()); }
         // planned talks
-        if let Some((_, p, art)) = c.gespraech_termine.iter().find(|x| x.0 == abs) { ui.text(&ui.fit(&crate::tf!(if *art == 1 { "ui.kal.zelle_vertrag" } else { "ui.kal.zelle_gespraech" }, c.world.players[*p].name.clone()), 12.0, r.w - 20.0), r.x + 10.0, r.y + 40.0, 12.0, Theme::akzent()); }
+        if let Some((_, p, art)) = c.gespraech_termine.iter().filter(|_| mit).find(|x| x.0 == abs) { ui.text(&ui.fit(&crate::tf!(if *art == 1 { "ui.kal.zelle_vertrag" } else { "ui.kal.zelle_gespraech" }, c.world.players[*p].name.clone()), 12.0, r.w - 20.0), r.x + 10.0, r.y + 40.0, 12.0, Theme::akzent()); }
         // a future day can get a talk: click it
-        if d > c.world.day && ui.hit(r) { TAG.with(|x| x.set(Some((d, 0)))); }
+        if mit && d > c.world.day && ui.hit(r) { TAG.with(|x| x.set(Some((d, 0)))); }
         if window { draw_rectangle(r.x, r.y + r.h - 4.0, r.w, 4.0, Theme::gold()); }
         if intl { draw_rectangle(r.x, r.y + r.h - 4.0, r.w, 4.0, hex(0xB48CFF)); }
         ui.text_semi(&format!("{dd}"), r.x + 10.0, r.y + 24.0, 18.0, if d == c.world.day { Theme::akzent() } else { Theme::text2() });
@@ -91,6 +93,8 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let col = if gf > ga { Theme::gut() } else if gf < ga { Theme::problem() } else { Theme::achtung() };
                 ui.text_semi(&format!("{}:{}", f.hg, f.ag), r.x + 10.0, r.y + ch - 8.0, 17.0, col);
             }
+        } else if !mit {
+            // no own dates and no training
         } else if let Some(tm) = c.termine.iter().find(|tm| tm.art == 0 && tm.tag == d) {
             // a friendly (Vorbereitung): opponent, „Testspiel“, the score when played
             let g = tm.gegner;
@@ -149,5 +153,5 @@ pub(super) fn kalender(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let ly = hoehe() - 26.0;
     draw_rectangle(x0() + 8.0, ly - 8.0, 20.0, 4.0, Theme::gold()); ui.text(crate::inhalt::t("termin.transferfenster"), x0() + 34.0, ly, 15.0, Theme::text2());
     draw_rectangle(x0() + 168.0, ly - 8.0, 20.0, 4.0, hex(0xB48CFF)); ui.text(crate::inhalt::t("ui.pages.laenderspielpause"), x0() + 194.0, ly, 15.0, Theme::text2());
-    draw_rectangle(x0() + 368.0, ly - 8.0, 20.0, 4.0, hex(0x2CC5B5)); ui.text(crate::inhalt::t("ui.vorb.reiter"), x0() + 394.0, ly, 15.0, Theme::text2());
+    if mit { draw_rectangle(x0() + 368.0, ly - 8.0, 20.0, 4.0, hex(0x2CC5B5)); ui.text(crate::inhalt::t("ui.vorb.reiter"), x0() + 394.0, ly, 15.0, Theme::text2()); }
 }

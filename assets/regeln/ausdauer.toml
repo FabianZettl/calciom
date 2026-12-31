@@ -12,7 +12,9 @@ alter_ab = 30              # from this age …
 alter_je = 0.02            # … so much share more loss per year
 verlaengerung_minuten = 30 # extra time: those on the pitch at the end play this much longer …
 verlaengerung_faktor = 1.3 # … and each of these minutes costs this much more
-leistung_gewicht = 0.25    # strength in the simulated match × (1 − this × missing fitness share); off: 0.15
+# share of his strength a player loses in the simulated match and in the overall shown, by fitness (straight lines between
+# the points). A player of 80 loses 0.4 at 90 %, 1 at 85, 2 at 80, 4 at 70, 7 at 60, 10 at 50. Off: 0.15 x missing share
+leistung_abzug = [[0, 0.25], [50, 0.125], [60, 0.0875], [70, 0.05], [80, 0.025], [85, 0.0125], [90, 0.005], [100, 0.0]]
 
 [erholung]
 # share of the old daily recovery (5 points), then the factors below; the busy-weeks brake (belastung.toml) stays on top

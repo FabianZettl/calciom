@@ -377,7 +377,7 @@ impl Career {
         };
         // the stand-in: the best fit player of the same line who is not in the eleven
         let teil = crate::world::part_of(&pl.pos);
-        let ersatz = self.squad().into_iter().filter(|&q| q != p && !self.xi.contains(&q) && self.world.verfuegbar(q) && crate::world::part_of(&self.world.players[q].pos) == teil)
+        let ersatz = self.squad().into_iter().filter(|&q| q != p && !self.xi.contains(&q) && self.world.verfuegbar(q) && !self.liga_gesperrt(q) && crate::world::part_of(&self.world.players[q].pos) == teil)
             .max_by(|a, b| self.world.players[*a].ovr.partial_cmp(&self.world.players[*b].ovr).unwrap());
         let stimmen = ersatz.map(|q| vec![(self.co_name.clone(), crate::tf!("ui.feier.ersatz", self.world.players[q].name.clone()))]).unwrap_or_default();
         let own = self.own;

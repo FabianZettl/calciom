@@ -94,7 +94,7 @@ impl Career {
     fn elf_abdruck(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let (w, mut h) = (&self.world, std::collections::hash_map::DefaultHasher::new());
-        (self.own, self.abs(), self.formation, &self.xi, w.ohne_meldung).hash(&mut h);
+        (self.own, self.abs(), self.formation, &self.xi, w.ohne_meldung, self.liga_gesperrte()).hash(&mut h);
         for (x, y) in &self.frei { (x.to_bits(), y.to_bits()).hash(&mut h); }
         for &p in &w.clubs[self.own].squad {
             let pl = &w.players[p];

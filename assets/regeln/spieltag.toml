@@ -38,6 +38,59 @@ auswertung_erfuellt = 3      # Moral der Mannschaft, wenn das Ziel erreicht wurd
 auswertung_verfehlt = -3
 auswertung_gegner_schwach = 2   # zusätzlich verfehlt, wenn der Gegner klar schwächer war
 sperre_tage = 1
+# Themen und Schwerpunkte seit 31.12.; danach geht der Mittelwert aller heute möglichen Ansprachen ab (blind gewählt = 0)
+nervoes_unter = 45           # Charakterwert Nervenstärke
+ruhe_passt = 2               # Druck rausnehmen als Außenseiter oder nach Niederlagen; als Favorit ebenso viel schlechter
+ruhe_nervoes = 1.5
+fans_derby = 2.5
+fans_heim = 1                # auswärts ebenso viel schlechter
+fans_nervoes = 1.5
+fuehrung_selbst = 2          # Führungsspieler, die Verantwortung bekommen
+fuehrung_grenze = 1.5        # was ihre Laune den anderen bringt, höchstens
+unsicher_unter = 45          # Selbstvertrauen
+unsicher_passt = 3
+unsicher_rest = -0.8
+ruhe_hart = -3
+ruhe_warm = 1
+sieg_ausweichend = -2
+einsatz_hart = 2
+streuung = 2                 # Tagesform des Einzelnen, für den Tag fest
+wiederholt = -1.2            # je gleiches Thema mit gleichem Ton in den letzten Ansprachen
+wiederholt_grenze = -4
+wiederholt_spiele = 5
+
+[gespraechswirkung]
+# Teamtalk und Einzelgespräche vor dem Spiel zusammen: Stärke nur für das heutige Spiel, in ganzen Punkten je Spieler
+je_punkt = 0.13
+hoechstens = 2
+
+[einzel]
+hoechstens = 3               # Gespräche je Spiel
+rueckkehr_ausfall = 14       # ab so vielen Ausfalltagen eine Rückkehr
+rueckkehr_tage = 21
+form_tief = 6.3
+form_hoch = 7.4
+nerven_unter = 45
+wenig_unter = 0.4            # Anteil der letzten Spielminuten
+moral_unter = 42
+wesen = 2.5                  # Gewicht des Charakters
+beziehung = 0.3
+beziehung_je_punkt = 0.3
+streuung = 1.5
+grenze = 8
+gut_ab = 2
+
+[einzel.passung]
+# Ansatz: gut zureden, fordern, Druck nehmen, klare Aufgabe; der Mittelwert geht ab
+exverein = [0, -1, 3, 2]
+rueckkehr = [2, -4, 3, 1]
+debuet = [3, -3, 1, 3]
+formtief = [3, -2, 1, 2]
+hoch = [0, 3, -3, 1]
+druck = [1, -3, 4, 1]
+wenig = [1, 3, -2, 2]
+unzufrieden = [3, -3, -1, 2]
+normal = [1, 1, -1, 1]
 
 [news]
 max = 14

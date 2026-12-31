@@ -31,7 +31,7 @@ impl Career {
             }
         }
         if !self.feature("entlassung") { return; } // roh
-        if self.mensch.vorstand >= KRISE_UNTER || (self.krise.gehalten && self.krise.saison == season) || self.ultimatum.is_some() || self.abs() < self.mgr_since + 45 || self.abs() < self.ruhe_bis { return; }
+        if self.mensch.vorstand >= KRISE_UNTER || self.seit_antritt_verbessert() || (self.krise.gehalten && self.krise.saison == season) || self.ultimatum.is_some() || self.abs() < self.mgr_since + 45 || self.abs() < self.ruhe_bis { return; }
         self.krise = Krise { saison: season, gehalten: true, plan: None, umfeld: std::mem::take(&mut self.krise.umfeld) };
         let opts = vec![(crate::id("plan").to_string(), crate::tf!("kr2.opt.plan", PLAN_PUNKTE, PLAN_SPIELE)), (crate::id("rueckhalt").to_string(), t("kr2.opt.rueckhalt").to_string()), (crate::id("fehler").to_string(), t("kr2.opt.fehler").to_string())];
         let (rang, ziel) = (self.world.rank_of(self.own), self.club().goal_pos);

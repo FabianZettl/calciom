@@ -332,7 +332,7 @@ impl Career {
     /// key until all were used; then the bag starts again, but not with the one used last.
     pub fn variante(&mut self, schluessel: &str, n: usize, salz: &str) -> usize { self.variante_aus(schluessel, &(0..n).collect::<Vec<_>>(), salz) }
     /// The same out of the variants `wahl` only (those whose placeholders can be filled now).
-    fn variante_aus(&mut self, schluessel: &str, wahl: &[usize], salz: &str) -> usize {
+    pub(crate) fn variante_aus(&mut self, schluessel: &str, wahl: &[usize], salz: &str) -> usize {
         if wahl.len() <= 1 { return wahl.first().copied().unwrap_or(0); }
         let mut benutzt: Vec<usize> = self.me.zuletzt.iter().filter(|x| x.0 == schluessel).map(|x| x.1).collect();
         let letzte = benutzt.last().copied();
@@ -1562,7 +1562,7 @@ fn fuellen(s: &str, werte: &[(&'static str, String)]) -> Option<String> {
     (!offen.contains('{')).then(|| werte.iter().fold(s.to_string(), |a, (k, w)| a.replace(k, w)))
 }
 /// A sentence can start with a day ("yesterday the coach said …").
-fn gross(s: &str) -> String { let mut z = s.chars(); z.next().map(|c| c.to_uppercase().collect::<String>() + z.as_str()).unwrap_or_default() }
+pub(crate) fn gross(s: &str) -> String { let mut z = s.chars(); z.next().map(|c| c.to_uppercase().collect::<String>() + z.as_str()).unwrap_or_default() }
 /// Is the quote about the league: an answer on the season target or the table? Known by its text, so also in older saves.
 fn liga_aussage(zitat: &str) -> bool {
     let p = presse();

@@ -97,13 +97,14 @@ fn kader(c: &Career) -> Value {
 
 fn taktik(c: &Career) -> Value {
     let slots = c.eigene_slots();
-    let elf: Vec<Value> = c.xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; let slot = slots.get(k).copied().unwrap_or(&pl.pos); json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": c.gesamt_auf(p, slot, None).wert, "fitness": pl.fit.round()}) }).collect();
-    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !c.xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": c.gesamt(p).wert, "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
+    let xi: Vec<usize> = c.current_xi().iter().map(|x| x.1).collect();
+    let elf: Vec<Value> = xi.iter().enumerate().map(|(k, &p)| { let pl = &c.world.players[p]; let slot = slots.get(k).copied().unwrap_or(&pl.pos); json!({"p": p, "platz": pos_de(slots.get(k).copied().unwrap_or("")), "name": pl.name, "pos": pos_de(&pl.pos), "staerke": c.gesamt_auf(p, slot, None).wert, "fitness": pl.fit.round()}) }).collect();
+    let bank: Vec<Value> = c.squad().into_iter().filter(|p| !xi.contains(p)).map(|p| { let pl = &c.world.players[p]; json!({"p": p, "name": pl.name, "pos": pos_de(&pl.pos), "staerke": c.gesamt(p).wert, "fitness": pl.fit.round(), "verletzt": !c.world.verfuegbar(p)}) }).collect();
     json!({"formation": c.formation, "formationen": FORMATIONS, "elf": elf, "bank": bank})
 }
 
 fn tabelle(c: &Career) -> Value {
-    let l = c.league();
+    let l = c.liga_vorgabe();
     let zeilen: Vec<Value> = c.world.table(l).iter().enumerate().map(|(i, r)| json!({"platz": i + 1, "verein": c.world.clubs[r.club].name, "eigen": r.club == c.own, "sp": r.p, "tore": format!("{}:{}", r.gf, r.ga), "pkt": r.pts})).collect();
     let f = crate::pages::wo_look(c, Wo::Liga(l)).seite.map(|s| { let h = |x: macroquad::prelude::Color| format!("#{:02x}{:02x}{:02x}", (x.r * 255.0).round() as u8, (x.g * 255.0).round() as u8, (x.b * 255.0).round() as u8); // roh
         json!({"kopf": h(s.verlauf[0]), "kopf_text": h(crate::ui::on(s.verlauf[0])), "rand": h(s.verlauf[1]), "a": h(s.zeilen[0]), "b": h(s.zeilen[1]), "text": h(crate::ui::on(s.zeilen[0])), "eigen": h(s.eigen), "eigen_text": h(crate::ui::on(s.eigen))}) });
@@ -203,6 +204,12 @@ pub fn befehl(c: &mut Career, b: &Value) -> Value {
             let (a, z) = (b["a"].as_u64().unwrap_or(u64::MAX) as usize, b["b"].as_u64().unwrap_or(u64::MAX) as usize);
             let sq = c.squad();
             if !sq.contains(&a) || !sq.contains(&z) { return fehler(t("ui.handy.nicht_im_kader")); }
+            // the eleven as it would play: whoever may not play next has given his place up already
+            let elf = c.current_xi();
+            if elf.len() == 11 { c.xi = elf.iter().map(|x| x.1).collect(); }
+            for (rein, raus) in [(a, z), (z, a)] {
+                if c.xi.contains(&raus) && !c.xi.contains(&rein) { if let Some(g) = c.fehlgrund(c.world.players[rein].id) { return fehler(&format!("{}: {g}", c.world.players[rein].name)); } } // roh
+            }
             match (c.xi.iter().position(|&x| x == a), c.xi.iter().position(|&x| x == z)) {
                 (Some(i), Some(j)) => c.xi.swap(i, j),
                 (Some(i), None) => c.xi[i] = z,

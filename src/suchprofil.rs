@@ -35,6 +35,13 @@ pub struct Suchprofil {
     pub tore: u8,
     pub vorlagen: u8,
     pub note: u8,
+    /// Player DNA (spieler_dna.rs): the kind of player (id of a type), and a player he should play like (his id; 0: nobody).
+    pub typ: String,
+    pub wie: u32,
+    /// Fee at most (Mio. €, 0: any), and where he plays: a country (as `preise::liga_land` names it) or one league.
+    pub abloese_max: u32,
+    pub land: String,
+    pub liga: Option<usize>,
 }
 impl Suchprofil {
     pub fn mit_zahlen(&self) -> bool { self.einsaetze > 0 || self.tore > 0 || self.vorlagen > 0 || self.note > 0 }
@@ -42,6 +49,7 @@ impl Suchprofil {
     pub fn aktiv(&self) -> usize {
         let z = [self.alter_min, self.alter_max, self.staerke_min, self.pot_min, self.vertrag_monate, self.fuss, self.einsaetze, self.tore, self.vorlagen, self.note];
         z.iter().filter(|&&x| x > 0).count() + [self.wert_max, self.gehalt_max].iter().filter(|&&x| x > 0).count() + !self.pos.is_empty() as usize + self.attr.len()
+            + !self.typ.is_empty() as usize + (self.wie > 0) as usize + (self.abloese_max > 0) as usize + (self.liga.is_some() || !self.land.is_empty()) as usize
     }
     /// The profile narrowed by the simple filters of the transfer market (0: any; all positions: any).
     pub fn mit(mut self, pos: &[&str], alter_max: u8, wert_max: u32) -> Self {
@@ -61,10 +69,15 @@ impl Career {
         if (k.alter_min > 0 && pl.age < k.alter_min) || (k.alter_max > 0 && pl.age > k.alter_max) { return false; }
         if k.fuss > 0 && pl.profil.koerper[2] != k.fuss - 1 && pl.profil.koerper[0] > 0 { return false; }
         if k.vertrag_monate > 0 && pl.team >= 0 && self.monate_rest(p) > k.vertrag_monate as f32 { return false; }
+        if k.liga.is_some() || !k.land.is_empty() {
+            let Some(l) = (pl.team >= 0).then(|| self.world.clubs[pl.team as usize].league).filter(|&l| l < self.world.leagues.len()) else { return false };
+            if k.liga.is_some_and(|x| x != l) || (!k.land.is_empty() && crate::preise::liga_land(&self.world, l) != k.land) { return false; }
+        }
         // his value and wage as shown too: the exact limit would tell what the range hides
         let geld = |x: f64, art: &str| if geschaetzt { self.geld_schluessel(p, x, art) } else { x };
         if k.wert_max > 0 && geld(pl.value, crate::id("wert")) > k.wert_max as f64 * 1e6 { return false; }
         if k.gehalt_max > 0 && geld(pl.wage, crate::id("lohn")) > k.gehalt_max as f64 * 1e6 { return false; }
+        if k.abloese_max > 0 && pl.team >= 0 && geld(self.ask_price(p), crate::id("abloese")) > k.abloese_max as f64 * 1e6 { return false; }
         if pl.apps < k.einsaetze as u16 || pl.goals < k.tore as u16 || pl.assists < k.vorlagen as u16 || (k.note > 0 && (pl.avg_rating() * 10.0).round() < k.note as f32) { return false; }
         // the estimates cost the most: each only when asked for, after everything cheap
         let mitte = |(a, b): (f32, f32)| (a + b) / 2.0;
@@ -73,7 +86,7 @@ impl Career {
         // on the market an ability we do not know does not reach the minimum
         let kennt = if geschaetzt && !k.attr.is_empty() { crate::pages::bekannte_werte(self, p) } else { vec![true; 25] };
         if pl.attrs.len() == 25 { for &(i, m) in &k.attr { if !kennt[ATTRIBUTE[i as usize % ATTRIBUTE.len()]] || pl.attrs[ATTRIBUTE[i as usize % ATTRIBUTE.len()]] < m as f32 { return false; } } } else if !k.attr.is_empty() { return false; }
-        true
+        self.dna_passt(p, k, geschaetzt)
     }
     /// Saves a profile and returns its name; the same name replaces the saved one in its place.
     pub fn profil_speichern(&mut self, mut p: Suchprofil) -> Result<String, String> {

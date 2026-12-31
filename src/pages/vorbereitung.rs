@@ -71,7 +71,7 @@ pub(super) fn gefahr_karten(ui: &mut Ui, v: &mut View, c: &Career, schluessel: &
             None => ui.pos_tag(kr.x + kr.w / 2.0 - 18.0, ky + 80.0, pos_de(&pl.pos)),
         }
         if kr.h > 100.0 {
-            let z = crate::tf!("ui.duell.tore_vorlagen", pl.goals, pl.assists);
+            let z = tore_vorlagen(pl.goals, pl.assists);
             ui.text_center(&z, kr.x + kr.w / 2.0, ky + 104.0, 13.0_f32.min(13.0 * (kr.w - 8.0) / ui.measure(&z, 13.0)), Theme::text2()); // French is wider than the card
         }
         for (i, z) in satz.iter().enumerate() { ui.text_center(z, kr.x + kr.w / 2.0, ky + 122.0 + i as f32 * 15.0, 12.0, Theme::text2()); }

@@ -27,16 +27,27 @@ fn waermebild(r: Rect, raster: &[u32]) {
         draw_rectangle(f.x + (i / RASTER_SPALTEN) as f32 * zw, f.y + (i % RASTER_SPALTEN) as f32 * zh, zw + 0.5, zh + 0.5, Color::new(1.0, 0.85 - 0.65 * s, 0.1, 0.1 + 0.75 * s));
     }
 }
-/// The momentum curve as bars per minute: the home side up, the away side down; half-time as a thin line. `bis`: the
-/// minute the width stands for.
-pub fn momentum_balken(r: Rect, werte: &[f32], farben: [Color; 2], linie: Color, bis: usize) {
-    let (m, bw) = (r.y + r.h / 2.0, r.w / bis.max(werte.len()).max(1) as f32);
+/// The momentum curve as bars per minute: the home side up, the away side down; the breaks as thin lines.
+/// `pausen`: where the parts of the match end, added time included (fl27::Extra::pausen).
+pub fn momentum_balken(r: Rect, werte: &[f32], farben: [Color; 2], linie: Color, pausen: &[u32]) {
+    let (striche, bis) = momentum_achse(werte.len(), pausen);
+    let (m, bw) = (r.y + r.h / 2.0, r.w / bis as f32);
     for (i, x) in werte.iter().enumerate() {
         let h = (x.abs() * r.h / 2.0).max(0.5);
         draw_rectangle(r.x + i as f32 * bw, if *x >= 0.0 { m - h } else { m }, (bw - 0.6).max(0.8), h, farben[(*x < 0.0) as usize]);
     }
     draw_line(r.x, m, r.x + r.w, m, 1.0, linie);
-    draw_line(r.x + 45.0 * bw, r.y, r.x + 45.0 * bw, r.y + r.h, 1.0, linie);
+    for p in striche { let x = r.x + p as f32 * bw; draw_line(x, r.y, x, r.y + r.h, 1.0, linie); }
+}
+/// The breaks to draw and the minutes the width stands for: what is played, plus what the match still has. Added time
+/// makes the axis longer while it runs.
+fn momentum_achse(n: usize, pausen: &[u32]) -> (Vec<usize>, usize) {
+    let mut v: Vec<usize> = pausen.iter().map(|&p| p as usize).collect();
+    // the first half still runs (its added time moves the line), or a match kept from before the breaks were noted
+    if v.is_empty() { v.push(if n > 60 { 45 } else { n.max(45) }); }
+    let rest = match v.len() { 1 => 45, 2 => 30, _ => 15 };
+    let bis = (v[v.len() - 1] + rest).max(n);
+    (v, bis)
 }
 /// The rows of two team's values side by side: label, both values as text, both as numbers for the bar.
 fn team_reihen(a: &TeamWerte, b: &TeamWerte) -> Vec<(&'static str, [String; 2], [f32; 2])> {
@@ -67,10 +78,10 @@ pub(super) fn werte_seite(ui: &mut Ui, v: &mut View, c: &Career) {
     let l1 = Rect::new(l.x, l.y, l.w, l.h - unten - 12.0);
     ui.card_titled(l1, &format!("{} {}:{} {}", c.world.clubs[res.h].short, res.hg, res.ag, c.world.clubs[res.a].short), Theme::akzent());
     let mut y = l1.y + 60.0;
-    let kurve = momentum(&w.druck);
+    let kurve = momentum(&w.druck, &w.pausen);
     if c.feature("momentum") && kurve.len() > 1 { // roh
         ui.text_semi(t("ui.werte.momentum"), l1.x + 16.0, y, 14.0, Theme::text2());
-        momentum_balken(Rect::new(l1.x + 16.0, y + 10.0, l1.w - 32.0, 90.0), &kurve, farben, Theme::linie(), 90);
+        momentum_balken(Rect::new(l1.x + 16.0, y + 10.0, l1.w - 32.0, 90.0), &kurve, farben, Theme::linie(), &w.pausen);
         y += 128.0;
     }
     let reihen = team_reihen(&w.team[0], &w.team[1]);
@@ -203,4 +214,20 @@ pub(super) fn mann_zeile(ui: &mut Ui, v: &mut View, c: &Career, res: &MatchResul
     name_link(ui, v, p, &nm, nx, y + 20.0, 15.0);
     if let Some(n) = res.ratings.iter().find(|n| n.0 == p) { ui.note_pill(x + w - 28.0, y + 15.0, n.1); }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::momentum_achse;
+    /// User report 30.12.: the axis grows with added and extra time, and half-time stays where the first half ended.
+    #[test]
+    fn momentum_achse_waechst_mit() {
+        assert_eq!(momentum_achse(20, &[]), (vec![45], 90));
+        assert_eq!(momentum_achse(48, &[]), (vec![48], 93), "added time of the first half");
+        assert_eq!(momentum_achse(60, &[48]), (vec![48], 93));
+        assert_eq!(momentum_achse(97, &[48]), (vec![48], 97), "added time of the second half");
+        assert_eq!(momentum_achse(98, &[48, 97]), (vec![48, 97], 127), "extra time");
+        assert_eq!(momentum_achse(113, &[48, 97, 112]), (vec![48, 97, 112], 127));
+        assert_eq!(momentum_achse(93, &[]), (vec![45], 93), "a match kept from before");
+    }
 }

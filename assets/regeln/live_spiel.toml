@@ -11,10 +11,22 @@ note_ab_minute = 55
 form_ab_minute = 65
 # how long the card of a new goal, card or missed penalty stays
 einblendung_sekunden = 5
-# TV graphics over FL27 (src/tv.rs): minutes of the live table (46 = after the restart, 90 = full time) and of the match
-# figures, seconds on screen
-tv_tabelle = [46, 70, 90]
-tv_zahlen = [45, 90]
+# TV graphics over FL27 (src/tv.rs): minutes of the live table (46 = after the restart, 90 = full time),
+# seconds on screen
+tv_tabelle = [46, 90]
+# one figure of the match at a time on a small card, at these minutes (31.12., instead of the big card with all of them):
+# shots, on target, corners, possession, pass accuracy, fouls, expected goals in turn, none twice in a half; seconds on screen
+tv_einzel = [14, 27, 40, 55, 68, 83]
+tv_einzel_sekunden = 5
+# … and only when both teams together have at least so many; pass accuracy from so many passes a team on
+tv_ab_schuesse = 5
+tv_ab_aufs_tor = 3
+tv_ab_ecken = 3
+tv_ab_besitz = 100
+tv_ab_passquote = 1
+tv_einzel_paesse = 40
+tv_ab_fouls = 4
+tv_ab_xg = 0.6
 # minute of the attendance picture (feature „zuschauer“), once a match
 tv_zuschauer = [80]
 tv_sekunden = 6
@@ -55,6 +67,37 @@ tv_pause_fenster = 8
 tv_pause_sekunden = 6
 # a big picture still waiting for a break after this many seconds is dropped
 tv_verfall = 180
+# The cards beside the table and the figures (31.12.), each at its minutes. Our next matches and what the matchday still has
+# to come; neither after minute tv_ausblick_bis
+tv_naechste = [60]
+tv_offene = [70]
+tv_offene_max = 6
+tv_ausblick_bis = 79
+# expected goals over the match, possession of the last tv_besitz_minuten minutes
+tv_xg = [65]
+tv_besitz = [25, 75]
+tv_besitz_minuten = 10
+# the best three by grade (at least tv_beste_ab minutes on the pitch), keepers from this many saves on
+tv_beste = [35, 65]
+tv_beste_ab = 30
+tv_paraden = [75]
+tv_paraden_ab = 3
+# average positions: only in the first half, FL27's grid was not checked beyond it
+tv_positionen = [30]
+# the ground and both coaches
+tv_stadion = [8]
+# stories before the match share the minute of tv_serie: scorer race once the third has so many goals, title race from this
+# share of the season on with at most so many points between the first two
+tv_rennen_ab = 4
+tv_titel_ab = 0.6
+tv_titel_abstand = 6
+# player of the match so far, the score at half-time and full time, seconds on screen
+tv_mann = [85]
+tv_mann_sekunden = 7
+tv_stand_sekunden = 7
+# statistics cards at most, the single figures not counted: while a half runs, in a break (half-time, full time). More would be due: they take turns by match day
+tv_max_lauf = 2
+tv_max_pause = 2
 # The momentum curve: minutes until pressure counts half, and the pressure that fills the scale at least (a quiet match stays flat)
 [momentum]
 halbwert = 5

@@ -187,3 +187,34 @@ bartlos_bis = 21                # new players up to this age get a face without 
 # the country drawn by how often it plays in the club's league
 ausland = [0.04, 0.30]
 namen_mindestens = 60           # only countries with at least this many players (enough real names)
+# Zu wenige Namen eines Landes in der Welt: dazu die Namen der Länder mit ähnlichen Namen (Nummern wie nationen.json),
+# Zeile für Zeile von oben, bis es genug sind.
+aehnliche_namen = [
+  [210, 194, 218, 238],                                  # Deutschland, Österreich, Liechtenstein, Schweiz
+  [208, 220, 197],                                       # Frankreich, Luxemburg, Belgien
+  [224, 197, 105, 139, 140],                             # Niederlande, Belgien, Aruba, Suriname, Curaçao
+  [204, 214, 225, 232, 241, 245],                        # England, Irland, Nordirland, Schottland, Wales, Gibraltar
+  [206, 213, 203], [203, 226, 237, 213, 206],            # Färöer, Island, Dänemark; Skandinavien
+  [205, 207], [217, 219],                                # Estland, Finnland; Lettland, Litauen
+  [215, 231, 222],                                       # Italien, San Marino, Malta
+  [236, 192], [211, 201],                                # Spanien, Andorra; Griechenland, Zypern
+  [191, 311], [200, 198, 303, 304, 235], [221, 199, 303], # Albanien, Kosovo; Kroatien bis Slowenien; Nordmazedonien, Bulgarien, Serbien
+  [202, 234], [229, 223], [230, 196, 239],               # Tschechien, Slowakei; Rumänien, Moldau; Russland, Belarus, Ukraine
+  [190, 195], [216, 240, 40, 41, 42, 195],               # Türkei, Aserbaidschan; Zentralasien
+  [228, 51, 45, 66, 77, 82], [146, 228],                 # Portugal, Kap Verde, Angola, Guinea-Bissau, Mosambik, São Tomé; Brasilien
+  [144, 150, 152], [145, 147, 148, 149, 151, 153],       # Argentinien, Paraguay, Uruguay; Anden
+  [112, 113, 115, 116, 119, 121, 124, 127, 128, 129],    # Mexiko, Mittelamerika, spanische Karibik
+  [112, 113, 115, 116, 119, 121, 124, 127, 128, 129, 144, 145, 147, 148, 149, 150, 151, 152, 153, 236], # alle spanischen
+  [104, 107, 108, 109, 114, 117, 122, 125, 130, 131, 132, 133, 159], # englische Karibik
+  [104, 107, 108, 109, 114, 117, 122, 125, 130, 131, 132, 133, 159, 204], # und England
+  [120, 208], [110, 135, 204], [162, 166, 204],          # Haiti; Kanada, USA; Australien, Neuseeland
+  [161, 164, 168, 169, 172], [161, 164, 168, 169, 172, 166], # Südsee, dann mit Neuseeland
+  [2, 17, 26, 30, 31, 37, 39], [12, 14, 19, 28, 34], [44, 70, 76, 92], [58, 88], # Golf; Levante, Irak; Maghreb; Ägypten, Sudan
+  [2, 12, 14, 17, 19, 26, 28, 30, 31, 34, 37, 39, 44, 58, 70, 74, 76, 88, 92], # alle arabischen
+  [1, 11, 41], [1, 3, 22, 27], [4, 9, 25, 33],           # Afghanistan, Iran, Tadschikistan; Pakistan, Bangladesch; Indien
+  [7, 8, 20], [15, 16], [5, 10, 21, 32], [18, 36], [29, 43], # China; Korea; Malaysia, Indonesien; Laos, Thailand; Philippinen, Osttimor
+  [63, 65, 73, 83], [48, 56, 65, 73], [46, 79, 80, 91], [64, 91], [63, 69, 85], # Westafrika
+  [50, 52, 53, 55, 59, 62, 98], [49, 55, 81],            # Zentralafrika
+  [57, 60, 61, 86], [67, 90, 93, 312],                   # Ostafrika
+  [47, 68, 72, 78, 87, 89, 94, 95], [54, 71, 75, 84],    # südliches Afrika; Inseln im Indischen Ozean
+]

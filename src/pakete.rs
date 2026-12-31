@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 
 pub const OFFIZIELL: &str = "https://raw.githubusercontent.com/FabianZettl/calciom-mods/main/katalog.json";
-const ERLAUBT: [&str; 7] = [crate::id("toml"), crate::id("json"), crate::id("png"), crate::id("dds"), crate::id("ogg"), crate::id("txt"), crate::id("csv")];
+const ERLAUBT: [&str; 8] = [crate::id("toml"), crate::id("json"), crate::id("png"), crate::id("dds"), crate::id("ogg"), crate::id("txt"), crate::id("csv"), crate::id("ttf")];
 const GRENZE: u64 = 50 * 1024 * 1024;
 
 /// The four groups of the official packs. A catalogue says group and duty itself (`gruppe`, `pflicht`); this list counts

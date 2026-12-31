@@ -8,7 +8,30 @@
 # Dieselben Werte sind für das spätere Overlay gedacht.
 # Jedes fehlende Feld wird aus farbe1, farbe2 und akzent (oder den Landesfarben) abgeleitet;
 
+# Unter [….tv]: eigene Werte für die TV-Einblendungen in FL27 (freiwillig, sonst aus den Werten oben abgeleitet):
+# kopf = Kopfzeile von links nach rechts, flaeche = Kartengrund von oben nach unten, zeilen, zeilen_text, eigen, fuss =
+# Fußleiste, linie und linie_hoehe = Streifen unter dem Kopf, ecken = Rundung, sterne = ganz schwache Sterne im Grund.
+
+# schrift = Schriftdatei für Vereinsnamen, Überschriften und große Zahlen (art, liga, pokal). Ein Pokal ohne schrift nimmt
+# die der ersten Liga seines Landes; ohne schrift oder mit "Barlow": die Schrift aus Einstellungen > Anzeige. Eigene TTF-Dateien liegen im
+# Ordner "schriften" neben "regeln", in einem Paket unter "schriften/"; hier steht nur der Dateiname.
+# [schriften] = Größe je Schriftdatei gegenüber Barlow (1.0 = gleich, 0.5 bis 1.5), weil manche breiter laufen.
+[schriften]
+"Outfit-Bold.ttf" = 0.86
+"SairaSemiCondensed-Bold.ttf" = 0.92
+"RedHatDisplay-ExtraBold.ttf" = 0.84
+"FamiljenGrotesk-Bold.ttf" = 0.92
+"EncodeSansCondensed-Bold.ttf" = 0.90
+"BigShouldersDisplay-ExtraBold.ttf" = 0.95
+"TitilliumWeb-Bold.ttf" = 0.92
+"ArchivoNarrow-Bold.ttf" = 0.94
+"SofiaSansCondensed-Medium.ttf" = 1.05
+"SofiaSansCondensed-SemiBold.ttf" = 1.05
+"SofiaSansCondensed-Bold.ttf" = 1.05
+"SofiaSansCondensed-ExtraBoldItalic.ttf" = 1.05
+
 [art.cl]
+schrift = "RedHatDisplay-ExtraBold.ttf"
 grund = "050b26"
 flaeche = "0b1746"
 verlauf = ["0b1b4d", "2a4fd0"]
@@ -18,7 +41,17 @@ farbe1 = "0b1b4d"
 farbe2 = "1e3a8a"
 akzent = "c0c8d8"
 muster = "sterne"
+[art.cl.tv]
+kopf = ["0b1b4d", "2a4fd0"]
+flaeche = ["13246b", "070d33"]
+zeilen = ["13246b", "0f1d58"]
+eigen = "c9d3ea"
+fuss = "c9d3ea"
+linie = "c0c8d8"
+ecken = 6
+sterne = true
 [art.el]
+schrift = "FamiljenGrotesk-Bold.ttf"
 grund = "0c0c0c"
 flaeche = "181818"
 verlauf = ["1a1a1a", "f26522"]
@@ -29,6 +62,7 @@ farbe2 = "f26522"
 akzent = "f26522"
 muster = "streifen"
 [art.uecl]
+schrift = "EncodeSansCondensed-Bold.ttf"
 grund = "04140c"
 flaeche = "0a2417"
 verlauf = ["0b2a1c", "009a3a"]
@@ -40,6 +74,7 @@ akzent = "00be46"
 muster = "streifen"
 
 [liga.ENGLAND_D1_LEAGUE]
+schrift = "Outfit-Bold.ttf"
 grund = "1d0122"
 flaeche = "2a0330"
 verlauf = ["4f7ff0", "a53df0"]
@@ -51,6 +86,16 @@ farbe1 = "37003c"
 farbe2 = "5b0b63"
 akzent = "00ff85"
 muster = "streifen"
+[liga.ENGLAND_D1_LEAGUE.tv]
+kopf = ["4f7ff0", "a53df0"]
+flaeche = ["2a0330", "1d0122"]
+zeilen = ["ffffff", "eeebf2"]
+zeilen_text = "37003c"
+eigen = "37003c"
+fuss = "ffffff"
+linie = "00ff85"
+linie_hoehe = 4
+ecken = 20
 [liga.ENGLAND_D2_LEAGUE]
 zeilen = ["ffffff", "e6ebf1"]
 eigen = "0f2b4c"
@@ -59,6 +104,7 @@ farbe2 = "1d4a7a"
 akzent = "e3b23c"
 muster = "keins"
 [liga.GERMANY_D1_LEAGUE]
+schrift = "SairaSemiCondensed-Bold.ttf"
 grund = "04090c"
 flaeche = "10151b"
 verlauf = ["f2f2f2", "b8000f"]
@@ -70,7 +116,17 @@ farbe1 = "d20515"
 farbe2 = "8f0010"
 akzent = "ffffff"
 muster = "streifen"
+[liga.GERMANY_D1_LEAGUE.tv]
+kopf = ["d20515", "8f0010"]
+flaeche = ["1b1c21", "131418"]
+zeilen = ["1b1c21", "25262c"]
+eigen = "d20515"
+fuss = "f2f3f5"
+linie = "f2f3f5"
+linie_hoehe = 0
+ecken = 0
 [liga.FL_011_LEAGUE]
+schrift = "SairaSemiCondensed-Bold.ttf"
 form = "schraeg"
 verlauf = ["f2f2f2", "a50d26"]
 eigen = "a50d26"
@@ -81,6 +137,7 @@ farbe2 = "1a1a1a"
 akzent = "ffffff"
 muster = "keins"
 [liga.SPAIN_D1_LEAGUE]
+schrift = "BigShouldersDisplay-ExtraBold.ttf"
 grund = "141414"
 flaeche = "1f1f1f"
 verlauf = ["ff4b44", "e0362f"]
@@ -91,6 +148,7 @@ farbe2 = "b3261e"
 akzent = "ffffff"
 muster = "streifen"
 [liga.SPAIN_D2_LEAGUE]
+schrift = "BigShouldersDisplay-ExtraBold.ttf"
 zeilen = ["f4f4f4", "e4e4e4"]
 eigen = "1d3557"
 farbe1 = "1d3557"
@@ -98,6 +156,7 @@ farbe2 = "ff4b44"
 akzent = "ffffff"
 muster = "keins"
 [liga.ITALY_D1_LEAGUE]
+schrift = "TitilliumWeb-Bold.ttf"
 grund = "04102a"
 flaeche = "0a1f44"
 verlauf = ["ffffff", "0a1f5c"]
@@ -110,6 +169,7 @@ farbe2 = "0a1f44"
 akzent = "21c3f3"
 muster = "streifen"
 [liga.ITALY_D2_LEAGUE]
+schrift = "TitilliumWeb-Bold.ttf"
 form = "schraeg"
 verlauf = ["ffffff", "0a1f44"]
 zeilen = ["ffffff", "e6ebf5"]
@@ -120,6 +180,7 @@ farbe2 = "024494"
 akzent = "e30613"
 muster = "keins"
 [liga.FRANCE_D1_LEAGUE]
+schrift = "ArchivoNarrow-Bold.ttf"
 grund = "0d0d10"
 flaeche = "1a1a1e"
 verlauf = ["0a55f0", "f070d8"]
@@ -130,6 +191,7 @@ farbe2 = "1b2f5e"
 akzent = "dae025"
 muster = "streifen"
 [liga.FRANCE_D2_LEAGUE]
+schrift = "ArchivoNarrow-Bold.ttf"
 farbe1 = "091c3e"
 farbe2 = "e4312b"
 akzent = "ffffff"

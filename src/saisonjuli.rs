@@ -109,7 +109,7 @@ pub(crate) fn umrechnen(c: &mut Career) -> Option<u32> {
         .chain(c.vorkauf.iter_mut().map(|x| &mut x.1)).chain(c.gespraech_termine.iter_mut().map(|x| &mut x.0)).chain(&mut c.ultimatum).chain(c.bitten.iter_mut().map(|x| &mut x.0)).chain(c.trikotwahl.iter_mut().map(|x| &mut x.0)).chain(c.vfristen.iter_mut().map(|x| &mut x.1)));
     tage(c.meilensteine.iter_mut().map(|x| &mut x.1).chain(c.spieler_ms.iter_mut().flatten().map(|x| &mut x.2)).chain(c.pool_antworten.iter_mut().map(|x| &mut x.1)).chain(&mut c.pool_rauschen).chain(c.pool_zuletzt.iter_mut().map(|x| &mut x.1)).chain(c.pool_folgen.iter_mut().map(|x| &mut x.2))
         .chain(c.teamevents.iter_mut().map(|x| &mut x.1)).chain(c.event_punkte.iter_mut().map(|x| &mut x.0)).chain(c.spiele.iter_mut().map(|x| &mut x.abs)).chain(c.verlauf.iter_mut().map(|x| &mut x.abs)).chain(c.fl27_team.iter_mut().map(|x| &mut x.abs))
-        .chain(c.ingame_bilder.iter_mut().map(|x| &mut x.abs)).chain(c.kredite.iter_mut().map(|x| &mut x.beginn)).chain(c.ansprache_vor.iter_mut().map(|x| &mut x.tag)).chain(c.liste_ab.iter_mut().map(|x| &mut x.tag)).chain(c.zst.log.iter_mut().map(|x| &mut x.0)));
+        .chain(c.ingame_bilder.iter_mut().map(|x| &mut x.abs)).chain(c.kredite.iter_mut().map(|x| &mut x.beginn)).chain(c.ansprache_vor.iter_mut().map(|x| &mut x.tag)).chain(c.gemeldet.iter_mut().map(|x| &mut x.tag)).chain(c.liste_ab.iter_mut().map(|x| &mut x.tag)).chain(c.zst.log.iter_mut().map(|x| &mut x.0)));
     for m in &mut c.momente { tag(&mut m.abs); frist(&mut m.feier.tag); }
     for m in &mut c.marktstatus { if m.seit != 0 { m.seit += KARRIERE_START as i32; } }
     for a in &mut c.anbahnung { tag(&mut a.fertig); frist(&mut a.ab); }

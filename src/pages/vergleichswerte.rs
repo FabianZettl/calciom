@@ -286,18 +286,18 @@ fn rollenkarte(ui: &Ui, c: &Career, p: usize, pl: &Player, slot: &str, t: u8, x:
 }
 
 /// The roles to choose from on `slot`, the same list on the line-up card and in the profile: their ids ("typ:<n>", the first one
-/// leaves it to the one he fills best), the one in force and the entries. `zahl`: his overall in a type.
+/// "Automatic", leaves it to the one he fills best from day to day), the one in force and the entries. `zahl`: his overall in a type.
 pub(super) fn rollen_wahl(c: &Career, p: usize, slot: &str, pl: &Player, zahl: &dyn Fn(u8) -> f32) -> (Vec<String>, String, Vec<String>) {
     let (w, gewaehlt) = (crate::wertung::typen_passung(pl, slot), c.typ_gewaehlt(p, slot));
     let zeile = |t: u8, name: String| crate::tf!("ui.svg.rolle_eintrag", format!("{:.0}", zahl(t)), name);
     let (mut ids, mut items) = (vec![], vec![]);
     if let Some(&(t, _)) = w.first() {
         ids.push(crate::id("typ:").to_string());
-        items.push(zeile(t, crate::tf!("ui.auf.rolle_auto", typ_name(t)))); // roh
+        items.push(zeile(t, format!("{}: {}", crate::inhalt::t("ui.pages.binde_auto"), typ_name(t)))); // roh
     }
-    for (t, _) in w {
+    for (i, (t, _)) in w.into_iter().enumerate() {
         ids.push(format!("typ:{t}")); // roh
-        items.push(zeile(t, typ_name(t).to_string()));
+        items.push(zeile(t, if i == 0 { crate::tf!("ui.auf.rolle_auto", typ_name(t)) } else { typ_name(t).to_string() }));
     }
     (ids, gewaehlt.map_or("typ:".into(), |t| format!("typ:{t}")), items) // roh
 }
@@ -415,6 +415,32 @@ pub(super) fn vg_profil(ui: &Ui, v: &View, c: &Career, p: usize, heute: &Player,
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    /// The role suggested as his best one stays once it is picked, even when another fits him better later; "Automatic" follows his abilities.
+    #[test]
+    fn beste_rolle_bleibt_gewaehlt() {
+        let mut c = Career::new(crate::world::testwelt(1), 0, "Test");
+        let (p, slot) = (c.world.clubs[c.own].squad[0], "DMF"); // roh
+        let jaeger = crate::wertung::typen_liste().iter().position(|x| x.id == "ball_winning_midfielder").unwrap() as u8; // roh
+        let als_jaeger = |c: &mut Career| { c.world.players[p].attrs = vec![70.0; 25]; for i in [16, 18, 19] { c.world.players[p].attrs[i] = 90.0; } };
+        let klick = |c: &mut Career, name: String| {
+            let (ids, _, items) = rollen_wahl(c, p, slot, &c.world.players[p], &|_| 70.0);
+            let i = items.iter().position(|x| x.ends_with(&name)).unwrap();
+            c.rolle_waehlen(p, slot, ids[i].strip_prefix("typ:").unwrap().parse().ok()); // roh
+            assert_eq!(rollen_wahl(c, p, slot, &c.world.players[p], &|_| 70.0).1, ids[i], "the entry clicked is the one in force");
+        };
+        als_jaeger(&mut c);
+        klick(&mut c, crate::tf!("ui.auf.rolle_auto", typ_name(jaeger)));
+        assert_eq!(c.typ_platz(p, slot), Some(jaeger));
+        c.world.players[p].attrs = vec![70.0; 25];
+        let besser = crate::wertung::bester_typ_auf(&c.world.players[p], slot);
+        assert_ne!(besser, Some(jaeger));
+        assert_eq!(c.typ_platz(p, slot), Some(jaeger), "picked, so it stays");
+        als_jaeger(&mut c);
+        klick(&mut c, format!("{}: {}", crate::inhalt::t("ui.pages.binde_auto"), typ_name(jaeger))); // roh
+        c.world.players[p].attrs = vec![70.0; 25];
+        assert_eq!(c.typ_platz(p, slot), besser, "automatic goes on following him");
+    }
     /// The role card has a sentence for every ability that counts in a type, and one for every player however flat his abilities are.
     #[test]
     fn rollenkarte_hat_fuer_alles_worte() {

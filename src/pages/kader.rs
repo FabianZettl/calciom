@@ -29,8 +29,7 @@ pub(super) fn kader(ui: &mut Ui, v: &mut View, c: &mut Career) {
         if pl.inj > 0 { rrect(r.x + 10.0, r.y + 10.0, 22.0, 22.0, 11.0, hex(0xf472b6)); ui.text_center("+", r.x + 21.0, r.y + 27.0, 20.0, hex(0xffffff)); }
         sperr_karte(ui, c, p, Rect::new(r.x + 12.0, r.y + 10.0, 14.0, 20.0));
         let nm = crate::spielername::passend(ui, pl.kurz(), pl, 20.0, r.w - 16.0);
-        let w = measure_text(&nm, Some(&ui.head), 20, 1.0).width;
-        ui.title(&nm, r.x + r.w / 2.0 - w / 2.0, r.y + 104.0, 20.0, Theme::text());
+        ui.title_center(&nm, r.x + r.w / 2.0, r.y + 104.0, 20.0, Theme::text());
         ui.pos_tag(r.x + 12.0, r.y + 126.0, pos_de(&pl.pos));
         ui.text(&crate::tf!("ui.wort.alter_kurz", pl.age), r.x + 52.0, r.y + 131.0, 14.0, Theme::text2());
         strength_cell(ui, c, p, r.x + r.w - 28.0, r.y + 126.0);

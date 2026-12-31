@@ -114,6 +114,7 @@ impl Career {
                 }
             }
         }
+        if let Some(aussen) = self.ueber_aussen(club) { let i = crate::taktik9::REGLER.iter().position(|x| *x == "seite").unwrap(); k.regler[i] = if aussen { k.regler[i].max(4) } else { k.regler[i].min(2) }; } // roh
         let mut w = Wunsch::default();
         // the gap in strength and how we play (as before: a clearly weaker side sits deeper, a stronger one pushes on)
         let d = crate::mensch::kaderstaerke(&self.world, self.own) - crate::mensch::kaderstaerke(&self.world, club);

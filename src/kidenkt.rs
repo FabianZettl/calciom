@@ -301,6 +301,18 @@ impl Career {
         if f.h != club && f.a != club { return None; }
         Some((wo, i, match wo { Wo::Liga(l) => self.world.liga_tafel(l).lage((f.h, f.a), club), Wo::Pokal(ci) => self.world.pokal_lage(ci, i, club) }))
     }
+    /// 0 to 1: how much the fear of going down already pulls at `club` before the goals of the table count: from half of the season
+    /// on more with every match, for those below the line or at most three points above it.
+    pub(crate) fn abstiegssog(&self, club: usize) -> f32 {
+        let Some((Wo::Liga(l), _)) = self.next_termin() else { return 0.0 };
+        let (lg, tab) = (&self.world.leagues[l], self.world.table(l));
+        let Some(i) = tab.iter().position(|r| r.club == club) else { return 0.0 };
+        let Some(k) = self.world.liga_ziele(l).0.into_iter().find(|x| x.0 == "klasse").map(|x| x.1).filter(|&k| k < tab.len()) else { return 0.0 }; // roh
+        let noch = lg.fixtures.iter().filter(|f| f.hg < 0 && (f.h == club || f.a == club)).count();
+        let (weit, ab, bis) = (tab[i].p as f32 / (tab[i].p as f32 + noch as f32).max(1.0), z("tabelle.sog_ab"), z("tabelle.spaet"));
+        if weit >= bis || i < k && tab[i].pts - tab[k].pts > 3 { return 0.0; }
+        ((weit - ab) / (bis - ab)).max(0.0)
+    }
     /// What the league or Europe asks of `club` in the next match (feature ki_saisonziel), and the wishes for his plan: the
     /// row of [tabelle] and whether he settles for the draw that is enough.
     pub(crate) fn tabelle_fuer(&self, club: usize) -> Option<(Lage, Option<[f32; 4]>, bool)> {
@@ -440,6 +452,32 @@ mod tests {
             arten.insert(x.ziel);
         } }
         assert!(arten.len() >= 2, "{arten:?}");
+    }
+
+    #[test]
+    fn abstiegssog_waechst_ab_der_saisonhaelfte() {
+        let mut c = Career::new(crate::world::testwelt(3), 0, "Test"); // roh
+        c.world.cups.clear(); // the next match is one of the league
+        let l = c.world.clubs[c.own].league;
+        let teams = c.world.leagues[l].teams.clone();
+        let ort = |k: usize| teams.iter().position(|&t| t == k).unwrap();
+        // everybody has played `r` matches, the club further up the list won: (the last, one of the upper half)
+        let mut nach = |r: usize| {
+            let mut da = vec![0; c.world.clubs.len()];
+            for f in &mut c.world.leagues[l].fixtures {
+                let zu = da[f.h] < r && da[f.a] < r;
+                if zu { da[f.h] += 1; da[f.a] += 1; }
+                (f.hg, f.ag) = if !zu { (-1, -1) } else if ort(f.h) < ort(f.a) { (1, 0) } else { (0, 1) };
+            }
+            let tab = c.world.table(l);
+            (c.abstiegssog(tab.last().unwrap().club), c.abstiegssog(tab[teams.len() / 3].club))
+        };
+        let runden = 2 * (teams.len() - 1);
+        assert_eq!(nach(runden * 4 / 10), (0.0, 0.0), "too early");
+        let (frueh, spaet) = (nach(runden * 55 / 100), nach(runden * 65 / 100));
+        assert!(0.0 < frueh.0 && frueh.0 < spaet.0 && spaet.0 < 1.0, "{frueh:?} {spaet:?}");
+        assert_eq!((frueh.1, spaet.1), (0.0, 0.0), "the upper half is not afraid");
+        assert_eq!(nach(runden * 8 / 10).0, 0.0, "from here on the goals of the table count");
     }
 
     #[test]

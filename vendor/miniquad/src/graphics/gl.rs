@@ -917,6 +917,11 @@ impl RenderingBackend for GlContext {
         match &t.raw {
             TextureOrRenderbuffer::Texture(raw) => unsafe {
                 glDeleteTextures(1, raw as *const _);
+                // CalcioM: GL unbinds a deleted texture and hands its name to the next one. A cache that still thinks it
+                // bound sends that one's pixels nowhere (a grown font atlas stayed black).
+                for t in self.cache.textures.iter_mut().filter(|t| t.texture == *raw) {
+                    *t = CachedTexture { target: 0, texture: 0 };
+                }
             },
             TextureOrRenderbuffer::Renderbuffer(raw) => unsafe {
                 glDeleteRenderbuffers(1, raw as *const _);

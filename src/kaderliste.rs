@@ -136,8 +136,11 @@ impl Career {
     }
     /// May this own player not play in the next own match? Off the league list in the league, not registered in Europe
     /// (Kai 20.12.: both still sat on the bench).
-    pub fn liga_gesperrt(&self, p: usize) -> bool {
-        match self.next_termin() {
+    pub fn liga_gesperrt(&self, p: usize) -> bool { self.gesperrt_in(self.next_termin(), p) }
+    /// All of the squad who may not play in the next own match.
+    pub(crate) fn liga_gesperrte(&self) -> Vec<usize> { let t = self.next_termin(); self.squad().into_iter().filter(|&p| self.gesperrt_in(t, p)).collect() }
+    fn gesperrt_in(&self, termin: Option<(Wo, usize)>, p: usize) -> bool {
+        match termin {
             Some((Wo::Liga(_), _)) => self.liga_nicht.contains(&p),
             Some((Wo::Pokal(ci), _)) if (1..=3).contains(&self.world.cups[ci].kind) => !self.liste_b(p)
                 && self.meldungen.iter().find(|m| m.key == self.world.cups[ci].key && m.season == self.world.season).is_some_and(|m| !m.liste_a.contains(&p) && !m.extra.contains(&p)),
@@ -273,6 +276,31 @@ mod tests {
         let wo = c.today_match().unwrap().0;
         c.meldung_pruefen(wo);
         assert!(!c.xi.contains(&p) && !c.bank_fuer(&c.xi).contains(&p));
+    }
+    /// User report 30.12.: a keeper off the list was refused on the bench but could start. Put into the eleven by hand
+    /// he does not play and the page says why; before the match only his place changes, registered again he is back.
+    #[test]
+    fn nicht_gemeldet_nicht_in_die_startelf() {
+        let mut c = karriere("liste = 20\nfrei_bis = 15");
+        while !matches!(c.today_match(), Some((Wo::Liga(_), _))) { if c.today_match().is_some() { let r = c.prepare_match(None); c.apply_own_match(r); } c.ultimatum = None; c.end_day().unwrap(); }
+        let ids = |c: &Career| c.current_xi().iter().map(|x| x.1).collect::<Vec<_>>();
+        c.co_lineup = false;
+        c.xi = ids(&c);
+        let gk = c.squad().into_iter().find(|p| c.world.players[*p].pos == "GK" && !c.xi.contains(p) && c.world.verfuegbar(*p)).unwrap(); // roh
+        let id = c.world.players[gk].id;
+        c.xi[0] = gk;
+        assert!(c.fehlgrund(id).is_none() && ids(&c)[0] == gk);
+        c.liga_nicht.insert(gk);
+        assert_eq!(c.fehlgrund(id), Some(crate::inhalt::t("ui.vorl.gemeldet")));
+        let elf = ids(&c);
+        assert!(elf.len() == 11 && !elf.contains(&gk) && elf[1..] == c.xi[1..], "only his place is filled anew");
+        assert!(!c.bank_fuer(&elf).contains(&gk));
+        c.liga_nicht.remove(&gk);
+        assert_eq!(ids(&c)[0], gk, "registered again he keeps his place");
+        c.liga_nicht.insert(gk);
+        let vorher = c.xi.clone();
+        c.meldung_pruefen(c.today_match().unwrap().0);
+        assert!(!c.xi.contains(&gk) && c.xi[1..] == vorher[1..], "the rest of the coach's eleven stays");
     }
     /// Kai 20.12.: in the simulated match only the bench comes on, never a reserve or a player off the list.
     #[test]

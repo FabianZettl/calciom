@@ -18,9 +18,14 @@ pub struct Karte { pub p: usize, pub seite: u8, pub kat: &'static str, pub mass:
 
 pub const KATEGORIEN: [&str; 4] = ["torgefahr", "spielgestalter", "abraeumer", "rueckhalt"]; // roh
 
-/// The rows of a simulated or read-back match.
+/// The rows of a simulated or read-back match. The keeper's card says "xG against him" next to the match xG, so it gets
+/// the opponents' xG; PSXG counts only shots on target, higher, and after FL27 comes from the model's own shots.
 pub fn aus_ergebnis(res: &MatchResult) -> Vec<Zeile> {
-    res.stat.iter().map(|(p, s)| Zeile { p: *p, seite: res.seite(*p), s: s.clone(), note: res.ratings.iter().find(|x| x.0 == *p).map(|x| x.1) }).collect()
+    res.stat.iter().map(|(p, s)| {
+        let (seite, mut s) = (res.seite(*p), s.clone());
+        if st::get(&s, st::PSXG) > 0 { s[st::PSXG] = res.summe(1 - seite, st::XG); }
+        Zeile { p: *p, seite, s, note: res.ratings.iter().find(|x| x.0 == *p).map(|x| x.1) }
+    }).collect()
 }
 
 /// The rows of the running FL27 match. Minutes from the subs; xG per player estimated from his shots as in the read-back
@@ -79,7 +84,7 @@ pub fn alle(z: &[Zeile]) -> Vec<Karte> {
 pub fn auswahl(z: &[Zeile]) -> Vec<Karte> { let mut v = alle(z); v.truncate(r("max_karten") as usize); v }
 
 /// A number with decimals, with a comma outside English.
-fn dez(x: f32, n: usize) -> String { let s = format!("{x:.n$}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::En { s } else { s.replace('.', ",") } }
+pub fn dez(x: f32, n: usize) -> String { let s = format!("{x:.n$}"); if crate::inhalt::sprache() == crate::inhalt::Sprache::En { s } else { s.replace('.', ",") } }
 
 /// The card's texts: big value, its label, and one line more.
 pub fn texte(k: &Karte) -> (String, String, String) {

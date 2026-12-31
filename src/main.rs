@@ -75,6 +75,7 @@ mod identitaet_messen;
 #[cfg(test)]
 mod verhalten_messen;
 mod verhalten;
+mod spieler_dna;
 mod kimarkt;
 mod kivorab;
 mod kabinenlage;
@@ -104,6 +105,9 @@ mod lesart;
 mod livetaktik;
 mod trikots;
 mod tv;
+mod tvkarten;
+mod tvlook;
+mod standbild;
 mod ingamebilder;
 mod herausragend;
 mod laufarbeit;
@@ -148,6 +152,7 @@ mod ffp;
 mod sondierung;
 mod jobverhandlung;
 mod prematch;
+mod spielweg;
 mod vertragsanfrage;
 mod geschichten;
 mod kredit;
@@ -201,6 +206,7 @@ mod amtisch;
 mod handel;
 mod pages;
 mod pesdb;
+mod schriften;
 mod ui;
 mod controller;
 mod world;
@@ -1045,7 +1051,7 @@ impl App {
         ] {
             sfx.push((n.to_string(), macroquad::audio::load_sound_from_bytes(b).await.ok()));
         }
-        let ui = Ui { head, kursiv, body, semi, gekuerzt: Default::default(), fokus_orte: vec![], fokus: None, fokus_pos: vec2(160.0, 90.0), maus_roh: Vec2::ZERO, tasten_probe: 0, tippt: Default::default(), tasten_klick: false, pad: Default::default(), mouse: Vec2::ZERO, clicked: false, released_consumed: false, wheel: 0.0, time: 0.0, typed: vec![], key_back: false, key_enter: false, sfx, sound_queue: vec![], hover_any: false, tooltip: Default::default(), rechnung: Default::default(), rahmen: Default::default(), foto_orte: Default::default(), wappen_orte: Default::default(), inject_click: None, crests: Default::default(), lautstaerke: pages::klang_lesen(), wappen_farben: Default::default(), bilder: Default::default(), bilder_fuer: Default::default(), logos: Default::default(), fotos: Default::default(), ordner_fotos: Default::default(), trainer_fotos: Default::default(), trainer_treffer: Default::default(), stadien: Default::default(), trikots: Default::default(), foto_budget: std::cell::Cell::new(6), netz: Default::default(), nachweise: Default::default() };
+        let ui = Ui { head, kursiv, body, semi, schriften: Default::default(), gekuerzt: Default::default(), fokus_orte: vec![], fokus: None, fokus_pos: vec2(160.0, 90.0), maus_roh: Vec2::ZERO, tasten_probe: 0, tippt: Default::default(), tasten_klick: false, pad: Default::default(), mouse: Vec2::ZERO, clicked: false, released_consumed: false, wheel: 0.0, time: 0.0, typed: vec![], key_back: false, key_enter: false, sfx, sound_queue: vec![], hover_any: false, tooltip: Default::default(), rechnung: Default::default(), rahmen: Default::default(), foto_orte: Default::default(), wappen_orte: Default::default(), inject_click: None, crests: Default::default(), lautstaerke: pages::klang_lesen(), wappen_farben: Default::default(), bilder: Default::default(), bilder_fuer: Default::default(), logos: Default::default(), fotos: Default::default(), ordner_fotos: Default::default(), trainer_fotos: Default::default(), trainer_treffer: Default::default(), stadien: Default::default(), trikots: Default::default(), foto_budget: std::cell::Cell::new(6), netz: Default::default(), nachweise: Default::default() };
         let default_db = fl27::welt_ordner(&fl27::sider()).display().to_string();
         App {
             ui, v: View::new(), screen: Screen::Splash(-1.0),
@@ -1068,6 +1074,8 @@ impl App {
     // ------------------------------------------------------------ frame
     fn frame(&mut self) {
         figur::aufraeumen(self.career.as_ref().is_none_or(|c| c.feature("figur_3d"))); // roh
+        if self.career.as_mut().is_some_and(|c| c.elf_halten()) { self.v.toast(crate::inhalt::t("ui.weg.gesperrt"), false); }
+        if let Some(c) = &self.career { tv::standbilder(&self.v, c, self.ui.time); }
         // a day running in the background: the page as it was, dimmed, with the ring; no clicks until it is back
         if let Some(l) = &self.tag_lauf {
             match l.rx.try_recv() {
@@ -1186,7 +1194,11 @@ impl App {
                     let a = match was.as_str() {
                         "tag_weiter" => { let ok = self.advance(); serde_json::json!({"ok": ok, "meldung": ""}) } // roh
                         "bis_ereignis" => { self.fast = true; serde_json::json!({"ok": true, "meldung": crate::inhalt::t("ui.main.bis_zum_naechsten_termin")}) } // roh
-                        _ => handy::ansicht::befehl(self.career.as_mut().unwrap(), v),
+                        _ => {
+                            let c = self.career.as_mut().unwrap();
+                            let a = handy::ansicht::befehl(c, v);
+                            if c.elf_halten() { serde_json::json!({"ok": false, "meldung": crate::inhalt::t("ui.weg.gesperrt")}) } else { a } // roh
+                        }
                     };
                     self.handy_geaendert = Some(get_time());
                     if let Some(h) = self.handy.as_ref() { h.stand.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
@@ -1906,7 +1918,7 @@ impl App {
         // playing on to a chosen day: arrived, or an own match or a press conference stops it
         if self.v.vorspulen_bis.is_some_and(|d| c.world.day >= d) { self.v.vorspulen_bis = None; self.fast = false; return false; }
         if c.today_match().is_some() || c.press.is_some() { self.v.vorspulen_bis = None; }
-        if c.today_match().is_some() { self.v.go(Page::Spieltag); self.fast = false; return false; }
+        if c.today_match().is_some() { pages::zum_spiel(&mut self.v, c); self.fast = false; return false; }
         // sandbox picks today: stop once at the fixtures; the next step simulates what was not played
         if let Some(&(wo, _)) = c.sandbox_heute().first().filter(|_| self.v.sandbox_halt != Some(c.abs())) {
             self.v.sandbox_halt = Some(c.abs());
@@ -2194,6 +2206,8 @@ impl App {
     }
     fn datum_text(c: &Career) -> (String, String) {
         (date::long(c.world.season, c.world.day), match c.next_match() {
+            // the next match is that of the club the career is parked at
+            _ if c.fired => crate::inhalt::t("tp.ohne_titel").into(),
             Some(f) => crate::tf!("ui.main.gegen", if f.h == c.own { crate::inhalt::t("zentrale.k.heim") } else { crate::inhalt::t("zentrale.k.auswaerts") }, c.world.clubs[if f.h == c.own { f.a } else { f.h }].short, if f.day == c.world.day { crate::inhalt::t("ui.wort.heute").to_string() } else { crate::tf!("zentrale.in_tagen.viele", f.day.saturating_sub(c.world.day)) }),
             None => crate::inhalt::t("ui.main.saisonende").into(),
         })
@@ -2266,7 +2280,7 @@ impl App {
         draw_line(fr.x + 20.0, fr.y + 25.0, fr.x + 26.0, fr.y + 19.0, 2.0, auf);
         if ui.hover(fr) { *ui.tooltip.borrow_mut() = Some(crate::inhalt::t("ui.main.bis_zum_naechsten_termin").to_string()); }
         if ui.hit(wr) {
-            if c.fired { if !c.inbox.iter().any(|m| !m.done && matches!(m.action, game::Action::JobOffer { .. })) { c.angebote_ohne_verein(); } v.go(Page::Posteingang); } else if match_today { v.go(Page::Spieltag); }
+            if c.fired { if !c.inbox.iter().any(|m| !m.done && matches!(m.action, game::Action::JobOffer { .. })) { c.angebote_ohne_verein(); } v.go(Page::Posteingang); } else if match_today { pages::zum_spiel(v, c); }
             else if let Some(z) = &zuerst { if let Some(p) = z.ziel { v.go(p); } if let Some(i) = z.msg { v.sel_msg = c.inbox.get(i).map(|m| m.id); } }
             else { out = 1; }
         }
@@ -2921,6 +2935,10 @@ async fn main() {
         // CALCIOM_NOTIZ=1: a shortlist with notes, the second one open
         if std::env::var("CALCIOM_NOTIZ").is_ok() { let c = app.career.as_mut().unwrap(); let l: Vec<usize> = c.world.clubs[c.own + 1].squad.iter().copied().take(6).collect(); let d = c.abs() + 30; c.notizen.insert(l[0], crate::merkliste::Notiz { text: "Only if the fee drops below 20m".into(), vertrag: true, ..Default::default() }); c.notizen.insert(l[1], crate::merkliste::Notiz { text: "Ask his agent again after the cup".into(), datum: d, fenster: c.naechstes_fenster(), ..Default::default() }); app.v.notiz = Some(l[1]); c.merkliste = l; } // roh
         if let Ok(t) = std::env::var("CALCIOM_REITER") { app.v.tab = t.parse().unwrap_or(0); }
+        // CALCIOM_DOSSIER=1: the scouting dossier of the player of CALCIOM_SPIELER
+        if std::env::var_os("CALCIOM_DOSSIER").is_some() { app.v.dossier = app.v.sel_player; }
+        // CALCIOM_SUCHTYP=<id of a type>: the player search for it
+        if let Ok(t) = std::env::var("CALCIOM_SUCHTYP") { app.v.sp_edit.typ = t; }
         // CALCIOM_MONAT=<1-12>: the calendar's month
         if let Ok(m) = std::env::var("CALCIOM_MONAT") { app.v.cal_month = m.parse().unwrap_or(-1); }
         // CALCIOM_BERICHTE=<n>: the first scout's full reports on the n players best known to the club (preview of the reports)
@@ -2950,7 +2968,7 @@ async fn main() {
             app.career.as_mut().unwrap().set_feature(crate::id("spielervergleich"), true);
             app.v.vg = (n.first().copied().unwrap_or(0), n.get(1).copied().unwrap_or(0), n.get(2).copied().unwrap_or(0) as u8);
             for l in [11, 20] { app.v.sortierung.insert(l, (4, false)); }
-            app.v.features_offen = 1 << 6; // the display group of Settings › Features open
+            app.v.features_offen = 1 << 7; // the display group of Settings › Features open
         }
         // CALCIOM_SCHALTER=<bits>: those groups of Settings › Features open; CALCIOM_PRESET=<n>: that preset applied; CALCIOM_SCHALTER_SUCHE=<text>: the search
         if let Ok(b) = std::env::var("CALCIOM_SCHALTER") { app.v.features_offen = b.parse().unwrap_or(0); }
@@ -3088,7 +3106,7 @@ async fn main() {
                 let mut res = c.prepare_match_offen();
                 if std::env::var_os("CALCIOM_ELFER").is_some() { standards::vorschau(&mut res); }
                 let ende = t == crate::id("ende");
-                let mut mv = pages::MatchView { res: res.clone(), minute: t.parse().unwrap_or(90.0), speed: if ende { 1.0 } else { 0.0 }, phase: if ende { 2 } else { 1 }, ended_at: 0.0, manual: None, manual_open: false, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], eingriff: Default::default(), vorlauf: 3, vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None };
+                let mut mv = pages::MatchView { res: res.clone(), minute: t.parse().unwrap_or(90.0), speed: if ende { 1.0 } else { 0.0 }, phase: if ende { 2 } else { 1 }, ended_at: 0.0, manual: None, halbzeit: 2, wirkung: vec![], nach_gesagt: false, angesprochen: vec![], eingriff: Default::default(), vorlauf: 1, vor_pause: 1.0, duell: vec![], parallel: vec![], szene: None, gezeigt: vec![], offen: None };
 
                 if !ende { let mut o = c.offen_start(&res); c.offen_lage(&res, mv.minute, &mut o, 0); mv.offen = Some(o); }
                 c.auslosungen.clear();
@@ -3143,6 +3161,8 @@ async fn main() {
     if let Ok(x) = std::env::var("CALCIOM_GESAMTWERT") { wertung::waehlen(wertung::skala_aus(&x)); }
     if let Some(s) = std::env::var("CALCIOM_TEXT").ok().or_else(|| std::fs::read_to_string(pages::textgroesse_file()).ok()).and_then(|x| x.trim().parse::<f32>().ok()) { crate::ui::text_groesse_setzen(s); }
     if let Some(s) = std::env::var("CALCIOM_FOTOZOOM").ok().or_else(|| std::fs::read_to_string(pages::fotozoom_file()).ok()).and_then(|x| x.trim().parse::<f32>().ok()) { crate::ui::foto_zoom_setzen(s); }
+    if let Some(s) = std::env::var("CALCIOM_GRUNDSCHRIFT").ok().or_else(|| std::fs::read_to_string(pages::grundschrift_file()).ok()) { schriften::sofia_setzen(s.trim() == "sofia"); } // roh
+    if let Some(s) = std::env::var("CALCIOM_SCHRIFT").ok().or_else(|| std::fs::read_to_string(pages::schrift_file()).ok()) { schriften::setzen(s.trim() != "0"); }
     if let Ok(s) = std::fs::read_to_string(pages::controller_file()) { controller::wahl_setzen(s.trim().parse().unwrap_or(0)); }
     // closing the window saves the open career first; never in previews and check runs, whose careers are only examples
     let mut schliessen = schliessen::Schliessen::default();

@@ -2419,6 +2419,8 @@ pub struct Extra {
     pub plaetze: Vec<Platz>,
     /// Pressure per match minute [home, away] (DRUCK), collected while following the match; the momentum curve is made of it.
     pub druck: Vec<[f32; 2]>,
+    /// Entries of `druck` before the second half, before and between extra time, as far as played: added time is counted there.
+    pub pausen: Vec<u32>,
     /// The running minute of the match (10 in minute 10).
     pub minute: Option<u32>,
     /// The first half is over (Mitlauf::zeit_weiter): from the break on.
@@ -2511,7 +2513,14 @@ pub fn extra_lesen(m: &mut dyn Mem, basis: u64) -> Extra {
     let kopf = RASTER + 7 * RASTER_ABSCHNITT;
     let koepfe: Vec<Option<Vec<u8>>> = (0..2).map(|s| basis.checked_sub(SEITENKOPF).and_then(|a| m.read(a + (s * SEITE) as u64, kopf))).collect();
     let plaetze: Vec<Option<Vec<u8>>> = (0..2).map(|s| m.read(basis + (s * SEITE) as u64, PLAETZE * REC)).collect();
-    extra_aus([koepfe[0].as_deref(), koepfe[1].as_deref()], [plaetze[0].as_deref(), plaetze[1].as_deref()])
+    let mut e = extra_aus([koepfe[0].as_deref(), koepfe[1].as_deref()], [plaetze[0].as_deref(), plaetze[1].as_deref()]);
+    for s in 0..2 {
+        let Some(jetzt) = crate::fl27taktik::ausdauer(m, basis, s) else { continue };
+        for p in e.plaetze.iter_mut().filter(|p| p.side as usize == s && p.auf && p.kraft.is_some()) {
+            if let Some(x) = jetzt.iter().find(|x| x.0 == p.pid) { p.kraft = Some(x.1); }
+        }
+    }
+    e
 }
 /// The checks: possession finite, 0..=100 per minute and something there; the side grid below 100,000 per cell with
 /// something in the last third. The places: 7..=11 on the pitch per side with exactly one keeper, else nothing of them;
@@ -2587,10 +2596,10 @@ impl Roh {
 /// CalcioM's own momentum weights: what puts the other side under pressure, per action. A shot on target is a shot too
 /// (3 together); an offside is a foul too (−0.5 together).
 const DRUCK: [(u8, f32); 8] = [(SHOOT, 1.0), (SHOOT_INFRAME, 2.0), (CK, 1.0), (CENTERING, 0.5), (TACKLE_OK, 0.6), (CUTPASS, 0.4), (FOUL, -0.4), (OFFSIDE, -0.1)];
-/// Adds what happened since the last beat to the minutes of `d`. The first reading of a match already under way (or over)
+/// Adds what happened since the last beat to minute `minute` of `d` (added time counted, Zeit::platz). The first reading of a match already under way (or over)
 /// is spread evenly over the minutes of its 15-minute sections.
 fn druck_dazu(d: &mut Vec<[f32; 2]>, alt: Option<&Stand>, neu: &Stand, minute: u32) {
-    let jetzt = (minute.max(1) as usize - 1).min(129);
+    let jetzt = (minute.max(1) as usize - 1).min(179); // 120 minutes and the added time of four parts
     if d.len() <= jetzt { d.resize(jetzt + 1, [0.0; 2]); }
     for side in 0..2 {
         for x in &neu.s[side] {
@@ -2691,7 +2700,7 @@ impl SpielDoc {
         for (n, k) in STAT { werte.insert(n.into(), json!(self.team(k))); }
         werte.insert("xg".into(), json!(self.xg));
         if let Some(b) = self.besitz { werte.insert("ballbesitz".into(), json!(b)); }
-        if !self.extra.druck.is_empty() { werte.insert("druck_je_minute".into(), json!(self.extra.druck)); }
+        if !self.extra.druck.is_empty() { werte.insert("druck_je_minute".into(), json!(self.extra.druck)); werte.insert("druck_pausen".into(), json!(self.extra.pausen)); }
         if let Some(a) = self.extra.angriff { werte.insert("angriffsdrittel".into(), json!(a)); }
         let mut spieler = serde_json::Map::new();
         for (side, v) in self.st.s.iter().enumerate() {
@@ -2758,12 +2767,16 @@ pub fn doc(st: &Stand, spiel_id: String, home: u32, away: u32, anteile: &HashMap
 /// The match minute as shown: it never goes back within a match.
 #[derive(Default)]
 struct Zeit { minute: u32,
+    /// The minute on the momentum chart: `minute` with the added time of the parts before (it has no place of its own on the clock).
+    platz: u32,
     /// A real minute (module's clock or FL27's memory) was seen in this match; `bekannt`: or the length of a section was measured.
     echt: bool, bekannt: bool,
     /// The break was recognised without the clock.
     pause: bool,
     /// Passes and touches so far, and since when they stand still.
     ruhe: Option<(u32, f64)> }
+/// Start and length of the match's parts on the clock: both halves, both halves of extra time.
+const TEILE: [(u32, u32); 4] = [(0, 45), (45, 45), (90, 15), (105, 15)];
 /// Without the clock: added time of the first half and nobody touches the ball for this long (s) is the break.
 const PAUSE_RUHE: f64 = 30.0;
 
@@ -2873,9 +2886,18 @@ impl Mitlauf {
         let ab = match s { 0..=5 => 15 * s, 6 | 7 => 90, _ => 105 };
         z.echt |= echt.is_some();
         z.bekannt |= z.echt || gemessen;
-        let m = match echt { Some(m) if pause => m, Some(m) => m.min(45), None if z.echt => ab, None => geschaetzt };
+        let m = match echt { Some(m) if s >= 3 => m, Some(m) => m.min(45), None if z.echt => ab, None => geschaetzt };
         z.minute = z.minute.max(m).max(ab);
         self.extra.pause = pause;
+        // the chart's minute: a new part starts behind the added time of the one before; at the break it stands still.
+        // Sections 7 and 8 without a pass are a shoot-out, not extra time
+        let verlaengert = st.s.iter().flatten().any(|x| x.art(PASS)[7..].iter().any(|v| *v > 0));
+        let teil = match s { 0..=2 => 0, 7 if verlaengert => 2, 8.. if verlaengert => 3, _ => 1 };
+        let e = &mut self.extra;
+        let n = e.druck.len() as u32;
+        while e.pausen.len() < teil { let p = (e.pausen.last().copied().unwrap_or(0) + TEILE[e.pausen.len()].1).max(n); e.pausen.push(p); }
+        let (von, dauer) = TEILE[teil];
+        z.platz = if pause && teil == 0 { n.max(45) } else { n.max(e.pausen.last().copied().unwrap_or(0) + echt.unwrap_or(z.minute).saturating_sub(von).clamp(1, dauer + 15)) };
         // the tracker's guess for an event of now must not lie ahead of the clock (the goal at 24:30 is one of minute 25)
         for e in self.tracker.events.iter_mut() { e.minute = e.minute.min(z.minute + 1); }
     }
@@ -2902,10 +2924,10 @@ impl Mitlauf {
             self.start = (umfang(&st) == 0).then_some(jetzt); // joined mid-match: minutes only from the sections
         }
         // after a finished match was closed above, so its grades stay with it
-        if let (Some(m), Some(b)) = (self.m.as_mut(), self.basis) { let druck = std::mem::take(&mut self.extra.druck); self.extra = extra_lesen(m.as_mut(), b); self.extra.druck = druck; }
+        if let (Some(m), Some(b)) = (self.m.as_mut(), self.basis) { let (druck, pausen) = (std::mem::take(&mut self.extra.druck), std::mem::take(&mut self.extra.pausen)); self.extra = extra_lesen(m.as_mut(), b); (self.extra.druck, self.extra.pausen) = (druck, pausen); }
         self.zeit_weiter(&st, jetzt);
         let alt = self.st.take();
-        druck_dazu(&mut self.extra.druck, alt.as_ref(), &st, self.zeit.minute);
+        druck_dazu(&mut self.extra.druck, alt.as_ref(), &st, self.zeit.platz);
         self.vergleichen(alt.as_ref(), &st, jetzt);
         self.st = Some(st);
         fertig
@@ -3133,7 +3155,8 @@ impl Modulstand {
         self.lief |= matches!(per, 1 | 2);
         let aus = (per, min, sek) == (3, 90, 0);
         self.laeuft = matches!(per, 1..=3) && !aus;
-        if self.laeuft { self.uhr = Some(min); }
+        // extra time: the clock is not known there, the last minute of the second half would stand still for 30 minutes
+        if self.laeuft { self.uhr = Some(min); } else if per > 3 { self.uhr = None; }
         self.pause = min >= 45 && (self.pause || (per, min, sek) == (2, 45, 0));
         self.ende = (self.lief && aus).then_some((h, a));
         self.ueber_90 = self.lief && per > 3;
@@ -3958,6 +3981,33 @@ mod t {
         assert!(ml.takt(100.0).is_some());
         let a = ml.ansicht().unwrap();
         assert_eq!((a.minute, a.minute_tracked, ml.extra.pause), (1, false, false));
+    }
+    /// User report 30.12.: added time has its own place on the momentum chart, in its minute, and the second half starts behind it.
+    #[test]
+    fn druck_mit_nachspielzeit_und_verlaengerung() {
+        let at = 0x2000;
+        let (g, mut ml) = geteilt(mem(&[at]));
+        let (mut n, mut schuss) = (0, [0u32; 9]);
+        // a beat; `s`: with a shot of the home side. Gives the chart's length and the minute (index) that grew
+        let mut takt = |ab: usize, uhr: u32, pause: bool, s: bool| {
+            n += 1;
+            { let d = &mut g.lock().unwrap().0.data; set(d, at, 0, 2, PASS as usize, ab, n); if s { schuss[ab] += 1; set(d, at, 0, 9, SHOOT as usize, ab, schuss[ab]); } }
+            (ml.uhr, ml.pause_uhr) = (Some(uhr), pause);
+            let vor = ml.extra.druck.clone();
+            assert!(ml.takt(n as f64 * 2.0).is_none());
+            let neu = (0..ml.extra.druck.len()).find(|&i| ml.extra.druck[i][0] > vor.get(i).map_or(0.0, |x| x[0]));
+            (ml.extra.druck.len(), neu, ml.extra.pausen.clone())
+        };
+        assert_eq!(takt(0, 1, false, false), (1, None, vec![]));
+        assert_eq!(takt(2, 44, false, true), (44, Some(43), vec![]));
+        assert_eq!(takt(2, 46, false, true), (46, Some(45), vec![]), "45+1 is not piled on minute 45");
+        assert_eq!(takt(2, 48, false, true), (48, Some(47), vec![]));
+        for _ in 0..3 { assert_eq!(takt(2, 45, true, false), (48, None, vec![]), "the break: it stands still"); }
+        assert_eq!(takt(3, 46, true, true), (49, Some(48), vec![48]), "the second half starts behind 45+3");
+        assert_eq!(takt(5, 90, true, true), (93, Some(92), vec![48]));
+        assert_eq!(takt(5, 94, true, true), (97, Some(96), vec![48]));
+        assert_eq!(takt(7, 91, true, true), (98, Some(97), vec![48, 97]), "extra time behind 90+4");
+        assert_eq!(takt(8, 106, true, true), (113, Some(112), vec![48, 97, 112]));
     }
     /// The break in the module's file: 45:00 in period 2, not a period that comes and goes in added time.
     #[test]

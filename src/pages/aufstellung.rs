@@ -12,6 +12,14 @@ fn wert_marke(ui: &Ui, cx: f32, cy: f32, wert: f32, jetzt: f32) {
     ui.text_center(&format!("{wert:.0}"), cx, cy + 5.0, 14.0, hex(0xffffff));
 }
 
+/// May he go into the eleven or onto the bench? If not, a note says why (injured, suspended, not registered …).
+fn darf_spielen(v: &mut View, c: &Career, p: usize) -> bool {
+    let pl = &c.world.players[p];
+    let grund = c.fehlgrund(pl.id);
+    if let Some(g) = grund { v.toast(&format!("{}: {g}", pl.name), false); } // roh
+    grund.is_none()
+}
+
 pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     // the line-up first, it is opened most (Fabian 01.12.); then style, instructions and FL27, set pieces (roles sit on the cards);
     // the opponent has his own tab; all of them stand in the head line (kopf_reiter)
@@ -104,7 +112,9 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let fuss_w = (mw * 0.62).max(mw.min(500.0));
     let werte = crate::tf!("ui.pages.abwehrlinie_kompaktheit_pressing", c.tactic.linie, c.tactic.kompakt, if c.tactic.breite == 0 { crate::inhalt::t("ui.wort.breit") } else { crate::inhalt::t("ui.wort.eng") }, if c.tactic.pressing == 0 { crate::inhalt::t("ui.wort.hart") } else { crate::inhalt::t("ui.wort.ruhig") });
     let mut werte_z = ui.wrap(&werte, 14.0, mw - fuss_w - 14.0);
-    let mut hinweis = crate::inhalt::t("ui.taktik.frei_hinweis").to_string();
+    // reported: it stands, whoever changes it here gets it back (spielweg.rs)
+    let fest = c.elf_gemeldet();
+    let mut hinweis = crate::inhalt::t(if c.elf_luecke() { "ui.weg.luecke" } else if fest { "ui.weg.gesperrt" } else { "ui.taktik.frei_hinweis" }).to_string();
     // no room beside the criteria (small window): in front of the hint
     if werte_z.len() > 2 { werte_z.clear(); hinweis = format!("{werte}\n{hinweis}"); } // roh
     let hinweis_z = ui.wrap(&hinweis, 13.0, mw);
@@ -300,7 +310,8 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     let werte = c.gesamt_elf(&xi);
     // the best substitute for each spot (bench and reserve): his popup compares with him, and a yellow value says that
     // somebody outside would be stronger there
-    let draussen: Vec<usize> = c.squad().into_iter().filter(|p| !xi.iter().any(|x| x.1 == *p) && c.world.verfuegbar(*p)).collect();
+    let zu = c.liga_gesperrte();
+    let draussen: Vec<usize> = c.squad().into_iter().filter(|p| !xi.iter().any(|x| x.1 == *p) && c.world.verfuegbar(*p) && !zu.contains(p)).collect();
     let ersatz: Vec<Option<(usize, f32)>> = xi.iter().enumerate().map(|(i, x)| draussen.iter().filter(|&&q| (c.world.players[q].pos == crate::id("GK")) == (i == 0)).map(|&q| (q, auf(c, i, &x.0, q))).max_by(|a, b| a.1.total_cmp(&b.1))).collect();
     let (hemd, tw_hemd) = (trikot_farben(c, c.own, false), trikot_farben(c, c.own, true));
     // the player under the mouse (pitch card, bench or reserve row) for his popup; not while a button is held (picking,
@@ -412,7 +423,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
     }
     if c.frei.len() == 11 && ui.button(Rect::new(pitch.x + pitch.w - 200.0, pitch.y + 10.0, 190.0, 28.0), crate::inhalt::t("ui.taktik.frei_zurueck"), false) { c.frei.clear(); c.auto_lineup(); }
     for (i, l) in werte_z.iter().enumerate() { ui.text(l, fuss.x + fuss.w + 14.0, fuss.y + 25.0 + (i as f32 - (werte_z.len() - 1) as f32 / 2.0) * 18.0, 14.0, Theme::text2()); }
-    for (i, l) in hinweis_z.iter().enumerate() { ui.text(l, mid_x, fuss.y + fuss.h + 17.0 + i as f32 * 16.0, 13.0, Theme::gedaempft()); }
+    for (i, l) in hinweis_z.iter().enumerate() { ui.text(l, mid_x, fuss.y + fuss.h + 17.0 + i as f32 * 16.0, 13.0, if fest { Theme::achtung() } else { Theme::gedaempft() }); }
     let mut cur: Vec<usize> = xi.iter().map(|x| x.1).collect();
     if let Some((a, b)) = swap { cur.swap(a, b); c.xi = cur.clone(); c.co_lineup = false; }
     // a bench player dropped on a card (or picked, then the card clicked) comes in for that player
@@ -421,7 +432,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
         let rein = bank_gezogen.and_then(|(p, _)| karten.iter().position(|k| k.contains(ui.mouse)).map(|j| (p, j))).or(bank_rein);
         if let Some((p, j)) = rein {
             {
-                if j < cur.len() && c.world.verfuegbar(p) {
+                if j < cur.len() && darf_spielen(v, c, p) {
                     // the one coming off takes the bench place of the one coming on
                     let mut bank = c.bank_fuer(&cur);
                     if let Some(b) = bank.iter_mut().find(|b| **b == p) { *b = cur[j]; c.bank = bank; }
@@ -497,7 +508,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let name_x = foto_x + fr + 8.0;
                 // fixed columns from the right (ban, morale, fitness, form or the value on the picked spot, strength);
                 // the name takes the rest, the surname alone when the full name does not fit (Fabian 15.12.: only "…")
-                let gesperrt = !c.world.verfuegbar(p);
+                let gesperrt = !c.world.verfuegbar(p) || zu.contains(&p);
                 let rechts = if gesperrt { 146.0 } else { 130.0 };
                 let platz = r.x + r.w - rechts - 4.0 - name_x;
                 let nm = if ui.measure(&pl.name, 15.0) <= platz { pl.name.clone() } else { crate::spielername::passend(ui, pl.kurz(), pl, 15.0, platz) };
@@ -517,7 +528,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 let wert = karte(c, &pl.pos, p);
                 ui.title_right(&format!("{wert:.0}"), r.x + r.w, my + 7.0, 20.0, Theme::wert(wert));
                 if let Some(i) = auf_bank.filter(|_| r.contains(ui.mouse)) {
-                    if i < cur.len() && c.world.verfuegbar(p) {
+                    if i < cur.len() && darf_spielen(v, c, p) {
                         let mut nb = bank_vorher.clone();
                         if let Some(b) = nb.iter_mut().find(|b| **b == p) { *b = cur[i]; c.bank = nb; }
                         cur[i] = p; c.xi = cur.clone(); c.co_lineup = false;
@@ -526,7 +537,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 // a bench player dropped on a reserve row (or the other way round) swaps the two (mbomb5810 29.11.)
                 if let Some((q, _)) = bank_gezogen.filter(|(q, _)| *q != p && is_mouse_button_released(MouseButton::Left) && r.contains(ui.mouse)) {
                     let (raus, rein) = if bank_vorher.contains(&q) { (q, p) } else { (p, q) };
-                    if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.verfuegbar(rein) {
+                    if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && darf_spielen(v, c, rein) {
                         c.bank = bank_vorher.iter().map(|&b| if b == raus { rein } else { b }).collect();
                     }
                 }
@@ -534,11 +545,10 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                 // a click without moving picks this player (again: unpick), the right button opens the profile (mysteini 02.12.)
                 if r.contains(ui.mouse) { auf_zeile = true; }
                 if (is_mouse_button_released(MouseButton::Left) || ui.tasten_klick) && bank_gezogen.is_none() && v.bank_zug.map_or(false, |b| b.0 == p) && r.contains(ui.mouse) {
-                    let verfuegbar = c.world.verfuegbar(p);
                     if gewaehlt { v.bank_wahl = None; }
                     else if let Some(a) = v.pick {
                         // a picked pitch player and a click on this row: this one comes on for him
-                        if a < cur.len() && verfuegbar {
+                        if a < cur.len() && darf_spielen(v, c, p) {
                             let mut nb = bank_vorher.clone();
                             if let Some(b) = nb.iter_mut().find(|b| **b == p) { *b = cur[a]; c.bank = nb; }
                             cur[a] = p; c.xi = cur.clone(); c.co_lineup = false;
@@ -547,7 +557,7 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
                     } else if let Some(q) = v.bank_wahl {
                         // bench and reserve swap places; two of the same list: the pick moves on
                         let (raus, rein) = if bank_vorher.contains(&q) { (q, p) } else { (p, q) };
-                        if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && c.world.verfuegbar(rein) {
+                        if bank_vorher.contains(&raus) && !bank_vorher.contains(&rein) && darf_spielen(v, c, rein) {
                             c.bank = bank_vorher.iter().map(|&b| if b == raus { rein } else { b }).collect();
                             v.bank_wahl = None;
                         } else { v.bank_wahl = Some(p); }
@@ -613,9 +623,9 @@ pub(super) fn aufstellung(ui: &mut Ui, v: &mut View, c: &mut Career) {
             let pl = &c.world.players[p];
             rrect(r.x, r.y, r.w, r.h, 5.0, if p == im_platz { alpha(Theme::akzent(), 0.22) } else if ui.hover(r) { Theme::ueberlagerung() } else { Theme::erhoehung() });
             ui.text(pos_de(&pl.pos), r.x + 8.0, r.y + 15.0, 12.0, Theme::teil(&pl.pos));
-            ui.text(&ui.fit(&pl.name, 13.0, r.w - 130.0), r.x + 44.0, r.y + 15.0, 13.0, if c.world.verfuegbar(p) { Theme::text() } else { Theme::problem() });
+            ui.text(&ui.fit(&pl.name, 13.0, r.w - 130.0), r.x + 44.0, r.y + 15.0, 13.0, if c.world.verfuegbar(p) && !zu.contains(&p) { Theme::text() } else { Theme::problem() });
             ui.sterne(r.x + r.w - 72.0, r.y + 10.0, st, 6.0);
-            if ui.hit(r) && p != im_platz && c.world.verfuegbar(p) {
+            if ui.hit(r) && p != im_platz && darf_spielen(v, c, p) {
                 let mut neu: Vec<usize> = xi.iter().map(|x| x.1).collect();
                 if let Some(j) = neu.iter().position(|&x| x == p) { neu.swap(j, k); } else { neu[k] = p; }
                 c.xi = neu;

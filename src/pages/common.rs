@@ -139,7 +139,6 @@ pub struct MatchView {
     pub ended_at: f32,
     /// The score entered by hand; None until the person has touched it.
     pub manual: Option<(u8, u8)>,
-    pub manual_open: bool,
     /// Half-time talk on the ticker: 0 not yet, 1 waiting at the break, 2 done.
     pub halbzeit: u8,
     /// What the talks brought (before and during the match on the ticker, then those after it), the post-match talk given,
@@ -147,13 +146,13 @@ pub struct MatchView {
     pub wirkung: Vec<String>,
     pub nach_gesagt: bool,
     pub angesprochen: Vec<usize>,
-    /// The way into a match (Fabian 23.11., like Anstoss): 0 stadium and city, 1 head-to-head, 2 team talk, 3 kick-off.
+    /// The way into a match: 0 the page before it (its end reports the line-up), 1 both line-ups and the talks, 2 kick-off.
     pub vorlauf: u8,
     /// Interventions in the running match (Fabian 23.11.): mentality −1/0/1, the minute of the last shout, the own player chosen to come off.
     pub eingriff: Eingriff,
     /// The speed before a pause, to go on with it.
     pub vor_pause: f32,
-    /// The voices of the duel screen (pundit, press, one interview per side), written once per match.
+    /// The voices before the match (TV pundit, the other coach), written once per match.
     pub duell: Vec<String>,
     /// The other matches of our league on this day, played at kick-off so they can run alongside (Fabian 24.11.).
     pub parallel: Vec<(usize, usize, MatchResult)>,
@@ -176,11 +175,13 @@ impl MatchView {
 #[derive(Clone, Default)]
 pub struct Eingriff { pub mentalitaet: i8, pub zuruf_min: f32, pub raus: Option<usize>, pub intro: f32, pub tor_gesehen: usize, pub tor_t: f32, pub tor_szene: Option<crate::szene::Szene>, pub reiter: u8, pub nach_reiter: u8, pub nach_stimmen: Vec<String> }
 
-/// A place to come back to: the page with its inner tab, and the club and league open on the clubs page.
+/// A place to come back to: the page with its inner tab, the club and league open on the clubs page, and the dossier open in scouting.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Ort { pub page: Page, pub tab: usize, pub club: Option<usize>, pub liga: Option<usize> }
+pub struct Ort { pub page: Page, pub tab: usize, pub club: Option<usize>, pub liga: Option<usize>, pub dossier: Option<usize> }
 
 pub struct View {
+    /// Scouting: the player whose dossier is open (spielersuche.rs).
+    pub dossier: Option<usize>,
     /// World map: zoom and offset (geo.rs).
     pub karte_zoom: f32,
     pub karte_off: (f32, f32),
@@ -293,6 +294,8 @@ pub struct View {
     pub sp_treffer: (crate::suchprofil::Suchprofil, u32, Vec<usize>),
     /// The team talk choices before today's match (abs day, goal, tone, focus; prematch.rs).
     pub pm_wahl: (u32, [usize; 3]),
+    /// Both line-ups before the match: the own player the coach is talking to (aufgebot.rs).
+    pub weg_spieler: Option<usize>,
     /// New loan: share of the frame in percent and the term in years (kredit.rs).
     pub kr: (i32, u32),
     /// What is typed while a choice list is open (search in country and competition).
@@ -449,6 +452,10 @@ pub(super) fn theme_file() -> std::path::PathBuf { save_dir().join(crate::id("..
 pub fn skala_file() -> std::path::PathBuf { save_dir().join("../skala.txt") } // roh
 pub fn textgroesse_file() -> std::path::PathBuf { save_dir().join("../textgroesse.txt") } // roh
 pub fn controller_file() -> std::path::PathBuf { save_dir().join("../controller.txt") } // roh
+/// Settings › Display › Font: "sofia" or "barlow".
+pub fn grundschrift_file() -> std::path::PathBuf { save_dir().join("../grundschrift.txt") } // roh
+/// Settings › Display › Font per competition: "0" switches it off.
+pub fn schrift_file() -> std::path::PathBuf { save_dir().join("../schrift.txt") } // roh
 pub fn fotozoom_file() -> std::path::PathBuf { save_dir().join("../fotozoom.txt") } // roh
 /// Answer to the first-start question about the direct start ("ja"/"nein"); missing means not asked yet.
 pub fn direktstart_file() -> std::path::PathBuf { save_dir().join(crate::id("../direktstart.txt")) }
@@ -467,8 +474,8 @@ impl View {
         true
     }
     pub fn new() -> View {
-        View { plan: Default::default(), fl27_steuerung: None, fl27_suche: None, fl27_suche_wahl: false, uefa_land: None, betrag: None, karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, feier_mehr: false, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, popup_seit: (None, 0.0), nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_ansicht: 0, nt_stufe: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
-            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_interesse: 0, market_nat: vec![], market_laender: vec![], vg: (0, 0, 0), market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, market_profil: Default::default(), market_mehr: false, market_name: false, notiz: None, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_gelesen: (usize::MAX, 0, false), neg_auswahl: None, blog_filter: 0, tp_zelle: None,
+        View { dossier: None, plan: Default::default(), fl27_steuerung: None, fl27_suche: None, fl27_suche_wahl: false, uefa_land: None, betrag: None, karte_zoom: 1.0, karte_off: (0.0, 0.0), feier_ton: false, feier_start: 0.0, feier_mehr: false, page: Page::Zentrale, back: vec![], fwd: vec![], modal: Modal::None, tab: 0, scroll: 0.0, scrolls: Default::default(), ziehen: None, tafel_zug: None, leih_wahl: (1, 0), topf_wahl: (0, 1, 1), vergleich: [None; 3], vergleich_suche: (usize::MAX, String::new()), auslosung_t0: 0.0, ds_frage: 0, ds_grund: None, jugend_verein: None, zum_start: false, name_neu: None, bank_zug: None, bank_wahl: None, popup_seit: (None, 0.0), nt_wahl: None, nt_scroll: 0, nt_verband: 0, nt_sort: 0, nt_ansicht: 0, nt_stufe: 0, nt_u21: 0, nt_wb: [0, 0], auswahl: None, auswahl_scroll: 0, vereine_liga: None, post_folgen: None, sel_msg: None, msg_filter: 0, lager_reiter: 0, lager_tage: 7, halbzeit_fl27: None, sel_player: None,
+            market_pos: 0, market_age: 40, market_price: 0, market_genau: 0, market_gut: 0, market_interesse: 0, market_nat: vec![], market_laender: vec![], vg: (0, 0, 0), market_stat: 0, market_scope: 0, market_text: String::new(), market_focus: false, market_profil: Default::default(), market_mehr: false, market_name: false, notiz: None, sp_edit: Default::default(), sp_treffer: (Default::default(), u32::MAX, vec![]), weg_spieler: None, pm_wahl: (u32::MAX, [0; 3]), kr: (50, 2), auswahl_suche: String::new(), suche_text: String::new(), vorb_tag: 0, vorb_tore: (0, 0), suche_treffer: vec![], suche_fuer: String::new(), market_cache: vec![], market_key: String::new(), sortierung: Default::default(), neg_tipp: 0.0, neg_gelesen: (usize::MAX, 0, false), neg_auswahl: None, blog_filter: 0, tp_zelle: None,
             table_league: None, cal_month: -1, pick: None, toast: None, mv: None, sel_neg: None, changed_at: 0.0, hud_seen: vec![], league_scroll: 0, sel_club: None, spiel_wahl: None, vorspulen_bis: None, vorab: None, kontext: None, verein_kontext: None, taktik_ansicht: 0,
             mv_tag: 0, fl27: None, fl27_status: String::new(), fl27_live: None, fl27_log: vec![], fl27_t0: 0.0, fl27_ko: None, fl27_ko_apply: None, koop_form: (true, 1, 2, 0.0, 3), fl27_laeuft: false, fl27_ansicht: None, fl27_extra: Default::default(), fl27_reiter: 0, fl27_seq: None, gegner_pause: None, fl27_einblendung: None, fl27_vorschau: false, fl27_pruef_t: -10.0, fl27_gesehen: false, fl27_erster_blick: false, fl27_ende: None, fl27_ende_wunsch: false, fl27_abgebrochen: None, fl27_neustart_frage: false, fl27_auto_t: None, fl27_uebernommen: None, ovr_abdruck: 0, db_blick_t: 0.0, db_hintergrund: false, reiter_merk: Default::default(), features_offen: 0, schalter_suche: String::new(), netz_suche: String::new(), preset_vorher: None, eigenes_preset: crate::schalter::Eigenes::laden(&crate::schalter::Eigenes::datei()), sandbox_leser: None, sandbox_status: String::new(), sandbox_live: None, sandbox_ko: None, sandbox_halt: None, sandbox_wahl: None,
             thema: thema_aus(&std::env::var("CALCIOM_THEME").or_else(|_| std::fs::read_to_string(theme_file())).unwrap_or_default()) }
@@ -483,7 +490,7 @@ impl View {
         let Some(p) = (if vor { self.fwd.pop() } else { self.back.pop() }) else { return false };
         let hier = self.ort();
         if vor { self.back.push(hier) } else { self.fwd.push(hier) }
-        (self.page, self.tab, self.sel_club, self.vereine_liga) = (p.page, p.tab, p.club, p.liga);
+        (self.page, self.tab, self.sel_club, self.vereine_liga, self.dossier) = (p.page, p.tab, p.club, p.liga, p.dossier);
         self.scroll = 0.0; self.scrolls.clear();
         true
     }
@@ -491,11 +498,12 @@ impl View {
         if p != self.page { self.merken(); }
         self.page = p;
         self.tab = 0;
+        self.dossier = None;
         self.scroll = 0.0; self.scrolls.clear();
         self.changed_at = get_time() as f32;
     }
-    fn ort(&self) -> Ort { Ort { page: self.page, tab: self.tab, club: self.sel_club, liga: self.vereine_liga } }
-    fn merken(&mut self) { self.back.push(self.ort()); self.fwd.clear(); }
+    fn ort(&self) -> Ort { Ort { page: self.page, tab: self.tab, club: self.sel_club, liga: self.vereine_liga, dossier: self.dossier } }
+    pub(super) fn merken(&mut self) { self.back.push(self.ort()); self.fwd.clear(); }
     /// Opens club `k` on the clubs page at `tab`, with its league chosen in the fields above; Back returns to the place before,
     /// also from one club to another. Amateur clubs of a cup have no page.
     pub fn verein_oeffnen(&mut self, c: &Career, k: usize, tab: usize) {
@@ -859,7 +867,13 @@ pub(super) fn figuren(ui: &Ui, c: &Career, wer: &[(usize, i32, f32)], gr: (Vec2,
     figuren_einzeln(ui, c, wer, gr).into_iter().collect()
 }
 /// Has he a 3D face in the person's game, a club to dress him, and is the switch on?
-pub(super) fn in_3d(c: &Career, p: usize, club: i32) -> bool { club >= 0 && c.feature("figur_3d") && crate::figur::hat(&crate::fl27::sider(), c.world.players[p].id) } // roh
+pub(crate) fn in_3d(c: &Career, p: usize, club: i32) -> bool { club >= 0 && c.feature("figur_3d") && crate::figur::hat(&crate::fl27::sider(), c.world.players[p].id) } // roh
+/// A count with its word (`key`, for one `key`_eins); French has none in the singular too.
+pub(crate) fn anzahl(key: &str, n: impl std::fmt::Display) -> String {
+    let n = n.to_string();
+    if n == "0" && crate::inhalt::sprache() == crate::inhalt::Sprache::Fr { crate::tf!(&format!("{key}_eins"), n) } else { crate::tf!(key, n) } // roh
+}
+pub(super) fn tore_vorlagen(tore: u16, vorlagen: u16) -> String { format!("{} · {}", anzahl("ui.duell.tore", tore), anzahl("ui.duell.vorlagen", vorlagen)) } // roh
 /// The same, each on his own: None only for who is not there.
 pub(super) fn figuren_einzeln(ui: &Ui, c: &Career, wer: &[(usize, i32, f32)], (gr, lang): (Vec2, f32)) -> Vec<Option<Texture2D>> {
     let mit: Vec<bool> = wer.iter().map(|&(p, club, _)| in_3d(c, p, club)).collect();
@@ -1092,7 +1106,7 @@ pub fn urteil_farbe(u: usize) -> Color { [hex(0x1E9E5A), Theme::gut(), hex(0x8BC
 /// world, then the other countries by name; in a country its leagues by tier, then its cups (index 1000 + cup).
 pub fn wettbewerb_gruppen(c: &Career) -> Vec<(String, Vec<usize>)> {
     let land_von = |i: usize| -> String { if i >= 1000 { let cu = &c.world.cups[i - 1000]; if !cu.country.is_empty() { cu.country.clone() } else { c.world.leagues.iter().find(|l| l.key == cu.key).map(|l| l.land.clone()).unwrap_or_default() } } else { c.world.leagues[i].land.clone() } };
-    let own_country = c.world.leagues[c.league()].land.clone();
+    let own_country = c.world.leagues[c.liga_vorgabe()].land.clone();
     let mut laender: Vec<String> = c.world.leagues.iter().map(|l| l.land.clone()).collect();
     laender.push(String::new()); // cups of no country and no continent
     laender.sort(); laender.dedup();
@@ -1247,7 +1261,7 @@ pub(super) fn msg_spieler(c: &Career, m: &Msg) -> Option<usize> {
 }
 /// The look of a competition (Fabian 22.11.: like the real leagues): colours and pattern from wettbewerbslook.toml by key,
 /// by kind for Europe (1 CL, 2 EL, 3 Conference), else the country's flag colours.
-pub struct Look { pub c1: Color, pub c2: Color, pub akzent: Color, pub akzent_lesbar: Color, pub text: Color, pub text2: Color, pub muster: String, pub seite: Option<Seite> }
+pub struct Look { pub c1: Color, pub c2: Color, pub akzent: Color, pub akzent_lesbar: Color, pub text: Color, pub text2: Color, pub muster: String, pub seite: Option<Seite>, /** Font file (schriften.rs). */ pub schrift: Option<&'static str>, /** The entry's own values for the TV graphics (tvlook.rs), Null without. */ pub tv: &'static serde_json::Value }
 /// The whole page in a competition's colours (wettbewerbslook.toml grund, flaeche, verlauf, tabelle); None: banner only.
 #[derive(Clone)]
 pub struct Seite { pub farben: [Color; 2], pub verlauf: [Color; 2], pub zeilen: [Color; 2], pub eigen: Color, pub schraeg: bool, pub kugeln: bool }
@@ -1279,12 +1293,12 @@ fn pokal_farbschluessel(cu: &crate::cups::Cup) -> &str {
 }
 /// The colour of the chosen competition for the page's head band on the tables and rankings (Fabian 23.11.).
 pub fn liga_farbe(v: &View, c: &Career) -> u32 {
-    let l = v.table_league.unwrap_or(c.league());
+    let l = v.table_league.unwrap_or(c.liga_vorgabe());
     let lk = wo_look(c, if l >= 1000 && l - 1000 < c.world.cups.len() { Wo::Pokal(l - 1000) } else { Wo::Liga(l.min(c.world.leagues.len() - 1)) });
     let k = |x: f32| ((x * 255.0).round() as u32).min(255);
     (k(lk.c1.r) << 16) | (k(lk.c1.g) << 8) | k(lk.c1.b)
 }
-pub fn wettbewerb_look(_c: &Career, key: &str, kind: u8, land: &str) -> Look {
+pub fn wettbewerb_look(c: &Career, key: &str, kind: u8, land: &str) -> Look {
     let farbe = |v: &serde_json::Value| u32::from_str_radix(v.as_str().unwrap_or("").trim_start_matches('#'), 16).ok();
     let aus = |w: &serde_json::Value| -> Option<(u32, u32, u32, String)> { Some((farbe(&w["farbe1"])?, farbe(&w["farbe2"])?, farbe(&w["akzent"])?, w["muster"].as_str().unwrap_or("keins").to_string())) };
     let art = match kind { 1 => Some(crate::id("cl")), 2 => Some(crate::id("el")), 3 => Some(crate::id("uecl")), _ => None };
@@ -1307,7 +1321,10 @@ pub fn wettbewerb_look(_c: &Career, key: &str, kind: u8, land: &str) -> Look {
     let eigen = [c2, ak, c1].into_iter().find(|e| crate::ui::kontrast(*e, zeilen[1]) > 1.5 && crate::ui::kontrast(*e, WHITE) > 1.3).unwrap_or(mix(zeilen[1], 0xffffff, 0.25));
     let seite = Some(Seite { farben: [f1("grund", mix(c1, 0x000000, 0.88)), f1("flaeche", mix(c1, 0x08080c, 0.80))], verlauf: f2("verlauf", [c1, c2]), zeilen, eigen: f1("eigen", eigen), schraeg: w["form"].as_str() == Some("schraeg"), kugeln: w["tabelle"].as_str() != Some("bilanz") }); // roh
     let text = crate::ui::on(c1);
-    Look { c1, c2, akzent: ak, akzent_lesbar: crate::ui::lesbar(ak, Theme::flaeche(), 3.0), text, text2: alpha(text, 0.8), muster, seite }
+    // a cup without a font of its own takes the one of its country's first league
+    let erste = || c.world.leagues.iter().filter(|l| kind == 0 && !land.is_empty() && l.land == land).min_by_key(|l| if l.stufe == 0 { 99 } else { l.stufe });
+    let schrift = w["schrift"].as_str().or_else(|| crate::regeln::wert_oder("wettbewerbslook", "liga")?.get(&erste()?.key)?["schrift"].as_str()).filter(|s| !s.is_empty() && *s != "Barlow"); // roh
+    Look { c1, c2, akzent: ak, akzent_lesbar: crate::ui::lesbar(ak, Theme::flaeche(), 3.0), text, text2: alpha(text, 0.8), muster, seite, schrift, tv: &w["tv"] } // roh
 }
 /// The colours of the "per competition" theme (Fabian 24.11.): (head band, accent). A dark neutral first colour (the
 /// Europa League's black) gives way to a colourful accent; a pale accent (the Bundesliga's white) to the first colour.
@@ -1320,14 +1337,14 @@ pub fn thema_farben(lk: &Look) -> (u32, u32) {
     (u(kopf), u(kopf))
 }
 /// A five-pointed star (the Champions League pattern).
-fn stern(x: f32, y: f32, r: f32, col: Color) {
+pub(crate) fn stern(x: f32, y: f32, r: f32, col: Color) {
     let p = |k: usize, rr: f32| { let a = -std::f32::consts::FRAC_PI_2 + k as f32 * std::f32::consts::PI / 5.0; vec2(x + rr * a.cos(), y + rr * a.sin()) };
     for k in 0..10 { draw_triangle(vec2(x, y), p(k, if k % 2 == 0 { r } else { r * 0.42 }), p(k + 1, if (k + 1) % 2 == 0 { r } else { r * 0.42 }), col); }
 }
 /// A competition's colours for what is drawn next; give the returned ones to `seite_setzen` after a single card.
 pub fn look_an(lk: &Look) -> Option<crate::ui::Stil> {
     let Some(s) = &lk.seite else { return crate::ui::seite_stil() };
-    crate::ui::seite_setzen(Some(crate::ui::Stil { farben: s.farben, verlauf: s.verlauf, zeilen: s.zeilen, eigen: s.eigen, akzent: lk.akzent, schraeg: s.schraeg }))
+    crate::ui::seite_setzen(Some(crate::ui::Stil { farben: s.farben, verlauf: s.verlauf, zeilen: s.zeilen, eigen: s.eigen, akzent: lk.akzent, schraeg: s.schraeg, schrift: lk.schrift }))
 }
 /// The competition of today's own match, played or not (Fabian 01.12.: the office may wear its look on a match day).
 pub fn spieltag_wo(c: &Career) -> Option<Wo> {
@@ -1394,7 +1411,7 @@ pub fn banner_mit(ui: &Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str, sch
         // a long name gets smaller (down to 20) before it is cut
         let (nm, g) = (name.to_uppercase(), 26.0);
         let g = (g * (k - tx - 10.0) / ui.measure_title(&nm, g).max(1.0)).clamp(20.0, g);
-        let nm = ui.fit(&nm, g, k - tx - 10.0);
+        let nm = ui.fit_title(&nm, g, k - tx - 10.0);
         ui.title(&nm, tx, r.y + r.h / 2.0 + 8.0 + g / 13.0, g, crate::ui::on(s.verlauf[0]));
         return k + r.h * 0.6;
     }
@@ -1414,7 +1431,7 @@ pub fn banner_mit(ui: &Ui, r: Rect, lk: &Look, cid: Option<u16>, name: &str, sch
         draw_circle(r.x + 30.0, r.y + r.h / 2.0, 19.0, alpha(WHITE, 0.92));
         if ui.wettbewerb_logo(r.x + 30.0, r.y + r.h / 2.0, 15.0, cid) { tx = r.x + 58.0; }
     }
-    let nm = ui.fit(name, 26.0, r.w * anteil);
+    let nm = ui.fit_title(name, 26.0, r.w * anteil);
     ui.title(&nm, tx, r.y + r.h / 2.0 + 10.0, 26.0, lk.text);
     tx + ui.measure_title(&nm, 26.0)
 }

@@ -274,7 +274,7 @@ impl Career {
     /// The talents a region shows this month (from network 20), at most liste_hoechstens over all regions.
     pub fn talente(&self) -> Vec<Talent> {
         let monat = crate::date::seit_start(self.abs()) / 30;
-        let mut v: Vec<Talent> = self.mgr.netz.iter().filter(|r| r.1 >= Self::j("netz.sicht_ab")).flat_map(|r| (0..3).map(move |i| Self::talent(&r.0, r.1, monat, i))).collect();
+        let mut v: Vec<Talent> = self.mgr.netz.iter().filter(|r| r.1 >= Self::j("netz.sicht_ab")).flat_map(|r| (0..3).map(move |i| self.talent(&r.0, r.1, monat, i))).collect();
         v.truncate(Self::j("spieler.liste_hoechstens") as usize);
         // decided already: he is ours or has said no
         v.retain(|t| !self.mgr.geworben.iter().any(|g| g.key == t.key) || self.mgr.anwerbung.iter().any(|a| a.0 == t.key));
@@ -314,7 +314,7 @@ impl Career {
                 && w.profis(c) < crate::regeln::f("jugendakademie", "absolventen.kader_hoechstens") as usize && (0.0..=Self::j("abwerben.abstand")).contains(&(w.clubs[c].level - t.ovr))).collect();
             if zu.is_empty() { continue; }
             let c = zu[(zufall(&["2026", crate::id("abwerben_wer"), &t.key]) * zu.len() as f32) as usize % zu.len()];
-            let nat = self.world.land_nat(self.world.clubs[c].league);
+            let nat = self.world.nat_von_land(&t.land);
             let p = self.nachwuchs_anlegen(c, t.name.clone(), &t.pos, t.alter, t.ovr, t.pot, nat, 0);
             self.world.players[p].joined = abs;
             self.mgr.weggeholt.push((t, c, false));
@@ -328,13 +328,14 @@ impl Career {
         self.msg(1, crate::inhalt::t("meldung.absender.jugendleiter"), &crate::tf!("ui.jn.weg_titel", neu.len()), &format!("{}\n\n{}", crate::inhalt::t(&k), zeilen.join(crate::id("\n"))), Action::None);
     }
     /// Talent `i` of a country in a month, at that network strength.
-    fn talent(land: &str, netz: f32, monat: u32, i: u32) -> Talent {
+    fn talent(&self, land: &str, netz: f32, monat: u32, i: u32) -> Talent {
         let pos = [crate::id("GK"), crate::id("CB"), crate::id("LB"), crate::id("RB"), crate::id("DMF"), crate::id("CMF"), crate::id("AMF"), crate::id("LMF"), crate::id("RMF"), crate::id("LWF"), crate::id("RWF"), crate::id("CF")];
         let key = format!("{land}|{monat}|{i}");
         let z = |k: &str| zufall(&["2026", crate::id("talent"), &key, k]);
         let ovr = 36.0 + z(crate::id("o")) * 14.0 + netz / 20.0;
         let pot = (ovr + 15.0 + z(crate::id("p")) * 25.0).min(92.0);
-        let name = format!("{} {}", [crate::inhalt::t("ui.rest3.ilyas"), crate::inhalt::t("ui.rest3.mattia"), crate::inhalt::t("ui.rest3.kofi"), crate::inhalt::t("ui.rest3.yannick"), crate::inhalt::t("ui.rest3.sami"), crate::inhalt::t("ui.rest3.oskar"), crate::inhalt::t("ui.rest3.rui"), crate::inhalt::t("ui.rest3.lev"), crate::inhalt::t("ui.rest3.dario"), crate::inhalt::t("ui.game.anton")][(z(crate::id("v")) * 10.0) as usize % 10], [crate::inhalt::t("ui.rest3.varga"), crate::inhalt::t("ui.rest3.okoro"), crate::inhalt::t("ui.rest3.silva"), crate::inhalt::t("ui.akademie.novak"), crate::inhalt::t("ui.game.haas"), crate::inhalt::t("ui.rest3.moreau"), crate::inhalt::t("ui.rest3.ricci"), crate::inhalt::t("ui.rest3.berg"), crate::inhalt::t("ui.rest3.petrov"), crate::inhalt::t("ui.rest3.lund")][(z(crate::id("n")) * 10.0) as usize % 10]);
+        // not `name_aus`: the page asks again and again and must get the same name
+        let name = crate::jugend::name_ziehen(&self.namen_von(self.world.nat_von_land(land)), &key);
         let (alter, posi) = (15 + (z(crate::id("a")) * 3.0) as u8 % 3, pos[(z(crate::id("x")) * 12.0) as usize % 12].to_string());
         Talent { key: key.clone(), name, land: land.to_string(), alter, ovr, pot, pos: posi, wert: round_money(10_000.0 + (pot as f64 - 55.0).max(0.0) * 15_000.0) }
     }
@@ -380,14 +381,14 @@ impl Career {
             let chance = a(crate::id("basis")) + a("netz_gewicht") * netz + a("kontakt_gewicht") * kontakt + a("ruf_gewicht") * (self.club().rep - 50.0) / 100.0;
             // as agreed; a recruitment from a save without that: the talent of that month again
             let i = key.split('|').nth(2).and_then(|i| i.parse().ok()).unwrap_or(0);
-            let t = self.mgr.geworben.iter().find(|t| t.key == key).cloned().unwrap_or_else(|| Self::talent(&land, netz * 100.0, monat, i));
+            let t = self.mgr.geworben.iter().find(|t| t.key == key).cloned().unwrap_or_else(|| self.talent(&land, netz * 100.0, monat, i));
             if zufall(&["2026", crate::id("anwerbung"), &key]) < chance {
                 let (ent, gehalt, jahre) = Self::talent_kosten(&t);
                 self.book(crate::inhalt::t("ui.rest3.abloesen_jugend"), -ent);
                 let id = self.world.new_id();
                 let (attrs, pp) = self.world.werte_erzeugen(id, &t.pos, t.ovr);
                 let season = self.world.season;
-                let pl = Player { nat: 0, id, name: t.name.clone(), pos: t.pos.clone(), age: t.alter, ovr: t.ovr, pot: t.pot, talent: 1.0, no: 0, team: self.own as i32, youth: 17, form: 0.0, fit: 100.0, gf: 0.0, morale: 60.0, inj: 0, inj_name: String::new(), susp: 0,
+                let pl = Player { nat: self.world.nat_von_land(&t.land), id, name: t.name.clone(), pos: t.pos.clone(), age: t.alter, ovr: t.ovr, pot: t.pot, talent: 1.0, no: 0, team: self.own as i32, youth: 17, form: 0.0, fit: 100.0, gf: 0.0, morale: 60.0, inj: 0, inj_name: String::new(), susp: 0,
                     wage: gehalt, contract_end: season + jahre, value: t.wert, apps: 0, goals: 0, assists: 0, rsum: 0.0, rn: 0, yellow: 0, last: vec![], know: 1.0,
                     listed: false, persona: 0, unhappy_days: 0, benched: 0, promise: 0, program: 0, joined: abs, talk_day: 0, ps: Default::default(), leihe: None, ent: Default::default(), st: Default::default(), attrs, pp, style: 0, skills: 0, db: false, profil: crate::world::Profil { koerper: crate::world::koerper_erzeugen(id, &t.pos), ..Default::default() } };
                 let idx = self.world.players.len();

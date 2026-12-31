@@ -26,7 +26,7 @@ pub const MARKE_GOLD: u32 = 0xd9a441;
 fn pick(dark: u32, light: u32, oled: u32) -> Color { hex(if Theme::oled() { oled } else if Theme::dark() { dark } else { light }) }
 /// The colours of a competition while its page or card is drawn: ground, card; card head from left to right; rows in turn; own row; accent.
 #[derive(Clone, Copy, PartialEq)]
-pub struct Stil { pub farben: [Color; 2], pub verlauf: [Color; 2], pub zeilen: [Color; 2], pub eigen: Color, pub akzent: Color, pub schraeg: bool }
+pub struct Stil { pub farben: [Color; 2], pub verlauf: [Color; 2], pub zeilen: [Color; 2], pub eigen: Color, pub akzent: Color, pub schraeg: bool, /** Font file (schriften.rs). */ pub schrift: Option<&'static str> }
 thread_local! { static SEITE: std::cell::Cell<Option<Stil>> = const { std::cell::Cell::new(None) }; }
 /// A competition page's own ground and card colour (Fabian 30.11.), always dark; None: the app's theme again.
 /// Returns the colours used before, to go back to them after a single card.
@@ -303,6 +303,8 @@ pub struct Ui {
     pub kursiv: Font,
     pub body: Font,
     pub semi: Font,
+    /// The fonts besides Barlow by file name (Ui::schriftdatei).
+    pub schriften: std::cell::RefCell<std::collections::HashMap<&'static str, Option<std::rc::Rc<(Font, crate::schriften::Schrift)>>>>,
     pub mouse: Vec2,
     pub clicked: bool,
     pub released_consumed: bool,
@@ -404,6 +406,8 @@ pub fn federn(t: f32) -> f32 { let t = t.clamp(0.0, 1.0) - 1.0; 1.0 + 2.7 * t * 
 pub fn sanft(t: f32) -> f32 { 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3) }
 // The stepper button the mouse holds: its place, since when, the steps it has repeated.
 thread_local! { static HALTEN: std::cell::Cell<Option<(Rect, f64, i32)>> = const { std::cell::Cell::new(None) }; }
+// The slider the mouse took hold of: a press that began elsewhere (on a list over it that closed) does not move it.
+thread_local! { static GRIFF: std::cell::Cell<Option<Rect>> = const { std::cell::Cell::new(None) }; }
 /// Repeated steps after `t` seconds of holding: none for 0.4 s, then 8 a second, rising to 28 a second within 2 s.
 /// Counted from the time held, so the frame rate does not matter.
 fn schritte_gehalten(t: f64) -> i32 {
@@ -498,6 +502,7 @@ impl Ui {
         self.pad_schritt(&orte, benutzt, tippt);
         // held by the mouse, or by A on the controller
         if !is_mouse_button_down(MouseButton::Left) && self.pad.e.gehalten & crate::controller::A == 0 { HALTEN.with(|h| h.set(None)); }
+        if !is_mouse_button_down(MouseButton::Left) { GRIFF.with(|g| g.set(None)); }
         // preview aid for screenshots: CALCIOM_FOLGE=<x>,<y>;<text>;… clicks there or types the text, one step
         // every 3 frames once the window has its size; real keys are left out
         if let Ok(f) = std::env::var("CALCIOM_FOLGE") {
@@ -591,39 +596,77 @@ impl Ui {
         self.voll_zeigen(s, x, y, size, |t, g| self.mess_body(t, g));
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_body(t, g));
-        let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
-        draw_text_ex(&s, x, y, TextParams { font: Some(&self.body), font_size: fs, font_scale: sc, color: c, ..Default::default() });
+        self.setzen(&s, x, y, g, c, crate::schriften::TEXT);
     }
     pub fn text_semi(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         self.voll_zeigen(s, x, y, size, |t, g| self.mess_semi(t, g));
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_semi(t, g));
-        let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
-        draw_text_ex(&s, x, y, TextParams { font: Some(&self.semi), font_size: fs, font_scale: sc, color: c, ..Default::default() });
+        self.setzen(&s, x, y, g, c, crate::schriften::HALB);
     }
     pub fn title(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         self.voll_zeigen(s, x, y, size, |t, g| self.mess_head(t, g));
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_head(t, g));
+        self.setzen(&s, x, y, g, c, crate::schriften::KOPF);
+    }
+    /// A font file read when first needed; None: it could not be read (one line in the log).
+    fn schriftdatei(&self, name: &'static str) -> Option<std::rc::Rc<(Font, crate::schriften::Schrift)>> {
+        self.schriften.borrow_mut().entry(name).or_insert_with(|| {
+            let f = crate::schriften::lesen(name, &crate::schriften::ordner()).and_then(|s| Ok((load_ttf_font_from_bytes(&s.bytes).map_err(|e| e.to_string())?, s)));
+            f.map_err(|e| crate::fl27::log(&format!("Schrift {name}: {e}, stattdessen Barlow"))).ok().map(std::rc::Rc::new) // roh
+        }).clone()
+    }
+    /// The font for this text in this cut (schriften.rs): the first that has every character of it; None: Barlow.
+    fn schrift_fuer(&self, s: &str, schnitt: usize) -> Option<(&'static str, std::rc::Rc<(Font, crate::schriften::Schrift)>)> {
+        crate::schriften::wahl(schnitt).into_iter().flatten().find_map(|n| self.schriftdatei(n).filter(|f| f.1.hat(s)).map(|f| (n, f)))
+    }
+    /// Whether this text is drawn in the competition's font.
+    pub fn eigene_schrift(&self, s: &str) -> bool { crate::schriften::jetzt().and_then(|n| self.schriftdatei(n)).is_some_and(|f| f.1.hat(&zeichen(s))) }
+    fn barlow(&self, schnitt: usize) -> &Font { [&self.head, &self.kursiv, &self.body, &self.semi][schnitt] }
+    /// Draws a text; `mess` chooses its font the same way.
+    fn setzen(&self, s: &str, x: f32, y: f32, size: f32, c: Color, schnitt: usize) {
+        let f = self.schrift_fuer(s, schnitt);
+        let (font, g) = f.as_ref().map_or((self.barlow(schnitt), size), |(_, f)| (&f.0, size * f.1.groesse));
         let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
-        draw_text_ex(&s, x, y, TextParams { font: Some(&self.head), font_size: fs, font_scale: sc, color: c, ..Default::default() });
+        draw_text_ex(s, x, y, TextParams { font: Some(font), font_size: fs, font_scale: sc, color: c, ..Default::default() });
+    }
+    fn mess(&self, s: &str, size: f32, schnitt: usize) -> f32 {
+        let s = &*zeichen(s);
+        let Some((_, f)) = self.schrift_fuer(s, schnitt) else { let (fs, sc) = scharf(size); return measure_text(s, Some(self.barlow(schnitt)), fs, sc).width };
+        let (fs, sc) = scharf(size * f.1.groesse);
+        // drawing moves letter pairs by whole pixels of the window, whatever the scale
+        let dpi = screen_dpi_scale();
+        measure_text(s, Some(&f.0), fs, sc).width + f.1.kerning(s, (fs as f32 * dpi).ceil()) / dpi
+    }
+    /// `fit` for a text drawn with `title` on a competition's page.
+    pub fn fit_title(&self, s: &str, size: f32, maxw: f32) -> String { self.fit_mit(s, maxw, |t| if self.eigene_schrift(t) { self.measure_title(t, size) } else { self.measure(t, size) }) }
+    /// A club's name in a list, cut to `maxw`: in the competition's font, else as always (`semi`: the stronger Barlow).
+    /// `anker`: `x` is its left edge (0.0), its middle (0.5) or its right edge (1.0).
+    pub fn verein(&self, s: &str, x: f32, y: f32, size: f32, maxw: f32, c: Color, semi: bool, anker: f32) {
+        let t = self.fit_title(s, size, maxw);
+        if self.eigene_schrift(&t) { self.title(&t, x - self.measure_title(&t, size) * anker, y, size, c); }
+        else if semi { self.text_semi(&t, x - self.measure_semi(&t, size) * anker, y, size, c); }
+        else { self.text(&t, x - self.measure(&t, size) * anker, y, size, c); }
     }
     /// A name on a stage (Barlow Condensed ExtraBold Italic).
     pub fn kursiv(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         let s = &*zeichen(s);
         let (s, g) = self.im_rahmen(s, x, y, size * text_groesse(), &|t, g| self.mess_kursiv(t, g));
-        let (fs, sc) = scharf(g); let (x, y) = pixelgenau(x, y);
-        draw_text_ex(&s, x, y, TextParams { font: Some(&self.kursiv), font_size: fs, font_scale: sc, color: c, ..Default::default() });
+        self.setzen(&s, x, y, g, c, crate::schriften::KURSIV);
     }
     /// Giant stage words: macroquad flattens letters for 40 px, so their curves show corners when drawn this large.
     pub fn kursiv_riesig(&self, s: &str, x: f32, y: f32, size: f32, c: Color) {
         static SCHRIFT: std::sync::OnceLock<fontdue::Font> = std::sync::OnceLock::new();
-        thread_local! { static ZEICHEN: std::cell::RefCell<std::collections::HashMap<(char, u32), (fontdue::Metrics, Option<Texture2D>)>> = Default::default(); }
+        thread_local! { static ZEICHEN: std::cell::RefCell<std::collections::HashMap<(Option<&'static str>, char, u32), (fontdue::Metrics, Option<Texture2D>)>> = Default::default(); }
         let f = SCHRIFT.get_or_init(|| fontdue::Font::from_bytes(&include_bytes!("../assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf")[..], fontdue::FontSettings { scale: 400.0, ..Default::default() }).unwrap());
-        let (fs, sc) = scharf(size * text_groesse());
+        let s = &*zeichen(s);
+        let eigene = self.schrift_fuer(s, crate::schriften::KURSIV);
+        let (f, name, faktor) = eigene.as_ref().map_or((f, None, 1.0), |(n, e)| (e.1.gross(), Some(*n), e.1.groesse));
+        let (fs, sc) = scharf(size * text_groesse() * faktor);
         let (mut x, y) = pixelgenau(x, y);
-        ZEICHEN.with_borrow_mut(|z| for ch in zeichen(s).chars() {
-            let (m, bild) = z.entry((ch, fs as u32)).or_insert_with(|| {
+        ZEICHEN.with_borrow_mut(|z| for ch in s.chars() {
+            let (m, bild) = z.entry((name, ch, fs as u32)).or_insert_with(|| {
                 let (m, deckung) = f.rasterize(ch, fs as f32);
                 let px: Vec<u8> = deckung.iter().flat_map(|&a| [255, 255, 255, a]).collect();
                 (m, (m.width > 0).then(|| Texture2D::from_rgba8(m.width as u16, m.height as u16, &px)))
@@ -633,21 +676,15 @@ impl Ui {
         });
     }
     pub fn measure_kursiv(&self, s: &str, size: f32) -> f32 { self.mess_kursiv(s, size * text_groesse()) }
-    fn mess_kursiv(&self, s: &str, size: f32) -> f32 { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.kursiv), fs, sc).width }
+    fn mess_kursiv(&self, s: &str, size: f32) -> f32 { self.mess(s, size, crate::schriften::KURSIV) }
     pub fn title_center(&self, s: &str, cx: f32, y: f32, size: f32, c: Color) { self.title(s, cx - self.measure_title(s, size) / 2.0, y, size, c); }
     pub fn title_right(&self, s: &str, right: f32, y: f32, size: f32, c: Color) { self.title(s, right - self.measure_title(s, size), y, size, c); }
     pub fn measure_title(&self, s: &str, size: f32) -> f32 { self.mess_head(s, size * text_groesse()) }
-    fn mess_head(&self, s: &str, size: f32) -> f32 {
-        { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.head), fs, sc).width }
-    }
+    fn mess_head(&self, s: &str, size: f32) -> f32 { self.mess(s, size, crate::schriften::KOPF) }
     pub fn measure(&self, s: &str, size: f32) -> f32 { self.mess_body(s, size * text_groesse()) }
-    fn mess_body(&self, s: &str, size: f32) -> f32 {
-        { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.body), fs, sc).width }
-    }
+    fn mess_body(&self, s: &str, size: f32) -> f32 { self.mess(s, size, crate::schriften::TEXT) }
     pub fn measure_semi(&self, s: &str, size: f32) -> f32 { self.mess_semi(s, size * text_groesse()) }
-    fn mess_semi(&self, s: &str, size: f32) -> f32 {
-        { let (fs, sc) = scharf(size); measure_text(&zeichen(s), Some(&self.semi), fs, sc).width }
-    }
+    fn mess_semi(&self, s: &str, size: f32) -> f32 { self.mess(s, size, crate::schriften::HALB) }
     pub fn text_right(&self, s: &str, right: f32, y: f32, size: f32, c: Color) {
         let w = self.measure(s, size);
         self.text(s, right - w, y, size, c);
@@ -695,11 +732,12 @@ impl Ui {
         (vec![t], g, false)
     }
     /// Cut a string to fit a width (adds an ellipsis).
-    pub fn fit(&self, s: &str, size: f32, maxw: f32) -> String {
-                if self.measure(s, size) <= maxw { return s.to_string(); }
+    pub fn fit(&self, s: &str, size: f32, maxw: f32) -> String { self.fit_mit(s, maxw, |t| self.measure(t, size)) }
+    fn fit_mit(&self, s: &str, maxw: f32, breite: impl Fn(&str) -> f32) -> String {
+        if breite(s) <= maxw { return s.to_string(); }
         // the longest beginning that fits, by halving (a long text measured letter by letter cost the inbox 40 ms a frame)
         let enden: Vec<usize> = s.char_indices().map(|x| x.0).skip(1).collect();
-        let n = enden.partition_point(|&e| self.measure(&format!("{}…", &s[..e]), size) <= maxw);
+        let n = enden.partition_point(|&e| breite(&format!("{}…", &s[..e])) <= maxw);
         let out = s[..if n == 0 { 0 } else { enden[n - 1] }].to_string();
         if pruefung_an() { if let Some(p) = PRUEFUNG.lock().unwrap().as_mut() { p.gekuerzt.insert(s.to_string()); } }
         let out = out + "…";
@@ -865,7 +903,8 @@ impl Ui {
         n - war
     }
     /// Big main action in the heading font.
-    pub fn button_gold(&mut self, r: Rect, label: &str) -> bool {
+    pub fn button_gold(&mut self, r: Rect, label: &str) -> bool { crate::schriften::mit(None, || self.knopf_gold(r, label)) }
+    fn knopf_gold(&mut self, r: Rect, label: &str) -> bool {
         let h = self.hover(r);
         rrect(r.x, r.y, r.w, r.h, 6.0, if h { Theme::haupt_hell() } else { Theme::haupt() });
         let size = (r.h * 0.48).clamp(14.0, 24.0);
@@ -922,7 +961,9 @@ impl Ui {
         if self.pad.an { return crate::controller::regler(self, grab, v, min, max); }
         // each step is a place for the selection frame: arrows walk along, Enter sets it
         if max - min <= 6 { for i in min..=max { self.fokus_orte.push(Rect::new(r.x + r.w * (i - min) as f32 / (max - min) as f32 - 8.0, r.y - 2.0, 16.0, r.h + 4.0)); } }
-        if self.hover(grab) && is_mouse_button_down(MouseButton::Left) || (self.clicked && grab.contains(self.mouse)) {
+        let neu = self.clicked && grab.contains(self.mouse);
+        if neu { GRIFF.with(|g| g.set(Some(grab))); }
+        if neu || self.hover(grab) && GRIFF.with(|g| g.get()) == Some(grab) {
             let nt = ((self.mouse.x - r.x) / r.w).clamp(0.0, 1.0);
             let nv = min + (nt * (max - min) as f32).round() as i32;
             if nv != v { return Some(nv); }
@@ -1064,8 +1105,7 @@ impl Ui {
         draw_circle(cx, cy, r, c1);
         draw_circle_lines(cx, cy, r * 0.8, 2.0, alpha(c2, 0.6 * c2.a));
         let size = r * 0.6;
-        let w = measure_text(short, Some(&self.head), size as u16, 1.0).width;
-        self.title(short, cx - w / 2.0, cy + size * 0.35, size, c2);
+        crate::schriften::mit(None, || self.title_center(short, cx, cy + size * 0.35, size, c2));
     }
     /// Club crest from the FL-World pictures; initials only when no picture exists (guide §2).
     pub fn club_crest(&self, cx: f32, cy: f32, r: f32, id: u32, c1: Color, short: &str) { self.club_crest_blass(cx, cy, r, id, c1, short, 1.0); }
@@ -1662,10 +1702,12 @@ pub fn buehnen_farbe(c: Color) -> Color { if zu_hell(c) || schwarz(c) { hex(0x26
 /// A stage in the club colour `farbe`: a glow from the top right running to dark (dark theme), flat (light), black with a
 /// coloured edge (OLED). White text reads on all three. Returns the upper side of its
 /// lower edge, where a cut-out photo stands.
-pub fn buehne(r: Rect, farbe: Color) -> f32 {
+pub fn buehne(r: Rect, farbe: Color) -> f32 { buehne_kante(r, farbe, true) }
+/// `mit`: a light or black club's bright edge. Without it where two clubs' stages stand side by side: only one would have it.
+pub fn buehne_kante(r: Rect, farbe: Color, mit: bool) -> f32 {
     let f = buehnen_farbe(farbe);
     // the edge of a light colour, white for black
-    let kante = |h: f32| if zu_hell(farbe) || schwarz(farbe) { draw_rectangle(r.x, r.y + r.h - h, r.w, h, if schwarz(farbe) { hex(0xe4e4e4) } else { farbe }); r.y + r.h - h } else { r.y + r.h };
+    let kante = |h: f32| if mit && (zu_hell(farbe) || schwarz(farbe)) { draw_rectangle(r.x, r.y + r.h - h, r.w, h, if schwarz(farbe) { hex(0xe4e4e4) } else { farbe }); r.y + r.h - h } else { r.y + r.h };
     if Theme::oled() { draw_rectangle(r.x, r.y, r.w, r.h, BLACK); draw_rectangle(r.x, r.y + r.h - 3.0, r.w, 3.0, lesbar(farbe, BLACK, 2.0)); return r.y + r.h - 3.0; }
     if !Theme::dark() { draw_rectangle(r.x, r.y, r.w, r.h, f); return kante(5.0); }
     let ton = |k: f32| Color::new(f.r * k, f.g * k, f.b * k, 1.0);
@@ -1719,7 +1761,8 @@ pub fn buehnen_knopf() -> Color { if Theme::oled() { hex(0x1c1c1c) } else if The
 #[derive(Clone)]
 pub struct Hemd { pub farbe: Color, pub aermel: Color, pub muster: Option<std::sync::Arc<crate::trikots::Muster>> }
 /// A shirt with its number (0: none) in `r` (drawn in a 200 × 210 box): body, sleeves, collar; with `name` above the number.
-pub fn trikot_nr(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
+pub fn trikot_nr(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) { crate::schriften::mit(None, || trikot_zeichnen(ui, r, hemd, nr, name)) }
+fn trikot_zeichnen(ui: &Ui, r: Rect, hemd: &Hemd, nr: u8, name: &str) {
     let (x0, y0, k) = trikot_form(r, hemd.farbe, hemd.aermel);
     let (ny, ng) = if name.is_empty() { (140.0, 96.0) } else { (146.0, 92.0) };
     let zahl = nr.to_string();

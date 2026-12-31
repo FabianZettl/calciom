@@ -108,6 +108,11 @@ impl Career {
         let k = vom_kader(c.squad.iter().map(|&p| &self.world.players[p]));
         std::array::from_fn(|i| t[i].or(k[i]))
     }
+    /// Where his coach attacks: Some(true) out wide, Some(false) through the middle, None when nothing clear is known.
+    pub(crate) fn ueber_aussen(&self, club: usize) -> Option<bool> {
+        let (b, ab) = (self.teamprofil(club)[feld("breite")]?, r("seite_ab").as_i64().unwrap_or(5) as i32); // roh
+        (b.abs() >= ab).then_some(b > 0)
+    }
     /// One line for the opponent of the next match: his eleven values and the ids of his squad, by which the module knows him.
     pub(crate) fn teamprofil_text(&self) -> Option<String> {
         let f = self.next_match()?;
@@ -159,6 +164,12 @@ mod tests {
         c.world.clubs[g].trainer = Some(t("Hohes Pressing, direktes Spiel.", &[], "", ""));
         let m = c.teamprofil(g);
         assert_eq!((m[0], m[feld("pressing")], m[feld("dribbling")]), (Some(2), Some(9), k[feld("dribbling")]));
+        // FL27's attacking area says the same as the profile
+        assert_eq!(c.ueber_aussen(g), None);
+        c.world.clubs[g].trainer.as_mut().unwrap().stil = "Flügelspiel.".into(); // roh
+        assert_eq!((c.ueber_aussen(g), c.gegner_plan(g).unwrap().t.breite), (Some(true), 0));
+        c.world.clubs[g].trainer.as_mut().unwrap().stil = "Aufbau durch Mitte.".into(); // roh
+        assert_eq!((c.ueber_aussen(g), c.gegner_plan(g).unwrap().t.breite), (Some(false), 1));
         // the file: one line, the opponent only
         let text = c.teamprofil_text().unwrap();
         let z: Vec<&str> = text.lines().skip(1).collect();

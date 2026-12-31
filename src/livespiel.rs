@@ -229,14 +229,14 @@ fn tabelle(ui: &mut Ui, c: &Career, idx: &HashMap<u32, usize>, m: &MatchView, e:
 fn verlauf(ui: &mut Ui, c: &Career, m: &MatchView, e: &crate::fl27::Extra, h: usize, a: usize, rr: Rect) {
     // two views of the same match: per 15 minutes, or the momentum curve
     static KURVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-    let kurve = if c.feature("momentum") { crate::fl27werte::momentum(&e.druck) } else { vec![] }; // roh
+    let kurve = if c.feature("momentum") { crate::fl27werte::momentum(&e.druck, &e.pausen) } else { vec![] }; // roh
     ui.card_titled(rr, t("live.verlauf"), Theme::akzent());
     let zeigen = kurve.len() > 1 && KURVE.load(std::sync::atomic::Ordering::Relaxed);
     if kurve.len() > 1 { if let Some(i) = ui.segment(Rect::new(rr.x + rr.w - 230.0, rr.y + 6.0, 220.0, 24.0), &[t("ui.werte.momentum"), t("live.je_viertel")], !zeigen as usize) { KURVE.store(i == 0, std::sync::atomic::Ordering::Relaxed); } }
     let (hc, ac) = crate::pages::paar_farben(c, h, a);
     if zeigen {
         ui.text(&ui.fit(t("ui.werte.momentum_info"), 13.0, rr.w - 32.0), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
-        crate::pages::momentum_balken(Rect::new(rr.x + 16.0, rr.y + 64.0, rr.w - 32.0, rr.h - 78.0), &kurve, [hc, ac].map(|x| lesbar(x, Theme::flaeche(), 1.5)), Theme::linie(), 90);
+        crate::pages::momentum_balken(Rect::new(rr.x + 16.0, rr.y + 64.0, rr.w - 32.0, rr.h - 78.0), &kurve, [hc, ac].map(|x| lesbar(x, Theme::flaeche(), 1.5)), Theme::linie(), &e.pausen);
         return;
     }
     ui.text(t("live.verlauf_sub"), rr.x + 16.0, rr.y + 54.0, 13.0, Theme::gedaempft());
@@ -363,8 +363,8 @@ pub fn zeichnen(ui: &mut Ui, v: &mut View, c: &Career, h: usize, a: usize, rr: R
     ui.club_crest(sb.x + 60.0, sb.y + 52.0, 30.0, c.world.clubs[h].id, hc, &c.world.clubs[h].short);
     ui.club_crest(sb.x + sb.w - 60.0, sb.y + 52.0, 30.0, c.world.clubs[a].id, ac, &c.world.clubs[a].short);
     let nb = sb.w / 2.0 - 220.0;
-    ui.title(&ui.fit(&c.world.clubs[h].name, 24.0, nb), sb.x + 100.0, sb.y + 58.0, 24.0, Theme::text());
-    let an = ui.fit(&c.world.clubs[a].name, 24.0, nb);
+    ui.title(&ui.fit_title(&c.world.clubs[h].name, 24.0, nb), sb.x + 100.0, sb.y + 58.0, 24.0, Theme::text());
+    let an = ui.fit_title(&c.world.clubs[a].name, 24.0, nb);
     ui.title(&an, sb.x + sb.w - 100.0 - ui.measure_title(&an, 24.0), sb.y + 58.0, 24.0, Theme::text());
     let stand = format!("{} : {}", m.score[0], m.score[1]);
     ui.title(&stand, sb.x + sb.w / 2.0 - ui.measure_title(&stand, 52.0) / 2.0, sb.y + 66.0, 52.0, Theme::text());

@@ -125,6 +125,8 @@ impl Career {
         // the terrace is the ground's own (stadion.rs) while the model counts, else the setting
         let (steh_a, vip_a, gast_a) = (self.stadion_steh_anteil().unwrap_or_else(|| posten(STEH, "anteil", e[STEH])), posten(VIP, "anteil", e[VIP]), posten(GAESTE, "anteil", e[GAESTE])); // roh
         let sitz_a = (1.0 - steh_a - vip_a - gast_a).max(0.3);
+        // with mostly standing places the areas add up to more than the ground: they share its places
+        let platz = kap / (steh_a + vip_a + gast_a + sitz_a);
         let fan = klemme(self.fans_eff() as f64, 0.0, 100.0);
         // the grading by opponent raises or lowers the match tickets of this day, not the season ticket
         let g = if (ctx.top || ctx.derby) && matches!(ctx.art, Art::Liga | Art::Pokal | Art::Europa) { posten(P_GEGNER, "oben", e[P_GEGNER]) } else if ctx.klein { posten(P_GEGNER, "unten", e[P_GEGNER]) } else { 1.0 }; // roh
@@ -142,10 +144,10 @@ impl Career {
         let quote = ctx.quote().map(|(q, min)| (if min && g > 1.0 { q * g.powf(-v("spielart.topspiel_elastizitaet")) } else { q }, min));
         let fuellung = |atm_f: f64| -> [f64; 5] {
             let n = basis * ext * atm_f;
-            let sitz_cap = kap * sitz_a;
+            let sitz_cap = platz * sitz_a;
             let dauer = sitz_cap * klemme((v("wirtschaft.dauer_basis") + v("wirtschaft.dauer_je_fan") * fan / 100.0) * (f_dauer / ref_dauer).powf(-el), 0.0, v("wirtschaft.dauer_grenze"));
-            let mut z = [dauer * 0.97, (sitz_cap - dauer) * klemme(n * f_sitz.powf(-el), 0.0, 1.0), kap * steh_a * klemme(n * v("wirtschaft.steh_nachfrage") * f_steh.powf(-el), 0.0, 1.0),
-                kap * gast_a * klemme((0.5 + 0.5 * ctx.gegner_ruf) * f_gast.powf(-el), 0.0, 1.0), kap * vip_a * klemme((0.25 + 0.6 * ruf + 0.2 * (fan - 50.0) / 100.0) * ext.sqrt(), 0.05, 1.0)];
+            let mut z = [dauer * 0.97, (sitz_cap - dauer) * klemme(n * f_sitz.powf(-el), 0.0, 1.0), platz * steh_a * klemme(n * v("wirtschaft.steh_nachfrage") * f_steh.powf(-el), 0.0, 1.0),
+                platz * gast_a * klemme((0.5 + 0.5 * ctx.gegner_ruf) * f_gast.powf(-el), 0.0, 1.0), platz * vip_a * klemme((0.25 + 0.6 * ruf + 0.2 * (fan - 50.0) / 100.0) * ext.sqrt(), 0.05, 1.0)];
             let s: f64 = z.iter().sum();
             if let Some((q, min)) = quote { if s > 0.0 && (!min || s < q * kap) { let k = q * kap / s; for x in z.iter_mut() { *x *= k; } } }
             z
@@ -225,7 +227,7 @@ impl Career {
         s
     }
     /// The crowd at today's match (spectators, capacity, sold out), None for a friendly or no match. At home exactly what
-    /// `heimspiel_buchen` books; away an estimate from the host's side: its capacity by reputation, its fans neutral, our
+    /// `heimspiel_buchen` books; away an estimate from the host's side: the ground its club page shows, its fans neutral, our
     /// reputation as the opponent, the same day, derby and kind of match.
     pub fn zuschauer_heute(&self) -> Option<(u32, u32, bool)> {
         let (t, i) = self.today_match()?;
@@ -233,12 +235,22 @@ impl Career {
         let fx = self.fixture((t, i));
         let (z, kap) = if fx.h == self.own { let s = self.heimspiel_heute(); (s.zuschauer, s.kapazitaet) } else {
             let ctx = Ctx { gegner_ruf: (self.club().rep / 100.0) as f64, form: NEUTRAL.form, top: self.topspiel(t, self.own), ..self.ctx_heute() };
-            let kap = v("verein.kapazitaet_basis") + v("verein.kapazitaet_je_ruf") * (self.world.clubs[fx.h].rep / 100.0) as f64;
+            let (s, _, echt) = self.stadion_von(fx.h);
+            let kap = crate::stadion::angezeigt(s.plaetze_summe(), echt);
             let n = klemme((v("einnahmen.auslastung_basis") + v("einnahmen.auslastung_je_fan") * 0.5) * ctx.ext(), 0.0, 1.0);
             let q = match ctx.quote() { Some((q, true)) => n.max(q), Some((q, false)) => q, None => n };
             (kap * q.min(1.0), kap)
         };
         Some((z.round() as u32, kap.round() as u32, z >= kap * v("spielart.ausverkauft_ab")))
+    }
+    /// The same crowd with the visiting fans among it: at home the visitors' stand as it is booked, away our own who travel
+    /// along, by the usual size of such a stand and our reputation. None of them on neutral ground.
+    pub fn besuch_heute(&self) -> Option<crate::spielweg::Besuch> {
+        let (zuschauer, plaetze, voll) = self.zuschauer_heute()?;
+        let (t, i) = self.today_match()?;
+        let neutral = matches!(t, Wo::Pokal(ci) if self.world.cups[ci].fx[i].neutral);
+        let gaeste = if self.fixture((t, i)).h == self.own { self.heimspiel_heute().bereiche[3] } else { plaetze as f64 * posten(GAESTE, "anteil", standard(GAESTE)) * (0.5 + 0.5 * (self.club().rep / 100.0) as f64) }; // roh
+        Some(crate::spielweg::Besuch { zuschauer, plaetze, voll, gaeste: (!neutral).then(|| (gaeste.round() as u32).min(zuschauer)) })
     }
     /// Points of the last five competitive matches, scaled to five matches; without matches the neutral 7.5.
     pub fn form_punkte(&self) -> f64 {
@@ -360,6 +372,50 @@ mod tests {
         for derby in [false, true] { for tabelle in [0.0, 1.0] { for art in [Art::Liga, Art::Pokal, Art::Europa, Art::EuropaKo, Art::Finale] {
             assert!(z(Ctx { gegner_ruf: 1.0, form: 15.0, wetter: 3, art, top: true, derby, tabelle, unter_woche: false, klein: false }) <= 1.0001, "never over capacity");
         } } }
+    }
+    /// Mostly standing places: the areas together never hold more than the ground (reported: 12,000 in a ground for 9,500).
+    #[test]
+    fn viele_stehplaetze_nie_ueber_kapazitaet() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.wirtschaft_an();
+        c.stadion = crate::stadion::Stadion::standard(1);
+        for s in c.stadion.seiten.iter_mut() { s.art = crate::stadion::WALL; }
+        c.stadion.eichen(9500.0);
+        c.fans = 100.0;
+        let mut e = c.einst();
+        for vip in 0..4 { for gast in 0..3 {
+            (e[VIP], e[GAESTE]) = (vip, gast);
+            let s = c.spiel_rechnen(&e, Ctx { gegner_ruf: 1.0, form: 15.0, wetter: 3, ..NEUTRAL }, 1);
+            assert!((s.kapazitaet - 9500.0).abs() < 1.0 && s.zuschauer <= s.kapazitaet + 0.01, "{} / {}", s.zuschauer, s.kapazitaet);
+        } }
+    }
+    /// Away the crowd is measured against the host's ground as its club page shows it.
+    #[test]
+    fn auswaerts_im_stadion_des_gastgebers() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        let mut n = 0;
+        while n < 5 {
+            if let Some(t) = c.today_match() {
+                let f = c.fixture(t);
+                if let Some((z, kap, _)) = c.zuschauer_heute().filter(|_| f.h != c.own) {
+                    let (s, _, echt) = c.stadion_von(f.h);
+                    let k = if echt { s.plaetze_summe() } else { (s.plaetze_summe() / 500.0).round() * 500.0 };
+                    assert!(kap == k.round() as u32 && z <= kap, "{z} / {kap}, club page {k}");
+                    n += 1;
+                }
+                let r = c.prepare_match(None);
+                c.apply_own_match(r);
+            }
+            c.ultimatum = None;
+            c.end_day().unwrap();
+        }
+    }
+    /// Without the stadium model our club page shows the places the crowd is counted with.
+    #[test]
+    fn eigene_vereinsseite_wie_wirtschaft() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test"); // roh
+        c.set_feature("stadion", false); // roh
+        assert!((c.stadion_von(c.own).0.plaetze_summe() - c.spiel_neutral().kapazitaet).abs() < 1.0);
     }
     /// The crowd the TV picture and the report show is the one booked, at home; away an estimate; none for friendlies.
     #[test]

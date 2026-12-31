@@ -296,7 +296,7 @@ fn nation_seite(ui: &mut Ui, v: &mut View, c: &mut Career, u21: bool) {
     let l = Rect::new(l.x, l.y + 68.0, l.w, l.h - 68.0);
     if nats.is_empty() { ui.paragraph(t("ui.nt.noch_keine"), l.x + 14.0, l.y + 60.0, 14.0, l.w - 28.0, Theme::text2()); return; }
     if nats.is_empty() { return; }
-    let wahl = v.nt_wahl.filter(|n| nats.contains(n)).unwrap_or_else(|| { let e = c.world.land_nat(c.league()); if nats.contains(&e) { e } else { nats[0] } });
+    let wahl = v.nt_wahl.filter(|n| nats.contains(n)).unwrap_or_else(|| { let e = c.world.land_nat(c.liga_vorgabe()); if nats.contains(&e) { e } else { nats[0] } });
     let platz = ((l.h - 60.0) / 26.0).max(1.0) as usize;
     let (vor, rad) = (v.nt_scroll, crate::controller::rollt(ui, l));
     if rad != 0.0 { v.nt_scroll = (v.nt_scroll as i32 - rad.signum() as i32 * 3).clamp(0, nats.len().saturating_sub(platz) as i32) as usize; }

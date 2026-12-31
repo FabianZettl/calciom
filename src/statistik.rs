@@ -747,6 +747,11 @@ pub fn rad_gruppe(w: &World, l: usize, gr: &str, kz: &[RadWert], ligen: &[usize]
     v
 }
 
+/// Big chances [home, away]: shots of at least statistik.toml grosschance xG.
+pub fn grosschancen(schuesse: &[Schuss]) -> [u16; 2] {
+    let ab = (crate::regeln::f("statistik", "grosschance") * 1000.0) as u16;
+    [0, 1].map(|s| schuesse.iter().filter(|x| x.side == s && x.xg >= ab).count() as u16)
+}
 /// FL27 matches (Fabian often plays 8 minutes): FL27 counts only some numbers, and at the level of the minutes really
 /// played. The match model (spiel) runs with the real score, scorers, minutes, substitutions and possession; the numbers
 /// FL27 does not count come from it, the counted ones keep each player's real share but are brought to the model's team
@@ -757,7 +762,8 @@ pub fn fl27_ergaenzen(w: &World, res: &mut MatchResult, rng: &mut Rng) {
         let staerke = |xi: &[(String, usize)]| xi.iter().map(|x| w.eff(x.1, &x.0)).sum::<f32>() / xi.len().max(1) as f32;
         (res.lh, res.la) = World::rates(staerke(&res.xi_h), staerke(&res.xi_a), w.clubs[res.h].style, w.clubs[res.a].style);
     }
-    let (modell, _) = spiel(w, res, rng, &Ablauf::voll(res, 0));
+    let (modell, schuesse) = spiel(w, res, rng, &Ablauf::voll(res, 0));
+    res.gross_geschaetzt = Some(grosschancen(&schuesse));
     let seite: Vec<u8> = res.stat.iter().map(|x| res.seite(x.0)).collect();
     let mut st: Vec<Stat> = res.stat.iter().map(|x| x.1.clone()).collect();
     let mo: Vec<Stat> = res.stat.iter().map(|x| modell.iter().find(|m| m.0 == x.0).map_or(vec![0; N], |m| m.1.clone())).collect();
@@ -848,6 +854,31 @@ mod tests {
         assert_eq!(h.besitz + a.besitz, 100);
         assert_eq!(h.gross, a.gross_gegen);
         assert_eq!(get(&h.eigen, XG), r.summe(0, XG));
+    }
+    /// Discord 30.12.: 31 matches played in FL27 left both big-chance columns at 0; and the keeper's card has to
+    /// show the opponents' xG of the same report.
+    #[test]
+    fn fl27_grosschancen_und_torwart_xg() {
+        let mut w = crate::world::testwelt(11);
+        let mut rng = Rng(5);
+        let (mut karten, mut daneben) = (0, 0);
+        for k in 0..60 {
+            let mut r = w.play(k % 9, 9 + k % 7, 0, None, None);
+            r.schuesse.clear(); // FL27 keeps no single shots
+            for (_, s) in r.stat.iter_mut() { s[PSXG] = 0; }
+            fl27_ergaenzen(&w, &mut r, &mut rng);
+            assert!(r.schuesse.is_empty(), "no made-up shots in the report");
+            for z in crate::herausragend::aus_ergebnis(&r).iter().filter(|z| get(&z.s, PSXG) > 0) {
+                assert_eq!(get(&z.s, PSXG), r.summe(1 - z.seite, XG));
+                karten += 1;
+                // more than PSXG can be on the same shots (psxg_k): the model's shots are not the match's
+                daneben += (r.stat.iter().find(|x| x.0 == z.p).map_or(0, |x| get(&x.1, PSXG)) as f32 > cfg().k * get(&z.s, PSXG) as f32) as u32;
+            }
+            w.wettbewerb_zaehlen(0, &r);
+        }
+        let (g, gg) = w.vstat.iter().fold((0, 0), |a, v| (a.0 + v.gross as u32, a.1 + v.gross_gegen as u32));
+        eprintln!("big chances per team and match {:.2}, keepers with an impossible PSXG {daneben} of {karten}", g as f32 / 120.0);
+        assert!(g > 0 && g == gg && karten > 100, "{g} {gg} {karten}");
     }
     #[test]
     fn aehnlichkeit() {

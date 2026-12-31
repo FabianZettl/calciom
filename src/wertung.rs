@@ -98,7 +98,7 @@ pub fn je_abzug(v: f32) -> f32 { if an() { 1.0 } else { je_punkt(v) } }
 
 /// A player type of CalcioM (Fabian 26.12., wertung.toml [[typ]]): what kind of player he is on a position. Which playing
 /// style FL27 gets (Player.style) has nothing to do with it. A type is kept and passed on as its place in `typen_liste`.
-pub struct Typ { pub id: String, pub symbol: u8, stile: Vec<u8>, neutral: bool, fuss: Fuss, auf: [Option<(f32, f32)>; 13] }
+pub struct Typ { pub id: String, pub symbol: u8, stile: Vec<u8>, pub neutral: bool, fuss: Fuss, auf: [Option<(f32, f32)>; 13] }
 /// Which wing a type plays on, seen from his strong foot.
 #[derive(Clone, Copy, PartialEq)]
 enum Fuss { Egal, Gleich, Gegen }
@@ -124,6 +124,8 @@ pub fn moegliche<'a>(p: &'a Player, slot: &str) -> impl Iterator<Item = u8> + 'a
     let gleich = links.filter(|_| p.profil.koerper[0] > 0).map(|l| l == (p.profil.koerper[2] == 1));
     typen_liste().iter().enumerate().filter(move |(_, t)| t.auf[k].is_some() && gleich.is_none_or(|g| match t.fuss { Fuss::Egal => true, Fuss::Gleich => g, Fuss::Gegen => !g })).map(|(i, _)| i as u8)
 }
+/// Whether type `t` belongs to a position (POS code), on either foot.
+pub fn auf_position(t: u8, pos: &str) -> bool { typen_liste()[t as usize].auf[crate::pesdb::pos_index(pos) as usize].is_some() }
 /// The styles the game allows on a position (spielstile.toml).
 pub fn erlaubt(pos: &str) -> Vec<u8> { crate::taktik9::spielstile(pos) }
 /// The weights of style 0..=21 (spielideen.toml [spielstil.N], shared with the tactics' stars), summing to 1.

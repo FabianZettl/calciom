@@ -17,6 +17,9 @@ heute_faktor = 0.3
 # Die Merkmale des Trainers zählen wie ein eigener Satz, schwächer als der Text
 merkmal_faktor = 0.7
 
+# Ab dieser Breite greift er auch nach der FL27-Taktik über außen an, ab ihrem Gegenteil durch die Mitte: sonst sagt FL27 Mitte und das Profil außen
+seite_ab = 5
+
 # Wer so tief steht, presst höchstens so hoch: Ein tiefer Block, der vorn presst, passt nicht zusammen. Hart im Zweikampf bleibt er über die FL27-Taktik
 block_linie = -5
 block_pressing = 2

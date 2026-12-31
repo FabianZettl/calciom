@@ -109,6 +109,10 @@ impl World {
             for cu in self.cups.iter_mut() { if cu.country == alt { cu.country = neu.clone(); if cu.kind == 0 && !cu.lauf.as_ref().map_or(false, |l| l.ligapokal || l.trophy) { cu.name = crate::cups::pokalname(&cu.key, &neu); } } }
         }
     }
+    /// The nationality number of a league country (`League::land`): its own, else the one most players of its league have.
+    pub fn nat_von_land(&self, land: &str) -> u16 {
+        nummer(land).or_else(|| (0..self.leagues.len()).find(|&l| self.leagues[l].land == land).map(|l| self.land_nat(l))).unwrap_or(0)
+    }
     /// The nationality most players of a league have: the league's country.
     pub fn land_nat(&self, l: usize) -> u16 {
         let mut z: std::collections::HashMap<u16, usize> = Default::default();

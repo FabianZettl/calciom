@@ -41,7 +41,9 @@ pub struct TeamWerte {
     /// Attacks in the last third over the left, the centre and the right (per cent, from the attacking side's view).
     pub seiten: Option<[f32; 3]> }
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-pub struct SpielWerte { pub spieler: Vec<SpielerWerte>, pub team: [TeamWerte; 2], pub druck: Vec<[f32; 2]> }
+pub struct SpielWerte { pub spieler: Vec<SpielerWerte>, pub team: [TeamWerte; 2], pub druck: Vec<[f32; 2]>,
+    /// Where the parts of the match end in `druck` (fl27::Extra::pausen; empty in matches from before 30.12.2026).
+    #[serde(default)] pub pausen: Vec<u32> }
 
 /// The share of a grid's values in some rows.
 fn anteil(raster: &[u32], reihen: std::ops::Range<usize>) -> f32 {
@@ -62,7 +64,7 @@ pub fn aus(d: &SpielDoc, idx: &std::collections::HashMap<u32, usize>) -> SpielWe
     let km = d.extra.km_mass(ende);
     let schnitt: Vec<f32> = d.extra.plaetze.iter().filter(|x| x.pos != 0 && x.minuten(ende) >= 15).filter_map(|x| x.weg.map(|w| w[0] / x.minuten(ende) as f32)).collect();
     let schnitt = schnitt.iter().sum::<f32>() / schnitt.len().max(1) as f32;
-    let mut w = SpielWerte { druck: d.extra.druck.clone(), ..Default::default() };
+    let mut w = SpielWerte { druck: d.extra.druck.clone(), pausen: d.extra.pausen.clone(), ..Default::default() };
     let tilt = d.extra.tilt();
     for side in 0..2usize {
         let v = &d.st.s[side];
@@ -116,11 +118,11 @@ pub fn aus(d: &SpielDoc, idx: &std::collections::HashMap<u32, usize>) -> SpielWe
 }
 
 /// The momentum curve, one value per minute from −1 (all away) to 1 (all home): the pressure of both sides, older
-/// minutes fading out. A quiet match keeps a flat curve.
-pub fn momentum(druck: &[[f32; 2]]) -> Vec<f32> {
+/// minutes fading out, over no break (`pausen`): nobody is under pressure from the half before. A quiet match keeps a flat curve.
+pub fn momentum(druck: &[[f32; 2]], pausen: &[u32]) -> Vec<f32> {
     let halb = 0.5f32.powf(1.0 / r("momentum.halbwert"));
     let mut x = 0.0;
-    let v: Vec<f32> = druck.iter().map(|d| { x = x * halb + d[0] - d[1]; x }).collect();
+    let v: Vec<f32> = druck.iter().enumerate().map(|(i, d)| { x = if pausen.contains(&(i as u32)) { 0.0 } else { x * halb } + d[0] - d[1]; x }).collect();
     let top = v.iter().fold(r("momentum.mindestens"), |a, b| a.max(b.abs()));
     v.into_iter().map(|x| x / top).collect()
 }
@@ -371,7 +373,7 @@ mod tests {
         let w = aus(&d, &idx);
         let t = &w.team[0];
         assert!(t.ppda.is_some() && t.schuesse.is_some());
-        assert!(t.km.is_none() && t.tilt.is_none() && t.linie.is_none() && t.richtung.is_none() && t.prog.is_none() && momentum(&w.druck).is_empty());
+        assert!(t.km.is_none() && t.tilt.is_none() && t.linie.is_none() && t.richtung.is_none() && t.prog.is_none() && momentum(&w.druck, &[]).is_empty());
         assert!(w.spieler.iter().all(|x| x.km.is_none() && x.paesse.is_none() && x.raster.is_empty()));
     }
     #[test]
@@ -379,9 +381,11 @@ mod tests {
         let mut d = vec![[0.0, 0.0]; 60];
         for m in 10..14 { d[m][0] = 4.0; }
         d[50][1] = 4.0;
-        let m = momentum(&d);
+        let m = momentum(&d, &[]);
         assert!(m.len() == 60 && m[5] == 0.0 && m[13] == 1.0 && m[30] > 0.0 && m[30] < 0.2 && m[50] < -0.2, "{m:?}");
-        assert!(momentum(&[[0.5, 0.0]])[0] < 0.2, "little pressure stays small");
+        assert!(momentum(&[[0.5, 0.0]], &[])[0] < 0.2, "little pressure stays small");
+        let p = momentum(&d, &[14]);
+        assert!(p[13] == 1.0 && p[14] == 0.0, "the pressure before the break ends with it");
         let c = Career::new(crate::world::testwelt(7), 3, "Test"); // roh
         let (_, mut res, _) = spiel(&c);
         let (held, joker, anderer) = (res.xi_h[10].1, res.xi_h[9].1, res.xi_a[5].1);
