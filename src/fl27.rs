@@ -4007,7 +4007,8 @@ mod t {
         assert_eq!(takt(5, 90, true, true), (93, Some(92), vec![48]));
         assert_eq!(takt(5, 94, true, true), (97, Some(96), vec![48]));
         assert_eq!(takt(7, 91, true, true), (98, Some(97), vec![48, 97]), "extra time behind 90+4");
-        assert_eq!(takt(8, 106, true, true), (113, Some(112), vec![48, 97, 112]));
+        // the shot sits in section 8, which FL27 leaves out of the match total: the part starts, nothing grows
+        assert_eq!(takt(8, 106, true, true), (113, None, vec![48, 97, 112]));
     }
     /// The break in the module's file: 45:00 in period 2, not a period that comes and goes in added time.
     #[test]

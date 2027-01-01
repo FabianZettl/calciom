@@ -2,6 +2,11 @@
 
 CalcioM (Calcio Management) was called PES M until version 0.2.1. Full release notes: [Releases page](https://github.com/FabianZettl/calciom/releases).
 
+## 2.5.1
+
+- Fixed: "To the match" crashed before a national cup tie (Carabao Cup, FA Cup, DFB-Pokal, Copa del Rey and others) when another tie of the same round involved an amateur club. This came with the new pages in 2.5.0. Your career is not affected.
+- The warning that your line-up is final now stays in sight when a player has dropped out.
+
 ## 2.5.0
 
 - **Scouting rebuilt.** The overview shows where your squad needs someone, the finds of the week with a reason for and against each, and what your scouts are doing. A new player search looks for a position, a type of player, "reminds us of" a player you name, country, league, age and fee, and one click puts a scout on it.

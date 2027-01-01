@@ -197,8 +197,11 @@ fn vorlauf_seite(ui: &mut Ui, v: &mut View, c: &mut Career, mv: &mut MatchView, 
     if aus.is_empty() { ui.text(&ui.fit(t("ui.weg.melden_hinweis"), 14.0, platz), body.x + 220.0, fuss + 37.0, 14.0, Theme::achtung()); } else {
         let name = |p: usize| c.world.players[p].kurz().to_string();
         let z: Vec<String> = aus.iter().map(|(p, grund, neu)| match neu { Some(n) => crate::tf!("ui.weg.ersatz", name(*p), grund, name(*n)), None => crate::tf!("ui.weg.fehlt", name(*p), grund) }).collect();
+        // the warning stays in sight, beside the heading
+        let tb = ui.measure_semi(t("ui.weg.melden"), 16.0) + 14.0;
+        ui.text(&ui.fit(t("ui.weg.melden_hinweis"), 14.0, platz - tb), body.x + 220.0 + tb, fuss + 17.0, 14.0, Theme::achtung());
         ui.text(&ui.fit(&z.join("  "), 14.0, platz), body.x + 220.0, fuss + 37.0, 14.0, Theme::problem());
-        if ui.info(Rect::new(body.x + 220.0, fuss, platz, 44.0)) { *ui.tooltip.borrow_mut() = Some(format!("{}\n{}", z.join("\n"), t("ui.weg.melden_hinweis"))); } // roh
+        if ui.info(Rect::new(body.x + 220.0, fuss, platz, 44.0)) { *ui.tooltip.borrow_mut() = Some(z.join("\n")); } // roh
     }
     // no key goes on from here: it cannot be taken back
     if ui.button_gold(Rect::new(body.x + body.w - 220.0, fuss, 220.0, 44.0), t("ui.wort.gross_weiter")) {
@@ -222,6 +225,8 @@ pub(super) fn runde(c: &Career) -> Vec<Fixture> {
     v.sort_by_key(|x| (x.day, x.zeit, x.h));
     v
 }
+/// Both clubs of a match in that list. A cup round has amateur clubs too, which are not in world.clubs.
+fn runde_klubs<'a>(c: &'a Career, f: &Fixture) -> [&'a crate::world::Club; 2] { [f.h, f.a].map(|k| c.world.club(k)) }
 /// The other matches of this matchday: kick-off, or the result of those already played.
 fn andere_spiele(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
     ui.card_titled(r, crate::inhalt::t("ui.weg.andere"), Theme::akzent());
@@ -243,8 +248,7 @@ fn andere_spiele(ui: &mut Ui, v: &mut View, c: &Career, r: Rect) {
         let stand = if gespielt { format!("{}:{}", f.hg, f.ag) } else { zeit };
         ui.title_center(&stand, mitte, my + 6.0, 17.0, if gespielt { Theme::text() } else { Theme::text2() });
         let nb = [b / 2.0 - 96.0, b / 2.0 - 86.0];
-        for (heim, k) in [(true, f.h), (false, f.a)] {
-            let cl = &c.world.clubs[k];
+        for (heim, cl) in [true, false].into_iter().zip(runde_klubs(c, f)) {
             let wx = mitte + if heim { -42.0 } else { 42.0 };
             ui.club_crest(wx, my, 10.0, cl.id, hex(ui.wappen_farbe(cl.id).unwrap_or(cl.c1)), &cl.short);
             let platz = nb[!heim as usize];
@@ -1377,6 +1381,24 @@ mod vorlauf_t {
         assert_eq!((weiter(&l, 1, 1), weiter(&l, 0, 2)), (0, 1));
         assert_eq!(weiter(&[k(true), k(false)], 0, 1), 0);
         assert_eq!(weiter(&[k(false), k(false)], 0, 1), 1);
+    }
+    /// Discord 31.12. (Carabao Cup, 2.5.0): "To the match" crashed when another tie of the round had an amateur club, as
+    /// cups have them where the world lacks a country's lower leagues.
+    #[test]
+    fn andere_spiele_mit_amateurvereinen() {
+        let mut c = Career::new(crate::world::testwelt(7), 0, "Test");
+        let w = &c.world;
+        let echt = |x: &crate::cups::CupFx| !w.ist_amateur(x.f.h) && !w.ist_amateur(x.f.a);
+        // our tie is against a club of the world, another of the same round and day has an amateur club
+        let (k, i) = w.cups.iter().enumerate().filter(|(_, k)| k.kind == 0).find_map(|(k, cup)| cup.fx.iter().position(|x| x.f.hg < 0 && echt(x) && cup.fx.iter().any(|y| !echt(y) && (y.stage, y.leg, y.f.day) == (x.stage, x.leg, x.f.day))).map(|i| (k, i))).expect("a cup round with amateur clubs");
+        let f = c.world.cups[k].fx[i].f;
+        c.own = f.h;
+        c.world.day = f.day;
+        for l in &mut c.world.leagues { l.fixtures.retain(|x| x.day != f.day); }
+        assert!(matches!(c.today_match(), Some((Wo::Pokal(x), y)) if (x, y) == (k, i)));
+        let alle = runde(&c);
+        assert!(alle.iter().any(|x| c.world.ist_amateur(x.h) || c.world.ist_amateur(x.a)));
+        for x in &alle { assert!(runde_klubs(&c, x).iter().all(|k| !k.name.is_empty())); }
     }
     /// A keeper is the player to watch only when he is clearly the best; an outfield player with a 3D face goes before one without.
     #[test]
